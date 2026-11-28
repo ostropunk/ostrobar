@@ -16,7 +16,7 @@
 # Two things never go on the image:
 #   - Apple's Wi-Fi and Bluetooth firmware: it isn't ours to hand out. The live system fetches it from
 #     macOS on the internal SSD (apple-bcm-firmware-fetcher), the installer keeps macOS's EFI copy.
-#   - The image holds ostrobar, a private repository: share the .iso only privately (never in git).
+#   - The image itself never goes into ostrobar's repository (it's big): it's published on its own.
 set -euo pipefail
 
 UPSTREAM=https://github.com/t2linux/archiso-t2.git
@@ -82,4 +82,4 @@ sudo mkarchiso -v -w "$work/build" -o "$out" "$profile"
 iso=$(ls -t "$out"/ostrobar-t2-*.iso | head -1)
 sudo chown "$(id -u):$(id -g)" "$iso"
 sudo rm -rf "$work"
-echo "done: $iso ($(du -h "$iso" | cut -f1)). Private: share it only privately."
+echo "done: $iso ($(du -h "$iso" | cut -f1))."

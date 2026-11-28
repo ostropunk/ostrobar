@@ -189,9 +189,8 @@ pkgs=(
     networkmanager iwd
     # Intel UHD 617: Mesa's drivers, video decoding; sound with PipeWire
     mesa vulkan-intel intel-media-driver pipewire pipewire-pulse pipewire-alsa wireplumber
-    # what ostrobar's installer starts from (it offers the rest): Hyprland, a terminal, git, Python;
-    # the GitHub CLI for signing in while ostrobar's repository is private
-    hyprland kitty git python github-cli
+    # what ostrobar's installer starts from (it offers the rest): Hyprland, a terminal, git, Python
+    hyprland kitty git python
     sudo nano man-db bash-completion zram-generator
 )
 [ "$crypt" = 1 ] && pkgs+=(cryptsetup)
@@ -321,9 +320,8 @@ unset pw1 pw2
 
 # ───────────────────────── 8. ostrobar ─────────────────────────
 # Not ostrobar itself: its one-file installer, and a first-login script that runs it as you (never as
-# root). At your first login on the text console: the network (the Wi-Fi menu if there's none), GitHub
-# (a sign-in with a code, while ostrobar's repository is private), then install.sh downloads ostrobar
-# into ~/.config/quickshell/ostrobar and goes on as on any Linux.
+# root). At your first login on the text console: the network (the Wi-Fi menu if there's none), then
+# install.sh downloads ostrobar from GitHub into ~/.config/quickshell/ostrobar and goes on as on any Linux.
 heading "ostrobar"
 home="/home/$user"
 repo="https://github.com/ostropunk/ostrobar.git"
@@ -331,7 +329,7 @@ branch="$(cat "$HERE/ostrobar-branch" 2>/dev/null || echo main)"
 echo "  → $home/.ostrobar-install.sh: ostrobar's installer; at your first login it downloads ostrobar ($branch)"
 first_login='#!/bin/bash
 # ostrobar, at the first login after hardware/macbook-t2/install-arch.sh (again any time: bash ~/.ostrobar-first-login.sh):
-# the network, GitHub while the repository is private, then ostrobar'"'"'s installer, as you
+# the network, then ostrobar'"'"'s installer, as you
 REPO="'"$repo"'"
 BRANCH="'"$branch"'"
 online() { curl -fsS -m 6 -o /dev/null https://github.com; }
@@ -344,12 +342,8 @@ until online; do
     [ "$a" = s ] && { echo "Later: bash ~/.ostrobar-first-login.sh"; exit 0; }
 done
 if ! GIT_TERMINAL_PROMPT=0 git ls-remote "$REPO" >/dev/null 2>&1; then
-    echo
-    echo "ostrobar'"'"'s repository is private: sign in to GitHub. A code appears below: type it at"
-    echo "github.com/login/device on your phone or another computer, then come back here."
-    gh auth login --hostname github.com --git-protocol https --web </dev/tty \
-        && gh auth setup-git \
-        || { echo "Not signed in. Later: bash ~/.ostrobar-first-login.sh"; exit 0; }
+    echo "Can'"'"'t reach ostrobar on GitHub ($REPO) just now. Later: bash ~/.ostrobar-first-login.sh"
+    exit 0
 fi
 OSTROBAR_REPO="$REPO" OSTROBAR_BRANCH="$BRANCH" bash ~/.ostrobar-install.sh </dev/tty \
     && rm -f ~/.ostrobar-first-login.sh ~/.ostrobar-install.sh'
@@ -380,8 +374,8 @@ umount -R "$MNT"
 cat <<EOF
 Arch is installed. Next:
   1. reboot, and take the USB stick out when the screen goes dark
-  2. log in as $user on the text console: it connects (the Wi-Fi from here, or a menu), signs in to GitHub
-     while ostrobar's repository is private (a code for your phone), then ostrobar's installer downloads it
+  2. log in as $user on the text console: it connects (the Wi-Fi from here, or a menu), then ostrobar's
+     installer downloads it and starts
   3. then: start-hyprland  (or the login screen, if you let the installer set one up)
 The Mac starts Arch by itself; holding Option ⌥ at start shows it as "EFI Boot".
 EOF

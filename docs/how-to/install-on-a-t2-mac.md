@@ -47,7 +47,7 @@ sudo pacman -S archiso grub
 hardware/macbook-t2/build-iso.sh
 ```
 
-The image holds ostrobar's private code: keep it to yourself. Apple's Wi-Fi firmware is never on it (it
+Apple's Wi-Fi firmware is never on it (it
 isn't ours to give); the live system fetches it from macOS (step 1). Write it to the stick (this erases
 the stick), with the stick's device from `lsblk`:
 
@@ -116,13 +116,7 @@ The Mac starts Arch by itself. Log in on the text console with your user name. A
 
 1. **The network**: the Wi-Fi you used on the stick is already there. If not, a menu opens: choose your
    network.
-2. **GitHub**, while ostrobar's repository is private (once it's public, this step is skipped). GitHub's
-   own tool asks "Authenticate Git with your GitHub credentials?": press Enter. A line about the
-   clipboard failing doesn't matter. Then it shows a code like `F200-3E32`: open
-   [github.com/login/device](https://github.com/login/device) on your phone or another computer, type
-   the code and allow it. Back on the Mac, press Enter (it can't open a browser itself, and says so)
-   and wait a moment: it notices the sign-in by itself.
-3. **ostrobar**: its installer downloads it into `~/.config/quickshell/ostrobar` and goes on as on any
+2. **ostrobar**: its installer downloads it into `~/.config/quickshell/ostrobar` and goes on as on any
    Linux (see [the getting-started tutorial](../tutorials/getting-started.md)).
 
 Afterwards, `start-hyprland` (or the login screen, if you let the installer set one up). Skipped
