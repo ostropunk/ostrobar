@@ -1,0 +1,210 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.elements
+
+// Calendar maths + agenda data (scripts/agenda.py → khal, synced from Google by vdirsyncer).
+// Weeks: the first day and week numbers are config.json's "dateTime" (elements/DateTime.qml).
+Singleton {
+    id: root
+
+    property int watchers: 0            // calendar views currently open
+    signal openRequested(int what)      // 1 peek (the month), 2 open (calendar and agenda)
+
+    // qs -p ~/.config/quickshell/ostrobar ipc call calendar open|peek
+    IpcHandler {
+        target: "calendar"
+        function open(): void { root.openRequested(2) }
+        function peek(): void { root.openRequested(1) }
+    }
+    property string status: "loading"  // ok | nokhal | loading | error
+    property var events: []
+    property var byDay: ({})
+    property var errors: []
+    property var calendars: []          // [{ name, color (Everforest), readOnly }]
+    readonly property var writableCalendars: calendars.filter(c => !c.readOnly)
+    property string loadedRange: ""
+    property real loadedAt: 0
+
+    // ---------- date helpers ----------
+    function key(d) { return `${d.getFullYear()}-${L.pad(d.getMonth() + 1)}-${L.pad(d.getDate())}` }
+    function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n) }
+    function sameDay(a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate() }
+
+    // Google's calendar colours → Everforest accents. Every calendar gets its own accent,
+    // chosen so the total hue shift is smallest (purple stays purple, orange stays orange …).
+    readonly property var accents: [Theme.red, Theme.orange, Theme.yellow, Theme.green, Theme.aqua, Theme.blue, Theme.purple]
+    property var colorMap: ({})
+    property string calendarsSig: ""
+    function hueDist(a, b) { const d = Math.abs(Qt.color(a).hsvHue - b.hsvHue); return Math.min(d, 1 - d) }
+    function nearest(c) {
+        let best = accents[0];
+        for (const a of accents) if (hueDist(c, a) < hueDist(c, best)) best = a;
+        return best;
+    }
+    function buildColorMap(cals) {
+        const srcs = [...new Set(cals.map(c => c.color))];
+        const map = {};
+        if (srcs.length > accents.length) {          // more calendars than accents: plain nearest
+            for (const c of srcs) map[c] = nearest(c);
+            return map;
+        }
+        // try every one-to-one assignment (≤ 7 calendars → at most 5040) and keep the best
+        let bestCost = Infinity, bestPick = [];
+        const used = new Array(accents.length).fill(false), pick = [];
+        function go(i, cost) {
+            if (cost >= bestCost) return;
+            if (i === srcs.length) { bestCost = cost; bestPick = pick.slice(); return }
+            for (let k = 0; k < accents.length; k++) {
+                if (used[k]) continue;
+                used[k] = true; pick.push(k);
+                go(i + 1, cost + hueDist(srcs[i], accents[k]));
+                used[k] = false; pick.pop();
+            }
+        }
+        go(0, 0);
+        srcs.forEach((c, i) => map[c] = accents[bestPick[i]]);
+        return map;
+    }
+
+    // filter: while new data loads, events and byDay update one after the other and
+    // the indices can briefly point past the end
+    function eventsOn(d) { return (byDay[key(d)] ?? []).map(i => events[i]).filter(e => e) }
+
+    // ---------- loading ----------
+    property var pending: null
+    function ensure(from, to, force) {
+        const range = key(from) + "_" + key(to);
+        if (!force && range === loadedRange && Date.now() - loadedAt < 15 * 60000) return;
+        pending = { from: key(from), to: key(to), range: range, force: !!force };
+        if (!proc.running) startPending();
+    }
+    function startPending() {
+        if (!pending) return;
+        const p = pending; pending = null;
+        proc.range = p.range;
+        proc.command = ["python3", "-I", Quickshell.shellPath("pills/calendar/scripts/agenda.py"), "--from", p.from, "--to", p.to];
+        proc.running = true;
+    }
+    // ---------- adding events ----------
+    property bool adding: false
+    property string addError: ""
+    signal eventAdded()
+    // { calendar, title, date: Date, allDay, start: "HH:MM", end: "HH:MM", location }; with `uid`: that
+    // event changed in place (editevent.py; its calendar stays)
+    function addEvent(ev) {
+        const cmd = ev.uid
+            ? ["python3", "-I", Quickshell.shellPath("pills/calendar/scripts/editevent.py"),
+               "--uid", ev.uid, "--title", ev.title, "--date", key(ev.date), "--location", ev.location ?? ""]
+            : ["python3", "-I", Quickshell.shellPath("pills/calendar/scripts/addevent.py"),
+               "--calendar", ev.calendar, "--title", ev.title, "--date", key(ev.date)];
+        if (!ev.allDay) cmd.push("--start", ev.start, "--end", ev.end);
+        if (ev.location && !ev.uid) cmd.push("--location", ev.location);
+        addError = "";
+        adding = true;
+        addProc.command = cmd;
+        addProc.running = true;
+    }
+    // ---------- hooks for other pills (elements/Hooks.qml): events made and deleted from elsewhere ----------
+    // (SL's reminders). Queued, and quiet: nothing shows in the calendar's own form.
+    Component.onCompleted: {
+        Hooks.provide("calendar.addEvent", (ev, done) => root.queueEvent(ev, done));
+        Hooks.provide("calendar.deleteEvent", uid => root.deleteEvent(uid));
+    }
+    property var eventQueue: []
+    function queueEvent(ev, done) {   // { calendar, title, date: Date, start?, end?: "HH:MM", alarm?: minutes }
+        const cmd = ["python3", "-I", Quickshell.shellPath("pills/calendar/scripts/addevent.py"),
+                     "--calendar", ev.calendar, "--title", ev.title, "--date", key(ev.date)];
+        if (ev.start) cmd.push("--start", ev.start, "--end", ev.end);
+        if (ev.alarm !== undefined) cmd.push("--alarm", String(ev.alarm));
+        eventQueue = eventQueue.concat([{ cmd: cmd, done: done }]);
+        nextEvent();
+    }
+    function nextEvent() {
+        if (eventProc.running || !eventQueue.length) return;
+        eventProc.job = eventQueue[0];
+        eventQueue = eventQueue.slice(1);
+        eventProc.command = eventProc.job.cmd;
+        eventProc.running = true;
+    }
+    Process {
+        id: eventProc
+        property var job
+        stdout: StdioCollector {
+            id: eventOut
+            onStreamFinished: {
+                try {
+                    const j = JSON.parse(eventOut.text);
+                    if (j.ok && j.uid) { eventProc.job.done?.(j.uid); root.loadedRange = "" }
+                } catch (e) {}
+            }
+        }
+        onExited: root.nextEvent()
+    }
+    // deleting (delevent.py syncs before and after: seconds); reloaded once it's done
+    property bool deleting: false
+    property string deleteError: ""
+    signal eventDeleted()
+    function deleteEvent(uid) {
+        if (delProc.running) return;
+        deleteError = "";
+        deleting = true;
+        delProc.command = ["python3", "-I", Quickshell.shellPath("pills/calendar/scripts/delevent.py"), "--uid", uid];
+        delProc.running = true;
+    }
+    Process {
+        id: delProc
+        stdout: StdioCollector {
+            id: delOut
+            onStreamFinished: {
+                root.deleting = false;
+                let r;
+                try { r = JSON.parse(delOut.text) } catch (e) { r = { ok: false, error: L.t("couldn't delete the event") } }
+                root.loadedRange = "";
+                if (r.ok) root.eventDeleted(); else root.deleteError = r.error;
+            }
+        }
+    }
+
+    Process {
+        id: addProc
+        stdout: StdioCollector {
+            id: addOut
+            onStreamFinished: {
+                root.adding = false;
+                let r;
+                try { r = JSON.parse(addOut.text) } catch (e) { r = { ok: false, error: L.t("couldn't save the event") } }
+                if (r.ok) {
+                    root.loadedRange = "";            // force a reload so it shows up right away
+                    root.eventAdded();
+                } else root.addError = r.error;
+            }
+        }
+    }
+
+    Process {
+        id: proc
+        property string range
+        stdout: StdioCollector {
+            id: out
+            onStreamFinished: {
+                try {
+                    const j = JSON.parse(out.text);
+                    root.status = j.status;
+                    const sig = JSON.stringify(j.calendars);
+                    if (sig !== root.calendarsSig) { root.colorMap = root.buildColorMap(j.calendars); root.calendarsSig = sig }
+                    for (const e of j.events) e.color = root.colorMap[e.color] ?? root.nearest(e.color);
+                    root.calendars = j.calendars.map(c => ({ name: c.name, readOnly: c.readOnly,
+                                                             color: root.colorMap[c.color] ?? root.nearest(c.color) }));
+                    root.events = j.events;
+                    root.byDay = j.byDay;
+                    root.errors = j.errors;
+                    root.loadedRange = proc.range;
+                    root.loadedAt = Date.now();
+                } catch (e) { root.status = "error" }
+            }
+        }
+        onExited: root.startPending()
+    }
+}

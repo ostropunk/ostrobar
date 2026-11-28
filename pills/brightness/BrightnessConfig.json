@@ -1,0 +1,6 @@
+// BrightnessPill: the screen's brightness and the keyboard's light, shown only where there's one
+// (a laptop). What it needs besides Quickshell: this pill has no settings yet.
+{
+    "dependencies": ["brightnessctl"],
+    "settings": {}
+}

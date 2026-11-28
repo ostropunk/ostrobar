@@ -1,0 +1,27 @@
+// DeparturesPill: a departure board and trip planner for your stop, from a public-transport provider.
+// What it needs besides Quickshell, and its settings with their defaults. Change a setting in
+// config.json, not here: { "departures": { "provider": "sl" } }.
+{
+    // the provider, your stop and the reminder calendar (commands/install.py runs it; it runs by itself too)
+    "setup": "scripts/setup.py",
+    "dependencies": ["python", "libnotify"],
+    "settings": {
+        // where the data comes from (scripts/providers/): "sl" (Stockholm, SL), "swiss" (Switzerland),
+        // "entur" (Norway), "transitous" (many countries). Entur and Transitous are off until ostrobar
+        // has a public page: their terms ask every app to name itself and a contact.
+        "provider": "sl",
+        // line colours: "official" = a line's own colour when the provider sends one (Entur, Transitous),
+        // else by kind of transport from the board's look; "theme" = always by kind (follows the theme)
+        "lineColors": "official",
+        // the calendar a reminder's event goes in (the calendar pill's name for it); "": no event
+        "reminderCalendar": "",
+        // your home stop: where the board starts, and goes again when this changes (a stop picked in
+        // the card holds until then). The ⌂ in the card sets it, scripts/setup.py finds one by name.
+        "stop": { "provider": "sl", "id": "9001", "tripId": "9091001000009001", "name": "T-Centralen" }
+    },
+    // settings that only apply with another one's value: hidden otherwise (⚙ All settings), and
+    // taken out of config.json when that value changes
+    "shownWhen": {
+        "lineColors": { "provider": ["entur", "transitous"] }
+    }
+}

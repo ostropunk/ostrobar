@@ -1,0 +1,47 @@
+// Catppuccin (Latte), the light flavour, https://catppuccin.com/palette
+// Icons, font and sizes come from themes/base.json. What each colour is for: docs/reference/theme-files.md, "Colours".
+// A light theme: raised things are darker than the background, and the backgrounds behind text
+// (focused, urgent, muted) are pale, with the theme's dark text on them.
+{
+    "name": "Catppuccin", "variant": "Latte", "order": 1, "light": true,
+    "inherits": "base",
+    "desktop": { "nvim": "catppuccin-latte" },     // its nvim colour scheme (theming/)
+
+    "palette": {
+        "base": "#eff1f5", "mantle": "#e6e9ef", "crust": "#dce0e8",
+        "surface0": "#ccd0da", "surface1": "#bcc0cc", "surface2": "#acb0be",
+        "overlay0": "#9ca0b0", "overlay1": "#8c8fa1", "overlay2": "#7c7f93",
+        "subtext0": "#6c6f85", "subtext1": "#5c5f77", "text": "#4c4f69",
+        "red": "#d20f39", "peach": "#fe640b", "yellow": "#df8e1d", "green": "#40a02b", "teal": "#179299",
+        "blue": "#1e66f5", "mauve": "#8839ef",
+        "urgentBg": "#f5c2cf",   // a pale red, for the dark text on it
+        "mutedBg": "#c9d8f8"     // a pale blue, for the dark text on it
+    },
+
+    "colors": {
+        "bg": "base",             // pills and cards
+        "bgRaised": "mantle",     // rows, tabs, fields on a card
+        "bgHigh": "crust",        // hover on raised things, chips, separators
+        "border": "surface0",     // card borders, selected chips
+        "bgSelect": "surface1",   // text selection
+
+        "text": "text",
+        "textSoft": "subtext1",
+        "textDim": "subtext0",
+        "textFaint": "overlay1",
+
+        "red": "red",
+        "orange": "peach",
+        "yellow": "yellow",
+        "green": "green",
+        "aqua": "teal",
+        "blue": "blue",
+        "purple": "mauve",
+
+        "buttonText": "text",     // workspace names, a hovered icon
+        "buttonHover": "mauve",
+        "focused": "surface0",    // the focused workspace, a shown special workspace
+        "urgent": "urgentBg",
+        "muted": "mutedBg"        // do not disturb, muted sound
+    }
+}

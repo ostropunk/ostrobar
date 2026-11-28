@@ -1,0 +1,163 @@
+import QtQuick
+
+// A box in the bar that grows into a card when it opens (weather, Bluetooth, sound, SL, …).
+// The box stays at the card's top edge; which way the card grows is `grow` (a card that would reach
+// past the screen's edge rests against it instead: PillBox.slide, with `stripAt`):
+//   "left"   : the right edge stays put (the right-hand side of the bar)
+//   "right"  : the left edge stays put (the left-hand side)
+//   "center" : equally both ways, the box stays centred on top. The widget's bounds grow both
+//              ways too, so its parent must keep it centred (like the clock in Bar.qml), not a
+//              Row, which would push the box sideways.
+// It only draws and animates: the owner (PillBox) sets `open` and handles the toggleRequested
+// (left click on empty space) and dismissRequested (Esc) signals.
+//
+//   MorphCard {
+//       open: …; grow: "left"
+//       boxWidth: …; cardWidth: 430; cardHeight: 300
+//       strip: Row { … }      // the pills, at the edge that stays put
+//       Item { … }             // the card's content, fading in as it opens
+//   }
+//
+// The bounds of this item are the open card's final size (not animated): a pointer that's
+// ahead of the opening animation still counts as inside, and Qt only delivers hover to
+// children inside their parent's bounds — so the owner's size must follow it too.
+Item {
+    id: mc
+    property bool open: false
+    property int boxWidth: 0
+    property int cardWidth: 0
+    property int cardHeight: 0
+    property string grow: "left"            // "left", "right" or "center", see above
+    // ≥ 0: where the strip sits along the open card's top instead (the card moved to stay on the
+    // screen, its tabs where they were: PillBox.slide)
+    property real stripAt: -1
+    // x of something `inner` wide inside something `outer` wide, by the grow direction
+    function place(outer, inner) {
+        return grow === "right" ? 0 : grow === "center" ? Math.round((outer - inner) / 2) : outer - inner;
+    }
+    property color color: Theme.bg         // e.g. a muted tint on the closed box
+    // square bottom corners: where a bridge flares out of the box's edge (PillBox)
+    property bool squareBottomLeft: false
+    property bool squareBottomRight: false
+    property int acceptedButtons: Qt.LeftButton
+    // on a bottom bar (drawn upside down, Bar.qml): what has to read the right way up is turned back
+    property bool flipped: false
+    // keys while the card has focus; Esc closes unless the widget accepts it first
+    signal keyPressed(var event)
+    // a click on the card's empty space; left pins/unpins unless the widget handles it
+    signal clicked(var mouse)
+    signal dismissRequested()   // Esc (unless a keyPressed handler took it)
+    signal toggleRequested()    // left click on empty space (unless a clicked handler took it)
+    readonly property alias hovered: hover.hovered
+    property bool lit: false                // outlined in the accent colour (keyboard navigation is on it)
+    property int litLeft: 0                 // …only from here to litRight from the right (a morphing pill's card, CardPill.morph)
+    property int litRight: 0
+
+    readonly property alias card: card
+    property alias strip: stripSlot.data
+    default property alias content: body.data
+
+    width: open ? cardWidth : boxWidth
+    height: open ? cardHeight : Theme.pillHeight
+    HoverHandler { id: hover }
+
+    Rectangle {
+        id: card
+        width: mc.open ? mc.cardWidth : mc.boxWidth
+        height: mc.open ? mc.cardHeight : Theme.pillHeight
+        x: mc.place(mc.width, width)
+        radius: mc.open ? Theme.cardRadius : Theme.radius
+        bottomLeftRadius: mc.squareBottomLeft ? 0 : radius
+        bottomRightRadius: mc.squareBottomRight ? 0 : radius
+        color: mc.color
+        border.width: mc.open ? 1 : 0
+        border.color: Theme.border
+        clip: true
+        Behavior on width  { NumberAnimation { duration: Theme.anim; easing.type: Easing.OutCubic } }
+        Behavior on height { NumberAnimation { duration: Theme.anim; easing.type: Easing.OutCubic } }
+        Behavior on radius { NumberAnimation { duration: Theme.anim } }
+        Behavior on color  { ColorAnimation { duration: Theme.ms(150) } }
+
+        focus: true
+        Keys.onPressed: e => {
+            mc.keyPressed(e);
+            if (!e.accepted && e.key === Qt.Key_Escape) {
+                mc.dismissRequested();
+                e.accepted = true;
+            }
+        }
+
+        // click anywhere not interactive: pin open / close
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: mc.acceptedButtons
+            cursorShape: Qt.PointingHandCursor
+            onClicked: m => {
+                m.accepted = false;      // a handler of `clicked` sets this to take the click
+                mc.clicked(m);
+                if (m.accepted || m.button !== Qt.LeftButton) return;
+                mc.toggleRequested();
+            }
+        }
+
+        // beside a morphing pill's card (litLeft/litRight: the other tabs' room), the tabs' colour runs on
+        // down the card and fades into the card's own, so the tabs don't end in a step of colour
+        Rectangle {
+            id: side
+            // (kept while the card closes: the room goes to 0 at once, the card shrinks after)
+            property int w: 0
+            readonly property int now: mc.litLeft > 0 ? mc.litLeft : mc.litRight
+            readonly property bool onLeft: mc.litLeft > 0 || (mc.litRight === 0 && keptLeft)
+            property bool keptLeft: true
+            onNowChanged: if (now > 0) { w = now; keptLeft = mc.litLeft > 0 }
+            opacity: mc.open && now > 0 ? 1 : 0
+            visible: opacity > 0 && w > 0
+            Behavior on opacity { NumberAnimation { duration: Theme.ms(mc.open && side.now > 0 ? 200 : 120) } }
+            // inside the card's border, rounded like it on the card's own edge
+            x: stripSlot.x + (onLeft ? 1 : mc.boxWidth - w)
+            y: 1
+            width: w - 1
+            height: card.height - 2
+            topLeftRadius: onLeft ? card.radius - 1 : 0; bottomLeftRadius: onLeft ? card.radius - 1 : 0
+            topRightRadius: onLeft ? 0 : card.radius - 1; bottomRightRadius: onLeft ? 0 : card.radius - 1
+            // (no flip of its own: on the bottom edge the whole box is mirrored, and so is this)
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Theme.bgRaised }
+                GradientStop { position: Math.min(1, Theme.pillHeight / Math.max(1, side.height)); color: Theme.bgRaised }
+                GradientStop { position: 1.0; color: mc.color }
+            }
+        }
+
+        // the pills, at the edge that stays put (or in the middle)
+        Item {
+            id: stripSlot
+            x: mc.open && mc.stripAt >= 0 ? mc.stripAt : mc.place(card.width, mc.boxWidth)
+            width: mc.boxWidth
+            height: Theme.pillHeight
+            transform: Scale { origin.y: stripSlot.height / 2; yScale: mc.flipped ? -1 : 1 }
+        }
+
+        // the card's content, fading in as it opens
+        Item {
+            id: body
+            x: mc.place(card.width, mc.cardWidth)
+            width: mc.cardWidth
+            height: mc.cardHeight
+            transform: Scale { origin.y: body.height / 2; yScale: mc.flipped ? -1 : 1 }
+            opacity: mc.open ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: Theme.ms(mc.open ? 200 : 80) } }
+        }
+    }
+    // keyboard navigation is here (lit): an outline drawn over the card, since its own border lies
+    // under the tabs; where a panel's bridge joins the box, the bridge covers it
+    Rectangle {
+        visible: mc.lit
+        x: card.x + mc.litLeft; y: card.y; width: card.width - mc.litLeft - mc.litRight; height: card.height
+        topLeftRadius: mc.litLeft > 0 ? 0 : card.radius; topRightRadius: mc.litRight > 0 ? 0 : card.radius
+        bottomLeftRadius: mc.litLeft > 0 ? card.radius : card.bottomLeftRadius
+        bottomRightRadius: mc.litRight > 0 ? card.radius : card.bottomRightRadius
+        color: "transparent"
+        border.width: Theme.px(2); border.color: Theme.accent
+    }
+}

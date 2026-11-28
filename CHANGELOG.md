@@ -1,0 +1,356 @@
+# Changelog
+
+What changed from one version to the next. The newest is first.
+
+## Unreleased
+
+- **A card on a bottom bar no longer ends under its tabs**: a view keeps its top row for the box's
+  tabs, which on a bottom bar are at its other end; the card is a tab row taller there (sound's last
+  line was under them).
+- **Mail without an account**: it says how to set it up ("python3 …/pills/mail/scripts/setup.py") and
+  doesn't keep trying to start; it starts by itself once aerc has an account.
+- **The bar scrolls sideways as the very last resort**: when every step is taken and it still doesn't
+  fit (a phone-sized screen, a big scale), the rows lay out as wide as they need and slide. The
+  wheel over a gap, Shift+wheel anywhere (a pill's own wheel lets Shift go), a touchpad's sideways
+  swipe; ‹ › at the edges show there's more; keyboard navigation keeps its pill in view.
+  `"overflow": "scroll"` scrolls instead of using the second row.
+- **The second row opens during keyboard navigation** (its pills come after the bar's), and a card
+  there covers its neighbours instead of pushing them off the screen. Checked on the bottom edge
+  (the row comes up above the bar) and with two monitors (each bar decides for itself).
+- **⋯ opens a second row instead of a list.** On a narrow screen the bar moves whole boxes (a box is a
+  group you made) to a row under the bar, over the windows, each in its own section; ⋯ opens it on
+  hover, a click keeps it open, and its pills are the real ones, cards included. `"hide <name>"` in
+  `giveWay` takes a box's name or a pill's (its box moves); the defaults lost "hide cava" and "hide
+  phone" (the messages box stays: the notifications' popups show under it).
+- **When the steps run out**, more boxes move by themselves, from the rows' inner ends outwards
+  (then the centre's from its ends): a row's outermost box stays (the workspaces, ⏻), and so does
+  one with popups. The log names them, to put in your own `giveWay`. A second row too full for its
+  three sections wraps onto more lines, in the bar's order. A wider screen takes the steps back at
+  once (as far as their room fits), and steps follow each other faster (0.4 s).
+- **Optional pills give way first.** Cava is `optional`: on a narrow screen it stays away (and off)
+  before anything else gives way, and comes back only with room for all of it. `"optional": false`
+  on its entry keeps it.
+- **No more silently shadowed names**: tests/names_test.py fails on a pill declaring a property the
+  framework has, or an id named like a property of its file (cava's bar count, Signal's `shown` and
+  the launcher's `compact` each were; the launcher's is `searchOnly` now).
+- **The room beside a card is the box's to give** (`PillBox.sideRoomOf`): a pill beside a card that
+  grew out of its neighbour gets that column, whoever's card it is. Cava uses it (any side, any edge),
+  and gets a `direction` setting for its bars in the bar: "up", "down" or "center".
+- **Music opened as a plain card** (not at its box's end) no longer draws under the box's tabs.
+  `topFor(mode)` (the room a plain card's tabs take) is now every card pill's, not only the launcher's.
+- **Pills shrink away and grow back** instead of popping (cava when the music stops, any pill whose
+  `shown` changes); their box stays until they're gone. Not with reduceMotion.
+- **Lock keys: small, and switches.** Num Lock is a "1", Caps Lock an "a" or "A"; on, they take the
+  focused colour with a tiny lock (no "Num"/"Caps" text: about half as wide). A click switches the key
+  where you allow it (an opt-in in the installer: `sudo pills/lockKey/install.sh`, write-only access to
+  keyboards); otherwise, and for a remapped Caps Lock key, they show the state as before.
+- **Music player: the queue can be hidden.** A ≡ button by the controls shows or hides the queue and
+  playlists (the player narrows to the track; remembered across restarts). Its Close × is gone: Esc,
+  or a click anywhere that isn't a button, closes it. Play now sits centred under the cover.
+- **Music without MPD (YouTube in a browser, Spotify): the player is the track alone.** The empty
+  queue column with "available when MPD is the active player" is gone; Close sits in the cover's corner.
+- **Beside a card that grows out of its pill (the music player), the other tabs' colour runs down the
+  card** and fades into the card's own; it stopped at the tabs in a step. Any box, either bar edge.
+- **cava next to the music card**: while it peeks, cava's bars reach down to the card's bottom; in the
+  expanded player only the strip down its side is left (the bars in the bar give way to it). On the
+  bottom edge both grow upwards with the card (the strip used to stay at the pill).
+- **The system card for the keyboard and screen readers**: ↓ steps through CPU, RAM, the GPU, the
+  disks, each process and the bar's own use, each said in words ("RAM 12 percent, 0.9 of 7.7
+  gigabytes"); it had nothing to step to. A notification's line breaks are no longer read as "br".
+- **All settings: the ↺ buttons say what they do** ("Reset") to a screen reader; they said nothing.
+- **Mail starts again after a restart.** The folder move left `mail.py` looking for its helper in
+  `elements/python`; a daemon started since then couldn't run. `tests/imports_test.py` now runs every
+  script once, so a moved import fails a test.
+- **Hidden pills rest.** A backend polls for its tab only while one of its pills is seen, on a bar
+  or open in ⋯ (`elements/Seen.qml`; both monitors' bars share it): the system pill's sampling and the
+  phone's status stop while the bar has hidden them. Services (alarms, new mail) always run.
+- **A config written in place no longer flips the bar to its defaults.** A program writing the
+  config in place empties it first; read at that moment (and the next change lost), the bar
+  showed the defaults, English included. The config is read once more after a change settles, and
+  a sudden empty file is only believed if it still is then.
+- **Hidden pills stay in reach: ⋯.** What the bar hides for room (`giveWay`) is listed in ⋯ at
+  the inner end of its row. Hover shows the list; a click opens a panel like All settings, the hidden
+  pills on the left and the chosen one's own card on the right (the pill itself, nothing copied; the
+  bar doesn't move). ↑/↓ move in the list, Enter or a click chooses, → goes into the card, Esc back.
+  A hidden pill's keybind (calendar, departures, mail …) opens it there too.
+- **Cards built as they open.** A card's content can be a Component (`peekView` / `fullView`),
+  made when it opens and dropped after: a closed card holds nothing. Measured in a VM, the bar's own
+  memory with every card that way: −19 % on one monitor, −22 % on two. Seventeen pills
+  (weather, clock, power, updates, Bluetooth, system, sound, capture, notifications, config check,
+  calendar, departures, launcher, phone, mail, settings, the example). Music stays as it is: its card grows out of
+  the pill, and part of it shows while it's closed.
+- **No room for a card: it covers its neighbours instead of pushing them.** An open card pushes the
+  other boxes of its row aside; on a narrow screen (or with a long row) that pushed them into the next
+  row, where they ran together. Now the bar checks the room first (from the rows as pills, so it
+  doesn't change while the card opens): without room the card is drawn over its neighbours, which
+  stay where they are. With room, cards look exactly as before. (For a few hours it opened as a
+  panel instead, which turned most cards into panels on a full bar.)
+- **Found by install tests in a clean machine** (minimal bar without ⚙, a screen-reader user,
+  mirrored and bottom layouts, Japanese): the clock no longer needs KDE Connect; an alarm rings on
+  the phone through the phone pill (the `phone.ping` hook), only when it's on the bar. The login
+  screen's theme followed the bar again (an import left behind by the move to `elements/scripts/`).
+  No wallpaper error when hyprpaper or ImageMagick isn't installed. No "dropped operation" warnings
+  at a first start. A tray icon the icon theme doesn't have shows the app glyph, not a magenta
+  square. The installer: the theme question doesn't mention ⚙ when ⚙ isn't chosen; no screen
+  question outside Hyprland (there are no monitors to ask about); Japanese pill descriptions fit
+  the terminal; on the text console (no font for Japanese) the installer is in English, the bar in
+  Japanese (a language's `"console": false`); no stray colon after `[Y/n]` in the setups.
+- **Folders by who they're for**: `tools/` is split. `commands/` holds what you run yourself
+  (`install.py`, `check.py`, `report.py`, `restart.sh`), `devtools/` what working on ostrobar needs
+  (`docs.py`, `lang-check.py`, `contrast.py`, `check-pill.py`, `demo/`), `tests/` the tests
+  (was `tools/test/`), and the shared code moved into `elements/scripts/` (`needs.py`, was most of
+  `tools/check.py`; `lang.py`, `configtext.py`, and `ostrobar.py` from `elements/python/`: a Python
+  pill's import is unchanged). `tests/structure_test.py` keeps it so.
+- **Card layout elements**: `CardList`, `CardRow`, `CardColumns`, `CardGrid` lay a card out from
+  the theme's spacing, and the keyboard moves through them by their structure (WAI-ARIA's patterns:
+  ↑/↓ in a list, ←/→ along a row, panes, a grid keeping its column), with a list's "3 of 8" for a
+  screen reader. The ⚙ card (and All settings → Theme) and Updates use them: ↓ into ⚙ lands on
+  the first theme (it was the second), a theme row says "3 of 8", ↑ from "All settings" lands on
+  the last theme. Bluetooth, Power, Capture, Sound, System, Config, Notifications and Phone use them too
+  (Sound: ↑/↓ from a volume slider keeps to the sliders; a notification says "1 of 25", its place in
+  the whole list, not just among the ones in view; so does an SMS conversation). The calendar: the
+  month (its bar and the grid) beside the agenda; ↓ from the month bar and ← from the agenda land on
+  the day, not the week numbers; the hover calendar says "November 2026, Open the full calendar"
+  (it read every number on it) and Enter there lands on today (it was the first week number); the
+  event view and the new-event form go top to bottom, their buttons along a row. Departures: the
+  stop and its buttons one row, the line chips (over several lines: `CardFlow`, ↑/↓ line to line)
+  and the walk time beside them, each departure and trip saying "3 of 12", the credits last. Mail:
+  the top bar, then the folders, the messages ("3 of 50") and the message side by side; an open
+  message's head (said in full) holds its buttons: ↓ into them, ↑ back to it, ↓ on to the text;
+  the compose form top to bottom. Launcher (pinned): the field, the tabs, the results ("3 of 26");
+  emoji and symbols a grid (↑/↓ keep the column), each saying its name too ("🎃 jack-o-lantern").
+  Clock: the Timer / Alarm tabs, then each pane's rows top to bottom; an alarm is a row (on, every
+  day, delete) and says which it is ("07:00, tomorrow · in 14 h, on"; it said "On, on"). The same
+  place in the next row only where the rows are alike, with as many cells. Music: the hover card's
+  buttons, then its seek bar; the full view's track (seek bar, buttons) beside the queue or the
+  playlists ("3 of 12"), whose tabs say which is shown ("Playlists, on"). Weather: the place, now
+  (then its wind, rain, humidity, sun), the hours, the days ("3 of 7"). A part that's a stop itself
+  is landed on first, before what it holds. All settings: the sections (one stop, ↑/↓ change it)
+  beside the one open, each section's rows top to bottom, chips along a row or line to line.
+  Python pills' cards too. Entering the full calendar lands on the day (it was the first week
+  number). `navSection` is gone: panes side by side are `CardColumns`.
+- **Mail filters** over the list of messages: All · Unread · Starred · With attachments (standard
+  IMAP search, any server; in a Gmail search too); the Unread button left the top bar.
+- **Mail after an update**: the mail process (it outlives the bar, to keep the password) noticed
+  nothing when the bar was updated and went on with the old code; now it exits when its script
+  changes and the bar starts the new one.
+- **Notifications**: the heading and its buttons (Do not disturb, Clear all, now icons) in the
+  card's top row, beside the box's tabs, as the other cards have them.
+- **The installer on its own**: `install.sh` downloaded by itself (or piped: `curl … | bash`) fetches
+  the rest: git if it's missing (with the system brought up to date), ostrobar cloned into
+  `~/.config/quickshell/ostrobar` (or the one already there), then the installer there carries on with
+  the same options, its questions read from the terminal. How-to: [install with only the
+  installer](docs/how-to/install-with-only-the-installer.md) (and how to read it first).
+- **cava along the expanded music player**: next to the music pill in its box, cava grows down
+  the whole side of the expanded player, as wide as it is in the bar, its bars reaching out from
+  the player's edge (on either side).
+- **The phone's setup on a fresh install**: run from the text console (before the first login), it
+  says that KDE Connect starts with the desktop and which command pairs the phone from there (it
+  said the daemon doesn't answer, start it); in the desktop it starts KDE Connect itself if it
+  isn't running.
+- **Without ⚙, the config by hand**: when the settings pill isn't chosen, the installer says where
+  the config is and that the bar follows each save, how to open it in your editor, and offers one
+  when there's none (nano: simple; vim: powerful, to be learned).
+- **Your settings in a folder of their own from the start**: the installer makes
+  `~/.config/ostrobar/config.json` (empty: the defaults) even when nothing is chosen, and says to keep
+  that folder in your dotfiles (GNU stow, a git repository) to back it up; a `config.json` still in
+  the bar's folder is offered to move there.
+- **Installing on a fresh Arch** (tried end to end in a new VM): the installer offers a full system
+  update first when Arch's package lists are more than a day old (a fresh install's are as old as
+  its medium; the mirrors had dropped a file, and every pill's packages failed with it); the guide
+  and the README start with `sudo pacman -Syu --needed git`. No "file not found" warnings at the first
+  start (the bar's state files are written then).
+- **Mail with any server, not just Gmail**: a mail sent is saved under Sent (only Gmail files it
+  by itself: elsewhere it was nowhere), and a search works (it used Gmail's own search words, which
+  other servers don't have: now the standard IMAP search in the open folder, with the filters). The
+  search field says "Gmail syntax" only on Gmail. Tested with a mail server of its own in the test VM
+  (Dovecot, OpenSMTPD).
+- **A timer survives a restart of the bar**: running (on to the same end) or paused; it was rung by
+  its systemd timer but gone from the pill and the clock panel.
+- **The keyboard and screen readers, the rest**: Super+B with a card or panel pinned open goes into
+  it (it closed everything); after "All settings" the keyboard is in the panel (it rested on
+  nothing); a pinned card doesn't take the keyboard from the navigation (a screen reader announced
+  mail's search field); while a message loads the keyboard waits, not on the card's first stop;
+  a field that takes the keyboard later (mail's reply) is followed into. Emoji have their names in
+  your language (GTK 3's CLDR names), searched with the English ones.
+- **Card or panel, your choice**: every pill that opens a card can open as a card (out of its box)
+  or as a panel (below the bar): `{ "phone": { "opensAs": "card" } }` on its entry in the bar, or
+  ⚙ All settings → Pills (its own way stays the default). Tried for every card pill both ways; the
+  calendar and the launcher now also work as cards.
+- **Cards stay on the screen**: a card that would reach past the screen's edge rests against it and
+  grows the other way from there; its box and tabs stay where they are, partway along the card's
+  top (the launcher's card, left of the middle, went off the left edge).
+- **`tools/check-pill.py <pill>`**: how a pill does with the keyboard and a screen reader, on the
+  running bar: every stop in its card and what's said, what Tab reaches, Esc back, what says nothing
+  or only a sign; `--orca`: what Orca really says. For anyone making a pill (it reports, it isn't a
+  rule); `docs/how-to/make-a-pill.md` says what comes for free from the elements and what only the
+  pill can say. `ipc call bar navTo <pill>`: the keyboard straight to a pill.
+- **Card headings in one place**: every card's title beside the box's tabs is centred on them, 16 px
+  after them (they were at three heights and three distances); `CardHeading`, `CardHeaderRow`. In
+  a panel (Phone, the mail client, All settings) on the panel's top row, 16 px in, the same look:
+  each card's heading is right whichever way it's shown.
+- **Pills even on both sides**: a pill's icon or text has as much room left as right (measured
+  pixel by pixel, within 1 px). Its width was its content + 18 px whatever its inset (⏻: 12 left,
+  6 right), and icons were measured by their advance, not by what they draw (`Glyph`). Calendar and
+  clock each even (they were 10/6 and 6/10), music's cover and its text too. It holds for any text:
+  icons, words, other scripts, emoji, fallback fonts (`InkText`; `Glyph` is it in the bar's font),
+  and it's checked: `layout_test.py` (tabs draw with `Glyph`, nothing placed beside the tabs by
+  hand), `glyphs.sh` (text measured as drawn), `padding.py` (each pill on screen), all three in
+  `vm_features.sh`. The cards look exactly as before (compared pixel
+  by pixel); the others keep moving by where things are until they're moved over.
+- **Accessibility in the installer**: it asks whether you use accessibility aids (default no), then
+  what you need: a screen reader (Orca at login and on Super+Alt+S, a terminal it can read: GNOME
+  Terminal or Xfce Terminal, as GNOME Console is silent to Orca; Firefox),
+  zoom (GNOME's keys), large text, high contrast, reduced motion, a large cursor, an on-screen keyboard
+  (squeekboard). What's there already isn't asked about; `--undo` takes it back, the GNOME settings too.
+  ⚙ All settings → **Accessibility** shows which are set up and opens the step in a terminal
+  (`install.py --access`). Every question is on the prompt line, with what's chosen, for a screen
+  reader. Settings: the section notes and the ⚙ card's "new apps" and "packages gone" texts are read;
+  Look's sliders say what they set and their value in words ("Storlek, 125 procent"); a terminal
+  opened from the ⚙ card gets the keyboard.
+- **From a fresh Arch, by ear** (tested in a fresh VM): the installer sees a console screen reader
+  (espeakup, brltty) and starts with it ticked; with a screen reader it offers espeakup, no SDDM (it
+  can't be read) but logging in on the console, and says the keys to start from last.
+  **Super+B** for the bar is now added by the installer, for everyone (it was only in the dotfiles).
+- **The terminal the bar opens** is `$TERMINAL`, else the first one installed (it was kitty): the
+  launcher's terminal apps, Update, the apps' set-up, your config in an editor. The updates pill's
+  `terminal` setting is `""` by default (the bar's).
+- Screen readers: buttons that do something (clear, restart, snooze, connect, Set up …) no longer say
+  "off". Nothing in a card is silent any more: rows are read by what they show (mail, launcher,
+  notifications, power, sound devices), icon buttons have names (mail, departures, mute, volume), and
+  the system card is read out on ↓. The weather card is stepped through part by part: now, wind, rain,
+  humidity, sun, the hours (one stop, ←/→ along them) and the days, in words ("0,5 millimeter",
+  "2 meter per sekund från norr").
+  The clipboard history can live in RAM (cliphist's `db-path` in /run/user/<id>, how-to); the
+  Clipboard tab's thumbnails are kept there too, no longer in ~/.cache. The installer sets the clipboard history up when
+  the launcher is on the bar: cliphist's watchers at login, the history in RAM, an old one on disk moved.
+  The launcher's Clipboard tab hides entries that look like passwords, keys or tokens (copied from
+  elsewhere than KeePassXC), on screen and to screen readers; Enter still copies them.
+  Fields for secrets must be in password mode (`tools/test/secret_fields.py`); Orca then neither says
+  nor logs what's typed.
+  The music card reads its own tabs, queue and position ("Position 1:23 av 5:43"), not the pill's
+  name; the timer's −5m says "5 min mindre"; a focused field isn't said twice.
+- **Mail with the keyboard and a screen reader**: Enter on a message goes into it once it's loaded, on its
+  header (subject, from, when, to); ↓ the reply buttons, then the text, read as plain text. The card's
+  three columns (folders, messages, the message) keep ↑ / ↓ in their own.
+- **Screen capture with a screen reader**: each tile says its shortcut ("Skärmbild: Område, Print").
+- **Updates with a screen reader**: each update is a stop ("ripgrep, från 15.2.0-1 till 16.0.0-1"), and
+  the refresh button says "Sök efter uppdateringar" (not to be mixed up with "Uppdatera", which installs).
+- **Python pills with the keyboard and a screen reader**: every item is a stop and is read (a toggle on/off,
+  a slider what it sets); `spoken=` gives an item its words, `pill.show(name=…)` the pill's name, and
+  `pill.n()` the plural forms, with the bar's rules (`plural_test.py` keeps them the same). Each language
+  file names its decimal mark ("decimal").
+- **Settings with the keyboard and a screen reader**: a theme is read before its variants, ↓ goes row by
+  row (it skipped rows), All settings says its sections ("Utseende, avsnitt 2 av 9"), Esc in a section
+  goes back to the list of sections (it closed the panel); with Super+B too.
+- **Departures with a screen reader**: the stop, each departure ("40 mot Tumba, om 8 minuter, 20:41,
+  gå om 3 minuter", or "hinns inte") and each trip are stops of their own; the pill says the next one in
+  words; a reminder button says which departure; Enter on a destination goes to its first trip.
+- **Plural forms** in the language files (`L.n`): "om 1 minut" / "om 6 minuter" from one entry, with each
+  language's own forms (Polish three, Japanese one); `lang-check.py` checks them.
+- **Keyboard navigation (Super+B)**: Enter uses an element and stays, like Space (it closed the card:
+  Enter on a mail opened nothing, a chip on the departure board closed it). Button pills (workspaces,
+  the music client, the tray, the lock keys) can be reached and pressed. A window opened from the bar
+  gets the keyboard (it went back to the window before). It starts where you left off, not always at the left end
+  (`keyboardStart`: an end, the middle or a pill; All settings → Bar).
+- **Input methods** (fcitx5, IBus): the bar's fields compose Japanese, Chinese, Korean … (にほん → 日本).
+  The installer connects an installed one to the apps and the bar (`QT_IM_MODULES`, started at login),
+  and Japanese brings fcitx5 with mozc along. With one, the bar takes no focus grab (it stops the input
+  method), cards close on a click elsewhere all the same. Tested in the VM.
+- **Calendar events**: a click (or Enter) opens an event in full, with Edit (changed in place, in its
+  calendar) and Delete (asks first); Google's events too. Keys much as Google Calendar's: c new
+  event, e edit, Delete, d / w day / week view, p / n previous / next, ? lists them.
+- **Screen readers**: every pill, button and field tells a screen reader (Orca) what it is, in the
+  bar's language; `tools/test/a11y_tree.py` shows what it gets. Hidden cards stay out of
+  it: Orca hears only the pills and the open card. With the keyboard (Super+B) Orca says where you are at
+  each step. The calendar's days are a grid: the arrows move a day or a week, Home/End and PgUp/PgDn
+  too, and each day is read in full (date, today, holidays, how many events); ←/→ in the open
+  calendar now move a day, not a month (PgUp/PgDn do that). Enter on a day goes to its events, read one by
+  one, and Tab goes through the new-event form in order. [Make the bar easier to see and
+  use](docs/how-to/accessibility.md) gathers all of it.
+- The phone's "new message" field showed "+Theme.px(46)" in its example number since the last
+  release's size change; fixed.
+- **Standard sizes**: gaps, margins, controls, cards and text all come in steps from the theme (a
+  4 px unit, a 200 px column, named text sizes), and **Size** (All settings → Look, 75–200 %) makes
+  the whole bar bigger or smaller. Some cards changed a little to fit the steps (most are 400 wide).
+- **Readable text**: `"contrast": "readable"` (All settings → Look) makes every text colour that reads
+  under WCAG AA (4.5:1) on the bar just dark or light enough, keeping its hue; and a **High contrast**
+  theme, dark and light, at 7:1 (AAA). `tools/contrast.py` measures every theme.
+- **Reduce motion**: `"reduceMotion": true` (All settings → Look → Motion): no animation, and nothing
+  blinks, breathes, scrolls or bounces by itself.
+- **Not by colour alone**: a paused timer shows ⏸, a snoozed alarm its snooze sign, a failed update
+  check ⚠, and holidays in the calendar are underlined, besides their colours.
+- **All settings**: a big panel from ⚙ (**All settings →**, or `ipc call settings open`) with every
+  section down the left: theme, look and bar as in the card, plus **Date and time** and **Units**,
+  which until now were in the config file only, and **Pills**: each pill's settings with their help (listed values as chips; a setting that only applies with another's value, like the weather's Open-Meteo `model`, shows only then: `"shownWhen"` in a pill's `<Name>Config.json`), **Apps in the theme**: the installed apps that follow the theme, on or off, **Rules** (a card per rule) and **Wallpaper** (your pictures per theme). The ⚙ card is now the quick one: the themes and the rules switch.
+- **°C or °F**: `"units": { "temperature": "fahrenheit" }` in your config, for the weather and the
+  system pill; by default it follows the language's region. A pill can have its own.
+- **Dates and times your way**: `"dateTime"` in your config sets a 12- or 24-hour clock, the date
+  format (presets or your own pattern), the week's first day and week numbers, for every pill; by
+  default they follow the language. A pill can have its own (`{ "clock": { "dateTime": … } }`).
+  The calendar starts its weeks on that day, with ISO or US week numbers.
+- **The docs, reorganised** ([Diátaxis](https://diataxis.fr)): tutorials in `docs/tutorials/` (getting started,
+  your first pill), how-to guides in `docs/how-to/` (one task each), concepts and the architecture in
+  `docs/explanation/`, the reference in `docs/reference/` (config, commands, keys, requirements, the framework, theme
+  files, memory and CPU), and a README in every pill's folder. `docs/guide.md` and `docs/building.md`
+  are gone: their text is in those. `tools/docs.py` writes the parts that come from the bar's own
+  files; `tools/test/links.py` checks every link.
+- **The bar at the bottom**: `"barEdge": "bottom"`, or ⚙ "Bar position". Bars on both edges at once:
+  `"bar": { "top": { … }, "bottom": { … } }`. Cards, panels and popups open away from the edge; on
+  a bottom bar ↑ goes into a card. One monitor's bar elsewhere: `"monitors": { "DP-1": { "barEdge": "bottom" } }`.
+- **For pill makers**: `CardPill { morph: true }` grows the card out of the pill alone, the way the
+  music card does (the framework draws the pill, its colour and the text's timing; the view places
+  itself from `tabRect` and `bodyRect`). `drawsPill`, `outlineLeft` / `outlineRight` and
+  `MorphCard`'s `stage:` are gone.
+- **More browsers** follow the theme: LibreWolf, Floorp and Waterfox (like Firefox; LibreWolf at its
+  next start only, it has an autoconfig of its own), and Chrome, Brave and Edge (like Chromium: their
+  GTK mode). `tools/check.py` no longer asks for a browser (or Thunderbird) you don't have.
+- **qutebrowser** follows the theme live (its `config.py` sources the bar's file; the install helper
+  adds the lines).
+- **Install helper**: `./install.sh --apps [APP …]` hooks up only the apps that follow the theme (an
+  app installed later), without the rest; a pill that's set up already (calendar, mail …) is only
+  offered again, not set up anew; it says "update" for a config you have; the apps the bar themes
+  by itself (the browsers, GTK …) are listed too; the browsers' autoconfig is only offered for the
+  browsers in question, and says what an older version is. `ipc call theme apply` writes the apps'
+  theme files again.
+- **Your config follows what's installed**: after pacman installs an app the theme can reach, the
+  bar asks once (Set up opens the install helper for it in a terminal, Leave it out, Not now); an
+  app that's removed is taken out of `themeApps`; a pill whose package is removed is offered to be
+  taken off the bar (or kept). ⚙ shows a dot and the same choices while something waits. The
+  install helper writes only the apps that are installed into `themeApps`.
+- **Changes to your config touch only that entry**: taking a pill off the bar or changing one app in
+  `themeApps`, or a size or font in ⚙, leaves the rest of the file as you wrote it, comments too
+  (docs/guide.md, "The config file").
+- **Swedish**: a pill is a *piller* (ett piller, pillret, pillren).
+- **Python pills**: toggles, sliders, clickable rows and scrolling lists on the card
+  (`toggle`, `slider`, `row(…, action=…)`, `listing`); the example pill uses each.
+- **Firefox** follows the theme, like Zen: at its next start, or at once with the autoconfig
+  (`theming/apps/autoconfig`, now shared by Firefox and Zen; run its `install.sh` again with sudo, it
+  takes the old Zen-only one out). Zen without the autoconfig now gets the colours at its next start too.
+- **Zen** keeps its own look in a light / dark scheme the bar hasn't had a theme for yet (its colours
+  were missing there before).
+
+## 0.1.0 (2026-11-23)
+
+The first version.
+
+- **Pills** for workspaces, the window title, the Hyprland submap, Signal, music (any player, with
+  cava's audio bars), the calendar (khal and vdirsyncer: CalDAV, Google or local), the clock (timers
+  and alarms), mail (a full IMAP/SMTP client), notifications, your phone (KDE Connect), public
+  transport departures (SL, Switzerland), the weather (SMHI, Open-Meteo, MET Norway, DWD, FMI),
+  Bluetooth, sound, the tray, lock keys, the network, the system, updates, screen capture, settings,
+  power and a launcher with apps, files, symbols, emoji and the clipboard history.
+- **PillBoxes** group pills, in the left, centre or right of the bar; a pill gives way (shrinks or
+  hides) when the bar gets crowded.
+- **Themes**: seven families, most with light and dark variants, your own themes next to them, and
+  the rest of the desktop in the same colours (GTK, Qt, the terminal, window borders, Zen, Chromium,
+  Thunderbird, the lock screen, the wallpaper). Rules switch the theme, the night light and the
+  wallpaper by the clock or the sun.
+- **Settings** in the ⚙ card: the theme, the language (English, Swedish), sizes, the background's
+  opacity and the fonts. Your choices are kept in `~/.config/ostrobar/config.json`, checked when the
+  bar loads (a broken file falls back to the last good one).
+- **Your own pills** in `~/.config/ostrobar/pills`, next to the built-in ones.
+- **Keyboard**: Super+B moves through the bar and its cards.
+- **The installer** (`install.sh`): Hyprland 0.57 or later, Quickshell 0.3.2 or later, the packages
+  each chosen pill needs, the pills' own setups (accounts and passwords go to your keyring), and
+  `--undo` for everything it changed.

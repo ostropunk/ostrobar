@@ -1,0 +1,29 @@
+/* {{app}} in the bar's theme ({{theme}}), written by ostrobar/theming/apply.py from theming/mozilla.css:
+   edit that, not this. The profile's chrome/ostrobar.css has one of these for the last dark and one
+   for the last light theme; the app's userChrome.css and userContent.css (theming/apps/<app>)
+   use them. Loaded at start, and again when it changes if the app has ostrobar's autoconfig
+   (theming/apps/autoconfig: Firefox, Zen). Only the app's own pages get the colours: web pages and mails can't
+   read them. */
+
+@-moz-document url-prefix("chrome:"), url-prefix("about:") {
+@media (prefers-color-scheme: {{scheme}}) {
+    :root {
+        --ob-bg-dim: {{bg:dim}};
+        --ob-bg: {{bg}};
+        --ob-raised: {{bgRaised}};
+        --ob-high: {{bgHigh}};
+        --ob-border: {{border}};
+        --ob-select: {{bgSelect}};
+        --ob-text: {{text}};
+        --ob-text-soft: {{textSoft}};
+        --ob-text-dim: {{textDim}};
+        --ob-text-faint: {{textFaint}};
+        --ob-accent: {{accent}};
+        --ob-highlight: {{highlight}};
+        --ob-on-accent: {{textOnAccent}};
+        --ob-error: {{error}};
+        --ob-warning: {{warning}};
+        --ob-good: {{success}};
+    }
+}
+}

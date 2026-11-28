@@ -1,0 +1,48 @@
+/* GTK 4 and libadwaita in the bar's theme ({{theme}}), written by ostrobar/theming/apply.py from
+   theming/gtk4.css: edit that, not this. ~/.config/gtk-4.0/gtk.css has one of these for the last
+   light theme and one for the last dark theme: libadwaita uses the one for its colour scheme. */
+
+@media (prefers-color-scheme: {{scheme}}) {
+:root {
+    --accent-color: {{accent}};
+    --accent-bg-color: {{accent}};
+    --accent-fg-color: {{textOnAccent}};
+    --destructive-color: {{error}};
+    --destructive-bg-color: {{error}};
+    --destructive-fg-color: {{textOnAccent}};
+    --success-color: {{success}};
+    --success-bg-color: {{success}};
+    --success-fg-color: {{textOnAccent}};
+    --warning-color: {{warning}};
+    --warning-bg-color: {{warning}};
+    --warning-fg-color: {{textOnAccent}};
+    --error-color: {{error}};
+    --error-bg-color: {{error}};
+    --error-fg-color: {{textOnAccent}};
+
+    --window-bg-color: {{bg}};
+    --window-fg-color: {{text}};
+    --view-bg-color: {{bg}};
+    --view-fg-color: {{text}};
+    --headerbar-bg-color: {{bgRaised}};
+    --headerbar-fg-color: {{text}};
+    --headerbar-border-color: {{border}};
+    --headerbar-backdrop-color: {{bg}};
+    --sidebar-bg-color: {{bgRaised}};
+    --sidebar-fg-color: {{text}};
+    --sidebar-backdrop-color: {{bg}};
+    --sidebar-border-color: {{border}};
+    --secondary-sidebar-bg-color: {{bg}};
+    --secondary-sidebar-fg-color: {{text}};
+    --secondary-sidebar-backdrop-color: {{bg}};
+    --secondary-sidebar-border-color: {{border}};
+    --card-bg-color: {{bgRaised}};
+    --card-fg-color: {{text}};
+    --dialog-bg-color: {{bg}};
+    --dialog-fg-color: {{text}};
+    --popover-bg-color: {{bgRaised}};
+    --popover-fg-color: {{text}};
+    --thumbnail-bg-color: {{bgRaised}};
+    --thumbnail-fg-color: {{text}};
+}
+}

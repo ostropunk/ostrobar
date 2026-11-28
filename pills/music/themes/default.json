@@ -1,0 +1,9 @@
+// The music pill's own look (PillTheme): the theme's yellow, so music is "the yellow one" in every
+// theme and still stands out (the light themes' yellows are dark golds). A file for one theme
+// (gruvbox/dark.json, …) next to this one changes it for that theme only.
+{
+    "colors": {
+        "pill": "yellow",           // the closed pill
+        "text": "textOnAccent"      // text and icons on it
+    }
+}

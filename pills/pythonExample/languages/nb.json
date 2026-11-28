@@ -1,0 +1,14 @@
+// The pythonExample pill's own text in Norwegian (Bokmål) (pill.t in pill.py; the bar's
+// languages/nb.json is looked in after this one).
+{
+    "strings": {
+        "Disks": "Disker",
+        "%1 GB free": "%1 GB ledig",
+        "%1: not there": "%1: finnes ikke",
+        "open": "åpne",
+        "Free space in the bar": "Ledig plass i baren",
+        "Too full at": "For full ved",
+        "checked %1": "sjekket %1",
+        "Check again": "Sjekk igjen"
+    }
+}

@@ -1,0 +1,45 @@
+// Nord, https://www.nordtheme.com/docs/colors-and-palettes
+// Icons, font and sizes come from themes/base.json. What each colour is for: docs/reference/theme-files.md, "Colours".
+{
+    "name": "Nord", "variant": "Dark", "order": 1,
+    "inherits": "base",
+    "desktop": { "nvim": "nord" },     // its nvim colour scheme (theming/)
+
+    "palette": {
+        "nord0": "#2E3440", "nord1": "#3B4252", "nord2": "#434C5E", "nord3": "#4C566A", "nord4": "#D8DEE9",
+        "nord6": "#ECEFF4",
+        "nord7": "#8FBCBB", "nord8": "#88C0D0", "nord9": "#81A1C1", "nord10": "#5E81AC", "nord11": "#BF616A",
+        "nord12": "#D08770", "nord13": "#EBCB8B", "nord14": "#A3BE8C", "nord15": "#B48EAD",
+        "textSoft": "#B6BECB",   // between nord4 and the comment grey
+        "textDim": "#8C96A8",
+        "comment": "#616E88",   // Nord's comment colour
+        "urgentBg": "#8F4A51"    // a darker nord11, for light text on it
+    },
+
+    "colors": {
+        "bg": "nord0",            // pills and cards
+        "bgRaised": "nord1",      // rows, tabs, fields on a card
+        "bgHigh": "nord2",        // hover on raised things, chips, separators
+        "border": "nord3",        // card borders, selected chips
+        "bgSelect": "nord3",      // text selection
+
+        "text": "nord4",
+        "textSoft": "textSoft",
+        "textDim": "textDim",
+        "textFaint": "comment",
+
+        "red": "nord11",
+        "orange": "nord12",
+        "yellow": "nord13",
+        "green": "nord14",
+        "aqua": "nord7",
+        "blue": "nord8",
+        "purple": "nord15",
+
+        "buttonText": "nord6",    // workspace names, a hovered icon
+        "buttonHover": "nord8",
+        "focused": "nord3",       // the focused workspace, a shown special workspace
+        "urgent": "urgentBg",
+        "muted": "nord10"         // do not disturb, muted sound
+    }
+}

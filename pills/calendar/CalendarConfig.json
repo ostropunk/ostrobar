@@ -1,0 +1,12 @@
+// CalendarPill: the date; hover: the month, click: calendar and agenda (khal).
+// What it needs besides Quickshell, and its settings with their defaults. Change a setting
+// in config.json, not here: { "calendar": { "defaultCalendar": "Personal" } }.
+{
+    // your calendars: khal, and where they come from (commands/install.py runs it; it runs by itself too)
+    "setup": "scripts/setup.py",
+    "dependencies": ["python", "khal", "vdirsyncer", "python-icalendar"],
+    "settings": {
+        // the calendar a new event goes in (as khal names it); "": the first one you can write to
+        "defaultCalendar": ""
+    }
+}

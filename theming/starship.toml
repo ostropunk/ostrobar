@@ -1,0 +1,21 @@
+# starship's colours in the bar's theme ({{theme}}), from ostrobar/theming/starship.toml: apply.py
+# writes ~/.config/starship.toml with this palette in place of its own [palettes.ostrobar]
+# (.bash_profile points STARSHIP_CONFIG at the result).
+[palettes.ostrobar]
+bg = "{{bg}}"
+text = "{{text}}"
+text_soft = "{{textSoft}}"
+text_dim = "{{textDim}}"
+text_faint = "{{textFaint}}"
+red = "{{red}}"
+orange = "{{orange}}"
+yellow = "{{yellow}}"
+green = "{{green}}"
+aqua = "{{aqua}}"
+blue = "{{blue}}"
+purple = "{{purple}}"
+accent = "{{accent}}"
+highlight = "{{highlight}}"
+success = "{{success}}"
+warning = "{{warning}}"
+error = "{{error}}"

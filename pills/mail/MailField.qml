@@ -1,0 +1,58 @@
+import QtQuick
+import qs.elements
+
+// One-line text field for the mail client (search, To, Cc, Subject).
+Rectangle {
+    id: fld
+    property alias text: fin.text
+    property alias input: fin
+    property string label
+    property string placeholder
+    signal accepted
+    signal key(var event)        // every key press in the input (set event.accepted to keep it)
+    // Tab / Shift+Tab move here (text inputs aren't in Qt's tab chain by themselves)
+    property Item next: null
+    property Item prev: null
+
+    height: Theme.px(30); radius: Theme.px(7)
+    color: Theme.bgRaised
+    border.width: Theme.px(1)
+    border.color: fin.activeFocus ? Theme.accent : Theme.border
+
+    Text {
+        id: flab
+        x: Theme.px(10); anchors.verticalCenter: parent.verticalCenter
+        text: fld.label
+        color: Theme.textDim
+        font.family: Theme.font; font.pixelSize: Theme.fs("small")
+        width: fld.label ? Theme.px(56) : 0
+    }
+    TextInput {
+        id: fin
+        Accessible.name: A11y.clean(fld.label || fld.placeholder)
+        Accessible.ignored: !visible
+        x: Theme.px(10) + flab.width
+        width: parent.width - x - Theme.px(10)
+        anchors.verticalCenter: parent.verticalCenter
+        clip: true
+        color: Theme.text
+        selectionColor: Theme.bgSelect
+        selectByMouse: true
+        font.family: Theme.font; font.pixelSize: Theme.fs("body")
+        onAccepted: fld.accepted()
+        Keys.onPressed: e => {
+            fld.key(e);
+            if (e.accepted) return;
+            const back = e.key === Qt.Key_Backtab || (e.key === Qt.Key_Tab && (e.modifiers & Qt.ShiftModifier));
+            const to = back ? fld.prev : e.key === Qt.Key_Tab ? fld.next : null;
+            if (to && to.visible) { to.forceActiveFocus(); e.accepted = true }
+        }
+    }
+    Text {
+        x: fin.x; anchors.verticalCenter: parent.verticalCenter
+        visible: fin.text === "" && !fin.activeFocus
+        text: fld.placeholder
+        color: Theme.textFaint
+        font.family: Theme.font; font.pixelSize: Theme.fs("body")
+    }
+}

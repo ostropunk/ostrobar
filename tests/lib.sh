@@ -1,0 +1,67 @@
+# Shared helpers for the ostrobar test tools. Source it:  . "$(dirname "$0")/lib.sh"
+SHELL_DIR="$HOME/.config/quickshell/ostrobar"
+TOOLS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+ipc() { qs -p "$SHELL_DIR" ipc call "$@"; }
+log() { qs log -p "$SHELL_DIR" 2>&1; }
+
+# how many times the config has loaded so far; wait_reload <count before> waits for a new one
+loads() { log | grep -c "Configuration Loaded"; }
+wait_reload() { for _ in $(seq 1 40); do [ "$(loads)" -gt "$1" ] && return 0; sleep 0.3; done; echo "no reload seen" >&2; return 1; }
+
+# warnings and errors logged after line <n> of the log (lines that are always there filtered out)
+warnings_since() { log | tail -n +"$(( $1 + 1 ))" | grep "WARN\|ERROR" | grep -v "textinput\|pipewire\|portal\|socket\|artwork"; }
+log_lines() { log | wc -l; }
+
+# a full restart (needed after renaming a singleton's properties; notifications come back from history)
+# Not `qs kill`: Quickshell 0.3.2 can crash while exiting, and its crash handler then starts it again
+# *without* the config path, as the default ~/.config/quickshell/shell.qml (a second bar). SIGKILL
+# skips the handler; the instance's children (notification helper, rmpc…) go with it.
+restart() {
+    local pid
+    for pid in $(qs list --all 2>/dev/null | awk -v want="$SHELL_DIR/shell.qml" '/Process ID/ { p = $3 } /Config path/ { if ($3 == want) print p }'); do
+        pkill -9 -P "$pid" 2>/dev/null; kill -9 "$pid" 2>/dev/null
+    done
+    sleep 1
+    # through Hyprland, so it has Hyprland's environment (QT_QPA_PLATFORMTHEME …), as at login
+    # restart VAR=value …: with these set too (QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1 for a11y_tree.py)
+    hyprctl eval "hl.exec_cmd(\"${*:+env $* }qs -p $SHELL_DIR\")" >/dev/null; sleep 4
+}
+
+# the pointer: warp (only enter/leave reach the bar) and glide (real motion, for hover inside it)
+warp() { hyprctl dispatch "hl.dsp.cursor.move({x = $1, y = $2})" >/dev/null; }
+glide() { timeout 30 python3 -I "$TOOLS/glide.py" "$@"; }
+pointer() { hyprctl cursorpos; }
+
+# pill <name> [screen] [n]: "x y" of the middle of the n-th (from 0) pill with that name
+pill() { ipc bar pills | python3 -I -c '
+import json, sys
+t, scr, n = sys.argv[1], sys.argv[2], int(sys.argv[3])
+s = [s for s in json.load(sys.stdin) if s["type"] == t and (scr == "" or s["screen"] == scr)]
+if len(s) <= n: sys.exit(f"no pill {t} #{n}" + (f" on {scr}" if scr else ""))
+s = s[n]; print(s["x"] + s["width"] // 2, s["y"] + s["height"] // 2)' "$1" "${2:-$(main_screen)}" "${3:-0}"; }
+
+# hover <name> [screen]: glide onto a pill from just below it (real motion), so it opens
+# (from just below it; on a bottom bar, from just above)
+hover() {
+    read -r x y < <(pill "$1" "${2:-}") || return 1
+    local from=$(( y + 17 ))
+    [ "$(bar_edge "${2:-$(main_screen)}")" = bottom ] && from=$(( y - 17 ))
+    warp "$x" "$from"; sleep 0.2; glide "$x" "$y"
+}
+
+# bar_edge <screen>: where its bar is, "top" or "bottom" (from where its pills sit on the screen)
+bar_edge() {
+    local x y w h; read -r x y w h < <(screen_geom "$1")
+    ipc bar pills | python3 -I -c '
+import json, sys
+scr, sy, sh = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+ys = [p["y"] - sy for p in json.load(sys.stdin) if p["screen"] == scr]
+print("bottom" if ys and min(ys) > sh / 2 else "top")' "$1" "$y" "$h"; }
+
+# the monitor geometry: main_screen (the one at 0,0, else the first), screen_geom <name> → "x y w h"
+main_screen() { hyprctl -j monitors | python3 -I -c 'import json,sys; m=json.load(sys.stdin); print(next((x["name"] for x in m if x["x"]==0 and x["y"]==0), m[0]["name"]))'; }
+screen_geom() { hyprctl -j monitors | python3 -I -c 'import json,sys; m=[x for x in json.load(sys.stdin) if x["name"]==sys.argv[1]][0]; print(m["x"], m["y"], int(m["width"]/m["scale"]), int(m["height"]/m["scale"]))' "$1"; }
+
+# somewhere to rest the pointer so cards close: the middle of the main screen
+rest() { read -r x y w h < <(screen_geom "$(main_screen)"); warp $(( x + w / 2 )) $(( y + h / 2 )); }

@@ -1,0 +1,76 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.elements
+
+// The screen's and the keyboard's light, through brightnessctl (it asks logind, so no root and no
+// group needed). Read when the bar starts, after every change, when a card opens, and every few
+// seconds while a brightness pill is seen (something else may change it). The keys go through
+// `ipc call brightness up` … so the bar shows the level each time (BrightnessPill's popup).
+Singleton {
+    id: root
+
+    // the devices: { name, pct } or null. The screen: a backlight (the laptop's own panel, not
+    // acpi_video when there's another); the keyboard: a light named …kbd_backlight
+    property var screen: null
+    property var keyboard: null
+    readonly property bool any: screen !== null || keyboard !== null
+
+    // a key changed one of them: "screen" or "keyboard" (the pill on the focused monitor shows it)
+    signal stepped(string which)
+
+    function refresh() { if (!list.running) list.running = true }
+    Process {
+        id: list
+        command: ["brightnessctl", "-l", "-m"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                // name,class,current,percent,max   (e.g. intel_backlight,backlight,9600,50%,19200)
+                const rows = text.split("\n").map(l => l.split(",")).filter(c => c.length >= 5)
+                    .map(c => ({ name: c[0], kind: c[1], pct: parseInt(c[3]) || 0, max: parseInt(c[4]) || 0 }));
+                const lights = rows.filter(r => r.kind === "backlight");
+                root.screen = lights.find(r => !r.name.startsWith("acpi_video")) ?? lights[0] ?? null;
+                root.keyboard = rows.find(r => r.kind === "leds" && r.name.includes("kbd_backlight")) ?? null;
+            }
+        }
+    }
+    Timer {     // while a pill is seen: something else may have changed it
+        interval: 5000; repeat: true; running: Seen.any("brightness")
+        onTriggered: root.refresh()
+    }
+
+    // set one to pct (0–100). The screen never goes below 1 %: black, it looks off
+    function set(which, pct) {
+        const d = which === "keyboard" ? keyboard : screen;
+        if (!d) return;
+        const v = Math.max(which === "keyboard" ? 0 : 1, Math.min(100, Math.round(pct)));
+        const now = Object.assign({}, d, { pct: v });     // shown at once; the next read confirms it
+        if (which === "keyboard") keyboard = now; else screen = now;
+        Quickshell.execDetached(["brightnessctl", "-q", "-d", d.name, "set", v + "%"]);
+    }
+    // a step up (dir 1) or down (-1): 5 % for the screen (1 % at the bottom, where it shows most),
+    // the keyboard's own steps when it has few (a Mac's has many: then 10 %)
+    function step(which, dir) {
+        const d = which === "keyboard" ? keyboard : screen;
+        if (!d) return;
+        let by = which === "keyboard" ? (d.max > 0 && d.max <= 10 ? 100 / d.max : 10)
+                                      : (d.pct + dir <= 5 ? 1 : 5);
+        set(which, d.pct + dir * by);
+        stepped(which);
+    }
+
+    IpcHandler {
+        target: "brightness"
+        function up(): void { root.step("screen", 1) }
+        function down(): void { root.step("screen", -1) }
+        function keyboardUp(): void { root.step("keyboard", 1) }
+        function keyboardDown(): void { root.step("keyboard", -1) }
+        function set(pct: int): void { root.set("screen", pct); root.stepped("screen") }
+        function get(): string {
+            return (root.screen ? `screen ${root.screen.pct}%` : "no screen light")
+                 + (root.keyboard ? ` · keyboard ${root.keyboard.pct}%` : "");
+        }
+    }
+}

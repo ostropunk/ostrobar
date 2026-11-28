@@ -1,0 +1,44 @@
+# The installer's short address: https://ostropunk.github.io/ostrobar/install.sh (GitHub Pages).
+# Publishes only install.sh and a page pointing to the project, never the rest of the repository; again
+# with each push that changes install.sh. Skipped while the repository is private (a Pages site is
+# public). Pages has to be turned on once, with GitHub Actions as its source:
+#     gh api -X POST repos/ostropunk/ostrobar/pages -f build_type=workflow
+name: The installer on GitHub Pages
+on:
+  push:
+    branches: [main]
+    paths: [install.sh, .github/workflows/pages.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: "The site: install.sh, and a page pointing to the project"
+        run: |
+          mkdir site
+          cp install.sh site/install.sh
+          cat > site/index.html <<'HTML'
+          <!doctype html>
+          <meta charset="utf-8">
+          <title>ostrobar</title>
+          <p>ostrobar, a bar for your desktop: <a href="https://github.com/ostropunk/ostrobar">github.com/ostropunk/ostrobar</a>.</p>
+          <p>Its installer, on its own: <code>curl -fsSLO https://ostropunk.github.io/ostrobar/install.sh && bash install.sh</code></p>
+          HTML
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

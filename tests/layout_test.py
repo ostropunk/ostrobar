@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""layout_test.py: the bar's layout rules, checked in the code (no bar needed):
+
+  1. A pill's tab draws its text and icons with Glyph (elements/Glyph.qml: sized by what it draws),
+     not a plain Text (sized by its advance: a Nerd Font icon reaching past it, a letter's side
+     bearing, made a pill's room uneven). MarqueeText, Image, … are fine.
+  2. Nothing is placed beside a box's tabs by hand (box.headerLeft / headerRight): CardHeading (a
+     card's title) and CardHeaderRow (its buttons, or its own tabs) put it in one place on every card.
+
+    python3 tests/layout_test.py      (exit 1 on a failure, listing each with file:line)
+
+tests/padding.py checks the result on screen (each pill's room, from the pixels);
+tests/glyphs.sh that Qt measures text as it draws it (icons, fallback fonts, scripts, emoji)."""
+import glob, os, re, sys
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+# (the files that may: the box itself, and the two elements that place things beside its tabs)
+HEADER_OK = {"elements/PillBox.qml", "elements/CardHeading.qml", "elements/CardHeaderRow.qml"}
+
+
+def block(src, start):
+    """The text of the { … } block that opens at or after `start`."""
+    i = src.index("{", start)
+    depth = 0
+    for k in range(i, len(src)):
+        depth += {"{": 1, "}": -1}.get(src[k], 0)
+        if depth == 0:
+            return src[start:k + 1]
+    return src[start:]
+
+
+def line_of(src, pos):
+    return src.count("\n", 0, pos) + 1
+
+
+bad = []
+files = sorted(glob.glob(os.path.join(ROOT, "pills", "*", "*.qml")) + glob.glob(os.path.join(ROOT, "elements", "*.qml")))
+for path in files:
+    rel = os.path.relpath(path, ROOT)
+    src = open(path, encoding="utf-8").read()
+    # 1. tabs: `tab:` blocks of pills, and ButtonPill's own content row
+    starts = [m.start() for m in re.finditer(r"\n\s*tab:\s*[A-Z]", src)]
+    if rel == "elements/ButtonPill.qml":
+        starts.append(src.index("id: row") - 40)
+    for st in starts:
+        b = block(src, st)
+        for m in re.finditer(r"(?<![\w.])Text\s*\{", b):
+            bad.append(f"{rel}:{line_of(src, st + m.start())}: a plain Text in a pill's tab: use Glyph")
+    # 2. beside the tabs by hand
+    if rel not in HEADER_OK:
+        for m in re.finditer(r"header(Left|Right)", src):
+            bad.append(f"{rel}:{line_of(src, m.start())}: placed beside the box's tabs by hand: use CardHeading / CardHeaderRow")
+
+for b in bad:
+    print("FAIL", b)
+print(f"{len(files)} files: " + ("all fine" if not bad else f"{len(bad)} failures"))
+sys.exit(1 if bad else 0)

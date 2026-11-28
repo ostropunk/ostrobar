@@ -1,0 +1,1113 @@
+import QtQuick
+import QtQml
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Hyprland
+import qs.elements
+import "elements/CardNav.js" as CardNav
+
+PanelWindow {
+    id: win
+    required property var modelData         // "<monitor> <edge>" (shell.qml)
+    readonly property string edge: String(modelData).split(" ").pop()
+    screen: Quickshell.screens.find(s => s.name === String(modelData).split(" ").slice(0, -1).join(" ")) ?? null
+    // a bar on the bottom edge is the top one mirrored: everything is laid out and drawn as on top
+    // (in `stage`), then flipped upside down as a whole; what has to read the right way up (the
+    // pills, a card's content) is flipped back where it's drawn (PillBox `flipped`)
+    readonly property bool flipped: edge === "bottom"
+
+    anchors { top: !flipped; bottom: flipped; left: true; right: true }
+    // room for the tallest card (sound with many devices/apps), or as far down as a PillBox's
+    // card or panel reaches (the mail client full screen); only the bar strip is reserved, and the
+    // mask lets clicks fall through everywhere else
+    implicitHeight: Math.min(screen?.height ?? 1440,
+                             Math.max(Theme.barHeight + 900, ...boxes.map(g => Math.ceil(g.windowY + g.reach) + 10)))
+    exclusionMode: ExclusionMode.Normal
+    exclusiveZone: Theme.barHeight
+    color: "transparent"
+
+    WlrLayershell.namespace: "ostrobar"
+    // (while the keyboard drives the bar, the bar has it already: no pill goes exclusive then, which
+    // would clear the navigation's click-outside grab and end it, e.g. the launcher's search peek)
+    WlrLayershell.keyboardFocus: navClaiming || (!navActive && boxes.some(g => g.wantsExclusive)) ? WlrKeyboardFocus.Exclusive
+                               : navActive || boxes.some(g => g.wantsKeyboard) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+
+    // ───────── PillBoxes (elements/PillBox.qml): they register here, and the bar keeps one card open ─────────
+    property var boxes: []
+    function registerBox(g) { if (!boxes.includes(g)) boxes = boxes.concat([g]) }
+    function unregisterBox(g) { boxes = boxes.filter(o => o !== g) }
+    function blocksHover(g) { return boxes.some(o => o !== g && o.pinned) }
+    function boxOpened(g) { for (const o of boxes) if (o !== g) o.closeAll() }
+    readonly property bool anyCardOpen: boxes.some(g => g.open)
+    // An open card, peek or panel is what you look at: always over every other pill. A box lifts
+    // itself over its own row (PillBox z); this lifts its row (left / centre / right) over the others,
+    // which otherwise stack in the order they're declared (the right row over the centre).
+    function roomFor(box, extra) { return stage.roomFor(box, extra) }     // (PillBox.cardFits)
+    // ───────── the second row: boxes moved there for lack of room (giveWay "hide"), opened by ⋯ ─────────
+    // It comes up under the bar, over the windows (no room reserved), each box in its own section.
+    property var moreBoxes: []              // the moved boxes, in the rows' order (set by applyGiveWay)
+    property string moreSide: "left"        // where ⋯ shows: the row of the first box that moved
+    readonly property string moreNames: moreBoxes.map(b => b.boxPills.map(p => A11y.clean(p.accessibleName || p.objectName)).filter(s => s).join(", ")).join(", ")
+    property bool morePinned: false         // clicked open
+    property bool moreHeld: false           // hovered open (⋯ or the row), until a moment after leaving
+    property bool moreButtonHovered: false
+    // (open while the keyboard drives the bar too: its pills come after the bar's, Super+B reaches them)
+    readonly property bool moreOpen: moreBoxes.length > 0 && (morePinned || moreHeld || navActive)
+    readonly property bool moreInside: moreButtonHovered || moreBoxes.some(b => b.cardHovered || b.open)
+    onMoreInsideChanged: { if (moreInside) { moreHeld = true; moreLeave.stop() } else moreLeave.restart() }
+    Timer { id: moreLeave; interval: 400; onTriggered: win.moreHeld = false }
+    onMoreBoxesChanged: if (!moreBoxes.length) morePinned = false
+    function toggleMorePinned() { morePinned = !morePinned; if (!morePinned && !moreInside) moreHeld = false }
+    // a moved pill opened by a keybind or IPC (CardPill.pin / togglePin): the row opens, then the pill
+    function openMoreFor(p, then) { morePinned = true; Qt.callLater(then) }
+    function holdsOpen(section) {
+        return boxes.some(g => {
+            if (!g.open) return false;
+            for (let p = g; p; p = p.parent) if (p === section) return true;
+            return false;
+        });
+    }
+    // each box's input areas: the card (with its pills), the bridge, the panel, the popups
+    // a y in the stage → in the window (the bottom bar's stage is upside down)
+    function regionY(y, h) { return flipped ? height - y - h : y }
+    Variants {
+        id: boxRegions
+        model: win.boxes
+        delegate: Region {
+            id: gr
+            required property var modelData
+            Region {
+                x: gr.modelData.windowX + gr.modelData.card.x
+                y: win.regionY(gr.modelData.windowY + gr.modelData.card.y, gr.modelData.card.height)
+                width: gr.modelData.visible ? gr.modelData.card.width : 0
+                height: gr.modelData.card.height
+            }
+            Region {
+                x: gr.modelData.windowX + gr.modelData.bridge.x
+                y: win.regionY(gr.modelData.windowY + gr.modelData.bridge.y, gr.modelData.bridge.height)
+                width: gr.modelData.bridge.visible ? gr.modelData.bridge.width : 0
+                height: gr.modelData.bridge.height
+            }
+            Region {
+                x: gr.modelData.windowX + gr.modelData.panel.x
+                y: win.regionY(gr.modelData.windowY + gr.modelData.panel.y, gr.modelData.panel.height)
+                width: gr.modelData.panel.visible ? gr.modelData.panel.width : 0
+                height: gr.modelData.panel.height
+            }
+            Region {
+                x: gr.modelData.windowX + gr.modelData.popups.x
+                y: win.regionY(gr.modelData.windowY + gr.modelData.popups.y, gr.modelData.popups.height)
+                width: gr.modelData.popups.width
+                height: gr.modelData.popups.height
+            }
+        }
+    }
+
+    mask: Region { regions: boxRegions.instances.concat([stripRegion]) }   // every box's areas (above)
+    // while the bar scrolls: the whole strip, so the wheel over a gap reaches it
+    property Region stripRegion: Region {
+        y: win.regionY(0, Theme.barHeight)
+        width: stage.scrolling ? win.width : 0
+        height: Theme.barHeight
+    }
+
+
+    // ───────── the boxes: from config.json (ConfigBox builds each one with its pills) ─────────
+    // this monitor's rows: "bar", or its own layout under "monitors"
+    readonly property var layout: Config.layoutFor(screen?.name ?? "", edge)
+    // the rows, laid out as for the top edge; on the bottom one turned upside down as a whole
+    Item {
+        id: stage
+        width: layoutWidth; height: win.height
+        x: -scrollX         // (scrolling: the rows slide; x, not a transform, so input follows)
+        // Tab in a field being typed in that the field doesn't use itself (mail's fields, the
+        // launcher's do): on to the next one in the card's order, not Qt's own (which doesn't follow
+        // the screen: the calendar's title went to "Today")
+        Keys.onPressed: e => {
+            if (!win.navActive || win.navLevel !== "typing" || (e.key !== Qt.Key_Tab && e.key !== Qt.Key_Backtab)) return;
+            win.navLevel = "card";
+            navKeys.forceActiveFocus();
+            win.navStep(e.key === Qt.Key_Tab && !(e.modifiers & Qt.ShiftModifier) ? 1 : -1);
+            e.accepted = true;
+        }
+        transform: Scale { origin.y: stage.height / 2; yScale: win.flipped ? -1 : 1 }
+    // ───────── the last resort of all: the bar scrolls sideways ─────────
+    // Once every step is taken and the rows are still wider than the screen (a phone-sized one, a big
+    // scale), the rows are laid out as wide as they need and slide: the wheel over a gap, Shift+wheel
+    // anywhere (a pill's own wheel lets Shift go: WheelArea), a touchpad's sideways swipe; the keyboard
+    // navigation keeps its pill in view. ‹ › at the edges say there's more. config.json "overflow":
+    // "scroll" scrolls instead of using the second row at all.
+    readonly property bool scrollFirst: (Config.data.overflow ?? "row") === "scroll"
+    property bool scrolling: false
+    readonly property real layoutWidth: scrolling ? Math.max(win.width, need) : win.width
+    property real scrollX: 0
+    readonly property real scrollMax: Math.max(0, layoutWidth - win.width)
+    onScrollMaxChanged: scrollBy(0)
+    function scrollBy(d) { scrollX = Math.max(0, Math.min(scrollMax, scrollX + d)) }
+    // a pill in view, with a little room beside it
+    function scrollToShow(item) {
+        if (!scrolling || !item) return;
+        const x = item.mapToItem(stage, 0, 0).x, m = Theme.px(40);
+        if (x - scrollX < m) scrollBy(x - scrollX - m);
+        else if (x + item.width - scrollX > win.width - m) scrollBy(x + item.width - scrollX - (win.width - m));
+    }
+    MouseArea {     // under the rows: the wheel over a gap, or one a pill let go
+        x: stage.scrollX; width: win.width; height: Theme.barHeight
+        enabled: stage.scrolling
+        acceptedButtons: Qt.NoButton
+        onWheel: e => {
+            const d = e.angleDelta.x !== 0 ? e.angleDelta.x : e.angleDelta.y !== 0 ? e.angleDelta.y : e.pixelDelta.x * 4;
+            stage.scrollBy(-d / 120 * Theme.px(60));
+        }
+    }
+    // left: a row from the left edge; cards grow rightwards
+    Row {
+        id: leftSection
+        x: Theme.px(10); y: Theme.px(5)
+        z: win.holdsOpen(leftSection) ? 10 : 0
+        spacing: Theme.boxGap
+        Repeater {
+            id: leftRep
+            model: win.layout.left
+            delegate: ConfigBox { required property var modelData; window: win; spec: modelData; grow: modelData.grow ?? "right" }
+        }
+        ConfigBox {   // ⋯: opens the second row, at this row's inner end
+            id: leftMoreBox
+            window: win; grow: "right"; spec: ({ name: "more", pills: [] })
+            readonly property bool overflow: true
+            MorePill { side: "left" }
+        }
+    }
+
+    // how wide a row is in the bar: its visible boxes as pills (an open card doesn't count), with gaps
+    function rowSpan(section) {
+        let w = 0, n = 0;
+        for (const k of section.children) if (k.tabsWidth !== undefined && k.visible) { w += k.tabsWidth; n++ }
+        return w + Math.max(0, n - 1) * Theme.boxGap;
+    }
+    readonly property real leftEnd: leftSection.x + rowSpan(leftSection)              // where the left row ends
+    readonly property real rightStart: layoutWidth - 10 - rowSpan(rightSection)       // and the right one starts
+    // An open card pushes the boxes of its row aside (it grows out of its box). Is there room for
+    // that, `extra` px more in this box's row, without reaching the next row? From the rows as pills
+    // (closed), so the answer doesn't change as the card opens. No room: it opens as a panel.
+    function roomFor(box, extra) {
+        if (extra <= 0) return true;
+        if (box.moved) return false;        // (in the second row a card covers its neighbours: they stay put)
+        const c = centerSection, cs = [];
+        for (let i = 0; i < c.count; i++) if (c.wc(c.boxes[i])) cs.push([c.place(i, c.wc) + c.shift, c.wc(c.boxes[i])]);
+        const lo = cs.length ? Math.min(...cs.map(b => b[0])) : rightStart;
+        const hi = cs.length ? Math.max(...cs.map(b => b[0] + b[1])) : leftEnd;
+        const g = Theme.boxGap;
+        if (box.parent === leftSection) return leftEnd + extra + g <= lo;
+        if (box.parent === rightSection) return rightStart - extra - g >= hi;
+        // the centre: its boxes move apart by `extra`, to one side or (the middle box) both
+        const left = box.grow === "left" ? extra : box.grow === "center" ? extra / 2 : 0;
+        return lo - left - g >= leftEnd && hi + (extra - left) + g <= rightStart;
+    }
+
+    // ───────── a screen too narrow for the rows: config.json's "giveWay", one step at a time ─────────
+    // First the optional pills give way (cava: `optional`, a setting): `yielded`, they shrink away and
+    // rest. Then config.json's steps: "shrink <pill>" (its short form: `compact`) or "hide <name>": a
+    // box's name ("lockKeys") or a pill's type ("phone"), and either way the whole box moves to the
+    // second row (a box is a group you made: it stays together). While the rows (as pills, an open card
+    // doesn't count) are wider than the bar, the next step is taken; a step comes back once the bar has
+    // the room it saved (an optional pill: all of its width), plus a little, so nothing flickers.
+    readonly property real need: 20 + rowSpan(leftSection) + rowSpan(centerSection) + rowSpan(rightSection) + 2 * Theme.boxGap
+    // the boxes from config.json with the section they belong in, in the rows' order (wherever they are now)
+    function homeBoxes() {
+        const out = [];
+        for (const [rep, home] of [[leftRep, leftSection], [centerRep, centerSection], [rightRep, rightSection]])
+            for (let i = 0; i < rep.count; i++) { const b = rep.itemAt(i); if (b) out.push({ box: b, home }) }
+        return out;
+    }
+    readonly property var giveWay: {
+        leftRep.count; centerRep.count; rightRep.count;
+        const all = homeBoxes().map(h => h.box);
+        const out = [];
+        for (const b of all) for (const p of b.boxPills) if (p.optional) out.push({ yieldPill: p });
+        for (const step of Config.data.giveWay ?? []) {
+            const m = /^(shrink|hide)\s+(\S+)$/.exec(String(step).trim());
+            if (!m) { console.warn(`config.json "giveWay": "${step}" isn't "shrink <pill>" or "hide <name>"`); continue }
+            if (m[1] === "shrink") {
+                const pills = [].concat(...all.map(b => b.name === m[2] ? b.boxPills : b.boxPills.filter(p => p.objectName === m[2])));
+                if (pills.length) out.push({ shrink: pills });
+                continue;
+            }
+            let boxes = all.filter(b => b.name === m[2] || b.boxPills.some(p => p.objectName === m[2]));
+            // a box with a pill that shows popups under its tab (the notifications) stays: they'd go with it
+            const stay = boxes.filter(b => b.boxPills.some(p => p.popup));
+            if (stay.length) console.warn(`config.json "giveWay": "${step}": ${stay.map(b => b.name).join(", ")} stays (a pill in it shows popups under it)`);
+            boxes = boxes.filter(b => !stay.includes(b));
+            if (boxes.length && !scrollFirst) out.push({ move: boxes });
+        }
+        if (scrollFirst) return out;        // ("overflow": "scroll": no second row, it scrolls instead)
+        // the last resort, once those run out and it still doesn't fit: more boxes move, one at a time,
+        // from the rows' inner ends outwards (the right row and the left in turn), then the centre's
+        // from its ends inwards. A row's outermost box stays (the workspaces, ⏻: something to hold on
+        // to), and so does one with popups under it. The log says which, to put in giveWay yourself.
+        const named = new Set([].concat(...out.filter(st => st.move).map(st => st.move)));
+        const can = b => b && !named.has(b) && !b.boxPills.some(p => p.popup);
+        const reps = rep => { const l = []; for (let i = 0; i < rep.count; i++) l.push(rep.itemAt(i)); return l };
+        const left = reps(leftRep).slice(1).reverse(), right = reps(rightRep).slice(0, -1), centre = reps(centerRep);
+        const auto = [];
+        for (let i = 0; i < Math.max(left.length, right.length); i++) auto.push(right[i], left[i]);
+        for (let a = 0, z = centre.length - 1; a <= z; a++, z--) { auto.push(centre[a]); if (z !== a) auto.push(centre[z]) }
+        for (const b of auto) if (can(b)) out.push({ move: [b], auto: true });
+        return out;
+    }
+    property int taken: 0                   // how many steps are taken now
+    property var saved: []                  // the room each one saved (px)
+    property real needBefore: 0             // the need before the last step, until its saving is known
+    property string lastAutos: ""           // (the last-resort moves the log last told about)
+    function applyGiveWay() {
+        const homes = homeBoxes();
+        for (const h of homes) { h.box.moved = false; for (const p of h.box.boxPills) { p.compact = false; p.yielded = false } }
+        let firstSide = "";
+        for (let i = 0; i < taken; i++) {
+            const st = giveWay[i];
+            if (st.shrink) for (const p of st.shrink) p.compact = true;
+            if (st.move) for (const b of st.move) {
+                b.moved = true;
+                // (⋯ goes where the first box that shows anything went: an empty window title doesn't count)
+                if (!firstSide && b.boxPills.some(p => p.shown))
+                    firstSide = homes.find(h => h.box === b)?.home === leftSection ? "left" : "right";
+            }
+        }
+        // an optional pill in a moved box isn't held back: the second row has the room
+        for (let i = 0; i < taken; i++) { const p = giveWay[i].yieldPill; if (p) p.yielded = !p.box?.moved }
+        moreSections = new Set(homes.filter(h => h.box.moved).map(h => h.home)).size;
+        placeBoxes(homes);
+        win.moreBoxes = homes.filter(h => h.box.moved).map(h => h.box);
+        if (firstSide) win.moreSide = firstSide;
+        autoLog.restart();
+    }
+    // the last-resort moves, said once the bar has settled (not at every step on the way)
+    Timer {
+        id: autoLog
+        interval: 3000
+        onTriggered: {
+            const autos = stage.giveWay.slice(0, stage.taken).filter(st => st.auto).map(st => `"hide ${st.move[0].name}"`);
+            if (autos.join() === stage.lastAutos) return;
+            stage.lastAutos = autos.join();
+            if (autos.length) console.info(`config.json "giveWay" ran out of steps here: the bar also moved ${autos.join(", ")} (add them to choose the order)`);
+        }
+    }
+    // the second row's boxes fit side by side in their three sections (else they wrap: moreFlow)
+    property int moreSections: 0            // how many of the three sections the moved boxes come from
+    readonly property bool moreFits: {
+        const w = win.moreBoxes.reduce((s, b) => s + b.tabsWidth, 0) + Math.max(0, win.moreBoxes.length - 1) * Theme.boxGap;
+        return w + Math.max(0, moreSections - 1) * 2 * Theme.boxGap <= win.width - Theme.px(20);
+    }
+    // (after this change has gone round, not inside it: placing boxes changes what it reads)
+    onMoreFitsChanged: Qt.callLater(() => placeBoxes(homeBoxes()))
+    // each box where it belongs now: its own section, or the second row's one; in the rows' order
+    function placeBoxes(homes) {
+        const moreOf = h => !moreFits ? moreFlow : h.home === leftSection ? moreLeft : h.home === centerSection ? moreCenter : moreRight;
+        for (const h of homes) {
+            const b = h.box, want = b.moved ? moreOf(h) : h.home;
+            b.parked = Qt.binding(() => b.moved && !win.moreOpen);
+            if (b.parent === want) continue;
+            b.parent = want;
+            // (a centre box is placed by its own x; a Row set it while it was in the second row)
+            if (want === centerSection) b.x = Qt.binding(() => centerSection.xOf(b.index));
+        }
+        // Rows lay out in their children's order: back in the configured one (⋯ at the inner ends)
+        // (an item put back goes last: when the order is off, each goes out and back in turn)
+        const order = (row, list, before, after) => {
+            const want = [before, ...list.filter(b => b.parent === row), after].filter(b => b);
+            const now = [...row.children].filter(k => want.includes(k));
+            if (now.every((k, i) => k === want[i])) return;
+            for (const b of want) { b.parent = reorderHold; b.parent = row }
+        };
+        const boxesOf = home => homes.filter(h => h.home === home).map(h => h.box);
+        order(leftSection, boxesOf(leftSection), null, leftMoreBox);
+        order(rightSection, boxesOf(rightSection), rightMoreBox, null);
+        order(moreLeft, boxesOf(leftSection), null, null);
+        order(moreCenter, boxesOf(centerSection), null, null);
+        order(moreRight, boxesOf(rightSection), null, null);
+        order(moreFlow, homes.map(h => h.box), null, null);
+    }
+    onGiveWayChanged: { taken = Math.min(taken, giveWay.length); saved = saved.slice(0, taken); applyGiveWay() }
+    // an optional pill coming up (cava, as music starts) where the bar has no room for it: it stays
+    // away instead of showing for a moment and pushing a box into the second row
+    Instantiator {
+        model: stage.giveWay.filter(st => st.yieldPill).map(st => st.yieldPill)
+        delegate: Connections {
+            required property var modelData
+            target: modelData
+            function onShownChanged() { stage.optionalShown(modelData) }
+        }
+    }
+    function optionalShown(p) {
+        if (!p.shown) return;
+        const i = giveWay.findIndex(st => st.yieldPill === p);
+        if (i < taken || i < 0) return;                  // (already held back)
+        if (need - p.width + p.naturalWidth <= win.width) return;
+        const s = saved.slice();
+        for (let k = taken; k <= i; k++) s[k] = giveWay[k].yieldPill?.naturalWidth ?? 0;
+        saved = s; taken = i + 1; needBefore = 0; applyGiveWay(); settle(400);
+    }
+    // the rows' widths follow a step at the next frame (Row lays out then), and a pill shrinks away in
+    // Theme.anim: after a step, wait for the need to change, then 120 ms to settle; else 400 ms
+    function settle(ms) { fitTimer.interval = ms; fitTimer.restart() }
+    onNeedChanged: settle(120)
+    onWidthChanged: settle(120)
+    Timer {
+        id: fitTimer
+        interval: 120
+        onTriggered: {
+            if (stage.needBefore > 0) {             // what the last step saved (an optional pill: all its width)
+                const s = stage.saved.slice(), st = stage.giveWay[stage.taken - 1];
+                s[stage.taken - 1] = Math.max(0, stage.needBefore - stage.need, st?.yieldPill?.naturalWidth ?? 0); stage.saved = s;
+                stage.needBefore = 0;
+            }
+            if (stage.need > win.width && stage.taken < stage.giveWay.length) {
+                stage.needBefore = stage.need; stage.taken++; stage.applyGiveWay(); stage.settle(400);
+            } else if (stage.taken > 0) {
+                // back as many steps at once as the room they saved fits (a wider screen: all at once)
+                let n = stage.taken, room = win.width - stage.need - 24;
+                while (n > 0 && room >= (stage.saved[n - 1] ?? 0)) { room -= stage.saved[n - 1] ?? 0; n-- }
+                if (n < stage.taken) { stage.taken = n; stage.saved = stage.saved.slice(0, n); stage.applyGiveWay(); stage.settle(400) }
+            }
+            // every step taken and still too wide: the bar scrolls
+            stage.scrolling = stage.need > win.width && stage.taken >= stage.giveWay.length;
+        }
+    }
+
+    // centre: the middle box centred (with an even number, the gap between the two middle ones),
+    // the others chained outwards from it; cards grow away from the middle. When the left or the
+    // right row reaches into it (a long title, a long departure), the whole centre moves aside to
+    // keep one gap from them, and back to the middle once there's room; with no room either side,
+    // it's centred in what's left.
+    Item {
+        id: centerSection
+        width: stage.layoutWidth; y: Theme.px(5)
+        z: win.holdsOpen(centerSection) ? 10 : 0
+        readonly property int count: win.layout.center.length
+        property var boxes: []           // the ConfigBoxes, in order
+        readonly property int gap: Theme.boxGap
+        // (a box moved to the second row takes no room here)
+        function w(p) { return p && p.visible && !p.moved ? p.width : 0 }
+        function wc(p) { return p && p.visible && !p.moved ? p.tabsWidth : 0 }      // as pills (no open card)
+        // how far the centre moves aside (0: it's in the middle)
+        readonly property real shift: {
+            const xs = [], n = count;
+            for (let i = 0; i < n; i++) xs.push(place(i, wc));
+            let lo = Infinity, hi = -Infinity;
+            for (let i = 0; i < n; i++) if (wc(boxes[i])) { lo = Math.min(lo, xs[i]); hi = Math.max(hi, xs[i] + wc(boxes[i])) }
+            if (lo === Infinity) return 0;
+            const minX = stage.leftEnd + gap, maxX = stage.rightStart - gap;
+            if (hi - lo > maxX - minX) return Math.round((minX + maxX) / 2 - (lo + hi) / 2);   // no room: centred in what's left
+            if (lo < minX) return Math.ceil(minX - lo);
+            if (hi > maxX) return Math.floor(maxX - hi);
+            return 0;
+        }
+        function xOf(i) { return place(i, w) + shift }
+        // where box i goes with the middle centred, the boxes this wide (w: as they are, wc: as pills)
+        function place(i, w) {
+            const n = count, W = stage.layoutWidth;
+            if (n % 2) {   // a middle box: centred, the rest chained off its edges
+                const m = (n - 1) / 2;
+                const xs = []; xs[m] = Math.round((W - w(boxes[m])) / 2);
+                for (let k = m - 1; k >= 0; k--) xs[k] = xs[k + 1] - (w(boxes[k]) ? gap : 0) - w(boxes[k]);
+                for (let k = m + 1; k < n; k++) xs[k] = xs[k - 1] + w(boxes[k - 1]) + (w(boxes[k - 1]) ? gap : 0);
+                return xs[i] ?? 0;
+            }
+            const c = Math.round(W / 2), h = n / 2, xs = [];
+            for (let k = h - 1; k >= 0; k--) xs[k] = (k === h - 1 ? c - gap / 2 : xs[k + 1] - (w(boxes[k]) ? gap : 0)) - w(boxes[k]);
+            for (let k = h; k < n; k++) xs[k] = k === h ? c + gap / 2 : xs[k - 1] + w(boxes[k - 1]) + (w(boxes[k - 1]) ? gap : 0);
+            return xs[i] ?? 0;
+        }
+        function growOf(i) {
+            const n = count, m = (n - 1) / 2;
+            return i < m ? "left" : i > m ? "right" : "center";
+        }
+        Repeater {
+            id: centerRep
+            model: win.layout.center
+            onItemAdded: (i, item) => { const p = centerSection.boxes.slice(); p[i] = item; centerSection.boxes = p }
+            onItemRemoved: (i, item) => { const p = centerSection.boxes.slice(); p[i] = null; centerSection.boxes = p }
+            delegate: ConfigBox {
+                required property var modelData
+                required property int index
+                window: win
+                spec: modelData
+                grow: modelData.grow ?? centerSection.growOf(index)
+                x: centerSection.xOf(index)
+            }
+        }
+    }
+
+    // right: a row against the right edge; cards grow leftwards
+    Row {
+        id: rightSection
+        anchors.right: parent.right; anchors.rightMargin: Theme.space(2)
+        y: Theme.px(5)
+        z: win.holdsOpen(rightSection) ? 10 : 0
+        spacing: Theme.boxGap
+        ConfigBox {   // ⋯: opens the second row, at this row's inner end
+            id: rightMoreBox
+            window: win; grow: "left"; spec: ({ name: "more", pills: [] })
+            readonly property bool overflow: true
+            MorePill { side: "right" }
+        }
+        Repeater {
+            id: rightRep
+            model: win.layout.right
+            delegate: ConfigBox { required property var modelData; window: win; spec: modelData; grow: modelData.grow ?? "left" }
+        }
+    }
+
+    // the second row (see moreBoxes): under the bar, its boxes in the same three sections. A box
+    // moves here whole (its pills stay together, as you grouped them) and back once there's room
+    // ‹ › at the window's edges while the bar scrolls: more that way (a click scrolls a page)
+    Repeater {
+        model: stage.scrolling ? [-1, 1] : []
+        delegate: Rectangle {
+            required property int modelData
+            visible: modelData < 0 ? stage.scrollX > 0 : stage.scrollX < stage.scrollMax
+            x: stage.scrollX + (modelData < 0 ? 0 : win.width - width)
+            y: Theme.px(5); z: 20
+            width: Theme.px(18); height: Theme.pillHeight
+            radius: Theme.radius
+            color: Theme.see(Theme.bgSolid)
+            Glyph {
+                anchors.centerIn: parent
+                text: parent.modelData < 0 ? "‹" : "›"
+                color: Theme.textSoft
+                transform: Scale { origin.y: Theme.pillHeight / 2; yScale: win.flipped ? -1 : 1 }
+            }
+        }
+    }
+    Item { id: reorderHold; visible: false }     // (placeBoxes: a box passes through here to go last)
+    Item {
+        id: moreRow
+        x: stage.scrollX    // (it doesn't scroll with the bar)
+        width: win.width
+        y: Theme.barHeight + Theme.px(2)
+        z: 5
+        visible: win.moreOpen
+        Row { id: moreLeft; x: Theme.px(10); spacing: Theme.boxGap }
+        Row { id: moreCenter; anchors.horizontalCenter: parent.horizontalCenter; spacing: Theme.boxGap }
+        Row { id: moreRight; anchors.right: parent.right; anchors.rightMargin: Theme.space(2); spacing: Theme.boxGap }
+        // too many for that (a very narrow screen): all of them in the bar's order, in as many lines as it takes
+        Flow { id: moreFlow; x: Theme.px(10); width: parent.width - Theme.px(20); spacing: Theme.boxGap }
+    }
+    }
+
+    // ───────── keyboard navigation: Super+B (ipc call bar nav) on the focused monitor ─────────
+    // On the bar: ←/→ (Tab / Shift+Tab, h / l) move between the pills with a card, left to right
+    // over all rows. ↓ goes into its card (opening it first, unless it's peeking), Enter / Space
+    // too, opened pinned; keys this doesn't use reach the card (r, F11 …). The arrows move between
+    // the card's buttons, sliders and fields by direction (Tab / Shift+Tab in reading order),
+    // ←/→ on a slider move it, Space or Enter use it and stay (an action that closes its card, an app
+    // opening, ends the navigation so the app gets the keyboard); on a field, Space / Enter start typing
+    // and Esc ends it. ↑ from the first one, or Esc, comes back to the bar; Esc there (or Super+B,
+    // or a click outside) leaves. A ring shows the focused pill while its card is closed; an open
+    // card or panel is outlined itself (PillBox.lit). config.json "keyboardPeek": true opens each
+    // one's hover card while moving. While this is on, the pills' own click-outside grabs rest
+    // (CardPill) and this one stands for them.
+    property bool navActive: false
+    property var navPill: null          // the focused pill
+    property var navOpened: null        // the pill Enter / ↓ pinned
+    property string navLevel: "bar"     // "bar", "card" (moving in its card), "typing" (in a field)
+    property var navItem: null          // the focused element in the card
+    // a keybind isn't a click, so the compositor wouldn't give the bar the keyboard: it takes it
+    // exclusively for a moment, then holds it on demand. (Exclusive the whole time would clear
+    // the click-outside grab below at once.)
+    property bool navClaiming: false
+    Timer { id: navClaim; interval: 250; onTriggered: win.navClaiming = false }
+    readonly property bool navPeek: Config.keyboardPeek
+    // the pills to step through: the ones with a card, and the buttons (a workspace, the music
+    // client, a tray icon): Enter / Space click those, and the navigation ends (an app, a workspace)
+    function isButtonPill(p) { return p.peek === undefined && p.clickable === true && typeof p.clicked === "function" && p.a11ySpeaks === true }
+    function navList() {
+        const list = [];
+        const walk = it => {
+            if (!it || it.visible === false || it.width <= 0) return;
+            if (it.peek !== undefined) { if (it.hasPeek || it.hasFull) list.push(it); return }
+            if (isButtonPill(it)) { list.push(it); return }
+            for (const c of it.children ?? []) walk(c);
+        };
+        for (const g of boxes) walk(g.pillRow);
+        // the bar's row first, then the second one (open: its boxes are visible), each left to right
+        const row = p => p.box?.moved ? 1 : 0;
+        return list.sort((a, b) => row(a) - row(b) || a.mapToItem(null, 0, 0).x - b.mapToItem(null, 0, 0).x);
+    }
+    // a button pill: the navigation ends first and the click comes once the bar has let go of the
+    // keyboard (its window no longer active), so a window it opens gets the keyboard (else Hyprland
+    // hands it back to the window before)
+    property var navPressing: null
+    function navPress(p) {
+        navPressing = p;
+        stopNav();
+        if (!navHasKeyboard) navPressNow();
+        else navPressSafety.restart();
+    }
+    function navPressNow() {
+        const p = navPressing;
+        navPressing = null;
+        navPressSafety.stop();
+        if (p) p.clicked({ button: Qt.LeftButton, accepted: false, x: 0, y: 0, modifiers: 0 });
+    }
+    // (only a safety net: should the compositor never take the keyboard back, the click still comes)
+    Timer { id: navPressSafety; interval: 1000; onTriggered: win.navPressNow() }
+    function startNav() {
+        const list = navList();
+        if (!list.length) return;
+        // a card or panel pinned open (by a click, a keybind): the keyboard goes into it, as it's
+        // what you're looking at; everything else closes
+        const pinned = list.find(p => p.pinned === true && p.open) ?? null;
+        for (const g of boxes) if (!pinned || g !== pinned.box) g.closeAll();
+        navClaiming = true;
+        navClaim.restart();
+        navActive = true;
+        navFocus(pinned ?? navStartPill(list));
+        if (pinned) navEnterLater.restart();        // (once the keyboard has it: into the card)
+    }
+    // where it starts (config.json "keyboardStart"): where you left off, an end of the bar, its middle,
+    // or a pill by name
+    property var navLast: null
+    function navStartPill(list) {
+        const at = Config.keyboardStart;
+        const mid = p => { const c = p.mapToItem(null, p.width / 2, 0).x; return Math.abs(c - win.width / 2) };
+        const centre = () => list.reduce((a, b) => mid(b) < mid(a) ? b : a);
+        if (at === "left") return list[0];
+        if (at === "right") return list[list.length - 1];
+        if (at === "center" || at === "centre") return centre();
+        if (at === "last") return list.includes(navLast) ? navLast : centre();
+        return list.find(p => p.objectName === at) ?? centre();
+    }
+    function stopNav() {
+        if (!navActive) return;
+        if (navOpened && navOpened.pinned) navOpened.close();
+        if (navPill && navPill.hoverOpen !== undefined && !navPill.pinned) navPill.hoverOpen = false;
+        navOpened = null;
+        navPill = null;
+        navItem = null;
+        navLevel = "bar";
+        navActive = false;
+    }
+    function toggleNav() { if (navActive) stopNav(); else startNav() }
+    function navFocus(p) {
+        if (navOpened && navOpened !== p) { const o = navOpened; navOpened = null; o.close() }   // opened from here: close it on the way
+        if (navPill && navPill !== p && navPill.hoverOpen !== undefined && !navPill.pinned) navPill.hoverOpen = false;
+        navPill = p;
+        stage.scrollToShow(p);
+        navLast = p;
+        navLevel = "bar";
+        navItem = null;
+        if (navPeek && p.hasPeek) p.hoverOpen = true;
+        Qt.callLater(() => navKeys.forceActiveFocus());   // a peek may have taken the focus
+    }
+    function navMove(d) {
+        const list = navList();
+        if (!list.length) return stopNav();
+        const i = list.indexOf(navPill);
+        navFocus(list[((i < 0 ? 0 : i + d) + list.length) % list.length]);
+    }
+
+    // ── inside a card: what can be used there, found in its view as it is now ──
+    // a slider is anything with navAdjust(d): ←/→ move it a step (elements/Slider, sound, the seek bar)
+    function isSlider(it) { return typeof it.navAdjust === "function" }
+    function isField(it) { return it.readOnly !== undefined && it.cursorVisible !== undefined && typeof it.selectAll === "function" }
+    // a group (a calendar's days): one stop for Tab and for the arrows from outside, landing on
+    // its current member; inside it the member's own keys move. An element of one has
+    // navGroup (any value shared by its members) and navGroupHere (the current one)
+    function navRep(it, list) {
+        if (!it || it.navGroup === undefined || it.navGroup === null) return it;
+        return list.find(x => x.navGroup === it.navGroup && x.navGroupHere) ?? list.find(x => x.navGroup === it.navGroup) ?? it;
+    }
+    // an element's own keys: navOwnKey(key) → whether it used it (moved the current member of its
+    // group), or an item to go into (the agenda's ← → the calendar's grid: its current member)
+    function navOwn(k) {
+        const it = navItem, o = navOwner(it, "navOwnKey");
+        const r = o && typeof o.navOwnKey === "function" ? o.navOwnKey(k) : false;
+        if (!r) return false;
+        if (r !== true) {
+            // (the group it names, else the first one inside it)
+            const to = navInto(navElements(), r);
+            if (to) navItem = to;
+            return true;
+        }
+        Qt.callLater(() => {   // once the group has followed: on its current member, said aloud
+            const now = navRep(it, navElements());
+            if (now !== navItem) navItem = now; else navSay();
+        });
+        return true;
+    }
+    function isClickable(it) { return it.cursorShape === Qt.PointingHandCursor && it.pressed !== undefined && typeof it.clicked === "function" }
+    // the item that has this hook: the focused one, or up to the element it's part of (a Chip's
+    // mouse area → the Chip, where a pill can add `navUseGoesTo` / `navOwnKey`)
+    function navOwner(it, name) {
+        for (let a = it; a; a = a.parent) {
+            if (a[name] !== undefined) return a;
+            if (a.a11ySpeaks === true) break;
+        }
+        return null;
+    }
+    // after the card changed by itself (a key of its own: a form opened, a view closed): a field
+    // that took the keyboard is typed in; the focused one gone → where the card says
+    // (navFocusHint, an item: its first one), else its first; in a group, on its current member
+    function navResync() {
+        if (!navActive || navLevel === "bar" || !navPill?.open) return;
+        const list = navElements();
+        const typing = list.find(e => isField(e) && e.activeFocus);
+        if (typing) { navItem = typing; navLevel = "typing"; return }
+        navLevel = "card";
+        if (!list.includes(navItem)) {
+            navItem = navInto(list, navPill.navFocusHint ?? null) ?? navRep(list[0] ?? null, list);
+        } else {
+            const now = navRep(navItem, list);
+            if (now !== navItem) navItem = now;
+        }
+        navKeys.forceActiveFocus();
+    }
+    // the one to land on in `target` (an item, or a group's navGroup): the group's current member,
+    // else the first one inside it
+    function navInto(list, target) {
+        if (!target) return null;
+        const to = list.find(e => e.navGroup === target) ?? list.find(e => e === target || isInside(e, target));
+        return to ? navRep(to, list) : null;
+    }
+    // the element a navigation stop stands for (a theme row for its mouse area), else the stop itself
+    function speaker(it) { for (let a = it; a; a = a.parent) if (a.a11ySpeaks === true) return a; return it }
+    function isInside(it, outer) { for (let a = it; a; a = a.parent) if (a === outer) return true; return false }
+    function flickableOf(it) { for (let a = it.parent; a; a = a.parent) if (a.contentY !== undefined && a.contentItem !== undefined) return a; return null }
+    // on show: not faded out, and inside every clipping parent up to the view. In a scrolling list
+    // (a Flickable) the rows scrolled away count too: focusing one scrolls it in (navItem below)
+    function onShow(it, view, strict) {
+        const inList = !strict && flickableOf(it) !== null;
+        const c = it.mapToItem(null, it.width / 2, it.height / 2);
+        for (let a = it; a; a = a.parent) {
+            if (a.opacity < 0.05) return false;
+            if (!inList && (a.clip || a === view)) {
+                const o = a.mapToItem(null, 0, 0);
+                if (c.x < o.x || c.y < o.y || c.x > o.x + a.width || c.y > o.y + a.height) return false;
+            }
+            if (a === view) break;
+        }
+        return it.width > 0 && it.height > 0;
+    }
+    // a screen reader hears where the navigation is: the focus stays on navKeys, so it says it
+    function navSay() {
+        if (!navActive) return;
+        // a field that has the keyboard itself (the launcher's search): Orca says it already
+        if (navItem && isField(navItem) && navItem.activeFocus) return;
+        const t = navSpoken();
+        if (t) navKeys.Accessible.announce(t, Accessible.Assertive);
+    }
+    function navSpoken() {   // what a screen reader hears for where the keyboard is (and ipc bar navKey says)
+        const t = A11y.spoken(navItem ?? navPill);
+        // a list's row (CardList): its place in it too, "3 of 8"
+        const at = navItem && navPill?.view ? CardNav.position(navItem, navElements(), navPill.view) : null;
+        return t && at ? t + ", " + L.t("%1 of %2", at.index, at.count) : t;
+    }
+    onNavPillChanged: Qt.callLater(navSay)
+    onNavItemChanged: {   // scroll a list so the focused row is in view (and say it)
+        Qt.callLater(navSay);
+        const f = navItem ? flickableOf(navItem) : null;
+        if (!f) return;
+        const y = navItem.mapToItem(f.contentItem, 0, 0).y, h = navItem.height;
+        let to = f.contentY;
+        if (y < f.contentY) to = y - 4;
+        else if (y + h > f.contentY + f.height) to = y + h - f.height + 4;
+        f.contentY = Math.max(f.originY ?? 0, Math.min(to, (f.originY ?? 0) + Math.max(0, f.contentHeight - f.height)));
+    }
+    function navElements() {
+        const view = navPill?.open ? navPill.view : null;
+        if (!view) return [];
+        const out = [];
+        const walk = it => {
+            if (!it || !it.visible) return;
+            if (isSlider(it)) { if (it.enabled !== false && onShow(it, view)) out.push(it); return }
+            if (isField(it)) { if (!it.readOnly && onShow(it, view)) out.push(it); return }
+            if (((isClickable(it) && it.enabled) || it.navStop === true) && onShow(it, view)) out.push(it);
+            for (const c of it.children) walk(c);
+        };
+        walk(view);
+        // where it is; in a scrolling list where it is in the list (rows scrolled away above stay in order)
+        const at = it => {
+            const f = flickableOf(it);
+            if (!f) return it.mapToItem(null, it.width / 2, it.height / 2);
+            const o = f.mapToItem(null, 0, 0), q = it.mapToItem(f.contentItem, it.width / 2, it.height / 2);
+            return Qt.point(o.x + q.x, o.y + q.y);
+        };
+        // in the card layout elements (CardList, CardRow, CardColumns, CardGrid): their order first;
+        // else top to bottom, left to right
+        return out.map(it => ({ it: it, p: at(it) }))
+                  // (one inside another, a trip's reminder button in the trip, a theme's variant chips in its
+                  // row: after it; "inside" counts from the element a screen reader names, the row, not its mouse area)
+                  .sort((a, b) => CardNav.compare(a.it, b.it, view) ?? (isInside(a.it, speaker(b.it)) && !isInside(b.it, speaker(a.it)) ? 1
+                                : isInside(b.it, speaker(a.it)) && !isInside(a.it, speaker(b.it)) ? -1
+                                : Math.abs(a.p.y - b.p.y) > 6 ? a.p.y - b.p.y : a.p.x - b.p.x))
+                  .map(e => e.it);
+    }
+    // ↓ (pin: Enter / Space) on the bar: into its card, opened pinned first unless it's peeking
+    function navEnterCard(pin) {
+        if (!navPill) return;
+        if (navPill.peek === undefined) { if (pin) navPress(navPill); return }   // a button pill: no card
+        if (!navPill.open || (pin && !navPill.pinned)) {
+            navOpened = navPill;
+            navPill.pin();
+            navKeys.forceActiveFocus();
+            navEnterLater.restart();   // once its view has opened (the hover one may still be fading out)
+            return;
+        }
+        const list = navElements();
+        if (!list.length) {   // nothing to step to (weather, system): a screen reader hears what it shows
+            const t = navPill.accessibleSummary || A11y.textOf(navPill.view);
+            if (t) navKeys.Accessible.announce(t, Accessible.Assertive);
+            return;
+        }
+        navLevel = "card";
+        const view = navPill.view;
+        // where the card says (navFocusHint: the calendar's day), else the first one on screen, not a row scrolled away
+        navItem = navInto(list, navPill.navFocusHint ?? null) ?? navRep(list.find(it => onShow(it, view, true)) ?? list[0], list);
+        navKeys.forceActiveFocus();
+    }
+    Timer { id: navEnterLater; interval: Theme.anim + 60; onTriggered: if (win.navActive && win.navPill?.open) win.navEnterCard(false) }
+    // Esc in a card: back one step inside it first, if it has one (navBack(): false, true, or an
+    // item to go into: the calendar's event view → its agenda); else back to the bar
+    function navEscape() {
+        const r = typeof navPill?.navBack === "function" ? navPill.navBack() : false;
+        if (!r) return navBackToBar();
+        Qt.callLater(() => {
+            const list = navElements(), to = r !== true ? navInto(list, r) : null;
+            if (to) { navLevel = "card"; navItem = to; navKeys.forceActiveFocus() } else navResync();
+        });
+    }
+    function navBackToBar() {
+        navItem = null;
+        navLevel = "bar";
+        if (navOpened && navOpened.pinned) navOpened.close();   // → back to moving (Connections below)
+        navKeys.forceActiveFocus();
+    }
+    function navStep(d) {   // the previous / next one in reading order (Tab, ←/→ at a row's end)
+        const all = navElements();
+        if (!all.length) return navBackToBar();
+        // a group counts once, where its first member is (the grid's top left: its last row may
+        // come after a column beside it), as its current member
+        const grouped = it => it.navGroup !== undefined && it.navGroup !== null;
+        const list = all.filter(it => !grouped(it) || all.find(x => x.navGroup === it.navGroup) === it).map(it => navRep(it, all));
+        const i = list.indexOf(navRep(navItem, all));
+        if (i < 0) { navItem = list[0]; return }
+        if (i + d < 0) return navBackToBar();
+        navItem = list[Math.min(list.length - 1, i + d)];
+    }
+    // by direction (a card not built from the card layout elements, or out of them): ↑/↓ the nearest one below / above (sideways counting double), ←/→ the
+    // nearest one in the same row (else the previous / next one); towards the bar from the row
+    // nearest it (↑ on a top bar, ↓ on a bottom one): the bar
+    function navDir(dir) {
+        const list = navElements();
+        if (!list.length) return navBackToBar();
+        if (!list.includes(navItem)) { navItem = list[0]; return }
+        const c = it => it.mapToItem(null, it.width / 2, it.height / 2);
+        // built from the card layout elements: by their structure (elements/CardNav.js); out of the
+        // outermost one, or not in one, by where things are (below)
+        const where = it => { const o = it.mapToItem(null, 0, 0); return { x: o.x + it.width / 2, y: o.y + it.height / 2, left: o.x, w: it.width } };
+        const byStructure = CardNav.move(navItem, dir, list, navPill.view, where);
+        if (byStructure && byStructure !== "out") { navItem = navRep(byStructure, list); return }
+        const here = c(navItem);
+        // in a scrolling list: its own rows first (scrolled in as they're reached), then out of it to
+        // what's on screen; elsewhere only what's on screen
+        const view = navPill.view, list0 = flickableOf(navItem);
+        const pool = (inSame) => list.filter(it => it !== navItem && (inSame ? flickableOf(it) === list0 : (list0 === null || flickableOf(it) !== list0) && onShow(it, view, true)))
+                                     .map(it => ({ it: it, p: c(it) }));
+        const others = list0 ? pool(true) : pool(false);
+        const outside = list0 ? pool(false) : [];
+        const row = 8;   // centres this close in height count as one row
+        if (dir === "up" || dir === "down") {
+            const sign = dir === "down" ? 1 : -1;
+            let ahead = others.filter(o => (o.p.y - here.y) * sign > row);
+            if (!ahead.length) ahead = outside.filter(o => (o.p.y - here.y) * sign > row);
+            if (!ahead.length) return dir === (win.flipped ? "down" : "up") ? navBackToBar() : undefined;   // towards the bar
+            // the nearest below / above, sideways counting double: in a card with columns (the
+            // calendar's month beside its agenda) ↓ stays in its column rather than jumping across
+            // to a row there that's a little nearer. Sideways is the gap between the two (0 where they
+            // overlap): a full-width row right below a chip at its end is right below it (a theme list)
+            const span = it => { const s = speaker(it), o = s.mapToItem(null, 0, 0); return [o.x, o.x + s.width] };
+            const mine = span(navItem);
+            const gap = o => { const t = span(o.it); return Math.max(0, Math.max(mine[0], t[0]) - Math.min(mine[1], t[1])) };
+            // how far: from this one's edge to the other's facing edge (a tall one, a message's text, is as
+            // near as its top), sideways counting double
+            const vspan = it => { const s = speaker(it), o = s.mapToItem(null, 0, 0); return [o.y, o.y + s.height] };
+            const mineV = vspan(navItem);
+            const dist = o => { const t = vspan(o.it); return Math.max(0, sign > 0 ? t[0] - mineV[1] : mineV[0] - t[1]) };
+            const cost = o => dist(o) + 2 * gap(o);
+            // (as near as each other: the one holding the other first, a theme's row before its chips;
+            // then the one whose start is nearest this one's start: under a full-width header, a row
+            // of buttons is entered at its first, as it's read)
+            const holds = (a, b) => isInside(b.it, speaker(a.it)) && !isInside(a.it, speaker(b.it));
+            const startGap = o => Math.abs(span(o.it)[0] - mine[0]);
+            ahead.sort((a, b) => Math.abs(cost(a) - cost(b)) > 4 ? cost(a) - cost(b)
+                               : holds(a, b) ? -1 : holds(b, a) ? 1 : startGap(a) - startGap(b));
+            navItem = navRep(ahead[0].it, list);
+        } else {
+            const sign = dir === "right" ? 1 : -1;
+            const same = others.concat(outside).filter(o => Math.abs(o.p.y - here.y) <= row && (o.p.x - here.x) * sign > 0);
+            if (!same.length) return navStep(sign);
+            same.sort((a, b) => Math.abs(a.p.x - here.x) - Math.abs(b.p.x - here.x));
+            navItem = navRep(same[0].it, list);
+        }
+    }
+    // Space / Enter: use it (see the end of the navigation in it)
+    function navUse() {
+        const it = navItem;
+        if (!it) return;
+        if (isField(it)) {
+            navLevel = "typing";
+            it.forceActiveFocus();
+            return;
+        }
+        // a click without a mouse event (Qt can't make one from JS): handlers that look at the
+        // button take none as the left one (m?.button ?? Qt.LeftButton)
+        // where it leads, read before the click: the click may rebuild it (a list re-sorted)
+        const goes = navOwner(it, "navUseGoesTo")?.navUseGoesTo ?? null;
+        // Enter and Space both use it, and you stay. An action that closes its card itself (an app
+        // opened, a screenshot, a power action) ends the navigation too: the bar lets go of the
+        // keyboard, so the app that opens gets it (watched from before the click: it may close at once)
+        navUsed = navPill;
+        if (goes) { navGoing = goes; navGoingFrom = it }      // (said first: the click may take `it` away)
+        if (isClickable(it)) it.clicked(null);
+        // the card may have changed (a list rebuilt): stay on it if it's still there
+        // and when using it put the keyboard in a field (a form opened: the calendar's new event),
+        // typing goes on there
+        Qt.callLater(() => {
+            const list = win.navElements();
+            // navUseGoesTo: an item to go into once used (the calendar's day → its agenda): its first one
+            const into = goes?.navReady === false ? null : win.navInto(list, goes);
+            if (into) { win.navLevel = "card"; win.navItem = into; navKeys.forceActiveFocus(); return }
+            const typing = list.find(e => win.isField(e) && e.activeFocus);
+            if (typing) { win.navItem = typing; win.navLevel = "typing"; return }
+            // (where it leads isn't there yet, a message loading: wait there, not on the card's first
+            // stop, which a screen reader would announce in between)
+            if (goes) {
+                if (!list.includes(win.navItem)) win.navItem = null;
+                navKeys.forceActiveFocus();
+                win.navGoing = goes; win.navGoingFrom = win.navItem;
+                return;
+            }
+            if (win.navLevel === "card" && !list.includes(win.navItem)) win.navItem = list[0] ?? null;
+            navKeys.forceActiveFocus();
+        });
+    }
+    // navUseGoesTo's target filled later (trips fetched): on to its first one when its content changes,
+    // unless the keyboard has moved on since (or the navigation ended)
+    property var navGoing: null
+    property var navGoingFrom: null
+    function navGoCheck() {
+        if (!navGoing) return;
+        if (!navActive || navItem !== navGoingFrom) { navGoing = null; return }
+        if (navGoing.navReady === false) return;        // (it says when it's ready: a message loading)
+        const into = navInto(navElements(), navGoing);
+        if (into) { navGoing = null; navLevel = "card"; navItem = into; navKeys.forceActiveFocus() }
+    }
+    Connections {
+        target: win.navGoing
+        ignoreUnknownSignals: true          // (a list: its count; anything else: its children)
+        function onCountChanged() { Qt.callLater(win.navGoCheck) }
+        function onChildrenChanged() { Qt.callLater(win.navGoCheck) }
+        function onContentHeightChanged() { Qt.callLater(win.navGoCheck) }
+        function onNavReadyChanged() { Qt.callLater(win.navGoCheck) }
+    }
+    // what using something did to its card, until the next key: closed (an app opened, a power action)
+    // → the navigation ends; closed to open again (CardPill.reopening: the ⚙ card turning into All
+    // settings) → on into it once it's open
+    property var navUsed: null
+    Connections {
+        target: win.navUsed
+        function onOpenChanged() {
+            const p = win.navUsed;
+            if (!p || !win.navActive) return;
+            if (!p.open && !p.reopening) { win.navUsed = null; win.stopNav() }
+            // (open again, the ⚙ card become All settings: into it, wherever the keyboard was, once
+            // it has opened)
+            else if (p.open && win.navPill === p) { win.navUsed = null; win.navLevel = "bar"; win.navItem = null; navEnterLater.restart() }
+        }
+    }
+    function navSlide(d) { navItem.navAdjust(d); Qt.callLater(navSay) }   // (and say its new value)
+    // a letter typed while on a field (or on a pill whose open card starts with one, the launcher's
+    // search): straight into it, no Space / Enter first. Whether it went somewhere.
+    function navType(text) {
+        if (!text || text.charCodeAt(0) < 32 || text === "\u007f") return false;
+        if (navLevel === "bar" && navPill?.open) {
+            const first = navElements()[0];
+            if (!first || !isField(first)) return false;
+            navLevel = "card";
+            navItem = first;
+        }
+        if (navLevel !== "card" || !navItem || !isField(navItem)) return false;
+        navLevel = "typing";
+        navItem.forceActiveFocus();
+        // with an input method the field only takes the keyboard: a letter put in here would pass it
+        // by (a Latin "k" before Japanese). From the next key on, the input method has them
+        if (!A11y.inputMethod) navItem.insert(navItem.cursorPosition, text);
+        return true;
+    }
+    onNavPeekChanged: if (navActive && navPill && navPill.peek !== undefined && !navPill.pinned && navLevel === "bar") navPill.hoverOpen = navPeek && navPill.hasPeek
+    Connections {   // its card closed (Esc, a click on the tab): back to moving
+        target: win.navOpened
+        function onPinnedChanged() {
+            if (!win.navOpened || win.navOpened.pinned) return;
+            win.navOpened = null;
+            if (win.navActive) win.navFocus(win.navPill);
+        }
+    }
+    Connections {   // a field in the open card took the keyboard by itself, later (mail's reply, once its draft
+                    // is there): typing in it, the navigation on it
+        target: win.navActive && win.navLevel !== "bar" ? navKeys.Window.window : null
+        function onActiveFocusItemChanged() {
+            const f = navKeys.Window.activeFocusItem;
+            if (!f || f === navKeys || !win.navPill?.open || !win.isInside(f, win.navPill.view)) return;
+            const there = win.navElements().find(e => e === f && win.isField(e));
+            if (there && there !== win.navItem) { win.navItem = there; win.navLevel = "typing" }
+        }
+    }
+    Connections {   // typing ended (the field gave the focus away, e.g. its own Esc): back to moving in the card
+        target: win.navLevel === "typing" ? win.navItem : null
+        function onActiveFocusChanged() {
+            if (win.navLevel !== "typing" || win.navItem.activeFocus) return;
+            // where did it go? Another field (Tab in a form): typing there; something else in the card
+            // (a chip that takes Tab): moving, from there; else moving, from the field
+            Qt.callLater(() => {
+                if (win.navLevel !== "typing") return;
+                const f = navKeys.Window.activeFocusItem, list = win.navElements();
+                const there = f ? list.find(e => e === f || win.isInside(e, f)) : null;
+                if (there && win.isField(there)) { win.navItem = there; return }
+                win.navLevel = "card";
+                if (there) win.navItem = there;
+                navKeys.forceActiveFocus();
+            });
+        }
+    }
+    Shortcut {   // Esc in a field that doesn't use it itself: stop typing
+        sequences: ["Escape"]
+        enabled: win.navActive && win.navLevel === "typing"
+        onActivated: { win.navLevel = "card"; navKeys.forceActiveFocus() }
+    }
+    Item {
+        id: navKeys
+        focus: win.navActive
+        // config.json "keyboardVim": h / j / k / l as the arrows (no modifier held; a field being typed
+        // in has the keyboard itself, so they're letters there)
+        readonly property var vim: ({ [Qt.Key_H]: Qt.Key_Left, [Qt.Key_J]: Qt.Key_Down, [Qt.Key_K]: Qt.Key_Up, [Qt.Key_L]: Qt.Key_Right })
+        Keys.onPressed: e => {
+            const plain = !(e.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier | Qt.ShiftModifier));
+            // (Shift+Tab can come as Tab with Shift held, not as Backtab)
+            const k = e.key === Qt.Key_Tab && (e.modifiers & Qt.ShiftModifier) ? Qt.Key_Backtab
+                    : Config.keyboardVim && plain && navKeys.vim[e.key] !== undefined ? navKeys.vim[e.key] : e.key;
+            if (win.navKey(k)) e.accepted = true;
+            else if (!(e.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) && win.navType(e.text)) e.accepted = true;
+            else if (win.navLevel !== "bar" && win.navPill?.open) {   // the card's own keys (r, j/k, F11 …)
+                win.navPill.keyPressed(e);
+                if (e.accepted) Qt.callLater(win.navResync);
+            }
+        }
+    }
+    // a key while navigating → whether it was used (the IPC's navKey goes through here too)
+    function navKey(k) {
+        navUsed = null;                     // (a key: what the last use did is over)
+        if (win.navLevel === "bar") {
+            if (k === Qt.Key_Left || k === Qt.Key_Backtab || k === Qt.Key_H) win.navMove(-1);
+            else if (k === Qt.Key_Right || k === Qt.Key_Tab || k === Qt.Key_L) win.navMove(1);
+            else if (k === (win.flipped ? Qt.Key_Up : Qt.Key_Down)) win.navEnterCard(false);   // into the card, away from the edge
+            else if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space) win.navEnterCard(true);
+            else if (k === Qt.Key_Escape) win.stopNav();
+            else return false;
+        } else {
+            const slider = win.navItem && win.isSlider(win.navItem);
+            if (win.navLevel === "typing") { win.navLevel = "card"; navKeys.forceActiveFocus() }   // (the IPC's keys while typing)
+            if (win.navOwn(k)) return true;
+            if (k === Qt.Key_Up) win.navDir("up");
+            else if (k === Qt.Key_Down) win.navDir("down");
+            else if (k === Qt.Key_Backtab) win.navStep(-1);
+            else if (k === Qt.Key_Tab) win.navStep(1);
+            else if (k === Qt.Key_Left) { if (slider) win.navSlide(-1); else win.navDir("left") }
+            else if (k === Qt.Key_Right) { if (slider) win.navSlide(1); else win.navDir("right") }
+            else if (k === Qt.Key_Space || k === Qt.Key_Return || k === Qt.Key_Enter) win.navUse();
+            else if (k === Qt.Key_Escape) win.navEscape();
+            else return false;
+        }
+        return true;
+    }
+    HyprlandFocusGrab {   // a click outside the bar leaves
+        windows: [win]
+        // (none with an input method: the grab stops it composing; losing the keyboard ends it, below)
+        active: win.navActive && !win.navClaiming && !A11y.inputMethod
+        onCleared: win.stopNav()
+    }
+    readonly property bool navHasKeyboard: navKeys.Window.active
+    onNavHasKeyboardChanged: {
+        if (!navHasKeyboard && navPressing) navPressNow();
+        if (A11y.inputMethod && navActive && !navHasKeyboard) navLost.restart();
+    }
+    Timer {   // (a moment: going exclusive and back flickers)
+        id: navLost; interval: 200
+        onTriggered: if (win.navActive && !win.navHasKeyboard && !win.navClaiming) win.stopNav()
+    }
+    // the rings (where things are isn't a binding: polled while shown). Their colour stands out from
+    // what's under them: the accent when it does (contrast 3:1 or more, WCAG's for outlines), else the
+    // theme's colour that does most (on a pill in its own colour, music's, that's often the dark bg)
+    component NavRing: Rectangle {
+        id: ring
+        property Item target: null
+        property int inset: 1
+        property color under: Theme.bgSolid
+        z: 1000
+        color: "transparent"
+        border.width: Theme.px(2); border.color: standOut(under)
+        function lum(c) {
+            const f = v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+            return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
+        }
+        function contrast(a, b) { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) }
+        function standOut(bg) {
+            if (contrast(Theme.accent, bg) >= 3) return Theme.accent;
+            return [Theme.bgSolid, Theme.text, Theme.blue, Theme.purple, Theme.red]
+                .reduce((best, c) => contrast(c, bg) > contrast(best, bg) ? c : best);
+        }
+        signal lost()           // what it marks isn't shown any more (a form closed under it)
+        function place() {
+            if (!target) return;
+            for (let a = target; a; a = a.parent) if (!a.visible) { lost(); return }
+            const p = target.mapToItem(win.contentItem, 0, 0);
+            x = Math.round(p.x) + inset; y = Math.round(p.y) + inset;
+            width = Math.round(target.width) - 2 * inset; height = Math.round(target.height) - 2 * inset;
+        }
+        Timer { interval: 33; repeat: true; running: ring.visible; triggeredOnStart: true; onTriggered: ring.place() }
+    }
+    // the focused pill, while its card is closed (an open card is outlined itself): two rings that meet
+    // at its edge, one just inside on the pill's own colour, one just outside on the box's, each in a
+    // colour that stands out there; on most pills both are the accent, one ring 4 px wide
+    NavRing {
+        target: win.navPill
+        inset: -2
+        under: win.navPill?.box ? win.navPill.box.color : Theme.bgSolid
+        visible: win.navActive && win.navPill !== null && !win.navPill.open
+        radius: Theme.radius + 2
+    }
+    NavRing {
+        target: win.navPill
+        inset: 0
+        under: win.navPill ? (win.navPill.tabColor?.a > 0 ? win.navPill.tabColor
+                              : win.navPill.box ? win.navPill.box.color : Theme.bgSolid) : Theme.bgSolid
+        visible: win.navActive && win.navPill !== null && !win.navPill.open
+        radius: Theme.radius
+    }
+    NavRing {   // the focused element in the card
+        target: win.navItem
+        inset: -3
+        // (not while the card covers itself: navRingHidden, the calendar's key list)
+        visible: win.navActive && win.navLevel !== "bar" && win.navItem !== null && !(win.navPill?.navRingHidden ?? false)
+        radius: Theme.px(6)
+        onLost: {   // (a form saved and closed): where the card says, else its first
+            // (on the way somewhere that isn't there yet, a message loading: wait for it, nothing said)
+            if (win.navGoing) { win.navItem = null; win.navGoingFrom = null; return }
+            if (win.navLevel === "typing") win.navLevel = "card";
+            const list = win.navElements();
+            win.navItem = win.navInto(list, win.navPill?.navFocusHint ?? null) ?? win.navRep(list[0] ?? null, list);
+            navKeys.forceActiveFocus();
+        }
+    }
+}

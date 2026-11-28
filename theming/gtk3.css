@@ -1,0 +1,42 @@
+/* GTK 3 in the bar's theme ({{theme}}), written by ostrobar/theming/apply.py from theming/gtk3.css:
+   edit that, not this. It's the GTK theme "Ostrobar": adw-gtk3 (-dark), which takes libadwaita's
+   colour names, with the bar's colours. */
+
+@import url("file:///usr/share/themes/{{adw}}/gtk-3.0/gtk.css");
+
+@define-color accent_color {{accent}};
+@define-color accent_bg_color {{accent}};
+@define-color accent_fg_color {{textOnAccent}};
+@define-color destructive_color {{error}};
+@define-color destructive_bg_color {{error}};
+@define-color destructive_fg_color {{textOnAccent}};
+@define-color success_color {{success}};
+@define-color success_bg_color {{success}};
+@define-color success_fg_color {{textOnAccent}};
+@define-color warning_color {{warning}};
+@define-color warning_bg_color {{warning}};
+@define-color warning_fg_color {{textOnAccent}};
+@define-color error_color {{error}};
+@define-color error_bg_color {{error}};
+@define-color error_fg_color {{textOnAccent}};
+
+@define-color window_bg_color {{bg}};
+@define-color window_fg_color {{text}};
+@define-color view_bg_color {{bg}};
+@define-color view_fg_color {{text}};
+@define-color headerbar_bg_color {{bgRaised}};
+@define-color headerbar_fg_color {{text}};
+@define-color headerbar_border_color {{border}};
+@define-color headerbar_backdrop_color {{bg}};
+@define-color sidebar_bg_color {{bgRaised}};
+@define-color sidebar_fg_color {{text}};
+@define-color sidebar_backdrop_color {{bg}};
+@define-color sidebar_border_color {{border}};
+@define-color card_bg_color {{bgRaised}};
+@define-color card_fg_color {{text}};
+@define-color dialog_bg_color {{bg}};
+@define-color dialog_fg_color {{text}};
+@define-color popover_bg_color {{bgRaised}};
+@define-color popover_fg_color {{text}};
+@define-color thumbnail_bg_color {{bgRaised}};
+@define-color thumbnail_fg_color {{text}};

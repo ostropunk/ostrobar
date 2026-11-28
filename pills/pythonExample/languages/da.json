@@ -1,0 +1,14 @@
+// The pythonExample pill's own text in Danish (pill.t in pill.py; the bar's languages/da.json is
+// looked in after this one).
+{
+    "strings": {
+        "Disks": "Diske",
+        "%1 GB free": "%1 GB ledig",
+        "%1: not there": "%1: findes ikke",
+        "open": "åbn",
+        "Free space in the bar": "Ledig plads i baren",
+        "Too full at": "For fuld ved",
+        "checked %1": "tjekket %1",
+        "Check again": "Tjek igen"
+    }
+}

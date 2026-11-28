@@ -1,0 +1,568 @@
+# The framework
+
+What a pill is made of, with everything it can set: the QML building blocks in `elements/`, hooks
+between pills, and the Python pill's API. Writing a pill step by step: [the how-to guides](../how-to/).
+
+## A pill's folder
+
+```
+pills/<name>/
+├─ <Name>Pill.qml      the pill: a ButtonPill or a CardPill (elements/)
+├─ <Name>Config.json   what it needs ("dependencies": Arch packages, commands/check.py), its settings with their
+│                      defaults, optionally "setup": a script commands/install.py runs (an account, a password),
+│                      and "shownWhen": settings that only apply with another's value (pills/example/README.md)
+├─ <Backend>.qml       optional: a singleton with its data, processes and IPC (Mail.qml, Departures.qml…)
+├─ scripts/            optional: its own helper scripts (Python, shell…)
+└─ themes/             optional: its own look, default.json, light.json, <scheme>/<variant>.json (PillTheme)
+```
+
+A pill lives in a folder named after it, and its files are named after it with a capital first letter:
+`lockKey` → `LockKeyPill.qml` and `LockKeyConfig.json`. It's also the name used in
+`config.json`. A name with more than one word is written in camelCase (`windowTitle`): it has to
+be a valid QML module name, so no dashes.
+
+### `<Name>Config.json`
+
+JSON with `//` comments; the comments above a setting explain it (they become the pill README's
+settings table, `devtools/docs.py`).
+
+| Key | |
+|---|---|
+| `settings` | each setting with its default; a setting is a property of the pill of the same name. The user sets it in `config.json`: `{ "<name>": { "setting": value } }` |
+| `dependencies` | the Arch packages it needs; `commands/check.py` checks them (`pacman -T`: a package that provides one counts), `commands/install.py` installs them |
+| `setup` | optional: a script in the folder (`"scripts/setup.py"`) for what packages don't do: an account, a password, a pairing. The install helper offers it when the pill is chosen |
+| `byTheBar` | `true`: the bar places it itself (configCheck); not offered as a choice |
+
+**A setup script** talks to the user in the terminal; a secret goes straight to the keyring,
+never to a file. Examples: `pills/mail/scripts/setup.py`, `pills/phone/scripts/setup.py`.
+
+| It gets | |
+|---|---|
+| `--dry-run` | change nothing, only show |
+| `--status` | say whether it's set up, without asking or changing anything: one line and exit 0, or exit 1 (then the helper offers to set it up again; a script without `--status` is always offered) |
+| `OSTROBAR_DIR` | the bar's folder, in its environment |
+
+To change the user's `config.json` it uses `elements/scripts/configtext.py` (`set_pill`, `remove_pills`,
+`set_member`, then `write`, which shows the change, asks, and keeps a copy): only that entry
+changes, comments and all.
+
+### Names a pill can't use
+
+| | Why |
+|---|---|
+| properties `tab`, `peek`, `full`, `fullOn`, `fullShown`, `view`, `style`, `mode`, `open`, `pinned`, `shown`, `box`, `window`, `popup`; functions `pin`, `close`, `togglePin`, `topFor`, `styleFor` | CardPill's own (the launcher's `tab` became `category`). An `id` with one of these names is fine |
+| a property `data`, on any Item (a delegate too) | where an Item's children go: they'd vanish |
+| `on` + a capital (`onAccent`) | QML reads it as a signal handler: the property is undefined, with no warning (a colour draws black) |
+| a pill's name the bar has already, or with a dash | the folder is a QML module (`qs.pills.<name>`) |
+
+## The building blocks
+
+The reference for `ButtonPill`, `CardPill` and the box around them, with everything a pill can set.
+
+```
+Bar.qml                   one per monitor: three rows of boxes from config.json
+└─ PillBox                one box (made from config.json)
+   ├─ ButtonPill          a button
+   └─ CardPill            opens a peek / full view
+      ├─ Popover          its hover / click state
+      └─ PillTheme        its own colours, if it has any
+```
+
+They're in `elements/`, with the small shared parts, and a pill uses them with
+`import qs.elements`. Text goes through `L.t("English text")`, translated from `languages/`;
+colours, icons and sizes come from `Theme`.
+
+## Boxes: `PillBox`
+
+A PillBox lays its pills out in a row and draws them as one rounded box. At most one pill is
+open at a time:
+
+- **Hover** a card pill's tab → after a short delay its peek opens. Leaving everything it opened
+  closes it again (after a slightly longer delay, so a short slip doesn't).
+- **Click** a tab → that pill's full view, pinned: it stays while you hover the other pills, and
+  closes on Esc, a click outside the bar, or another click on its tab. Clicking another pill
+  switches to it.
+- A view shown as a **card** grows out of the *whole* box: every pill becomes a tab along the
+  card's top, the open one merged into the card, the others with corners rounded towards it.
+- A view shown as a **panel** opens under the bar, joined by a bridge to its own pill. The bridge
+  never sticks out past the box: at the box's edge its neck is inset so the flare ends exactly at
+  the (then square) corner.
+- A box hides itself while none of its pills want to be shown (an empty tray, no window title).
+- **An open view is always on top**: a card, peek or panel is drawn over every other pill and box,
+  which matter less while it's what you look at. The box lifts itself over its row (`PillBox` `z`), and
+  `Bar.qml` lifts that row (left / centre / right, `holdsOpen`) over the other rows, which otherwise
+  stack in the order they're declared. A card wider than the gap beside its box covers its neighbours'
+  pills while open; a view that must leave them visible can be a panel (`peekStyle: "panel"`).
+- **The room beside a morphing card**: the tabs between the box's edge and a pill whose card grew out
+  of it (`morph`) sit beside that card, not on it. The card's frame fades their colour down the
+  column under them, and any pill there can use its own part: `box.sideRoomOf(pill)` gives
+  `{ height, cardSide, adjacent, mode, open, flipped }` (the card's live height, which side it's on,
+  whether it's right next to it, peek/full, false while it shrinks back, a bottom bar) or null. A
+  pill never needs to know whose card it is (cava: taller bars beside a peek, a strip beside a full
+  view). A pill on the side the card grows over gets none.
+- **A plain card's top row is the box's tabs**: a view leaves it free (`topFor(mode)`: its height
+  in a card, 0 in a panel or a morphing card) or puts a header beside them (`headerLeft/Right`).
+
+### Using it
+
+The bar makes its boxes from `config.json` (`ConfigBox`, a PillBox that makes its pills from
+their names). By hand, in QML:
+
+```qml
+PillBox {
+    window: win          // the bar window (required)
+    grow: "left"         // a card grows leftwards: the right edge stays put
+    SoundPill {}
+    PowerPill {}
+}
+```
+
+In a `Row` the box just takes its place. Placed by hand, keep the edge that must stay put fixed:
+for `grow: "left"` that is the right edge, so `x: edge - width`. The box's `width` is the open
+card's final width, so the bar makes room for it, like the music card in the left row.
+
+### Options
+
+| Option | Default | |
+|---|---|---|
+| `window` | (required) | the bar window it lives in |
+| `grow` | `"right"` | which way a card grows: `"right"` (left edge stays), `"left"` (right edge stays) or `"center"` (both ways: only for a box whose parent keeps it centred) |
+| `color` | `Theme.bgSolid` | the closed box's background (shown as see-through as config.json's look `opacity`) |
+| `blocked` | from the window | true: hovering opens nothing |
+| `clicked(mouse)` | signal | a click on the card's or box's background (any button), before the open pill's `cardClicked` |
+
+Read-only, for pills and the bar: `open`, `pinned`, `current` (the open pill), `cardPills`,
+`pinnedPill`, `cardShown` / `panelShown`, `wantsKeyboard`, `wantsExclusive`, `windowX` /
+`windowY` (its position in the window, worked out by itself), `tabsWidth`, `headerLeft` /
+`headerRight` (the free part of an open card's top row, beside the tabs; see below),
+`cardRadius`, `reach`, `card` / `bridge` / `panel` / `popups` (the areas for the input mask).
+Functions: `closeAll()`, `addPill(component, props)` (makes a pill in the box; `ConfigBox` uses
+it).
+
+## Button pills: `ButtonPill`
+
+A button: icon (a glyph or an image), label and/or count, and a click. It opens nothing. While
+another pill's card is open over the box, it's drawn as a tab along the card's top.
+
+```qml
+ButtonPill {
+    icon: Theme.icon("signal")
+    count: unread
+    active: shownHere                 // highlighted (its workspace is showing)
+    onClicked: m => doSomething()
+}
+```
+
+| Option | Default | |
+|---|---|---|
+| `icon` | `""` | its icon, normally from the theme: `Theme.icon("name")` |
+| `image` | `""` | an image icon instead (tray icons); `imageSize` 14 |
+| `text` | `""` | a label after the icon |
+| `count` | `0` | shown after the label when > 0 |
+| `iconColor` / `textColor` | `Theme.text` / `iconColor` | |
+| `hoverColor` | `Theme.buttonText` | icon and label while hovered; set it to `textColor` for no hover effect |
+| `active` | false | highlighted background (`Theme.focused`) |
+| `urgent` | false | urgent background (`Theme.urgent`), wins over `active` |
+| `padding` | 9 | either side of the content |
+| `fixedWidth` | 0 | > 0: this wide with the content centred |
+| `acceptedButtons` | left | add right / middle as needed |
+| `clickable` | true | false: no hand cursor (it only shows something) |
+| `wheelEnabled` | false | true: emits `scrolled(dir)` (+1 up, −1 down) |
+| `shown` | `!away` | whether it wants to be in the box; **set this, not `visible`**: a hidden box hides its pills, and one that only set `visible` would never come back |
+| `dateTime` | null | its own `"dateTime"` setting (`{ "clock": "12h" }`): pass it to `DateTime.time(ms, dateTime)` / `DateTime.date(d, dateTime)` |
+| `units` | null | its own `"units"` setting (`{ "temperature": "fahrenheit" }`): pass it to `Units.temp(celsius, units)` |
+| `away` | false | hidden for now, whatever else it shows (the window title while music is expanded) |
+| `compact` | false | set by the bar on a narrow screen (config.json `giveWay`, `"shrink <pill>"`): show a short form if the pill has one; a pill without one ignores it |
+| `optional` | false | a setting (cava's is true): first to give way on a narrow screen, before any `giveWay` step |
+| `yielded` | false | set by the bar for an optional pill without room: it shrinks away whatever `shown` says, and comes back once its row has room for all of it (`naturalWidth`); leave it to the bar |
+
+Signals: `clicked(mouse)`, `scrolled(dir)`. Read-only: `hovered`, `box` (its PillBox, set by the
+box).
+
+A whole set of buttons can come from a `Repeater` whose delegate is a `ButtonPill`. Put the
+Repeater in a box and its buttons become pills (`WorkspacesPill`, `TrayPill`).
+
+## Card pills: `CardPill`
+
+A pill that opens something. It has three modes:
+
+| `mode` | When | Shows |
+|---|---|---|
+| 0 | closed | the tab |
+| 1 | hovered (after `openDelay`) | `peek` |
+| 2 | clicked (pinned) | `full`, or the `peek` again (at the full size) if there's no `full` |
+
+```qml
+CardPill {
+    tab: Row { height: parent.height; spacing: Theme.space(1.5); Glyph { … } }   // what's in the box
+    peekView: Component { Item { width: root.peekWidth; height: root.peekHeight; … } }   // built as it opens
+    peekWidth: Theme.card("S"); peekHeight: Theme.px(300)          // peekStyle: "card"
+    fullView: Component { Item { width: parent ? parent.width : 0; height: parent ? parent.height : 0; … } }
+    fullWidth: Theme.card("XL"); fullHeight: Theme.px(640); fullStyle: "panel"; panelAlign: "bar"   // the pill's own way;
+    // the user may choose card or panel for any card pill (opensAs): build the views to work both ways;
+    // a card without room in its row (Bar.roomFor) is drawn over its neighbours, not pushing them
+    onKeyPressed: e => { … }       // while it has the keyboard; Esc closes unless you accept it
+    onClicked: m => { … }          // on the tab; set m.accepted = true to skip pin/unpin
+}
+```
+
+Its own logic (properties, functions, `Connections`, timers) goes inside it too, and its data in
+a backend singleton in the same folder.
+
+### Views and styles
+
+Each view is shown in one of two **styles**:
+
+- `"card"`: the box grows into a card of the view's size (`peekWidth`/`peekHeight` or
+  `fullWidth`/`fullHeight`), the tabs along its top. Leave room for the tabs: put a header
+  *beside* them at `x: box.headerLeft + …` (the free part of the top row is `headerLeft` to
+  `headerRight`, whichever way the card grew), or start the content below them (`y: 34`).
+- `"panel"`: a panel of the view's size under the bar, bridged to this pill, placed by
+  `panelAlign`: `"center"` (under the pill), `"left"` / `"right"` (edges line up), `"box"`
+  (centred under the whole box), `"bar"` (centred under the bar), `"screen"` (centred under the bar too, but on its own: no bridge, like ⚙'s All settings). Always kept on screen.
+
+**Built as it opens.** `peekView` / `fullView` are Components: the view is made when the card
+opens and dropped a moment after it closes, so a closed card holds no content
+(memory, on every monitor's bar). `peek` / `full` are then the views while they exist (null
+otherwise). So keep a card's state (a chosen tab, a form's fields, a scroll position you want kept)
+in the pill, not in the view; what the pill needs of a view goes through `peek` (a property of the
+view's root: `readonly property Item titleFieldItem: titleField`, then `peek.titleFieldItem`;
+a size from its content: `peekHeight: peek ? peek.bodyBottom + 12 : 300`). `peek: Item { … }` and
+`full: Item { … }` (built at start, kept) still work, for a view that must always exist.
+
+`peek` and `full` are separate items, or one item for both (leave `full` empty: the launcher's
+field grows into the full launcher, the calendar's month into calendar + agenda). The box
+reparents the views into the card or the panel and makes the one on show visible. A view gets the
+card's/panel's size as its parent: bind `width`/`height` to `parent`, or to
+`peekWidth`/`fullWidth`.
+
+### Options
+
+**The tab**
+
+| Option | Default | |
+|---|---|---|
+| `tab` | | the tab's content (an item, or a list of items) |
+| `tabInset` | 9 | where the content starts |
+| `tabWidth` | content + 18 | ≥ 0: a fixed width |
+| `tabColor` | transparent | the tab while nothing is open (sound's and the bell's muted tint) |
+| `acceptedButtons` | left | add middle / right; handle them in `onClicked` |
+| `shown` | true | whether it's in the box at all |
+| `compact` / `optional` / `yielded` | false | as for `ButtonPill`: the bar's `giveWay` on a narrow screen (a short form; an optional pill giving way) |
+
+**The views**
+
+| Option | Default | |
+|---|---|---|
+| `peekView` (or `peek`), `peekWidth`, `peekHeight` | | the hover view (a Component, built as it opens; or an item) and its size |
+| `peekStyle` | `"card"` | `"card"` or `"panel"` |
+| `fullView` (or `full`), `fullWidth`, `fullHeight` | `peek`'s size | the pinned view (optional) |
+| `fullStyle` | `"card"` | `"card"` or `"panel"` |
+| `fullOn` | `true` | `false`: pinned shows the peek, at its size and style (a `full` only some ways open, like ⚙'s "All settings"); change it while closed |
+| `panelAlign` | `"center"` | where a panel goes (above) |
+| `cardColor` | `Theme.bgSolid` | the card's background (SL's departure board); the box applies the look's `opacity`, so give it a solid colour |
+| `morph` | false | the card grows out of this pill alone, the view on show over the pill while closed too (music; see below) |
+| `popup` | null | an item shown under the tab, outside the card (notification popups); on a bottom bar it's above, turned upright as a whole, so put what belongs nearest the bar last when `flipped` |
+
+**Behaviour**
+
+| Option | Default | |
+|---|---|---|
+| `openDelay` / `closeDelay` | 180 / 400 ms | hover intent |
+| `canOpen` | true | false: hovering doesn't open (the play button in the music pill); without a `peek`, hovering never does |
+| `peekKeyboard` | false | the peek takes the keyboard (exclusive, no grab: leaving it is still noticed) |
+| `focusItem` | null | what gets the keyboard when it opens (else the card/panel itself) |
+| `needsKeyboard` | false | wants the keyboard even while closed (the bell's reply box) |
+| `keepGrab` | false | hold the click-outside grab while closed too (the reply box) |
+| `grabPaused` | false | a window of its own is up (mail's file picker): no click-outside grab and no keyboard, so the window gets both, but it stays pinned. Set back to false, the box takes the keyboard back for a moment (Hyprland would give it to the last window) |
+
+**Signals**: `clicked(mouse)` (tab), `cardClicked(mouse)` (the open card's background; left
+pins/unpins unless accepted), `keyPressed(event)` (Esc closes unless accepted),
+`grabCleared()` (a click outside closed it).
+
+**Functions**: `pin()`, `close()`, `togglePin()` (in a box the bar moved to its second row, that row opens first), `takeFocus()`, `buildViews()` (the views now, e.g. before filling a form's fields).
+
+**State** (read-only): `mode`, `open`, `pinned` and `hoverOpen` (writable aliases of the
+Popover's state, used by keybinds: `root.hoverOpen = !root.hoverOpen` peeks), `tabHovered`,
+`here` (its window is on the focused monitor: an IPC call or a keybind acts only on that bar),
+`window`, `box`, `popover`, `style` / `view` / `viewWidth` / `viewHeight` (what's on show),
+`shownMode` (the last open mode, so a closing view fades out as it was), `hasPeek` / `hasFull` (a view, built or not); with `morph`: `morphing`,
+`morphShown`, `tabRect`, `bodyRect`, `flipped` (below).
+
+### The bridge's shape
+
+A panel hangs from its box on a bridge: a neck as wide as the pill, flaring into the box
+(`flareTop`) and into the panel (`flareBottom`). Where the neck meets the box at the box's own edge
+(a pill at the end of its box), the box keeps its rounded corner and its side turns into the neck
+in an S (`Bridge.smoothLeft` / `smoothRight`), so there's no point where the curves meet.
+
+### Growing out of the pill (`morph`)
+
+Normally the card grows out of the whole box, every pill a tab along its top. With `morph: true`
+it grows out of this pill alone (the music pill): the framework draws the pill in its `tabColor`
+(else the box's colour) and turns it into the card while the other tabs stay where they are. The
+colour changes to the card's at once when it opens; when it closes it stays the card's until the
+card has shrunk (190 ms), then turns back. The tab's content fades out as it opens and back in
+after that.
+
+The view (`peek` / `full`) is on show while the pill is closed too, over the pill and above the
+tab's mouse area (a button of its own in the pill works: music's ▶, with `canOpen` false while
+hovered). It fills the area from the pill to the card's far edge, which follows the animation,
+and places itself with:
+
+- `tabRect`: where the pill is in it now;
+- `bodyRect`: the open card's room at its final size (`peekWidth`/`fullWidth` wide: the other
+  tabs are added on top), against the edges that stay put. Items that animate between the pill
+  and the card are best placed as distances from those edges (music's cover): then nothing jumps
+  when the card grows the other way (`box.grow === "left"`) or up from a bottom bar (`flipped`).
+
+Its own items fade by `mode`. The pill has to sit at the edge the card grows away from: last in
+a box growing right, first in one growing left. Elsewhere (or in a centred box) it opens as a
+normal card and the log says so; `morphing` is then false, `tabRect` is the body's top left and
+`bodyRect` the whole view. `morphShown`: the framework's pill is up (closed, or its own card
+open), not a plain tab while another pill's card is open.
+
+## Card layout
+
+A card is built from five elements, one inside another, so it's laid out the same way everywhere
+(spacing from the theme) and the keyboard moves through it by its structure, as WAI-ARIA's keyboard
+patterns do, not by guessing from where things are:
+
+| Element | What it holds | The keyboard |
+|---|---|---|
+| `CardList` (a Column) | rows one under the other: a list of themes, updates, apps; a card's sections | ↑ / ↓ row to row |
+| `CardRow` (a Row) | cells side by side: a row's chips, a toolbar | ← / → along it |
+| `CardFlow` (a Flow) | cells side by side that wrap onto more lines: a stop's lines, places | ← / → along it; ↑ / ↓ line to line, the cell nearest sideways |
+| `CardColumns` (a Row) | panes side by side: mail's folders, list and message | ↑ / ↓ stay in a pane; ← / → cross, landing level with where it was |
+| `CardGrid` (a Grid, `columns: n`) | cells in rows and aligned columns: the calendar's days, emoji, label and control | the arrows both ways, ↑ / ↓ keeping the column, ← / → within the row |
+
+```qml
+peek: Item {
+    width: root.peekWidth; height: root.peekHeight
+    CardList {                              // the card: its sections
+        x: Theme.space(4); y: Theme.space(10)
+        CardRow { Chip { text: L.t("Set up") } Chip { text: L.t("Leave it out") } }
+        CardList {                          // the themes: a list of like things
+            announcePosition: true          // "Everforest, 3 of 8"
+            Repeater { model: themes; CardRow { ThemeName {} Chip { text: "Dark" } Chip { text: "Light" } } }
+        }
+        Chip { text: L.t("All settings") }
+    }
+}
+```
+
+- **Cells** are a container's visible children in order (a `Repeater` isn't one); a cell with
+  nothing to land on (a swatch, a label, an empty list) is passed over. A scrolling list (`ListView`) counts as a
+  `CardList` with `readonly property string cardLayout: "list"` (and `announcePosition` if it
+  should say it); its rows are its delegates, top to bottom; its "3 of 8" counts all its rows, not only the ones in view. A
+  `GridView` with `cardLayout: "grid"` and `columns` is a `CardGrid` the same way.
+- **Placed by hand**: any item can be a container for the keyboard with
+  `readonly property string cardLayout: "list"` (or `"row"` …) without laying anything out: a card
+  whose buttons sit in the box's top row (Updates), a row whose own mouse area fills it and holds
+  its chips (a theme in ⚙).
+- **Reading order** (Tab, and where the keyboard lands entering the card): the structure's, a row
+  before the chips inside it.
+- **Landing** in the next cell: one like the last (the next theme row: the same delegate, as many
+  cells) at the same place (the second chip → the second); two rows that only happen to be rows (a
+  card's tabs over its toolbar, a timer's presets over its buttons) aren't alike; from above or the side, its start; from
+  below, its last row; into panes, the pane level with it.
+- **Past the outermost container** (↑ from its first row, ↓ from its last), and for anything not in
+  one, the keyboard goes by where things are on screen (below), so a card can move over a part at a
+  time; ↑ from the top goes back to the bar.
+- **Entered at one cell**: `readonly property Item cardEnter: <a cell>` on a container makes the
+  keyboard coming from outside it (from any side) land in that cell, level with where it came from:
+  the calendar's grid is a row of the week numbers and the days, entered at the days.
+- **A container that's a stop itself** (a message's head, said in full, holding its buttons):
+  coming to it, the keyboard lands on it first; onwards (↓ in a list, → in a row) goes into it,
+  back out of its first part comes back to it.
+- `announcePosition: true` on a `CardList` of like things: a screen reader hears a row's place
+  ("3 of 8") on its first stop.
+- The logic is `elements/CardNav.js`, tested by `tests/cardnav_test.js`.
+
+## The keyboard
+
+Super+B ([keys](keys.md#the-bar-superb)) works with every pill without extra code, as
+long as it follows a few conventions:
+
+- **Pills**: every `CardPill` with a `peek` or a `full`, and every clickable `ButtonPill` (a workspace, the
+  music client, a tray icon; nested ones too), ordered left to right on the screen. Enter / Space on a
+  button pill clicks it after the navigation has ended, so a window it opens gets the keyboard.
+- **Using an element** (Enter or Space): it's used and the keyboard stays on it. An action that closes
+  its card (opening an app) ends the navigation, for the same reason.
+- **In a card**: what's in its view and on show (not faded, not clipped; rows scrolled away in a
+  list count, and are scrolled in when reached):
+  - a **button** is a `MouseArea` with `cursorShape: Qt.PointingHandCursor`. The keyboard emits its
+    `clicked(null)`: a handler that looks at the button should read `m?.button ?? Qt.LeftButton`.
+  - a **slider** is anything with a `navAdjust(d)` function (d = -1 / +1 for ←/→): `Slider` has
+    one, so do the sound card's volume lines and the music seek bar.
+  - a **field** is a `TextInput` / `TextEdit` that isn't read-only.
+  - a **group** (a calendar's days) is one stop: its members share a `navGroup` (any value) and the
+    current one has `navGroupHere: true`. Tab and the arrows from outside land on that one; inside,
+    a member's `navOwnKey(key)` moves it (returns whether it used the key: ←/→/↑/↓, Home/End,
+    PgUp/PgDn). Any element's `navOwnKey` may instead return an item: on into it (its group's
+    current member; the agenda's ← → the calendar's days) and the group's new current member is focused and said aloud.
+  - a **stop** is anything with `navStop: true`: nothing to use, but the keyboard stops there and a
+    screen reader says it (the calendar's events, "Nothing planned").
+  - **Order** (Tab): a card built from the [card layout](#card-layout) elements in their order (panes
+    side by side: `CardColumns`, one after the other); else top to bottom, left to right, rows of a
+    scrolling list by where they are in it.
+  - `navUseGoesTo: <item>` on a button: after Enter / Space, on to the first one inside that item
+    (a calendar day → its agenda).
+  - **Tab in a field** that the field doesn't use itself goes on in this order (not Qt's own).
+  - These hooks may sit on the element (a `Chip`) rather than its inner mouse area.
+- **After using something**: until the next key, the bar watches its card: closed → the navigation ends
+  (an app opened); closed with `reopening: true` (the ⚙ card turning into All settings) → on into it when
+  it's open again. A button pill is clicked once the bar's window has lost the keyboard.
+  `navUseGoesTo` waits for its target's content (a list's `count`, an item's children) if it's empty,
+  or until it says it's ready (`navReady: false` while a message loads).
+- **Not in the card layout** (a Python pill's view, past a card's outermost container): ↑ / ↓ go to
+  the nearest one that way. ↑ / ↓ measure from edge to edge (a tall message text is as
+  near as its top); on a tie, the one holding the other first, then the one starting nearest.
+- **The card's own steps back** (on the `CardPill`): `navBack()` is asked first on Esc: false (back to
+  the bar), true, or an item to go into (the calendar's event view → its agenda row).
+  `navFocusHint` (an item or a group) is where the keyboard lands entering the card (the full
+  calendar: on the day) and when what it was on went away by the card's own doing (a key of its own
+  closed a view). `navRingHidden: true` hides the ring while the
+  card covers itself (a key list). Keys the navigation doesn't use reach the card's `keyPressed`.
+- **A card with no stops** (weather, system): ↓ reads it out, the pill's `accessibleSummary` or else
+  the text it shows.
+- **Screen readers**: each move is announced (`Accessible.announce`), as `A11y.spoken()` puts it:
+  the element's `Accessible.name`, on/off for a checkable one, its description. The element is the
+  nearest item up from the focused one with `a11ySpeaks: true` (the building blocks have it), or a
+  text field; with none, the text the element (or its row) shows.
+- **Outline**: the box being navigated is `lit`. A card gets a frame (`MorphCard`); a panel one
+  path round box, bridge and panel (`PillBox`). A morphing pill's card is framed from the pill
+  onwards.
+
+## Lower-level building blocks
+
+In `elements/`, used by `PillBox`; useful on their own for something that isn't a box.
+
+- **`Popover`**: the hover/pin state machine. Options: `window` (for the click-outside grab),
+  `openDelay` 180, `closeDelay` 400, `canOpen`, `keepGrab`, `grabPaused`. State: `hoverOpen`, `pinned`,
+  `open`, `hovered`. Functions: `hover(bool)` (from a HoverHandler), `pin()`, `unpin()`,
+  `togglePin()`, `requestOpen()`, `reset()`. Signal: `grabCleared()`.
+  - Closing a pinned card goes straight back to the closed box, never through the hover view.
+  - If it closed under the pointer, it stays closed until the pointer leaves and comes back.
+- **`MorphCard`**: a box that grows into a card; draws only, the owner keeps the state. Options:
+  `open`, `boxWidth`, `cardWidth`, `cardHeight`, `grow`, `color`, `acceptedButtons`,
+  `squareBottomLeft` / `Right`, `flipped`, `lit` / `litLeft` / `litRight`. Slots: `strip:` (the pills,
+  at the edge that stays put), default content (fades in). Signals: `clicked`, `keyPressed`, `toggleRequested`
+  (left click on empty space), `dismissRequested` (Esc). Read-only: `hovered`, `card`. Its size is
+  the open card's *final* size, so hover works ahead of the animation.
+- **`BridgeCard`**: a panel under the bar with its bridge. Options: `open`, `window`, `windowX`,
+  `neckX` / `neckWidth` (the pill it comes from), `minX` / `maxX` (the box's edges),
+  `panelWidth` / `panelHeight`, `align`, `gap` 14, `margin` 12. Read-only: `hovered`, `reach`,
+  `atLeftEdge` / `atRightEdge`. Signal: `keyPressed`.
+- **`Bridge`**: just the shape: a neck with concave flares into the box above (`flareTop` 5)
+  and the panel below (`flareBottom` 9), the panel's border carried up the lower flares.
+- **A pill's text and icons**: `Glyph`, a `Text` sized by what it draws (its ink), not its advance
+  width: a Nerd Font icon often reaches past its advance on one side, a letter has side bearings,
+  which made a pill's room uneven. Any text: words, other scripts, emoji, a fallback font's glyphs.
+  In the bar's font and size already; `icon: true` for an icon (`Theme.iconSize`).
+  `InkText` is the same without the bar's font (anywhere text must sit exactly). A pill fitting its
+  content gets `tabInset` on both sides. `tests/layout_test.py` fails on a plain `Text` in a tab.
+- **A card's top row**: `CardHeading { pill: root; text: … }`, the title, and
+  `CardHeaderRow { pill: root; … }`, buttons at its other end (`atStart: true`: a card's own tabs
+  where a title would be); in the same place on every card, whichever way it's shown (`style`): as
+  a card, beside the box's tabs and centred on them; as a panel, 16 px in on its top row
+  (`Theme.panelRowY`, `Theme.panelRow`).
+- **⋯ and the second row (`MorePill`, Bar.qml)**: a box the bar's `giveWay` moved ("hide <name>":
+  the whole box, `PillBox.moved`) goes to a second row under the bar, over the windows (no room
+  reserved), in its own section (left, centre, right). ⋯ opens it: hover (it stays while the pointer
+  is on ⋯ or in the row), a click keeps it open. Its pills are the real ones, cards and all; while the
+  row is closed its boxes are `parked` (hidden, resting). A moved pill's `pin()` / `togglePin()` opens
+  the row first. Only one ⋯ shows: at the inner end of the row the first moved box came from.
+  The row opens while the keyboard drives the bar; a card in it covers its neighbours. Once the
+  steps run out, more boxes move by themselves (inner ends first; a row's outermost box and one with
+  popups stay); a row too full for its sections wraps (`moreFlow`). The very last resort: the bar
+  scrolls sideways (`Bar.scrolling`, `scrollX`; `WheelArea` lets Shift+wheel go to it);
+  config.json `"overflow": "scroll"` scrolls instead of moving boxes.
+- **Small parts**: `IconButton`, `ActionButton`, `Chip`, `Heading` (a card's section title),
+  `MarqueeText`, `WheelArea`, `PauseBars`, `Slider` (`from`, `to`, `stepSize`, `value` set from
+  outside; `moved(v)`, `released()`).
+- **Saved state** (across restarts): `StateFile { name: "mine.json"; JsonAdapter { … } }`, a file in the
+  bar's state dir, written shortly after a change and at a first start. Options: `writeMissing`
+  (true), `saveWhen` (true: false holds changes back, e.g. until read), `saveDelay` (0 ms), `save()`.
+- **Shared state**: `Units` (what config.json's `"units"` says, a pill's own over it: `temp(celsius, o, unit)` → "12°" / "54°F", `fahrenheit(o)`; values stay metric inside), `DateTime` (times and dates as config.json's `"dateTime"` says, a pill's own over it: `time(ms, o)`, `date(d, o, short)`, `timeFormat(o)`, `dateFormat(o)`, `twelveHour(o)`, `weekStart(o)`, `weekStartOf(d, o)`, `weekNumber(d, o)`, `weekNumbers(o)`), `Theme`, `L` (translations, `pad`, `hhmm`: 24 h for other programs), `Config` (config.json and the
+  pills' settings), `Location` (the bar's place: `name`, `lat`, `lon`, `set()`; `ipc call location
+  set <name> <lat> <lon>`), `Catalog` (the themes and languages there are), `Rules`,
+  `SpecialWorkspaces` (which special workspace each monitor shows), `Hooks`.
+
+## Hooks
+
+Pills don't import each other. When one pill uses another's features (SL's "remind me" sets an
+alarm in the clock and puts an event in the calendar), it goes through a **hook**: the pill that
+has the feature offers it under a name in `elements/Hooks.qml`, the other one calls it by name. If
+the pill that offers it isn't on the bar, the call does nothing and gives `undefined`, so every
+pill still works on its own.
+
+```qml
+// offering (in the backend, Alarm.qml):
+Component.onCompleted: Hooks.provide("alarm.add", (h, m, daily, label, at) => root.add(h, m, daily, label, at))
+onAlarmsChanged: Hooks.changed()          // what its hooks answer has changed
+
+// using (Departures.qml):
+const id = Hooks.call("alarm.add", 7, 30, false, "Train 07:42");   // undefined: no clock pill
+if (Hooks.has("alarm.exists")) …
+readonly property var current: { Hooks.changes; return Departures.reminderFor(key) }   // re-run on changes
+```
+
+| Hook | From | |
+|---|---|---|
+| `alarm.add(hour, minute, daily, label?, at?)` → id | `clock` | a new alarm; `at`: an exact time in ms |
+| `alarm.exists(id)` → bool | `clock` | still set (on, or snoozed) |
+| `alarm.remove(id)` | `clock` | |
+| `alarm.attachEvent(id, uid)` | `clock` | a calendar event that goes with the alarm: deleted with it |
+| `calendar.addEvent({ calendar, title, date, start?, end?, alarm? }, done?(uid))` | `calendar` | `start`/`end` `"HH:MM"` (none: all day); `alarm`: a reminder that many minutes before |
+| `calendar.deleteEvent(uid)` | `calendar` | |
+| `phone.ping(text)` | `phone` | a notification on the phone: the clock's alarm rings there too |
+| `notifs.setDnd(on)` | `notification` | do not disturb on or off (the rules use it) |
+| `weather.condition()` → word | `weather` | the weather now as a rule's word: `clear`, `partly`, `cloudy`, `fog`, `rain`, `sleet`, `snow`, `thunder` |
+
+A new hook: provide it in the backend's `Component.onCompleted`, and add it to this table and to
+the list at the top of `elements/Hooks.qml`.
+
+## A Python pill's API
+
+A folder with a `pill.py` (and a `<Name>Config.json` for settings), using `elements/scripts/ostrobar.py`;
+the bar draws it (`elements/PythonPill.qml`).
+
+- **`pill.show(…)`**: `text` and `icon` in the bar (a Nerd Font glyph, or an icon name of the
+  theme's: `"cpu"`, `"folder"`), `color` for the icon (a role or hue of the theme's: `"accent"`,
+  `"warning"`, `"green"`, or `"#rrggbb"`), `hidden`, and the `card` shown on hover: a `title`, a
+  `width` and its `items`. Nothing to show (no text, no icon) hides the pill.
+- **The items**: `text(s, style)` (`"soft"`, `"dim"`, `"bold"`), `heading(s)`, `row(label, value,
+  icon, color, action)` (with an action it's clickable), `bar(label, value 0–1, text, color)`,
+  `buttons(button(label, action, icon, accent), …)`, `separator()`, and for changing things:
+  - `toggle(label, on, action, icon)`: a switch; a click sends the action with `event["value"]`,
+    the new state (it shows that state until the script shows it again)
+  - `slider(label, value, action, min, max, step, text, color)`: sends the action with
+    `event["value"]` when it's let go (or scrolled a step); `text` on the right, else the value
+  - `listing(row(…), …, show=8)`: rows in a list that scrolls when there are more than `show`
+  A toggle, a slider and a clickable row are reachable with the keyboard too (Super+B), and using
+  one on a card that's only hovered pins it.
+- **Events**: `pill.on("<action>")` for a button, a clickable row, a toggle or a slider (the last
+  two with `event["value"]`), `"open"` when the card opens, `"click"` for a click that doesn't open
+  it (middle, right, or left on a pill without a card; `event["button"]`).
+- **Settings**: `pill.settings`, a dict: `"settings"` in its `<Name>Config.json`, with
+  `config.json`'s values over them (`{ "<name>": { "every": 30 } }`). `pill.lang` is the bar's
+  language.
+- **Its text in the bar's language**: `pill.t("Free space")`, `pill.t("%1 GB free", n)`: from the
+  pill's own `languages/<code>.json` (as the bar's files: `{ "strings": { "Free space": "Ledigt" } }`),
+  else the bar's; what neither has stays as written. Switching the bar's language starts it again.
+  `devtools/lang-check.py` finds the calls and counts the pill's own files. A text with a number:
+  `pill.n({"one": "%1 disk", "other": "%1 disks"}, n)`, the bar's plural rules and decimal mark.
+- **Keyboard and screen readers**: every item is a stop, read as it shows (a toggle with on / off, a
+  slider with what it sets). `spoken="…"` on any item (and `button`) is what a screen reader says
+  instead; `pill.show(name="…")` the pill's name (else the card's title, else the folder's).
+- **Errors**: what it prints to stderr goes to the log. If it stops with an error, the pill shows
+  ⚠, its card the last lines, and it's started again (after 2.5 s, then longer each time). It also
+  starts again when `pill.py` changes, and when the bar's language does. Print nothing else to stdout: that's where the bar reads.
+
+Without the helper, the same by hand: each line on stdout is the whole state as JSON
+(`{"text", "icon", "color", "hidden", "card": {"title", "width", "items": [{"type": "row", …}]}}`),
+and stdin brings `{"event": "open"}`, `{"event": "click", "button": "middle"}` and
+`{"event": "action", "action": "refresh"}` (a toggle and a slider add `"value"`); the settings
+are JSON in `OSTROBAR_SETTINGS`. The
+helper is `elements/scripts/ostrobar.py`, the drawing `elements/PythonPill.qml`.

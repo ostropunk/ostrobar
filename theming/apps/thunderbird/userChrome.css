@@ -1,0 +1,8 @@
+/* Thunderbird in the bar's theme (~/.config/quickshell/ostrobar/theming, themeApps "thunderbird"): the bar
+   writes ostrobar.css next to this file in the profile, the theme's --ob-* colours and how
+   Thunderbird uses them (theming/mozilla.css + theming/thunderbird.css). No ostrobar.css (the theme
+   off): Thunderbird's own look. theming/apply.py links this file, userContent.css and user.js
+   into the profile while themeApps has "thunderbird" on; user.js turns on
+   toolkit.legacyUserProfileCustomizations.stylesheets. */
+
+@import url("ostrobar.css");

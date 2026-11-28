@@ -1,0 +1,116 @@
+# Testing ostrobar changes
+
+The bar reloads by itself when a file changes, so the quickest test is to save and look. These
+tools make the looking repeatable: the same screenshots before and after a change, compared pixel
+by pixel, with real pointer motion for hover.
+
+```sh
+T=~/.config/quickshell/ostrobar/tests
+$T/shots.sh /tmp/before          # the standard set: bars, every hover card, the keybind views
+# … make the change, let the bar reload …
+$T/shots.sh /tmp/after
+$T/compare.sh /tmp/before /tmp/after
+```
+
+`compare.sh` lists every shot with how many pixels differ and where (a bounding box), and writes
+`/tmp/after/diff/<shot>.png`: the after shot with the changed pixels in red. Some things always
+differ: the clock, counts, SL's minutes, the music progress, and the window behind a card. Look at
+the red overlay to see whether anything else did. Hands off the mouse while `shots.sh` runs
+(about a minute).
+
+## The tools
+
+| | |
+|---|---|
+| `shots.sh <dir>` | the bar on every monitor, every card pill with a hover view (hovered with real motion), and the views only a keybind opens (calendar, alarms, launcher, music, SL, mail) |
+| `compare.sh <a> <b>` | the two sets compared, with red overlays in `<b>/diff/` |
+| `padding.py <bar.png> <pills.json>` | each pill's room left and right of what it shows, from the pixels; flags one off by 2 px or more (exit 1) |
+| `../check-pill.py <pill> [--orca]` | a pill with the keyboard and a screen reader: every stop in its card and what's said there, what Tab reaches, Esc back; marks what says nothing or only a sign (`ipc call bar navTo <pill>` goes straight to it). For anyone making a pill: it reports, it doesn't judge |
+| `contrast_test.py` | readable text as promised: every theme ≥ 4.5:1 with `"contrast": "readable"`, the High contrast themes without it (`devtools/contrast.py`) |
+| `imports_test.py` | every Python script the bar or a pill runs finds what it imports (each one with `--help`, run as the bar runs them) |
+| `structure_test.py` | each folder has one kind of reader: no code outside `commands/`, `devtools/` and `tests/` names a file in them or imports from them (the installer, which the bar runs for you, aside) |
+| `layout_test.py` | the layout rules in the code: a pill's tab draws with `Glyph`, nothing is placed beside a box's tabs by hand (`CardHeading`, `CardHeaderRow`) |
+| `glyphs.sh` | (where the bar runs) text sized by what it draws comes out right: icons, a fallback font's, letters with marks, Japanese, Arabic, an emoji, in the bar's font and in monospace |
+| `links.py` | every relative link in the docs leads to a file that's there, and to a heading in it |
+| `../devtools/docs.py --check` | the docs' generated parts (each pill's settings and requirements, `docs/reference/requirements.md`) match the files the bar reads; `python3 devtools/docs.py` writes them again |
+| `configtext_test.py` | `elements/scripts/configtext.py`'s edits of your config (a pill off the bar, one `themeApps` entry) change only that entry: comments, order and spacing stay |
+| `configqml_test.js` | the same for `elements/Config.qml`'s `setMembers` (the ⚙ card's sizes and fonts), its functions run with node |
+| `apply_test.py` | `theming/apply.py` on made-up profiles in a scratch home: Firefox and its forks, Zen, Chromium and its kin (off puts their Preferences back exactly), qutebrowser's file |
+| `install_test.py` | the install helper keeping your config following what's installed (fake programs on PATH, a stand-in pacman): new apps, removed apps, a pill's package gone, `put-in.sh` and LibreWolf |
+| `vm_features.sh` | **for the test VM only** (it installs and removes packages, uses sudo): all of the above, then the real thing with the running bar: qutebrowser installed → seen → hooked up; removed → out of `themeApps`; cava's package gone → asked, kept, forgotten; Firefox themed, its autoconfig installed; the setups' `--status`. "By hand" below is the rest |
+| `glide.py [--click] X Y [X Y …]` | moves the real pointer there in small steps (a temporary uinput mouse); `--click` then left-clicks at the last point; `--drag` presses at the first point and releases at the last |
+| `burst.sh <dir> "x,y wxh" <ms> <command…>` | screenshots of one region as fast as grim goes (~22 ms a frame) while the command runs, then `<dir>/sheet.png` with every frame labelled by its time since the command: for timing animations (`… ipc call music toggle`) |
+| `presskey.py <code> [times]` | presses a key on a temporary uinput keyboard (`58` = Caps Lock) |
+| `a11y_tree.py [app]` | what a screen reader gets: the bar's accessibility tree, each element's role and name (start the bar with `QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1` when no screen reader runs). A `text:` or `push button:` with nothing after it has no name yet |
+| `orca_heard.py -- <command>` | what Orca really says while the command runs (e.g. `ipc call bar navKey …` steps): Orca restarted with its debug output into a pipe, only what it says about the bar kept (never other apps or typed keys: its debug output has passwords), then restarted plain. Don't type while it runs |
+| `plural_test.py` | the plural rules: the bar's (`L.qml`) and the Python pills' (`ostrobar.py`) agree for every language, and `pill.n` gives the right form and decimal mark |
+| `node cardnav_test.js` | the keyboard's way through the card layout elements (`elements/CardNav.js`) on made-up cards: reading order, a list's rows, a row's cells, panes, a grid, a scrolling list, landing, "3 of 8" |
+| `node clipsecret_test.js` | which clipboard entries the launcher hides as password-like (29 cases) |
+| `secret_fields.py` | every field for a password, PIN or token is in password mode (screen readers then don't say or log what's typed), else lists it |
+| `qs ipc … call bar navAudit` | with the keyboard navigation in an open card: what a screen reader hears for each element there, `(silent)` for one with nothing to say. `navKey` answers end in `#n says "…"` too (#n: the stop's place in the card's reading order, the same however it has scrolled; "…" with a list's "3 of 8"): speech checked without listening |
+| `lib.sh` | helpers for your own scripts (below) |
+
+`lib.sh`, sourced (`. $T/lib.sh`), gives:
+
+| | |
+|---|---|
+| `pill <name> [screen] [n]` | where a pill is: `x y` of its middle (`pill weather`) |
+| `hover <name> [screen]` | glide onto a pill from just below it (above it on a bottom bar), so it opens |
+| `ipc …` | `qs -p … ipc call …` |
+| `loads`, `wait_reload <n>` | count the reloads so far; wait for the next one after a change |
+| `log_lines`, `warnings_since <n>` | the log's warnings since a point (the always-present noise filtered out) |
+| `restart [VAR=value …]` | stop Quickshell and start it again, with these set too (`QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1` for `a11y_tree.py`) (SIGKILL: `qs kill` can crash it, and its crash handler then restarts it as the default config, a second bar) |
+| `warp X Y`, `glide …`, `rest`, `pointer` | move the pointer, rest it in the middle of the main screen, where it is |
+| `main_screen`, `screen_geom <name>` | the monitor at 0,0; a monitor's `x y w h` |
+| `bar_edge <screen>` | where that monitor's bar is: `top` or `bottom` (`hover` and `shots.sh` follow it) |
+
+Positions come from the bar itself: `qs -p ~/.config/quickshell/ostrobar ipc call bar pills`
+lists every pill as JSON (monitor, name as `type`, x, y, size, whether it opens a card). Tests never
+depend on where a pill happens to sit.
+
+## Things that fool a test
+
+- **Warps don't hover.** `hyprctl`'s cursor move tells the bar only about entering and leaving
+  it, not about moves inside it. Hover between pills needs `glide.py`; `hover` does that.
+- **`sed -i` stops the reload.** It replaces the file, and the reload watcher loses it. Write
+  files in place (an editor, `cp` over it, Python). `touch` another QML file to recover.
+- **A `.js` library** (`elements/CardNav.js`, `.pragma library`) is kept across reloads: a change
+  to it needs `restart`, a reload keeps running the old copy.
+- **Renaming a singleton's properties** (`Theme.qml`, `Config.qml`, a backend) needs `restart`:
+  a hot reload can leave parts of the bar on the old copy ("Unable to assign [undefined]").
+  The notification history survives a restart (without the apps' buttons).
+- **Lock keys.** `wtype` can't change Caps or Num Lock (its virtual keyboard has its own state).
+  `presskey.py 58 2` can: twice on one device, so you end where you started.
+- **Screenshots shown scaled down.** Don't read positions off a wide screenshot. Use `pill`, or
+  crop and zoom.
+- **After a restart**, the window title is empty until a window gets focus.
+
+**Keyboard navigation without key presses**: `ipc bar nav`, then `ipc bar navKey right|down|…`
+prints where it is (`calendar card button@1147,105 …`); `type:<text>` types into a field. Space and
+Enter *use* what they're on: not on power rows, theme rows or queue rows unless you put it back.
+
+## By hand, in the VM (what a script can't see)
+
+After `tests/vm_features.sh`, with the bar in Swedish for the wording checks (⚙ → Svenska):
+
+1. **Firefox**: dark and light theme, both look right (tabs, address bar, menus, the settings page
+   without button-like side items); with the autoconfig, a theme switch shows at once.
+2. **Zen** (zen-browser-bin) on a fresh profile with only a light theme seen, the desktop dark:
+   Zen's own look, nothing half-coloured.
+3. **qutebrowser**: removed, its `config.py` deleted (else the bar's line is still there and it's
+   themed again without asking), installed again, Ställ in in the notification → a terminal shows each change;
+   then a theme switch recolours an open qutebrowser at once.
+4. **The notifications**: a new app → "%1 är installerad" with Ställ in / Hoppa över / Inte nu (Inte
+   nu: not again within a day; Hoppa över: `false` in themeApps); a removed app → a quiet "Inte
+   installerad: …"; a pill's package gone → "Inte installerat längre: …" with Ta bort / Behåll
+   (Ta bort: the pill off the bar, the rest of the config unchanged, a copy kept).
+5. **⚙**: the dot while something waits, and the rows "Nya appar" / "Paket borta" with the same
+   buttons. A size slider and a font: `config.json` changes in that one entry only (`diff` with the
+   copy in `~/.local/state/ostrobar/`).
+6. **Python pills**: `"pythonExample"` on the bar: the toggle switches what the bar shows, the
+   slider (dragged on a card that's only hovered) moves and stays, a row opens the folder; with
+   Super+B the toggle and the slider are reachable (←/→ moves the slider).
+7. **The install helper**: `./install.sh --apps` (a list to choose from; only the ones switched on
+   are hooked up), a full `./install.sh` (set-up pills say "✓ … is set up", Enter skips; it asks
+   "Update your config?", not write; the apps the bar themes by itself are listed).
+8. **Swedish**: piller, pillret, pillren wherever a pill is named.

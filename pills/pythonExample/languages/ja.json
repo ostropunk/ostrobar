@@ -1,0 +1,14 @@
+// The pythonExample pill's own text in Japanese (pill.t in pill.py; the bar's languages/ja.json is
+// looked in after this one).
+{
+    "strings": {
+        "Disks": "ディスク",
+        "%1 GB free": "空き %1 GB",
+        "%1: not there": "%1：ありません",
+        "open": "開く",
+        "Free space in the bar": "バーに表示する空き容量",
+        "Too full at": "警告する使用率",
+        "checked %1": "%1 に確認",
+        "Check again": "もう一度確認"
+    }
+}

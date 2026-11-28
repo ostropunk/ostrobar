@@ -1,0 +1,14 @@
+// The pythonExample pill's own text in German (pill.t in pill.py; the bar's languages/de.json is
+// looked in after this one).
+{
+    "strings": {
+        "Disks": "Laufwerke",
+        "%1 GB free": "%1 GB frei",
+        "%1: not there": "%1: nicht da",
+        "open": "öffnen",
+        "Free space in the bar": "Freier Platz in der Leiste",
+        "Too full at": "Zu voll ab",
+        "checked %1": "geprüft %1",
+        "Check again": "Nochmal prüfen"
+    }
+}

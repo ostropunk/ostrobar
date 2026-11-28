@@ -1,0 +1,18 @@
+// The departure board (PillTheme). By default it follows the theme: these are the theme's colour
+// names. A file for one theme (gruvbox/dark.json, …) next to this one can make it a real board.
+{
+    "colors": {
+        "board": "bg",          // the card
+        "text": "text",         // main text
+        "textDim": "textDim",   // secondary text
+        "chip": "bgHigh",       // chips, hover
+        "rule": "bgHigh",       // lines between rows
+        "alert": "red",         // disruptions
+        "time": "yellow",       // countdowns and times
+        // lines by kind of transport, when the provider sends no colour of its own (or lineColors is
+        // "theme"); trams get an outline in the "time" colour
+        "metro": "blue", "train": "purple", "bus": "red", "boat": "aqua",
+        // SL's tunnelbana: its blue, red and green lines (the SL provider names these)
+        "metroBlue": "blue", "metroRed": "red", "metroGreen": "green"
+    }
+}

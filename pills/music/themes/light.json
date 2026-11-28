@@ -1,0 +1,9 @@
+// The music pill on a light theme: their yellows are mid-tones that neither the light nor the
+// dark text reads well on (contrast 2–3.7). So, like the light themes' other backgrounds behind
+// text: a pale yellow with the theme's text, darker (contrast 6–10 in all five).
+{
+    "colors": {
+        "pill": "yellow 40% bg",
+        "text": "text 50% #000000"
+    }
+}

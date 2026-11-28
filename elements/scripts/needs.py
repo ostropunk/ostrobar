@@ -1,0 +1,229 @@
+#!/usr/bin/env python3
+"""What ostrobar needs that isn't installed, and reading its config (the defaults with yours over
+them). The bar's code imports it; you run it as commands/check.py:
+
+    commands/check.py          the pills in config.json's "bar" (and "monitors"), the themeApps that are
+                            on (a browser or Thunderbird only when it's there: themeAppsIfThere),
+                            what the rules use, the theme's fonts
+    commands/check.py --all    every pill in pills/, whether it's on the bar or not
+
+Packages come from each pill's pills/<name>/<Name>Config.json "dependencies" and from
+dependencies.json (the bar, themeApps, rules); they're Arch package names, checked with
+`pacman -T` (a package that provides another counts). Fonts are checked by family with fc-list.
+Prints what's missing and how to install it; exit 1 if anything is.
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parents[2]         # the bar's folder
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ostrobar  # noqa: E402  (its JSON reader: loads)
+
+# The config comes in two files (docs/reference/config.md): the bar's defaults, shipped and
+# never written, and yours over them, with only what you change. Yours is ~/.config/ostrobar/config.json,
+# or config.json in the bar's folder when you put one there (and there's none in ~/.config).
+DEFAULT_CONFIG = HERE / "config.default.json"
+XDG_CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "ostrobar" / "config.json"
+LAYOUTS = ("bar", "monitors")                       # replaced as a whole, never merged
+
+
+def user_config_path():
+    """Your config file: the one in ~/.config, else one in the bar's folder, else (not there yet)
+    the one in ~/.config."""
+    if XDG_CONFIG.exists() or not (HERE / "config.json").exists():
+        return XDG_CONFIG
+    return HERE / "config.json"
+
+
+def merge(defaults, own):
+    """Yours over the defaults: a value you set replaces the default's; an object ("look",
+    "themeApps", "wallpaper", …) is merged key by key, except the bar's rows ("bar", "monitors")."""
+    out = dict(defaults)
+    for k, v in own.items():
+        d = out.get(k)
+        out[k] = {**d, **v} if isinstance(d, dict) and isinstance(v, dict) and k not in LAYOUTS else v
+    return out
+
+
+def load_config():
+    """The config the bar uses: the defaults with yours over them."""
+    own = user_config_path()
+    return merge(parse(DEFAULT_CONFIG), parse(own) if own.exists() else {})
+
+
+def parse(path):
+    """JSON with // comments (the bar's files)."""
+    return loads(path.read_text())
+
+
+loads = ostrobar.loads                  # the bar's JSON: // comments, trailing commas (elements/scripts)
+
+
+def secret_service():
+    """a Secret Service (a keyring: GNOME Keyring, KeePassXC …) running or startable, and secret-tool
+    to use it (the setups keep passwords there)"""
+    if not shutil.which("busctl") or not shutil.which("secret-tool"):
+        return False
+    for method in ("ListNames", "ListActivatableNames"):
+        r = subprocess.run(["busctl", "--user", "call", "org.freedesktop.DBus", "/org/freedesktop/DBus",
+                            "org.freedesktop.DBus", method], capture_output=True, text=True)
+        if '"org.freedesktop.secrets"' in r.stdout:
+            return True
+    return False
+
+def pill_config(name):
+    """A pill's <Name>Config.json (the folder name with a capital first letter)."""
+    files = list((HERE / "pills" / name).glob("*Config.json"))
+    return parse(files[0]) if files else {}
+
+
+def names_in(node, pills):
+    """Every pill named anywhere in a bar layout: strings, and keys with a pill's settings. A key
+    whose value is a list is a box's name ({ "clock": ["calendar", "clock"] }), not a pill."""
+    found = set()
+    if isinstance(node, str):
+        if node in pills:
+            found.add(node)
+    elif isinstance(node, list):
+        for x in node:
+            found |= names_in(x, pills)
+    elif isinstance(node, dict):
+        for k, v in node.items():
+            if isinstance(v, list):
+                found |= names_in(v, pills)
+            elif k in pills:
+                found.add(k)
+            else:
+                found |= names_in(v, pills)     # "bar"'s rows, "monitors"
+    return found
+
+
+def pill_names():
+    """Every pill in pills/ (not the templates)."""
+    return sorted(p.name for p in (HERE / "pills").iterdir()
+                  if p.is_dir() and not p.name.startswith("_") and p.name not in ("example", "pythonExample"))
+
+
+def used_pills(config, everything=False):
+    """The pills on the bar ("bar" and "monitors"), or every pill."""
+    pills = set(pill_names())
+    return sorted(pills if everything else names_in([config.get("bar"), config.get("monitors")], pills))
+
+
+def needed(config, used, own=None):
+    """package → who needs it: the bar, the pills, the themeApps that are on, the theme's fonts,
+    the rules, the language (its "packages"). A themeApp counts only when your own config (own: its text's dict; None reads your file)
+    turns it on: the defaults' true means "when it's there", it installs nothing."""
+    deps = parse(HERE / "dependencies.json")
+    if own is None:
+        path = user_config_path()
+        own = parse(path) if path.exists() else {}
+    need = {}
+    def want(pkgs, who):
+        for p in pkgs:
+            need.setdefault(p, []).append(who)
+
+    want(deps.get("bar", []), "the bar")
+    for name in used:
+        want(pill_config(name).get("dependencies", []), f"pill {name}")
+    apps = own.get("themeApps", {})
+    if_there = set(deps.get("themeAppsIfThere", []))
+    for app, pkgs in deps.get("themeApps", {}).items():
+        on = app in apps if isinstance(apps, list) else apps.get(app) is True
+        if on and app not in if_there:
+            want(pkgs, f"themeApps {app}")
+    fonts = deps.get("fonts", {})
+    families = {}                       # package → the theme's families in it (Hurmit Nerd Font and … Mono: one)
+    for family in sorted(fonts_of(config)):
+        for p in fonts.get(family, []):
+            families.setdefault(p, []).append(family)
+    for p, fams in families.items():
+        want([p], f"the theme's font{'s' if len(fams) > 1 else ''} ({', '.join(fams)})")
+    # the language's own needs (languages/<code>.json "packages": a font with its script)
+    code = os.environ.get("OSTROBAR_LANG") or config.get("language") or os.environ.get("LANG", "").split("_")[0].split(".")[0]
+    lang_file = HERE / "languages" / f"{code}.json"
+    if re.fullmatch(r"[A-Za-z][A-Za-z_-]*", code or "") and lang_file.exists():
+        want(parse(lang_file).get("packages", []), f"language {code}")
+    rules = config.get("rules", config.get("themeRules", []))
+    for key, pkgs in deps.get("rules", {}).items():
+        if any(isinstance(r, dict) and key in r for r in rules):
+            want(pkgs, f"rules {key}")
+    return need
+
+
+def missing_packages(need):
+    """The ones of need that aren't installed (pacman -T); None without pacman."""
+    if not shutil.which("pacman"):
+        return None
+    out = subprocess.run(["pacman", "-T", *need], capture_output=True, text=True).stdout.split()
+    return {p: need[p] for p in out}
+
+
+def repo_and_aur(pkgs):
+    """Split package names into the ones in the repos and the rest (the AUR)."""
+    repo, aur = [], []
+    for p in sorted(pkgs):
+        (repo if subprocess.run(["pacman", "-Si", p], capture_output=True).returncode == 0 else aur).append(p)
+    return repo, aur
+
+
+def fonts_of(config):
+    """The theme's fonts (themes/base.json and the current theme's "font" / "desktop")."""
+    fonts = set()
+    theme_name = config.get("theme", "everforest/dark")
+    for f in (HERE / "themes/base.json", HERE / "themes" / f"{theme_name}.json"):
+        if f.exists():
+            t = parse(f)
+            fonts.add((t.get("font") or {}).get("family"))
+            d = (t.get("desktop") or {}).get("font") or {}
+            fonts |= {d.get("family"), d.get("monospace")}
+    fonts.discard(None)
+    return fonts
+
+
+def missing_fonts(fonts):
+    installed = subprocess.run(["fc-list", ":", "family"], capture_output=True, text=True).stdout if shutil.which("fc-list") else ""
+    families = {x.strip() for line in installed.splitlines() for x in line.split(",")}
+    return sorted(f for f in fonts if families and f not in families)
+
+
+def main():
+    config = load_config()
+    everything = "--all" in sys.argv
+    used = used_pills(config, everything)
+    need = needed(config, used)
+    missing = missing_packages(need)
+    if missing is None:
+        print("No pacman here: the package names are Arch's; check these by hand:", ", ".join(sorted(need)))
+        missing = {}
+    fonts = fonts_of(config)
+    lacking_fonts = missing_fonts(fonts)
+
+    print(f"Checked {len(need)} packages for the bar, {len(used)} pills ({'all' if everything else 'on the bar'}), "
+          f"the themeApps that are on and the rules; {len(fonts)} fonts.")
+    if not missing and not lacking_fonts:
+        print("Nothing missing.")
+        return 0
+    if missing:
+        print("\nMissing packages:")
+        for p, who in sorted(missing.items()):
+            print(f"  {p:24} for {', '.join(who)}")
+        repo, aur = repo_and_aur(missing)
+        if repo:
+            print(f"\n  sudo pacman -S {' '.join(repo)}")
+        if aur:
+            print(f"  from the AUR (e.g. yay -S): {' '.join(aur)}")
+    if lacking_fonts:
+        print("\nMissing fonts (by family, fc-list):")
+        for f in lacking_fonts:
+            print(f"  {f}")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

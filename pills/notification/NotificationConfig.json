@@ -1,0 +1,7 @@
+// NotificationPill: the notification daemon: the bell, the history and the popups.
+// What it needs besides Quickshell, and its settings with their defaults. Change a setting
+// in config.json, not here: this pill has no settings yet.
+{
+    "dependencies": ["python", "wl-clipboard", "hyprland", "gawk", "dbus"],
+    "settings": {}
+}

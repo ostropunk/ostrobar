@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Tests for elements/scripts/configtext.py's edits that change one thing and leave the rest of your config as
+it is (remove_pills, set_member):  python3 tests/configtext_test.py   (exit 1 on a failure).
+Each case: the text before, the change, the text expected after, character for character."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "elements" / "scripts"))
+import configtext as ct                                     # noqa: E402
+
+CONFIG = """// mine
+{
+    "bar": {
+        "left": [
+            "workspaces",
+            { "music": [{ "musicClient": { "workspace": "musik" } }, "cava", "music"] },
+            // "yields": steps aside while another box in the row is pinned open
+            { "windowTitle": { "yields": true } }
+        ],
+        "right": [
+            { "clock": [{ "calendar": { "defaultCalendar": "Personlig" } }, "clock"] },
+            { "messages": ["signal", "phone", "mail"] },
+            "power"
+        ]
+    },
+    "monitors": { "HDMI-A-1": { "left": ["workspaces", "phone"] } },
+    "themeApps": {
+        "kitty": true, "zen": false,
+        "mpv": true
+    }
+}
+"""
+
+CASES = [
+    ("a pill alone in a list, inline", lambda t: ct.remove_pills(t, ["phone"]),
+     CONFIG.replace('"signal", "phone", "mail"', '"signal", "mail"')
+           .replace('["workspaces", "phone"]', '["workspaces"]')),
+    ("a pill with settings in a box", lambda t: ct.remove_pills(t, ["calendar"]),
+     CONFIG.replace('[{ "calendar": { "defaultCalendar": "Personlig" } }, "clock"]', '["clock"]')),
+    ("the last one in a row, its comment with it", lambda t: ct.remove_pills(t, ["windowTitle"]),
+     CONFIG.replace(''' "music"] },
+            // "yields": steps aside while another box in the row is pinned open
+            { "windowTitle": { "yields": true } }
+        ]''', ''' "music"] }
+        ]''')),
+    ("a box left empty goes", lambda t: ct.remove_pills(t, ["signal", "phone", "mail"]),
+     CONFIG.replace('''            { "messages": ["signal", "phone", "mail"] },
+''', "").replace('["workspaces", "phone"]', '["workspaces"]')),
+    ("the first one, on its own line", lambda t: ct.remove_pills(t, ["workspaces"]),
+     CONFIG.replace('''        "left": [
+            "workspaces",
+''', '''        "left": [
+''').replace('["workspaces", "phone"]', '["phone"]')),
+    ("a row left empty is []", lambda t: ct.remove_pills(t, ["clock", "calendar", "signal", "phone", "mail", "power"]),
+     CONFIG.replace('''        "right": [
+            { "clock": [{ "calendar": { "defaultCalendar": "Personlig" } }, "clock"] },
+            { "messages": ["signal", "phone", "mail"] },
+            "power"
+        ]''', '''        "right": []''').replace('["workspaces", "phone"]', '["workspaces"]')),
+    ("a pill not there: nothing changes", lambda t: ct.remove_pills(t, ["weather"]), CONFIG),
+    ("an app turned off", lambda t: ct.set_member(t, "themeApps", "kitty", False),
+     CONFIG.replace('"kitty": true', '"kitty": false')),
+    ("an app added", lambda t: ct.set_member(t, "themeApps", "brave", True),
+     CONFIG.replace('"mpv": true', '"mpv": true, "brave": true')),
+    ("an app taken out, mid-line", lambda t: ct.set_member(t, "themeApps", "zen", None),
+     CONFIG.replace('"kitty": true, "zen": false,', '"kitty": true,')),
+    ("the last app taken out", lambda t: ct.set_member(t, "themeApps", "mpv", None),
+     CONFIG.replace('''"zen": false,
+        "mpv": true''', '"zen": false')),
+    ("added to a one-line object (a new config)",
+     lambda t: ct.set_member('{ "themeApps": { "kitty": true } }', "themeApps", "gtk", False),
+     '{ "themeApps": { "kitty": true, "gtk": false } }'),
+    ("the last entry taken out: the object goes too",
+     lambda t: ct.set_member(ct.set_member(ct.set_member(t, "themeApps", "kitty", None), "themeApps", "zen", None), "themeApps", "mpv", None),
+     CONFIG.replace(''' } },
+    "themeApps": {
+        "kitty": true, "zen": false,
+        "mpv": true
+    }
+''', " } }\n")),
+    ("themeApps not there yet", lambda t: ct.set_member(t, "themeApps", "kitty", False),
+     None),     # checked by parsing below
+]
+
+
+def main():
+    bad = 0
+    for name, change, want in CASES:
+        text = CONFIG if want is not None else '{\n    "theme": "nord/dark"\n}\n'
+        got = change(text)
+        try:
+            ct.loads(got)
+        except ValueError as e:
+            print(f"FAIL {name}: not valid any more ({e})\n{got}")
+            bad += 1
+            continue
+        if want is None:
+            ok = ct.loads(got).get("themeApps") == {"kitty": False} and '"theme": "nord/dark"' in got
+        else:
+            ok = got == want
+        if not ok:
+            bad += 1
+            print(f"FAIL {name}:")
+            import difflib
+            print("".join(difflib.unified_diff((want or "").splitlines(True), got.splitlines(True), "want", "got")))
+        else:
+            print(f"ok   {name}")
+    print(f"\n{len(CASES) - bad} of {len(CASES)} passed")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

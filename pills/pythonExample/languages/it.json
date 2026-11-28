@@ -1,0 +1,14 @@
+// The pythonExample pill's own text in Italian (pill.t in pill.py; the bar's languages/it.json is
+// looked in after this one).
+{
+    "strings": {
+        "Disks": "Dischi",
+        "%1 GB free": "%1 GB liberi",
+        "%1: not there": "%1: non presente",
+        "open": "apri",
+        "Free space in the bar": "Spazio libero nella barra",
+        "Too full at": "Troppo pieno da",
+        "checked %1": "controllato %1",
+        "Check again": "Controlla di nuovo"
+    }
+}

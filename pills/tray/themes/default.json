@@ -1,0 +1,7 @@
+// The tray's own look (PillTheme). light.json next to this one changes it for every light theme;
+// a file for one theme goes in <scheme>/<variant>.json (gruvbox/light.json).
+{
+    "colors": {
+        "iconBg": "transparent"     // behind each app's icon: nothing, the box shows through
+    }
+}

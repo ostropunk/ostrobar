@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- yazi's code previews in the bar's theme ({{theme}}), written by ostrobar/theming/apply.py from
+     theming/yazi.tmTheme (the flavor's tmtheme.xml): edit that, not this. -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>name</key><string>Ostrobar</string>
+  <key>settings</key>
+  <array>
+    <dict><key>settings</key><dict>
+      <key>background</key><string>{{bg}}</string>
+      <key>foreground</key><string>{{text}}</string>
+      <key>caret</key><string>{{text}}</string>
+      <key>lineHighlight</key><string>{{bgRaised}}</string>
+      <key>selection</key><string>{{bgSelect}}</string>
+    </dict></dict>
+    <dict><key>scope</key><string>comment, punctuation.definition.comment</string>
+      <key>settings</key><dict><key>foreground</key><string>{{textDim}}</string><key>fontStyle</key><string>italic</string></dict></dict>
+    <dict><key>scope</key><string>string, markup.raw</string>
+      <key>settings</key><dict><key>foreground</key><string>{{green}}</string></dict></dict>
+    <dict><key>scope</key><string>constant.numeric, constant.language, constant.character, constant.other</string>
+      <key>settings</key><dict><key>foreground</key><string>{{purple}}</string></dict></dict>
+    <dict><key>scope</key><string>keyword, storage, keyword.control</string>
+      <key>settings</key><dict><key>foreground</key><string>{{red}}</string></dict></dict>
+    <dict><key>scope</key><string>keyword.operator, punctuation.separator, punctuation.accessor</string>
+      <key>settings</key><dict><key>foreground</key><string>{{orange}}</string></dict></dict>
+    <dict><key>scope</key><string>entity.name.function, support.function, meta.function-call</string>
+      <key>settings</key><dict><key>foreground</key><string>{{green}}</string></dict></dict>
+    <dict><key>scope</key><string>entity.name.type, entity.name.class, support.type, support.class, storage.type</string>
+      <key>settings</key><dict><key>foreground</key><string>{{yellow}}</string></dict></dict>
+    <dict><key>scope</key><string>variable.parameter, variable.other.member, entity.other.attribute-name</string>
+      <key>settings</key><dict><key>foreground</key><string>{{blue}}</string></dict></dict>
+    <dict><key>scope</key><string>entity.name.tag, markup.heading</string>
+      <key>settings</key><dict><key>foreground</key><string>{{orange}}</string><key>fontStyle</key><string>bold</string></dict></dict>
+    <dict><key>scope</key><string>markup.underline.link, string.other.link</string>
+      <key>settings</key><dict><key>foreground</key><string>{{aqua}}</string></dict></dict>
+    <dict><key>scope</key><string>invalid</string>
+      <key>settings</key><dict><key>foreground</key><string>{{error}}</string></dict></dict>
+  </array>
+</dict>
+</plist>

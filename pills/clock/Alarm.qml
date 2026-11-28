@@ -1,0 +1,306 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.elements
+import qs.pills.clock
+
+// Alarms for the clock widget: any number of them, each once or every day.
+// Saved in Quickshell's state dir (not in the dotfiles), so they survive restarts.
+//
+// An alarm: { id, hour, minute, daily, enabled, ringAt (ms), snoozeUntil (ms), label?, eventUid? }
+// eventUid: a calendar event made with it (SL reminders); deleted together with the alarm, through
+// the calendar pill's hook (calendar.deleteEvent).
+// Ringing also pings the phone via KDE Connect.
+// Each pending alarm has a systemd user timer (see "going off" below): alarms ring even with
+// the bar down (`systemctl --user list-timers 'ostrobar-alarm-*'`).
+// When one rings, Ringer pauses music and opens the clock panel (close / snooze, 60 s timeout).
+Singleton {
+    id: root
+
+    // writes wait for the next turn: changes in a row on a file not read yet (a first start) made
+    // each write read the one before back in, and the last change was lost
+    StateFile {
+        id: file
+        name: "alarms.json"
+        // no watchChanges: only this bar writes the file (reloading on our own
+        // writes raced with multi-step updates)
+        onLoaded: root.provideHooks()
+        onLoadFailed: root.provideHooks()
+        JsonAdapter {
+            id: data
+            property var alarms: []
+        }
+    }
+
+    readonly property var alarms: data.alarms ?? []
+    onAlarmsChanged: {
+        Hooks.changed();                    // what alarm.exists answers may have changed
+        if (listRead) syncTimers.restart()  // the systemd timers follow
+    }
+
+    // qs -p ~/.config/quickshell/ostrobar ipc call clock timer|alarms: the clock panel on that tab
+    signal openRequested(string tab)    // "timer" or "alarms"
+    IpcHandler {
+        target: "clock"
+        function timer(): void { root.openRequested("timer") }
+        function alarms(): void { root.openRequested("alarms") }
+    }
+
+    // ───────── hooks for other pills (elements/Hooks.qml) ─────────
+    // offered once alarms.json is read: before that, alarm.exists would answer false for every
+    // alarm, and SL would throw its alarm reminders away at startup
+    function provideHooks() {
+        Hooks.provide("alarm.add", (h, m, daily, label, at) => root.add(h, m, daily, label, at));
+        Hooks.provide("alarm.exists", id => root.exists(id));
+        Hooks.provide("alarm.remove", id => root.remove(id));
+        Hooks.provide("alarm.attachEvent", (id, uid) => root.setEventUid(id, uid));
+        dropPassed();
+        listRead = true;
+        syncTimers.restart();
+    }
+    property var ringingAlarm: null
+    readonly property bool ringing: ringingAlarm !== null
+    property real now: Date.now()
+
+    // ───────── helpers ─────────
+    // "HH:MM": the alarm's key (ipc alarm remove), whatever the clock format
+    function timeText(a) { return L.pad(a.hour) + ":" + L.pad(a.minute) }
+    // as people read it: config.json's "dateTime" clock, or a pill's own (`o`)
+    function shownTime(a, o) { return DateTime.time(new Date(2000, 0, 1, a.hour, a.minute).getTime(), o) }
+    function nextOccurrence(h, m) {
+        const t = new Date();
+        const d = new Date(t.getFullYear(), t.getMonth(), t.getDate(), h, m, 0, 0);
+        if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1);
+        return d.getTime();
+    }
+    function dueOf(a) { return a.snoozeUntil > 0 ? a.snoozeUntil : a.enabled ? a.ringAt : 0 }
+    // the alarm that rings next (for the pill)
+    readonly property var next: {
+        now;
+        let best = null;
+        for (const a of alarms) {
+            const d = dueOf(a);
+            if (d > 0 && (!best || d < dueOf(best))) best = a;
+        }
+        return best;
+    }
+    function untilText(ms) {
+        ms -= now;
+        if (ms <= 0) return L.t("now");
+        const mins = Math.ceil(ms / 60000), h = Math.floor(mins / 60), m = mins % 60;
+        return h > 0 ? `${h} h ${m} min` : `${m} min`;
+    }
+    // "every day", "tomorrow", "today", "snoozed until 07:35", "off"
+    function describe(a) {
+        if (a.snoozeUntil > 0) return L.t("snoozed until %1", DateTime.time(a.snoozeUntil));
+        if (!a.enabled) return a.daily ? L.t("every day · off") : L.t("off");
+        const when = new Date(a.ringAt), today = new Date();
+        const day = when.toDateString() === today.toDateString() ? L.t("today") : L.t("tomorrow");
+        return (a.daily ? L.t("every day") : day) + " · " + L.t("in %1", untilText(a.ringAt));
+    }
+
+    function save(list) {
+        data.alarms = list.slice().sort((x, y) => (x.hour * 60 + x.minute) - (y.hour * 60 + y.minute));
+    }
+    function update(id, fn) { save(alarms.map(a => a.id === id ? fn(Object.assign({}, a)) : a)) }
+
+    // ───────── actions ─────────
+    // label: optional text (e.g. "Resa till Slussen 07:54"); at: exact time in ms (e.g. tomorrow
+    // morning for a trip) instead of the next occurrence of h:m. Returns the alarm's id.
+    function add(h, m, daily, label, at) {
+        // same time already in the list → just switch that one on (labelled alarms stay separate)
+        const existing = label ? null : alarms.find(a => a.hour === h && a.minute === m && !a.label);
+        if (existing) {
+            update(existing.id, a => { a.enabled = true; a.daily = daily; a.ringAt = nextOccurrence(h, m); a.snoozeUntil = 0; return a });
+            return existing.id;
+        }
+        const id = Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+        save(alarms.concat([{
+            id: id, hour: h, minute: m, daily: daily, enabled: true,
+            ringAt: at && at > Date.now() ? at : nextOccurrence(h, m), snoozeUntil: 0,
+            label: label ?? ""
+        }]));
+        return id;
+    }
+    function exists(id) { return alarms.some(a => a.id === id && (a.enabled || a.snoozeUntil > 0)) }
+    function title(a) { return a.label ? a.label : shownTime(a) }
+    function setEventUid(id, uid) { update(id, a => { a.eventUid = uid; return a }) }
+    function remove(id) {
+        if (ringingAlarm && ringingAlarm.id === id) stop();
+        const a = alarms.find(x => x.id === id);
+        if (a && a.eventUid) Hooks.call("calendar.deleteEvent", a.eventUid);
+        save(alarms.filter(a => a.id !== id));
+    }
+    function toggle(id) {
+        update(id, a => {
+            a.enabled = !a.enabled; a.snoozeUntil = 0;
+            a.ringAt = a.enabled ? nextOccurrence(a.hour, a.minute) : 0;
+            return a;
+        });
+    }
+    function setDaily(id, daily) { update(id, a => { a.daily = daily; return a }) }
+
+    // At start (a reboot, or the bar was down): alarms whose time passed meanwhile aren't rung late
+    // or given a timer again. Once-only ones are deleted (their calendar event stays: it happened),
+    // daily ones move on to their next time; one notification names them.
+    function dropPassed() {
+        const t = Date.now();
+        const passed = alarms.filter(a => dueOf(a) > 0 && dueOf(a) < t);
+        if (passed.length === 0) return;
+        save(alarms.filter(a => !(passed.includes(a) && !a.daily)).map(a => {
+            if (!passed.includes(a)) return a;
+            const x = Object.assign({}, a);
+            x.snoozeUntil = 0;
+            x.ringAt = x.enabled ? nextOccurrence(x.hour, x.minute) : 0;
+            return x;
+        }));
+        rangFile.setText("");
+        Quickshell.execDetached(["notify-send", "-a", "ostrobar", "-i", "alarm-symbolic", L.t("Missed alarm"),
+                                 passed.map(a => shownTime(a) + (a.label ? " · " + a.label : "")).join(", ") + " " + L.t("(the computer was off)")]);
+    }
+
+    // ───────── going off ─────────
+    // systemd rings the alarms: scripts/alarm-timers.sh keeps one user timer per pending alarm,
+    // and when one goes off, scripts/alarm-fire.sh asks the bar (ipc alarm fire <id> <due>). With
+    // the bar down or hung it rings by itself and notes that in alarm-rang. After suspend, systemd
+    // fires the timers that passed as soon as the computer wakes.
+    function dueS(a) { return Math.ceil(dueOf(a) / 1000) }
+    function goOff(a, rangAlready) {
+        const late = Date.now() - dueOf(a);
+        // after ringing: daily → tomorrow; once → stays in the list, switched off
+        update(a.id, x => {
+            x.snoozeUntil = 0;
+            if (x.daily && x.enabled) x.ringAt = nextOccurrence(x.hour, x.minute);
+            else { x.enabled = false; x.ringAt = 0 }
+            return x;
+        });
+        if (rangAlready) return;
+        if (late < 10 * 60000) ring(a);
+        else Quickshell.execDetached(["notify-send", "-a", "ostrobar", "-i", "alarm-symbolic",
+                                      L.t("Missed alarm"), shownTime(a) + (a.label ? " · " + a.label : "") + " " + L.t("(the computer was asleep)")]);
+    }
+    // from the timer; a stale one (moved, removed) or one while another rings is left to the check below
+    function fire(id, due) {
+        const a = alarms.find(x => x.id === id);
+        if (a && !ringing && dueS(a) === Number(due)) goOff(a, false);
+        return "ok";
+    }
+
+    // The safety net: an alarm still due 90 s after its time (and 90 s after the bar started or
+    // the computer woke) had no timer, rang while another one did, or rang while the bar was down.
+    property real lastTick: 0
+    property real awakeSince: 0
+    Timer {
+        interval: 1000; repeat: true; triggeredOnStart: true
+        running: root.alarms.length > 0
+        onTriggered: {
+            root.now = Date.now();
+            if (root.now - root.lastTick > 5000) root.awakeSince = root.now;
+            root.lastTick = root.now;
+            if (root.ringing || root.now - root.awakeSince < 90000) return;
+            const a = root.alarms.find(x => root.dueOf(x) > 0 && root.now - root.dueOf(x) > 90000);
+            if (!a) return;
+            rangFile.reload();
+            rangFile.waitForJob();
+            const key = a.id + " " + root.dueS(a);
+            const lines = rangFile.text().split("\n").filter(l => l.trim() !== "");
+            const rang = lines.includes(key);
+            if (rang) rangFile.setText(lines.filter(l => l !== key).map(l => l + "\n").join(""));
+            else console.warn("Alarm: no timer rang", key, "- ringing it from the bar");
+            root.goOff(a, rang);
+        }
+    }
+    FileView {
+        id: rangFile
+        path: Quickshell.statePath("alarm-rang")
+        printErrors: false
+        atomicWrites: false
+    }
+
+    // keep the systemd timers in step with the list (after a change settles)
+    property bool listRead: false
+    Timer {
+        id: syncTimers
+        interval: 300
+        onTriggered: {
+            if (timers.running) { restart(); return }
+            let args = ["sh", Quickshell.shellPath("pills/clock/scripts/alarm-timers.sh"), Quickshell.shellDir, rangFile.path];
+            for (const a of root.alarms)
+                if (root.dueOf(a) > 0)
+                    args = args.concat([a.id, String(root.dueS(a)), L.t("Alarm %1", root.shownTime(a)) + (a.label ? " · " + a.label : "")]);
+            timers.command = args;
+            timers.running = true;
+        }
+    }
+    Process {
+        id: timers
+        stderr: SplitParser { onRead: line => console.warn("alarm-timers:", line) }
+    }
+
+    // ───────── ringing ─────────
+    property string notifId: ""
+    function ring(a) {
+        ringingAlarm = a;
+        notifId = "";
+        notif.command = ["notify-send", "-p", "-u", "critical", "-a", "ostrobar", "-i", "alarm-symbolic",
+                         "-A", "snooze=" + L.t("Snooze 5 min"), "-A", "stop=" + L.t("Stop"), L.t("Alarm %1", shownTime(a)), a.label || timeText(a)];
+        sound.running = true;
+        notif.running = true;
+        // and on the phone, when the phone pill is on the bar (its hook; without it, nothing)
+        Hooks.call("phone.ping", "\u23f0 " + L.t("Alarm %1", shownTime(a)) + (a.label ? " · " + a.label : ""));
+        Ringer.start("alarm");      // pauses music, opens the panel, 60 s timeout
+    }
+    function stop() {
+        if (!ringing) return;
+        ringingAlarm = null;
+        sound.running = false;
+        if (notifId !== "")
+            Quickshell.execDetached(["gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications",
+                                     "--object-path", "/org/freedesktop/Notifications",
+                                     "--method", "org.freedesktop.Notifications.CloseNotification", notifId]);
+        notif.running = false;
+        notifId = "";
+    }
+    function snooze() {
+        if (!ringing) return;
+        const id = ringingAlarm.id;
+        stop();
+        update(id, a => { a.snoozeUntil = Date.now() + 5 * 60000; return a });
+    }
+
+    Process {   // alarm sound, about a minute
+        id: sound
+        // pw-play runs in the background so stopping the loop (SIGTERM) also cuts the clip that's playing
+        command: ["sh", "-c", "trap 'kill $p 2>/dev/null; exit 0' TERM; for i in $(seq 40); do pw-play /usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga & p=$!; wait $p || sleep 1.5; done"]
+    }
+    Process {   // notification with Snooze / Stop; prints its id, then the clicked action
+        id: notif
+        stdout: SplitParser {
+            onRead: line => {
+                line = line.trim();
+                if (/^\d+$/.test(line) && root.notifId === "") root.notifId = line;
+                else if (line === "snooze") Ringer.restart();     // = restart, resumes music
+                else if (line === "stop") Ringer.confirm();       // = close, resumes music
+            }
+        }
+        onExited: { if (root.ringing && root.notifId !== "") Ringer.confirm() }   // dismissed = closed
+    }
+
+    // qs -p ~/.config/quickshell/ostrobar ipc call alarm add 07:30
+    IpcHandler {
+        target: "alarm"
+        function add(time: string): void {
+            const m = /^(\d{1,2}):(\d{2})$/.exec(time.trim());
+            if (m) root.add(Number(m[1]) % 24, Number(m[2]) % 60, false);
+        }
+        function remove(time: string): void {
+            const a = root.alarms.find(x => root.timeText(x) === time.trim().padStart(5, "0"));
+            if (a) root.remove(a.id);
+        }
+        // from an alarm's systemd timer (scripts/alarm-fire.sh); "ok" = the bar takes it
+        function fire(id: string, due: string): string { return root.fire(id, due) }
+        function stop(): void { Ringer.confirm() }
+        function snooze(): void { Ringer.restart() }
+    }
+}

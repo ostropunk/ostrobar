@@ -1,0 +1,10 @@
+// WorkspacesPill: Hyprland's workspaces, one button each.
+// What it needs besides Quickshell, and its settings with their defaults. Change a setting
+// in config.json, not here: { "workspaces": { "hidden": […] } }.
+{
+    "dependencies": ["hyprland"],
+    "settings": {
+        // workspaces left out, by name (these two have pills of their own: musicClient's workspace, signal)
+        "hidden": ["special:music", "special:signal"]
+    }
+}

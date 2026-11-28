@@ -1,0 +1,43 @@
+// Tokyo Night (Storm), https://github.com/folke/tokyonight.nvim
+// Icons, font and sizes come from themes/base.json. What each colour is for: docs/reference/theme-files.md, "Colours".
+{
+    "name": "Tokyo Night", "variant": "Storm", "order": 2,
+    "inherits": "base",
+    "desktop": { "nvim": "tokyonight-storm" },     // its nvim colour scheme (theming/)
+
+    "palette": {
+        "bg": "#24283b", "bgHighlight": "#292e42", "raisedHigh": "#30354c", "fgGutter": "#3b4261", "selection": "#2e3c64",
+        "comment": "#565f89", "dark5": "#737aa2", "fgDark": "#a9b1d6", "fg": "#c0caf5",
+        "red": "#f7768e", "orange": "#ff9e64", "yellow": "#e0af68", "green": "#9ece6a", "teal": "#73daca",
+        "blue": "#7aa2f7", "magenta": "#bb9af7",
+        "blue0": "#3d59a1",
+        "urgentBg": "#914c5a"    // a darker red, for light text on it
+    },
+
+    "colors": {
+        "bg": "bg",               // pills and cards
+        "bgRaised": "bgHighlight", // rows, tabs, fields on a card
+        "bgHigh": "raisedHigh",   // hover on raised things, chips, separators
+        "border": "fgGutter",     // card borders, selected chips
+        "bgSelect": "selection",  // text selection
+
+        "text": "fg",
+        "textSoft": "fgDark",
+        "textDim": "dark5",
+        "textFaint": "comment",
+
+        "red": "red",
+        "orange": "orange",
+        "yellow": "yellow",
+        "green": "green",
+        "aqua": "teal",
+        "blue": "blue",
+        "purple": "magenta",
+
+        "buttonText": "fg",       // workspace names, a hovered icon
+        "buttonHover": "yellow",
+        "focused": "fgGutter",    // the focused workspace, a shown special workspace
+        "urgent": "urgentBg",
+        "muted": "blue0"          // do not disturb, muted sound
+    }
+}

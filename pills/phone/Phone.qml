@@ -1,0 +1,152 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.elements
+
+// The phone through KDE Connect (kdeconnectd): battery, ring it, send it files / the clipboard, and
+// its SMS (scripts/phone.py). The phone: the pill's "device" setting (an id from `kdeconnect-cli -l`),
+// else the first paired phone. Its status (reachable, battery) every 20 s through busctl; the SMS
+// only while the card shows them. Nothing is kept: the conversations live on the phone.
+//
+//   qs -p ~/.config/quickshell/ostrobar ipc call phone ring | status
+Singleton {
+    id: root
+
+    property string deviceSetting: ""       // the pill's "device"
+    property string device: ""              // the one in use
+    property string name: ""
+    property bool reachable: false
+    property int battery: -1
+    property bool charging: false
+    readonly property string path: "/modules/kdeconnect/devices/" + device
+    readonly property string script: Quickshell.shellPath("pills/phone/scripts/phone.py")
+
+    // ── status: which phone, reachable, battery (one small shell, every minute and on demand) ──
+    function refresh() { if (!status.running) status.running = true }
+    Process {
+        id: status
+        command: ["sh", "-c", `
+            dev="$1"
+            if [ -z "$dev" ]; then
+                for d in $(busctl --user call org.kde.kdeconnect /modules/kdeconnect org.kde.kdeconnect.daemon devices bb false true 2>/dev/null | grep -o '"[A-Za-z0-9_]*"' | tr -d '"'); do
+                    t=$(busctl --user get-property org.kde.kdeconnect /modules/kdeconnect/devices/$d org.kde.kdeconnect.device type 2>/dev/null)
+                    case $t in *phone*) dev=$d; break ;; esac
+                done
+            fi
+            [ -n "$dev" ] || exit 0
+            p=/modules/kdeconnect/devices/$dev
+            echo "dev $dev"
+            busctl --user get-property org.kde.kdeconnect $p org.kde.kdeconnect.device name isReachable 2>/dev/null | sed 's/^/dev /'
+            busctl --user get-property org.kde.kdeconnect $p/battery org.kde.kdeconnect.device.battery charge isCharging 2>/dev/null | sed 's/^/bat /'`,
+            "sh", root.deviceSetting]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const lines = text.split("\n").filter(l => l);
+                const dev = lines.filter(l => l.startsWith("dev "));
+                const bat = lines.filter(l => l.startsWith("bat "));
+                root.device = dev.length ? dev[0].slice(4) : "";
+                root.name = dev[1] ? (/^dev s "(.*)"$/.exec(dev[1])?.[1] ?? "") : "";
+                root.reachable = dev[2] === "dev b true";
+                root.battery = root.reachable && bat[0] ? parseInt(bat[0].replace(/^bat i /, "")) : -1;
+                root.charging = root.reachable && bat[1] === "bat b true";
+            }
+        }
+    }
+    // while a phone pill is seen (Seen.qml), and once to find the phone (the phone.ping hook needs it)
+    Timer { interval: 20000; repeat: true; running: Seen.any("phone") || root.device === ""; triggeredOnStart: true; onTriggered: root.refresh() }
+    // not reachable: ask KDE Connect to look for it on the network again (a broadcast), then check
+    property bool searching: false
+    function search() {
+        searching = true;
+        Quickshell.execDetached(["kdeconnect-cli", "--refresh"]);
+        searchCheck.restart();
+    }
+    Timer { id: searchCheck; interval: 4000; onTriggered: { root.searching = false; root.refresh() } }
+    onDeviceSettingChanged: refresh()
+
+    // ── doing things (each a single D-Bus call) ──
+    function dbus(obj, iface, method, sig, args) {
+        if (!device) return;
+        Quickshell.execDetached(["busctl", "--user", "call", "org.kde.kdeconnect", path + obj, "org.kde.kdeconnect.device." + iface, method]
+                                .concat(sig ? [sig].concat(args) : []));
+    }
+    function ring() { dbus("/findmyphone", "findmyphone", "ring", "", []) }
+    function ping(text) { dbus("/ping", "ping", "sendPing", "s", [text]) }      // a notification on the phone
+    function sendClipboard() { dbus("/clipboard", "clipboard", "sendClipboard", "", []) }
+    // for other pills (the clock's alarm): a ping to the phone; with no phone pill, nothing
+    Component.onCompleted: Hooks.provide("phone.ping", text => root.ping(text))
+    function sendFiles(paths) {
+        if (paths.length) dbus("/share", "share", "shareUrls", "as", [String(paths.length)].concat(paths.map(p => "file://" + p)));
+    }
+
+    // ── SMS (scripts/phone.py) ──
+    property var threads: []                // the newest message of each conversation, newest first
+    property bool threadsLoading: false
+    property var thread: null               // { id, names, messages } open in the card
+    property bool threadLoading: false
+    property string smsError: ""
+    function loadThreads() {
+        if (!device || threadsProc.running) return;
+        threadsLoading = true;
+        threadsProc.running = true;
+    }
+    Process {
+        id: threadsProc
+        command: ["python3", "-I", root.script, "threads", root.device]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.threadsLoading = false;
+                try {
+                    const d = JSON.parse(text);
+                    if (!d.ok) { root.smsError = d.error; return }
+                    root.smsError = "";
+                    root.threads = d.threads.slice(0, 60);
+                } catch (e) { root.smsError = "bad data" }
+            }
+        }
+    }
+    function openThread(t) {
+        thread = { id: t.thread, names: t.names, addresses: t.addresses, messages: [] };
+        threadLoading = true;
+        threadProc.command = ["python3", "-I", script, "thread", device, String(t.thread), "40"];
+        threadProc.running = true;
+    }
+    function closeThread() { thread = null }
+    Process {
+        id: threadProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.threadLoading = false;
+                try {
+                    const d = JSON.parse(text);
+                    if (d.ok && root.thread && d.thread === root.thread.id)
+                        root.thread = Object.assign({}, root.thread, { messages: d.messages });
+                } catch (e) {}
+            }
+        }
+    }
+    // an answer, or a new message to a number; the thread is read again a little later
+    function reply(text) {
+        if (!thread || !text.trim()) return;
+        Quickshell.execDetached(["python3", "-I", script, "reply", device, String(thread.id), text]);
+        afterSend.restart();
+    }
+    function send(number, text) {
+        if (!number.trim() || !text.trim()) return;
+        Quickshell.execDetached(["python3", "-I", script, "send", device, number, text]);
+        afterSend.restart();
+    }
+    Timer {
+        id: afterSend
+        interval: 2500
+        onTriggered: { if (root.thread) root.openThread({ thread: root.thread.id, names: root.thread.names, addresses: root.thread.addresses }); root.loadThreads() }
+    }
+    function drop() { threads = []; thread = null }
+
+    IpcHandler {
+        target: "phone"
+        function ring(): void { root.ring() }
+        function status(): string { root.refresh(); return root.device ? `${root.name}: ${root.reachable ? "reachable" : "away"}${root.battery >= 0 ? ", " + root.battery + " %" + (root.charging ? " charging" : "") : ""}` : "no phone" }
+    }
+}

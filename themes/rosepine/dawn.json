@@ -1,0 +1,48 @@
+// Rosé Pine (Dawn), the light variant, https://rosepinetheme.com/palette
+// Icons, font and sizes come from themes/base.json. What each colour is for: docs/reference/theme-files.md, "Colours".
+// (Rosé Pine has no green either: green is foam.) A light theme: raised things are darker than
+// the background, and the backgrounds behind text (focused, urgent, muted) are pale, with the
+// theme's dark text on them.
+{
+    "name": "Rosé Pine", "variant": "Dawn", "order": 3, "light": true,
+    "inherits": "base",
+    "desktop": { "nvim": "rose-pine-dawn" },     // its nvim colour scheme (theming/)
+
+    "palette": {
+        "base": "#faf4ed", "surface": "#fffaf3", "overlay": "#f2e9e1", "highlightMed": "#dfdad9", "highlightHigh": "#cecacd",
+        "muted": "#9893a5", "subtle": "#797593", "text": "#575279",
+        "love": "#b4637a", "gold": "#ea9d34", "rose": "#d7827e", "pine": "#286983", "foam": "#56949f",
+        "iris": "#907aa9",
+        "textSoft": "#68638a",   // between text and subtle
+        "orange": "#cf8057",   // Rosé Pine has no orange: between love and gold
+        "urgentBg": "#f0cdd5",   // a pale love, for the dark text on it
+        "mutedBg": "#c6dbe3"     // a pale pine, for the dark text on it
+    },
+
+    "colors": {
+        "bg": "base",             // pills and cards
+        "bgRaised": "overlay",    // rows, tabs, fields on a card
+        "bgHigh": "highlightMed", // hover on raised things, chips, separators
+        "border": "highlightHigh", // card borders, selected chips
+        "bgSelect": "highlightMed", // text selection
+
+        "text": "text",
+        "textSoft": "textSoft",
+        "textDim": "subtle",
+        "textFaint": "muted",
+
+        "red": "love",
+        "orange": "orange",
+        "yellow": "gold",
+        "green": "foam",
+        "aqua": "foam",
+        "blue": "pine",
+        "purple": "iris",
+
+        "buttonText": "text",     // workspace names, a hovered icon
+        "buttonHover": "rose",
+        "focused": "highlightMed", // the focused workspace, a shown special workspace
+        "urgent": "urgentBg",
+        "muted": "mutedBg"        // do not disturb, muted sound
+    }
+}

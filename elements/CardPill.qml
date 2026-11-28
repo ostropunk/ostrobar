@@ -1,0 +1,307 @@
+import QtQuick
+import Quickshell.Hyprland
+
+// A pill of a PillBox that opens something: an icon/count in the box (`tab`), a view while
+// hovered (`peek`) and one while pinned by a click (`full`; without one the peek stays, at the
+// full size). Each view is shown by the PillBox in one of two styles:
+//   "card"  : a card growing out of the whole box, every pill a tab along its top and this
+//             one merged into the card
+//   "panel" : a panel under the bar, joined by a bridge to this pill
+// Pills are self-contained: put one in any PillBox, in any order, next to any others.
+//
+//   CardPill {
+//       tab: Row { height: parent.height; Text { … } }
+//       peek: Item { … }      peekWidth: Theme.card("S"); peekHeight: 300          (peekStyle: "card")
+//       full: Item { … }      fullWidth: Theme.card("XL"); fullHeight: Theme.px(640); fullStyle: "panel"
+//       onKeyPressed: e => …   // while it has the keyboard; Esc closes unless accepted
+//       onClicked: m => …      // on the tab; set m.accepted to skip the pin/unpin
+//   }
+// Views get the full size of their card/panel as their parent: bind width/height to `parent`
+// (or to peekWidth…). Its own logic (functions, Connections, …) can go inside it too.
+Item {
+    id: pill
+    property var box: null                 // set by the PillBox
+    readonly property var window: box ? box.window : null
+    property alias tab: tabSlot.data
+    readonly property Item tabItem: tabSlot   // (what the tab shows)
+    property int acceptedButtons: Qt.LeftButton
+    property int tabWidth: -1               // ≥ 0: the tab this wide (else it fits its content)
+    property int tabInset: Theme.px(9)                // where the tab's content starts
+    property bool canOpen: true             // false: hovering doesn't open it (a button in its view);
+                                            // without a peek, hovering never does (click only)
+    // morph: true — the card grows out of this pill alone (music): the framework draws the pill in its
+    // tabColor (else the box's colour), grows it into the card while the other tabs stay put, and
+    // fades the tab content out (and back once the card has shrunk). The view is on show while
+    // closed too, over the pill: it places itself from `tabRect` (where the pill is now) and
+    // `bodyRect` (the open card's room, at its final size, against the bar's edge). The pill must
+    // sit at the edge the card grows away from (last in a box growing right, first in one growing
+    // left); elsewhere it opens as a normal card, with a warning.
+    property bool morph: false
+    readonly property bool morphing: morph && box !== null && box.canMorph(pill)
+    readonly property bool misplaced: morph && box !== null && box.tabs.length > 0 && !box.canMorph(pill)
+    onMisplacedChanged: if (misplaced) misplacedTimer.restart()   // once the box has settled (pills arrive one by one)
+    Timer { id: misplacedTimer; interval: 1000; onTriggered: if (pill.misplaced) console.warn(`${box.grow === "center" ? "in a centred box" : "put it " + (box.grow === "left" ? "first" : "last") + " in its box"}: its card grows over the other pills, so it opens as a normal card, without the morph`) }
+    // the pill drawn by the framework is up (closed, or its own card is open), not a plain tab
+    readonly property bool morphShown: morphing && (!box.cardShown || box.current === pill)
+    readonly property bool flipped: box?.flipped ?? false
+    // in the view's coordinates (live: they follow the animation)
+    readonly property rect tabRect: morphing
+        ? Qt.rect(box.grow === "left" ? morphArea.width - width : 0, flipped ? morphArea.height - height : 0, width, height)
+        : Qt.rect(0, 0, width, height)
+    readonly property rect bodyRect: {
+        const w = Math.max(width, viewWidth), h = viewHeight;
+        if (!morphing) return Qt.rect(0, 0, w, h);
+        return Qt.rect(box.grow === "left" ? morphArea.width - w : 0, flipped ? morphArea.height - h : 0, w, h);
+    }
+    readonly property Item morphArea: morphView
+    property bool shown: true               // in the box at all (see ButtonPill.shown)
+    property var dateTime: null             // its own times and dates over config.json's (DateTime.qml)
+    property var units: null                // its own units over config.json's (Units.qml)
+    property bool compact: false            // the bar's "giveWay": its short form (see ButtonPill)
+    property bool optional: false           // first to give way on a narrow screen: then `yielded` (see ButtonPill)
+    property bool yielded: false
+    visible: present
+    property color tabColor: "transparent"   // the tab while nothing is open (e.g. a muted tint)
+    property color cardColor: Theme.bgSolid    // its card's background (SL's departure board); the box shows it as see-through as the look's opacity
+    property Item peek: null
+    property int peekWidth: 0
+    property int peekHeight: 0
+    property string peekStyle: "card"       // "card" or "panel"
+    property bool peekKeyboard: false       // the peek takes the keyboard (a search field)
+    property Item full: null
+    // lazy views: the same as `peek` / `full`, as a Component (peekView: Component { Item { … } }),
+    // built as it opens (or is lent to ⋯) and gone a moment after it closes, so a closed card holds
+    // no content: memory, on every monitor's bar. Its state lives in the pill, not in the view.
+    property Component peekView: null
+    property Component fullView: null
+    readonly property bool hasPeek: peek !== null || peekView !== null
+    readonly property bool hasFull: full !== null || fullView !== null
+    // on a bar or open: its backend keeps polling for it while any of its pills is (Seen.qml)
+    readonly property bool seen: visible || mode !== 0
+    readonly property bool viewsWanted: mode !== 0
+    property bool builtPeek: false
+    property bool builtFull: false
+    function buildViews() {
+        let made = false;
+        if (peekView && !peek) { peek = peekView.createObject(pill, { visible: false }); builtPeek = true; made = true }
+        if (fullView && !full) { full = fullView.createObject(pill, { visible: false }); builtFull = true; made = true }
+        if (made && box) box.place();
+    }
+    onViewsWantedChanged: if (viewsWanted) { dropViews.stop(); buildViews() } else dropViews.restart()
+    Timer {   // after the close's fade (and not on a quick close-and-open)
+        id: dropViews
+        interval: Theme.anim + 400
+        onTriggered: {
+            if (pill.viewsWanted) return;
+            if (pill.builtPeek && pill.peek) { const v = pill.peek; pill.peek = null; v.destroy() }
+            if (pill.builtFull && pill.full) { const v = pill.full; pill.full = null; v.destroy() }
+            pill.builtPeek = false; pill.builtFull = false;
+        }
+    }
+    property int fullWidth: peekWidth
+    property int fullHeight: peekHeight
+    property string fullStyle: "card"
+    property string panelAlign: "center"    // BridgeCard.align
+    // how it opens, the user's choice (config.json, the pill's entry on the bar: { "phone": { "opensAs":
+    // "card" }}; ⚙ → All settings → Pills): "card" (grown out of its box) or "panel" (below the bar),
+    // hover and click alike; "" (the default): as the pill's own peekStyle / fullStyle say. Every card
+    // pill works both ways: its heading (CardHeading, CardHeaderRow) and keyboard follow `style`
+    property string opensAs: ""
+    property Item focusItem: null           // gets the keyboard when it opens (else the card/panel)
+    property bool needsKeyboard: false      // wants the keyboard even while closed (a reply box)
+    property Item popup: null               // shown under its tab, outside the card (notification popups)
+    property alias openDelay: pop.openDelay
+    property alias closeDelay: pop.closeDelay
+    property alias keepGrab: pop.keepGrab
+    property bool grabPaused: false         // a dialog of its own is open (Popover.grabPaused)
+    // when that dialog closes, Hyprland hands the keyboard back to the last window, not to the
+    // bar: the box takes it exclusively for a moment (PillBox.wantsExclusive), then back to normal.
+    // The focus grab stays paused until then: going exclusive would clear it and close the card.
+    property bool reclaimingKeyboard: false
+    onGrabPausedChanged: if (!grabPaused && pinned) { reclaimingKeyboard = true; reclaimTimer.restart() }
+    Timer { id: reclaimTimer; interval: 250; onTriggered: pill.reclaimingKeyboard = false }
+    // take the keyboard now, e.g. a click into a text field of a card that was only hovered: the
+    // bar didn't have the keyboard when the click came, so the compositor wouldn't give it
+    function claimKeyboard() { reclaimingKeyboard = true; reclaimTimer.restart() }
+    property alias pinned: pop.pinned
+    property alias hoverOpen: pop.hoverOpen
+    readonly property alias popover: pop
+    // with an input method (fcitx5, IBus) no Hyprland focus grab at all: while one is on, the input
+    // method doesn't compose (Japanese …), and it can stay stuck for every app until it's restarted.
+    // A click elsewhere then shows as the bar losing the keyboard: a pinned card closes on that
+    readonly property bool barActive: pill.Window.active
+    // … and the grab is what gave the bar the keyboard when it opened from a keybind: take it instead
+    onPinnedChanged: if (A11y.inputMethod && pinned) claimKeyboard()
+    onBarActiveChanged: if (A11y.inputMethod && !barActive && pinned) lostKeyboard.restart()
+    Timer {   // (a moment: the keyboard going exclusive and back flickers)
+        id: lostKeyboard; interval: 200
+        onTriggered: if (!pill.barActive && pill.pinned && !pill.grabPaused && !pill.reclaimingKeyboard) pill.close()
+    }
+    default property alias data: holder.data
+
+    // 0 closed · 1 peek (hover) · 2 full (pinned)
+    readonly property int mode: pop.pinned ? 2 : pop.hoverOpen ? 1 : 0
+    readonly property bool open: mode !== 0
+    // false: pinned is the peek as it is (style and size too): for a `full` that opens only some
+    // ways (the ⚙ card's "All settings"). Change it while closed
+    property bool fullOn: true
+    // the room the box's tabs take along the top of this pill's view in mode m (1 peek, 2 full): a plain
+    // card has them over its top row; a panel, and a card grown out of its pill (morph), don't
+    function topFor(m) { return styleFor(m) === "card" && !morphing ? Theme.pillHeight : 0 }
+    function styleFor(m) { return opensAs === "card" || opensAs === "panel" ? opensAs : m === 2 && fullOn ? fullStyle : peekStyle }
+    // what's on show; while closing, what was (so it fades out as it was)
+    property int shownMode: 0
+    readonly property string style: styleFor(mode !== 0 ? mode : shownMode)
+    readonly property bool fullShown: (mode !== 0 ? mode : shownMode) === 2 && fullOn
+    readonly property Item view: fullShown && full ? full : peek
+    // never wider than the screen (less the panel margin either side): a big Size or a small screen
+    readonly property int viewWidth: Math.min(fullShown ? fullWidth : peekWidth, (window?.width ?? 100000) - 2 * Theme.panelMargin)
+    readonly property int viewHeight: fullShown ? fullHeight : peekHeight
+    readonly property bool tabHovered: ma.containsMouse
+    // on the focused monitor: an IPC call or a keybind (calendar open, mail toggle…) acts only on that bar
+    readonly property bool here: window?.screen?.name === Hyprland.focusedMonitor?.name
+
+    // for screen readers: what it is ("Weather"); they hear it with what its tab shows ("−1°")
+    property string accessibleName: ""
+    property string accessibleValue: ""     // what it shows, said aloud (else the tab's text): a long date, not "2026-11-26"
+    // a card with nothing to step to (weather): what a screen reader hears on ↓ (else its text, as shown)
+    property string accessibleSummary: ""
+    Accessible.role: Accessible.Button
+    Accessible.ignored: !visible      // hidden (or in a hidden card): out of the screen reader's tree
+    readonly property bool a11ySpeaks: true   // A11y.spoken finds it from its inner mouse area
+    Accessible.name: A11y.label(accessibleName || objectName, accessibleValue || A11y.textOf(tabSlot))
+    Accessible.description: L.t("opens a card")
+    Accessible.onPressAction: togglePin()
+    signal clicked(var mouse)
+    signal cardClicked(var mouse)           // on the open card's background (left pins/unpins unless accepted)
+    signal keyPressed(var event)
+    signal grabCleared()
+    // its box moved to the bar's second row (a narrow screen) and that row closed: the row opens first
+    function togglePin() { if (box?.parked && window?.openMoreFor) { window.openMoreFor(pill, () => pill.togglePin()); return } if (pop.togglePin()) takeFocus() }
+    function pin() { if (box?.parked && window?.openMoreFor) { window.openMoreFor(pill, () => pill.pin()); return } pop.pin(); takeFocus() }
+    function takeFocus() { if (box) Qt.callLater(() => box.focusOn(pill)) }
+    // it closes only to open again in another view (the ⚙ card turning into All settings): the keyboard
+    // navigation stays on it rather than ending (Bar.qml, navUsed)
+    property bool reopening: false
+    function focusCard() { if (box) box.focusCard(pill) }   // the keyboard off a field / chip, back on the card
+    function close() { pop.unpin() }
+    // out of the way for what it starts (an app, a screenshot): closed, hover too
+    function dismiss() { pop.pinned = false; pop.hoverOpen = false }
+
+    Popover {
+        id: pop
+        window: pill.window
+        hoverOpens: Config.hoverPeek            // config.json "hoverPeek": false → cards open on a click only
+        // hovering doesn't open over something pinned (here or elsewhere on the bar)
+        canOpen: pill.canOpen && pill.hasPeek && !(pill.box && (pill.box.blocked || (pill.box.pinnedPill && pill.box.pinnedPill !== pill)))
+        onGrabCleared: pill.grabCleared()
+        // (and while the bar is driven by the keyboard: its own grab stands for all, Bar.qml)
+        grabPaused: pill.grabPaused || pill.reclaimingKeyboard || (pill.window?.navActive ?? false)
+        grabHeld: A11y.inputMethod
+    }
+    // hovered: the tab, or (while open) whatever it opened
+    readonly property bool pointerIn: tabHovered
+        || (mode !== 0 && box !== null && (styleFor(mode) === "card" ? box.cardHovered : box.panelHovered))
+    onPointerInChanged: pop.hover(pointerIn)
+    onModeChanged: {
+        if (mode !== 0) { shownMode = mode; buildViews() }      // (before the box shows it)
+        if (box) box.pillChanged(pill);
+    }
+
+    // (fitting its content: the same room on both sides, the inset; it was a fixed 18 px, so a pill with an inset
+    // of its own, ⏻'s 12, had 12 on one side and 6 on the other)
+    // its width when shown (while it's hidden too: what bringing it back would take)
+    readonly property real naturalWidth: tabWidth >= 0 ? tabWidth : Math.ceil(tabSlot.childrenRect.width) + 2 * tabInset
+    width: Math.round(naturalWidth * reveal)
+    height: Theme.pillHeight
+    // coming and going: grows in and shrinks away, as ButtonPill (`present`: still in the box meanwhile)
+    property real reveal: shown && !yielded ? 1 : 0
+    Behavior on reveal { NumberAnimation { duration: Theme.anim; easing.type: Easing.OutCubic } }
+    readonly property bool present: (shown && !yielded) || reveal > 0
+    opacity: reveal
+    clip: reveal < 1
+
+    Item { id: holder; visible: false }
+
+    Rectangle {   // the tab
+        anchors.fill: parent
+        topLeftRadius: pill.box ? pill.box.tabRadius(pill, "tl") : 0
+        topRightRadius: pill.box ? pill.box.tabRadius(pill, "tr") : 0
+        bottomLeftRadius: pill.box ? pill.box.tabRadius(pill, "bl") : 0
+        bottomRightRadius: pill.box ? pill.box.tabRadius(pill, "br") : 0
+        color: !pill.box || pill.morphShown ? "transparent"
+             : pill.box.cardShown ? (pill.box.current === pill ? "transparent" : pill.tabHovered ? Theme.bgHigh : Theme.bgRaised)
+             : pill.open && pill.styleFor(pill.mode) === "panel" ? Theme.bg   // its panel is open: lift it off a tinted box
+             : Theme.see(pill.tabColor)
+        Behavior on color { ColorAnimation { duration: Theme.ms(150) } }
+    }
+    // ── morph: the pill that grows into the card, over the card from this pill to its far edge ──
+    Item {
+        id: morphGeom
+        readonly property var mc: pill.box ? pill.box.card : null
+        readonly property real cw: mc ? mc.card.width : pill.width
+        readonly property real ch: mc ? mc.card.height : pill.height
+        readonly property bool toLeft: pill.box?.grow === "left"
+        x: toLeft ? pill.width - cw + (pill.box ? pill.box.tabsWidth - pill.width : 0) : 0
+        y: pill.flipped ? pill.height - ch : 0
+        width: toLeft ? pill.width - x : cw - (pill.box ? pill.box.tabsWidth - pill.width : 0)
+        height: ch
+        visible: pill.morphShown
+        Rectangle {
+            readonly property bool opened: pill.mode !== 0
+            // inset from the card's border where it is the card's edge; square towards the other tabs
+            readonly property bool edgeL: morphGeom.toLeft || pill.x === 0
+            readonly property bool edgeR: !morphGeom.toLeft || (pill.box && pill.x + pill.width >= pill.box.tabsWidth)
+            readonly property int i: opened ? 1 : 0
+            x: edgeL ? i : 0; y: i
+            width: parent.width - x - (edgeR ? i : 0); height: parent.height - 2 * i
+            readonly property real r: (pill.box ? pill.box.cardRadius : Theme.radius) - i
+            topLeftRadius: edgeL ? r : 0; bottomLeftRadius: edgeL ? r : 0
+            topRightRadius: edgeR ? r : 0; bottomRightRadius: edgeR ? r : 0
+            color: opened ? Theme.see(pill.cardColor) : pill.tabColor.a > 0 ? pill.tabColor : Theme.see(pill.box ? pill.box.color : Theme.bgSolid)
+            // timings by where the colour is going (targetValue), not by mode: a binding on mode can
+            // still hold the old mode when the animation starts. Closing: stay the card's colour until
+            // the card has mostly shrunk (~98% at 190 ms), then the pill's
+            Behavior on color {
+                id: shade
+                readonly property bool closing: shade.targetValue !== undefined && !Qt.colorEqual(shade.targetValue, Theme.see(pill.cardColor))
+                SequentialAnimation {
+                    PauseAnimation { duration: Theme.ms(shade.closing ? 190 : 0) }
+                    ColorAnimation { duration: Theme.ms(shade.closing ? 110 : 160) }
+                }
+            }
+        }
+    }
+    Item {
+        id: tabSlot
+        x: pill.tabInset; height: parent.height
+        // morphing: gone while its card is open, back once the card has shrunk
+        opacity: pill.morphShown && pill.mode !== 0 ? 0 : 1
+        Behavior on opacity {
+            id: tabFade
+            enabled: pill.morphing
+            SequentialAnimation {
+                PauseAnimation { duration: Theme.ms(tabFade.targetValue > 0 ? 190 : 0) }
+                NumberAnimation { duration: Theme.ms(tabFade.targetValue > 0 ? 140 : 100) }
+            }
+        }
+    }
+    MouseArea {
+        id: ma
+        anchors.fill: parent
+        hoverEnabled: true
+        acceptedButtons: pill.acceptedButtons
+        cursorShape: Qt.PointingHandCursor
+        onClicked: m => {
+            m.accepted = false;      // a handler of `clicked` sets this to take the click
+            pill.clicked(m);
+            if (!m.accepted && m.button === Qt.LeftButton) pill.togglePin();
+        }
+    }
+    // the view while morphing: above the tab's mouse area, so a button of its own in the pill works
+    Item {
+        id: morphView
+        x: morphGeom.x; y: morphGeom.y; width: morphGeom.width; height: morphGeom.height
+        visible: pill.morphShown
+    }
+}

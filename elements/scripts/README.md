@@ -1,0 +1,12 @@
+# elements/scripts
+
+Code the bar and the pills share, run or imported (nothing here is for running by hand; that's
+[commands/](../../commands/README.md)):
+
+- `needs.py`: what the bar needs and what's missing; reading the config (the defaults with yours over them)
+- `lang.py`: text in the bar's language, for Python (the installer, the setups)
+- `configtext.py`: changing single values in config.json, keeping its comments and layout
+- `ostrobar.py`: the helper for Python pills ([docs/how-to/python-pill.md](../../docs/how-to/python-pill.md))
+- `userpills.py`: links your own pills (`~/.config/ostrobar/pills/`) into the bar
+- `pickfiles.py`: the file chooser (attachments)
+- `terminal.sh`: your terminal, or the first one installed

@@ -1,0 +1,138 @@
+import QtQuick
+import Quickshell
+import Quickshell.Widgets
+
+// A button pill of a PillBox: something that does its own thing on click and opens nothing
+// (a workspace, a special workspace, a tray icon, a lock key, …). An icon (a glyph or an image),
+// a label and/or a count. While another pill's card is open, it's a tab along the card's top.
+// A set of them can come from a Repeater (WorkspacesPill, TrayPill).
+//
+//   ButtonPill {
+//       icon: "\u{f27b}"; text: "signal"; count: unread
+//       active: shownOnThisMonitor          (highlighted: its workspace is showing)
+//       onClicked: m => …                   onScrolled: dir => …
+//   }
+Rectangle {
+    id: pill
+    property var box: null                 // set by the PillBox
+    property bool open: box ? box.cardShown : false   // a card is open over the box → a tab
+    property bool active: false             // what it stands for is showing (its workspace)
+    property bool urgent: false             // something happened there
+    property string icon: ""
+    property url image: ""                  // an image icon instead of a glyph (tray)
+    property int imageSize: Theme.px(14)
+    // a themed icon ("image://icon/<name>") that no installed icon theme has
+    readonly property bool imageMissing: {
+        const s = image.toString();
+        return s.startsWith("image://icon/") && Quickshell.iconPath(s.slice(13).split("?")[0], true) === "";
+    }
+    property string text: ""                // a label after the icon
+    property color iconColor: Theme.text
+    property color textColor: iconColor
+    property color hoverColor: Theme.buttonText // icon and label while hovered
+    property int count: 0                   // shown after the label when > 0
+    property int padding: Theme.space(2)                 // either side of the content
+    property int fixedWidth: 0              // > 0: this wide with the content centred
+    property int acceptedButtons: Qt.LeftButton
+    property bool clickable: true           // false: just shows something (no hand cursor)
+    property bool away: false               // hidden for now (e.g. to make room), whatever else it shows
+    property var dateTime: null             // its own times and dates over config.json's (DateTime.qml)
+    property var units: null                // its own units over config.json's (Units.qml)
+    // whether it wants to be in the box (set this, not `visible`: a hidden box hides its pills too,
+    // so `visible` can't tell the box whether to come back)
+    property bool shown: !away
+    // set by the bar when its rows don't fit the screen (config.json "giveWay"): its short form
+    property bool compact: false
+    // optional (a setting; cava's default): the first to give way on a narrow screen. The bar then sets
+    // `yielded`: it shrinks away whatever `shown` says, and comes back once its row has room for all of it
+    property bool optional: false
+    property bool yielded: false
+    readonly property bool seen: visible         // on a bar (its backend keeps polling for it: Seen.qml)
+    property bool wheelEnabled: false
+    readonly property alias hovered: ma.containsMouse
+    // for screen readers: what it is ("Workspace 2"); they hear it with what it shows (A11y.qml)
+    property string accessibleName: ""
+    Accessible.role: Accessible.Button
+    Accessible.ignored: !visible      // hidden (or in a hidden card): out of the screen reader's tree
+    readonly property bool a11ySpeaks: true   // A11y.spoken finds it from its inner mouse area
+    Accessible.name: A11y.label(accessibleName || objectName, [text, count > 0 ? count : ""].join(" "))
+    Accessible.onPressAction: if (clickable) clicked({ button: Qt.LeftButton, accepted: false, x: 0, y: 0 })
+    signal clicked(var mouse)
+    signal scrolled(int dir)                // with wheelEnabled: +1 up, -1 down
+
+    // coming and going: it grows in and shrinks away (width and opacity) instead of popping, and stays
+    // in the box until it's gone (`present`, which the box asks); so does a yielded one
+    property real reveal: shown && !yielded ? 1 : 0
+    Behavior on reveal { NumberAnimation { duration: Theme.anim; easing.type: Easing.OutCubic } }
+    readonly property bool present: (shown && !yielded) || reveal > 0
+    // its width when shown (while it's hidden too: what bringing it back would take)
+    readonly property real naturalWidth: fixedWidth > 0 ? fixedWidth : Math.ceil(row.implicitWidth) + 2 * padding
+
+    z: 20
+    visible: present
+    opacity: reveal
+    clip: reveal < 1
+    width: Math.round(naturalWidth * reveal)
+    height: Theme.pillHeight
+    topLeftRadius: box ? box.tabRadius(pill, "tl") : 0
+    bottomLeftRadius: box ? box.tabRadius(pill, "bl") : 0
+    bottomRightRadius: box ? box.tabRadius(pill, "br") : 0
+    topRightRadius: box ? box.tabRadius(pill, "tr") : 0
+    color: urgent ? Theme.urgent
+         : active ? Theme.focused
+         : !open ? "transparent"   // the box's own colour shows through
+         : hovered ? Theme.bgHigh : Theme.bgRaised
+    Behavior on color { ColorAnimation { duration: Theme.ms(150) } }
+
+    Row {
+        id: row
+        x: pill.fixedWidth > 0 ? Math.round((pill.width - implicitWidth) / 2) : pill.padding
+        height: parent.height
+        spacing: Theme.space(1)
+        Glyph {
+            visible: pill.icon !== ""
+            anchors.verticalCenter: parent.verticalCenter
+            text: pill.icon
+            color: pill.hovered ? pill.hoverColor : pill.iconColor
+        }
+        IconImage {
+            visible: pill.image.toString() !== "" && !pill.imageMissing
+            anchors.verticalCenter: parent.verticalCenter
+            implicitSize: pill.imageSize
+            source: pill.image
+        }
+        Glyph {     // a themed icon the icon theme doesn't have (Qt would draw a magenta square): the app glyph
+            visible: pill.imageMissing
+            anchors.verticalCenter: parent.verticalCenter
+            text: Theme.icon("app")
+            color: pill.hovered ? pill.hoverColor : pill.iconColor
+        }
+        Glyph {
+            visible: pill.text !== ""
+            anchors.verticalCenter: parent.verticalCenter
+            text: pill.text
+            color: pill.hovered ? pill.hoverColor : pill.textColor
+        }
+        Glyph {
+            visible: pill.count > 0
+            anchors.verticalCenter: parent.verticalCenter
+            text: pill.count
+            color: Theme.text
+        }
+    }
+    MouseArea {
+        id: ma
+        anchors.fill: parent
+        hoverEnabled: true
+        acceptedButtons: pill.acceptedButtons
+        cursorShape: pill.clickable ? Qt.PointingHandCursor : Qt.ArrowCursor
+        onClicked: m => pill.clicked(m)
+    }
+    WheelArea {
+        anchors.fill: parent
+        z: 1
+        enabled: pill.wheelEnabled
+        visible: pill.wheelEnabled
+        onStep: dir => pill.scrolled(dir)
+    }
+}

@@ -1,0 +1,45 @@
+// Tokyo Night (Day), the light variant, https://github.com/folke/tokyonight.nvim
+// Icons, font and sizes come from themes/base.json. What each colour is for: docs/reference/theme-files.md, "Colours".
+// A light theme: raised things are darker than the background, and the backgrounds behind text
+// (focused, urgent, muted) are pale, with the theme's dark text on them.
+{
+    "name": "Tokyo Night", "variant": "Day", "order": 4, "light": true,
+    "inherits": "base",
+    "desktop": { "nvim": "tokyonight-day" },     // its nvim colour scheme (theming/)
+
+    "palette": {
+        "bg": "#e1e2e7", "bgDark": "#d0d5e3", "bgHighlight": "#c4c8da", "fgGutter": "#a8aecb", "selection": "#b7c1e3",
+        "comment": "#848cb5", "dark5": "#68709a", "fgDark": "#6172b0", "fg": "#3760bf",
+        "red": "#f52a65", "orange": "#b15c00", "yellow": "#8c6c3e", "green": "#587539", "teal": "#118c74",
+        "blue": "#2e7de9", "magenta": "#9854f1",
+        "urgentBg": "#f4c4d0",   // a pale red, for the dark text on it
+        "mutedBg": "#c3d3f2"     // a pale blue, for the dark text on it
+    },
+
+    "colors": {
+        "bg": "bg",               // pills and cards
+        "bgRaised": "bgDark",     // rows, tabs, fields on a card
+        "bgHigh": "bgHighlight",  // hover on raised things, chips, separators
+        "border": "fgGutter",     // card borders, selected chips
+        "bgSelect": "selection",  // text selection
+
+        "text": "fg",
+        "textSoft": "fgDark",
+        "textDim": "dark5",
+        "textFaint": "comment",
+
+        "red": "red",
+        "orange": "orange",
+        "yellow": "yellow",
+        "green": "green",
+        "aqua": "teal",
+        "blue": "blue",
+        "purple": "magenta",
+
+        "buttonText": "fg",       // workspace names, a hovered icon
+        "buttonHover": "magenta",
+        "focused": "bgHighlight", // the focused workspace, a shown special workspace
+        "urgent": "urgentBg",
+        "muted": "mutedBg"        // do not disturb, muted sound
+    }
+}

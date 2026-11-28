@@ -1,0 +1,184 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.elements
+
+// Mail for the bar: talks to scripts/mail.py (IMAP/SMTP, account from aerc's accounts.conf)
+// over JSON lines. The password comes from KeePassXC (Secret Service), no prompt of its own.
+// mail.py runs on its own and serves a Unix socket, so a bar reload just reconnects: the
+// password and the IMAP connection stay, and KeePassXC isn't asked again. It quits by itself
+// a minute after the last bar disconnects (its log: <state dir>/mail.log).
+//   qs -p ~/.config/quickshell/ostrobar ipc call mail toggle    open/close the mail client
+//   qs -p ~/.config/quickshell/ostrobar ipc call mail compose   write a new mail
+//   qs -p ~/.config/quickshell/ostrobar ipc call mail fullscreen open it full screen (or back)
+Singleton {
+    id: root
+
+    signal toggleRequested
+    signal composeRequested
+    signal fullscreenRequested
+    signal openRequested(string folder, string uid)    // e.g. "Open" on a new-mail notification
+    signal changed(string folder)                      // something arrived / moved: refresh lists
+
+    property string state: "starting"     // starting · unlocking · locked · ready · error · unset (no account)
+    property string error: ""
+    property string address: ""
+    property bool gmail: false          // the account is Gmail: its search words (mail.py)
+    property int unread: 0
+    property var folders: []
+    property var unreadList: []           // newest unread in the inbox (hover card)
+    property var contacts: []             // [{addr, name}] most used first
+    property string lastError: ""         // a failed action, shown in the client for a while
+
+    readonly property bool ready: state === "ready"
+
+    // ── requests ──
+    property int nextId: 1
+    property var pending: ({})
+    function request(cmd, args, cb) {
+        if (!sock.connected) { cb?.(false, root.hasAccount ? L.t("the mail process isn't running") : L.t("Mail isn't set up yet. In a terminal: %1", "python3 ~/.config/quickshell/ostrobar/pills/mail/scripts/setup.py")); return }
+        const id = nextId++;
+        if (cb) pending[id] = cb;
+        send(Object.assign({ id: id, cmd: cmd }, args ?? {}));
+    }
+    function handle(line) {
+        let m;
+        try { m = JSON.parse(line) } catch (e) { return }
+        if (m.id !== undefined) {
+            const cb = pending[m.id];
+            delete pending[m.id];
+            if (!m.ok) { lastError = m.error; errorTimer.restart() }
+            cb?.(m.ok, m.ok ? m.data : m.error);
+            return;
+        }
+        switch (m.event) {
+        case "status":
+            state = m.state; error = m.error ?? ""; if (m.address) address = m.address; if (m.gmail !== undefined) gmail = m.gmail;
+            if (state === "ready") { refreshFolders(); refreshUnread(); loadContacts() }
+            break;
+        case "unread":
+            if (m.count !== unread) { unread = m.count; refreshUnread() }
+            break;
+        case "changed":
+            refreshUnread(); refreshFolders(); changed(m.folder ?? "");
+            break;
+        case "open":
+            openRequested(m.folder, String(m.uid));
+            break;
+        case "error":
+            lastError = m.error; errorTimer.restart();
+            break;
+        }
+    }
+    Timer { id: errorTimer; interval: 8000; onTriggered: root.lastError = "" }
+
+    // writes wait for the next turn: changes in a row on a file not read yet (a first start) made
+    // each write read the one before back in, and the last change was lost
+    // senders whose pictures from the web always show (state dir, survives restarts)
+    StateFile {
+        id: prefsFile
+        name: "mail.json"
+        JsonAdapter { id: prefs; property var imageSenders: [] }
+    }
+    function trustsImages(addr) { return !!addr && prefs.imageSenders.includes(addr.toLowerCase()) }
+    function trustImages(addr) {
+        if (!addr || trustsImages(addr)) return;
+        prefs.imageSenders = prefs.imageSenders.concat([addr.toLowerCase()]);
+    }
+
+    function refreshFolders() { request("folders", {}, (ok, d) => { if (ok) root.folders = d.folders }) }
+    // the newest unread, and the count (the backend's "unread" events don't reach a bar that
+    // connected after them)
+    function refreshUnread() { request("unread", { limit: 8 }, (ok, d) => { if (ok) { root.unreadList = d.messages; root.unread = d.total } }) }
+    function loadContacts() { request("contacts", {}, (ok, d) => { if (ok) root.contacts = d.contacts }) }
+    function unlock() { request("unlock", {}) }
+
+    function send(obj) { sock.write(JSON.stringify(obj) + "\n"); sock.flush() }
+
+    // ── the mail process: connect to it, start it if nothing is listening ──
+    // in the runtime dir (yours only); without one, the state dir: /tmp would let another user
+    // put a socket of their own there first and get what the bar sends
+    readonly property string sockPath: Quickshell.env("XDG_RUNTIME_DIR") ? Quickshell.env("XDG_RUNTIME_DIR") + "/ostrobar-mail.sock"
+                                                                        : Quickshell.statePath("mail.sock")
+    function startDaemon() {
+        Quickshell.execDetached(["python3", "-I", Quickshell.shellPath("pills/mail/scripts/mail.py"), "--socket", sockPath,
+                                 "--lang", L.lang, "--state", Quickshell.statePath("")]);
+    }
+    Socket {
+        id: sock
+        path: root.sockPath
+        parser: SplitParser { onRead: line => root.handle(line) }
+        onConnectedChanged: {
+            if (connected) {
+                root.tries = 0;
+                root.send({ cmd: "_hello" });             // answers with the current status
+                root.send({ cmd: "_lang", lang: L.lang });
+            } else {
+                root.pending = ({});
+                if (root.state === "ready") root.state = "starting";
+                reconnect.restart();
+            }
+        }
+        onError: if (root.hasAccount) reconnect.restart()
+    }
+    // no account in aerc's accounts.conf (a fresh install): nothing to start, no retrying; it starts
+    // once there is one (the file is watched). Only the file, not the password: a KeePassXC still
+    // locked at login isn't "not set up" (mail.py says "locked" for that)
+    readonly property string accountsPath: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/aerc/accounts.conf"
+    property bool hasAccount: false
+    FileView {
+        path: root.accountsPath
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.hasAccount = /^\s*\[[^\]]+\]/m.test(text())
+        onLoadFailed: root.hasAccount = false
+    }
+    onHasAccountChanged: {
+        if (hasAccount) { state = "starting"; error = ""; tries = 0; sock.connected = true }
+        else { reconnect.stop(); sock.connected = false; state = "unset"; error = "" }
+    }
+    property int tries: 0
+    Timer {
+        id: reconnect
+        interval: 500
+        onTriggered: {
+            if (sock.connected || !root.hasAccount) return;
+            if (root.tries % 8 === 0) root.startDaemon();   // exits by itself if one already runs
+            if (++root.tries > 40) { root.state = "error"; root.error = L.t("the mail process stopped (%1)", "socket") }
+            sock.connected = false;
+            sock.connected = true;
+        }
+    }
+    Component.onCompleted: if (hasAccount) sock.connected = true; else state = "unset"
+    Connections {
+        target: L
+        function onLangChanged() { if (sock.connected) root.send({ cmd: "_lang", lang: L.lang }) }
+    }
+
+    // ── small helpers shared by the widgets ──
+    function who(a) { return a ? (a.name || a.addr || "") : "" }
+    function when(ms, long) {
+        if (!ms) return "";
+        const d = new Date(ms), now = new Date();
+        if (d.toDateString() === now.toDateString()) return DateTime.time(d.getTime());
+        const days = (now - d) / 86400000;
+        if (days < 6 && !long) return L.locale.toString(d, "ddd " + DateTime.timeFormat());
+        if (d.getFullYear() === now.getFullYear()) return L.locale.toString(d, long ? "d MMM " + DateTime.timeFormat() : "d MMM");
+        return L.locale.toString(d, long ? "d MMM yyyy " + DateTime.timeFormat() : DateTime.dateFormat());
+    }
+    function size(b) { return b < 1024 ? b + " B" : b < 1048576 ? Math.round(b / 1024) + " kB" : (b / 1048576).toFixed(1) + " MB" }
+    function folderIcon(role) {
+        return ({ inbox: Theme.icon("folderInbox"), flagged: Theme.icon("folderStarred"), important: Theme.icon("folderImportant"), sent: Theme.icon("folderSent"),
+                  drafts: Theme.icon("folderDrafts"), all: Theme.icon("folderAll"), junk: Theme.icon("folderJunk"), trash: Theme.icon("folderTrash") })[role] ?? Theme.icon("folder");
+    }
+
+    IpcHandler {
+        target: "mail"
+        function toggle(): void { root.toggleRequested() }
+        function compose(): void { root.composeRequested() }
+        function fullscreen(): void { root.fullscreenRequested() }
+        function unlock(): void { root.unlock() }
+    }
+}

@@ -1,0 +1,213 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// Your config follows what's installed. pacman writes /var/log/pacman.log at every install and
+// removal; the bar watches that one file (never reads it: preload off) and, once it has been quiet
+// for a while, asks the install helper what changed (commands/install.py --apps --status --tidy; it
+// keeps what it has seen in ~/.local/state/ostrobar/apps.json, and the first time takes what's
+// there as it is):
+//
+// - an app installed later that could follow the theme (on in themeApps, installed, new): asked
+//   once; several at once make one notification
+//     Set up        a terminal runs ./install.sh --apps <them>, which shows each change first
+//     Leave it out  themeApps <app>: false in your config (--apps-off): its own colours, not asked again
+//     Not now       asked again a day later
+//   one notification at a time: an app installed while it waits joins it, and it closes once
+//   it's answered some other way (⚙)
+// - an app whose program is gone: taken out of your config's themeApps right away (a copy of the
+//   config is kept), and said in a quiet notification
+// - a pill on the bar that needs a package that's gone: asked
+//     Take it off   off the bar, settings and all (--pills-off; a copy of the config is kept)
+//     Keep it       not asked again while the same packages are missing (--pills-keep)
+// The ⚙ pill shows what waits (apps, pills), with the same choices.
+//
+// Only what pacman installs is seen (yay and paru use it too): an app from Flatpak, an AppImage
+// or a build of your own isn't, and an app counts as installed when its program is on PATH.
+//
+//   qs -p ~/.config/quickshell/ostrobar ipc call installs check | list | setup "<app> …"
+Singleton {
+    id: root
+
+    property var apps: []           // [{ app, title, line }] (line: it needs a line in its own config)
+    property var pills: []          // [{ pill, packages }]
+    readonly property string helper: Quickshell.shellPath("commands/install.py")
+    readonly property string terminal: Quickshell.shellPath("elements/scripts/terminal.sh")   // $TERMINAL, else one installed
+
+    FileView {
+        path: "/var/log/pacman.log"
+        preload: false              // ~1 MB: only that it changed matters (a rotated log is followed too)
+        watchChanges: true
+        printErrors: false
+        onFileChanged: quiet.restart()
+    }
+    // an upgrade writes hundreds of lines: one check once it's over
+    Timer { id: quiet; interval: 10000; onTriggered: root.check() }
+    // and once after the bar starts (something installed while it wasn't running), a little later
+    Timer { interval: 30000; running: true; onTriggered: root.check() }
+
+    function check() {
+        if (!status.running) status.running = true;
+    }
+    Process {
+        id: status
+        command: ["python3", root.helper, "--apps", "--status", "--tidy"]   // (not -I: it adds elements/scripts to its imports)
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let d;
+                try { d = JSON.parse(text) } catch (e) { return }
+                root.apps = d.new ?? [];
+                root.pills = d.pills ?? [];
+                if ((d.gone ?? []).length)
+                    Quickshell.execDetached(["notify-send", "-a", "ostrobar", "-u", "low", "-i", "preferences-desktop-theme",
+                                             L.t("Not installed: %1", d.gone.join(", ")),
+                                             L.t("Taken out of the apps that follow the theme in your config.")]);
+                root.offerApps();
+                root.offerPills();
+            }
+        }
+        stderr: SplitParser { onRead: line => console.warn("installs:", line) }
+    }
+
+    // when each was offered last (ms), so a reload or "Not now" doesn't ask again at once
+    StateFile {
+        id: asked
+        name: "installs.json"
+        JsonAdapter { id: seen; property var when: ({}) }
+    }
+    function due(keys) {
+        const day = 24 * 3600 * 1000, now = Date.now();
+        const out = keys.filter(k => !(now - (seen.when[k] ?? 0) < day));
+        if (out.length) {
+            const w = Object.assign({}, seen.when);
+            for (const k of out) w[k] = now;
+            seen.when = w;
+        }
+        return out;
+    }
+
+    function names(list) { return list.map(a => a.title).join(", ") }
+    function pillNames(list) { return list.map(p => p.pill).join(", ") }
+    function packages(list) {   // (no flatMap in Qt's JavaScript)
+        return [...new Set(list.reduce((all, p) => all.concat(p.packages), []))].join(", ");
+    }
+
+    // A question is a notification with buttons; notify-send waits for the answer (-p: its id first,
+    // then the button). While one waits, what it asks about can change: an app joins (the notification
+    // is replaced, -r, with them all), or it's answered another way (⚙) or gone (it's closed).
+    function offerApps() {
+        offer(askApps, apps.map(a => ({ key: "app:" + a.app, name: a.app, item: a })), list => [
+            "-i", "preferences-desktop-theme",
+            "-A", "setup=" + L.t("Set up"), "-A", "off=" + L.t("Leave it out"), "-A", "later=" + L.t("Not now"),
+            list.length === 1 ? L.t("%1 is installed", list[0].title) : L.t("New apps: %1", names(list)),
+            L.t("It can follow the bar's theme. Set up shows each change in a terminal first.")]);
+    }
+    function offerPills() {
+        offer(askPills, pills.map(p => ({ key: "pill:" + p.pill + ":" + p.packages.join(","), name: p.pill, item: p })), list => [
+            "-i", "dialog-warning",
+            "-A", "off=" + L.t("Take it off"), "-A", "keep=" + L.t("Keep it"),
+            L.t("Not installed any more: %1", packages(list)),
+            list.length === 1 ? L.t("The %1 pill needs it. Take it off the bar? (Your config is copied first.)", list[0].pill)
+                              : L.t("The pills %1 need them. Take them off the bar? (Your config is copied first.)", pillNames(list))]);
+    }
+    // waiting: [{ key, name, item }] all that wait now; the ones the open notification names stay in
+    // it, the others join when they're due (not asked within a day)
+    function offer(ask, waiting, args) {
+        const open = ask.running ? ask.list : [];
+        const keys = due(waiting.filter(w => !open.includes(w.name)).map(w => w.key));
+        const now = waiting.filter(w => open.includes(w.name) || keys.includes(w.key));
+        if (ask.running && now.length === open.length && now.every(w => open.includes(w.name))) return;
+        const replace = ask.running ? ask.nid : "";
+        ask.running = false;                        // the old wait ends (its notification is replaced or closed)
+        ask.nid = "";
+        if (!now.length) { if (replace) close(replace); return }
+        ask.list = now.map(w => w.name);
+        ask.command = ["notify-send", "-a", "ostrobar", "-p"].concat(replace ? ["-r", replace] : [], args(now.map(w => w.item)));
+        Qt.callLater(() => ask.running = true);
+    }
+    function close(id) {
+        Quickshell.execDetached(["busctl", "--user", "call", "org.freedesktop.Notifications", "/org/freedesktop/Notifications",
+                                 "org.freedesktop.Notifications", "CloseNotification", "u", id]);
+    }
+    Process {
+        id: askApps
+        property var list: []
+        property string nid: ""                     // the notification's id, once notify-send says it
+        stdout: SplitParser {
+            onRead: line => {
+                const s = line.trim();
+                if (!askApps.nid && /^[0-9]+$/.test(s)) { askApps.nid = s; return }
+                if (s === "setup") root.setUp(askApps.list);
+                else if (s === "off") root.leaveOut(askApps.list);
+            }
+        }
+    }
+    Process {
+        id: askPills
+        property var list: []
+        property string nid: ""                     // the notification's id, once notify-send says it
+        stdout: SplitParser {
+            onRead: line => {
+                const s = line.trim();
+                if (!askPills.nid && /^[0-9]+$/.test(s)) { askPills.nid = s; return }
+                if (s === "off") root.pillsOff(askPills.list);
+                else if (s === "keep") root.keepPills(askPills.list);
+            }
+        }
+    }
+
+    // a terminal that runs the install helper for these apps, then waits for Enter; afterwards
+    // it's checked again (what was set up is known now)
+    function setUp(list) {
+        if (!list.length || setup.running) return;
+        const sh = 'python3 "$1" --apps "${@:3}"; printf "\\n%s " "$2"; read _';
+        // in the bar's language, the helper's text too (elements/scripts/lang.py)
+        const run = ["env", "OSTROBAR_LANG=" + L.lang, "bash", "-c", sh, "bash", helper, L.t("Done · press Enter to close")].concat(list);
+        setup.command = [terminal, "--class", "ostrobar-apps", "--title", L.t("Apps in the theme"), "--"].concat(run);
+        setup.running = true;
+    }
+    // the accessibility aids (⚙ All settings → Accessibility): install.py --access in a terminal, which
+    // asks which ones and shows each change first
+    function setUpAccess() {
+        if (setup.running) return;
+        const sh = 'python3 "$1" --access; printf "\\n%s " "$2"; read _';
+        const run = ["env", "OSTROBAR_LANG=" + L.lang, "bash", "-c", sh, "bash", helper, L.t("Done · press Enter to close")];
+        setup.command = [terminal, "--readable", "--class", "ostrobar-apps", "--title", L.t("Accessibility"), "--"].concat(run);
+        setup.running = true;
+    }
+    signal setUpDone()      // a terminal of setUp / setUpAccess / removeLoginScreen closed
+    Process { id: setup; onExited: { root.check(); root.setUpDone() } }
+    // the login screen back to what it was (ostrobar's SDDM theme out, with sudo, in a terminal), and
+    // themeApps "sddm" off
+    function removeLoginScreen() {
+        if (setup.running) return;
+        const sh = 'sudo "$1" --remove && python3 "$2" --apps-off sddm; printf "\\n%s " "$3"; read _';
+        const run = ["env", "OSTROBAR_LANG=" + L.lang, "bash", "-c", sh, "bash", Quickshell.shellPath("theming/apps/sddm/install.sh"),
+                     helper, L.t("Done · press Enter to close")];
+        setup.command = [terminal, "--class", "ostrobar-apps", "--title", L.t("Apps in the theme"), "--"].concat(run);
+        setup.running = true;
+    }
+
+    function leaveOut(list) { change(["--apps-off"].concat(list)) }
+    function pillsOff(list) { change(["--pills-off"].concat(list)) }
+    function keepPills(list) { change(["--pills-keep"].concat(list)) }
+    function change(args) {
+        if (changer.running) return;
+        changer.command = ["python3", helper].concat(args);
+        changer.running = true;
+    }
+    Process {
+        id: changer
+        stderr: SplitParser { onRead: line => console.warn("installs:", line) }
+        onExited: root.check()
+    }
+
+    IpcHandler {
+        target: "installs"
+        function check(): void { root.check() }
+        function list(): string { return JSON.stringify({ apps: root.apps, pills: root.pills }) }
+        // the terminal for these apps (names as in themeApps, space-separated), as Set up does
+        function setup(apps: string): void { root.setUp(apps.split(" ").filter(a => a)) }
+    }
+}

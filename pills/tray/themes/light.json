@@ -1,0 +1,7 @@
+// A light theme (catppuccin/latte, gruvbox/light, …): the apps' tray icons are drawn for a dark
+// system theme (light icons), so a darker backing makes them visible.
+{
+    "colors": {
+        "iconBg": "textFaint"
+    }
+}

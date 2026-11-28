@@ -1,0 +1,10 @@
+// LockKeyPill: Num Lock or Caps Lock.
+// What it needs besides Quickshell, and its settings with their defaults. Change a setting
+// in config.json, not here: { "lockKey": { "key": … } }.
+{
+    "dependencies": [],
+    "settings": {
+        // "num" or "caps"
+        "key": "num"
+    }
+}

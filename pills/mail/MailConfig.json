@@ -1,0 +1,9 @@
+// MailPill: unread count; hover: the newest mail, click: the mail client.
+// What it needs besides Quickshell, and its settings with their defaults. Change a setting
+// in config.json, not here: this pill has no settings yet.
+{
+    // the account and its password (commands/install.py runs it; it runs by itself too)
+    "setup": "scripts/setup.py",
+    "dependencies": ["python", "python-gobject", "python-jeepney", "libsecret", "xdg-utils", "aerc", "xdg-desktop-portal", "xdg-desktop-portal-gtk"],
+    "settings": {}
+}

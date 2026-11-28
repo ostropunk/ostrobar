@@ -1,0 +1,7 @@
+// NetworkPill: online or not (NetworkManager's connectivity check).
+// What it needs besides Quickshell, and its settings with their defaults. Change a setting
+// in config.json, not here: this pill has no settings yet.
+{
+    "dependencies": ["networkmanager"],
+    "settings": {}
+}

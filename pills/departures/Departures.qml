@@ -1,0 +1,406 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.elements
+
+// The departure board's data: departures, stops and trips from the pill's provider
+// (scripts/departures.py, one module per provider in scripts/providers/).
+// Your stop, main line and direction, walking time and recent destinations are saved in
+// Quickshell's state dir (departures.json), so they survive restarts. A stop belongs to the
+// provider it was found with: after switching provider, pick a stop again.
+Singleton {
+    id: root
+
+    // ───────── settings ─────────
+    // the pill's settings (DeparturesConfig.json)
+    property string provider: "sl"
+    property string reminderCalendar: ""        // the calendar a reminder's event goes in ("": no event)
+    // ── your home stop: the "stop" setting, { provider, id, tripId, name } (in your config; the ⌂ in
+    // the card sets it, scripts/setup.py too; the pill's default is T-Centralen, SL). The board starts
+    // there, and goes there again whenever the setting changes; a stop picked in the card holds until
+    // then. A home stop of another provider is left for when that one's chosen. ──
+    property var stopSetting: ""
+    readonly property var home: stopSetting && typeof stopSetting === "object" && stopSetting.id
+                                && (stopSetting.provider || provider) === provider ? stopSetting : null
+    readonly property bool atHome: hasStop && home !== null && String(home.id) === cfg.stopId
+    onHomeChanged: applyStopSetting()
+    property bool stateRead: false              // the saved state is in (it would undo the setting)
+    function homeKey(h) { return JSON.stringify([provider, String(h.id), String(h.tripId ?? h.id), h.name ?? ""]) }
+    function applyStopSetting() {
+        if (!stateRead || !home) return;
+        const key = homeKey(home);
+        if (cfg.stopFromSetting === key) return;
+        const first = cfg.stopFromSetting === "";
+        cfg.stopFromSetting = key;
+        // a board that had a stop before home stops existed keeps it: the home stop is only noted
+        if (first && cfg.stopProvider === provider && cfg.stopId) return;
+        setStop({ id: String(home.id), tripId: String(home.tripId ?? home.id), name: home.name ?? "" });
+    }
+    // the stop on the board becomes your home stop (written into your config)
+    function setHome() {
+        if (!hasStop) return;
+        const h = { provider: provider, id: cfg.stopId, tripId: cfg.tripId, name: cfg.stopName };
+        cfg.stopFromSetting = homeKey(h);           // already there: the board needn't start over
+        Config.setPill("departures", { stop: h });
+    }
+    function goHome() { if (home) setStop({ id: String(home.id), tripId: String(home.tripId ?? home.id), name: home.name ?? "" }) }
+
+    StateFile {
+        id: file
+        name: "departures.json"
+        writeMissing: false     // an old sl.json is read over first (below)
+        // save once, shortly after the last change: writing on every single property change
+        // let a reload of the half-written file undo values set a moment later (e.g. picking a stop)
+        saveDelay: 100
+        onLoaded: if (!root.stateRead) { root.stateRead = true; root.applyStopSetting() }
+        onLoadFailed: error => { if (error === FileViewError.FileNotFound) root.migrating = true; else { root.stateRead = true; root.applyStopSetting() } }
+        JsonAdapter {
+            id: cfg
+            property string stopProvider: ""    // the provider the stop was found with
+            property string stopId: ""          // its id for departures
+            property string tripId: ""          // and for trips
+            property string stopName: ""
+            property string line: ""            // main line ("" = all lines)
+            property int direction: 0           // its direction code (0 = both); the pill shows line + direction
+            property int walk: 5                // minutes from home to the stop
+            property var recent: []             // recent trip destinations [{ name, tripId }]
+            property var reminders: []          // see "leave-now reminders" below
+            property string stopFromSetting: "" // the "stop" setting last taken ([provider, id, tripId, name])
+        }
+    }
+    // the SL pill's settings (sl.json, from before the rename) become these, once: read only when
+    // departures.json isn't there yet
+    property bool migrating: false
+    FileView {
+        id: oldFile
+        path: root.migrating ? Quickshell.statePath("sl.json") : ""
+        printErrors: false
+        onLoaded: {
+            try {
+                const o = JSON.parse(text());
+                cfg.stopProvider = "sl"; cfg.stopId = String(o.site ?? ""); cfg.tripId = o.globalId ?? "";
+                cfg.stopName = o.stopName ?? ""; cfg.line = o.line ?? ""; cfg.direction = o.direction ?? 0;
+                cfg.walk = o.walk ?? 5; cfg.reminders = o.reminders ?? [];
+                cfg.recent = (o.recent ?? []).map(r => ({ name: r.name, tripId: r.globalId }));
+            } catch (e) {}
+            root.migrating = false;
+            root.stateRead = true; root.applyStopSetting();
+            file.writeAdapter();        // after: reading back what's written would undo a stop set later
+        }
+        onLoadFailed: { root.migrating = false; root.stateRead = true; root.applyStopSetting(); file.writeAdapter() }
+    }
+    // a stop of this provider (one found with another provider means nothing to this one)
+    readonly property string stopId: cfg.stopProvider === provider ? cfg.stopId : ""
+    readonly property bool hasStop: stopId !== ""
+    // stop or provider changed (picked in the card, the setting, the saved settings loading) → start over
+    onStopIdChanged: {
+        departures = []; directions = []; stopDeviations = []; fetched = 0; error = "";
+        Qt.callLater(refresh);      // once hasStop has caught up (it's a binding on stopId too)
+    }
+    readonly property string stopName: hasStop ? cfg.stopName : ""
+    readonly property string tripId: hasStop ? cfg.tripId : ""
+    // what the card credits, as the provider's terms ask: [{ text, url }]
+    property var credits: []
+    property string providerName: ({ sl: "SL", transitous: "Transitous" })[provider] ?? provider     // until the first answer names it
+    // how often it may ask, in seconds (the provider's "refresh"): card open, next one soon, otherwise
+    property var rates: ({ open: 30, near: 60, far: 180 })
+    // the provider is off: its terms want a contact ostrobar can't give yet (scripts/departures.py PROJECT_URL)
+    property bool needsContact: false
+    function takeInfo(j) {
+        if (j.credits) root.credits = j.credits;
+        if (j.refresh && j.refresh.open) root.rates = j.refresh;
+        if (j.providerName) root.providerName = j.providerName;
+        root.needsContact = j.needsContact === true;
+    }
+    readonly property string line: cfg.line
+    readonly property int direction: cfg.direction
+    readonly property int walk: cfg.walk
+    readonly property var recent: hasStop ? (cfg.recent ?? []) : []
+
+    function setDirection(code) { cfg.direction = code }
+    function setLine(l) {
+        cfg.line = l;
+        // keep the direction only if this line goes that way
+        // ("Alla" ignores the direction, so it's kept for when you go back to the line)
+        if (l !== "" && cfg.direction !== 0 && !directionsFor(l).some(d => d.code === cfg.direction)) cfg.direction = 0;
+    }
+    // lines at this stop: tunnelbana, pendeltåg, tram, bus, boat — then by number
+    readonly property var lines: {
+        const order = { METRO: 0, TRAIN: 1, TRAM: 2, BUS: 3, SHIP: 4, FERRY: 4 };
+        const seen = {};
+        for (const d of departures) if (!seen[d.line]) seen[d.line] = { line: d.line, mode: d.mode, look: d.look, color: d.color, textColor: d.textColor };
+        return Object.values(seen).sort((a, b) => ((order[a.mode] ?? 9) - (order[b.mode] ?? 9))
+            || (parseInt(a.line) || 0) - (parseInt(b.line) || 0) || a.line.localeCompare(b.line));
+    }
+    // a line's directions, named the way that line names them ("Skarpnäck", "Hässelby strand")
+    function directionsFor(l) {
+        if (!l) return [];
+        const seen = {};
+        for (const d of departures) if (d.line === l && !seen[d.direction]) seen[d.direction] = { code: d.direction, name: d.directionName || d.destination };
+        return Object.values(seen).sort((a, b) => a.code - b.code);
+    }
+    function setWalk(m) { cfg.walk = Math.max(0, Math.min(60, m)) }
+
+    // keybind: qs -p ~/.config/quickshell/ostrobar ipc call departures toggle  (opens the card, keyboard ready)
+    signal toggleRequested()
+    IpcHandler {
+        target: "departures"
+        function toggle(): void { root.toggleRequested() }
+    }
+
+    // scripts/departures.py with this provider: ["python3", …, provider, cmd, args…]
+    function script(...args) {
+        return ["python3", "-I", Quickshell.shellPath("pills/departures/scripts/departures.py"), provider].concat(args);
+    }
+    // a new provider: its own stop (or none yet), fresh lists
+    onProviderChanged: {
+        results = []; journeys = []; tripDest = null; credits = []; needsContact = false; rates = { open: 30, near: 60, far: 180 };
+        infoProc.command = script("info"); infoProc.running = true;
+    }
+    // the provider's name, credits and refresh, and whether it's off, before any stop is chosen
+    Process {
+        id: infoProc
+        stdout: StdioCollector {
+            id: infoOut
+            onStreamFinished: { try { const j = JSON.parse(infoOut.text); if (j.provider === root.provider) root.takeInfo(j) } catch (e) {} }
+        }
+    }
+
+    // ───────── clock ─────────
+    property real now: Date.now()
+    Timer { interval: 1000; running: true; repeat: true; onTriggered: { root.now = Date.now(); root.checkReminders() } }
+
+    // like the boards: "Nu", "7 min", or the clock time when it's far off
+    function countdown(ms) {
+        const s = (ms - now) / 1000;
+        if (s < 60) return L.t("Now");
+        const m = Math.floor(s / 60);
+        return m >= 60 ? DateTime.time(ms) : m + " min";
+    }
+    function leaveAt(ms) { return ms - walk * 60000 }
+
+    // ───────── departures ─────────
+    property var departures: []
+    property var directions: []
+    property var stopDeviations: []
+    property real fetched: 0
+    property string error: ""
+    readonly property bool stale: fetched > 0 && now - fetched > 5 * 60000
+    property int watchers: 0                     // card open → refresh more often
+
+    readonly property var mainDepartures: departures.filter(d => (cfg.line === "" || d.line === cfg.line)
+        && (cfg.line === "" || cfg.direction === 0 || d.direction === cfg.direction) && d.expected > now - 30000)
+    // next departure you can still make, given the walk
+    readonly property var catchable: mainDepartures.find(d => !d.cancelled && d.expected - now >= walk * 60000 - 30000) ?? null
+
+    property bool refreshPending: false
+    function refresh() {
+        if (!hasStop) return;
+        if (depProc.running) { refreshPending = true; return }   // run again as soon as this one ends
+        depProc.command = root.script("departures", "--stop", stopId);
+        depProc.running = true;
+    }
+    Process {
+        id: depProc
+        onExited: if (root.refreshPending) { root.refreshPending = false; root.refresh() }
+        stdout: StdioCollector {
+            id: depOut
+            onStreamFinished: {
+                let j;
+                try { j = JSON.parse(depOut.text) } catch (e) { root.error = "bad data"; return }
+                if (j.provider !== root.provider) return;                  // a provider we've left
+                root.takeInfo(j);
+                if (!j.ok) { root.error = j.error || "error"; return }     // keep the last data, marked stale
+                if (j.stop !== root.stopId) return;                        // a stop we've left
+                root.error = "";
+                root.departures = j.departures;
+                root.directions = j.directions;
+                root.stopDeviations = j.stopDeviations;
+                root.fetched = j.fetched;
+                // the provider's own name for the stop (keeps the title right whatever picked the stop)
+                if (j.stopName && j.stopName !== cfg.stopName) cfg.stopName = j.stopName;
+                root.syncReminders();
+            }
+        }
+    }
+    Timer {
+        running: true; repeat: true; triggeredOnStart: true
+        interval: 1000 * (root.watchers > 0 ? root.rates.open
+                : root.catchable && root.catchable.expected - root.now < 30 * 60000 ? root.rates.near : root.rates.far)
+        onTriggered: root.refresh()
+    }
+    // the list ran dry (everything has left) → fetch again right away
+    onMainDeparturesChanged: if (fetched > 0 && mainDepartures.length === 0 && !depProc.running) refresh()
+
+    // ───────── stop search (also used for trip destinations) ─────────
+    property var results: []
+    property bool searching: false
+    property string pendingQuery: ""
+    function search(q) { pendingQuery = q.trim(); searchDelay.restart() }
+    Timer {
+        id: searchDelay; interval: 350
+        onTriggered: {
+            if (root.pendingQuery.length < 2) { root.results = []; return }
+            root.searching = true;
+            searchProc.command = root.script("search", "--query", root.pendingQuery);
+            searchProc.running = true;
+        }
+    }
+    Process {
+        id: searchProc
+        stdout: StdioCollector {
+            id: searchOut
+            onStreamFinished: {
+                root.searching = false;
+                try {
+                    const j = JSON.parse(searchOut.text);
+                    if (j.provider === root.provider) root.takeInfo(j);
+                    root.results = j.ok ? j.results : [];
+                } catch (e) { root.results = [] }
+            }
+        }
+    }
+    function setStop(r) {
+        if (!r.id) return;
+        if (cfg.stopProvider !== provider) cfg.recent = [];    // another provider's destinations mean nothing here
+        cfg.stopProvider = provider; cfg.stopId = r.id; cfg.stopName = r.name; cfg.tripId = r.tripId || r.id;
+        cfg.line = ""; cfg.direction = 0;           // new stop: all lines
+        journeys = []; tripFetched = 0;
+        if (tripDest) replanSoon.restart();          // same destination, from the new stop
+    }
+
+    // ───────── trips ─────────
+    // when: "now", "dep" (leave at) or "arr" (arrive by) a time on today (0) or tomorrow (1)
+    property string tripMode: "now"
+    property int tripDay: 0
+    property int tripMinutes: 8 * 60
+    function setTripMode(m) {
+        if (m !== "now" && tripMode === "now") {   // start from the next quarter hour
+            const d = new Date(), q = Math.ceil((d.getHours() * 60 + d.getMinutes() + 1) / 15) * 15;
+            tripDay = q >= 1440 ? 1 : 0;
+            tripMinutes = q % 1440;
+        }
+        tripMode = m;
+        replanSoon.restart();
+    }
+    function shiftTripTime(delta) {
+        let t = tripMinutes + delta;
+        if (t >= 1440 && tripDay === 0) { t -= 1440; tripDay = 1 }
+        else if (t < 0 && tripDay === 1) { t += 1440; tripDay = 0 }
+        tripMinutes = ((t % 1440) + 1440) % 1440;
+        replanSoon.restart();
+    }
+    function setTripDay(d) { tripDay = d; replanSoon.restart() }
+    readonly property real tripTarget: {
+        const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + tripDay);
+        return d.getTime() + tripMinutes * 60000;
+    }
+    function tripWhenArg() {
+        const d = new Date(tripTarget);
+        return `${d.getFullYear()}${L.pad(d.getMonth() + 1)}${L.pad(d.getDate())}${L.pad(d.getHours())}${L.pad(d.getMinutes())}`;
+    }
+    Timer { id: replanSoon; interval: 600; onTriggered: if (root.tripDest) root.planTrip(root.tripDest) }
+
+    property var tripDest: null                  // { name, tripId }
+    property var journeys: []
+    property bool tripLoading: false
+    property string tripError: ""
+    property real tripFetched: 0
+    function planTrip(dest) {
+        const to = dest?.tripId || dest?.id;
+        if (!to || !hasStop) return;
+        tripDest = { name: dest.name, tripId: to };
+        cfg.recent = [{ name: dest.name, tripId: to }]
+            .concat((cfg.recent ?? []).filter(r => r.tripId !== to)).slice(0, 5);
+        tripLoading = true; tripError = "";
+        tripProc.command = root.script("trip", "--from", tripId, "--to", to)
+            .concat(tripMode === "now" ? [] : ["--when", tripWhenArg(), "--mode", tripMode]);
+        tripProc.running = true;
+    }
+    function refreshTrip() { if (tripDest && !tripProc.running && tripMode === "now" && now - tripFetched > 60000) planTrip(tripDest) }
+    Process {
+        id: tripProc
+        stdout: StdioCollector {
+            id: tripOut
+            onStreamFinished: {
+                root.tripLoading = false;
+                let j;
+                try { j = JSON.parse(tripOut.text) } catch (e) { root.tripError = "bad data"; return }
+                if (!j.ok) { root.tripError = j.error || "error"; return }
+                root.journeys = j.journeys;
+                root.tripFetched = Date.now();
+                if (!j.journeys.length)
+                    root.tripError = j.mode === "arr" ? L.t("No trip arrives in time") : L.t("No trips found");
+            }
+        }
+    }
+
+    // ───────── leave-now reminders ─────────
+    // { key, depart (ms), label, type: "notify" | "alarm", alarmId }
+    //   notify: a notification at depart − walk (follows delays)
+    //   alarm : a one-off, labelled alarm in the clock pill at the leave time, plus an event in the
+    //           calendar named by the setting reminderCalendar (a synced one: the phone reminds you
+    //           even when the computer is off). Both through hooks (elements/Hooks.qml): without the
+    //           clock pill there's no alarm, without the calendar pill (or the setting) no event.
+    readonly property var reminders: cfg.reminders ?? []
+    function depKey(d) { return d.line + "|" + d.destination + "|" + d.scheduled }
+    function reminderFor(key) {
+        const r = reminders.find(x => x.key === key);
+        if (!r) return null;
+        if (r.type === "alarm" && !Hooks.call("alarm.exists", r.alarmId)) return null;   // alarm deleted / rung in the clock widget
+        return r;
+    }
+    function removeReminder(key) {
+        const r = reminders.find(x => x.key === key);
+        if (r && r.type === "alarm" && Hooks.call("alarm.exists", r.alarmId)) Hooks.call("alarm.remove", r.alarmId);
+        cfg.reminders = reminders.filter(x => x.key !== key);
+    }
+    function addReminder(key, depart, label, type) {
+        cfg.reminders = reminders.filter(x => x.key !== key);
+        if (type === "alarm") {
+            const leave = new Date(leaveAt(depart));
+            const id = Hooks.call("alarm.add", leave.getHours(), leave.getMinutes(), false, label + " " + DateTime.time(depart), leave.getTime());
+            if (id === undefined) return;      // no clock pill: no alarm to remind with
+            addCalendarEvent(id, "\u{1f686} " + label + " " + DateTime.time(depart), leave, new Date(depart));
+            cfg.reminders = reminders.concat([{ key: key, depart: depart, label: label, type: "alarm", alarmId: id }]);
+        } else {
+            cfg.reminders = reminders.concat([{ key: key, depart: depart, label: label, type: "notify" }]);
+        }
+    }
+    // the calendar half of an alarm reminder; its uid is kept on the alarm so deleting the alarm
+    // (here or in the clock widget) deletes the event too
+    function addCalendarEvent(alarmId, title, start, end) {
+        if (!reminderCalendar) return;
+        Hooks.call("calendar.addEvent",
+                   { calendar: reminderCalendar, title: title, date: start,
+                     start: L.hhmm(start.getTime()), end: L.hhmm(end.getTime()), alarm: 0 },   // khal wants "HH:MM"
+                   uid => Hooks.call("alarm.attachEvent", alarmId, uid));
+    }
+
+    // a departure's expected time moved (delay) → move its notification along
+    function syncReminders() {
+        cfg.reminders = reminders.map(r => {
+            if (r.type !== "notify") return r;
+            const d = departures.find(x => depKey(x) === r.key);
+            return d ? Object.assign({}, r, { depart: d.expected }) : r;
+        });
+    }
+    function pruneReminders() {
+        // alarm reminders only while the clock is there to ask (it may not have started yet)
+        const clock = Hooks.has("alarm.exists");
+        const keep = reminders.filter(r => r.type === "alarm" ? !clock || Hooks.call("alarm.exists", r.alarmId) : r.depart > now - 3600000);
+        if (keep.length !== reminders.length) cfg.reminders = keep;
+    }
+    Timer { interval: 60000; running: true; repeat: true; triggeredOnStart: true; onTriggered: root.pruneReminders() }
+    function checkReminders() {
+        const due = reminders.filter(r => r.type === "notify" && now >= leaveAt(r.depart));
+        if (!due.length) return;
+        cfg.reminders = reminders.filter(r => !due.includes(r));
+        for (const r of due) {
+            const left = Math.round((r.depart - now) / 60000);
+            Quickshell.execDetached(["notify-send", "-u", "critical", "-a", "ostrobar", "-i", "mark-location-symbolic",
+                                     L.t("Time to go"), L.t("%1 leaves %2", r.label, DateTime.time(r.depart)) + (left > 0 ? " " + L.t("(in %1 min)", left) : "")]);
+        }
+    }
+}

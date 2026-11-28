@@ -1,0 +1,8 @@
+// English: the language the code is written in, so there's nothing to translate. This file only
+// names it for the settings card. How to add a language: languages/README.md.
+{
+    "name": "English",
+    "locale": "en_GB",      // dates, month and day names
+    "decimal": ".",      // 2.4: the decimal mark (the bar's Qt side takes it from the locale)
+    "strings": {}
+}

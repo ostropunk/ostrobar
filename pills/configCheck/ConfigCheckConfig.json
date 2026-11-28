@@ -1,0 +1,9 @@
+// ConfigCheckPill: the load check's ⚠ box. The bar puts it first in the right row by itself while
+// something in the config is wrong (and takes it away again), so it needn't be in config.json;
+// placed there by hand, it stays where it's put. Hover: what's wrong and where, and a button that
+// opens your config.
+{
+    "byTheBar": true,       // the bar places it: commands/install.py doesn't offer it as a choice
+    "dependencies": ["libnotify"],
+    "settings": {}
+}

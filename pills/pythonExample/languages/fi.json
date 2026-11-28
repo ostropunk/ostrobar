@@ -1,0 +1,14 @@
+// The pythonExample pill's own text in Finnish (pill.t in pill.py; the bar's languages/fi.json is
+// looked in after this one).
+{
+    "strings": {
+        "Disks": "Levyt",
+        "%1 GB free": "%1 Gt vapaana",
+        "%1: not there": "%1: ei löydy",
+        "open": "avaa",
+        "Free space in the bar": "Vapaa tila palkissa",
+        "Too full at": "Liian täynnä, kun",
+        "checked %1": "tarkistettu %1",
+        "Check again": "Tarkista uudelleen"
+    }
+}

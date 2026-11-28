@@ -1,0 +1,1110 @@
+import QtQuick
+import Quickshell
+import Quickshell.Hyprland
+import qs.elements
+import qs.pills.calendar
+
+
+// The date in the clock box, as a pill for any PillBox (Agenda.qml is the backend):
+//   hover : month calendar with week numbers (config.json's "dateTime": first day, numbers)
+//   click : month navigation + day / week agenda, new events
+// Both in one panel under the bar that grows from one into the other (centred under the box).
+// Keys in the full view: ←/→ a day · ↑/↓ a week · Home/End the week's first/last day · PgUp/PgDn
+// a month · t today · Esc close (or leave the new-event form). With the bar's keyboard navigation the
+// days are one stop (and the week numbers one): the same keys move in them, and a screen reader hears
+// each day in full ("torsdag 26 november 2026, idag, 2 händelser").
+CardPill {
+    id: root
+    accessibleName: L.t("Calendar")      // for screen readers
+    accessibleValue: L.cap(loc.toString(clock.date, "dddd d MMMM yyyy"))   // not "2026-11-26" read as numbers
+    readonly property var loc: L.locale     // follows the bar language (L.qml)
+
+    peekStyle: "panel"; fullStyle: "panel"; panelAlign: "box"
+    closeDelay: 450
+    // the layers were laid out in these (with the box once inside the card: `shift`)
+    readonly property var sizes: [[0, 0], [Theme.card("XS"), Theme.px(290)], [Theme.card("L"), Theme.px(392)]]
+    // (as a panel, below the bar: the box isn't inside it, so the layers move up into its room; as a card,
+    // opensAs "card", they stay below the box's tabs)
+    function shiftFor(m) { return styleFor(m) === "panel" ? Theme.px(20) : 0 }
+    readonly property int shift: shiftFor(mode !== 0 ? mode : 1)
+    peekWidth: sizes[1][0]; peekHeight: sizes[1][1] - shiftFor(1)
+    fullWidth: sizes[2][0]; fullHeight: sizes[2][1] - shiftFor(2)
+
+    tabInset: Theme.px(8)      // the same room on both sides (the clock beside it too)
+    tabWidth: Math.ceil(dateText.implicitWidth) + Theme.px(16)
+
+    tab: Glyph {
+        id: dateText
+        y: Math.round((parent.height - implicitHeight) / 2)
+        text: Theme.icon("calendar") + " " + DateTime.date(clock.date, root.dateTime, root.compact)   // compact: no year
+        color: root.tabHovered || root.mode !== 0 ? Theme.accent : Theme.text
+        Behavior on color { ColorAnimation { duration: Theme.ms(120) } }
+    }
+
+
+
+    // calendar view
+    SystemClock { id: clock; precision: SystemClock.Minutes }
+    property int viewYear: new Date().getFullYear()
+    property int viewMonth: new Date().getMonth()
+    property var selected: new Date()
+    property bool weekView: false
+
+    // ───────── new event form ─────────
+    property bool addingEvent: false
+    property bool evAllDay: false
+    property int evStart: 9 * 60      // minutes from midnight
+    property int evEnd: 10 * 60
+    property string evCalendar: ""
+    property string defaultCalendar: ""       // setting: the calendar a new event goes in ("": the first one)
+    property string editingUid: ""           // the form changes this event (else it makes a new one)
+    // ev: an event to edit (the form filled in from it), else a new one on the selected day
+    function openEventForm(ev) {
+        buildViews();                       // (the form's fields live in the card's view)
+        const now = new Date();
+        const mins = t => { const [h, m] = String(t).split(":").map(Number); return h * 60 + m };
+        if (ev) {
+            selectDay(dateOf(ev.startDate));
+            evAllDay = ev.allDay;
+            evStart = ev.allDay ? 9 * 60 : mins(ev.startTime);
+            evEnd = ev.allDay ? 10 * 60 : mins(ev.endTime);
+            evCalendar = ev.cal;
+            peek.titleFieldItem.text = ev.title; peek.locationFieldItem.text = ev.location ?? "";
+            editingUid = ev.uid;
+        } else {
+            evStart = Agenda.sameDay(selected, now) ? Math.min(23, now.getHours() + 1) * 60 : 9 * 60;
+            evEnd = (evStart + 60) % 1440;
+            evAllDay = false;
+            const names = Agenda.writableCalendars.map(c => c.name);
+            if (!names.includes(evCalendar)) evCalendar = names.includes(defaultCalendar) ? defaultCalendar : (names[0] ?? "");
+            peek.titleFieldItem.text = ""; peek.locationFieldItem.text = "";
+            editingUid = "";
+        }
+        Agenda.addError = "";
+        weekView = false;
+        addingEvent = true;
+        peek.titleFieldItem.input.forceActiveFocus();
+    }
+    function closeEventForm() { addingEvent = false; editingUid = ""; root.takeFocus() }
+
+    // ───────── an event in full (Enter / a click on it in the agenda): over the agenda ─────────
+    property var openEvent: null
+    property bool confirmDelete: false
+    property Item lastEventRow: null          // where it was opened from (the keyboard goes back there)
+    property bool showKeys: false             // ?: the keys, over the card
+    readonly property bool navRingHidden: showKeys   // (the keyboard's ring would show through)
+    function dateOf(k) { const [y, m, d] = String(k).split("-").map(Number); return new Date(y, m - 1, d) }
+    function openDetails(ev, row) { openEvent = ev; confirmDelete = false; lastEventRow = row ?? null }
+    function closeDetails() { openEvent = null; confirmDelete = false }
+    // why it can't be changed here ("" if it can)
+    function cantChange(ev) {
+        if (!ev) return "-";
+        if (ev.repeats) return L.t("A repeating event: change it in your calendar app");
+        if (!Agenda.writableCalendars.some(c => c.name === ev.cal)) return L.t("This calendar is read-only");
+        if (ev.startDate !== ev.endDate && (ev.allDay || ev.endTime > ev.startTime)) return L.t("Over several days: change it in your calendar app");
+        return "";
+    }
+    function editEvent(ev) {
+        const why = cantChange(ev);
+        if (why) { say(why); return }
+        closeDetails();
+        openEventForm(ev);
+    }
+    function askDelete(ev) {
+        const why = cantChange(ev);
+        if (why) { say(why); return }
+        openDetails(ev, lastEventRow);
+        confirmDelete = true;
+        say(L.t("Delete this event?") + " " + ev.title);
+    }
+    // the event a key acts on: the open one, else the one the keyboard is on in the agenda
+    function eventAtHand() { return openEvent ?? window?.navItem?.calEvent ?? null }
+    function say(t) { root.Accessible.announce(t, Accessible.Assertive) }
+    // an event in full, for a screen reader
+    function eventSpoken(ev) {
+        if (!ev) return "";
+        const k = ev.startDate;
+        const when = L.cap(loc.toString(dateOf(k), "dddd d MMMM")) + ", "
+                   + (ev.allDay ? L.t("all day") : ev.startTime + "–" + ev.endTime);
+        return [ev.title, when, ev.location, ev.cal, ev.repeats ? L.t("repeats") : "", plain(ev.description).slice(0, 400)]
+               .filter(t => t).join(". ");
+    }
+    function plain(s) { return String(s ?? "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").trim() }
+    // the keys, for ? (shown, and said)
+    readonly property var keyList: [
+        ["← →", L.t("a day")], ["↑ ↓", L.t("a week")], ["Home End", L.t("the week's first / last day")],
+        ["PgUp PgDn  p n", L.t("a month (in week view a week)")], ["t", L.t("today")], ["d  w", L.t("day / week view")],
+        ["c", L.t("new event")], ["Enter", L.t("open the event")], ["e", L.t("edit the event")],
+        ["Delete", L.t("delete the event")], ["Esc", L.t("back")], ["?", L.t("these keys")]]
+    // the keyboard navigation (Bar.qml): Esc steps back inside the card first
+    function navBack() {
+        if (showKeys) { showKeys = false; return true }
+        if (confirmDelete) { confirmDelete = false; return peek?.eventViewItem ?? false }
+        if (openEvent) { closeDetails(); return lastEventRow ?? peek?.agendaListItem ?? false }
+        if (addingEvent) { const back = editingUid ? (lastEventRow ?? peek?.agendaListItem) : peek?.gridItem; closeEventForm(); return back ?? false }
+        return false;
+    }
+    // … and where it lands after a key of the card's own changed it
+    // (and where it lands entering the full calendar: the day; the hover one starts at its button)
+    readonly property var navFocusHint: mode !== 2 || !peek ? null : confirmDelete ? peek.confirmRowItem : openEvent ? peek.eventViewItem : peek.gridItem
+    function shiftEventStart(delta) {   // moving the start keeps the duration
+        const dur = ((evEnd - evStart) % 1440 + 1440) % 1440;
+        evStart = ((evStart + delta) % 1440 + 1440) % 1440;
+        evEnd = (evStart + dur) % 1440;
+    }
+    function hhmm(m) { return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0") }
+    function submitEvent() {
+        const title = peek ? peek.titleFieldItem.text.trim() : "";
+        if (title === "" || evCalendar === "" || Agenda.adding) return;
+        Agenda.addEvent({ calendar: evCalendar, title: title, date: selected, allDay: evAllDay, uid: editingUid || undefined,
+                          start: hhmm(evStart), end: hhmm(evEnd), location: peek.locationFieldItem.text.trim() });
+    }
+    Connections {
+        target: Agenda
+        function onEventAdded() { root.closeEventForm(); root.closeDetails(); root.loadRange(true) }
+        function onEventDeleted() { root.closeDetails(); root.loadRange(true); root.say(L.t("Deleted")) }
+    }
+    // the week's first day and week numbers: config.json's "dateTime", or this pill's own
+    readonly property int weekStart: DateTime.weekStart(dateTime)
+    readonly property bool weekNumbers: DateTime.weekNumbers(dateTime)
+    function weekOf(d) { return DateTime.weekStartOf(d, dateTime) }
+    readonly property var gridStart: { weekStart; return weekOf(new Date(viewYear, viewMonth, 1)) }
+    readonly property int viewKey: viewYear * 12 + viewMonth
+
+    function goToday() {
+        const t = new Date();
+        viewYear = t.getFullYear(); viewMonth = t.getMonth();
+        selected = t;
+    }
+    function shiftMonth(n) {
+        const d = new Date(viewYear, viewMonth + n, 1);
+        viewYear = d.getFullYear(); viewMonth = d.getMonth();
+        const t = new Date();
+        selected = (t.getFullYear() === viewYear && t.getMonth() === viewMonth) ? t : d;
+    }
+    function selectDay(d) {
+        selected = d;
+        weekView = false;
+        if (d.getMonth() !== viewMonth || d.getFullYear() !== viewYear) { viewYear = d.getFullYear(); viewMonth = d.getMonth() }
+    }
+    function selectWeek(first) {
+        selected = first;
+        weekView = true;
+    }
+    // the keys that move the selected day (or, on the week numbers, week): whether it moved
+    function dayKey(k) {
+        const d = selected, wk = weekOf(d);
+        const inMonth = n => {   // the same day n months on (or the month's last)
+            const last = new Date(d.getFullYear(), d.getMonth() + n + 1, 0).getDate();
+            return new Date(d.getFullYear(), d.getMonth() + n, Math.min(d.getDate(), last));
+        };
+        const t = k === Qt.Key_Left ? Agenda.addDays(d, -1) : k === Qt.Key_Right ? Agenda.addDays(d, 1)
+                : k === Qt.Key_Up ? Agenda.addDays(d, -7) : k === Qt.Key_Down ? Agenda.addDays(d, 7)
+                : k === Qt.Key_Home ? wk : k === Qt.Key_End ? Agenda.addDays(wk, 6)
+                : k === Qt.Key_PageUp ? inMonth(-1) : k === Qt.Key_PageDown ? inMonth(1) : null;
+        if (!t) return false;
+        selectDay(t);
+        return true;
+    }
+    function weekKey(k) {
+        if (k !== Qt.Key_Up && k !== Qt.Key_Down) return false;
+        selectDay(Agenda.addDays(weekOf(selected), k === Qt.Key_Up ? -7 : 7));
+        selectWeek(selected);
+        return true;
+    }
+    // a day as a screen reader says it: the date in full, today, then what's on (holidays, each event
+    // with its start), or "Nothing planned"
+    function daySpoken(d) {
+        const evs = Agenda.eventsOn(d), k = Agenda.key(d);
+        const parts = [L.cap(loc.toString(d, "dddd d MMMM yyyy"))];
+        if (Agenda.sameDay(d, clock.date)) parts.push(L.t("today"));
+        if (!evs.length) parts.push(L.t("Nothing planned"));
+        for (const e of evs)
+            parts.push(e.holiday ? e.title : `${e.allDay ? L.t("all day") : e.startDate === k ? e.startTime : "…"} ${e.title}`);
+        return parts.join(", ");
+    }
+    function loadRange(force) {
+        if (mode === 1 || mode === 2) Agenda.ensure(gridStart, Agenda.addDays(gridStart, 41), force);
+    }
+    onViewKeyChanged: loadRange(false)
+
+    // a fresh look every time the calendar opens from the pill (hover or click), but keep the
+    // clicked date when going from the hover view to the full view
+    property int lastMode: 0
+    onModeChanged: {
+        if (lastMode === 0 && mode !== 0) { goToday(); weekView = false }
+        if (mode !== 2) addingEvent = false;
+        lastMode = mode;
+        loadRange(false);
+    }
+    readonly property bool watching: mode === 1 || mode === 2
+    onWatchingChanged: Agenda.watchers += watching ? 1 : -1
+    Component.onDestruction: if (watching) Agenda.watchers -= 1
+
+    Connections {   // keybinds (qs ipc call calendar peek / open) → the focused monitor's bar
+        target: Agenda
+        function onOpenRequested(what) {
+            if (!root.here) return;
+            if (what === 1) root.hoverOpen = !root.hoverOpen;
+            else if (what === 2) { if (root.pinned) root.close(); else root.pin() }
+        }
+    }
+    // the card's keys, much as Google Calendar's (keyList; ? shows them). With the keyboard navigation
+    // the arrows are its own and Esc comes through navBack(); these get what it doesn't use
+    onKeyPressed: e => {
+        const nav = root.window?.navActive ?? false;
+        if (e.key === Qt.Key_Escape) { if (root.navBack()) e.accepted = true; return }   // (else Esc closes the card)
+        if (root.addingEvent || root.mode !== 2 || (e.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) return;
+        const t = e.text, ev = root.eventAtHand();
+        if (!root.openEvent && root.window?.navItem?.calEvent) root.lastEventRow = root.window.navItem;   // (Esc comes back to it)
+        const month = () => L.cap(root.loc.standaloneMonthName(root.viewMonth, Locale.LongFormat)) + " " + root.viewYear;
+        if (t === "?") {
+            root.showKeys = !root.showKeys;
+            if (root.showKeys) root.say(L.t("Keyboard shortcuts") + ". " + root.keyList.map(p => p[0] + ": " + p[1]).join(". "));
+        }
+        else if (t === "c") { if (Agenda.writableCalendars.length) { root.closeDetails(); root.openEventForm() } }
+        else if (t === "e") { if (ev) root.editEvent(ev) }
+        else if (e.key === Qt.Key_Delete || e.key === Qt.Key_Backspace) { if (ev) root.askDelete(ev) }
+        else if (t === "d") { root.weekView = false; root.say(L.t("Day")) }
+        else if (t === "w") { root.selectWeek(root.weekOf(root.selected)); root.say(L.t("Week")) }
+        else if (t === "n" || t === "p") {
+            const s = t === "n" ? 1 : -1;
+            if (root.weekView) { root.selectDay(Agenda.addDays(root.weekOf(root.selected), 7 * s)); root.selectWeek(root.selected); root.say(root.daySpoken(root.selected)) }
+            else { root.shiftMonth(s); root.say(month() + ". " + root.daySpoken(root.selected)) }
+        }
+        else if (t === "t") { root.goToday(); root.say(root.daySpoken(root.selected)) }
+        else if (!nav && root.dayKey(e.key)) root.say(root.daySpoken(root.selected))   // (the navigation says its own)
+        else return;
+        e.accepted = true;
+    }
+
+    peekView: Component { Item {
+        readonly property Item titleFieldItem: titleField     // (the pill reaches it: CalendarPill's functions)
+        readonly property Item locationFieldItem: locationField     // (the pill reaches it: CalendarPill's functions)
+        readonly property Item eventViewItem: eventView     // (the pill reaches it: CalendarPill's functions)
+        readonly property Item agendaListItem: agendaList     // (the pill reaches it: CalendarPill's functions)
+        readonly property Item gridItem: grid     // (the pill reaches it: CalendarPill's functions)
+        readonly property Item confirmRowItem: confirmRow     // (the pill reaches it: CalendarPill's functions)
+        width: parent ? parent.width : 0
+        height: parent ? parent.height : 0
+        // the keyboard (elements/CardNav.js): the hover calendar's "open the full calendar" (its
+        // background) first, then the month beside the agenda
+        readonly property string cardLayout: "list"
+        // ?: the keys, over the whole card (? or Esc closes it)
+        Rectangle {
+            anchors.fill: parent
+            z: 50
+            visible: root.showKeys && root.mode === 2
+            color: Theme.bgSolid
+            radius: Theme.radius
+            MouseArea { anchors.fill: parent; onClicked: root.showKeys = false }
+            Column {
+                anchors.centerIn: parent
+                spacing: Theme.space(1.5)
+                Text {
+                    text: L.t("Keyboard shortcuts")
+                    color: Theme.text
+                    font.family: Theme.font; font.pixelSize: Theme.fs("title"); font.bold: true
+                }
+                Grid {
+                    columns: 2
+                    columnSpacing: Theme.space(4); rowSpacing: Theme.space(1)
+                    Repeater {
+                        model: root.keyList.reduce((a, p) => a.concat(p), [])
+                        delegate: Text {
+                            required property string modelData
+                            required property int index
+                            text: modelData
+                            color: index % 2 === 0 ? Theme.accent : Theme.text
+                            font.family: Theme.font; font.pixelSize: Theme.fs("body"); font.bold: index % 2 === 0
+                        }
+                    }
+                }
+            }
+        }
+        // background click on the hover calendar → open the full view
+        MouseArea {
+            anchors.fill: parent
+            enabled: root.mode === 1
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.pin()
+            // a screen reader: the month, and what it does (not every number on the card)
+            readonly property bool a11ySpeaks: true
+            Accessible.role: Accessible.Button
+            Accessible.name: L.cap(root.loc.standaloneMonthName(root.viewMonth, Locale.LongFormat)) + " " + root.viewYear + ", " + L.t("Open the full calendar")
+            Accessible.ignored: !enabled
+            readonly property Item navUseGoesTo: grid     // Enter: on to the days (the selected one, today)
+        }
+        // the layers were laid out with the box inside the card: lift them by `shift`
+        Item {
+            y: -root.shift
+            width: parent.width
+            height: parent.height + root.shift
+
+
+            Item {
+                id: calLayer
+                width: root.sizes[2][0]; height: root.sizes[2][1]
+                opacity: root.mode === 1 || root.mode === 2 ? 1 : 0
+                visible: opacity > 0
+                Behavior on opacity { NumberAnimation { duration: Theme.ms(root.mode === 1 || root.mode === 2 ? 200 : 90) } }
+                // the keyboard (elements/CardNav.js): the month (its bar and grid), beside it the agenda
+                readonly property string cardLayout: "columns"
+
+                // hover title
+                Text {
+                    y: Theme.px(34)
+                    x: Math.round((root.sizes[1][0] - implicitWidth) / 2)
+                    opacity: root.mode === 1 ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: Theme.ms(150) } }
+                    text: L.cap(root.loc.standaloneMonthName(root.viewMonth, Locale.LongFormat)) + " " + root.viewYear
+                    color: Theme.text
+                    font.family: Theme.font; font.pixelSize: Theme.px(14); font.bold: true
+                }
+                Item {   // the month: its bar, then the grid (placed by hand: the wrapper changes nothing on screen)
+                    readonly property string cardLayout: "list"
+                    width: parent.width; height: parent.height
+                    // full view: month navigation
+                    Item {
+                        x: Theme.px(18); y: Theme.px(34)
+                        width: grid.width; height: Theme.px(28)
+                        opacity: root.mode === 2 ? 1 : 0
+                        visible: opacity > 0
+                        Behavior on opacity { NumberAnimation { duration: Theme.ms(180) } }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: L.cap(root.loc.standaloneMonthName(root.viewMonth, Locale.LongFormat)) + " " + root.viewYear
+                            color: Theme.text
+                            font.family: Theme.font; font.pixelSize: Theme.px(17); font.bold: true
+                        }
+                        CardRow {
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: Theme.space(1)
+                            IconButton { hint: L.t("Previous month"); icon: Theme.icon("chevronLeft"); size: Theme.px(28); iconSize: Theme.px(11); onClicked: root.shiftMonth(-1) }
+                            Chip { text: L.t("Today"); toggles: false; anchors.verticalCenter: parent.verticalCenter; onClicked: root.goToday() }
+                            IconButton { hint: L.t("Next month"); icon: Theme.icon("chevronRight"); size: Theme.px(28); iconSize: Theme.px(11); onClicked: root.shiftMonth(1) }
+                        }
+                    }
+
+                    Item {
+                        id: grid
+                        // the keyboard (elements/CardNav.js): the week numbers, then the days; from outside onto the days
+                        readonly property string cardLayout: "row"
+                        readonly property Item cardEnter: dayCol
+                        readonly property bool big: root.mode === 2
+                        property real cellW: big ? Theme.px(44) : Theme.px(34)
+                        property real cellH: big ? Theme.px(46) : Theme.px(30)
+                        property real wkW: !root.weekNumbers ? 0 : big ? 36 : 30
+                        Behavior on cellW { NumberAnimation { duration: Theme.anim; easing.type: Easing.OutCubic } }
+                        Behavior on cellH { NumberAnimation { duration: Theme.anim; easing.type: Easing.OutCubic } }
+                        Behavior on wkW   { NumberAnimation { duration: Theme.anim; easing.type: Easing.OutCubic } }
+                        width: Math.round(wkW + 7 * cellW)
+                        height: Theme.px(22) + 6 * cellH
+                        x: big ? Theme.px(18) : Math.round((root.sizes[1][0] - width) / 2)
+                        y: big ? Theme.px(74) : Theme.px(60)
+                        Behavior on x { NumberAnimation { duration: Theme.anim; easing.type: Easing.OutCubic } }
+                        Behavior on y { NumberAnimation { duration: Theme.anim; easing.type: Easing.OutCubic } }
+
+                        WheelArea {   // scroll the grid → change month (on top; clicks pass through)
+                            anchors.fill: parent
+                            z: 10
+                            enabled: root.mode === 1 || root.mode === 2
+                            onStep: dir => root.shiftMonth(-dir)
+                        }
+
+                        // weekday header: wk, then the days from the week's first
+                        Row {
+                            height: Theme.px(22)
+                            Text {
+                                width: grid.wkW; height: Theme.px(22)
+                                visible: root.weekNumbers
+                                horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                                text: L.t("wk"); color: Theme.textFaint
+                                font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
+                            }
+                            Repeater {
+                                model: [0, 1, 2, 3, 4, 5, 6].map(i => (root.weekStart + i) % 7)
+                                delegate: Text {
+                                    required property int modelData
+                                    width: grid.cellW; height: Theme.px(22)
+                                    horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                                    text: L.cap(root.loc.dayName(modelData, Locale.ShortFormat).slice(0, 2))
+                                    color: modelData === 0 ? Theme.red : Theme.textDim
+                                    font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                                }
+                            }
+                        }
+
+                        Column {   // the week numbers (and a week's highlight in week view)
+                            id: weekCol
+                            y: Theme.px(22)
+                            Repeater {
+                                model: 6
+                                delegate: Item {
+                                    id: weekRow
+                                    required property int index
+                                    readonly property var first: Agenda.addDays(root.gridStart, index * 7)   // the week's first day
+                                    readonly property bool weekSelected: root.mode === 2 && root.weekView
+                                        && Agenda.sameDay(root.weekOf(root.selected), first)
+                                    width: grid.width; height: grid.cellH
+
+                                    Rectangle {   // whole-week highlight in week view
+                                        anchors.fill: parent
+                                        radius: Theme.px(8)
+                                        color: Theme.bgRaised
+                                        visible: weekRow.weekSelected
+                                    }
+                                    Text {   // the week number (click → week agenda)
+                                        readonly property bool a11ySpeaks: true
+                                        Accessible.role: Accessible.Button
+                                        Accessible.name: L.t("Week %1", text)
+                                        Accessible.ignored: !visible
+                                        width: grid.wkW; height: parent.height
+                                        visible: root.weekNumbers
+                                        horizontalAlignment: Text.AlignHCenter
+                                        // big cells put the day number at the top, so line up with that
+                                        verticalAlignment: grid.big ? Text.AlignTop : Text.AlignVCenter
+                                        topPadding: grid.big ? Theme.px(9) : 0
+                                        text: DateTime.weekNumber(weekRow.first, root.dateTime)
+                                        color: weekRow.weekSelected ? Theme.highlight : wkMa.containsMouse ? Theme.text : Theme.textFaint
+                                        font.family: Theme.font; font.pixelSize: grid.big ? Theme.px(12) : Theme.px(10); font.bold: weekRow.weekSelected
+                                        MouseArea {
+                                            id: wkMa
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: { root.selectWeek(weekRow.first); root.pin() }
+                                            // the bar's keyboard navigation: the week numbers are one stop, ↑/↓ move
+                                            readonly property var navGroup: weekCol
+                                            readonly property bool navGroupHere: Agenda.sameDay(weekRow.first, root.weekOf(root.selected))
+                                            function navOwnKey(k) { return root.weekKey(k) }
+                                            readonly property Item navUseGoesTo: root.mode === 2 ? agendaList : null
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        Column {   // the days, a week to a row (over the week numbers' column, in the same place)
+                            id: dayCol
+                            y: Theme.px(22)
+                            Repeater {
+                                model: 6
+                                delegate: Item {
+                                    id: weekRow
+                                    required property int index
+                                    readonly property var first: Agenda.addDays(root.gridStart, index * 7)   // the week's first day
+                                    width: grid.width; height: grid.cellH
+                                    Repeater {
+                                        model: 7
+                                        delegate: Rectangle {
+                                            id: cell
+                                            required property int index
+                                            readonly property var date: Agenda.addDays(weekRow.first, index)
+                                            readonly property bool inMonth: date.getMonth() === root.viewMonth
+                                            readonly property bool isToday: Agenda.sameDay(date, clock.date)
+                                            readonly property bool isSelected: root.mode === 2 && !root.weekView && Agenda.sameDay(date, root.selected)
+                                            readonly property var dayEvents: { Agenda.byDay; return Agenda.eventsOn(date) }
+                                            readonly property bool redDay: date.getDay() === 0 || dayEvents.some(e => e.holiday)
+                                            readonly property bool a11ySpeaks: true
+                                            Accessible.role: Accessible.Button
+                                            Accessible.name: { cell.dayEvents; return root.daySpoken(cell.date) }
+                                            Accessible.ignored: !visible
+                                            x: Math.round(grid.wkW + index * grid.cellW)
+                                            width: Math.round(grid.cellW) - 2; height: Math.round(grid.cellH) - 2
+                                            y: Theme.px(1)
+                                            radius: Theme.px(7)
+                                            color: cell.isToday ? Theme.highlight
+                                                 : cell.isSelected ? Theme.border
+                                                 : cma.containsMouse ? Theme.bgHigh : "transparent"
+                                            border.width: cell.isSelected && cell.isToday ? 2 : 0
+                                            border.color: Theme.text
+
+                                            Text {
+                                                x: Math.round((cell.width - implicitWidth) / 2)
+                                                y: grid.big ? Theme.px(6) : Math.round((cell.height - implicitHeight) / 2) - 1
+                                                text: cell.date.getDate()
+                                                color: cell.isToday ? Theme.textOnAccent
+                                                     : !cell.inMonth ? Theme.bgSelect
+                                                     : cell.redDay ? Theme.red : Theme.text
+                                                // a holiday (not a Sunday, which its column tells): underlined too, not only red
+                                                font.underline: cell.inMonth && cell.date.getDay() !== 0 && cell.dayEvents.some(e => e.holiday)
+                                                font.family: Theme.font
+                                                font.pixelSize: grid.big ? Theme.px(14) : Theme.px(12)
+                                                font.bold: cell.isToday || cell.isSelected
+                                            }
+                                            // event dots (one per calendar, max 4)
+                                            Row {
+                                                readonly property var cals: [...new Set(cell.dayEvents.map(e => e.color))].slice(0, 4)
+                                                visible: cals.length > 0
+                                                spacing: Theme.space(0.5)
+                                                x: Math.round((cell.width - width) / 2)
+                                                y: cell.height - (grid.big ? Theme.px(11) : Theme.px(6))
+                                                Repeater {
+                                                    model: parent.cals
+                                                    delegate: Rectangle {
+                                                        required property string modelData
+                                                        width: grid.big ? Theme.px(5) : Theme.px(3); height: width; radius: width / 2
+                                                        color: cell.isToday ? Theme.textOnAccent : modelData
+                                                        opacity: cell.inMonth ? 1 : 0.4
+                                                    }
+                                                }
+                                            }
+                                            MouseArea {
+                                                id: cma
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: { root.selectDay(cell.date); root.pin() }
+                                                // the bar's keyboard navigation: the days are one stop, the arrows… move the day
+                                                readonly property var navGroup: grid
+                                                readonly property bool navGroupHere: Agenda.sameDay(cell.date, root.selected)
+                                                function navOwnKey(k) { return root.dayKey(k) }
+                                                // Enter: on to its agenda (or the new event's form)
+                                                readonly property Item navUseGoesTo: root.mode !== 2 ? null : root.addingEvent ? eventForm : agendaList
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ───── agenda pane (full view) ─────
+                Rectangle { x: Theme.px(380); y: Theme.px(34); width: Theme.px(1); height: root.sizes[2][1] - Theme.px(52); color: Theme.bgHigh; opacity: root.mode === 2 ? 1 : 0 }
+                Item {
+                    id: agendaPane
+                    // the keyboard: the Day / Week buttons, then the agenda (or an event, or the form over it)
+                    readonly property string cardLayout: "list"
+                    x: Theme.px(398); y: Theme.px(34)
+                    width: root.sizes[2][0] - x - Theme.px(18)
+                    height: root.sizes[2][1] - y - Theme.px(16)
+                    opacity: root.mode === 2 ? 1 : 0
+                    visible: opacity > 0
+                    Behavior on opacity { NumberAnimation { duration: Theme.ms(root.mode === 2 ? 220 : 80) } }
+
+                    readonly property var weekStart: root.weekOf(root.selected)
+                    Text {
+                        id: agendaTitle
+                        anchors.verticalCenter: dayWeek.verticalCenter
+                        width: parent.width - dayWeek.width - Theme.px(8)
+                        elide: Text.ElideRight
+                        text: root.addingEvent ? L.t(root.editingUid ? "Edit event · %1" : "New event · %1", root.loc.toString(root.selected, "ddd d MMM"))
+                            : root.weekView
+                            ? (root.weekNumbers ? L.t("Week %1", DateTime.weekNumber(agendaPane.weekStart, root.dateTime)) + "  ·  " : "")
+                              + `${agendaPane.weekStart.getDate()} ${root.loc.monthName(agendaPane.weekStart.getMonth(), Locale.ShortFormat)} – `
+                              + `${Agenda.addDays(agendaPane.weekStart, 6).getDate()} ${root.loc.monthName(Agenda.addDays(agendaPane.weekStart, 6).getMonth(), Locale.ShortFormat)}`
+                            : L.cap(root.loc.toString(root.selected, "dddd d MMMM"))
+                        color: Theme.text
+                        font.family: Theme.font; font.pixelSize: Theme.px(15); font.bold: true
+                    }
+                    CardRow {
+                        id: dayWeek
+                        anchors.right: parent.right
+                        spacing: Theme.space(1)
+                        Chip { toggles: false;   // new event on the selected day
+                            text: root.addingEvent ? Theme.icon("close") : "+"
+                            accessibleName: root.addingEvent ? L.t("Cancel") : L.t("New event")
+                            selected: root.addingEvent
+                            padding: Theme.space(3)
+                            visible: Agenda.writableCalendars.length > 0
+                            onClicked: root.addingEvent ? root.closeEventForm() : root.openEventForm()
+                        }
+                        Chip { text: L.t("Day");  selected: !root.weekView; onClicked: root.weekView = false }
+                        Chip { text: L.t("Week"); selected: root.weekView;  onClicked: root.weekView = true }
+                    }
+
+                    // ───── an event in full (covers the agenda list): Enter / a click on it ─────
+                    Rectangle {
+                        id: eventView
+                        readonly property var ev: root.openEvent
+                        y: Theme.px(38)
+                        width: parent.width
+                        height: parent.height - y
+                        z: 4
+                        color: Theme.bgSolid
+                        visible: ev !== null && !root.addingEvent
+                        readonly property string cardLayout: "list"     // what it is, then its buttons
+                        readonly property string why: root.cantChange(ev)
+
+                        Flickable {   // what it is (a long description scrolls)
+                            id: evInfo
+                            width: parent.width
+                            height: evButtons.y - Theme.space(2)
+                            contentHeight: evCol.height
+                            clip: true
+                            boundsBehavior: Flickable.StopAtBounds
+                            Column {
+                                id: evCol
+                                width: parent.width
+                                spacing: Theme.space(1.5)
+                                // the keyboard's first stop: a screen reader hears all of it
+                                readonly property bool navStop: eventView.visible
+                                readonly property bool a11ySpeaks: true
+                                Accessible.role: Accessible.StaticText
+                                Accessible.name: root.eventSpoken(eventView.ev)
+                                Accessible.ignored: !visible
+                                function navOwnKey(k) { return k === Qt.Key_Left ? (root.closeDetails(), root.lastEventRow ?? agendaList) : false }
+                                Row {
+                                    spacing: Theme.space(2)
+                                    width: parent.width
+                                    Rectangle { width: Theme.px(4); height: evTitle.height; radius: Theme.px(2); color: eventView.ev?.color ?? Theme.text }
+                                    Text {
+                                        id: evTitle
+                                        width: parent.width - Theme.px(4) - parent.spacing
+                                        text: eventView.ev?.title ?? ""
+                                        wrapMode: Text.WordWrap
+                                        color: Theme.text
+                                        font.family: Theme.font; font.pixelSize: Theme.fs("title"); font.bold: true
+                                    }
+                                }
+                                Text {
+                                    width: parent.width
+                                    wrapMode: Text.WordWrap
+                                    text: !eventView.ev ? "" : L.cap(root.loc.toString(root.dateOf(eventView.ev.startDate), "dddd d MMMM yyyy"))
+                                          + "  ·  " + (eventView.ev.allDay ? L.t("all day") : eventView.ev.startTime + "–" + eventView.ev.endTime)
+                                          + (eventView.ev.repeats ? "  ·  " + Theme.icon("repeat") + " " + L.t("repeats") : "")
+                                    color: Theme.textSoft
+                                    font.family: Theme.font; font.pixelSize: Theme.fs("body")
+                                }
+                                Text {
+                                    width: parent.width
+                                    visible: text !== ""
+                                    wrapMode: Text.WordWrap
+                                    text: eventView.ev?.location ? Theme.icon("location") + "  " + eventView.ev.location : ""
+                                    color: Theme.textSoft
+                                    font.family: Theme.font; font.pixelSize: Theme.fs("body")
+                                }
+                                Text {
+                                    width: parent.width
+                                    text: eventView.ev?.cal ?? ""
+                                    color: Theme.textDim
+                                    font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                                }
+                                Text {
+                                    width: parent.width
+                                    visible: text !== ""
+                                    topPadding: Theme.space(1)
+                                    wrapMode: Text.Wrap
+                                    textFormat: Text.PlainText
+                                    text: root.plain(eventView.ev?.description)
+                                    color: Theme.text
+                                    font.family: Theme.font; font.pixelSize: Theme.fs("body")
+                                    lineHeight: 1.2
+                                }
+                            }
+                            WheelArea { anchors.fill: parent; onStep: dir => evInfo.contentY = Math.max(0, Math.min(evInfo.contentHeight - evInfo.height, evInfo.contentY - dir * Theme.px(40))) }
+                        }
+
+                        // Back · Edit · Delete (asks first); why not, for one that can't be changed here
+                        Item {
+                            id: evButtons
+                            width: parent.width
+                            height: Theme.px(32)
+                            y: parent.height - height
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width - btnRow.width - Theme.space(2)
+                                elide: Text.ElideRight
+                                text: Agenda.deleting ? L.t("deleting…") : Agenda.deleteError || (eventView.why !== "-" ? eventView.why : "")
+                                color: Agenda.deleteError ? Theme.error : Theme.textDim
+                                font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                            }
+                            CardRow {
+                                id: btnRow
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: Theme.space(1)
+                                visible: !root.confirmDelete
+                                Chip {
+                                    text: L.t("Back"); toggles: false
+                                    onClicked: root.closeDetails()
+                                    readonly property Item navUseGoesTo: root.lastEventRow ?? agendaList
+                                }
+                                Chip {
+                                    text: L.t("Edit"); toggles: false
+                                    visible: eventView.why === ""
+                                    onClicked: root.editEvent(eventView.ev)
+                                }
+                                Chip {
+                                    text: L.t("Delete"); toggles: false
+                                    visible: eventView.why === "" && !Agenda.deleting
+                                    onClicked: root.askDelete(eventView.ev)
+                                    readonly property Item navUseGoesTo: confirmRow
+                                }
+                            }
+                            CardRow {
+                                id: confirmRow
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: Theme.space(1)
+                                visible: root.confirmDelete
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: L.t("Delete this event?")
+                                    color: Theme.text
+                                    font.family: Theme.font; font.pixelSize: Theme.fs("body"); font.bold: true
+                                }
+                                Chip {
+                                    text: L.t("Keep"); toggles: false
+                                    onClicked: root.confirmDelete = false
+                                    readonly property Item navUseGoesTo: evCol
+                                }
+                                Chip {
+                                    text: L.t("Delete"); toggles: false
+                                    accent: Theme.error
+                                    selected: true
+                                    onClicked: { root.confirmDelete = false; Agenda.deleteEvent(eventView.ev.uid) }
+                                    readonly property Item navUseGoesTo: evCol
+                                }
+                            }
+                        }
+                    }
+
+                    // ───── new event form (covers the agenda list) ─────
+                    Rectangle {
+                        id: eventForm
+                        y: Theme.px(38)
+                        width: parent.width
+                        height: parent.height - y
+                        z: 5
+                        color: Theme.bgSolid      // covers the month, even on a see-through card
+                        visible: root.addingEvent
+                        readonly property string cardLayout: "list"     // title, time, calendar, location, save
+
+                        component Field: Rectangle {
+                            id: field
+                            property alias text: input.text
+                            property alias input: input
+                            property string placeholder
+                            signal accepted
+                            height: Theme.px(34); radius: Theme.px(8)
+                            color: Theme.bgRaised
+                            border.width: Theme.px(1)
+                            border.color: input.activeFocus ? Theme.accent : Theme.border
+                            TextInput {
+                                id: input
+                                Accessible.name: field.placeholder
+                                Accessible.ignored: !visible
+                                x: Theme.px(10)
+                                width: parent.width - Theme.px(20)
+                                anchors.verticalCenter: parent.verticalCenter
+                                clip: true
+                                color: Theme.text
+                                selectionColor: Theme.bgSelect
+                                font.family: Theme.font; font.pixelSize: Theme.px(14)
+                                onAccepted: field.accepted()
+                            }
+                            Text {
+                                x: Theme.px(10)
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: input.text === "" && !input.preeditText
+                                text: field.placeholder
+                                color: Theme.textFaint
+                                font.family: Theme.font; font.pixelSize: Theme.px(14)
+                            }
+                        }
+                        // HH:MM you scroll: hours ±1 h, minutes ±5 min
+                        component TimeBox: Rectangle {
+                            id: tbox
+                            property int minutes: 0
+                            property string spoken          // for screen readers: "Starts %1" / "Ends %1"
+                            signal nudged(int delta)
+                            width: tRow.implicitWidth + Theme.px(16); height: Theme.px(32); radius: Theme.px(8)
+                            color: Theme.bgRaised
+                            border.width: Theme.px(1); border.color: Theme.border
+                            Row {
+                                id: tRow
+                                anchors.centerIn: parent
+                                Text {
+                                    function navAdjust(d) { tbox.nudged(d * 60) }   // ←/→ with the keyboard (Bar.qml)
+                                    readonly property bool a11ySpeaks: true
+                                    Accessible.role: Accessible.SpinBox
+                                    Accessible.name: L.t(tbox.spoken, root.hhmm(tbox.minutes)) + ", " + L.t("hours")
+                                    Accessible.ignored: !visible
+                                    text: String(Math.floor(tbox.minutes / 60)).padStart(2, "0")
+                                    color: hW.containsMouse ? Theme.accent : Theme.text
+                                    font.family: Theme.font; font.pixelSize: Theme.fs("title"); font.bold: true
+                                    WheelArea { id: hW; anchors.fill: parent; hoverEnabled: true; onStep: dir => tbox.nudged(dir * 60) }
+                                }
+                                Text { text: ":"; color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.fs("title"); font.bold: true }
+                                Text {
+                                    function navAdjust(d) { tbox.nudged(d * 5) }
+                                    readonly property bool a11ySpeaks: true
+                                    Accessible.role: Accessible.SpinBox
+                                    Accessible.name: L.t(tbox.spoken, root.hhmm(tbox.minutes)) + ", " + L.t("minutes")
+                                    Accessible.ignored: !visible
+                                    text: String(tbox.minutes % 60).padStart(2, "0")
+                                    color: mW.containsMouse ? Theme.accent : Theme.text
+                                    font.family: Theme.font; font.pixelSize: Theme.fs("title"); font.bold: true
+                                    WheelArea { id: mW; anchors.fill: parent; hoverEnabled: true; onStep: dir => tbox.nudged(dir * 5) }
+                                }
+                            }
+                        }
+
+                        Field {
+                            id: titleField
+                            y: 0
+                            width: parent.width
+                            placeholder: L.t("Title")
+                            onAccepted: root.submitEvent()
+                        }
+
+                        CardRow {
+                            id: timeRow2
+                            y: Theme.px(46)
+                            spacing: Theme.space(2)
+                            Chip {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: L.t("all day")
+                                selected: root.evAllDay
+                                onClicked: root.evAllDay = !root.evAllDay
+                            }
+                            TimeBox {
+                                visible: !root.evAllDay
+                                minutes: root.evStart
+                                spoken: "Starts %1"
+                                onNudged: delta => root.shiftEventStart(delta)
+                            }
+                            Text {
+                                visible: !root.evAllDay
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "–"; color: Theme.textDim
+                                font.family: Theme.font; font.pixelSize: Theme.fs("title")
+                            }
+                            TimeBox {
+                                visible: !root.evAllDay
+                                minutes: root.evEnd
+                                spoken: "Ends %1"
+                                onNudged: delta => root.evEnd = ((root.evEnd + delta) % 1440 + 1440) % 1440
+                            }
+                            Text {
+                                visible: !root.evAllDay
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: L.t("scroll, or ←/→")
+                                color: Theme.textFaint
+                                font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
+                            }
+                        }
+
+                        CardFlow {
+                            id: calFlow
+                            y: Theme.px(92)
+                            visible: root.editingUid === ""     // an event changed stays in its calendar
+                            height: visible ? implicitHeight : 0
+                            width: parent.width
+                            spacing: Theme.space(1)
+                            Repeater {
+                                model: Agenda.writableCalendars
+                                delegate: Chip {
+                                    required property var modelData
+                                    text: modelData.name
+                                    dot: modelData.color
+                                    padding: Theme.space(2)
+                                    selected: root.evCalendar === modelData.name
+                                    accent: modelData.color
+                                    onClicked: root.evCalendar = modelData.name
+                                }
+                            }
+                        }
+
+                        Field {
+                            id: locationField
+                            y: calFlow.y + calFlow.height + Theme.px(10)
+                            width: parent.width
+                            placeholder: L.t("Location (optional)")
+                            onAccepted: root.submitEvent()
+                        }
+
+                        CardRow {
+                            y: locationField.y + Theme.px(46)
+                            anchors.right: parent.right
+                            spacing: Theme.space(2)
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: Agenda.adding ? L.t("saving…") : Agenda.addError
+                                color: Agenda.adding ? Theme.textDim : Theme.error
+                                font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                            }
+                            Chip {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: L.t("cancel")
+                                toggles: false
+                                onClicked: root.closeEventForm()
+                            }
+                            IconButton { hint: L.t("Save");
+                                icon: Theme.icon("check")
+                                primary: titleField.text.trim() !== ""
+                                fg: Theme.textFaint
+                                size: Theme.px(36); iconSize: Theme.px(14)
+                                onClicked: root.submitEvent()
+                            }
+                        }
+                    }
+
+                    // status / setup messages
+                    Text {
+                        y: Theme.px(52)
+                        width: parent.width
+                        visible: text !== ""
+                        wrapMode: Text.WordWrap
+                        textFormat: Text.StyledText
+                        color: Theme.textDim
+                        font.family: Theme.font; font.pixelSize: Theme.fs("body")
+                        lineHeight: 1.25
+                        text: Agenda.status === "nokhal"
+                            ? L.t("khal isn't installed:") + "<br><br><font color='" + Theme.accent + "'>sudo pacman -S khal vdirsyncer</font>"
+                            : Agenda.status === "error" ? L.t("Couldn't read the calendars from khal.") + "<br>" + L.t("Try %1 in a terminal.", "<font color='" + Theme.accent + "'>khal list</font>")
+                            : ""
+                    }
+
+                    ListView {
+                        id: agendaList
+                        readonly property string cardLayout: "list"
+                        y: Theme.px(42)
+                        width: parent.width
+                        height: parent.height - y - (errLine.visible ? Theme.px(22) : 0)
+                        visible: Agenda.status === "ok" && !root.addingEvent && !root.openEvent   // (the form / an event cover it: the keyboard mustn't stop on it)
+                        clip: true
+                        spacing: Theme.space(0.5)
+                        boundsBehavior: Flickable.StopAtBounds
+                        model: {
+                            Agenda.byDay;   // dependency
+                            const items = [];
+                            if (root.weekView) {
+                                for (let i = 0; i < 7; i++) {
+                                    const d = Agenda.addDays(agendaPane.weekStart, i);
+                                    items.push({ type: "day", day: d });
+                                    const evs = Agenda.eventsOn(d);
+                                    if (evs.length === 0) items.push({ type: "none", day: d });
+                                    evs.forEach(e => items.push({ type: "event", ev: e, day: d }));
+                                }
+                            } else {
+                                const evs = Agenda.eventsOn(root.selected);
+                                if (evs.length === 0) items.push({ type: "empty", day: root.selected });
+                                evs.forEach(e => items.push({ type: "event", ev: e, day: root.selected }));
+                            }
+                            return items;
+                        }
+                        delegate: Item {
+                            id: item
+                            required property var modelData
+                            readonly property var ev: modelData.ev
+                            readonly property string dayKey: Agenda.key(modelData.day)
+                            width: agendaList.width - Theme.px(6)
+                            height: modelData.type === "event" ? Theme.px(44) : modelData.type === "day" ? Theme.px(30) : modelData.type === "none" ? Theme.px(22) : Theme.px(60)
+
+                            // week view: day heading (click → that day)
+                            Text {
+                                visible: item.modelData.type === "day"
+                                y: Theme.px(10)
+                                text: L.cap(root.loc.toString(item.modelData.day, "dddd d MMM"))
+                                color: Agenda.sameDay(item.modelData.day, clock.date) ? Theme.highlight : Theme.textSoft
+                                font.family: Theme.font; font.pixelSize: Theme.fs("body"); font.bold: true
+                                readonly property bool a11ySpeaks: true
+                                Accessible.role: Accessible.Button
+                                Accessible.name: visible ? root.daySpoken(item.modelData.day) : ""
+                                Accessible.ignored: !visible
+                                MouseArea {
+                                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.selectDay(item.modelData.day)
+                                    function navOwnKey(k) { return k === Qt.Key_Left ? weekCol : false }   // ←: back to the week number
+                                }
+                            }
+                            Text {
+                                visible: item.modelData.type === "none"
+                                x: Theme.px(12); y: Theme.px(3)
+                                text: "—"
+                                color: Theme.bgSelect
+                                font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                            }
+                            Text {
+                                visible: item.modelData.type === "empty"
+                                y: Theme.px(20)
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
+                                text: L.t("Nothing planned") + "  " + Theme.icon("moon")
+                                // the keyboard stops here, a screen reader says it
+                                readonly property bool navStop: visible
+                                function navOwnKey(k) { return k === Qt.Key_Left ? grid : false }
+                                readonly property bool a11ySpeaks: true
+                                Accessible.role: Accessible.StaticText
+                                Accessible.name: L.t("Nothing planned")
+                                Accessible.ignored: !visible
+                                color: Theme.textFaint
+                                font.family: Theme.font; font.pixelSize: Theme.fs("medium")
+                            }
+
+                            // an event
+                            Rectangle {
+                                visible: item.modelData.type === "event"
+                                anchors.fill: parent
+                                radius: Theme.px(8)
+                                color: eMa.containsMouse ? Theme.bgRaised : "transparent"
+                                // the keyboard stops on it, a screen reader says it: time, what, where
+                                readonly property bool a11ySpeaks: true
+                                Accessible.role: Accessible.ListItem
+                                Accessible.name: !visible || !item.ev ? "" : [evTime.text, item.ev.title, item.ev.location].filter(t => t).join(", ")
+                                Accessible.ignored: !visible
+                                MouseArea {
+                                    id: eMa; anchors.fill: parent; hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: { root.openDetails(item.ev, eMa); root.pin() }   // in full, over the agenda
+                                    readonly property var calEvent: item.ev           // (the event e / Delete act on)
+                                    readonly property Item navUseGoesTo: eventView
+                                    function navOwnKey(k) { return k === Qt.Key_Left ? grid : false }   // ←: back to the day in the grid
+                                }
+
+                                Rectangle {
+                                    x: Theme.px(6); y: Theme.px(8)
+                                    width: Theme.px(3); height: parent.height - Theme.px(16); radius: Theme.px(2)
+                                    color: item.ev?.color ?? Theme.text
+                                }
+                                Text {
+                                    id: evTime
+                                    x: Theme.px(18); y: Theme.px(7)
+                                    width: Theme.px(92)
+                                    text: {
+                                        const e = item.ev;
+                                        if (!e) return "";
+                                        if (e.allDay) return L.t("all day");
+                                        const s = e.startDate === item.dayKey ? e.startTime : "…";
+                                        const t = e.endDate === item.dayKey ? e.endTime : "…";
+                                        return s + "–" + t;
+                                    }
+                                    color: Theme.textSoft
+                                    font.family: Theme.font; font.pixelSize: Theme.fs("body")
+                                }
+                                Text {
+                                    x: Theme.px(112); y: Theme.px(6)
+                                    width: parent.width - x - Theme.px(8)
+                                    elide: Text.ElideRight
+                                    text: item.ev?.title ?? ""
+                                    color: Theme.text
+                                    font.family: Theme.font; font.pixelSize: Theme.fs("medium")
+                                }
+                                Text {
+                                    x: Theme.px(112); y: Theme.px(24)
+                                    width: parent.width - x - Theme.px(8)
+                                    elide: Text.ElideRight
+                                    text: item.ev ? (item.ev.location ? Theme.icon("location") + " " + item.ev.location + "  ·  " : "") + item.ev.cal : ""
+                                    color: Theme.textFaint
+                                    font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                                }
+                            }
+                        }
+                    }
+                    Text {
+                        id: errLine
+                        anchors.bottom: parent.bottom
+                        visible: Agenda.status === "ok" && Agenda.errors.length > 0
+                        width: parent.width; elide: Text.ElideRight
+                        text: Theme.icon("warning") + "  " + L.t("couldn't load: %1", Agenda.errors.join(", "))
+                        color: Theme.orange
+                        font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                    }
+                }
+            }
+        }
+    } }
+}

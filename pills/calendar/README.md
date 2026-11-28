@@ -1,0 +1,70 @@
+# calendar
+
+The date. Its card is a calendar with an agenda, where you add, open, change and delete events.
+
+## Using it
+
+- **Hover**: the month, with week numbers.
+- **Click**: the calendar with a day or week agenda; add an event there.
+- **An event**: a click (or Enter) opens it over the agenda: title, time, place, calendar and
+  description, with **Edit** (the form, filled in; Save changes it in place, in its calendar) and
+  **Delete** (asks first). Repeating events, ones over several days and read-only calendars (holidays)
+  only show: change those in your calendar app.
+- **Keys** in the card, much as Google Calendar's (`?` shows them):
+
+  | Key | |
+  |---|---|
+  | ← → · ↑ ↓ | a day · a week |
+  | Home End | the week's first / last day |
+  | PgUp PgDn · p n | a month (in week view a week) |
+  | t · d · w | today · day view · week view |
+  | c | new event |
+  | Enter · e · Delete | open · edit · delete the event |
+  | Esc | back (the event, the form, the keys), then close |
+  | ? | the keys |
+- **With the keyboard alone** (Super+B, then the calendar, Enter): the arrows and Tab move over the
+  buttons; the week numbers and the days are one stop each (Tab), where the keys above move the
+  day or the week. A screen reader hears each day with what's on ("torsdag 26 november 2026, idag,
+  18:00 Middag"; "fredag 27 november 2026, inget planerat"). Enter on a date (or a week number)
+  goes to its agenda, where each event is a stop ("18:00–19:00, Middag"), Enter opens it (read in
+  full) and ← goes back; the letters above work there too. The new event's form reads in order
+  (the times as hours and minutes, ←/→ change them). **+** (Enter) starts a new
+  event with the keyboard in its title: type it, and Enter saves it on that day, from the next hour on.
+  For more, Esc leaves the title, ↓ goes to the times (←/→ change the hours or the minutes, Tab moves
+  between them), the calendar and the place, and ✓ saves.
+- The date's format, the week's first day and week numbers: `"dateTime"` in your config, or the pill's own `"dateTime"` setting ([dates and times](../../docs/reference/config.md#dates-and-times)).
+
+## Settings
+
+<!-- generated: settings -->
+| Setting | Default | |
+|---|---|---|
+| `defaultCalendar` | `""` | the calendar a new event goes in (as khal names it); "": the first one you can write to |
+
+In your `config.json`: `{ "calendar": { "<setting>": … } }`.
+<!-- /generated -->
+
+## Commands
+
+`qs -p ~/.config/quickshell/ostrobar ipc call <command>`, on the focused monitor's bar.
+
+| Command | |
+|---|---|
+| `calendar peek` | the month |
+| `calendar open` | the calendar |
+
+## Requirements
+
+<!-- generated: requirements -->
+Packages (Arch): `python`, `khal`, `vdirsyncer`, `python-icalendar`.
+
+Set-up: `python3 pills/calendar/scripts/setup.py` (the install helper runs it when you choose the pill).
+
+`python3 commands/check.py` says what's missing.
+<!-- /generated -->
+
+khal with your calendars, synced by vdirsyncer. khal's dates must be YYYY-MM-DD; the set-up writes that. Calendars from CalDAV (Nextcloud, Fastmail, iCloud, mailbox.org, Posteo …; the password goes to your keyring), Google (your own OAuth client), or this computer only; synced every 15 minutes by a systemd timer.
+
+## How it works
+
+The backend `Agenda.qml` runs khal. One panel grows between the month and the agenda, centred under the box. It provides the hook `calendar.addEvent` (the departure board's reminders use it).

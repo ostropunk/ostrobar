@@ -1,0 +1,10 @@
+// The example pill's own look (PillTheme): colours and icons, whatever the theme. Values are
+// colours ("#83C092") or the theme's colour names ("aqua": then it follows the theme).
+{
+    "colors": {
+        "icon": "aqua"
+    },
+    "icons": {
+        "example": "\uf05a"
+    }
+}

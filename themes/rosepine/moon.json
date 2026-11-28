@@ -1,0 +1,45 @@
+// Rosé Pine (Moon), https://rosepinetheme.com/palette
+// Icons, font and sizes come from themes/base.json. What each colour is for: docs/reference/theme-files.md, "Colours".
+// (Rosé Pine has no green either: green is foam)
+{
+    "name": "Rosé Pine", "variant": "Moon", "order": 2,
+    "inherits": "base",
+    "desktop": { "nvim": "rose-pine-moon" },     // its nvim colour scheme (theming/)
+
+    "palette": {
+        "base": "#232136", "surface": "#2a273f", "overlay": "#393552", "highlightMed": "#44415a", "highlightHigh": "#56526e",
+        "muted": "#6e6a86", "subtle": "#908caa", "text": "#e0def4",
+        "love": "#eb6f92", "gold": "#f6c177", "rose": "#ea9a97", "pine": "#3e8fb0", "foam": "#9ccfd8",
+        "iris": "#c4a7e7",
+        "textSoft": "#b8b5d0",   // between text and subtle
+        "orange": "#f0a07a",   // Rosé Pine has no orange: between love and gold
+        "urgentBg": "#8c3d57"    // a darker love, for light text on it
+    },
+
+    "colors": {
+        "bg": "base",             // pills and cards
+        "bgRaised": "surface",    // rows, tabs, fields on a card
+        "bgHigh": "overlay",      // hover on raised things, chips, separators
+        "border": "highlightMed", // card borders, selected chips
+        "bgSelect": "highlightHigh", // text selection
+
+        "text": "text",
+        "textSoft": "textSoft",
+        "textDim": "subtle",
+        "textFaint": "muted",
+
+        "red": "love",
+        "orange": "orange",
+        "yellow": "gold",
+        "green": "foam",
+        "aqua": "foam",
+        "blue": "pine",
+        "purple": "iris",
+
+        "buttonText": "text",     // workspace names, a hovered icon
+        "buttonHover": "rose",
+        "focused": "highlightHigh", // the focused workspace, a shown special workspace
+        "urgent": "urgentBg",
+        "muted": "pine"           // do not disturb, muted sound
+    }
+}

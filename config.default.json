@@ -1,0 +1,215 @@
+// ostrobar's defaults: what's on the bar and how it looks, with every setting explained.
+// Don't edit this file: it comes with the bar (and an update replaces it). Put what you want
+// different in your own config, ~/.config/ostrobar/config.json: only those settings, the rest
+// stays as here. A value of yours replaces the one here; an object ("look", "themeApps",
+// "wallpaper", …) is merged key by key; "bar" and "monitors" are taken whole. The ⚙ settings card
+// writes into your file too (and makes it, the first time). Edit and save: the bar follows straight
+// away; a broken edit keeps the last good one (see the log: qs log -p ~/.config/quickshell/ostrobar).
+// Every pill and its settings: pills/<name>/README.md; every setting here: docs/reference/config.md.
+{
+    // a theme in themes/, as <scheme>/<variant> (everforest/dark, gruvbox/light, catppuccin/mocha, …),
+    // also chosen in the ⚙ settings card, which writes it here. `ipc call theme set …` switches for
+    // now; changing this line switches again.
+    "theme": "everforest/dark",
+
+    // the bar's language: a file in languages/ ("sv", "en", …; adding one: languages/README.md), also
+    // chosen in the ⚙ settings card. `ipc call lang set …` switches for now, like the theme.
+    "language": "en",
+
+    // where the bar is: the weather pill's forecast and the rules' sunrise and sunset. The weather
+    // pill's setup (pills/weather/scripts/setup.py) finds a place by name; `ipc call location set …` too.
+    "location": { "name": "Stockholm", "lat": 59.33, "lon": 18.07 },
+
+    // exact sizes over the theme's, e.g. { "animation": 200, "cardRadius": 16 }: "animation" (ms),
+    // "radius", "cardRadius", "boxGap", "panelGap" and the other sizes in docs/reference/theme-files.md, "Sizes" (px);
+    // "opacity": the boxes' and cards' background in % (30–100; text and icons stay solid).
+    // The ⚙ settings card's sliders write them here; {} = all as the theme has them.
+    "look": {},
+
+    // fonts over the theme's, by family name (`fc-list : family`); "" = the theme's. "bar": the bar's
+    // own text (its icons come from a Nerd Font either way: one stays installed); "desktop" and
+    // "monospace": the apps that follow the theme (GTK, Qt, kitty, hyprlock …). Also in ⚙, "Fonts".
+    "fonts": { "bar": "", "desktop": "", "monospace": "" },
+
+    // Super+B puts the keyboard on the bar: ←/→ between the pills with a card, Enter opens one,
+    // Esc closes it and Esc again leaves. false: a ring shows the pill you're on; true: its hover
+    // card opens as you move. Also in the ⚙ settings card.
+    "keyboardPeek": true,
+    // true: resting the pointer on a pill opens its card for a look (it closes as you move away);
+    // false: cards open only on a click. Also in the ⚙ settings card.
+    "hoverPeek": true,
+
+    // the login screen in the bar's look (themeApps "sddm"): "welcome" over its card. Left out: "Welcome,
+    // buddy!" in the bar's language; "": none; any other text: that one.
+    "loginScreen": {},
+    // true: h / j / k / l move as ← / ↓ / ↑ / → too, on the bar and in the cards (not while typing in a
+    // field). Also in the ⚙ settings card.
+    "keyboardVim": false,
+    // where Super+B starts: "last" (the pill you left off on; the first time, the one in the middle),
+    // "left", "center" or "right" (the pill at that end of the bar, or nearest its middle), or a pill's
+    // name ("launcher"). Also in the ⚙ settings card.
+    "keyboardStart": "last",
+
+    // where the bar is: "top" or "bottom" of the screen. Also in the ⚙ settings card. For bars on both
+    // edges at once, give an edge its own rows: "bar": { "top": { "left": … }, "bottom": { "left": … } }
+    "barEdge": "top",
+
+    // How times and dates read, on every pill; "" follows the language. "clock": "24h" or "12h".
+    // "date": "iso" (2026-11-25), "dmy" (25/11/2026), "mdy" (11/25/2026), "dots" (25.11.2026), "long"
+    // (25 Nov 2026), "language" (its own short date), or a pattern of your own ("ddd d MMM yyyy");
+    // "" = "iso". "weekStart": "monday", "sunday" or "saturday". "weekNumbers": in the calendar,
+    // ISO 8601 when the week starts on Monday, else week 1 holds 1 January. One pill can have its
+    // own: { "clock": { "dateTime": { "clock": "12h" } } }.
+    "dateTime": { "clock": "", "date": "", "weekStart": "", "weekNumbers": true },
+
+    // Units for what the pills show; "" follows the language's region (US English: Fahrenheit).
+    // "temperature": "celsius" or "fahrenheit" (the weather, the system's temperatures). One pill
+    // can have its own: { "weather": { "units": { "temperature": "fahrenheit" } } }.
+    "units": { "temperature": "" },
+
+    // How readable text is: "theme" (its own colours) or "readable": every text colour under WCAG AA
+    // (4.5:1) on the bar's surfaces is made darker (light themes) or lighter (dark ones) until it
+    // reads, keeping its hue. devtools/contrast.py --readable shows what it does to a theme.
+    "contrast": "theme",
+
+    // true: no animation (cards and panels open and close at once, colours change at once) and
+    // nothing moves by itself: no blinking or breathing (ringing, recording: their signs stay),
+    // no scrolling titles, no audio bars (the cava pill hides)
+    "reduceMotion": false,
+
+    // the apps that take the bar's theme too (docs/reference/theme-apps.md):
+    // false keeps an app on its own colours; one that isn't here follows. gtk: GTK 3 and
+    // 4/libadwaita; qt: Qt 5 and 6, KDE apps. (rmpc and cava's terminal follow kitty.)
+    "themeApps": {
+        "kitty": true, "hyprland": true, "gtk": true, "qt": true, "firefox": true, "zen": true,
+        "starship": true, "cava": true, "nvim": true, "hyprlock": true, "wallpaper": true,
+        "thunderbird": true, "yazi": true, "mpv": true, "swayimg": true,
+        "chromium": true, "chrome": true, "brave": true, "edge": true,
+        "librewolf": true, "floorp": true, "waterfox": true, "qutebrowser": true
+    },
+
+    // The wallpaper per theme (hyprpaper; themeApps "wallpaper"). A rule's "wallpaper" (above) first,
+    // then "pictures": your own, as they are: a theme ("everforest/dark"), a scheme ("everforest"),
+    // "light" / "dark", or "default" → a file, or a folder (one of its pictures per theme);
+    // none that fits: a gradient in the theme's colours (made into ~/.cache/ostrobar/wallpapers).
+    // Off: "default". E.g. "pictures": { "default": "~/Pictures/wallpapers/", "nord": "~/Pictures/nord.png" }
+    "wallpaper": {
+        "pictures": {}
+    },
+
+    // Things by themselves: rules by the clock or the sun. Examples, off: remove the // in front of
+    // one set to use it. "from" / "to" are "HH:MM", "sunrise" or "sunset" (at the bar's place), with
+    // an offset if you like ("sunset-30m", "sunrise+1h"). A rule sets any of:
+    //   "variant": the current scheme's "light" / "dark" (the one last used), or "theme": a whole theme
+    //   "dnd": true    do not disturb (off again when the time ends)
+    //   "nightLight":  a warmer screen in kelvin, 3500 (true = 4000; hyprsunset; normal again at the end)
+    //   "wallpaper":   a picture or a folder, over the theme's own (below) while the rule holds
+    // Besides "from" / "to" a rule can ask for a "season" ("spring" … "winter") and the "weather"
+    // ("clear", "partly", "cloudy", "fog", "rain", "sleet", "snow", "thunder"; from the weather pill),
+    // a word or a list; without "from" / "to" it holds all day while they do.
+    // Each of them takes the first rule that sets it and whose time it is. A change by hand (the ⚙
+    // card, the bell, ipc, a keybind) holds until the next start or end. With rules here, the ⚙ card
+    // gets a switch for them (it writes "rulesAuto": true / false).
+    // By hand (a keybind): `ipc call rules pause` toggles the night light's pause until its rule's time ends.
+    // Without rules: `ipc call theme light | dark | toggle` (a keybind, a script) does the same by hand.
+    //
+    // light by day, dark by night (the scheme stays), a warm screen after sunset, quiet at night:
+    // "rules": [
+    //     { "from": "sunrise", "to": "sunset", "variant": "light" },
+    //     { "from": "sunset", "to": "sunrise", "variant": "dark", "nightLight": 3500 },
+    //     { "from": "23:00", "to": "07:00", "dnd": true }
+    // ],
+    //
+    // wallpapers by the weather, the time and the season (the first that holds):
+    // "rules": [
+    //     { "weather": ["snow", "sleet"], "wallpaper": "~/Pictures/wallpapers/snow/" },
+    //     { "from": "sunset", "to": "sunrise", "wallpaper": "~/Pictures/wallpapers/night/" },
+    //     { "season": "winter", "wallpaper": "~/Pictures/wallpapers/winter/" }
+    // ],
+    //
+    // by the clock, with a theme of its own late at night:
+    // "rules": [
+    //     { "from": "22:30", "to": "06:00", "theme": "nord/dark", "nightLight": 3000 },
+    //     { "from": "07:00", "to": "18:00", "variant": "light" },
+    //     { "from": "18:00", "to": "07:00", "variant": "dark" }
+    // ],
+
+    // The night light pauses (normal colours) while one of these windows is on screen: window classes
+    // (`hyprctl clients`) as case-insensitive patterns; "fullscreen": any fullscreen window too (a
+    // film in the browser, a game). Without "apps" the same list is built in.
+    "nightLightExceptions": {
+        "apps": [
+            "krita", "^gimp", "inkscape", "darktable", "rawtherapee", "digikam", "blender",
+            "kdenlive", "shotcut", "openshot", "resolve", "^obs$", "com.obsproject.studio",
+            "^mpv$", "^vlc$", "celluloid", "totem", "steam_app_", "gamescope"
+        ],
+        "fullscreen": true
+    },
+
+    // a screen too narrow for the rows (a laptop, a large scale): the steps the bar takes, in this
+    // order, until they fit, and takes back once there's room. Optional pills (cava) give way first,
+    // by themselves. "shrink <pill>": its short form (music: ▶/⏸ alone, departures: no destination,
+    // calendar: no year, system: its first value, windowTitle: 20 characters); "hide <name>": its
+    // whole box moves to a second row, which ⋯ opens under the bar, over the windows. A box's name
+    // ("lockKeys") or a pill's (its box goes). A box with the notifications stays (their popups
+    // show under it). Once these run out, more boxes move by themselves: from the rows' inner ends
+    // outwards, never a row's outermost one (the log names them). [] turns it off.
+    "giveWay": [
+        "shrink windowTitle", "shrink music", "shrink departures", "shrink calendar", "shrink system",
+        "hide windowTitle", "hide weather", "hide updates", "hide capture", "hide lockKeys",
+        "hide network", "hide bluetooth", "hide departures"
+    ],
+    // and when even that isn't enough: "row" (the second row, then the bar scrolls sideways as a last
+    // resort) or "scroll" (no second row: after the optional pills and the "shrink" steps, the bar
+    // scrolls). Scroll with the wheel over a gap, Shift+wheel anywhere, or a touchpad's sideways swipe.
+    "overflow": "row",
+
+    // The bar on every monitor: three rows of boxes. In a row,
+    //   "weather"                              a pill in a box of its own
+    //   { "clock": ["calendar", "clock"] }     a box (named "clock") with pills in it
+    //   { "lockKey": { "key": "caps" } }       a pill with settings (in a box or a row)
+    // A pill's name is its folder in pills/. Cards grow away from the screen edge: rightwards on the
+    // left, leftwards on the right, and in the centre away from the middle box (which stays
+    // centred; when the left or right row reaches into the centre, it moves aside, and back again
+    // once there's room); "grow" on a box changes that.
+    "bar": {
+        "left": [
+            "workspaces",
+            "submap",
+            { "music": ["musicClient", "cava", "music"] },
+            // "yields": steps aside while another box in the row is pinned open (the music panel)
+            { "windowTitle": { "yields": true } }
+        ],
+        "center": [
+            "launcher",
+            { "clock": ["calendar", "clock"] },
+            { "messages": ["signal", "phone", "mail", "notification"] }
+        ],
+        "right": [
+            "departures",
+            "weather",
+            "bluetooth",
+            "sound",
+            "brightness",
+            "tray",
+            { "lockKeys": [{ "lockKey": { "key": "num" } }, { "lockKey": { "key": "caps" } }] },
+            "capture",
+            "network",
+            "battery",
+            "system",
+            "updates",
+            "settings",
+            "power"
+        ]
+    }
+
+    // A monitor that should look different gets its own rows here, written out in full (they
+    // replace "bar" on that monitor); { "barEdge": "bottom" } alone keeps the bar's rows on another
+    // edge there (with rows, it places that monitor's rows given straight); false leaves a monitor
+    // without a bar:
+    // "monitors": {
+    //     "HDMI-A-1": { "left": ["workspaces"], "center": [{ "clock": ["calendar", "clock"] }], "right": [] },
+    //     "DP-1": { "barEdge": "bottom" },
+    //     "HDMI-A-2": false
+    // }
+}

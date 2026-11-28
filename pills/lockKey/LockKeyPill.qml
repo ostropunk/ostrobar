@@ -1,0 +1,44 @@
+import QtQuick
+import qs.elements
+import qs.pills.lockKey
+
+// Num Lock or Caps Lock as a small square pill for any PillBox:
+//   PillBox { LockKeyPill { key: "num" } LockKeyPill { key: "caps" } }
+// It shows the key as what it types: "1" for Num Lock, "a" / "A" for Caps Lock; while on, it takes the
+// focused colour with a tiny lock in its corner. A click switches it where the bar may press the key
+// on the keyboard (LockKeys.canSwitch: the installer's opt-in); elsewhere it only shows the state.
+ButtonPill {
+    id: root
+    property string key: "num"              // "num" or "caps"
+    readonly property bool caps: key === "caps"
+    readonly property bool locked: caps ? LockKeys.capsLock : LockKeys.numLock
+    readonly property bool switchable: caps ? LockKeys.canSwitchCaps : LockKeys.canSwitchNum
+
+    // for screen readers: "Caps Lock, on". As a switch, its checked state says on/off (not the name too)
+    accessibleName: (caps ? L.t("Caps Lock") : L.t("Num Lock")) + (switchable ? "" : ", " + (locked ? L.t("on") : L.t("off")))
+    Accessible.role: switchable ? Accessible.CheckBox : Accessible.StaticText
+    Accessible.checkable: switchable
+    Accessible.checked: locked
+
+    active: locked
+    clickable: switchable
+    fixedWidth: Theme.pillHeight
+    onClicked: if (switchable) LockKeys.toggle(key)
+
+    Glyph {
+        anchors.centerIn: parent
+        anchors.horizontalCenterOffset: root.locked ? -Theme.px(2) : 0     // (room for the lock)
+        text: root.caps ? (root.locked ? "A" : "a") : "1"
+        font.bold: root.locked
+        color: root.locked ? Theme.buttonText : (root.hovered && root.switchable ? Theme.text : Theme.textDim)
+    }
+    Glyph {     // the tiny lock while it's on
+        visible: root.locked
+        anchors.right: parent.right; anchors.top: parent.top
+        anchors.rightMargin: Theme.px(3); anchors.topMargin: Theme.px(2)
+        text: Theme.icon("locked")
+        font.pixelSize: Theme.px(7)
+        color: Theme.buttonText
+        opacity: 0.8
+    }
+}

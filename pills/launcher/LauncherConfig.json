@@ -1,0 +1,14 @@
+// LauncherPill: apps, maths, websites, web search, emoji and symbols, the clipboard history.
+// What it needs besides Quickshell, and its settings with their defaults. Change a setting
+// in config.json, not here: { "launcher": { "browser": "zen-browser", "search": "" } }.
+{
+    "dependencies": ["python", "libqalculate", "rofimoji", "noto-fonts-emoji", "noto-fonts-extra", "wl-clipboard", "cliphist", "kitty", "xdg-utils"],
+    "settings": {
+        // the browser websites open in, as a command ("firefox", "zen-browser"); "" = your default
+        // browser (xdg-open; xdg-settings set default-web-browser firefox.desktop changes it)
+        "browser": "",
+        // where a web search goes: an address, %s = the words; "" = the browser's own search engine
+        // (Firefox-based browsers: Firefox, Zen, LibreWolf …; needs "browser" set)
+        "search": "https://duckduckgo.com/?q=%s"
+    }
+}

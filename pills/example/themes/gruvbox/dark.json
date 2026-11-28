@@ -1,0 +1,6 @@
+// Only while Gruvbox dark is on: wins over default.json, key by key.
+{
+    "colors": {
+        "icon": "yellow"
+    }
+}

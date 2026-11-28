@@ -1,0 +1,94 @@
+// What every theme shares unless it says otherwise: the icons, the font, the sizes, the animation.
+// A theme says  "inherits": "base"  and then only needs its colours; anything it does set wins.
+{
+    "name": "Base",
+
+    // the bar's icons, by name (Theme.icon("bell")): any text works, a Nerd Font glyph or an emoji
+    "icons": {
+        // general
+        "close": "", "check": "", "plus": "", "minus": "", "chevronLeft": "",
+        "chevronRight": "", "warning": "", "restart": "", "search": "󰍉", "home": "󰋜", "find": "",
+        "settings": "󰒓", "more": "󰇘", "refresh": "󰑐", "updates": "󰏗", "cpu": "󰻠", "memory": "󰘚", "temperature": "󰔏", "gpu": "󰢮", "clipboard": "󰅌", "camera": "󰄀", "record": "󰑊", "area": "󰨾", "window": "󰖲", "stop": "󰓛", "star": "󰓎", "accessibility": "󰋦", "starOutline": "󰓒", "best": "★", "image": "󰋩",
+        "location": "", "moon": "",
+        // bar
+        "workspace": "", "workspaceShown": "", "workspace.krita": "", "workspace.music": "󰎆", "workspace.musik": "󰎆",
+        "workspace.steam": "", "workspace.signal": "", "workspace.discord": "", "signal": "",
+        "musicClient": "󰎆", "network": "󰖟", "locked": "", "unlocked": "", "power": "⏻",
+        "suspend": "󰒲", "hibernate": "󰋊", "reboot": "", "shutdown": "⏻",
+        // clock
+        "calendar": "", "clock": "", "timer": "", "alarm": "", "alarmOff": "", "alarmClock": "󰀠",
+        "snooze": "",
+        // music
+        "play": "", "pause": "", "previous": "", "next": "", "shuffle": "", "repeat": "",
+        "repeatOne": "󰑘", "musicNote": "", "queue": "", "playlists": "", "playlist": "󰲹",
+        // notifications
+        "bell": "󰂚", "bellOff": "󰂛", "bellNone": "󰂜", "dismiss": "󰅖", "reply": "󰑚",
+        "openExternal": "󰏌", "send": "󰒊",
+        // launcher
+        "app": "󰀻", "web": "󰖟", "calculator": "󰃬", "emoji": "󰞅", "kaomoji": "󰇵", "symbols": "󰏉",
+        "copied": "󰄬",
+        // mail
+        "mail": "󰇰", "mailUnread": "󰇮", "mailRead": "󰇯", "mailLocked": "󰌾", "mailError": "󰀦",
+        "compose": "󰏫", "replyAll": "󰼋", "forward": "󰒫", "archive": "󰀼", "trash": "󰆴",
+        "attachment": "󰁦", "fullscreen": "󰊓", "fullscreenExit": "󰊔", "folderInbox": "󰇰",
+        "folderStarred": "󰓎", "folderImportant": "󰋔", "folderSent": "󰒊", "folderDrafts": "󰘓",
+        "folderAll": "󰇱", "folderJunk": "󰀧", "folderTrash": "󰆴", "folder": "󰌕",
+        // bluetooth and sound
+        "bluetooth": "󰂯", "bluetoothConnected": "󰂱", "bluetoothOff": "󰂲", "headset": "󰋎",
+        "headphones": "󰋋", "gamepad": "󰺵", "keyboard": "󰌌", "mouse": "󰍽", "phone": "󰏲",
+        "battery": ["󰂎", "󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"], "speaker": "󰓃",
+        "batteryCharging": ["󰢟", "󰢜", "󰂆", "󰂇", "󰂈", "󰢝", "󰂉", "󰢞", "󰂊", "󰂋", "󰂅"],
+        "powerSaver": "󰌪", "powerBalanced": "󰗑", "powerPerformance": "󰓅",
+        // brightness: the screen (dim … bright) and the keyboard's light
+        "brightness": ["󰃞", "󰃟", "󰃠"], "keyboardLight": "󰌌",
+        "monitor": "󰍹", "volumeMute": "󰖁", "volumeLow": "󰕿", "volumeMid": "󰖀", "volumeHigh": "󰕾",
+        "mic": "󰍬", "micOff": "󰍭", "current": "󰄬",
+        // SL
+        "bus": "", "tram": "󰔭", "metro": "", "train": "", "ferry": "󰈓", "ship": "", "taxi": "",
+        "walk": "󰖃", "notify": "", "notifyOff": "",
+        // weather
+        "weatherClear": "󰖙", "weatherClearNight": "󰖔", "weatherPartlyCloudy": "󰖕",
+        "weatherPartlyCloudyNight": "󰼱", "weatherCloudy": "󰖐", "weatherFog": "󰖑",
+        "weatherShowers": "󰼳", "weatherShowersNight": "󰖗", "weatherRain": "󰖗",
+        "weatherHeavyRain": "󰖖", "weatherThunder": "󰙾", "weatherSleet": "󰙿",
+        "weatherSnowShowers": "󰼶", "weatherSnowShowersNight": "󰖘", "weatherSnow": "󰖘", "cloudy": "󰖐",
+        "wind": "󰖝", "precipitation": "󰖗", "humidity": "󰖎", "sunrise": "󰖜", "sunset": "󰖛"
+    },
+
+    // what colours mean, as the names of the theme's own colours (or palette names, or "#rrggbb").
+    // A theme sets any of them in its "colors" to choose differently, e.g. "accent": "blue".
+    "colors": {
+        "accent": "aqua",       // focus, links, hover, what's open or selected
+        "highlight": "green",   // the current one: today, the playing track, a toggle that's on, progress
+        "success": "green",     // running, done, fine
+        "warning": "yellow",    // needs a look: new, paused, snoozed, limited
+        "error": "red",         // errors, critical, ringing, offline, muted
+        "textOnAccent": "bg"        // text on an accent- or hue-coloured background
+    },
+
+    // size: the bar's own text; sizes: the named ones cards use (Theme.fs("small")), all in px at 100 %
+    "font": { "family": "Hurmit Nerd Font", "size": 14,
+              "sizes": { "tiny": 10, "small": 11, "body": 12, "medium": 13, "title": 16 } },
+    // radius: a closed box; cardRadius: an open card or panel; tabRadius: the tabs' corners along
+    // an open card. boxGap: between the boxes on the bar. panelGap: bar → panel (the bridge's
+    // length); flareTop / flareBottom: the bridge's curves into the box and into the panel;
+    // panelMargin: a panel's distance from the screen's edges. config.json's "look" (the settings
+    // card's sliders) can set any of them, and "animation", over the theme.
+    "sizes": {
+        "barHeight": 34, "pillHeight": 24, "radius": 5,
+        "cardRadius": 12, "tabRadius": 8, "boxGap": 4,
+        "panelGap": 14, "flareTop": 5, "flareBottom": 9, "panelMargin": 12,
+        // the steps everything else is made of: gaps and margins are ½–8 units, cards and fields
+        // columns wide (Theme.space(k), Theme.card("S"), Theme.cols(k))
+        "unit": 4, "column": 200
+    },
+    "animation": { "duration": 280 },
+
+    // the rest of the desktop (theming/, docs/reference/theme-apps.md): the apps' font
+    // (GTK, Qt, kitty; monospace: kitty and GTK's monospace) and their icon theme (GTK, Qt) on a dark
+    // and on a light theme. Hyprland's tab bar uses the bar's own font (above).
+    "desktop": {
+        "font": { "family": "Hurmit Nerd Font Mono", "monospace": "Hurmit Nerd Font Mono", "size": 11 },
+        "icons": { "dark": "Papirus-Dark", "light": "Papirus-Light" }
+    }
+}

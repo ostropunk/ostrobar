@@ -1,0 +1,44 @@
+// Catppuccin (Mocha), https://catppuccin.com/palette
+// Icons, font and sizes come from themes/base.json. What each colour is for: docs/reference/theme-files.md, "Colours".
+{
+    "name": "Catppuccin", "variant": "Mocha", "order": 4,
+    "inherits": "base",
+    "desktop": { "nvim": "catppuccin-mocha" },     // its nvim colour scheme (theming/)
+
+    "palette": {
+        "base": "#1e1e2e", "mantle": "#181825", "surface0": "#313244", "surface1": "#45475a", "surface2": "#585b70",
+        "overlay0": "#6c7086", "overlay1": "#7f849c", "subtext0": "#a6adc8", "subtext1": "#bac2de", "text": "#cdd6f4",
+        "red": "#f38ba8", "peach": "#fab387", "yellow": "#f9e2af", "green": "#a6e3a1", "teal": "#94e2d5",
+        "blue": "#89b4fa", "mauve": "#cba6f7",
+        "focusedBg": "#585b70",   // surface2: the focused workspace
+        "urgentBg": "#8c4a6b",   // a darker pink, for light text on it
+        "mutedBg": "#3e5a80"    // a darker blue, for light text on it
+    },
+
+    "colors": {
+        "bg": "base",             // pills and cards
+        "bgRaised": "surface0",   // rows, tabs, fields on a card
+        "bgHigh": "surface1",     // hover on raised things, chips, separators
+        "border": "surface2",     // card borders, selected chips
+        "bgSelect": "overlay0",   // text selection
+
+        "text": "text",
+        "textSoft": "subtext1",
+        "textDim": "subtext0",
+        "textFaint": "overlay1",
+
+        "red": "red",
+        "orange": "peach",
+        "yellow": "yellow",
+        "green": "green",
+        "aqua": "teal",
+        "blue": "blue",
+        "purple": "mauve",
+
+        "buttonText": "text",     // workspace names, a hovered icon
+        "buttonHover": "mauve",
+        "focused": "focusedBg",   // the focused workspace, a shown special workspace
+        "urgent": "urgentBg",
+        "muted": "mutedBg"        // do not disturb, muted sound
+    }
+}

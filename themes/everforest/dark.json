@@ -1,0 +1,42 @@
+// Everforest (dark, medium), with the workspace and music colours carried over from waybar.
+// How themes work: docs/how-to/make-a-theme.md; what each colour is for: docs/reference/theme-files.md.
+{
+    "name": "Everforest", "variant": "Dark", "order": 1,
+    "inherits": "base",     // icons, font and sizes: themes/base.json
+    "desktop": { "nvim": "everforest" },     // its nvim colour scheme (theming/)
+
+    // the theme's own colours; "colors" below can name these instead of repeating them
+    "palette": {
+        "bg0": "#2D353B", "bg1": "#343F44", "bg2": "#3D484D", "bg3": "#475258", "bg4": "#4F585E",
+        "fg": "#D3C6AA", "grey0": "#7A8478", "grey1": "#859289", "grey2": "#9DA9A0",
+        "red": "#E67E80", "orange": "#E69875", "yellow": "#DBBC7F", "green": "#A7C080",
+        "aqua": "#83C092", "blue": "#7FBBB3", "purple": "#D699B6",
+        // gruvbox, from waybar
+        "gbFg": "#ebdbb2", "gbGrey": "#665c54", "gbYellow": "#d79921",
+        "gbPurple": "#b16286", "gbBlue": "#458588"
+    },
+
+    // what the bar uses: each a palette name or a colour
+    "colors": {
+        "bg": "bg0",            // pills and cards
+        "bgRaised": "bg1",      // rows, tabs, fields on a card
+        "bgHigh": "bg2",        // hover on raised things, chips, separators
+        "border": "bg3",        // card borders, selected chips
+        "bgSelect": "bg4",      // text selection
+
+        "text": "fg",
+        "textSoft": "grey2",
+        "textDim": "grey1",
+        "textFaint": "grey0",
+
+        // hues, for whatever is told apart by colour (calendars, weather, train lines, states)
+        "red": "red", "orange": "orange", "yellow": "yellow", "green": "green",
+        "aqua": "aqua", "blue": "blue", "purple": "purple",
+
+        "buttonText": "gbFg",   // workspace names, a hovered icon
+        "buttonHover": "gbYellow",
+        "focused": "gbGrey",    // the focused workspace, a shown special workspace
+        "urgent": "gbPurple",
+        "muted": "gbBlue"       // do not disturb, muted sound
+    }
+}

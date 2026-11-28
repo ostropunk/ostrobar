@@ -1,0 +1,10 @@
+// TrayPill: the system tray, one button per icon.
+// What it needs besides Quickshell, and its settings with their defaults. Change a setting
+// in config.json, not here: { "tray": { "hiddenIds": […] } }.
+{
+    "dependencies": [],
+    "settings": {
+        // tray icons left out, by their id (the bar has its own network and Bluetooth pills)
+        "hiddenIds": ["nm-applet", "blueman"]
+    }
+}

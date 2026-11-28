@@ -1,0 +1,13 @@
+// CavaPill: audio bars in the theme's colours while something plays (hidden otherwise). cava runs
+// with its own config (in the bar's state folder), only while a player plays. What it needs besides
+// Quickshell, and its settings with their defaults. Change a setting in config.json, not here:
+// { "cava": { "bars": 16 } }.
+{
+    "dependencies": ["cava", "pipewire"],
+    "settings": {
+        "bars": 12,         // 2–64
+        "framerate": 30,    // 10–60 frames a second
+        "direction": "up",  // the bars in the pill: "up", "down" or "center" (out from the middle)
+        "optional": true    // on a narrow screen it gives way first (and comes back with room for it all)
+    }
+}

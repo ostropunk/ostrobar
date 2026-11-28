@@ -1,0 +1,14 @@
+// The pythonExample pill's own text in Romanian (pill.t in pill.py; the bar's languages/ro.json is
+// looked in after this one).
+{
+    "strings": {
+        "Disks": "Discuri",
+        "%1 GB free": "%1 GB liberi",
+        "%1: not there": "%1: nu există",
+        "open": "deschide",
+        "Free space in the bar": "Spațiu liber în bară",
+        "Too full at": "Prea plin de la",
+        "checked %1": "verificat %1",
+        "Check again": "Verifică din nou"
+    }
+}

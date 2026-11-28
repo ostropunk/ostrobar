@@ -1,0 +1,1825 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.elements
+
+// Settings for the whole bar, as a pill for any PillBox:
+//   tab   : ⚙
+//   hover : a card with the themes (a row per scheme, a chip per variant, in its own colours) and the
+//           rules switch; click pins it. "All settings →": a big panel with every section (look, bar,
+//           dates, units, pills, apps, rules, wallpaper; Settings.qml for its commands)
+// A choice is written into config.json (Config.setValue, setMembers: only that entry), so the file always says what's on, and
+// the bar follows it like after any edit of the file. Sizes go into its "look", over the theme's;
+// while a slider moves, the bar shows it at once (Theme.lookPreview) and the file is written when
+// it stops.
+CardPill {
+    id: root
+    accessibleName: L.t("Settings")      // for screen readers
+
+    readonly property int rowHeight: Theme.px(30)
+    // the themes (a folder per scheme in themes/, a file per variant) and the languages (languages/;
+    // adding one: languages/README.md): Catalog.qml lists them, again each time the card opens
+    readonly property int themeCount: Catalog.schemes.length
+
+    // the sizes the card offers: config.json's "look" keys (Theme.size), with their slider's range
+    readonly property var lookRows: [
+        // (ranges: Theme.lookRanges, the same the bar holds config.json's values to)
+        { key: "scale",      label: "Size",         unit: "%",  step: 5, def: 100 },
+        { key: "animation",  label: "Animation",    unit: "ms", step: 10, def: 280 },
+        { key: "radius",     label: "Box corners",  unit: "px", step: 1, def: 5 },
+        { key: "cardRadius", label: "Card corners", unit: "px", step: 1, def: 12 },
+        { key: "boxGap",     label: "Box spacing",  unit: "px", step: 1, def: 4 },
+        { key: "panelGap",   label: "Panel gap",    unit: "px", step: 1, def: 14 },
+        { key: "opacity",    label: "Background",   unit: "%",  step: 5, def: 100 }
+    ]
+    // a size being changed: shown at once, written to config.json once it rests
+    property var pending: ({})
+    function preview(key, v) {
+        pending = Object.assign({}, pending, { [key]: v });
+        Theme.lookPreview = pending;
+        writeTimer.restart();
+    }
+    function commit() {
+        writeTimer.stop();
+        if (!Object.keys(pending).length) return;
+        Config.setMembers("look", pending);     // only the sizes changed: the rest of "look" stays as written
+        pending = ({});
+        Theme.lookPreview = ({});
+    }
+    function dropPreview(key) {   // forget a value that was only being tried (Esc in a field)
+        const p = Object.assign({}, pending);
+        delete p[key];
+        pending = p;
+        Theme.lookPreview = p;
+        if (!Object.keys(p).length) writeTimer.stop();
+    }
+    function resetSize(key) {   // back to the theme's
+        commit();
+        Config.setMembers("look", { [key]: null });
+    }
+    Timer { id: writeTimer; interval: 700; onTriggered: root.commit() }
+    // a slider or a number field used on a card that's only hovered: pin it (hover would close it
+    // mid-drag) and take the keyboard with it. Only then: once pinned, the card's click-outside
+    // grab is up, and claiming would pause it, which hands the keyboard back to the last window.
+    function pinForInput() { if (!pinned) { pin(); claimKeyboard() } }
+    onOpenChanged: if (!open) { commit(); fontPicking = "" } else { Catalog.refresh(); if (!fontList.running) fontList.running = true }
+
+    // ── fonts (config.json "fonts"): the installed families, read when the card opens ──
+    property var families: []           // every family (fc-list : family)
+    property var monoFamilies: []       // the monospaced ones
+    // the bar's own font must have its icons (Nerd Font glyphs, which Qt doesn't take from another
+    // font): one from each range the icons use (Seti, Font Awesome, Material Design)
+    property var iconFamilies: []
+    property string fontPicking: ""     // the row whose list is open: "bar" | "desktop" | "monospace"
+    readonly property var fontRows: [
+        { key: "bar",       label: "Bar",       theme: Theme.theme.font?.family ?? "" },
+        { key: "desktop",   label: "Apps",      theme: Theme.theme.desktop?.font?.family ?? "" },
+        { key: "monospace", label: "Monospace", theme: Theme.theme.desktop?.font?.monospace ?? Theme.theme.desktop?.font?.family ?? "" }
+    ]
+    function setFont(key, family) {   // "" = the theme's
+        Config.setMembers("fonts", { [key]: family || null });
+        fontPicking = "";
+    }
+    Process {
+        id: fontList
+        // all families, the monospaced ones (spacing 100), the ones with the icons; "--" between
+        command: ["sh", "-c", "f='%{family[0]}\\n'; fc-list --format \"$f\" | sort -u; echo --; "
+                  + "fc-list :spacing=100 --format \"$f\" | sort -u; echo --; fc-list ':charset=ee27 f001 f0f36' --format \"$f\" | sort -u"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const [all, mono, icons] = text.split("\n--\n");
+                const clean = t => (t ?? "").split("\n").map(l => l.trim()).filter(l => l);
+                root.families = clean(all);
+                root.monoFamilies = clean(mono);
+                root.iconFamilies = clean(icons);
+            }
+        }
+    }
+
+    peekWidth: Theme.card("S")
+    // what changed in what's installed (Installs): apps that could follow the theme, pills whose
+    // packages are gone; a dot on ⚙, rows in the card with the same choices as the notifications
+    readonly property var newApps: Installs.apps
+    readonly property var brokenPills: Installs.pills
+    peekHeight: peek ? peek.cardHeight : Theme.px(300)       // (from the card's rows: peekView)
+
+    // ── All settings: a big panel with every section (the card's tabs and the set-once ones) ──
+    // Opened by the card's "All settings" or `ipc call settings open`; a click on ⚙ pins the card.
+    property bool allSettings: false
+    property string section: "theme"
+    readonly property var sections: [
+        { key: "theme",    label: L.t("Theme"),    icon: "moon",        page: themePage },
+        { key: "look",     label: L.t("Look"),     icon: "monitor",     page: lookPage },
+        { key: "access",   label: L.t("Accessibility"), icon: "accessibility", page: accessPage },
+        { key: "bar",      label: L.t("Bar"),      icon: "window",      page: barPage },
+        { key: "dateTime", label: L.t("Date and time"), icon: "calendar",    page: dateTimePage },
+        { key: "units",    label: L.t("Units"),    icon: "temperature", page: unitsPage },
+        { key: "pills",    label: L.t("Pills"),    icon: "app",         page: pillsPage },
+        { key: "apps",     label: L.t("Apps in the theme"), icon: "star", page: appsPage },
+        { key: "rules",    label: L.t("Rules"),    icon: "clock",       page: rulesPage },
+        { key: "wallpaper", label: L.t("Wallpaper"), icon: "image",     page: wallpaperPage }
+    ]
+    onSectionChanged: { if (full) full.sectionViewItem.contentY = 0; sayLater.restart() }
+    // for screen readers: the section ("Utseende, avsnitt 2 av 9"), when it changes and when the panel opens
+    function sectionSpoken() {
+        return L.t("%1, section %2 of %3", currentSection.label, sections.findIndex(s => s.key === section) + 1, sections.length);
+    }
+    Timer {   // (a moment: ↑/↓ held goes through several)
+        id: sayLater; interval: 120
+        // (the bar's keyboard navigation says its own: the section's row)
+        onTriggered: if (root.allSettings && root.mode === 2 && !(root.window?.navActive ?? false)) root.Accessible.announce(root.sectionSpoken(), Accessible.Assertive)
+    }
+    onAllSettingsChanged: if (allSettings) sayLater.restart()
+    // Esc in a section (on a chip or a field): back to the list of sections; Esc there closes.
+    // With the bar's keyboard navigation: back to the list, on the section you were in
+    function navBack() {
+        if (!allSettings || !window?.navItem || !inSection(window.navItem)) return false;
+        return full?.sectionListItem ?? false;
+    }
+    function inSection(it) { const v = full?.sectionViewItem; if (!v) return false; for (; it; it = it.parent) if (it === v) return true; return false }
+    readonly property var currentSection: sections.find(s => s.key === section) ?? sections[0]
+    fullOn: allSettings
+    fullStyle: "panel"
+    panelAlign: "screen"     // big and centred, on its own: no bridge to ⚙
+    fullWidth: Theme.card("XL")
+    fullHeight: Math.min(Theme.px(720), (window?.screen?.height ?? 900) - Theme.barHeight - Theme.panelGap - Theme.panelMargin)
+    function openAll(key) {
+        if (key && sections.some(s => s.key === key)) section = key;
+        if (mode === 2 && allSettings) return;
+        if (mode === 0) { allSettings = true; pin(); return }
+        reopening = true;       // (the card closes only to open again as the panel)
+        close();                // the card first: it goes, then the panel comes
+        reopen.restart();
+    }
+    Timer { id: reopen; interval: 200; onTriggered: { root.allSettings = true; root.pin(); root.reopening = false } }
+    // ── the apps that can follow the theme and are installed (install.py --apps --list), read while
+    // their section is open and again after a change ──
+    property var appList: []
+    function readApps() { if (!appsProc.running) appsProc.running = true }
+    Process {
+        id: appsProc
+        command: ["python3", Quickshell.shellPath("commands/install.py"), "--apps", "--list"]   // (not -I: it imports its neighbours)
+        environment: ({ OSTROBAR_LANG: L.lang })
+        stdout: StdioCollector { onStreamFinished: { try { root.appList = JSON.parse(text) } catch (e) {} } }
+    }
+    Connections { target: Config; function onThemeAppsChanged() { if (root.fullShown && root.section === "apps") root.readApps() } }
+    Connections { target: Installs; function onAppsChanged() { if (root.fullShown && root.section === "apps") root.readApps() } }
+    // the names the bar gives the ones that aren't a program of their own
+    function appTitle(a) {
+        return ({ gtk: L.t("GTK apps"), qt: L.t("Qt and KDE apps"), hyprlock: L.t("the lock screen (hyprlock)"),
+                  wallpaper: L.t("the wallpaper (hyprpaper)"), sddm: L.t("the login screen (SDDM)") })[a.app] ?? a.title;
+    }
+    // on: an app that reads the theme through a line in its own config and hasn't got it gets it, the
+    // login screen its SDDM theme (a terminal shows install.py doing it, sudo for SDDM); off: its own
+    // colours again (the login screen: its theme taken out, the one before back)
+    // (a terminal: the panel closes, so the terminal gets the keyboard; Hyprland gives a new window
+    // focus only while no layer holds it)
+    function setApp(a, on) {
+        if (on && a.line && !a.hooked) { root.close(); Installs.setUp([a.app]) }
+        else if (!on && a.app === "sddm" && a.hooked) { root.close(); Installs.removeLoginScreen() }
+        else Config.setMembers("themeApps", { [a.app]: on });
+    }
+    Connections { target: Installs; function onSetUpDone() {     // (the panel may be closed: read for its next opening)
+        if (root.section === "apps") root.readApps();
+        if (root.section === "access") root.readAccess();
+    } }
+
+    // ── the accessibility aids the installer sets up (install.py --access --status: the ones set up now);
+    // "Choose and set up" runs install.py --access in a terminal. The labels are the installer's ──
+    readonly property var accessNeeds: [
+        { key: "screenReader", label: "Screen reader (Orca; Super+Alt+S turns it on and off)" },
+        { key: "zoom",         label: "Zoom (Super+Alt+8 on and off, Super+Alt+= or + and Super+Alt+- closer and further)" },
+        { key: "largeText",    label: "Large text (the bar and GTK apps at 125 %)" },
+        { key: "highContrast", label: "High contrast (the bar's High contrast theme, GTK apps too)" },
+        { key: "reduceMotion", label: "Reduced motion (no animations in the bar, Hyprland or GTK apps)" },
+        { key: "bigCursor",    label: "Large cursor" },
+        { key: "osk",          label: "On-screen keyboard (squeekboard, shown when you type in a text field)" }
+    ]
+    property var accessOn: []
+    function readAccess() { if (!accessProc.running) accessProc.running = true }
+    Process {
+        id: accessProc
+        command: ["python3", Quickshell.shellPath("commands/install.py"), "--access", "--status"]
+        stdout: StdioCollector { onStreamFinished: { try { root.accessOn = JSON.parse(text).on } catch (e) {} } }
+    }
+
+    // the card (hover, a click on ⚙) is the quick one: back to it once the panel has gone
+    Timer { id: backToCard; interval: 400; onTriggered: root.allSettings = false }
+    onModeChanged: {
+        if (mode === 0) { if (!reopen.running) backToCard.restart() }
+        else backToCard.stop();
+        if (mode === 1) allSettings = false;
+    }
+    onClicked: if (mode === 0) { reopen.stop(); allSettings = false }
+    Connections {
+        target: Settings
+        function onOpenRequested(key) { if (root.here) root.openAll(key) }
+        function onToggleRequested() { if (root.here) { if (root.mode === 2 && root.allSettings) root.close(); else root.openAll("") } }
+        function onCloseRequested() { if (root.here && root.allSettings) root.close() }
+    }
+    onKeyPressed: e => {
+        if (!allSettings || mode !== 2 || !full) return;
+        const sectionView = full.sectionViewItem;
+        if (e.key === Qt.Key_Escape && inSection(sectionView.Window.activeFocusItem)) {
+            root.focusCard();           // off the chip, back on the panel: ↑/↓ change the section again
+            sayLater.restart();
+            e.accepted = true;
+            return;
+        }
+        // in the section (a chip, a field): ↑/↓ go back and forth like Shift+Tab / Tab
+        if ([Qt.Key_Up, Qt.Key_Down].includes(e.key) && inSection(sectionView.Window.activeFocusItem)) {
+            const next = sectionView.Window.activeFocusItem.nextItemInFocusChain(e.key === Qt.Key_Down);
+            if (next && inSection(next)) next.forceActiveFocus(e.key === Qt.Key_Down ? Qt.TabFocusReason : Qt.BacktabFocusReason);
+            e.accepted = true;
+            return;
+        }
+        const i = sections.indexOf(currentSection);
+        if (e.key === Qt.Key_Down || e.key === Qt.Key_J && Config.keyboardVim) { section = sections[Math.min(sections.length - 1, i + 1)].key; e.accepted = true }
+        else if (e.key === Qt.Key_Up || e.key === Qt.Key_K && Config.keyboardVim) { section = sections[Math.max(0, i - 1)].key; e.accepted = true }
+        else if (e.key === Qt.Key_PageDown || e.key === Qt.Key_PageUp) {     // the section, a page at a time
+            const v = sectionView, step = (e.key === Qt.Key_PageDown ? 1 : -1) * (v.height - 60);
+            v.contentY = Math.max(0, Math.min(v.contentHeight - v.height, v.contentY + step));
+            e.accepted = true;
+        }
+    }
+    property bool sureReset: false      // "Reset to defaults": a second click within a few seconds
+    Timer { id: unsureReset; interval: 4000; onTriggered: root.sureReset = false }
+    tabInset: Theme.px(10)
+    tab: Glyph {
+        id: gear
+        y: Math.round((parent.height - implicitHeight) / 2)
+        text: Theme.icon("settings")
+        color: root.open ? Theme.accent : root.tabHovered ? Theme.buttonText : Theme.text
+        Behavior on color { ColorAnimation { duration: Theme.ms(150) } }
+        Rectangle {     // something waits in the card (an app that could follow the theme)
+            visible: root.newApps.length > 0 || root.brokenPills.length > 0
+            width: Theme.px(6); height: Theme.px(6); radius: Theme.px(3)
+            x: gear.implicitWidth - Theme.px(3); y: Theme.px(1)
+            color: Theme.accent
+        }
+    }
+
+    // a row of chips for one entry of a top-level object in config.json ("dateTime": { "clock" }):
+    // [value, label] each. `language`: the value the language and place give when it's not set
+    // (marked *, and on while nothing is set); choosing it, or the default's value, takes the
+    // entry out of your file again, so it follows the language
+    component Choices: Flow {
+        id: ch
+        readonly property string cardLayout: "flow"     // ←/→ along the chips, ↑/↓ line to line
+        property string group
+        property string key
+        property var options: []
+        property var language: undefined
+        property var sameAs: ({})          // a value without a chip of its own → the chip that looks the same
+        readonly property var current: { const g = Config.data[group]; return g && typeof g === "object" ? g[key] ?? "" : "" }
+        function isOn(v) { return current === v || sameAs[current] === v || current === "" && v === language }
+        function choose(v) {
+            const d = Config.defaults[group]?.[key];
+            Config.setMembers(group, { [key]: v === d || v === language ? null : v });
+        }
+        x: Theme.px(6); width: parent ? parent.width - Theme.px(12) : 0
+        spacing: Theme.space(1.5)
+        Repeater {
+            model: ch.options
+            Chip {
+                required property var modelData
+                text: modelData[1] + (modelData[0] === ch.language ? " *" : "")
+                selected: ch.isOn(modelData[0])
+                accent: Theme.accent
+                onClicked: if (!selected) ch.choose(modelData[0])
+            }
+        }
+    }
+    component Gap: Item { width: Theme.px(1); height: Theme.px(14) }
+    // a small text field: Enter or leaving it hands over what's typed (`done`), Esc puts it back
+    component Field: Rectangle {
+        id: fld
+        property string value                // what's set now
+        property string placeholder
+        signal picked(string text)
+        width: Theme.px(120); height: Theme.px(24); radius: Theme.px(6)
+        color: Theme.bg
+        border.width: Theme.px(1); border.color: input.activeFocus ? Theme.accent : Theme.border
+        TextInput {
+            id: input
+            anchors.fill: parent; anchors.leftMargin: Theme.space(1.5); anchors.rightMargin: Theme.space(1.5)
+            verticalAlignment: TextInput.AlignVCenter
+            clip: true
+            selectByMouse: true
+            activeFocusOnTab: true
+            Accessible.name: fld.placeholder
+            Accessible.ignored: !visible
+            color: Theme.text; selectionColor: Theme.bgSelect
+            font.family: Theme.font; font.pixelSize: Theme.fs("small")
+            text: fld.value
+            Connections { target: fld; function onValueChanged() { if (!input.activeFocus) input.text = fld.value } }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: !input.text && !input.activeFocus
+                text: fld.placeholder
+                color: Theme.textFaint
+                font: input.font
+            }
+            function hand() { if (text.trim() !== fld.value) fld.picked(text.trim()) }
+            Keys.onReturnPressed: e => { hand(); fld.forceActiveFocus(); e.accepted = true }
+            Keys.onEnterPressed: e => { hand(); fld.forceActiveFocus(); e.accepted = true }
+            Keys.onEscapePressed: e => { text = fld.value; root.focusCard(); e.accepted = true }   // put back, and out to the sections
+            onActiveFocusChanged: if (!activeFocus) hand()
+        }
+    }
+    // one setting of a pill: on/off chips, or a field (a text, a number, a list as "a, b");
+    // an object (a stop …) is shown, set elsewhere (its card, its setup)
+    component PillSetting: Column {
+        id: ps
+        readonly property string cardLayout: "list"
+        property string pillType
+        property string key
+        property var fallback
+        property var own                    // undefined: not set, the default is on
+        property string note
+        property var options: []            // [[value, what]] the comments list: chips instead of a field
+        property var unusedWith: v => []    // the settings a value leaves without use (taken out with it)
+        readonly property bool isSet: own !== undefined
+        readonly property var value: isSet ? own : fallback
+        readonly property string kind: typeof fallback === "boolean" ? "bool" : typeof fallback === "number" ? "number"
+                                     : fallback && typeof fallback === "object" && typeof fallback.length === "number" ? "list" : fallback !== null && typeof fallback === "object" ? "object" : "text"
+        // (a list arrives as a QML sequence, not an Array: Array.from)
+        function shown(v) { return kind === "list" ? Array.from(v ?? []).join(", ") : kind === "object" ? (v?.name ?? JSON.stringify(v)) : String(v ?? "") }
+        function write(v) {
+            const same = JSON.stringify(v) === JSON.stringify(kind === "list" ? Array.from(fallback) : fallback);
+            if (same && !isSet) return;
+            const changes = { [key]: same ? null : v };
+            for (const k of unusedWith(v)) changes[k] = null;
+            Config.setPill(pillType, changes);
+        }
+        function fromText(t) {
+            t = t.trim();
+            if (kind === "number") { const n = Number(t); return t === "" || isNaN(n) ? undefined : n }
+            if (kind === "list") {
+                const items = t ? t.split(",").map(x => x.trim()).filter(x => x) : [];
+                return Array.from(fallback).some(x => typeof x === "number") ? items.map(Number) : items;
+            }
+            return t;
+        }
+        Item {
+            width: ps.width; height: Theme.px(30)
+            Text {
+                x: Theme.px(8); width: Theme.px(150); anchors.verticalCenter: parent.verticalCenter
+                elide: Text.ElideRight
+                text: ps.key
+                color: ps.isSet ? Theme.text : Theme.textSoft
+                font.family: Theme.font; font.pixelSize: Theme.fs("small")
+            }
+            Row {
+                x: Theme.px(164); anchors.verticalCenter: parent.verticalCenter
+                visible: ps.kind === "text" && ps.options.length > 0
+                spacing: Theme.space(1.5)
+                Repeater {
+                    model: ps.options
+                    Chip {
+                        required property var modelData
+                        text: modelData[2] ?? (modelData[0] || L.t("(empty)"))     // (a label of its own: opensAs' "its own")
+                        selected: ps.value === modelData[0]
+                        accent: Theme.accent
+                        onClicked: ps.write(modelData[0])
+                    }
+                }
+            }
+            Row {
+                x: Theme.px(164); anchors.verticalCenter: parent.verticalCenter
+                visible: ps.kind === "bool"
+                spacing: Theme.space(1.5)
+                Chip { text: L.t("on"); selected: ps.value === true; accent: Theme.accent; onClicked: ps.write(true) }
+                Chip { text: L.t("off"); selected: ps.value === false; accent: Theme.accent; onClicked: ps.write(false) }
+            }
+            Rectangle {
+                visible: ps.kind !== "bool" && !(ps.kind === "text" && ps.options.length > 0)
+                x: Theme.px(164); width: parent.width - x - Theme.px(28); height: Theme.px(24); radius: Theme.px(6)
+                anchors.verticalCenter: parent.verticalCenter
+                color: ps.kind === "object" ? "transparent" : Theme.bgRaised
+                border.width: Theme.px(1); border.color: field.activeFocus ? Theme.accent : "transparent"
+                TextInput {
+                    id: field
+                    Accessible.name: ps.key
+                    Accessible.ignored: !visible
+                    anchors.fill: parent; anchors.leftMargin: Theme.space(2); anchors.rightMargin: Theme.space(2)
+                    verticalAlignment: TextInput.AlignVCenter
+                    clip: true
+                    readOnly: ps.kind === "object"
+                    activeFocusOnTab: !readOnly
+                    selectByMouse: true
+                    color: ps.kind === "object" ? Theme.textSoft : Theme.text; selectionColor: Theme.bgSelect
+                    font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                    text: ps.isSet ? ps.shown(ps.own) : ""
+                    Text {      // not set: the default, faint (set to nothing: "(empty)")
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: !field.text && !field.activeFocus
+                        text: ps.isSet ? L.t("(empty)") : ps.shown(ps.fallback) || L.t("(empty)")
+                        color: Theme.textFaint
+                        font: field.font
+                    }
+                    function apply() {
+                        if (readOnly) return;
+                        const v = ps.fromText(text);
+                        if (v === undefined) { text = ps.isSet ? ps.shown(ps.own) : ""; return }
+                        if (text.trim() === "" && ps.kind !== "text") { ps.write(ps.fallback); return }
+                        if (text.trim() === "" && !ps.isSet) return;
+                        ps.write(v);
+                    }
+                    Keys.onReturnPressed: e => { apply(); root.takeFocus(); e.accepted = true }
+                    Keys.onEnterPressed: e => { apply(); root.takeFocus(); e.accepted = true }
+                    Keys.onEscapePressed: e => { text = ps.isSet ? ps.shown(ps.own) : ""; root.focusCard(); e.accepted = true }
+                    onActiveFocusChanged: if (!activeFocus) apply()
+                }
+            }
+            Text {   // back to the default
+                anchors.right: parent.right; anchors.rightMargin: Theme.space(1.5)
+                anchors.verticalCenter: parent.verticalCenter
+                visible: ps.isSet && ps.kind !== "object"
+                text: "↺"
+                color: rs.containsMouse ? Theme.accent : Theme.textDim
+                font.family: Theme.font; font.pixelSize: Theme.fs("medium")
+                MouseArea { id: rs; anchors.fill: parent; anchors.margins: -Theme.space(1); hoverEnabled: true
+            readonly property bool a11ySpeaks: true; Accessible.role: Accessible.Button; Accessible.name: L.t("Reset"); Accessible.ignored: !visible
+                            cursorShape: Qt.PointingHandCursor; onClicked: Config.setPill(ps.pillType, { [ps.key]: null }) }
+            }
+        }
+        Text {
+            visible: ps.note !== "" || ps.kind === "object" || ps.options.length > 0
+            x: Theme.px(164); width: ps.width - x - Theme.px(28)
+            wrapMode: Text.WordWrap
+            // the listed values with what each is, then the rest of the help
+            text: ps.options.map(o => `${o[2] ?? (o[0] || L.t("(empty)"))}: ${o[1]}`).concat(ps.note ? [ps.note] : [])
+                  .concat(ps.kind === "object" ? [L.t("Set in its card or its setup.")] : []).join("\n")
+            color: Theme.textFaint
+            font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
+            bottomPadding: Theme.space(1)
+        }
+    }
+    component Note: Text {      // a hint under a section; a stop of its own, so it's read too
+        readonly property bool navStop: visible && text !== ""
+        readonly property bool a11ySpeaks: true
+        Accessible.role: Accessible.StaticText
+        Accessible.name: text.replace(/\s+·\s+/g, ", ")
+        Accessible.ignored: !visible
+        x: Theme.px(8); width: parent ? parent.width - Theme.px(16) : 0
+        wrapMode: Text.WordWrap
+        color: Theme.textFaint
+        font.family: Theme.font; font.pixelSize: Theme.fs("small")
+    }
+
+    component Label: Text {
+        color: Theme.textFaint
+        font.family: Theme.font; font.pixelSize: Theme.fs("small")
+    }
+
+    peekView: Component { Item {
+        // its height, from its rows (the pill's peekHeight)
+        readonly property real cardHeight: Theme.px(34) + (root.newApps.length ? Theme.px(22) + newAppsRow.height + Theme.px(14) : 0)
+            + (root.brokenPills.length ? Theme.px(22) + pillsRow.height + Theme.px(14) : 0) + tabPage.height + Theme.px(10) + moreRow.height + Theme.px(12)
+        width: root.peekWidth; height: root.peekHeight
+        CardHeading {   // beside the box's tabs, centred on them
+            pill: root
+            text: L.t("Settings")
+        }
+        CardList {      // the card's sections, one under the other (the keyboard: elements/CardNav.js)
+            x: Theme.px(8); y: Theme.px(34)
+            width: parent.width - Theme.px(16)
+            spacing: 0
+
+            // apps installed later (Installs): the same choices as its notification
+            Label { visible: root.newApps.length > 0; leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("New apps") }
+            CardList {
+                id: newAppsRow
+                visible: root.newApps.length > 0
+                height: visible ? implicitHeight : 0
+                leftPadding: Theme.space(2)
+                spacing: Theme.space(1.5)
+                Text {      // a stop of its own: what Set up and Leave it out are about
+                    readonly property bool navStop: visible
+                    readonly property bool a11ySpeaks: true
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: text
+                    Accessible.ignored: !visible
+                    width: root.peekWidth - Theme.px(40)
+                    wrapMode: Text.WordWrap
+                    text: L.t("%1 can follow the bar's theme.", Installs.names(root.newApps))
+                    color: Theme.text
+                    font.family: Theme.font; font.pixelSize: Theme.fs("body")
+                }
+                CardRow {
+                    Chip {
+                        toggles: false      // an action: a screen reader doesn't say on/off
+                        text: L.t("Set up")
+                        Accessible.description: L.t("%1 can follow the bar's theme.", Installs.names(root.newApps))   // what it's about
+                        accent: Theme.accent
+                        // a terminal: the card closes first, so it gets the keyboard
+                        onClicked: { root.dismiss(); Installs.setUp(root.newApps.map(a => a.app)) }
+                    }
+                    Chip {
+                        toggles: false      // an action: a screen reader doesn't say on/off
+                        text: L.t("Leave it out")
+                        Accessible.description: L.t("%1 can follow the bar's theme.", Installs.names(root.newApps))
+                        onClicked: Installs.leaveOut(root.newApps.map(a => a.app))
+                    }
+                }
+            }
+            Item { visible: root.newApps.length > 0; width: Theme.px(1); height: Theme.px(14) }
+
+            // pills on the bar whose packages are gone
+            Label { visible: root.brokenPills.length > 0; leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("Packages gone") }
+            CardList {
+                id: pillsRow
+                visible: root.brokenPills.length > 0
+                height: visible ? implicitHeight : 0
+                leftPadding: Theme.space(2)
+                spacing: Theme.space(1.5)
+                Text {      // a stop of its own: what Take it off and Keep it are about
+                    readonly property bool navStop: visible
+                    readonly property bool a11ySpeaks: true
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: text.replace(/\s+·\s+/g, ", ")
+                    Accessible.ignored: !visible
+                    width: root.peekWidth - Theme.px(40)
+                    wrapMode: Text.WordWrap
+                    text: L.t("Not installed any more: %1", Installs.packages(root.brokenPills)) + " · "
+                          + L.t("needed by %1", Installs.pillNames(root.brokenPills))
+                    color: Theme.text
+                    font.family: Theme.font; font.pixelSize: Theme.fs("body")
+                }
+                CardRow {
+                    Chip {
+                        toggles: false      // an action: a screen reader doesn't say on/off
+                        text: L.t("Take it off")
+                        Accessible.description: L.t("needed by %1", Installs.pillNames(root.brokenPills)) + ", "
+                                                + L.t("Not installed any more: %1", Installs.packages(root.brokenPills))
+                        accent: Theme.warning
+                        onClicked: Installs.pillsOff(root.brokenPills.map(p => p.pill))
+                    }
+                    Chip {
+                        toggles: false      // an action: a screen reader doesn't say on/off
+                        text: L.t("Keep it")
+                        Accessible.description: L.t("needed by %1", Installs.pillNames(root.brokenPills)) + ", "
+                                                + L.t("Not installed any more: %1", Installs.packages(root.brokenPills))
+                        onClicked: Installs.keepPills(root.brokenPills.map(p => p.pill))
+                    }
+                }
+            }
+            Item { visible: root.brokenPills.length > 0; width: Theme.px(1); height: Theme.px(14) }
+
+            // the quick part: the themes (everything else, set once, is in All settings)
+            Loader {
+                id: tabPage
+                width: parent.width
+                active: !root.fullShown
+                sourceComponent: themePage
+            }
+            Item { width: Theme.px(1); height: Theme.px(10) }
+            Item {
+                id: moreRow
+                width: parent.width; height: Theme.px(26)
+                Chip { toggles: false;      // the big panel: every section
+                    anchors.right: parent.right; anchors.rightMargin: Theme.space(1)
+                    text: L.t("All settings") + " →"
+                    onClicked: root.openAll("")
+                }
+            }
+        }
+    } }
+
+    // ───────── the pages of All settings (the first is the card's too) ─────────
+    // Theme: a row per scheme, a chip per variant; the rules switch
+    Component {
+        id: themePage
+        CardList {      // the themes, then the rules row
+            width: parent ? parent.width : 0
+            spacing: 0
+            CardList {
+                width: parent.width
+                spacing: 0
+                announcePosition: true      // "Everforest, 3 of 8"
+                Repeater {
+                    model: Catalog.schemes
+                    // a row per scheme (a folder in themes/), with a chip per variant (a file in it)
+                    delegate: Rectangle {
+                        id: trow
+                        required property string modelData      // the scheme's folder
+                        readonly property string fileName: modelData
+                        // its variants, in the order their files give ("order")
+                        readonly property var variants: Catalog.variantsOf(fileName).map(v => v.variant)
+                        function specOf(variant) { return Catalog.specs[`${fileName}/${variant}`] ?? {} }
+                        readonly property bool current: Theme.name.startsWith(fileName + "/")
+                        // the variant a click on the row picks: light or dark like the theme on now, else the first
+                        readonly property string preferred: variants.find(v => (specOf(v).light === true) === Theme.light) ?? variants[0] ?? ""
+                        property string hovered: ""             // a variant chip under the mouse: the swatch shows it
+                        readonly property string shown: hovered || (current ? Theme.name.slice(fileName.length + 1) : preferred)
+                        readonly property var spec: specOf(shown)
+                        // a colour of the variant shown (not the theme on now): a palette name or a colour
+                        function hue(key) { const v = spec.colors?.[key]; return v === undefined ? "transparent" : (spec.palette?.[v] ?? v) }
+                        function choose(variant) { if (variant && Theme.name !== `${fileName}/${variant}`) Config.setValue("theme", `${fileName}/${variant}`) }
+
+                        width: parent.width; height: root.rowHeight
+                        radius: Theme.px(8)
+                        color: tm.containsMouse || hovered ? Theme.bgRaised : "transparent"
+                        // the keyboard: a row of the theme (its mouse area), then its variant chips
+                        readonly property string cardLayout: "row"
+
+                        // for screen readers: the theme, on or not (its variants are chips of their own)
+                        readonly property bool a11ySpeaks: true
+                        Accessible.role: Accessible.Button
+                        Accessible.name: trow.specOf(trow.variants[0]).name ?? trow.fileName
+                        Accessible.checkable: true
+                        Accessible.checked: trow.current
+                        Accessible.ignored: !visible
+                        MouseArea {     // under the chips: the row picks a variant itself (preferred)
+                            id: tm
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: if (!trow.current) trow.choose(trow.preferred)
+                        }
+                        // its colours: its background with its hues on it
+                        Rectangle {
+                            id: swatch
+                            x: Theme.px(8); anchors.verticalCenter: parent.verticalCenter
+                            width: Theme.px(58); height: Theme.px(18); radius: Theme.px(9)
+                            color: trow.hue("bg")
+                            border.width: Theme.px(1); border.color: trow.hue("border")
+                            Behavior on color { ColorAnimation { duration: Theme.ms(120) } }
+                            Row {
+                                anchors.centerIn: parent
+                                spacing: Theme.space(0.5)
+                                Repeater {
+                                    model: ["red", "yellow", "green", "aqua", "blue", "purple"]
+                                    delegate: Rectangle {
+                                        required property string modelData
+                                        width: Theme.px(7); height: Theme.px(7); radius: Theme.px(4)
+                                        color: trow.hue(modelData)
+                                    }
+                                }
+                            }
+                        }
+                        Text {
+                            x: swatch.x + swatch.width + Theme.px(10); anchors.verticalCenter: parent.verticalCenter
+                            text: trow.specOf(trow.variants[0]).name ?? trow.fileName
+                            color: trow.current ? Theme.accent : Theme.text
+                            font.family: Theme.font; font.pixelSize: Theme.fs("body"); font.bold: trow.current
+                        }
+                        Text {      // a scheme with one variant: no chips, a tick when it's on
+                            anchors.right: parent.right; anchors.rightMargin: Theme.space(2)
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: trow.current && trow.variants.length < 2
+                            text: "✓"
+                            color: Theme.accent
+                            font.family: Theme.font; font.pixelSize: Theme.fs("body")
+                        }
+                        CardRow {
+                            anchors.right: parent.right; anchors.rightMargin: Theme.space(1)
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: Theme.space(0.5)
+                            visible: trow.variants.length > 1
+                            Repeater {
+                                model: trow.variants
+                                delegate: Chip {
+                                    required property string modelData
+                                    text: trow.specOf(modelData).variant ?? modelData
+                                    selected: Theme.name === `${trow.fileName}/${modelData}`
+                                    accent: Theme.accent
+                                    implicitHeight: Theme.control; pixelSize: Theme.fs("small"); padding: Theme.space(1.5)
+                                    onClicked: trow.choose(modelData)
+                                    HoverHandler {
+                                        onHoveredChanged: if (hovered) trow.hovered = parent.modelData
+                                                          else if (trow.hovered === parent.modelData) trow.hovered = ""
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            CardRow {   // only with rules in config.json ("rules"): follow them or not ("rulesAuto")
+                id: rulesRow
+                visible: Rules.available
+                topPadding: Theme.space(1)
+                leftPadding: Theme.space(1.5)
+                spacing: Theme.space(2)
+                Chip {
+                    id: rulesChip
+                    text: L.t("By the rules")
+                    selected: Rules.on
+                    accent: Theme.accent
+                    onClicked: Rules.setOn(!selected)
+                }
+                Label {    // what they say now: wraps under itself when it's long (theme · dnd · night light)
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.verticalCenterOffset: parent.topPadding / 2
+                    width: rulesRow.parent.width - rulesRow.leftPadding - rulesChip.width - rulesRow.spacing - Theme.px(6)
+                    wrapMode: Text.WordWrap
+                    text: Rules.on ? (Rules.status || L.t("no rule now")) : L.t("off: nothing changes by itself")
+                }
+            }
+        }
+    }
+
+    // Look: the sizes (a slider and an exact number each) and the fonts
+    Component {
+        id: lookPage
+        CardList {
+            spacing: 0
+            width: parent ? parent.width : 0
+            Label { visible: !root.fullShown; leftPadding: Theme.space(2); height: visible ? Theme.px(22) : 0; text: L.t("Look") }   // All settings has it as its title
+            Repeater {
+                model: root.lookRows
+                delegate: Item {
+                    id: lrow
+                    required property var modelData
+                    readonly property string key: modelData.key
+                    readonly property int from: Theme.lookRanges[key][0]
+                    readonly property int to: Theme.lookRanges[key][1]
+                    // the field's text as a number, if it is one (NaN otherwise)
+                    readonly property real typed: /^\s*-?\d+\s*$/.test(field.text) ? parseInt(field.text) : NaN
+                    readonly property bool typedOk: !isNaN(typed) && typed >= from && typed <= to
+                    // Enter / leaving the field: keep what's typed, held to the range; nothing
+                    // usable typed → back to the value that's on
+                    function apply() {
+                        if (isNaN(typed)) { field.text = current; return }
+                        const v = Math.max(from, Math.min(to, typed));
+                        root.preview(key, v);
+                        root.commit();
+                        field.text = v;
+                    }
+                    readonly property int current: Theme.size(key, modelData.def)
+                    readonly property bool own: typeof Config.look[key] === "number"   // set in config.json
+                    width: parent.width; height: root.rowHeight
+                    onCurrentChanged: if (!field.activeFocus) field.text = current
+
+                    Text {
+                        x: Theme.px(8); width: Theme.px(126); anchors.verticalCenter: parent.verticalCenter
+                        elide: Text.ElideRight
+                        text: L.t(lrow.modelData.label)
+                        color: lrow.own ? Theme.text : Theme.textSoft
+                        font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                    }
+                    Slider {
+                        x: Theme.px(138); width: parent.width - x - Theme.px(98)
+                        anchors.verticalCenter: parent.verticalCenter
+                        from: lrow.from; to: lrow.to; stepSize: lrow.modelData.step
+                        value: lrow.current
+                        // for screen readers: what it sets and its value in words ("Size, 100 percent")
+                        accessibleName: L.t(lrow.modelData.label)
+                        accessibleValue: L.t(({ "%": "%1 percent", ms: "%1 milliseconds", px: "%1 pixels" })[lrow.modelData.unit],
+                                             Math.round(value))
+                        onPressedChanged: if (pressed) root.pinForInput()
+                        onMoved: v => root.preview(lrow.key, v)
+                        onReleased: root.commit()
+                    }
+                    Rectangle {   // the exact number: type it, Enter (or leaving the field) keeps it
+                        id: fieldBox
+                        x: parent.width - Theme.px(92); width: Theme.px(44); height: Theme.px(22); radius: Theme.px(6)
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: Theme.bgRaised
+                        // red while what's typed is outside the range (Enter then uses the nearest end)
+                        border.width: Theme.px(1)
+                        border.color: field.activeFocus && field.text !== "" && !lrow.typedOk ? Theme.error
+                                    : field.activeFocus ? Theme.accent : "transparent"
+                        TextInput {
+                            id: field
+                            Accessible.name: L.t(lrow.modelData.label)
+                            Accessible.ignored: !visible
+                            anchors.fill: parent; anchors.leftMargin: Theme.space(1); anchors.rightMargin: Theme.space(1.5)
+                            verticalAlignment: TextInput.AlignVCenter
+                            horizontalAlignment: TextInput.AlignRight
+                            maximumLength: 6
+                            selectByMouse: true
+                            activeFocusOnTab: true
+                            color: Theme.text; selectionColor: Theme.bgSelect
+                            font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                            Component.onCompleted: text = lrow.current
+                            onTextEdited: if (lrow.typedOk) root.preview(lrow.key, lrow.typed)
+                            Keys.onReturnPressed: e => { lrow.apply(); e.accepted = true }
+                            Keys.onEnterPressed: e => { lrow.apply(); e.accepted = true }
+                            onActiveFocusChanged: if (!activeFocus && text !== String(lrow.current)) lrow.apply()
+                            Keys.onEscapePressed: e => { root.dropPreview(lrow.key); text = lrow.current; root.focusCard(); e.accepted = true }
+                        }
+                        MouseArea {   // a click into it pins the card and takes the keyboard, then lets the field have it
+                            anchors.fill: parent
+                            cursorShape: Qt.IBeamCursor
+                            onPressed: m => {
+                                root.pinForInput();
+                                if (!field.activeFocus) { field.forceActiveFocus(); field.selectAll() }
+                                m.accepted = false;
+                            }
+                        }
+                    }
+                    Text {
+                        x: fieldBox.x + fieldBox.width + Theme.px(4); anchors.verticalCenter: parent.verticalCenter
+                        text: lrow.modelData.unit
+                        color: Theme.textFaint
+                        font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
+                    }
+                    Text {   // back to the theme's value
+                        anchors.right: parent.right; anchors.rightMargin: Theme.space(1.5)
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: lrow.own
+                        text: "↺"
+                        color: rm.containsMouse ? Theme.accent : Theme.textDim
+                        font.family: Theme.font; font.pixelSize: Theme.fs("medium")
+                        MouseArea { id: rm; anchors.fill: parent; anchors.margins: -Theme.space(1); hoverEnabled: true
+            readonly property bool a11ySpeaks: true; Accessible.role: Accessible.Button; Accessible.name: L.t("Reset"); Accessible.ignored: !visible
+                                    cursorShape: Qt.PointingHandCursor; onClicked: root.resetSize(lrow.key) }
+                    }
+                }
+            }
+
+            Item { width: Theme.px(1); height: Theme.px(14) }
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("Motion") }
+            CardRow {   // config.json "reduceMotion": no animation, nothing that moves by itself
+                x: Theme.px(6); spacing: Theme.space(1.5)
+                Chip { text: L.t("animated"); selected: !Theme.reduceMotion; accent: Theme.accent
+                       onClicked: if (!selected) Config.setValue("reduceMotion", null) }
+                Chip { text: L.t("reduced: nothing moves"); selected: Theme.reduceMotion; accent: Theme.accent
+                       onClicked: if (!selected) Config.setValue("reduceMotion", true) }
+            }
+            Item { width: Theme.px(1); height: Theme.px(14) }
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("Contrast") }
+            CardRow {   // config.json "contrast": the theme's own colours, or every text colour readable (WCAG AA)
+                x: Theme.px(6); spacing: Theme.space(1.5)
+                Chip { text: L.t("the theme's"); selected: Theme.readable === false; accent: Theme.accent
+                       onClicked: if (!selected) Config.setValue("contrast", null) }
+                Chip { text: L.t("readable (WCAG AA)"); selected: Theme.readable; accent: Theme.accent
+                       onClicked: if (!selected) Config.setValue("contrast", "readable") }
+            }
+            Item { width: Theme.px(1); height: Theme.px(14) }
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("Fonts") }
+            CardList {
+                spacing: 0
+                id: fontsBlock
+                width: parent.width
+                Repeater {
+                    model: root.fontRows
+                    delegate: Column {
+                        id: frow
+                        required property var modelData
+                        readonly property string key: modelData.key
+                        readonly property string own: Theme.ownFont(key)          // config.json's, "" = the theme's
+                        readonly property string shown: own || modelData.theme
+                        readonly property bool picking: root.fontPicking === key
+                        width: parent.width
+                        Item {
+                            width: parent.width; height: root.rowHeight
+                            Text {
+                                x: Theme.px(8); width: Theme.px(126); anchors.verticalCenter: parent.verticalCenter
+                                elide: Text.ElideRight
+                                text: L.t(frow.modelData.label)
+                                color: frow.own ? Theme.text : Theme.textSoft
+                                font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                            }
+                            Rectangle {   // the font in use, in itself: a click opens the list
+                                id: fontButton
+                                x: Theme.px(138); width: parent.width - x - Theme.px(28); height: Theme.px(22); radius: Theme.px(6)
+                                anchors.verticalCenter: parent.verticalCenter
+                                color: fbm.containsMouse || frow.picking ? Theme.bgHigh : Theme.bgRaised
+                                Text {
+                                    anchors.left: parent.left; anchors.leftMargin: Theme.space(2)
+                                    anchors.right: themesLabel.visible ? themesLabel.left : parent.right; anchors.rightMargin: Theme.space(2)
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    elide: Text.ElideRight
+                                    text: frow.shown
+                                    color: Theme.text
+                                    font.family: frow.shown; font.pixelSize: Theme.fs("body")
+                                }
+                                Text {
+                                    id: themesLabel
+                                    visible: !frow.own
+                                    anchors.right: parent.right; anchors.rightMargin: Theme.space(2)
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: L.t("the theme's")
+                                    color: Theme.textFaint
+                                    font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
+                                }
+                                MouseArea {
+                                    id: fbm
+                                    anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        root.pinForInput();
+                                        root.fontPicking = frow.picking ? "" : frow.key;
+                                        if (root.fontPicking) { search.text = ""; search.forceActiveFocus() }
+                                    }
+                                }
+                            }
+                            Text {   // back to the theme's font
+                                anchors.right: parent.right; anchors.rightMargin: Theme.space(1.5)
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: frow.own !== ""
+                                text: "↺"
+                                color: frm.containsMouse ? Theme.accent : Theme.textDim
+                                font.family: Theme.font; font.pixelSize: Theme.fs("medium")
+                                MouseArea { id: frm; anchors.fill: parent; anchors.margins: -Theme.space(1); hoverEnabled: true
+            readonly property bool a11ySpeaks: true; Accessible.role: Accessible.Button; Accessible.name: L.t("Reset"); Accessible.ignored: !visible
+                                            cursorShape: Qt.PointingHandCursor; onClicked: root.setFont(frow.key, "") }
+                            }
+                        }
+                        Item {   // the list: type to narrow it, ↑/↓ and Enter or a click to choose, Esc closes
+                            id: picker
+                            visible: frow.picking
+                            width: parent.width; height: visible ? Theme.px(26) + list.height + (note.visible ? note.height + Theme.px(4) : 0) + Theme.px(6) : 0
+                            readonly property var matches: {
+                                const q = search.text.trim().toLowerCase();
+                                const all = frow.key === "monospace" ? root.monoFamilies : frow.key === "bar" ? root.iconFamilies : root.families;
+                                return q ? all.filter(f => f.toLowerCase().includes(q)) : all;
+                            }
+                            Rectangle {
+                                x: Theme.px(138); width: parent.width - x - Theme.px(28); height: Theme.px(22); radius: Theme.px(6)
+                                color: Theme.bgRaised
+                                border.width: Theme.px(1); border.color: search.activeFocus ? Theme.accent : "transparent"
+                                TextInput {
+                                    id: search
+                                    Accessible.name: L.t("search %1 fonts", picker.matches.length)
+                                    Accessible.ignored: !visible
+                                    anchors.fill: parent; anchors.leftMargin: Theme.space(2); anchors.rightMargin: Theme.space(2)
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    color: Theme.text; selectionColor: Theme.bgSelect
+                                    font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        visible: !search.text && !search.preeditText
+                                        text: L.t("search %1 fonts", picker.matches.length)
+                                        color: Theme.textFaint
+                                        font: search.font
+                                    }
+                                    onTextEdited: list.currentIndex = 0
+                                    Keys.onDownPressed: list.incrementCurrentIndex()
+                                    Keys.onUpPressed: list.decrementCurrentIndex()
+                                    Keys.onReturnPressed: { const f = list.model[list.currentIndex]; if (f) root.setFont(frow.key, f) }
+                                    Keys.onEnterPressed: { const f = list.model[list.currentIndex]; if (f) root.setFont(frow.key, f) }
+                                    Keys.onEscapePressed: { root.fontPicking = ""; root.focusCard() }
+                                }
+                            }
+                            ListView {
+                                id: list
+                                x: Theme.px(138); y: Theme.px(26); width: parent.width - x - Theme.px(28)
+                                height: Math.min(8, Math.max(1, count)) * Theme.px(22)
+                                clip: true
+                                model: parent.matches
+                                boundsBehavior: Flickable.StopAtBounds
+                                highlightMoveDuration: 0
+                                delegate: Rectangle {
+                                    required property string modelData
+                                    required property int index
+                                    width: ListView.view.width; height: Theme.px(22); radius: Theme.px(4)
+                                    color: index === list.currentIndex || im.containsMouse ? Theme.bgHigh : "transparent"
+                                    Text {
+                                        anchors.fill: parent; anchors.leftMargin: Theme.space(2)
+                                        verticalAlignment: Text.AlignVCenter
+                                        elide: Text.ElideRight
+                                        text: modelData
+                                        color: modelData === frow.shown ? Theme.accent : Theme.text
+                                        font.family: modelData; font.pixelSize: Theme.fs("body")
+                                    }
+                                    MouseArea { id: im; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                                onClicked: root.setFont(frow.key, modelData) }
+                                }
+                            }
+                            Text {
+                                id: note
+                                visible: frow.key === "bar"
+                                x: Theme.px(138); y: list.y + list.height + Theme.px(4); width: parent.width - x - Theme.px(28)
+                                wrapMode: Text.WordWrap
+                                text: L.t("Only fonts with the bar's icons (Nerd Fonts). For more, install one: pacman -Ss nerd-fonts")
+                                color: Theme.textFaint
+                                font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Bar: position, how cards open, the keyboard, the language, your config
+    Component {
+        id: barPage
+        CardList {
+            spacing: 0
+            width: parent ? parent.width : 0
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("Bar position") }
+            CardRow {   // where the bar's rows go (config.json "barEdge"); an edge's own rows stay where they are
+                id: edgeRow
+                leftPadding: Theme.space(1.5)
+                spacing: Theme.space(1.5)
+                Repeater {
+                    model: [["top", "Top"], ["bottom", "Bottom"]]
+                    Chip {
+                        required property var modelData
+                        text: L.t(modelData[1])
+                        selected: Config.barEdge === modelData[0]
+                        accent: Theme.accent
+                        onClicked: if (!selected) Config.setValue("barEdge", modelData[0])
+                    }
+                }
+            }
+
+            Item { width: Theme.px(1); height: Theme.px(14) }
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("Cards open") }
+            CardRow {   // config.json "hoverPeek": resting on a pill opens its card, or only a click does
+                id: hoverRow
+                leftPadding: Theme.space(1.5)
+                spacing: Theme.space(1.5)
+                Chip {
+                    text: L.t("on hover")
+                    selected: Config.hoverPeek
+                    accent: Theme.accent
+                    onClicked: if (!selected) Config.setValue("hoverPeek", true)
+                }
+                Chip {
+                    text: L.t("on click only")
+                    selected: !Config.hoverPeek
+                    accent: Theme.accent
+                    onClicked: if (!selected) Config.setValue("hoverPeek", false)
+                }
+            }
+
+            Item { width: Theme.px(1); height: Theme.px(14) }
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("Keyboard (Super+B)") }
+            CardRow {   // what moving between the pills with the keyboard shows (config.json "keyboardPeek")
+                id: keyboardRow
+                leftPadding: Theme.space(1.5)
+                spacing: Theme.space(1.5)
+                Chip {
+                    text: L.t("Focus ring")
+                    selected: !Config.keyboardPeek
+                    accent: Theme.accent
+                    onClicked: if (!selected) Config.setValue("keyboardPeek", false)
+                }
+                Chip {
+                    text: L.t("Peek at the card")
+                    selected: Config.keyboardPeek
+                    accent: Theme.accent
+                    onClicked: if (!selected) Config.setValue("keyboardPeek", true)
+                }
+                Chip {   // config.json "keyboardVim": h / j / k / l as the arrows
+                    text: L.t("Vim keys (hjkl)")
+                    selected: Config.keyboardVim
+                    accent: Theme.accent
+                    onClicked: Config.setValue("keyboardVim", !selected)
+                }
+            }
+            CardFlow {   // where it starts (config.json "keyboardStart"; a pill's name there shows none chosen)
+                x: Theme.px(6); width: parent.width - Theme.px(12)
+                topPadding: Theme.space(1.5)
+                spacing: Theme.space(1.5)
+                Text {
+                    height: Theme.control; verticalAlignment: Text.AlignVCenter
+                    text: L.t("Starts at")
+                    color: Theme.textDim
+                    font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                }
+                Repeater {
+                    model: [["last", "where you left off"], ["left", "the left end"], ["center", "the middle"], ["right", "the right end"]]
+                    delegate: Chip {
+                        required property var modelData
+                        text: L.t(modelData[1])
+                        selected: Config.keyboardStart === modelData[0]
+                        accent: Theme.accent
+                        // the default's value removes the entry (the config reflects what's changed)
+                        onClicked: if (!selected) Config.setValue("keyboardStart", modelData[0] === "last" ? null : modelData[0])
+                    }
+                }
+            }
+            Item { width: Theme.px(1); height: Theme.px(14) }
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("Language") }
+            CardFlow {
+                id: languageFlow
+                x: Theme.px(6); width: parent.width - Theme.px(12)
+                spacing: Theme.space(1.5)
+                Repeater {
+                    model: Catalog.languages
+                    delegate: Chip {
+                        id: lchip
+                        required property string modelData
+                        readonly property string fileBaseName: modelData
+                        property var spec: ({})     // its file, for its own name ("Svenska")
+                        FileView {
+                            path: Quickshell.shellPath(`languages/${lchip.fileBaseName}.json`)
+                            watchChanges: true
+                            printErrors: false
+                            onFileChanged: reload()
+                            onLoaded: lchip.spec = Config.parse(text(), lchip.spec, `languages/${lchip.fileBaseName}.json`)
+                        }
+                        text: spec.name ?? fileBaseName
+                        selected: L.lang === fileBaseName
+                        accent: Theme.accent
+                        onClicked: if (!selected) Config.setValue("language", fileBaseName)
+                    }
+                }
+            }
+            Item { width: Theme.px(1); height: Theme.px(14) }
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("Your config") }
+            CardRow {   // the config file: open it, or start over from the defaults (it's backed up first)
+                id: configRow
+                leftPadding: Theme.space(1.5)
+                spacing: Theme.space(1.5)
+                Chip {
+                    toggles: false      // an action: a screen reader doesn't say on/off
+                    text: L.t("Open")
+                    onClicked: { root.dismiss(); Config.openConfig() }
+                }
+                Chip {
+                    toggles: false      // an action: a screen reader doesn't say on/off
+                    text: root.sureReset ? L.t("Sure? Click again") : L.t("Reset to defaults")
+                    accent: Theme.warning
+                    selected: root.sureReset
+                    onClicked: {
+                        if (!root.sureReset) { root.sureReset = true; unsureReset.restart(); return }
+                        root.sureReset = false; Config.reset();
+                    }
+                }
+            }
+        }
+    }
+
+    // Date and time (config.json "dateTime"): set once, so only in All settings
+    Component {
+        id: dateTimePage
+        CardList {
+            spacing: 0
+            id: dtp
+            width: parent ? parent.width : 0
+            property date now: new Date()
+            Timer { interval: 20000; repeat: true; running: dtp.visible; onTriggered: dtp.now = new Date() }
+            function cap(s) { return s ? s[0].toUpperCase() + s.slice(1) : s }
+            // what a choice would look like, today
+            function dateIn(v) { return DateTime.date(now, { date: v || "iso" }) }
+            readonly property var presets: ["", "dmy", "mdy", "dots", "long", "language"]
+
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("Clock") }
+            Choices {
+                group: "dateTime"; key: "clock"
+                language: /a/i.test(L.locale.timeFormat(Locale.ShortFormat)) ? "12h" : "24h"
+                options: [["24h", L.t("24-hour (%1)", DateTime.time(dtp.now, { clock: "24h" }))],
+                          ["12h", L.t("12-hour (%1)", DateTime.time(dtp.now, { clock: "12h" }))]]
+            }
+            Gap {}
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("Date") }
+            Choices {
+                id: dateChoices
+                group: "dateTime"; key: "date"
+                // "" is ISO; the language's own short date only when it looks like none of the others (else
+                // the one it looks like is on while it is)
+                options: dtp.presets.filter(v => v !== "language" || !dtp.presets.some(o => o !== v && dtp.dateIn(o) === dtp.dateIn(v)))
+                                    .map(v => [v, dtp.dateIn(v)])
+                sameAs: ({ "language": dtp.presets.find(o => o !== "language" && dtp.dateIn(o) === dtp.dateIn("language")) })
+            }
+            Item {      // a pattern of your own: Qt's letters (d, ddd, M, MMM, yyyy …)
+                width: parent.width; height: Theme.px(34)
+                Text {
+                    x: Theme.px(8); anchors.verticalCenter: parent.verticalCenter
+                    id: ownLabel
+                    text: L.t("Your own")
+                    color: dtp.presets.includes(dateChoices.current) ? Theme.textSoft : Theme.accent
+                    font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                }
+                Rectangle {
+                    id: patternBox
+                    x: ownLabel.x + ownLabel.width + Theme.px(10); width: Theme.px(170); height: Theme.px(24); radius: Theme.px(6)
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: Theme.bgRaised
+                    border.width: Theme.px(1); border.color: pattern.activeFocus ? Theme.accent : "transparent"
+                    TextInput {
+                        id: pattern
+                        Accessible.name: L.t("Your own")
+                        Accessible.ignored: !visible
+                        anchors.fill: parent; anchors.leftMargin: Theme.space(2); anchors.rightMargin: Theme.space(2)
+                        verticalAlignment: TextInput.AlignVCenter
+                        maximumLength: 40
+                        selectByMouse: true
+                        activeFocusOnTab: true
+                        color: Theme.text; selectionColor: Theme.bgSelect
+                        font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                        readonly property string own: dtp.presets.includes(dateChoices.current) ? "" : dateChoices.current
+                        text: own
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: !pattern.text && !pattern.preeditText
+                            text: "ddd d MMM yyyy"
+                            color: Theme.textFaint
+                            font: pattern.font
+                        }
+                        function apply() { if (text.trim() !== own) dateChoices.choose(text.trim() || "") }
+                        Keys.onReturnPressed: e => { apply(); root.takeFocus(); e.accepted = true }
+                        Keys.onEnterPressed: e => { apply(); root.takeFocus(); e.accepted = true }
+                        Keys.onEscapePressed: e => { text = own; root.focusCard(); e.accepted = true }
+                        onActiveFocusChanged: if (!activeFocus) apply()
+                    }
+                }
+                Text {      // what it gives
+                    x: patternBox.x + patternBox.width + Theme.px(10); anchors.verticalCenter: parent.verticalCenter
+                    visible: pattern.text.trim() !== ""
+                    text: "→ " + L.locale.toString(dtp.now, pattern.text.trim())
+                    color: Theme.textSoft
+                    font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                }
+            }
+            Gap {}
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("Week starts on") }
+            Choices {
+                group: "dateTime"; key: "weekStart"
+                language: ["sunday", "monday", "", "", "", "", "saturday"][L.locale.firstDayOfWeek % 7] || "monday"
+                options: [["monday", dtp.cap(L.locale.dayName(1))],
+                          ["sunday", dtp.cap(L.locale.dayName(0))],
+                          ["saturday", dtp.cap(L.locale.dayName(6))]]
+            }
+            Gap {}
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("Week numbers in the calendar") }
+            Choices {
+                group: "dateTime"; key: "weekNumbers"
+                options: [[true, L.t("on")], [false, L.t("off")]]
+            }
+            Gap {}
+            Note { text: "* " + L.t("the default for the chosen language and place") }
+            Note { text: L.t("A pill can have its own settings in config.json, which go before these: docs/how-to/dates-and-units.md") }
+        }
+    }
+
+    // Units (config.json "units")
+    Component {
+        id: unitsPage
+        CardList {
+            spacing: 0
+            width: parent ? parent.width : 0
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("Temperature") }
+            Choices {
+                group: "units"; key: "temperature"
+                language: L.locale.measurementSystem === Locale.ImperialUSSystem ? "fahrenheit" : "celsius"
+                options: [["celsius", L.t("Celsius (°C)")],
+                          ["fahrenheit", L.t("Fahrenheit (°F)")]]
+            }
+            Gap {}
+            Note { text: "* " + L.t("the default for the chosen language and place") }
+            Note { text: L.t("A pill can have its own settings in config.json, which go before these: docs/how-to/dates-and-units.md") }
+        }
+    }
+
+    // Pills: each pill on the bar with settings, each setting with the help its <Name>Config.json
+    // gives; written into the pill's entry on the bar (Config.setPill), its default taking it out again
+    Component {
+        id: pillsPage
+        CardList {
+            id: pp
+            width: parent ? parent.width : 0
+            spacing: Theme.space(1)
+            // the pills on the bar that open a card (CardPill: they have a peek), each can open as a card or a panel
+            readonly property var cardTypes: {
+                Config.revision;
+                const out = [];
+                for (const b of root.window?.boxes ?? []) for (const s of b.tabs ?? []) if (s.peek !== undefined && !out.includes(s.objectName)) out.push(s.objectName);
+                return out;
+            }
+            // how a card pill opens: the framework's setting (CardPill.opensAs), offered for each
+            readonly property var opensAsOptions: [["", L.t("as the pill does it (some open below the bar, most out of their box)"), L.t("its own")],
+                                                   ["card", L.t("a card, grown out of its box beside its tabs")],
+                                                   ["panel", L.t("a panel below the bar")]]
+            // [{ type, props, defaults, notes, card }], the pills that have settings (a card pill: opensAs at least)
+            readonly property var pills: { Config.revision; return Config.pillsOnBar().map(p => ({
+                type: p.type, props: p.props, defaults: Config.pillSettings(p.type), notes: Config.pillSettingNotes(p.type),
+                when: Config.pillShownWhen(p.type), card: cardTypes.includes(p.type)
+            })).filter(p => Object.keys(p.defaults).length || p.card) }
+            // a setting applies: no "shownWhen", or the settings it names have one of their values
+            function applies(p, key) {
+                const cond = p.when[key];
+                return !cond || Object.keys(cond).every(o => [].concat(cond[o]).includes(p.props[o] ?? p.defaults[o]));
+            }
+            Note { text: L.t("Each pill's own settings, wherever it is on the bar. The help comes from the pill's files, in English.") }
+            Gap {}
+            Repeater {
+                model: pp.pills
+                delegate: Column {
+                    id: pblock
+                    required property var modelData
+                    width: pp.width
+                    spacing: Theme.space(0.5)
+                    Text {
+                        x: Theme.px(8); height: Theme.px(26); verticalAlignment: Text.AlignVCenter
+                        text: pblock.modelData.type
+                        color: Theme.accent
+                        font.family: Theme.font; font.pixelSize: Theme.fs("medium"); font.bold: true
+                    }
+                    PillSetting {   // card or panel: every card pill's, the user's choice
+                        visible: pblock.modelData.card
+                        width: pblock.width
+                        pillType: pblock.modelData.type
+                        key: "opensAs"
+                        fallback: ""
+                        own: pblock.modelData.props.opensAs
+                        note: L.t("How it opens, on hover and on a click.")
+                        options: pp.opensAsOptions
+                    }
+                    Repeater {
+                        model: Object.keys(pblock.modelData.defaults).filter(k => pp.applies(pblock.modelData, k))
+                        delegate: PillSetting {
+                            required property string modelData
+                            width: pblock.width
+                            pillType: pblock.modelData.type
+                            key: modelData
+                            fallback: pblock.modelData.defaults[modelData]
+                            own: pblock.modelData.props[modelData]
+                            note: pblock.modelData.notes[modelData]?.note ?? ""
+                            options: pblock.modelData.notes[modelData]?.options ?? []
+                            // set settings that stop applying with a new value of this one: [key]
+                            unusedWith: v => Object.keys(pblock.modelData.when).filter(k => {
+                                const c = pblock.modelData.when[k];
+                                return c[modelData] !== undefined && pblock.modelData.props[k] !== undefined && ![].concat(c[modelData]).includes(v);
+                            })
+                        }
+                    }
+                    Gap {}
+                }
+            }
+            Note { visible: pp.pills.length === 0; text: L.t("No pill on the bar has settings.") }
+        }
+    }
+
+    // Apps in the theme: the installed apps that can take the bar's colours, each on or off
+    Component {
+        id: appsPage
+        CardList {
+            spacing: 0
+            id: ap
+            width: parent ? parent.width : 0
+            Component.onCompleted: root.readApps()
+            Note { text: L.t("They take the bar's colours whenever the theme changes. Only the ones installed are listed.") }
+            Gap {}
+            Repeater {
+                model: root.appList
+                delegate: Item {
+                    required property var modelData
+                    width: ap.width; height: Theme.px(32)
+                    Text {
+                        x: Theme.px(8); width: Theme.px(260); anchors.verticalCenter: parent.verticalCenter
+                        elide: Text.ElideRight
+                        text: root.appTitle(modelData)
+                        color: modelData.on ? Theme.text : Theme.textSoft
+                        font.family: Theme.font; font.pixelSize: Theme.fs("body")
+                    }
+                    CardRow {
+                        x: Theme.px(280); anchors.verticalCenter: parent.verticalCenter
+                        spacing: Theme.space(1.5)
+                        Chip { text: L.t("on"); selected: modelData.on; accent: Theme.accent; onClicked: if (!selected) root.setApp(modelData, true) }
+                        Chip { text: L.t("off"); selected: !modelData.on; accent: Theme.accent; onClicked: if (!selected) root.setApp(modelData, false) }
+                    }
+                }
+            }
+            Gap {}
+            Note { text: L.t("Which file each one gets: docs/reference/theme-apps.md") }
+        }
+    }
+
+    // Accessibility: which aids are set up (the installer's), and a terminal to choose and set them up
+    Component {
+        id: accessPage
+        CardList {
+            spacing: 0
+            id: acp
+            width: parent ? parent.width : 0
+            Component.onCompleted: root.readAccess()
+            Note { text: L.t("What the installer sets up for you: a terminal shows each change first and asks.") }
+            Note { text: L.t("A screen reader reads that terminal when GNOME Terminal or Xfce Terminal is installed (sudo pacman -S gnome-terminal); kitty, foot, alacritty and GNOME Console it can't read.") }
+            Gap {}
+            Repeater {
+                model: root.accessNeeds
+                delegate: Item {
+                    id: arow
+                    required property var modelData
+                    readonly property bool on: root.accessOn.includes(modelData.key)
+                    width: acp.width; height: Math.max(Theme.px(30), label.implicitHeight + Theme.px(10))
+                    readonly property bool navStop: true
+                    readonly property bool a11ySpeaks: true
+                    Accessible.role: Accessible.ListItem
+                    Accessible.name: L.t(modelData.label) + ", " + (on ? L.t("set up") : L.t("not set up"))
+                    Accessible.ignored: !visible
+                    Text {
+                        id: label
+                        x: Theme.px(8); width: parent.width - Theme.px(150); anchors.verticalCenter: parent.verticalCenter
+                        wrapMode: Text.WordWrap
+                        text: L.t(arow.modelData.label)
+                        color: arow.on ? Theme.text : Theme.textSoft
+                        font.family: Theme.font; font.pixelSize: Theme.fs("body")
+                    }
+                    Text {   // a sign and a word, not colour alone
+                        anchors.right: parent.right; anchors.rightMargin: Theme.px(8); anchors.verticalCenter: parent.verticalCenter
+                        text: arow.on ? "✓ " + L.t("set up") : "– " + L.t("not set up")
+                        color: arow.on ? Theme.accent : Theme.textFaint
+                        font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                    }
+                }
+            }
+            Gap {}
+            Item {
+                width: acp.width; height: Theme.px(28)
+                Chip { toggles: false
+                    x: Theme.px(8)
+                    text: L.t("Choose and set up…")
+                    onClicked: { root.close(); Installs.setUpAccess() }     // the terminal gets the keyboard
+                }
+            }
+            Gap {}
+            Note { text: L.t("Taking one out again: ./install.sh --undo. The bar's own (size, contrast, motion) are in Look as well.") }
+        }
+    }
+
+    // Rules: things by themselves, by the clock, the sun, the season and the weather (Rules.qml);
+    // the whole list is written into config.json's "rules" at each change, one rule per line
+    Component {
+        id: rulesPage
+        CardList {
+            id: rp
+            width: parent ? parent.width : 0
+            spacing: Theme.space(2)
+            readonly property var rules: JSON.parse(JSON.stringify(Config.rules))
+            readonly property bool anyNight: rules.some(r => r.nightLight !== undefined && r.nightLight !== false)
+            function save(list) {
+                Config.setValue("rules", list.length ? list : null);
+                if (!list.length) Config.setValue("rulesAuto", null);     // no rules: nothing to switch
+            }
+            function change(i, k, v) {
+                const l = JSON.parse(JSON.stringify(rules));
+                if (v === undefined || v === null || v === "" || Array.isArray(v) && !v.length) delete l[i][k];
+                else l[i][k] = v;
+                save(l);
+            }
+            function move(i, d) {
+                const l = JSON.parse(JSON.stringify(rules)), j = i + d;
+                if (j < 0 || j >= l.length) return;
+                [l[i], l[j]] = [l[j], l[i]];
+                save(l);
+            }
+            function remove(i) { const l = JSON.parse(JSON.stringify(rules)); l.splice(i, 1); save(l) }
+            function add() { save(JSON.parse(JSON.stringify(rules)).concat([{ from: "sunset", to: "sunrise", variant: "dark" }])) }
+            // a word or a list in a rule → a list
+            function listOf(v) { return v === undefined ? [] : [].concat(v) }
+            function toggled(v, x) { const l = listOf(v); return l.includes(x) ? l.filter(y => y !== x) : l.concat([x]) }
+            function one(l) { return l.length === 1 ? l[0] : l }
+            readonly property var seasonWords: ({ spring: L.t("spring"), summer: L.t("summer"), autumn: L.t("autumn"), winter: L.t("winter") })
+            readonly property var weatherWords: ({ clear: L.t("clear sky"), partly: L.t("partly cloudy"), cloudy: L.t("cloudy"), fog: L.t("fog"),
+                                                  rain: L.t("rain"), sleet: L.t("sleet"), snow: L.t("snow"), thunder: L.t("thunder") })
+
+            Note { text: L.t("Each rule holds while its time, season and weather do. The first one that holds and sets a thing (the theme, do not disturb, the night light, the wallpaper) decides it. From and to: HH:MM, sunrise or sunset, with an offset if you like (sunset-30m).") }
+            CardRow {
+                visible: rp.rules.length > 0
+                x: Theme.px(6); spacing: Theme.space(2)
+                Chip { id: rulesOn; text: L.t("By the rules"); selected: Rules.on; accent: Theme.accent; onClicked: Rules.setOn(!selected) }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: rp.width - rulesOn.width - Theme.px(30); wrapMode: Text.WordWrap
+                    text: Rules.on ? (Rules.status || L.t("no rule now")) : L.t("off: nothing changes by itself")
+                    color: Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                }
+            }
+            Repeater {
+                model: rp.rules
+                delegate: Rectangle {
+                    id: card
+                    required property var modelData
+                    required property int index
+                    readonly property var r: modelData
+                    width: rp.width; height: body.height + Theme.px(20); radius: Theme.px(10)
+                    color: "transparent"
+                    border.width: Theme.px(1); border.color: Theme.border
+                    CardList {
+                        id: body
+                        x: Theme.px(12); y: Theme.px(10); width: parent.width - Theme.px(24)
+                        spacing: Theme.space(1.5)
+                        Item {
+                            width: parent.width; height: Theme.px(22)
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: L.t("Rule %1", card.index + 1)
+                                color: Theme.accent; font.family: Theme.font; font.pixelSize: Theme.fs("body"); font.bold: true
+                            }
+                            CardRow {
+                                anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                                spacing: Theme.space(3)
+                                Repeater {
+                                    model: [["↑", -1], ["↓", 1], ["✕", 0]]
+                                    Text {
+                                        required property var modelData
+                                        visible: modelData[1] === 0 || (card.index + modelData[1] >= 0 && card.index + modelData[1] < rp.rules.length)
+                                        text: modelData[0]
+                                        color: bm.containsMouse ? (modelData[1] === 0 ? Theme.error : Theme.accent) : Theme.textDim
+                                        font.family: Theme.font; font.pixelSize: Theme.fs("medium")
+                                        MouseArea { id: bm; anchors.fill: parent; anchors.margins: -Theme.space(1); hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                                    onClicked: parent.modelData[1] === 0 ? rp.remove(card.index) : rp.move(card.index, parent.modelData[1]) }
+                                    }
+                                }
+                            }
+                        }
+                        // ── when ──
+                        CardFlow {
+                            width: parent.width; spacing: Theme.space(1.5)
+                            Text { height: Theme.px(24); width: Theme.px(70); verticalAlignment: Text.AlignVCenter; text: L.t("When"); color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
+                            Field { value: card.r.from ?? ""; placeholder: L.t("from"); width: Theme.px(100); onPicked: t => rp.change(card.index, "from", t) }
+                            Text { height: Theme.px(24); verticalAlignment: Text.AlignVCenter; text: "–"; color: Theme.textSoft; font.family: Theme.font }
+                            Field { value: card.r.to ?? ""; placeholder: L.t("to"); width: Theme.px(100); onPicked: t => rp.change(card.index, "to", t) }
+                            Text {
+                                height: Theme.px(24); verticalAlignment: Text.AlignVCenter
+                                visible: (card.r.from === undefined) !== (card.r.to === undefined)
+                                text: L.t("give both, or neither (all day)")
+                                color: Theme.error; font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                            }
+                        }
+                        CardFlow {
+                            width: parent.width; spacing: Theme.space(1)
+                            Item { width: Theme.px(70); height: Theme.px(22) }
+                            Repeater {
+                                model: Rules.seasons
+                                Chip {
+                                    required property string modelData
+                                    text: rp.seasonWords[modelData] ?? modelData
+                                    implicitHeight: Theme.control; pixelSize: Theme.fs("small"); padding: Theme.space(1.5)
+                                    selected: rp.listOf(card.r.season).includes(modelData); accent: Theme.accent
+                                    onClicked: rp.change(card.index, "season", rp.one(rp.toggled(card.r.season, modelData)))
+                                }
+                            }
+                        }
+                        CardFlow {
+                            width: parent.width; spacing: Theme.space(1)
+                            Item { width: Theme.px(70); height: Theme.px(22) }
+                            Repeater {
+                                model: Rules.weathers
+                                Chip {
+                                    required property string modelData
+                                    text: rp.weatherWords[modelData] ?? modelData
+                                    implicitHeight: Theme.control; pixelSize: Theme.fs("small"); padding: Theme.space(1.5)
+                                    selected: rp.listOf(card.r.weather).includes(modelData); accent: Theme.accent
+                                    onClicked: rp.change(card.index, "weather", rp.one(rp.toggled(card.r.weather, modelData)))
+                                }
+                            }
+                        }
+                        // ── then ──
+                        CardFlow {
+                            width: parent.width; spacing: Theme.space(1.5)
+                            Text { height: Theme.px(24); width: Theme.px(70); verticalAlignment: Text.AlignVCenter; text: L.t("Then"); color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
+                            Repeater {
+                                model: ["light", "dark"]
+                                Chip {
+                                    required property string modelData
+                                    text: L.t(modelData); implicitHeight: Theme.control; pixelSize: Theme.fs("small")
+                                    selected: card.r.variant === modelData && !card.r.theme; accent: Theme.accent
+                                    onClicked: { if (card.r.theme) rp.change(card.index, "theme", null); rp.change(card.index, "variant", selected ? null : modelData) }
+                                }
+                            }
+                            Field {     // a whole theme instead of the scheme's light / dark
+                                value: card.r.theme ?? ""; placeholder: L.t("or a theme: nord/dark"); width: Theme.px(150)
+                                onPicked: t => rp.change(card.index, "theme", t)
+                            }
+                            Chip {
+                                text: L.t("do not disturb"); implicitHeight: Theme.control; pixelSize: Theme.fs("small")
+                                selected: card.r.dnd === true; accent: Theme.accent
+                                onClicked: rp.change(card.index, "dnd", selected ? null : true)
+                            }
+                            Field {
+                                value: card.r.nightLight === true ? "4000" : card.r.nightLight ? String(card.r.nightLight) : ""
+                                placeholder: L.t("night light"); width: Theme.px(90)
+                                onPicked: t => rp.change(card.index, "nightLight", /^\d+$/.test(t) ? parseInt(t) : null)
+                            }
+                            Text { height: Theme.px(24); verticalAlignment: Text.AlignVCenter; text: "K"; color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
+                            Field {
+                                value: card.r.wallpaper ?? ""; placeholder: L.t("wallpaper: a picture or folder"); width: Theme.px(230)
+                                onPicked: t => rp.change(card.index, "wallpaper", t)
+                            }
+                        }
+                    }
+                }
+            }
+            Chip { toggles: false; x: Theme.px(6); text: "+ " + L.t("Add a rule"); accent: Theme.accent; onClicked: rp.add() }
+            Gap { visible: rp.anyNight }
+            // the night light's exceptions: only with a rule that warms the screen
+            CardList {
+                visible: rp.anyNight
+                width: rp.width; spacing: Theme.space(1.5)
+                readonly property var ex: Config.nightLightExceptions
+                readonly property var def: Config.defaults.nightLightExceptions ?? ({})
+                Label { leftPadding: Theme.space(2); text: L.t("The night light pauses for") }
+                CardRow {
+                    x: Theme.px(6); spacing: Theme.space(2)
+                    Field {
+                        width: rp.width - Theme.px(200)
+                        value: Array.from(parent.parent.ex.apps ?? parent.parent.def.apps ?? []).join(", ")
+                        placeholder: L.t("window classes, comma between")
+                        onPicked: t => {
+                            const l = t.split(",").map(x => x.trim()).filter(x => x);
+                            Config.setMembers("nightLightExceptions", { apps: JSON.stringify(l) === JSON.stringify(Array.from(parent.parent.def.apps ?? [])) ? null : l });
+                        }
+                    }
+                    Chip {
+                        text: L.t("fullscreen windows"); implicitHeight: Theme.control; pixelSize: Theme.fs("small")
+                        selected: parent.parent.ex.fullscreen !== false; accent: Theme.accent
+                        onClicked: Config.setMembers("nightLightExceptions", { fullscreen: selected ? false : null })
+                    }
+                }
+            }
+        }
+    }
+
+    // Wallpaper: your own pictures per theme (config.json "wallpaper": { "pictures": { … } }); only
+    // while the wallpaper follows the theme (themeApps "wallpaper")
+    Component {
+        id: wallpaperPage
+        CardList {
+            id: wp
+            width: parent ? parent.width : 0
+            spacing: Theme.space(1.5)
+            readonly property bool on: Config.themeApps.wallpaper !== false
+            readonly property var pics: Config.wallpaper.pictures && typeof Config.wallpaper.pictures === "object" ? Config.wallpaper.pictures : ({})
+            property string adding: ""          // a key whose row is new, waiting for its picture
+            readonly property string scheme: Theme.name.split("/")[0]
+            function label(k) {
+                return k === "default" ? L.t("every theme") : k === "light" ? L.t("light themes") : k === "dark" ? L.t("dark themes") : k;
+            }
+            function setPic(k, path) {
+                const p = JSON.parse(JSON.stringify(pics));
+                if (path) p[k] = path; else delete p[k];
+                Config.setMembers("wallpaper", { pictures: Object.keys(p).length ? p : null });
+                adding = "";
+            }
+            readonly property var keys: Object.keys(pics).concat(adding && !(adding in pics) ? [adding] : [])
+            // most exact first, as the bar picks them: a theme, its scheme, light / dark, every theme
+            readonly property var free: [Theme.name, scheme, Theme.light ? "light" : "dark", "default"].filter(k => !(k in pics) && k !== adding)
+
+            Note {
+                text: wp.on ? L.t("Your own pictures, per theme: the most exact one that fits is used (a theme, its scheme, light or dark, every theme). A folder: one of its pictures for each theme. None that fits: a gradient in the theme's colours. A rule's wallpaper goes first.")
+                            : L.t("The wallpaper doesn't follow the theme: turn it on in Apps in the theme.")
+            }
+            Gap { visible: wp.on }
+            Repeater {
+                model: wp.on ? wp.keys : []
+                delegate: Item {
+                    id: prow
+                    required property string modelData
+                    readonly property string path: wp.pics[modelData] ?? ""
+                    readonly property string full: path.replace(/^~(?=\/|$)/, Quickshell.env("HOME"))
+                    readonly property bool isFile: /\.(png|jpe?g|webp|bmp|gif)$/i.test(path)
+                    width: wp.width; height: Theme.px(50)
+                    Text {
+                        x: Theme.px(8); width: Theme.px(150); anchors.verticalCenter: parent.verticalCenter
+                        elide: Text.ElideRight
+                        text: wp.label(prow.modelData)
+                        color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.fs("body")
+                    }
+                    Field {
+                        x: Theme.px(164); width: parent.width - x - Theme.px(110); anchors.verticalCenter: parent.verticalCenter
+                        value: prow.path
+                        placeholder: L.t("a picture, or a folder of them: ~/Pictures/…")
+                        onPicked: t => wp.setPic(prow.modelData, t)
+                        Component.onCompleted: if (!prow.path) children[0].forceActiveFocus()
+                    }
+                    Rectangle {     // what it looks like (a folder: its icon)
+                        x: parent.width - Theme.px(98); width: Theme.px(72); height: Theme.px(42); radius: Theme.px(6)
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: Theme.bgRaised; clip: true
+                        Image {
+                            anchors.fill: parent
+                            visible: prow.isFile
+                            source: prow.isFile ? "file://" + prow.full : ""
+                            sourceSize.width: Theme.px(144)
+                            asynchronous: true; cache: false
+                            fillMode: Image.PreserveAspectCrop
+                        }
+                        Text {
+                            anchors.centerIn: parent
+                            visible: !prow.isFile && prow.path !== ""
+                            text: Theme.icon("folder")
+                            color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("title")
+                        }
+                    }
+                    Text {
+                        anchors.right: parent.right; anchors.rightMargin: Theme.space(1.5); anchors.verticalCenter: parent.verticalCenter
+                        text: "✕"
+                        color: xm.containsMouse ? Theme.error : Theme.textDim
+                        font.family: Theme.font; font.pixelSize: Theme.fs("medium")
+                        MouseArea { id: xm; anchors.fill: parent; anchors.margins: -Theme.space(1); hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                    onClicked: wp.setPic(prow.modelData, "") }
+                    }
+                }
+            }
+            CardFlow {
+                visible: wp.on && wp.free.length > 0
+                x: Theme.px(6); width: wp.width - Theme.px(12); spacing: Theme.space(1.5)
+                Repeater {
+                    model: wp.free
+                    Chip {
+                        toggles: false      // an action: a screen reader doesn't say on/off
+                        required property string modelData
+                        text: "+ " + wp.label(modelData)
+                        onClicked: wp.adding = modelData
+                    }
+                }
+            }
+        }
+    }
+
+    // All settings: the sections down the left, the one chosen on the right (↑/↓ move between them)
+    fullView: Component { Item {
+        readonly property Item sectionViewItem: sectionView     // (the pill reaches them: its keys, navBack)
+        readonly property Item sectionListItem: sectionList
+        width: parent ? parent.width : 0
+        height: parent ? parent.height : 0
+        // the keyboard (elements/CardNav.js): the sections (one stop, ↑/↓ change it) beside the one open
+        readonly property string cardLayout: "columns"
+
+        CardHeading { pill: root; text: L.t("All settings") }
+        CardHeaderRow {
+            pill: root
+            Text {
+                text: L.t("↑/↓ section · Tab into it · PgUp/PgDn scroll · Esc back, closes")
+                color: Theme.textFaint
+                font.family: Theme.font; font.pixelSize: Theme.fs("small")
+            }
+        }
+        Column {
+            id: sectionList
+            x: Theme.px(8); y: Theme.px(44)
+            width: Theme.px(190)
+            spacing: Theme.space(0.5)
+            Repeater {
+                model: root.sections
+                delegate: Rectangle {
+                    required property var modelData
+                    required property int index
+                    readonly property bool cur: root.section === modelData.key
+                    width: sectionList.width; height: Theme.px(32); radius: Theme.px(8)
+                    readonly property bool a11ySpeaks: true
+                    Accessible.role: Accessible.Button
+                    Accessible.name: L.t("%1, section %2 of %3", modelData.label, index + 1, root.sections.length)
+                    Accessible.ignored: !visible
+                    color: cur ? Theme.bgHigh : sm.containsMouse ? Theme.bgRaised : "transparent"
+                    Text {
+                        id: sIcon
+                        x: Theme.px(12); anchors.verticalCenter: parent.verticalCenter
+                        width: Theme.px(18)
+                        text: Theme.icon(modelData.icon)
+                        color: parent.cur ? Theme.accent : Theme.textSoft
+                        font.family: Theme.font; font.pixelSize: Theme.px(14)
+                    }
+                    Text {
+                        x: sIcon.x + sIcon.width + Theme.px(10); anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - x - Theme.px(8); elide: Text.ElideRight
+                        text: modelData.label
+                        color: parent.cur ? Theme.text : Theme.textSoft
+                        font.family: Theme.font; font.pixelSize: Theme.fs("body"); font.bold: parent.cur
+                    }
+                    MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: { root.section = modelData.key; root.takeFocus() }
+                                // the bar's keyboard navigation: the list is one stop, on the section you're in
+                                readonly property var navGroup: sectionList
+                                readonly property bool navGroupHere: parent.cur
+                                function navOwnKey(k) {     // ↑/↓: the section before / after
+                                    const d = k === Qt.Key_Down ? 1 : k === Qt.Key_Up ? -1 : 0, i = root.sections.indexOf(root.currentSection);
+                                    if (!d || i + d < 0 || i + d >= root.sections.length) return false;
+                                    root.section = root.sections[i + d].key;
+                                    return true;
+                                } }
+                }
+            }
+        }
+        Rectangle {
+            x: sectionList.x + sectionList.width + Theme.px(10); y: Theme.px(44)
+            width: Theme.px(1); height: parent.height - y - Theme.px(14)
+            color: Theme.border
+        }
+        Flickable {
+            id: sectionView
+            // the keyboard's place in the section stays in view
+            readonly property Item focused: Window.activeFocusItem
+            onFocusedChanged: {
+                if (!focused || !root.inSection(focused) || focused === sectionView) return;
+                const p = focused.mapToItem(sectionCol, 0, 0);
+                if (p.y < contentY + 10) contentY = Math.max(0, p.y - 40);
+                else if (p.y + focused.height > contentY + height - 10)
+                    contentY = Math.min(Math.max(0, contentHeight - height), p.y + focused.height - height + 40);
+            }
+            x: sectionList.x + sectionList.width + Theme.px(24); y: Theme.px(40)
+            width: parent.width - x - Theme.px(16); height: parent.height - y - Theme.px(10)
+            contentHeight: sectionCol.height + 20
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            CardList {
+                id: sectionCol
+                width: Math.min(Theme.px(620), sectionView.width)
+                spacing: 0
+                Text {
+                    x: Theme.px(8); height: Theme.px(30)
+                    text: root.currentSection.label
+                    color: Theme.text
+                    font.family: Theme.font; font.pixelSize: Theme.fs("title"); font.bold: true
+                }
+                Loader {
+                    width: parent.width
+                    active: root.fullShown
+                    sourceComponent: root.currentSection.page
+                }
+            }
+        }
+    } }
+}

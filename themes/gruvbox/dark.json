@@ -1,0 +1,38 @@
+// Gruvbox (dark, medium contrast), https://github.com/morhetz/gruvbox
+// Icons, font and sizes come from themes/base.json. What each colour is for: docs/reference/theme-files.md, "Colours".
+{
+    "name": "Gruvbox", "variant": "Dark", "order": 1,
+    "inherits": "base",
+    "desktop": { "nvim": "gruvbox" },     // its nvim colour scheme (theming/)
+
+    "palette": {
+        "bg0": "#282828", "bg1": "#3c3836", "bg2": "#504945", "bg3": "#665c54", "bg4": "#7c6f64",
+        "fg": "#ebdbb2", "fg3": "#bdae93", "fg4": "#a89984", "gray": "#928374",
+        // the bright hues, and the darker ones for states
+        "red": "#fb4934", "orange": "#fe8019", "yellow": "#fabd2f", "green": "#b8bb26",
+        "aqua": "#8ec07c", "blue": "#83a598", "purple": "#d3869b",
+        "darkYellow": "#d79921", "darkBlue": "#458588", "darkPurple": "#b16286"
+    },
+
+    "colors": {
+        "bg": "bg0",            // pills and cards
+        "bgRaised": "bg1",      // rows, tabs, fields on a card
+        "bgHigh": "bg2",        // hover on raised things, chips, separators
+        "border": "bg3",        // card borders, selected chips
+        "bgSelect": "bg4",      // text selection
+
+        "text": "fg",
+        "textSoft": "fg3",
+        "textDim": "fg4",
+        "textFaint": "gray",
+
+        "red": "red", "orange": "orange", "yellow": "yellow", "green": "green",
+        "aqua": "aqua", "blue": "blue", "purple": "purple",
+
+        "buttonText": "fg",     // workspace names, a hovered icon
+        "buttonHover": "darkYellow",
+        "focused": "bg3",       // the focused workspace, a shown special workspace
+        "urgent": "darkPurple",
+        "muted": "darkBlue"     // do not disturb, muted sound
+    }
+}

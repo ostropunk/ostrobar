@@ -1,0 +1,103 @@
+# yazi in the bar's theme ({{theme}}), written by ostrobar/theming/apply.py from theming/yazi.toml: edit
+# that, not this. A flavor, "ostrobar" (~/.config/yazi/flavors/ostrobar.yazi links here), which
+# theme.toml's [flavor] names while themeApps "yazi" is on. New yazi windows take it; open ones keep
+# theirs. The background is the terminal's (kitty, in the same theme).
+
+[mgr]
+cwd = { fg = "{{accent}}" }
+
+find_keyword  = { fg = "{{warning}}", bold = true, italic = true, underline = true }
+find_position = { fg = "{{purple}}", bg = "reset", bold = true, italic = true }
+
+marker_copied   = { fg = "{{success}}", bg = "{{success}}" }
+marker_cut      = { fg = "{{error}}", bg = "{{error}}" }
+marker_marked   = { fg = "{{accent}}", bg = "{{accent}}" }
+marker_selected = { fg = "{{warning}}", bg = "{{warning}}" }
+
+count_copied   = { fg = "{{textOnAccent}}", bg = "{{success}}" }
+count_cut      = { fg = "{{textOnAccent}}", bg = "{{error}}" }
+count_selected = { fg = "{{textOnAccent}}", bg = "{{warning}}" }
+
+border_symbol = "│"
+border_style  = { fg = "{{border}}" }
+
+[indicator]
+current = { bg = "{{bgHigh}}", bold = true }
+preview = { bg = "{{bgRaised}}" }
+
+[tabs]
+active   = { fg = "{{textOnAccent}}", bg = "{{accent}}", bold = true }
+inactive = { fg = "{{accent}}", bg = "{{bgHigh}}" }
+
+[mode]
+normal_main = { fg = "{{textOnAccent}}", bg = "{{accent}}", bold = true }
+normal_alt  = { fg = "{{accent}}", bg = "{{bgHigh}}", bold = true }
+select_main = { fg = "{{textOnAccent}}", bg = "{{error}}", bold = true }
+select_alt  = { fg = "{{error}}", bg = "{{bgHigh}}", bold = true }
+unset_main  = { fg = "{{textOnAccent}}", bg = "{{purple}}", bold = true }
+unset_alt   = { fg = "{{purple}}", bg = "{{bgHigh}}", bold = true }
+
+[status]
+perm_sep   = { fg = "{{textFaint}}" }
+perm_type  = { fg = "{{success}}" }
+perm_read  = { fg = "{{warning}}" }
+perm_write = { fg = "{{error}}" }
+perm_exec  = { fg = "{{accent}}" }
+progress_label  = { fg = "{{text}}", bold = true }
+progress_normal = { fg = "{{accent}}", bg = "{{bgRaised}}" }
+progress_error  = { fg = "{{error}}", bg = "{{bgRaised}}" }
+
+[pick]
+border   = { fg = "{{accent}}" }
+active   = { fg = "{{purple}}", bold = true }
+inactive = {}
+
+[input]
+border   = { fg = "{{accent}}" }
+title    = {}
+value    = {}
+selected = { reversed = true }
+
+[cmp]
+border = { fg = "{{accent}}" }
+
+[tasks]
+border  = { fg = "{{accent}}" }
+title   = {}
+hovered = { fg = "{{purple}}", underline = true }
+
+[which]
+mask            = { bg = "{{bgRaised}}" }
+cand            = { fg = "{{accent}}" }
+rest            = { fg = "{{textDim}}" }
+desc            = { fg = "{{purple}}" }
+separator       = "  "
+separator_style = { fg = "{{textFaint}}" }
+
+[help]
+on      = { fg = "{{accent}}" }
+run     = { fg = "{{purple}}" }
+hovered = { reversed = true, bold = true }
+footer  = { fg = "{{bg}}", bg = "{{text}}" }
+
+[spot]
+border   = { fg = "{{accent}}" }
+title    = { fg = "{{accent}}" }
+tbl_col  = { fg = "{{accent}}" }
+tbl_cell = { fg = "{{warning}}", reversed = true }
+
+[notify]
+title_info  = { fg = "{{success}}" }
+title_warn  = { fg = "{{warning}}" }
+title_error = { fg = "{{error}}" }
+
+[filetype]
+rules = [
+	{ mime = "image/*", fg = "{{blue}}" },
+	{ mime = "{audio,video}/*", fg = "{{purple}}" },
+	{ mime = "application/{zip,rar,7z*,tar,gzip,xz,zstd,bzip*,lzma,compress,archive,cpio,arj,xar,ms-cab*}", fg = "{{red}}" },
+	{ mime = "application/{pdf,doc,rtf}", fg = "{{orange}}" },
+	{ mime = "vfs/{absent,stale}", fg = "{{textFaint}}" },
+	{ url = "*", fg = "{{text}}" },
+	{ url = "*/", fg = "{{accent}}" },
+]

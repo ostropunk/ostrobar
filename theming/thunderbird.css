@@ -1,0 +1,74 @@
+/* Thunderbird's colours from the theme's roles (the --ob-* above), from ostrobar/theming/thunderbird.css.
+   Thunderbird builds its colours in layers: a grey ramp → --layout-* and --color-surface-* /
+   --color-text-* → everything else. Setting the middle layer colours nearly everything; the rest
+   are the few that skip it (selection, the trees, counts). On every element (*), not just :root:
+   Thunderbird's widgets set the layer again on their own shadow roots (:host). The mails
+   themselves are web content and keep their own colours. */
+
+:root, * {
+    /* the layout: 0 the content (lists, the message), 1 the frame (toolbars, the folder pane),
+       2–4 raised things and hover */
+    --layout-background-0: var(--ob-bg) !important;
+    --layout-background-1: var(--ob-bg-dim) !important;
+    --layout-background-2: var(--ob-raised) !important;
+    --layout-background-3: var(--ob-high) !important;
+    --layout-background-4: var(--ob-border) !important;
+    --layout-color-0: var(--ob-text) !important;
+    --layout-color-1: var(--ob-text) !important;
+    --layout-color-2: var(--ob-text-soft) !important;
+    --layout-color-3: var(--ob-text-dim) !important;
+    --layout-border-0: var(--ob-high) !important;
+    --layout-border-1: var(--ob-border) !important;
+    --layout-border-2: var(--ob-select) !important;
+
+    /* the newer design tokens (dialogs, the account hub, settings) */
+    --color-surface-base: var(--ob-bg) !important;
+    --color-surface-subtle: var(--ob-raised) !important;
+    --color-surface-raised: var(--ob-raised) !important;
+    --color-surface-lower: var(--ob-bg-dim) !important;
+    --color-surface-deep: var(--ob-high) !important;
+    --color-surface-border: var(--ob-border) !important;
+    --color-surface-border-intense: var(--ob-select) !important;
+    --color-text-base: var(--ob-text) !important;
+    --color-text-secondary: var(--ob-text-soft) !important;
+    --color-text-muted: var(--ob-text-dim) !important;
+    --color-text-disabled: var(--ob-text-faint) !important;
+    --color-text-brand: var(--ob-accent) !important;
+    --color-text-highlight: var(--ob-accent) !important;
+    --color-text-warning: var(--ob-warning) !important;
+    --color-text-critical: var(--ob-error) !important;
+    --color-text-success: var(--ob-good) !important;
+
+    /* the accent: selection, primary buttons, focus, links */
+    --selected-item-color: var(--ob-accent) !important;
+    --selected-item-text-color: var(--ob-on-accent) !important;
+    --link-color: var(--ob-accent) !important;
+    --link-color-hover: var(--ob-highlight) !important;
+    --link-color-active: var(--ob-highlight) !important;
+    --link-color-visited: var(--ob-accent) !important;
+    --new-folder-color: var(--ob-accent) !important;
+    --input-border-color: var(--ob-border) !important;
+    --search-bar-border-color: var(--ob-border) !important;
+
+    /* the folder pane and the lists */
+    --tree-pane-background: var(--ob-bg-dim) !important;
+    --tree-view-bg: var(--ob-bg) !important;
+    --tree-view-color: var(--ob-text) !important;
+    --tree-view-header-hover-bg: var(--ob-raised) !important;
+    --tree-view-header-hover-active-bg: var(--ob-high) !important;
+    --treeitem-background-selected: var(--ob-high) !important;
+    --treeitem-background-hover: var(--ob-raised) !important;
+    --listbox-selected-bg: var(--ob-high) !important;
+    --listbox-hover: var(--ob-raised) !important;
+    --unread-color: var(--ob-text) !important;
+    --folderpane-unread-count-background: var(--ob-accent) !important;
+    --folderpane-unread-count-text: var(--ob-on-accent) !important;
+    --folderpane-total-count-background: var(--ob-high) !important;
+    --folderpane-total-count-text: var(--ob-text) !important;
+    --folderpane-unread-new-count-background: var(--ob-highlight) !important;
+}
+
+::selection {
+    background-color: var(--ob-select);
+    color: var(--ob-text);
+}

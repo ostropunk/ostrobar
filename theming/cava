@@ -1,0 +1,9 @@
+# cava in the bar's theme ({{theme}}), written by ostrobar/theming/apply.py from theming/cava: edit
+# that, not this. cava's config says theme = 'ostrobar' (~/.config/cava/themes/ostrobar links here).
+# The bars go from the accent at the bottom to the highlight and the warning colour at the top; no
+# background, so the terminal's shows through.
+[color]
+gradient = 1
+gradient_color_1 = '{{accent}}'
+gradient_color_2 = '{{highlight}}'
+gradient_color_3 = '{{warning}}'

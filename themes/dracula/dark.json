@@ -1,0 +1,46 @@
+// Dracula, https://draculatheme.com/contribute
+// Icons, font and sizes come from themes/base.json. What each colour is for: docs/reference/theme-files.md, "Colours".
+// (Dracula has no blue: blue is its purple, purple its pink)
+{
+    "name": "Dracula", "variant": "Dark", "order": 1,
+    "inherits": "base",
+    "desktop": { "nvim": "dracula" },     // its nvim colour scheme (theming/)
+
+    "palette": {
+        "background": "#282A36",
+        "raised": "#343746",   // Dracula's own UI shade
+        "currentLine": "#44475A", "border": "#565970", "comment": "#6272A4", "foreground": "#F8F8F2",
+        "red": "#FF5555", "orange": "#FFB86C", "yellow": "#F1FA8C", "green": "#50FA7B", "cyan": "#8BE9FD",
+        "purple": "#BD93F9", "pink": "#FF79C6",
+        "textSoft": "#D6D6E0", "textDim": "#A6A8C0",
+        "urgentBg": "#9C3D73",   // a darker pink, for light text on it
+        "mutedBg": "#4B5A8C"    // between comment and the background
+    },
+
+    "colors": {
+        "bg": "background",       // pills and cards
+        "bgRaised": "raised",     // rows, tabs, fields on a card
+        "bgHigh": "currentLine",  // hover on raised things, chips, separators
+        "border": "border",       // card borders, selected chips
+        "bgSelect": "comment",    // text selection
+
+        "text": "foreground",
+        "textSoft": "textSoft",
+        "textDim": "textDim",
+        "textFaint": "comment",
+
+        "red": "red",
+        "orange": "orange",
+        "yellow": "yellow",
+        "green": "green",
+        "aqua": "cyan",
+        "blue": "purple",
+        "purple": "pink",
+
+        "buttonText": "foreground", // workspace names, a hovered icon
+        "buttonHover": "pink",
+        "focused": "comment",     // the focused workspace, a shown special workspace
+        "urgent": "urgentBg",
+        "muted": "mutedBg"        // do not disturb, muted sound
+    }
+}

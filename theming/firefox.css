@@ -1,0 +1,144 @@
+/* Firefox's colours from the theme's roles (the --ob-* above), from ostrobar/theming/firefox.css:
+   its window (the tab strip, toolbars, address bar, menus, panels, the sidebar) and its own pages
+   (new tab, settings, about:…). Web pages keep their own colours and can't read these. */
+
+/* the browser window only (#main-window): its own pages draw their buttons differently */
+#main-window {
+    /* the tab strip and title bar */
+    --toolbox-bgcolor: var(--ob-bg-dim) !important;
+    --toolbox-bgcolor-inactive: var(--ob-bg-dim) !important;
+    --toolbox-textcolor: var(--ob-text) !important;
+    --toolbox-textcolor-inactive: var(--ob-text-dim) !important;
+    --toolbox-non-lwt-bgcolor: var(--ob-bg-dim) !important;
+    --toolbox-non-lwt-bgcolor-inactive: var(--ob-bg-dim) !important;
+    --toolbox-non-lwt-textcolor: var(--ob-text) !important;
+    --toolbox-non-lwt-textcolor-inactive: var(--ob-text-dim) !important;
+    --tab-selected-bgcolor: var(--ob-bg) !important;
+    --tab-selected-textcolor: var(--ob-text) !important;
+    --tab-hover-background-color: var(--ob-raised) !important;
+    --tab-loading-fill: var(--ob-accent) !important;
+    --tabs-navbar-separator-color: var(--ob-border) !important;
+    --tab-attention-icon-color: var(--ob-accent) !important;
+
+    /* the toolbar under it, the address bar */
+    --toolbar-bgcolor: var(--ob-bg) !important;
+    --toolbar-color: var(--ob-text) !important;
+    --toolbar-field-background-color: var(--ob-raised) !important;
+    --toolbar-field-focus-background-color: var(--ob-raised) !important;
+    --toolbar-field-color: var(--ob-text) !important;
+    --toolbar-field-focus-color: var(--ob-text) !important;
+    --toolbar-field-border-color: var(--ob-border) !important;
+    --toolbar-field-focus-border-color: var(--ob-accent) !important;
+    --toolbarbutton-icon-fill: var(--ob-text) !important;
+    --toolbarbutton-icon-fill-attention: var(--ob-accent) !important;
+    --toolbarbutton-hover-background: var(--ob-high) !important;
+    --toolbarbutton-active-background: var(--ob-border) !important;
+    --urlbar-box-bgcolor: var(--ob-high) !important;
+    --urlbar-box-hover-bgcolor: var(--ob-border) !important;
+    --urlbar-box-text-color: var(--ob-text) !important;
+    --chrome-content-separator-color: var(--ob-border) !important;
+    --tabpanel-background-color: var(--ob-bg) !important;
+
+    /* the address bar's drop-down */
+    --urlbarView-highlight-background: var(--ob-high) !important;
+    --urlbarView-highlight-color: var(--ob-text) !important;
+    --urlbarView-hover-background: var(--ob-raised) !important;
+    --urlbarView-separator-color: var(--ob-border) !important;
+    --urlbarView-action-color: var(--ob-accent) !important;
+    --urlbarView-url-color: var(--ob-accent) !important;
+
+    /* menus, panels, the sidebar */
+    --arrowpanel-background: var(--ob-bg) !important;
+    --arrowpanel-color: var(--ob-text) !important;
+    --arrowpanel-border-color: var(--ob-border) !important;
+    --panel-separator-color: var(--ob-border) !important;
+    --panel-item-hover-bgcolor: var(--ob-high) !important;
+    --panel-item-active-bgcolor: var(--ob-border) !important;
+    --sidebar-background-color: var(--ob-bg-dim) !important;
+    --sidebar-text-color: var(--ob-text) !important;
+    --sidebar-border-color: var(--ob-border) !important;
+
+    /* buttons, focus, links */
+    --button-background-color: var(--ob-high) !important;
+    --button-background-color-hover: var(--ob-border) !important;
+    --button-background-color-active: var(--ob-select) !important;
+    --button-text-color: var(--ob-text) !important;
+    --button-background-color-primary: var(--ob-accent) !important;
+    --button-background-color-primary-hover: var(--ob-highlight) !important;
+    --button-text-color-primary: var(--ob-on-accent) !important;
+    --color-accent-primary: var(--ob-accent) !important;
+    --focus-outline-color: var(--ob-accent) !important;
+    --link-color: var(--ob-accent) !important;
+}
+
+/* the window behind the tabs: Firefox paints it from the system (GTK) unless it has these */
+#navigator-toolbox {
+    background-color: var(--ob-bg-dim) !important;
+    color: var(--ob-text) !important;
+}
+#nav-bar, #PersonalToolbar {
+    background-color: var(--ob-bg) !important;
+    color: var(--ob-text) !important;
+}
+#TabsToolbar {
+    background-color: transparent !important;
+}
+
+/* menus (right click, the menu bar's) and popups */
+menupopup, panel {
+    --panel-background: var(--ob-bg) !important;
+    --panel-color: var(--ob-text) !important;
+    --panel-border-color: var(--ob-border) !important;
+    --menu-background-color: var(--ob-bg) !important;
+    --menu-color: var(--ob-text) !important;
+    --menu-border-color: var(--ob-border) !important;
+    --menuitem-hover-background-color: var(--ob-high) !important;
+    --menu-disabled-color: var(--ob-text-faint) !important;
+}
+menupopup menuitem[_moz-menuactive], menupopup menu[_moz-menuactive] {
+    background-color: var(--ob-high) !important;
+    color: var(--ob-text) !important;
+}
+
+/* the selected tab */
+.tabbrowser-tab[selected] .tab-background,
+.tabbrowser-tab[visuallyselected] .tab-background {
+    background-color: var(--ob-bg) !important;
+    box-shadow: 0 0 0 1px var(--ob-border) !important;
+}
+
+::selection {
+    background-color: var(--ob-select);
+    color: var(--ob-text);
+}
+
+/* its own pages: new tab, settings, about:… */
+:root {
+    --in-content-page-background: var(--ob-bg) !important;
+    --in-content-page-color: var(--ob-text) !important;
+    --in-content-text-color: var(--ob-text) !important;
+    --in-content-deemphasized-text: var(--ob-text-dim) !important;
+    --in-content-box-background: var(--ob-raised) !important;
+    --in-content-box-border-color: var(--ob-border) !important;
+    --in-content-border-color: var(--ob-border) !important;
+    --in-content-item-hover: var(--ob-high) !important;
+    --in-content-item-selected: var(--ob-border) !important;
+    --in-content-item-selected-text: var(--ob-text) !important;
+    --in-content-link-color: var(--ob-accent) !important;
+    --in-content-link-color-hover: var(--ob-highlight) !important;
+    --in-content-primary-button-background: var(--ob-accent) !important;
+    --in-content-primary-button-background-hover: var(--ob-highlight) !important;
+    --in-content-primary-button-text-color: var(--ob-on-accent) !important;
+    --in-content-button-background: var(--ob-high) !important;
+    --in-content-button-background-hover: var(--ob-border) !important;
+    --in-content-focusring-color: var(--ob-accent) !important;
+    --background-color-box: var(--ob-raised) !important;
+    --background-color-canvas: var(--ob-bg) !important;
+    --text-color: var(--ob-text) !important;
+    --link-color: var(--ob-accent) !important;
+    --color-accent-primary: var(--ob-accent) !important;
+    --newtab-background-color: var(--ob-bg-dim) !important;
+    --newtab-background-color-secondary: var(--ob-raised) !important;
+    --newtab-text-primary-color: var(--ob-text) !important;
+    --newtab-primary-action-background: var(--ob-accent) !important;
+}

@@ -1,0 +1,10 @@
+/* Firefox in the bar's theme (~/.config/quickshell/ostrobar/theming, themeApps "firefox"): the bar
+   writes ostrobar.css next to this file in the profile, the theme's --ob-* colours and how Firefox
+   uses them (theming/mozilla.css + theming/firefox.css), read at start; with the autoconfig
+   (theming/apps/autoconfig, installed with sudo) again whenever it changes, so Firefox follows every
+   switch at once: in a layer here, so the autoconfig's newer copy (no layer) wins over this one,
+   read at start. No ostrobar.css (the theme off): Firefox's own look. theming/apply.py links this
+   file, userContent.css and user.js into the profile while themeApps has "firefox" on; user.js turns
+   on toolkit.legacyUserProfileCustomizations.stylesheets. */
+
+@import url("ostrobar.css") layer(at-start);

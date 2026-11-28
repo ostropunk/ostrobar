@@ -1,0 +1,11 @@
+// SystemPill: CPU and RAM in the bar; hover: graphs, per-core use, temperatures, the GPU, the top
+// processes, the bar's own use. What it needs besides Quickshell, and its settings with their
+// defaults. Change a setting in config.json, not here: { "system": { "show": ["cpu", "temp"] } }.
+{
+    // procps-ng: top. nvidia-utils (nvidia-smi) is used when it's there, for an NVIDIA GPU.
+    "dependencies": ["procps-ng"],
+    "settings": {
+        "show": ["cpu", "ram"],     // in the bar: any of "cpu", "ram", "temp", in that order
+        "interval": 2               // seconds between readings
+    }
+}

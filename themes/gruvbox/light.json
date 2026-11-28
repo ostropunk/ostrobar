@@ -1,0 +1,46 @@
+// Gruvbox (light), https://github.com/morhetz/gruvbox
+// Icons, font and sizes come from themes/base.json. What each colour is for: docs/reference/theme-files.md, "Colours".
+// A light theme: raised things are darker than the background, the hues are Gruvbox's darker
+// "faded" ones (readable as text on cream), and the backgrounds behind text (focused, urgent,
+// muted) are pale, with the theme's dark text on them.
+{
+    "name": "Gruvbox", "variant": "Light", "order": 2, "light": true,
+    "inherits": "base",
+    "desktop": { "nvim": "gruvbox" },     // its nvim colour scheme (theming/)
+
+    "palette": {
+        "bg0": "#fbf1c7", "bg0_s": "#f2e5bc", "bg1": "#ebdbb2", "bg2": "#d5c4a1", "bg3": "#bdae93",
+        "fg1": "#3c3836", "fg2": "#504945", "fg3": "#665c54", "fg4": "#7c6f64", "gray": "#928374",
+        "red": "#9d0006", "orange": "#af3a03", "yellow": "#b57614", "green": "#79740e",
+        "aqua": "#427b58", "blue": "#076678", "purple": "#8f3f71",
+        "urgentBg": "#f0c4b4",   // a pale red, for the dark text on it
+        "mutedBg": "#c7dbd8"     // a pale blue, for the dark text on it
+    },
+
+    "colors": {
+        "bg": "bg0",              // pills and cards
+        "bgRaised": "bg0_s",      // rows, tabs, fields on a card
+        "bgHigh": "bg1",          // hover on raised things, chips, separators
+        "border": "bg2",          // card borders, selected chips
+        "bgSelect": "bg2",        // text selection
+
+        "text": "fg1",
+        "textSoft": "fg2",
+        "textDim": "fg3",
+        "textFaint": "gray",
+
+        "red": "red",
+        "orange": "orange",
+        "yellow": "yellow",
+        "green": "green",
+        "aqua": "aqua",
+        "blue": "blue",
+        "purple": "purple",
+
+        "buttonText": "fg1",      // workspace names, a hovered icon
+        "buttonHover": "orange",
+        "focused": "bg2",         // the focused workspace, a shown special workspace
+        "urgent": "urgentBg",
+        "muted": "mutedBg"        // do not disturb, muted sound
+    }
+}

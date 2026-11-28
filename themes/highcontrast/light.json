@@ -1,0 +1,26 @@
+// High contrast (light): black text on white, every text colour at least 7:1 (WCAG AAA) on every
+// surface it's drawn on (python3 devtools/contrast.py highcontrast/light). Made for ostrobar.
+{
+    "name": "High contrast", "variant": "Light", "order": 2, "light": true,
+    "inherits": "base",
+
+    "palette": {
+        "white": "#ffffff", "raised": "#f0f0f0", "high": "#e0e0e0", "line": "#dadada", "select": "#b8b8b8",
+        "black": "#000000", "soft": "#141414", "dim": "#262626", "faint": "#383838",
+        "red": "#86001b", "orange": "#8a3700", "yellow": "#4d3a00", "green": "#0f4c13",
+        "aqua": "#00525a", "blue": "#003a94", "purple": "#5c1688",
+        "urgentBg": "#ffc9c9", "mutedBg": "#c9dcff"
+    },
+
+    "colors": {
+        "bg": "white", "bgRaised": "raised", "bgHigh": "high", "border": "line", "bgSelect": "select",
+        "text": "black", "textSoft": "soft", "textDim": "dim", "textFaint": "faint",
+        "red": "red", "orange": "orange", "yellow": "yellow", "green": "green",
+        "aqua": "aqua", "blue": "blue", "purple": "purple",
+        "accent": "blue",
+        "highlight": "green",
+        "textOnAccent": "white",
+        "buttonText": "black", "buttonHover": "blue",
+        "focused": "line", "urgent": "urgentBg", "muted": "mutedBg"
+    }
+}

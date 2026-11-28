@@ -1,0 +1,43 @@
+// Catppuccin (Frappé), https://catppuccin.com/palette
+// Icons, font and sizes come from themes/base.json. What each colour is for: docs/reference/theme-files.md, "Colours".
+{
+    "name": "Catppuccin", "variant": "Frappé", "order": 2,
+    "inherits": "base",
+    "desktop": { "nvim": "catppuccin-frappe" },     // its nvim colour scheme (theming/)
+
+    "palette": {
+        "base": "#303446", "mantle": "#292c3c", "surface0": "#414559", "surface1": "#51576d", "surface2": "#626880",
+        "overlay0": "#737994", "overlay1": "#838ba7", "subtext0": "#a5adce", "subtext1": "#b5bfe2", "text": "#c6d0f5",
+        "red": "#e78284", "peach": "#ef9f76", "yellow": "#e5c890", "green": "#a6d189", "teal": "#81c8be",
+        "blue": "#8caaee", "mauve": "#ca9ee6",
+        "urgentBg": "#8e4f6a",   // a darker pink, for light text on it
+        "mutedBg": "#46618f"    // a darker blue, for light text on it
+    },
+
+    "colors": {
+        "bg": "base",             // pills and cards
+        "bgRaised": "surface0",   // rows, tabs, fields on a card
+        "bgHigh": "surface1",     // hover on raised things, chips, separators
+        "border": "surface2",     // card borders, selected chips
+        "bgSelect": "overlay0",   // text selection
+
+        "text": "text",
+        "textSoft": "subtext1",
+        "textDim": "subtext0",
+        "textFaint": "overlay1",
+
+        "red": "red",
+        "orange": "peach",
+        "yellow": "yellow",
+        "green": "green",
+        "aqua": "teal",
+        "blue": "blue",
+        "purple": "mauve",
+
+        "buttonText": "text",     // workspace names, a hovered icon
+        "buttonHover": "mauve",
+        "focused": "surface2",    // the focused workspace, a shown special workspace
+        "urgent": "urgentBg",
+        "muted": "mutedBg"        // do not disturb, muted sound
+    }
+}

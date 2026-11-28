@@ -1,0 +1,50 @@
+// What the bar needs besides its pills (each pill lists its own in pills/<name>/<Name>Config.json),
+// as Arch package names. commands/check.py reads this; a package that provides another counts too.
+{
+    // the bar itself
+    "bar": ["quickshell", "hyprland", "python"],
+
+    // config.json's "themeApps": what each app that follows the theme needs
+    "themeApps": {
+        "kitty": ["kitty"],
+        "hyprland": ["hyprland"],
+        "gtk": ["adw-gtk-theme", "papirus-icon-theme"],
+        "qt": ["qt6ct-kde", "qt5ct", "papirus-icon-theme"],
+        "firefox": ["firefox"],
+        "zen": ["zen-browser-bin"],
+        "starship": ["starship"],
+        "cava": ["cava"],
+        "nvim": ["neovim"],
+        "hyprlock": ["hyprlock"],
+        "wallpaper": ["hyprpaper", "imagemagick"],
+        "thunderbird": ["thunderbird"],
+        "yazi": ["yazi"],
+        "chromium": ["chromium"],
+        "chrome": ["google-chrome"],
+        "brave": ["brave-bin"],
+        "edge": ["microsoft-edge-stable-bin"],
+        "librewolf": ["librewolf-bin"],
+        "floorp": ["floorp-bin"],
+        "waterfox": ["waterfox-bin"],
+        "qutebrowser": ["qutebrowser"],
+        "mpv": ["mpv"],
+        "swayimg": ["swayimg"],
+        "sddm": ["sddm"]
+    },
+    // apps the theme reaches only when you have them (a browser you don't use isn't missing): the
+    // check leaves these out; the install helper still offers them
+    "themeAppsIfThere": ["firefox", "zen", "librewolf", "floorp", "waterfox", "thunderbird",
+                         "chromium", "chrome", "brave", "edge", "qutebrowser"],
+
+    // the fonts the themes use (their "font" and "desktop" font families): the package with each
+    "fonts": {
+        "Hurmit Nerd Font": ["otf-hermit-nerd"],
+        "Hurmit Nerd Font Mono": ["otf-hermit-nerd"]
+    },
+
+    // config.json's "rules": what a setting needs when a rule uses it
+    "rules": {
+        "nightLight": ["hyprsunset"],
+        "wallpaper": ["hyprpaper"]
+    }
+}

@@ -1,0 +1,14 @@
+// The pythonExample pill's own text in Swedish (pill.t in pill.py; the bar's languages/sv.json is
+// looked in after this one). A file per language, named as the bar's: languages/<code>.json.
+{
+    "strings": {
+        "Disks": "Diskar",
+        "%1 GB free": "%1 GB ledigt",
+        "%1: not there": "%1: finns inte",
+        "open": "öppna",
+        "Free space in the bar": "Ledigt utrymme i baren",
+        "Too full at": "För full vid",
+        "checked %1": "kollad %1",
+        "Check again": "Kolla igen"
+    }
+}

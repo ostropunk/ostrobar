@@ -1,0 +1,14 @@
+// The pythonExample pill's own text in Icelandic (pill.t in pill.py; the bar's languages/is.json is
+// looked in after this one).
+{
+    "strings": {
+        "Disks": "Diskar",
+        "%1 GB free": "%1 GB laus",
+        "%1: not there": "%1: ekki til",
+        "open": "opna",
+        "Free space in the bar": "Laust pláss í stikunni",
+        "Too full at": "Of fullt við",
+        "checked %1": "athugað %1",
+        "Check again": "Athuga aftur"
+    }
+}

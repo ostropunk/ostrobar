@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""The phone's SMS for ostrobar's phone pill, through KDE Connect's D-Bus API (kdeconnectd).
+
+    phone.py threads DEVICE                 the conversations, newest first: one line of JSON
+    phone.py thread DEVICE ID [COUNT]       the last COUNT (30) messages of one, oldest first
+    phone.py reply DEVICE ID TEXT           answer in a conversation
+    phone.py send DEVICE NUMBER TEXT        a new message to a number
+
+A message: {"thread", "addresses": [...], "names": [...], "body", "date" (ms), "sent", "read"}.
+Names come from the contacts KDE Connect has synced (~/.local/share/kpeoplevcard/kdeconnect-<id>/),
+else the number. Everything stays on this computer: nothing is cached or logged here.
+"""
+import json
+import os
+import re
+import sys
+import time
+from pathlib import Path
+
+from jeepney import DBusAddress, MatchRule, new_method_call
+from jeepney.io.blocking import open_dbus_connection
+
+BUS = "org.kde.kdeconnect"
+IFACE = "org.kde.kdeconnect.device.conversations"
+
+
+def out(o):
+    print(json.dumps(o, ensure_ascii=False))
+    sys.exit(0)
+
+
+def device_path(dev):
+    if not re.fullmatch(r"[A-Za-z0-9_]+", dev):
+        out({"ok": False, "error": "bad device id"})
+    return f"/modules/kdeconnect/devices/{dev}"
+
+
+def digits(n):
+    """A number in a comparable form: its last 9 digits (+46 70… and 070… meet)."""
+    d = re.sub(r"\D", "", n or "")
+    return d[-9:] if len(d) >= 7 else d
+
+
+def contacts(dev):
+    names = {}
+    folder = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "kpeoplevcard" / f"kdeconnect-{dev}"
+    for f in folder.glob("*.vcf") if folder.is_dir() else []:
+        try:
+            text = f.read_text(errors="replace")
+        except OSError:
+            continue
+        fn = re.search(r"^FN[^:]*:(.+)$", text, re.M)
+        for tel in re.findall(r"^TEL[^:]*:(.+)$", text, re.M):
+            if fn:
+                names[digits(tel)] = fn.group(1).strip()
+    return names
+
+
+def message(v, names):
+    # (event, body, addresses a(s), date, type, read, threadID, uID, subID, attachments a(xsss))
+    _, body, addrs, date, kind, read, thread, uid, _, attach = v
+    addresses = [a[0] if isinstance(a, tuple) else a for a in addrs]
+    return {"thread": thread, "id": uid, "addresses": addresses,
+            "names": [names.get(digits(a), a) for a in addresses],
+            "body": body, "date": date, "sent": kind == 2, "read": bool(read), "attachments": len(attach)}
+
+
+def unvariant(v):
+    return v[1] if isinstance(v, tuple) and len(v) == 2 and isinstance(v[0], str) else v
+
+
+def main():
+    if len(sys.argv) < 3:
+        sys.exit(__doc__)
+    what, dev = sys.argv[1], sys.argv[2]
+    path = device_path(dev)
+    addr = DBusAddress(path, bus_name=BUS, interface=IFACE)
+    try:
+        conn = open_dbus_connection(bus="SESSION")
+    except Exception as e:
+        out({"ok": False, "error": f"D-Bus: {e}"})
+    names = contacts(dev)
+
+    def call(method, sig=None, *args):
+        return conn.send_and_get_reply(new_method_call(addr, method, sig, args) if sig else new_method_call(addr, method), timeout=10)
+
+    if what == "threads":
+        call("requestAllConversationThreads")
+        time.sleep(1.5)                          # the phone answers with the newest of each thread
+        reply = call("activeConversations")
+        msgs = [message(unvariant(v), names) for v in reply.body[0]]
+        msgs.sort(key=lambda m: m["date"], reverse=True)
+        for m in msgs:
+            m["body"] = m["body"][:160]
+        out({"ok": True, "threads": msgs})
+
+    if what == "thread":
+        thread = int(sys.argv[3])
+        count = int(sys.argv[4]) if len(sys.argv) > 4 else 30
+        # (no sender: signals carry kdeconnectd's unique name, not org.kde.kdeconnect, so it wouldn't match)
+        rule = MatchRule(type="signal", interface=IFACE, path=path)
+        conn.send_and_get_reply(new_method_call(
+            DBusAddress("/org/freedesktop/DBus", bus_name="org.freedesktop.DBus", interface="org.freedesktop.DBus"),
+            "AddMatch", "s", (rule.serialise(),)), timeout=5)
+        got = {}
+        with conn.filter(rule) as queue:
+            call("requestConversation", "xii", thread, 0, count)
+            end = time.time() + 6
+            while time.time() < end:
+                try:
+                    sig = conn.recv_until_filtered(queue, timeout=max(0.1, end - time.time()))
+                except TimeoutError:
+                    break
+                name = sig.header.fields.get(3)       # member
+                if name in ("conversationUpdated", "conversationCreated"):
+                    m = message(unvariant(sig.body[0]), names)
+                    if m["thread"] == thread:
+                        got[(m["id"], m["date"])] = m
+                elif name == "conversationLoaded" and sig.body[0] == thread:
+                    end = min(end, time.time() + 0.3)  # a last straggler, then done
+        msgs = sorted(got.values(), key=lambda m: m["date"])[-count:]
+        out({"ok": True, "thread": thread, "messages": msgs})
+
+    if what == "reply":
+        call("replyToConversation", "xsav", int(sys.argv[3]), sys.argv[4], [])
+        out({"ok": True})
+
+    if what == "send":
+        number = re.sub(r"[^\d+]", "", sys.argv[3])
+        if not number:
+            out({"ok": False, "error": "no number"})
+        call("sendWithoutConversation", "avsav", [("(s)", (number,))], sys.argv[4], [])
+        out({"ok": True})
+
+    sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,7 @@
+// SignalPill: a button that shows Signal on special:signal.
+// What it needs besides Quickshell, and its settings with their defaults. Change a setting
+// in config.json, not here: this pill has no settings yet.
+{
+    "dependencies": ["signal-desktop", "hyprland"],
+    "settings": {}
+}

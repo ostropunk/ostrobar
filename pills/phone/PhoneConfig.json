@@ -1,0 +1,12 @@
+// PhonePill: the phone through KDE Connect: battery, ring it, send it files or the clipboard, its SMS.
+// The phone needs the KDE Connect app, paired, on the same network; for SMS the app's SMS permission
+// (and Contacts, for names). What it needs besides Quickshell, and its settings with their defaults.
+// Change a setting in config.json, not here: { "phone": { "device": "<id>" } }.
+{
+    // which phone, paired through KDE Connect (commands/install.py runs it; it runs by itself too)
+    "setup": "scripts/setup.py",
+    "dependencies": ["kdeconnect", "python", "python-gobject", "python-jeepney", "systemd", "xdg-desktop-portal", "xdg-desktop-portal-gtk"],
+    "settings": {
+        "device": ""        // a device id from `kdeconnect-cli -l`; "" = the first paired phone
+    }
+}

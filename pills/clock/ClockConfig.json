@@ -1,0 +1,7 @@
+// ClockPill: the time; click: countdown timer and alarms.
+// What it needs besides Quickshell, and its settings with their defaults. Change a setting
+// in config.json, not here: this pill has no settings yet.
+{
+    "dependencies": ["libnotify", "glib2", "systemd", "pipewire"],
+    "settings": {}
+}

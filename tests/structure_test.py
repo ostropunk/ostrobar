@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Each folder has one kind of reader (docs/developing.md, the rules): commands/ is what a user runs,
+devtools/ what someone working on ostrobar runs, tests/ what passes or fails. Nothing outside them
+imports from or runs code in those three; shared code goes into elements/ (elements/scripts/).
+
+Fails on code (not comments or docstrings) naming a file in commands/, devtools/ or tests/, or
+putting one of them on Python's import path, from anywhere else. The installer is the exception:
+the bar runs it for you (⚙, the app watcher), as you would.
+    python3 tests/structure_test.py
+"""
+import ast
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+APART = ("commands", "devtools", "tests")
+# a file in one of them named in code, or one of them put on Python's import path
+PATH = re.compile(r'(?:commands|devtools|tests)/[\w.-]+\.(?:py|sh)|sys\.path\.insert\([^\n]*["\'](?:commands|devtools|tests)["\']')
+# what the bar runs on your behalf, the same as you would: the installer (⚙, the app watcher)
+ALLOWED = {"commands/install.py"}
+
+
+def files():
+    for d, dirs, fs in os.walk(ROOT):
+        rel = os.path.relpath(d, ROOT)
+        dirs[:] = [x for x in dirs if x not in (".git", "__pycache__", "docs", "languages") and not (rel == "." and x in APART)]
+        for f in fs:
+            if f.endswith((".py", ".qml", ".js", ".sh")):
+                yield os.path.join(d, f)
+
+
+def prose_lines(path, src):
+    """a Python file's docstring lines: words about the folders, not code using them"""
+    if not path.endswith(".py"):
+        return set()
+    lines = set()
+    for node in ast.walk(ast.parse(src)):
+        if isinstance(node, (ast.Module, ast.FunctionDef, ast.ClassDef, ast.AsyncFunctionDef)) and ast.get_docstring(node) is not None:
+            d = node.body[0]
+            lines.update(range(d.lineno, d.end_lineno + 1))
+    return lines
+
+
+def code(path, line):
+    """the line without its comment"""
+    if path.endswith((".qml", ".js")):
+        return line.split("//")[0]
+    return "" if line.lstrip().startswith("#") else line.split("  #")[0]
+
+
+def main():
+    bad = []
+    for path in files():
+        src = open(path, encoding="utf-8", errors="replace").read()
+        skip = prose_lines(path, src)
+        for n, line in enumerate(src.split("\n"), 1):
+            if n in skip:
+                continue
+            if re.search(r"\b(?:tr|L\.t|L\.n|pill\.t)\(", line):
+                continue            # text telling you what to run: for you, not code
+            for m in PATH.finditer(code(path, line)):
+                if m.group(0) not in ALLOWED:
+                    bad.append(f"{os.path.relpath(path, ROOT)}:{n}: {m.group(0)}")
+    for b in bad:
+        print(b)
+    print("one reader per folder: " + ("ok" if not bad else f"{len(bad)} path(s) into commands/, devtools/ or tests/"))
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

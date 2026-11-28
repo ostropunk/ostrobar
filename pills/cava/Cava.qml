@@ -1,0 +1,68 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Services.Mpris
+import qs.elements
+
+// Audio bars for the cava pill: one cava (for every monitor), with a config of its own written to
+// the state folder (your ~/.config/cava is left alone), printing numbers instead of drawing:
+// `bars` values 0–100 per frame. It runs only while a player (MPRIS) is playing and a pill wants it.
+Singleton {
+    id: root
+
+    property int bars: 12                   // the pill's settings
+    property int framerate: 30
+    property int users: 0                   // pills showing it (each adds 1)
+
+    readonly property bool playing: Mpris.players.values.some(p => p.isPlaying)
+    readonly property bool running: playing && users > 0
+    property var values: []                 // 0–1 per bar
+
+    readonly property string configPath: Quickshell.statePath("cava.conf")
+    readonly property string config: `[general]
+bars = ${bars}
+framerate = ${framerate}
+autosens = 1
+[input]
+method = pipewire
+source = auto
+[output]
+method = raw
+raw_target = /dev/stdout
+data_format = ascii
+ascii_max_range = 100
+bar_delimiter = 59
+frame_delimiter = 10
+channels = mono
+[smoothing]
+noise_reduction = 77
+`
+    FileView {
+        id: confFile
+        path: root.configPath
+        printErrors: false
+        // (re)written when the settings change; cava starts after it's there
+        onLoaded: if (text() !== root.config) setText(root.config)
+        onLoadFailed: setText(root.config)
+    }
+    // new settings: write them and restart cava (a moment off; the binding below stays)
+    property bool reloading: false
+    onConfigChanged: { reloading = true; confFile.setText(config); restartCava.restart() }
+    Timer { id: restartCava; interval: 200; onTriggered: root.reloading = false }
+
+    Process {
+        id: proc
+        running: root.running && !root.reloading
+        command: ["cava", "-p", root.configPath]
+        stdout: SplitParser {
+            onRead: line => {
+                const v = line.split(";");
+                const out = [];
+                for (let i = 0; i < root.bars; i++) out.push(Math.min(1, (+v[i] || 0) / 100));
+                root.values = out;
+            }
+        }
+        onRunningChanged: if (!running) root.values = []
+    }
+}

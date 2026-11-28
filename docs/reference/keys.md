@@ -1,0 +1,66 @@
+# Keys and the mouse
+
+## The mouse
+
+| On | | |
+|---|---|---|
+| a pill that opens something | hover | its card (the peek), after a moment; it closes when you move away |
+| | click | the card stays open (pinned), or a bigger view opens; until Esc, a click outside, or a click on the pill |
+| | middle-click | the pill's own action: music play/pause, the bell do not disturb, sound mute |
+| | scroll | sound: the volume; workspaces: step through them |
+| a tab (another pill of an open card's box) | click | switch to it |
+| a tray icon | left · middle · right | the app's action · its second action · its menu |
+
+While a card is pinned, hovering the others opens nothing. Only one card is open at a time.
+
+## The bar (Super+B)
+
+`ipc call bar nav` (bound to Super+B by the installer, when Super+B is free in `hyprland.lua`) moves the keyboard to the bar on the focused
+monitor; again, or Esc, gives it back.
+
+| Where | Key | |
+|---|---|---|
+| on the bar | ← / → (Tab, h / l) | between the pills that have a card |
+| | ↓ (↑ on a bottom bar) | into its card |
+| | Enter, Space | open it pinned and go in |
+| | Esc | leave |
+| in a card | arrows | between its buttons, sliders and fields |
+| | Tab / Shift+Tab | the same, in reading order |
+| | ← / → on a slider | move it |
+| | Space or Enter | use it, and stay (one that opens an app or closes its card, ends the navigation: the app gets the keyboard) |
+| on a button pill (a workspace, the music client, a tray icon) | Enter or Space | click it; the navigation ends |
+| | ↑ from the top row (↓ from the bottom row on a bottom bar), Esc | back to the bar |
+| in a text field | type | straight away |
+| | Esc | stop typing |
+
+A ring shows the pill you're on; an open card is outlined in the theme's accent colour.
+It starts where you left off (`keyboardStart`: an end of the bar, its middle or a pill instead). `keyboardPeek` ([config](config.md#the-look)) opens each card as you move. `keyboardVim` adds
+h / j / k / l as the arrows, in the cards too (⚙ All settings → Bar → Vim keys). A card's own keys still work
+(with `keyboardVim` on, its own h / j / k / l give way).
+
+## In a card
+
+| Pill | Keys |
+|---|---|
+| [calendar](../../pills/calendar/README.md) | ← / → day · ↑ / ↓ week · Home / End the week's first / last day · PgUp / PgDn or p / n month · t today · d / w day / week view · c new event · Enter / e / Delete open / edit / delete the event · Esc back · ? the keys |
+| [launcher](../../pills/launcher/README.md) | ↑↓ (←→ in the grids) move · Enter takes · Tab / Shift+Tab switch tab · `:` first: Emoji · Shift+Del removes a clipboard entry · Esc closes |
+| [mail](../../pills/mail/README.md) | ↑↓ or j/k move · Enter opens · r reply · R reply all · f forward · c new mail · a archive · Del delete · u read/unread · Shift+U unread only · s star · / search · z or F11 full screen · Esc closes. Writing: Tab / Shift+Tab fields · Ctrl+Enter sends · Esc cancels |
+| [music](../../pills/music/README.md) | Space play/pause · ← / → previous / next |
+| [settings](../../pills/settings/README.md), All settings | ↑ / ↓ section · Tab / Shift+Tab (in a section also ↑ / ↓) through its chips and fields · Space or Enter chooses · Enter in a field keeps it, Esc puts it back · PgUp / PgDn scroll · Esc: from a section back to the list, then closes |
+| any | Esc closes it |
+
+## Suggested keybinds
+
+The bar binds no keys itself: keybinds are [commands](commands.md) in your `hyprland.lua`. These
+are the ones the install helper offers (it turns the example config's Super+R launcher into the
+bar's) and the README suggests:
+
+| Key | Command |
+|---|---|
+| Super+B | `bar nav` |
+| Super+R, or Super+Space | `launcher toggle` |
+| the media keys | `music next` · `playPause` · `previous`: the player the bar shows |
+| Super+S | Signal's special workspace (a workspace bind, not a command) |
+| Super+Shift+M | the music client's special workspace (the same) |
+
+All commands: [commands.md](commands.md).

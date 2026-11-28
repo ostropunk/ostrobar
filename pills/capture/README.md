@@ -1,0 +1,45 @@
+# capture
+
+Screenshots and screen recordings.
+
+## Using it
+
+- **Hover**: a screenshot of an area, a window or the screen; a recording of an area or the screen, with no sound, the desktop's, or the desktop's and the microphone; the last screenshot.
+- **While recording**: a red dot and the time; click to stop.
+- Screenshots are copied and saved, with a notification to edit them (satty) or open the folder.
+- Keys to bind (commands below): Print for an area, Shift+Print a window, Ctrl+Print the screen, Super+Shift+R to start or stop a recording. Bound to `scripts/capture.sh` as a fallback, they work without the bar too.
+
+## Settings
+
+<!-- generated: settings -->
+| Setting | Default | |
+|---|---|---|
+| `shotFolder` | `""` | "" = your Pictures folder / "Screenshots" in the bar's language |
+| `videoFolder` | `""` | "" = your Videos folder |
+
+In your `config.json`: `{ "capture": { "<setting>": … } }`.
+<!-- /generated -->
+
+## Commands
+
+`qs -p ~/.config/quickshell/ostrobar ipc call <command>`, on the focused monitor's bar.
+
+| Command | |
+|---|---|
+| `capture shot area\|window\|screen` | a screenshot |
+| `capture record` | start a recording, or stop it |
+| `capture stop` | stop the recording |
+
+## Requirements
+
+<!-- generated: requirements -->
+Packages (Arch): `hyprshot`, `grim`, `slurp`, `hyprpicker`, `wl-clipboard`, `gpu-screen-recorder`, `jq`, `libnotify`, `xdg-user-dirs`, `xdg-utils`.
+
+`python3 commands/check.py` says what's missing.
+<!-- /generated -->
+
+Optional: `satty`, for editing a screenshot from its notification.
+
+## How it works
+
+`scripts/capture.sh`: hyprshot (`-z` freezes the screen while you pick an area). A recording is gpu-screen-recorder at 60 fps, run as the user unit `ostrobar-recording`, so restarting the bar doesn't end it; `$XDG_RUNTIME_DIR/ostrobar-recording.json` exists while it runs, and stopping sends SIGINT.

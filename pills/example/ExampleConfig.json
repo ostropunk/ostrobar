@@ -1,0 +1,13 @@
+// ExamplePill: a template for a new pill.
+// What it needs besides Quickshell, and its settings with their defaults. Change a setting in
+// config.json, not here: { "example": { "text": "Hello" } }.
+{
+    // packages (Arch names) the pill needs to work
+    "dependencies": [],
+    // optional: a script in this folder that sets the pill up (an account, a pairing), run by
+    // commands/install.py when the pill is chosen: "setup": "scripts/setup.py"
+    // each setting is a property of ExamplePill.qml, with its default
+    "settings": {
+        "text": "Example"
+    }
+}

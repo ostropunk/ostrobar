@@ -1,0 +1,12 @@
+// MusicClientPill: a button that shows your music client (rmpc) on a special workspace of its own.
+// What it needs besides Quickshell, and its settings with their defaults. Change a setting in
+// config.json, not here: { "musicClient": { "workspace": "music" } }.
+{
+    "dependencies": ["rmpc", "kitty", "hyprland"],
+    "settings": {
+        // the special workspace it lives on (special:music); hide it in the workspaces pill too
+        "workspace": "music",
+        // how it's started when that workspace is empty: straight onto it, no window rule needed
+        "command": "kitty --title rmpc rmpc"
+    }
+}

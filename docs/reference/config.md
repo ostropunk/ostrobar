@@ -1,0 +1,152 @@
+# The config file
+
+Every setting of `config.json`. How to change the bar step by step: [the how-to guides](../how-to/).
+Each pill's own settings are in its README ([`pills/<name>/README.md`](../../pills/)). ⚙ → **All settings →** → **Pills** changes them too, for the pills on your bar.
+
+## The files
+
+| File | |
+|---|---|
+| `config.default.json`, in the bar's folder | the defaults, every setting explained in comments. Comes with the bar; an update replaces it. Don't edit it |
+| `~/.config/ostrobar/config.json` | yours: only what you want different. Made (empty) by the installer from the start, in a folder of its own with your own `themes/` and `pills/`: keep `~/.config/ostrobar` in your dotfiles (GNU stow, a git repository) to back it up. A `config.json` in the bar's folder is used when there's none here (the installer offers to move it) |
+| `~/.local/state/ostrobar/config.last-good.json` | the last version of yours that worked |
+| `~/.local/state/ostrobar/config-<date>-<time>.json` | a copy from before each change the bar or the install helper made |
+
+Both are JSON with `//` comments. A setting of yours replaces the default; an object (`look`,
+`themeApps`, `wallpaper`, …) is merged key by key (`"themeApps": { "nvim": false }` changes only
+nvim); `bar` and `monitors` are taken whole. Saving applies it at once.
+
+**Changes the bar makes** touch only the entry in question: order, spacing and comments stay. Two
+write more: the install helper's choice of pills writes `bar` anew, and **Reset to defaults**
+empties the file. The bar writes the file in place, so a symbolic link stays one.
+
+**What the check catches** (a ⚠ first in the right row, and a notification; [configCheck](../../pills/configCheck/README.md)):
+
+| Problem | What the bar does |
+|---|---|
+| a file it can't read (a missing comma, a stray character) | keeps your config as before that edit; at start the last good version, else the defaults. A missing comma is pointed out at its line |
+| a setting it doesn't know (`keyboardPeak`) | points it out; otherwise harmless |
+| a setting of the wrong kind (`"keyboardPeek": "no"`) | leaves it out, uses the default |
+| a theme, language or pill that isn't there, or a pill that fails to load | leaves it out; the rest works |
+| two config files (yours and one in the bar's folder) | says which one is used |
+
+## The bar's rows
+
+| Key | | Default |
+|---|---|---|
+| `bar` | the rows: `{ "left": […], "center": […], "right": […] }`, each a list of boxes. Or an edge each: `{ "top": { rows }, "bottom": { rows } }`; the rows given straight go to `barEdge` | see `config.default.json` |
+| `barEdge` | `"top"` or `"bottom"`: where the rows given straight go. An edge with rows of its own stays there. Also ⚙ All settings → Bar | `"top"` |
+| `monitors` | per monitor (names: `hyprctl monitors`): its own rows, written out in full (they replace `bar` there; may hold `barEdge` and edges too); `{ "barEdge": "bottom" }` alone: `bar`'s rows on that edge; `false`: no bar | none |
+| `giveWay` | what gives way on a screen too narrow for the rows, in order, until they fit (and back once there's room): `"shrink <pill>"` (its short form: music ▶/⏸ alone; departures without the destination; calendar without the year; system its first value; windowTitle 20 characters), `"hide <pill>"`. A pill's or a box's name. A pill that shows popups under its tab (notifications) isn't hidden. A hidden pill stays in reach: ⋯ at the inner end of its row lists them, and opens one beside the list (as All settings does its pages); its keybinds open it there too. `[]`: off | shrink those five, then hide the window title, cava, the weather … |
+
+**A box** in a row is one of:
+
+| Written | |
+|---|---|
+| `"weather"` | one pill, in a box of its own |
+| `{ "lockKey": { "key": "caps" } }` | one pill with settings, in a box of its own |
+| `{ "clock": ["calendar", "clock"] }` | a box (the name is a label) holding pills; each pill written as `"name"` or `{ "name": { settings } }` |
+
+**On a box or a pill:**
+
+| Key | |
+|---|---|
+| `"grow": "left"\|"right"\|"center"` | on a box: which way its cards grow. Default: right in the left row, left in the right row, away from the middle in the centre. A card that would reach past the screen's edge rests against it and grows the other way from there (its box stays where it is) |
+| `"opensAs": "card"\|"panel"` | on a pill that opens a card: as a **card**, grown out of its box beside its tabs, or as a **panel** below the bar, on hover and on a click. Every such pill can do both. Default: the pill's own way (the launcher, calendar, phone and clock open below the bar; the mail client, All settings when clicked). A card pushes the other boxes of its row aside; where there's no room for that (a narrow screen, a long row), it's drawn over them instead, and they stay where they are. Also ⚙ All settings → Pills |
+| `"yields": true` | on a pill: it steps aside while another box in its row is pinned open |
+
+The centre's middle box is centred on the screen. When the left or right row reaches into the
+centre (a long window title), the centre moves aside, one gap from it, and back when there's room.
+
+## The look
+
+| Key | | Default |
+|---|---|---|
+| `theme` | `<scheme>/<variant>` (below). ⚙ or `ipc call theme set …` switch for now; changing this line switches again | `"everforest/dark"` |
+| `language` | a file in `languages/`: `"en"`, `"sv"`. Like the theme | `"en"` |
+| `look` | sizes over the theme's, for every theme: `"animation"` (ms), `"radius"`, `"cardRadius"`, `"boxGap"`, `"panelGap"` and [the other sizes](theme-files.md#sizes) (px); `"opacity"`: the boxes' and cards' background, 30–100 (%); `"scale"`: the whole bar bigger or smaller, 75–200 (%). All settings → Look writes them | `{}` |
+| `fonts` | `{ "bar", "desktop", "monospace" }` by family name (`fc-list : family`); `""` = the theme's. `bar` must be a Nerd Font (the icons are its glyphs); `desktop` and `monospace` go to the apps that follow the theme. Also ⚙ All settings → Look → Fonts | all `""` |
+| `keyboardPeek` | `true`: moving with the keyboard ([Super+B](keys.md#the-bar-superb)) opens each pill's card; `false`: a ring shows where you are | `true` |
+| `loginScreen` | the login screen in the bar's look (themeApps `sddm`): `{ "welcome": "Hi!" }` over its card; left out, "Welcome, buddy!" in the bar's language; `""` none | `{}` |
+| `hoverPeek` | `true`: resting the pointer on a pill opens its card for a look; `false`: cards open only on a click | `true` |
+| `contrast` | `"readable"`: every text colour under WCAG AA (4.5:1) on the bar's surfaces is made darker (light themes) or lighter (dark ones) until it reads, keeping its hue; `"theme"`: the theme's own. All settings → Look → Contrast; `devtools/contrast.py --readable` shows the result per theme | `"theme"` |
+| `reduceMotion` | `true`: no animation (cards and panels open and close at once) and nothing that moves by itself: no blinking or breathing (the signs stay), no scrolling titles, no audio bars (the cava pill hides). All settings → Look → Motion | `false` |
+| `keyboardVim` | `true`: h / j / k / l move as ← / ↓ / ↑ / → too, on the bar and in the cards (not while typing in a field) | `false` |
+| `keyboardStart` | where Super+B starts: `"last"` (the pill you left off on; the first time, the middle one), `"left"`, `"center"`, `"right"`, or a pill's name (`"launcher"`) | `"last"` |
+
+**Themes** (`theme`):
+
+| Scheme | Variants |
+|---|---|
+| `everforest` | `dark`, `light` |
+| `gruvbox` | `dark`, `light` |
+| `catppuccin` | `latte` (light), `frappe`, `macchiato`, `mocha` |
+| `tokyonight` | `night`, `storm`, `moon`, `day` (light) |
+| `highcontrast` | `dark`, `light`: every text colour at least 7:1 (WCAG AAA) |
+| `rosepine` | `main`, `moon`, `dawn` (light) |
+| `nord` | `dark` |
+| `dracula` | `dark` |
+
+## Dates and times
+
+How times and dates read on every pill. `""` follows the language (its locale).
+
+| `dateTime` | | Default |
+|---|---|---|
+| `clock` | `"24h"` or `"12h"` | `""`: the language's |
+| `date` | `"iso"` (2026-11-25), `"dmy"` (25/11/2026), `"mdy"` (11/25/2026), `"dots"` (25.11.2026), `"long"` (25 Nov 2026), `"language"` (its short date), or a pattern of your own (`"ddd d MMM yyyy"`: [Qt's date format](https://doc.qt.io/qt-6/qml-qtqml-qt.html#formatDateTime-method)) | `""`: `"iso"` |
+| `weekStart` | `"monday"`, `"sunday"` or `"saturday"` | `""`: the language's |
+| `weekNumbers` | `true`: week numbers in the calendar. A week starting on Monday: ISO 8601; another day: week 1 holds 1 January | `true` |
+
+**One pill its own**, like a pill's own look over the theme: `"dateTime"` in its settings, with
+only what's different; the rest comes from here.
+
+```jsonc
+{ "clock": { "dateTime": { "clock": "12h" } } }
+```
+
+## Units
+
+| `units` | | Default |
+|---|---|---|
+| `temperature` | `"celsius"` or `"fahrenheit"`: the weather, the system's temperatures | `""`: the language's region (US English: Fahrenheit) |
+
+One pill its own, as with dates: `{ "weather": { "units": { "temperature": "fahrenheit" } } }`.
+Wind speeds stay in m/s.
+
+## The desktop
+
+| Key | | Default |
+|---|---|---|
+| `themeApps` | which apps follow the theme: `{ "<app>": true\|false }`; one not listed follows. The apps and what each needs: [theme-apps.md](theme-apps.md) | all `true` |
+| `wallpaper` | `{ "pictures": { "<key>": "<file or folder>" } }`, a key being a theme (`"everforest/dark"`), a scheme (`"gruvbox"`), `"light"` / `"dark"`, or `"default"` (everything else, and when `themeApps.wallpaper` is off). A folder: one of its pictures per theme. Nothing that fits: a gradient in the theme's colours | `{ "pictures": {} }` |
+| `location` | the bar's place, `{ "name", "lat", "lon" }`: the weather and the rules' sunrise and sunset | Stockholm |
+
+## Rules
+
+`rules` is a list; each rule holds while its conditions do, and sets something then.
+
+| Condition | |
+|---|---|
+| `from`, `to` | `"HH:MM"`, `"sunrise"` or `"sunset"`, with an offset (`"sunset-30m"`, `"sunrise+1h"`); sun times at `location`. `to` before `from` runs over midnight |
+| `season` | `"spring"`, `"summer"`, `"autumn"`, `"winter"`, or a list (by the month; flipped south of the equator) |
+| `weather` | `"clear"`, `"partly"`, `"cloudy"`, `"fog"`, `"rain"`, `"sleet"`, `"snow"`, `"thunder"`, or a list (from the weather pill; without it, never) |
+
+Without `from` / `to`, a rule holds all day while its other conditions do.
+
+| Sets | |
+|---|---|
+| `variant` | `"light"` or `"dark"` of the current scheme |
+| `theme` | a whole theme |
+| `dnd` | `true`: do not disturb, off again when the rule ends |
+| `nightLight` | a warmer screen, in kelvin (`3500`; `true` = 4000); needs hyprsunset running |
+| `wallpaper` | a picture or a folder, before `wallpaper.pictures` |
+
+For each setting, the first rule that sets it and holds wins. A change by hand (⚙, the bell, a
+command) holds until the next rule starts or ends.
+
+| Key | | Default |
+|---|---|---|
+| `rules` | the list above | `[]` (two example sets, commented out, in `config.default.json`) |
+| `rulesAuto` | `false`: the rules are off, kept. ⚙'s "By the rules" | `true` |
+| `nightLightExceptions` | when the night light pauses: `{ "apps": [window classes, regular expressions], "fullscreen": true }` | image and video editors, players, games, full screen |

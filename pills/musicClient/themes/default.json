@@ -1,0 +1,6 @@
+// The music client button's own look (PillTheme): the music pill's yellow, the theme's own.
+{
+    "colors": {
+        "icon": "yellow"
+    }
+}

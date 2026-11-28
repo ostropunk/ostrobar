@@ -1,0 +1,174 @@
+/* Zen's colours from the theme's roles (the --ob-* above), from ostrobar/theming/zen.css: its window
+   (Zen's own palette, the Firefox underneath, the frame around the pages, compact mode) and its own
+   pages (new tab, settings, about:…). Web pages keep their own colours and can't read these. */
+
+/* the browser window only (#main-window): its own pages draw their buttons from the same variables */
+#main-window {
+    /* Zen's own palette */
+    --zen-primary-color: var(--ob-accent) !important;
+    --zen-colors-primary: var(--ob-raised) !important;
+    --zen-colors-secondary: var(--ob-high) !important;
+    --zen-colors-tertiary: var(--ob-bg) !important;
+    --zen-colors-border: var(--ob-border) !important;
+    --zen-colors-border-contrast: var(--ob-select) !important;
+    --zen-colors-hover-bg: var(--ob-high) !important;
+    --zen-colors-input-bg: var(--ob-raised) !important;
+    --zen-colors-primary-foreground: var(--ob-text) !important;
+    --zen-dialog-background: var(--ob-bg) !important;
+    --zen-toolbar-element-bg: var(--ob-raised) !important;
+    --zen-urlbar-background: var(--ob-raised) !important;
+    --zen-accent-button-background: var(--ob-accent) !important;
+    --zen-accent-button-color: var(--ob-on-accent) !important;
+    --zen-sidebar-themed-icon-fill: var(--ob-text) !important;
+    /* the frame around the pages: a darker background (--ob-bg-dim) instead of the workspace gradient */
+    --zen-main-browser-background: var(--ob-bg-dim) !important;
+    --zen-main-browser-background-toolbar: var(--ob-bg-dim) !important;
+    --zen-themed-toolbar-bg: var(--ob-bg-dim) !important;
+    --zen-themed-toolbar-bg-transparent: var(--ob-bg-dim) !important;
+    --zen-grain-alpha: 0 !important;
+
+    /* Firefox underneath */
+    --toolbox-textcolor: var(--ob-text) !important;
+    --toolbar-color: var(--ob-text) !important;
+    --toolbar-bgcolor: var(--ob-bg-dim) !important;
+    --toolbarbutton-icon-fill: var(--ob-text) !important;
+    --toolbar-field-background-color: var(--ob-raised) !important;
+    --toolbar-field-focus-background-color: var(--ob-high) !important;
+    --toolbar-field-color: var(--ob-text) !important;
+    --toolbar-field-focus-color: var(--ob-text) !important;
+    --toolbar-field-border-color: var(--ob-border) !important;
+    --toolbar-field-focus-border-color: var(--ob-accent) !important;
+    --arrowpanel-background: var(--ob-bg) !important;
+    --arrowpanel-color: var(--ob-text) !important;
+    --arrowpanel-border-color: var(--ob-border) !important;
+    --panel-separator-color: var(--ob-border) !important;
+    --tab-selected-bgcolor: var(--ob-high) !important;
+    --tab-selected-textcolor: var(--ob-text) !important;
+    --tab-hover-background-color: var(--ob-raised) !important;
+    --focus-outline-color: var(--ob-accent) !important;
+    --link-color: var(--ob-accent) !important;
+    --urlbarView-highlight-background: var(--ob-high) !important;
+    --urlbarView-highlight-color: var(--ob-text) !important;
+    --urlbarView-hover-background: var(--ob-raised) !important;
+    --urlbarView-separator-color: var(--ob-border) !important;
+    --urlbarView-action-color: var(--ob-accent) !important;
+    --urlbarView-url-color: var(--ob-accent) !important;
+    --sidebar-background-color: var(--ob-bg-dim) !important;
+    --sidebar-text-color: var(--ob-text) !important;
+    --button-background-color: var(--ob-high) !important;
+    --button-background-color-hover: var(--ob-border) !important;
+    --button-background-color-active: var(--ob-select) !important;
+    --button-text-color: var(--ob-text) !important;
+    --button-background-color-primary: var(--ob-accent) !important;
+    --button-text-color-primary: var(--ob-on-accent) !important;
+    --toolbarbutton-hover-background: var(--ob-high) !important;
+    --toolbarbutton-active-background: var(--ob-border) !important;
+}
+
+/* menus and popups */
+menupopup, panel {
+    --panel-background: var(--ob-bg) !important;
+    --panel-color: var(--ob-text) !important;
+    --panel-border-color: var(--ob-border) !important;
+    --menuitem-hover-background-color: var(--ob-high) !important;
+    --menu-background-color: var(--ob-bg) !important;
+    --menu-color: var(--ob-text) !important;
+    --menu-border-color: var(--ob-border) !important;
+    --menuitem-hover-background-color: var(--ob-high) !important;
+}
+menupopup menuitem[_moz-menuactive], menupopup menu[_moz-menuactive] {
+    background-color: var(--ob-high) !important;
+    color: var(--ob-text) !important;
+}
+
+/* the selected tab and the address bar */
+.tabbrowser-tab[selected] .tab-background,
+.tabbrowser-tab[visuallyselected] .tab-background {
+    background-color: var(--ob-high) !important;
+}
+#main-window {
+    --zen-toolbar-element-bg-hover: var(--ob-high) !important;
+}
+#urlbar[focused] .urlbar-background,
+#urlbar[open] .urlbar-background {
+    background-color: var(--ob-raised) !important;
+    border: 1px solid var(--ob-border) !important;
+}
+/* the floating search bar (new tab / Ctrl+L) sets its own colour, not --zen-urlbar-background */
+#urlbar[breakout-extend] .urlbar-background {
+    --zen-urlbar-background-base: var(--ob-bg) !important;
+    --zen-urlbar-background-transparent: var(--ob-bg) !important;
+    background-color: var(--ob-bg) !important;
+    border: 1px solid var(--ob-border) !important;
+}
+
+/* the window background: Zen writes each space's colour gradient straight onto these elements
+   (inline), which beats :root — so override the variables right on them */
+#zen-browser-background,
+#zen-toolbar-background,
+.zen-toolbar-background {
+    --zen-main-browser-background: var(--ob-bg-dim) !important;
+    --zen-main-browser-background-old: var(--ob-bg-dim) !important;
+    --zen-main-browser-background-toolbar: var(--ob-bg-dim) !important;
+    --zen-main-browser-background-toolbar-old: var(--ob-bg-dim) !important;
+    --zen-grainy-background-opacity: 0 !important;
+    --zen-grainy-background-opacity-old: 0 !important;
+}
+
+/* the page area: an empty tab shows the bar's bg0 instead of Zen's 10 % white wash, and a page
+   that's still loading sits on --ob-bg instead of #202020 */
+#tabbrowser-tabpanels .browserSidebarContainer {
+    --zen-transparent-browser-background: var(--ob-bg) !important;
+}
+#tabbrowser-tabpanels browser[type="content"]:not([transparent="true"]) {
+    background: var(--ob-bg) !important;
+}
+
+/* compact mode: the floating sidebar / toolbar sit on an "acrylic" layer (near-black at 80 %
+   with a blur) — give it the theme's background instead */
+.zen-toolbar-background,
+:is(#navigator-toolbox, .zen-library-space) .zen-toolbar-background:not(:-moz-window-inactive) {
+    background: var(--ob-bg-dim) !important;
+    backdrop-filter: none !important;
+}
+.zen-toolbar-background::before,
+.zen-toolbar-background::after {
+    background: var(--ob-bg-dim) !important;
+    outline-color: var(--ob-border) !important;
+}
+
+::selection {
+    background-color: var(--ob-select);
+    color: var(--ob-text);
+}
+
+/* its own pages: new tab, settings, about:… */
+:root {
+    --in-content-page-background: var(--ob-bg) !important;
+    --in-content-page-color: var(--ob-text) !important;
+    --in-content-text-color: var(--ob-text) !important;
+    --in-content-deemphasized-text: var(--ob-text-dim) !important;
+    --in-content-box-background: var(--ob-raised) !important;
+    --in-content-box-border-color: var(--ob-border) !important;
+    --in-content-border-color: var(--ob-border) !important;
+    --in-content-item-hover: var(--ob-high) !important;
+    --in-content-item-selected: var(--ob-border) !important;
+    --in-content-item-selected-text: var(--ob-text) !important;
+    --in-content-link-color: var(--ob-accent) !important;
+    --in-content-link-color-hover: var(--ob-highlight) !important;
+    --in-content-primary-button-background: var(--ob-accent) !important;
+    --in-content-primary-button-background-hover: var(--ob-highlight) !important;
+    --in-content-primary-button-text-color: var(--ob-on-accent) !important;
+    --in-content-button-background: var(--ob-high) !important;
+    --in-content-button-background-hover: var(--ob-border) !important;
+    --in-content-focusring-color: var(--ob-accent) !important;
+    --background-color-box: var(--ob-raised) !important;
+    --background-color-canvas: var(--ob-bg) !important;
+    --text-color: var(--ob-text) !important;
+    --link-color: var(--ob-accent) !important;
+    --color-accent-primary: var(--ob-accent) !important;
+    --newtab-background-color: var(--ob-bg-dim) !important;
+    --newtab-background-color-secondary: var(--ob-raised) !important;
+    --newtab-text-primary-color: var(--ob-text) !important;
+    --newtab-primary-action-background: var(--ob-accent) !important;
+}

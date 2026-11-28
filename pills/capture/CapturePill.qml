@@ -1,0 +1,178 @@
+import QtQuick
+import qs.elements
+import qs.pills.capture
+
+// CapturePill: screenshots and screen recordings. In the bar: a camera; while recording a red dot
+// and the time (a click stops it). Hover: a screenshot of an area / a window / the screen, a
+// recording of an area or the screen with the sound you pick (none, what you hear, + microphone),
+// the last screenshot. Keys (hyprland.lua): Print area · Shift+Print window · Ctrl+Print screen ·
+// Super+Shift+R recording on/off. The work is Capture.qml and scripts/capture.sh.
+CardPill {
+    id: root
+    accessibleName: L.t("Screen capture")      // for screen readers
+
+    // ── settings: defaults in CaptureConfig.json, your own in config.json ──
+    property string shotFolder: ""
+    property string videoFolder: ""
+    onShotFolderChanged: Capture.shotFolder = shotFolder
+    onVideoFolderChanged: Capture.videoFolder = videoFolder
+    Component.onCompleted: { Capture.shotFolder = shotFolder; Capture.videoFolder = videoFolder }
+
+    // a click while recording stops it (else: pin the card, as usual)
+    onClicked: m => { if (Capture.recording && m.button === Qt.LeftButton) { Capture.stop(); m.accepted = true } }
+
+    // the card closes before a screenshot, so it isn't in it
+    function shoot(mode) { dismiss(); later.mode = mode; later.restart() }
+    Timer { id: later; property string mode: ""; interval: 350; onTriggered: Capture.shot(mode) }
+    function record(mode) { dismiss(); recLater.mode = mode; recLater.restart() }
+    Timer { id: recLater; property string mode: ""; interval: 350; onTriggered: Capture.record(mode, "") }
+
+    tabInset: Theme.px(10)
+    tab: Row {
+        height: Theme.pillHeight
+        spacing: Theme.space(1.5)
+        Glyph {
+            anchors.verticalCenter: parent.verticalCenter
+            text: Capture.recording ? Theme.icon("record") : Theme.icon("camera")
+            color: Capture.recording ? Theme.error : Theme.text
+            icon: true
+            SequentialAnimation on opacity {   // the recording dot breathes
+                running: Capture.recording && !Theme.reduceMotion; loops: Animation.Infinite
+                NumberAnimation { to: 0.35; duration: Theme.ms(700) }
+                NumberAnimation { to: 1; duration: Theme.ms(700) }
+                onStopped: parent.opacity = 1
+            }
+        }
+        Glyph {
+            visible: Capture.recording
+            anchors.verticalCenter: parent.verticalCenter
+            text: Capture.elapsed
+            color: Theme.error
+        }
+    }
+
+    // a square button with an icon and a word
+    component Tile: Rectangle {
+        id: tile
+        property string icon
+        property string label
+        property bool danger: false
+        property string section              // for screen readers: "Screenshot" / "Recording" before the label
+        property string keys                 // its keyboard shortcut, said after its name (the hint lines show them)
+        signal clicked
+        readonly property bool a11ySpeaks: true
+        Accessible.role: Accessible.Button
+        Accessible.name: A11y.clean((tile.section ? tile.section + ": " : "") + tile.label)
+        Accessible.description: tile.keys
+        Accessible.ignored: !visible
+        Accessible.onPressAction: tile.clicked()
+        width: Theme.px(104); height: Theme.px(56); radius: Theme.px(10)
+        color: ma.containsMouse ? (danger ? Theme.error : Theme.bgHigh) : Theme.bgRaised
+        border.width: Theme.px(1); border.color: danger ? Theme.error : Theme.border
+        Column {
+            anchors.centerIn: parent
+            spacing: Theme.space(0.5)
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: tile.icon
+                color: ma.containsMouse && tile.danger ? Theme.textOnAccent : tile.danger ? Theme.error : Theme.text
+                font.family: Theme.font; font.pixelSize: Theme.px(18)
+            }
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: tile.label
+                color: ma.containsMouse && tile.danger ? Theme.textOnAccent : Theme.textSoft
+                font.family: Theme.font; font.pixelSize: Theme.fs("small")
+            }
+        }
+        MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tile.clicked() }
+    }
+    component Hint: Text {
+        color: Theme.textFaint
+        font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
+    }
+
+    peekWidth: Theme.card("S")
+    peekHeight: peek ? peek.bodyBottom + Theme.px(12) : Theme.px(300)
+    peekView: Component { Item {
+        readonly property real bodyBottom: body.y + body.height     // (the pill's size from it)
+        width: root.peekWidth; height: root.peekHeight
+        CardHeading {   // beside the box's tabs, centred on them
+            pill: root
+            text: L.t("Capture")
+        }
+        CardList {   // the sections, ↑/↓; the tiles and chips of a row ←/→ (elements/CardNav.js)
+            id: body
+            x: Theme.px(16); y: Theme.px(36)
+            width: parent.width - Theme.px(32)
+            spacing: Theme.space(2)
+
+            Heading { text: L.t("Screenshot"); height: Theme.px(16) }
+            CardRow {
+                spacing: Theme.space(2)
+                Tile { section: L.t("Screenshot"); icon: Theme.icon("area"); label: L.t("Area"); keys: "Print"; onClicked: root.shoot("area") }
+                Tile { section: L.t("Screenshot"); icon: Theme.icon("window"); label: L.t("Window"); keys: "Shift+Print"; onClicked: root.shoot("window") }
+                Tile { section: L.t("Screenshot"); icon: Theme.icon("monitor"); label: L.t("Screen"); keys: "Ctrl+Print"; onClicked: root.shoot("screen") }
+            }
+            Hint { text: "Print · Shift+Print · Ctrl+Print" }
+
+            Item { width: Theme.px(1); height: Theme.px(2) }
+            Heading { text: L.t("Recording"); height: Theme.px(16) }
+            CardRow {
+                visible: !Capture.recording
+                spacing: Theme.space(2)
+                Tile { section: L.t("Recording"); icon: Theme.icon("area"); label: L.t("Area"); keys: Capture.recMode === "area" ? "Super+Shift+R" : ""; onClicked: root.record("area") }
+                Tile { section: L.t("Recording"); icon: Theme.icon("monitor"); label: L.t("Screen"); keys: Capture.recMode === "screen" ? "Super+Shift+R" : ""; onClicked: root.record("screen") }
+            }
+            Tile {
+                visible: Capture.recording
+                width: body.width
+                danger: true
+                icon: Theme.icon("stop")
+                keys: "Super+Shift+R"
+                label: L.t("Stop") + "  ·  " + Capture.elapsed
+                onClicked: Capture.stop()
+            }
+            CardRow {   // the sound for the next recording (kept)
+                visible: !Capture.recording
+                Repeater {
+                    model: [["none", L.t("No sound")], ["desktop", L.t("Desktop sound")], ["both", L.t("+ microphone")]]
+                    Chip {
+                        required property var modelData
+                        height: Theme.px(22)
+                        text: modelData[1]
+                        selected: Capture.audio === modelData[0]
+                        accent: Theme.accent
+                        onClicked: Capture.audio = modelData[0]
+                    }
+                }
+            }
+            Hint { text: "Super+Shift+R · " + L.t("a click on the pill stops it") }
+
+            // the last screenshot: a click opens it
+            Item { width: Theme.px(1); height: Theme.px(2); visible: Capture.lastShot !== "" }
+            Rectangle {
+                visible: Capture.lastShot !== "" && shotImage.status === Image.Ready
+                width: body.width; height: Theme.px(120); radius: Theme.px(8)
+                color: Theme.bgRaised
+                clip: true
+                Image {
+                    id: shotImage
+                    anchors.fill: parent; anchors.margins: Theme.space(1)
+                    fillMode: Image.PreserveAspectFit
+                    asynchronous: true; cache: false
+                    sourceSize.height: Theme.px(240)
+                    source: root.open && Capture.lastShot ? "file://" + Capture.lastShot : ""
+                }
+                readonly property bool a11ySpeaks: true
+                Accessible.role: Accessible.Button
+                Accessible.name: L.t("Open the last screenshot")
+                Accessible.ignored: !visible
+                MouseArea {
+                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                    onClicked: { root.dismiss(); Qt.openUrlExternally("file://" + Capture.lastShot) }
+                }
+            }
+        }
+    } }
+}

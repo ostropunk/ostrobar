@@ -1,0 +1,69 @@
+# Change what's on the bar
+
+Everything here goes in your `~/.config/ostrobar/config.json`; save, and the bar follows at once.
+Every key: [the config reference](../reference/config.md).
+
+## Add, move or remove a pill
+
+1. Copy `"bar"` from `config.default.json` into your config if it isn't there yet: `bar` is
+   always taken whole.
+2. Change its rows: a pill's name alone is a box of its own (`"weather"`); pills that share a box
+   go in a list under a name (`{ "clock": ["calendar", "clock"] }`). The pills there are:
+   [the pills](../../pills/).
+3. Save. A mistake shows a ⚠ first in the right row, with what's wrong.
+
+Or run `python3 commands/install.py` and choose the pills there (it writes `bar` anew).
+
+## Put the bar at the bottom
+
+⚙ → **All settings →** → **Bar** → **Bar position** → Bottom, or `"barEdge": "bottom"` in your config.
+
+**A bar on both edges**: give each its own rows:
+
+```jsonc
+"bar": {
+    "top":    { "left": ["workspaces"], "center": [{ "clock": ["calendar", "clock"] }], "right": ["power"] },
+    "bottom": { "left": [{ "music": ["musicClient", "music"] }], "center": [], "right": ["sound"] }
+}
+```
+
+## A second monitor
+
+Its own rows, or the same rows elsewhere:
+
+```jsonc
+"monitors": {
+    "HDMI-A-1": { "left": ["workspaces"], "center": [{ "clock": ["calendar", "clock"] }], "right": [] },
+    "DP-1": { "barEdge": "bottom" },
+    "HDMI-A-2": false
+}
+```
+
+Monitor names: `hyprctl monitors`. `false` leaves a monitor without a bar.
+
+## A narrow screen
+
+On a laptop or with a large scale, the bar shrinks and hides pills in the order of `giveWay`
+until the rows fit. Change the order, or `"giveWay": []` to turn it off.
+
+## Some layouts
+
+**Minimal**:
+
+```jsonc
+"bar": {
+    "left":   ["workspaces"],
+    "center": [{ "clock": ["calendar", "clock"] }],
+    "right":  ["sound", "network", "notification", "power"]
+}
+```
+
+**One solid bar**, each row a single box:
+
+```jsonc
+"bar": {
+    "left":   [{ "left": ["workspaces", "musicClient", "music"] }],
+    "center": [{ "center": ["launcher", "calendar", "clock", "notification"] }],
+    "right":  [{ "right": ["weather", "bluetooth", "sound", "tray", "network", "power"] }]
+}
+```
