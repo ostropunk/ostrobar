@@ -38,6 +38,14 @@ DRY=0
 # Arch wants), the repository cloned into ~/.config/quickshell/ostrobar, and that folder's install.sh
 # takes over with the same options. In English: the translations come with the rest.
 # OSTROBAR_REPO / OSTROBAR_BRANCH: another source (a fork, a test bundle).
+# (--help first, wherever it's run from: it only shows what this does, it never fetches or hands over)
+for a in "$@"; do
+    case "$a" in -h|--help)
+        if [ -f "${BASH_SOURCE[0]:-}" ]; then sed -n '2,19p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+        else echo "ostrobar's installer. Read it first: curl -fsSLO https://ostropunk.github.io/ostrobar/install.sh; less install.sh"; fi
+        exit 0 ;;
+    esac
+done
 if [ ! -f "$HERE/commands/install.py" ] || [ ! -f "$HERE/shell.qml" ]; then
     REPO="${OSTROBAR_REPO:-https://github.com/ostropunk/ostrobar.git}"
     TARGET="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/ostrobar"

@@ -14,8 +14,8 @@ through the T2 chip, which only [t2linux](https://wiki.t2linux.org)'s kernel (`l
 Wi-Fi needs Apple's firmware, which Apple doesn't let anyone share, so it's copied from your own macOS
 first.
 
-You need: a USB stick (USB-C, or with an adapter) and the internet. For the ostrobar folder, either a
-second computer on the same network or a second USB stick.
+You need: a USB stick of 4 GB or more (USB-C, or with an adapter) and the internet (Wi-Fi, or a USB-C
+Ethernet adapter or a phone's USB tethering).
 
 ## 1. In macOS: the Wi-Fi firmware
 
@@ -38,28 +38,22 @@ Turn the Mac off, then hold ⌘R while it starts. In **Utilities → Startup Sec
 
 ## 3. The USB stick
 
-Build the image on your Linux computer, from the ostrobar folder: t2linux's Arch live system with a copy
-of this ostrobar on it (the committed work, at `/root/ostrobar`). It needs the archiso and grub packages and asks
-for sudo; it takes 10–20 minutes and writes `~/iso/ostrobar-t2-<date>-<commit>.iso`:
+**The ready-made image**: the newest release of the private repository
+[ostropunk/ostrobar-t2-iso](https://github.com/ostropunk/ostrobar-t2-iso/releases) (signed in to GitHub).
+Its README writes it to the stick **on the Mac itself**, step by step: download, check, find the stick,
+write it (Terminal or balenaEtcher). The stick is erased.
 
-```sh
-sudo pacman -S archiso grub
-hardware/macbook-t2/build-iso.sh
-```
+The image is t2linux's Arch live system with ostrobar's Mac installer on it (`/root/ostrobar`), not
+ostrobar itself: that comes at your first login. Apple's Wi-Fi firmware is never on it (it isn't ours to
+give); the live system takes it from macOS (step 1).
 
-Apple's Wi-Fi firmware is never on it (it
-isn't ours to give); the live system fetches it from macOS (step 1). Write it to the stick (this erases
-the stick), with the stick's device from `lsblk`:
-
-```sh
-sudo dd if=$HOME/iso/ostrobar-t2-*.iso of=/dev/sdX bs=4M status=progress oflag=sync
-```
-
-On macOS: `diskutil list`, `sudo diskutil unmountDisk /dev/diskX`, then
-`sudo dd if=ostrobar-t2-*.iso of=/dev/rdiskX bs=1m`.
-
-(t2linux's own image, <https://github.com/t2linux/archiso-t2/releases/latest>, works too: then the
-ostrobar folder has to come over separately, as in the box under step 6.)
+> **Or build it yourself**, on a Linux computer, from the ostrobar folder (archiso and grub, sudo, 10–20
+> minutes; it writes `~/iso/ostrobar-t2-<date>-<commit>-x86_64.iso`):
+> `sudo pacman -S archiso grub`, then `hardware/macbook-t2/build-iso.sh`. Write it to the stick with the
+> stick's device from `lsblk`: `sudo dd if=$HOME/iso/ostrobar-t2-*.iso of=/dev/sdX bs=4M status=progress oflag=sync`.
+>
+> (t2linux's own image, <https://github.com/t2linux/archiso-t2/releases/latest>, works too: then the
+> ostrobar folder has to come over separately, as in the box under step 6.)
 
 ## 4. Start the live system
 
@@ -71,12 +65,9 @@ stick's speech boot entry instead, if it has one (Arch's own stick does) (it rea
 
 ## 5. Wi-Fi in the live system
 
-Load the firmware from step 1, then connect:
+The stick takes Apple's Wi-Fi firmware from macOS by itself at start (`apple-bcm-firmware-fetcher`). Connect:
 
 ```sh
-mount /dev/nvme0n1p1 /mnt
-bash /mnt/firmware.sh        # choose 1 (from the EFI partition); keep the copy: y
-umount /mnt
 iwctl                        # then: station wlan0 scan
                              #       station wlan0 get-networks
                              #       station wlan0 connect "<network>"
@@ -86,7 +77,15 @@ ping -c1 archlinux.org
 
 The network you connect to here comes along: the installed system joins it by itself.
 
-No Wi-Fi? A USB-C Ethernet adapter or a phone's USB tethering works too.
+**No `wlan0`?** The firmware didn't load: take it from step 1's copy, then `iwctl` again:
+
+```sh
+mount /dev/nvme0n1p1 /mnt
+bash /mnt/firmware.sh        # choose 1 (from the EFI partition); keep the copy: y
+umount /mnt
+```
+
+No Wi-Fi at all? A USB-C Ethernet adapter or a phone's USB tethering works too.
 
 ## 6. The installer
 
