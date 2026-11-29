@@ -156,7 +156,7 @@
     // outwards, never a row's outermost one (the log names them). [] turns it off.
     "giveWay": [
         "shrink windowTitle", "shrink music", "shrink departures", "shrink calendar", "shrink system",
-        "hide windowTitle", "hide weather", "hide updates", "hide capture", "hide connections",
+        "hide windowTitle", "hide weather", "hide capture", "hide connections",
         "hide departures"
     ],
     // and when even that isn't enough: "row" (the second row, then the bar scrolls sideways as a last
@@ -185,20 +185,19 @@
         ],
         "center": [
             "launcher",
-            { "clock": ["calendar", "clock"] },
+            "capture",
+            // the clock box in the screen's middle (with four boxes, the middle is a gap)
+            { "clock": ["calendar", "clock"], "anchor": true },
             { "messages": ["signal", "phone", "mail", "notification"] }
         ],
         "right": [
             "departures",
             "weather",
-            { "connections": ["sound", "bluetooth", "network"] },
-            "brightness",
-            "tray",
-            "capture",
-            "battery",
             "system",
-            "updates",
-            { "session": [{ "lockKey": { "key": "num" } }, { "lockKey": { "key": "caps" } }, "settings", "power"] }
+            // brightness and battery: a laptop's, shown only where there's a screen light / a battery
+            { "connections": ["sound", "brightness", "bluetooth", "network"] },
+            "tray",
+            { "session": [{ "lockKey": { "key": "num" } }, { "lockKey": { "key": "caps" } }, "settings", "updates", "battery", "power"] }
         ]
     }
 

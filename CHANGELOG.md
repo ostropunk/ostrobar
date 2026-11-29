@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **The default bar, rearranged**: capture beside the launcher, the clock box anchored in the
+  screen's middle, updates in the session box (no longer a `giveWay` step: it would take ⏻ along),
+  the tray next to it; brightness in `connections`, battery in `session` (shown only on a laptop).
 - **Pick the box the centre row centres**: `"anchor": true` on a box (`{ "clock": [ … ], "anchor":
   true }`) puts it in the screen's middle whatever is beside it; the others chain off its sides and
   their cards grow away from it. On a pill in a box (`{ "clock": ["calendar", { "clock": {
