@@ -5,6 +5,8 @@
     "dependencies": ["hyprland"],
     "settings": {
         // workspaces left out, by name (these two have pills of their own: musicClient's workspace, signal)
-        "hidden": ["special:music", "special:signal"]
+        "hidden": ["special:music", "special:signal"],
+        // hovering a workspace that isn't on a screen shows its windows (a click goes to one)
+        "preview": true
     }
 }
