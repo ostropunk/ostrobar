@@ -4,6 +4,11 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Recording indicators**: a red microphone beside the sound pill's icon while an app records from
+  the microphone, and in its card who ("Microphone in use: …"; not loopbacks, visualisers or the
+  bar's own level meter). The capture pill shows a still amber dot while another app records or
+  shares the screen through Hyprland's portal (its own recording keeps the breathing red one).
+  Screen readers hear both.
 - **Notifications stay on the screen**: a pill's popups (the bell's notifications) keep to the same
   rule as its cards (`PillBox.onScreen`): under its tab, and against the screen's edge when they'd
   reach past it (the game bar's bell is near the right one: they ran off it).

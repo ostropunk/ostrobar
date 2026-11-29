@@ -13,7 +13,7 @@ import qs.pills.sound
 //   click  : pins it open; click outside / Esc closes
 CardPill {
     id: root
-    accessibleName: L.t("Sound")      // for screen readers
+    accessibleName: L.t("Sound") + (recorders.length ? ", " + L.t("microphone in use") : "")      // for screen readers
 
     // ── nodes ──
     readonly property var sink: Pipewire.defaultAudioSink
@@ -22,6 +22,13 @@ CardPill {
     readonly property var sinks: Pipewire.nodes.values.filter(n => !n.isStream && mediaClass(n) === "Audio/Sink")
     readonly property var sources: Pipewire.nodes.values.filter(n => !n.isStream && mediaClass(n) === "Audio/Source")
     readonly property var apps: Pipewire.nodes.values.filter(n => n.isStream && mediaClass(n) === "Stream/Output/Audio")
+    // apps using the microphone: an app's input stream, not one that listens to what's playing
+    // (stream.capture.sink: a visualiser) nor a virtual one (loopbacks, filters), nor the bar's own
+    function prop(n, k) { return String(n.properties?.[k] ?? "") }
+    readonly property var recorders: Pipewire.nodes.values.filter(n => n.isStream && mediaClass(n) === "Stream/Input/Audio"
+        && prop(n, "application.name") !== "" && prop(n, "stream.capture.sink") !== "true"
+        && prop(n, "node.virtual") !== "true" && !/^(cava|quickshell)/i.test(prop(n, "application.name")))   // (the bar's own: cava, the card's level meter)
+    readonly property string recorderNames: [...new Set(recorders.map(n => prop(n, "application.name")))].join(", ")
     // properties, volume and mute are only loaded for tracked nodes — and the filters above need
     // the properties, so track every node (there are only a few dozen)
     PwObjectTracker { objects: Pipewire.nodes.values }
@@ -217,6 +224,13 @@ CardPill {
                 color: Theme.text
                 icon: true
             }
+            Glyph {     // an app is using the microphone: a red mic, while it does
+                visible: root.recorders.length > 0
+                anchors.verticalCenter: parent.verticalCenter
+                text: Theme.icon("mic")
+                color: Theme.error
+                icon: true
+            }
             Glyph {     // the level ("level": false: the icon alone, e.g. in game mode)
                 visible: root.level
                 anchors.verticalCenter: parent.verticalCenter
@@ -270,6 +284,13 @@ CardPill {
 
             // input
             Heading { text: L.t("Input") }
+            Text {      // who's using the microphone now
+                visible: root.recorders.length > 0
+                width: parent.width; wrapMode: Text.Wrap
+                text: Theme.icon("mic") + "  " + L.t("Microphone in use: %1", root.recorderNames)
+                color: Theme.error
+                font.family: Theme.font; font.pixelSize: Theme.fs("small")
+            }
             VolumeRow {
                 width: parent.width
                 visible: root.source !== null

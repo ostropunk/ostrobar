@@ -1,6 +1,6 @@
 # capture
 
-Screenshots and screen recordings.
+Screenshots and screen recordings. While it records: a red dot that breathes, and the time. While another app records or shares the screen (OBS, a call, the browser, through Hyprland's portal): a still amber dot.
 
 ## Using it
 

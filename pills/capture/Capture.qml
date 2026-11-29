@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.Pipewire
 import qs.elements
 
 // Screenshots and screen recordings: scripts/capture.sh does the work (hyprshot, gpu-screen-recorder
@@ -39,6 +40,10 @@ Singleton {
     property string recFile: ""
     property real recStarted: 0
     readonly property bool recording: recFile !== ""
+    // the screen recorded or shared by another app (OBS, a call, the browser): Hyprland's portal
+    // streams it through PipeWire as "xdph-streaming-…" while it does (cameras are other nodes)
+    readonly property bool shared: Pipewire.nodes.values.some(n => /^xdph/i.test(n.name ?? "")
+        || /^xdph/i.test(String(n.properties?.["node.name"] ?? "")))
     property real now: Date.now()
     Timer { interval: 1000; repeat: true; running: root.recording; onTriggered: { root.now = Date.now(); alive.running = true } }
     readonly property string elapsed: {

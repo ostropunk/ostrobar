@@ -9,7 +9,7 @@ import qs.pills.capture
 // Super+Shift+R recording on/off. The work is Capture.qml and scripts/capture.sh.
 CardPill {
     id: root
-    accessibleName: L.t("Screen capture")      // for screen readers
+    accessibleName: L.t("Screen capture") + (Capture.shared && !Capture.recording ? ", " + L.t("the screen is being recorded or shared") : "")      // for screen readers
 
     // ── settings: defaults in CaptureConfig.json, your own in config.json ──
     property string shotFolder: ""
@@ -33,8 +33,9 @@ CardPill {
         spacing: Theme.space(1.5)
         Glyph {
             anchors.verticalCenter: parent.verticalCenter
-            text: Capture.recording ? Theme.icon("record") : Theme.icon("camera")
-            color: Capture.recording ? Theme.error : Theme.text
+            // recording here: a red dot that breathes; another app recording or sharing the screen: a still one
+            text: Capture.recording || Capture.shared ? Theme.icon("record") : Theme.icon("camera")
+            color: Capture.recording ? Theme.error : Capture.shared ? Theme.warning : Theme.text
             icon: true
             SequentialAnimation on opacity {   // the recording dot breathes
                 running: Capture.recording && !Theme.reduceMotion; loops: Animation.Infinite
@@ -107,6 +108,13 @@ CardPill {
             width: parent.width - Theme.px(32)
             spacing: Theme.space(2)
 
+            Text {      // another app has the screen
+                visible: Capture.shared && !Capture.recording
+                width: parent.width; wrapMode: Text.Wrap
+                text: Theme.icon("record") + "  " + L.t("The screen is being recorded or shared")
+                color: Theme.warning
+                font.family: Theme.font; font.pixelSize: Theme.fs("small")
+            }
             Heading { text: L.t("Screenshot"); height: Theme.px(16) }
             CardRow {
                 spacing: Theme.space(2)

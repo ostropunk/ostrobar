@@ -1,6 +1,6 @@
 # sound
 
-The volume.
+The volume. A red microphone beside its icon while an app records from the microphone (who: in the card).
 
 ## Using it
 
