@@ -4,8 +4,8 @@ import qs.pills.lockKey
 
 // Num Lock or Caps Lock as a small square pill for any PillBox:
 //   PillBox { LockKeyPill { key: "num" } LockKeyPill { key: "caps" } }
-// It shows the key as what it types: "1" for Num Lock, "a" / "A" for Caps Lock; while on, it takes the
-// focused colour with a tiny lock in its corner. A click switches it where the bar may press the key
+// It shows the key as what it types, on a keycap (a square around it): "1" for Num Lock, "a" / "A" for
+// Caps Lock; while on, it takes the focused colour with a tiny lock in its corner. A click switches it where the bar may press the key
 // on the keyboard (LockKeys.canSwitch: the installer's opt-in); elsewhere it only shows the state.
 ButtonPill {
     id: root
@@ -25,12 +25,20 @@ ButtonPill {
     fixedWidth: Theme.pillHeight
     onClicked: if (switchable) LockKeys.toggle(key)
 
-    Glyph {
+    readonly property color glyphColor: locked ? Theme.buttonText : (hovered && switchable ? Theme.text : Theme.textDim)
+    Rectangle {     // a keycap: a square around the glyph, in its colour
         anchors.centerIn: parent
         anchors.horizontalCenterOffset: root.locked ? -Theme.px(2) : 0     // (room for the lock)
-        text: root.caps ? (root.locked ? "A" : "a") : "1"
-        font.bold: root.locked
-        color: root.locked ? Theme.buttonText : (root.hovered && root.switchable ? Theme.text : Theme.textDim)
+        width: Theme.px(15); height: width; radius: Theme.px(3)
+        color: "transparent"
+        border.width: Math.max(1, Theme.px(1)); border.color: root.glyphColor
+        Behavior on border.color { ColorAnimation { duration: Theme.ms(150) } }
+        Glyph {
+            anchors.centerIn: parent
+            text: root.caps ? (root.locked ? "A" : "a") : "1"
+            font.bold: root.locked
+            color: root.glyphColor
+        }
     }
     Glyph {     // the tiny lock while it's on
         visible: root.locked
