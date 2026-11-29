@@ -17,8 +17,27 @@ Singleton {
     property var keyboard: null
     readonly property bool any: screen !== null || keyboard !== null
 
-    // a key changed one of them: "screen" or "keyboard" (the pill on the focused monitor shows it)
+    // a key changed one of them: "screen" or "keyboard" (the pill on the focused monitor shows it,
+    // unless osdShown: the bar couldn't be seen, so it showed on the screen: elements/Osd.qml)
     signal stepped(string which)
+    property bool osdShown: false
+    // the on-screen indicator: here, not in the pill, so it goes on when the pills go (a mode without
+    // a bar). The pill's "osd" setting (false: off), wherever a brightness pill is named
+    readonly property bool osd: {
+        Config.revision;
+        const p = Config.pillsOnBar().find(x => x.type === "brightness");
+        return (p?.props?.osd ?? Config.pillSettings("brightness").osd) !== false;
+    }
+    function sunIcon(p) {   // the theme's "brightness": dim, middle, bright
+        const b = Theme.icon("brightness");
+        if (!Array.isArray(b) || b.length < 3) return "";
+        return p < 34 ? b[0] : p < 67 ? b[1] : b[2];
+    }
+    function showOsd(which) {
+        if (!osd) return false;
+        const pct = (which === "keyboard" ? keyboard?.pct : screen?.pct) ?? 0;
+        return Osd.show(which === "keyboard" ? Theme.icon("keyboardLight") : sunIcon(pct), pct / 100, pct + " %");
+    }
 
     function refresh() { if (!list.running) list.running = true }
     Process {
@@ -58,6 +77,7 @@ Singleton {
         let by = which === "keyboard" ? (d.max > 0 && d.max <= 10 ? 100 / d.max : 10)
                                       : (d.pct + dir <= 5 ? 1 : 5);
         set(which, d.pct + dir * by);
+        osdShown = showOsd(which);
         stepped(which);
     }
 
@@ -67,7 +87,7 @@ Singleton {
         function down(): void { root.step("screen", -1) }
         function keyboardUp(): void { root.step("keyboard", 1) }
         function keyboardDown(): void { root.step("keyboard", -1) }
-        function set(pct: int): void { root.set("screen", pct); root.stepped("screen") }
+        function set(pct: int): void { root.set("screen", pct); root.osdShown = root.showOsd("screen"); root.stepped("screen") }
         function get(): string {
             return (root.screen ? `screen ${root.screen.pct}%` : "no screen light")
                  + (root.keyboard ? ` · keyboard ${root.keyboard.pct}%` : "");

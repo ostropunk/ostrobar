@@ -27,6 +27,8 @@ PanelWindow {
     color: "transparent"
 
     WlrLayershell.namespace: "ostrobar"
+    // a mode's bar over fullscreen windows too (config.json "modes": "overlay": true)
+    WlrLayershell.layer: Modes.overlay ? WlrLayer.Overlay : WlrLayer.Top
     // (while the keyboard drives the bar, the bar has it already: no pill goes exclusive then, which
     // would clear the navigation's click-outside grab and end it, e.g. the launcher's search peek)
     WlrLayershell.keyboardFocus: navClaiming || (!navActive && boxes.some(g => g.wantsExclusive)) ? WlrKeyboardFocus.Exclusive
@@ -207,7 +209,9 @@ PanelWindow {
         const all = homeBoxes().map(h => h.box);
         const out = [];
         for (const b of all) for (const p of b.boxPills) if (p.optional) out.push({ yieldPill: p });
-        for (const step of Config.data.giveWay ?? []) {
+        // (a mode's bar has its own steps, none unless it says: "modes": { "game": { "giveWay": [ … ] } })
+        const steps = Modes.mode ? (Array.isArray(Modes.mode.giveWay) ? Modes.mode.giveWay : []) : (Config.data.giveWay ?? []);
+        for (const step of steps) {
             const m = /^(shrink|hide)\s+(\S+)$/.exec(String(step).trim());
             if (!m) { console.warn(`config.json "giveWay": "${step}" isn't "shrink <pill>" or "hide <name>"`); continue }
             if (m[1] === "shrink") {

@@ -2,7 +2,7 @@
 """What ostrobar needs that isn't installed, and reading its config (the defaults with yours over
 them). The bar's code imports it; you run it as commands/check.py:
 
-    commands/check.py          the pills in config.json's "bar" (and "monitors"), the themeApps that are
+    commands/check.py          the pills in config.json's "bar" (and "monitors", "modes"), the themeApps that are
                             on (a browser or Thunderbird only when it's there: themeAppsIfThere),
                             what the rules use, the theme's fonts
     commands/check.py --all    every pill in pills/, whether it's on the bar or not
@@ -110,9 +110,11 @@ def pill_names():
 
 
 def used_pills(config, everything=False):
-    """The pills on the bar ("bar" and "monitors"), or every pill."""
+    """The pills on the bar ("bar", "monitors" and the modes' bars), or every pill."""
     pills = set(pill_names())
-    return sorted(pills if everything else names_in([config.get("bar"), config.get("monitors")], pills))
+    modes = config.get("modes")
+    mode_bars = [m.get("bar") for m in modes.values() if isinstance(m, dict)] if isinstance(modes, dict) else []
+    return sorted(pills if everything else names_in([config.get("bar"), config.get("monitors"), mode_bars], pills))
 
 
 def needed(config, used, own=None):

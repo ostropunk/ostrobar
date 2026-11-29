@@ -16,24 +16,16 @@ CardPill {
     SeenBy { key: "brightness"; on: root.seen }     // (its backend reads it again while one is seen)
     onOpenChanged: if (open) Brightness.refresh()
 
-    function sunIcon(p) {   // the theme's "brightness": dim, middle, bright
-        const b = Theme.icon("brightness");
-        if (!Array.isArray(b) || b.length < 3) return "";
-        return p < 34 ? b[0] : p < 67 ? b[1] : b[2];
-    }
+    function sunIcon(p) { return Brightness.sunIcon(p) }
     readonly property int screenPct: Brightness.screen?.pct ?? 0
 
     // ── the level after a key, for a moment: here, or on the screen where the bar is hidden ──
-    property bool osd: true                 // the bar hidden: the level on the screen instead
+    property bool osd: true                 // the bar hidden: the level on the screen instead (Brightness.qml)
     property string flashing: ""            // "screen" or "keyboard" while it shows
     Connections {
         target: Brightness
         function onStepped(which) {
-            // where the bar can't be seen (a fullscreen window), on the screen instead (elements/Osd.qml;
-            // every bar's pill asks, so a monitor without one is covered too: it's the same each time)
-            const pct = (which === "keyboard" ? Brightness.keyboard?.pct : Brightness.screen?.pct) ?? 0;
-            const icon = which === "keyboard" ? Theme.icon("keyboardLight") : root.sunIcon(pct);
-            if (root.osd && Osd.show(icon, pct / 100, pct + " %")) return;
+            if (Brightness.osdShown) return;          // the bar can't be seen: it showed on the screen
             if (!root.here || root.open) return;
             root.flashing = which;
             flashTimer.restart();

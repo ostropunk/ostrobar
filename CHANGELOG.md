@@ -4,6 +4,13 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Bar modes**: another bar while something's going on (`"modes"` in config.json), for every
+  monitor. A mode turns on while one of its windows is on a screen, or by hand (`ipc call mode set
+  game`, `off`, `auto`). Its bar is made from its own rows: every other pill goes, with its memory
+  and polling, and comes back after. `"bar": false`: no bar at all; `"overlay": true`: over
+  fullscreen windows too. The first is **game mode**: a Steam game or Big Picture → notifications,
+  capture and sound. The volume and brightness indicators now run on their own (SoundOsd.qml,
+  Brightness.qml), so they show without a bar too.
 - **Departures from Norway (Entur) and many more countries (Transitous)**: on, now that ostrobar
   has a public page for their terms (each request names the app and that page). Who the bar is to
   outside services is in one file, `elements/identity.json` (`elements/scripts/identity.py` reads

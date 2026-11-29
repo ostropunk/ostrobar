@@ -4,6 +4,7 @@ import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
 import Quickshell.Widgets
 import qs.elements
+import qs.pills.sound
 
 // Sound for the whole system, in the same style as the other widgets.
 //   pill   : volume icon + % (scroll = volume, middle-click = mute)
@@ -33,35 +34,15 @@ CardPill {
         if (d.includes("hdmi") || d.includes("displayport")) return Theme.icon("monitor");
         return Theme.icon("speaker");
     }
-    function volIcon(v, muted) {
-        if (muted || v <= 0.001) return Theme.icon("volumeMute");
-        return v < 0.34 ? Theme.icon("volumeLow") : v < 0.67 ? Theme.icon("volumeMid") : Theme.icon("volumeHigh");
-    }
+    function volIcon(v, muted) { return SoundOsd.volIcon(v, muted) }
     function setVol(n, v) { if (n?.audio) { n.audio.muted = false; n.audio.volume = Math.max(0, Math.min(1.5, v)) } }
     function toggleMute(n) { if (n?.audio) n.audio.muted = !n.audio.muted }
 
     readonly property real vol: sink?.audio?.volume ?? 0
     readonly property bool muted: sink?.audio?.muted ?? false
 
-    // ── on-screen indicator: where the bar can't be seen (a fullscreen window), a change shows for a
-    // moment over everything (elements/Osd.qml), only the one that changed: the output's volume or
-    // mute, or the microphone's (its mute key). Where the bar is in view, this pill shows it. Not
-    // while it starts ──
-    property bool osd: true
-    property bool osdReady: false
-    Timer { running: true; interval: 3000; onTriggered: root.osdReady = true }
-    readonly property real micVol: source?.audio?.volume ?? 0
-    readonly property bool micMuted: source?.audio?.muted ?? false
-    function flash(mic) {
-        if (!osd || !osdReady) return;
-        const v = mic ? micVol : vol, off = mic ? micMuted : muted;
-        const icon = mic ? Theme.icon(off ? "micOff" : "mic") : volIcon(v, off);
-        Osd.show(icon, v, off ? L.t("Muted") : Math.round(v * 100) + " %", off);
-    }
-    onVolChanged: flash(false)
-    onMutedChanged: flash(false)
-    onMicVolChanged: flash(true)
-    onMicMutedChanged: flash(true)
+    // the on-screen indicator where the bar can't be seen: SoundOsd.qml (made here, it goes on without the pill)
+    readonly property bool osdOn: SoundOsd.on
 
     // ── state (same pattern as the other widgets) ──
 

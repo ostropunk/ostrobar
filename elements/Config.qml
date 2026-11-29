@@ -55,7 +55,7 @@ Singleton {
         return out;
     }
     readonly property var problems: {
-        const names = namesIn([data.bar, data.monitors]);
+        const names = namesIn([data.bar, data.monitors, modeBars]);
         const own = UserPills.problems.map(p => problem(p.text, p.args, p.file, 0));       // your own pills
         return fileProblems.concat(valueProblems, own, pillProblems.filter(p => names.has(p.args[0])));
     }
@@ -569,11 +569,15 @@ Singleton {
     }
 
     // whether a monitor gets a bar ("monitors": { "HDMI-A-2": false } leaves it without one)
-    function wantsBar(screen) { return data.monitors?.[screen] !== false }
+    function wantsBar(screen) { return data.monitors?.[screen] !== false && Modes.bar !== false }
+    // the bars of config.json's "modes" (Modes.qml): their rows, for the checks on what's named
+    readonly property var modeBars: { const m = data.modes; return m && typeof m === "object" ? Object.values(m).map(x => x?.bar).filter(b => b && typeof b === "object") : [] }
 
-    // the screen's layout: its own rows under "monitors", else "bar" (a monitor's entry with only
-    // "barEdge" keeps the bar's rows, on its own edge)
+    // the screen's layout: a mode's rows while one is on (Modes.qml: for every monitor), else its own
+    // rows under "monitors", else "bar" (a monitor's entry with only "barEdge" keeps the bar's rows,
+    // on its own edge)
     function layoutOf(screen) {
+        if (Modes.bar && typeof Modes.bar === "object") return Modes.bar;
         const own = data.monitors?.[screen];
         return own && typeof own === "object" && ["left", "center", "right", ...edges].some(k => k in own) ? own : (data.bar ?? {});
     }
@@ -703,7 +707,7 @@ Singleton {
     // where it's first)
     function pillsOnBar() {
         const seen = {}, out = [];
-        const layouts = [data.bar ?? {}, ...Object.values(data.monitors ?? {}).filter(m => m && typeof m === "object")];
+        const layouts = [data.bar ?? {}, ...Object.values(data.monitors ?? {}).filter(m => m && typeof m === "object"), ...modeBars];
         for (const l of layouts)
             for (const part of [l, ...edges.map(e => l[e]).filter(x => x && typeof x === "object")])
                 for (const r of ["left", "center", "right"])

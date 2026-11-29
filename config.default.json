@@ -200,6 +200,21 @@
             // (brightness shows its level under it: in the outermost box, which never moves away)
             { "session": [{ "lockKey": { "key": "num" } }, { "lockKey": { "key": "caps" } }, "settings", "updates", "brightness", "battery", "power"] }
         ]
+    },
+
+    // Bar modes: another bar while something's going on, for every monitor. A mode turns on while one
+    // of its windows ("when": "apps" are window classes, "titles" window titles, as case-insensitive
+    // patterns) is on a screen, and off when none is; or by hand: qs -p … ipc call mode set game
+    // ("off": none, "auto": the windows decide). While it's on, the bar is made from its "bar" rows
+    // alone (the other pills go, and their polling with them); "bar": false: no bar at all;
+    // "overlay": true: the bar over fullscreen windows too; "giveWay": its own steps on a narrow screen
+    // (none unless given). Game mode: a game from Steam, Big Picture.
+    "modes": {
+        "game": {
+            "when": { "apps": ["^steam_app_", "^gamescope$"], "titles": ["^Steam Big Picture Mode$"] },
+            "bar": { "right": [{ "game": ["notification", "capture", "sound"] }] },
+            "overlay": false
+        }
     }
 
     // A monitor that should look different gets its own rows here, written out in full (they
