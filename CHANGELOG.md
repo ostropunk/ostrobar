@@ -7,6 +7,8 @@ What changed from one version to the next. The newest is first.
 - **Workspace previews**: hovering a workspace that isn't on a screen shows what's open there, each
   window's app icon and title; a click on one goes to it (↑/↓ with the keyboard). The workspace
   itself still goes there on a click, and the wheel still steps. `"preview": false` turns it off.
+  The first six windows show as a still picture of themselves (`"thumbnails"`), taken as the card
+  opens, one frame each at the tile's size, and gone again when it closes.
 - **The default bar, rearranged**: capture beside the launcher, the clock box anchored in the
   screen's middle, updates in the session box (no longer a `giveWay` step: it would take ⏻ along),
   the tray next to it; brightness in `connections`, battery in `session` (shown only on a laptop).

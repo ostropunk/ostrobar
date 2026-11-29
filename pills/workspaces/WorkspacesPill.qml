@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Wayland
 import Quickshell.Widgets
 import qs.elements
 
@@ -10,11 +11,15 @@ import qs.elements
 // normal workspaces (no wraparound). special:music and special:signal have pills of their own
 // (MusicClientPill, SignalPill), so they're left out here.
 // Hovering a workspace that isn't on a screen shows what's open there (its windows: the app's icon
-// and title; a click goes to one); "preview": false: no card.
+// and title; a click goes to one); "preview": false: no card. With "thumbnails" (the default) the
+// first `maxThumbnails` windows show as a still picture of themselves, taken as the card opens (one
+// frame each, at the tile's size; gone again with the card), the rest as rows.
 Repeater {
     id: root
     property var hidden: ["special:music", "special:signal"]
     property bool preview: true
+    property bool thumbnails: true
+    readonly property int maxThumbnails: 6
     // the windows on a workspace, by its name (Hyprland's own order)
     function windowsOn(ws) { return Hyprland.toplevels.values.filter(t => t.workspace?.name === ws.name) }
     function appOf(t) { return t.wayland?.appId ?? t.lastIpcObject?.class ?? "" }
@@ -80,18 +85,92 @@ Repeater {
         onClicked: m => { m.accepted = true; ws.close(); root.focusWorkspace(modelData) }
 
         readonly property int rowHeight: Theme.px(36)
-        peekWidth: Theme.card("S")
-        peekHeight: Theme.px(34) + windows.length * rowHeight + Theme.px(10)
+        // thumbnails: tiles in two columns (one for a lone window, three for more than four), a 16:10
+        // picture over the title
+        readonly property var tiled: root.thumbnails ? windows.slice(0, root.maxThumbnails) : []
+        readonly property var listed: windows.slice(tiled.length)
+        readonly property int columns: tiled.length > 4 ? 3 : tiled.length > 1 ? 2 : 1
+        readonly property int gap: Theme.px(8)
+        readonly property real tileWidth: Math.floor((peekWidth - Theme.px(16) - (columns - 1) * gap) / columns)
+        readonly property real shotHeight: Math.round(tileWidth * 10 / 16)
+        readonly property real tileHeight: shotHeight + Theme.px(34)
+        peekWidth: Theme.card(columns === 3 && tiled.length ? "L" : tiled.length ? "M" : "S")
+        readonly property int tileRows: Math.ceil(tiled.length / columns)
+        peekHeight: Theme.px(34) + (tileRows ? tileRows * tileHeight + (tileRows - 1) * gap : 0)
+                    + (tileRows && listed.length ? gap : 0) + listed.length * rowHeight + Theme.px(8)
         peekView: Component { Item {
             width: ws.peekWidth; height: ws.peekHeight
             CardHeading { pill: ws; text: L.t("Workspace %1", ws.shortName) }   // beside the box's tabs
-            CardList {   // its windows, ↑/↓ (elements/CardNav.js)
+            CardList {   // its windows: the tiles (arrows), then the rows (↑/↓) (elements/CardNav.js)
                 x: Theme.px(8); y: Theme.px(34)
                 width: parent.width - Theme.px(16)
                 spacing: 0
-                announcePosition: true
+                announcePosition: ws.tiled.length === 0
+                CardGrid {
+                    visible: ws.tiled.length > 0
+                    columns: ws.columns
+                    spacing: ws.gap
+                    bottomPadding: ws.listed.length ? ws.gap : 0
+                    Repeater {
+                        model: ws.tiled
+                        delegate: Rectangle {
+                            id: tile
+                            required property var modelData
+                            readonly property string icon: root.iconOf(modelData)
+                            width: ws.tileWidth; height: ws.tileHeight; radius: Theme.px(8)
+                            color: tm.containsMouse ? Theme.bgRaised : Theme.bgHigh
+                            Behavior on color { ColorAnimation { duration: Theme.ms(120) } }
+                            Item {   // the picture, fitted into its 16:10 place (letterboxed)
+                                id: frame
+                                x: Theme.px(4); y: Theme.px(4)
+                                width: parent.width - Theme.px(8); height: ws.shotHeight - Theme.px(4)
+                                clip: true
+                                ScreencopyView {
+                                    id: shot
+                                    readonly property real ratio: hasContent && sourceSize.width > 0 ? sourceSize.height / sourceSize.width : 10 / 16
+                                    anchors.centerIn: parent
+                                    width: Math.min(frame.width, frame.height / ratio)
+                                    height: width * ratio
+                                    captureSource: tile.modelData.wayland ?? null
+                                    live: false
+                                    constraintSize: Qt.size(frame.width, frame.height)
+                                }
+                                Glyph {    // no picture (yet): the app's sign
+                                    visible: !shot.hasContent
+                                    anchors.centerIn: parent
+                                    text: Theme.icon("app")
+                                    color: Theme.textFaint
+                                }
+                            }
+                            IconImage {
+                                id: ticon
+                                visible: tile.icon !== ""
+                                x: Theme.px(8); y: ws.shotHeight + Math.round((Theme.px(30) - height) / 2)
+                                implicitSize: Theme.px(16)
+                                source: tile.icon
+                            }
+                            Text {
+                                x: tile.icon !== "" ? Theme.px(30) : Theme.px(8)
+                                width: parent.width - x - Theme.px(8)
+                                y: ws.shotHeight; height: Theme.px(30)
+                                verticalAlignment: Text.AlignVCenter
+                                text: tile.modelData.title || root.appOf(tile.modelData)
+                                elide: Text.ElideRight
+                                color: Theme.text
+                                font.family: Theme.font; font.pixelSize: Theme.fs("body")
+                            }
+                            MouseArea {
+                                id: tm
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: { ws.close(); root.focusWindow(tile.modelData) }
+                            }
+                        }
+                    }
+                }
                 Repeater {
-                    model: ws.windows
+                    model: ws.listed
                     delegate: Rectangle {
                         id: wrow
                         required property var modelData
