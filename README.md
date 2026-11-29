@@ -29,9 +29,9 @@ or right of the bar. Missing a pill? [Make your own](docs/how-to/make-a-pill.md)
 ### Wherever you are
 
 The departure board shows your stop, and the forecast the bar's place (`location` in
-`config.json`); the pills' setups find both by name. Departures come from SL in Stockholm and from
-transport.opendata.ch for all of Switzerland, with Norway (Entur) and many more countries
-(Transitous) to come. The forecast comes from SMHI, Open-Meteo, MET Norway, DWD (Bright Sky) or
+`config.json`); the pills' setups find both by name. Departures come from SL in Stockholm,
+transport.opendata.ch for all of Switzerland, Entur for Norway and Transitous for many more
+countries. The forecast comes from SMHI, Open-Meteo, MET Norway, DWD (Bright Sky) or
 FMI: the weather pill's setup suggests one made for your country if available, and Open-Meteo covers
 everywhere else.
 
@@ -114,7 +114,7 @@ defaults in `config.default.json` ([every setting](docs/reference/config.md)).
 | [`capture`](pills/capture/README.md) | screenshots (an area, a window, the screen) and screen recordings |
 | [`cava`](pills/cava/README.md) | audio bars while music plays |
 | [`clock`](pills/clock/README.md) | the time; a timer and alarms |
-| [`departures`](pills/departures/README.md) | a departure board and trip planner for your stop; from SL (Stockholm) or Switzerland, with Norway (Entur) and many more countries (Transitous) ready for when ostrobar is public |
+| [`departures`](pills/departures/README.md) | a departure board and trip planner for your stop; from SL (Stockholm), Switzerland, Norway (Entur) or many more countries (Transitous) |
 | [`launcher`](pills/launcher/README.md) | apps, maths, websites, web search, emoji and symbols, clipboard history |
 | [`lockKey`](pills/lockKey/README.md) | Num Lock or Caps Lock |
 | [`mail`](pills/mail/README.md) | unread mail, and a full mail client |

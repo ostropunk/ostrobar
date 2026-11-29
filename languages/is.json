@@ -317,7 +317,7 @@
         "Choose a stop": "Veldu stoppistöð",
         "track %1": "spor %1",
         "stand %1": "stæði %1",
-        "%1 is off: it asks every app for a contact address, and ostrobar has no public page yet": "%1 er af: það biður hvert forrit um netfang til að hafa samband, og ostrobar hefur enga opinbera síðu enn",
+        "%1 is off: it asks every app for a page to reach its makers, and this ostrobar has none (elements/identity.json)": "%1 er af: það biður hvert forrit um síðu þar sem ná má í höfundana, og þessi ostrobar hefur enga (elements/identity.json)",
         "No more departures": "Engar fleiri brottfarir",
         "Loading…": "Hleður…",
         "To… (search stop)": "Til… (leita að stoppistöð)",

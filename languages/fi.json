@@ -317,7 +317,7 @@
         "Choose a stop": "Valitse pysäkki",
         "track %1": "raide %1",
         "stand %1": "laituri %1",
-        "%1 is off: it asks every app for a contact address, and ostrobar has no public page yet": "%1 on pois päältä: se pyytää jokaiselta sovellukselta yhteysosoitteen, eikä ostrobarilla ole vielä julkista sivua",
+        "%1 is off: it asks every app for a page to reach its makers, and this ostrobar has none (elements/identity.json)": "%1 on pois päältä: se pyytää jokaiselta sovellukselta sivun, jolta tekijät tavoittaa, eikä tällä ostrobarilla ole sellaista (elements/identity.json)",
         "No more departures": "Ei enää lähtöjä",
         "Loading…": "Ladataan…",
         "To… (search stop)": "Minne… (hae pysäkkiä)",

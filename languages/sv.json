@@ -317,7 +317,7 @@
         "Choose a stop": "Välj en hållplats",
         "track %1": "spår %1",
         "stand %1": "läge %1",
-        "%1 is off: it asks every app for a contact address, and ostrobar has no public page yet": "%1 är avstängd: den vill ha en kontaktadress från varje app, och ostrobar har ingen offentlig sida än",
+        "%1 is off: it asks every app for a page to reach its makers, and this ostrobar has none (elements/identity.json)": "%1 är avstängd: den vill ha en sida där appens skapare nås, och den här ostrobar har ingen (elements/identity.json)",
         "No more departures": "Inga fler avgångar",
         "Loading…": "Hämtar…",
         "To… (search stop)": "Till… (sök hållplats)",

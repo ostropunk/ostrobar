@@ -34,14 +34,22 @@ import urllib.request
 
 PROVIDERS = ("entur", "sl", "swiss", "transitous")
 HERE = pathlib.Path(__file__).resolve().parent
+
+
+def _identity():
+    """elements/scripts/identity.py, loaded by its file (this runs with python -I: no import path)."""
+    import importlib.util
+    f = pathlib.Path(__file__).resolve().parents[3] / "elements" / "scripts" / "identity.py"
+    spec = importlib.util.spec_from_file_location("identity", f)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 TIMEOUT = 12
 VERSION = "0.1"
-# ostrobar's public project page: the contact the "identify" providers' terms ask for in every
-# request. Empty until ostrobar has one, and until then those providers stay off. (For a test
-# before that, OSTROBAR_CONTACT in the environment can stand in: your own page or address.)
-PROJECT_URL = ""
-CONTACT = PROJECT_URL or os.environ.get("OSTROBAR_CONTACT", "")
-USER_AGENT = f"ostrobar-departures/{VERSION}" + (f" (+{CONTACT})" if CONTACT else "")
+# who's asking: the name and page the "identify" providers' terms want in every request
+# (elements/identity.json; a fork names itself there). Without a page those providers stay off.
+APP, CONTACT = _identity().identity()
+USER_AGENT = _identity().user_agent("departures", VERSION)
 
 
 def out(**o):
@@ -92,6 +100,7 @@ def load(name):
     mod.get = get
     mod.journeys = journeys
     mod.USER_AGENT = USER_AGENT
+    mod.APP = APP
     spec.loader.exec_module(mod)
     return mod
 
@@ -112,7 +121,7 @@ def main():
                 "refresh": prov.INFO.get("refresh", {})}
         if prov.INFO.get("identify") and not CONTACT:
             out(ok=False, **info, needsContact=True,
-                error=f"{prov.INFO['name']} asks every app to name itself and a contact; ostrobar has no public page for that yet")
+                error=f"{prov.INFO['name']} asks every app to name itself and a contact; elements/identity.json has no page")
         if a.cmd == "info":
             out(ok=True, **info)
         if a.cmd == "departures":

@@ -317,7 +317,7 @@
         "Choose a stop": "Scegli una fermata",
         "track %1": "binario %1",
         "stand %1": "corsia %1",
-        "%1 is off: it asks every app for a contact address, and ostrobar has no public page yet": "%1 è spento: chiede a ogni app un indirizzo di contatto, e ostrobar non ha ancora una pagina pubblica",
+        "%1 is off: it asks every app for a page to reach its makers, and this ostrobar has none (elements/identity.json)": "%1 è spento: chiede a ogni app una pagina per contattarne gli autori, e questo ostrobar non ne ha (elements/identity.json)",
         "No more departures": "Nessun’altra partenza",
         "Loading…": "Caricamento…",
         "To… (search stop)": "Verso… (cerca fermata)",

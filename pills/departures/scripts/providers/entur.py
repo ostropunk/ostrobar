@@ -3,7 +3,7 @@
 Its terms (https://developer.entur.no/terms-of-service): the open APIs are under the Norwegian
 Licence for Open Government Data (NLOD): free to reuse, credit Entur. Every request names the
 app in an ET-Client-Name header, "<organisation>-<application>", which must be real: so it
-"identify"s, and stays off until ostrobar has a public page (departures.py PROJECT_URL). No secrets
+"identify"s (the name and page in elements/identity.json; off without a page). No secrets
 here: only the open endpoints. A stop's "id" and "tripId" are both its NSR stop-place id.
 Loaded by ../departures.py, which gives it get() and journeys().
 """
@@ -13,7 +13,7 @@ import zlib
 
 GRAPHQL = "https://api.entur.io/journey-planner/v3/graphql"
 GEOCODER = "https://api.entur.io/geocoder/v1/autocomplete"
-CLIENT = {"ET-Client-Name": "ostrobar-departures"}
+CLIENT = {"ET-Client-Name": f"{globals().get('APP', 'ostrobar')}-departures"}   # (APP: departures.py)
 INFO = {
     "name": "Entur",
     "credits": [{"text": "Data: Entur (NLOD)", "url": "https://data.norge.no/nlod/no/2.0"}],

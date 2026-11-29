@@ -318,7 +318,7 @@
         "Choose a stop": "Wybierz przystanek",
         "track %1": "tor %1",
         "stand %1": "stanowisko %1",
-        "%1 is off: it asks every app for a contact address, and ostrobar has no public page yet": "%1 jest wyłączony: prosi każdą aplikację o adres kontaktowy, a ostrobar nie ma jeszcze publicznej strony",
+        "%1 is off: it asks every app for a page to reach its makers, and this ostrobar has none (elements/identity.json)": "%1 jest wyłączony: prosi każdą aplikację o stronę kontaktu z jej twórcami, a ten ostrobar jej nie ma (elements/identity.json)",
         "No more departures": "Brak dalszych odjazdów",
         "Loading…": "Wczytywanie…",
         "To… (search stop)": "Do… (szukaj przystanku)",

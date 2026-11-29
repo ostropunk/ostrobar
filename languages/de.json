@@ -317,7 +317,7 @@
         "Choose a stop": "Wähl eine Haltestelle",
         "track %1": "Gleis %1",
         "stand %1": "Steig %1",
-        "%1 is off: it asks every app for a contact address, and ostrobar has no public page yet": "%1 ist aus: es fragt jede App nach einer Kontaktadresse, und ostrobar hat noch keine öffentliche Seite",
+        "%1 is off: it asks every app for a page to reach its makers, and this ostrobar has none (elements/identity.json)": "%1 ist aus: es fragt jede App nach einer Seite, über die ihre Macher erreichbar sind, und dieses ostrobar hat keine (elements/identity.json)",
         "No more departures": "Keine Abfahrten mehr",
         "Loading…": "Lädt…",
         "To… (search stop)": "Nach… (Haltestelle suchen)",

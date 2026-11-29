@@ -105,7 +105,7 @@ Singleton {
     property string providerName: ({ sl: "SL", transitous: "Transitous" })[provider] ?? provider     // until the first answer names it
     // how often it may ask, in seconds (the provider's "refresh"): card open, next one soon, otherwise
     property var rates: ({ open: 30, near: 60, far: 180 })
-    // the provider is off: its terms want a contact ostrobar can't give yet (scripts/departures.py PROJECT_URL)
+    // the provider is off: its terms want a page to reach the app's makers, and elements/identity.json has none
     property bool needsContact: false
     function takeInfo(j) {
         if (j.credits) root.credits = j.credits;

@@ -317,7 +317,7 @@
         "Choose a stop": "Elige una parada",
         "track %1": "vía %1",
         "stand %1": "andén %1",
-        "%1 is off: it asks every app for a contact address, and ostrobar has no public page yet": "%1 está desactivado: pide a cada aplicación una dirección de contacto, y ostrobar aún no tiene página pública",
+        "%1 is off: it asks every app for a page to reach its makers, and this ostrobar has none (elements/identity.json)": "%1 está desactivado: pide a cada aplicación una página para contactar a sus autores, y este ostrobar no tiene ninguna (elements/identity.json)",
         "No more departures": "No hay más salidas",
         "Loading…": "Cargando…",
         "To… (search stop)": "A… (buscar parada)",

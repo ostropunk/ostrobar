@@ -317,7 +317,7 @@
         "Choose a stop": "Velg en holdeplass",
         "track %1": "spor %1",
         "stand %1": "plattform %1",
-        "%1 is off: it asks every app for a contact address, and ostrobar has no public page yet": "%1 er av: den ber hver app om en kontaktadresse, og ostrobar har ingen offentlig side ennå",
+        "%1 is off: it asks every app for a page to reach its makers, and this ostrobar has none (elements/identity.json)": "%1 er av: den ber hver app om en side der skaperne kan nås, og denne ostrobar har ingen (elements/identity.json)",
         "No more departures": "Ingen flere avganger",
         "Loading…": "Laster…",
         "To… (search stop)": "Til… (søk holdeplass)",

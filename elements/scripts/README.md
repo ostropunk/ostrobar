@@ -4,6 +4,7 @@ Code the bar and the pills share, run or imported (nothing here is for running b
 [commands/](../../commands/README.md)):
 
 - `needs.py`: what the bar needs and what's missing; reading the config (the defaults with yours over them)
+- `identity.py`: who ostrobar is to outside services (`../identity.json`: a fork puts its own name and page there)
 - `lang.py`: text in the bar's language, for Python (the installer, the setups)
 - `configtext.py`: changing single values in config.json, keeping its comments and layout
 - `ostrobar.py`: the helper for Python pills ([docs/how-to/python-pill.md](../../docs/how-to/python-pill.md))

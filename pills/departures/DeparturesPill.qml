@@ -643,7 +643,7 @@ CardPill {
                     width: parent.width - Theme.px(60)
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WordWrap
-                    text: Departures.needsContact ? L.t("%1 is off: it asks every app for a contact address, and ostrobar has no public page yet", Departures.providerName)
+                    text: Departures.needsContact ? L.t("%1 is off: it asks every app for a page to reach its makers, and this ostrobar has none (elements/identity.json)", Departures.providerName)
                         : !Departures.hasStop ? L.t("Choose a stop")
                         : Departures.error && !Departures.fetched ? L.t("No contact with %1", Departures.providerName)
                         : Departures.fetched ? L.t("No more departures") : L.t("Loading…")

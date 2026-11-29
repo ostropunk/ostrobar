@@ -31,6 +31,16 @@ you send one:
 Then open a pull request: one pill (or one fix) per pull request, with a screenshot of the pill
 and its card.
 
+## Forks
+
+You're welcome to fork ostrobar (see the licence below). One thing to change if you distribute a
+modified version: [`elements/identity.json`](elements/identity.json). It's who the bar is to the
+outside services it asks (departures from Entur and Transitous, the weather from MET Norway): their
+terms want every app to name itself and give a page where its makers can be reached, sent with
+each request. Put your own name and page there, so questions about your version reach you. Left
+without a page, the services that ask for one stay off. `OSTROBAR_CONTACT` in the environment
+stands in for the page (for a test).
+
 ## Licence
 
 What you contribute is under the MIT licence, the same as the rest ([LICENSE](LICENSE)).

@@ -323,7 +323,7 @@
         "Choose a stop": "停留所を選んでください",
         "track %1": "%1 番線",
         "stand %1": "%1 番乗り場",
-        "%1 is off: it asks every app for a contact address, and ostrobar has no public page yet": "%1 はオフです：すべてのアプリに連絡先を求めますが、ostrobar にはまだ公開ページがありません",
+        "%1 is off: it asks every app for a page to reach its makers, and this ostrobar has none (elements/identity.json)": "%1 はオフです：すべてのアプリに作者の連絡先ページを求めますが、この ostrobar にはありません（elements/identity.json）",
         "No more departures": "この後の発車はありません",
         "Loading…": "読み込み中…",
         "To… (search stop)": "行き先…（停留所を検索）",

@@ -317,7 +317,7 @@
         "Choose a stop": "Alege o stație",
         "track %1": "linia %1",
         "stand %1": "peronul %1",
-        "%1 is off: it asks every app for a contact address, and ostrobar has no public page yet": "%1 este oprit: cere fiecărei aplicații o adresă de contact, iar ostrobar nu are încă o pagină publică",
+        "%1 is off: it asks every app for a page to reach its makers, and this ostrobar has none (elements/identity.json)": "%1 este oprit: cere fiecărei aplicații o pagină prin care autorii pot fi contactați, iar acest ostrobar nu are (elements/identity.json)",
         "No more departures": "Nu mai sunt plecări",
         "Loading…": "Se încarcă…",
         "To… (search stop)": "Spre… (caută stația)",

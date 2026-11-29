@@ -4,6 +4,11 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Departures from Norway (Entur) and many more countries (Transitous)**: on, now that ostrobar
+  has a public page for their terms (each request names the app and that page). Who the bar is to
+  outside services is in one file, `elements/identity.json` (`elements/scripts/identity.py` reads
+  it; the weather's MET Norway gets it too): a fork puts its own name and page there
+  (CONTRIBUTING.md: Forks).
 - **A file caught halfway is read again**: the bar's own files (its defaults, languages, themes, a
   pill's settings and look) were sometimes read in the middle of being replaced (an update by git,
   an editor saving): a language then kept its old texts, a pill its settings empty, until a restart.

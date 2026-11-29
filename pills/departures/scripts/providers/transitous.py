@@ -3,7 +3,7 @@
 
 Its usage policy (https://transitous.org/api/): only for open-source, non-commercial projects that
 are light on its resources; every request names the app, its version and a way of contact in the
-User-Agent (departures.py does that: PROJECT_URL); a visible link to https://transitous.org/sources/
+User-Agent (departures.py does that, from elements/identity.json); a visible link to https://transitous.org/sources/
 and the OpenStreetMap attribution. A volunteer service: polled gently (REFRESH).
 A stop's "id" and "tripId" are both Transitous's stop id. Loaded by ../departures.py, which gives
 it get() and journeys().
@@ -16,7 +16,7 @@ INFO = {
     "name": "Transitous",
     "credits": [{"text": "Data: Transitous", "url": "https://transitous.org/sources/"},
                 {"text": "© OpenStreetMap contributors", "url": "https://www.openstreetmap.org/copyright"}],
-    "identify": True,                         # needs departures.py's PROJECT_URL (the policy's contact)
+    "identify": True,                         # needs a page in elements/identity.json (the policy's contact)
     "refresh": {"open": 60, "near": 120, "far": 300},    # seconds: card open, next one soon, otherwise
 }
 
