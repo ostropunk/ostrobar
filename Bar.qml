@@ -356,7 +356,7 @@ PanelWindow {
         }
     }
 
-    // centre: the anchor box centred: the one with "anchor": true, else the middle one (with an even
+    // centre: the anchor box centred (or its pill with "anchor": true): the one with "anchor": true, else the middle one (with an even
     // number, the gap between the two middle ones is), the others chained outwards from it; cards
     // grow away from it. When the left or the
     // right row reaches into it (a long title, a long departure), the whole centre moves aside to
@@ -393,7 +393,9 @@ PanelWindow {
             const n = count, W = stage.layoutWidth;
             const m = anchorAt >= 0 ? anchorAt : n % 2 ? (n - 1) / 2 : -1;
             if (m >= 0) {   // an anchor (or a middle) box: centred, the rest chained off its edges
-                const xs = []; xs[m] = Math.round((W - w(boxes[m])) / 2);
+                // (its anchored pill's middle, if it has one, else its own, on the screen's middle)
+                const b = boxes[m], mid = w(b) && b.anchorMid >= 0 ? b.anchorMid : w(b) / 2;
+                const xs = []; xs[m] = Math.round(W / 2 - mid);
                 for (let k = m - 1; k >= 0; k--) xs[k] = xs[k + 1] - (w(boxes[k]) ? gap : 0) - w(boxes[k]);
                 for (let k = m + 1; k < n; k++) xs[k] = xs[k - 1] + w(boxes[k - 1]) + (w(boxes[k - 1]) ? gap : 0);
                 return xs[i] ?? 0;

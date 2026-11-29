@@ -173,7 +173,8 @@
     // centred; when the left or right row reaches into the centre, it moves aside, and back again
     // once there's room); "grow" on a box changes that.
     // The centre's middle box is the one centred; "anchor": true on a box centres that one instead
-    // ({ "clock": [ … ], "anchor": true }).
+    // ({ "clock": [ … ], "anchor": true }), or on one pill in a box: that pill is centred, its box
+    // around it ({ "clock": ["calendar", { "clock": { "anchor": true } }] }).
     "bar": {
         "left": [
             "workspaces",

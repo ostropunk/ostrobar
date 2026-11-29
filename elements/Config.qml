@@ -614,18 +614,22 @@ Singleton {
         return (Array.isArray(row) ? row : []).map(e => {
             if (typeof e === "string") return { name: e, pills: [pill(e)] };
             const key = Object.keys(e).find(k => Array.isArray(e[k]));
-            if (key !== undefined) return { name: key, grow: e.grow, anchor: e.anchor === true, pills: e[key].map(pill) };
-            const name = Object.keys(e)[0] ?? "";
-            return { name: name, grow: e[name]?.grow, anchor: e[name]?.anchor === true, pills: [pill(e)] };
+            // "anchor": true on the box, or on one of its pills (then that pill is what's centred)
+            if (key !== undefined) {
+                const pills = e[key].map(pill);
+                return { name: key, grow: e.grow, anchor: e.anchor === true || pills.some(p => p.anchor), pills: pills };
+            }
+            const name = Object.keys(e)[0] ?? "", one = pill(e);
+            return { name: name, grow: e[name]?.grow, anchor: one.anchor, pills: [one] };
         });
     }
     function pill(p) {
-        if (typeof p === "string") return { type: p, yields: false, props: {} };
+        if (typeof p === "string") return { type: p, yields: false, anchor: false, props: {} };
         const type = Object.keys(p)[0] ?? "";
         const props = Object.assign({}, p[type]);
-        const yields = !!props.yields;
-        delete props.yields; delete props.grow;
-        return { type: type, yields: yields, props: props };
+        const yields = !!props.yields, anchor = props.anchor === true;
+        delete props.yields; delete props.grow; delete props.anchor;
+        return { type: type, yields: yields, anchor: anchor, props: props };
     }
 
     // where a pill's files are:  "lockKey" → pills/lockKey/LockKeyPill.qml, LockKeyConfig.json

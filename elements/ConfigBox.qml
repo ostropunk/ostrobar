@@ -46,6 +46,10 @@ PillBox {
     // the other boxes in the same row (for "yields")
     readonly property var siblings: parent ? [...parent.children].filter(k => k !== cb && k.spec !== undefined) : []
     readonly property bool rowBusy: siblings.some(p => p.pinned)
+    // the pill set "anchor": true (the first one): the centre row centres its middle, not the box's
+    property Item anchorPill: null
+    // where that pill's middle is, from the box's left edge; -1: none (or it's hidden): the box's middle
+    readonly property real anchorMid: anchorPill && anchorPill.visible && anchorPill.width > 0 ? anchorPill.x + anchorPill.width / 2 : -1
 
     Component.onCompleted: { for (const s of spec.pills ?? []) makePill(s) }
     // one pill from its entry ({ type, yields, props }), in this box; null if it can't be made.
@@ -61,6 +65,7 @@ PillBox {
         const pill = addPill(c, py ? { type: s.type, settings: settings } : settings);
         if (!pill) { console.warn(`config.json: "${s.type}" couldn't be made`); Config.reportPill(s.type, "couldn't be made"); return null }
         pill.objectName = s.type;     // which pill it is (ipc call bar pills)
+        if (s.anchor && !anchorPill) anchorPill = pill;
         if (s.yields) {
             if ("away" in pill) pill.away = Qt.binding(() => cb.rowBusy);
             else pill.shown = Qt.binding(() => !cb.rowBusy);
