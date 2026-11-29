@@ -11,9 +11,9 @@ import qs.elements
 // normal workspaces (no wraparound). special:music and special:signal have pills of their own
 // (MusicClientPill, SignalPill), so they're left out here.
 // Hovering a workspace that isn't on a screen shows what's open there (its windows: the app's icon
-// and title; a click goes to one); "preview": false: no card. With "thumbnails" (the default) the
-// first `maxThumbnails` windows show as a still picture of themselves, taken as the card opens (one
-// frame each, at the tile's size; gone again with the card), the rest as rows.
+// and title; a click goes to one); "preview": false: no card. A right click keeps it open with the
+// first `maxThumbnails` windows as a still picture of themselves ("thumbnails"), taken as it opens
+// (one frame each, at the tile's size; gone again with the card), the rest as rows.
 Repeater {
     id: root
     property var hidden: ["special:music", "special:signal"]
@@ -53,7 +53,9 @@ Repeater {
         if (next && next.name !== Hyprland.focusedWorkspace?.name) focusWorkspace(next);
     }
 
-    model: sorted
+    // (a ScriptModel keeps each workspace's pill when the list changes: a plain array would make them
+    // all again on every change, an open card with them)
+    model: ScriptModel { values: root.sorted }
     delegate: CardPill {
         id: ws
         objectName: "workspaces"
@@ -73,7 +75,9 @@ Repeater {
         tab: Glyph {
             y: Math.round((parent.height - implicitHeight) / 2)
             text: ws.glyph + " " + ws.shortName
-            color: Theme.buttonText
+            // while its card is open: in the accent, so it's clear which workspace the card shows
+            color: ws.open ? Theme.accent : Theme.buttonText
+            Behavior on color { ColorAnimation { duration: Theme.ms(150) } }
             // scroll on the pill: the next / previous workspace (over the whole tab; inside the
             // text so it doesn't count in the tab's width)
             WheelArea {
@@ -82,7 +86,13 @@ Repeater {
                 onStep: dir => root.step(dir)
             }
         }
-        onClicked: m => { m.accepted = true; ws.close(); root.focusWorkspace(modelData) }
+        // a click goes there; a right click keeps the card open, with the thumbnails
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onClicked: m => {
+            m.accepted = true;
+            if (m.button === Qt.RightButton) { if (ws.canOpen) ws.togglePin() }
+            else { ws.close(); root.focusWorkspace(modelData) }
+        }
 
         readonly property int rowHeight: Theme.px(36)
         // thumbnails: tiles in two columns (one for a lone window, three for more than four), a 16:10
@@ -91,23 +101,80 @@ Repeater {
         readonly property var listed: windows.slice(tiled.length)
         readonly property int columns: tiled.length > 4 ? 3 : tiled.length > 1 ? 2 : 1
         readonly property int gap: Theme.px(8)
-        readonly property real tileWidth: Math.floor((peekWidth - Theme.px(16) - (columns - 1) * gap) / columns)
+        readonly property real tileWidth: Math.floor((fullWidth - Theme.px(16) - (columns - 1) * gap) / columns)
         readonly property real shotHeight: Math.round(tileWidth * 10 / 16)
         readonly property real tileHeight: shotHeight + Theme.px(34)
-        peekWidth: Theme.card(columns === 3 && tiled.length ? "L" : tiled.length ? "M" : "S")
+        // hover: the windows as rows; pinned (a right click): the thumbnails
+        peekWidth: Theme.card("S")
+        peekHeight: Theme.px(34) + windows.length * rowHeight + Theme.px(8)
+        fullWidth: Theme.card(columns === 3 ? "L" : columns === 2 ? "M" : "S")
         readonly property int tileRows: Math.ceil(tiled.length / columns)
-        peekHeight: Theme.px(34) + (tileRows ? tileRows * tileHeight + (tileRows - 1) * gap : 0)
+        fullHeight: Theme.px(34) + (tileRows ? tileRows * tileHeight + (tileRows - 1) * gap : 0)
                     + (tileRows && listed.length ? gap : 0) + listed.length * rowHeight + Theme.px(8)
+        // a window as a row: its app's icon and its title; a click goes to it
+        Component {
+            id: windowRow
+            Rectangle {
+                id: wrow
+                required property var modelData
+                readonly property string icon: root.iconOf(modelData)
+                width: parent?.width ?? 0; height: ws.rowHeight; radius: Theme.px(8)
+                color: wm.containsMouse ? Theme.bgRaised : "transparent"
+                Behavior on color { ColorAnimation { duration: Theme.ms(120) } }
+                Rectangle {   // the app's icon on a tile, like the power card's rows
+                    x: Theme.px(8); anchors.verticalCenter: parent.verticalCenter
+                    width: Theme.px(26); height: Theme.px(26); radius: Theme.px(7)
+                    color: Theme.bgHigh
+                    IconImage {
+                        visible: wrow.icon !== ""
+                        anchors.centerIn: parent
+                        implicitSize: Theme.px(18)
+                        source: wrow.icon
+                    }
+                    Glyph {    // no icon for it: the app glyph
+                        visible: wrow.icon === ""
+                        anchors.centerIn: parent
+                        text: Theme.icon("app")
+                        color: Theme.textSoft
+                    }
+                }
+                Text {
+                    x: Theme.px(44); width: parent.width - x - Theme.px(8)
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: wrow.modelData.title || root.appOf(wrow.modelData)
+                    elide: Text.ElideRight
+                    color: Theme.text
+                    font.family: Theme.font; font.pixelSize: Theme.fs("body")
+                }
+                MouseArea {
+                    id: wm
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: { ws.close(); root.focusWindow(wrow.modelData) }
+                }
+            }
+        }
         peekView: Component { Item {
             width: ws.peekWidth; height: ws.peekHeight
             CardHeading { pill: ws; text: L.t("Workspace %1", ws.shortName) }   // beside the box's tabs
-            CardList {   // its windows: the tiles (arrows), then the rows (↑/↓) (elements/CardNav.js)
+            CardList {   // its windows, ↑/↓ (elements/CardNav.js)
                 x: Theme.px(8); y: Theme.px(34)
                 width: parent.width - Theme.px(16)
                 spacing: 0
-                announcePosition: ws.tiled.length === 0
+                announcePosition: true
+                Repeater { model: ws.windows; delegate: windowRow }
+            }
+        } }
+        fullView: root.thumbnails ? thumbView : null
+        Component { id: thumbView; Item {
+            width: ws.fullWidth; height: ws.fullHeight
+            CardHeading { pill: ws; text: L.t("Workspace %1", ws.shortName) }
+            CardList {   // the tiles (arrows), then the rows (↑/↓) (elements/CardNav.js)
+                x: Theme.px(8); y: Theme.px(34)
+                width: parent.width - Theme.px(16)
+                spacing: 0
                 CardGrid {
-                    visible: ws.tiled.length > 0
                     columns: ws.columns
                     spacing: ws.gap
                     bottomPadding: ws.listed.length ? ws.gap : 0
@@ -169,49 +236,7 @@ Repeater {
                         }
                     }
                 }
-                Repeater {
-                    model: ws.listed
-                    delegate: Rectangle {
-                        id: wrow
-                        required property var modelData
-                        readonly property string icon: root.iconOf(modelData)
-                        width: parent.width; height: ws.rowHeight; radius: Theme.px(8)
-                        color: wm.containsMouse ? Theme.bgRaised : "transparent"
-                        Behavior on color { ColorAnimation { duration: Theme.ms(120) } }
-                        Rectangle {   // the app's icon on a tile, like the power card's rows
-                            x: Theme.px(8); anchors.verticalCenter: parent.verticalCenter
-                            width: Theme.px(26); height: Theme.px(26); radius: Theme.px(7)
-                            color: Theme.bgHigh
-                            IconImage {
-                                visible: wrow.icon !== ""
-                                anchors.centerIn: parent
-                                implicitSize: Theme.px(18)
-                                source: wrow.icon
-                            }
-                            Glyph {    // no icon for it: the app glyph
-                                visible: wrow.icon === ""
-                                anchors.centerIn: parent
-                                text: Theme.icon("app")
-                                color: Theme.textSoft
-                            }
-                        }
-                        Text {
-                            x: Theme.px(44); width: parent.width - x - Theme.px(8)
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: wrow.modelData.title || root.appOf(wrow.modelData)
-                            elide: Text.ElideRight
-                            color: Theme.text
-                            font.family: Theme.font; font.pixelSize: Theme.fs("body")
-                        }
-                        MouseArea {
-                            id: wm
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: { ws.close(); root.focusWindow(wrow.modelData) }
-                        }
-                    }
-                }
+                Repeater { model: ws.listed; delegate: windowRow }
             }
         } }
     }

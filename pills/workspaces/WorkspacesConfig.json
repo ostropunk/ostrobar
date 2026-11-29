@@ -8,7 +8,7 @@
         "hidden": ["special:music", "special:signal"],
         // hovering a workspace that isn't on a screen shows its windows (a click goes to one)
         "preview": true,
-        // in that card, the first six windows as a still picture of themselves (taken as it opens)
+        // a right click keeps that card open with the first six windows as a still picture of themselves
         "thumbnails": true
     }
 }
