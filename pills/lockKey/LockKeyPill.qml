@@ -5,7 +5,7 @@ import qs.pills.lockKey
 // Num Lock or Caps Lock as a small square pill for any PillBox:
 //   PillBox { LockKeyPill { key: "num" } LockKeyPill { key: "caps" } }
 // It shows the key as what it types, on a keycap (a square around it): "1" for Num Lock, "a" / "A" for
-// Caps Lock; while on, it takes the focused colour with a tiny lock in its corner. A click switches it where the bar may press the key
+// Caps Lock; while on, it's bright with a tiny lock in its corner, while off faint (the background stays). A click switches it where the bar may press the key
 // on the keyboard (LockKeys.canSwitch: the installer's opt-in); elsewhere it only shows the state.
 ButtonPill {
     id: root
@@ -20,12 +20,12 @@ ButtonPill {
     Accessible.checkable: switchable
     Accessible.checked: locked
 
-    active: locked
     clickable: switchable
     fixedWidth: Theme.pillHeight
     onClicked: if (switchable) LockKeys.toggle(key)
 
-    readonly property color glyphColor: locked ? Theme.buttonText : (hovered && switchable ? Theme.text : Theme.textDim)
+    // the background stays the box's: on is the bright glyph, off a faint one
+    readonly property color glyphColor: locked ? Theme.buttonText : (hovered && switchable ? Theme.text : Theme.textFaint)
     Rectangle {     // a keycap: a square around the glyph, in its colour
         anchors.centerIn: parent
         anchors.horizontalCenterOffset: root.locked ? -Theme.px(2) : 0     // (room for the lock)

@@ -4,7 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
-- **Lock keys on a keycap**: Num Lock's "1" and Caps Lock's "a" / "A" sit in a square, in their own colour.
+- **Lock keys on a keycap**: Num Lock's "1" and Caps Lock's "a" / "A" sit in a square, in their own colour:
+  bright with a tiny lock while on, faint while off; the background stays the box's (`"contrast":
+  "readable"` lifts the faint one to 4.5:1 too).
 - **Workspace previews**: hovering a workspace that isn't on a screen shows what's open there, each
   window's app icon and title; a click on one goes to it (↑/↓ with the keyboard). The workspace
   itself still goes there on a click, and the wheel still steps. `"preview": false` turns it off.
