@@ -204,14 +204,15 @@
 
     // Bar modes: another bar while something's going on, for every monitor. A mode turns on while one
     // of its windows ("when": "apps" are window classes, "titles" window titles, as case-insensitive
-    // patterns) is on a screen, and off when none is; or by hand: qs -p … ipc call mode set game
-    // ("off": none, "auto": the windows decide). While it's on, the bar is made from its "bar" rows
+    // patterns) is on a screen, or anywhere with "background": true, and off when none is; or by
+    // hand: qs -p … ipc call mode set game ("off": none, "auto": the windows decide). A key for
+    // "not now": ipc call mode toggle (off until the mode's windows are gone). While it's on, the bar is made from its "bar" rows
     // alone (the other pills go, and their polling with them); "bar": false: no bar at all;
     // "overlay": true: the bar over fullscreen windows too; "giveWay": its own steps on a narrow screen
     // (none unless given). Game mode: a game from Steam, Big Picture.
     "modes": {
         "game": {
-            "when": { "apps": ["^steam_app_", "^gamescope$"], "titles": ["^Steam Big Picture Mode$"] },
+            "when": { "apps": ["^steam_app_", "^gamescope$"], "titles": ["Big.?Picture"], "background": true },
             "bar": { "right": [{ "game": ["notification", "capture", "sound"] }] },
             "overlay": false
         }

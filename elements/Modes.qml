@@ -5,11 +5,14 @@ import Quickshell.Io
 import Quickshell.Hyprland
 
 // Bar modes: another bar while something's going on (config.json "modes"). A mode turns on while
-// one of its windows is on a screen (on a monitor's workspace, or its open special workspace), and
-// off again when none is; or by hand (`ipc call mode set game`, `… set off`, `… auto`).
+// one of its windows is on a screen (on a monitor's workspace, or its open special workspace), or
+// anywhere with "background": true, and off again when none is; or by hand (`ipc call mode set
+// game`, `… set off`, `… auto`). `ipc call mode toggle` (a key): the mode on now off, until its
+// windows are gone (then the windows decide again: the next game turns it on); none on: back to
+// what the windows say.
 //   "modes": {
 //       "game": {
-//           "when": { "apps": ["^steam_app_", "gamescope"], "titles": ["^Steam Big Picture Mode$"] },
+//           "when": { "apps": ["^steam_app_", "gamescope"], "titles": ["Big.?Picture"], "background": true },
 //           "bar": { "right": ["notification", "capture", "sound"] },   // its rows; false: no bar
 //           "overlay": true                                              // over fullscreen windows too
 //       }
@@ -29,6 +32,8 @@ Singleton {
     // its bar: rows ({ "left": … } or edges), false for none, null when no mode is on
     readonly property var bar: mode ? (mode.bar === false ? false : (mode.bar && typeof mode.bar === "object" ? mode.bar : {})) : null
     readonly property bool overlay: mode?.overlay === true
+    // switched off by hand (the key) while its windows were there: once they're gone, the windows decide again
+    onByWindowsChanged: if (forced === "off" && byWindows === "") forced = ""
     onActiveChanged: console.log(`modes: ${active || "none"}${forced ? " (by hand)" : ""}`)
 
     // ── which mode the windows ask for ──
@@ -43,7 +48,8 @@ Singleton {
     readonly property var triggers: Object.keys(modes).map(name => ({
         name: name,
         apps: patterns(modes[name]?.when?.apps, name),
-        titles: patterns(modes[name]?.when?.titles, name)
+        titles: patterns(modes[name]?.when?.titles, name),
+        background: modes[name]?.when?.background === true
     })).filter(t => t.apps.length || t.titles.length)
     // the workspaces on a screen: each monitor's, and its open special one
     readonly property var shown: {
@@ -57,9 +63,10 @@ Singleton {
     }
     readonly property string byWindows: {
         if (!triggers.length) return "";
-        const wins = Hyprland.toplevels.values.filter(t => t.workspace && shown.has(t.workspace.name));
+        const all = Hyprland.toplevels.values;
+        const onScreen = all.filter(t => t.workspace && shown.has(t.workspace.name));
         for (const t of triggers)
-            for (const w of wins) {
+            for (const w of t.background ? all : onScreen) {
                 const cls = w.wayland?.appId ?? w.lastIpcObject?.class ?? "", title = w.title ?? "";
                 if (t.apps.some(re => re.test(cls)) || t.titles.some(re => re.test(title))) return t.name;
             }
@@ -76,5 +83,10 @@ Singleton {
             return root.active || "none";
         }
         function get(): string { return (root.active || "none") + (root.forced ? " (by hand)" : "") }
+        // (a key) the mode on now off, until its windows are gone; none on: the windows decide again
+        function toggle(): string {
+            root.forced = root.active ? "off" : "";
+            return root.active || "none";
+        }
     }
 }
