@@ -7,14 +7,18 @@ import Quickshell.Hyprland
 // Bar modes: another bar while something's going on (config.json "modes"). A mode turns on while
 // one of its windows is on a screen (on a monitor's workspace, or its open special workspace), or
 // anywhere with "background": true, and off again when none is; or by hand (`ipc call mode set
-// game`, `… set off`, `… auto`). `ipc call mode toggle` (a key): the mode on now off, until its
-// windows are gone (then the windows decide again: the next game turns it on); none on: back to
-// what the windows say.
+// game`, `… set off`, `… auto`). A key per mode: `ipc call mode toggle <name>` ("" for the first
+// with an "open"). Its mode on: off, until its windows are gone (then the windows decide again:
+// the next game turns it on). Not on: back to what the windows say, and to the mode's window (its
+// "apps" before its "titles": a game before Big Picture), or, with none, its "open" started and
+// its window shown once it's there. A mode without "when" is turned on by the key itself (and off
+// again by it). For any mode.
 //   "modes": {
 //       "game": {
 //           "when": { "apps": ["^steam_app_", "gamescope"], "titles": ["Big.?Picture"], "background": true },
 //           "bar": { "right": ["notification", "capture", "sound"] },   // its rows; false: no bar
-//           "overlay": true                                              // over fullscreen windows too
+//           "overlay": true,                                             // over fullscreen windows too
+//           "open": "steam steam://open/bigpicture"                     // what the key starts
 //       }
 //   }
 // While a mode is on, the bars are made from its rows: every pill not in them goes (and with it its
@@ -33,7 +37,6 @@ Singleton {
     readonly property var bar: mode ? (mode.bar === false ? false : (mode.bar && typeof mode.bar === "object" ? mode.bar : {})) : null
     readonly property bool overlay: mode?.overlay === true
     // switched off by hand (the key) while its windows were there: once they're gone, the windows decide again
-    onByWindowsChanged: if (forced === "off" && byWindows === "") forced = ""
     onActiveChanged: console.log(`modes: ${active || "none"}${forced ? " (by hand)" : ""}`)
 
     // ── which mode the windows ask for ──
@@ -61,16 +64,46 @@ Singleton {
         }
         return s;
     }
+    // a mode's windows (anywhere): its apps' first, then its titles' (a game before Big Picture)
+    function windowsOf(t) {
+        const all = Hyprland.toplevels.values, cls = w => w.wayland?.appId ?? w.lastIpcObject?.class ?? "";
+        return all.filter(w => t.apps.some(re => re.test(cls(w))))
+                  .concat(all.filter(w => !t.apps.some(re => re.test(cls(w))) && t.titles.some(re => re.test(w.title ?? ""))));
+    }
     readonly property string byWindows: {
         if (!triggers.length) return "";
-        const all = Hyprland.toplevels.values;
-        const onScreen = all.filter(t => t.workspace && shown.has(t.workspace.name));
+        Hyprland.toplevels.values;
         for (const t of triggers)
-            for (const w of t.background ? all : onScreen) {
-                const cls = w.wayland?.appId ?? w.lastIpcObject?.class ?? "", title = w.title ?? "";
-                if (t.apps.some(re => re.test(cls)) || t.titles.some(re => re.test(title))) return t.name;
-            }
+            if (windowsOf(t).some(w => t.background || (w.workspace && shown.has(w.workspace.name)))) return t.name;
         return "";
+    }
+
+    // ── the key: go to the mode (its window, or start it), or leave it ──
+    property string awaiting: ""            // started by the key: show its window once it's there
+    Timer { id: giveUp; interval: 30000; onTriggered: root.awaiting = "" }
+    function focusWindow(w) { Hyprland.dispatch(`hl.dsp.focus({ window = "address:0x${w.address.replace(/^0x/, "")}" })`) }
+    function goTo(name) {
+        const t = triggers.find(x => x.name === name);
+        const w = t ? windowsOf(t)[0] : null;
+        if (w) { focusWindow(w); return true }
+        return false;
+    }
+    onByWindowsChanged: {
+        // switched off by hand (the key) while its windows were there: once they're gone, the windows decide again
+        if (forced === "off" && byWindows === "") forced = "";
+        if (awaiting && byWindows === awaiting) { goTo(awaiting); awaiting = "" }
+    }
+    function toggle(name) {
+        const n = name && modes[name] ? name : (Object.keys(modes).find(k => modes[k]?.open) ?? Object.keys(modes)[0] ?? "");
+        if (!n) return;
+        if (active === n) { forced = triggers.some(t => t.name === n) ? "off" : ""; return }   // (by hand only: just off)
+        forced = triggers.some(t => t.name === n) ? "" : n;      // a mode without "when": on by hand
+        if (goTo(n)) return;
+        const open = modes[n]?.open;
+        if (typeof open === "string" && open) {
+            Quickshell.execDetached(["sh", "-c", open]);
+            awaiting = n; giveUp.restart();
+        }
     }
 
     IpcHandler {
@@ -83,10 +116,8 @@ Singleton {
             return root.active || "none";
         }
         function get(): string { return (root.active || "none") + (root.forced ? " (by hand)" : "") }
-        // (a key) the mode on now off, until its windows are gone; none on: the windows decide again
-        function toggle(): string {
-            root.forced = root.active ? "off" : "";
-            return root.active || "none";
-        }
+        // (a key per mode) that mode on: off, until its windows are gone; not on: the windows decide
+        // again, and to its window, or its "open" started ("" : the first mode with an "open")
+        function toggle(name: string): string { root.toggle(name); return root.active || (root.awaiting ? `starting ${root.awaiting}` : "none") }
     }
 }

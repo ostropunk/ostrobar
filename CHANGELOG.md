@@ -6,8 +6,10 @@ What changed from one version to the next. The newest is first.
 
 - **Bar modes**: another bar while something's going on (`"modes"` in config.json), for every
   monitor. A mode turns on while one of its windows is on a screen (or anywhere, with
-  `"background": true`), or by hand (`ipc call mode set game`, `off`, `auto`); `ipc call mode
-  toggle` on a key turns it off until its windows are gone. Its bar is made from its own rows: every other pill goes, with its memory
+  `"background": true`), or by hand (`ipc call mode set game`, `off`, `auto`); a key per mode
+  (`ipc call mode toggle game`, Super+G) turns it off until its windows are gone, or, off, goes to
+  it: its window, or its `"open"` started and shown (Big Picture). A mode without `"when"` is on
+  and off by its key alone. Its bar is made from its own rows: every other pill goes, with its memory
   and polling, and comes back after. `"bar": false`: no bar at all; `"overlay": true`: over
   fullscreen windows too. The first is **game mode**: a Steam game or Big Picture (in any language, running in the
   background too) → notifications,
