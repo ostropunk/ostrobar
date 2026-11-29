@@ -172,6 +172,8 @@
     // left, leftwards on the right, and in the centre away from the middle box (which stays
     // centred; when the left or right row reaches into the centre, it moves aside, and back again
     // once there's room); "grow" on a box changes that.
+    // The centre's middle box is the one centred; "anchor": true on a box centres that one instead
+    // ({ "clock": [ … ], "anchor": true }).
     "bar": {
         "left": [
             "workspaces",

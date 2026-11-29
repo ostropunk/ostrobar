@@ -614,9 +614,9 @@ Singleton {
         return (Array.isArray(row) ? row : []).map(e => {
             if (typeof e === "string") return { name: e, pills: [pill(e)] };
             const key = Object.keys(e).find(k => Array.isArray(e[k]));
-            if (key !== undefined) return { name: key, grow: e.grow, pills: e[key].map(pill) };
+            if (key !== undefined) return { name: key, grow: e.grow, anchor: e.anchor === true, pills: e[key].map(pill) };
             const name = Object.keys(e)[0] ?? "";
-            return { name: name, grow: e[name]?.grow, pills: [pill(e)] };
+            return { name: name, grow: e[name]?.grow, anchor: e[name]?.anchor === true, pills: [pill(e)] };
         });
     }
     function pill(p) {

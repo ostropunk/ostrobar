@@ -356,8 +356,9 @@ PanelWindow {
         }
     }
 
-    // centre: the middle box centred (with an even number, the gap between the two middle ones),
-    // the others chained outwards from it; cards grow away from the middle. When the left or the
+    // centre: the anchor box centred: the one with "anchor": true, else the middle one (with an even
+    // number, the gap between the two middle ones is), the others chained outwards from it; cards
+    // grow away from it. When the left or the
     // right row reaches into it (a long title, a long departure), the whole centre moves aside to
     // keep one gap from them, and back to the middle once there's room; with no room either side,
     // it's centred in what's left.
@@ -368,6 +369,8 @@ PanelWindow {
         readonly property int count: win.layout.center.length
         property var boxes: []           // the ConfigBoxes, in order
         readonly property int gap: Theme.boxGap
+        // the box set "anchor": true (the first one), else -1
+        readonly property int anchorAt: win.layout.center.findIndex(b => b.anchor)
         // (a box moved to the second row takes no room here)
         function w(p) { return p && p.visible && !p.moved ? p.width : 0 }
         function wc(p) { return p && p.visible && !p.moved ? p.tabsWidth : 0 }      // as pills (no open card)
@@ -385,11 +388,11 @@ PanelWindow {
             return 0;
         }
         function xOf(i) { return place(i, w) + shift }
-        // where box i goes with the middle centred, the boxes this wide (w: as they are, wc: as pills)
+        // where box i goes with the anchor (or middle) centred, the boxes this wide (w: as they are, wc: as pills)
         function place(i, w) {
             const n = count, W = stage.layoutWidth;
-            if (n % 2) {   // a middle box: centred, the rest chained off its edges
-                const m = (n - 1) / 2;
+            const m = anchorAt >= 0 ? anchorAt : n % 2 ? (n - 1) / 2 : -1;
+            if (m >= 0) {   // an anchor (or a middle) box: centred, the rest chained off its edges
                 const xs = []; xs[m] = Math.round((W - w(boxes[m])) / 2);
                 for (let k = m - 1; k >= 0; k--) xs[k] = xs[k + 1] - (w(boxes[k]) ? gap : 0) - w(boxes[k]);
                 for (let k = m + 1; k < n; k++) xs[k] = xs[k - 1] + w(boxes[k - 1]) + (w(boxes[k - 1]) ? gap : 0);
@@ -401,7 +404,7 @@ PanelWindow {
             return xs[i] ?? 0;
         }
         function growOf(i) {
-            const n = count, m = (n - 1) / 2;
+            const m = anchorAt >= 0 ? anchorAt : (count - 1) / 2;
             return i < m ? "left" : i > m ? "right" : "center";
         }
         Repeater {

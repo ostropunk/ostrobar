@@ -52,10 +52,11 @@ empties the file. The bar writes the file in place, so a symbolic link stays one
 | Key | |
 |---|---|
 | `"grow": "left"\|"right"\|"center"` | on a box: which way its cards grow. Default: right in the left row, left in the right row, away from the middle in the centre. A card that would reach past the screen's edge rests against it and grows the other way from there (its box stays where it is) |
+| `"anchor": true` | on a box: in the centre row, this box sits in the screen's middle and the others chain off its sides. `{ "clock": ["calendar", "clock"], "anchor": true }`; a pill alone: `{ "clock": { "anchor": true } }`. Default: the middle box (with an even number, the gap between the two middle ones). In the centre, cards grow away from it |
 | `"opensAs": "card"\|"panel"` | on a pill that opens a card: as a **card**, grown out of its box beside its tabs, or as a **panel** below the bar, on hover and on a click. Every such pill can do both. Default: the pill's own way (the launcher, calendar, phone and clock open below the bar; the mail client, All settings when clicked). A card is drawn over the other boxes of its row: they stay where they are. Also ⚙ All settings → Pills |
 | `"yields": true` | on a pill: it steps aside while another box in its row is pinned open |
 
-The centre's middle box is centred on the screen. When the left or right row reaches into the
+The centre's anchor box (the middle one unless one has `"anchor": true`) is centred on the screen. When the left or right row reaches into the
 centre (a long window title), the centre moves aside, one gap from it, and back when there's room.
 
 ## The look

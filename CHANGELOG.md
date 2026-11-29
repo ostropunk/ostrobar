@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Pick the box the centre row centres**: `"anchor": true` on a box (`{ "clock": [ … ], "anchor":
+  true }`) puts it in the screen's middle whatever is beside it; the others chain off its sides and
+  their cards grow away from it. By default it's the middle box, as before.
 - **Two new boxes in the default bar**: `connections` (sound, Bluetooth, network) and `session`
   (Num Lock, Caps Lock, ⚙, ⏻) at the right end. `giveWay` hides `connections` where it hid network
   and Bluetooth; the lock keys no longer move to the second row (they're in the outermost box now).
