@@ -6,6 +6,8 @@
     "settings": {
         // where the bar can't be seen (a fullscreen window), a change of the volume or a mute
         // (the output's or the microphone's, whichever changed) shows on the screen for a moment
-        "osd": true
+        "osd": true,
+        // the % beside the icon; false: the icon alone (the game mode's bar)
+        "level": true
     }
 }

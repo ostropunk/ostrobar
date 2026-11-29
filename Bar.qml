@@ -284,8 +284,11 @@ PanelWindow {
         const w = win.moreBoxes.reduce((s, b) => s + b.tabsWidth, 0) + Math.max(0, win.moreBoxes.length - 1) * Theme.boxGap;
         return w + Math.max(0, moreSections - 1) * 2 * Theme.boxGap <= win.width - Theme.px(20);
     }
-    // (after this change has gone round, not inside it: placing boxes changes what it reads)
-    onMoreFitsChanged: Qt.callLater(() => placeBoxes(homeBoxes()))
+    // (after this change has gone round, not inside it: placing boxes changes what it reads. A Timer
+    // of the bar's own, not Qt.callLater: it goes with the bar, so a bar made anew (a reload) leaves
+    // no call behind into one that's gone: "homeBoxes is not defined")
+    onMoreFitsChanged: placeLater.restart()
+    Timer { id: placeLater; interval: 0; onTriggered: placeBoxes(homeBoxes()) }
     // each box where it belongs now: its own section, or the second row's one; in the rows' order
     function placeBoxes(homes) {
         const moreOf = h => !moreFits ? moreFlow : h.home === leftSection ? moreLeft : h.home === centerSection ? moreCenter : moreRight;

@@ -43,6 +43,7 @@ CardPill {
 
     // the on-screen indicator where the bar can't be seen: SoundOsd.qml (made here, it goes on without the pill)
     readonly property bool osdOn: SoundOsd.on
+    property bool level: true               // the % beside the icon ("level": false: the icon alone)
 
     // ── state (same pattern as the other widgets) ──
 
@@ -216,7 +217,8 @@ CardPill {
                 color: Theme.text
                 icon: true
             }
-            Glyph {
+            Glyph {     // the level ("level": false: the icon alone, e.g. in game mode)
+                visible: root.level
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.muted ? "0 %" : Math.round(root.vol * 100) + " %"
                 color: Theme.text

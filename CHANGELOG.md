@@ -4,16 +4,21 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **A reload no longer leaves a call behind**: the bar placed its boxes "a moment later" with
+  `Qt.callLater`, which could still run after a reload had replaced that bar ("homeBoxes is not
+  defined" in the log, e.g. when a mode's rows changed with two monitors); it's a timer of the
+  bar's own now, gone with it.
 - **Bar modes**: another bar while something's going on (`"modes"` in config.json), for every
   monitor. A mode turns on while one of its windows is on a screen (or anywhere, with
   `"background": true`), or by hand (`ipc call mode set game`, `off`, `auto`); a key per mode
   (`ipc call mode toggle game`, Super+G) turns it off until its windows are gone, or, off, goes to
   it: its window, or its `"open"` started and shown (Big Picture). A mode without `"when"` is on
-  and off by its key alone. Its bar is made from its own rows: every other pill goes, with its memory
-  and polling, and comes back after. `"bar": false`: no bar at all; `"overlay": true`: over
-  fullscreen windows too. The first is **game mode**: a Steam game or Big Picture (in any language, running in the
-  background too) → notifications,
-  capture and sound. The volume and brightness indicators now run on their own (SoundOsd.qml,
+  and off by its key alone. Its bar is made from its own rows: every other pill goes, with its
+  memory and polling, and comes back after. `"bar": false`: no bar at all; `"overlay": true`: over
+  fullscreen windows too. The first is **game mode**: a Steam game or Big Picture (in any
+  language, running in the background too) → notifications, capture and sound (its icon alone:
+  the sound pill's new `"level": false`). The volume and
+  brightness indicators now run on their own (SoundOsd.qml,
   Brightness.qml), so they show without a bar too.
 - **Departures from Norway (Entur) and many more countries (Transitous)**: on, now that ostrobar
   has a public page for their terms (each request names the app and that page). Who the bar is to

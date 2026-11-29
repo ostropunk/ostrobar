@@ -215,7 +215,7 @@
     "modes": {
         "game": {
             "when": { "apps": ["^steam_app_", "^gamescope$"], "titles": ["Big.?Picture"], "background": true },
-            "bar": { "right": [{ "game": ["notification", "capture", "sound"] }] },
+            "bar": { "right": [{ "game": ["notification", "capture", { "sound": { "level": false } }] }] },
             "overlay": false,
             // what `ipc call mode toggle` starts when its windows aren't there (Big Picture)
             "open": "steam steam://open/bigpicture"

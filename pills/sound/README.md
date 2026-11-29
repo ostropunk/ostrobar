@@ -13,6 +13,7 @@ The volume.
 | Setting | Default | |
 |---|---|---|
 | `osd` | `true` | where the bar can't be seen (a fullscreen window), a change of the volume or a mute (the output's or the microphone's, whichever changed) shows on the screen for a moment |
+| `level` | `true` | the % beside the icon; false: the icon alone (the game mode's bar) |
 
 In your `config.json`: `{ "sound": { "<setting>": … } }`.
 <!-- /generated -->
