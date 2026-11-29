@@ -66,9 +66,9 @@ TTY = sys.stdout.isatty()
 DEFAULT_BAR = {
     "left": ["workspaces", "submap", {"music": ["musicClient", "cava", "music"]}, {"windowTitle": {"yields": True}}],
     "center": ["launcher", {"clock": ["calendar", "clock"]}, {"messages": ["signal", "phone", "mail", "notification"]}],
-    "right": ["departures", "weather", "bluetooth", "sound", "brightness", "tray",
-              {"lockKeys": [{"lockKey": {"key": "num"}}, {"lockKey": {"key": "caps"}}]},
-              "capture", "network", "battery", "system", "updates", "settings", "power"],
+    "right": ["departures", "weather", {"connections": ["sound", "bluetooth", "network"]}, "brightness", "tray",
+              "capture", "battery", "system", "updates",
+              {"session": [{"lockKey": {"key": "num"}}, {"lockKey": {"key": "caps"}}, "settings", "power"]}],
 }
 
 

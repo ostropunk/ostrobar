@@ -151,13 +151,13 @@
     // by themselves. "shrink <pill>": its short form (music: ▶/⏸ alone, departures: no destination,
     // calendar: no year, system: its first value, windowTitle: 20 characters); "hide <name>": its
     // whole box moves to a second row, which ⋯ opens under the bar, over the windows. A box's name
-    // ("lockKeys") or a pill's (its box goes). A box with the notifications stays (their popups
+    // ("connections") or a pill's (its box goes). A box with the notifications stays (their popups
     // show under it). Once these run out, more boxes move by themselves: from the rows' inner ends
     // outwards, never a row's outermost one (the log names them). [] turns it off.
     "giveWay": [
         "shrink windowTitle", "shrink music", "shrink departures", "shrink calendar", "shrink system",
-        "hide windowTitle", "hide weather", "hide updates", "hide capture", "hide lockKeys",
-        "hide network", "hide bluetooth", "hide departures"
+        "hide windowTitle", "hide weather", "hide updates", "hide capture", "hide connections",
+        "hide departures"
     ],
     // and when even that isn't enough: "row" (the second row, then the bar scrolls sideways as a last
     // resort) or "scroll" (no second row: after the optional pills and the "shrink" steps, the bar
@@ -188,18 +188,14 @@
         "right": [
             "departures",
             "weather",
-            "bluetooth",
-            "sound",
+            { "connections": ["sound", "bluetooth", "network"] },
             "brightness",
             "tray",
-            { "lockKeys": [{ "lockKey": { "key": "num" } }, { "lockKey": { "key": "caps" } }] },
             "capture",
-            "network",
             "battery",
             "system",
             "updates",
-            "settings",
-            "power"
+            { "session": [{ "lockKey": { "key": "num" } }, { "lockKey": { "key": "caps" } }, "settings", "power"] }
         ]
     }
 

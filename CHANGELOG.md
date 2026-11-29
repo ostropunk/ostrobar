@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Two new boxes in the default bar**: `connections` (sound, Bluetooth, network) and `session`
+  (Num Lock, Caps Lock, ⚙, ⏻) at the right end. `giveWay` hides `connections` where it hid network
+  and Bluetooth; the lock keys no longer move to the second row (they're in the outermost box now).
 - **Nothing in the bar moves while a card is open**: a card is drawn over the boxes beside it
   instead of pushing its row aside (on a wide screen, hovering ⏻ shoved the whole right row
   ~270 px left), and it opens under its own pill (a card covering its neighbours slid ~its width
