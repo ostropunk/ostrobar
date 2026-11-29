@@ -118,8 +118,8 @@ PillBox {
 ```
 
 In a `Row` the box just takes its place. Placed by hand, keep the edge that must stay put fixed:
-for `grow: "left"` that is the right edge, so `x: edge - width`. The box's `width` is the open
-card's final width, so the bar makes room for it, like the music card in the left row.
+for `grow: "left"` that is the right edge, so `x: edge - width`. The box keeps its width while a
+card is open: the card is drawn over its neighbours, so nothing else in the bar moves.
 
 ### Options
 
@@ -200,7 +200,7 @@ CardPill {
     fullView: Component { Item { width: parent ? parent.width : 0; height: parent ? parent.height : 0; … } }
     fullWidth: Theme.card("XL"); fullHeight: Theme.px(640); fullStyle: "panel"; panelAlign: "bar"   // the pill's own way;
     // the user may choose card or panel for any card pill (opensAs): build the views to work both ways;
-    // a card without room in its row (Bar.roomFor) is drawn over its neighbours, not pushing them
+    // a card is drawn over its box's neighbours: nothing else in the bar moves
     onKeyPressed: e => { … }       // while it has the keyboard; Esc closes unless you accept it
     onClicked: m => { … }          // on the tab; set m.accepted = true to skip pin/unpin
 }

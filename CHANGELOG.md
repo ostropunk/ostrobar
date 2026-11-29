@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Nothing in the bar moves while a card is open**: a card is drawn over the boxes beside it
+  instead of pushing its row aside (on a wide screen, hovering ⏻ shoved the whole right row
+  ~270 px left). `tests/still_test.sh` hovers every card pill and checks that no other pill moves.
 - **A card on a bottom bar no longer ends under its tabs**: a view keeps its top row for the box's
   tabs, which on a bottom bar are at its other end; the card is a tab row taller there (sound's last
   line was under them).

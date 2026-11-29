@@ -42,7 +42,6 @@ PanelWindow {
     // An open card, peek or panel is what you look at: always over every other pill. A box lifts
     // itself over its own row (PillBox z); this lifts its row (left / centre / right) over the others,
     // which otherwise stack in the order they're declared (the right row over the centre).
-    function roomFor(box, extra) { return stage.roomFor(box, extra) }     // (PillBox.cardFits)
     // ───────── the second row: boxes moved there for lack of room (giveWay "hide"), opened by ⋯ ─────────
     // It comes up under the bar, over the windows (no room reserved), each box in its own section.
     property var moreBoxes: []              // the moved boxes, in the rows' order (set by applyGiveWay)
@@ -187,23 +186,6 @@ PanelWindow {
     }
     readonly property real leftEnd: leftSection.x + rowSpan(leftSection)              // where the left row ends
     readonly property real rightStart: layoutWidth - 10 - rowSpan(rightSection)       // and the right one starts
-    // An open card pushes the boxes of its row aside (it grows out of its box). Is there room for
-    // that, `extra` px more in this box's row, without reaching the next row? From the rows as pills
-    // (closed), so the answer doesn't change as the card opens. No room: it opens as a panel.
-    function roomFor(box, extra) {
-        if (extra <= 0) return true;
-        if (box.moved) return false;        // (in the second row a card covers its neighbours: they stay put)
-        const c = centerSection, cs = [];
-        for (let i = 0; i < c.count; i++) if (c.wc(c.boxes[i])) cs.push([c.place(i, c.wc) + c.shift, c.wc(c.boxes[i])]);
-        const lo = cs.length ? Math.min(...cs.map(b => b[0])) : rightStart;
-        const hi = cs.length ? Math.max(...cs.map(b => b[0] + b[1])) : leftEnd;
-        const g = Theme.boxGap;
-        if (box.parent === leftSection) return leftEnd + extra + g <= lo;
-        if (box.parent === rightSection) return rightStart - extra - g >= hi;
-        // the centre: its boxes move apart by `extra`, to one side or (the middle box) both
-        const left = box.grow === "left" ? extra : box.grow === "center" ? extra / 2 : 0;
-        return lo - left - g >= leftEnd && hi + (extra - left) + g <= rightStart;
-    }
 
     // ───────── a screen too narrow for the rows: config.json's "giveWay", one step at a time ─────────
     // First the optional pills give way (cava: `optional`, a setting): `yielded`, they shrink away and

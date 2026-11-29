@@ -121,10 +121,9 @@ Item {
     readonly property real reach: Math.max(mc.open ? mc.cardHeight : Theme.pillHeight, bc.reach,
                                            popupLayer.y + popupLayer.height)
 
-    // an open card pushes the other boxes of its row aside; without room for that (Bar.roomFor: it
-    // would reach the next row, a narrow screen, a long row) it's drawn over them instead, the box
-    // keeping its place and width in the row
-    readonly property bool overlay: cardShown && !cardFits(current, current.mode)
+    // an open card is drawn over the other boxes of its row: the box keeps its place and width, so
+    // nothing in the bar moves while you hover (pushing them aside made the whole row jump)
+    readonly property bool overlay: cardShown
     implicitWidth: overlay ? row.width : mc.width
     implicitHeight: mc.height
     z: open ? 10 : 0           // an open card or panel over its neighbours (and their popups)
@@ -180,13 +179,6 @@ Item {
     // the tabs on show, in order (a Repeater of pills sits in the row too, without a size)
     readonly property var tabs: { row.children; return [...row.children].filter(k => k.visible && k.width > 0 && k.box !== undefined) }
     // a pill can morph (CardPill.morph) at the edge its card grows away from: nothing under its card
-    // how much wider this box gets with that pill's card open (mode 1 or 2), and whether its row has
-    // the room (Bar.roomFor): without it, the card is drawn over its neighbours (overlay)
-    function cardFits(pill, m) {
-        const w = m === 2 && pill.fullOn ? pill.fullWidth : pill.peekWidth;
-        const extra = pill.morphing ? w - pill.width : w - row.width;
-        return window?.roomFor ? window.roomFor(box, Math.min(extra, (window.width ?? 1e6) - row.width)) : true;
-    }
     function canMorph(pill) {
         return grow === "right" ? tabs[tabs.length - 1] === pill : grow === "left" ? tabs[0] === pill : false;
     }

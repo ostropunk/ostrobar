@@ -52,7 +52,7 @@ empties the file. The bar writes the file in place, so a symbolic link stays one
 | Key | |
 |---|---|
 | `"grow": "left"\|"right"\|"center"` | on a box: which way its cards grow. Default: right in the left row, left in the right row, away from the middle in the centre. A card that would reach past the screen's edge rests against it and grows the other way from there (its box stays where it is) |
-| `"opensAs": "card"\|"panel"` | on a pill that opens a card: as a **card**, grown out of its box beside its tabs, or as a **panel** below the bar, on hover and on a click. Every such pill can do both. Default: the pill's own way (the launcher, calendar, phone and clock open below the bar; the mail client, All settings when clicked). A card pushes the other boxes of its row aside; where there's no room for that (a narrow screen, a long row), it's drawn over them instead, and they stay where they are. Also ⚙ All settings → Pills |
+| `"opensAs": "card"\|"panel"` | on a pill that opens a card: as a **card**, grown out of its box beside its tabs, or as a **panel** below the bar, on hover and on a click. Every such pill can do both. Default: the pill's own way (the launcher, calendar, phone and clock open below the bar; the mail client, All settings when clicked). A card is drawn over the other boxes of its row: they stay where they are. Also ⚙ All settings → Pills |
 | `"yields": true` | on a pill: it steps aside while another box in its row is pinned open |
 
 The centre's middle box is centred on the screen. When the left or right row reaches into the

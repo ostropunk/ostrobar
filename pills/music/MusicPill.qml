@@ -10,7 +10,7 @@ import qs.pills.music
 //   pill  : yellow, tiny cover + "▶ Artist - Title" + thin progress line; ▶ plays/pauses, middle-click too
 //   hover : the card drops out of the bar — cover, title, artist · album, seek bar, controls
 //   click : the full view — big cover, all track info, modes, queue + saved playlists
-// The box grows with the card, so the bar row makes room for it. Pairs with MusicClientPill
+// The card covers the boxes beside it; nothing in the bar moves. Pairs with MusicClientPill
 // (the music client's workspace button) in front of it.
 CardPill {
     id: root
