@@ -108,6 +108,10 @@ ShellRoot {
                                    x: Math.round((b.screen?.x ?? 0) + p.x), y: Math.round((b.screen?.y ?? 0) + (b.flipped ? (b.screen?.height ?? 0) - b.height : 0) + p.y),
                                    width: Math.round(s.width), height: Math.round(s.height),
                                    card: s.peek !== undefined, peek: !!s.hasPeek });
+                        if (g.cardShown && g.current === s) {   // its open card, on the screen (still_test.sh)
+                            const c = g.card.card, q = c.mapToItem(null, 0, 0);
+                            out[out.length - 1].open = { x: Math.round((b.screen?.x ?? 0) + q.x), width: Math.round(c.width) };
+                        }
                     }
             return JSON.stringify(out);
         }

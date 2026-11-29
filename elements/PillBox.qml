@@ -37,9 +37,10 @@ Item {
         const w = Math.max(row.width, pill.morphing ? pill.viewWidth + row.width - pill.width : pill.viewWidth);
         const W = window?.width ?? 0, m = Theme.panelMargin;
         if (!W) return 0;
-        // where the tabs are on the screen (they don't move: the bar keeps a box where it is as its card
-        // opens), and where the card would be
-        const tabsAt = row.mapToItem(null, 0, 0).x;      // (with the slide and the strip's move back: the same)
+        // where the tabs are on the screen, and where the card would be: the box's own place in the
+        // window (it never moves as its card opens). Not the tab row's: inside the card it shifts
+        // while an overlaid card opens, which slid the card ~its width the wrong way
+        const tabsAt = windowX;
         const left = tabsAt - prefTabsX(w);
         const at = w > W - 2 * m ? Math.round((W - w) / 2) : Math.max(m, Math.min(W - m - w, left));
         return Math.round(at - left);
