@@ -1,7 +1,11 @@
 // SoundPill: volume, outputs, inputs and apps.
 // What it needs besides Quickshell, and its settings with their defaults. Change a setting
-// in config.json, not here: this pill has no settings yet.
+// in config.json, not here: { "sound": { "osd": false } }.
 {
     "dependencies": ["pipewire", "wireplumber"],
-    "settings": {}
+    "settings": {
+        // where the bar can't be seen (a fullscreen window), a change of the volume or a mute
+        // (the output's or the microphone's, whichever changed) shows on the screen for a moment
+        "osd": true
+    }
 }

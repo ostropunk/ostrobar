@@ -10,7 +10,11 @@ The volume.
 ## Settings
 
 <!-- generated: settings -->
-None.
+| Setting | Default | |
+|---|---|---|
+| `osd` | `true` | where the bar can't be seen (a fullscreen window), a change of the volume or a mute (the output's or the microphone's, whichever changed) shows on the screen for a moment |
+
+In your `config.json`: `{ "sound": { "<setting>": … } }`.
 <!-- /generated -->
 
 ## Requirements

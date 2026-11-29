@@ -596,6 +596,7 @@
         "Shuffle": "Bland",
         "Signal": "Signal",
         "Sound": "Lyd",
+        "Muted": "Lyd slået fra",
         "Start": "Start",
         "Weather": "Vejr",
         "Window title": "Vinduestitel",
