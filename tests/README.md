@@ -29,6 +29,7 @@ the red overlay to see whether anything else did. Hands off the mouse while `sho
 | `contrast_test.py` | readable text as promised: every theme ≥ 4.5:1 with `"contrast": "readable"`, the High contrast themes without it (`devtools/contrast.py`) |
 | `imports_test.py` | every Python script the bar or a pill runs finds what it imports (each one with `--help`, run as the bar runs them) |
 | `structure_test.py` | each folder has one kind of reader: no code outside `commands/`, `devtools/` and `tests/` names a file in them or imports from them (the installer, which the bar runs for you, aside) |
+| `files_test.py` | the bar's own files (defaults, languages, themes, a pill's settings and look) are read with `elements/BarFile.qml`, which reads one caught halfway through a change (git, an editor) again a moment later; and no BarFile has an `onLoadFailed` / `onFileChanged` of its own |
 | `layout_test.py` | the layout rules in the code: a pill's tab draws with `Glyph`, nothing is placed beside a box's tabs by hand (`CardHeading`, `CardHeaderRow`) |
 | `glyphs.sh` | (where the bar runs) text sized by what it draws comes out right: icons, a fallback font's, letters with marks, Japanese, Arabic, an emoji, in the bar's font and in monospace |
 | `links.py` | every relative link in the docs leads to a file that's there, and to a heading in it |

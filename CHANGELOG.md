@@ -4,6 +4,12 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **A file caught halfway is read again**: the bar's own files (its defaults, languages, themes, a
+  pill's settings and look) were sometimes read in the middle of being replaced (an update by git,
+  an editor saving): a language then kept its old texts, a pill its settings empty, until a restart.
+  Now such a read is tried again a moment later, a few times (`elements/BarFile.qml`); a file
+  that's really broken still says so. `tests/files_test.py` keeps every reader of the bar's files
+  on it.
 - **The volume on the screen while the bar is hidden**: under a fullscreen window (or on a monitor
   without a bar), a change of the volume (the keys, wpctl) or a mute shows for a moment over
   everything, only the one that changed (the output, or the microphone with its own icon), at the

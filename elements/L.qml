@@ -49,15 +49,11 @@ Singleton {
     // the language's file: its name, its locale and its strings
     property var pack: ({})
     property string lastGood: ""            // a language without a file leaves the bar on this one
-    FileView {
+    BarFile {
         id: packFile
         path: Quickshell.shellPath(`languages/${root.lang}.json`)
-        blockLoading: true
-        watchChanges: true
-        printErrors: false
-        onFileChanged: reload()
-        onLoaded: { root.pack = Config.parse(text(), root.pack, `languages/${root.lang}.json`); root.lastGood = root.lang }
-        onLoadFailed: err => {
+        onLoaded: { root.pack = Config.parse(text(), root.pack, `languages/${root.lang}.json`, this); root.lastGood = root.lang }
+        onFailed: err => {
             console.warn(`language "${root.lang}": can't read languages/${root.lang}.json (${err})`);
             if (root.lastGood && root.lastGood !== root.lang) cfg.lang = root.lastGood;
         }

@@ -1100,12 +1100,10 @@ CardPill {
                         required property string modelData
                         readonly property string fileBaseName: modelData
                         property var spec: ({})     // its file, for its own name ("Svenska")
-                        FileView {
+                        BarFile {
                             path: Quickshell.shellPath(`languages/${lchip.fileBaseName}.json`)
-                            watchChanges: true
-                            printErrors: false
-                            onFileChanged: reload()
-                            onLoaded: lchip.spec = Config.parse(text(), lchip.spec, `languages/${lchip.fileBaseName}.json`)
+                            blockLoading: false
+                            onLoaded: lchip.spec = Config.parse(text(), lchip.spec, `languages/${lchip.fileBaseName}.json`, this)
                         }
                         text: spec.name ?? fileBaseName
                         selected: L.lang === fileBaseName

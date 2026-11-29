@@ -167,14 +167,11 @@ Singleton {
         }
     }
 
-    FileView {
+    BarFile {
         id: defaultFile
         path: Quickshell.shellPath("config.default.json")
-        blockLoading: true
-        watchChanges: true
-        onFileChanged: reload()
         onLoaded: root.refresh()
-        onLoadFailed: err => console.warn(`config.default.json: can't read it (${err})`)
+        onFailed: err => console.warn(`config.default.json: can't read it (${err})`)
     }
     FileView {
         id: xdgFile
@@ -224,6 +221,7 @@ Singleton {
         const found = [];
         let broken = false;
         const d = read(defaultFile.text() || "{}");
+        if (d.error && defaultFile.retry()) return;     // caught halfway through a change: again in a moment
         if (d.error) found.push(problem("The bar's defaults can't be read (line %1): the bar's own file is damaged", [d.error.line], defaultFile.path, d.error.line));
         else defaults = d.value;
         const both = xdgFile.text().trim() && folderFile.text().trim();
@@ -716,19 +714,18 @@ Singleton {
     }
     Component {
         id: pillConfigFile
-        FileView {
-            property bool changed: false
-            blockLoading: true
-            watchChanges: true
-            onFileChanged: { changed = true; reload() }
-            onLoaded: if (changed) { changed = false; root.revision++ }
+        BarFile {
+            // changed: the boxes are made again with its settings, once it reads whole
+            onLoaded: if (changing && (!read(text()).error || !retry())) root.revision++
         }
     }
 
     // JSON with // comments (outside strings) and trailing commas; on an error, `previous` is kept
-    // (and it's logged with its line)
-    function parse(src, previous, what) {
+    // (and it's logged with its line). `file` (a BarFile): caught halfway through a change, it's read
+    // again in a moment, quietly
+    function parse(src, previous, what, file) {
         const r = read(src);
+        if (r.error && file?.retry?.()) return previous;
         if (r.error) { console.warn(`${what}: can't be read at line ${r.error.line}`); return previous }
         return r.value;
     }

@@ -57,14 +57,12 @@ Singleton {
     }
     Instantiator {
         model: root.themes
-        delegate: FileView {
+        delegate: BarFile {
             required property string modelData
             path: root.themePath(modelData)
-            watchChanges: true
-            printErrors: false
-            onFileChanged: reload()
+            blockLoading: false
             onLoaded: {
-                const s = Config.parse(text(), root.specs[modelData] ?? {}, `theme "${modelData}"`);
+                const s = Config.parse(text(), root.specs[modelData] ?? {}, `theme "${modelData}"`, this);
                 root.specs = Object.assign({}, root.specs, { [modelData]: s });
             }
         }

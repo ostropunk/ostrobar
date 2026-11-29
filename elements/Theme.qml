@@ -91,12 +91,10 @@ Singleton {
     // A theme's file: yours (~/.config/ostrobar/themes/<scheme>/<variant>.json) wins over the bar's
     // (themes/…), so a theme of the bar's can be changed without touching it. Both are read at once
     // (blockLoading: themed from the first frame), before Catalog has listed anything.
-    component ThemeFile: FileView {     // read at once, again when it changes; then `then` (once for both files)
+    component ThemeFile: BarFile {     // read at once, again when it changes; then `then` (once for both files)
         required property var then
-        blockLoading: true; watchChanges: true; printErrors: false
-        onFileChanged: reload()
         onLoaded: Qt.callLater(then)
-        onLoadFailed: Qt.callLater(then)
+        onFailed: Qt.callLater(then)
     }
     ThemeFile { id: userFile; path: `${Catalog.userThemesDir}/${root.name}.json`; then: root.loadOwn }
     ThemeFile { id: file; path: Quickshell.shellPath(`themes/${root.name}.json`); then: root.loadOwn }
@@ -108,7 +106,7 @@ Singleton {
     }
     function loadOwn() {
         const f = userFile.loaded ? userFile : file.loaded ? file : null;
-        if (f) { own = parse(f.text(), own); lastGood = name; return }
+        if (f) { own = Config.parse(f.text(), own, `theme "${name}"`, f); lastGood = name; return }
         console.warn(`theme "${name}": no file for it, in ${Catalog.userThemesDir} or themes/${name.includes("/") ? "" : "; a theme is <scheme>/<variant>, e.g. gruvbox/light"}`);
         if (lastGood && lastGood !== name) cfg.theme = lastGood;
     }
@@ -123,7 +121,7 @@ Singleton {
     function loadInherited() {
         if (!own.inherits) { inherited = {}; return }
         const f = userParent.loaded ? userParent : parentFile.loaded ? parentFile : null;
-        if (f) inherited = parse(f.text(), inherited);
+        if (f) inherited = Config.parse(f.text(), inherited, `theme "${own.inherits}"`, f);
         else console.warn(`theme "${name}": can't find what it inherits, "${own.inherits}"`);
     }
     Component.onCompleted: {     // at once when there (themed from the first frame); else once both have tried

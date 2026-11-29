@@ -29,31 +29,21 @@ QtObject {
     readonly property var values: Theme.merge(Theme.merge(base, Theme.light ? lightened : ({})), themed)
     property bool ready: false              // default.json read (until then: nothing to warn about)
 
-    property FileView baseFile: FileView {
+    // (BarFile: read at once, so its look is there from the first frame; again when it changes)
+    property BarFile baseFile: BarFile {
         path: Quickshell.shellPath(`pills/${look.name}/themes/default.json`)
-        blockLoading: true          // its look from the first frame
-        watchChanges: true
-        onFileChanged: reload()
-        onLoaded: { look.base = Config.parse(text(), look.base, `pills/${look.name}/themes/default.json`); look.ready = true }
-        onLoadFailed: { look.base = ({}); look.ready = true }
+        onLoaded: { look.base = Config.parse(text(), look.base, `pills/${look.name}/themes/default.json`, this); look.ready = true }
+        onFailed: { look.base = ({}); look.ready = true }
     }
-    property FileView lightFile: FileView {
+    property BarFile lightFile: BarFile {      // (most pills look the same on a light theme: none)
         path: Quickshell.shellPath(`pills/${look.name}/themes/light.json`)
-        blockLoading: true
-        watchChanges: true
-        printErrors: false          // most pills look the same on a light theme
-        onFileChanged: reload()
-        onLoaded: look.lightened = Config.parse(text(), look.lightened, `pills/${look.name}/themes/light.json`)
-        onLoadFailed: look.lightened = ({})
+        onLoaded: look.lightened = Config.parse(text(), look.lightened, `pills/${look.name}/themes/light.json`, this)
+        onFailed: look.lightened = ({})
     }
-    property FileView themeFile: FileView {
+    property BarFile themeFile: BarFile {      // (most pills have no file for most themes)
         path: Quickshell.shellPath(`pills/${look.name}/themes/${Theme.name}.json`)
-        blockLoading: true
-        watchChanges: true
-        printErrors: false          // most pills have no file for most themes
-        onFileChanged: reload()
-        onLoaded: look.themed = Config.parse(text(), look.themed, `pills/${look.name}/themes/${Theme.name}.json`)
-        onLoadFailed: look.themed = ({})
+        onLoaded: look.themed = Config.parse(text(), look.themed, `pills/${look.name}/themes/${Theme.name}.json`, this)
+        onFailed: look.themed = ({})
     }
 
     function color(key) {
