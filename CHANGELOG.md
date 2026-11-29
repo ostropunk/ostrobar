@@ -7,7 +7,8 @@ What changed from one version to the next. The newest is first.
 - **Nothing in the bar moves while a card is open**: a card is drawn over the boxes beside it
   instead of pushing its row aside (on a wide screen, hovering ⏻ shoved the whole right row
   ~270 px left), and it opens under its own pill (a card covering its neighbours slid ~its width
-  too far). `tests/still_test.sh` hovers every card pill and checks both.
+  too far). Its tabs stay put while it grows (at the screen's edge they slid in from the side).
+  `tests/still_test.sh` hovers every card pill and checks all three, during the animation too.
 - **A card on a bottom bar no longer ends under its tabs**: a view keeps its top row for the box's
   tabs, which on a bottom bar are at its other end; the card is a tab row taller there (sound's last
   line was under them).

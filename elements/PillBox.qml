@@ -239,7 +239,9 @@ Item {
         litRight: box.sideAfter
         open: box.cardShown
         grow: box.grow
-        stripAt: box.slide !== 0 ? box.tabsX : -1
+        // moved to stay on the screen: the tabs stay where they are on it all through the animation
+        // (box.tabsX once open), not at a place counted from the card's growing edge (they slid in)
+        stripAt: box.slide !== 0 ? -box.slide - mc.x - mc.card.x : -1
         color: Theme.see(box.cardShown ? box.current.cardColor : box.color)
         boxWidth: row.width
         cardWidth: box.cardWidthFinal
