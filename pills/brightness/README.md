@@ -13,7 +13,11 @@ doesn't show. (An external monitor's own brightness, over DDC, isn't in it.)
 ## Settings
 
 <!-- generated: settings -->
-None.
+| Setting | Default | |
+|---|---|---|
+| `osd` | `true` | where the bar can't be seen (a fullscreen window), a brightness key's change shows on the screen for a moment (the screen's or the keyboard light's, whichever changed) |
+
+In your `config.json`: `{ "brightness": { "<setting>": … } }`.
 <!-- /generated -->
 
 ## Commands

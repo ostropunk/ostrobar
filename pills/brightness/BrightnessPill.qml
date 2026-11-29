@@ -23,11 +23,17 @@ CardPill {
     }
     readonly property int screenPct: Brightness.screen?.pct ?? 0
 
-    // ── the level after a key, for a moment ──
+    // ── the level after a key, for a moment: here, or on the screen where the bar is hidden ──
+    property bool osd: true                 // the bar hidden: the level on the screen instead
     property string flashing: ""            // "screen" or "keyboard" while it shows
     Connections {
         target: Brightness
         function onStepped(which) {
+            // where the bar can't be seen (a fullscreen window), on the screen instead (elements/Osd.qml;
+            // every bar's pill asks, so a monitor without one is covered too: it's the same each time)
+            const pct = (which === "keyboard" ? Brightness.keyboard?.pct : Brightness.screen?.pct) ?? 0;
+            const icon = which === "keyboard" ? Theme.icon("keyboardLight") : root.sunIcon(pct);
+            if (root.osd && Osd.show(icon, pct / 100, pct + " %")) return;
             if (!root.here || root.open) return;
             root.flashing = which;
             flashTimer.restart();

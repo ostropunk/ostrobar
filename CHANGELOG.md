@@ -14,8 +14,9 @@ What changed from one version to the next. The newest is first.
   without a bar), a change of the volume (the keys, wpctl) or a mute shows for a moment over
   everything, only the one that changed (the output, or the microphone with its own icon), at the
   bar's edge: its icon, the level and the % ("Muted" while off). Where the bar is in view its pill
-  shows it already, and nothing pops up. `elements/Osd.qml`, for any pill
-  (brightness next); `{ "sound": { "osd": false } }` turns it off.
+  shows it already, and nothing pops up. `elements/Osd.qml`, for any pill;
+  the brightness keys use it too (the screen's or the keyboard light's). `{ "sound": { "osd":
+  false } }` (or `"brightness"`) turns it off.
 - **Lock keys on a keycap**: Num Lock's "1" and Caps Lock's "a" / "A" sit in a square, in their own colour:
   bright with a tiny lock while on, faint while off; the background stays the box's (`"contrast":
   "readable"` lifts the faint one to 4.5:1 too).
@@ -27,7 +28,8 @@ What changed from one version to the next. The newest is first.
   open, its workspace's tab is in the accent colour.
 - **The default bar, rearranged**: capture beside the launcher, the clock box anchored in the
   screen's middle, updates in the session box (no longer a `giveWay` step: it would take ⏻ along),
-  the tray next to it; brightness in `connections`, battery in `session` (shown only on a laptop).
+  the tray next to it; brightness and battery in `session` (shown only on a laptop; brightness
+  shows its level under it, so it's in the box that never moves to the second row).
 - **Pick the box the centre row centres**: `"anchor": true` on a box (`{ "clock": [ … ], "anchor":
   true }`) puts it in the screen's middle whatever is beside it; the others chain off its sides and
   their cards grow away from it. On a pill in a box (`{ "clock": ["calendar", { "clock": {
