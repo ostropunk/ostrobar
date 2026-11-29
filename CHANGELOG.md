@@ -4,10 +4,12 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
-- **A reload no longer leaves a call behind**: the bar placed its boxes "a moment later" with
-  `Qt.callLater`, which could still run after a reload had replaced that bar ("homeBoxes is not
-  defined" in the log, e.g. when a mode's rows changed with two monitors); it's a timer of the
-  bar's own now, gone with it.
+- **Notifications stay on the screen**: a pill's popups (the bell's notifications) keep to the same
+  rule as its cards (`PillBox.onScreen`): under its tab, and against the screen's edge when they'd
+  reach past it (the game bar's bell is near the right one: they ran off it).
+- **The second row follows the screen's width again**: when the room for the second row's boxes
+  side by side came or went, the bar meant to place them again, but that call couldn't find its
+  own function ("homeBoxes is not defined" in the log) and nothing moved until the next change.
 - **Bar modes**: another bar while something's going on (`"modes"` in config.json), for every
   monitor. A mode turns on while one of its windows is on a screen (or anywhere, with
   `"background": true`), or by hand (`ipc call mode set game`, `off`, `auto`); a key per mode

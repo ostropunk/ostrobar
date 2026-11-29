@@ -33,17 +33,23 @@ Item {
     // (the strip moves back inside it, tabsX). Worked out as a card opens (slideFor); 0 while closed.
     property real slide: 0
     function prefTabsX(w) { return grow === "right" ? 0 : grow === "left" ? w - row.width : Math.round((w - row.width) / 2) }
+    // where something w wide that would like to start at `left` (in the window) goes to stay on the
+    // screen: against the edge it would reach past (less the panel margin), or centred when it's
+    // wider than that. Cards (slideFor) and a pill's popups (the bell's) both keep to it
+    function onScreen(left, w) {
+        const W = window?.width ?? 0, m = Theme.panelMargin;
+        if (!W) return left;
+        return w > W - 2 * m ? Math.round((W - w) / 2) : Math.max(m, Math.min(W - m - w, left));
+    }
     function slideFor(pill) {
         const w = Math.max(row.width, pill.morphing ? pill.viewWidth + row.width - pill.width : pill.viewWidth);
-        const W = window?.width ?? 0, m = Theme.panelMargin;
-        if (!W) return 0;
+        if (!(window?.width)) return 0;
         // where the tabs are on the screen, and where the card would be: the box's own place in the
         // window (it never moves as its card opens). Not the tab row's: inside the card it shifts
         // while an overlaid card opens, which slid the card ~its width the wrong way
         const tabsAt = windowX;
         const left = tabsAt - prefTabsX(w);
-        const at = w > W - 2 * m ? Math.round((W - w) / 2) : Math.max(m, Math.min(W - m - w, left));
-        return Math.round(at - left);
+        return Math.round(onScreen(left, w) - left);
     }
     property color color: Theme.bgSolid    // the closed box (e.g. a muted tint); shown as see-through as the look's opacity
     // on a bottom bar (Bar.qml draws it upside down): the pills, cards and panels turn back upright
@@ -220,7 +226,12 @@ Item {
             }
             if (s.popup) {
                 s.popup.parent = popupLayer;
-                s.popup.x = Qt.binding(() => s.x + row.x + (row.parent ? row.parent.x : 0) + mc.x + mc.card.x);
+                // under its tab, kept on the screen as a card is (onScreen): near an edge (the game
+                // bar's bell at the right) it moves in until it fits
+                s.popup.x = Qt.binding(() => {
+                    const at = s.x + row.x + (row.parent ? row.parent.x : 0) + mc.x + mc.card.x;
+                    return box.onScreen(box.windowX + at, s.popup.width) - box.windowX;
+                });
             }
         }
     }
