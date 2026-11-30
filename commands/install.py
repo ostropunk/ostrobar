@@ -575,6 +575,7 @@ def step_done(config, chosen, dry, own, access):
     other_notifier(dry)
     other_bars(dry)
     lock_keys(config, dry)
+    capture_plugin(config, dry)
     mac_fn_keys(dry)
     autostart(dry)
     screen = login_screen(config, dry, access)
@@ -1762,6 +1763,54 @@ def login_screen(config, dry, access=None):
 LOCK_KEYS = HERE / "pills/lockKey/install.sh"
 
 
+CAPTURE_PLUGIN = HERE / "elements/scripts/capture-plugin.sh"
+CAPTURE_SO = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "ostrobar/hyprland-capture/ostrobar-capture.so"
+
+
+def capture_plugin(config, dry, alone=False):
+    """The capture plugin (ostrobar-hyprland-capture): what config "captures" leaves out of
+    screenshots, recordings and screen sharing is left out, instead of painted black by Hyprland.
+    Built here (git, make, a C++ compiler, Hyprland's headers), loaded from hyprland.lua; the bar
+    builds it again after a Hyprland update (elements/scripts/capture-plugin.sh). Asked: no by
+    default, yes when "captures" leaves something out already; alone (--capture): just done."""
+    conf = hypr_config()
+    if conf is None:
+        return
+    text = conf.read_text(errors="replace")
+    print("\n" + bold(tr("Captures without the bar")) + ": " + tr("screenshots, recordings and screen sharing can leave the bar or its notifications out (config %1). Hyprland alone paints them black there; a small Hyprland plugin leaves them out, so what's under them shows. It's built here for your Hyprland and loaded from %2; the bar builds it again after a Hyprland update.", '"captures"', conf.name))
+    if CAPTURE_SO.name in text and CAPTURE_SO.exists():
+        print("  ✓ " + tr("%1 loads it already.", conf.name))
+        return
+    leaves_out = config.get("captures", {}).get("bar") is False or config.get("captures", {}).get("notifications") is False
+    if not alone and not ask(tr("Build and load it?"), default=leaves_out):
+        return
+    tools = {"git": "git", "make": "make", "c++": "gcc", "pkg-config": "pkgconf"}
+    missing = sorted({pkg for cmd, pkg in tools.items() if not shutil.which(cmd)})
+    if missing:
+        print("  " + tr("To build it: %1.", ", ".join(missing)))
+        if not run(["sudo", "pacman", "-S", "--needed", *missing], dry) and not dry:
+            return
+    if dry:
+        print("  $ " + home_path(CAPTURE_PLUGIN) + " build  " + dim(tr("(dry run: not written)")))
+    else:
+        r = subprocess.run(["sh", str(CAPTURE_PLUGIN), "build"], capture_output=True, text=True)
+        if r.returncode != 0:
+            print("  " + bold(tr("The build failed (%1).", (r.stderr.strip().splitlines() or ["?"])[-1])))
+            return
+        print("  " + tr("Built in %1.", home_path(CAPTURE_SO.parent)))
+    if CAPTURE_SO.name in text:
+        return
+    block = (f"\n-- ostrobar: what the bar leaves out of screen captures is left out, not painted black (added by\n"
+             f"-- ostrobar's installer; the bar builds it again after a Hyprland update)\n"
+             f"pcall(hl.plugin.load, {home_path(CAPTURE_SO, 'lua')})\n")
+    print("  " + tr("This goes at the end of %1:", conf))
+    preview(block)
+    if dry:
+        print("  " + tr("(dry run: not written)"))
+    else:
+        append_to(conf, block, tr("Captures without the bar"))
+
+
 def lock_keys(config, dry):
     """Switching Num/Caps Lock from the bar (the lockKey pills): an opt-in, as it lets your programs
     press keys on your keyboards (write-only access for a group you're put in; pills/lockKey/install.sh,
@@ -2404,6 +2453,8 @@ def main():
                     help="with --apps --status: apps whose program is gone are taken out of your config")
     ap.add_argument("--access", action="store_true",
                     help="only the accessibility aids (with --status: the ones set up, as JSON)")
+    ap.add_argument("--capture", action="store_true",
+                    help="only the capture plugin: what the bar leaves out of captures isn't painted black")
     ap.add_argument("--apps-off", nargs="+", metavar="APP", help="these apps keep their own colours")
     ap.add_argument("--pills-off", nargs="+", metavar="PILL", help="these pills off the bar")
     ap.add_argument("--pills-keep", nargs="+", metavar="PILL",
@@ -2432,6 +2483,9 @@ def main():
         return 0
     if args.access:
         return access_only(dry)
+    if args.capture:
+        capture_plugin(configtext.merged(configtext.read()), dry, alone=True)
+        return 0
 
     print(bold(tr("ostrobar's install helper")) + (dim("  " + tr("(dry run: nothing is changed)")) if dry else ""))
     print(tr("Enter keeps what's there; nothing changes before you say yes."))

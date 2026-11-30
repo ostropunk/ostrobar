@@ -12,6 +12,8 @@
 #                               kitty.conf, hyprland.lua …, files it made)
 #     ./install.sh --apps [APP …]  only the apps that follow the theme: the ones named (e.g.
 #                               qutebrowser, after installing it), or a choice of them all
+#     ./install.sh --capture    only the capture plugin: what the bar leaves out of screen
+#                               captures isn't painted black (config "captures")
 #
 # It checks what ostrobar needs before anything else can work, explains each piece, and offers to
 # install what's missing (it asks first, every time). Then it hands over to commands/install.py, which
@@ -41,7 +43,7 @@ DRY=0
 # (--help first, wherever it's run from: it only shows what this does, it never fetches or hands over)
 for a in "$@"; do
     case "$a" in -h|--help)
-        if [ -f "${BASH_SOURCE[0]:-}" ]; then sed -n '2,19p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+        if [ -f "${BASH_SOURCE[0]:-}" ]; then sed -n '2,21p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
         else echo "ostrobar's installer. Read it first: curl -fsSLO https://ostropunk.github.io/ostrobar/install.sh; less install.sh"; fi
         exit 0 ;;
     esac
@@ -86,7 +88,7 @@ if [ ! -f "$HERE/commands/install.py" ] || [ ! -f "$HERE/shell.qml" ]; then
 fi
 # only the apps that follow the theme (a browser installed later …): no base check, straight to the helper
 for a in "$@"; do
-    [[ "$a" == --apps ]] && cd "$HERE" && exec python3 commands/install.py "$@"
+    [[ "$a" == --apps || "$a" == --capture ]] && cd "$HERE" && exec python3 commands/install.py "$@"
 done
 
 # ── the language: OSTROBAR_LANG, your config's "language", the system's, else English ──
@@ -140,7 +142,7 @@ for a in "$@"; do
     case "$a" in
         --dry-run) DRY=1 ;;
         --undo) cd "$HERE" && exec python3 commands/install.py --undo ;;
-        -h|--help) sed -n '2,19p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,21p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "$(T "Unknown option: %1 (try --help)" "$a")"; exit 2 ;;
     esac
 done

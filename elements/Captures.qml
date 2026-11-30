@@ -28,9 +28,21 @@ Singleton {
     Process { id: set }
     onBarChanged: apply()
     onNotificationsChanged: apply()
-    Component.onCompleted: apply()
+    Component.onCompleted: { apply(); ensure.running = true }
     Connections {
         target: Hyprland
-        function onRawEvent(ev) { if (ev.name === "configreloaded") root.apply() }
+        function onRawEvent(ev) { if (ev.name === "configreloaded") { root.apply(); status.running = true } }
+    }
+
+    // the plugin (elements/scripts/capture-plugin.sh): at the start, built again if Hyprland changed
+    // and loaded, when it's installed (./install.sh --capture); then whether it's there
+    readonly property string script: Quickshell.shellPath("elements/scripts/capture-plugin.sh")
+    property string plugin: ""          // missing | stale | built | loaded ("": not known yet)
+    readonly property bool leavesOut: !bar || !notifications
+    Process { id: ensure; command: ["sh", root.script, "ensure"]; onExited: status.running = true }
+    Process {
+        id: status
+        command: ["sh", root.script, "status"]
+        stdout: StdioCollector { onStreamFinished: root.plugin = text.trim() }
     }
 }

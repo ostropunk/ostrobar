@@ -6,6 +6,14 @@
     "locale": "fi_FI",      // dates, month and day names
     "decimal": ",",      // 2,4: the decimal mark (the bar's Qt side takes it from the locale)
     "strings": {
+        "%1 loads it already.": "%1 lataa sen jo.",
+        "Build and load it?": "Käännetäänkö ja ladataanko se?",
+        "Built in %1.": "Käännetty kansioon %1.",
+        "Captures without the bar": "Tallenteet ilman palkkia",
+        "The build failed (%1).": "Kääntäminen epäonnistui (%1).",
+        "To build it: %1.": "Kääntämiseen tarvitaan: %1.",
+        "screenshots, recordings and screen sharing can leave the bar or its notifications out (config %1). Hyprland alone paints them black there; a small Hyprland plugin leaves them out, so what's under them shows. It's built here for your Hyprland and loaded from %2; the bar builds it again after a Hyprland update.": "kuvakaappaukset, tallenteet ja näytön jako voivat jättää palkin tai sen ilmoitukset pois (asetus %1). Pelkkä Hyprland maalaa ne siinä mustiksi; pieni Hyprland-liitännäinen jättää ne pois, jolloin alla oleva näkyy. Se käännetään tässä Hyprlandillesi ja ladataan tiedostosta %2; palkki kääntää sen uudelleen Hyprlandin päivityksen jälkeen.",
+        "Captures leave the bar or its notifications out, but without the capture plugin Hyprland paints them black: %1 installs it": "Tallenteet jättävät palkin tai sen ilmoitukset pois, mutta ilman tallennusliitännäistä Hyprland maalaa ne mustiksi: %1 asentaa sen",
         "%1 of %2 gigabytes": "%1 / %2 gigatavua",
         "%1 gigabytes": "%1 gigatavua",
         "%1 megabytes": "%1 megatavua",

@@ -4,6 +4,11 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **The capture plugin, installed**: `./install.sh --capture` (or its question in the full install)
+  builds ostrobar-hyprland-capture for your Hyprland and adds its load line to `hyprland.lua`
+  (`--undo` takes it out). The bar builds it again at its start after a Hyprland update
+  (`elements/scripts/capture-plugin.sh`), and the ⚠ says when `"captures"` leaves something out
+  without it (Hyprland paints it black then).
 - **The bar and the notifications in captures, apart**: config `"captures": { "bar", "notifications" }`
   says what screenshots, recordings and screen sharing show (`false`: left out, by Hyprland's
   `no_screen_share`, set again after every Hyprland reload). While the two differ, the notifications

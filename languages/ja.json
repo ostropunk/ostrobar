@@ -12,6 +12,14 @@
     // setups are in English there, and in Japanese in a terminal on the desktop
     "console": false,
     "strings": {
+        "%1 loads it already.": "%1 はすでに読み込んでいます。",
+        "Build and load it?": "ビルドして読み込みますか？",
+        "Built in %1.": "%1 にビルドしました。",
+        "Captures without the bar": "バーなしのキャプチャ",
+        "The build failed (%1).": "ビルドに失敗しました（%1）。",
+        "To build it: %1.": "ビルドに必要なもの：%1。",
+        "screenshots, recordings and screen sharing can leave the bar or its notifications out (config %1). Hyprland alone paints them black there; a small Hyprland plugin leaves them out, so what's under them shows. It's built here for your Hyprland and loaded from %2; the bar builds it again after a Hyprland update.": "スクリーンショット、録画、画面共有からバーや通知を外せます（設定 %1）。Hyprland だけではそこが黒く塗られますが、小さな Hyprland プラグインを使うと外され、下にあるものが見えます。ここであなたの Hyprland 用にビルドし、%2 から読み込みます。Hyprland の更新後はバーがビルドし直します。",
+        "Captures leave the bar or its notifications out, but without the capture plugin Hyprland paints them black: %1 installs it": "キャプチャからバーや通知を外す設定ですが、キャプチャプラグインがないため Hyprland が黒く塗ります：%1 でインストールできます",
         "%1 of %2 gigabytes": "%2 ギガバイト中 %1 ギガバイト",
         "%1 gigabytes": "%1 ギガバイト",
         "%1 megabytes": "%1 メガバイト",

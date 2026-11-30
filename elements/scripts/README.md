@@ -11,3 +11,4 @@ Code the bar and the pills share, run or imported (nothing here is for running b
 - `userpills.py`: links your own pills (`~/.config/ostrobar/pills/`) into the bar
 - `pickfiles.py`: the file chooser (attachments)
 - `terminal.sh`: your terminal, or the first one installed
+- `capture-plugin.sh`: the capture plugin (ostrobar-hyprland-capture): built, built again for a new Hyprland, loaded (config `"captures"`)

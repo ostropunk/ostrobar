@@ -6,6 +6,14 @@
     "locale": "de_DE",      // dates, month and day names
     "decimal": ",",      // 2,4: the decimal mark (the bar's Qt side takes it from the locale)
     "strings": {
+        "%1 loads it already.": "%1 lädt es bereits.",
+        "Build and load it?": "Bauen und laden?",
+        "Built in %1.": "Gebaut in %1.",
+        "Captures without the bar": "Aufnahmen ohne die Leiste",
+        "The build failed (%1).": "Der Bau ist fehlgeschlagen (%1).",
+        "To build it: %1.": "Zum Bauen: %1.",
+        "screenshots, recordings and screen sharing can leave the bar or its notifications out (config %1). Hyprland alone paints them black there; a small Hyprland plugin leaves them out, so what's under them shows. It's built here for your Hyprland and loaded from %2; the bar builds it again after a Hyprland update.": "Bildschirmfotos, Aufnahmen und Bildschirmfreigabe können die Leiste oder ihre Benachrichtigungen weglassen (Einstellung %1). Hyprland allein malt sie dort schwarz; ein kleines Hyprland-Plugin lässt sie weg, sodass zu sehen ist, was darunter liegt. Es wird hier für dein Hyprland gebaut und aus %2 geladen; die Leiste baut es nach einem Hyprland-Update neu.",
+        "Captures leave the bar or its notifications out, but without the capture plugin Hyprland paints them black: %1 installs it": "Aufnahmen lassen die Leiste oder ihre Benachrichtigungen weg, aber ohne das Aufnahme-Plugin malt Hyprland sie schwarz: %1 installiert es",
         "%1 of %2 gigabytes": "%1 von %2 Gigabyte",
         "%1 gigabytes": "%1 Gigabyte",
         "%1 megabytes": "%1 Megabyte",

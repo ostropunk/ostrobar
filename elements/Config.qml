@@ -50,6 +50,10 @@ Singleton {
         const out = [];
         if (Catalog.ready && theme && !Catalog.themes.includes(theme))
             out.push(problem("There's no theme \"%1\" (themes/): the bar keeps its colours as they were", [theme], userPath, lineOfKey("theme")));
+        // something left out of captures, and no plugin: Hyprland paints it black (Captures.qml)
+        if (Captures.leavesOut && Captures.plugin !== "" && Captures.plugin !== "loaded")
+            out.push(problem("Captures leave the bar or its notifications out, but without the capture plugin Hyprland paints them black: %1 installs it",
+                             ["./install.sh --capture"], userPath, lineOfKey("captures")));
         if (Catalog.languages.length && language && !Catalog.languages.includes(language))
             out.push(problem("There's no language \"%1\" (languages/): English is shown", [language], userPath, lineOfKey("language")));
         return out;

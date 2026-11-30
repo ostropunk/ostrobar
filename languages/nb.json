@@ -6,6 +6,14 @@
     "locale": "nb_NO",      // dates, month and day names
     "decimal": ",",      // 2,4: the decimal mark (the bar's Qt side takes it from the locale)
     "strings": {
+        "%1 loads it already.": "%1 laster det allerede.",
+        "Build and load it?": "Bygge og laste det?",
+        "Built in %1.": "Bygget i %1.",
+        "Captures without the bar": "Opptak uten linjen",
+        "The build failed (%1).": "Byggingen mislyktes (%1).",
+        "To build it: %1.": "For å bygge det: %1.",
+        "screenshots, recordings and screen sharing can leave the bar or its notifications out (config %1). Hyprland alone paints them black there; a small Hyprland plugin leaves them out, so what's under them shows. It's built here for your Hyprland and loaded from %2; the bar builds it again after a Hyprland update.": "skjermbilder, opptak og skjermdeling kan holde linjen eller varslene dens utenfor (innstillingen %1). Hyprland alene maler dem svarte der; et lite Hyprland-tillegg holder dem utenfor, så det som er under vises. Det bygges her for ditt Hyprland og lastes fra %2; linjen bygger det på nytt etter en Hyprland-oppdatering.",
+        "Captures leave the bar or its notifications out, but without the capture plugin Hyprland paints them black: %1 installs it": "Opptak holder linjen eller varslene dens utenfor, men uten opptakstillegget maler Hyprland dem svarte: %1 installerer det",
         "%1 of %2 gigabytes": "%1 av %2 gigabyte",
         "%1 gigabytes": "%1 gigabyte",
         "%1 megabytes": "%1 megabyte",

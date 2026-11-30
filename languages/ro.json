@@ -6,6 +6,14 @@
     "locale": "ro_RO",      // dates, month and day names
     "decimal": ",",      // 2,4: the decimal mark (the bar's Qt side takes it from the locale)
     "strings": {
+        "%1 loads it already.": "%1 îl încarcă deja.",
+        "Build and load it?": "Îl compilez și îl încarc?",
+        "Built in %1.": "Compilat în %1.",
+        "Captures without the bar": "Capturi fără bară",
+        "The build failed (%1).": "Compilarea a eșuat (%1).",
+        "To build it: %1.": "Pentru compilare: %1.",
+        "screenshots, recordings and screen sharing can leave the bar or its notifications out (config %1). Hyprland alone paints them black there; a small Hyprland plugin leaves them out, so what's under them shows. It's built here for your Hyprland and loaded from %2; the bar builds it again after a Hyprland update.": "capturile de ecran, înregistrările și partajarea ecranului pot lăsa deoparte bara sau notificările ei (setarea %1). Hyprland singur le pictează în negru; un mic plugin Hyprland le lasă deoparte, iar ce e dedesubt se vede. Se compilează aici pentru Hyprland-ul tău și se încarcă din %2; bara îl recompilează după o actualizare Hyprland.",
+        "Captures leave the bar or its notifications out, but without the capture plugin Hyprland paints them black: %1 installs it": "Capturile lasă deoparte bara sau notificările ei, dar fără pluginul de captură Hyprland le pictează în negru: %1 îl instalează",
         "%1 of %2 gigabytes": "%1 din %2 gigaocteți",
         "%1 gigabytes": "%1 gigaocteți",
         "%1 megabytes": "%1 megaocteți",
