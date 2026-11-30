@@ -98,6 +98,7 @@ rec_start() {
     esac
     systemctl --user reset-failed "$unit" 2>/dev/null
     if [ "$mode" != portal ]; then
+        t0=$(date +%s%3N)                          # (the pill's clock counts from here, not the check's end)
         systemd-run --user --quiet --collect --unit="$unit" --description="ostrobar screen recording" \
             gpu-screen-recorder "$@" -f 60 -o "$f" || exit 1
         id=$(systemctl --user show -p InvocationID --value "$unit")
@@ -107,7 +108,7 @@ rec_start() {
             notify-send -a ostrobar -u critical "${OB_REC_FAILED:-The recording failed}" "$(rec_error _SYSTEMD_INVOCATION_ID="$id")"
             exit 1
         fi
-        printf '{"file": "%s", "started": %s}\n' "$f" "$(date +%s%3N)" > "$state"
+        printf '{"file": "%s", "started": %s}\n' "$f" "$t0" > "$state"
         return
     fi
     systemd-run --user --quiet --collect --unit="$unit" --description="ostrobar screen recording" \
