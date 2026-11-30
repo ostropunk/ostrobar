@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **A recording stopped right after it starts is saved**, not reported as failed: within its first
+  1.6 s, a stop looked like a recorder that died.
+
 - **A count-in before a recording**: the capture card's count-in (none, 3, 5, 10 s) shows a big
   number counting down in the middle of the screen (70 % of its height, the bar's font, clicks go
   through) after the area or the screen is picked; the recording starts at zero. Record again (or a

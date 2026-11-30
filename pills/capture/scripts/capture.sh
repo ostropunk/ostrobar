@@ -127,13 +127,15 @@ rec_start() {
         systemd-run --user --quiet --collect --unit="$unit" --description="ostrobar screen recording" \
             gpu-screen-recorder "$@" -f 60 -o "$f" || exit 1
         id=$(systemctl --user show -p InvocationID --value "$unit")
-        # it fails within a moment (the file, the monitor, the encoder): say why
+        printf '{"file": "%s", "started": %s, "run": "%s"}\n' "$f" "$t0" "$id" > "$state"
+        # it fails within a moment (the file, the monitor, the encoder): say why, unless a stop
+        # ended it meanwhile (whoever takes the state file reports: the stop took it then)
         for _ in 1 2 3 4 5 6 7 8; do recording || break; sleep 0.2; done
-        if ! recording; then
+        if ! recording && mv "$state" "$state.$$" 2>/dev/null; then
+            rm -f "$state.$$"
             rec_failed "$(rec_error _SYSTEMD_INVOCATION_ID="$id")"
             exit 1
         fi
-        printf '{"file": "%s", "started": %s, "run": "%s"}\n' "$f" "$t0" "$id" > "$state"
         return
     fi
     systemd-run --user --quiet --collect --unit="$unit" --description="ostrobar screen recording" \
@@ -164,9 +166,12 @@ rec_stop() {
         pkill -n -f '^hyprland-share-picker' 2>/dev/null   # its picker (Hyprland's: the newest) stays up
         exit 0
     fi
-    f=$(jq -r '.file // empty' "$state" 2>/dev/null)
-    run=$(jq -r '.run // empty' "$state" 2>/dev/null)
-    if recording && [ "$(jq -r '.portal // false' "$state" 2>/dev/null)" = true ]; then
+    # the recording's state, taken (one stop reports it, not a second one, nor the start's check)
+    took="$state.$$"
+    mv "$state" "$took" 2>/dev/null || exit 0
+    f=$(jq -r '.file // empty' "$took" 2>/dev/null)
+    run=$(jq -r '.run // empty' "$took" 2>/dev/null)
+    if recording && [ "$(jq -r '.portal // false' "$took" 2>/dev/null)" = true ]; then
         g=$(gsr-cli -ipc "$sock" stop-replay-recording 2>/dev/null)   # waits until it's written
         [ -s "$g" ] && mv "$g" "$f"
     fi
@@ -174,7 +179,7 @@ rec_stop() {
         systemctl --user kill --signal=INT "$unit"
         for _ in $(seq 50); do recording || break; sleep 0.2; done  # it writes the file's end
     fi
-    rm -f "$state"
+    rm -f "$took"
     [ -n "$f" ] || exit 0
     if [ -s "$f" ]; then
         a=$(notify_wait video-x-generic "${OB_RECORDED:-Recording saved}" "${f##*/}" "open=${OB_OPEN:-Open}" "folder=${OB_FOLDER:-Open folder}")
