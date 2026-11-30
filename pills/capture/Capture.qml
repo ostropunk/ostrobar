@@ -173,7 +173,7 @@ Singleton {
                 Accessible.role: Accessible.StaticText
                 Accessible.name: text
                 onTextChanged: {
-                    if (root.remaining > 0) number.Accessible.announce(text, Accessible.Polite);
+                    if (root.remaining > 0) number.Accessible.announce(number.text, Accessible.Polite);
                     pop.restart();
                 }
             }
