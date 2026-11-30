@@ -402,6 +402,7 @@
         "Recording saved": "Aufnahme gespeichert",
         "The recording failed": "Die Aufnahme ist fehlgeschlagen",
         "No count-in": "Kein Countdown",
+        "A count-in before a screen recording: a big countdown in the middle of the screen.": "Ein Countdown vor einer Bildschirmaufnahme: groß in der Mitte des Bildschirms.",
         "%1 s": "%1 s",
         "%1 s count-in": "%1 s Countdown",
         "The screenshot failed": "Der Screenshot ist fehlgeschlagen",

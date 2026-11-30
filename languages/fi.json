@@ -402,6 +402,7 @@
         "Recording saved": "Tallenne tallennettu",
         "The recording failed": "Tallennus epäonnistui",
         "No count-in": "Ei lähtölaskentaa",
+        "A count-in before a screen recording: a big countdown in the middle of the screen.": "Lähtölaskenta ennen näytön tallennusta: iso lähtölaskenta keskellä näyttöä.",
         "%1 s": "%1 s",
         "%1 s count-in": "%1 s lähtölaskenta",
         "The screenshot failed": "Kuvakaappaus epäonnistui",

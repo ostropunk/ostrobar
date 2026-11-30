@@ -306,6 +306,8 @@ Singleton {
     // what screen captures leave out (Captures.qml): the bar, the notifications
     readonly property bool captureBar: data.captures?.noBar !== true
     readonly property bool captureNotifications: data.captures?.noNotifications !== true
+    // the count-in before a screen recording: whole seconds, 0 (none) … 60
+    readonly property int captureCountIn: { const n = data.captures?.countIn; return typeof n === "number" ? Math.max(0, Math.min(60, Math.round(n))) : 0 }
     // exact sizes over the theme's ({ "animation": 200, "cardRadius": 16, … }; Theme.size)
     readonly property var look: data.look && typeof data.look === "object" && !Array.isArray(data.look) ? data.look : ({})
     // which apps follow the bar's theme (theming/apply.py): { "kitty": true, "nvim": false, … }; an

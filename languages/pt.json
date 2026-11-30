@@ -402,6 +402,7 @@
         "Recording saved": "Gravação guardada",
         "The recording failed": "A gravação falhou",
         "No count-in": "Sem contagem decrescente",
+        "A count-in before a screen recording: a big countdown in the middle of the screen.": "Uma contagem decrescente antes de gravar o ecrã: grande, no centro do ecrã.",
         "%1 s": "%1 s",
         "%1 s count-in": "Contagem decrescente de %1 s",
         "The screenshot failed": "A captura de ecrã falhou",

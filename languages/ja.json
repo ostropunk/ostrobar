@@ -408,6 +408,7 @@
         "Recording saved": "録画を保存しました",
         "The recording failed": "録画に失敗しました",
         "No count-in": "カウントダウンなし",
+        "A count-in before a screen recording: a big countdown in the middle of the screen.": "画面録画の前のカウントダウン: 画面中央に大きく表示します。",
         "%1 s": "%1秒",
         "%1 s count-in": "%1秒のカウントダウン",
         "The screenshot failed": "スクリーンショットに失敗しました",

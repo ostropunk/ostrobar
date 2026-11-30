@@ -50,6 +50,9 @@ Singleton {
     // the switches (All settings → Captures, the capture card): config "captures"
     function setNoBar(on) { Config.setMembers("captures", { noBar: on ? true : null }) }
     function setNoNotifications(on) { Config.setMembers("captures", { noNotifications: on ? true : null }) }
+    // the count-in before a recording (seconds, 0: none; the capture pill shows it)
+    readonly property int countIn: Config.captureCountIn
+    function setCountIn(n) { Config.setMembers("captures", { countIn: n > 0 ? n : null }) }
     function recheck() { if (status.running) status.again = true; else status.running = true }
     Connections { target: Installs; function onSetUpDone() { root.recheck() } }
     Process { id: ensure; command: ["sh", root.script, "ensure"]; onExited: root.recheck() }

@@ -80,8 +80,9 @@
     // What screenshots, recordings and screen sharing leave out: the bar (with its cards), the
     // notifications. Left out, Hyprland paints it black, or, with the capture plugin
     // (./install.sh --capture), what's under it shows. The notifications get a window of their own
-    // only while the two differ. (All settings → Captures, and the capture card.)
-    "captures": { "noBar": false, "noNotifications": false },
+    // only while the two differ. "countIn": seconds of a big countdown in the middle of the screen
+    // before a recording starts (0: none). (All settings → Captures, and the capture card.)
+    "captures": { "noBar": false, "noNotifications": false, "countIn": 0 },
 
     // the apps that take the bar's theme too (docs/reference/theme-apps.md):
     // false keeps an app on its own colours; one that isn't here follows. gtk: GTK 3 and

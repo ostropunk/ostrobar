@@ -1437,6 +1437,9 @@ CardPill {
             Note { text: L.t("What screenshots, recordings and screen sharing leave out. You still see it; the capture doesn't.") }
             Gap {}
             CaptureChoices { x: Theme.px(6); width: cpp.width - Theme.px(12) }
+            Gap {}
+            Note { text: L.t("A count-in before a screen recording: a big countdown in the middle of the screen.") }
+            CountInChips { x: Theme.px(6) }
         }
     }
 

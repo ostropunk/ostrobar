@@ -155,21 +155,7 @@ CardPill {
                     }
                 }
             }
-            CardRow {   // a count-in before it starts (kept)
-                visible: !Capture.recording
-                Repeater {
-                    model: [0, 3, 5, 10]
-                    Chip {
-                        required property int modelData
-                        height: Theme.px(22)
-                        text: modelData ? L.t("%1 s", modelData) : L.t("No count-in")
-                        accessibleName: modelData ? L.t("%1 s count-in", modelData) : ""
-                        selected: Capture.countIn === modelData
-                        accent: Theme.accent
-                        onClicked: Capture.countIn = modelData
-                    }
-                }
-            }
+            CountInChips { visible: !Capture.recording }     // a count-in before it starts (config "captures")
             Hint { text: "Super+Shift+R · " + L.t("a click on the pill stops it") }
 
             Item { width: Theme.px(1); height: Theme.px(2) }

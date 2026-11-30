@@ -26,8 +26,7 @@ Singleton {
 
     // writes wait for the next turn: changes in a row on a file not read yet (a first start) made
     // each write read the one before back in, and the last change was lost
-    // what the card last chose for a recording (kept): area | screen, none | desktop | both, and its
-    // count-in (seconds, 0: none)
+    // what the card last chose for a recording (kept): area | screen, and none | desktop | both
     StateFile {
         id: prefs
         name: "capture.json"
@@ -35,12 +34,12 @@ Singleton {
             id: cfg
             property string recMode: "area"
             property string audio: "desktop"
-            property int countIn: 0
         }
     }
     property alias recMode: cfg.recMode
     property alias audio: cfg.audio
-    property alias countIn: cfg.countIn
+    // the count-in: config.json "captures": "countIn" (Captures.qml)
+    readonly property int countIn: Captures.countIn
 
     // ── a recording going on ──
     property string recFile: ""
@@ -81,7 +80,7 @@ Singleton {
                 "OB_OPEN=" + L.t("Open"), "OB_RECORDED=" + L.t("Recording saved"), "OB_REC_FAILED=" + L.t("The recording failed"),
                 "OB_SHOT_FAILED=" + L.t("The screenshot failed"),
                 "OB_NO_SAVE=" + L.t("Can't save in %1: give the capture pill another %2 in config.json"),
-                "OB_COUNT_IN=" + cfg.countIn];
+                "OB_COUNT_IN=" + Captures.countIn];
     }
     function shot(mode) {
         const folder = home(shotFolder) || (picturesDir ? picturesDir + "/" + L.t("Screenshots") : "");
