@@ -42,7 +42,8 @@ Item {
         return w > W - 2 * m ? Math.round((W - w) / 2) : Math.max(m, Math.min(W - m - w, left));
     }
     function slideFor(pill) {
-        const w = Math.max(row.width, pill.morphing ? pill.viewWidth + row.width - pill.width : pill.viewWidth);
+        // (along the bar: beside a side bar that's the view's height, as cardWidthFinal)
+        const w = Math.max(row.width, turned ? pill.viewHeight : pill.morphing ? pill.viewWidth + row.width - pill.width : pill.viewWidth);
         if (!(window?.along)) return 0;
         // where the tabs are on the screen, and where the card would be: the box's own place in the
         // window (it never moves as its card opens). Not the tab row's: inside the card it shifts
@@ -133,8 +134,9 @@ Item {
     readonly property real tabsX: prefTabsX(cardWidthFinal) - (cardShown ? slide : 0)
     // the header: the wider side of the tabs (right of them while there's as much room)
     readonly property bool headerOnLeft: tabsX > cardWidthFinal - tabsX - row.width
-    readonly property real headerLeft: headerOnLeft ? 0 : tabsX + row.width
-    readonly property real headerRight: headerOnLeft ? tabsX : cardWidthFinal
+    // (beside a side bar the tabs are a column beside the card, not along its top: the whole width)
+    readonly property real headerLeft: turned ? 0 : headerOnLeft ? 0 : tabsX + row.width
+    readonly property real headerRight: turned ? (cardPill?.viewWidth ?? 0) : headerOnLeft ? tabsX : cardWidthFinal
     readonly property real cardRadius: mc.card.radius
     readonly property bool cardHovered: mc.hovered
     readonly property bool panelHovered: bc.hovered
