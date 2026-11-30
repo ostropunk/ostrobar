@@ -7,7 +7,7 @@ import Quickshell.Hyprland
 // What screen captures (screenshots, recordings, screen sharing) show of the bar (config.json
 // "captures"): Hyprland's layer rule no_screen_share on the bar's layer ("ostrobar") and on the
 // popups' ("ostrobar-popups": the notifications in a window of their own, only while the two
-// differ; Bar.qml). Without the capture plugin (ostrobar-hyprland-capture) Hyprland paints a left-out
+// differ; Bar.qml). Without the capture plugin (ostrobar-capture) Hyprland paints a left-out
 // layer black; with it, the layer is left out. Set at start, on a change, and again after every
 // Hyprland config reload (which drops rules set at runtime).
 Singleton {

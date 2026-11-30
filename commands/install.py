@@ -1764,11 +1764,11 @@ LOCK_KEYS = HERE / "pills/lockKey/install.sh"
 
 
 CAPTURE_PLUGIN = HERE / "elements/scripts/capture-plugin.sh"
-CAPTURE_SO = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "ostrobar/hyprland-capture/ostrobar-capture.so"
+CAPTURE_SO = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "ostrobar/capture/ostrobar-capture.so"
 
 
 def capture_plugin(config, dry, alone=False):
-    """The capture plugin (ostrobar-hyprland-capture): what config "captures" leaves out of
+    """The capture plugin (ostrobar-capture): what config "captures" leaves out of
     screenshots, recordings and screen sharing is left out, instead of painted black by Hyprland.
     Built here (git, make, a C++ compiler, Hyprland's headers), loaded from hyprland.lua; the bar
     builds it again after a Hyprland update (elements/scripts/capture-plugin.sh). Asked: no by

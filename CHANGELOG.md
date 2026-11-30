@@ -4,6 +4,11 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **The capture plugin is public, as ostrobar-capture** (github.com/ostropunk/ostrobar-capture; no
+  "hyprland" in its name): installed in `~/.local/share/ostrobar/capture` (one in the old folder moves
+  there by itself, and still loads). After a Hyprland update it says so calmly in a short note while
+  the bar builds it again, not a red error.
+
 - **The centre row after a layout change**: changing the rows (a config edit, a mode) could leave the
   centre row's boxes undrawn: a lone `"clock"` there showed nothing. Its list of boxes is now read
   from what's there each time, not patched by events that came in the wrong order.
@@ -79,7 +84,7 @@ What changed from one version to the next. The newest is first.
   something is left out, the capture pill records the screen through the screen picker (the screen
   read directly would always hold the bar).
 - **The capture plugin, installed**: `./install.sh --capture` (or its question in the full install)
-  builds ostrobar-hyprland-capture for your Hyprland and adds its load line to `hyprland.lua`
+  builds ostrobar-capture for your Hyprland and adds its load line to `hyprland.lua`
   (`--undo` takes it out). The bar builds it again at its start after a Hyprland update
   (`elements/scripts/capture-plugin.sh`), and the ⚠ says when `"captures"` leaves something out
   without it (Hyprland paints it black then).

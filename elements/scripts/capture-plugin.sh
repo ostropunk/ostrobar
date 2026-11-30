@@ -1,5 +1,5 @@
 #!/bin/sh
-# The capture plugin (ostrobar-hyprland-capture): layers the bar leaves out of screen captures
+# The capture plugin (ostrobar-capture): layers the bar leaves out of screen captures
 # (config "captures") are left out of them, instead of painted black by Hyprland.
 #
 #   capture-plugin.sh build     fetch it (git) and build it against the running Hyprland's headers
@@ -8,12 +8,17 @@
 #                               (./install.sh --undo took the line out): the bar runs this at its start
 #   capture-plugin.sh status    missing | stale (built for another Hyprland) | built | loaded
 #
-# It lives in ~/.local/share/ostrobar/hyprland-capture; the installer builds it and adds the load
+# It lives in ~/.local/share/ostrobar/capture; the installer builds it and adds the load
 # line to hyprland.lua. Needs git, make, a C++ compiler, pkg-config and Hyprland's headers.
 # OSTROBAR_CAPTURE_REPO / OSTROBAR_CAPTURE_REF: another place to fetch it from (tests, forks).
-dir=${XDG_DATA_HOME:-$HOME/.local/share}/ostrobar/hyprland-capture
+dir=${XDG_DATA_HOME:-$HOME/.local/share}/ostrobar/capture
+# (its folder and repo had "hyprland" in their names before 2026-12-01: an install there moves here)
+old=${XDG_DATA_HOME:-$HOME/.local/share}/ostrobar/hyprland-capture
+if [ -d "$old" ] && [ ! -e "$dir" ]; then
+    mv "$old" "$dir" && git -C "$dir" remote set-url origin https://github.com/ostropunk/ostrobar-capture 2>/dev/null
+fi
 so=$dir/ostrobar-capture.so
-repo=${OSTROBAR_CAPTURE_REPO:-https://github.com/ostropunk/ostrobar-hyprland-capture}
+repo=${OSTROBAR_CAPTURE_REPO:-https://github.com/ostropunk/ostrobar-capture}
 ref=${OSTROBAR_CAPTURE_REF:-main}
 
 running() { hyprctl version -j 2>/dev/null | jq -r '.commit + " " + .tag'; }
