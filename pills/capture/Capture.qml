@@ -108,6 +108,12 @@ Singleton {
     property int remaining: 0                   // the number shown
     property string countScreen: ""             // where it shows: the monitor focused when it began
     readonly property bool counting: countFrom > 0
+    // said to a screen reader, once (by the capture pill on that monitor): the count-in, each number,
+    // a cancel, the recording's start (its end: the "Recording saved" notification)
+    signal say(string text, string screen)
+    function sayHere(text) { say(text, counting ? countScreen : (Hyprland.focusedMonitor?.name ?? "")) }
+    function startsIn(n) { return L.n({ one: "Recording starts in %1 second", other: "Recording starts in %1 seconds" }, n) }
+    onRecordingChanged: if (recording) sayHere(L.t("Recording started"))
     FileView {
         path: root.runtime + "/ostrobar-recording-count.json"
         watchChanges: true
@@ -120,6 +126,8 @@ Singleton {
                 root.countScreen = Hyprland.focusedMonitor?.name ?? "";
                 root.remaining = n;
                 countTick.restart();
+                root.countFrom = n;
+                root.sayHere(root.startsIn(n));
             }
             root.countFrom = n;
         }
@@ -131,14 +139,15 @@ Singleton {
         interval: 1000; repeat: true
         onTriggered: {
             root.remaining -= 1;
-            if (root.remaining <= 0) { stop(); goLater.restart() }
+            if (root.remaining > 0) root.sayHere(String(root.remaining));
+            else { stop(); goLater.restart() }
         }
     }
     Timer { id: goLater; interval: 150; onTriggered: root.answer("go") }    // the number gone from the screen first
     // to the waiting script (a fifo: given up on after a moment if nobody reads it)
     function answer(word) {
         countTick.stop();
-        if (word !== "go") remaining = 0;
+        if (word !== "go") { if (remaining > 0) sayHere(L.t("Count-in cancelled")); remaining = 0 }
         Quickshell.execDetached(["sh", "-c", '[ -p "$1" ] && timeout 2 sh -c \'echo "$2" > "$1"\' sh "$1" "$2"', "sh",
                                  runtime + "/ostrobar-recording-go", word]);
     }
@@ -169,12 +178,8 @@ Singleton {
                 font.family: Theme.font; font.weight: Font.Black; font.pixelSize: countWin.size
                 color: Theme.text
                 visible: false                              // drawn by the shadow below
-                Accessible.role: Accessible.StaticText
-                Accessible.name: text
-                onTextChanged: {
-                    if (root.remaining > 0) number.Accessible.announce(number.text, Accessible.Polite);
-                    pop.restart();
-                }
+                Accessible.ignored: true                    // said by the capture pill (say)
+                onTextChanged: pop.restart()
             }
             MultiEffect {       // the number, with a soft dark edge so it reads over anything
                 id: shown

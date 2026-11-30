@@ -10,6 +10,16 @@ import qs.pills.capture
 CardPill {
     id: root
     accessibleName: L.t("Screen capture") + (Capture.shared && !Capture.recording ? ", " + L.t("the screen is being recorded or shared") : "")      // for screen readers
+    // what it's doing, said with its name: the count-in, the recording and its time
+    accessibleValue: Capture.counting ? Capture.startsIn(Capture.remaining)
+                   : Capture.recording ? L.t("Recording") + ", " + Capture.elapsed : ""
+    // the count-in and the recording's start, said once: by the pill on the monitor it's on
+    Connections {
+        target: Capture
+        function onSay(text, screen) {
+            if (root.window?.screen?.name === screen) root.Accessible.announce(text, Accessible.Assertive);
+        }
+    }
 
     // ── settings: defaults in CaptureConfig.json, your own in config.json ──
     property string shotFolder: ""
