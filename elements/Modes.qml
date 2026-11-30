@@ -58,11 +58,12 @@ Singleton {
 
     // "steam": true: windows of a game Steam started, whatever their class (a native game has its own,
     // "Slay the Spire 2"; only Proton's are steam_app_…): its process has SteamGameId. Read again
-    // whenever windows come or go (their addresses, without 0x)
+    // whenever windows come or go (their addresses, without 0x). By the windows there, not their
+    // count: Steam's "Starting…" window closes as the game's opens, and the count stays the same
     property var steamWindows: []
     readonly property bool wantsSteam: triggers.some(t => t.steam)
-    readonly property int windowCount: Hyprland.toplevels.values.length
-    onWindowCountChanged: if (wantsSteam) steamCheck.restart()
+    readonly property string windowSet: Hyprland.toplevels.values.map(w => w.address).join(" ")
+    onWindowSetChanged: if (wantsSteam) steamCheck.restart()
     onWantsSteamChanged: if (wantsSteam) steamCheck.restart()
     Timer { id: steamCheck; interval: 300; onTriggered: if (!steamProc.running) steamProc.running = true }
     Process {
