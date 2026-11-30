@@ -2,7 +2,10 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import QtQuick.Effects
+import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
+import Quickshell.Wayland
 import qs.elements
 
 // Screenshots and screen recordings: scripts/capture.sh does the work (hyprshot, gpu-screen-recorder
@@ -23,7 +26,8 @@ Singleton {
 
     // writes wait for the next turn: changes in a row on a file not read yet (a first start) made
     // each write read the one before back in, and the last change was lost
-    // what the card last chose for a recording (kept): area | screen, and none | desktop | both
+    // what the card last chose for a recording (kept): area | screen, none | desktop | both, and its
+    // count-in (seconds, 0: none)
     StateFile {
         id: prefs
         name: "capture.json"
@@ -31,10 +35,12 @@ Singleton {
             id: cfg
             property string recMode: "area"
             property string audio: "desktop"
+            property int countIn: 0
         }
     }
     property alias recMode: cfg.recMode
     property alias audio: cfg.audio
+    property alias countIn: cfg.countIn
 
     // ── a recording going on ──
     property string recFile: ""
@@ -74,13 +80,15 @@ Singleton {
         return ["env", "OB_SAVED=" + L.t("Screenshot saved"), "OB_EDIT=" + L.t("Edit"), "OB_FOLDER=" + L.t("Open folder"),
                 "OB_OPEN=" + L.t("Open"), "OB_RECORDED=" + L.t("Recording saved"), "OB_REC_FAILED=" + L.t("The recording failed"),
                 "OB_SHOT_FAILED=" + L.t("The screenshot failed"),
-                "OB_NO_SAVE=" + L.t("Can't save in %1: give the capture pill another %2 in config.json")];
+                "OB_NO_SAVE=" + L.t("Can't save in %1: give the capture pill another %2 in config.json"),
+                "OB_COUNT_IN=" + cfg.countIn];
     }
     function shot(mode) {
         const folder = home(shotFolder) || (picturesDir ? picturesDir + "/" + L.t("Screenshots") : "");
         Quickshell.execDetached(words().concat(["sh", script, "shot", mode]).concat(folder ? [folder] : []));
     }
     function record(mode, audio) {
+        if (counting) { answer("stop"); return }        // again during the count-in: cancelled
         if (mode) cfg.recMode = mode;
         if (audio) cfg.audio = audio;
         // the screen read directly holds the bar whatever Hyprland is told: while captures leave
@@ -90,7 +98,105 @@ Singleton {
                                 .concat(videoFolder ? [home(videoFolder)] : []));
     }
     function home(p) { return p ? p.replace(/^~(?=\/|$)/, Quickshell.env("HOME")) : "" }
-    function stop() { Quickshell.execDetached(words().concat(["sh", script, "rec", "stop"])) }
+    function stop() {
+        if (counting) answer("stop");
+        else Quickshell.execDetached(words().concat(["sh", script, "rec", "stop"]));
+    }
+
+    // ── the count-in: the script waits (after the area or the pick) while a big number counts down
+    // in the middle of the screen, then starts. Clicks go through it; record or stop again cancels ──
+    property int countFrom: 0                   // the count-in going on (seconds; 0: none)
+    property int remaining: 0                   // the number shown
+    property string countScreen: ""             // where it shows: the monitor focused when it began
+    readonly property bool counting: countFrom > 0
+    FileView {
+        path: root.runtime + "/ostrobar-recording-count.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            let n = 0;
+            try { n = JSON.parse(text()).countIn ?? 0 } catch (e) {}
+            if (n > 0 && !root.counting) {
+                root.countScreen = Hyprland.focusedMonitor?.name ?? "";
+                root.remaining = n;
+                countTick.restart();
+            }
+            root.countFrom = n;
+        }
+        onLoadFailed: root.countFrom = 0
+    }
+    onCountingChanged: if (!counting) countTick.stop()
+    Timer {
+        id: countTick
+        interval: 1000; repeat: true
+        onTriggered: {
+            root.remaining -= 1;
+            if (root.remaining <= 0) { stop(); goLater.restart() }
+        }
+    }
+    Timer { id: goLater; interval: 150; onTriggered: root.answer("go") }    // the number gone from the screen first
+    // to the waiting script (a fifo: given up on after a moment if nobody reads it)
+    function answer(word) {
+        countTick.stop();
+        if (word !== "go") remaining = 0;
+        Quickshell.execDetached(["sh", "-c", '[ -p "$1" ] && timeout 2 sh -c \'echo "$2" > "$1"\' sh "$1" "$2"', "sh",
+                                 runtime + "/ostrobar-recording-go", word]);
+    }
+    LazyLoader {
+        active: root.counting && root.remaining > 0
+        PanelWindow {
+            id: countWin
+            screen: Quickshell.screens.find(s => s.name === root.countScreen) ?? Quickshell.screens[0]
+            WlrLayershell.layer: WlrLayer.Overlay           // over fullscreen windows
+            WlrLayershell.namespace: "ostrobar-count-in"
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            exclusionMode: ExclusionMode.Ignore
+            anchors { top: true; bottom: true; left: true; right: true }
+            color: "transparent"
+            mask: Region {}                                 // clicks go through: get ready meanwhile
+
+            // a digit 70 % of the screen's height (and "10" within 90 % of its width), in the bar's font
+            FontMetrics { id: unit; font.family: Theme.font; font.weight: Font.Black; font.pixelSize: 100 }
+            readonly property real size: Math.min(height * 0.7 / (unit.tightBoundingRect("0").height / 100),
+                                                  width * 0.9 / (unit.advanceWidth("10") / 100))
+            FontMetrics { id: atSize; font: number.font }
+            Text {
+                id: number
+                text: root.remaining
+                x: (parent.width - width) / 2
+                // the digits' middle (not the line's) in the screen's middle
+                y: parent.height / 2 - atSize.ascent - atSize.tightBoundingRect("0").y - atSize.tightBoundingRect("0").height / 2
+                font.family: Theme.font; font.weight: Font.Black; font.pixelSize: countWin.size
+                color: Theme.text
+                visible: false                              // drawn by the shadow below
+                Accessible.role: Accessible.StaticText
+                Accessible.name: text
+                onTextChanged: {
+                    if (root.remaining > 0) number.Accessible.announce(text, Accessible.Polite);
+                    pop.restart();
+                }
+            }
+            MultiEffect {       // the number, with a soft dark edge so it reads over anything
+                id: shown
+                source: number
+                x: number.x; y: number.y; width: number.width; height: number.height
+                shadowEnabled: true
+                shadowColor: Theme.bgSolid
+                shadowBlur: 1.0
+                shadowScale: 1.04
+                shadowOpacity: 0.9
+                opacity: 0.92
+                transform: Scale { id: grow; origin.x: shown.width / 2; origin.y: shown.height / 2 }
+            }
+            ParallelAnimation {   // each number arrives a little bigger and settles
+                id: pop
+                NumberAnimation { target: grow; properties: "xScale,yScale"; from: 1.12; to: 1; duration: Theme.ms(450); easing.type: Easing.OutCubic }
+                NumberAnimation { target: shown; property: "opacity"; from: 0.35; to: 0.92; duration: Theme.ms(300) }
+            }
+            Component.onCompleted: pop.restart()
+        }
+    }
 
     // Pictures in the user's language (xdg-user-dir), once
     property string picturesDir: ""

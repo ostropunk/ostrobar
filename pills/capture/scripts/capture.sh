@@ -14,6 +14,9 @@
 #       kept out of captures (no_screen_share) stay out. The recording starts after the pick. It runs as the user unit ostrobar-recording, so a bar restart doesn't
 #       end it. While it runs, $XDG_RUNTIME_DIR/ostrobar-recording.json says what and since when (the
 #       pill shows it); stop ends it cleanly (SIGINT) and notifies: Open · Open folder.
+#       OB_COUNT_IN=N (the bar's count-in, seconds): before it starts (after the area or the pick),
+#       $XDG_RUNTIME_DIR/ostrobar-recording-count.json says so and it waits for "go" (or "stop") in
+#       the fifo ostrobar-recording-go, which the bar writes when its count is done (or cancelled)
 #
 # The words come from the environment (the bar passes them in its language), English otherwise:
 # OB_SAVED, OB_EDIT, OB_FOLDER, OB_OPEN, OB_RECORDED, OB_REC_FAILED, OB_SHOT_FAILED, OB_NO_SAVE.
@@ -22,6 +25,8 @@ state=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/ostrobar-recording.json
 last=${XDG_CACHE_HOME:-$HOME/.cache}/ostrobar/last-shot
 unit=ostrobar-recording
 sock=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/ostrobar-recording.sock
+counting=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/ostrobar-recording-count.json
+go=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/ostrobar-recording-go
 
 stamp() { date +%Y-%m-%d_%H-%M-%S; }
 fresh_name() {   # folder extension → a file there named by the time, -2, -3 … if that's taken
@@ -80,6 +85,19 @@ shot() {
 
 recording() { systemctl --user is-active --quiet "$unit"; }
 
+# the bar's count-in (OB_COUNT_IN seconds, none without it): true once it says go, false if it's
+# cancelled (or the bar never answers)
+count_in() {
+    n=${OB_COUNT_IN:-0}
+    case $n in ''|*[!0-9]*) return 0 ;; esac
+    [ "$n" -gt 0 ] || return 0
+    rm -f "$go"; mkfifo "$go" || return 0
+    printf '{"countIn": %s}\n' "$n" > "$counting"
+    a=$(timeout $((n + 30)) head -n1 "$go" 2>/dev/null)
+    rm -f "$go" "$counting"
+    [ "$a" = go ]
+}
+
 rec_start() {
     mode=$1 audio=$2
     dir=${3:-$(xdg-user-dir VIDEOS 2>/dev/null || echo "$HOME/Videos")}
@@ -104,6 +122,7 @@ rec_start() {
     esac
     systemctl --user reset-failed "$unit" 2>/dev/null
     if [ "$mode" != portal ]; then
+        count_in || exit 0
         t0=$(date +%s%3N)                          # (the pill's clock counts from here, not the check's end)
         systemd-run --user --quiet --collect --unit="$unit" --description="ostrobar screen recording" \
             gpu-screen-recorder "$@" -f 60 -o "$f" || exit 1
@@ -128,6 +147,8 @@ rec_start() {
     grep -q -m1 'new state: "streaming"' < "$fifo"; flows=$?
     kill "$follow" 2>/dev/null; rm -f "$fifo"
     [ "$flows" = 0 ] && recording || exit 0
+    # the count-in, once the screen is picked (cancelled: the recorder goes, nothing was kept)
+    count_in || { systemctl --user kill --signal=KILL "$unit"; exit 0; }
     sleep 0.5
     if gsr-cli -ipc "$sock" start-replay-recording >/dev/null; then
         printf '{"file": "%s", "started": %s, "portal": true, "run": "%s"}\n' "$f" "$(date +%s%3N)" "$id" > "$state"
@@ -175,5 +196,5 @@ case $1 in
             toggle) shift 2; if recording; then rec_stop; else rec_start "$@"; fi ;;
             *) exit 2 ;;
         esac ;;
-    *) sed -n '2,19p' "$self"; exit 2 ;;
+    *) sed -n '2,22p' "$self"; exit 2 ;;
 esac

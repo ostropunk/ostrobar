@@ -18,8 +18,8 @@ CardPill {
     onVideoFolderChanged: Capture.videoFolder = videoFolder
     Component.onCompleted: { Capture.shotFolder = shotFolder; Capture.videoFolder = videoFolder }
 
-    // a click while recording stops it (else: pin the card, as usual)
-    onClicked: m => { if (Capture.recording && m.button === Qt.LeftButton) { Capture.stop(); m.accepted = true } }
+    // a click while recording (or counting in) stops it (else: pin the card, as usual)
+    onClicked: m => { if ((Capture.recording || Capture.counting) && m.button === Qt.LeftButton) { Capture.stop(); m.accepted = true } }
 
     // the card closes before a screenshot, so it isn't in it
     function shoot(mode) { dismiss(); later.mode = mode; later.restart() }
@@ -45,9 +45,9 @@ CardPill {
             }
         }
         Glyph {
-            visible: Capture.recording
+            visible: Capture.recording || Capture.counting
             anchors.verticalCenter: parent.verticalCenter
-            text: Capture.elapsed
+            text: Capture.counting ? String(Capture.remaining) : Capture.elapsed
             color: Theme.error
         }
     }
@@ -152,6 +152,21 @@ CardPill {
                         selected: Capture.audio === modelData[0]
                         accent: Theme.accent
                         onClicked: Capture.audio = modelData[0]
+                    }
+                }
+            }
+            CardRow {   // a count-in before it starts (kept)
+                visible: !Capture.recording
+                Repeater {
+                    model: [0, 3, 5, 10]
+                    Chip {
+                        required property int modelData
+                        height: Theme.px(22)
+                        text: modelData ? L.t("%1 s", modelData) : L.t("No count-in")
+                        accessibleName: modelData ? L.t("%1 s count-in", modelData) : ""
+                        selected: Capture.countIn === modelData
+                        accent: Theme.accent
+                        onClicked: Capture.countIn = modelData
                     }
                 }
             }
