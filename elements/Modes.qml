@@ -59,18 +59,27 @@ Singleton {
     // "steam": true: windows of a game Steam started, whatever their class (a native game has its own,
     // "Slay the Spire 2"; only Proton's are steam_app_…): its process has SteamGameId. Read again
     // whenever windows come or go (their addresses, without 0x). By the windows there, not their
-    // count: Steam's "Starting…" window closes as the game's opens, and the count stays the same
+    // count: Steam's "Starting…" window closes as the game's opens, and the count stays the same.
+    // A window comes before it's shown, and hyprctl lists it only once it is: read again until
+    // hyprctl has every window (for a while)
     property var steamWindows: []
     readonly property bool wantsSteam: triggers.some(t => t.steam)
-    readonly property string windowSet: Hyprland.toplevels.values.map(w => w.address).join(" ")
-    onWindowSetChanged: if (wantsSteam) steamCheck.restart()
-    onWantsSteamChanged: if (wantsSteam) steamCheck.restart()
+    readonly property string windowSet: Hyprland.toplevels.values.map(w => String(w.address).replace(/^0x/, "")).join(" ")
+    property int steamTries: 0
+    onWindowSetChanged: if (wantsSteam) { steamTries = 0; steamCheck.restart() }
+    onWantsSteamChanged: if (wantsSteam) { steamTries = 0; steamCheck.restart() }
     Timer { id: steamCheck; interval: 300; onTriggered: if (!steamProc.running) steamProc.running = true }
     Process {
         id: steamProc
+        // each window: its address, and 1 when Steam started it
         command: ["sh", "-c", "hyprctl clients -j | jq -r '.[] | \"\\(.address) \\(.pid)\"' | while read -r a p; do "
-                 + "{ tr '\\0' '\\n' < /proc/$p/environ; } 2>/dev/null | grep -q '^SteamGameId=' && echo \"${a#0x}\"; done"]
-        stdout: StdioCollector { onStreamFinished: root.steamWindows = text.split("\n").filter(s => s) }
+                 + "s=0; { tr '\\0' '\\n' < /proc/$p/environ; } 2>/dev/null | grep -q '^SteamGameId=' && s=1; echo \"${a#0x} $s\"; done"]
+        stdout: StdioCollector { onStreamFinished: {
+            const rows = text.split("\n").filter(s => s).map(s => s.split(" "));
+            root.steamWindows = rows.filter(r => r[1] === "1").map(r => r[0]);
+            const listed = new Set(rows.map(r => r[0]));
+            if (root.windowSet.split(" ").some(a => a && !listed.has(a)) && ++root.steamTries < 40) steamCheck.restart();
+        } }
     }
     // the workspaces on a screen: each monitor's, and its open special one
     readonly property var shown: {
