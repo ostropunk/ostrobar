@@ -98,13 +98,46 @@ PanelWindow {
             Region {
                 x: gr.modelData.windowX + gr.modelData.popups.x
                 y: win.regionY(gr.modelData.windowY + gr.modelData.popups.y, gr.modelData.popups.height)
-                width: gr.modelData.popups.width
+                width: gr.modelData.popupsOut ? 0 : gr.modelData.popups.width
                 height: gr.modelData.popups.height
             }
         }
     }
 
     mask: Region { regions: boxRegions.instances.concat([stripRegion]) }   // every box's areas (above)
+
+    // ───────── the popups' own window: only while captures treat the bar and the notifications
+    // differently (Captures.qml), so one can be left out of them and the other not; the boxes move
+    // their popups (the bell's) into it, at the same place on the screen ─────────
+    readonly property var popupWindow: popupLoader.item
+    readonly property var windows: popupWindow ? [win, popupWindow] : [win]     // for focus grabs
+    LazyLoader {
+        id: popupLoader
+        active: Captures.splitPopups
+        PanelWindow {
+            id: pw
+            screen: win.screen
+            anchors { top: !win.flipped; bottom: win.flipped; left: true; right: true }
+            // as far down as the lowest popup reaches
+            implicitHeight: Math.max(Theme.barHeight, ...win.boxes.map(g => Math.ceil(g.windowY + g.popupTop + g.popups.height) + 10))
+            exclusionMode: ExclusionMode.Ignore     // from the screen's edge, as the bar's window
+            color: "transparent"
+            WlrLayershell.namespace: "ostrobar-popups"
+            WlrLayershell.layer: Modes.overlay ? WlrLayer.Overlay : WlrLayer.Top
+            // a reply typed into a popup
+            WlrLayershell.keyboardFocus: win.boxes.some(g => g.cardPills.some(s => s.needsKeyboard)) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+            mask: Region { regions: popupRegions.instances }
+            Variants {
+                id: popupRegions
+                model: win.boxes
+                delegate: Region {
+                    required property var modelData
+                    x: modelData.popups.x; y: modelData.popups.y
+                    width: modelData.popups.width; height: modelData.popups.height
+                }
+            }
+        }
+    }
     // while the bar scrolls: the whole strip, so the wheel over a gap reaches it
     property Region stripRegion: Region {
         y: win.regionY(0, Theme.barHeight)
@@ -1026,7 +1059,7 @@ PanelWindow {
         return true;
     }
     HyprlandFocusGrab {   // a click outside the bar leaves
-        windows: [win]
+        windows: win.windows
         // (none with an input method: the grab stops it composing; losing the keyboard ends it, below)
         active: win.navActive && !win.navClaiming && !A11y.inputMethod
         onCleared: win.stopNav()

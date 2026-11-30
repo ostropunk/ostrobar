@@ -77,6 +77,12 @@
     // no scrolling titles, no audio bars (the cava pill hides)
     "reduceMotion": false,
 
+    // What screenshots, recordings and screen sharing show: the bar (with its cards), and the
+    // notifications. false leaves it out: Hyprland paints it black, or, with the capture plugin
+    // (ostrobar-hyprland-capture), what's under it shows. The notifications get a window of their
+    // own only while the two differ.
+    "captures": { "bar": true, "notifications": true },
+
     // the apps that take the bar's theme too (docs/reference/theme-apps.md):
     // false keeps an app on its own colours; one that isn't here follows. gtk: GTK 3 and
     // 4/libadwaita; qt: Qt 5 and 6, KDE apps. (rmpc and cava's terminal follow kitty.)

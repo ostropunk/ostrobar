@@ -299,6 +299,9 @@ Singleton {
     // where the rows given straight go ("bar": { "left": … }): "top" or "bottom" (the ⚙ card's switch).
     // An edge's own rows ("bar": { "bottom": { … } }) are on that edge whatever this says
     readonly property string barEdge: data.barEdge === "bottom" ? "bottom" : "top"
+    // what screen captures show (Captures.qml): the bar, and the notifications
+    readonly property bool captureBar: data.captures?.bar !== false
+    readonly property bool captureNotifications: data.captures?.notifications !== false
     // exact sizes over the theme's ({ "animation": 200, "cardRadius": 16, … }; Theme.size)
     readonly property var look: data.look && typeof data.look === "object" && !Array.isArray(data.look) ? data.look : ({})
     // which apps follow the bar's theme (theming/apply.py): { "kitty": true, "nvim": false, … }; an

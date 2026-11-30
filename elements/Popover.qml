@@ -63,7 +63,7 @@ Scope {
     Timer { id: openTimer; interval: pop.openDelay; onTriggered: if (pop.canOpen) pop.hoverOpen = true }
     Timer { id: closeTimer; interval: pop.closeDelay; onTriggered: pop.hoverOpen = false }
     HyprlandFocusGrab {
-        windows: [pop.window]
+        windows: pop.window?.windows ?? [pop.window]
         active: (pop.pinned || pop.keepGrab) && !pop.grabPaused && !pop.grabHeld
         onCleared: { if (pop.grabPaused || pop.grabHeld) return; pop.unpin(); pop.grabCleared() }
     }

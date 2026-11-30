@@ -12,6 +12,7 @@ import qs.elements
 ShellRoot {
     // the rules run whether or not a pill shows them (config.json "rules")
     readonly property bool rules: Rules.on
+    readonly property bool captures: Captures.splitPopups
     // and so does the watch on what's installed (apps for the theme, pills' packages: Installs.qml)
     readonly property int installs: Installs.apps.length + Installs.pills.length
     Variants {

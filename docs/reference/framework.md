@@ -135,7 +135,8 @@ Read-only, for pills and the bar: `open`, `pinned`, `current` (the open pill), `
 `pinnedPill`, `cardShown` / `panelShown`, `wantsKeyboard`, `wantsExclusive`, `windowX` /
 `windowY` (its position in the window, worked out by itself), `tabsWidth`, `headerLeft` /
 `headerRight` (the free part of an open card's top row, beside the tabs; see below),
-`cardRadius`, `reach`, `card` / `bridge` / `panel` / `popups` (the areas for the input mask).
+`cardRadius`, `reach`, `card` / `bridge` / `panel` / `popups` (the areas for the input mask),
+`popupsOut` (its popups are in the window's `popupWindow`, which it moves them into when there's one).
 Functions: `closeAll()`, `addPill(component, props)` (makes a pill in the box; `ConfigBox` uses
 it).
 

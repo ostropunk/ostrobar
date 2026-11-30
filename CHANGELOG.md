@@ -4,6 +4,11 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **The bar and the notifications in captures, apart**: config `"captures": { "bar", "notifications" }`
+  says what screenshots, recordings and screen sharing show (`false`: left out, by Hyprland's
+  `no_screen_share`, set again after every Hyprland reload). While the two differ, the notifications
+  move to a layer window of their own (`ostrobar-popups`), at the same place, so one can be left out
+  and the other not; otherwise they stay in the bar's window (no extra window).
 - **Recording through the screen picker**: `capture.sh rec start portal` asks the system's screen
   picker what to record and records through Hyprland, so layers kept out of captures stay out. The
   recording starts after you've picked: the picker isn't in it.

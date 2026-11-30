@@ -33,7 +33,7 @@ Every `PillBox` registers itself with the bar window. From that list the bar wor
 | window height | at least `barHeight + 900`, or as far down as a box reaches (the mail client full screen) |
 | one card at a time | when a box opens something, every other box closes |
 | hover while pinned | while one box is pinned, hovering the others opens nothing |
-| popups | `anyCardOpen` tells the notification popups to wait |
+| popups | `anyCardOpen` tells the notification popups to wait; `popupWindow`: while config `"captures"` treats the bar and the notifications differently (`Captures.qml`), a second layer window, `ostrobar-popups`, holds every box's popups at the same place on the screen (its own input mask; `OnDemand` keyboard for a reply), so Hyprland's `no_screen_share` can take one and not the other; `windows` (both) for the focus grabs |
 
 That coordination is a small contract, which `PillBox` uses only if the window provides it.
 A box also works on its own in any other window:

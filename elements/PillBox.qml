@@ -125,8 +125,12 @@ Item {
     readonly property Item bridge: bc.bridge
     readonly property Item panel: bc.panel
     readonly property Item popups: popupLayer
+    // the popups in the bar's popup window (Bar.popupWindow; Captures.qml), else in this box
+    readonly property var popupWindow: window?.popupWindow ?? null
+    readonly property bool popupsOut: popupWindow !== null
+    readonly property real popupTop: Theme.pillHeight + Theme.px(6)       // under the tabs
     readonly property real reach: Math.max(mc.open ? mc.cardHeight : Theme.pillHeight, bc.reach,
-                                           popupLayer.y + popupLayer.height)
+                                           popupsOut ? 0 : popupLayer.y + popupLayer.height)
 
     // an open card is drawn over the other boxes of its row: the box keeps its place and width, so
     // nothing in the bar moves while you hover (pushing them aside made the whole row jump)
@@ -383,11 +387,15 @@ Item {
     }
 
     // popups under the tabs (outside the card, which clips); sized to what's in it for the input mask
+    // (in the popup window: at the same place on the screen, the right way up there already)
     Item {
         id: popupLayer
         z: 5
-        y: Theme.pillHeight + Theme.px(6)
-        transform: Scale { origin.y: popupLayer.height / 2; yScale: box.flipped ? -1 : 1 }
+        parent: box.popupsOut ? box.popupWindow.contentItem : box
+        x: box.popupsOut ? box.windowX : 0
+        y: !box.popupsOut ? box.popupTop
+           : box.flipped ? box.popupWindow.height - box.windowY - box.popupTop - height : box.windowY + box.popupTop
+        transform: Scale { origin.y: popupLayer.height / 2; yScale: box.flipped && !box.popupsOut ? -1 : 1 }
         width: childrenRect.x + childrenRect.width
         height: childrenRect.y + childrenRect.height
     }
