@@ -16,7 +16,7 @@
 #       pill shows it); stop ends it cleanly (SIGINT) and notifies: Open · Open folder.
 #
 # The words come from the environment (the bar passes them in its language), English otherwise:
-# OB_SAVED, OB_EDIT, OB_FOLDER, OB_OPEN, OB_RECORDED, OB_REC_FAILED.
+# OB_SAVED, OB_EDIT, OB_FOLDER, OB_OPEN, OB_RECORDED, OB_REC_FAILED, OB_SHOT_FAILED, OB_NO_SAVE.
 self=$(readlink -f "$0")
 state=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/ostrobar-recording.json
 last=${XDG_CACHE_HOME:-$HOME/.cache}/ostrobar/last-shot
@@ -33,10 +33,23 @@ notify_wait() {    # icon title body action [action] → the action picked ("" i
     fi
 }
 
+# a folder it can't save in (another user's, read-only): say so, and which setting picks another
+writable() {    # folder setting title
+    mkdir -p "$1" 2>/dev/null
+    [ -w "$1" ] && return 0
+    m=${OB_NO_SAVE:-"Can't save in %1: give the capture pill another %2 in config.json"}
+    m=$(printf '%s' "$m" | awk -v a="$1" -v b="$2" '{ for (k = 1; k <= 2; k++) { i = index($0, "%" k); if (i) $0 = substr($0, 1, i - 1) (k == 1 ? a : b) substr($0, i + 2) } print }')
+    notify-send -a ostrobar -u critical "$3" "$m"
+    exit 1
+}
+# what gpu-screen-recorder said went wrong (its last error), or its last word
+rec_error() { journalctl --user "$@" -o cat 2>/dev/null | grep -E 'error|rror:' | tail -1 | grep . || journalctl --user "$@" -n 3 -o cat 2>/dev/null | tail -1; }
+
 shot() {
     mode=$1
     dir=${2:-$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Pictures")/Screenshots}
-    mkdir -p "$dir" "${last%/*}"
+    writable "$dir" shotFolder "${OB_SHOT_FAILED:-The screenshot failed}"
+    mkdir -p "${last%/*}"
     f="$dir/$(stamp).png"
     case $mode in
         area)   set -- -z -m region ;;
@@ -65,7 +78,7 @@ rec_start() {
     mode=$1 audio=$2
     dir=${3:-$(xdg-user-dir VIDEOS 2>/dev/null || echo "$HOME/Videos")}
     recording && exit 0
-    mkdir -p "$dir"
+    writable "$dir" videoFolder "${OB_REC_FAILED:-The recording failed}"
     f="$dir/$(stamp).mp4"
     if [ "$mode" = portal ]; then
         # gpu-screen-recorder waits in replay mode (nothing kept) while you pick; the file is started
@@ -87,6 +100,13 @@ rec_start() {
     if [ "$mode" != portal ]; then
         systemd-run --user --quiet --collect --unit="$unit" --description="ostrobar screen recording" \
             gpu-screen-recorder "$@" -f 60 -o "$f" || exit 1
+        id=$(systemctl --user show -p InvocationID --value "$unit")
+        # it fails within a moment (the file, the monitor, the encoder): say why
+        for _ in 1 2 3 4 5 6 7 8; do recording || break; sleep 0.2; done
+        if ! recording; then
+            notify-send -a ostrobar -u critical "${OB_REC_FAILED:-The recording failed}" "$(rec_error _SYSTEMD_INVOCATION_ID="$id")"
+            exit 1
+        fi
         printf '{"file": "%s", "started": %s}\n' "$f" "$(date +%s%3N)" > "$state"
         return
     fi
@@ -130,7 +150,7 @@ rec_stop() {
             folder) xdg-open "${f%/*}" ;;
         esac
     else
-        notify-send -a ostrobar -u critical "${OB_REC_FAILED:-The recording failed}" "$(journalctl --user -u "$unit" -n 3 -o cat 2>/dev/null | tail -1)"
+        notify-send -a ostrobar -u critical "${OB_REC_FAILED:-The recording failed}" "$(rec_error -u "$unit" -n 20)"
     fi
 }
 

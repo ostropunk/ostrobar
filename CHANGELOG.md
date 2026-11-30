@@ -4,6 +4,11 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Captures say why they can't be saved**: a screenshot or recording folder you can't write to
+  (`~/Videos` owned by another user) gets a notification naming it and the setting that picks another
+  (`shotFolder`, `videoFolder`); before, the screenshot did nothing and the recording seemed to run.
+  A recording that fails at once says so then, with gpu-screen-recorder's own error.
+
 - **Game mode for every Steam game**: a mode's `"when"` takes `"steam": true`, a window of any game
   Steam started (its process has `SteamGameId`), whatever its class: native games (Slay the Spire 2)
   have their own, not `steam_app_…`. The default game mode has it.

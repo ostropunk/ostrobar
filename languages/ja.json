@@ -407,6 +407,8 @@
         "Open folder": "フォルダーを開く",
         "Recording saved": "録画を保存しました",
         "The recording failed": "録画に失敗しました",
+        "The screenshot failed": "スクリーンショットに失敗しました",
+        "Can't save in %1: give the capture pill another %2 in config.json": "%1 に保存できません: config.json でキャプチャピルの %2 を別のフォルダーにしてください",
         "Clipboard": "クリップボード",
         "Shift+Del removes": "Shift+Del で削除",
         "Nothing matches": "一致するものはありません",

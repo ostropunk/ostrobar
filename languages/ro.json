@@ -401,6 +401,8 @@
         "Open folder": "Deschide dosarul",
         "Recording saved": "Înregistrare salvată",
         "The recording failed": "Înregistrarea a eșuat",
+        "The screenshot failed": "Captura de ecran a eșuat",
+        "Can't save in %1: give the capture pill another %2 in config.json": "Nu se poate salva în %1: dă pastilei de captură alt %2 în config.json",
         "Clipboard": "Clipboard",
         "Shift+Del removes": "Shift+Del elimină",
         "Nothing matches": "Nimic nu se potrivește",

@@ -72,7 +72,9 @@ Singleton {
     // ── doing ──
     function words() {
         return ["env", "OB_SAVED=" + L.t("Screenshot saved"), "OB_EDIT=" + L.t("Edit"), "OB_FOLDER=" + L.t("Open folder"),
-                "OB_OPEN=" + L.t("Open"), "OB_RECORDED=" + L.t("Recording saved"), "OB_REC_FAILED=" + L.t("The recording failed")];
+                "OB_OPEN=" + L.t("Open"), "OB_RECORDED=" + L.t("Recording saved"), "OB_REC_FAILED=" + L.t("The recording failed"),
+                "OB_SHOT_FAILED=" + L.t("The screenshot failed"),
+                "OB_NO_SAVE=" + L.t("Can't save in %1: give the capture pill another %2 in config.json")];
     }
     function shot(mode) {
         const folder = home(shotFolder) || (picturesDir ? picturesDir + "/" + L.t("Screenshots") : "");

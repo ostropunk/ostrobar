@@ -401,6 +401,8 @@
         "Open folder": "Ordner öffnen",
         "Recording saved": "Aufnahme gespeichert",
         "The recording failed": "Die Aufnahme ist fehlgeschlagen",
+        "The screenshot failed": "Der Screenshot ist fehlgeschlagen",
+        "Can't save in %1: give the capture pill another %2 in config.json": "Speichern in %1 nicht möglich: gib der Aufnahme-Pille ein anderes %2 in config.json",
         "Clipboard": "Zwischenablage",
         "Shift+Del removes": "Umschalt+Entf entfernt",
         "Nothing matches": "Nichts passt",

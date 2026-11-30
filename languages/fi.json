@@ -401,6 +401,8 @@
         "Open folder": "Avaa kansio",
         "Recording saved": "Tallenne tallennettu",
         "The recording failed": "Tallennus epäonnistui",
+        "The screenshot failed": "Kuvakaappaus epäonnistui",
+        "Can't save in %1: give the capture pill another %2 in config.json": "Kansioon %1 ei voi tallentaa: anna kaappauspillerille toinen %2 tiedostossa config.json",
         "Clipboard": "Leikepöytä",
         "Shift+Del removes": "Shift+Del poistaa",
         "Nothing matches": "Mikään ei täsmää",

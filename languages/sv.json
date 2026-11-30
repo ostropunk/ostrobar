@@ -401,6 +401,8 @@
         "Open folder": "Öppna mappen",
         "Recording saved": "Inspelning sparad",
         "The recording failed": "Inspelningen misslyckades",
+        "The screenshot failed": "Skärmbilden misslyckades",
+        "Can't save in %1: give the capture pill another %2 in config.json": "Kan inte spara i %1: ge skärmfångstpillret en annan %2 i config.json",
         "Clipboard": "Urklipp",
         "Shift+Del removes": "Shift+Del tar bort",
         "Nothing matches": "Inget matchar",

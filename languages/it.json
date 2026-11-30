@@ -401,6 +401,8 @@
         "Open folder": "Apri la cartella",
         "Recording saved": "Registrazione salvata",
         "The recording failed": "La registrazione non è riuscita",
+        "The screenshot failed": "Lo screenshot non è riuscito",
+        "Can't save in %1: give the capture pill another %2 in config.json": "Impossibile salvare in %1: dai alla pillola di cattura un altro %2 in config.json",
         "Clipboard": "Appunti",
         "Shift+Del removes": "Maiusc+Canc rimuove",
         "Nothing matches": "Nessuna corrispondenza",

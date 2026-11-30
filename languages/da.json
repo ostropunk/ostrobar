@@ -401,6 +401,8 @@
         "Open folder": "Åbn mappen",
         "Recording saved": "Optagelse gemt",
         "The recording failed": "Optagelsen mislykkedes",
+        "The screenshot failed": "Skærmbilledet mislykkedes",
+        "Can't save in %1: give the capture pill another %2 in config.json": "Kan ikke gemme i %1: giv optagelsespillen en anden %2 i config.json",
         "Clipboard": "Udklipsholder",
         "Shift+Del removes": "Shift+Del fjerner",
         "Nothing matches": "Intet passer",

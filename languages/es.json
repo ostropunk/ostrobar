@@ -401,6 +401,8 @@
         "Open folder": "Abrir la carpeta",
         "Recording saved": "Grabación guardada",
         "The recording failed": "La grabación falló",
+        "The screenshot failed": "La captura de pantalla falló",
+        "Can't save in %1: give the capture pill another %2 in config.json": "No se puede guardar en %1: da a la píldora de captura otro %2 en config.json",
         "Clipboard": "Portapapeles",
         "Shift+Del removes": "Mayús+Supr quita",
         "Nothing matches": "Nada coincide",

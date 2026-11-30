@@ -401,6 +401,8 @@
         "Open folder": "Ouvrir le dossier",
         "Recording saved": "Enregistrement sauvegardé",
         "The recording failed": "L’enregistrement a échoué",
+        "The screenshot failed": "La capture d’écran a échoué",
+        "Can't save in %1: give the capture pill another %2 in config.json": "Impossible d’enregistrer dans %1 : donnez une autre valeur à %2 de la pilule de capture dans config.json",
         "Clipboard": "Presse-papiers",
         "Shift+Del removes": "Maj+Suppr retire",
         "Nothing matches": "Aucune correspondance",

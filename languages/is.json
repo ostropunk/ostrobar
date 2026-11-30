@@ -401,6 +401,8 @@
         "Open folder": "Opna möppu",
         "Recording saved": "Upptaka vistuð",
         "The recording failed": "Upptakan mistókst",
+        "The screenshot failed": "Skjámyndin mistókst",
+        "Can't save in %1: give the capture pill another %2 in config.json": "Ekki hægt að vista í %1: gefðu upptökupillunni annað %2 í config.json",
         "Clipboard": "Klippiborð",
         "Shift+Del removes": "Shift+Del fjarlægir",
         "Nothing matches": "Ekkert passar",
