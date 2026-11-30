@@ -42,4 +42,4 @@ Optional: `satty`, for editing a screenshot from its notification.
 
 ## How it works
 
-`scripts/capture.sh`: hyprshot (`-z` freezes the screen while you pick an area). A recording is gpu-screen-recorder at 60 fps, run as the user unit `ostrobar-recording`, so restarting the bar doesn't end it; `$XDG_RUNTIME_DIR/ostrobar-recording.json` exists while it runs, and stopping sends SIGINT.
+`scripts/capture.sh`: hyprshot (`-z` freezes the screen while you pick an area). A recording is gpu-screen-recorder at 60 fps, run as the user unit `ostrobar-recording`, so restarting the bar doesn't end it; `$XDG_RUNTIME_DIR/ostrobar-recording.json` exists while it runs, and stopping sends SIGINT. `capture.sh rec start portal …` records through the system's screen picker (xdg-desktop-portal: a screen, a window, a region) instead of reading the screen directly, so layers kept out of captures (`no_screen_share`) stay out; gpu-screen-recorder waits in replay mode while you pick and the file starts half a second after the picture flows (`gsr-cli … start-replay-recording`), so the picker isn't in it. Cancel in the picker: nothing is recorded.

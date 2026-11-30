@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Recording through the screen picker**: `capture.sh rec start portal` asks the system's screen
+  picker what to record and records through Hyprland, so layers kept out of captures stay out. The
+  recording starts after you've picked: the picker isn't in it.
 - **Recording indicators**: a red microphone beside the sound pill's icon while an app records from
   the microphone, and in its card who ("Microphone in use: …"; not loopbacks, visualisers or the
   bar's own level meter). The capture pill shows a still amber dot while another app records or

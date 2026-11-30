@@ -5,11 +5,13 @@
 #       hyprshot (area: the screen frozen while you pick; window: click one; screen: the focused
 #       monitor) → saved in the folder (default: Pictures/Screenshots), copied to the clipboard, a
 #       notification with the picture: Edit (satty, if installed) · Open folder.
-#   capture.sh rec start area|screen none|desktop|both [folder]
+#   capture.sh rec start area|screen|portal none|desktop|both [folder]
 #   capture.sh rec stop
-#   capture.sh rec toggle area|screen none|desktop|both [folder]
+#   capture.sh rec toggle area|screen|portal none|desktop|both [folder]
 #       gpu-screen-recorder (60 fps; sound: none, what you hear, or that and the microphone mixed) →
-#       folder (default: Videos). It runs as the user unit ostrobar-recording, so a bar restart doesn't
+#       folder (default: Videos). area and screen read the screen directly; portal asks the system's
+#       screen picker (a screen, a window, a region…) and records through the compositor, so layers
+#       kept out of captures (no_screen_share) stay out. The recording starts after the pick. It runs as the user unit ostrobar-recording, so a bar restart doesn't
 #       end it. While it runs, $XDG_RUNTIME_DIR/ostrobar-recording.json says what and since when (the
 #       pill shows it); stop ends it cleanly (SIGINT) and notifies: Open · Open folder.
 #
@@ -19,6 +21,7 @@ self=$(readlink -f "$0")
 state=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/ostrobar-recording.json
 last=${XDG_CACHE_HOME:-$HOME/.cache}/ostrobar/last-shot
 unit=ostrobar-recording
+sock=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/ostrobar-recording.sock
 
 stamp() { date +%Y-%m-%d_%H-%M-%S; }
 notify_wait() {    # icon title body action [action] → the action picked ("" if closed)
@@ -64,7 +67,11 @@ rec_start() {
     recording && exit 0
     mkdir -p "$dir"
     f="$dir/$(stamp).mp4"
-    if [ "$mode" = area ]; then
+    if [ "$mode" = portal ]; then
+        # gpu-screen-recorder waits in replay mode (nothing kept) while you pick; the file is started
+        # once the picture flows and the picker has faded, so the picker isn't in it
+        set -- -w portal -restore-portal-session yes -r 5 -ro "$dir" -c mp4 -ipc "$sock"
+    elif [ "$mode" = area ]; then
         g=$(slurp -d 2>/dev/null) || exit 0                       # "X,Y WxH"; Esc: nothing
         x=${g%%,*}; rest=${g#*,}; y=${rest%% *}; wh=${rest#* }
         set -- -w region -region "$wh+$x+$y"
@@ -77,13 +84,34 @@ rec_start() {
         both)    set -- "$@" -a "default_output|default_input" ;;
     esac
     systemctl --user reset-failed "$unit" 2>/dev/null
+    if [ "$mode" != portal ]; then
+        systemd-run --user --quiet --collect --unit="$unit" --description="ostrobar screen recording" \
+            gpu-screen-recorder "$@" -f 60 -o "$f" || exit 1
+        printf '{"file": "%s", "started": %s}\n' "$f" "$(date +%s%3N)" > "$state"
+        return
+    fi
     systemd-run --user --quiet --collect --unit="$unit" --description="ostrobar screen recording" \
-        gpu-screen-recorder "$@" -f 60 -o "$f" || exit 1
-    printf '{"file": "%s", "started": %s}\n' "$f" "$(date +%s%3N)" > "$state"
+        gpu-screen-recorder "$@" -f 60 -o "$dir" || exit 1
+    id=$(systemctl --user show -p InvocationID --value "$unit")
+    until journalctl --user -o cat _SYSTEMD_INVOCATION_ID="$id" | grep -q 'new state: "streaming"'; do
+        recording || exit 0                                       # Cancel in the picker: nothing
+        sleep 0.1
+    done
+    sleep 0.5
+    if gsr-cli -ipc "$sock" start-replay-recording >/dev/null; then
+        printf '{"file": "%s", "started": %s, "portal": true}\n' "$f" "$(date +%s%3N)" > "$state"
+    else
+        systemctl --user kill --signal=INT "$unit"
+        notify-send -a ostrobar -u critical "${OB_REC_FAILED:-The recording failed}" "gsr-cli start-replay-recording"
+    fi
 }
 
 rec_stop() {
     f=$(jq -r '.file // empty' "$state" 2>/dev/null)
+    if recording && [ "$(jq -r '.portal // false' "$state" 2>/dev/null)" = true ]; then
+        g=$(gsr-cli -ipc "$sock" stop-replay-recording 2>/dev/null)   # waits until it's written
+        [ -s "$g" ] && mv "$g" "$f"
+    fi
     if recording; then
         systemctl --user kill --signal=INT "$unit"
         for _ in $(seq 50); do recording || break; sleep 0.2; done  # it writes the file's end
