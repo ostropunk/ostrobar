@@ -1777,8 +1777,10 @@ def capture_plugin(config, dry, alone=False):
     if conf is None:
         return
     text = conf.read_text(errors="replace")
+    # a line that loads it (not one commented out with --)
+    loads = re.search(r"^(?:[^-\n]|-(?!-))*" + re.escape(CAPTURE_SO.name), text, re.M) is not None
     print("\n" + bold(tr("Captures without the bar")) + ": " + tr("screenshots, recordings and screen sharing can leave the bar or its notifications out (config %1). Hyprland alone paints them black there; a small Hyprland plugin leaves them out, so what's under them shows. It's built here for your Hyprland and loaded from %2; the bar builds it again after a Hyprland update.", '"captures"', conf.name))
-    if CAPTURE_SO.name in text and CAPTURE_SO.exists():
+    if loads and CAPTURE_SO.exists():
         print("  ✓ " + tr("%1 loads it already.", conf.name))
         return
     leaves_out = config.get("captures", {}).get("noBar") is True or config.get("captures", {}).get("noNotifications") is True
@@ -1798,7 +1800,7 @@ def capture_plugin(config, dry, alone=False):
             print("  " + bold(tr("The build failed (%1).", (r.stderr.strip().splitlines() or ["?"])[-1])))
             return
         print("  " + tr("Built in %1.", home_path(CAPTURE_SO.parent)))
-    if CAPTURE_SO.name in text:
+    if loads:
         return
     block = (f"\n-- ostrobar: what the bar leaves out of screen captures is left out, not painted black (added by\n"
              f"-- ostrobar's installer; the bar builds it again after a Hyprland update)\n"

@@ -18,7 +18,8 @@ ref=${OSTROBAR_CAPTURE_REF:-main}
 
 running() { hyprctl version -j 2>/dev/null | jq -r '.commit + " " + .tag'; }
 loaded() { hyprctl plugin list -j 2>/dev/null | jq -e 'any(.[]; .name == "ostrobar-capture")' >/dev/null; }
-wanted() { grep -qs "ostrobar-capture.so" "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.lua"; }
+# hyprland.lua loads it: a line with it, not commented out (--)
+wanted() { grep -Eqs '^([^-]|-[^-])*ostrobar-capture\.so' "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.lua"; }
 fresh() { [ -f "$so" ] && [ "$(cat "$dir/.built-for" 2>/dev/null)" = "$(running)" ]; }
 
 build() {

@@ -73,7 +73,7 @@ Singleton {
         id: steamProc
         // each window: its address, and 1 when Steam started it
         command: ["sh", "-c", "hyprctl clients -j | jq -r '.[] | \"\\(.address) \\(.pid)\"' | while read -r a p; do "
-                 + "s=0; { tr '\\0' '\\n' < /proc/$p/environ; } 2>/dev/null | grep -q '^SteamGameId=' && s=1; echo \"${a#0x} $s\"; done"]
+                 + "s=0; grep -qsz '^SteamGameId=' /proc/$p/environ && s=1; echo \"${a#0x} $s\"; done"]
         stdout: StdioCollector { onStreamFinished: {
             const rows = text.split("\n").filter(s => s).map(s => s.split(" "));
             root.steamWindows = rows.filter(r => r[1] === "1").map(r => r[0]);

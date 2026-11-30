@@ -24,6 +24,11 @@ unit=ostrobar-recording
 sock=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/ostrobar-recording.sock
 
 stamp() { date +%Y-%m-%d_%H-%M-%S; }
+fresh_name() {   # folder extension → a file there named by the time, -2, -3 … if that's taken
+    n="$1/$(stamp)"; f="$n.$2"; k=2
+    while [ -e "$f" ] || [ -e "$f.part" ]; do f="$n-$k.$2"; k=$((k + 1)); done
+    printf '%s' "$f"
+}
 notify_wait() {    # icon title body action [action] → the action picked ("" if closed)
     icon=$1 title=$2 body=$3
     if [ -n "$5" ]; then
@@ -42,15 +47,16 @@ writable() {    # folder setting title
     notify-send -a ostrobar -u critical "$3" "$m"
     exit 1
 }
+rec_failed() { notify-send -a ostrobar -u critical "${OB_REC_FAILED:-The recording failed}" "$1"; }
 # what gpu-screen-recorder said went wrong (its last error), or its last word
-rec_error() { journalctl --user "$@" -o cat 2>/dev/null | grep -E 'error|rror:' | tail -1 | grep . || journalctl --user "$@" -n 3 -o cat 2>/dev/null | tail -1; }
+rec_error() { journalctl --user "$@" -o cat 2>/dev/null | grep -i 'error' | tail -1 | grep . || journalctl --user "$@" -n 3 -o cat 2>/dev/null | tail -1; }
 
 shot() {
     mode=$1
     dir=${2:-$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Pictures")/Screenshots}
     writable "$dir" shotFolder "${OB_SHOT_FAILED:-The screenshot failed}"
     mkdir -p "${last%/*}"
-    f="$dir/$(stamp).png"
+    f=$(fresh_name "$dir" png)
     case $mode in
         area)   set -- -z -m region ;;
         window) set -- -m window ;;
@@ -79,7 +85,7 @@ rec_start() {
     dir=${3:-$(xdg-user-dir VIDEOS 2>/dev/null || echo "$HOME/Videos")}
     recording && exit 0
     writable "$dir" videoFolder "${OB_REC_FAILED:-The recording failed}"
-    f="$dir/$(stamp).mp4"
+    f=$(fresh_name "$dir" mp4)
     if [ "$mode" = portal ]; then
         # gpu-screen-recorder waits in replay mode (nothing kept) while you pick; the file is started
         # once the picture flows and the picker has faded, so the picker isn't in it
@@ -105,10 +111,10 @@ rec_start() {
         # it fails within a moment (the file, the monitor, the encoder): say why
         for _ in 1 2 3 4 5 6 7 8; do recording || break; sleep 0.2; done
         if ! recording; then
-            notify-send -a ostrobar -u critical "${OB_REC_FAILED:-The recording failed}" "$(rec_error _SYSTEMD_INVOCATION_ID="$id")"
+            rec_failed "$(rec_error _SYSTEMD_INVOCATION_ID="$id")"
             exit 1
         fi
-        printf '{"file": "%s", "started": %s}\n' "$f" "$t0" > "$state"
+        printf '{"file": "%s", "started": %s, "run": "%s"}\n' "$f" "$t0" "$id" > "$state"
         return
     fi
     systemd-run --user --quiet --collect --unit="$unit" --description="ostrobar screen recording" \
@@ -120,10 +126,10 @@ rec_start() {
     done
     sleep 0.5
     if gsr-cli -ipc "$sock" start-replay-recording >/dev/null; then
-        printf '{"file": "%s", "started": %s, "portal": true}\n' "$f" "$(date +%s%3N)" > "$state"
+        printf '{"file": "%s", "started": %s, "portal": true, "run": "%s"}\n' "$f" "$(date +%s%3N)" "$id" > "$state"
     else
         systemctl --user kill --signal=INT "$unit"
-        notify-send -a ostrobar -u critical "${OB_REC_FAILED:-The recording failed}" "gsr-cli start-replay-recording"
+        rec_failed "$(rec_error _SYSTEMD_INVOCATION_ID="$id")"
     fi
 }
 
@@ -134,6 +140,7 @@ rec_stop() {
         exit 0
     fi
     f=$(jq -r '.file // empty' "$state" 2>/dev/null)
+    run=$(jq -r '.run // empty' "$state" 2>/dev/null)
     if recording && [ "$(jq -r '.portal // false' "$state" 2>/dev/null)" = true ]; then
         g=$(gsr-cli -ipc "$sock" stop-replay-recording 2>/dev/null)   # waits until it's written
         [ -s "$g" ] && mv "$g" "$f"
@@ -151,7 +158,7 @@ rec_stop() {
             folder) xdg-open "${f%/*}" ;;
         esac
     else
-        notify-send -a ostrobar -u critical "${OB_REC_FAILED:-The recording failed}" "$(rec_error -u "$unit" -n 20)"
+        if [ -n "$run" ]; then rec_failed "$(rec_error _SYSTEMD_INVOCATION_ID="$run")"; else rec_failed "$(rec_error -u "$unit" -n 20)"; fi
     fi
 }
 
@@ -164,5 +171,5 @@ case $1 in
             toggle) shift 2; if recording; then rec_stop; else rec_start "$@"; fi ;;
             *) exit 2 ;;
         esac ;;
-    *) sed -n '2,20p' "$self"; exit 2 ;;
+    *) sed -n '2,19p' "$self"; exit 2 ;;
 esac

@@ -162,7 +162,7 @@ CardPill {
             CaptureChoices { width: body.width; chipHeight: Theme.px(22) }
 
             // the last screenshot: a click opens it
-            Item { width: Theme.px(1); height: Theme.px(2); visible: Capture.lastShot !== "" }
+            Item { width: Theme.px(1); height: Theme.px(2); visible: Capture.lastShot !== "" && shotImage.status === Image.Ready }
             Rectangle {
                 visible: Capture.lastShot !== "" && shotImage.status === Image.Ready
                 width: body.width; height: Theme.px(120); radius: Theme.px(8)

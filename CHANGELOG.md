@@ -4,6 +4,15 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **A commented-out capture plugin line stays off**: `-- pcall(hl.plugin.load, …)` in hyprland.lua
+  no longer has the bar load the plugin anyway, and `./install.sh --capture` adds a working line.
+
+- **Two captures in the same second both kept**: a second screenshot (or recording) within the same
+  second overwrote the first; it's now named `…-2`.
+- **A failed recording names its own error**, not an earlier recording's.
+- **Capture rules set after quick changes too**: flipping both capture switches at once, or a Hyprland
+  reload while the rules were being set, could leave Hyprland with the older rule.
+
 - **Captures say why they can't be saved**: a screenshot or recording folder you can't write to
   (`~/Videos` owned by another user) gets a notification naming it and the setting that picks another
   (`shotFolder`, `videoFolder`); before, the screenshot did nothing and the recording seemed to run.

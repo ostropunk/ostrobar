@@ -20,18 +20,22 @@ Singleton {
     function rule(name, ns, hide) {
         return `hl.layer_rule({ name = "${name}", match = { namespace = "^${ns}$" }, no_screen_share = ${hide} })`;
     }
-    function apply() {
-        set.command = ["hyprctl", "eval", rule("ostrobar-capture-bar", "ostrobar", !bar) + "\n"
-                                          + rule("ostrobar-capture-popups", "ostrobar-popups", !notifications)];
-        set.running = true;
+    // a change while the last one is still being set: set again once it's done (a Process already
+    // running doesn't start over, and the newer state would be lost)
+    function apply() { if (set.running) set.again = true; else set.running = true }
+    Process {
+        id: set
+        property bool again: false
+        command: ["hyprctl", "eval", root.rule("ostrobar-capture-bar", "ostrobar", !root.bar) + "\n"
+                                     + root.rule("ostrobar-capture-popups", "ostrobar-popups", !root.notifications)]
+        onExited: if (again) { again = false; running = true }
     }
-    Process { id: set }
     onBarChanged: apply()
     onNotificationsChanged: apply()
     Component.onCompleted: { apply(); ensure.running = true }
     Connections {
         target: Hyprland
-        function onRawEvent(ev) { if (ev.name === "configreloaded") { root.apply(); status.running = true } }
+        function onRawEvent(ev) { if (ev.name === "configreloaded") { root.apply(); root.recheck() } }
     }
 
     // the plugin (elements/scripts/capture-plugin.sh): at the start, built again if Hyprland changed
@@ -42,12 +46,14 @@ Singleton {
     // the switches (All settings → Captures, the capture card): config "captures"
     function setNoBar(on) { Config.setMembers("captures", { noBar: on ? true : null }) }
     function setNoNotifications(on) { Config.setMembers("captures", { noNotifications: on ? true : null }) }
-    function recheck() { status.running = true }
+    function recheck() { if (status.running) status.again = true; else status.running = true }
     Connections { target: Installs; function onSetUpDone() { root.recheck() } }
-    Process { id: ensure; command: ["sh", root.script, "ensure"]; onExited: status.running = true }
+    Process { id: ensure; command: ["sh", root.script, "ensure"]; onExited: root.recheck() }
     Process {
         id: status
+        property bool again: false
         command: ["sh", root.script, "status"]
         stdout: StdioCollector { onStreamFinished: root.plugin = text.trim() }
+        onExited: if (again) { again = false; running = true }
     }
 }
