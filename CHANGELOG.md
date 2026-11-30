@@ -4,6 +4,10 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **The centre row after a layout change**: changing the rows (a config edit, a mode) could leave the
+  centre row's boxes undrawn: a lone `"clock"` there showed nothing. Its list of boxes is now read
+  from what's there each time, not patched by events that came in the wrong order.
+
 - **Side bars**: a bar on the left or right edge, `"barEdge": "left"` (⚙ All settings → Bar) or
   more than one at once: `"bar": { "side": { "left": { "width": "wide", "top": […], "middle": […],
   "bottom": […] } } }`, beside a top or bottom bar or alone. Compact or wide (`"barWidth"`), its

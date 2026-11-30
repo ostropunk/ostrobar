@@ -484,8 +484,12 @@ PanelWindow {
         Repeater {
             id: centerRep
             model: win.layout.center
-            onItemAdded: (i, item) => { const p = centerSection.boxes.slice(); p[i] = item; centerSection.boxes = p }
-            onItemRemoved: (i, item) => { const p = centerSection.boxes.slice(); p[i] = null; centerSection.boxes = p }
+            // the boxes as they are now, from the repeater itself: patched in place by index, a new
+            // layout's removals came after its additions and left the old (gone) boxes in the list,
+            // the new ones out (a lone "clock" in the centre drew nowhere)
+            function refresh() { centerSection.boxes = Array.from({ length: count }, (_, k) => itemAt(k)) }
+            onItemAdded: refresh()
+            onItemRemoved: Qt.callLater(refresh)
             delegate: ConfigBox {
                 required property var modelData
                 required property int index
