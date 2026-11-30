@@ -210,7 +210,7 @@
 
     // Bar modes: another bar while something's going on, for every monitor. A mode turns on while one
     // of its windows ("when": "apps" are window classes, "titles" window titles, as case-insensitive
-    // patterns) is on a screen, or anywhere with "background": true, and off when none is; or by
+    // patterns; "steam": true, any game Steam started) is on a screen, or anywhere with "background": true, and off when none is; or by
     // hand: qs -p … ipc call mode set game ("off": none, "auto": the windows decide). One key for it
     // (a key per mode, Super+G): ipc call mode toggle game: on, it's off until the mode's windows are
     // gone; off, it goes to the mode's window, or starts its "open" and shows the window once it's
@@ -220,7 +220,7 @@
     // (none unless given). Game mode: a game from Steam, Big Picture.
     "modes": {
         "game": {
-            "when": { "apps": ["^steam_app_", "^gamescope$"], "titles": ["Big.?Picture"], "background": true },
+            "when": { "apps": ["^steam_app_", "^gamescope$"], "titles": ["Big.?Picture"], "steam": true, "background": true },
             "bar": { "right": [{ "game": ["notification", "capture", { "sound": { "level": false } }] }] },
             "overlay": false,
             // what `ipc call mode toggle` starts when its windows aren't there (Big Picture)

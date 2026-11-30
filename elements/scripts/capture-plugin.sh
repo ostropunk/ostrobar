@@ -22,8 +22,9 @@ wanted() { grep -qs "ostrobar-capture.so" "${XDG_CONFIG_HOME:-$HOME/.config}/hyp
 fresh() { [ -f "$so" ] && [ "$(cat "$dir/.built-for" 2>/dev/null)" = "$(running)" ]; }
 
 build() {
-    if [ -d "$dir/.git" ]; then
-        git -C "$dir" fetch -q --depth 1 origin "$ref" && git -C "$dir" reset -q --hard FETCH_HEAD || return 1
+    if [ -d "$dir/.git" ]; then          # (the branch it was fetched from, unless another is asked for)
+        r=${OSTROBAR_CAPTURE_REF:-$(git -C "$dir" rev-parse --abbrev-ref HEAD 2>/dev/null || echo main)}
+        git -C "$dir" fetch -q --depth 1 origin "$r" && git -C "$dir" reset -q --hard FETCH_HEAD || return 1
     else
         mkdir -p "${dir%/*}" && git clone -q --depth 1 -b "$ref" "$repo" "$dir" || return 1
     fi

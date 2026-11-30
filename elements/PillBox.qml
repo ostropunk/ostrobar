@@ -73,6 +73,11 @@ Item {
     // noticed), or a pill that needs it anyway
     readonly property bool wantsExclusive: current !== null && ((current.mode === 1 && current.peekKeyboard)
                                                                 || (current.mode === 2 && current.reclaimingKeyboard))
+                                           || (popupClaim && !popupsOut)
+    // a popup's text field just opened (the bell's reply box: CardPill.claimKeyboard): its window takes
+    // the keyboard for a moment, as the click that opened it came while it didn't have it
+    readonly property bool popupClaim: cardPills.some(s => s.needsKeyboard && s.reclaimingKeyboard && !s.open)
+    readonly property bool popupWantsKeyboard: cardPills.some(s => s.needsKeyboard && !s.open)
     // (none while a pill has a window of its own up, a file picker: that window gets the keyboard)
     readonly property bool wantsKeyboard: !(pinnedPill && pinnedPill.grabPaused)
                                           && (pinned || wantsExclusive || cardPills.some(s => s.needsKeyboard))

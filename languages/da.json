@@ -6,6 +6,7 @@
     "locale": "da_DK",      // dates, month and day names
     "decimal": ",",      // 2,4: the decimal mark (the bar's Qt side takes it from the locale)
     "strings": {
+        "Notification from %1: %2": "Notifikation fra %1: %2",
         "Captures": "Skærmoptagelse",
         "Install the capture plugin…": "Installér optagelses-plugin'et…",
         "No bar in captures": "Ingen bjælke i optagelser",

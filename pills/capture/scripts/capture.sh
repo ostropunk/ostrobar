@@ -107,6 +107,11 @@ rec_start() {
 }
 
 rec_stop() {
+    if recording && [ ! -e "$state" ]; then     # still at the screen picker: it doesn't hear SIGINT
+        systemctl --user kill --signal=KILL "$unit"      # then, and nothing's recorded yet to save
+        pkill -n -f '^hyprland-share-picker' 2>/dev/null   # its picker (Hyprland's: the newest) stays up
+        exit 0
+    fi
     f=$(jq -r '.file // empty' "$state" 2>/dev/null)
     if recording && [ "$(jq -r '.portal // false' "$state" 2>/dev/null)" = true ]; then
         g=$(gsr-cli -ipc "$sock" stop-replay-recording 2>/dev/null)   # waits until it's written

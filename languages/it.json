@@ -6,6 +6,7 @@
     "locale": "it_IT",      // dates, month and day names
     "decimal": ",",      // 2,4: the decimal mark (the bar's Qt side takes it from the locale)
     "strings": {
+        "Notification from %1: %2": "Notifica da %1: %2",
         "Captures": "Catture",
         "Install the capture plugin…": "Installa il plugin di cattura…",
         "No bar in captures": "Nessuna barra nelle catture",

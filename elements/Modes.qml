@@ -15,7 +15,7 @@ import Quickshell.Hyprland
 // again by it). For any mode.
 //   "modes": {
 //       "game": {
-//           "when": { "apps": ["^steam_app_", "gamescope"], "titles": ["Big.?Picture"], "background": true },
+//           "when": { "apps": ["^steam_app_", "gamescope"], "titles": ["Big.?Picture"], "steam": true, "background": true },
 //           "bar": { "right": ["notification", "capture", "sound"] },   // its rows; false: no bar
 //           "overlay": true,                                             // over fullscreen windows too
 //           "open": "steam steam://open/bigpicture"                     // what the key starts
@@ -52,8 +52,25 @@ Singleton {
         name: name,
         apps: patterns(modes[name]?.when?.apps, name),
         titles: patterns(modes[name]?.when?.titles, name),
-        background: modes[name]?.when?.background === true
-    })).filter(t => t.apps.length || t.titles.length)
+        background: modes[name]?.when?.background === true,
+        steam: modes[name]?.when?.steam === true
+    })).filter(t => t.apps.length || t.titles.length || t.steam)
+
+    // "steam": true: windows of a game Steam started, whatever their class (a native game has its own,
+    // "Slay the Spire 2"; only Proton's are steam_app_…): its process has SteamGameId. Read again
+    // whenever windows come or go (their addresses, without 0x)
+    property var steamWindows: []
+    readonly property bool wantsSteam: triggers.some(t => t.steam)
+    readonly property int windowCount: Hyprland.toplevels.values.length
+    onWindowCountChanged: if (wantsSteam) steamCheck.restart()
+    onWantsSteamChanged: if (wantsSteam) steamCheck.restart()
+    Timer { id: steamCheck; interval: 300; onTriggered: if (!steamProc.running) steamProc.running = true }
+    Process {
+        id: steamProc
+        command: ["sh", "-c", "hyprctl clients -j | jq -r '.[] | \"\\(.address) \\(.pid)\"' | while read -r a p; do "
+                 + "{ tr '\\0' '\\n' < /proc/$p/environ; } 2>/dev/null | grep -q '^SteamGameId=' && echo \"${a#0x}\"; done"]
+        stdout: StdioCollector { onStreamFinished: root.steamWindows = text.split("\n").filter(s => s) }
+    }
     // the workspaces on a screen: each monitor's, and its open special one
     readonly property var shown: {
         const s = new Set();
@@ -67,8 +84,8 @@ Singleton {
     // a mode's windows (anywhere): its apps' first, then its titles' (a game before Big Picture)
     function windowsOf(t) {
         const all = Hyprland.toplevels.values, cls = w => w.wayland?.appId ?? w.lastIpcObject?.class ?? "";
-        return all.filter(w => t.apps.some(re => re.test(cls(w))))
-                  .concat(all.filter(w => !t.apps.some(re => re.test(cls(w))) && t.titles.some(re => re.test(w.title ?? ""))));
+        const app = w => t.apps.some(re => re.test(cls(w))) || (t.steam && steamWindows.includes(String(w.address).replace(/^0x/, "")));
+        return all.filter(app).concat(all.filter(w => !app(w) && t.titles.some(re => re.test(w.title ?? ""))));
     }
     readonly property string byWindows: {
         if (!triggers.length) return "";

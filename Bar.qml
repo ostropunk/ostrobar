@@ -125,7 +125,8 @@ PanelWindow {
             WlrLayershell.namespace: "ostrobar-popups"
             WlrLayershell.layer: Modes.overlay ? WlrLayer.Overlay : WlrLayer.Top
             // a reply typed into a popup
-            WlrLayershell.keyboardFocus: win.boxes.some(g => g.cardPills.some(s => s.needsKeyboard)) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+            WlrLayershell.keyboardFocus: win.boxes.some(g => g.popupClaim) ? WlrKeyboardFocus.Exclusive
+                                       : win.boxes.some(g => g.popupWantsKeyboard) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
             mask: Region { regions: popupRegions.instances }
             Variants {
                 id: popupRegions

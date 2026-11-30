@@ -27,6 +27,19 @@ CardPill {
     readonly property bool replyHere: Notifs.replying !== null && (open || showToasts)
     needsKeyboard: replyHere
     keepGrab: replyHere
+    // a new popup, said to a screen reader (critical ones at once, the others when it's free), on the
+    // monitor it shows on: who, the title, the text without its markup
+    Connections {
+        target: Notifs
+        function onArrived(n) {
+            if (root.window?.screen?.name !== Notifs.popupScreen) return;
+            const body = A11y.clean(String(n.body ?? "").replace(/<[^>]*>/g, ""));
+            const t = L.t("Notification from %1: %2", A11y.clean(n.appName) || "?", A11y.clean(n.summary)) + (body ? ". " + body : "");
+            root.Accessible.announce(t, n.urgency === NotificationUrgency.Critical ? Accessible.Assertive : Accessible.Polite);
+        }
+    }
+    // the click on Reply came while the bar didn't have the keyboard: take it, so typing goes in at once
+    onReplyHereChanged: if (replyHere) claimKeyboard()
     onGrabCleared: Notifs.replying = null
     function pinIfOpen() { if (open) popover.pin() }
     Connections {

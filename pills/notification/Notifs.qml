@@ -121,9 +121,11 @@ Singleton {
     property var popups: []
     property var replying: null        // the notification whose reply box is open (needs the keyboard)
     property string popupScreen: ""     // the monitor that was focused when the latest one arrived
+    signal arrived(var n)       // a popup came (the bell on popupScreen says it to a screen reader)
     function pop(n) {
         popupScreen = Hyprland.focusedMonitor?.name ?? "";
         popups = [n].concat(popups.filter(p => p !== n)).slice(0, 4);   // replaced → back on top
+        arrived(n);
     }
     function unpop(n) {
         if (!popups.includes(n)) return;

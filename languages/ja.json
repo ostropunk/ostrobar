@@ -12,6 +12,7 @@
     // setups are in English there, and in Japanese in a terminal on the desktop
     "console": false,
     "strings": {
+        "Notification from %1: %2": "%1 からの通知：%2",
         "Captures": "キャプチャ",
         "Install the capture plugin…": "キャプチャプラグインをインストール…",
         "No bar in captures": "キャプチャにバーを入れない",

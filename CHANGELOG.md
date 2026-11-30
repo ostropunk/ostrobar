@@ -4,6 +4,16 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Game mode for every Steam game**: a mode's `"when"` takes `"steam": true`, a window of any game
+  Steam started (its process has `SteamGameId`), whatever its class: native games (Slay the Spire 2)
+  have their own, not `steam_app_…`. The default game mode has it.
+- **New notifications are said to a screen reader** ("Notification from Chat: …"; critical ones at
+  once), on the monitor they show on. Before, Orca said nothing.
+- **Fixed**: a notification's reply box took typing only after a second click into it (the bar
+  didn't have the keyboard when Reply was clicked).
+- **Fixed**: stopping a recording while the screen picker was still up did nothing (the recorder
+  doesn't hear SIGINT then); now it ends, and the picker closes.
+- **Fixed**: the capture plugin's rebuild fetched `main`, not the branch it was installed from.
 - **Captures in the settings**: All settings → Captures and the capture card have "No bar in captures"
   and "No notifications in captures", the capture plugin's state and an install button. While
   something is left out, the capture pill records the screen through the screen picker (the screen

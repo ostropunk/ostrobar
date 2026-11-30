@@ -6,6 +6,7 @@
     "locale": "fi_FI",      // dates, month and day names
     "decimal": ",",      // 2,4: the decimal mark (the bar's Qt side takes it from the locale)
     "strings": {
+        "Notification from %1: %2": "Ilmoitus sovellukselta %1: %2",
         "Captures": "Kaappaukset",
         "Install the capture plugin…": "Asenna kaappausliitännäinen…",
         "No bar in captures": "Ei palkkia kaappauksissa",

@@ -6,6 +6,7 @@
     "locale": "ro_RO",      // dates, month and day names
     "decimal": ",",      // 2,4: the decimal mark (the bar's Qt side takes it from the locale)
     "strings": {
+        "Notification from %1: %2": "Notificare de la %1: %2",
         "Captures": "Capturi",
         "Install the capture plugin…": "Instalează pluginul de captură…",
         "No bar in captures": "Fără bară în capturi",
