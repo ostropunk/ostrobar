@@ -66,14 +66,18 @@ Rectangle {
     Behavior on reveal { NumberAnimation { duration: Theme.anim; easing.type: Easing.OutCubic } }
     readonly property bool present: (shown && !yielded) || reveal > 0
     // its width when shown (while it's hidden too: what bringing it back would take)
-    readonly property real naturalWidth: fixedWidth > 0 ? fixedWidth : Math.ceil(row.implicitWidth) + 2 * padding
+    // (on a side bar: along it, its upright content's height)
+    readonly property bool turned: box?.turned ?? false
+    // (a pill drawing along the bar without text, cava's bars: its own length there too)
+    readonly property real naturalWidth: turned ? (fixedWidth > 0 && row.implicitHeight === 0 ? fixedWidth : Math.ceil(row.implicitHeight) + 2 * padding)
+                                       : fixedWidth > 0 ? fixedWidth : Math.ceil(row.implicitWidth) + 2 * padding
 
     z: 20
     visible: present
     opacity: reveal
     clip: reveal < 1
     width: Math.round(naturalWidth * reveal)
-    height: Theme.pillHeight
+    height: box?.pillThick ?? Theme.pillHeight
     topLeftRadius: box ? box.tabRadius(pill, "tl") : 0
     bottomLeftRadius: box ? box.tabRadius(pill, "bl") : 0
     bottomRightRadius: box ? box.tabRadius(pill, "br") : 0
@@ -84,10 +88,18 @@ Rectangle {
          : hovered ? Theme.bgHigh : Theme.bgRaised
     Behavior on color { ColorAnimation { duration: Theme.ms(150) } }
 
-    Row {
+    // its content; on a side bar turned back upright (the bar's stage is on its side), across the bar,
+    // stacked in rows of sideChars characters (TabRow, Glyph)
+    Item {
+        id: upright
+        readonly property int sideChars: pill.turned ? (pill.box?.window?.sideChars ?? 2) : 0
+        width: pill.turned ? pill.height : pill.width
+        height: pill.turned ? pill.width : pill.height
+        transform: Matrix4x4 { matrix: pill.box ? pill.box.uprightMatrix(upright.width) : Qt.matrix4x4() }
+    TabRow {
         id: row
-        x: pill.fixedWidth > 0 ? Math.round((pill.width - implicitWidth) / 2) : pill.padding
-        height: parent.height
+        x: pill.turned ? Math.round((upright.width - width) / 2) : pill.fixedWidth > 0 ? Math.round((pill.width - implicitWidth) / 2) : pill.padding
+        y: pill.turned ? pill.padding : Math.round((upright.height - height) / 2)
         spacing: Theme.space(1)
         Glyph {
             visible: pill.icon !== ""
@@ -119,6 +131,7 @@ Rectangle {
             text: pill.count
             color: Theme.text
         }
+    }
     }
     MouseArea {
         id: ma

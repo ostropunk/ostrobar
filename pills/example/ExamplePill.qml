@@ -16,8 +16,7 @@ CardPill {
     PillTheme { id: look; name: "example" }
 
     // ── in the bar ──
-    tab: Row {
-        height: parent.height
+    tab: TabRow {
         spacing: Theme.space(1.5)
         Glyph {
             anchors.verticalCenter: parent.verticalCenter

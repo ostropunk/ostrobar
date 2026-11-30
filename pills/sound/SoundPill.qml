@@ -214,9 +214,8 @@ CardPill {
     onCardClicked: m => { if (m.button === Qt.MiddleButton) { root.toggleMute(root.sink); m.accepted = true } }
 
     tab: [
-        Row {
+        TabRow {
             id: pillRow
-            height: Theme.pillHeight
             spacing: Theme.space(1.5)
             Glyph {
                 anchors.verticalCenter: parent.verticalCenter
@@ -238,9 +237,7 @@ CardPill {
                 color: Theme.text
             }
         },
-        WheelArea {   // scroll on the pill: volume
-            x: -root.tabInset; width: root.pillWidth; height: Theme.pillHeight
-            z: 5
+        TabWheel {   // scroll on the pill: volume
             onStep: dir => root.setVol(root.sink, root.vol + dir * 0.05)
         }
     ]

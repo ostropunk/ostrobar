@@ -309,9 +309,8 @@ CardPill {
         MouseArea { id: tbm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tb.clicked() }
     }
 
-    tab: Row {
+    tab: TabRow {
         id: pillRow
-        height: parent.height
         spacing: Theme.space(1.5)
         Glyph {
             id: bell

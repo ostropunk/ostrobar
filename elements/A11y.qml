@@ -1,11 +1,23 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
 // What a screen reader (Orca, over AT-SPI) hears of the bar. The building blocks in elements/ set
 // their Accessible role and name from this, so a pill gets it mostly for free: a pill's
 // `accessibleName` ("Weather") and what its tab shows now ("−1°") make "Weather: −1°".
 Singleton {
+    id: root
+    // a screen reader listening (the accessibility bus's IsEnabled, set while Orca or another assistive
+    // tool is there; a running Orca else): read as the keyboard navigation starts (Bar.qml). With one,
+    // a side bar keeps a top bar's keys: where the bar is matters less than the keys staying the same
+    property bool reader: false
+    function checkReader() { if (!readerCheck.running) readerCheck.running = true }
+    Process {
+        id: readerCheck
+        command: ["sh", "-c", "busctl --user get-property org.a11y.Bus /org/a11y/bus org.a11y.Status IsEnabled 2>/dev/null | grep -q true || pgrep -x orca >/dev/null"]
+        onExited: code => root.reader = code === 0
+    }
     // the text an item shows, its Text children's in order, without the icon glyphs (Nerd Font
     // characters in the private use areas say nothing aloud)
     function textOf(item) {
@@ -17,6 +29,7 @@ Singleton {
                 // (shown as rich text, a line break is <br> and a colour a <font>: their words only)
                 const t = clean(it.text.replace(/<br\s*\/?>/gi, " ").replace(/<\/?(b|i|u|font|span|a|small|big)\b[^>]*>/gi, ""));
                 if (t) out.push(t);
+                return;         // (its text said: not again from what draws it inside, a Glyph's rows)
             }
             for (const c of it.children ?? []) walk(c);
         };

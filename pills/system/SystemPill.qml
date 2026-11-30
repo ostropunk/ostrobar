@@ -34,12 +34,11 @@ CardPill {
 
     // ── in the bar ──
     tabInset: Theme.px(10)
-    tab: Row {
-        height: Theme.pillHeight
+    tab: TabRow {
         spacing: Theme.space(1.5)
         Repeater {
             model: root.compact ? root.show.slice(0, 1) : root.show     // compact: the first one
-            Row {
+            TabRow {
                 required property string modelData
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Theme.space(1)

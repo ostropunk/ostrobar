@@ -4,6 +4,22 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Side bars**: a bar on the left or right edge, `"barEdge": "left"` (⚙ All settings → Bar) or
+  more than one at once: `"bar": { "side": { "left": { "width": "wide", "top": […], "middle": […],
+  "bottom": […] } } }`, beside a top or bottom bar or alone. Compact or wide (`"barWidth"`), its
+  thickness from the font. Every pill stands upright there, its text in rows (21 / 34; a date
+  20 / 26 / · / 11 / · / 30; 55 without its %), longer text scrolling; music's title under ▶, cava's
+  bars across the bar, the lock key's keycap. Cards, the notification popups (in their own window
+  too) and the second row (⋯) open beside it; the narrow-screen steps work along it.
+- **F6 between bars**: in the keyboard navigation (Super+B), F6 / Shift+F6 go on to the next / previous
+  bar on the screen; Super+B starts on one bar (it started all of a screen's). On a side bar ↑/↓
+  move along it; with a screen reader listening, every bar keeps a top bar's keys.
+- **All settings → Keyboard shortcuts**: every shortcut Hyprland has now, with what each does (from
+  hyprland.lua, its comments too), read again whenever Hyprland reloads (an edit shows at once); the
+  bar's own first, in words, and the keys inside the bar.
+- For pills: `TabRow` replaces a tab's `Row` (checked by tests/layout_test.py), `TabWheel` a tab's
+  wheel area; `Glyph` is an item now (its text, colour, font, icon as before).
+
 - **A mode chooses which notifications come**: `"modes": { "game": { "notifications": { "popups":
   ["discord"], "bell": ["discord", "signal"], "critical": true } } }`. While it's on, only those apps
   pop up / show in the bell; the rest wait (a dot on the bell, said with its name to a screen reader)

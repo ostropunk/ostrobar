@@ -42,6 +42,10 @@ Item {
     property int acceptedButtons: Qt.LeftButton
     // on a bottom bar (drawn upside down, Bar.qml): what has to read the right way up is turned back
     property bool flipped: false
+    property int pillThick: Theme.pillHeight    // its strip's thickness (a side bar's pills are thicker)
+    // the content's own flip: as the strip's, except on a side bar, where the owner turns it upright
+    // itself (PillBox: its view keeps its own width and height there)
+    property bool bodyFlipped: flipped
     // keys while the card has focus; Esc closes unless the widget accepts it first
     signal keyPressed(var event)
     // a click on the card's empty space; left pins/unpins unless the widget handles it
@@ -58,13 +62,13 @@ Item {
     default property alias content: body.data
 
     width: open ? cardWidth : boxWidth
-    height: open ? cardHeight : Theme.pillHeight
+    height: open ? cardHeight : mc.pillThick
     HoverHandler { id: hover }
 
     Rectangle {
         id: card
         width: mc.open ? mc.cardWidth : mc.boxWidth
-        height: mc.open ? mc.cardHeight : Theme.pillHeight
+        height: mc.open ? mc.cardHeight : mc.pillThick
         x: mc.place(mc.width, width)
         radius: mc.open ? Theme.cardRadius : Theme.radius
         bottomLeftRadius: mc.squareBottomLeft ? 0 : radius
@@ -123,7 +127,7 @@ Item {
             // (no flip of its own: on the bottom edge the whole box is mirrored, and so is this)
             gradient: Gradient {
                 GradientStop { position: 0.0; color: Theme.bgRaised }
-                GradientStop { position: Math.min(1, Theme.pillHeight / Math.max(1, side.height)); color: Theme.bgRaised }
+                GradientStop { position: Math.min(1, mc.pillThick / Math.max(1, side.height)); color: Theme.bgRaised }
                 GradientStop { position: 1.0; color: mc.color }
             }
         }
@@ -133,7 +137,7 @@ Item {
             id: stripSlot
             x: mc.open && mc.stripAt >= 0 ? mc.stripAt : mc.place(card.width, mc.boxWidth)
             width: mc.boxWidth
-            height: Theme.pillHeight
+            height: mc.pillThick
             transform: Scale { origin.y: stripSlot.height / 2; yScale: mc.flipped ? -1 : 1 }
         }
 
@@ -143,7 +147,7 @@ Item {
             x: mc.place(card.width, mc.cardWidth)
             width: mc.cardWidth
             height: mc.cardHeight
-            transform: Scale { origin.y: body.height / 2; yScale: mc.flipped ? -1 : 1 }
+            transform: Scale { origin.y: body.height / 2; yScale: mc.bodyFlipped ? -1 : 1 }
             opacity: mc.open ? 1 : 0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: Theme.ms(mc.open ? 200 : 80) } }

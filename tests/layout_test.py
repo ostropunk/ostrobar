@@ -4,6 +4,8 @@
   1. A pill's tab draws its text and icons with Glyph (elements/Glyph.qml: sized by what it draws),
      not a plain Text (sized by its advance: a Nerd Font icon reaching past it, a letter's side
      bearing, made a pill's room uneven). MarqueeText, Image, … are fine.
+  3. A pill's tab lays its parts out with TabRow (elements/TabRow.qml), not a plain Row: TabRow is a
+     row on a top or bottom bar and stacks them on a side bar, so the pill reads upright there.
   2. Nothing is placed beside a box's tabs by hand (box.headerLeft / headerRight): CardHeading (a
      card's title) and CardHeaderRow (its buttons, or its own tabs) put it in one place on every card.
 
@@ -19,11 +21,11 @@ HEADER_OK = {"elements/PillBox.qml", "elements/CardHeading.qml", "elements/CardH
 
 
 def block(src, start):
-    """The text of the { … } block that opens at or after `start`."""
-    i = src.index("{", start)
+    """The text of the { … } (or [ … ]) block that opens at or after `start`."""
+    i = min(x for x in (src.find("{", start), src.find("[", start)) if x >= 0)
     depth = 0
     for k in range(i, len(src)):
-        depth += {"{": 1, "}": -1}.get(src[k], 0)
+        depth += {"{": 1, "[": 1, "}": -1, "]": -1}.get(src[k], 0)
         if depth == 0:
             return src[start:k + 1]
     return src[start:]
@@ -39,13 +41,16 @@ for path in files:
     rel = os.path.relpath(path, ROOT)
     src = open(path, encoding="utf-8").read()
     # 1. tabs: `tab:` blocks of pills, and ButtonPill's own content row
-    starts = [m.start() for m in re.finditer(r"\n\s*tab:\s*[A-Z]", src)]
+    starts = [m.start() for m in re.finditer(r"\n\s*tab:\s*[A-Z\[]", src)]
     if rel == "elements/ButtonPill.qml":
         starts.append(src.index("id: row") - 40)
     for st in starts:
         b = block(src, st)
         for m in re.finditer(r"(?<![\w.])Text\s*\{", b):
             bad.append(f"{rel}:{line_of(src, st + m.start())}: a plain Text in a pill's tab: use Glyph")
+        # 3. a plain Row in a tab (TabRow's own file, and ButtonPill's slot, aside)
+        for m in re.finditer(r"(?<![\w.])Row\s*\{", b):
+            bad.append(f"{rel}:{line_of(src, st + m.start())}: a plain Row in a pill's tab: use TabRow (it stacks on a side bar)")
     # 2. beside the tabs by hand
     if rel not in HEADER_OK:
         for m in re.finditer(r"header(Left|Right)", src):

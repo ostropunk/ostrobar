@@ -60,9 +60,8 @@ CardPill {
     peekWidth: root.cardWidth
     peekHeight: root.cardHeight
 
-    tab: Row {
+    tab: TabRow {
         id: pillRow
-        height: Theme.pillHeight
         spacing: Theme.space(1.5)
         Glyph {
             anchors.verticalCenter: parent.verticalCenter

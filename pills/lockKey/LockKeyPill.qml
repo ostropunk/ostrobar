@@ -30,6 +30,8 @@ ButtonPill {
         anchors.centerIn: parent
         anchors.horizontalCenterOffset: root.locked ? -Theme.px(2) : 0     // (room for the lock)
         width: Theme.px(15); height: width; radius: Theme.px(3)
+        // (on a side bar turned back upright in its place: it's square)
+        transform: Matrix4x4 { matrix: root.box ? root.box.uprightMatrix(Theme.px(15)) : Qt.matrix4x4() }
         color: "transparent"
         border.width: Math.max(1, Theme.px(1)); border.color: root.glyphColor
         Behavior on border.color { ColorAnimation { duration: Theme.ms(150) } }
@@ -46,6 +48,7 @@ ButtonPill {
         anchors.rightMargin: Theme.px(3); anchors.topMargin: Theme.px(2)
         text: Theme.icon("locked")
         font.pixelSize: Theme.px(7)
+        transform: Matrix4x4 { matrix: root.box ? root.box.uprightMatrix(width) : Qt.matrix4x4() }
         color: Theme.buttonText
         opacity: 0.8
     }

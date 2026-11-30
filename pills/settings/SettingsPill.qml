@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import qs.elements
 
 // Settings for the whole bar, as a pill for any PillBox:
@@ -113,6 +114,7 @@ CardPill {
         { key: "access",   label: L.t("Accessibility"), icon: "accessibility", page: accessPage },
         { key: "captures", label: L.t("Captures"), icon: "record",      page: capturesPage },
         { key: "bar",      label: L.t("Bar"),      icon: "window",      page: barPage },
+        { key: "keys",     label: L.t("Keyboard shortcuts"), icon: "keyboard", page: keysPage },
         { key: "dateTime", label: L.t("Date and time"), icon: "calendar",    page: dateTimePage },
         { key: "units",    label: L.t("Units"),    icon: "temperature", page: unitsPage },
         { key: "pills",    label: L.t("Pills"),    icon: "app",         page: pillsPage },
@@ -1010,13 +1012,29 @@ CardPill {
                 leftPadding: Theme.space(1.5)
                 spacing: Theme.space(1.5)
                 Repeater {
-                    model: [["top", "Top"], ["bottom", "Bottom"]]
+                    model: [["top", L.t("Top")], ["bottom", L.t("Bottom")], ["left", L.t("Left")], ["right", L.t("Right")]]
                     Chip {
                         required property var modelData
-                        text: L.t(modelData[1])
+                        text: modelData[1]
                         selected: Config.barEdge === modelData[0]
                         accent: Theme.accent
                         onClicked: if (!selected) Config.setValue("barEdge", modelData[0])
+                    }
+                }
+            }
+            CardRow {   // a side bar's width (config.json "barWidth")
+                visible: Config.barEdge === "left" || Config.barEdge === "right"
+                leftPadding: Theme.space(1.5)
+                spacing: Theme.space(1.5)
+                Repeater {
+                    model: [["compact", L.t("Compact"), L.t("A glyph or two characters a row")], ["wide", L.t("Wide"), L.t("A glyph and two characters, or four")]]
+                    Chip {
+                        required property var modelData
+                        text: modelData[1]
+                        accessibleName: modelData[1] + ": " + modelData[2]
+                        selected: (Config.data.barWidth === "wide" ? "wide" : "compact") === modelData[0]
+                        accent: Theme.accent
+                        onClicked: if (!selected) Config.setValue("barWidth", modelData[0])
                     }
                 }
             }
@@ -1424,6 +1442,107 @@ CardPill {
             }
             Gap {}
             Note { text: L.t("Taking one out again: ./install.sh --undo. The bar's own (size, contrast, motion) are in Look as well.") }
+        }
+    }
+
+    // Keyboard shortcuts: every one Hyprland has (elements/scripts/keybinds.py: its list, with what
+    // hyprland.lua says each does; read again after each Hyprland reload, so an edit shows), the bar's
+    // first, then the keys inside the bar while the keyboard drives it
+    // the bar's own calls, said in words (else what the bind runs, as it is)
+    function bindLabel(b) {
+        const d = String(b.does ?? "");
+        const known = {
+            "bar nav": L.t("The keyboard to the bar"),
+            "launcher toggle": L.t("Open the launcher"),
+            "music toggle": L.t("The music card"),
+            "music next": L.t("Next track"),
+            "music previous": L.t("Previous track"),
+            "music playPause": L.t("Play / pause"),
+            "shot area": L.t("Screenshot") + ": " + L.t("Area"),
+            "shot window": L.t("Screenshot") + ": " + L.t("Window"),
+            "shot screen": L.t("Screenshot") + ": " + L.t("Screen"),
+            "record": L.t("Start or stop a recording"),
+            "notifs toggle": L.t("Notifications"),
+            "settings toggle": L.t("All settings")
+        };
+        if (b.bar && known[d]) return known[d];
+        const mode = /^mode toggle (\S+)/.exec(d);
+        if (b.bar && mode) return L.t("Mode: %1", mode[1]);
+        return d;
+    }
+    component KeyRow: Item {        // a shortcut: its keys, and what it does
+        id: kr
+        property string keys
+        property string text
+        property string note: ""
+        readonly property bool navStop: true
+        readonly property bool a11ySpeaks: true
+        Accessible.role: Accessible.StaticText
+        Accessible.name: keys + ": " + text + (note ? ". " + note : "")
+        x: Theme.px(8); width: parent ? parent.width - Theme.px(16) : 0
+        height: Math.max(keyText.height, what.height) + Theme.space(1)
+        Text {
+            id: keyText
+            width: Theme.px(150)
+            text: kr.keys
+            wrapMode: Text.Wrap
+            color: Theme.accent
+            font.family: Theme.font; font.pixelSize: Theme.fs("small"); font.bold: true
+        }
+        Text {
+            id: what
+            x: keyText.width + Theme.space(2); width: kr.width - x
+            text: kr.text + (kr.note ? "  ·  " + kr.note : "")
+            wrapMode: Text.Wrap
+            color: Theme.text
+            font.family: Theme.font; font.pixelSize: Theme.fs("small")
+        }
+    }
+    Component {
+        id: keysPage
+        CardList {
+            id: kp
+            spacing: 0
+            width: parent ? parent.width : 0
+            property var binds: []
+            Process {
+                id: readBinds
+                running: true
+                command: ["python3", Quickshell.shellPath("elements/scripts/keybinds.py")]
+                stdout: StdioCollector { onStreamFinished: { try { kp.binds = JSON.parse(text) } catch (e) { kp.binds = [] } } }
+            }
+            // an edit to hyprland.lua: Hyprland reloads it, and so does this list
+            Connections {
+                target: Hyprland
+                function onRawEvent(ev) { if (ev.name === "configreloaded") readBinds.running = true }
+            }
+            Note { text: L.t("Every keyboard shortcut Hyprland has now, read again whenever hyprland.lua changes.") }
+            Gap {}
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("The bar's") }
+            Repeater {
+                model: kp.binds.filter(b => b.bar)
+                KeyRow { required property var modelData; keys: modelData.keys.join("+"); text: root.bindLabel(modelData) }
+            }
+            Gap {}
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("In the bar, while the keyboard drives it") }
+            Repeater {
+                model: [
+                    [Config.barEdge === "left" || Config.barEdge === "right" ? "↑ ↓" : "← →", L.t("Between the pills (on a side bar ↑ ↓; with a screen reader ← → on every bar)")],
+                    ["↓", L.t("Into the card (away from the bar's edge)")],
+                    ["↑", L.t("Back to the bar")],
+                    ["Tab · Shift+Tab", L.t("Next / previous")],
+                    ["Enter · Space", L.t("Use it")],
+                    ["Esc", L.t("Back, or out of the bar")],
+                    ["F6 · Shift+F6", L.t("To the next / previous bar on this screen")]
+                ].concat(Config.keyboardVim ? [["h j k l", L.t("As the arrow keys")]] : [])
+                KeyRow { required property var modelData; keys: modelData[0]; text: modelData[1] }
+            }
+            Gap {}
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("Hyprland") }
+            Repeater {
+                model: kp.binds.filter(b => !b.bar)
+                KeyRow { required property var modelData; keys: modelData.keys.join("+"); text: root.bindLabel(modelData); note: modelData.description }
+            }
         }
     }
 

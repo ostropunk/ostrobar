@@ -363,9 +363,8 @@ CardPill {
     function people(list) { return (list ?? []).map(a => a.name ? `${a.name} <${a.addr}>` : a.addr).join(", ") }
 
     // ───────── the pill ─────────
-    tab: Row {
+    tab: TabRow {
         id: segRow
-        height: parent.height
         spacing: Theme.space(1)
         Glyph {
             anchors.verticalCenter: parent.verticalCenter

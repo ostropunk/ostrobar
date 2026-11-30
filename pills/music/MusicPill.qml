@@ -32,7 +32,7 @@ CardPill {
     // edges that stay put (the pill's side, the bar's edge), so it grows with the card in any corner
     readonly property bool fromRight: morphing && box.grow === "left"
     readonly property bool fromBottom: morphing && flipped
-    tabInset: morphShown ? Theme.px(28) : Theme.px(9)
+    tabInset: morphShown ? Theme.px(28) : Theme.tabInset
     // (28: the cover and the room on its left; the same room after what's written: 6)
     tabWidth: Math.min(380, 28 + Math.ceil(collapsedText.implicitWidth) + Theme.px(6))
     peekWidth: Theme.card("S")
@@ -61,13 +61,19 @@ CardPill {
     // on its own colour (closed, or morphing), else on a plain tab of an open card
     readonly property bool onPill: morphShown || !(box?.cardShown ?? false)
     readonly property color pillText: onPill ? look.color("text") : Theme.text
+    // between ▶/⏸ and the title: beside it on a top bar, under it on a side bar
+    readonly property int gap: Theme.px(6)
     tab: Item {
-        height: parent.height
+        // (on a side bar: ▶/⏸ on top, the title scrolling under it across the bar, the progress below)
+        height: root.turned ? implicitHeight : parent.height
+        implicitHeight: root.turned ? collapsedText.height + root.gap : 0
+        width: root.turned ? parent.width : implicitWidth
+        implicitWidth: collapsedText.width
         Item {
             id: collapsedText
-            y: Math.round((Theme.pillHeight - height) / 2)
-            height: pillMarquee.implicitHeight
-            implicitWidth: playIcon.width + (root.compact ? 0 : Theme.px(6) + pillMarquee.width)
+            y: root.turned ? 0 : Math.round((Theme.pillHeight - height) / 2)
+            height: root.turned ? playIcon.height + (root.compact ? 0 : root.gap + pillMarquee.implicitHeight) : pillMarquee.implicitHeight
+            implicitWidth: root.turned ? parent.width : playIcon.width + (root.compact ? 0 : root.gap + pillMarquee.width)
             width: implicitWidth
             // ▶ and ⏸ have the same advance width, but the pause bars are drawn off-centre
             // inside it. Centre each glyph on its actual ink (tight bounds) in one fixed box.
@@ -75,6 +81,7 @@ CardPill {
             TextMetrics { id: pauseMetrics; font: glyph.font; text: Theme.icon("pause") }
             Item {
                 id: playIcon
+                x: root.turned ? Math.round((collapsedText.width - width) / 2) : 0
                 readonly property var ink: Music.playing ? playMetrics.tightBoundingRect : pauseMetrics.tightBoundingRect
                 width: Math.ceil(Math.max(playMetrics.tightBoundingRect.width, pauseMetrics.tightBoundingRect.width)) + 2
                 height: glyph.implicitHeight
@@ -96,8 +103,9 @@ CardPill {
             }
             MarqueeText {
                 id: pillMarquee
-                x: playIcon.width + Theme.px(6)
-                width: root.compact ? 0 : Math.min(implicitWidth, Theme.px(320))     // compact (a narrow bar): ▶/⏸ alone
+                x: root.turned ? 0 : playIcon.width + root.gap
+                y: root.turned ? playIcon.height + root.gap : 0
+                width: root.compact ? 0 : root.turned ? collapsedText.width : Math.min(implicitWidth, Theme.px(320))     // compact (a narrow bar): ▶/⏸ alone
                 visible: !root.compact
                 text: (Music.artist ? Music.artist + " - " : "") + Music.title
                 color: root.pillText
@@ -107,10 +115,10 @@ CardPill {
         }
         Rectangle {   // thin progress line along the bottom of the pill (inset from the rounded corners)
             visible: root.onPill
-            x: Theme.px(4) - root.tabInset
-            y: Theme.pillHeight - 2
+            x: root.turned ? Theme.px(4) : Theme.px(4) - root.tabInset
+            y: root.turned ? parent.height - 2 : Theme.pillHeight - 2
             height: Theme.px(2); radius: Theme.px(1)
-            width: Math.round((root.width - Theme.px(8)) * Music.progress)
+            width: Math.round(((root.turned ? parent.width : root.width) - Theme.px(8)) * Music.progress)
             color: root.pillText
             opacity: 0.35
         }

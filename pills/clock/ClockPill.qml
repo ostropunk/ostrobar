@@ -34,7 +34,7 @@ CardPill {
     tabInset: Theme.px(8)      // the same room on both sides (the calendar beside it too)
     tabWidth: Math.ceil(timeRow.implicitWidth) + Theme.px(16)
 
-    tab: Row {
+    tab: TabRow {
         id: timeRow
         y: Math.round((parent.height - height) / 2)
         spacing: Theme.space(2)

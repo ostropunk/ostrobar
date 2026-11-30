@@ -37,13 +37,13 @@ Item {
     // screen: against the edge it would reach past (less the panel margin), or centred when it's
     // wider than that. Cards (slideFor) and a pill's popups (the bell's) both keep to it
     function onScreen(left, w) {
-        const W = window?.width ?? 0, m = Theme.panelMargin;
+        const W = window?.along ?? 0, m = Theme.panelMargin;
         if (!W) return left;
         return w > W - 2 * m ? Math.round((W - w) / 2) : Math.max(m, Math.min(W - m - w, left));
     }
     function slideFor(pill) {
         const w = Math.max(row.width, pill.morphing ? pill.viewWidth + row.width - pill.width : pill.viewWidth);
-        if (!(window?.width)) return 0;
+        if (!(window?.along)) return 0;
         // where the tabs are on the screen, and where the card would be: the box's own place in the
         // window (it never moves as its card opens). Not the tab row's: inside the card it shifts
         // while an overlaid card opens, which slid the card ~its width the wrong way
@@ -54,6 +54,18 @@ Item {
     property color color: Theme.bgSolid    // the closed box (e.g. a muted tint); shown as see-through as the look's opacity
     // on a bottom bar (Bar.qml draws it upside down): the pills, cards and panels turn back upright
     readonly property bool flipped: window?.flipped ?? false
+    // on a side bar (Bar.qml lays it on its side, x↔y): the pills' tabs and the cards' views turn back
+    // upright where they're drawn (CardPill / ButtonPill, cardBody below); its pills are as thick as it
+    readonly property bool turned: window?.vertical ?? false
+    readonly property int pillThick: window?.pillThick ?? Theme.pillHeight
+    // what turns something `w` wide (across the bar) back upright on a side bar, the identity elsewhere:
+    // the left bar's stage is x↔y (so is this), the right one's mirrored too. A pill's tab slot, a card's
+    // body, a pill's own square drawing (the lock key's keycap) use it
+    function uprightMatrix(w) {
+        return window?.edge === "left" ? Qt.matrix4x4(0, 1, 0, 0,  1, 0, 0, 0,  0, 0, 1, 0,  0, 0, 0, 1)
+             : window?.edge === "right" ? Qt.matrix4x4(0, 1, 0, 0,  -1, 0, 0, w,  0, 0, 1, 0,  0, 0, 0, 1)
+             : Qt.matrix4x4();
+    }
     signal clicked(var mouse)               // on the card/box background (any button); left pins unless accepted
     default property alias pills: row.data
 
@@ -101,7 +113,7 @@ Item {
     // open (false while it shrinks back), flipped (bottom edge: the room reaches up) }. Any pill
     // can ask; none needs to know which pill the card is.
     function sideRoomOf(pill) {
-        const c = sideCard ?? (lastSideCard && mc.card.height > Theme.pillHeight + 0.5 ? lastSideCard : null);
+        const c = sideCard ?? (lastSideCard && mc.card.height > pillThick + 0.5 ? lastSideCard : null);
         if (!c || !pill || pill === c) return null;
         const toRight = grow === "right";
         const gap = toRight ? c.x - (pill.x + pill.width) : pill.x - (c.x + c.width);
@@ -114,7 +126,8 @@ Item {
     // the card's top row beside the tabs, free for a view's own header (card coordinates, once open):
     // left of the tabs when it grew leftwards, else right of them
     // (a morphing pill's view is its own part of the card: the other tabs come on top)
-    readonly property int cardWidthFinal: Math.max(row.width, !cardPill ? 0 : cardPill.morphing
+    // (beside a side bar the card is on its side in the bar's stage: along the bar its view's height)
+    readonly property int cardWidthFinal: Math.max(row.width, !cardPill ? 0 : turned ? cardPill.viewHeight : cardPill.morphing
                                                    ? cardPill.viewWidth + row.width - cardPill.width : cardPill.viewWidth)
     // where the tabs sit along the open card's top: by `grow`, less the slide that keeps it on the screen
     readonly property real tabsX: prefTabsX(cardWidthFinal) - (cardShown ? slide : 0)
@@ -133,9 +146,14 @@ Item {
     // the popups in the bar's popup window (Bar.popupWindow; Captures.qml), else in this box
     readonly property var popupWindow: window?.popupWindow ?? null
     readonly property bool popupsOut: popupWindow !== null
-    readonly property real popupTop: Theme.pillHeight + Theme.px(6)       // under the tabs
-    readonly property real reach: Math.max(mc.open ? mc.cardHeight : Theme.pillHeight, bc.reach,
-                                           popupsOut ? 0 : popupLayer.y + popupLayer.height)
+    readonly property real popupTop: pillThick + Theme.px(6)       // under the tabs (beside them on a side bar)
+    // a side bar: where along it the popups start (by their pill, kept on the screen: place())
+    property real popupAlong: 0
+    // …and where that is in a popup window of their own (as the bar's: the side bar's turn, mapped)
+    readonly property rect popupOutRect: turned && popupsOut && window?.mapRect
+        ? window.mapRect(windowX + popupAlong, windowY + popupTop, popupLayer.height, popupLayer.width) : Qt.rect(0, 0, 0, 0)
+    readonly property real reach: Math.max(mc.open ? mc.cardHeight : pillThick, bc.reach,
+                                           popupsOut ? 0 : popupLayer.y + (turned ? popupLayer.width : popupLayer.height))
 
     // an open card is drawn over the other boxes of its row: the box keeps its place and width, so
     // nothing in the bar moves while you hover (pushing them aside made the whole row jump)
@@ -196,6 +214,7 @@ Item {
     readonly property var tabs: { row.children; return [...row.children].filter(k => k.visible && k.width > 0 && k.box !== undefined) }
     // a pill can morph (CardPill.morph) at the edge its card grows away from: nothing under its card
     function canMorph(pill) {
+        if (turned) return false;
         return grow === "right" ? tabs[tabs.length - 1] === pill : grow === "left" ? tabs[0] === pill : false;
     }
     function sideOf(item) {   // which side of the open card's own pill `item` is on
@@ -237,10 +256,11 @@ Item {
                 s.popup.parent = popupLayer;
                 // under its tab, kept on the screen as a card is (onScreen): near an edge (the game
                 // bar's bell at the right) it moves in until it fits
-                s.popup.x = Qt.binding(() => {
-                    const at = s.x + row.x + (row.parent ? row.parent.x : 0) + mc.x + mc.card.x;
-                    return box.onScreen(box.windowX + at, s.popup.width) - box.windowX;
-                });
+                // (on a side bar the layer itself goes along the bar to its pill, kept on the screen, and
+                // stands upright beside it: the popup at its left edge)
+                const at = () => s.x + row.x + (row.parent ? row.parent.x : 0) + mc.x + mc.card.x;
+                s.popup.x = Qt.binding(() => box.turned ? 0 : box.onScreen(box.windowX + at(), s.popup.width) - box.windowX);
+                if (box.turned) box.popupAlong = Qt.binding(() => box.onScreen(box.windowX + at(), popupLayer.height) - box.windowX);
             }
         }
     }
@@ -253,6 +273,8 @@ Item {
         id: mc
         x: box.overlay ? (box.grow === "right" ? 0 : box.grow === "left" ? row.width - width : Math.round((row.width - width) / 2)) : 0
         flipped: box.flipped
+        bodyFlipped: box.flipped && !box.turned
+        pillThick: box.pillThick
         lit: box.lit && box.cardShown   // its own frame; a panel is outlined below, with box and bridge
         // a morphing pill's card: only from the pill onwards
         litLeft: box.sideBefore
@@ -268,8 +290,11 @@ Item {
         // a view keeps its top row for the box's tabs; on a bottom bar they're at the card's other end
         // (the view itself stays upright): a tab row more there, so its last line isn't under them.
         // A morphing pill places its view itself (CardPill.bodyRect)
-        cardHeight: box.cardPill ? box.cardPill.viewHeight + (box.flipped && !box.cardPill.morphing ? Theme.pillHeight : 0) : Theme.pillHeight
-        strip: Row { id: row; height: Theme.pillHeight }
+        // beside a side bar: away from it, the tab column and then the view's width
+        cardHeight: !box.cardPill ? box.pillThick
+                  : box.turned ? box.cardPill.viewWidth + box.pillThick
+                  : box.cardPill.viewHeight + (box.flipped && !box.cardPill.morphing ? Theme.pillHeight : 0)
+        strip: Row { id: row; height: box.pillThick }
         // a panel's bridge meeting the box's edge: square that corner
         onToggleRequested: if (box.current) box.current.togglePin()
         onDismissRequested: if (box.current) box.current.close()
@@ -280,7 +305,18 @@ Item {
             if (!m.accepted && box.current) box.current.cardClicked(m);
         }
 
-        Item { id: cardBody; anchors.fill: parent }
+        // the views go here. Beside a side bar the card lies on its side in the bar's stage: this turns
+        // them upright, their own width and height on the screen, past the tab column
+        Item {
+            id: cardBody
+            readonly property real off: box.turned ? box.pillThick : 0
+            y: off
+            width: box.turned ? parent.height - off : parent.width
+            height: box.turned ? parent.width : parent.height
+            // stage (x along, y away) ← view (x across the screen, y down it): the left bar's stage is
+            // x↔y already (the view x↔y back), the right one's mirrored too
+            transform: Matrix4x4 { matrix: box.uprightMatrix(cardBody.width) }
+        }
     }
 
     BridgeCard {
@@ -397,10 +433,14 @@ Item {
         id: popupLayer
         z: 5
         parent: box.popupsOut ? box.popupWindow.contentItem : box
-        x: box.popupsOut ? box.windowX : 0
-        y: !box.popupsOut ? box.popupTop
+        x: box.turned ? (box.popupsOut ? box.popupOutRect.x : box.popupAlong) : box.popupsOut ? box.windowX : 0
+        y: box.turned ? (box.popupsOut ? box.popupOutRect.y : box.popupTop)
+           : !box.popupsOut ? box.popupTop
            : box.flipped ? box.popupWindow.height - box.windowY - box.popupTop - height : box.windowY + box.popupTop
-        transform: Scale { origin.y: popupLayer.height / 2; yScale: box.flipped && !box.popupsOut ? -1 : 1 }
+        transform: [
+            Scale { origin.y: popupLayer.height / 2; yScale: box.flipped && !box.popupsOut ? -1 : 1 },
+            Matrix4x4 { matrix: box.turned && !box.popupsOut ? box.uprightMatrix(popupLayer.width) : Qt.matrix4x4() }
+        ]
         width: childrenRect.x + childrenRect.width
         height: childrenRect.y + childrenRect.height
     }

@@ -44,9 +44,8 @@ CardPill {
     peekHeight: root.cardHeight
 
     tab: [
-        Row {
+        TabRow {
             id: pillRow
-            height: Theme.pillHeight
             spacing: Theme.space(1.5)
             Glyph {
                 anchors.verticalCenter: parent.verticalCenter
@@ -62,9 +61,7 @@ CardPill {
                 icon: !Brightness.screen
             }
         },
-        WheelArea {   // scroll on the pill: brightness
-            x: -root.tabInset; width: root.pillWidth; height: Theme.pillHeight
-            z: 5
+        TabWheel {   // scroll on the pill: brightness
             onStep: dir => Brightness.step(Brightness.screen ? "screen" : "keyboard", dir)
         }
     ]

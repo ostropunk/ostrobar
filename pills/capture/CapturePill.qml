@@ -38,8 +38,7 @@ CardPill {
     Timer { id: recLater; property string mode: ""; interval: 350; onTriggered: Capture.record(mode, "") }
 
     tabInset: Theme.px(10)
-    tab: Row {
-        height: Theme.pillHeight
+    tab: TabRow {
         spacing: Theme.space(1.5)
         Glyph {
             anchors.verticalCenter: parent.verticalCenter

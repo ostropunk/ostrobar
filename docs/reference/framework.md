@@ -195,7 +195,7 @@ A pill that opens something. It has three modes:
 
 ```qml
 CardPill {
-    tab: Row { height: parent.height; spacing: Theme.space(1.5); Glyph { … } }   // what's in the box
+    tab: TabRow { spacing: Theme.space(1.5); Glyph { … } }   // what's in the box (TabRow: see below)
     peekView: Component { Item { width: root.peekWidth; height: root.peekHeight; … } }   // built as it opens
     peekWidth: Theme.card("S"); peekHeight: Theme.px(300)          // peekStyle: "card"
     fullView: Component { Item { width: parent ? parent.width : 0; height: parent ? parent.height : 0; … } }
@@ -386,7 +386,10 @@ Super+B ([keys](keys.md#the-bar-superb)) works with every pill without extra cod
 long as it follows a few conventions:
 
 - **Pills**: every `CardPill` with a `peek` or a `full`, and every clickable `ButtonPill` (a workspace, the
-  music client, a tray icon; nested ones too), ordered left to right on the screen. Enter / Space on a
+  music client, a tray icon; nested ones too), ordered along the bar (top to bottom on a side bar, where
+  ↑/↓ move between them, the arrow away from the bar goes in and the one towards it back out; with a
+  screen reader listening every bar takes a top bar's keys). F6 / Shift+F6: the next / previous bar on
+  the screen. Enter / Space on a
   button pill clicks it after the navigation has ended, so a window it opens gets the keyboard.
 - **Using an element** (Enter or Space): it's used and the keyboard stays on it. An action that closes
   its card (opening an app) ends the navigation, for the same reason.
@@ -457,6 +460,14 @@ In `elements/`, used by `PillBox`; useful on their own for something that isn't 
   `atLeftEdge` / `atRightEdge`. Signal: `keyPressed`.
 - **`Bridge`**: just the shape: a neck with concave flares into the box above (`flareTop` 5)
   and the panel below (`flareBottom` 9), the panel's border carried up the lower flares.
+- **A pill's tab on every edge**: `TabRow` instead of a `Row` (tests/layout_test.py checks): its parts
+  in a row on a top or bottom bar, stacked on a side bar, each centred. A `Glyph` on a side bar stands
+  its text in rows of the bar's characters (`sideChars`: 2 compact, 4 wide; times, dates, numbers in
+  pieces, words up to three rows) or scrolls it along one; a screen reader hears its text as given.
+  `CardPill` / `ButtonPill` turn the tab upright there (`PillBox.uprightMatrix(w)`: the one quarter
+  turn, also for a card's body, the popups, and a pill's own square drawing like the lock key's
+  keycap), its length the content's plus the pill's inset. `TabWheel { onStep: … }`: the mouse wheel
+  over the whole pill on any edge, not counted in its size.
 - **A pill's text and icons**: `Glyph`, a `Text` sized by what it draws (its ink), not its advance
   width: a Nerd Font icon often reaches past its advance on one side, a letter has side bearings,
   which made a pill's room uneven. Any text: words, other scripts, emoji, a fallback font's glyphs.

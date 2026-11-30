@@ -10,6 +10,7 @@ import qs.elements
 // ostrobar — a themeable Quickshell bar for Hyprland, built from pills (see README.md).
 // run:  qs -p ~/.config/quickshell/ostrobar
 ShellRoot {
+    id: root
     // the rules run whether or not a pill shows them (config.json "rules")
     readonly property bool rules: Rules.on
     readonly property bool captures: Captures.splitPopups
@@ -22,25 +23,46 @@ ShellRoot {
         // config change that keeps them keeps the bars (new objects would make them anew)
         model: Quickshell.screens.filter(s => Config.wantsBar(s.name))
                                  .reduce((all, s) => all.concat(Config.edgesFor(s.name).map(e => `${s.name} ${e}`)), [])
-        delegate: Bar {}
+        delegate: Bar { id: bar; onNavHandOver: dir => root.handOver(bar, dir) }
     }
 
     // Where every segment is, for tests (so a test finds the bell or the weather pill
     // whatever the layout):  qs -p ~/.config/quickshell/ostrobar ipc call bar pills
     // → JSON: [{ screen, type, text, x, y, width, height, card, peek }], x/y on the whole desktop
+    // a screen's bars in the order the keyboard goes through them (F6): top, the sides, bottom
+    function barsOn(screen) {
+        const order = ["top", "left", "right", "bottom"];
+        return bars.instances.filter(b => b.screen === screen).sort((a, b) => order.indexOf(a.edge) - order.indexOf(b.edge));
+    }
+    // F6 / Shift+F6 in a bar's navigation: on to the next (previous) bar on its screen
+    function handOver(from, dir) {
+        const list = barsOn(from.screen);
+        if (list.length < 2) return;
+        const to = list[(list.indexOf(from) + dir + list.length) % list.length];
+        from.stopNav();
+        to.startNav();
+    }
+    // where a bar's window is on the desktop: from its screen's corner, at its edge (a side bar
+    // between the top and bottom bars there, if any)
+    function barAt(b) {
+        const sx = b.screen?.x ?? 0, sy = b.screen?.y ?? 0, sw = b.screen?.width ?? 0, sh = b.screen?.height ?? 0;
+        const below = bars.instances.filter(o => o.screen === b.screen && o.edge === "bottom").reduce((m, o) => Math.max(m, o.barThick), 0);
+        return b.edge === "bottom" ? { x: sx, y: sy + sh - b.height }
+             : b.vertical ? { x: b.edge === "right" ? sx + sw - b.width : sx, y: sy + sh - below - b.height }
+             : { x: sx, y: sy };
+    }
     IpcHandler {
         target: "bar"
         // the keyboard to the bar on the focused monitor, or back (Super+B; Bar.qml)
         // → what it did: "on <monitor> <pill>" or "off" (for tests)
+        // (a screen with more than one bar: on the first of them, top before the sides; F6 to the others)
         function nav(): string {
-            let out = "off";
-            for (const b of bars.instances) {
-                if (b.screen?.name === Hyprland.focusedMonitor?.name) {
-                    b.toggleNav();
-                    if (b.navActive) out = `on ${b.screen.name} ${b.navPill?.objectName ?? "?"}`;
-                } else b.stopNav();
-            }
-            return out;
+            const here = root.barsOn(Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? null);
+            const on = here.some(b => b.navActive);
+            for (const b of bars.instances) b.stopNav();
+            if (on || !here.length) return "off";
+            here[0].startNav();
+            return here[0].navActive ? `on ${here[0].screen.name} ${here[0].navPill?.objectName ?? "?"}` : "off";
         }
         // straight to a pill (its name, as `pills` lists it; the first of that name on the focused monitor),
         // the navigation turned on if it's off (for tests: devtools/check-pill.py) → as nav(), or "no pill …"
@@ -63,8 +85,9 @@ ShellRoot {
         function navKey(key: string): string {
             const keys = { left: Qt.Key_Left, right: Qt.Key_Right, up: Qt.Key_Up, down: Qt.Key_Down,
                            space: Qt.Key_Space, enter: Qt.Key_Return, esc: Qt.Key_Escape, tab: Qt.Key_Tab,
-                           backtab: Qt.Key_Backtab, home: Qt.Key_Home, end: Qt.Key_End, pageUp: Qt.Key_PageUp, pageDown: Qt.Key_PageDown };
-            for (const b of bars.instances) {
+                           backtab: Qt.Key_Backtab, home: Qt.Key_Home, end: Qt.Key_End, pageUp: Qt.Key_PageUp, pageDown: Qt.Key_PageDown,
+                           f6: Qt.Key_F6, "shift+f6": -6 };
+            for (const b of bars.instances.slice()) {
                 if (!b.navActive) continue;
                 if (keys[key] !== undefined) b.navKey(keys[key]);
                 else if ((key.startsWith("key:") || key === "delete") && b.navLevel !== "bar" && b.navPill?.open) {
@@ -74,7 +97,11 @@ ShellRoot {
                     Qt.callLater(b.navResync);
                 }
                 else if (key.startsWith("type:")) { if (!b.navType(key.slice(5)) && b.navLevel === "typing") b.navItem.insert(b.navItem.cursorPosition, key.slice(5)) }
-                if (!b.navActive) return "off";
+                if (!b.navActive) {
+                    // (F6: on another bar now; say where)
+                    const to = root.barsOn(b.screen).find(o => o.navActive);
+                    return to ? `${to.edge} bar: ${to.navPill?.objectName ?? "?"} says "${to.navSpoken()}"` : "off";
+                }
                 const it = b.navItem;
                 const what = !it ? "" : b.isSlider(it) ? ` slider=${it.value ?? it.v ?? ""}` : b.isField(it) ? ` field="${it.text}"` : ` button@${Math.round(it.mapToItem(null, 0, 0).x)},${Math.round(it.mapToItem(null, 0, 0).y)} ${Math.round(it.width)}x${Math.round(it.height)} in ${String(it.parent).replace(/\(0x[0-9a-f]+\)/, "")}`;
                 // (#n: its place in the card's reading order, the same however the card has scrolled)
@@ -104,10 +131,12 @@ ShellRoot {
             for (const b of bars.instances)
                 for (const g of b.boxes)
                     for (const s of g.tabs) {
-                        const p = s.mapToItem(null, 0, 0);
+                        // its rectangle in the window (both corners: a side bar's is turned), then on the desktop
+                        const p = s.mapToItem(null, 0, 0), q = s.mapToItem(null, s.width, s.height);
+                        const at = root.barAt(b);
                         out.push({ screen: b.screen?.name ?? "", type: s.objectName || "?", text: s.text ?? "",
-                                   x: Math.round((b.screen?.x ?? 0) + p.x), y: Math.round((b.screen?.y ?? 0) + (b.flipped ? (b.screen?.height ?? 0) - b.height : 0) + p.y),
-                                   width: Math.round(s.width), height: Math.round(s.height),
+                                   x: Math.round(at.x + Math.min(p.x, q.x)), y: Math.round(at.y + Math.min(p.y, q.y)),
+                                   width: Math.round(Math.abs(q.x - p.x)), height: Math.round(Math.abs(q.y - p.y)),
                                    card: s.peek !== undefined, peek: !!s.hasPeek });
                         if (g.cardShown && g.current === s) {   // its open card, on the screen (still_test.sh)
                             const c = g.card.card, q = c.mapToItem(null, 0, 0);

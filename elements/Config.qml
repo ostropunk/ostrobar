@@ -92,7 +92,7 @@ Singleton {
             for (const k of Object.keys(node)) {
                 const v = node[k];
                 if (Array.isArray(v)) namesIn(v, out);
-                else if (v && typeof v === "object" && !["left", "center", "right", ...edges].includes(k) && !(k in (data.monitors ?? {}))) out.add(k);
+                else if (v && typeof v === "object" && !["left", "center", "right", "middle", "side", ...edges].includes(k) && !(k in (data.monitors ?? {}))) out.add(k);
                 else if (v && typeof v === "object") namesIn(v, out);
             }
         return out;
@@ -302,7 +302,7 @@ Singleton {
     readonly property bool hoverPeek: data.hoverPeek !== false
     // where the rows given straight go ("bar": { "left": … }): "top" or "bottom" (the ⚙ card's switch).
     // An edge's own rows ("bar": { "bottom": { … } }) are on that edge whatever this says
-    readonly property string barEdge: data.barEdge === "bottom" ? "bottom" : "top"
+    readonly property string barEdge: ["bottom", "left", "right"].includes(data.barEdge) ? data.barEdge : "top"
     // what screen captures leave out (Captures.qml): the bar, the notifications
     readonly property bool captureBar: data.captures?.noBar !== true
     readonly property bool captureNotifications: data.captures?.noNotifications !== true
@@ -588,27 +588,38 @@ Singleton {
     function layoutOf(screen) {
         if (Modes.bar && typeof Modes.bar === "object") return Modes.bar;
         const own = data.monitors?.[screen];
-        return own && typeof own === "object" && ["left", "center", "right", ...edges].some(k => k in own) ? own : (data.bar ?? {});
+        return own && typeof own === "object" && ["left", "center", "right", "side", ...edges].some(k => k in own) ? own : (data.bar ?? {});
     }
     // where a screen's rows given straight go: its own "barEdge" under "monitors", else the bar's
     function edgeOf(screen) {
         const e = data.monitors?.[screen]?.barEdge;
-        return e === "top" || e === "bottom" ? e : barEdge;
+        return ["top", "bottom", "left", "right"].includes(e) ? e : barEdge;
     }
     // the edges a screen has a bar on: an edge's own rows ("bottom": { "left": … }), and barEdge for
     // rows given straight (the form without an edge: { "left": …, "center": …, "right": … }), unless
     // that edge has rows of its own
+    // (and the side bars: "side": { "left": { "width": "compact", "top": …, "middle": …, "bottom": … } })
     readonly property var edges: ["top", "bottom"]
+    readonly property var sides: ["left", "right"]
+    function sideOf(l, side) { const s = l.side?.[side]; return s && typeof s === "object" && !Array.isArray(s) ? s : null }
     function edgesFor(screen) {
         const l = layoutOf(screen);
         const out = edges.filter(e => l[e] && typeof l[e] === "object" && !Array.isArray(l[e]));
+        const sideBars = sides.filter(e => sideOf(l, e));
         const e = edgeOf(screen);
-        if (["left", "center", "right"].some(r => Array.isArray(l[r])) && !out.includes(e)) out.unshift(e);
-        return out.length ? out : [e];
+        // (rows given straight go to barEdge: a side too, unless that side has rows of its own)
+        if (["left", "center", "right"].some(r => Array.isArray(l[r])) && !out.includes(e) && !sideBars.includes(e)) {
+            if (sides.includes(e)) sideBars.push(e); else out.unshift(e);
+        }
+        return (out.length || !sideBars.length ? (out.length ? out : [e]) : []).concat(sideBars);
     }
+    // a side bar's width: "compact" (a glyph, or two characters, a row) or "wide" (four)
+    // (rows given straight on a side, "barEdge": "left": config.json's "barWidth")
+    function sideWidth(screen, side) { return (sideOf(layoutOf(screen), side)?.width ?? data.barWidth) === "wide" ? "wide" : "compact" }
     function layoutFor(screen, edge) {
         const all = layoutOf(screen);
-        const own = all[edge ?? edgeOf(screen)];
+        const side = sides.includes(edge) ? sideOf(all, edge) : null;
+        const own = side ? { left: side.top, center: side.middle, right: side.bottom } : all[edge ?? edgeOf(screen)];
         const l = own && typeof own === "object" && !Array.isArray(own) ? own : all;
         const rev = revision;
         const row = r => boxes(r).map(b => Object.assign(b, { revision: rev }));

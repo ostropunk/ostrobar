@@ -50,9 +50,13 @@
     // name ("launcher"). Also in the ⚙ settings card.
     "keyboardStart": "last",
 
-    // where the bar is: "top" or "bottom" of the screen. Also in the ⚙ settings card. For bars on both
-    // edges at once, give an edge its own rows: "bar": { "top": { "left": … }, "bottom": { "left": … } }
+    // where the bar is: "top" or "bottom" of the screen, or a side: "left", "right" (its rows then
+    // run top, middle, bottom: "left", "center", "right" as given). Also in ⚙ All settings → Bar. For
+    // more bars at once, give an edge its own rows: "bar": { "top": { "left": … }, "bottom": { … },
+    // "side": { "left": { "width": "wide", "top": […], "middle": […], "bottom": […] } } }
     "barEdge": "top",
+    // a side bar's width: "compact" (a glyph or two characters a row) or "wide" (a glyph and two, or four)
+    "barWidth": "compact",
 
     // How times and dates read, on every pill; "" follows the language. "clock": "24h" or "12h".
     // "date": "iso" (2026-11-25), "dmy" (25/11/2026), "mdy" (11/25/2026), "dots" (25.11.2026), "long"

@@ -11,19 +11,37 @@ PanelWindow {
     required property var modelData         // "<monitor> <edge>" (shell.qml)
     readonly property string edge: String(modelData).split(" ").pop()
     screen: Quickshell.screens.find(s => s.name === String(modelData).split(" ").slice(0, -1).join(" ")) ?? null
-    // a bar on the bottom edge is the top one mirrored: everything is laid out and drawn as on top
-    // (in `stage`), then flipped upside down as a whole; what has to read the right way up (the
-    // pills, a card's content) is flipped back where it's drawn (PillBox `flipped`)
+    // every bar is laid out and drawn as the top one (in `stage`): along it x, away from the edge y.
+    // On the bottom edge that's flipped upside down as a whole; on a side ("side": "left"/"right" in
+    // config.json) turned onto its side: x↔y, the right one mirrored too. What has to read the right
+    // way (the pills, a card's content) is turned back where it's drawn (PillBox `flipped`, `turned`)
     readonly property bool flipped: edge === "bottom"
+    readonly property bool vertical: edge === "left" || edge === "right"
+    readonly property bool wide: vertical && Config.sideWidth(screen?.name ?? "", edge) === "wide"
+    // the bar's own lengths: along it, across it (the window's), and its strip (reserved on the screen)
+    readonly property real along: vertical ? height : width
+    readonly property real across: vertical ? width : height
+    // a side bar's thickness, from the bar's font: compact, a glyph or two characters a row; wide, a
+    // glyph and two, or four; with a tab's insets and the bar's own margin (never thinner than a top bar)
+    FontMetrics { id: barFont; font.family: Theme.font; font.pixelSize: Theme.fontSize }
+    readonly property real rowNeed: wide ? Math.max(barFont.advanceWidth("0000"), Theme.iconSize + Theme.space(1) + barFont.advanceWidth("00"))
+                                         : Math.max(barFont.advanceWidth("00"), Theme.iconSize)
+    // a pill across the bar (its tab's thickness): a top bar's pill height, or the side bar's less its margin
+    readonly property int pillThick: barThick - (Theme.barHeight - Theme.pillHeight)
+    // a side bar's characters a row (Glyph, TabRow: the pills' text stands upright in rows); 0 elsewhere
+    readonly property int sideChars: !vertical ? 0 : wide ? 4 : 2
+    readonly property int barThick: !vertical ? Theme.barHeight
+        : Math.max(Theme.barHeight, Math.ceil(rowNeed + 2 * Theme.tabInset + Theme.barHeight - Theme.pillHeight))
 
-    anchors { top: !flipped; bottom: flipped; left: true; right: true }
-    // room for the tallest card (sound with many devices/apps), or as far down as a PillBox's
-    // card or panel reaches (the mail client full screen); only the bar strip is reserved, and the
-    // mask lets clicks fall through everywhere else
-    implicitHeight: Math.min(screen?.height ?? 1440,
-                             Math.max(Theme.barHeight + 900, ...boxes.map(g => Math.ceil(g.windowY + g.reach) + 10)))
+    anchors { top: edge !== "bottom"; bottom: edge !== "top"; left: edge !== "right"; right: edge !== "left" }
+    // room for the tallest card (sound with many devices/apps), or as far as a PillBox's card or
+    // panel reaches (the mail client full screen); only the bar strip is reserved, and the mask lets
+    // clicks fall through everywhere else
+    readonly property real reachNeeded: Math.max(barThick + 900, ...boxes.map(g => Math.ceil(g.windowY + g.reach) + 10))
+    implicitHeight: vertical ? 0 : Math.min(screen?.height ?? 1440, reachNeeded)
+    implicitWidth: vertical ? Math.min(screen?.width ?? 2560, reachNeeded) : 0
     exclusionMode: ExclusionMode.Normal
-    exclusiveZone: Theme.barHeight
+    exclusiveZone: barThick
     color: "transparent"
 
     WlrLayershell.namespace: "ostrobar"
@@ -69,8 +87,15 @@ PanelWindow {
         });
     }
     // each box's input areas: the card (with its pills), the bridge, the panel, the popups
-    // a y in the stage → in the window (the bottom bar's stage is upside down)
-    function regionY(y, h) { return flipped ? height - y - h : y }
+    // a rectangle in the stage → in the window (the bottom bar's stage is upside down, a side bar's
+    // on its side): for the input mask
+    function mapRect(x, y, w, h) {
+        const sx = x - (vertical ? stage.scrollX : 0);
+        return edge === "bottom" ? Qt.rect(x, height - y - h, w, h)
+             : edge === "left" ? Qt.rect(y, sx, h, w)
+             : edge === "right" ? Qt.rect(width - y - h, sx, h, w)
+             : Qt.rect(x, y, w, h);
+    }
     Variants {
         id: boxRegions
         model: win.boxes
@@ -78,28 +103,26 @@ PanelWindow {
             id: gr
             required property var modelData
             Region {
-                x: gr.modelData.windowX + gr.modelData.card.x
-                y: win.regionY(gr.modelData.windowY + gr.modelData.card.y, gr.modelData.card.height)
-                width: gr.modelData.visible ? gr.modelData.card.width : 0
-                height: gr.modelData.card.height
+                readonly property rect r: win.mapRect(gr.modelData.windowX + gr.modelData.card.x, gr.modelData.windowY + gr.modelData.card.y,
+                                                      gr.modelData.visible ? gr.modelData.card.width : 0, gr.modelData.card.height)
+                x: r.x; y: r.y; width: r.width; height: r.height
             }
             Region {
-                x: gr.modelData.windowX + gr.modelData.bridge.x
-                y: win.regionY(gr.modelData.windowY + gr.modelData.bridge.y, gr.modelData.bridge.height)
-                width: gr.modelData.bridge.visible ? gr.modelData.bridge.width : 0
-                height: gr.modelData.bridge.height
+                readonly property rect r: win.mapRect(gr.modelData.windowX + gr.modelData.bridge.x, gr.modelData.windowY + gr.modelData.bridge.y,
+                                                      gr.modelData.bridge.visible ? gr.modelData.bridge.width : 0, gr.modelData.bridge.height)
+                x: r.x; y: r.y; width: r.width; height: r.height
             }
             Region {
-                x: gr.modelData.windowX + gr.modelData.panel.x
-                y: win.regionY(gr.modelData.windowY + gr.modelData.panel.y, gr.modelData.panel.height)
-                width: gr.modelData.panel.visible ? gr.modelData.panel.width : 0
-                height: gr.modelData.panel.height
+                readonly property rect r: win.mapRect(gr.modelData.windowX + gr.modelData.panel.x, gr.modelData.windowY + gr.modelData.panel.y,
+                                                      gr.modelData.panel.visible ? gr.modelData.panel.width : 0, gr.modelData.panel.height)
+                x: r.x; y: r.y; width: r.width; height: r.height
             }
             Region {
-                x: gr.modelData.windowX + gr.modelData.popups.x
-                y: win.regionY(gr.modelData.windowY + gr.modelData.popups.y, gr.modelData.popups.height)
-                width: gr.modelData.popupsOut ? 0 : gr.modelData.popups.width
-                height: gr.modelData.popups.height
+                readonly property rect r: win.mapRect(gr.modelData.windowX + gr.modelData.popups.x, gr.modelData.windowY + gr.modelData.popups.y,
+                                                      // (a side bar's popups stand upright: on its side in the stage)
+                                                      gr.modelData.popupsOut ? 0 : win.vertical ? gr.modelData.popups.height : gr.modelData.popups.width,
+                                                      win.vertical ? gr.modelData.popups.width : gr.modelData.popups.height)
+                x: r.x; y: r.y; width: r.width; height: r.height
             }
         }
     }
@@ -117,9 +140,11 @@ PanelWindow {
         PanelWindow {
             id: pw
             screen: win.screen
-            anchors { top: !win.flipped; bottom: win.flipped; left: true; right: true }
-            // as far down as the lowest popup reaches
-            implicitHeight: Math.max(Theme.barHeight, ...win.boxes.map(g => Math.ceil(g.windowY + g.popupTop + g.popups.height) + 10))
+            // on the bar's edge: a top or bottom bar's as wide as the screen, as far down as the lowest
+            // popup reaches; a side bar's as the bar's own window (the popups placed as there: PillBox)
+            anchors { top: win.edge !== "bottom"; bottom: win.edge !== "top"; left: win.edge !== "right"; right: win.edge !== "left" }
+            implicitHeight: win.vertical ? 0 : Math.max(win.barThick, ...win.boxes.map(g => Math.ceil(g.windowY + g.popupTop + g.popups.height) + 10))
+            implicitWidth: win.vertical ? win.width : 0
             exclusionMode: ExclusionMode.Ignore     // from the screen's edge, as the bar's window
             color: "transparent"
             WlrLayershell.namespace: "ostrobar-popups"
@@ -141,9 +166,8 @@ PanelWindow {
     }
     // while the bar scrolls: the whole strip, so the wheel over a gap reaches it
     property Region stripRegion: Region {
-        y: win.regionY(0, Theme.barHeight)
-        width: stage.scrolling ? win.width : 0
-        height: Theme.barHeight
+        readonly property rect r: win.mapRect(stage.scrollX, 0, stage.scrolling ? win.along : 0, win.barThick)
+        x: r.x; y: r.y; width: r.width; height: r.height
     }
 
 
@@ -153,8 +177,8 @@ PanelWindow {
     // the rows, laid out as for the top edge; on the bottom one turned upside down as a whole
     Item {
         id: stage
-        width: layoutWidth; height: win.height
-        x: -scrollX         // (scrolling: the rows slide; x, not a transform, so input follows)
+        width: layoutWidth; height: win.across
+        x: win.vertical ? 0 : -scrollX      // (scrolling: the rows slide; x, not a transform, so input follows)
         // Tab in a field being typed in that the field doesn't use itself (mail's fields, the
         // launcher's do): on to the next one in the card's order, not Qt's own (which doesn't follow
         // the screen: the calendar's title went to "Today")
@@ -165,7 +189,14 @@ PanelWindow {
             win.navStep(e.key === Qt.Key_Tab && !(e.modifiers & Qt.ShiftModifier) ? 1 : -1);
             e.accepted = true;
         }
-        transform: Scale { origin.y: stage.height / 2; yScale: win.flipped ? -1 : 1 }
+        // top: as it is; bottom: upside down; a side: on its side (x↔y; the right one mirrored), its
+        // scrolling (along the bar) inside the turn
+        transform: Matrix4x4 {
+            matrix: win.edge === "bottom" ? Qt.matrix4x4(1, 0, 0, 0,  0, -1, 0, stage.height,  0, 0, 1, 0,  0, 0, 0, 1)
+                  : win.edge === "left" ? Qt.matrix4x4(0, 1, 0, 0,  1, 0, 0, -stage.scrollX,  0, 0, 1, 0,  0, 0, 0, 1)
+                  : win.edge === "right" ? Qt.matrix4x4(0, -1, 0, win.width,  1, 0, 0, -stage.scrollX,  0, 0, 1, 0,  0, 0, 0, 1)
+                  : Qt.matrix4x4()
+        }
     // ───────── the last resort of all: the bar scrolls sideways ─────────
     // Once every step is taken and the rows are still wider than the screen (a phone-sized one, a big
     // scale), the rows are laid out as wide as they need and slide: the wheel over a gap, Shift+wheel
@@ -174,9 +205,9 @@ PanelWindow {
     // "scroll" scrolls instead of using the second row at all.
     readonly property bool scrollFirst: (Config.data.overflow ?? "row") === "scroll"
     property bool scrolling: false
-    readonly property real layoutWidth: scrolling ? Math.max(win.width, need) : win.width
+    readonly property real layoutWidth: scrolling ? Math.max(win.along, need) : win.along
     property real scrollX: 0
-    readonly property real scrollMax: Math.max(0, layoutWidth - win.width)
+    readonly property real scrollMax: Math.max(0, layoutWidth - win.along)
     onScrollMaxChanged: scrollBy(0)
     function scrollBy(d) { scrollX = Math.max(0, Math.min(scrollMax, scrollX + d)) }
     // a pill in view, with a little room beside it
@@ -184,10 +215,10 @@ PanelWindow {
         if (!scrolling || !item) return;
         const x = item.mapToItem(stage, 0, 0).x, m = Theme.px(40);
         if (x - scrollX < m) scrollBy(x - scrollX - m);
-        else if (x + item.width - scrollX > win.width - m) scrollBy(x + item.width - scrollX - (win.width - m));
+        else if (x + item.width - scrollX > win.along - m) scrollBy(x + item.width - scrollX - (win.along - m));
     }
     MouseArea {     // under the rows: the wheel over a gap, or one a pill let go
-        x: stage.scrollX; width: win.width; height: Theme.barHeight
+        x: stage.scrollX; width: win.along; height: win.barThick
         enabled: stage.scrolling
         acceptedButtons: Qt.NoButton
         onWheel: e => {
@@ -316,7 +347,7 @@ PanelWindow {
     property int moreSections: 0            // how many of the three sections the moved boxes come from
     readonly property bool moreFits: {
         const w = win.moreBoxes.reduce((s, b) => s + b.tabsWidth, 0) + Math.max(0, win.moreBoxes.length - 1) * Theme.boxGap;
-        return w + Math.max(0, moreSections - 1) * 2 * Theme.boxGap <= win.width - Theme.px(20);
+        return w + Math.max(0, moreSections - 1) * 2 * Theme.boxGap <= win.along - Theme.px(20);
     }
     // (after this change has gone round, not inside it: placing boxes changes what it reads. Named
     // through `stage`: a child object, the Timer doesn't see its parent's functions by their names
@@ -365,7 +396,7 @@ PanelWindow {
         if (!p.shown) return;
         const i = giveWay.findIndex(st => st.yieldPill === p);
         if (i < taken || i < 0) return;                  // (already held back)
-        if (need - p.width + p.naturalWidth <= win.width) return;
+        if (need - p.width + p.naturalWidth <= win.along) return;
         const s = saved.slice();
         for (let k = taken; k <= i; k++) s[k] = giveWay[k].yieldPill?.naturalWidth ?? 0;
         saved = s; taken = i + 1; needBefore = 0; applyGiveWay(); settle(400);
@@ -384,16 +415,16 @@ PanelWindow {
                 s[stage.taken - 1] = Math.max(0, stage.needBefore - stage.need, st?.yieldPill?.naturalWidth ?? 0); stage.saved = s;
                 stage.needBefore = 0;
             }
-            if (stage.need > win.width && stage.taken < stage.giveWay.length) {
+            if (stage.need > win.along && stage.taken < stage.giveWay.length) {
                 stage.needBefore = stage.need; stage.taken++; stage.applyGiveWay(); stage.settle(400);
             } else if (stage.taken > 0) {
                 // back as many steps at once as the room they saved fits (a wider screen: all at once)
-                let n = stage.taken, room = win.width - stage.need - 24;
+                let n = stage.taken, room = win.along - stage.need - 24;
                 while (n > 0 && room >= (stage.saved[n - 1] ?? 0)) { room -= stage.saved[n - 1] ?? 0; n-- }
                 if (n < stage.taken) { stage.taken = n; stage.saved = stage.saved.slice(0, n); stage.applyGiveWay(); stage.settle(400) }
             }
             // every step taken and still too wide: the bar scrolls
-            stage.scrolling = stage.need > win.width && stage.taken >= stage.giveWay.length;
+            stage.scrolling = stage.need > win.along && stage.taken >= stage.giveWay.length;
         }
     }
 
@@ -494,7 +525,7 @@ PanelWindow {
         delegate: Rectangle {
             required property int modelData
             visible: modelData < 0 ? stage.scrollX > 0 : stage.scrollX < stage.scrollMax
-            x: stage.scrollX + (modelData < 0 ? 0 : win.width - width)
+            x: stage.scrollX + (modelData < 0 ? 0 : win.along - width)
             y: Theme.px(5); z: 20
             width: Theme.px(18); height: Theme.pillHeight
             radius: Theme.radius
@@ -511,8 +542,8 @@ PanelWindow {
     Item {
         id: moreRow
         x: stage.scrollX    // (it doesn't scroll with the bar)
-        width: win.width
-        y: Theme.barHeight + Theme.px(2)
+        width: win.along
+        y: win.barThick + Theme.px(2)
         z: 5
         visible: win.moreOpen
         Row { id: moreLeft; x: Theme.px(10); spacing: Theme.boxGap }
@@ -558,9 +589,10 @@ PanelWindow {
             for (const c of it.children ?? []) walk(c);
         };
         for (const g of boxes) walk(g.pillRow);
-        // the bar's row first, then the second one (open: its boxes are visible), each left to right
+        // the bar's row first, then the second one (open: its boxes are visible), each along the bar (left
+        // to right; a side bar's top to bottom: in the stage, where along is x on every edge)
         const row = p => p.box?.moved ? 1 : 0;
-        return list.sort((a, b) => row(a) - row(b) || a.mapToItem(null, 0, 0).x - b.mapToItem(null, 0, 0).x);
+        return list.sort((a, b) => row(a) - row(b) || a.mapToItem(stage, 0, 0).x - b.mapToItem(stage, 0, 0).x);
     }
     // a button pill: the navigation ends first and the click comes once the bar has let go of the
     // keyboard (its window no longer active), so a window it opens gets the keyboard (else Hyprland
@@ -581,6 +613,7 @@ PanelWindow {
     // (only a safety net: should the compositor never take the keyboard back, the click still comes)
     Timer { id: navPressSafety; interval: 1000; onTriggered: win.navPressNow() }
     function startNav() {
+        A11y.checkReader();
         const list = navList();
         if (!list.length) return;
         // a card or panel pinned open (by a click, a keybind): the keyboard goes into it, as it's
@@ -598,7 +631,7 @@ PanelWindow {
     property var navLast: null
     function navStartPill(list) {
         const at = Config.keyboardStart;
-        const mid = p => { const c = p.mapToItem(null, p.width / 2, 0).x; return Math.abs(c - win.width / 2) };
+        const mid = p => { const c = p.mapToItem(stage, p.width / 2, 0).x - stage.scrollX; return Math.abs(c - win.along / 2) };
         const centre = () => list.reduce((a, b) => mid(b) < mid(a) ? b : a);
         if (at === "left") return list[0];
         if (at === "right") return list[list.length - 1];
@@ -849,7 +882,7 @@ PanelWindow {
             const sign = dir === "down" ? 1 : -1;
             let ahead = others.filter(o => (o.p.y - here.y) * sign > row);
             if (!ahead.length) ahead = outside.filter(o => (o.p.y - here.y) * sign > row);
-            if (!ahead.length) return dir === (win.flipped ? "down" : "up") ? navBackToBar() : undefined;   // towards the bar
+            if (!ahead.length) return dir === win.dirToBar ? navBackToBar() : undefined;   // towards the bar
             // the nearest below / above, sideways counting double: in a card with columns (the
             // calendar's month beside its agenda) ↓ stays in its column rather than jumping across
             // to a row there that's a little nearer. Sideways is the gap between the two (0 where they
@@ -874,7 +907,7 @@ PanelWindow {
         } else {
             const sign = dir === "right" ? 1 : -1;
             const same = others.concat(outside).filter(o => Math.abs(o.p.y - here.y) <= row && (o.p.x - here.x) * sign > 0);
-            if (!same.length) return navStep(sign);
+            if (!same.length) return dir === win.dirToBar ? navBackToBar() : navStep(sign);    // (a side bar: towards it)
             same.sort((a, b) => Math.abs(a.p.x - here.x) - Math.abs(b.p.x - here.x));
             navItem = navRep(same[0].it, list);
         }
@@ -1024,6 +1057,7 @@ PanelWindow {
             const plain = !(e.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier | Qt.ShiftModifier));
             // (Shift+Tab can come as Tab with Shift held, not as Backtab)
             const k = e.key === Qt.Key_Tab && (e.modifiers & Qt.ShiftModifier) ? Qt.Key_Backtab
+                    : e.key === Qt.Key_F6 && (e.modifiers & Qt.ShiftModifier) ? win.keyF6Back
                     : Config.keyboardVim && plain && navKeys.vim[e.key] !== undefined ? navKeys.vim[e.key] : e.key;
             if (win.navKey(k)) e.accepted = true;
             else if (!(e.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) && win.navType(e.text)) e.accepted = true;
@@ -1034,12 +1068,25 @@ PanelWindow {
         }
     }
     // a key while navigating → whether it was used (the IPC's navKey goes through here too)
+    // the arrows by the bar's edge: along it (← → on a top or bottom bar, ↑ ↓ on a side bar), and the one
+    // pointing away from it (into a card) and back (out of one)
+    // (with a screen reader listening, a side bar takes a top bar's keys: the same keys on every bar)
+    readonly property bool sideKeys: vertical && !A11y.reader
+    readonly property int keyBack: sideKeys ? Qt.Key_Up : Qt.Key_Left
+    readonly property int keyOn: sideKeys ? Qt.Key_Down : Qt.Key_Right
+    readonly property int keyInto: edge === "bottom" ? Qt.Key_Up : !sideKeys ? Qt.Key_Down : edge === "left" ? Qt.Key_Right : Qt.Key_Left
+    readonly property string dirToBar: edge === "bottom" ? "down" : !sideKeys ? "up" : edge === "left" ? "left" : "right"
+    // F6 / Shift+F6: the keyboard on to the next bar on this screen (shell.qml), as between a window's
+    // parts; the IPC's navKey "f6" / "shift+f6" too
+    signal navHandOver(int dir)
+    readonly property int keyF6Back: -6
     function navKey(k) {
         navUsed = null;                     // (a key: what the last use did is over)
+        if (k === Qt.Key_F6 || k === keyF6Back) { navHandOver(k === Qt.Key_F6 ? 1 : -1); return true }
         if (win.navLevel === "bar") {
-            if (k === Qt.Key_Left || k === Qt.Key_Backtab || k === Qt.Key_H) win.navMove(-1);
-            else if (k === Qt.Key_Right || k === Qt.Key_Tab || k === Qt.Key_L) win.navMove(1);
-            else if (k === (win.flipped ? Qt.Key_Up : Qt.Key_Down)) win.navEnterCard(false);   // into the card, away from the edge
+            if (k === win.keyBack || k === Qt.Key_Backtab || k === Qt.Key_H) win.navMove(-1);
+            else if (k === win.keyOn || k === Qt.Key_Tab || k === Qt.Key_L) win.navMove(1);
+            else if (k === win.keyInto) win.navEnterCard(false);   // into the card, away from the edge
             else if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space) win.navEnterCard(true);
             else if (k === Qt.Key_Escape) win.stopNav();
             else return false;

@@ -30,8 +30,7 @@ CardPill {
     readonly property int listHeight: Math.min(rows.length * rowHeight, 15 * rowHeight)
 
     tabInset: Theme.px(10)
-    tab: Row {
-        height: Theme.pillHeight
+    tab: TabRow {
         spacing: Theme.space(1.5)
         Glyph {
             anchors.verticalCenter: parent.verticalCenter

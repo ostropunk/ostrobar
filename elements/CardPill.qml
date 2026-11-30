@@ -26,7 +26,7 @@ Item {
     readonly property Item tabItem: tabSlot   // (what the tab shows)
     property int acceptedButtons: Qt.LeftButton
     property int tabWidth: -1               // ≥ 0: the tab this wide (else it fits its content)
-    property int tabInset: Theme.px(9)                // where the tab's content starts
+    property int tabInset: Theme.tabInset             // where the tab's content starts
     property bool canOpen: true             // false: hovering doesn't open it (a button in its view);
                                             // without a peek, hovering never does (click only)
     // morph: true — the card grows out of this pill alone (music): the framework draws the pill in its
@@ -148,15 +148,20 @@ Item {
     // the room the box's tabs take along the top of this pill's view in mode m (1 peek, 2 full): a plain
     // card has them over its top row; a panel, and a card grown out of its pill (morph), don't
     function topFor(m) { return styleFor(m) === "card" && !morphing ? Theme.pillHeight : 0 }
-    function styleFor(m) { return opensAs === "card" || opensAs === "panel" ? opensAs : m === 2 && fullOn ? fullStyle : peekStyle }
+    // (on a side bar always a card, beside it: a panel's bridge and its place under the bar are a top
+    // or bottom bar's)
+    function styleFor(m) { return box?.turned ? "card" : opensAs === "card" || opensAs === "panel" ? opensAs : m === 2 && fullOn ? fullStyle : peekStyle }
     // what's on show; while closing, what was (so it fades out as it was)
     property int shownMode: 0
     readonly property string style: styleFor(mode !== 0 ? mode : shownMode)
     readonly property bool fullShown: (mode !== 0 ? mode : shownMode) === 2 && fullOn
     readonly property Item view: fullShown && full ? full : peek
     // never wider than the screen (less the panel margin either side): a big Size or a small screen
-    readonly property int viewWidth: Math.min(fullShown ? fullWidth : peekWidth, (window?.width ?? 100000) - 2 * Theme.panelMargin)
-    readonly property int viewHeight: fullShown ? fullHeight : peekHeight
+    // (beside a side bar: no wider than the screen beside it, no taller than the bar)
+    readonly property int viewWidth: Math.min(fullShown ? fullWidth : peekWidth,
+        (box?.turned ? (window?.screen?.width ?? 100000) - (window?.barThick ?? 0) : (window?.width ?? 100000)) - 2 * Theme.panelMargin)
+    readonly property int viewHeight: box?.turned ? Math.min(fullShown ? fullHeight : peekHeight, (window?.along ?? 100000) - 2 * Theme.panelMargin)
+                                                  : fullShown ? fullHeight : peekHeight
     readonly property bool tabHovered: ma.containsMouse
     // on the focused monitor: an IPC call or a keybind (calendar open, mail toggle…) acts only on that bar
     readonly property bool here: window?.screen?.name === Hyprland.focusedMonitor?.name
@@ -211,9 +216,19 @@ Item {
     // (fitting its content: the same room on both sides, the inset; it was a fixed 18 px, so a pill with an inset
     // of its own, ⏻'s 12, had 12 on one side and 6 on the other)
     // its width when shown (while it's hidden too: what bringing it back would take)
-    readonly property real naturalWidth: tabWidth >= 0 ? tabWidth : Math.ceil(tabSlot.childrenRect.width) + 2 * tabInset
+    // (on a side bar: along it, the tab's upright content's height)
+    readonly property bool turned: box?.turned ?? false
+    // (its parts' own heights, not where they sit: a part centred on the tab's length made a loop)
+    readonly property real naturalWidth: turned ? Math.ceil(Math.max(0, ...[...tabSlot.children].filter(c => c.visible && !c.fillsTab).map(c => c.implicitHeight || c.height))) + 2 * tabInset
+                                       : tabWidth >= 0 ? tabWidth : Math.ceil(tabSpan) + 2 * tabInset
+    // how far the tab's parts reach (as childrenRect, less a TabWheel: it covers the pill, its width)
+    readonly property real tabSpan: {
+        const kids = [...tabSlot.children].filter(c => !c.fillsTab);
+        if (!kids.length) return 0;
+        return Math.max(...kids.map(c => c.x + c.width)) - Math.min(...kids.map(c => c.x));
+    }
     width: Math.round(naturalWidth * reveal)
-    height: Theme.pillHeight
+    height: box?.pillThick ?? Theme.pillHeight
     // coming and going: grows in and shrinks away, as ButtonPill (`present`: still in the box meanwhile)
     property real reveal: shown && !yielded ? 1 : 0
     Behavior on reveal { NumberAnimation { duration: Theme.anim; easing.type: Easing.OutCubic } }
@@ -274,7 +289,24 @@ Item {
     }
     Item {
         id: tabSlot
-        x: pill.tabInset; height: parent.height
+        // on a side bar: the tab's content upright (the bar's stage is on its side), as wide as the bar
+        // and as long as it needs; its Glyphs and TabRows stack in rows of sideChars characters
+        readonly property int sideChars: pill.turned ? (pill.window?.sideChars ?? 2) : 0
+        x: pill.turned ? 0 : pill.tabInset
+        width: pill.turned ? parent.height : implicitWidth
+        height: pill.turned ? parent.width : parent.height
+        transform: Matrix4x4 { matrix: pill.box ? pill.box.uprightMatrix(tabSlot.width) : Qt.matrix4x4() }
+        // its content centred across the bar, from the top (its own placing: a row's y is let go)
+        onChildrenChanged: if (pill.turned) Qt.callLater(upright)
+        onWidthChanged: if (pill.turned) Qt.callLater(upright)
+        function upright() {
+            for (const c of children) {
+                if (c.fillsTab) continue;       // (a TabWheel covers the tab itself)
+                if (c.anchors) { c.anchors.verticalCenter = undefined; c.anchors.centerIn = undefined }
+                c.x = Qt.binding(() => Math.round((tabSlot.width - c.width) / 2));
+                c.y = pill.tabInset;
+            }
+        }
         // morphing: gone while its card is open, back once the card has shrunk
         opacity: pill.morphShown && pill.mode !== 0 ? 0 : 1
         Behavior on opacity {

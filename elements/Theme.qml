@@ -343,6 +343,9 @@ Singleton {
     readonly property int radius: px(size("radius", 5))
     readonly property int cardRadius: px(size("cardRadius", 12))
     readonly property int tabRadius: px(size("tabRadius", 8))
+    // the room between a pill's tab and its content, at each end (a pill may have its own: CardPill
+    // tabInset; a side bar's thickness counts it too)
+    readonly property int tabInset: px(9)
     readonly property int boxGap: px(size("boxGap", 4))
     readonly property int panelGap: px(size("panelGap", 14))
     readonly property int flareTop: px(size("flareTop", 5))

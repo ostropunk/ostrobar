@@ -102,8 +102,7 @@ CardPill {
     Connections { target: L; function onLangChanged() { root.restart() } }
 
     // ── in the bar ──
-    tab: Row {
-        height: Theme.pillHeight
+    tab: TabRow {
         spacing: Theme.space(1.5)
         Glyph {
             visible: text !== ""

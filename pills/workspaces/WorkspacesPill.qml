@@ -78,13 +78,8 @@ Repeater {
             // while its card is open: in the accent, so it's clear which workspace the card shows
             color: ws.open ? Theme.accent : Theme.buttonText
             Behavior on color { ColorAnimation { duration: Theme.ms(150) } }
-            // scroll on the pill: the next / previous workspace (over the whole tab; inside the
-            // text so it doesn't count in the tab's width)
-            WheelArea {
-                x: -ws.tabInset; y: -parent.y; width: ws.width; height: Theme.pillHeight
-                z: 5
-                onStep: dir => root.step(dir)
-            }
+            // scroll on the pill: the next / previous workspace (over the whole tab, on any edge)
+            TabWheel { onStep: dir => root.step(dir) }
         }
         // a click goes there; a right click keeps the card open, with the thumbnails
         acceptedButtons: Qt.LeftButton | Qt.RightButton

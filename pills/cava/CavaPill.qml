@@ -47,15 +47,16 @@ ButtonPill {
     onRoomChanged: if (room && room.open) asStrip = tall
     readonly property bool stripOn: room !== null && asStrip
     // how far the room reaches from the pill's top (its far edge, live: no animation of its own)
-    readonly property real reach: room ? Math.max(Theme.pillHeight - Theme.px(4), room.height - Theme.space(2)) : Theme.pillHeight - Theme.px(4)
+    // (the pill's own thickness: a side bar's is the bar's)
+    readonly property real reach: room ? Math.max(root.height - Theme.px(4), room.height - Theme.space(2)) : root.height - Theme.px(4)
 
     // the bars: in the pill, or taller down a squat room; they give way to the strip in a tall one
     Row {
         id: barRow
         anchors.horizontalCenter: parent.horizontalCenter
         // (on the bottom edge the room reaches up: so do the bars)
-        y: root.flipped ? Theme.pillHeight - Theme.px(4) - height : Theme.px(4)
-        height: root.stripOn ? Theme.pillHeight - Theme.px(8) : root.reach - Theme.px(4)
+        y: root.flipped ? root.height - Theme.px(4) - height : Theme.px(4)
+        height: root.stripOn ? root.height - Theme.px(8) : root.reach - Theme.px(4)
         opacity: root.stripOn ? 0 : 1
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: Theme.ms(root.stripOn ? 90 : 220) } }

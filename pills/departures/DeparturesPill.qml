@@ -363,9 +363,8 @@ CardPill {
     cardColor: root.board
     onKeyPressed: e => root.handleKey(e)   // Esc: the bell picker, then the stop search, then the card
 
-    tab: Row {
+    tab: TabRow {
         id: pillRow
-        height: Theme.pillHeight
         spacing: Theme.space(1.5)
         Badge {
             visible: root.next !== null

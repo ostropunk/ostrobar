@@ -16,12 +16,15 @@ While a card is pinned, hovering the others opens nothing. Only one card is open
 ## The bar (Super+B)
 
 `ipc call bar nav` (bound to Super+B by the installer, when Super+B is free in `hyprland.lua`) moves the keyboard to the bar on the focused
-monitor; again, or Esc, gives it back.
+monitor (its first bar, when it has more); again, or Esc, gives it back. With a screen reader listening,
+a side bar takes a top bar's keys (← / → along it, ↓ in, ↑ out): the same keys on every bar. All
+settings → Keyboard shortcuts lists these and every Hyprland shortcut.
 
 | Where | Key | |
 |---|---|---|
-| on the bar | ← / → (Tab, h / l) | between the pills that have a card |
-| | ↓ (↑ on a bottom bar) | into its card |
+| on the bar | ← / → (Tab, h / l); ↑ / ↓ on a side bar | between the pills that have a card |
+| | ↓ (↑ on a bottom bar; on a side bar the arrow away from it: → on the left one) | into its card |
+| | F6 / Shift+F6 | to the next / previous bar on the screen (top, left, right, bottom) |
 | | Enter, Space | open it pinned and go in |
 | | Esc | leave |
 | in a card | arrows | between its buttons, sliders and fields |
