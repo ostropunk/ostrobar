@@ -1,7 +1,10 @@
 // NotificationPill: the notification daemon: the bell, the history and the popups.
 // What it needs besides Quickshell, and its settings with their defaults. Change a setting
-// in config.json, not here: this pill has no settings yet.
+// in config.json, not here: { "notification": { "popupSeconds": 10 } }.
 {
     "dependencies": ["python", "wl-clipboard", "hyprland", "gawk", "dbus"],
-    "settings": {}
+    "settings": {
+        "popupSeconds": 6,      // how long a popup stays (hover keeps it); at most 4 show, the next waits
+        "announce": true        // a new popup said to a screen reader (the bell's list is read either way)
+    }
 }

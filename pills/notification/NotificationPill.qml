@@ -17,6 +17,15 @@ import qs.pills.notification
 CardPill {
     id: root
     accessibleName: L.t("Notifications")      // for screen readers
+    // its count, and those a mode holds back (the dot)
+    accessibleValue: String(root.count) + (Notifs.heldCount > 0 ? ", " + L.n({ one: "%1 notification held until the mode ends", other: "%1 notifications held until the mode ends" }, Notifs.heldCount) : "")
+
+    // ── settings: defaults in NotificationConfig.json, your own in config.json ──
+    property real popupSeconds: 6
+    property bool announce: true
+    onPopupSecondsChanged: Notifs.popupSeconds = Math.max(1, popupSeconds)
+    onAnnounceChanged: Notifs.announce = announce
+    Component.onCompleted: { Notifs.popupSeconds = Math.max(1, popupSeconds); Notifs.announce = announce }
     peekWidth: cardWidth
     peekHeight: cardHeight
     tabColor: Notifs.dnd ? Theme.muted : "transparent"
@@ -32,10 +41,18 @@ CardPill {
     Connections {
         target: Notifs
         function onArrived(n) {
-            if (root.window?.screen?.name !== Notifs.popupScreen) return;
+            if (!Notifs.announce || root.window?.screen?.name !== Notifs.popupScreen) return;
             const body = A11y.clean(String(n.body ?? "").replace(/<[^>]*>/g, ""));
             const t = L.t("Notification from %1: %2", A11y.clean(n.appName) || "?", A11y.clean(n.summary)) + (body ? ". " + body : "");
             root.Accessible.announce(t, n.urgency === NotificationUrgency.Critical ? Accessible.Assertive : Accessible.Polite);
+        }
+    }
+    // a mode ended with notifications it kept back: how many (once, on the focused monitor)
+    Connections {
+        target: Notifs
+        function onReleased(count, mode) {
+            if (!Notifs.announce || !root.here) return;
+            root.Accessible.announce(L.n({ one: "%1 notification came during %2", other: "%1 notifications came during %2" }, count, mode), Accessible.Polite);
         }
     }
     // the click on Reply came while the bar didn't have the keyboard: take it, so typing goes in at once
@@ -297,10 +314,18 @@ CardPill {
         height: parent.height
         spacing: Theme.space(1.5)
         Glyph {
+            id: bell
             anchors.verticalCenter: parent.verticalCenter
             text: Notifs.dnd ? Theme.icon("bellOff") : root.count > 0 ? Theme.icon("bell") : Theme.icon("bellNone")
             color: Notifs.dnd ? Theme.text : root.count > 0 ? Theme.warning : Theme.text
             icon: true
+            Rectangle {     // a mode holds notifications back: a dot on the bell (they come when it ends)
+                visible: Notifs.heldCount > 0
+                width: Theme.px(6); height: width; radius: width / 2
+                x: parent.width - width / 2; y: (parent.height - parent.contentHeight) / 2 - height / 3
+                color: Theme.accent
+                border.width: 1; border.color: Theme.bgSolid
+            }
         }
         Glyph {
             visible: root.count > 0
@@ -379,17 +404,20 @@ CardPill {
         width: root.showToasts ? Theme.px(380) : 0
         height: root.showToasts ? implicitHeight : 0
         spacing: Theme.space(1.5)
+        StackEdge { visible: root.flipped && Notifs.more > 0; under: false }
         Repeater {
             // the newest nearest the bar: last in the column on a bottom bar
-            model: !root.showToasts ? [] : root.flipped ? Notifs.popups.slice().reverse() : Notifs.popups
+            // (a ScriptModel keeps the cards that stay, and their timers: a plain list made them anew
+            // at every change, and each new one restarted the others' time)
+            model: ScriptModel { values: !root.showToasts ? [] : root.flipped ? Notifs.popups.slice().reverse() : Notifs.popups }
             delegate: NotifCard {
                 id: toast
                 required property var modelData
                 n: modelData
                 floating: true
                 width: Theme.px(380)
-                // expireTimeout is the app's wish (seconds); clamp it to something readable
-                readonly property real secs: (n.expireTimeout > 0 ? Math.max(3, Math.min(15, n.expireTimeout)) : 6)
+                // the pill's popupSeconds (the next waiting one comes when it goes)
+                readonly property real secs: Notifs.popupSeconds
                 Timer {
                     interval: toast.secs * 1000
                     running: !toast.critical && !toast.hovered && !toast.replying
@@ -400,5 +428,56 @@ CardPill {
                 Behavior on opacity { NumberAnimation { duration: Theme.ms(160) } }
             }
         }
+        StackEdge { visible: !root.flipped && Notifs.more > 0; under: true }
+    }
+
+    // more than the popups show (waiting, or a mode's in the bell): the edges of the cards behind
+    // the last one, tucked under it, and "+N" on them; a click opens the bell's list
+    component StackEdge: Item {
+        id: edge
+        property bool under: true           // below the popups (top bar), else above them
+        width: Theme.px(380); height: Theme.px(16)
+        z: -1                               // behind the card it's tucked under
+        readonly property real tuck: Theme.space(1.5) + Theme.px(8)    // into the gap and under the card
+        Repeater {
+            model: 2
+            Rectangle {     // two card edges, each a little narrower and further out
+                required property int index
+                x: Theme.px(10) * (index + 1); width: edge.width - 2 * x
+                height: Theme.px(12)
+                y: edge.under ? -edge.tuck + Theme.px(5) * (index + 1) : edge.height + edge.tuck - height - Theme.px(5) * (index + 1)
+                radius: Theme.px(6)
+                color: Theme.bg
+                border.width: 1; border.color: Theme.border
+                opacity: 0.95 - 0.25 * index
+                z: -index
+            }
+        }
+        Rectangle {         // the number: how many more
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: edge.under ? Theme.px(4) : edge.height - height - Theme.px(4)
+            height: Theme.px(18); width: moreText.implicitWidth + Theme.px(14); radius: height / 2
+            color: edgeMouse.containsMouse ? Theme.bgHigh : Theme.bgRaised
+            border.width: 1; border.color: Theme.border
+            Text {
+                id: moreText
+                anchors.centerIn: parent
+                text: "+" + Notifs.more
+                color: Theme.text
+                font.family: Theme.font; font.pixelSize: Theme.fs("small"); font.bold: true
+            }
+        }
+        MouseArea {
+            id: edgeMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.pin()
+        }
+        readonly property bool a11ySpeaks: true
+        Accessible.role: Accessible.Button
+        Accessible.name: L.n({ one: "%1 more notification", other: "%1 more notifications" }, Notifs.more)
+        Accessible.ignored: !visible
+        Accessible.onPressAction: root.pin()
     }
 }

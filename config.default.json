@@ -218,12 +218,17 @@
     // there. A mode without "when" is turned on and off by its key alone. While it's on, the bar is made from its "bar" rows
     // alone (the other pills go, and their polling with them); "bar": false: no bar at all;
     // "overlay": true: the bar over fullscreen windows too; "giveWay": its own steps on a narrow screen
-    // (none unless given). Game mode: a game from Steam, Big Picture.
+    // (none unless given). "notifications": what may come while it's on: "popups" and "bell", the
+    // apps (patterns, as "apps"; [] none; left out: all) that pop up / show in the bell's list; the
+    // rest wait (a dot on the bell) and come back when it ends, the newest as popups, "+N" on their
+    // edge; "critical": true lets critical ones through whatever the lists say.
+    // Game mode: a game from Steam, Big Picture.
     "modes": {
         "game": {
             "when": { "apps": ["^steam_app_", "^gamescope$"], "titles": ["Big.?Picture"], "steam": true, "background": true },
             "bar": { "right": [{ "game": ["notification", "capture", { "sound": { "level": false } }] }] },
             "overlay": false,
+            // e.g. "notifications": { "popups": ["discord", "signal"], "bell": ["discord", "signal"], "critical": true },
             // what `ipc call mode toggle` starts when its windows aren't there (Big Picture)
             "open": "steam steam://open/bigpicture"
         }

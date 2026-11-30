@@ -30,7 +30,50 @@ Singleton {
     }
     readonly property bool dnd: cfg.dnd
     function toggleDnd() { setDnd(!cfg.dnd) }
-    function setDnd(on) { cfg.dnd = on; if (on) popups = [] }
+    function setDnd(on) { cfg.dnd = on; if (on) { popups = []; queue = []; extra = 0 } }
+
+    // ── the notification pill's settings (NotificationConfig.json) ──
+    property real popupSeconds: 6       // how long a popup stays before the next waiting one comes
+    property bool announce: true        // a new popup said to a screen reader
+
+    // ── a mode's notifications (config "modes": { "game": { "notifications": { … } } }, Modes.qml) ──
+    // "popups": the apps that pop up while it's on, "bell": the apps that show in the bell's list
+    // (patterns, as the mode's "apps": desktop entry or app name; [] none; left out: all), "critical":
+    // critical ones come through whatever the lists say (true unless false). What the bell leaves
+    // out is held (a dot on the bell); what didn't pop up comes back when the mode ends: into the
+    // bell, the newest as popups, the rest as "+N" on their stack's edge.
+    readonly property var modeRules: { const r = Modes.mode?.notifications; return r && typeof r === "object" && !Array.isArray(r) ? r : null }
+    function patterns(list) {
+        if (!Array.isArray(list)) return null;           // left out: every app
+        const out = [];
+        for (const p of list) { try { out.push(new RegExp(String(p), "i")) } catch (e) { console.warn(`notifications: "${p}" isn't a pattern`) } }
+        return out;
+    }
+    readonly property var popupApps: modeRules ? patterns(modeRules.popups) : null
+    readonly property var bellApps: modeRules ? patterns(modeRules.bell) : null
+    readonly property bool criticalThrough: modeRules?.critical !== false
+    function allowed(apps, n) { return apps === null || apps.some(re => re.test(n.desktopEntry ?? "") || re.test(n.appName ?? "")) }
+    property var held: []               // out of the bell until the mode ends
+    property var missed: []             // didn't pop up while it was on (the held ones too)
+    readonly property int heldCount: held.length
+    property string heldMode: ""        // the mode they came in
+    signal released(int count, string mode)     // the mode ended with these (said to a screen reader)
+    // the mode ended (or another began): what it kept back comes back
+    Connections {
+        target: Modes
+        function onActiveChanged() { root.release() }
+    }
+    function release() {
+        const back = missed.slice().sort((a, b) => timeOf(b) - timeOf(a));
+        held = []; missed = [];
+        if (!back.length) return;
+        released(back.length, heldMode);
+        if (dnd) return;
+        popupScreen = Hyprland.focusedMonitor?.name ?? "";
+        const shown = back.filter(n => !popups.includes(n)).slice(0, Math.max(0, 4 - popups.length));
+        popups = shown.concat(popups);
+        extra = back.length - shown.length;    // in the bell: "+N" on the stack's edge until these go
+    }
 
     // ── arrival times (Notification has no timestamp of its own) ──
     property var times: ({})
@@ -78,7 +121,7 @@ Singleton {
                  summary: n.summary ?? "", body: n.body ?? "", urgency: n.urgency };
     }
     readonly property int historyMax: 100
-    function saveHistory() { historyFile.setText(JSON.stringify(list.slice(0, historyMax).map(snapshot), null, 1)) }
+    function saveHistory() { historyFile.setText(JSON.stringify(all.slice(0, historyMax).map(snapshot), null, 1)) }
     Timer { id: saveSoon; interval: 500; onTriggered: root.saveHistory() }
     onListChanged: saveSoon.restart()
 
@@ -108,29 +151,59 @@ Singleton {
                 reply: n.hasInlineReply, actions: n.actions.map(a => a.identifier + "=" + a.text), hints: n.hints,
                 sender: root.senders[n.id] ?? [] }));
             const t = Object.assign({}, root.times); t[n.id] = Date.now(); root.times = t;
-            n.closed.connect(() => { root.unpop(n); if (root.replying === n) root.replying = null });
-            if (!root.dnd || n.urgency === NotificationUrgency.Critical) root.pop(n);
+            n.closed.connect(() => {
+                root.unpop(n);
+                if (root.replying === n) root.replying = null;
+                if (root.held.includes(n)) root.held = root.held.filter(h => h !== n);
+                if (root.missed.includes(n)) root.missed = root.missed.filter(h => h !== n);
+            });
+            const critical = n.urgency === NotificationUrgency.Critical;
+            // a mode that keeps some back: held out of the bell, or just not popped up
+            if (root.modeRules && !(critical && root.criticalThrough)) {
+                root.heldMode = Modes.active;
+                if (!root.allowed(root.bellApps, n)) { root.held = root.held.concat([n]); root.missed = root.missed.concat([n]); return }
+                if (!root.allowed(root.popupApps, n)) { root.missed = root.missed.concat([n]); return }
+            }
+            if (!root.dnd || critical) root.pop(n);
         }
     }
 
     // newest first: the live ones and those restored from before a restart
-    readonly property var list: server.trackedNotifications.values.concat(restored).sort((a, b) => timeOf(b) - timeOf(a))
+    readonly property var all: server.trackedNotifications.values.concat(restored).sort((a, b) => timeOf(b) - timeOf(a))
+    // what the bell shows: all but those a mode holds back
+    readonly property var list: held.length ? all.filter(n => !held.includes(n)) : all
     readonly property int count: list.length
 
-    // ── popups ──
+    // ── popups: at most 4; more wait their turn (each stays popupSeconds), "+N" on the stack's edge ──
     property var popups: []
+    property var queue: []              // waiting, oldest first
+    property int extra: 0               // a mode's that didn't come up as popups (in the bell)
+    readonly property int more: queue.length + extra
     property var replying: null        // the notification whose reply box is open (needs the keyboard)
     property string popupScreen: ""     // the monitor that was focused when the latest one arrived
     signal arrived(var n)       // a popup came (the bell on popupScreen says it to a screen reader)
     function pop(n) {
         popupScreen = Hyprland.focusedMonitor?.name ?? "";
-        popups = [n].concat(popups.filter(p => p !== n)).slice(0, 4);   // replaced → back on top
+        if (popups.includes(n) || popups.length < 4) {
+            popups = [n].concat(popups.filter(p => p !== n));      // replaced → back on top
+        } else if (n.urgency === NotificationUrgency.Critical) {
+            // a critical one doesn't wait: the oldest that isn't critical waits again instead
+            const out = popups.slice().reverse().find(p => p.urgency !== NotificationUrgency.Critical);
+            if (out) { popups = [n].concat(popups.filter(p => p !== out)); queue = [out].concat(queue) }
+            else popups = [n].concat(popups);
+        } else {
+            if (!queue.includes(n)) queue = queue.concat([n]);
+            return;                                                  // said when it comes up
+        }
         arrived(n);
     }
     function unpop(n) {
+        if (queue.includes(n)) queue = queue.filter(p => p !== n);
         if (!popups.includes(n)) return;
         popups = popups.filter(p => p !== n);
         if (n.transient) n.expire();     // transient ones never go into the history
+        if (queue.length) { const next = queue[0]; queue = queue.slice(1); pop(next) }
+        if (!popups.length) extra = 0;
     }
 
     // ── who sent what ──
@@ -195,7 +268,7 @@ Singleton {
         if (n.restored) restored = restored.filter(r => r !== n);
         else n.dismiss();
     }
-    function clearAll() { popups = []; list.slice().forEach(n => { if (!n.resident) dismiss(n) }) }
+    function clearAll() { popups = []; queue = []; extra = 0; list.slice().forEach(n => { if (!n.resident) dismiss(n) }) }
     // click on a card / "Open": the app's default action (Signal opens the conversation)
     // and focus on the sending window (Hyprland shows its special workspace by itself)
     function activate(n) {

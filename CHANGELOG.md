@@ -4,6 +4,18 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **A mode chooses which notifications come**: `"modes": { "game": { "notifications": { "popups":
+  ["discord"], "bell": ["discord", "signal"], "critical": true } } }`. While it's on, only those apps
+  pop up / show in the bell; the rest wait (a dot on the bell, said with its name to a screen reader)
+  and come back when the mode ends: into the bell, the newest 4 as popups and "+N" on their stack's
+  edge. Critical ones come through unless `"critical": false`. Each mode its own lists.
+- **Popups take turns**: at most 4 show; more wait, each popup staying `popupSeconds` (a notification
+  pill setting, 6), with "+N" on the edges of the cards behind (a click opens the list). Before, a
+  fifth pushed the oldest away, and every new popup restarted the others' time.
+- **`"announce": false`** (notification pill): new popups aren't read to a screen reader (the list
+  in the bell is, as before).
+- **A mode without `"bar"` keeps the bar** as it is (it was emptied).
+
 - **A recording stopped right after it starts is saved**, not reported as failed: within its first
   1.6 s, a stop looked like a recorder that died.
 

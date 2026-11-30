@@ -244,7 +244,7 @@ PanelWindow {
         const out = [];
         for (const b of all) for (const p of b.boxPills) if (p.optional) out.push({ yieldPill: p });
         // (a mode's bar has its own steps, none unless it says: "modes": { "game": { "giveWay": [ … ] } })
-        const steps = Modes.mode ? (Array.isArray(Modes.mode.giveWay) ? Modes.mode.giveWay : []) : (Config.data.giveWay ?? []);
+        const steps = Modes.bar ? (Array.isArray(Modes.mode.giveWay) ? Modes.mode.giveWay : []) : (Config.data.giveWay ?? []);
         for (const step of steps) {
             const m = /^(shrink|hide)\s+(\S+)$/.exec(String(step).trim());
             if (!m) { console.warn(`config.json "giveWay": "${step}" isn't "shrink <pill>" or "hide <name>"`); continue }

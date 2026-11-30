@@ -16,9 +16,10 @@ import Quickshell.Hyprland
 //   "modes": {
 //       "game": {
 //           "when": { "apps": ["^steam_app_", "gamescope"], "titles": ["Big.?Picture"], "steam": true, "background": true },
-//           "bar": { "right": ["notification", "capture", "sound"] },   // its rows; false: no bar
+//           "bar": { "right": ["notification", "capture", "sound"] },   // its rows; false: no bar; left out: the bar as it is
 //           "overlay": true,                                             // over fullscreen windows too
-//           "open": "steam steam://open/bigpicture"                     // what the key starts
+//           "open": "steam steam://open/bigpicture",                    // what the key starts
+//           "notifications": { "popups": ["discord"], "bell": ["discord", "signal"], "critical": true }
 //       }
 //   }
 // While a mode is on, the bars are made from its rows: every pill not in them goes (and with it its
@@ -33,8 +34,9 @@ Singleton {
     // the mode on now ("" for none), and its settings
     readonly property string active: forced === "off" ? "" : forced !== "" && modes[forced] ? forced : byWindows
     readonly property var mode: active ? modes[active] : null
-    // its bar: rows ({ "left": … } or edges), false for none, null when no mode is on
-    readonly property var bar: mode ? (mode.bar === false ? false : (mode.bar && typeof mode.bar === "object" ? mode.bar : {})) : null
+    // its bar: rows ({ "left": … } or edges), false for none; null when no mode is on, or it leaves
+    // the bar as it is (no "bar": a mode only for, say, notifications)
+    readonly property var bar: mode ? (mode.bar === false ? false : (mode.bar && typeof mode.bar === "object" ? mode.bar : null)) : null
     readonly property bool overlay: mode?.overlay === true
     // switched off by hand (the key) while its windows were there: once they're gone, the windows decide again
     onActiveChanged: console.log(`modes: ${active || "none"}${forced ? " (by hand)" : ""}`)
