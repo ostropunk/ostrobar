@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Waiting at the screen picker costs nothing**: the recording follows gpu-screen-recorder's log
+  for the moment the picture flows, instead of reading it ten times a second while you pick.
+
 - **A commented-out capture plugin line stays off**: `-- pcall(hl.plugin.load, …)` in hyprland.lua
   no longer has the bar load the plugin anyway, and `./install.sh --capture` adds a working line.
 

@@ -120,10 +120,14 @@ rec_start() {
     systemd-run --user --quiet --collect --unit="$unit" --description="ostrobar screen recording" \
         gpu-screen-recorder "$@" -f 60 -o "$dir" || exit 1
     id=$(systemctl --user show -p InvocationID --value "$unit")
-    until journalctl --user -o cat _SYSTEMD_INVOCATION_ID="$id" | grep -q 'new state: "streaming"'; do
-        recording || exit 0                                       # Cancel in the picker: nothing
-        sleep 0.1
-    done
+    # wait for the picture to flow: follow its log (no polling while you pick); Cancel in the picker
+    # ends the recorder, and with it the wait (checked once a second): then nothing
+    fifo=$(mktemp -u "${XDG_RUNTIME_DIR:-/tmp}/ostrobar-rec-wait.XXXXXX") && mkfifo "$fifo" || exit 1
+    journalctl --user -f -n all -o cat _SYSTEMD_INVOCATION_ID="$id" > "$fifo" 2>/dev/null & follow=$!
+    ( while recording && kill -0 "$follow" 2>/dev/null; do sleep 1; done; kill "$follow" 2>/dev/null ) &
+    grep -q -m1 'new state: "streaming"' < "$fifo"; flows=$?
+    kill "$follow" 2>/dev/null; rm -f "$fifo"
+    [ "$flows" = 0 ] && recording || exit 0
     sleep 0.5
     if gsr-cli -ipc "$sock" start-replay-recording >/dev/null; then
         printf '{"file": "%s", "started": %s, "portal": true, "run": "%s"}\n' "$f" "$(date +%s%3N)" "$id" > "$state"
