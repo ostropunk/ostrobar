@@ -12,6 +12,14 @@
     // setups are in English there, and in Japanese in a terminal on the desktop
     "console": false,
     "strings": {
+        "Captures": "キャプチャ",
+        "Install the capture plugin…": "キャプチャプラグインをインストール…",
+        "No bar in captures": "キャプチャにバーを入れない",
+        "No notifications in captures": "キャプチャに通知を入れない",
+        "Screen recordings then go through the screen picker: choose the screen (\"Remember\" skips it next time).": "画面の録画は画面選択を通ります：画面を選んでください（「記憶する」で次回から省けます）。",
+        "The capture plugin is loaded: what's left out isn't painted black.": "キャプチャプラグインが読み込まれています：外したものは黒く塗られません。",
+        "What screenshots, recordings and screen sharing leave out. You still see it; the capture doesn't.": "スクリーンショット、録画、画面共有から外すもの。あなたには見えたままで、キャプチャには写りません。",
+        "Without the capture plugin, what's left out is painted black.": "キャプチャプラグインがないと、外したものは黒く塗られます。",
         "%1 loads it already.": "%1 はすでに読み込んでいます。",
         "Build and load it?": "ビルドして読み込みますか？",
         "Built in %1.": "%1 にビルドしました。",

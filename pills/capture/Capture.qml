@@ -81,7 +81,10 @@ Singleton {
     function record(mode, audio) {
         if (mode) cfg.recMode = mode;
         if (audio) cfg.audio = audio;
-        Quickshell.execDetached(words().concat(["sh", script, "rec", recording ? "stop" : "start", cfg.recMode, cfg.audio])
+        // the screen read directly holds the bar whatever Hyprland is told: while captures leave
+        // something out, the screen is recorded through the screen picker (Hyprland's portal) instead
+        const how = cfg.recMode === "screen" && Captures.leavesOut ? "portal" : cfg.recMode;
+        Quickshell.execDetached(words().concat(["sh", script, "rec", recording ? "stop" : "start", how, cfg.audio])
                                 .concat(videoFolder ? [home(videoFolder)] : []));
     }
     function home(p) { return p ? p.replace(/^~(?=\/|$)/, Quickshell.env("HOME")) : "" }

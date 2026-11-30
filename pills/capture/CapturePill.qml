@@ -157,6 +157,10 @@ CardPill {
             }
             Hint { text: "Super+Shift+R · " + L.t("a click on the pill stops it") }
 
+            Item { width: Theme.px(1); height: Theme.px(2) }
+            Heading { text: L.t("Captures"); height: Theme.px(16) }
+            CaptureChoices { width: body.width; chipHeight: Theme.px(22) }
+
             // the last screenshot: a click opens it
             Item { width: Theme.px(1); height: Theme.px(2); visible: Capture.lastShot !== "" }
             Rectangle {

@@ -111,6 +111,7 @@ CardPill {
         { key: "theme",    label: L.t("Theme"),    icon: "moon",        page: themePage },
         { key: "look",     label: L.t("Look"),     icon: "monitor",     page: lookPage },
         { key: "access",   label: L.t("Accessibility"), icon: "accessibility", page: accessPage },
+        { key: "captures", label: L.t("Captures"), icon: "record",      page: capturesPage },
         { key: "bar",      label: L.t("Bar"),      icon: "window",      page: barPage },
         { key: "dateTime", label: L.t("Date and time"), icon: "calendar",    page: dateTimePage },
         { key: "units",    label: L.t("Units"),    icon: "temperature", page: unitsPage },
@@ -1423,6 +1424,19 @@ CardPill {
             }
             Gap {}
             Note { text: L.t("Taking one out again: ./install.sh --undo. The bar's own (size, contrast, motion) are in Look as well.") }
+        }
+    }
+
+    // Captures: what screenshots, recordings and screen sharing leave out (elements/CaptureChoices.qml)
+    Component {
+        id: capturesPage
+        CardList {
+            id: cpp
+            spacing: 0
+            width: parent ? parent.width : 0
+            Note { text: L.t("What screenshots, recordings and screen sharing leave out. You still see it; the capture doesn't.") }
+            Gap {}
+            CaptureChoices { x: Theme.px(6); width: cpp.width - Theme.px(12) }
         }
     }
 

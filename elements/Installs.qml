@@ -176,7 +176,15 @@ Singleton {
         setup.command = [terminal, "--readable", "--class", "ostrobar-apps", "--title", L.t("Accessibility"), "--"].concat(run);
         setup.running = true;
     }
-    signal setUpDone()      // a terminal of setUp / setUpAccess / removeLoginScreen closed
+    // the capture plugin (install.py --capture: built for this Hyprland, its line in hyprland.lua)
+    function setUpCapture() {
+        if (setup.running) return;
+        const sh = 'python3 "$1" --capture; printf "\\n%s " "$2"; read _';
+        const run = ["env", "OSTROBAR_LANG=" + L.lang, "bash", "-c", sh, "bash", helper, L.t("Done · press Enter to close")];
+        setup.command = [terminal, "--readable", "--class", "ostrobar-apps", "--title", L.t("Captures"), "--"].concat(run);
+        setup.running = true;
+    }
+    signal setUpDone()      // a terminal of setUp / setUpAccess / setUpCapture / removeLoginScreen closed
     Process { id: setup; onExited: { root.check(); root.setUpDone() } }
     // the login screen back to what it was (ostrobar's SDDM theme out, with sudo, in a terminal), and
     // themeApps "sddm" off

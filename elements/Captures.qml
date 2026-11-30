@@ -39,6 +39,11 @@ Singleton {
     readonly property string script: Quickshell.shellPath("elements/scripts/capture-plugin.sh")
     property string plugin: ""          // missing | stale | built | loaded ("": not known yet)
     readonly property bool leavesOut: !bar || !notifications
+    // the switches (All settings → Captures, the capture card): config "captures"
+    function setNoBar(on) { Config.setMembers("captures", { noBar: on ? true : null }) }
+    function setNoNotifications(on) { Config.setMembers("captures", { noNotifications: on ? true : null }) }
+    function recheck() { status.running = true }
+    Connections { target: Installs; function onSetUpDone() { root.recheck() } }
     Process { id: ensure; command: ["sh", root.script, "ensure"]; onExited: status.running = true }
     Process {
         id: status

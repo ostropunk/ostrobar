@@ -6,6 +6,14 @@
     "locale": "fr_FR",      // dates, month and day names
     "decimal": ",",      // 2,4: the decimal mark (the bar's Qt side takes it from the locale)
     "strings": {
+        "Captures": "Captures",
+        "Install the capture plugin…": "Installer le greffon de capture…",
+        "No bar in captures": "Pas de barre dans les captures",
+        "No notifications in captures": "Pas de notifications dans les captures",
+        "Screen recordings then go through the screen picker: choose the screen (\"Remember\" skips it next time).": "Les enregistrements de l'écran passent alors par le sélecteur d'écran : choisissez l'écran (« Mémoriser » l'évite la fois suivante).",
+        "The capture plugin is loaded: what's left out isn't painted black.": "Le greffon de capture est chargé : ce qui est laissé de côté n'est pas peint en noir.",
+        "What screenshots, recordings and screen sharing leave out. You still see it; the capture doesn't.": "Ce que les captures d'écran, enregistrements et partages d'écran laissent de côté. Vous le voyez toujours ; la capture non.",
+        "Without the capture plugin, what's left out is painted black.": "Sans le greffon de capture, ce qui est laissé de côté est peint en noir.",
         "%1 loads it already.": "%1 le charge déjà.",
         "Build and load it?": "Le compiler et le charger ?",
         "Built in %1.": "Compilé dans %1.",

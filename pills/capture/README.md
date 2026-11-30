@@ -5,6 +5,7 @@ Screenshots and screen recordings. While it records: a red dot that breathes, an
 ## Using it
 
 - **Hover**: a screenshot of an area, a window or the screen; a recording of an area or the screen, with no sound, the desktop's, or the desktop's and the microphone; the last screenshot.
+- **Captures**: "No bar in captures" and "No notifications in captures" (config `"captures"`, also in All settings → Captures), the capture plugin's state and an install button. While something is left out, a recording of the screen goes through the screen picker: the screen read directly always holds the bar.
 - **While recording**: a red dot and the time; click to stop.
 - Screenshots are copied and saved, with a notification to edit them (satty) or open the folder.
 - Keys to bind (commands below): Print for an area, Shift+Print a window, Ctrl+Print the screen, Super+Shift+R to start or stop a recording. Bound to `scripts/capture.sh` as a fallback, they work without the bar too.

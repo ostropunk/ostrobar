@@ -1781,7 +1781,7 @@ def capture_plugin(config, dry, alone=False):
     if CAPTURE_SO.name in text and CAPTURE_SO.exists():
         print("  ✓ " + tr("%1 loads it already.", conf.name))
         return
-    leaves_out = config.get("captures", {}).get("bar") is False or config.get("captures", {}).get("notifications") is False
+    leaves_out = config.get("captures", {}).get("noBar") is True or config.get("captures", {}).get("noNotifications") is True
     if not alone and not ask(tr("Build and load it?"), default=leaves_out):
         return
     tools = {"git": "git", "make": "make", "c++": "gcc", "pkg-config": "pkgconf"}

@@ -4,13 +4,17 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Captures in the settings**: All settings → Captures and the capture card have "No bar in captures"
+  and "No notifications in captures", the capture plugin's state and an install button. While
+  something is left out, the capture pill records the screen through the screen picker (the screen
+  read directly would always hold the bar).
 - **The capture plugin, installed**: `./install.sh --capture` (or its question in the full install)
   builds ostrobar-hyprland-capture for your Hyprland and adds its load line to `hyprland.lua`
   (`--undo` takes it out). The bar builds it again at its start after a Hyprland update
   (`elements/scripts/capture-plugin.sh`), and the ⚠ says when `"captures"` leaves something out
   without it (Hyprland paints it black then).
-- **The bar and the notifications in captures, apart**: config `"captures": { "bar", "notifications" }`
-  says what screenshots, recordings and screen sharing show (`false`: left out, by Hyprland's
+- **The bar and the notifications in captures, apart**: config `"captures": { "noBar", "noNotifications" }`
+  says what screenshots, recordings and screen sharing leave out (`true`: left out, by Hyprland's
   `no_screen_share`, set again after every Hyprland reload). While the two differ, the notifications
   move to a layer window of their own (`ostrobar-popups`), at the same place, so one can be left out
   and the other not; otherwise they stay in the bar's window (no extra window).

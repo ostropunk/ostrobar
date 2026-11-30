@@ -7,6 +7,14 @@
     "locale": "pl_PL",      // dates, month and day names
     "decimal": ",",      // 2,4: the decimal mark (the bar's Qt side takes it from the locale)
     "strings": {
+        "Captures": "Przechwytywanie",
+        "Install the capture plugin…": "Zainstaluj wtyczkę nagrywania…",
+        "No bar in captures": "Bez paska w nagraniach",
+        "No notifications in captures": "Bez powiadomień w nagraniach",
+        "Screen recordings then go through the screen picker: choose the screen (\"Remember\" skips it next time).": "Nagrania ekranu idą wtedy przez wybór ekranu: wybierz ekran („Zapamiętaj” pomija go następnym razem).",
+        "The capture plugin is loaded: what's left out isn't painted black.": "Wtyczka nagrywania jest wczytana: pominięte nie jest malowane na czarno.",
+        "What screenshots, recordings and screen sharing leave out. You still see it; the capture doesn't.": "Co zrzuty ekranu, nagrania i udostępnianie ekranu pomijają. Ty nadal to widzisz; nagranie nie.",
+        "Without the capture plugin, what's left out is painted black.": "Bez wtyczki nagrywania pominięte jest malowane na czarno.",
         "%1 loads it already.": "%1 już go wczytuje.",
         "Build and load it?": "Zbudować i wczytać?",
         "Built in %1.": "Zbudowano w %1.",

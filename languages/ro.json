@@ -6,6 +6,14 @@
     "locale": "ro_RO",      // dates, month and day names
     "decimal": ",",      // 2,4: the decimal mark (the bar's Qt side takes it from the locale)
     "strings": {
+        "Captures": "Capturi",
+        "Install the capture plugin…": "Instalează pluginul de captură…",
+        "No bar in captures": "Fără bară în capturi",
+        "No notifications in captures": "Fără notificări în capturi",
+        "Screen recordings then go through the screen picker: choose the screen (\"Remember\" skips it next time).": "Înregistrările ecranului trec atunci prin selectorul de ecran: alege ecranul („Ține minte” îl sare data viitoare).",
+        "The capture plugin is loaded: what's left out isn't painted black.": "Pluginul de captură este încărcat: ce e lăsat deoparte nu e pictat în negru.",
+        "What screenshots, recordings and screen sharing leave out. You still see it; the capture doesn't.": "Ce lasă deoparte capturile de ecran, înregistrările și partajarea ecranului. Tu încă vezi; captura nu.",
+        "Without the capture plugin, what's left out is painted black.": "Fără pluginul de captură, ce e lăsat deoparte e pictat în negru.",
         "%1 loads it already.": "%1 îl încarcă deja.",
         "Build and load it?": "Îl compilez și îl încarc?",
         "Built in %1.": "Compilat în %1.",

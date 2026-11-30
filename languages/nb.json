@@ -6,6 +6,14 @@
     "locale": "nb_NO",      // dates, month and day names
     "decimal": ",",      // 2,4: the decimal mark (the bar's Qt side takes it from the locale)
     "strings": {
+        "Captures": "Skjermopptak",
+        "Install the capture plugin…": "Installer opptakstillegget…",
+        "No bar in captures": "Ingen linje i skjermopptak",
+        "No notifications in captures": "Ingen varsler i skjermopptak",
+        "Screen recordings then go through the screen picker: choose the screen (\"Remember\" skips it next time).": "Skjermopptak går da gjennom skjermvelgeren: velg skjermen («Husk» hopper over den neste gang).",
+        "The capture plugin is loaded: what's left out isn't painted black.": "Opptakstillegget er lastet: det som holdes utenfor, males ikke svart.",
+        "What screenshots, recordings and screen sharing leave out. You still see it; the capture doesn't.": "Hva skjermbilder, opptak og skjermdeling holder utenfor. Du ser det fortsatt; opptaket gjør det ikke.",
+        "Without the capture plugin, what's left out is painted black.": "Uten opptakstillegget males det som holdes utenfor, svart.",
         "%1 loads it already.": "%1 laster det allerede.",
         "Build and load it?": "Bygge og laste det?",
         "Built in %1.": "Bygget i %1.",

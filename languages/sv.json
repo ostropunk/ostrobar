@@ -6,10 +6,18 @@
     "locale": "sv_SE",      // dates, month and day names
     "decimal": ",",      // 2,4: the decimal mark (the bar's Qt side takes it from the locale)
     "strings": {
+        "Captures": "Skärmfångst",
+        "Install the capture plugin…": "Installera fångsttillägget…",
+        "No bar in captures": "Ingen bar i skärmfångst",
+        "No notifications in captures": "Inga aviseringar i skärmfångst",
+        "Screen recordings then go through the screen picker: choose the screen (\"Remember\" skips it next time).": "Skärminspelningar går då via skärmväljaren: välj skärmen (\"Kom ihåg\" hoppar över den nästa gång).",
+        "The capture plugin is loaded: what's left out isn't painted black.": "Fångsttillägget är laddat: det som lämnas utanför målas inte svart.",
+        "What screenshots, recordings and screen sharing leave out. You still see it; the capture doesn't.": "Vad skärmbilder, inspelningar och skärmdelning lämnar utanför. Du ser det fortfarande; fångsten gör det inte.",
+        "Without the capture plugin, what's left out is painted black.": "Utan fångsttillägget målas det som lämnas utanför svart.",
         "%1 loads it already.": "%1 laddar det redan.",
         "Build and load it?": "Bygga och ladda det?",
         "Built in %1.": "Byggt i %1.",
-        "Captures without the bar": "Inspelningar utan baren",
+        "Captures without the bar": "Skärmfångst utan baren",
         "The build failed (%1).": "Bygget misslyckades (%1).",
         "To build it: %1.": "För att bygga det: %1.",
         "screenshots, recordings and screen sharing can leave the bar or its notifications out (config %1). Hyprland alone paints them black there; a small Hyprland plugin leaves them out, so what's under them shows. It's built here for your Hyprland and loaded from %2; the bar builds it again after a Hyprland update.": "skärmbilder, inspelningar och skärmdelning kan lämna baren eller dess aviseringar utanför (inställningen %1). Hyprland ensamt målar dem svarta där; ett litet Hyprland-insticksprogram lämnar dem utanför, så att det som är under syns. Det byggs här för ditt Hyprland och laddas från %2; baren bygger det igen efter en Hyprland-uppdatering.",

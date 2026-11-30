@@ -6,6 +6,14 @@
     "locale": "fi_FI",      // dates, month and day names
     "decimal": ",",      // 2,4: the decimal mark (the bar's Qt side takes it from the locale)
     "strings": {
+        "Captures": "Kaappaukset",
+        "Install the capture plugin…": "Asenna kaappausliitännäinen…",
+        "No bar in captures": "Ei palkkia kaappauksissa",
+        "No notifications in captures": "Ei ilmoituksia kaappauksissa",
+        "Screen recordings then go through the screen picker: choose the screen (\"Remember\" skips it next time).": "Näytön tallenteet kulkevat silloin näytönvalitsimen kautta: valitse näyttö (\"Muista\" ohittaa sen ensi kerralla).",
+        "The capture plugin is loaded: what's left out isn't painted black.": "Kaappausliitännäinen on ladattu: pois jätettyä ei maalata mustaksi.",
+        "What screenshots, recordings and screen sharing leave out. You still see it; the capture doesn't.": "Mitä kuvakaappaukset, tallenteet ja näytön jako jättävät pois. Sinä näet sen yhä; kaappaus ei.",
+        "Without the capture plugin, what's left out is painted black.": "Ilman kaappausliitännäistä pois jätetty maalataan mustaksi.",
         "%1 loads it already.": "%1 lataa sen jo.",
         "Build and load it?": "Käännetäänkö ja ladataanko se?",
         "Built in %1.": "Käännetty kansioon %1.",
