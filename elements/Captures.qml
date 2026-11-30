@@ -20,15 +20,19 @@ Singleton {
     function rule(name, ns, hide) {
         return `hl.layer_rule({ name = "${name}", match = { namespace = "^${ns}$" }, no_screen_share = ${hide} })`;
     }
-    // a change while the last one is still being set: set again once it's done (a Process already
-    // running doesn't start over, and the newer state would be lost)
-    function apply() { if (set.running) set.again = true; else set.running = true }
+    // the rules as they are now: built when it runs (a binding would still hold the last state
+    // while onBarChanged runs: each change set the one before). A change while the last one is
+    // still being set: set again once it's done (a running Process doesn't start over)
+    function apply() {
+        if (set.running) { set.again = true; return }
+        set.command = ["hyprctl", "eval", rule("ostrobar-capture-bar", "ostrobar", !bar) + "\n"
+                                          + rule("ostrobar-capture-popups", "ostrobar-popups", !notifications)];
+        set.running = true;
+    }
     Process {
         id: set
         property bool again: false
-        command: ["hyprctl", "eval", root.rule("ostrobar-capture-bar", "ostrobar", !root.bar) + "\n"
-                                     + root.rule("ostrobar-capture-popups", "ostrobar-popups", !root.notifications)]
-        onExited: if (again) { again = false; running = true }
+        onExited: if (again) { again = false; root.apply() }
     }
     onBarChanged: apply()
     onNotificationsChanged: apply()
