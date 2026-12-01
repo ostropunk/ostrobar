@@ -127,7 +127,10 @@ Singleton {
     function replaySave() { Quickshell.execDetached(words().concat(["sh", script, "replay", "save"])) }
     function streamToggle() {
         checkStream();
-        Quickshell.execDetached(words().concat(["sh", script, "stream", "toggle", cfg.audio, String(streamBitrate)]));
+        // (as a recording of the screen: through the screen picker while captures leave something out,
+        // so the bar stays out of the stream; the screen read directly always holds it)
+        Quickshell.execDetached(words().concat(["sh", script, "stream", "toggle", cfg.audio, String(streamBitrate),
+                                                Captures.leavesOut ? "portal" : "screen"]));
     }
 
     // ── doing ──

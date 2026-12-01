@@ -7,7 +7,9 @@ What changed from one version to the next. The newest is first.
 - **Capture: a replay buffer and live streaming.** Super+Alt+R (or the capture card) keeps the last
   30 s of the focused monitor in memory all the time; Super+Alt+S saves them as a video, with a
   notification to open it (`"replaySeconds"`). Super+Alt+L goes live to Twitch, YouTube or any RTMP
-  address, and again ends it (`"streamBitrate"`, 6000 kbit/s); the pill says LIVE and the time. Where
+  address, and again ends it (`"streamBitrate"`, 6000 kbit/s); the pill says LIVE and the time. While
+  captures leave the bar out, the stream goes through the screen picker (once; later streams reuse the
+  choice of screen, window or region), so the bar stays out of it too. Where
   to stream is asked once (`pills/capture/scripts/setup.py`; the installer offers it) and kept only in
   the Secret Service. Both use the sound chosen for recordings and fall back to the CPU encoder where
   the GPU has none.

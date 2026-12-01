@@ -24,9 +24,10 @@
 #       in memory, as the user unit ostrobar-replay ($XDG_RUNTIME_DIR/ostrobar-replay.json while it
 #       runs); save writes them (or the last N) into the folder (default: Videos) and notifies: Open ·
 #       Open folder. It reads the screen directly: the bar is in it.
-#   capture.sh stream start none|desktop|both [kbps]
-#   capture.sh stream stop | toggle none|desktop|both [kbps]
-#       live: the focused monitor to the RTMP address kept in the keyring (secret-tool: service
+#   capture.sh stream start none|desktop|both [kbps] [screen|portal]
+#   capture.sh stream stop | toggle none|desktop|both [kbps] [screen|portal]
+#       live: the focused monitor (portal: what the screen picker gives, which leaves out what's kept
+#       out of captures) to the RTMP address kept in the keyring (secret-tool: service
 #       ostrobar-stream; scripts/setup.py asks for it), at kbps (default 6000), as the user unit
 #       ostrobar-stream ($XDG_RUNTIME_DIR/ostrobar-stream.json while it runs).
 #
@@ -272,8 +273,19 @@ replay_save() {
     fi
 }
 
+# the recorder of unit $1 (InvocationID $2) waits at the screen picker: true once the picture flows,
+# false if the pick was cancelled (the recorder ends then). Its log followed, not polled.
+picture_flows() {
+    fifo=$(mktemp -u "${XDG_RUNTIME_DIR:-/tmp}/ostrobar-wait.XXXXXX") && mkfifo "$fifo" || return 1
+    journalctl --user -f -n all -o cat _SYSTEMD_INVOCATION_ID="$2" > "$fifo" 2>/dev/null & follow=$!
+    ( while active "$1" && kill -0 "$follow" 2>/dev/null; do sleep 1; done; kill "$follow" 2>/dev/null ) &
+    grep -q -m1 'new state: "streaming"' < "$fifo"; flows=$?
+    kill "$follow" 2>/dev/null; rm -f "$fifo"
+    [ "$flows" = 0 ] && active "$1"
+}
+
 stream_start() {
-    audio=$1 kbps=${2:-6000}
+    audio=$1 kbps=${2:-6000} how=${3:-screen}
     case $kbps in ''|*[!0-9]*) kbps=6000 ;; esac
     active "$sunit" && exit 0
     url=$(secret-tool lookup service ostrobar-stream account default 2>/dev/null)
@@ -282,12 +294,34 @@ stream_start() {
             "${OB_STREAM_UNSET:-No address to stream to yet: python3 ~/.config/quickshell/ostrobar/pills/capture/scripts/setup.py}"
         exit 1
     fi
-    mon=$(focused_monitor)
     # (the address holds the stream key: in the recorder's arguments, which other users of this
     # computer could read in its process list; a desktop of one person's is the case this is for)
+    if [ "$how" != portal ]; then
+        mon=$(focused_monitor)
+        # shellcheck disable=SC2046
+        EXTRA=", \"screen\": \"$mon\"" start_unit "$sunit" "$sstate" "${OB_STREAM_FAILED:-The stream couldn't start}" \
+            -w "$mon" -c flv -bm cbr -q "$kbps" -o "$url" $(audio_args "$audio")
+        return
+    fi
+    # through the screen picker (Hyprland's portal): what's kept out of captures stays out of the stream
+    # (the bar, its notifications: config "captures", with the capture plugin). The picker asks once:
+    # later starts reuse the choice (a screen, a window, a region). Live once the picture flows; a
+    # cancelled pick ends it quietly.
+    systemctl --user reset-failed "$sunit" 2>/dev/null
     # shellcheck disable=SC2046
-    EXTRA=", \"screen\": \"$mon\"" start_unit "$sunit" "$sstate" "${OB_STREAM_FAILED:-The stream couldn't start}" \
-        -w "$mon" -c flv -bm cbr -q "$kbps" -o "$url" $(audio_args "$audio")
+    systemd-run --user --quiet --collect --unit="$sunit" --description="ostrobar $sunit" \
+        gpu-screen-recorder -w portal -restore-portal-session yes -c flv -bm cbr -q "$kbps" -o "$url" \
+        $(audio_args "$audio") -f 60 -fallback-cpu-encoding yes || exit 1
+    id=$(systemctl --user show -p InvocationID --value "$sunit")
+    picture_flows "$sunit" "$id" || exit 0
+    printf '{"started": %s, "run": "%s", "portal": true}\n' "$(date +%s%3N)" "$id" > "$sstate"
+    # (the address refused, the connection gone at once: said, as for the screen read directly)
+    for _ in 1 2 3 4 5 6 7 8; do active "$sunit" || break; sleep 0.25; done
+    if ! active "$sunit"; then
+        rm -f "$sstate"
+        notify-send -a ostrobar -u critical "${OB_STREAM_FAILED:-The stream couldn't start}" "$(rec_error _SYSTEMD_INVOCATION_ID="$id")"
+        exit 1
+    fi
 }
 stream_stop() {
     rm -f "$sstate"
@@ -322,5 +356,5 @@ case $1 in
             toggle) shift 2; if recording; then rec_stop; else rec_start "$@"; fi ;;
             *) exit 2 ;;
         esac ;;
-    *) sed -n '2,35p' "$self"; exit 2 ;;
+    *) sed -n '2,36p' "$self"; exit 2 ;;
 esac
