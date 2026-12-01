@@ -44,7 +44,9 @@ Singleton {
     property string lastGood: ""            // a theme that can't be read leaves the bar on this one
     IpcHandler {
         target: "theme"
-        function set(name: string): void { cfg.theme = name }
+        // a theme by its name ("nord/dark"), or a scheme alone ("nord": its variant last on, light or
+        // dark as now, else its first) → the theme now on, or what there is
+        function set(name: string): string { return root.setByName(name) }
         function get(): string { return root.name }
         // the current scheme's light or dark variant (the one last on, else the first); → what's on
         function light(): string { return root.toVariant("light") }
@@ -54,6 +56,17 @@ Singleton {
         function apply(): void { applyLater.restart() }
     }
     function setTheme(name) { cfg.theme = name }
+    function setByName(name) {
+        name = String(name ?? "").trim();
+        if (!Catalog.ready) { cfg.theme = name; return name }      // (not listed yet: as given)
+        if (Catalog.themes.includes(name)) { cfg.theme = name; return name }
+        const variants = Catalog.variantsOf(name);
+        if (!variants.length) return `no theme "${name}" (${Catalog.themes.join(", ")})`;
+        const same = variants.filter(v => (v.spec.light === true) === light).map(v => v.variant);
+        const last = cfg.lastVariants?.[name]?.[light ? "light" : "dark"];
+        cfg.theme = `${name}/${same.includes(last) ? last : (same[0] ?? variants[0].variant)}`;
+        return cfg.theme;
+    }
     property alias ruleStamp: cfg.ruleStamp
 
     // ── light and dark within a scheme: its variants (Catalog.qml lists them) and which are light ──

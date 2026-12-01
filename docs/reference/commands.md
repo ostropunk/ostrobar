@@ -29,7 +29,7 @@ Underneath, each is a message to the running bar (IPC: Quickshell's `qs ipc`), a
 | | `open` | your config in your editor |
 | | `restore` | the last version that worked (your file backed up first) |
 | | `reset` | the defaults (your file backed up first) |
-| `theme` | `set <scheme>/<variant>` | switch theme, for now (your config's `theme` wins when changed) |
+| `theme` | `set <scheme>/<variant>` · `set <scheme>` | switch theme, for now (your config's `theme` wins when changed); a scheme alone: its variant last on, light or dark as now. Prints the theme now, or the ones there are. Tab completes the names |
 | | `get` | the theme now |
 | | `light` · `dark` · `toggle` | the current scheme's light or dark variant (the one used last) |
 | | `apply` | write the apps' theme files again |
