@@ -1202,6 +1202,7 @@
         "boat": "lautta",
         "bus": "bussi",
         "cava: in %1, under [color], set  theme = 'ostrobar'  (the theme's file).": "cava: tiedostossa %1, kohdassa [color], aseta  theme = 'ostrobar'  (teeman tiedosto).",
+        "fastfetch: %1 is a config of your own. For the bar's pill as its logo, copy the \"logo\" from %2 into it (or move yours away).": "fastfetch: %1 on oma asetustiedostosi. Jos haluat palkin pillerin logoksi, kopioi \"logo\" tiedostosta %2 siihen (tai siirrä omasi pois).",
         "changed in %1": "muutettu kohteessa %1",
         "changed in %1.": "muutettu kohteessa %1.",
         "choose each monitor's resolution and scale?": "valitaanko kunkin näytön tarkkuus ja skaalaus?",

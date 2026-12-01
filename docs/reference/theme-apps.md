@@ -20,6 +20,7 @@ up: `./install.sh --apps <name>` ([how-to](../how-to/)). What each needs install
 | qutebrowser | `qutebrowser` | at once (light/dark for web pages at its next start) | four lines in `config.py` that source `~/.local/state/ostrobar/theme/qutebrowser.py` (or a new `config.py` that also loads `autoconfig.yml`) |
 | starship | `starship` | at the next prompt | `export STARSHIP_CONFIG=~/.local/state/ostrobar/theme/starship.toml` in your shell's startup file, before starship's init |
 | cava | `cava` | at once | `theme = 'ostrobar'` under `[color]` in cava's config |
+| fastfetch | `fastfetch` | at its next run | none: with no config of your own, `~/.config/fastfetch/config.jsonc` is a link to the bar's (the ostrobar pill as the logo, the keys in the accent). With your own, copy the `"logo"` from `~/.local/state/ostrobar/theme/fastfetch.jsonc` into it. `ostrobar fetch` rolls the pill |
 | nvim | `nvim` | at once | `pcall(dofile, os.getenv("HOME") .. "/.local/state/ostrobar/theme/nvim.lua")` at the end of `init.lua` |
 | yazi | `yazi` | in new yazi windows | none |
 | mpv | `mpv` | at its next start | `include="~/.local/state/ostrobar/theme/mpv.conf"` in `mpv.conf` |

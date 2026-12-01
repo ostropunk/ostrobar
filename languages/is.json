@@ -1202,6 +1202,7 @@
         "boat": "bátur",
         "bus": "strætó",
         "cava: in %1, under [color], set  theme = 'ostrobar'  (the theme's file).": "cava: í %1, undir [color], settu  theme = 'ostrobar'  (skrá þemans).",
+        "fastfetch: %1 is a config of your own. For the bar's pill as its logo, copy the \"logo\" from %2 into it (or move yours away).": "fastfetch: %1 er þín eigin stilling. Til að fá pillu stikunnar sem merki, afritaðu \"logo\" úr %2 í hana (eða færðu þína frá).",
         "changed in %1": "breytt í %1",
         "changed in %1.": "breytt í %1.",
         "choose each monitor's resolution and scale?": "velja upplausn og kvarða hvers skjás?",

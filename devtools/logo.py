@@ -4,7 +4,8 @@ and "bar" in the accent, looking round (shading, a highlight), in the bar's font
 
     python3 devtools/logo.py            docs/images/logo/<theme>-<variant>.svg for every theme,
                                         ostrobar.svg (the default theme's) and all-themes.svg,
-                                        and commands/fetch-text.pgm (the text, for commands/fetch.py)
+                                        and elements/scripts/pillart-text.pgm (the word, for the
+                                        terminal's pill: elements/scripts/pillart.py)
     python3 devtools/logo.py --check    exit 1 when any of them is out of date
 
 Needs fontTools and Pillow (python-fonttools, python-pillow) and the font (otf-hermit-nerd).
@@ -23,7 +24,7 @@ import contrast     # noqa: E402  the themes, loaded and resolved as Theme.qml d
 HERE = contrast.HERE
 FONT = Path("/usr/share/fonts/OTF/HurmitNerdFont-Bold.otf")
 OUT = HERE / "docs" / "images" / "logo"
-MASK = HERE / "commands" / "fetch-text.pgm"
+MASK = HERE / "elements" / "scripts" / "pillart-text.pgm"
 DEFAULT = "everforest/dark"
 
 # the pill, in px: its height, the font size, the outline; the space either side of the word
@@ -143,7 +144,7 @@ def sheet(font, names):
 
 def mask(font):
     """The word, white on black, where it sits on the pill (2× the logo's size): the text
-    commands/fetch.py prints on its pill. As a PGM, so it reads it without Pillow; its comment says
+    elements/scripts/pillart.py prints on its pill. As a PGM, so it reads it without Pillow; its comment says
     where the colours part (0…1 along the pill)."""
     from PIL import Image, ImageDraw, ImageFont
     k = 2

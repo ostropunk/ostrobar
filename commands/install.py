@@ -954,6 +954,15 @@ def hook_apps(config, chosen, dry, only=None):
         else:
             want("cava", conf, None, "\n# the bar's theme (ostrobar, themeApps \"cava\")\n[color]\ntheme = 'ostrobar'\n")
 
+    # fastfetch: the bar links its config in when you have none (theming/apply.py)
+    if on("fastfetch") and shutil.which("fastfetch"):
+        own = [c for c in (CONFIG / "fastfetch/config.jsonc", CONFIG / "fastfetch/config.json")
+               if c.exists() and not c.is_symlink()]
+        if own and "ostrobar/theme/fastfetch" not in own[0].read_text(errors="replace"):
+            notes.append(tr("fastfetch: %1 is a config of your own. For the bar's pill as its logo, copy the \"logo\" from %2 into it (or move yours away).", home_path(own[0]), home_path(THEME_OUT / "fastfetch.jsonc")))
+        else:
+            print("  ✓ " + tr("%1: nothing to add, the bar puts the theme in by itself.", "fastfetch"))
+
     if on("mpv") and shutil.which("mpv"):
         want("mpv", CONFIG / "mpv/mpv.conf", "ostrobar/theme/mpv.conf",
              f"\n# the OSD in the bar's theme (ostrobar, themeApps \"mpv\")\ninclude=\"{home_path(THEME_OUT / 'mpv.conf')}\"\n")
@@ -2319,6 +2328,7 @@ WATCHED_APPS = {
     "swayimg": ("swayimg", "swayimg", ([CONFIG / "swayimg/init.lua"], "ostrobar/theme/swayimg.lua")),
     "qutebrowser": ("qutebrowser", "qutebrowser", ([CONFIG / "qutebrowser/config.py"], "ostrobar/theme/qutebrowser.py")),
     "cava": ("cava", "cava", ([CONFIG / "cava/config"], "theme = 'ostrobar'")),
+    "fastfetch": ("fastfetch", "fastfetch", ([CONFIG / "fastfetch/config.jsonc"], "ostrobar/theme/fastfetch")),
     "nvim": ("nvim", "Neovim", ([CONFIG / "nvim/init.lua"], "ostrobar/theme/nvim.lua")),
     "starship": ("starship", "starship", ([Path.home() / f for f in (".bash_profile", ".bashrc", ".profile", ".zshrc", ".zprofile")]
                                           + [CONFIG / "fish/config.fish"], "ostrobar/theme/starship.toml")),

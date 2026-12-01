@@ -93,7 +93,7 @@
     // 4/libadwaita; qt: Qt 5 and 6, KDE apps. (rmpc and cava's terminal follow kitty.)
     "themeApps": {
         "kitty": true, "hyprland": true, "gtk": true, "qt": true, "firefox": true, "zen": true,
-        "starship": true, "cava": true, "nvim": true, "hyprlock": true, "wallpaper": true,
+        "starship": true, "cava": true, "fastfetch": true, "nvim": true, "hyprlock": true, "wallpaper": true,
         "thunderbird": true, "yazi": true, "mpv": true, "swayimg": true,
         "chromium": true, "chrome": true, "brave": true, "edge": true,
         "librewolf": true, "floorp": true, "waterfox": true, "qutebrowser": true

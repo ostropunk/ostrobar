@@ -1202,6 +1202,7 @@
         "boat": "vapor",
         "bus": "autobuz",
         "cava: in %1, under [color], set  theme = 'ostrobar'  (the theme's file).": "cava: în %1, sub [color], pune  theme = 'ostrobar'  (fișierul temei).",
+        "fastfetch: %1 is a config of your own. For the bar's pill as its logo, copy the \"logo\" from %2 into it (or move yours away).": "fastfetch: %1 este o configurație proprie. Pentru pastila barei ca logo, copiază \"logo\" din %2 în ea (sau mut-o pe a ta).",
         "changed in %1": "schimbat în %1",
         "changed in %1.": "schimbat în %1.",
         "choose each monitor's resolution and scale?": "alegi rezoluția și scara fiecărui monitor?",

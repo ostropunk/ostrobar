@@ -398,6 +398,38 @@ def reload_cava(args):
     run("pkill", "-USR2", "-x", "cava")
 
 
+# ── fastfetch: fastfetch-logo.txt here, the ostrobar pill in the theme's colours (elements/scripts/pillart.py),
+# and fastfetch.jsonc, a config with it as the logo and the keys in the accent. Without a config of
+# your own, ~/.config/fastfetch/config.jsonc is a link to it; with one, its "logo" can point at the
+# logo file (docs/reference/theme-apps.md). Read at every run: nothing to reload.
+
+FASTFETCH_CONFIG = CONFIG / "fastfetch/config.jsonc"
+
+
+def fastfetch(args):
+    if args is None:
+        unlink(FASTFETCH_CONFIG, OUT / "fastfetch.jsonc")
+        return remove(OUT / "fastfetch-logo.txt", OUT / "fastfetch.jsonc")
+    sys.path.insert(0, str(HERE.parent / "elements" / "scripts"))
+    import pillart
+    rgb = lambda k: tuple(int(args["colors"][k].lstrip("#")[i:i + 2], 16) for i in (0, 2, 4))    # noqa: E731
+    sgr = lambda k: "38;2;%d;%d;%d" % rgb(k)     # noqa: E731
+    logo, width = pillart.still(rgb)
+    config = json.dumps({
+        "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+        "logo": {"type": "file-raw", "source": str(OUT / "fastfetch-logo.txt"), "width": width, "height": len(logo),
+                 "padding": {"top": 1, "left": 2, "right": 3}},
+        "display": {"color": {"keys": sgr("accent"), "title": "1;" + sgr("highlight")}},
+    }, indent=4)
+    return (write(OUT / "fastfetch-logo.txt", "\n".join(logo) + "\n")
+            | write(OUT / "fastfetch.jsonc", "// written by ostrobar (theming/apply.py), in the bar's theme\n" + config + "\n")
+            | (not FASTFETCH_CONFIG.with_suffix(".json").exists() and link(FASTFETCH_CONFIG, OUT / "fastfetch.jsonc")))
+
+
+def reload_fastfetch(args):
+    pass    # read at every run
+
+
 # ── nvim: nvim.lua here sets the theme's own colour scheme (its "desktop": { "nvim": … }, the
 # plugins in ~/.config/nvim/lua/plugins/colorschemes.lua) and light or dark; init.lua runs it at
 # start, and every open nvim runs it through its server socket ($XDG_RUNTIME_DIR/nvim.*.0).
@@ -808,6 +840,7 @@ APPS = {
                             "thunderbird.css"), reload_mozilla),
     "starship": (starship, reload_starship),
     "cava": (cava, reload_cava),
+    "fastfetch": (fastfetch, reload_fastfetch),
     "nvim": (nvim, reload_nvim),
     "hyprlock": (hyprlock, reload_hyprlock),
     "wallpaper": (wallpaper, reload_wallpaper),

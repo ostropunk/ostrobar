@@ -69,6 +69,7 @@ use that app (a browser you don't have isn't missing).
 | `zen` | `zen-browser-bin` | if there |
 | `starship` | `starship` |  |
 | `cava` | `cava` |  |
+| `fastfetch` | `fastfetch` |  |
 | `nvim` | `neovim` |  |
 | `hyprlock` | `hyprlock` |  |
 | `wallpaper` | `hyprpaper`, `imagemagick` |  |

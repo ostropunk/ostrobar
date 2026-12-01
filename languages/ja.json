@@ -1208,6 +1208,7 @@
         "boat": "船",
         "bus": "バス",
         "cava: in %1, under [color], set  theme = 'ostrobar'  (the theme's file).": "cava：%1 の [color] に  theme = 'ostrobar'  を設定（テーマのファイル）。",
+        "fastfetch: %1 is a config of your own. For the bar's pill as its logo, copy the \"logo\" from %2 into it (or move yours away).": "fastfetch: %1 は独自の設定です。バーのピルをロゴにするには、%2 の \"logo\" をそこにコピーしてください（または自分のものを移動してください）。",
         "changed in %1": "%1 で変更",
         "changed in %1.": "%1 で変更しました。",
         "choose each monitor's resolution and scale?": "各モニターの解像度とスケールを選びますか？",

@@ -4,6 +4,10 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **fastfetch in the theme** (`themeApps` `"fastfetch"`): plain `fastfetch` shows the ostrobar pill as
+  its logo, in the theme's colours, with its keys in the accent. With no fastfetch config of your own
+  the bar links its own in; with one, the install helper says what to copy.
+
 - **A logo**: a capsule pill with "ostrobar" on it, "ostro" in the pill's colours and "bar" in the
   accent, shaded to look round, in the bar's font, as an SVG for every theme (`docs/images/logo/`, made by `devtools/logo.py`). **`ostrobar
   fetch`**: fastfetch with the pill as its logo, in your theme's colours, tilted and rolling about its

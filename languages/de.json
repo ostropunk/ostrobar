@@ -1202,6 +1202,7 @@
         "boat": "Fähre",
         "bus": "Bus",
         "cava: in %1, under [color], set  theme = 'ostrobar'  (the theme's file).": "cava: in %1, unter [color],  theme = 'ostrobar'  setzen (die Datei des Themas).",
+        "fastfetch: %1 is a config of your own. For the bar's pill as its logo, copy the \"logo\" from %2 into it (or move yours away).": "fastfetch: %1 ist eine eigene Konfiguration. Für die Pille der Leiste als Logo kopiere \"logo\" aus %2 hinein (oder verschiebe deine).",
         "changed in %1": "geändert in %1",
         "changed in %1.": "geändert in %1.",
         "choose each monitor's resolution and scale?": "Auflösung und Skalierung für jeden Monitor wählen?",

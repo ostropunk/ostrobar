@@ -14,6 +14,7 @@
         "zen": ["zen-browser-bin"],
         "starship": ["starship"],
         "cava": ["cava"],
+        "fastfetch": ["fastfetch"],
         "nvim": ["neovim"],
         "hyprlock": ["hyprlock"],
         "wallpaper": ["hyprpaper", "imagemagick"],
