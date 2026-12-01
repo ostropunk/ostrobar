@@ -68,7 +68,8 @@ blinks, breathes, scrolls or moves by itself.
 ## With the keyboard
 
 **Super+B** puts the keyboard on the bar: ← / → between the pills, Enter opens one, ↓ goes into its
-card ([the keys](../reference/keys.md)). In All settings, Tab and Shift+Tab go through the chips
+card ([the keys](../reference/keys.md)). A card you opened with the mouse takes the keyboard
+too: Tab, Shift+Tab or an arrow starts there, on its first stop. In All settings, Tab and Shift+Tab go through the chips
 and fields of a section, Space or Enter chooses.
 
 ## With a screen reader

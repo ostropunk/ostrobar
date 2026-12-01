@@ -94,6 +94,17 @@ Item {
     // (none while a pill has a window of its own up, a file picker: that window gets the keyboard)
     readonly property bool wantsKeyboard: !(pinnedPill && pinnedPill.grabPaused)
                                           && (pinned || wantsExclusive || cardPills.some(s => s.needsKeyboard))
+    // a card opened with the mouse: Tab, Shift+Tab or an arrow its pill doesn't use itself starts the
+    // keyboard navigation, in that card (the bar's startNav goes into a pinned one), as if started by
+    // its keybind: the keys move from the mouse to the keyboard without a step between
+    function keyToNav(e) {
+        if (e.accepted || !pinned || !window || window.navActive || typeof window.startNav !== "function") return;
+        if (e.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) return;
+        const keys = [Qt.Key_Tab, Qt.Key_Backtab, Qt.Key_Up, Qt.Key_Down, Qt.Key_Left, Qt.Key_Right];
+        if (!keys.includes(e.key)) return;
+        window.startNav();
+        e.accepted = true;
+    }
     // the pill last shown in the card / the panel: its view stays up while that fades out
     property var cardPill: null
     property var panelPill: null
@@ -300,7 +311,7 @@ Item {
         // a panel's bridge meeting the box's edge: square that corner
         onToggleRequested: if (box.current) box.current.togglePin()
         onDismissRequested: if (box.current) box.current.close()
-        onKeyPressed: e => { if (box.current) box.current.keyPressed(e) }
+        onKeyPressed: e => { if (box.current) { box.current.keyPressed(e); box.keyToNav(e) } }
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
         onClicked: m => {
             box.clicked(m);
@@ -340,6 +351,7 @@ Item {
             if (!box.current) return;
             box.current.keyPressed(e);
             if (!e.accepted && e.key === Qt.Key_Escape) { box.current.close(); e.accepted = true }
+            box.keyToNav(e);
         }
 
         Item { id: panelBody; anchors.fill: parent }

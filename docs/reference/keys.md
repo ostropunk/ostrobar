@@ -20,6 +20,9 @@ monitor (its first bar, when it has more); again, or Esc, gives it back. With a 
 a side bar takes a top bar's keys (← / → along it, ↓ in, ↑ out): the same keys on every bar. All
 settings → Keyboard shortcuts lists these and every Hyprland shortcut.
 
+A card opened with the mouse needs no Super+B: Tab, Shift+Tab or an arrow that the card doesn't use itself
+starts the keyboard there, on its first stop (`elements/PillBox.qml` `keyToNav`, every card).
+
 | Where | Key | |
 |---|---|---|
 | on the bar | ← / → (Tab, h / l); ↑ / ↓ on a side bar | between the pills that have a card |
