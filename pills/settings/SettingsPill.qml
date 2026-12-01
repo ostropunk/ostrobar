@@ -1357,7 +1357,36 @@ CardPill {
 
             // every other pill the bar has (pills/catalog.json): what it does, what it needs, and
             // whether this install holds it (an install holds only the pills its config uses)
-            function add(name, row) { root.close(); Installs.addPill(name, row) }      // the terminal gets the keyboard
+            function add(name, row, place) { root.close(); Installs.addPill(name, row, place) }      // the terminal gets the keyboard
+            // every bar a pill can go on: the main rows, edges and side bars, monitors with rows of their
+            // own, modes with a bar (as commands/install.py --places, configtext.places)
+            readonly property var places: {
+                Config.revision;
+                const rows = ["left", "center", "right"], sideRows = ["top", "middle", "bottom"], out = [];
+                const barsOf = (node, monitor, mode) => {
+                    node = node && typeof node === "object" ? node : {};
+                    const has = k => k in node;
+                    if (rows.some(has) || !["top", "bottom", "side"].some(has)) out.push({ bar: "main", monitor: monitor, mode: mode, rows: rows });
+                    for (const e of ["top", "bottom"]) if (node[e] && typeof node[e] === "object") out.push({ bar: e, monitor: monitor, mode: mode, rows: rows });
+                    for (const s of ["left", "right"]) if (node.side?.[s] && typeof node.side[s] === "object") out.push({ bar: "side-" + s, monitor: monitor, mode: mode, rows: sideRows });
+                };
+                barsOf(Config.data.bar, "", "");
+                for (const [name, own] of Object.entries(Config.data.monitors ?? {}))
+                    if (own && typeof own === "object" && [...rows, "top", "bottom", "side"].some(k => k in own)) barsOf(own, name, "");
+                for (const [name, m] of Object.entries(Config.data.modes ?? {}))
+                    if (m && typeof m === "object" && m.bar !== false) barsOf(m.bar, "", name);
+                return out;
+            }
+            function placeLabel(p) {
+                const bar = { main: L.t("the bar"), top: L.t("the top bar"), bottom: L.t("the bottom bar"),
+                              "side-left": L.t("the left side bar"), "side-right": L.t("the right side bar") }[p.bar];
+                // a monitor's or a mode's own rows: its name alone; an edge or side bar of it: both
+                return [p.bar !== "main" || !(p.monitor || p.mode) ? bar : "", p.monitor, p.mode ? L.t("Mode: %1", p.mode) : ""]
+                    .filter(x => x).join(" · ");
+            }
+            function rowLabel(r) {
+                return { left: L.t("left"), center: L.t("centre"), right: L.t("right"), top: L.t("top"), middle: L.t("middle"), bottom: L.t("bottom") }[r];
+            }
             readonly property var others: {
                 Config.revision;
                 const on = new Set(Config.pillsOnBar().map(p => p.type));
@@ -1382,8 +1411,14 @@ CardPill {
                     required property var modelData
                     readonly property string needs: (modelData.info.dependencies ?? []).join(", ")
                     readonly property string state: modelData.here ? L.t("downloaded") : L.t("not downloaded")
-                    property bool choosing: false   // Add pressed: which row?
-                    function add(row) { choosing = false; pp.add(modelData.name, row) }
+                    property bool choosing: false   // Add pressed: which bar, then which row?
+                    property var place: null        // the bar chosen (one of pp.places)
+                    readonly property var places: pp.places     // (pp isn't seen from the chips' delegates)
+                    function placeLabel(p) { return pp.placeLabel(p) }
+                    function rowLabel(r) { return pp.rowLabel(r) }
+                    function start() { place = places.length === 1 ? places[0] : null; choosing = true }
+                    function cancel() { choosing = false; place = null }
+                    function add(row) { const p = place; cancel(); pp.add(modelData.name, row, p) }
                     width: pp.width; height: ocol.implicitHeight + Theme.px(10)
                     readonly property bool navStop: true
                     readonly property bool a11ySpeaks: true
@@ -1426,28 +1461,43 @@ CardPill {
                         // Add, then where: a terminal fetches it (if this install doesn't hold it), puts
                         // it at the end of that row, installs its packages when you say so
                         Item { width: 1; height: Theme.px(4) }
-                        CardRow {
+                        Flow {
+                            width: parent.width
                             spacing: Theme.space(1.5)
                             Chip { toggles: false
                                 visible: !orow.choosing
                                 text: L.t("Add…")
                                 accessibleName: L.t("Add %1", orow.modelData.name)
-                                onClicked: orow.choosing = true
+                                onClicked: orow.start()
                             }
-                            Label { visible: orow.choosing; anchors.verticalCenter: parent.verticalCenter; text: L.t("Where on the bar?") }
+                            // more than one bar (edges, side bars, monitors, modes): which one first
+                            Label { visible: orow.choosing && !orow.place; height: Theme.px(26); verticalAlignment: Text.AlignVCenter; text: L.t("Which bar?") }
                             Repeater {
-                                model: orow.choosing ? [["left", L.t("left")], ["center", L.t("centre")], ["right", L.t("right")]] : []
+                                model: orow.choosing && !orow.place ? orow.places : []
                                 delegate: Chip { toggles: false
                                     required property var modelData
-                                    text: modelData[1]
-                                    accessibleName: L.t("Add %1: %2", orow.modelData.name, modelData[1])
-                                    onClicked: orow.add(modelData[0])
+                                    text: orow.placeLabel(modelData)
+                                    accessibleName: L.t("Add %1: %2", orow.modelData.name, orow.placeLabel(modelData))
+                                    onClicked: orow.place = modelData
+                                }
+                            }
+                            Label {
+                                visible: !!orow.place; height: Theme.px(26); verticalAlignment: Text.AlignVCenter
+                                text: orow.places.length > 1 && orow.place ? orow.placeLabel(orow.place) + " · " + L.t("which row?") : L.t("Where on the bar?")
+                            }
+                            Repeater {
+                                model: orow.place ? orow.place.rows : []
+                                delegate: Chip { toggles: false
+                                    required property string modelData
+                                    text: orow.rowLabel(modelData)
+                                    accessibleName: L.t("Add %1: %2", orow.modelData.name, (orow.places.length > 1 ? orow.placeLabel(orow.place) + ", " : "") + orow.rowLabel(modelData))
+                                    onClicked: orow.add(modelData)
                                 }
                             }
                             Chip { toggles: false
                                 visible: orow.choosing
                                 text: L.t("Cancel")
-                                onClicked: orow.choosing = false
+                                onClicked: orow.cancel()
                             }
                         }
                     }

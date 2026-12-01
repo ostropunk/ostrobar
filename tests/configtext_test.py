@@ -87,6 +87,17 @@ CASES = [
     ("a pill added to rows per edge: the top's",
      lambda t: ct.add_pill('{ "bar": { "top": { "left": [] }, "bottom": {} } }', "x", "left"),
      '{ "bar": { "top": { "left": ["x"] }, "bottom": {} } }'),
+    ("a pill added to a side bar that isn't there yet",
+     lambda t: ct.add_pill('{ "bar": { "left": ["a"] } }', "x", "middle", bar="side-right"),
+     '{ "bar": { "left": ["a"], "side": { "right": { "middle": ["x"] } } } }'),
+    ("a pill added to the bottom edge", lambda t: ct.add_pill('{ "bar": { "left": ["a"] } }', "x", "left", bar="bottom"),
+     '{ "bar": { "left": ["a"], "bottom": { "left": ["x"] } } }'),
+    ("a pill added to a monitor's own rows", lambda t: ct.add_pill(t, "weather", "left", monitor="HDMI-A-1"),
+     CONFIG.replace('"left": ["workspaces", "phone"]', '"left": ["workspaces", "phone", "weather"]')),
+    ("a pill added to a mode of yours", lambda t: ct.add_pill('{ "modes": { "work": { "bar": { "right": ["a"] } } } }', "x", "right", mode="work"),
+     '{ "modes": { "work": { "bar": { "right": ["a", "x"] } } } }'),
+    ("a mode without a bar gets one", lambda t: ct.add_pill('{ "modes": { "quiet": { "when": {} } } }', "x", "left", mode="quiet"),
+     '{ "modes": { "quiet": { "when": {}, "bar": { "left": ["x"] } } } }'),
     ("themeApps not there yet", lambda t: ct.set_member(t, "themeApps", "kitty", False),
      None),     # checked by parsing below
 ]

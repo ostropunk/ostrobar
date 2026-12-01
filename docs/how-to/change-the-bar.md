@@ -15,10 +15,12 @@ Every key: [the config reference](../reference/config.md).
 Or run `python3 commands/install.py` and choose the pills there (it writes `bar` anew).
 
 Or ⚙ All settings → Pills → **More pills**: every pill the bar has that isn't on yours, with what it
-does and needs. **Add…**, then left, centre or right: a terminal fetches it if your install doesn't hold
-it yet (an install holds only the pills its config uses; this needs the network), puts it at the end of
-that row, offers its packages and runs its set-up (`python3 commands/install.py --pills-add <name> --row
-right` does the same).
+does and needs. **Add…**, then which bar (when you have more than one: an edge's, a side bar, a
+monitor's own rows, a mode's bar), then which row: a terminal fetches it if your install doesn't hold it
+yet (an install holds only the pills its config uses; this needs the network), puts it at the end of
+that row, offers its packages and runs its set-up. From a terminal: `ostrobar --pills-add <name> --row
+right`, with `--bar top|bottom|side-left|side-right`, `--monitor <name>` or `--mode <name>` for another
+bar (`ostrobar --places` lists them).
 
 ## Put the bar at the bottom
 

@@ -1,0 +1,23 @@
+#!/bin/sh
+# ostrobar: the bar's commands in one, from anywhere (the installer links it as ~/.local/bin/ostrobar).
+#
+#   ostrobar [OPTION …]        the install helper (commands/install.py): every step, or one part:
+#                                --pills-add PILL … [--row R] [--bar B] [--monitor NAME] [--mode NAME]
+#                                --places, --apps [APP …], --access, --capture, --undo, --dry-run, …
+#   ostrobar check [--all]     what the bar needs that isn't installed (commands/check.py)
+#   ostrobar report            what a bug report needs, ready to paste (commands/report.py)
+#   ostrobar restart           restart the bar (commands/restart.sh)
+#   ostrobar ipc TARGET FN …   call the running bar (qs ipc call): ostrobar ipc mode set game
+#   ostrobar help              this, and the install helper's options
+HERE=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+case "${1:-}" in
+    check)   shift; exec python3 "$HERE/commands/check.py" "$@" ;;
+    report)  shift; exec python3 "$HERE/commands/report.py" "$@" ;;
+    restart) shift; exec "$HERE/commands/restart.sh" "$@" ;;
+    ipc)     shift; exec qs -p "$HERE" ipc call "$@" ;;
+    help|-h|--help)
+             sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'
+             echo
+             exec python3 "$HERE/commands/install.py" --help ;;
+    *)       exec python3 "$HERE/commands/install.py" "$@" ;;
+esac

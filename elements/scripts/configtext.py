@@ -348,49 +348,167 @@ def remove_pills(text, pills):
     return apply_edits(text, edits)
 
 
-ROWS = ("left", "center", "right")
+ROWS = ("left", "center", "right")              # a top or bottom bar's rows
+SIDE_ROWS = ("top", "middle", "bottom")         # a side bar's
+BARS = ("main", "top", "bottom", "side-left", "side-right")
 
 
-def add_pill(text, pill, row):
-    """The text with this pill put at the end of one of the bar's rows ("left", "center", "right"):
-    the main bar's ("bar"; with rows per edge, the top's, else the first edge's). Your config without
-    rows of its own gets the defaults' first (comments and all). One on its own line in a row written
-    a line per entry, else after the last one on its line; a row that isn't there is added."""
-    if row not in ROWS:
-        raise ValueError(f"row: one of {', '.join(ROWS)}")
-    if find_key(text, "bar") is None:               # the bar's rows are the defaults': yours now
-        default = DEFAULT_CONFIG.read_text()
-        span = find_key(default, "bar")
-        text = set_key(text, "bar", default[span[0]:span[1]])
-    start = find_key(text, "bar")[0]
-    if text[start] != "{":
-        raise ValueError('"bar" isn\'t an object of rows')
-    rows = {m["key"]: m for m in entries(text, start)}
-    if not any(k in rows for k in ROWS):            # rows per edge: { "top": { "left": … }, … }
-        edge = rows.get("top") or next((m for m in rows.values() if text[m["value"]] == "{"), None)
-        if edge is None:
-            raise ValueError('"bar" has no rows')
-        start = edge["value"]
-        rows = {m["key"]: m for m in entries(text, start)}
-    entry = json.dumps(pill)
-    if row not in rows:                             # a new row, after the others
-        items = entries(text, start)
-        if not items:
-            return text[:start + 1] + f" {json.dumps(row)}: [{entry}] " + text[skip_value(text, start) - 1:]
-        last = items[-1]
-        line_start = text.rfind("\n", 0, last["start"]) + 1
-        indent = text[line_start:last["start"]]
-        sep = ",\n" + indent if not indent.strip() and "\n" in text[start:last["start"]] else ", "
-        return text[:last["end"]] + sep + f"{json.dumps(row)}: [{entry}]" + text[last["end"]:]
-    arr = rows[row]["value"]
-    items = entries(text, arr)
+def value_at(text, path):
+    """Where the value at this path of keys starts (top-level key first), or None."""
+    span = find_key(text, path[0])
+    if span is None:
+        return None
+    start = span[0]
+    for key in path[1:]:
+        if text[start] != "{":
+            return None
+        m = next((m for m in entries(text, start) if m["key"] == key), None)
+        if m is None:
+            return None
+        start = m["value"]
+    return start
+
+
+def add_member(text, start, key, value_text):
+    """The text with "key": value added last to the object at text[start]: on a line of its own when
+    the object's entries are, else after the last on its line."""
+    items = entries(text, start)
+    entry = f"{json.dumps(key)}: {value_text}"
     if not items:
-        return text[:arr + 1] + entry + text[skip_value(text, arr) - 1:]
+        end = skip_value(text, start)
+        return text[:start] + "{ " + entry + " }" + text[end:]
     last = items[-1]
     line_start = text.rfind("\n", 0, last["start"]) + 1
     indent = text[line_start:last["start"]]
-    own_lines = not indent.strip() and "\n" in text[arr:items[0]["start"]]
+    own_line = not indent.strip() and "\n" in text[start:last["start"]]
+    return text[:last["end"]] + (",\n" + indent if own_line else ", ") + entry + text[last["end"]:]
+
+
+def ensure_object(text, path):
+    """The text with an object at this path (top-level key first), made where it isn't there yet."""
+    if find_key(text, path[0]) is None:
+        text = set_key(text, path[0], "{}")
+    for n in range(1, len(path)):
+        start = value_at(text, path[:n])
+        if text[start] != "{":
+            raise ValueError(tr("%1 isn't an object", ".".join(path[:n])))
+        if value_at(text, path[:n + 1]) is None:
+            text = add_member(text, start, path[n], "{}")
+    return text
+
+
+def add_to_list(text, start, entry):
+    """The text with entry (JSON text) added last to the list at text[start]."""
+    items = entries(text, start)
+    if not items:
+        return text[:start + 1] + entry + text[skip_value(text, start) - 1:]
+    last = items[-1]
+    line_start = text.rfind("\n", 0, last["start"]) + 1
+    indent = text[line_start:last["start"]]
+    own_lines = not indent.strip() and "\n" in text[start:items[0]["start"]]
     return text[:last["end"]] + ("," + "\n" + indent if own_lines else ", ") + entry + text[last["end"]:]
+
+
+def reindent(value_text, was, now):
+    """A value's text copied from a key indented `was` to one indented `now`: its lines after the
+    first shifted by the difference."""
+    lines = value_text.split("\n")
+    shift = now - was
+    return "\n".join([lines[0]] + [(" " * shift + l) if shift >= 0 else l[min(-shift, len(l) - len(l.lstrip())):] for l in lines[1:]])
+
+
+def add_pill(text, pill, row, bar="main", monitor=None, mode=None):
+    """The text with this pill put at the end of a row of one of your bars:
+    bar      "main" (the rows given straight: barEdge's; with only rows per edge, the top's), "top" or
+             "bottom" (an edge's own rows), "side-left" or "side-right" (a side bar)
+    row      "left", "center", "right"; on a side bar "top", "middle", "bottom"
+    monitor  that monitor's own rows ("monitors"; it must have some: they replace "bar" there)
+    mode     that mode's bar ("modes"; its rows are made if it had none)
+    Your config gets the defaults' rows first where it has none of its own (the bar's, or the
+    mode's: comments and all for the bar). Raises ValueError for a place that can't take it."""
+    if bar not in BARS:
+        raise ValueError(tr("The bar: one of %1", ", ".join(BARS)))
+    side = bar.startswith("side-")
+    if row not in (SIDE_ROWS if side else ROWS):
+        raise ValueError(tr("The row on a side bar: one of %1", ", ".join(SIDE_ROWS)) if side else tr("The row: one of %1", ", ".join(ROWS)))
+    if monitor and mode:
+        raise ValueError(tr("A monitor or a mode, not both"))
+    config = merged(text)
+    default = DEFAULT_CONFIG.read_text()
+    if mode:
+        modes = config.get("modes") or {}
+        if not isinstance(modes.get(mode), dict):
+            raise ValueError(tr("There's no mode %1 (modes: %2)", mode, ", ".join(modes) or "-"))
+        if modes[mode].get("bar") is False:
+            raise ValueError(tr("The mode %1 has no bar (\"bar\": false)", mode))
+        if value_at(text, ["modes", mode]) is None:          # the defaults' mode: yours now, then more
+            at = value_at(default, ["modes", mode])
+            mode_text = default[at:skip_value(default, at)]
+            own_at = value_at(text, ["modes"])
+            items = entries(text, own_at) if own_at is not None and text[own_at] == "{" else []
+            indent = (len(text[text.rfind("\n", 0, items[-1]["start"]) + 1:items[-1]["start"]])
+                      if items else 8)                 # where its key goes: its lines follow it
+            mode_text = reindent(mode_text, len(default[default.rfind("\n", 0, at) + 1:at]) - len(default[default.rfind("\n", 0, at) + 1:at].lstrip()), indent)
+            if own_at is None:
+                text = set_key(text, "modes", "{\n" + " " * indent + json.dumps(mode) + ": " + mode_text + "\n" + " " * max(indent - 4, 0) + "}")
+            else:
+                text = add_member(text, own_at, mode, mode_text)
+        root = ["modes", mode, "bar"]
+    elif monitor:
+        own = (config.get("monitors") or {}).get(monitor)
+        if not isinstance(own, dict) or not any(k in own for k in ROWS + ("top", "bottom", "side")):
+            raise ValueError(tr("The monitor %1 has no rows of its own (it shows the bar's): add it to the bar, or give it rows in \"monitors\" first", monitor))
+        root = ["monitors", monitor]
+    else:
+        if find_key(text, "bar") is None:                   # the bar's rows are the defaults': yours now
+            span = find_key(default, "bar")
+            text = set_key(text, "bar", default[span[0]:span[1]])
+        root = ["bar"]
+    text = ensure_object(text, root)
+    start = value_at(text, root)
+    if side:
+        path = root + ["side", bar[5:]]
+    elif bar in ("top", "bottom"):
+        path = root + [bar]
+    else:
+        keys = {m["key"] for m in entries(text, start)}
+        edges = [k for k in ("top", "bottom") if k in keys and text[value_at(text, root + [k])] == "{"]
+        path = root + [edges[0]] if edges and not any(k in keys for k in ROWS) else root
+    text = ensure_object(text, path)
+    at = value_at(text, path + [row])
+    if at is None:
+        return add_member(text, value_at(text, path), row, f"[{json.dumps(pill)}]")
+    if text[at] != "[":
+        raise ValueError(tr("%1 isn't a list", ".".join(path + [row])))
+    return add_to_list(text, at, json.dumps(pill))
+
+
+def places(config):
+    """Every bar a pill can go on, for a choice: [{"bar", "monitor", "mode", "rows"}]: the main rows,
+    the edges and side bars the config has, monitors with rows of their own, modes with a bar."""
+    out = []
+
+    def bars_of(node, **where):
+        node = node if isinstance(node, dict) else {}
+        found = []
+        if any(k in node for k in ROWS) or not any(k in node for k in ("top", "bottom", "side")):
+            found.append({"bar": "main", **where, "rows": list(ROWS)})
+        for e in ("top", "bottom"):
+            if isinstance(node.get(e), dict):
+                found.append({"bar": e, **where, "rows": list(ROWS)})
+        for s in ("left", "right"):
+            if isinstance((node.get("side") or {}).get(s), dict):
+                found.append({"bar": "side-" + s, **where, "rows": list(SIDE_ROWS)})
+        return found
+
+    out += bars_of(config.get("bar"), monitor=None, mode=None)
+    for name, own in (config.get("monitors") or {}).items():
+        if isinstance(own, dict) and any(k in own for k in ROWS + ("top", "bottom", "side")):
+            out += bars_of(own, monitor=name, mode=None)
+    for name, m in (config.get("modes") or {}).items():
+        if isinstance(m, dict) and m.get("bar") is not False:
+            out += bars_of(m.get("bar"), monitor=None, mode=name)
+    return out
 
 
 def without_key(text, key):

@@ -187,10 +187,12 @@ Singleton {
     // a pill onto the bar (⚙ All settings → Pills → Add): install.py --pills-add in a terminal, which
     // fetches it if this install doesn't hold it, puts it at the end of the row, installs its packages
     // when you say so and runs its set-up; the bar reloads with it (Pillset)
-    function addPill(name, row) {
+    // place: { bar, monitor, mode } (configtext.add_pill), or none: the main rows
+    function addPill(name, row, place) {
         if (setup.running) return;
-        const sh = 'python3 "$1" --pills-add "$3" --row "$4"; printf "\\n%s " "$2"; read _';
-        const run = ["env", "OSTROBAR_LANG=" + L.lang, "bash", "-c", sh, "bash", helper, L.t("Done · press Enter to close"), name, row];
+        const where = ["--row", row, "--bar", place?.bar || "main"].concat(place?.monitor ? ["--monitor", place.monitor] : [], place?.mode ? ["--mode", place.mode] : []);
+        const sh = 'python3 "$1" --pills-add "${@:3}"; printf "\\n%s " "$2"; read _';
+        const run = ["env", "OSTROBAR_LANG=" + L.lang, "bash", "-c", sh, "bash", helper, L.t("Done · press Enter to close"), name].concat(where);
         setup.command = [terminal, "--readable", "--class", "ostrobar-apps", "--title", L.t("Adding %1", name), "--"].concat(run);
         setup.running = true;
     }

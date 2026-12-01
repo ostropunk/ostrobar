@@ -482,6 +482,29 @@ def own_config_ok(text, dry):
     return written if written == new else None
 
 
+COMMAND = Path.home() / ".local/bin/ostrobar"
+
+
+def link_command(dry):
+    """`ostrobar` from anywhere: ~/.local/bin/ostrobar → commands/ostrobar (the helper, check, restart, ipc)."""
+    src = HERE / "commands" / "ostrobar"
+    if COMMAND.is_symlink() and COMMAND.resolve() == src.resolve():
+        print(tr("The command %1 is there.", "ostrobar"))
+    elif COMMAND.exists() or COMMAND.is_symlink():
+        print(tr("%1 is something else: the command %2 isn't linked (run %3 instead).", COMMAND, "ostrobar", src))
+        return
+    elif dry or ask(tr("Link the command %1 (%2), to run it from anywhere?", "ostrobar", COMMAND)):
+        print(f"  $ ln -s {src} {COMMAND}")
+        if not dry:
+            COMMAND.parent.mkdir(parents=True, exist_ok=True)
+            COMMAND.symlink_to(src)
+            _record({"kind": "linked", "what": "ostrobar", "file": str(COMMAND), "target": str(src)})
+    else:
+        return
+    if str(COMMAND.parent) not in os.environ.get("PATH", "").split(":"):
+        print("  " + tr("%1 isn't in your PATH: add it in your shell's config to run %2 by its name.", COMMAND.parent, "ostrobar"))
+
+
 def step_link(dry):
     heading(5, tr("The folder"))
     if TARGET.resolve() == HERE:
@@ -1894,7 +1917,7 @@ def undo():
         print(f"\n  {n}  {when:%Y-%m-%d %H:%M}")
         for e in json.loads((d / "changes.json").read_text()):
             verb = {"created": tr("made %1"), "appended": tr("added to %1"), "replaced": tr("changed in %1"),
-                    "gsettings": tr("set %1")}[e["kind"]]
+                    "gsettings": tr("set %1"), "linked": tr("linked %1")}[e["kind"]]
             where = e["file"] if e["kind"] == "gsettings" else home_path(Path(e["file"]))
             print(f"       {tr(e['what'])}: " + verb.replace("%1", where))
     pick = answer("\n" + tr("Which run to undo (a number, Enter = 1, the newest)? ")) or "1"
@@ -1916,6 +1939,14 @@ def undo():
             else:
                 subprocess.run(["gsettings", "set", e["schema"], e["key"], e["old"]], capture_output=True)
                 print(f"  {tr(e['what'])}: " + tr("%1 back to %2.", e["file"], e["old"]))
+            continue
+        if e["kind"] == "linked":               # a link of ours (the command): taken away while it's still ours
+            link = Path(e["file"])
+            if link.is_symlink() and os.readlink(link) == e["target"]:
+                link.unlink()
+                print(f"  {tr(e['what'])}: " + tr("%1 removed.", link))
+            else:
+                print(f"  {tr(e['what'])}: " + tr("%1 is gone already.", link))
             continue
         conf = Path(e["file"])
         text = conf.read_text() if conf.exists() else None
@@ -2358,7 +2389,7 @@ def sparse():
     return r.stdout.strip() == "true"
 
 
-def pills_add(names, row, dry):
+def pills_add(names, row, dry, bar="main", monitor=None, mode=None):
     """--pills-add (Settings → Pills → Add): these pills fetched if this install doesn't hold them
     (a sparse checkout: git fetches their files, so it needs the network), put at the end of a row
     of the bar ("left", "center", "right"), their packages installed when you say so, and their
@@ -2368,6 +2399,11 @@ def pills_add(names, row, dry):
     unknown = [n for n in names if n not in catalog and not (HERE / "pills" / n).is_dir()]
     if unknown:
         print(tr("There's no pill %1.", ", ".join(unknown)))
+        return 1
+    try:                                    # a place that can't take it: said before anything is fetched
+        configtext.add_pill(configtext.read(), names[0], row, bar=bar, monitor=monitor, mode=mode)
+    except ValueError as e:
+        print(bold(str(e)))
         return 1
     # 1. its files
     heading(1, tr("Downloading"))
@@ -2387,13 +2423,20 @@ def pills_add(names, row, dry):
         return 1
     PILLS.update(pill_names() + names)
     config = configtext.merged(text)
-    on = needs.names_in([config.get("bar"), config.get("monitors")], set(names))
+    # already on that bar (the same monitor's or mode's): not twice
+    node = (((config.get("modes") or {}).get(mode) or {}).get("bar") if mode
+            else (config.get("monitors") or {}).get(monitor) if monitor else config.get("bar"))
+    on = needs.names_in(node, set(names)) if isinstance(node, dict) else set()
     new = text
-    for n in names:
-        if n in on:
-            print(tr("%1 is on the bar already.", n))
-        else:
-            new = configtext.add_pill(new, n, row)
+    try:
+        for n in names:
+            if n in on:
+                print(tr("%1 is on that bar already.", n))
+            else:
+                new = configtext.add_pill(new, n, row, bar=bar, monitor=monitor, mode=mode)
+    except ValueError as e:
+        print(bold(str(e)))
+        return 1
     if new != text:
         configtext.write(text, new, dry, lambda q: True)
     # 3. its packages, 4. its set-up
@@ -2524,7 +2567,14 @@ def main():
     ap.add_argument("--pills-off", nargs="+", metavar="PILL", help="these pills off the bar")
     ap.add_argument("--pills-add", nargs="+", metavar="PILL",
                     help="these pills onto the bar (fetched first if this install doesn't hold them), with their packages")
-    ap.add_argument("--row", choices=["left", "center", "right"], default="right", help="with --pills-add: which row")
+    ap.add_argument("--row", choices=list(configtext.ROWS + configtext.SIDE_ROWS), default=None,
+                    help="with --pills-add: which row (default right; on a side bar: top, middle, bottom; default bottom)")
+    ap.add_argument("--bar", choices=list(configtext.BARS), default="main",
+                    help="with --pills-add: the main rows, an edge's own (top, bottom) or a side bar's")
+    ap.add_argument("--monitor", metavar="NAME", help="with --pills-add: that monitor's own rows")
+    ap.add_argument("--mode", metavar="NAME", help="with --pills-add: that mode's bar (game, …)")
+    ap.add_argument("--places", action="store_true",
+                    help="every bar a pill can go on (main, edges, side bars, monitors, modes), as JSON")
     ap.add_argument("--pills-keep", nargs="+", metavar="PILL",
                     help="the bar asks no more about these pills while the same packages are missing")
     args = ap.parse_args()
@@ -2537,8 +2587,12 @@ def main():
         return pills_off(args.pills_off, dry)
     if args.pills_keep:
         return pills_keep(args.pills_keep)
+    if args.places:
+        print(json.dumps(configtext.places(configtext.merged(configtext.read()))))
+        return 0
     if args.pills_add:
-        return pills_add(args.pills_add, args.row, dry)
+        row = args.row or ("bottom" if args.bar.startswith("side-") else "right")
+        return pills_add(args.pills_add, row, dry, args.bar, args.monitor, args.mode)
     if args.apps is not None and args.list:
         print(json.dumps(apps_list(), ensure_ascii=False))
         return 0
@@ -2586,6 +2640,7 @@ def main():
     config = configtext.merged(text)
     step_packages(config, chosen, dry, configtext.loads(text), access)
     step_link(dry)
+    link_command(dry)
     step_setup(chosen, dry)
     step_done(config, chosen, dry, configtext.loads(text), access)
     return 0
