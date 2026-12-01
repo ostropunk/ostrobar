@@ -45,6 +45,17 @@ def desktop(args):
             "barFont": args.get("barFont") or family, "nvim": d.get("nvim") or "default"}
 
 
+def live():
+    """This run is in your account's own home (not a test's throwaway one), or asked to act as if."""
+    import pwd
+    if os.environ.get("OSTROBAR_LIVE") == "1":
+        return True
+    try:
+        return Path.home().resolve() == Path(pwd.getpwuid(os.getuid()).pw_dir).resolve()
+    except (KeyError, OSError):
+        return True
+
+
 def run(*cmd):
     subprocess.run(cmd, check=False, capture_output=True)
 
@@ -817,7 +828,15 @@ def main():
     for unknown in set(apps) - set(APPS):
         print(f"{unknown}: not an app this can theme ({', '.join(APPS)})", file=sys.stderr)
     OUT.mkdir(parents=True, exist_ok=True)
-    for app, (files, reload) in APPS.items():
+    # A run in another home than your account's own (a test's throwaway one) writes its files there
+    # but leaves the programs running on your desktop alone: hyprctl, kitty and the rest reach the
+    # live session whatever HOME says (a test once turned the real wallpaper into its own gradient).
+    # OSTROBAR_LIVE=1 lets such a run reload them anyway.
+    if not live():
+        reload_all = {app: (files, lambda a: None) for app, (files, _) in APPS.items()}
+    else:
+        reload_all = APPS
+    for app, (files, reload) in reload_all.items():
         if app not in wanted:
             if files(None):
                 reload(None)

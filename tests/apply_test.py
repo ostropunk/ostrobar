@@ -56,6 +56,31 @@ def run(home, args, apps):
     return json.loads(r.stdout), r.stderr
 
 
+def throwaway_home_test():
+    """apply.py run in a throwaway home (a test's) writes its files there but makes no program on the
+    live desktop reload: hyprctl, kitty and the rest reach the real session whatever HOME says (a test
+    once turned the real wallpaper into its own gradient). Stand-ins on PATH note any call."""
+    with tempfile.TemporaryDirectory() as tmp:
+        home, fake = Path(tmp) / "home", Path(tmp) / "bin"
+        fake.mkdir(parents=True)
+        calls = Path(tmp) / "calls"
+        for tool in ("hyprctl", "hyprpaper", "pkill", "killall", "kitty", "gsettings", "dconf", "qs", "nvim", "makoctl"):
+            (fake / tool).write_text(f'#!/bin/sh\necho "{tool} $*" >> {calls}\n')
+            (fake / tool).chmod(0o755)
+        env = {**os.environ, "HOME": str(home), "XDG_CONFIG_HOME": str(home / ".config"),
+               "XDG_STATE_HOME": str(home / ".local/state"), "PATH": f"{fake}:{os.environ.get('PATH', '')}"}
+        env.pop("OSTROBAR_LIVE", None)
+        args = {"theme": "test/dark", "light": False, "colors": COLORS, "apps": {"wallpaper": True, "kitty": True},
+                "wallpaperConf": {}}
+        r = subprocess.run([sys.executable, str(HERE / "theming/apply.py"), json.dumps(args)], env=env,
+                           capture_output=True, text=True)
+        made = (home / ".local/state/ostrobar/theme").is_dir()
+        said = calls.read_text().splitlines() if calls.exists() else []
+        reloads = [c for c in said if not c.startswith(("hyprctl hyprpaper listactive", "hyprctl -j"))]   # (reading is fine)
+        check("a throwaway home: its files written there", made, r.stderr)
+        check("a throwaway home: nothing on the live desktop told to reload", not reloads, "; ".join(reloads))
+
+
 def profile(base, name="t.default"):
     (base / name).mkdir(parents=True)
     (base / "profiles.ini").write_text(f"[Profile0]\nName=t\nIsRelative=1\nPath={name}\nDefault=1\n")
@@ -153,6 +178,7 @@ def main():
         check(f"qutebrowser: {len(got)} settings, each a colour", len(got) > 80 and not odd, json.dumps(odd))
         check("qutebrowser: the scheme for web pages", got.get("colors.webpage.preferred_color_scheme") == "dark")
 
+    throwaway_home_test()
     print(f"\n{'all passed' if not bad else f'{bad} failed'}")
     return 1 if bad else 0
 
