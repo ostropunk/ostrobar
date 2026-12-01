@@ -103,6 +103,7 @@ done
 
 echo "── 8. the look"
 ok "layout rules: Glyph in the tabs, nothing beside the tabs by hand" "python3 '$HERE/tests/layout_test.py' >/dev/null"
+ok "TabRow: every part centred across the row" "'$HERE/tests/tabrow_test.sh' >/dev/null"
 ok "text sized by what it draws (icons, fallback fonts, scripts, emoji)" "'$HERE/tests/glyphs.sh' >/dev/null"
 . "$HERE/tests/lib.sh"; rest; sleep 1
 read -r SX SY SW SH < <(screen_geom "$(main_screen)")

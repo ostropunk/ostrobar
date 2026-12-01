@@ -31,6 +31,7 @@ the red overlay to see whether anything else did. Hands off the mouse while `sho
 | `structure_test.py` | each folder has one kind of reader: no code outside `commands/`, `devtools/` and `tests/` names a file in them or imports from them (the installer, which the bar runs for you, aside) |
 | `files_test.py` | the bar's own files (defaults, languages, themes, a pill's settings and look) are read with `elements/BarFile.qml`, which reads one caught halfway through a change (git, an editor) again a moment later; and no BarFile has an `onLoadFailed` / `onFileChanged` of its own |
 | `layout_test.py` | the layout rules in the code: a pill's tab draws with `Glyph`, nothing is placed beside a box's tabs by hand (`CardHeading`, `CardHeaderRow`) |
+| `tabrow_test.sh` | `elements/TabRow.qml` centres every part of a tab across the row (anchored or not, and after the row's height changes), run with `qml6` offscreen |
 | `glyphs.sh` | (where the bar runs) text sized by what it draws comes out right: icons, a fallback font's, letters with marks, Japanese, Arabic, an emoji, in the bar's font and in monospace |
 | `links.py` | every relative link in the docs leads to a file that's there, and to a heading in it |
 | `../devtools/docs.py --check` | the docs' generated parts (each pill's settings and requirements, `docs/reference/requirements.md`) match the files the bar reads; `python3 devtools/docs.py` writes them again |

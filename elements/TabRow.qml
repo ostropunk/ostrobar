@@ -5,8 +5,8 @@ import QtQuick
 // instead, each centred across the bar. Use it for a tab's rows (tests/layout_test.py checks), so a
 // pill reads the right way on every edge:
 //     tab: TabRow { spacing: Theme.space(1.5); Glyph { … icon: true } Glyph { text: root.count } }
-// (Its parts don't anchor themselves: it places them. `anchors.verticalCenter: parent.verticalCenter`
-// on one is let go on a side bar.)
+// (Its parts don't anchor themselves: it places them, each centred across the row. An
+// `anchors.verticalCenter: parent.verticalCenter` on one is let go.)
 Item {
     id: tr
     property real spacing: 0
@@ -23,15 +23,18 @@ Item {
     }
     onPlacesChanged: Qt.callLater(place)
     onWidthChanged: if (stacked) Qt.callLater(place)
+    onHeightChanged: if (!stacked) Qt.callLater(place)
     function place() {
         for (const [c, at] of places.list) {
+            // (it places them: a part's own anchor goes. An anchor line always reads as set in
+            // Qt 6, so "only where it doesn't anchor itself" can't be asked: tests/tabrow_test.sh)
+            c.anchors.verticalCenter = undefined;
             if (stacked) {
-                c.anchors.verticalCenter = undefined;
                 c.y = at;
                 c.x = Math.round((width - c.width) / 2);
             } else {
                 c.x = at;
-                if (!c.anchors.verticalCenter) c.y = Math.round((height - c.height) / 2);
+                c.y = Math.round((height - c.height) / 2);
             }
         }
     }
