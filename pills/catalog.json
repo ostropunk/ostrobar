@@ -252,7 +252,7 @@
   "description": "⚙: the theme, the language, the bar's position, sizes, fonts and the keyboard in a card, and everything (dates, times and units too) in **All settings**, a big panel; written into your `config.json` (only the entry you change).",
   "dependencies": [],
   "settings": [],
-  "kB": 120,
+  "kB": 130,
   "core": true
  },
  "signal": {

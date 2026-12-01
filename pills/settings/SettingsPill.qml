@@ -1354,6 +1354,75 @@ CardPill {
                 }
             }
             Note { visible: pp.pills.length === 0; text: L.t("No pill on the bar has settings.") }
+
+            // every other pill the bar has (pills/catalog.json): what it does, what it needs, and
+            // whether this install holds it (an install holds only the pills its config uses)
+            readonly property var others: {
+                Config.revision;
+                const on = new Set(Config.pillsOnBar().map(p => p.type));
+                const cat = Pillset.catalog;
+                return Object.keys(cat).filter(n => !on.has(n) && !cat[n].core && !cat[n].template)
+                    .map(n => ({ name: n, info: cat[n], here: Pillset.present.includes(n) }));
+            }
+            Gap { visible: pp.others.length > 0 }
+            Text {
+                visible: pp.others.length > 0
+                x: Theme.px(8); height: Theme.px(26); verticalAlignment: Text.AlignVCenter
+                text: L.t("More pills")
+                color: Theme.accent
+                font.family: Theme.font; font.pixelSize: Theme.fs("medium"); font.bold: true
+            }
+            Note { visible: pp.others.length > 0; text: L.t("Not on the bar. Put a pill's name in a row of config.json to use it. Their descriptions are in English.") }
+            Gap { visible: pp.others.length > 0 }
+            Repeater {
+                model: pp.others
+                delegate: Item {
+                    id: orow
+                    required property var modelData
+                    readonly property string needs: (modelData.info.dependencies ?? []).join(", ")
+                    readonly property string state: modelData.here ? L.t("downloaded") : L.t("not downloaded")
+                    width: pp.width; height: ocol.implicitHeight + Theme.px(10)
+                    readonly property bool navStop: true
+                    readonly property bool a11ySpeaks: true
+                    Accessible.role: Accessible.ListItem
+                    Accessible.name: modelData.name + ", " + state
+                    Accessible.description: modelData.info.description + (needs ? ". " + L.t("Needs %1", needs) : "")
+                    Accessible.ignored: !visible
+                    Column {
+                        id: ocol
+                        x: Theme.px(8); width: parent.width - Theme.px(16); y: Theme.px(5)
+                        spacing: Theme.space(0.25)
+                        Item {
+                            width: parent.width; height: oname.implicitHeight
+                            Text {
+                                id: oname
+                                text: orow.modelData.name
+                                color: Theme.text
+                                font.family: Theme.font; font.pixelSize: Theme.fs("body"); font.bold: true
+                            }
+                            Text {   // a sign and a word, not colour alone
+                                anchors.right: parent.right; anchors.verticalCenter: oname.verticalCenter
+                                text: (orow.modelData.here ? "✓ " : "↓ ") + orow.state
+                                color: orow.modelData.here ? Theme.accent : Theme.textFaint
+                                font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                            }
+                        }
+                        Text {
+                            width: parent.width; wrapMode: Text.WordWrap
+                            text: orow.modelData.info.description
+                            color: Theme.textSoft
+                            font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                        }
+                        Text {
+                            visible: orow.needs !== ""
+                            width: parent.width; wrapMode: Text.WordWrap
+                            text: L.t("Needs %1", orow.needs)
+                            color: Theme.textFaint
+                            font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                        }
+                    }
+                }
+            }
         }
     }
 
