@@ -73,6 +73,19 @@ Item {
             PathPolyline { path: Atlas.route ? Atlas.route.shape.map(p => mapArea.at(p[0], p[1])) : [] }
         }
     }
+    Rectangle {     // where you are (where am I: geoclue's, else the bar's place): a dot with a halo
+        visible: !!Atlas.here
+        readonly property point p: visible ? mapArea.at(Atlas.here.lat, Atlas.here.lon) : Qt.point(-100, -100)
+        x: p.x - width / 2; y: p.y - height / 2
+        width: Theme.px(30); height: width; radius: width / 2
+        color: Qt.alpha(Theme.blue, 0.25)
+        Rectangle {
+            anchors.centerIn: parent
+            width: Theme.px(14); height: width; radius: width / 2
+            color: Theme.blue
+            border.width: Theme.px(2); border.color: "white"
+        }
+    }
     Rectangle {     // where the route starts: a dot in the route's colour, ringed
         visible: !!Atlas.route && Atlas.route.shape.length > 0
         readonly property point p: visible ? mapArea.at(Atlas.route.shape[0][0], Atlas.route.shape[0][1]) : Qt.point(-100, -100)

@@ -293,7 +293,11 @@ CardPill {
         // a route found: the map shows all of it; where you are found: the map goes there
         Connections {
             target: Atlas
-            function onLocated() { if (Atlas.here) pane.map.center = QtPositioning.coordinate(Atlas.here.lat, Atlas.here.lon) }
+            function onLocated() {
+                if (!Atlas.here) return;
+                pane.map.center = QtPositioning.coordinate(Atlas.here.lat, Atlas.here.lon);
+                pane.map.zoomLevel = Math.max(pane.map.zoomLevel, 15);
+            }
             function onRouteChanged() {
                 const sh = Atlas.route?.shape ?? [];
                 if (!sh.length) return;
