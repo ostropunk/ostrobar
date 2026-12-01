@@ -14,6 +14,9 @@
 #                               qutebrowser, after installing it), or a choice of them all
 #     ./install.sh --capture    only the capture plugin: what the bar leaves out of screen
 #                               captures isn't painted black (config "captures")
+#     ./install.sh --slim       keep only the core and the pills your config uses (a new install fetched
+#                               by this file is slim from the start); --full: every folder again
+#     ./install.sh --docs       the docs too (--dev: the docs, tests and devtools; --no-docs, --no-dev)
 #
 # It checks what ostrobar needs before anything else can work, explains each piece, and offers to
 # install what's missing (it asks first, every time). Then it hands over to commands/install.py, which
@@ -40,10 +43,15 @@ DRY=0
 # Arch wants), the repository cloned into ~/.config/quickshell/ostrobar, and that folder's install.sh
 # takes over with the same options. In English: the translations come with the rest.
 # OSTROBAR_REPO / OSTROBAR_BRANCH: another source (a fork, a test bundle).
+# The clone is slim: the core and the pills the config uses, each file fetched only when it's checked
+# out (commands/install.py fetches the pills you choose; the bar adds and drops them later). --full
+# clones everything; --docs / --dev add the docs / the developer's files.
+# (keep this list as commands/install.py CORE_DIRS: tests/install_test.py checks it)
+CORE_DIRS=(commands elements languages LICENSES pillset themes theming pills/configCheck pills/settings)
 # (--help first, wherever it's run from: it only shows what this does, it never fetches or hands over)
 for a in "$@"; do
     case "$a" in -h|--help)
-        if [ -f "${BASH_SOURCE[0]:-}" ]; then sed -n '2,21p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+        if [ -f "${BASH_SOURCE[0]:-}" ]; then sed -n '2,24p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
         else echo "ostrobar's installer. Read it first: curl -fsSLO https://ostropunk.github.io/ostrobar/install.sh; less install.sh"; fi
         exit 0 ;;
     esac
@@ -79,16 +87,45 @@ if [ ! -f "$HERE/commands/install.py" ] || [ ! -f "$HERE/shell.qml" ]; then
         fi
         echo
         mkdir -p "${TARGET%/*}"
-        git clone ${OSTROBAR_BRANCH:+-b "$OSTROBAR_BRANCH"} "$REPO" "$TARGET" \
-            || { echo "Couldn't fetch ostrobar from $REPO (the message above says why)."; exit 1; }
+        cloned=1 full=0 dirs=("${CORE_DIRS[@]}")
+        for a in "$@"; do
+            case "$a" in
+                --full) full=1 ;;
+                --docs) dirs+=(docs) ;;
+                --dev)  dirs+=(docs tests devtools) ;;
+            esac
+        done
+        # the pills your config names, when you have one already (a reinstall): there from the start
+        conf="${XDG_CONFIG_HOME:-$HOME/.config}/ostrobar/config.json"
+        if [ -r "$conf" ]; then
+            for n in $(grep -o '"[a-z][A-Za-z0-9]*"' "$conf" | tr -d '"' | sort -u); do dirs+=("pills/$n"); done
+        fi
+        if [ "$full" = 1 ]; then
+            git clone ${OSTROBAR_BRANCH:+-b "$OSTROBAR_BRANCH"} "$REPO" "$TARGET" \
+                || { echo "Couldn't fetch ostrobar from $REPO (the message above says why)."; exit 1; }
+        else
+            echo "A slim install: the core now, each pill when it's chosen (./install.sh --full: all of it)."
+            git clone --filter=blob:none --sparse ${OSTROBAR_BRANCH:+-b "$OSTROBAR_BRANCH"} "$REPO" "$TARGET" \
+                && git -C "$TARGET" sparse-checkout set --cone "${dirs[@]}" 2>/dev/null \
+                || { echo "Couldn't fetch ostrobar from $REPO (the message above says why)."; exit 1; }
+        fi
+    fi
+    # (a clone made just now: its own options are done with, the installer there carries on without them)
+    if [ "${cloned:-0}" = 1 ]; then
+        rest=()
+        for a in "$@"; do case "$a" in --full|--docs|--dev) ;; *) rest+=("$a") ;; esac; done
+        set -- "${rest[@]}"
     fi
     echo
     cd "$TARGET" || exit 1
     if [ "$tty_in" = /dev/tty ]; then exec ./install.sh "$@" </dev/tty; else exec ./install.sh "$@"; fi
 fi
-# only the apps that follow the theme (a browser installed later …): no base check, straight to the helper
+# only the apps that follow the theme (a browser installed later …), the capture plugin, which folders a
+# slim install holds: no base check, straight to the helper
 for a in "$@"; do
-    [[ "$a" == --apps || "$a" == --capture ]] && cd "$HERE" && exec python3 commands/install.py "$@"
+    case "$a" in --apps|--capture|--slim|--full|--docs|--dev|--no-docs|--no-dev)
+        cd "$HERE" && exec python3 commands/install.py "$@" ;;
+    esac
 done
 
 # ── the language: OSTROBAR_LANG, your config's "language", the system's, else English ──
@@ -142,7 +179,7 @@ for a in "$@"; do
     case "$a" in
         --dry-run) DRY=1 ;;
         --undo) cd "$HERE" && exec python3 commands/install.py --undo ;;
-        -h|--help) sed -n '2,21p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,24p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "$(T "Unknown option: %1 (try --help)" "$a")"; exit 2 ;;
     esac
 done

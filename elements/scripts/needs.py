@@ -109,6 +109,21 @@ def pill_names():
                   if p.is_dir() and not p.name.startswith("_") and p.name not in ("example", "pythonExample"))
 
 
+def catalog():
+    """pills/catalog.json (devtools/catalog.py): every pill the bar has, there or not (an install holds
+    only the ones its config uses)."""
+    try:
+        return parse(HERE / "pills" / "catalog.json")
+    except (OSError, ValueError):
+        return {}
+
+
+def known_pills():
+    """Every pill there is: the folders here and the catalog's (not the templates)."""
+    cat = catalog()
+    return sorted(set(pill_names()) | {n for n, e in cat.items() if not e.get("template")})
+
+
 def used_pills(config, everything=False):
     """The pills on the bar ("bar", "monitors" and the modes' bars), or every pill."""
     pills = set(pill_names())

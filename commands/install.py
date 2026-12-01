@@ -175,7 +175,7 @@ def apps_text(apps):
 
 
 # ───────────────────────── the bar's layout ─────────────────────────
-PILLS = set(pill_names())
+PILLS = set(needs.known_pills())       # every pill there is, downloaded or not
 
 
 def keep_only(item, keep):
@@ -239,11 +239,14 @@ def describe(name, translate=True):
     """The first line of the pill's <Name>Config.json comment: 'MailPill: unread count; …', in the
     bar's language (translate=False: the English, for devtools/lang-check.py)."""
     files = list((HERE / "pills" / name).glob("*Config.json"))
-    lines = files[0].read_text().splitlines() if files else []
-    comment = " ".join(l.strip().lstrip("/ ") for l in lines[:next((i for i, l in enumerate(lines)
-                                                                   if not l.strip().startswith("//")), len(lines))])
-    text = comment.split(": ", 1)[-1] + " "
-    text = text[:text.index(". ") + 1] if ". " in text else text.strip()
+    if files:
+        lines = files[0].read_text().splitlines()
+        comment = " ".join(l.strip().lstrip("/ ") for l in lines[:next((i for i, l in enumerate(lines)
+                                                                       if not l.strip().startswith("//")), len(lines))])
+        text = comment.split(": ", 1)[-1] + " "
+        text = text[:text.index(". ") + 1] if ". " in text else text.strip()
+    else:                               # not downloaded (a slim install): the catalog has its line
+        text = needs.catalog().get(name, {}).get("about", "")
     if not translate:
         return text
     text = tr(text)                     # the pill's own words in the bar's language (languages/*.json)
@@ -283,7 +286,100 @@ def step_pills(config):
         print(tr("Chosen: the default bar. Taken off, a pill stays in pills/ and can come back.") + "\n")
     on = needs.used_pills(config)
     # a pill the bar places by itself ("byTheBar": the load check's ⚠) isn't a choice
-    return choose_many([(p, describe(p), "") for p in pill_names() if not pill_config(p).get("byTheBar")], on)
+    cat = needs.catalog()
+    return choose_many([(p, describe(p), "") for p in needs.known_pills()
+                        if not (pill_config(p) or cat.get(p, {})).get("byTheBar")], on)
+
+
+# ───────────────────────── a slim install: only the pills it uses ─────────────────────────
+# A clone made by install.sh holds only the core and the pills its config uses (a sparse checkout,
+# fetched as needed: git clone --filter=blob:none). Without the docs and the developer's files unless
+# asked for (--docs, --dev). A full clone (git clone, a developer's) is left whole.
+CORE_DIRS = ["commands", "elements", "languages", "LICENSES", "pillset", "themes", "theming",
+             "pills/configCheck", "pills/settings"]
+EXTRAS = {"docs": ["docs"], "dev": ["docs", "tests", "devtools"]}
+
+
+def git(*args, check=False):
+    return subprocess.run(["git", "-C", str(HERE), *args], capture_output=True, text=True, check=check)
+
+
+def sparse_set():
+    """The folders this slim install holds (git sparse-checkout list), or None for a full one."""
+    if not sparse():
+        return None
+    return [d.rstrip("/") for d in git("sparse-checkout", "list").stdout.split()]
+
+
+def fetch_pills(names, dry):
+    """A slim install: these pills' folders fetched (needs the network). → the ones that couldn't be."""
+    absent = [n for n in names if not (HERE / "pills" / n).is_dir()]
+    if not absent or not sparse():
+        return []
+    print(tr("Downloading %1 …", ", ".join(absent)))
+    if run(["git", "-C", str(HERE), "sparse-checkout", "add", *[f"pills/{n}" for n in absent]], dry):
+        if not dry:
+            subprocess.run(["python3", "-I", str(HERE / "elements/scripts/pillset.py")], capture_output=True)
+        return []
+    print(bold(tr("Couldn't download it: is the network there? Try again later.")))
+    return absent
+
+
+def slim_folders(config, extras=()):
+    """The folders a slim install of this config holds: the core, the pills its layouts use, extras."""
+    used = names_in([config.get("bar"), config.get("monitors"),
+                     [m.get("bar") for m in (config.get("modes") or {}).values() if isinstance(m, dict)]],
+                    set(needs.known_pills()))
+    out = CORE_DIRS + [f"pills/{n}" for n in sorted(used) if f"pills/{n}" not in CORE_DIRS]
+    for e in extras:
+        out += [d for d in EXTRAS[e] if d not in out]
+    return out
+
+
+def make_slim(dry, docs=False, dev=False):
+    """--slim: this full clone becomes a slim one (git takes the other folders away; --full brings them back)."""
+    if sparse():
+        print(tr("This install is slim already."))
+        return 0
+    if git("status", "--porcelain", "--untracked-files=no").stdout.strip():
+        print(bold(tr("Files here have changes of your own: commit or put them aside first (git status).")))
+        return 1
+    folders = slim_folders(configtext.merged(configtext.read()), [e for e, on in (("docs", docs), ("dev", dev)) if on])
+    print(tr("Kept: the core and the pills your config uses (%1).", ", ".join(f[6:] for f in folders if f.startswith("pills/"))))
+    if not (dry or ask(tr("Take every other pill's folder away (and the docs and developer's files, unless asked for)?"))):
+        return 0
+    if run(["git", "-C", str(HERE), "sparse-checkout", "set", "--cone", *folders], dry):
+        print(tr("Slim. All of it again: %1", "./install.sh --full"))
+    return 0
+
+
+def make_full(dry):
+    """--full: every folder again (git sparse-checkout disable)."""
+    if not sparse():
+        print(tr("This install holds everything already."))
+        return 0
+    if run(["git", "-C", str(HERE), "sparse-checkout", "disable"], dry) and not dry:
+        subprocess.run(["python3", "-I", str(HERE / "elements/scripts/pillset.py")], capture_output=True)
+    return 0
+
+
+def extras(add, remove, dry):
+    """--docs / --dev (and --no-docs / --no-dev): those folders into a slim install, or out again."""
+    have = sparse_set()
+    if have is None:
+        print(tr("This install holds everything already."))
+        return 0
+    want = list(have)
+    for e in add:
+        want += [d for d in EXTRAS[e] if d not in want]
+    for e in remove:
+        keep = {d for k in add for d in EXTRAS[k]}
+        want = [d for d in want if d not in EXTRAS[e] or d in keep]
+    if want == have:
+        print(tr("Nothing to change."))
+        return 0
+    run(["git", "-C", str(HERE), "sparse-checkout", "set", "--cone", *want], dry)
+    return 0
 
 
 # terminals: one of these is enough (else kitty is chosen for you)
@@ -2619,6 +2715,13 @@ def main():
                     help="packages the installer put there for pills that are gone: removed, when you say yes")
     ap.add_argument("--packages-keep", nargs="+", metavar="PKG",
                     help="these packages stay, and the bar asks no more about them")
+    ap.add_argument("--slim", action="store_true",
+                    help="this install keeps only the core and the pills your config uses (git sparse checkout)")
+    ap.add_argument("--full", action="store_true", help="every folder again (the opposite of --slim)")
+    ap.add_argument("--docs", action="store_true", help="a slim install with the docs")
+    ap.add_argument("--dev", action="store_true", help="a slim install with the docs, the tests and devtools")
+    ap.add_argument("--no-docs", action="store_true", help="the docs out of a slim install again")
+    ap.add_argument("--no-dev", action="store_true", help="the tests and devtools (and docs) out again")
     ap.add_argument("--places", action="store_true",
                     help="every bar a pill can go on (main, edges, side bars, monitors, modes), as JSON")
     ap.add_argument("--pills-keep", nargs="+", metavar="PILL",
@@ -2637,6 +2740,13 @@ def main():
         return packages_remove(args.packages_remove, dry)
     if args.packages_keep:
         return packages_keep(args.packages_keep)
+    if args.full:
+        return make_full(dry)
+    if args.slim:
+        return make_slim(dry, args.docs, args.dev)
+    if args.docs or args.dev or args.no_docs or args.no_dev:
+        return extras([e for e in ("docs", "dev") if getattr(args, e)],
+                      [e for e in ("docs", "dev") if getattr(args, "no_" + e)], dry)
     if args.places:
         print(json.dumps(configtext.places(configtext.merged(configtext.read()))))
         return 0
@@ -2685,6 +2795,7 @@ def main():
 
     access = step_access(config)
     chosen = step_pills(config)
+    fetch_pills(chosen, dry)                # a slim install: the chosen ones that aren't here yet
     theme_apps, theme, lang, vim, hover = step_look(config, access, chosen)
     text = step_config(text, config, chosen, theme_apps, theme, lang, vim, hover, access, dry)
     config = configtext.merged(text)

@@ -201,3 +201,24 @@ file aren't in git, and a link whose folder is gone is
 taken away. A name the bar has already, a name it can't use, or a folder without its
 `<Name>Pill.qml` shows in the ⚠ box. Edit the files in `~/.config/ostrobar/pills/<name>/`: hot
 reload works through the link.
+
+## A slim install
+
+An install holds what it uses: the setup reflects the system it's on, as the config does. So a new
+install (`install.sh` on its own) is a **sparse** git clone, fetched lazily (`--filter=blob:none`: a
+file's contents come only when it's checked out): the core (`commands/ install.py CORE_DIRS`) and
+the pills its layouts name. One repository, not a repository per pill: the framework, the
+translations and the tests change together, and a pill never imports another.
+
+- `pills/catalog.json` (`devtools/catalog.py`, committed, checked by a test) lists every pill, there or
+  not: the installer offers them all, Settings → Pills lists the others with their packages, and the
+  load check tells a pill that isn't downloaded from a name that's wrong.
+- Adding one (Settings → Pills, `install.py --pills-add`): `git sparse-checkout add pills/<name>`, its
+  place on a bar, its packages, its set-up; the new folder rewrites `pillset/Imports.qml` and the bar
+  reloads with it.
+- Taking one off is only the config. At the bar's next start (not a reload: `PersistentProperties`),
+  `pillset.py --tidy` drops the folders no layout names (bar, monitors, modes); a quick undo keeps it.
+  The packages the installer put there only for them (its log, `~/.local/state/ostrobar/packages.json`)
+  are offered for removal once; ones you had before never are.
+- `git pull` (the updates pill) works as before: only the checked-out folders change.
+- A full clone (a developer's, or `--full`) is never tidied.

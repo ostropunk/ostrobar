@@ -150,12 +150,64 @@ def main():
         check("put-in.sh: into a browser without an autoconfig", (root / "ff/ostrobar.cfg").exists(), r.stderr)
         check("put-in.sh: not into LibreWolf (its own)", not (root / "lw/ostrobar.cfg").exists() and "left alone" in r.stderr)
 
+    slim_test()
     clipboard_test()
     input_method_test()
     accessibility_test()
     bar_key_test()
     print(f"\n{'all passed' if not bad else f'{bad} failed'}")
     return 1 if bad else 0
+
+
+def slim_test():
+    """A slim install: install.sh's core list is install.py's; the folders for a config (its bar's and its
+    modes' pills); then a real one, cloned from this repository's last commit as install.sh clones it:
+    only the core there, a pill fetched, --docs and --no-docs, --full."""
+    sys.path.insert(0, str(HERE / "commands"))
+    sys.path.insert(0, str(HERE / "elements" / "scripts"))
+    import re
+    import install
+    sh = re.search(r"^CORE_DIRS=\((.*)\)$", (HERE / "install.sh").read_text(), re.M)
+    check("slim: install.sh's core folders are install.py's", sh and sh.group(1).split() == install.CORE_DIRS,
+          sh and sh.group(1))
+    folders = install.slim_folders({"bar": {"left": ["weather", {"clock": ["calendar", "clock"]}]},
+                                    "modes": {"game": {"bar": {"right": ["capture"]}}}}, ["docs"])
+    check("slim: the folders for a config", all(f"pills/{n}" in folders for n in ("weather", "calendar", "clock", "capture"))
+          and "pills/mail" not in folders and "docs" in folders and "tests" not in folders, folders)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        clone = tmp / "ostrobar"
+        env = {**os.environ, "HOME": str(tmp), "XDG_CONFIG_HOME": str(tmp / ".config"), "XDG_STATE_HOME": str(tmp / "state"),
+               "GIT_CONFIG_NOSYSTEM": "1"}
+        def git(*a, cwd=None):
+            return subprocess.run(["git", *a], cwd=cwd, env=env, capture_output=True, text=True)
+        r = git("clone", "-q", "--sparse", "--no-local", str(HERE), str(clone))
+        r = r if r.returncode else git("-C", str(clone), "sparse-checkout", "set", "--cone", *install.CORE_DIRS)
+        if r.returncode:
+            check("slim: a sparse clone", False, r.stderr)
+            return
+        pills = sorted(p.name for p in (clone / "pills").iterdir())
+        check("slim: only the core's pills (and the catalog)", pills == ["catalog.json", "configCheck", "settings"], pills)
+        check("slim: no docs, tests or devtools", not any((clone / d).exists() for d in ("docs", "tests", "devtools")))
+        def helper(code):
+            return subprocess.run(["python3", "-c", "import sys; sys.path[:0] = [sys.argv[1] + '/commands', sys.argv[1] + '/elements/scripts']\n"
+                                   "import install; install.ask = lambda *a, **k: True\n" + code, str(clone)],
+                                  env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        r = helper("print(install.fetch_pills(['weather'], False))")
+        check("slim: a chosen pill fetched", (clone / "pills/weather/WeatherPill.qml").exists() and r.stdout.strip().endswith("[]"),
+              r.stdout + r.stderr)
+        check("slim: the import list made for it", "import qs.pills.weather" in (clone / "pillset/Imports.qml").read_text()
+              if (clone / "pillset/Imports.qml").exists() else False)
+        helper("install.extras(['docs'], [], False)")
+        check("slim: --docs", (clone / "docs/guide.md").exists() or (clone / "docs").is_dir())
+        helper("install.extras([], ['docs'], False)")
+        check("slim: --no-docs", not (clone / "docs").exists() and (clone / "pills/weather").is_dir())
+        r = subprocess.run(["python3", "-I", str(clone / "elements/scripts/pillset.py"), "--tidy", "--dry-run"],
+                           env=env, capture_output=True, text=True)
+        check("slim: the bar's tidy-up sees a slim install", '"slim": true' in r.stdout, r.stdout + r.stderr)
+        helper("install.make_full(False)")
+        check("slim: --full: every folder again", (clone / "pills/mail").is_dir() and (clone / "docs").is_dir())
 
 
 GSETTINGS = r'''#!/bin/sh

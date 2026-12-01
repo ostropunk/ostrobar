@@ -6,10 +6,11 @@ so what's in pills/ isn't everything there is. The catalog is: it's committed, a
 directly in pills/ every install has it. Settings → Pills and the load check read it to tell a pill
 that isn't downloaded from a name that's wrong, and to offer the ones you could add.
 
-Per pill: its description (the README's first paragraph, in English), the packages it needs and
-its set-up script (<Name>Config.json), the names of its settings, whether it's in Python, whether
-every install has it (core), whether it's a template, and its size (tracked files, kB, rounded up
-to 10 so it seldom changes).
+Per pill: its description (the README's first paragraph, in English), its line in the installer
+(the first sentence of <Name>Config.json's comment: "about"), the packages it needs and its set-up
+script (<Name>Config.json; "byTheBar": placed by the bar itself), the names of its settings,
+whether it's in Python, whether every install has it (core), whether it's a template, and its size
+(tracked files, kB, rounded up to 10 so it seldom changes).
 
     python3 devtools/catalog.py          write it
     python3 devtools/catalog.py --check  only say whether it's out of date (exit 1), for a test
@@ -51,6 +52,17 @@ def description(pill):
     return " ".join(para)
 
 
+def about(conf):
+    """The first sentence of <Name>Config.json's top comment ("MailPill: unread count; …" → after the
+    colon): what the installer shows beside the pill (commands/install.py describe; translated there)."""
+    if not conf:
+        return ""
+    lines = conf.read_text().splitlines()
+    head = lines[:next((i for i, l in enumerate(lines) if not l.strip().startswith("//")), len(lines))]
+    text = " ".join(l.strip().lstrip("/ ") for l in head).split(": ", 1)[-1] + " "
+    return text[:text.index(". ") + 1] if ". " in text else text.strip()
+
+
 def size_kb(pill):
     """The pill's tracked files (what a download fetches), in kB rounded up to 10."""
     r = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z", "--", f"pills/{pill.name}"],
@@ -68,12 +80,15 @@ def entry(pill):
     qml = pill / f"{name[0].upper()}{name[1:]}Pill.qml"
     out = {
         "description": description(pill),
+        "about": about(conf[0] if conf else None),
         "dependencies": c.get("dependencies", []),
         "settings": sorted(c.get("settings", {})),
         "kB": size_kb(pill),
     }
     if c.get("setup"):
         out["setup"] = c["setup"]
+    if c.get("byTheBar"):
+        out["byTheBar"] = True
     if not qml.is_file() and (pill / "pill.py").is_file():
         out["python"] = True
     if name in CORE:

@@ -2,6 +2,7 @@
 {
  "battery": {
   "description": "The laptop's battery; on a computer without one it doesn't show.",
+  "about": "the laptop's battery, shown only on a computer that has one.",
   "dependencies": [
    "upower"
   ],
@@ -12,6 +13,7 @@
  },
  "bluetooth": {
   "description": "Bluetooth, with a connected device's battery.",
+  "about": "Bluetooth devices.",
   "dependencies": [
    "bluez",
    "blueman"
@@ -21,6 +23,7 @@
  },
  "brightness": {
   "description": "The screen's brightness and the keyboard's light, on a laptop; on a computer without them it doesn't show. (An external monitor's own brightness, over DDC, isn't in it.)",
+  "about": "the screen's brightness and the keyboard's light, shown only where there's one (a laptop).",
   "dependencies": [
    "brightnessctl"
   ],
@@ -31,6 +34,7 @@
  },
  "calendar": {
   "description": "The date. Its card is a calendar with an agenda, where you add, open, change and delete events.",
+  "about": "the date; hover: the month, click: calendar and agenda (khal).",
   "dependencies": [
    "python",
    "khal",
@@ -45,6 +49,7 @@
  },
  "capture": {
   "description": "Screenshots and screen recordings. While it records: a red dot that breathes, and the time. While another app records or shares the screen (OBS, a call, the browser, through Hyprland's portal): a still amber dot.",
+  "about": "screenshots (an area, a window, the screen) and screen recordings.",
   "dependencies": [
    "hyprshot",
    "grim",
@@ -65,6 +70,7 @@
  },
  "cava": {
   "description": "Audio bars in the theme's colours, only while something plays.",
+  "about": "audio bars in the theme's colours while something plays (hidden otherwise).",
   "dependencies": [
    "cava",
    "pipewire"
@@ -79,6 +85,7 @@
  },
  "clock": {
   "description": "The time, a running timer and the next alarm. Its card holds the timer and the alarms.",
+  "about": "the time; click: countdown timer and alarms.",
   "dependencies": [
    "libnotify",
    "glib2",
@@ -90,15 +97,18 @@
  },
  "configCheck": {
   "description": "The ⚠ box: shown first in the right row while something in your config is wrong, gone again once it's right. You don't put it on the bar; placed by hand, it stays where you put it.",
+  "about": "the load check's ⚠ box.",
   "dependencies": [
    "libnotify"
   ],
   "settings": [],
   "kB": 10,
+  "byTheBar": true,
   "core": true
  },
  "departures": {
   "description": "A departure board and trip planner for your stop: the next departure, and when to leave.",
+  "about": "a departure board and trip planner for your stop, from a public-transport provider.",
   "dependencies": [
    "python",
    "libnotify"
@@ -114,6 +124,7 @@
  },
  "example": {
   "description": "A template for a new pill. Put `\"example\"` in a row of `config.json` to see it on the bar.",
+  "about": "a template for a new pill.",
   "dependencies": [],
   "settings": [
    "text"
@@ -123,6 +134,7 @@
  },
  "launcher": {
   "description": "Apps, maths, websites, web search, emoji and symbols, and the clipboard history.",
+  "about": "apps, maths, websites, web search, emoji and symbols, the clipboard history.",
   "dependencies": [
    "python",
    "libqalculate",
@@ -142,6 +154,7 @@
  },
  "lockKey": {
   "description": "Num Lock or Caps Lock, as a small square: \"1\" for Num Lock, \"a\" / \"A\" for Caps Lock; while on it takes the focused colour with a tiny lock in its corner. For both, use two in one box: `{ \"lockKeys\": [{ \"lockKey\": { \"key\": \"num\" } }, { \"lockKey\": { \"key\": \"caps\" } }] }`.",
+  "about": "Num Lock or Caps Lock.",
   "dependencies": [],
   "settings": [
    "key"
@@ -150,6 +163,7 @@
  },
  "mail": {
   "description": "The number of unread mails, and a full mail client for one account.",
+  "about": "unread count; hover: the newest mail, click: the mail client.",
   "dependencies": [
    "python",
    "python-gobject",
@@ -166,6 +180,7 @@
  },
  "music": {
   "description": "The playing track, from any player (rmpc/MPD, Spotify, a browser), as a yellow pill with the cover, a play button and the progress. Its card grows out of the pill.",
+  "about": "the playing track (MPRIS); hover: a card, click: the full player.",
   "dependencies": [
    "rmpc",
    "mpd",
@@ -176,6 +191,7 @@
  },
  "musicClient": {
   "description": "Shows or hides your music client on a special workspace of its own. While nothing's there, a click starts it there (no window rule needed). Hide the workspace in the workspaces pill too (`hidden`).",
+  "about": "a button that shows your music client (rmpc) on a special workspace of its own.",
   "dependencies": [
    "rmpc",
    "kitty",
@@ -189,6 +205,7 @@
  },
  "network": {
   "description": "Whether you're online: the globe in the normal colour when you are, yellow when the network is limited (a login page), red when you're offline.",
+  "about": "online or not (NetworkManager's connectivity check).",
   "dependencies": [
    "networkmanager"
   ],
@@ -197,6 +214,7 @@
  },
  "notification": {
   "description": "The notification daemon: the bell with the count, every notification in its card, and popups for new ones.",
+  "about": "the notification daemon: the bell, the history and the popups.",
   "dependencies": [
    "python",
    "wl-clipboard",
@@ -212,6 +230,7 @@
  },
  "phone": {
   "description": "Your phone through KDE Connect, with its battery.",
+  "about": "the phone through KDE Connect: battery, ring it, send it files or the clipboard, its SMS.",
   "dependencies": [
    "kdeconnect",
    "python",
@@ -229,6 +248,7 @@
  },
  "power": {
   "description": "Lock, suspend, hibernate, reboot, shut down. Hibernate, reboot and shut down ask for a second click.",
+  "about": "lock (hyprlock), suspend, hibernate, reboot, shut down.",
   "dependencies": [
    "systemd",
    "hyprlock"
@@ -238,6 +258,7 @@
  },
  "pythonExample": {
   "description": "A pill written in Python, as a template: `pill.py` shows how full the fullest disk is, and on hover each disk as a meter, a list of them to click (opens one), a toggle (the bar shows the free space instead), a slider (how full is too full) and a button to check again: one of each kind of item. Put `\"pythonExample\"` in a row of `config.json` to see it. How it works: docs/how-to/python-pill.md.",
+  "about": "a pill written in Python (pill.py), as a template.",
   "dependencies": [],
   "settings": [
    "every",
@@ -250,6 +271,7 @@
  },
  "settings": {
   "description": "⚙: the theme, the language, the bar's position, sizes, fonts and the keyboard in a card, and everything (dates, times and units too) in **All settings**, a big panel; written into your `config.json` (only the entry you change).",
+  "about": "the bar's theme and language, chosen from a card; written into config.json.",
   "dependencies": [],
   "settings": [],
   "kB": 130,
@@ -257,6 +279,7 @@
  },
  "signal": {
   "description": "Shows or hides Signal on its own special workspace (starts it if needed), with the unread count.",
+  "about": "a button that shows Signal on special:signal.",
   "dependencies": [
    "signal-desktop",
    "hyprland"
@@ -266,6 +289,7 @@
  },
  "sound": {
   "description": "The volume. A red microphone beside its icon while an app records from the microphone (who: in the card).",
+  "about": "volume, outputs, inputs and apps.",
   "dependencies": [
    "pipewire",
    "wireplumber"
@@ -278,6 +302,7 @@
  },
  "submap": {
   "description": "The active Hyprland submap, only while there is one.",
+  "about": "the active Hyprland submap's name; hidden when there's none.",
   "dependencies": [
    "hyprland"
   ],
@@ -286,6 +311,7 @@
  },
  "system": {
   "description": "CPU and RAM use; yellow or red when the CPU is busy or hot.",
+  "about": "CPU and RAM in the bar; hover: graphs, per-core use, temperatures, the GPU, the top processes, the bar's own use.",
   "dependencies": [
    "procps-ng"
   ],
@@ -297,6 +323,7 @@
  },
  "tray": {
   "description": "The apps' tray icons. Left click: the app's action; middle: its second action; right: its menu.",
+  "about": "the system tray, one button per icon.",
   "dependencies": [],
   "settings": [
    "hiddenIds"
@@ -305,6 +332,7 @@
  },
  "updates": {
   "description": "Pending package updates (repositories and AUR), only when there are some.",
+  "about": "pending package updates (repos + AUR) as a count; hover: the list; ↻ checks again, Update opens a terminal that runs the update.",
   "dependencies": [
    "python",
    "pacman-contrib",
@@ -318,6 +346,7 @@
  },
  "weather": {
   "description": "The weather now, the next 12 hours and 7 days, from a service that needs no account or key.",
+  "about": "the forecast, from a service that needs no account or key (scripts/weather.py).",
   "dependencies": [
    "python"
   ],
@@ -331,6 +360,7 @@
  },
  "windowTitle": {
   "description": "The focused window's title, for a window on the shown workspace. Add `\"yields\": true` to let it step aside while a card in its row is pinned (a box setting, see the config reference).",
+  "about": "the active window's title.",
   "dependencies": [
    "hyprland"
   ],
@@ -339,6 +369,7 @@
  },
  "workspaces": {
   "description": "A button per workspace, with its icon. Click goes there; scroll steps through them. The focused one is highlighted, an urgent one marked. Hovering one that isn't on a screen shows what's open there: each window's app icon and title; a click on one goes to it (↑/↓ with the keyboard). While a card is open its workspace's tab is in the accent colour. A right click keeps it open with each window as a still picture of itself (the first six; taken as it opens, gone when it closes), the rest as rows. `\"thumbnails\": false`: the rows only.",
+  "about": "Hyprland's workspaces, one button each.",
   "dependencies": [
    "hyprland"
   ],

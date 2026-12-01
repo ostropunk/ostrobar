@@ -169,6 +169,12 @@ curl -fsSL https://ostropunk.github.io/ostrobar/install.sh | bash
 [Install with only the installer](docs/how-to/install-with-only-the-installer.md): what it does, and
 how to read it first.
 
+That install is **slim**: it holds the core and only the pills you use, fetching each one when you
+choose it (⚙ All settings → Pills → Add, or `ostrobar --pills-add <pill>`) and dropping one no bar names
+any more at the next start. The docs and the developer's files come with `--docs` / `--dev`;
+`./install.sh --full` (or `git sparse-checkout disable`) gives you the whole tree, and `--slim` makes a
+full clone slim. A `git clone` like the one above is full.
+
 The installer checks the base and explains anything missing, then asks which pills you want, which
 apps follow the theme, the theme and the language; it installs the packages, sets up the pills
 that need an account, and offers keybinds and starting the bar at login. It asks before every

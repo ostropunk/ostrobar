@@ -36,7 +36,9 @@ typed on a text console. Any other way of downloading the file works too.
 1. Says what it's about to do, and stops if it's run as root.
 2. **git**: if it's missing, it offers `sudo pacman -Syu --needed git`, which brings the system up
    to date and installs git in one go (Arch installs only from up-to-date package lists).
-3. **ostrobar**: clones it into `~/.config/quickshell/ostrobar`, where Quickshell looks for it.
+3. **ostrobar**: clones it into `~/.config/quickshell/ostrobar`, where Quickshell looks for it: a slim
+   clone, the core and only the pills you choose (each fetched then); `--full` clones everything,
+   `--docs` / `--dev` add the docs / the developer's files ([why](../explanation/architecture.md#a-slim-install)).
    - Already there (an earlier run): it uses that one.
    - The folder is there with something else in it: it stops and says so; nothing is overwritten.
 4. **The installer**: the `install.sh` inside that folder takes over, with the same options, and
