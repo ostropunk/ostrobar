@@ -1,0 +1,45 @@
+# atlas
+
+A map of OpenStreetMap over the whole screen: places searched as you type, routes by car, bike, on foot and by public transport, and places sent on to your phone, the browser or other pills, or shown when they're shared with you.
+
+## Using it
+
+- **Click** the map glyph: the map, over the whole screen. Type in the search field: places as you type; Enter or a click picks one.
+- **Right click** on the map: what's there.
+- **A place**: its name and address, a route there (from the bar's place, config `"location"`) by car, bike, on foot or by public transport, and **Send to** (your phone, the browser, the clipboard, any pill that takes places).
+- **Shared with you**: a place another pill or a program sends (`ostrobar share send geo "geo:59.33,18.07"`) opens the map on it.
+- A dark theme darkens the map's tiles; the route and the marker stay in the theme's colours.
+- Esc closes it; / goes to the search.
+
+## Settings
+
+<!-- generated: settings -->
+| Setting | Default | |
+|---|---|---|
+| `tiles` | `"https://tile.openstreetmap.org/"` | the map's tiles: an address the tile numbers go after (z/x/y.png); OpenStreetMap's own by default (fine for one person's use; their policy: no heavy use, the credit shown, which the map does) |
+| `darken` | `true` | a dark theme darkens the tiles (false: the tiles' own colours always) |
+| `zoom` | `14` | how close the map starts (1: the whole world, 19: a house) |
+
+In your `config.json`: `{ "atlas": { "<setting>": … } }`.
+<!-- /generated -->
+
+## Commands
+
+`qs -p ~/.config/quickshell/ostrobar ipc call <command>`, on the focused monitor's bar.
+
+| Command | |
+|---|---|
+| `atlas open "geo:59.33,18.07"` | the map on a place (a geo: link, or a link from a map site) |
+| `atlas toggle` | the map open, or closed |
+
+## Requirements
+
+<!-- generated: requirements -->
+Packages (Arch): `python`, `qt6-location`.
+
+`python3 commands/check.py` says what's missing.
+<!-- /generated -->
+
+## How it works
+
+`scripts/atlas.py` asks the services: Photon (komoot) for search as you type, Nominatim for "what's there" (at most one request a second, cached a day), Valhalla on FOSSGIS's server for routes by car, bike and on foot (turn by turn, in the bar's language), and Transitous for public transport. Every request names the app and its page (`elements/identity.json`), as their terms ask, and carries nothing about you but what you searched for or the route's two ends. The map is QtLocation's, with OpenStreetMap's tiles; a dark theme runs them through `shaders/dark.frag` (built with `qsb` into `dark.frag.qsb`). The credits the services ask for are always on the map.

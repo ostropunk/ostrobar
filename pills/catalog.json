@@ -1,5 +1,19 @@
 // Made by devtools/catalog.py from each pill's folder: don't edit, run it again.
 {
+ "atlas": {
+  "description": "A map of OpenStreetMap over the whole screen: places searched as you type, routes by car, bike, on foot and by public transport, and places sent on to your phone, the browser or other pills, or shown when they're shared with you.",
+  "about": "a map of OpenStreetMap, search, routes by car, bike, on foot and by public transport; places sent on and shown.",
+  "dependencies": [
+   "python",
+   "qt6-location"
+  ],
+  "settings": [
+   "darken",
+   "tiles",
+   "zoom"
+  ],
+  "kB": 10
+ },
  "battery": {
   "description": "The laptop's battery; on a computer without one it doesn't show.",
   "about": "the laptop's battery, shown only on a computer that has one.",
@@ -68,7 +82,7 @@
    "streamBitrate",
    "videoFolder"
   ],
-  "kB": 60,
+  "kB": 70,
   "setup": "scripts/setup.py"
  },
  "cava": {
@@ -246,7 +260,7 @@
   "settings": [
    "device"
   ],
-  "kB": 40,
+  "kB": 50,
   "setup": "scripts/setup.py"
  },
  "power": {

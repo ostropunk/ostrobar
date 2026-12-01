@@ -1,0 +1,15 @@
+// AtlasPill: a map of OpenStreetMap, search, routes by car, bike, on foot and by public transport; places sent on and shown.
+// What it needs besides Quickshell, and its settings with their defaults. Change a setting in
+// config.json, not here: { "atlas": { "zoom": 12 } }.
+{
+    "dependencies": ["python", "qt6-location"],
+    "settings": {
+        // the map's tiles: an address the tile numbers go after (z/x/y.png); OpenStreetMap's own by default
+        // (fine for one person's use; their policy: no heavy use, the credit shown, which the map does)
+        "tiles": "https://tile.openstreetmap.org/",
+        // a dark theme darkens the tiles (false: the tiles' own colours always)
+        "darken": true,
+        // how close the map starts (1: the whole world, 19: a house)
+        "zoom": 14
+    }
+}

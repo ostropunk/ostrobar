@@ -139,7 +139,7 @@ Singleton {
     Component.onCompleted: {
         accept("bar.clipboard", { types: ["geo", "text/plain", "text/uri-list"], label: () => L.t("Copy"), icon: "clipboard", builtIn: true,
             receive: p => { Quickshell.execDetached(["wl-copy", "--", p.type === "geo" ? (place(p.data) ? osmLink(place(p.data)) : p.data) : p.data]); return "" } });
-        accept("bar.browser", { types: ["geo", "text/uri-list"], label: () => L.t("Open in the browser"), icon: "globe", builtIn: true,
+        accept("bar.browser", { types: ["geo", "text/uri-list"], label: () => L.t("Open in the browser"), icon: "web", builtIn: true,
             receive: p => {
                 const url = p.type === "geo" ? (place(p.data) ? osmLink(place(p.data)) : "") : String(p.data).split("\n")[0].trim();
                 if (!/^https?:\/\/[^\s]+$/i.test(url)) return null;     // (one web link: not file:, not a command)
