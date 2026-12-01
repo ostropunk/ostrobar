@@ -354,6 +354,11 @@ PanelWindow {
     // alone, and Qt.callLater's arrow, run later, didn't either: "homeBoxes is not defined")
     onMoreFitsChanged: placeLater.restart()
     Timer { id: placeLater; interval: 0; onTriggered: stage.placeBoxes(stage.homeBoxes()) }
+    Timer {
+        id: rebuildCentre
+        interval: 60
+        onTriggered: { centerRep.model = []; centerRep.model = Qt.binding(() => win.layout.center) }
+    }
     // boxes that just moved, shown again a moment later (placeBoxes)
     Timer {
         id: showLater
@@ -376,6 +381,10 @@ PanelWindow {
                 if (!b.moved) b.y = 0;
                 // (a centre box is placed by its own x; a Row set it while it was in the second row)
                 if (want === centerSection) b.x = Qt.binding(() => centerSection.xOf(b.index));
+                // a centre box back from the second row was laid out and visible but never drawn again
+                // (only through a layer: a stale scene node; nothing else brought it back): the centre's
+                // boxes are made anew instead. (Only when the bar gets room back: an open centre card closes.)
+                if (want === centerSection) rebuildCentre.restart();
                 showLater.boxes.push(b); showLater.restart();                                 // (a moment later)
                 continue;
             }
@@ -432,6 +441,16 @@ PanelWindow {
         for (let k = taken; k <= i; k++) s[k] = giveWay[k].yieldPill?.naturalWidth ?? 0;
         saved = s; taken = i + 1; needBefore = 0; applyGiveWay(); settle(400);
     }
+    // the room step i would take back now: a moved box's width as it is (and its gap), an optional pill's
+    // whole width; a shrink, what it saved when taken. (Not what a move saved when it was taken: pills
+    // still loading are wide for a moment, the departures' "SL …", and a step taken then never fit back.)
+    function giveBack(i) {
+        const st = giveWay[i];
+        if (!st) return 0;
+        if (st.yieldPill) return st.yieldPill.naturalWidth ?? (saved[i] ?? 0);
+        if (st.move) return st.move.reduce((w, b) => w + (b.boxPills.some(p => p.shown) ? b.tabsWidth + Theme.boxGap : 0), 0);
+        return saved[i] ?? 0;
+    }
     // the rows' widths follow a step at the next frame (Row lays out then), and a pill shrinks away in
     // Theme.anim: after a step, wait for the need to change, then 120 ms to settle; else 400 ms
     function settle(ms) { fitTimer.interval = ms; fitTimer.restart() }
@@ -451,7 +470,7 @@ PanelWindow {
             } else if (stage.taken > 0) {
                 // back as many steps at once as the room they saved fits (a wider screen: all at once)
                 let n = stage.taken, room = win.along - stage.need - 24;
-                while (n > 0 && room >= (stage.saved[n - 1] ?? 0)) { room -= stage.saved[n - 1] ?? 0; n-- }
+                while (n > 0 && room >= stage.giveBack(n - 1)) { room -= stage.giveBack(n - 1); n-- }
                 if (n < stage.taken) { stage.taken = n; stage.saved = stage.saved.slice(0, n); stage.applyGiveWay(); stage.settle(400) }
             }
             // every step taken and still too wide: the bar scrolls
