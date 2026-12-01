@@ -483,6 +483,7 @@ def own_config_ok(text, dry):
 
 
 COMMAND = Path.home() / ".local/bin/ostrobar"
+COMPLETION = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "bash-completion/completions/ostrobar"
 
 
 def link_command(dry):
@@ -503,6 +504,14 @@ def link_command(dry):
         return
     if str(COMMAND.parent) not in os.environ.get("PATH", "").split(":"):
         print("  " + tr("%1 isn't in your PATH: add it in your shell's config to run %2 by its name.", COMMAND.parent, "ostrobar"))
+    # Tab completes its commands in bash (bash-completion loads it by the command's name)
+    comp, comp_src = COMPLETION, HERE / "commands" / "ostrobar.bash"
+    if not (comp.exists() or comp.is_symlink()):
+        print(f"  $ ln -s {comp_src} {comp}")
+        if not dry:
+            comp.parent.mkdir(parents=True, exist_ok=True)
+            comp.symlink_to(comp_src)
+            _record({"kind": "linked", "what": "ostrobar", "file": str(comp), "target": str(comp_src)})
 
 
 def step_link(dry):

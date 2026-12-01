@@ -7,8 +7,10 @@ What you run yourself, from the bar's folder, or from anywhere as **`ostrobar`**
   (fetched first if your install doesn't hold it). `--bar top|bottom|side-left|side-right` picks an
   edge or a side bar (a side bar's rows: `--row top|middle|bottom`), `--monitor <name>` a monitor's own
   rows, `--mode <name>` a mode's bar; `--places` lists them all
-- `ostrobar check`, `ostrobar report`, `ostrobar restart`: the ones below
-- `ostrobar ipc <target> <function> …`: call the running bar (`ostrobar ipc mode set game`)
+- `ostrobar <target> <function> …`: tell the running bar something (`ostrobar music next`, `ostrobar mode
+  set game`, `ostrobar system get`); `ostrobar <target>` lists what it can do, `ostrobar commands`
+  everything, and Tab completes them (`ostrobar.bash`). All of them: [docs/reference/commands.md](../docs/reference/commands.md)
+- `ostrobar check`, `ostrobar report`, `ostrobar restart`: the ones below; `ostrobar log`: the bar's log
 
 The same, by their files:
 

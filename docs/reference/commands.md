@@ -1,19 +1,28 @@
 # Commands
 
-Every command the bar answers, for keybinds and scripts:
+Every command the bar answers, for the terminal, keybinds and scripts:
 
 ```sh
-qs -p ~/.config/quickshell/ostrobar ipc call <target> <function> [arguments]
+ostrobar <target> <function> [arguments]        # ostrobar music next · ostrobar mode set game
 ```
 
-A command acts on the bar of the focused monitor. In `hyprland.lua`:
-`hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("qs -p ~/.config/quickshell/ostrobar ipc call music toggle"))`.
+`ostrobar <target>` alone lists what that target can do, `ostrobar commands` everything the running
+bar can do (your own pills' too), and Tab completes both words in bash. `ostrobar` is
+`commands/ostrobar`, which the installer links as `~/.local/bin/ostrobar` (with its completion); its
+other commands (`check`, `report`, `restart`, `install`, `log`, `help`): [commands/](../../commands/README.md).
+
+Underneath, each is a message to the running bar (IPC: Quickshell's `qs ipc`), and works without
+`ostrobar` too: `qs -p ~/.config/quickshell/ostrobar ipc call <target> <function> [arguments]`
+(`… ipc show` lists them). A command acts on the bar of the focused monitor. In `hyprland.lua`:
+`hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("qs -p ~/.config/quickshell/ostrobar ipc call music toggle"))`
+(a bind calls `qs` itself: it doesn't depend on `~/.local/bin` being in Hyprland's PATH).
 
 ## The bar
 
 | Target | Function | |
 |---|---|---|
 | `bar` | `nav` | the keyboard to the bar, and back ([keys](keys.md#the-bar-superb)) |
+| | `navTo <pill>` | the keyboard to the bar, straight onto that pill (its name, as `pills` lists it) |
 | | `navKey <key>` | a key while the keyboard is on the bar: `left`, `right`, `up`, `down`, `space`, `enter`, `esc`, or `type:<text>`; prints where it is (for tests) |
 | | `pills` | every pill on every monitor as JSON: monitor, name, position, size, whether it opens a card (for tests) |
 | `config` | `problems` | what the ⚠ lists, or "none" |
@@ -25,6 +34,9 @@ A command acts on the bar of the focused monitor. In `hyprland.lua`:
 | | `light` · `dark` · `toggle` | the current scheme's light or dark variant (the one used last) |
 | | `apply` | write the apps' theme files again |
 | `lang` | `set <code>` · `get` | the language |
+| `mode` | `set <name>` · `set off` · `set auto` | a [bar mode](config.md) on by hand, none, or the windows decide again; prints the mode now |
+| | `toggle <name>` | that mode off until its windows are gone, or (not on) to its window, or its `"open"` started (a key per mode: Super+G) |
+| | `get` | the mode now, and "(by hand)" when set so |
 | `location` | `set "<name>" <lat> <lon>` · `get` | the bar's place (written into your config) |
 | `rules` | `now` | what the rules say now |
 | | `pause` | pause the night light, or go on, until its rule's time ends |
@@ -38,6 +50,8 @@ Each pill's README has its own, with more on each.
 
 | Target | Functions | Pill |
 |---|---|---|
+| `battery` | `get` | [battery](../../pills/battery/README.md) |
+| `brightness` | `up` · `down` · `keyboardUp` · `keyboardDown` · `set <percent>` · `get` | [brightness](../../pills/brightness/README.md) |
 | `calendar` | `peek` · `open` | [calendar](../../pills/calendar/README.md) |
 | `capture` | `shot area\|window\|screen` · `record` · `stop` | [capture](../../pills/capture/README.md) |
 | `clock` | `timer` · `alarms` | [clock](../../pills/clock/README.md) |

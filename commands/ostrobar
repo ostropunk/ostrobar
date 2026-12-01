@@ -1,23 +1,62 @@
-#!/bin/sh
+#!/bin/bash
 # ostrobar: the bar's commands in one, from anywhere (the installer links it as ~/.local/bin/ostrobar).
 #
-#   ostrobar [OPTION …]        the install helper (commands/install.py): every step, or one part:
-#                                --pills-add PILL … [--row R] [--bar B] [--monitor NAME] [--mode NAME]
-#                                --places, --apps [APP …], --access, --capture, --undo, --dry-run, …
-#   ostrobar check [--all]     what the bar needs that isn't installed (commands/check.py)
-#   ostrobar report            what a bug report needs, ready to paste (commands/report.py)
-#   ostrobar restart           restart the bar (commands/restart.sh)
-#   ostrobar ipc TARGET FN …   call the running bar (qs ipc call): ostrobar ipc mode set game
-#   ostrobar help              this, and the install helper's options
+#   ostrobar TARGET FUNCTION [ARG …]   tell the running bar something: ostrobar music next,
+#                                      ostrobar theme toggle, ostrobar mode set game, ostrobar system get
+#   ostrobar TARGET                    what that target can do
+#   ostrobar commands                  everything the running bar can do (your own pills' too)
+#   ostrobar check [--all]             what the bar needs that isn't installed (commands/check.py)
+#   ostrobar report                    what a bug report needs, ready to paste (commands/report.py)
+#   ostrobar restart                   restart the bar (commands/restart.sh)
+#   ostrobar install [OPTION …]        the install helper (commands/install.py); its options also work
+#                                      straight after ostrobar: ostrobar --pills-add weather --row right
+#   ostrobar log                       the bar's log (qs log)
+#   ostrobar help                      this, and the install helper's options
+#
+# TARGET FUNCTION is the bar's IPC (docs/reference/commands.md): the same as
+# qs -p ~/.config/quickshell/ostrobar ipc call TARGET FUNCTION. Tab completes them (commands/ostrobar.bash).
 HERE=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+
+# what the running bar answers to, as "target function(args): type" lines
+show() { qs -p "$HERE" ipc show 2>/dev/null; }
+running() { [ -n "$(show)" ]; }
+# one target's functions as commands: "ostrobar music next"
+functions_of() {
+    show | awk -v t="$1" '/^target /{ on = ($2 == t) } on && /function/ {
+        sub(/^ *function /, ""); name = $0; sub(/\(.*/, "", name)
+        args = $0; sub(/^[^(]*\(/, "", args); sub(/\).*/, "", args)
+        gsub(/: [a-z]+/, "", args); gsub(/, /, "> <", args)
+        printf "  ostrobar %s %s%s\n", t, name, (args == "" ? "" : " <" args ">") }'
+}
+
 case "${1:-}" in
-    check)   shift; exec python3 "$HERE/commands/check.py" "$@" ;;
-    report)  shift; exec python3 "$HERE/commands/report.py" "$@" ;;
-    restart) shift; exec "$HERE/commands/restart.sh" "$@" ;;
-    ipc)     shift; exec qs -p "$HERE" ipc call "$@" ;;
+    check)    shift; exec python3 "$HERE/commands/check.py" "$@" ;;
+    report)   shift; exec python3 "$HERE/commands/report.py" "$@" ;;
+    restart)  shift; exec "$HERE/commands/restart.sh" "$@" ;;
+    install)  shift; exec python3 "$HERE/commands/install.py" "$@" ;;
+    log)      shift; exec qs log -p "$HERE" "$@" ;;
+    ipc)      shift; exec "$0" "$@" ;;                   # (the older form: ostrobar ipc music next)
     help|-h|--help)
-             sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'
-             echo
-             exec python3 "$HERE/commands/install.py" --help ;;
-    *)       exec python3 "$HERE/commands/install.py" "$@" ;;
+              sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'
+              echo
+              exec python3 "$HERE/commands/install.py" --help ;;
+    commands)
+              running || { echo "ostrobar: the bar isn't running (start it, or: ostrobar restart)" >&2; exit 1; }
+              for t in $(show | awk '/^target /{ print $2 }' | sort); do functions_of "$t"; done ;;
+    ""|-*)    exec python3 "$HERE/commands/install.py" "$@" ;;
+    *)        # a target of the running bar
+              running || { echo "ostrobar: the bar isn't running (start it, or: ostrobar restart)" >&2; exit 1; }
+              if ! show | grep -qx "target $1"; then
+                  echo "ostrobar: no command \"$1\". The bar's: $(show | awk '/^target /{ print $2 }' | sort | tr '\n' ' ')" >&2
+                  echo "(and check, report, restart, install, log, commands, help)" >&2
+                  exit 1
+              fi
+              if [ -z "${2:-}" ]; then echo "$1:"; functions_of "$1"; exit 0; fi
+              out=$(qs -p "$HERE" ipc call "$@" 2>&1)
+              case "$out" in
+                  *"Function not found."*) echo "ostrobar: $1 has no \"$2\":" >&2; functions_of "$1" >&2; exit 1 ;;
+                  *"argument"*|*"Argument"*) echo "$out" >&2; functions_of "$1" >&2; exit 1 ;;
+              esac
+              [ -n "$out" ] && printf '%s\n' "$out"
+              exit 0 ;;
 esac
