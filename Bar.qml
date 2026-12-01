@@ -36,8 +36,19 @@ PanelWindow {
     anchors { top: edge !== "bottom"; bottom: edge !== "top"; left: edge !== "right"; right: edge !== "left" }
     // room for the tallest card (sound with many devices/apps), or as far as a PillBox's card or
     // panel reaches (the mail client full screen); only the bar strip is reserved, and the mask lets
-    // clicks fall through everywhere else
-    readonly property real reachNeeded: Math.max(barThick + 900, ...boxes.map(g => Math.ceil(g.windowY + g.reach) + 10))
+    // clicks fall through everywhere else. The room is there only while something may open: the
+    // pointer on a pill that opens a card, a card or panel open, the second row (⋯), the keyboard on
+    // the bar. Otherwise the window is the strip alone (and what popups or a closing card still reach):
+    // a window as tall as a card took ~7-8 MB more per bar on each monitor, all the time.
+    readonly property bool roomWanted: navActive || moreOpen
+        || boxes.some(g => g.open || g.cardHovered || g.boxPills.some(p => p.tabHovered === true))
+    // grown at once (before a card's first frame), shrunk a moment after everything closed (its
+    // closing animation, a pointer passing from one pill to the next)
+    property bool roomHeld: false
+    onRoomWantedChanged: { if (roomWanted) { roomHeld = true; shrinkLater.stop() } else shrinkLater.restart() }
+    Timer { id: shrinkLater; interval: 1200; onTriggered: win.roomHeld = win.roomWanted }
+    readonly property real reachNeeded: Math.max(roomHeld ? barThick + 900 : barThick,
+                                                 ...boxes.map(g => Math.ceil(g.windowY + g.reach) + 10))
     implicitHeight: vertical ? 0 : Math.min(screen?.height ?? 1440, reachNeeded)
     implicitWidth: vertical ? Math.min(screen?.width ?? 2560, reachNeeded) : 0
     exclusionMode: ExclusionMode.Normal

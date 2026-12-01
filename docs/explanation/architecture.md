@@ -30,7 +30,7 @@ Every `PillBox` registers itself with the bar window. From that list the bar wor
 |---|---|
 | input mask | each box's card (which includes the box), bridge, panel and popups |
 | keyboard focus | `Exclusive` if a pill's peek wants the keyboard (the launcher's search field), `OnDemand` if a pill is pinned or needs it (a reply box), otherwise none; while the keyboard drives the bar (below), `OnDemand` and never exclusive |
-| window height | at least `barHeight + 900`, or as far down as a box reaches (the mail client full screen) |
+| window height | the bar strip at rest; `barHeight + 900` (or as far down as a box reaches: the mail client full screen) while something may open (`roomWanted`: a card pill hovered, a card or panel open, ⋯ open, the keyboard on the bar), and for 1.2 s after (`roomHeld`): a window that tall all the time cost ~7-8 MB per bar on each monitor; it grows before a hovered card's first frame |
 | one card at a time | when a box opens something, every other box closes |
 | hover while pinned | while one box is pinned, hovering the others opens nothing |
 | popups | `anyCardOpen` tells the notification popups to wait; `popupWindow`: while config `"captures"` treats the bar and the notifications differently (`Captures.qml`), a second layer window, `ostrobar-popups`, holds every box's popups at the same place on the screen (its own input mask; `OnDemand` keyboard for a reply), so Hyprland's `no_screen_share` can take one and not the other; `windows` (both) for the focus grabs |

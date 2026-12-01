@@ -4,6 +4,11 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Less memory**: the bar's window is only as tall as the bar while nothing is open (it was the bar
+  plus 900 px all the time, so a card had room); it grows as the pointer reaches a pill, a card or panel
+  opens, ⋯ opens or the keyboard comes to the bar, and shrinks a moment after. About 6-8 MB less per bar
+  on each monitor.
+
 - **Capture: a replay buffer and live streaming.** Super+Alt+R (or the capture card) keeps the last
   30 s of the focused monitor in memory all the time; Super+Alt+S saves them as a video, with a
   notification to open it (`"replaySeconds"`). Super+Alt+L goes live to Twitch, YouTube or any RTMP
