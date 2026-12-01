@@ -28,6 +28,7 @@ the red overlay to see whether anything else did. Hands off the mouse while `sho
 | `../check-pill.py <pill> [--orca]` | a pill with the keyboard and a screen reader: every stop in its card and what's said there, what Tab reaches, Esc back; marks what says nothing or only a sign (`ipc call bar navTo <pill>` goes straight to it). For anyone making a pill: it reports, it doesn't judge |
 | `contrast_test.py` | readable text as promised: every theme ≥ 4.5:1 with `"contrast": "readable"`, the High contrast themes without it (`devtools/contrast.py`) |
 | `imports_test.py` | every Python script the bar or a pill runs finds what it imports (each one with `--help`, run as the bar runs them) |
+| `rowarea_test.py` | a list with gaps between its rows (a ListView, Column or CardList with `spacing`) uses `RowArea` for its rows, not a MouseArea that fills them: no arrow / hand switching between rows |
 | `structure_test.py` | each folder has one kind of reader: no code outside `commands/`, `devtools/` and `tests/` names a file in them or imports from them (the installer, which the bar runs for you, aside) |
 | `files_test.py` | the bar's own files (defaults, languages, themes, a pill's settings and look) are read with `elements/BarFile.qml`, which reads one caught halfway through a change (git, an editor) again a moment later; and no BarFile has an `onLoadFailed` / `onFileChanged` of its own |
 | `layout_test.py` | the layout rules in the code: a pill's tab draws with `Glyph`, nothing is placed beside a box's tabs by hand (`CardHeading`, `CardHeaderRow`) |

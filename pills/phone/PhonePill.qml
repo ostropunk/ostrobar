@@ -208,7 +208,7 @@ CardPill {
                     text: (trow.modelData.sent ? L.t("You: ") : "") + trow.modelData.body.replace(/\s+/g, " ")
                     color: Theme.textDim
                 }
-                MouseArea { id: tma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.pin(); Phone.openThread(trow.modelData) } }
+                RowArea { id: tma; onClicked: { root.pin(); Phone.openThread(trow.modelData) } }
             }
             Small {
                 anchors.centerIn: parent

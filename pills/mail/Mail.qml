@@ -87,10 +87,12 @@ Singleton {
         prefs.imageSenders = prefs.imageSenders.concat([addr.toLowerCase()]);
     }
 
-    function refreshFolders() { request("folders", {}, (ok, d) => { if (ok) root.folders = d.folders }) }
+    // (only when they differ: new arrays rebuild every row of the lists under the pointer)
+    function same(a, b) { return JSON.stringify(a) === JSON.stringify(b) }
+    function refreshFolders() { request("folders", {}, (ok, d) => { if (ok && !same(d.folders, root.folders)) root.folders = d.folders }) }
     // the newest unread, and the count (the backend's "unread" events don't reach a bar that
     // connected after them)
-    function refreshUnread() { request("unread", { limit: 8 }, (ok, d) => { if (ok) { root.unreadList = d.messages; root.unread = d.total } }) }
+    function refreshUnread() { request("unread", { limit: 8 }, (ok, d) => { if (ok) { if (!same(d.messages, root.unreadList)) root.unreadList = d.messages; root.unread = d.total } }) }
     function loadContacts() { request("contacts", {}, (ok, d) => { if (ok) root.contacts = d.contacts }) }
     function unlock() { request("unlock", {}) }
 

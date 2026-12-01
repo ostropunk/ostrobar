@@ -2052,7 +2052,7 @@ CardPill {
                         color: parent.cur ? Theme.text : Theme.textSoft
                         font.family: Theme.font; font.pixelSize: Theme.fs("body"); font.bold: parent.cur
                     }
-                    MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    RowArea { id: sm
                                 onClicked: { root.section = modelData.key; root.takeFocus() }
                                 // the bar's keyboard navigation: the list is one stop, on the section you're in
                                 readonly property var navGroup: sectionList

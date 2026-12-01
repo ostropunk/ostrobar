@@ -433,11 +433,8 @@ CardPill {
                             color: Theme.textDim
                             font.family: Theme.font; font.pixelSize: Theme.fs("small")
                         }
-                        MouseArea {
+                        RowArea {
                             id: rma
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
                             onClicked: Music.playPos(row.modelData.pos)
                         }
                     }
@@ -483,11 +480,8 @@ CardPill {
                             color: prow.loaded ? Theme.highlight : Theme.textDim
                             font.family: Theme.font; font.pixelSize: Theme.fs("small")
                         }
-                        MouseArea {
+                        RowArea {
                             id: pma
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
                             onClicked: { Music.loadPlaylist(prow.modelData); side.tab = 0 }
                         }
                     }

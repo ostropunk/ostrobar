@@ -375,11 +375,8 @@ CardPill {
                         color: row.modelData.kind === "url" ? Theme.accent : Theme.textDim
                         font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
                     }
-                    MouseArea {
+                    RowArea {
                         id: rowMa
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
                         onClicked: root.activate(row.index)
                     }
                 }
@@ -470,11 +467,8 @@ CardPill {
                         color: clipRow.modelData.image ? Theme.textDim : Theme.text
                         font.family: Theme.font; font.pixelSize: Theme.fs("medium")
                     }
-                    MouseArea {
+                    RowArea {
                         id: clipMa
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
                         onClicked: root.activate(clipRow.index)
                     }
                 }
@@ -519,11 +513,8 @@ CardPill {
                         color: Theme.textDim
                         font.family: Theme.font; font.pixelSize: Theme.fs("small")
                     }
-                    MouseArea {
+                    RowArea {
                         id: kaoMa
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
                         onClicked: root.activate(kao.index)
                     }
                 }

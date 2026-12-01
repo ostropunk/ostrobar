@@ -75,7 +75,11 @@ CardPill {
     function say(t) { notice = t; noticeTimer.restart() }
 
     // replace the list without jumping back to the top (a new array resets the ListView)
+    // The same rows again (a "changed" from the mail process with nothing new: a flag it set itself,
+    // the 20-minute check) leave the list alone: a new array rebuilds every row, and the pointer over
+    // the list flickered between the arrow and the hand each time.
     function setMessages(arr) {
+        if (JSON.stringify(arr) === JSON.stringify(messages)) return;
         const l = full ? full.listItem : null;      // (the client's view exists only while it's open)
         const y = l ? l.contentY : 0;
         messages = arr;
@@ -105,7 +109,7 @@ CardPill {
                     rows.splice(Math.min(i, rows.length), 0, Object.assign({}, messages[i], { seen: message.seen }));
                 } else { selUid = ""; message = null }
             }
-            if (reset && !keepSelection) messages = rows;
+            if (reset && !keepSelection) { if (JSON.stringify(rows) !== JSON.stringify(messages)) messages = rows }
             else setMessages(rows);
         });
     }
@@ -558,7 +562,7 @@ CardPill {
                                 text: parent.modelData.unread
                                 color: Theme.warning; font.family: Theme.font; font.pixelSize: Theme.fs("small")
                             }
-                            MouseArea { id: fm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.pickFolder(parent.modelData.name) }
+                            RowArea { id: fm; onClicked: root.pickFolder(parent.modelData.name) }
                         }
                     }
                 }
@@ -639,7 +643,7 @@ CardPill {
                             color: row.modelData.flagged ? Theme.yellow : Theme.textDim
                             font.family: Theme.font; font.pixelSize: Theme.fs("small")
                         }
-                        MouseArea { id: rm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.openMessage(row.modelData)
+                        RowArea { id: rm; onClicked: root.openMessage(row.modelData)
                                     readonly property Item navUseGoesTo: pane }   // Enter: into the message, once it's there
                     }
                     footer: Item {

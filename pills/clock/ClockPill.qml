@@ -404,7 +404,7 @@ CardPill {
                             radius: Theme.px(8)
                             color: arow.isRinging ? Qt.alpha(Theme.error, 0.15) : arma.containsMouse ? Theme.bgRaised : "transparent"
                             readonly property string cardLayout: "row"     // on, every day, delete: ←/→
-                            MouseArea { id: arma; anchors.fill: parent; hoverEnabled: true }
+                            RowArea { id: arma; cursorShape: Qt.ArrowCursor }
 
                             // on / off; a screen reader hears which alarm: its time and what's shown under it, then on or off
                             IconButton { hint: { Alarm.now; return Alarm.shownTime(arow.modelData, root.dateTime) + ", " + (arow.modelData.label ? arow.modelData.label + ", " : "")
