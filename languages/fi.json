@@ -715,6 +715,8 @@
         "(empty)": "(tyhjä)",
         "Each pill's own settings, wherever it is on the bar. The help comes from the pill's files, in English.": "Kunkin pillerin omat asetukset, missä se palkissa onkin. Ohjeet tulevat pillerin tiedostoista, englanniksi.",
         "No pill on the bar has settings.": "Yhdelläkään palkin pillerillä ei ole asetuksia.",
+        "Map, zoom %1": "Kartta, zoomaus %1",
+        "Arrows move it, Page Up and Page Down zoom, Home goes back to the place": "Nuolet siirtävät sitä, Page Up ja Page Down zoomaavat, Home palaa paikkaan",
         "Start from your place again": "Aloita taas paikastasi",
         "Start here": "Aloita tästä",
         "Start the route here": "Aloita reitti tästä",

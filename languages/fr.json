@@ -715,6 +715,8 @@
         "(empty)": "(vide)",
         "Each pill's own settings, wherever it is on the bar. The help comes from the pill's files, in English.": "Les réglages propres à chaque pilule, où qu'elle soit sur la barre. L'aide vient des fichiers de la pilule, en anglais.",
         "No pill on the bar has settings.": "Aucune pilule de la barre n'a de réglages.",
+        "Map, zoom %1": "Carte, zoom %1",
+        "Arrows move it, Page Up and Page Down zoom, Home goes back to the place": "Les flèches la déplacent, Page préc. et Page suiv. zooment, Début revient au lieu",
         "Start from your place again": "Repartir de votre lieu",
         "Start here": "Partir d’ici",
         "Start the route here": "Commencer l’itinéraire ici",

@@ -6,6 +6,7 @@ A map of OpenStreetMap, in a card or over the whole screen: places searched as y
 
 - **Hover**: a small map of the place you chose (or the bar's place), with the route's time and distance if there is one.
 - **Click**: the map in a panel under the bar; **F11** / **z** or its button: over the whole screen, as the mail client. Type in the search field: places as you type; Enter or a click picks one.
+- **With the keyboard** (the bar's keyboard navigation, and a screen reader): into the card, you're on the place's name; Shift+Tab to the search, Tab through the results (one stop each, read with their address), Enter picks one and you're on its name. The map is a stop of its own: the arrows move it, Page Up / Page Down (or + / −) zoom, Home goes back to the place; Tab on.
 - **Right click** on the map: what's there.
 - **A place**: its name and address, a route there by car, bike, on foot or by public transport (from the bar's place, config `"location"`, or a place you chose with **Start here**; ✕ goes back to the bar's place), and **Send to** (your phone, the browser, the clipboard, any pill that takes places).
 - **Shared with you**: a place another pill or a program sends (`ostrobar share send geo "geo:59.33,18.07"`) opens the map on it. With its set-up (`python3 pills/atlas/scripts/setup.py`, which the installer offers), the map is the computer's handler for `geo:` links, so a place opened anywhere lands here: a link in a browser or a mail, and what your phone shares through KDE Connect. `--undo` gives them back to the one before.

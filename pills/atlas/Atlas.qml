@@ -63,7 +63,8 @@ Singleton {
     function search(q, near) {
         query = q;
         if (q.trim().length < 3) { results = []; searchError = ""; return }
-        typing.near = near || null;
+        // (a place { lat, lon } or the map's centre, a QtPositioning coordinate: latitude, longitude)
+        typing.near = near ? { lat: near.lat ?? near.latitude, lon: near.lon ?? near.longitude } : null;
         typing.restart();
     }
     Timer { id: typing; property var near: null; interval: 350; onTriggered: root.run("search", ["--q", root.query].concat(near ? ["--near", near.lat + "," + near.lon] : [])) }

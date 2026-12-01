@@ -715,6 +715,8 @@
         "(empty)": "(gol)",
         "Each pill's own settings, wherever it is on the bar. The help comes from the pill's files, in English.": "Setările fiecărei pastile, oriunde ar fi pe bară. Ajutorul vine din fișierele pastilei, în engleză.",
         "No pill on the bar has settings.": "Nicio pastilă de pe bară nu are setări.",
+        "Map, zoom %1": "Hartă, zoom %1",
+        "Arrows move it, Page Up and Page Down zoom, Home goes back to the place": "Săgețile o mută, Page Up și Page Down măresc, Home revine la loc",
         "Start from your place again": "Pornește iar din locul tău",
         "Start here": "Pornește de aici",
         "Start the route here": "Începe traseul aici",

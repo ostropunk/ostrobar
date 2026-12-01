@@ -721,6 +721,8 @@
         "(empty)": "（空）",
         "Each pill's own settings, wherever it is on the bar. The help comes from the pill's files, in English.": "バーのどこにあっても、各ピル固有の設定です。説明はピルのファイルから取っており、英語です。",
         "No pill on the bar has settings.": "設定のあるピルはバーにありません。",
+        "Map, zoom %1": "地図、ズーム %1",
+        "Arrows move it, Page Up and Page Down zoom, Home goes back to the place": "矢印キーで移動、Page Up と Page Down でズーム、Home で場所に戻る",
         "Start from your place again": "また自分の場所から出発",
         "Start here": "ここから出発",
         "Start the route here": "経路をここから始める",

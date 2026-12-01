@@ -715,6 +715,8 @@
         "(empty)": "(tómt)",
         "Each pill's own settings, wherever it is on the bar. The help comes from the pill's files, in English.": "Eigin stillingar hverrar pillu, hvar sem hún er á stikunni. Hjálpin kemur úr skrám pillunnar, á ensku.",
         "No pill on the bar has settings.": "Engin pilla á stikunni hefur stillingar.",
+        "Map, zoom %1": "Kort, aðdráttur %1",
+        "Arrows move it, Page Up and Page Down zoom, Home goes back to the place": "Örvarnar færa það, Page Up og Page Down þysja, Home fer aftur á staðinn",
         "Start from your place again": "Byrja aftur frá staðnum þínum",
         "Start here": "Byrja hér",
         "Start the route here": "Láta leiðina byrja hér",

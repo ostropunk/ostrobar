@@ -16,6 +16,26 @@ Item {
     property bool interactive: true
     readonly property var map: view.map
     clip: true
+    // the keyboard: a stop of its own (the card's), its keys its own: the arrows move the map a quarter of
+    // it, Page Up / Page Down zoom, Home back to the place; Tab on to the next stop
+    property var home: null                 // { lat, lon }: where Home goes
+    property bool navStop: interactive
+    readonly property bool a11ySpeaks: true
+    Accessible.role: Accessible.Graphic
+    Accessible.name: L.t("Map, zoom %1", Math.round(view.map.zoomLevel))
+    Accessible.description: L.t("Arrows move it, Page Up and Page Down zoom, Home goes back to the place")
+    function navOwnKey(k) {
+        const m = view.map, dx = width / 4, dy = height / 4;
+        if (k === Qt.Key_Left) m.pan(-dx, 0);
+        else if (k === Qt.Key_Right) m.pan(dx, 0);
+        else if (k === Qt.Key_Up) m.pan(0, -dy);
+        else if (k === Qt.Key_Down) m.pan(0, dy);
+        else if (k === Qt.Key_PageUp || k === Qt.Key_Plus || k === Qt.Key_Equal) m.zoomLevel = Math.min(m.maximumZoomLevel, Math.round(m.zoomLevel) + 1);
+        else if (k === Qt.Key_PageDown || k === Qt.Key_Minus) m.zoomLevel = Math.max(m.minimumZoomLevel, Math.round(m.zoomLevel) - 1);
+        else if (k === Qt.Key_Home && home) m.center = QtPositioning.coordinate(home.lat, home.lon);
+        else return false;
+        return true;
+    }
     Rectangle { anchors.fill: parent; radius: Theme.px(10); color: Theme.bgRaised }
     MapView {
         id: view

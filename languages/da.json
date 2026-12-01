@@ -715,6 +715,8 @@
         "(empty)": "(tomt)",
         "Each pill's own settings, wherever it is on the bar. The help comes from the pill's files, in English.": "Hver pilles egne indstillinger, uanset hvor den sidder på baren. Hjælpeteksten kommer fra pillens filer, på engelsk.",
         "No pill on the bar has settings.": "Ingen pille på baren har indstillinger.",
+        "Map, zoom %1": "Kort, zoom %1",
+        "Arrows move it, Page Up and Page Down zoom, Home goes back to the place": "Pilene flytter det, Page Up og Page Down zoomer, Home går tilbage til stedet",
         "Start from your place again": "Start fra dit sted igen",
         "Start here": "Start her",
         "Start the route here": "Lad ruten starte her",

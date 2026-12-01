@@ -18,6 +18,9 @@ import qs.pills.atlas
 CardPill {
     id: root
     accessibleName: L.t("Map")
+    // the keyboard after a result is chosen (the list gone): on the place's name
+    property Item placeItem: null
+    readonly property var navFocusHint: placeItem
 
     // ── settings (AtlasConfig.json; config.json "atlas") ──
     property string tiles: "https://tile.openstreetmap.org/"
@@ -155,8 +158,8 @@ CardPill {
                     required property var modelData
                     width: results.width; height: Theme.px(44); radius: Theme.px(8)
                     color: ra.containsMouse ? Theme.bgRaised : "transparent"
-                    readonly property bool navStop: true
-                    readonly property bool a11ySpeaks: true
+                    readonly property bool a11ySpeaks: true     // (its RowArea the stop, this what it says)
+                    readonly property Item navUseGoesTo: root.placeItem     // chosen: on to the place
                     Accessible.role: Accessible.ListItem
                     Accessible.name: modelData.name + (modelData.detail ? ", " + modelData.detail : "")
                     Text {
@@ -183,6 +186,7 @@ CardPill {
                     color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.fs("medium"); font.bold: true
                     readonly property bool navStop: visible
                     readonly property bool a11ySpeaks: true
+                    Component.onCompleted: root.placeItem = this
                     Accessible.role: Accessible.Heading
                     Accessible.name: text + (Atlas.place?.detail ? ", " + Atlas.place.detail : "")
                 }
@@ -313,6 +317,7 @@ CardPill {
             tilePlugin: tilesPlugin
             darkTiles: root.darken
             startZoom: root.zoom
+            home: Atlas.place ?? Atlas.here ?? Atlas.home
         }
     } }
 }
