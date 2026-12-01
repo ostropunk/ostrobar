@@ -1,7 +1,7 @@
 // Made by devtools/catalog.py from each pill's folder: don't edit, run it again.
 {
  "atlas": {
-  "description": "A map of OpenStreetMap over the whole screen: places searched as you type, routes by car, bike, on foot and by public transport, and places sent on to your phone, the browser or other pills, or shown when they're shared with you.",
+  "description": "A map of OpenStreetMap, in a card or over the whole screen: places searched as you type, routes by car, bike, on foot and by public transport, and places sent on to your phone, the browser or other pills, or shown when they're shared with you.",
   "about": "a map of OpenStreetMap, search, routes by car, bike, on foot and by public transport; places sent on and shown.",
   "dependencies": [
    "python",
@@ -12,7 +12,8 @@
    "tiles",
    "zoom"
   ],
-  "kB": 50
+  "kB": 50,
+  "setup": "scripts/setup.py"
  },
  "battery": {
   "description": "The laptop's battery; on a computer without one it doesn't show.",

@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import QtPositioning
 import qs.elements
 
 // The map pill's backend (Atlas: QtLocation's map type is called Map): what's searched, the place chosen, the route; scripts/atlas.py asks the services
@@ -17,6 +18,42 @@ Singleton {
     readonly property var home: Location.lat || Location.lon ? { lat: Location.lat, lon: Location.lon, name: Location.name } : { lat: 59.3293, lon: 18.0686, name: "" }
     signal showRequested                     // a place came: the pill opens on it
     signal toggleRequested                   // ipc: open or close
+
+    // ── where am I: geoclue (the system's location service, from Wi-Fi networks around), asked once a
+    // time; without it (not installed, not allowed for the bar, no Wi-Fi: a desktop) the bar's own place ──
+    property var here: null                 // { lat, lon, name } found, or null
+    property bool locating: false
+    property string locateNote: ""          // why it's the bar's place instead
+    signal located
+    function locate() {
+        locateNote = "";
+        if (!gps.valid) { useHome(L.t("This computer can't tell where it is (geoclue): the bar's place")); return }
+        locating = true;
+        gps.update(20000);
+    }
+    function useHome(note) {
+        locating = false;
+        locateNote = note;
+        here = { lat: home.lat, lon: home.lon, name: home.name || L.t("your place") };
+        from = null;
+        located();
+    }
+    PositionSource {
+        id: gps
+        name: "geoclue2"
+        active: false
+        PluginParameter { name: "desktopId"; value: "ostrobar" }
+        onPositionChanged: {
+            const c = position.coordinate;
+            if (!root.locating || !c.isValid) return;
+            root.locating = false;
+            root.here = { lat: c.latitude, lon: c.longitude, name: L.t("Where you are") };
+            root.from = root.here;
+            root.located();
+        }
+        onSourceErrorChanged: if (sourceError !== PositionSource.NoError && root.locating)
+            root.useHome(L.t("This computer can't tell where it is (geoclue): the bar's place"))
+    }
 
     // ── search as you type (a moment after the last key) ──
     property string query: ""

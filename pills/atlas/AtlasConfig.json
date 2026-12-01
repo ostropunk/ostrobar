@@ -2,6 +2,8 @@
 // What it needs besides Quickshell, and its settings with their defaults. Change a setting in
 // config.json, not here: { "atlas": { "zoom": 12 } }.
 {
+    // the map for geo: links (a place opened anywhere, or shared from the phone) and geoclue (where am I)
+    "setup": "scripts/setup.py",
     "dependencies": ["python", "qt6-location"],
     "settings": {
         // the map's tiles: an address the tile numbers go after (z/x/y.png); OpenStreetMap's own by default

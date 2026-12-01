@@ -174,6 +174,17 @@ CardPill {
         CardHeading { pill: root; text: Atlas.place ? Atlas.place.name : L.t("Map") }
         CardHeaderRow {
             pill: root
+            Text {
+                visible: text !== ""
+                anchors.verticalCenter: parent.verticalCenter
+                text: Atlas.locating ? L.t("Finding where you are…") : Atlas.locateNote
+                color: Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fs("small")
+            }
+            IconButton {
+                icon: Theme.icon("myLocation")
+                hint: L.t("Where am I")
+                onClicked: Atlas.locate()
+            }
             IconButton {
                 icon: root.fullscreen ? Theme.icon("fullscreenExit") : Theme.icon("fullscreen")
                 hint: L.t("Full screen")
@@ -328,9 +339,10 @@ CardPill {
                 }
             }
         }
-        // a route found: the map shows all of it
+        // a route found: the map shows all of it; where you are found: the map goes there
         Connections {
             target: Atlas
+            function onLocated() { if (Atlas.here) pane.map.center = QtPositioning.coordinate(Atlas.here.lat, Atlas.here.lon) }
             function onRouteChanged() {
                 const sh = Atlas.route?.shape ?? [];
                 if (!sh.length) return;
