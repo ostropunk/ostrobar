@@ -12,7 +12,7 @@
    "tiles",
    "zoom"
   ],
-  "kB": 60,
+  "kB": 50,
   "setup": "scripts/setup.py"
  },
  "battery": {
