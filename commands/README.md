@@ -19,5 +19,5 @@ The same, by their files:
 - `python3 commands/report.py`: what a bug report needs, ready to paste
 - `commands/restart.sh`: restart the bar
 - `python3 commands/fetch.py`: fastfetch with the ostrobar pill as its logo, in your theme's colours,
-  rolling until it settles (`--print`: the still pill, for fastfetch's own config; `--style ascii`:
+  rolling until it settles (`--loop`: rolling on until you press a key; `--print`: the still pill, for fastfetch's own config; `--style ascii`:
   characters instead of blocks; `--help`: the rest)

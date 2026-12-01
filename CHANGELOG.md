@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **`ostrobar fetch --loop`**: the pill keeps rolling above fastfetch's facts until you press a key
+  (or Ctrl+C), then comes round to the front and stops there.
+
 - **fastfetch in the theme** (`themeApps` `"fastfetch"`): plain `fastfetch` shows the ostrobar pill as
   its logo, in the theme's colours, with its keys in the accent. With no fastfetch config of your own
   the bar links its own in; with one, the install helper says what to copy.
