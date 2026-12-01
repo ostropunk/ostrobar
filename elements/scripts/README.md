@@ -8,7 +8,7 @@ Code the bar and the pills share, run or imported (nothing here is for running b
 - `lang.py`: text in the bar's language, for Python (the installer, the setups)
 - `configtext.py`: changing single values in config.json, keeping its comments and layout
 - `ostrobar.py`: the helper for Python pills ([docs/how-to/python-pill.md](../../docs/how-to/python-pill.md))
-- `userpills.py`: links your own pills (`~/.config/ostrobar/pills/`) into the bar
+- `pillset.py`: lists the pill folders that are there for the bar (`pillset/Imports.qml`) and links your own (`~/.config/ostrobar/pills/`) in
 - `pickfiles.py`: the file chooser (attachments)
 - `terminal.sh`: your terminal, or the first one installed
 - `capture-plugin.sh`: the capture plugin (ostrobar-capture): built, built again for a new Hyprland, loaded (config `"captures"`)

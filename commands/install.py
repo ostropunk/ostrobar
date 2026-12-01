@@ -2498,8 +2498,8 @@ def main():
     if text is None:
         return 1
     config = configtext.merged(text)        # what the bar uses: the defaults with yours over them
-    # your own pills (~/.config/ostrobar/pills) linked in, so they're among the choices
-    found = subprocess.run(["python3", "-I", str(HERE / "elements/scripts/userpills.py")] + (["--dry-run"] if dry else []),
+    # the pills there listed for the bar, and your own (~/.config/ostrobar/pills) linked in, so they're among the choices
+    found = subprocess.run(["python3", "-I", str(HERE / "elements/scripts/pillset.py")] + (["--dry-run"] if dry else []),
                            capture_output=True, text=True).stdout
     try:
         for p in json.loads(found).get("problems", []):

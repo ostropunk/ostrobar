@@ -60,7 +60,7 @@ Singleton {
     }
     readonly property var problems: {
         const names = namesIn([data.bar, data.monitors, modeBars]);
-        const own = UserPills.problems.map(p => problem(p.text, p.args, p.file, 0));       // your own pills
+        const own = Pillset.problems.map(p => problem(p.text, p.args, p.file, 0));       // your own pills
         return fileProblems.concat(valueProblems, own, pillProblems.filter(p => names.has(p.args[0])));
     }
     readonly property bool showCheck: problems.length > 0

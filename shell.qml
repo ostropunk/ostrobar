@@ -16,6 +16,8 @@ ShellRoot {
     readonly property bool captures: Captures.splitPopups
     // and so does the watch on what's installed (apps for the theme, pills' packages: Installs.qml)
     readonly property int installs: Installs.apps.length + Installs.pills.length
+    // and the list of pill folders there, which Quickshell needs to find them (Pillset.qml)
+    readonly property int pillset: Pillset.present.length
     Variants {
         id: bars
         // every monitor, unless config.json says  "monitors": { "<name>": false }; one bar per edge

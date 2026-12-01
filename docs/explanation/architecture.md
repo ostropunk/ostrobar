@@ -193,9 +193,11 @@ swayimg their own colours.
 
 Quickshell only finds a pill's folder (as the module `qs.pills.<name>`, which its own
 singletons and hot reload need) inside the bar's folder, when something in the bar imports it. So
-the bar links each of yours in as `pills/<name>` and lists them in `userpills/Imports.qml`
-(`elements/scripts/userpills.py`, run by `elements/UserPills.qml` at start and every 10 s, and by
-the install helper). The links and that file aren't in git, and a link whose folder is gone is
+the bar links each of yours in as `pills/<name>` and lists every pill folder there, its own and
+yours, in `pillset/Imports.qml` (`elements/scripts/pillset.py`, run by `elements/Pillset.qml` at
+start and every 10 s, and by the install helper). Not a fixed list: an install holds only the pills
+its config uses, and a missing folder imported by name would stop the whole bar. The links and that
+file aren't in git, and a link whose folder is gone is
 taken away. A name the bar has already, a name it can't use, or a folder without its
 `<Name>Pill.qml` shows in the ⚠ box. Edit the files in `~/.config/ostrobar/pills/<name>/`: hot
 reload works through the link.

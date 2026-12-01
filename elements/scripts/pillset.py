@@ -1,19 +1,23 @@
 #!/usr/bin/env python3
-"""Your own pills, from ~/.config/ostrobar/pills/<name>/, made part of the bar.
+"""The pills that are there, made part of the bar: the bar's own (pills/<name>/) and yours
+(~/.config/ostrobar/pills/<name>/).
 
-    userpills.py              link them in, then print what it found (one line of JSON)
-    userpills.py --dry-run    only print what it would do
+    pillset.py              link yours in, write the import list, then print what it found (one line of JSON)
+    pillset.py --dry-run    only print what it would do
 
 Quickshell only finds a pill's folder as a module (qs.pills.<name>, which its own singletons and
-hot reload need) when it's inside the bar's folder and something in the bar imports it. So each
-pill of yours is linked in as pills/<name> → ~/.config/ostrobar/pills/<name>, and
-userpills/Imports.qml (made here, not in git) imports them all. Rewriting that file makes the bar
-reload, and the new pill is there. The links are kept out of `git status` (.git/info/exclude),
+hot reload need) when it's inside the bar's folder and something in the bar imports it. An install
+holds only the pills its config uses (a sparse checkout), so the bar can't import a fixed list: a
+folder imported by name that isn't there stops the whole bar. So pillset/Imports.qml (made here,
+not in git) imports every pill folder present, and each pill of yours is linked in as
+pills/<name> → ~/.config/ostrobar/pills/<name>. Rewriting that file makes the bar reload, and a
+pill that came or went is in or out. Your links are kept out of `git status` (.git/info/exclude),
 and a link whose pill folder is gone is taken away. The bar runs this at start and every few
-seconds (elements/UserPills.qml); commands/install.py runs it too.
+seconds (elements/Pillset.qml); commands/install.py runs it too.
 
 A pill of yours can't have the name of one of the bar's own: that one is left out and reported.
-Output: {"pills": [linked names], "problems": [{text, args, file}], "changed": true|false}
+Output: {"present": [every pill folder there], "pills": [your linked names],
+         "problems": [{text, args, file}], "changed": true|false}
 """
 import json
 import os
@@ -24,9 +28,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parents[2]                 # the bar's folder
 USER = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "ostrobar" / "pills"
 PILLS = HERE / "pills"
-IMPORTS = HERE / "userpills" / "Imports.qml"
+IMPORTS = HERE / "pillset" / "Imports.qml"
+OLD_IMPORTS = HERE / "userpills" / "Imports.qml"            # before 2026-12: only your own pills
 EXCLUDE = HERE / ".git" / "info" / "exclude"
-BEGIN, END = "# ostrobar: your own pills, linked in by the bar (elements/scripts/userpills.py)", "# ostrobar: end of your own pills"
+BEGIN, END = "# ostrobar: your own pills, linked in by the bar (elements/scripts/pillset.py)", "# ostrobar: end of your own pills"
 
 
 def ours(link):
@@ -78,16 +83,28 @@ def main():
             if not dry:
                 link.unlink()
 
-    imports = ("// Made by the bar (elements/scripts/userpills.py): your own pills, from ~/.config/ostrobar/pills,\n"
-               "// so Quickshell finds them. Not in git, and rewritten when they change: don't edit.\n"
-               "import QtQuick\n" + "".join(f"import qs.pills.{n}\n" for n in linked if n not in python)
+    # the bar's own pill folders that are there (an install has only the ones its config uses)
+    own = sorted(d.name for d in PILLS.iterdir() if d.is_dir() and not d.is_symlink()) if PILLS.is_dir() else []
+    own_qml = [n for n in own if (PILLS / n / f"{n[0].upper()}{n[1:]}Pill.qml").is_file()]
+    own_python = [n for n in own if n not in own_qml and (PILLS / n / "pill.py").is_file()]
+    imports = ("// Made by the bar (elements/scripts/pillset.py): every pill folder that's there, so Quickshell\n"
+               "// finds them. Not in git, and rewritten when they change: don't edit.\n"
+               "import QtQuick\n" + "".join(f"import qs.pills.{n}\n" for n in own_qml)
+               + "// your own (~/.config/ostrobar/pills)\n"
+               + "".join(f"import qs.pills.{n}\n" for n in linked if n not in python)
                # pills in Python have no QML module to import; named here so a new one reloads the bar too
-               + "".join(f"// in Python: {n}\n" for n in python) + "QtObject {}\n")
+               + "".join(f"// in Python: {n}\n" for n in own_python + python) + "QtObject {}\n")
     if not IMPORTS.exists() or IMPORTS.read_text() != imports:
         changed = True
         if not dry:
             with open(IMPORTS, "w") as f:                       # in place: the bar's watcher keeps the file
                 f.write(imports)
+    if OLD_IMPORTS.exists() and not dry:                        # the old list, nothing imports it any more
+        OLD_IMPORTS.unlink()
+        try:
+            OLD_IMPORTS.parent.rmdir()
+        except OSError:
+            pass
 
     # the links stay out of `git status` in a clone (this machine only, never committed)
     if EXCLUDE.parent.is_dir():
@@ -100,7 +117,7 @@ def main():
         if new != text and not dry:
             EXCLUDE.write_text(new)
 
-    print(json.dumps({"pills": linked, "problems": problems, "changed": changed}, ensure_ascii=False))
+    print(json.dumps({"present": own_qml + own_python + linked, "pills": linked, "problems": problems, "changed": changed}, ensure_ascii=False))
 
 
 if __name__ == "__main__":
