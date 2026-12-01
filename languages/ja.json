@@ -721,6 +721,8 @@
         "(empty)": "（空）",
         "Each pill's own settings, wherever it is on the bar. The help comes from the pill's files, in English.": "バーのどこにあっても、各ピル固有の設定です。説明はピルのファイルから取っており、英語です。",
         "No pill on the bar has settings.": "設定のあるピルはバーにありません。",
+        "To workspace %1": "ワークスペース %1 へ",
+        "Move the window to workspace %1": "ウィンドウをワークスペース %1 へ移動",
         "(dry run: not kept)": "（ドライラン：保存していません）",
         "Change it?": "変更しますか？",
         "End the stream": "配信を終了",

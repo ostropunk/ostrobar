@@ -159,7 +159,36 @@ def main():
         out.append({"keys": list(keys), "does": does, "kind": kind, "bar": bar,
                     "description": b.get("description") or src.get("note", ""),
                     "line": src.get("line", 0), "submap": b.get("submap", "")})
-    print(json.dumps(out, ensure_ascii=False))
+    print(json.dumps(digit_runs(out), ensure_ascii=False))
+
+
+def digit_runs(binds):
+    """Binds that differ only in their digit key (a loop's: Super+1 … Super+0, each to its workspace)
+    as one entry, where the first of them was: keys [mods…, "1…0"], "digits": the workspaces they
+    reach in the keys' order (1 … 9, then 0 as 10). Three or more make a run; fewer stay as they are."""
+    def group(b):
+        k = b["keys"]
+        return (tuple(k[:-1]), b["kind"], b["does"], b["bar"], b["submap"]) if len(k[-1]) == 1 and k[-1].isdigit() else None
+    runs = {}
+    for b in binds:
+        g = group(b)
+        if g:
+            runs.setdefault(g, []).append(b)
+    out, done = [], set()
+    for b in binds:
+        g = group(b)
+        if not g or len(runs[g]) < 3:
+            out.append(b)
+            continue
+        if g in done:
+            continue
+        done.add(g)
+        run = sorted(runs[g], key=lambda x: (x["keys"][-1] == "0", x["keys"][-1]))
+        first, last = run[0]["keys"][-1], run[-1]["keys"][-1]
+        numbers = [10 if x["keys"][-1] == "0" else int(x["keys"][-1]) for x in run]
+        out.append({**run[0], "keys": list(g[0]) + [f"{first}…{last}"], "digits": numbers,
+                    "description": next((x["description"] for x in run if x["description"]), "")})
+    return out
 
 
 main()

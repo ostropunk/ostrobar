@@ -715,6 +715,8 @@
         "(empty)": "(tómt)",
         "Each pill's own settings, wherever it is on the bar. The help comes from the pill's files, in English.": "Eigin stillingar hverrar pillu, hvar sem hún er á stikunni. Hjálpin kemur úr skrám pillunnar, á ensku.",
         "No pill on the bar has settings.": "Engin pilla á stikunni hefur stillingar.",
+        "To workspace %1": "Á vinnusvæði %1",
+        "Move the window to workspace %1": "Færa gluggann á vinnusvæði %1",
         "(dry run: not kept)": "(prufukeyrsla: ekki geymt)",
         "Change it?": "Breyta því?",
         "End the stream": "Ljúka streyminu",

@@ -715,6 +715,8 @@
         "(empty)": "(tomt)",
         "Each pill's own settings, wherever it is on the bar. The help comes from the pill's files, in English.": "Pillrens egna inställningar, var de än sitter på baren. Hjälptexten kommer från pillrens filer, på engelska.",
         "No pill on the bar has settings.": "Inget piller på baren har inställningar.",
+        "To workspace %1": "Till arbetsyta %1",
+        "Move the window to workspace %1": "Flytta fönstret till arbetsyta %1",
         "(dry run: not kept)": "(provkörning: inte sparat)",
         "Change it?": "Ändra den?",
         "End the stream": "Avsluta sändningen",

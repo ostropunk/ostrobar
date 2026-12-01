@@ -1615,6 +1615,13 @@ CardPill {
             "settings toggle": L.t("All settings")
         };
         if (b.bar && known[d]) return known[d];
+        // a run of digit keys (keybinds.py digit_runs: Super+1…0), as one line: the workspaces they reach
+        if (b.digits?.length) {
+            const range = b.digits[0] + "–" + b.digits[b.digits.length - 1];
+            if (d === "focus") return L.t("To workspace %1", range);
+            if (d === "move") return L.t("Move the window to workspace %1", range);
+            return d + " " + range;
+        }
         const mode = /^mode toggle (\S+)/.exec(d);
         if (b.bar && mode) return L.t("Mode: %1", mode[1]);
         return d;

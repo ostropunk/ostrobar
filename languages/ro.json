@@ -715,6 +715,8 @@
         "(empty)": "(gol)",
         "Each pill's own settings, wherever it is on the bar. The help comes from the pill's files, in English.": "Setările fiecărei pastile, oriunde ar fi pe bară. Ajutorul vine din fișierele pastilei, în engleză.",
         "No pill on the bar has settings.": "Nicio pastilă de pe bară nu are setări.",
+        "To workspace %1": "La spațiul de lucru %1",
+        "Move the window to workspace %1": "Mută fereastra în spațiul de lucru %1",
         "(dry run: not kept)": "(probă: nu s-a păstrat)",
         "Change it?": "O schimbi?",
         "End the stream": "Încheie transmisiunea",

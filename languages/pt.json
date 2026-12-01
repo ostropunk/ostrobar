@@ -715,6 +715,8 @@
         "(empty)": "(vazio)",
         "Each pill's own settings, wherever it is on the bar. The help comes from the pill's files, in English.": "As definições de cada pílula, esteja onde estiver na barra. A ajuda vem dos ficheiros da pílula, em inglês.",
         "No pill on the bar has settings.": "Nenhuma pílula da barra tem definições.",
+        "To workspace %1": "Para a área de trabalho %1",
+        "Move the window to workspace %1": "Mover a janela para a área de trabalho %1",
         "(dry run: not kept)": "(ensaio: não guardado)",
         "Change it?": "Alterá-la?",
         "End the stream": "Terminar a transmissão",
