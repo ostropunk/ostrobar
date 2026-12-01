@@ -20,6 +20,8 @@
 #   8. the look: the layout rules in the code (layout_test.py), text sized by what it draws
 #      (glyphs.sh: icons, fallback fonts, scripts, emoji), each pill's room even on both sides
 #      (padding.py on a shot of the bar)
+#   9. hot reload: every pill on the bar reloads in place (hotreload_test.sh); with OLD=<dir> (an
+#      older version of the bar's folder, git archive) also an update from it arriving in the running bar
 # What it can't see (colours, the notifications, clicks): tests/README.md, "By hand".
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -110,6 +112,10 @@ read -r SX SY SW SH < <(screen_geom "$(main_screen)")
 grim -g "$SX,$SY ${SW}x40" /tmp/vm_features.bar.png
 ipc bar pills > /tmp/vm_features.pills.json
 ok "every pill as much room left as right (padding.py)" "python3 '$HERE/tests/padding.py' /tmp/vm_features.bar.png /tmp/vm_features.pills.json >/dev/null"
+
+echo "── 9. hot reload"
+ok "every pill reloads in place" "'$HERE/tests/hotreload_test.sh' >/tmp/vm_features.hotreload.log 2>&1"
+[ -n "${OLD:-}" ] && ok "an update from $OLD reloads cleanly" "'$HERE/tests/hotreload_test.sh' --update '$OLD' >>/tmp/vm_features.hotreload.log 2>&1"
 
 # your config as it was
 [ -f /tmp/vm_features.config.json ] && cp /tmp/vm_features.config.json "$CONF"
