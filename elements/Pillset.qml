@@ -10,8 +10,19 @@ import Quickshell.Io
 // renamed shows up within that; when the list changes, the rewritten import file makes the bar
 // reload. What's wrong with yours (a name the bar has already, no <Name>Pill.qml) goes to the load
 // check's ⚠ (Config.problems).
+// pills/catalog.json (devtools/catalog.py, in every install) lists every pill the bar has, there or
+// not: a name in it whose folder isn't here isn't downloaded; one that's in neither doesn't exist.
 Singleton {
     id: root
+
+    property var catalog: ({})      // name → { description, dependencies, settings, kB, … }
+    function known(name) { return Object.prototype.hasOwnProperty.call(catalog, name) }
+    BarFile {
+        path: Quickshell.shellPath("pills/catalog.json")
+        blockLoading: false
+        onLoaded: root.catalog = Config.parse(text(), root.catalog, "pills/catalog.json", this)
+        onFailed: err => console.warn(`pills/catalog.json: can't read it (${err})`)
+    }
 
     property var present: []        // every pill folder there (the bar's own and yours)
     property var pills: []          // your own, linked in

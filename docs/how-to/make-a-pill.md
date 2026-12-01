@@ -10,7 +10,9 @@ your config, so they stay yours: an update of the bar never touches them. `pills
    and reloads with it there.
 
 **A pill that comes with the bar** (one to commit to ostrobar itself) goes straight into `pills/<name>/`
-instead, and gets a line `import qs.pills.<name>` at the top of `elements/ConfigBox.qml`.
+instead (the bar finds it there by itself), and gets its entry in `pills/catalog.json`, the list of every
+pill that installs holding only some read: `python3 devtools/catalog.py` (again whenever its README's first
+paragraph, its settings or its packages change).
 
 3. Fill in `<Name>Config.json`: its settings with their defaults (a comment above each explains
    it), the packages it needs in `"dependencies"`, and a `"setup"` script if it needs an account or

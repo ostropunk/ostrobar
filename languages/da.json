@@ -605,6 +605,7 @@
         "There's no theme \"%1\" (themes/): the bar keeps its colours as they were": "Der findes intet tema \"%1\" (themes/): baren beholder farverne, som de var",
         "There's no language \"%1\" (languages/): English is shown": "Der findes intet sprog \"%1\" (languages/): engelsk vises",
         "There's no pill \"%1\" (no folder pills/%1): left out": "Der findes ingen pille \"%1\" (ingen mappe pills/%1): udeladt",
+        "The pill \"%1\" isn't downloaded in this install: left out": "Pillen \"%1\" er ikke hentet i denne installation: udeladt",
         "The pill \"%1\" couldn't be made: %2": "Pillen \"%1\" kunne ikke laves: %2",
         "a list": "en liste",
         "an object": "et objekt",

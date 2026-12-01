@@ -605,6 +605,7 @@
         "There's no theme \"%1\" (themes/): the bar keeps its colours as they were": "Det finns inget tema ”%1” (themes/): baren behåller sina färger",
         "There's no language \"%1\" (languages/): English is shown": "Det finns inget språk ”%1” (languages/): engelska visas",
         "There's no pill \"%1\" (no folder pills/%1): left out": "Det finns inget piller ”%1” (ingen mapp pills/%1): utelämnat",
+        "The pill \"%1\" isn't downloaded in this install: left out": "Pillret ”%1” är inte nedladdat i den här installationen: utelämnat",
         "The pill \"%1\" couldn't be made: %2": "Pillret ”%1” kunde inte skapas: %2",
         "a list": "en lista",
         "an object": "ett objekt",

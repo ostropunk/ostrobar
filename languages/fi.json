@@ -605,6 +605,7 @@
         "There's no theme \"%1\" (themes/): the bar keeps its colours as they were": "Teemaa \"%1\" ei ole (themes/): palkki pitää värinsä ennallaan",
         "There's no language \"%1\" (languages/): English is shown": "Kieltä \"%1\" ei ole (languages/): näytetään englantia",
         "There's no pill \"%1\" (no folder pills/%1): left out": "Pilleriä \"%1\" ei ole (ei kansiota pills/%1): jätetty pois",
+        "The pill \"%1\" isn't downloaded in this install: left out": "Pilleriä \"%1\" ei ole ladattu tähän asennukseen: jätetty pois",
         "The pill \"%1\" couldn't be made: %2": "Pilleriä \"%1\" ei voitu luoda: %2",
         "a list": "lista",
         "an object": "objekti",

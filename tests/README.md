@@ -34,6 +34,7 @@ the red overlay to see whether anything else did. Hands off the mouse while `sho
 | `glyphs.sh` | (where the bar runs) text sized by what it draws comes out right: icons, a fallback font's, letters with marks, Japanese, Arabic, an emoji, in the bar's font and in monospace |
 | `links.py` | every relative link in the docs leads to a file that's there, and to a heading in it |
 | `../devtools/docs.py --check` | the docs' generated parts (each pill's settings and requirements, `docs/reference/requirements.md`) match the files the bar reads; `python3 devtools/docs.py` writes them again |
+| `../devtools/catalog.py --check` | `pills/catalog.json` (every pill, for installs that hold only some) matches the pill folders; `python3 devtools/catalog.py` writes it again |
 | `configtext_test.py` | `elements/scripts/configtext.py`'s edits of your config (a pill off the bar, one `themeApps` entry) change only that entry: comments, order and spacing stay |
 | `configqml_test.js` | the same for `elements/Config.qml`'s `setMembers` (the ⚙ card's sizes and fonts), its functions run with node |
 | `apply_test.py` | `theming/apply.py` on made-up profiles in a scratch home: Firefox and its forks, Zen, Chromium and its kin (off puts their Preferences back exactly), qutebrowser's file |

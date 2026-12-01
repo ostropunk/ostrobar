@@ -1,0 +1,352 @@
+// Made by devtools/catalog.py from each pill's folder: don't edit, run it again.
+{
+ "battery": {
+  "description": "The laptop's battery; on a computer without one it doesn't show.",
+  "dependencies": [
+   "upower"
+  ],
+  "settings": [
+   "warnAt"
+  ],
+  "kB": 20
+ },
+ "bluetooth": {
+  "description": "Bluetooth, with a connected device's battery.",
+  "dependencies": [
+   "bluez",
+   "blueman"
+  ],
+  "settings": [],
+  "kB": 20
+ },
+ "brightness": {
+  "description": "The screen's brightness and the keyboard's light, on a laptop; on a computer without them it doesn't show. (An external monitor's own brightness, over DDC, isn't in it.)",
+  "dependencies": [
+   "brightnessctl"
+  ],
+  "settings": [
+   "osd"
+  ],
+  "kB": 20
+ },
+ "calendar": {
+  "description": "The date. Its card is a calendar with an agenda, where you add, open, change and delete events.",
+  "dependencies": [
+   "python",
+   "khal",
+   "vdirsyncer",
+   "python-icalendar"
+  ],
+  "settings": [
+   "defaultCalendar"
+  ],
+  "kB": 120,
+  "setup": "scripts/setup.py"
+ },
+ "capture": {
+  "description": "Screenshots and screen recordings. While it records: a red dot that breathes, and the time. While another app records or shares the screen (OBS, a call, the browser, through Hyprland's portal): a still amber dot.",
+  "dependencies": [
+   "hyprshot",
+   "grim",
+   "slurp",
+   "hyprpicker",
+   "wl-clipboard",
+   "gpu-screen-recorder",
+   "jq",
+   "libnotify",
+   "xdg-user-dirs",
+   "xdg-utils"
+  ],
+  "settings": [
+   "shotFolder",
+   "videoFolder"
+  ],
+  "kB": 40
+ },
+ "cava": {
+  "description": "Audio bars in the theme's colours, only while something plays.",
+  "dependencies": [
+   "cava",
+   "pipewire"
+  ],
+  "settings": [
+   "bars",
+   "direction",
+   "framerate",
+   "optional"
+  ],
+  "kB": 20
+ },
+ "clock": {
+  "description": "The time, a running timer and the next alarm. Its card holds the timer and the alarms.",
+  "dependencies": [
+   "libnotify",
+   "glib2",
+   "systemd",
+   "pipewire"
+  ],
+  "settings": [],
+  "kB": 60
+ },
+ "configCheck": {
+  "description": "The ⚠ box: shown first in the right row while something in your config is wrong, gone again once it's right. You don't put it on the bar; placed by hand, it stays where you put it.",
+  "dependencies": [
+   "libnotify"
+  ],
+  "settings": [],
+  "kB": 10,
+  "core": true
+ },
+ "departures": {
+  "description": "A departure board and trip planner for your stop: the next departure, and when to leave.",
+  "dependencies": [
+   "python",
+   "libnotify"
+  ],
+  "settings": [
+   "lineColors",
+   "provider",
+   "reminderCalendar",
+   "stop"
+  ],
+  "kB": 130,
+  "setup": "scripts/setup.py"
+ },
+ "example": {
+  "description": "A template for a new pill. Put `\"example\"` in a row of `config.json` to see it on the bar.",
+  "dependencies": [],
+  "settings": [
+   "text"
+  ],
+  "kB": 10,
+  "template": true
+ },
+ "launcher": {
+  "description": "Apps, maths, websites, web search, emoji and symbols, and the clipboard history.",
+  "dependencies": [
+   "python",
+   "libqalculate",
+   "rofimoji",
+   "noto-fonts-emoji",
+   "noto-fonts-extra",
+   "wl-clipboard",
+   "cliphist",
+   "kitty",
+   "xdg-utils"
+  ],
+  "settings": [
+   "browser",
+   "search"
+  ],
+  "kB": 60
+ },
+ "lockKey": {
+  "description": "Num Lock or Caps Lock, as a small square: \"1\" for Num Lock, \"a\" / \"A\" for Caps Lock; while on it takes the focused colour with a tiny lock in its corner. For both, use two in one box: `{ \"lockKeys\": [{ \"lockKey\": { \"key\": \"num\" } }, { \"lockKey\": { \"key\": \"caps\" } }] }`.",
+  "dependencies": [],
+  "settings": [
+   "key"
+  ],
+  "kB": 20
+ },
+ "mail": {
+  "description": "The number of unread mails, and a full mail client for one account.",
+  "dependencies": [
+   "python",
+   "python-gobject",
+   "python-jeepney",
+   "libsecret",
+   "xdg-utils",
+   "aerc",
+   "xdg-desktop-portal",
+   "xdg-desktop-portal-gtk"
+  ],
+  "settings": [],
+  "kB": 130,
+  "setup": "scripts/setup.py"
+ },
+ "music": {
+  "description": "The playing track, from any player (rmpc/MPD, Spotify, a browser), as a yellow pill with the cover, a play button and the progress. Its card grows out of the pill.",
+  "dependencies": [
+   "rmpc",
+   "mpd",
+   "mpd-mpris"
+  ],
+  "settings": [],
+  "kB": 50
+ },
+ "musicClient": {
+  "description": "Shows or hides your music client on a special workspace of its own. While nothing's there, a click starts it there (no window rule needed). Hide the workspace in the workspaces pill too (`hidden`).",
+  "dependencies": [
+   "rmpc",
+   "kitty",
+   "hyprland"
+  ],
+  "settings": [
+   "command",
+   "workspace"
+  ],
+  "kB": 10
+ },
+ "network": {
+  "description": "Whether you're online: the globe in the normal colour when you are, yellow when the network is limited (a login page), red when you're offline.",
+  "dependencies": [
+   "networkmanager"
+  ],
+  "settings": [],
+  "kB": 10
+ },
+ "notification": {
+  "description": "The notification daemon: the bell with the count, every notification in its card, and popups for new ones.",
+  "dependencies": [
+   "python",
+   "wl-clipboard",
+   "hyprland",
+   "gawk",
+   "dbus"
+  ],
+  "settings": [
+   "announce",
+   "popupSeconds"
+  ],
+  "kB": 50
+ },
+ "phone": {
+  "description": "Your phone through KDE Connect, with its battery.",
+  "dependencies": [
+   "kdeconnect",
+   "python",
+   "python-gobject",
+   "python-jeepney",
+   "systemd",
+   "xdg-desktop-portal",
+   "xdg-desktop-portal-gtk"
+  ],
+  "settings": [
+   "device"
+  ],
+  "kB": 40,
+  "setup": "scripts/setup.py"
+ },
+ "power": {
+  "description": "Lock, suspend, hibernate, reboot, shut down. Hibernate, reboot and shut down ask for a second click.",
+  "dependencies": [
+   "systemd",
+   "hyprlock"
+  ],
+  "settings": [],
+  "kB": 10
+ },
+ "pythonExample": {
+  "description": "A pill written in Python, as a template: `pill.py` shows how full the fullest disk is, and on hover each disk as a meter, a list of them to click (opens one), a toggle (the bar shows the free space instead), a slider (how full is too full) and a button to check again: one of each kind of item. Put `\"pythonExample\"` in a row of `config.json` to see it. How it works: docs/how-to/python-pill.md.",
+  "dependencies": [],
+  "settings": [
+   "every",
+   "mounts",
+   "warnAt"
+  ],
+  "kB": 20,
+  "python": true,
+  "template": true
+ },
+ "settings": {
+  "description": "⚙: the theme, the language, the bar's position, sizes, fonts and the keyboard in a card, and everything (dates, times and units too) in **All settings**, a big panel; written into your `config.json` (only the entry you change).",
+  "dependencies": [],
+  "settings": [],
+  "kB": 120,
+  "core": true
+ },
+ "signal": {
+  "description": "Shows or hides Signal on its own special workspace (starts it if needed), with the unread count.",
+  "dependencies": [
+   "signal-desktop",
+   "hyprland"
+  ],
+  "settings": [],
+  "kB": 10
+ },
+ "sound": {
+  "description": "The volume. A red microphone beside its icon while an app records from the microphone (who: in the card).",
+  "dependencies": [
+   "pipewire",
+   "wireplumber"
+  ],
+  "settings": [
+   "level",
+   "osd"
+  ],
+  "kB": 20
+ },
+ "submap": {
+  "description": "The active Hyprland submap, only while there is one.",
+  "dependencies": [
+   "hyprland"
+  ],
+  "settings": [],
+  "kB": 10
+ },
+ "system": {
+  "description": "CPU and RAM use; yellow or red when the CPU is busy or hot.",
+  "dependencies": [
+   "procps-ng"
+  ],
+  "settings": [
+   "interval",
+   "show"
+  ],
+  "kB": 30
+ },
+ "tray": {
+  "description": "The apps' tray icons. Left click: the app's action; middle: its second action; right: its menu.",
+  "dependencies": [],
+  "settings": [
+   "hiddenIds"
+  ],
+  "kB": 10
+ },
+ "updates": {
+  "description": "Pending package updates (repositories and AUR), only when there are some.",
+  "dependencies": [
+   "python",
+   "pacman-contrib",
+   "libnotify"
+  ],
+  "settings": [
+   "helper",
+   "terminal"
+  ],
+  "kB": 20
+ },
+ "weather": {
+  "description": "The weather now, the next 12 hours and 7 days, from a service that needs no account or key.",
+  "dependencies": [
+   "python"
+  ],
+  "settings": [
+   "contact",
+   "model",
+   "provider"
+  ],
+  "kB": 60,
+  "setup": "scripts/setup.py"
+ },
+ "windowTitle": {
+  "description": "The focused window's title, for a window on the shown workspace. Add `\"yields\": true` to let it step aside while a card in its row is pinned (a box setting, see the config reference).",
+  "dependencies": [
+   "hyprland"
+  ],
+  "settings": [],
+  "kB": 10
+ },
+ "workspaces": {
+  "description": "A button per workspace, with its icon. Click goes there; scroll steps through them. The focused one is highlighted, an urgent one marked. Hovering one that isn't on a screen shows what's open there: each window's app icon and title; a click on one goes to it (↑/↓ with the keyboard). While a card is open its workspace's tab is in the accent colour. A right click keeps it open with each window as a still picture of itself (the first six; taken as it opens, gone when it closes), the rest as rows. `\"thumbnails\": false`: the rows only.",
+  "dependencies": [
+   "hyprland"
+  ],
+  "settings": [
+   "hidden",
+   "preview",
+   "thumbnails"
+  ],
+  "kB": 20
+ }
+}

@@ -45,7 +45,7 @@ Singleton {
     // Shown by the ⚠ box the bar adds at the start of its right row (pills/configCheck) and in one
     // notification whenever the set changes.
     property var fileProblems: []   // from reading the files (apply)
-    property var pillProblems: []   // pills that couldn't be made (ConfigBox → reportPill)
+    property var pillReports: []    // pills that couldn't be made (ConfigBox → reportPill): { type, missing, error, line }
     readonly property var valueProblems: {
         const out = [];
         if (Catalog.ready && theme && !Catalog.themes.includes(theme))
@@ -61,7 +61,14 @@ Singleton {
     readonly property var problems: {
         const names = namesIn([data.bar, data.monitors, modeBars]);
         const own = Pillset.problems.map(p => problem(p.text, p.args, p.file, 0));       // your own pills
-        return fileProblems.concat(valueProblems, own, pillProblems.filter(p => names.has(p.args[0])));
+        const pills = pillReports.filter(r => names.has(r.type)).map(r => {
+            const file = r.line ? userPath : defaultFile.path;
+            if (!r.missing) return problem("The pill \"%1\" couldn't be made: %2", [r.type, r.error], file, r.line);
+            return Pillset.known(r.type)
+                ? problem("The pill \"%1\" isn't downloaded in this install: left out", [r.type], file, r.line)
+                : problem("There's no pill \"%1\" (no folder pills/%1): left out", [r.type], file, r.line);
+        });
+        return fileProblems.concat(valueProblems, own, pills);
     }
     readonly property bool showCheck: problems.length > 0
     property bool stale: false      // your file is broken now: what was read before it still holds
@@ -74,14 +81,20 @@ Singleton {
     function lineOf(src, at) { return at >= 0 ? src.slice(0, at).split("\n").length : 0 }
     function lineOfKey(key) { return key in own ? lineOf(userText, topLevelValue(userText, key).start) : 0 }
     // a pill that couldn't be made (no folder, or its QML has an error)
+    // (kept apart and added a moment later: a pill is made while the bar works out its boxes, which
+    // read the problems: written there and then, that would be a binding loop)
+    property var pendingReports: []
     function reportPill(type, error) {
-        if (pillProblems.some(p => p.args[0] === type)) return;
-        const missing = /No such file|does not exist|not found/i.test(error);
+        if (pillReports.concat(pendingReports).some(r => r.type === type)) return;
         const at = userText.indexOf(`"${type}"`);
-        const line = at >= 0 ? lineOf(userText, at) : 0;
-        pillProblems = pillProblems.concat([missing
-            ? problem("There's no pill \"%1\" (no folder pills/%1): left out", [type], line ? userPath : defaultFile.path, line)
-            : problem("The pill \"%1\" couldn't be made: %2", [type, error.split("\n")[0].replace(/^.*?:\d+:\d+: /, "")], line ? userPath : defaultFile.path, line)]);
+        pendingReports.push({ type: type, missing: /No such file|does not exist|not found/i.test(error),
+                              error: error.split("\n")[0].replace(/^.*?:\d+:\d+: /, ""), line: at >= 0 ? lineOf(userText, at) : 0 });
+        Qt.callLater(flushReports);
+    }
+    function flushReports() {
+        if (!pendingReports.length) return;
+        pillReports = pillReports.concat(pendingReports);
+        pendingReports = [];
     }
     // every pill named in some rows (a box's name, a list of pills, isn't one)
     function namesIn(node, out) {

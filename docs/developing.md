@@ -148,7 +148,10 @@ setting, command and building block: [the reference](reference/).
   but not over a sibling drawn on top. That is why tabs live inside the card, and why a whole
   box is one item tree.
 - **Quickshell only finds folders that something imports.** A pill folder missing from the
-  imports in `elements/ConfigBox.qml` doesn't load its backend properly and doesn't hot-reload.
+  imports doesn't load its backend properly and doesn't hot-reload. So `pillset/Imports.qml`
+  (made by `elements/scripts/pillset.py` at start and every 10 s, not in git) imports every pill
+  folder that's there, and `ConfigBox.qml` imports only `qs.pillset`: a folder that's absent (an
+  install holds only the pills its config uses) leaves the rest working.
   Folder names can't have dashes (they're QML module names).
 - **Equal rows don't rebuild.** A Repeater given a model equal to the old one does nothing, so
   `Config` puts a `revision` in every box's spec (a pill's settings file changed).
