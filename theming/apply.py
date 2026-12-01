@@ -404,6 +404,10 @@ def reload_cava(args):
 # logo file (docs/reference/theme-apps.md). Read at every run: nothing to reload.
 
 FASTFETCH_CONFIG = CONFIG / "fastfetch/config.jsonc"
+FASTFETCH_MODULES = ["title", "separator", "os", "host", "kernel", "uptime", "packages", "shell", "display",
+                     "de", "wm", "wmtheme", "theme", "icons", "font", "cursor", "terminal", "terminalfont",
+                     "cpu", "gpu", "memory", "swap", "disk", "localip", "battery", "poweradapter", "locale",
+                     "break", "colors"]
 
 
 def fastfetch(args):
@@ -420,6 +424,8 @@ def fastfetch(args):
         "logo": {"type": "file-raw", "source": str(OUT / "fastfetch-logo.txt"), "width": width, "height": len(logo),
                  "padding": {"top": 1, "left": 2, "right": 3}},
         "display": {"color": {"keys": sgr("accent"), "title": "1;" + sgr("highlight")}},
+        # fastfetch's own (fastfetch --gen-config): a config without them shows only the logo
+        "modules": FASTFETCH_MODULES,
     }, indent=4)
     return (write(OUT / "fastfetch-logo.txt", "\n".join(logo) + "\n")
             | write(OUT / "fastfetch.jsonc", "// written by ostrobar (theming/apply.py), in the bar's theme\n" + config + "\n")
