@@ -4,6 +4,14 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Capture: a replay buffer and live streaming.** Super+Alt+R (or the capture card) keeps the last
+  30 s of the focused monitor in memory all the time; Super+Alt+S saves them as a video, with a
+  notification to open it (`"replaySeconds"`). Super+Alt+L goes live to Twitch, YouTube or any RTMP
+  address, and again ends it (`"streamBitrate"`, 6000 kbit/s); the pill says LIVE and the time. Where
+  to stream is asked once (`pills/capture/scripts/setup.py`; the installer offers it) and kept only in
+  the Secret Service. Both use the sound chosen for recordings and fall back to the CPU encoder where
+  the GPU has none.
+
 - **Slim installs**: an install holds what it uses. `install.sh` on its own clones the core and only
   the pills you choose (a sparse clone, each file fetched when it's checked out: about 4 MB, 7 MB with
   the default bar's pills); the installer offers every pill from `pills/catalog.json` and fetches the

@@ -27,7 +27,7 @@ Only the pills on your bar need theirs.
 | [`bluetooth`](../../pills/bluetooth/README.md) | `bluez`, `blueman` |  |
 | [`brightness`](../../pills/brightness/README.md) | `brightnessctl` |  |
 | [`calendar`](../../pills/calendar/README.md) | `python`, `khal`, `vdirsyncer`, `python-icalendar` | `pills/calendar/scripts/setup.py` |
-| [`capture`](../../pills/capture/README.md) | `hyprshot`, `grim`, `slurp`, `hyprpicker`, `wl-clipboard`, `gpu-screen-recorder`, `jq`, `libnotify`, `xdg-user-dirs`, `xdg-utils` |  |
+| [`capture`](../../pills/capture/README.md) | `hyprshot`, `grim`, `slurp`, `hyprpicker`, `wl-clipboard`, `gpu-screen-recorder`, `jq`, `libnotify`, `xdg-user-dirs`, `xdg-utils` | `pills/capture/scripts/setup.py` |
 | [`cava`](../../pills/cava/README.md) | `cava`, `pipewire` |  |
 | [`clock`](../../pills/clock/README.md) | `libnotify`, `glib2`, `systemd`, `pipewire` |  |
 | [`configCheck`](../../pills/configCheck/README.md) | `libnotify` |  |

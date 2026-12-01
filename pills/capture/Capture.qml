@@ -15,6 +15,7 @@ import qs.elements
 //   qs -p ~/.config/quickshell/ostrobar ipc call capture shot area|window|screen
 //   qs -p ~/.config/quickshell/ostrobar ipc call capture record      (start with the last choices / stop)
 //   qs -p ~/.config/quickshell/ostrobar ipc call capture stop
+//   qs -p ~/.config/quickshell/ostrobar ipc call capture replay | save | stream
 // Hyprland's Print keys call these (and the script itself if the bar isn't running).
 Singleton {
     id: root
@@ -74,12 +75,70 @@ Singleton {
         onExited: code => { if (code !== 0 && root.recording) root.stop() }
     }
 
+    // ── the replay buffer and live streaming (capture.sh replay / stream: user units ostrobar-replay and
+    // ostrobar-stream, their state in $XDG_RUNTIME_DIR while they run) ──
+    property int replaySeconds: 30          // the pill's settings
+    property int streamBitrate: 6000
+    property bool replaying: false
+    property bool streaming: false
+    property real streamStarted: 0
+    readonly property string streamElapsed: {
+        now;
+        const s = Math.max(0, Math.floor((Date.now() - streamStarted) / 1000)), h = Math.floor(s / 3600);
+        return (h ? h + ":" : "") + L.pad(Math.floor(s / 60) % 60) + ":" + L.pad(s % 60);
+    }
+    Timer { interval: 1000; repeat: true; running: root.streaming && !root.recording; onTriggered: root.now = Date.now() }
+    FileView {
+        path: root.runtime + "/ostrobar-replay.json"
+        watchChanges: true; printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.replaying = text().trim() !== ""
+        onLoadFailed: root.replaying = false
+    }
+    FileView {
+        path: root.runtime + "/ostrobar-stream.json"
+        watchChanges: true; printErrors: false
+        onFileChanged: reload()
+        onLoaded: { try { root.streamStarted = JSON.parse(text()).started ?? 0; root.streaming = true } catch (e) { root.streaming = false } }
+        onLoadFailed: root.streaming = false
+    }
+    // an address to stream to is kept (scripts/setup.py): only whether, never what (it holds the key)
+    property bool streamReady: false
+    Process {
+        id: streamCheck
+        running: true
+        command: ["sh", "-c", "secret-tool lookup service ostrobar-stream account default >/dev/null 2>&1"]
+        onExited: code => root.streamReady = code === 0
+    }
+    function checkStream() { if (!streamCheck.running) streamCheck.running = true }
+    // either ended by itself (a crash, the connection dropped): its state goes, the pill follows
+    Process {
+        id: units
+        command: ["sh", "-c", 'for u in replay stream; do systemctl --user is-active --quiet ostrobar-$u || rm -f "$1/ostrobar-$u.json"; done', "sh", root.runtime]
+    }
+    Timer { interval: 5000; repeat: true; running: root.replaying || root.streaming; onTriggered: if (!units.running) units.running = true }
+    onReplayingChanged: sayHere(replaying ? L.t("Replay buffer on") : L.t("Replay buffer off"))
+    onStreamingChanged: sayHere(streaming ? L.t("Live") : L.t("Stream ended"))
+
+    function replayToggle() {
+        Quickshell.execDetached(words().concat(["sh", script, "replay", "toggle", String(replaySeconds), cfg.audio])
+                                .concat(videoFolder ? [home(videoFolder)] : []));
+    }
+    function replaySave() { Quickshell.execDetached(words().concat(["sh", script, "replay", "save"])) }
+    function streamToggle() {
+        checkStream();
+        Quickshell.execDetached(words().concat(["sh", script, "stream", "toggle", cfg.audio, String(streamBitrate)]));
+    }
+
     // ── doing ──
     function words() {
         return ["env", "OB_SAVED=" + L.t("Screenshot saved"), "OB_EDIT=" + L.t("Edit"), "OB_FOLDER=" + L.t("Open folder"),
                 "OB_OPEN=" + L.t("Open"), "OB_RECORDED=" + L.t("Recording saved"), "OB_REC_FAILED=" + L.t("The recording failed"),
                 "OB_SHOT_FAILED=" + L.t("The screenshot failed"),
                 "OB_NO_SAVE=" + L.t("Can't save in %1: give the capture pill another %2 in config.json"),
+                "OB_REPLAY_SAVED=" + L.t("Replay saved"), "OB_REPLAY_FAILED=" + L.t("The replay couldn't be saved"),
+                "OB_REPLAY_OFF=" + L.t("The replay buffer isn't on"), "OB_STREAM_FAILED=" + L.t("The stream couldn't start"),
+                "OB_STREAM_UNSET=" + L.t("No address to stream to yet: %1", "python3 ~/.config/quickshell/ostrobar/pills/capture/scripts/setup.py"),
                 "OB_COUNT_IN=" + Captures.countIn];
     }
     function shot(mode) {
@@ -225,5 +284,8 @@ Singleton {
         function shot(mode: string): void { if (["area", "window", "screen"].includes(mode)) root.shot(mode) }
         function record(): void { root.record("", "") }
         function stop(): void { root.stop() }
+        function replay(): void { root.replayToggle() }        // the replay buffer on / off
+        function save(): void { root.replaySave() }            // its last seconds into a file
+        function stream(): void { root.streamToggle() }        // live / ended
     }
 }

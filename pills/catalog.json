@@ -48,7 +48,7 @@
   "setup": "scripts/setup.py"
  },
  "capture": {
-  "description": "Screenshots and screen recordings. While it records: a red dot that breathes, and the time. While another app records or shares the screen (OBS, a call, the browser, through Hyprland's portal): a still amber dot.",
+  "description": "Screenshots, screen recordings, a replay buffer and live streaming. While it records: a red dot that breathes, and the time; while it's live: LIVE and the time; while the replay buffer runs: ↺. While another app records or shares the screen (OBS, a call, the browser, through Hyprland's portal): a still amber dot.",
   "about": "screenshots (an area, a window, the screen) and screen recordings.",
   "dependencies": [
    "hyprshot",
@@ -63,10 +63,13 @@
    "xdg-utils"
   ],
   "settings": [
+   "replaySeconds",
    "shotFolder",
+   "streamBitrate",
    "videoFolder"
   ],
-  "kB": 40
+  "kB": 60,
+  "setup": "scripts/setup.py"
  },
  "cava": {
   "description": "Audio bars in the theme's colours, only while something plays.",

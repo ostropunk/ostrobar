@@ -53,7 +53,7 @@ Each pill's README has its own, with more on each.
 | `battery` | `get` | [battery](../../pills/battery/README.md) |
 | `brightness` | `up` · `down` · `keyboardUp` · `keyboardDown` · `set <percent>` · `get` | [brightness](../../pills/brightness/README.md) |
 | `calendar` | `peek` · `open` | [calendar](../../pills/calendar/README.md) |
-| `capture` | `shot area\|window\|screen` · `record` · `stop` | [capture](../../pills/capture/README.md) |
+| `capture` | `shot area\|window\|screen` · `record` · `stop` · `replay` · `save` · `stream` | [capture](../../pills/capture/README.md) |
 | `clock` | `timer` · `alarms` | [clock](../../pills/clock/README.md) |
 | `timer` | `start <minutes>` · `toggle` · `reset` | [clock](../../pills/clock/README.md) |
 | `alarm` | `add HH:MM` · `remove HH:MM` · `stop` · `snooze` | [clock](../../pills/clock/README.md) |

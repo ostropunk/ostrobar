@@ -8,7 +8,7 @@
         // general
         "close": "", "check": "", "plus": "", "minus": "", "chevronLeft": "",
         "chevronRight": "", "warning": "", "restart": "", "search": "󰍉", "home": "󰋜", "find": "",
-        "settings": "󰒓", "more": "󰇘", "refresh": "󰑐", "updates": "󰏗", "cpu": "󰻠", "memory": "󰘚", "temperature": "󰔏", "gpu": "󰢮", "clipboard": "󰅌", "camera": "󰄀", "record": "󰑊", "area": "󰨾", "window": "󰖲", "stop": "󰓛", "star": "󰓎", "accessibility": "󰋦", "starOutline": "󰓒", "best": "★", "image": "󰋩",
+        "settings": "󰒓", "more": "󰇘", "refresh": "󰑐", "updates": "󰏗", "cpu": "󰻠", "memory": "󰘚", "temperature": "󰔏", "gpu": "󰢮", "clipboard": "󰅌", "camera": "󰄀", "record": "󰑊", "replay": "󰕍", "download": "󰇚", "area": "󰨾", "window": "󰖲", "stop": "󰓛", "star": "󰓎", "accessibility": "󰋦", "starOutline": "󰓒", "best": "★", "image": "󰋩",
         "location": "", "moon": "",
         // bar
         "workspace": "", "workspaceShown": "", "workspace.krita": "", "workspace.music": "󰎆", "workspace.musik": "󰎆",

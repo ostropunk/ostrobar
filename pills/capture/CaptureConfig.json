@@ -1,12 +1,19 @@
 // CapturePill: screenshots (an area, a window, the screen) and screen recordings. Keys in
-// hyprland.lua: Print, Shift+Print, Ctrl+Print, Super+Shift+R. What it needs besides Quickshell, and
+// hyprland.lua: Print, Shift+Print, Ctrl+Print, Super+Shift+R; a replay buffer (Super+Alt+R, Super+Alt+S)
+// and live streaming (Super+Alt+L). What it needs besides Quickshell, and
 // its settings with their defaults. Change a setting in config.json, not here:
 // { "capture": { "shotFolder": "~/Pictures/Screenshots" } }.
 {
     // satty (editing a screenshot) is used when it's installed
     "dependencies": ["hyprshot", "grim", "slurp", "hyprpicker", "wl-clipboard", "gpu-screen-recorder", "jq", "libnotify", "xdg-user-dirs", "xdg-utils"],
+    // live streaming's address and key, kept in the Secret Service (optional: Enter skips it)
+    "setup": "scripts/setup.py",
     "settings": {
         "shotFolder": "",       // "" = your Pictures folder / "Screenshots" in the bar's language
-        "videoFolder": ""       // "" = your Videos folder
+        "videoFolder": "",      // "" = your Videos folder
+        // the replay buffer (Super+Alt+R on, Super+Alt+S saves): how many seconds it keeps
+        "replaySeconds": 30,
+        // live streaming (Super+Alt+L): its bitrate, kbit/s (Twitch takes up to 6000, YouTube more)
+        "streamBitrate": 6000
     }
 }

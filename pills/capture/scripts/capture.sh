@@ -17,9 +17,22 @@
 #       OB_COUNT_IN=N (the bar's count-in, seconds): before it starts (after the area or the pick),
 #       $XDG_RUNTIME_DIR/ostrobar-recording-count.json says so and it waits for "go" (or "stop") in
 #       the fifo ostrobar-recording-go, which the bar writes when its count is done (or cancelled)
+#   capture.sh replay start [seconds] none|desktop|both [folder]
+#   capture.sh replay stop | toggle [seconds] none|desktop|both [folder]
+#   capture.sh replay save [seconds]
+#       a replay buffer: gpu-screen-recorder keeps the last seconds (default 30) of the focused monitor
+#       in memory, as the user unit ostrobar-replay ($XDG_RUNTIME_DIR/ostrobar-replay.json while it
+#       runs); save writes them (or the last N) into the folder (default: Videos) and notifies: Open ·
+#       Open folder. It reads the screen directly: the bar is in it.
+#   capture.sh stream start none|desktop|both [kbps]
+#   capture.sh stream stop | toggle none|desktop|both [kbps]
+#       live: the focused monitor to the RTMP address kept in the keyring (secret-tool: service
+#       ostrobar-stream; scripts/setup.py asks for it), at kbps (default 6000), as the user unit
+#       ostrobar-stream ($XDG_RUNTIME_DIR/ostrobar-stream.json while it runs).
 #
 # The words come from the environment (the bar passes them in its language), English otherwise:
-# OB_SAVED, OB_EDIT, OB_FOLDER, OB_OPEN, OB_RECORDED, OB_REC_FAILED, OB_SHOT_FAILED, OB_NO_SAVE.
+# OB_SAVED, OB_EDIT, OB_FOLDER, OB_OPEN, OB_RECORDED, OB_REC_FAILED, OB_SHOT_FAILED, OB_NO_SAVE,
+# OB_REPLAY_SAVED, OB_REPLAY_FAILED, OB_REPLAY_OFF, OB_STREAM_FAILED, OB_STREAM_UNSET.
 self=$(readlink -f "$0")
 state=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/ostrobar-recording.json
 last=${XDG_CACHE_HOME:-$HOME/.cache}/ostrobar/last-shot
@@ -192,8 +205,116 @@ rec_stop() {
     fi
 }
 
+# ── the replay buffer and live streaming: the focused monitor read directly, each its own user unit ──
+rt=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+runit=ostrobar-replay rsock=$rt/ostrobar-replay.sock rstate=$rt/ostrobar-replay.json
+sunit=ostrobar-stream sstate=$rt/ostrobar-stream.json
+active() { systemctl --user is-active --quiet "$1"; }
+focused_monitor() { hyprctl monitors -j | jq -r '.[] | select(.focused) | .name'; }
+audio_args() {     # none|desktop|both → gpu-screen-recorder's -a
+    case $1 in
+        desktop) printf '%s\n' -a default_output ;;
+        both)    printf '%s\n' -a "default_output|default_input" ;;
+    esac
+}
+# started as unit $1 (its state $2, the rest the recorder's arguments); a failure within a moment
+# (no encoder, no monitor, the address refused) says why with title $3, and the state goes
+start_unit() {
+    u=$1 st=$2 title=$3; shift 3
+    systemctl --user reset-failed "$u" 2>/dev/null
+    t0=$(date +%s%3N)
+    systemd-run --user --quiet --collect --unit="$u" --description="ostrobar $u" \
+        gpu-screen-recorder "$@" -f 60 -fallback-cpu-encoding yes || exit 1
+    id=$(systemctl --user show -p InvocationID --value "$u")
+    printf '{"started": %s, "run": "%s"%s}\n' "$t0" "$id" "$EXTRA" > "$st"
+    for _ in 1 2 3 4 5 6 7 8; do active "$u" || break; sleep 0.25; done
+    if ! active "$u"; then
+        rm -f "$st"
+        notify-send -a ostrobar -u critical "$title" "$(rec_error _SYSTEMD_INVOCATION_ID="$id")"
+        exit 1
+    fi
+}
+
+replay_start() {
+    secs=${1:-30} audio=$2
+    dir=${3:-$(xdg-user-dir VIDEOS 2>/dev/null || echo "$HOME/Videos")}
+    case $secs in ''|*[!0-9]*) secs=30 ;; esac
+    active "$runit" && exit 0
+    writable "$dir" videoFolder "${OB_REPLAY_FAILED:-The replay couldn't be saved}"
+    mon=$(focused_monitor)
+    # shellcheck disable=SC2046
+    EXTRA=", \"seconds\": $secs, \"screen\": \"$mon\", \"folder\": \"$dir\"" \
+        start_unit "$runit" "$rstate" "${OB_REC_FAILED:-The recording failed}" \
+        -w "$mon" -r "$secs" -replay-storage ram -c mp4 -o "$dir" -ipc "$rsock" $(audio_args "$audio")
+}
+replay_stop() {
+    rm -f "$rstate"
+    active "$runit" || exit 0
+    systemctl --user kill --signal=INT "$runit"     # in replay mode: ends without saving
+    for _ in $(seq 25); do active "$runit" || break; sleep 0.2; done
+    active "$runit" && systemctl --user kill --signal=KILL "$runit"
+    return 0
+}
+replay_save() {
+    if ! active "$runit"; then
+        notify-send -a ostrobar "${OB_REPLAY_FAILED:-The replay couldn't be saved}" "${OB_REPLAY_OFF:-The replay buffer isn't on}"
+        exit 1
+    fi
+    f=$(gsr-cli -ipc "$rsock" save-replay ${1:+"$1"} 2>/dev/null | tail -1)
+    if [ -s "$f" ]; then
+        a=$(notify_wait video-x-generic "${OB_REPLAY_SAVED:-Replay saved}" "${f##*/}" "open=${OB_OPEN:-Open}" "folder=${OB_FOLDER:-Open folder}")
+        case $a in
+            open)   xdg-open "$f" ;;
+            folder) xdg-open "${f%/*}" ;;
+        esac
+    else
+        notify-send -a ostrobar -u critical "${OB_REPLAY_FAILED:-The replay couldn't be saved}" "$(rec_error -u "$runit" -n 20)"
+    fi
+}
+
+stream_start() {
+    audio=$1 kbps=${2:-6000}
+    case $kbps in ''|*[!0-9]*) kbps=6000 ;; esac
+    active "$sunit" && exit 0
+    url=$(secret-tool lookup service ostrobar-stream account default 2>/dev/null)
+    if [ -z "$url" ]; then
+        notify-send -a ostrobar "${OB_STREAM_FAILED:-The stream couldn't start}" \
+            "${OB_STREAM_UNSET:-No address to stream to yet: python3 ~/.config/quickshell/ostrobar/pills/capture/scripts/setup.py}"
+        exit 1
+    fi
+    mon=$(focused_monitor)
+    # (the address holds the stream key: in the recorder's arguments, which other users of this
+    # computer could read in its process list; a desktop of one person's is the case this is for)
+    # shellcheck disable=SC2046
+    EXTRA=", \"screen\": \"$mon\"" start_unit "$sunit" "$sstate" "${OB_STREAM_FAILED:-The stream couldn't start}" \
+        -w "$mon" -c flv -bm cbr -q "$kbps" -o "$url" $(audio_args "$audio")
+}
+stream_stop() {
+    rm -f "$sstate"
+    active "$sunit" || exit 0
+    systemctl --user kill --signal=INT "$sunit"
+    for _ in $(seq 25); do active "$sunit" || break; sleep 0.2; done
+    active "$sunit" && systemctl --user kill --signal=KILL "$sunit"
+    return 0
+}
+
 case $1 in
     shot) shift; shot "$@" ;;
+    replay)
+        case $2 in
+            start)  shift 2; replay_start "$@" ;;
+            stop)   replay_stop ;;
+            toggle) shift 2; if active "$runit"; then replay_stop; else replay_start "$@"; fi ;;
+            save)   shift 2; replay_save "$@" ;;
+            *) exit 2 ;;
+        esac ;;
+    stream)
+        case $2 in
+            start)  shift 2; stream_start "$@" ;;
+            stop)   stream_stop ;;
+            toggle) shift 2; if active "$sunit"; then stream_stop; else stream_start "$@"; fi ;;
+            *) exit 2 ;;
+        esac ;;
     rec)
         case $2 in
             start)  shift 2; rec_start "$@" ;;
@@ -201,5 +322,5 @@ case $1 in
             toggle) shift 2; if recording; then rec_stop; else rec_start "$@"; fi ;;
             *) exit 2 ;;
         esac ;;
-    *) sed -n '2,22p' "$self"; exit 2 ;;
+    *) sed -n '2,35p' "$self"; exit 2 ;;
 esac

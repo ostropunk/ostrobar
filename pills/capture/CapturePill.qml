@@ -11,8 +11,10 @@ CardPill {
     id: root
     accessibleName: L.t("Screen capture") + (Capture.shared && !Capture.recording ? ", " + L.t("the screen is being recorded or shared") : "")      // for screen readers
     // what it's doing, said with its name: the count-in, the recording and its time
-    accessibleValue: Capture.counting ? Capture.startsIn(Capture.remaining)
-                   : Capture.recording ? L.t("Recording") + ", " + Capture.elapsed : ""
+    accessibleValue: [Capture.counting ? Capture.startsIn(Capture.remaining)
+                      : Capture.recording ? L.t("Recording") + ", " + Capture.elapsed : "",
+                      Capture.streaming ? L.t("Live") + ", " + Capture.streamElapsed : "",
+                      Capture.replaying ? L.t("Replay buffer on") : ""].filter(x => x).join(", ")
     // the count-in and the recording's start, said once: by the pill on the monitor it's on
     Connections {
         target: Capture
@@ -26,7 +28,14 @@ CardPill {
     property string videoFolder: ""
     onShotFolderChanged: Capture.shotFolder = shotFolder
     onVideoFolderChanged: Capture.videoFolder = videoFolder
-    Component.onCompleted: { Capture.shotFolder = shotFolder; Capture.videoFolder = videoFolder }
+    property int replaySeconds: 30
+    property int streamBitrate: 6000
+    onReplaySecondsChanged: Capture.replaySeconds = replaySeconds
+    onStreamBitrateChanged: Capture.streamBitrate = streamBitrate
+    Component.onCompleted: {
+        Capture.shotFolder = shotFolder; Capture.videoFolder = videoFolder
+        Capture.replaySeconds = replaySeconds; Capture.streamBitrate = streamBitrate
+    }
 
     // a click while recording (or counting in) stops it (else: pin the card, as usual)
     onClicked: m => { if ((Capture.recording || Capture.counting) && m.button === Qt.LeftButton) { Capture.stop(); m.accepted = true } }
@@ -58,6 +67,19 @@ CardPill {
             anchors.verticalCenter: parent.verticalCenter
             text: Capture.counting ? String(Capture.remaining) : Capture.elapsed
             color: Theme.error
+        }
+        Glyph {     // live: a word, not colour alone, and how long
+            visible: Capture.streaming
+            anchors.verticalCenter: parent.verticalCenter
+            text: L.t("LIVE") + " " + Capture.streamElapsed
+            color: Theme.error
+        }
+        Glyph {     // the replay buffer keeps the last seconds
+            visible: Capture.replaying
+            anchors.verticalCenter: parent.verticalCenter
+            text: Theme.icon("replay")
+            color: Theme.accent
+            icon: true
         }
     }
 
@@ -166,6 +188,47 @@ CardPill {
             }
             CountInChips { visible: !Capture.recording }     // a count-in before it starts (config "captures")
             Hint { text: "Super+Shift+R · " + L.t("a click on the pill stops it") }
+
+            Item { width: Theme.px(1); height: Theme.px(2) }
+            Heading { text: L.t("Replay"); height: Theme.px(16) }
+            CardRow {   // the last seconds kept in memory all the time, saved when something happened
+                spacing: Theme.space(2)
+                Tile {
+                    section: L.t("Replay")
+                    icon: Theme.icon("replay")
+                    label: Capture.replaying ? L.t("Turn off") : L.t("Turn on")
+                    keys: "Super+Alt+R"
+                    onClicked: Capture.replayToggle()
+                }
+                Tile {
+                    visible: Capture.replaying
+                    section: L.t("Replay")
+                    icon: Theme.icon("download")
+                    label: L.t("Save %1 s", Capture.replaySeconds)
+                    keys: "Super+Alt+S"
+                    onClicked: { root.dismiss(); Capture.replaySave() }
+                }
+            }
+            Hint { width: body.width; wrapMode: Text.Wrap; text: "Super+Alt+R · Super+Alt+S · " + L.t("the last %1 seconds of the screen, with the sound chosen above", Capture.replaySeconds) }
+
+            Item { width: Theme.px(1); height: Theme.px(2) }
+            Heading { text: L.t("Live"); height: Theme.px(16) }
+            Tile {
+                visible: Capture.streamReady || Capture.streaming
+                width: body.width
+                danger: Capture.streaming
+                section: L.t("Live")
+                icon: Capture.streaming ? Theme.icon("stop") : Theme.icon("record")
+                label: Capture.streaming ? L.t("End the stream") + "  ·  " + Capture.streamElapsed : L.t("Go live")
+                keys: "Super+Alt+L"
+                onClicked: Capture.streamToggle()
+            }
+            Hint {
+                visible: !Capture.streamReady && !Capture.streaming
+                width: body.width; wrapMode: Text.Wrap
+                text: L.t("Not set up: where to stream to (Twitch, YouTube…) is asked in a terminal: %1", "python3 ~/.config/quickshell/ostrobar/pills/capture/scripts/setup.py")
+            }
+            Hint { visible: Capture.streamReady || Capture.streaming; width: body.width; wrapMode: Text.Wrap; text: "Super+Alt+L · " + L.t("the screen and the sound chosen above") }
 
             Item { width: Theme.px(1); height: Theme.px(2) }
             Heading { text: L.t("Captures"); height: Theme.px(16) }
