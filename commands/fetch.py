@@ -32,7 +32,8 @@ sys.path.insert(0, str(HERE / "elements" / "scripts"))
 import configtext       # noqa: E402  JSON with // comments
 
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "ostrobar" / "config.json"
-LENGTH = 5.0            # the pill's half-length in radii (the logo's 560 × 112)
+LENGTH = 4.0            # the pill's half-length in radii (its width over its height): read_mask() sets it
+SPLIT = 0.5             # where its colours part, 0…1 along it: read_mask() sets it
 RAMP = " .:-=+*#%"      # --style ascii: the pill, dark to bright
 REST = 0.12             # where it stops: the words a little above the middle, as they look centred
 
@@ -75,11 +76,15 @@ def colour(theme, key, depth=0):
 # --- the pill -------------------------------------------------------------------------------------
 
 def read_mask():
-    """The text, as rows of 0…1 (commands/fetch-text.pgm: P5, 8 bit)."""
+    """The text, as rows of 0…1 (commands/fetch-text.pgm: P5, 8 bit, its comment "# split 0.53");
+    the pill's proportions and where its colours part, from it."""
+    global LENGTH, SPLIT
     data = (HERE / "commands" / "fetch-text.pgm").read_bytes()
-    parts = data.split(maxsplit=4)
-    w, h = int(parts[1]), int(parts[2])
-    px = parts[4]
+    head, px = data.split(b"\n255\n", 1)
+    words = head.split()
+    SPLIT = float(words[words.index(b"split") + 1])
+    w, h = int(words[-2]), int(words[-1])
+    LENGTH = w / h
     return w, h, [[px[y * w + x] / 255 for x in range(w)] for y in range(h)]
 
 
@@ -162,7 +167,7 @@ class Pill:
             diffuse = max(0, sum(n[i] * light[i] for i in range(3)))
             spec = max(0, sum(n[i] * half[i] for i in range(3))) ** 36
             u = (p[0] / LENGTH + 1) / 2
-            return (p[0] < 0, int(u * (self.mw - 1)), math.atan2(p[1], p[2]), 0.5 + 0.6 * diffuse, 70 * spec, u)
+            return (u < SPLIT, int(u * (self.mw - 1)), math.atan2(p[1], p[2]), 0.5 + 0.6 * diffuse, 70 * spec, u)
 
         to_x = lambda px: (px - self.w / 2) / scale                   # noqa: E731
         to_y = lambda py: (self.h / 2 - py) * ph / scale               # noqa: E731
@@ -186,7 +191,7 @@ class Pill:
     def spans(self):
         """Where each word lies along the pill (0…1), from the mask."""
         cols = [any(self.mask[y][x] > 0.5 for y in range(self.mh)) for x in range(self.mw)]
-        mid = self.mw // 2
+        mid = round(SPLIT * (self.mw - 1))
         out = []
         for word, rng in (("ostro", range(0, mid)), ("bar", range(mid, self.mw))):
             xs = [x for x in rng if cols[x]]
