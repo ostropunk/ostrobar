@@ -354,16 +354,32 @@ PanelWindow {
     // alone, and Qt.callLater's arrow, run later, didn't either: "homeBoxes is not defined")
     onMoreFitsChanged: placeLater.restart()
     Timer { id: placeLater; interval: 0; onTriggered: stage.placeBoxes(stage.homeBoxes()) }
+    // boxes that just moved, shown again a moment later (placeBoxes)
+    Timer {
+        id: showLater
+        property var boxes: []
+        interval: 50
+        onTriggered: { for (const b of boxes) b.parked = Qt.binding(() => b.moved && !win.moreOpen); boxes = [] }
+    }
     // each box where it belongs now: its own section, or the second row's one; in the rows' order
     function placeBoxes(homes) {
         const moreOf = h => !moreFits ? moreFlow : h.home === leftSection ? moreLeft : h.home === centerSection ? moreCenter : moreRight;
         for (const h of homes) {
             const b = h.box, want = b.moved ? moreOf(h) : h.home;
+            if (b.parent !== want) {
+                // hidden while it moves, shown again in its new place: a box made visible in one parent
+                // and moved to another in the same frame wasn't drawn there (back from the second row:
+                // a gap in the bar until a restart)
+                b.parked = true;
+                b.parent = want;
+                // (the second row can be a Flow, which sets y as it wraps; the bar's rows set only x)
+                if (!b.moved) b.y = 0;
+                // (a centre box is placed by its own x; a Row set it while it was in the second row)
+                if (want === centerSection) b.x = Qt.binding(() => centerSection.xOf(b.index));
+                showLater.boxes.push(b); showLater.restart();                                 // (a moment later)
+                continue;
+            }
             b.parked = Qt.binding(() => b.moved && !win.moreOpen);
-            if (b.parent === want) continue;
-            b.parent = want;
-            // (a centre box is placed by its own x; a Row set it while it was in the second row)
-            if (want === centerSection) b.x = Qt.binding(() => centerSection.xOf(b.index));
         }
         // Rows lay out in their children's order: back in the configured one (⋯ at the inner ends)
         // (an item put back goes last: when the order is off, each goes out and back in turn)
@@ -381,7 +397,22 @@ PanelWindow {
         order(moreRight, boxesOf(rightSection), null, null);
         order(moreFlow, homes.map(h => h.box), null, null);
     }
-    onGiveWayChanged: { taken = Math.min(taken, giveWay.length); saved = saved.slice(0, taken); applyGiveWay() }
+    // new steps (the rows changed, a mode's bar, another "giveWay"): the ones taken stay taken only as far
+    // as the new list begins with the same steps; past that the old count would move other boxes
+    // (a smaller bar then took its first last-resort moves at once, and the boxes it moved back from the
+    // second row's window weren't drawn again)
+    property var stepKeys: []
+    function stepKey(st) {
+        return st.yieldPill ? "y:" + st.yieldPill.objectName : st.shrink ? "s:" + st.shrink.map(p => p.objectName).join(",")
+            : "m:" + st.move.map(b => b.name).join(",");
+    }
+    onGiveWayChanged: {
+        const keys = giveWay.map(stepKey);
+        let same = 0;
+        while (same < Math.min(keys.length, stepKeys.length) && keys[same] === stepKeys[same]) same++;
+        stepKeys = keys;
+        taken = Math.min(taken, same); saved = saved.slice(0, taken); applyGiveWay();
+    }
     // an optional pill coming up (cava, as music starts) where the bar has no room for it: it stays
     // away instead of showing for a moment and pushing a box into the second row
     Instantiator {
