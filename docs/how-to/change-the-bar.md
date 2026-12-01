@@ -22,6 +22,11 @@ that row, offers its packages and runs its set-up. From a terminal: `ostrobar --
 right`, with `--bar top|bottom|side-left|side-right`, `--monitor <name>` or `--mode <name>` for another
 bar (`ostrobar --places` lists them).
 
+Taking one off is only the config: on an install that holds only the pills it uses, its folder goes the
+next time the bar starts (not while it runs, so a quick undo keeps it), and once a notification asks
+whether to remove the packages the installer put there only for it (default: keep them; a package you
+had before is never offered). A full checkout keeps every folder.
+
 ## Put the bar at the bottom
 
 ⚙ → **All settings →** → **Bar** → **Bar position** → Bottom, or `"barEdge": "bottom"` in your config.

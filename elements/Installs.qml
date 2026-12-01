@@ -209,6 +209,42 @@ Singleton {
         setup.running = true;
     }
 
+    // pills a slim install took away at the start (no layout names them: Pillset), and the packages
+    // the installer put there only for them: one notification; Remove (a terminal asks first) or Keep
+    // (not asked again). Without packages: a quiet word that they went, and how to get them back.
+    function offerTidy(removed, packages) {
+        const title = removed.length ? L.t("Pills taken away: %1", removed.join(", ")) : L.t("Packages no pill needs now");
+        const back = L.t("No bar names them now. ⚙ All settings → Pills adds them again.");
+        if (!packages.length) {
+            Quickshell.execDetached(["notify-send", "-a", "ostrobar", "-u", "low", "-i", "edit-delete", title, back]);
+            return;
+        }
+        askTidy.list = packages;
+        askTidy.command = ["notify-send", "-a", "ostrobar", "-p", "-i", "edit-delete",
+            "-A", "remove=" + L.t("Remove"), "-A", "keep=" + L.t("Keep them"), title,
+            (removed.length ? back + " " : "") + L.t("Installed for them, needed by nothing else: %1. Remove those packages?", packages.join(", "))];
+        askTidy.running = true;
+    }
+    Process {
+        id: askTidy
+        property var list: []
+        stdout: SplitParser {
+            onRead: line => {
+                const s = line.trim();
+                if (s === "remove") root.removePackages(askTidy.list);
+                else if (s === "keep") root.change(["--packages-keep"].concat(askTidy.list));
+            }
+        }
+    }
+    // install.py --packages-remove in a terminal: lists them and asks before pacman removes them
+    function removePackages(list) {
+        if (!list.length || setup.running) return;
+        const sh = 'python3 "$1" --packages-remove "${@:3}"; printf "\\n%s " "$2"; read _';
+        const run = ["env", "OSTROBAR_LANG=" + L.lang, "bash", "-c", sh, "bash", helper, L.t("Done · press Enter to close")].concat(list);
+        setup.command = [terminal, "--readable", "--class", "ostrobar-apps", "--title", L.t("Packages no pill needs now"), "--"].concat(run);
+        setup.running = true;
+    }
+
     function leaveOut(list) { change(["--apps-off"].concat(list)) }
     function pillsOff(list) { change(["--pills-off"].concat(list)) }
     function keepPills(list) { change(["--pills-keep"].concat(list)) }

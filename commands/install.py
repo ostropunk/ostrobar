@@ -440,6 +440,8 @@ def install_packages(missing, dry):
             if not run([Path(helper).name, "-S", "--needed", *aur], dry):
                 print(bold(tr("%1 installed nothing (an error, or you said no to it).", Path(helper).name)) + " " +
                       tr("The pills that need these won't work until they're installed: run this again."))
+    if not dry:
+        needs.log_installed(missing)         # what's there now, and for whom (removed with its pills later, if you like)
 
 
 def own_config_ok(text, dry):
@@ -2464,6 +2466,37 @@ def pills_add(names, row, dry, bar="main", monitor=None, mode=None):
     return 0
 
 
+def packages_remove(pkgs, dry):
+    """--packages-remove: packages the installer put there for pills that are gone (the bar asks when it
+    takes those pills away), removed with pacman after you say yes; only ones the log has (needs.PACKAGE_LOG)."""
+    log = needs.installed_by_us()
+    pkgs = [p for p in pkgs if p in log]
+    if not pkgs:
+        print(tr("Nothing to remove: the installer didn't install these."))
+        return 0
+    print(bold(tr("ostrobar: packages the removed pills needed")))
+    for p in pkgs:
+        print(f"  {p:24} {dim(tr('for %1', ', '.join(tr_who(w) for w in log[p])))}")
+    if not (dry or ask("\n" + tr("Remove the %1 with pacman (asks for your password)?", len(pkgs)), default=False)):
+        return 0
+    if not run(["sudo", "pacman", "-R", *pkgs], dry):
+        print(bold(tr("pacman removed nothing (an error, one is needed by another package, or you said no to it).")))
+        return 1
+    if not dry:
+        packages_keep(pkgs)                 # out of the log: gone
+    return 0
+
+
+def packages_keep(pkgs):
+    """--packages-keep: these stay installed and leave the log (yours now: never asked about again)."""
+    log = needs.installed_by_us()
+    for p in pkgs:
+        log.pop(p, None)
+    needs.PACKAGE_LOG.parent.mkdir(parents=True, exist_ok=True)
+    needs.PACKAGE_LOG.write_text(json.dumps(log, indent=1, ensure_ascii=False))
+    return 0
+
+
 def pills_keep(names):
     """--pills-keep: the bar asks no more about these pills while the same packages are missing."""
     state = watch_state() or {}
@@ -2582,6 +2615,10 @@ def main():
                     help="with --pills-add: the main rows, an edge's own (top, bottom) or a side bar's")
     ap.add_argument("--monitor", metavar="NAME", help="with --pills-add: that monitor's own rows")
     ap.add_argument("--mode", metavar="NAME", help="with --pills-add: that mode's bar (game, …)")
+    ap.add_argument("--packages-remove", nargs="+", metavar="PKG",
+                    help="packages the installer put there for pills that are gone: removed, when you say yes")
+    ap.add_argument("--packages-keep", nargs="+", metavar="PKG",
+                    help="these packages stay, and the bar asks no more about them")
     ap.add_argument("--places", action="store_true",
                     help="every bar a pill can go on (main, edges, side bars, monitors, modes), as JSON")
     ap.add_argument("--pills-keep", nargs="+", metavar="PILL",
@@ -2596,6 +2633,10 @@ def main():
         return pills_off(args.pills_off, dry)
     if args.pills_keep:
         return pills_keep(args.pills_keep)
+    if args.packages_remove:
+        return packages_remove(args.packages_remove, dry)
+    if args.packages_keep:
+        return packages_keep(args.packages_keep)
     if args.places:
         print(json.dumps(configtext.places(configtext.merged(configtext.read()))))
         return 0

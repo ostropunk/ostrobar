@@ -166,6 +166,37 @@ def missing_packages(need):
     return {p: need[p] for p in out}
 
 
+# The packages the installer put there, and for whom: {package: [who, …]} ("pill weather", "the bar").
+# Only these may be offered for removal when the pills that wanted them go (elements/scripts/pillset.py
+# --tidy); a package you had before is never in it.
+PACKAGE_LOG = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "ostrobar" / "packages.json"
+
+
+def installed_by_us():
+    try:
+        return json.loads(PACKAGE_LOG.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def installed_by_us_pills():
+    """The pills the log names."""
+    return sorted({w[5:] for who in installed_by_us().values() for w in who if w.startswith("pill ")})
+
+
+def log_installed(missing):
+    """After an install: the ones of missing (package → who) that are there now go into the log."""
+    if not missing or not shutil.which("pacman"):
+        return
+    still = set(subprocess.run(["pacman", "-T", *missing], capture_output=True, text=True).stdout.split())
+    log = installed_by_us()
+    for p, who in missing.items():
+        if p not in still:
+            log[p] = sorted(set(log.get(p, [])) | set(who))
+    PACKAGE_LOG.parent.mkdir(parents=True, exist_ok=True)
+    PACKAGE_LOG.write_text(json.dumps(log, indent=1, ensure_ascii=False))
+
+
 def repo_and_aur(pkgs):
     """Split package names into the ones in the repos and the rest (the AUR)."""
     repo, aur = [], []

@@ -4,6 +4,8 @@
 
     pillset.py              link yours in, write the import list, then print what it found (one line of JSON)
     pillset.py --dry-run    only print what it would do
+    pillset.py --tidy       (a slim install, at the bar's start) take away the bar's pill folders no layout
+                            names any more, and say which packages only they wanted (to ask: remove?)
 
 Quickshell only finds a pill's folder as a module (qs.pills.<name>, which its own singletons and
 hot reload need) when it's inside the bar's folder and something in the bar imports it. An install
@@ -17,7 +19,7 @@ seconds (elements/Pillset.qml); commands/install.py runs it too.
 
 A pill of yours can't have the name of one of the bar's own: that one is left out and reported.
 Output: {"present": [every pill folder there], "pills": [your linked names],
-         "problems": [{text, args, file}], "changed": true|false}
+         "problems": [{text, args, file}], "changed": true|false, "created": true|false}
 """
 import json
 import os
@@ -94,7 +96,8 @@ def main():
                + "".join(f"import qs.pills.{n}\n" for n in linked if n not in python)
                # pills in Python have no QML module to import; named here so a new one reloads the bar too
                + "".join(f"// in Python: {n}\n" for n in own_python + python) + "QtObject {}\n")
-    if not IMPORTS.exists() or IMPORTS.read_text() != imports:
+    created = not IMPORTS.exists()                  # (Quickshell doesn't watch a file it didn't see: the bar reloads itself)
+    if created or IMPORTS.read_text() != imports:
         changed = True
         if not dry:
             with open(IMPORTS, "w") as f:                       # in place: the bar's watcher keeps the file
@@ -117,8 +120,52 @@ def main():
         if new != text and not dry:
             EXCLUDE.write_text(new)
 
-    print(json.dumps({"present": own_qml + own_python + linked, "pills": linked, "problems": problems, "changed": changed}, ensure_ascii=False))
+    print(json.dumps({"present": own_qml + own_python + linked, "pills": linked, "problems": problems, "changed": changed,
+                      "created": created and not dry}, ensure_ascii=False))
+
+
+CORE = ("settings", "configCheck")              # in every install (devtools/catalog.py)
+
+
+def tidy(dry):
+    """A slim install (a sparse checkout) holds only the pills its config uses: a pill no layout names
+    any more ("bar", "monitors", the modes' bars) has its folder taken away, at the bar's start, never
+    while it runs (a quick undo keeps it). A full checkout (a developer's, yours by choice) is left whole.
+    Packages: the ones the installer put there for the pills that went (needs.installed_by_us), that
+    nothing left needs and are still installed, to ask about (never removed here).
+    Output: {"removed": [names], "packages": [names], "slim": true|false}"""
+    import subprocess
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import needs
+    git = ["git", "-C", str(HERE)]
+    r = subprocess.run(git + ["config", "--bool", "core.sparseCheckout"], capture_output=True, text=True)
+    if r.stdout.strip() != "true":
+        print(json.dumps({"removed": [], "packages": [], "slim": False}))
+        return
+    config = needs.load_config()
+    used = set(needs.used_pills(config))
+    own = sorted(d.name for d in PILLS.iterdir() if d.is_dir() and not d.is_symlink()) if PILLS.is_dir() else []
+    unused = [n for n in own if n not in used and n not in CORE]
+    if unused and not dry:
+        sets = subprocess.run(git + ["sparse-checkout", "list"], capture_output=True, text=True).stdout.split()
+        keep = [d for d in sets if d.rstrip("/") not in {f"pills/{n}" for n in unused}]
+        r = subprocess.run(git + ["sparse-checkout", "set"] + keep, capture_output=True, text=True)
+        if r.returncode != 0:
+            print(r.stderr.strip(), file=sys.stderr)
+            unused = []
+    left = [n for n in own if n not in unused]
+    needed = needs.needed(config, left)
+    gone = {f"pill {n}" for n in unused} | {f"pill {n}" for n in needs.installed_by_us_pills() if not (PILLS / n).is_dir()}
+    offer = [p for p, who in needs.installed_by_us().items()
+             if p not in needed and who and all(w in gone for w in who)]
+    if offer and needs.shutil.which("pacman"):            # only the ones still installed
+        missing = set(subprocess.run(["pacman", "-T", *offer], capture_output=True, text=True).stdout.split())
+        offer = [p for p in offer if p not in missing]
+    print(json.dumps({"removed": unused, "packages": sorted(offer), "slim": True}))
 
 
 if __name__ == "__main__":
-    main()
+    if "--tidy" in sys.argv:
+        tidy("--dry-run" in sys.argv)
+    else:
+        main()
