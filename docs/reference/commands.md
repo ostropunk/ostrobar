@@ -9,7 +9,7 @@ ostrobar <target> <function> [arguments]        # ostrobar music next · ostroba
 `ostrobar <target>` alone lists what that target can do, `ostrobar commands` everything the running
 bar can do (your own pills' too), and Tab completes both words in bash. `ostrobar` is
 `commands/ostrobar`, which the installer links as `~/.local/bin/ostrobar` (with its completion); its
-other commands (`check`, `report`, `restart`, `install`, `log`, `help`): [commands/](../../commands/README.md).
+other commands (`check`, `report`, `restart`, `fetch`, `install`, `log`, `help`): [commands/](../../commands/README.md).
 
 Underneath, each is a message to the running bar (IPC: Quickshell's `qs ipc`), and works without
 `ostrobar` too: `qs -p ~/.config/quickshell/ostrobar ipc call <target> <function> [arguments]`

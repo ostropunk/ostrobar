@@ -8,6 +8,7 @@
 #   ostrobar check [--all]             what the bar needs that isn't installed (commands/check.py)
 #   ostrobar report                    what a bug report needs, ready to paste (commands/report.py)
 #   ostrobar restart                   restart the bar (commands/restart.sh)
+#   ostrobar fetch [OPTION …]          fastfetch with the ostrobar pill rolling as its logo (commands/fetch.py)
 #   ostrobar install [OPTION …]        the install helper (commands/install.py); its options also work
 #                                      straight after ostrobar: ostrobar --pills-add weather --row right
 #   ostrobar log                       the bar's log (qs log)
@@ -33,11 +34,12 @@ case "${1:-}" in
     check)    shift; exec python3 "$HERE/commands/check.py" "$@" ;;
     report)   shift; exec python3 "$HERE/commands/report.py" "$@" ;;
     restart)  shift; exec "$HERE/commands/restart.sh" "$@" ;;
+    fetch)    shift; exec python3 "$HERE/commands/fetch.py" "$@" ;;
     install)  shift; exec python3 "$HERE/commands/install.py" "$@" ;;
     log)      shift; exec qs log -p "$HERE" "$@" ;;
     ipc)      shift; exec "$0" "$@" ;;                   # (the older form: ostrobar ipc music next)
     help|-h|--help)
-              sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'
+              sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'
               echo
               exec python3 "$HERE/commands/install.py" --help ;;
     commands)
@@ -48,7 +50,7 @@ case "${1:-}" in
               running || { echo "ostrobar: the bar isn't running (start it, or: ostrobar restart)" >&2; exit 1; }
               if ! show | grep -qx "target $1"; then
                   echo "ostrobar: no command \"$1\". The bar's: $(show | awk '/^target /{ print $2 }' | sort | tr '\n' ' ')" >&2
-                  echo "(and check, report, restart, install, log, commands, help)" >&2
+                  echo "(and check, report, restart, fetch, install, log, commands, help)" >&2
                   exit 1
               fi
               if [ -z "${2:-}" ]; then echo "$1:"; functions_of "$1"; exit 0; fi

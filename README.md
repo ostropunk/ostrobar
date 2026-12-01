@@ -1,5 +1,7 @@
 # ostrobar
 
+<p align="center"><img src="docs/images/logo/ostrobar.svg" alt="ostrobar" width="280"></p>
+
 ![The bar: workspaces, a track playing, the date and time, messages, the next departure, the weather, sound, lock keys and the system](docs/images/bar.png)
 
 ostrobar is a bar for Hyprland, built with [Quickshell](https://quickshell.org). It's made of small

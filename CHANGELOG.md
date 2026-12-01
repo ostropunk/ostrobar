@@ -4,6 +4,12 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **A logo**: a pill, "ostro" on its left half and "bar" on its accent-coloured right, in the bar's
+  font, as an SVG for every theme (`docs/images/logo/`, made by `devtools/logo.py`). **`ostrobar
+  fetch`**: fastfetch with the pill as its logo, in your theme's colours, tilted and rolling about its
+  long axis until the name comes round to the front; `--style ascii` for letters instead of blocks,
+  `--print` for a still logo in fastfetch's own config.
+
 - **The capture plugin is public, as ostrobar-capture** (github.com/ostropunk/ostrobar-capture; no
   "hyprland" in its name): installed in `~/.local/share/ostrobar/capture` (one in the old folder moves
   there by itself, and still loads). After a Hyprland update it says so calmly in a short note while

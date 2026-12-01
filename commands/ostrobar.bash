@@ -8,7 +8,7 @@ _ostrobar() {
     if [ "$COMP_CWORD" -eq 1 ]; then
         local targets
         targets=$(awk '/^target /{ print $2 }' <<<"$show")
-        COMPREPLY=($(compgen -W "$targets check report restart install log commands help" -- "$cur"))
+        COMPREPLY=($(compgen -W "$targets check report restart fetch install log commands help" -- "$cur"))
     elif [ "$COMP_CWORD" -eq 2 ]; then
         local fns
         fns=$(awk -v t="${COMP_WORDS[1]}" '/^target /{ on = ($2 == t) } on && /function/ {

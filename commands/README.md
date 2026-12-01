@@ -10,7 +10,7 @@ What you run yourself, from the bar's folder, or from anywhere as **`ostrobar`**
 - `ostrobar <target> <function> …`: tell the running bar something (`ostrobar music next`, `ostrobar mode
   set game`, `ostrobar system get`); `ostrobar <target>` lists what it can do, `ostrobar commands`
   everything, and Tab completes them (`ostrobar.bash`). All of them: [docs/reference/commands.md](../docs/reference/commands.md)
-- `ostrobar check`, `ostrobar report`, `ostrobar restart`: the ones below; `ostrobar log`: the bar's log
+- `ostrobar check`, `ostrobar report`, `ostrobar restart`, `ostrobar fetch`: the ones below; `ostrobar log`: the bar's log
 
 The same, by their files:
 
@@ -18,3 +18,6 @@ The same, by their files:
 - `python3 commands/check.py`: what your bar needs that isn't installed (`--all`: every pill)
 - `python3 commands/report.py`: what a bug report needs, ready to paste
 - `commands/restart.sh`: restart the bar
+- `python3 commands/fetch.py`: fastfetch with the ostrobar pill as its logo, in your theme's colours,
+  rolling until it settles (`--print`: the still pill, for fastfetch's own config; `--style ascii`:
+  characters instead of blocks; `--help`: the rest)
