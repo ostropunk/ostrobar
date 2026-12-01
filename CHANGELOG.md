@@ -4,6 +4,45 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Slim installs**: an install holds what it uses. `install.sh` on its own clones the core and only
+  the pills you choose (a sparse clone, each file fetched when it's checked out: about 4 MB, 7 MB with
+  the default bar's pills); the installer offers every pill from `pills/catalog.json` and fetches the
+  chosen ones. A pill no bar names any more (main rows, monitors, modes) has its folder taken away at
+  the bar's next start, never while it runs, and one notification offers to remove the packages the
+  installer put there only for it (it now logs what it installs, and for whom; a package you had
+  before is never offered). `--full` clones everything; `./install.sh --slim` makes a full clone slim,
+  `--full` brings it all back, `--docs` / `--dev` (and `--no-…`) add the docs or the developer's files.
+  A `git clone` stays full, and a full clone is never tidied.
+- **⚙ All settings → Pills → More pills**: every pill not on your bar, with what it does, what it
+  needs and whether it's downloaded. **Add…** asks which bar (when you have more than one: an edge's,
+  a side bar, a monitor's own rows, a mode's bar) and which row, then a terminal fetches it, puts it
+  at the end of that row, offers its packages and runs its set-up.
+- **The `ostrobar` command** (the installer links it as `~/.local/bin/ostrobar`, with Tab completion
+  in bash; `--undo` takes both away): `ostrobar music next`, `ostrobar mode set game`, `ostrobar
+  theme set nord` (a scheme alone: its variant last on, light or dark as now; a wrong name lists the
+  themes), `ostrobar system get`; `ostrobar music` lists what music can do, `ostrobar commands`
+  everything, your own pills' too; a wrong word says what there is. Also `ostrobar check`, `report`,
+  `restart`, `log`, and the install helper's options: `ostrobar --pills-add weather --row right`
+  (`--bar top|bottom|side-left|side-right`, `--monitor <name>`, `--mode <name>`; `--places` lists
+  them).
+- **The load check** tells a pill that isn't downloaded in this install from a name that's wrong,
+  and a pill renamed since (`"renamedFrom"` in its `<Name>Config.json`) says its new name.
+
+- **The mail client's pointer** switched between the arrow and the hand moving down the list and the
+  folders: the gaps between rows belonged to no row. The launcher's, music's, the clock's, the phone's
+  and All settings' lists had the same gaps. Rows now reach over them. The mail lists are also left
+  alone when a check finds nothing new (every row was made again under the pointer).
+- **A narrow screen, and back**: boxes that had moved to the second row (⋯) came back undrawn (a
+  centre box: an empty gap until a restart), or stayed there with room to spare (a step came back only
+  by the room it saved when taken, which a pill still loading made too large). Changing the rows while
+  the bar ran also took the new layout's first steps at once (a smaller bar sent its clock to ⋯).
+- **Theming leaves your desktop alone when it runs in another home** (a test's throwaway one): it
+  writes its files there but no longer reloads the programs on your screen (a test once swapped the
+  wallpaper for its own gradient).
+- For pills: `RowArea`, a list row's click and hover area that reaches over the gaps
+  (`tests/rowarea_test.py` holds spaced lists to it); `"renamedFrom"` in `<Name>Config.json`; after
+  changing a pill's description, settings or packages, run `python3 devtools/catalog.py`.
+
 - **`ostrobar fetch --loop`**: the pill keeps rolling above fastfetch's facts until you press a key
   (or Ctrl+C), then comes round to the front and stops there.
 
