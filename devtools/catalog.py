@@ -8,7 +8,8 @@ that isn't downloaded from a name that's wrong, and to offer the ones you could 
 
 Per pill: its description (the README's first paragraph, in English), its line in the installer
 (the first sentence of <Name>Config.json's comment: "about"), the packages it needs and its set-up
-script (<Name>Config.json; "byTheBar": placed by the bar itself), the names of its settings,
+script (<Name>Config.json; "byTheBar": placed by the bar itself; "renamedFrom": its old names), the
+names of its settings,
 whether it's in Python, whether every install has it (core), whether it's a template, and its size
 (tracked files, kB, rounded up to 10 so it seldom changes).
 
@@ -89,6 +90,8 @@ def entry(pill):
         out["setup"] = c["setup"]
     if c.get("byTheBar"):
         out["byTheBar"] = True
+    if c.get("renamedFrom"):
+        out["renamedFrom"] = list(c["renamedFrom"])
     if not qml.is_file() and (pill / "pill.py").is_file():
         out["python"] = True
     if name in CORE:

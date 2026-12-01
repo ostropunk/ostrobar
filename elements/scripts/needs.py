@@ -125,8 +125,9 @@ def known_pills():
 
 
 def used_pills(config, everything=False):
-    """The pills on the bar ("bar", "monitors" and the modes' bars), or every pill."""
-    pills = set(pill_names())
+    """The pills on the bar ("bar", "monitors" and the modes' bars), downloaded or not (a slim install
+    holds only some: the catalog knows the rest), or every pill there is (everything: the folders here)."""
+    pills = set(pill_names()) if everything else set(known_pills())
     modes = config.get("modes")
     mode_bars = [m.get("bar") for m in modes.values() if isinstance(m, dict)] if isinstance(modes, dict) else []
     return sorted(pills if everything else names_in([config.get("bar"), config.get("monitors"), mode_bars], pills))

@@ -605,6 +605,7 @@
         "There's no theme \"%1\" (themes/): the bar keeps its colours as they were": "Non esiste il tema \"%1\" (themes/): la barra mantiene i suoi colori",
         "There's no language \"%1\" (languages/): English is shown": "Non esiste la lingua \"%1\" (languages/): si mostra l’inglese",
         "There's no pill \"%1\" (no folder pills/%1): left out": "Non esiste la pillola \"%1\" (nessuna cartella pills/%1): esclusa",
+        "The pill \"%1\" is called \"%2\" now: change its name in your config": "La pillola \"%1\" ora si chiama \"%2\": cambia il nome nella tua configurazione",
         "The pill \"%1\" isn't downloaded in this install: left out": "La pillola \"%1\" non è scaricata in questa installazione: esclusa",
         "The pill \"%1\" couldn't be made: %2": "Impossibile creare la pillola \"%1\": %2",
         "a list": "una lista",

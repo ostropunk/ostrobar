@@ -146,6 +146,17 @@ def tidy(dry):
     used = set(needs.used_pills(config))
     own = sorted(d.name for d in PILLS.iterdir() if d.is_dir() and not d.is_symlink()) if PILLS.is_dir() else []
     unused = [n for n in own if n not in used and n not in CORE]
+    # a pill renamed upstream that your config still names by its old name: the new one fetched now, so it's
+    # there when you change the name (the ⚠ says so)
+    cat = needs.catalog()
+    named = needs.names_in([config.get("bar"), config.get("monitors"),
+                            [m.get("bar") for m in (config.get("modes") or {}).values() if isinstance(m, dict)]],
+                           {old for e in cat.values() for old in e.get("renamedFrom", [])})
+    renamed = sorted({n for old in named for n, e in cat.items() if old in e.get("renamedFrom", [])
+                      and not (PILLS / n).is_dir()})
+    if renamed and not dry:
+        subprocess.run(git + ["sparse-checkout", "add"] + [f"pills/{n}" for n in renamed], capture_output=True)
+    unused = [n for n in unused if n not in renamed]
     if unused and not dry:
         sets = subprocess.run(git + ["sparse-checkout", "list"], capture_output=True, text=True).stdout.split()
         keep = [d for d in sets if d.rstrip("/") not in {f"pills/{n}" for n in unused}]

@@ -605,6 +605,7 @@
         "There's no theme \"%1\" (themes/): the bar keeps its colours as they were": "Nu există tema \"%1\" (themes/): bara își păstrează culorile",
         "There's no language \"%1\" (languages/): English is shown": "Nu există limba \"%1\" (languages/): se afișează engleza",
         "There's no pill \"%1\" (no folder pills/%1): left out": "Nu există pastila \"%1\" (niciun dosar pills/%1): omisă",
+        "The pill \"%1\" is called \"%2\" now: change its name in your config": "Pastila \"%1\" se numește acum \"%2\": schimbă-i numele în configurația ta",
         "The pill \"%1\" isn't downloaded in this install: left out": "Pastila \"%1\" nu este descărcată în această instalare: omisă",
         "The pill \"%1\" couldn't be made: %2": "Pastila \"%1\" nu a putut fi creată: %2",
         "a list": "o listă",

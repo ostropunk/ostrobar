@@ -606,6 +606,7 @@
         "There's no theme \"%1\" (themes/): the bar keeps its colours as they were": "Nie ma motywu \"%1\" (themes/): pasek zachowuje swoje kolory",
         "There's no language \"%1\" (languages/): English is shown": "Nie ma języka \"%1\" (languages/): wyświetlany jest angielski",
         "There's no pill \"%1\" (no folder pills/%1): left out": "Nie ma pigułki \"%1\" (brak folderu pills/%1): pominięta",
+        "The pill \"%1\" is called \"%2\" now: change its name in your config": "Pigułka \"%1\" nazywa się teraz \"%2\": zmień nazwę w swojej konfiguracji",
         "The pill \"%1\" isn't downloaded in this install: left out": "Pigułka \"%1\" nie jest pobrana w tej instalacji: pominięta",
         "The pill \"%1\" couldn't be made: %2": "Nie udało się utworzyć pigułki \"%1\": %2",
         "a list": "listą",

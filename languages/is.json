@@ -605,6 +605,7 @@
         "There's no theme \"%1\" (themes/): the bar keeps its colours as they were": "Ekkert þema heitir \"%1\" (themes/): stikan heldur litunum eins og þeir voru",
         "There's no language \"%1\" (languages/): English is shown": "Ekkert tungumál heitir \"%1\" (languages/): enska er sýnd",
         "There's no pill \"%1\" (no folder pills/%1): left out": "Engin pilla heitir \"%1\" (engin mappa pills/%1): sleppt",
+        "The pill \"%1\" is called \"%2\" now: change its name in your config": "Pillan \"%1\" heitir \"%2\" núna: breyttu nafninu í stillingunum þínum",
         "The pill \"%1\" isn't downloaded in this install: left out": "Pillan \"%1\" er ekki sótt í þessa uppsetningu: sleppt",
         "The pill \"%1\" couldn't be made: %2": "Ekki tókst að búa til pilluna \"%1\": %2",
         "a list": "listi",

@@ -611,6 +611,7 @@
         "There's no theme \"%1\" (themes/): the bar keeps its colours as they were": "テーマ \"%1\" はありません（themes/）：バーは今の色のままです",
         "There's no language \"%1\" (languages/): English is shown": "言語 \"%1\" はありません（languages/）：英語で表示します",
         "There's no pill \"%1\" (no folder pills/%1): left out": "ピル \"%1\" はありません（フォルダー pills/%1 がありません）：除外しました",
+        "The pill \"%1\" is called \"%2\" now: change its name in your config": "ピル \"%1\" は今は \"%2\" という名前です：設定の名前を変えてください",
         "The pill \"%1\" isn't downloaded in this install: left out": "ピル \"%1\" はこのインストールにダウンロードされていません：除外しました",
         "The pill \"%1\" couldn't be made: %2": "ピル \"%1\" を作成できませんでした：%2",
         "a list": "リスト",

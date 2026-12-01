@@ -32,6 +32,7 @@ settings table, `devtools/docs.py`).
 | `dependencies` | the Arch packages it needs; `commands/check.py` checks them (`pacman -T`: a package that provides one counts), `commands/install.py` installs them |
 | `setup` | optional: a script in the folder (`"scripts/setup.py"`) for what packages don't do: an account, a password, a pairing. The install helper offers it when the pill is chosen |
 | `byTheBar` | `true`: the bar places it itself (configCheck); not offered as a choice |
+| `renamedFrom` | `["oldName"]`: the names it had before. A config that still names one gets "The pill … is called … now" in the ⚠, and a slim install fetches the new one at its next start. Run `devtools/catalog.py` after adding it |
 
 **A setup script** talks to the user in the terminal; a secret goes straight to the keyring,
 never to a file. Examples: `pills/mail/scripts/setup.py`, `pills/phone/scripts/setup.py`.

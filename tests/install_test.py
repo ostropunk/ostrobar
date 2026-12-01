@@ -194,6 +194,9 @@ def slim_test():
             return subprocess.run(["python3", "-c", "import sys; sys.path[:0] = [sys.argv[1] + '/commands', sys.argv[1] + '/elements/scripts']\n"
                                    "import install; install.ask = lambda *a, **k: True\n" + code, str(clone)],
                                   env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        r = helper("import needs; print(' '.join(needs.used_pills(needs.load_config())))")
+        check("slim: the default bar's pills are known before they're there (the installer pre-ticks them)",
+              all(n in r.stdout.split() for n in ("weather", "clock", "workspaces", "music")), r.stdout + r.stderr)
         r = helper("print(install.fetch_pills(['weather'], False))")
         check("slim: a chosen pill fetched", (clone / "pills/weather/WeatherPill.qml").exists() and r.stdout.strip().endswith("[]"),
               r.stdout + r.stderr)

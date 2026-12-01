@@ -17,6 +17,8 @@ Singleton {
 
     property var catalog: ({})      // name → { description, dependencies, settings, kB, … }
     function known(name) { return Object.prototype.hasOwnProperty.call(catalog, name) }
+    // a pill's new name, when it had this one before ("renamedFrom" in its <Name>Config.json), else ""
+    function renamedTo(name) { return Object.keys(catalog).find(n => (catalog[n].renamedFrom ?? []).includes(name)) ?? "" }
     BarFile {
         path: Quickshell.shellPath("pills/catalog.json")
         blockLoading: false

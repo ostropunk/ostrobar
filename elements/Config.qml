@@ -64,6 +64,8 @@ Singleton {
         const pills = pillReports.filter(r => names.has(r.type)).map(r => {
             const file = r.line ? userPath : defaultFile.path;
             if (!r.missing) return problem("The pill \"%1\" couldn't be made: %2", [r.type, r.error], file, r.line);
+            const renamed = Pillset.renamedTo(r.type);
+            if (renamed) return problem("The pill \"%1\" is called \"%2\" now: change its name in your config", [r.type, renamed], file, r.line);
             return Pillset.known(r.type)
                 ? problem("The pill \"%1\" isn't downloaded in this install: left out", [r.type], file, r.line)
                 : problem("There's no pill \"%1\" (no folder pills/%1): left out", [r.type], file, r.line);
