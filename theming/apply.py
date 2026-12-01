@@ -423,7 +423,8 @@ def fastfetch(args):
         "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
         "logo": {"type": "file-raw", "source": str(OUT / "fastfetch-logo.txt"), "width": width, "height": len(logo),
                  "padding": {"top": 1, "left": 2, "right": 3}},
-        "display": {"color": {"keys": sgr("accent"), "title": "1;" + sgr("highlight")}},
+        # a line too long for the terminal is cut at its edge, not wrapped under the pill
+        "display": {"color": {"keys": sgr("accent"), "title": "1;" + sgr("highlight")}, "disableLinewrap": True},
         # fastfetch's own (fastfetch --gen-config): a config without them shows only the logo
         "modules": FASTFETCH_MODULES,
     }, indent=4)
