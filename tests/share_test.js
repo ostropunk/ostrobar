@@ -7,7 +7,7 @@ const path = require("path");
 
 const root = path.join(__dirname, "..");
 const src = fs.readFileSync(path.join(root, "elements/Share.qml"), "utf8");
-const wanted = ["geo", "place", "check", "osmLink"];
+const wanted = ["geo", "place", "check", "osmLink", "plain", "decode"];
 let code = "";
 for (const name of wanted) {
     const start = src.indexOf(`    function ${name}(`);
@@ -52,6 +52,14 @@ for (const [text, lat, lon, label] of cases) {
 // not places: nothing made up
 for (const text of ["geo:0,0?q=Drottninggatan+1", "geo:91,0", "geo:10,181", "https://maps.app.goo.gl/abc", "hello", "", "javascript:alert(1)"])
     check(`not a place: "${text}"`, fns.place(text) === null, fns.place(text));
+// what comes from outside can't do more than be shown
+let threw = false, malformed = null;
+try { malformed = fns.place("geo:59.33,18.06?q=%E0%A4%A") } catch (e) { threw = true }
+check("a malformed %-escape in a name: no error, the place without it", !threw && near(malformed, 59.33, 18.06) && malformed.label === "", malformed);
+check("plain(): markup escaped", fns.plain('<img src="http://x/y.png"><a href="x">&') === '&lt;img src="http://x/y.png"&gt;&lt;a href="x"&gt;&amp;');
+check("plain(): long text cut", fns.plain("x".repeat(1000)).length === 301);
+check("a very long input isn't read past its start", fns.place("geo:1,2?q=" + "a".repeat(100000)) !== null);
+check("geo(): a name can't break out of the URI", !/[ <>"&]/.test(fns.geo(1, 2, 'a"&q=x <b>').data.split("?q=")[1]));
 check("osmLink", fns.osmLink({ lat: 59.33, lon: 18.06 }) === "https://www.openstreetmap.org/?mlat=59.33&mlon=18.06#map=16/59.33/18.06");
 
 // every Share.accept in the pills and elements names only listed types

@@ -64,19 +64,24 @@ Singleton {
 
     // ── a parcel from outside (a script, the phone): shown, never acted on by itself. One receiver that
     // only shows (the map) takes it; otherwise a notification asks where it goes ──
+    // (what comes in is anyone's who runs as you: a known kind of type name, not too big, shown as plain
+    // text, one question at a time; receivers check the data themselves before they use it)
+    readonly property int maxData: 65536
     function incoming(parcel) {
-        if (!parcel || !parcel.type || !parcel.data) return;
+        if (!parcel || !/^[a-z][\w.+-]*(\/[\w.+-]+)?$/i.test(String(parcel.type ?? "")) || !parcel.data) return;
+        if (String(parcel.data).length > maxData || String(parcel.label ?? "").length > 500) return;
+        if (ask.running) return;                // (one question at a time: a flood isn't a pile of notifications)
         const all = targets(parcel.type);
         const shows = all.filter(t => receivers[t.id].shows);
         if (shows.length === 1) { send(parcel, shows[0].id); return }
         if (!all.length) {
-            Quickshell.execDetached(["notify-send", "-a", "ostrobar", L.t("Nothing on the bar takes this"), parcel.label || parcel.data]);
+            Quickshell.execDetached(["notify-send", "-a", "ostrobar", L.t("Nothing on the bar takes this"), plain(parcel.label || parcel.data)]);
             return;
         }
         ask.parcel = parcel;
         ask.command = ["notify-send", "-a", "ostrobar", "-i", "document-send"]
             .concat([].concat(...all.slice(0, 6).map(t => ["-A", t.id + "=" + t.label])))
-            .concat([L.t("Where should this go?"), parcel.label ? parcel.label + "\n" + parcel.data : parcel.data]);
+            .concat([L.t("Where should this go?"), plain(parcel.label ? parcel.label + "\n" + parcel.data : parcel.data)]);
         ask.running = true;
     }
     Process {
@@ -84,6 +89,14 @@ Singleton {
         property var parcel: null
         stdout: SplitParser { onRead: line => { const t = line.trim(); if (root.receivers[t]) root.send(ask.parcel, t) } }
     }
+
+    // text for a notification: its markup characters escaped (the bar's notifications show styled text:
+    // a tag in a shared name mustn't become a link or a picture fetched from anywhere), and not too long
+    function plain(t) {
+        const s = String(t ?? "");
+        return (s.length > 300 ? s.slice(0, 300) + "…" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+    function decode(t) { try { return decodeURIComponent(String(t).replace(/\+/g, " ")) } catch (e) { return "" } }
 
     // ── places: a geo: URI made and read (RFC 5870), and the links map sites and phones share ──
     function geo(lat, lon, label) {
@@ -94,11 +107,11 @@ Singleton {
     // a place from a geo: URI or a map link (OpenStreetMap, Google Maps, Apple Maps, OsmAnd …) →
     // { lat, lon, label } or null. Short links (maps.app.goo.gl) aren't places until they're followed.
     function place(text) {
-        const s = String(text ?? "").trim();
+        const s = String(text ?? "").trim().slice(0, 4096);
         let m = /^geo:(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)(?:,[^;?]*)?(?:;[^?]*)?(?:\?(.*))?$/i.exec(s);
         if (m) {
             const q = /(?:^|&)q=([^&]*)/.exec(m[3] ?? "");
-            let label = q ? decodeURIComponent(q[1].replace(/\+/g, " ")) : "";
+            let label = q ? decode(q[1]) : "";
             const inner = /^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)\((.*)\)$/.exec(label);   // geo:0,0?q=lat,lon(Name)
             if (inner) return check(+inner[1], +inner[2], inner[3]);
             if (+m[1] === 0 && +m[2] === 0 && label) return null;                       // an address only: search it
@@ -129,7 +142,7 @@ Singleton {
         accept("bar.browser", { types: ["geo", "text/uri-list"], label: () => L.t("Open in the browser"), icon: "globe", builtIn: true,
             receive: p => {
                 const url = p.type === "geo" ? (place(p.data) ? osmLink(place(p.data)) : "") : String(p.data).split("\n")[0].trim();
-                if (!/^https?:\/\//i.test(url)) return null;      // (only web links: not file:, not a command)
+                if (!/^https?:\/\/[^\s]+$/i.test(url)) return null;     // (one web link: not file:, not a command)
                 Qt.openUrlExternally(url);
                 return "";
             } });

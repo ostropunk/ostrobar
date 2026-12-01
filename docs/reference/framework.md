@@ -568,6 +568,12 @@ SendTo { parcel: Share.geo(lat, lon, name); except: "map.show"; onSent: (receipt
 Share.has(receipt); Share.withdraw(receipt)
 ```
 
+What comes in is anyone's who runs as you, so it's treated as untrusted: a known shape of type name,
+at most 64 KB, one question at a time, shown with its markup escaped (`Share.plain`), never acted on by
+itself; commands get it as an argument, never through a shell (a `busctl` call ends its options with
+`--`). A receiver checks what it's given before using it: a place is read with `Share.place` and made
+anew from its numbers (`Share.geo`), a link opened only if it's one web link.
+
 The bar's own receivers: **Copy** (the clipboard; a place as an OpenStreetMap link) and **Open in the
 browser** (a place on openstreetmap.org, or a web link). `qs … ipc call share targets <type>` lists who
 takes a type.

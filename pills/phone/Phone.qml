@@ -68,7 +68,8 @@ Singleton {
     // ── doing things (each a single D-Bus call) ──
     function dbus(obj, iface, method, sig, args) {
         if (!device) return;
-        Quickshell.execDetached(["busctl", "--user", "call", "org.kde.kdeconnect", path + obj, "org.kde.kdeconnect.device." + iface, method]
+        // ("--": what follows is never read as busctl's own options, whatever a shared text starts with)
+        Quickshell.execDetached(["busctl", "--user", "call", "--", "org.kde.kdeconnect", path + obj, "org.kde.kdeconnect.device." + iface, method]
                                 .concat(sig ? [sig].concat(args) : []));
     }
     function ring() { dbus("/findmyphone", "findmyphone", "ring", "", []) }
@@ -87,11 +88,14 @@ Singleton {
                 if (!root.reachable) return null;
                 if (p.type === "text/plain") root.dbus("/share", "share", "shareText", "s", [p.data]);
                 else {
-                    const url = p.type === "geo" ? p.data : String(p.data).split("\n")[0].trim();
-                    if (!/^(geo:|https?:\/\/)/i.test(url)) return null;      // (a place or a web link: nothing else to open there)
+                    // a place made anew from its numbers (and name), not passed on as it came; a link only if web
+                    const where = p.type === "geo" ? Share.place(p.data) : null;
+                    const url = p.type === "geo" ? (where ? Share.geo(where.lat, where.lon, where.label).data : "")
+                                                 : String(p.data).split("\n")[0].trim();
+                    if (!/^(geo:-?\d|https?:\/\/[^\s]+$)/i.test(url)) return null;     // (nothing else to open there)
                     root.dbus("/share", "share", "shareUrl", "s", [url]);
                 }
-                Quickshell.execDetached(["notify-send", "-a", "ostrobar", "-i", "phone", L.t("Sent to the phone"), p.label || p.data]);
+                Quickshell.execDetached(["notify-send", "-a", "ostrobar", "-i", "phone", L.t("Sent to the phone"), Share.plain(p.label || p.data)]);
                 return "";
             } });
     }
