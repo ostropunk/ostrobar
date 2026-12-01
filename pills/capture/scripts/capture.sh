@@ -17,13 +17,14 @@
 #       OB_COUNT_IN=N (the bar's count-in, seconds): before it starts (after the area or the pick),
 #       $XDG_RUNTIME_DIR/ostrobar-recording-count.json says so and it waits for "go" (or "stop") in
 #       the fifo ostrobar-recording-go, which the bar writes when its count is done (or cancelled)
-#   capture.sh replay start [seconds] none|desktop|both [folder]
-#   capture.sh replay stop | toggle [seconds] none|desktop|both [folder]
+#   capture.sh replay start [seconds] none|desktop|both [folder] [screen|portal]
+#   capture.sh replay stop | toggle [seconds] none|desktop|both [folder] [screen|portal]
 #   capture.sh replay save [seconds]
 #       a replay buffer: gpu-screen-recorder keeps the last seconds (default 30) of the focused monitor
 #       in memory, as the user unit ostrobar-replay ($XDG_RUNTIME_DIR/ostrobar-replay.json while it
 #       runs); save writes them (or the last N) into the folder (default: Videos) and notifies: Open ·
-#       Open folder. It reads the screen directly: the bar is in it.
+#       Open folder. It reads the screen directly (the bar is in it), or with portal goes through the
+#       screen picker, which leaves out what's kept out of captures.
 #   capture.sh stream start none|desktop|both [kbps] [screen|portal]
 #   capture.sh stream stop | toggle none|desktop|both [kbps] [screen|portal]
 #       live: the focused monitor (portal: what the screen picker gives, which leaves out what's kept
@@ -239,9 +240,23 @@ start_unit() {
 replay_start() {
     secs=${1:-30} audio=$2
     dir=${3:-$(xdg-user-dir VIDEOS 2>/dev/null || echo "$HOME/Videos")}
+    how=${4:-screen}
     case $secs in ''|*[!0-9]*) secs=30 ;; esac
     active "$runit" && exit 0
     writable "$dir" videoFolder "${OB_REPLAY_FAILED:-The replay couldn't be saved}"
+    if [ "$how" = portal ]; then
+        # through the screen picker, as a stream: what's kept out of captures stays out of the replays
+        # (asked once, the choice reused); on once the picture flows, a cancelled pick: nothing
+        systemctl --user reset-failed "$runit" 2>/dev/null
+        # shellcheck disable=SC2046
+        systemd-run --user --quiet --collect --unit="$runit" --description="ostrobar $runit" \
+            gpu-screen-recorder -w portal -restore-portal-session yes -r "$secs" -replay-storage ram -c mp4 -o "$dir" \
+            -ipc "$rsock" $(audio_args "$audio") -f 60 -fallback-cpu-encoding yes || exit 1
+        id=$(systemctl --user show -p InvocationID --value "$runit")
+        picture_flows "$runit" "$id" || exit 0
+        printf '{"started": %s, "run": "%s", "seconds": %s, "portal": true, "folder": "%s"}\n' "$(date +%s%3N)" "$id" "$secs" "$dir" > "$rstate"
+        return
+    fi
     mon=$(focused_monitor)
     # shellcheck disable=SC2046
     EXTRA=", \"seconds\": $secs, \"screen\": \"$mon\", \"folder\": \"$dir\"" \
@@ -356,5 +371,5 @@ case $1 in
             toggle) shift 2; if recording; then rec_stop; else rec_start "$@"; fi ;;
             *) exit 2 ;;
         esac ;;
-    *) sed -n '2,36p' "$self"; exit 2 ;;
+    *) sed -n '2,37p' "$self"; exit 2 ;;
 esac

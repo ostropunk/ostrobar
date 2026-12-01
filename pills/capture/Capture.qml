@@ -121,8 +121,10 @@ Singleton {
     onStreamingChanged: sayHere(streaming ? L.t("Live") : L.t("Stream ended"))
 
     function replayToggle() {
-        Quickshell.execDetached(words().concat(["sh", script, "replay", "toggle", String(replaySeconds), cfg.audio])
-                                .concat(videoFolder ? [home(videoFolder)] : []));
+        // (through the screen picker while captures leave something out, as a stream: the folder then always
+        // given, so the way is the 4th word)
+        Quickshell.execDetached(words().concat(["sh", script, "replay", "toggle", String(replaySeconds), cfg.audio,
+                                                home(videoFolder) || "", Captures.leavesOut ? "portal" : "screen"]));
     }
     function replaySave() { Quickshell.execDetached(words().concat(["sh", script, "replay", "save"])) }
     function streamToggle() {
