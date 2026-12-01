@@ -1,10 +1,11 @@
 # atlas
 
-A map of OpenStreetMap over the whole screen: places searched as you type, routes by car, bike, on foot and by public transport, and places sent on to your phone, the browser or other pills, or shown when they're shared with you.
+A map of OpenStreetMap, in a card or over the whole screen: places searched as you type, routes by car, bike, on foot and by public transport, and places sent on to your phone, the browser or other pills, or shown when they're shared with you.
 
 ## Using it
 
-- **Click** the map glyph: the map, over the whole screen. Type in the search field: places as you type; Enter or a click picks one.
+- **Hover**: a small map of the place you chose (or the bar's place), with the route's time and distance if there is one.
+- **Click**: the map in a panel under the bar; **F11** / **z** or its button: over the whole screen, as the mail client. Type in the search field: places as you type; Enter or a click picks one.
 - **Right click** on the map: what's there.
 - **A place**: its name and address, a route there (from the bar's place, config `"location"`) by car, bike, on foot or by public transport, and **Send to** (your phone, the browser, the clipboard, any pill that takes places).
 - **Shared with you**: a place another pill or a program sends (`ostrobar share send geo "geo:59.33,18.07"`) opens the map on it.

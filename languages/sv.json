@@ -715,6 +715,7 @@
         "(empty)": "(tomt)",
         "Each pill's own settings, wherever it is on the bar. The help comes from the pill's files, in English.": "Pillrens egna inställningar, var de än sitter på baren. Hjälptexten kommer från pillrens filer, på engelska.",
         "No pill on the bar has settings.": "Inget piller på baren har inställningar.",
+        "Click for the map": "Klicka för kartan",
         "%1 h %2 min": "%1 h %2 min",
         "%1 km": "%1 km",
         "%1 m": "%1 m",

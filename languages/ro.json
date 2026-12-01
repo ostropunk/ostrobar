@@ -715,6 +715,7 @@
         "(empty)": "(gol)",
         "Each pill's own settings, wherever it is on the bar. The help comes from the pill's files, in English.": "Setările fiecărei pastile, oriunde ar fi pe bară. Ajutorul vine din fișierele pastilei, în engleză.",
         "No pill on the bar has settings.": "Nicio pastilă de pe bară nu are setări.",
+        "Click for the map": "Clic pentru hartă",
         "%1 h %2 min": "%1 h %2 min",
         "%1 km": "%1 km",
         "%1 m": "%1 m",

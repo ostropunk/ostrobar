@@ -716,6 +716,7 @@
         "(empty)": "(puste)",
         "Each pill's own settings, wherever it is on the bar. The help comes from the pill's files, in English.": "Własne ustawienia każdej pigułki, gdziekolwiek jest na pasku. Pomoc pochodzi z plików pigułki, po angielsku.",
         "No pill on the bar has settings.": "Żadna pigułka na pasku nie ma ustawień.",
+        "Click for the map": "Kliknij, aby zobaczyć mapę",
         "%1 h %2 min": "%1 h %2 min",
         "%1 km": "%1 km",
         "%1 m": "%1 m",

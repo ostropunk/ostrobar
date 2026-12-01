@@ -16,6 +16,7 @@ Singleton {
     property var place: null                // { lat, lon, name, detail } chosen (a result, a click, a share)
     readonly property var home: Location.lat || Location.lon ? { lat: Location.lat, lon: Location.lon, name: Location.name } : { lat: 59.3293, lon: 18.0686, name: "" }
     signal showRequested                     // a place came: the pill opens on it
+    signal toggleRequested                   // ipc: open or close
 
     // ── search as you type (a moment after the last key) ──
     property string query: ""
@@ -113,6 +114,6 @@ Singleton {
     IpcHandler {
         target: "atlas"
         function open(place: string): void { root.show(place, "") }     // a geo: link or a map link
-        function toggle(): void { root.showRequested() }
+        function toggle(): void { root.toggleRequested() }
     }
 }

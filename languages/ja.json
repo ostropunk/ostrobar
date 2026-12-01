@@ -721,6 +721,7 @@
         "(empty)": "（空）",
         "Each pill's own settings, wherever it is on the bar. The help comes from the pill's files, in English.": "バーのどこにあっても、各ピル固有の設定です。説明はピルのファイルから取っており、英語です。",
         "No pill on the bar has settings.": "設定のあるピルはバーにありません。",
+        "Click for the map": "クリックで地図",
         "%1 h %2 min": "%1 時間 %2 分",
         "%1 km": "%1 km",
         "%1 m": "%1 m",

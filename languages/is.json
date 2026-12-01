@@ -715,6 +715,7 @@
         "(empty)": "(tómt)",
         "Each pill's own settings, wherever it is on the bar. The help comes from the pill's files, in English.": "Eigin stillingar hverrar pillu, hvar sem hún er á stikunni. Hjálpin kemur úr skrám pillunnar, á ensku.",
         "No pill on the bar has settings.": "Engin pilla á stikunni hefur stillingar.",
+        "Click for the map": "Smelltu fyrir kortið",
         "%1 h %2 min": "%1 klst %2 mín",
         "%1 km": "%1 km",
         "%1 m": "%1 m",

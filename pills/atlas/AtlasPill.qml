@@ -9,8 +9,10 @@ import qs.pills.atlas
 // AtlasPill: a map (OpenStreetMap), places searched as you type, routes by car, bike, on foot and by public
 // transport, a place sent on (Share: the phone, the browser, other pills) and places from them shown.
 //   pill   : a map glyph
-//   click  : the map over the whole screen (like the mail client): search and the place or the route on the
-//            left, the map on the right. Right click on the map: what's there. Esc closes; / searches.
+//   hover  : a small map of the place chosen (or the bar's place), with the route if there is one
+//   click  : the map in a panel under the bar, over the whole screen with F11 / z or its button (like the mail
+//            client): search and the place or the route on the left, the map on the right. Right click on
+//            the map: what's there. Esc closes; / searches.
 // A dark theme darkens the map's own tiles (shaders/dark.frag); the route and the marker stay in the theme.
 // Backend: Atlas.qml → scripts/atlas.py. Settings: AtlasConfig.json.
 CardPill {
@@ -22,12 +24,21 @@ CardPill {
     property bool darken: true
     property int zoom: 14
 
+    // hover: a small map of the place (or the bar's place), the route if there is one · click: the map in a
+    // panel under the bar, or over the whole screen (F11 / z, or the button: as the mail client)
+    peekWidth: Theme.card("S")
+    peekHeight: Theme.px(290)
     fullStyle: "panel"
     panelAlign: "bar"
-    fullWidth: (window?.width ?? 2560) - Theme.px(24)
-    fullHeight: (window?.screen?.height ?? 1440) - Theme.barHeight - Theme.panelGap - Theme.panelMargin
+    property bool fullscreen: false
+    fullWidth: fullscreen ? (window?.width ?? 2560) - Theme.px(24) : Theme.card("XL")
+    fullHeight: fullscreen ? (window?.screen?.height ?? 1440) - Theme.barHeight - Theme.panelGap - Theme.panelMargin : Theme.px(640)
     onModeChanged: if (mode === 2) root.takeFocus()
-    Connections { target: Atlas; function onShowRequested() { if (root.here) root.pinned = true } }
+    Connections {
+        target: Atlas
+        function onShowRequested() { if (root.here) root.pinned = true }
+        function onToggleRequested() { if (root.here) root.pinned = !root.pinned }
+    }
 
     tab: TabRow {
         Glyph {
@@ -41,6 +52,7 @@ CardPill {
     onKeyPressed: e => {
         if (root.mode !== 2) return;
         if (e.key === Qt.Key_Escape) root.pinned = false;
+        else if (e.key === Qt.Key_F11 || e.key === Qt.Key_Z) root.fullscreen = !root.fullscreen;
         else if (e.key === Qt.Key_Slash && full) full.searchItem.input.forceActiveFocus();
         else return;
         e.accepted = true;
@@ -56,6 +68,101 @@ CardPill {
         PluginParameter { name: "osm.mapping.copyright"; value: "© OpenStreetMap contributors" }
     }
 
+    // the map, the route and the place over it, and the sources' credits: the card's and the peek's
+    component MapPane: Item {
+        id: mapArea
+        property var tilePlugin
+        property bool darkTiles: true
+        property int startZoom: 14
+        property bool interactive: true
+        readonly property var map: view.map
+        clip: true
+        Rectangle { anchors.fill: parent; radius: Theme.px(10); color: Theme.bgRaised }
+        MapView {
+            id: view
+            anchors.fill: parent
+            map.plugin: mapArea.tilePlugin
+            map.activeMapType: map.supportedMapTypes[map.supportedMapTypes.length - 1]
+            map.copyrightsVisible: false            // (said below, legibly, in the theme)
+            map.zoomLevel: mapArea.startZoom
+            map.center: QtPositioning.coordinate(Atlas.place ? Atlas.place.lat : Atlas.home.lat, Atlas.place ? Atlas.place.lon : Atlas.home.lon)
+            // a dark theme: the tiles darkened (light ↔ dark, each colour back to its own hue)
+            layer.enabled: mapArea.darkTiles && !Theme.light
+            enabled: mapArea.interactive          // (the peek's: a picture, the card's to move around)
+            layer.effect: ShaderEffect {
+                property real dim: 0.92
+                fragmentShader: Qt.resolvedUrl("shaders/dark.frag.qsb")
+            }
+            TapHandler {   // right click: what's there
+                acceptedButtons: Qt.RightButton
+                onTapped: ev => { const c = view.map.toCoordinate(ev.position, false); Atlas.whatsHere(c.latitude, c.longitude) }
+            }
+        }
+        // over the map, not in it (the dark tiles' effect would turn them too): the route and the place
+        readonly property var mapState: [view.map.center, view.map.zoomLevel, view.map.width, view.map.height, view.map.bearing]
+        function at(lat, lon) { mapState; return view.map.fromCoordinate(QtPositioning.coordinate(lat, lon), false) }
+        Shape {
+            anchors.fill: parent
+            visible: !!Atlas.route
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                strokeColor: Theme.accent
+                strokeWidth: Theme.px(5)
+                fillColor: "transparent"
+                capStyle: ShapePath.RoundCap
+                joinStyle: ShapePath.RoundJoin
+                PathPolyline { path: Atlas.route ? Atlas.route.shape.map(p => mapArea.at(p[0], p[1])) : [] }
+            }
+        }
+        Text {
+            visible: !!Atlas.place
+            readonly property point p: Atlas.place ? mapArea.at(Atlas.place.lat, Atlas.place.lon) : Qt.point(-100, -100)
+            x: p.x - width / 2; y: p.y - height + Theme.px(4)
+            text: Theme.icon("mapMarker")
+            color: Theme.error
+            style: Text.Outline; styleColor: Theme.bgSolid
+            font.family: Theme.font; font.pixelSize: Theme.px(34)
+        }
+        // the sources, as their terms ask: always there, legible
+        Rectangle {
+            anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: Theme.px(6)
+            width: credits.width + Theme.px(12); height: credits.height + Theme.px(6); radius: Theme.px(4)
+            color: Theme.see(Theme.bg)
+            Text {
+                id: credits
+                anchors.centerIn: parent
+                textFormat: Text.StyledText
+                linkColor: Theme.textSoft
+                text: ((Atlas.route?.credits ?? []).length ? Atlas.route.credits : [{ text: "© OpenStreetMap contributors", url: "https://www.openstreetmap.org/copyright" }])
+                    .map(c => '<a href="' + c.url + '">' + c.text + '</a>').join("  ·  ")
+                color: Theme.textSoft
+                font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
+                onLinkActivated: url => { if (/^https:\/\//.test(url)) Qt.openUrlExternally(url) }
+            }
+        }
+    }
+
+    peekView: Component { Item {
+        width: root.peekWidth; height: root.peekHeight
+        CardHeading { pill: root; text: Atlas.place ? Atlas.place.name : (Atlas.home.name || L.t("Map")) }
+        MapPane {
+            x: Theme.px(10); y: Theme.px(36)
+            width: parent.width - Theme.px(20); height: parent.height - y - Theme.px(30)
+            tilePlugin: tilesPlugin
+            darkTiles: root.darken
+            startZoom: Atlas.route ? 12 : 14
+            interactive: false
+        }
+        Text {
+            x: Theme.px(12); y: parent.height - Theme.px(24)
+            width: parent.width - Theme.px(24); elide: Text.ElideRight
+            text: Atlas.route ? Atlas.duration(Atlas.route.duration) + (Atlas.route.distance ? "  ·  " + Atlas.distance(Atlas.route.distance) : "")
+                : L.t("Click for the map")
+            color: Atlas.route ? Theme.accent : Theme.textFaint
+            font.family: Theme.font; font.pixelSize: Theme.fs("small")
+        }
+    } }
+
     fullView: Component { Item {
         id: full
         readonly property Item searchItem: search
@@ -65,6 +172,16 @@ CardPill {
         readonly property int sideW: Theme.px(360)
 
         CardHeading { pill: root; text: Atlas.place ? Atlas.place.name : L.t("Map") }
+        CardHeaderRow {
+            pill: root
+            IconButton {
+                icon: root.fullscreen ? Theme.icon("fullscreenExit") : Theme.icon("fullscreen")
+                hint: L.t("Full screen")
+                toggleable: true
+                toggled: root.fullscreen
+                onClicked: root.fullscreen = !root.fullscreen
+            }
+        }
 
         // ── the left side: search, the results or the place, the route ──
         Column {
@@ -76,7 +193,7 @@ CardPill {
                 id: search
                 width: parent.width
                 placeholder: Theme.icon("search") + "  " + L.t("Search a place")
-                onTextChanged: Atlas.search(text, view.map.center)
+                onTextChanged: Atlas.search(text, pane.map.center)
                 onAccepted: if (Atlas.results.length) choose(Atlas.results[0])
                 onKey: e => { if (e.key === Qt.Key_Escape) { if (text) text = ""; else root.pinned = false; e.accepted = true } }
             }
@@ -218,7 +335,7 @@ CardPill {
                 const sh = Atlas.route?.shape ?? [];
                 if (!sh.length) return;
                 const lats = sh.map(p => p[0]), lons = sh.map(p => p[1]);
-                view.map.fitViewportToGeoShape(QtPositioning.rectangle(
+                pane.map.fitViewportToGeoShape(QtPositioning.rectangle(
                     QtPositioning.coordinate(Math.max(...lats), Math.min(...lons)),
                     QtPositioning.coordinate(Math.min(...lats), Math.max(...lons))), Theme.px(60));
             }
@@ -226,78 +343,17 @@ CardPill {
         function choose(p) {
             Atlas.choose(p);
             search.text = "";
-            view.map.center = QtPositioning.coordinate(p.lat, p.lon);
-            view.map.zoomLevel = Math.max(view.map.zoomLevel, 15);
+            pane.map.center = QtPositioning.coordinate(p.lat, p.lon);
+            pane.map.zoomLevel = Math.max(pane.map.zoomLevel, 15);
         }
 
-        // ── the map ──
-        Item {
-            id: mapArea
+        MapPane {
+            id: pane
             x: full.sideW + Theme.px(8); y: Theme.px(40)
             width: full.width - x - Theme.px(12); height: full.height - y - Theme.px(12)
-            clip: true
-            Rectangle { anchors.fill: parent; radius: Theme.px(10); color: Theme.bgRaised }
-            MapView {
-                id: view
-                anchors.fill: parent
-                map.plugin: tilesPlugin
-                map.activeMapType: map.supportedMapTypes[map.supportedMapTypes.length - 1]
-                map.copyrightsVisible: false            // (said below, legibly, in the theme)
-                map.zoomLevel: root.zoom
-                map.center: QtPositioning.coordinate(Atlas.place ? Atlas.place.lat : Atlas.home.lat, Atlas.place ? Atlas.place.lon : Atlas.home.lon)
-                // a dark theme: the tiles darkened (light ↔ dark, each colour back to its own hue)
-                layer.enabled: root.darken && !Theme.light
-                layer.effect: ShaderEffect {
-                    property real dim: 0.92
-                    fragmentShader: Qt.resolvedUrl("shaders/dark.frag.qsb")
-                }
-                TapHandler {   // right click: what's there
-                    acceptedButtons: Qt.RightButton
-                    onTapped: ev => { const c = view.map.toCoordinate(ev.position, false); Atlas.whatsHere(c.latitude, c.longitude) }
-                }
-            }
-            // over the map, not in it (the dark tiles' effect would turn them too): the route and the place
-            readonly property var mapState: [view.map.center, view.map.zoomLevel, view.map.width, view.map.height, view.map.bearing]
-            function at(lat, lon) { mapState; return view.map.fromCoordinate(QtPositioning.coordinate(lat, lon), false) }
-            Shape {
-                anchors.fill: parent
-                visible: !!Atlas.route
-                preferredRendererType: Shape.CurveRenderer
-                ShapePath {
-                    strokeColor: Theme.accent
-                    strokeWidth: Theme.px(5)
-                    fillColor: "transparent"
-                    capStyle: ShapePath.RoundCap
-                    joinStyle: ShapePath.RoundJoin
-                    PathPolyline { path: Atlas.route ? Atlas.route.shape.map(p => mapArea.at(p[0], p[1])) : [] }
-                }
-            }
-            Text {
-                visible: !!Atlas.place
-                readonly property point p: Atlas.place ? mapArea.at(Atlas.place.lat, Atlas.place.lon) : Qt.point(-100, -100)
-                x: p.x - width / 2; y: p.y - height + Theme.px(4)
-                text: Theme.icon("mapMarker")
-                color: Theme.error
-                style: Text.Outline; styleColor: Theme.bgSolid
-                font.family: Theme.font; font.pixelSize: Theme.px(34)
-            }
-            // the sources, as their terms ask: always there, legible
-            Rectangle {
-                anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: Theme.px(6)
-                width: credits.width + Theme.px(12); height: credits.height + Theme.px(6); radius: Theme.px(4)
-                color: Theme.see(Theme.bg)
-                Text {
-                    id: credits
-                    anchors.centerIn: parent
-                    textFormat: Text.StyledText
-                    linkColor: Theme.textSoft
-                    text: ((Atlas.route?.credits ?? []).length ? Atlas.route.credits : [{ text: "© OpenStreetMap contributors", url: "https://www.openstreetmap.org/copyright" }])
-                        .map(c => '<a href="' + c.url + '">' + c.text + '</a>').join("  ·  ")
-                    color: Theme.textSoft
-                    font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
-                    onLinkActivated: url => { if (/^https:\/\//.test(url)) Qt.openUrlExternally(url) }
-                }
-            }
+            tilePlugin: tilesPlugin
+            darkTiles: root.darken
+            startZoom: root.zoom
         }
     } }
 }

@@ -12,7 +12,7 @@
    "tiles",
    "zoom"
   ],
-  "kB": 10
+  "kB": 50
  },
  "battery": {
   "description": "The laptop's battery; on a computer without one it doesn't show.",
