@@ -114,6 +114,14 @@ CardPill {
                 PathPolyline { path: Atlas.route ? Atlas.route.shape.map(p => mapArea.at(p[0], p[1])) : [] }
             }
         }
+        Rectangle {     // where the route starts: a dot in the route's colour, ringed
+            visible: !!Atlas.route && Atlas.route.shape.length > 0
+            readonly property point p: visible ? mapArea.at(Atlas.route.shape[0][0], Atlas.route.shape[0][1]) : Qt.point(-100, -100)
+            x: p.x - width / 2; y: p.y - height / 2
+            width: Theme.px(14); height: width; radius: width / 2
+            color: Theme.accent
+            border.width: Theme.px(3); border.color: Theme.bgSolid
+        }
         Text {
             visible: !!Atlas.place
             readonly property point p: Atlas.place ? mapArea.at(Atlas.place.lat, Atlas.place.lon) : Qt.point(-100, -100)
@@ -270,11 +278,25 @@ CardPill {
                     text: Atlas.place ? Atlas.place.lat.toFixed(5) + ", " + Atlas.place.lon.toFixed(5) : ""
                     color: Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
                 }
-                // a route there: from the bar's place (or a start you chose), by …
-                Text {
-                    text: L.t("Route here from %1", (Atlas.from ?? Atlas.home).name || L.t("your place"))
-                    width: parent.width; wrapMode: Text.Wrap
-                    color: Theme.textDim; font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                // a route there: from the bar's place, or a start you chose (✕: the bar's place again)
+                Item {
+                    width: parent.width; height: Math.max(startText.implicitHeight, Theme.px(22))
+                    Text {
+                        id: startText
+                        width: parent.width - (clearStart.visible ? clearStart.width + Theme.px(6) : 0); wrapMode: Text.Wrap
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: L.t("Route here from %1", (Atlas.from ?? Atlas.home).name || L.t("your place"))
+                        color: Theme.textDim; font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                    }
+                    Chip {
+                        id: clearStart
+                        visible: !!Atlas.from
+                        anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                        height: Theme.px(22); toggles: false
+                        text: "✕"
+                        accessibleName: L.t("Start from your place again")
+                        onClicked: Atlas.setStart(null)
+                    }
                 }
                 CardRow {
                     spacing: Theme.space(1)
@@ -290,6 +312,13 @@ CardPill {
                             onClicked: Atlas.plan(modelData[0])
                         }
                     }
+                }
+                Chip {     // this place as the start of the next route (then choose where to)
+                    visible: !!Atlas.place && !(Atlas.from && Atlas.from.lat === Atlas.place.lat && Atlas.from.lon === Atlas.place.lon)
+                    height: Theme.px(24); toggles: false
+                    text: Theme.icon("route") + "  " + L.t("Start here")
+                    accessibleName: L.t("Start the route here")
+                    onClicked: Atlas.setStart(Atlas.place)
                 }
                 SendTo { width: parent.width; parcel: Atlas.place ? Share.geo(Atlas.place.lat, Atlas.place.lon, Atlas.place.name) : null; except: "atlas.show" }
             }

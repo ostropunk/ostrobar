@@ -90,6 +90,8 @@ Singleton {
         run("route", ["--from", a.lat + "," + a.lon, "--to", place.lat + "," + place.lon, "--mode", mode]);
     }
     function clearRoute() { route = null; routeError = ""; from = null }
+    // the start of routes: a place (the route there from the place chosen next), or null: the bar's place
+    function setStart(p) { from = p ? { lat: p.lat, lon: p.lon, name: p.name } : null; route = null; routeError = "" }
 
     // ── the script (one at a time per kind: a newer search wins) ──
     function run(cmd, args) {
