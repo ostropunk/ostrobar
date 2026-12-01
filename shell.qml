@@ -18,6 +18,8 @@ ShellRoot {
     readonly property int installs: Installs.apps.length + Installs.pills.length
     // and the list of pill folders there, which Quickshell needs to find them (Pillset.qml)
     readonly property int pillset: Pillset.present.length
+    // and sharing between pills and from outside (its `share` IPC, the bar's own receivers: Share.qml)
+    readonly property int share: Share.changes
     Variants {
         id: bars
         // every monitor, unless config.json says  "monitors": { "<name>": false }; one bar per edge

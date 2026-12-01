@@ -76,6 +76,25 @@ Singleton {
     function sendClipboard() { dbus("/clipboard", "clipboard", "sendClipboard", "", []) }
     // for other pills (the clock's alarm): a ping to the phone; with no phone pill, nothing
     Component.onCompleted: Hooks.provide("phone.ping", text => root.ping(text))
+    // for every pill (elements/Share.qml): a place, a link or a text to the phone, while it's reachable.
+    // A place goes as its geo: link, which the phone opens in its map or navigation app.
+    onReachableChanged: shareOffer()
+    onDeviceChanged: shareOffer()
+    function shareOffer() {
+        if (!reachable || !device) { Share.drop("phone.send"); return }
+        Share.accept("phone.send", { types: ["geo", "text/uri-list", "text/plain"], label: () => L.t("Phone"), icon: "phone",
+            receive: p => {
+                if (!root.reachable) return null;
+                if (p.type === "text/plain") root.dbus("/share", "share", "shareText", "s", [p.data]);
+                else {
+                    const url = p.type === "geo" ? p.data : String(p.data).split("\n")[0].trim();
+                    if (!/^(geo:|https?:\/\/)/i.test(url)) return null;      // (a place or a web link: nothing else to open there)
+                    root.dbus("/share", "share", "shareUrl", "s", [url]);
+                }
+                Quickshell.execDetached(["notify-send", "-a", "ostrobar", "-i", "phone", L.t("Sent to the phone"), p.label || p.data]);
+                return "";
+            } });
+    }
     function sendFiles(paths) {
         if (paths.length) dbus("/share", "share", "shareUrls", "as", [String(paths.length)].concat(paths.map(p => "file://" + p)));
     }

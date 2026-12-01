@@ -538,6 +538,41 @@ readonly property var current: { Hooks.changes; return Departures.reminderFor(ke
 A new hook: provide it in the backend's `Component.onCompleted`, and add it to this table and to
 the list at the top of `elements/Hooks.qml`.
 
+## Share
+
+Hooks are direct calls between pills that know each other's names. **Share** is for handing something
+over without knowing who takes it: a place, a link, a text. A pill that can take something says so
+once; a pill that has something asks who takes it and shows them as a "Send to…" row (`SendTo`); the
+bar routes it and never reads it. It's the same from outside: a script, or the phone (through KDE
+Connect and the system's `geo:` handler), sends through `ostrobar share send …`, and what comes in is
+shown, never acted on by itself (one receiver that only shows it, like the map, takes it; otherwise a
+notification asks where it goes).
+
+A **parcel** is `{ type, data, label }` in a standard format; `elements/Share.qml` lists the ones in use
+and `tests/share_test.js` holds pills to that list:
+
+| type | data |
+|---|---|
+| `geo` | a place: a geo: URI (RFC 5870), `geo:59.3293,18.0686?q=Riksdagen`; `Share.geo(lat, lon, name)` makes one, `Share.place(text)` reads one (and the links map sites and phones share) |
+| `text/plain` | text |
+| `text/uri-list` | links, one a line |
+
+```qml
+// take something (a backend's Component.onCompleted): receive gives back an id (a receipt),
+// "" for nothing to follow up, or null when it can't take this one (it says why itself)
+Share.accept("phone.send", { types: ["geo", "text/plain"], label: () => L.t("Phone"), icon: "phone",
+    receive: p => …, has: id => …, withdraw: id => … })     // has/withdraw: optional
+// offer something, in a card
+SendTo { parcel: Share.geo(lat, lon, name); except: "map.show"; onSent: (receipt, to) => … }
+// follow it up later, without knowing who took it: routed to its owner
+Share.has(receipt); Share.withdraw(receipt)
+```
+
+The bar's own receivers: **Copy** (the clipboard; a place as an OpenStreetMap link) and **Open in the
+browser** (a place on openstreetmap.org, or a web link). `qs … ipc call share targets <type>` lists who
+takes a type.
+
+
 ## A Python pill's API
 
 A folder with a `pill.py` (and a `<Name>Config.json` for settings), using `elements/scripts/ostrobar.py`;
