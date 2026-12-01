@@ -1357,6 +1357,7 @@ CardPill {
 
             // every other pill the bar has (pills/catalog.json): what it does, what it needs, and
             // whether this install holds it (an install holds only the pills its config uses)
+            function add(name, row) { root.close(); Installs.addPill(name, row) }      // the terminal gets the keyboard
             readonly property var others: {
                 Config.revision;
                 const on = new Set(Config.pillsOnBar().map(p => p.type));
@@ -1381,6 +1382,8 @@ CardPill {
                     required property var modelData
                     readonly property string needs: (modelData.info.dependencies ?? []).join(", ")
                     readonly property string state: modelData.here ? L.t("downloaded") : L.t("not downloaded")
+                    property bool choosing: false   // Add pressed: which row?
+                    function add(row) { choosing = false; pp.add(modelData.name, row) }
                     width: pp.width; height: ocol.implicitHeight + Theme.px(10)
                     readonly property bool navStop: true
                     readonly property bool a11ySpeaks: true
@@ -1419,6 +1422,33 @@ CardPill {
                             text: L.t("Needs %1", orow.needs)
                             color: Theme.textFaint
                             font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                        }
+                        // Add, then where: a terminal fetches it (if this install doesn't hold it), puts
+                        // it at the end of that row, installs its packages when you say so
+                        Item { width: 1; height: Theme.px(4) }
+                        CardRow {
+                            spacing: Theme.space(1.5)
+                            Chip { toggles: false
+                                visible: !orow.choosing
+                                text: L.t("Add…")
+                                accessibleName: L.t("Add %1", orow.modelData.name)
+                                onClicked: orow.choosing = true
+                            }
+                            Label { visible: orow.choosing; anchors.verticalCenter: parent.verticalCenter; text: L.t("Where on the bar?") }
+                            Repeater {
+                                model: orow.choosing ? [["left", L.t("left")], ["center", L.t("centre")], ["right", L.t("right")]] : []
+                                delegate: Chip { toggles: false
+                                    required property var modelData
+                                    text: modelData[1]
+                                    accessibleName: L.t("Add %1: %2", orow.modelData.name, modelData[1])
+                                    onClicked: orow.add(modelData[0])
+                                }
+                            }
+                            Chip { toggles: false
+                                visible: orow.choosing
+                                text: L.t("Cancel")
+                                onClicked: orow.choosing = false
+                            }
                         }
                     }
                 }

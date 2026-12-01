@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tests for elements/scripts/configtext.py's edits that change one thing and leave the rest of your config as
-it is (remove_pills, set_member):  python3 tests/configtext_test.py   (exit 1 on a failure).
+it is (remove_pills, set_member, add_pill):  python3 tests/configtext_test.py   (exit 1 on a failure).
 Each case: the text before, the change, the text expected after, character for character."""
 import sys
 from pathlib import Path
@@ -78,6 +78,15 @@ CASES = [
         "mpv": true
     }
 ''', " } }\n")),
+    ("a pill added to a row of a line each", lambda t: ct.add_pill(t, "weather", "right"),
+     CONFIG.replace('            "power"\n        ]', '            "power",\n            "weather"\n        ]')),
+    ("a pill added: a row that isn't there", lambda t: ct.add_pill(t, "weather", "center"),
+     CONFIG.replace('            "power"\n        ]\n', '            "power"\n        ],\n        "center": ["weather"]\n')),
+    ("a pill added to a one-line row", lambda t: ct.add_pill('{ "bar": { "left": ["a"] } }', "x", "left"),
+     '{ "bar": { "left": ["a", "x"] } }'),
+    ("a pill added to rows per edge: the top's",
+     lambda t: ct.add_pill('{ "bar": { "top": { "left": [] }, "bottom": {} } }', "x", "left"),
+     '{ "bar": { "top": { "left": ["x"] }, "bottom": {} } }'),
     ("themeApps not there yet", lambda t: ct.set_member(t, "themeApps", "kitty", False),
      None),     # checked by parsing below
 ]

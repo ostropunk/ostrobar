@@ -184,7 +184,17 @@ Singleton {
         setup.command = [terminal, "--readable", "--class", "ostrobar-apps", "--title", L.t("Captures"), "--"].concat(run);
         setup.running = true;
     }
-    signal setUpDone()      // a terminal of setUp / setUpAccess / setUpCapture / removeLoginScreen closed
+    // a pill onto the bar (⚙ All settings → Pills → Add): install.py --pills-add in a terminal, which
+    // fetches it if this install doesn't hold it, puts it at the end of the row, installs its packages
+    // when you say so and runs its set-up; the bar reloads with it (Pillset)
+    function addPill(name, row) {
+        if (setup.running) return;
+        const sh = 'python3 "$1" --pills-add "$3" --row "$4"; printf "\\n%s " "$2"; read _';
+        const run = ["env", "OSTROBAR_LANG=" + L.lang, "bash", "-c", sh, "bash", helper, L.t("Done · press Enter to close"), name, row];
+        setup.command = [terminal, "--readable", "--class", "ostrobar-apps", "--title", L.t("Adding %1", name), "--"].concat(run);
+        setup.running = true;
+    }
+    signal setUpDone()      // a terminal of setUp / setUpAccess / setUpCapture / removeLoginScreen / addPill closed
     Process { id: setup; onExited: { root.check(); root.setUpDone() } }
     // the login screen back to what it was (ostrobar's SDDM theme out, with sudo, in a terminal), and
     // themeApps "sddm" off

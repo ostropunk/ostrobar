@@ -348,6 +348,51 @@ def remove_pills(text, pills):
     return apply_edits(text, edits)
 
 
+ROWS = ("left", "center", "right")
+
+
+def add_pill(text, pill, row):
+    """The text with this pill put at the end of one of the bar's rows ("left", "center", "right"):
+    the main bar's ("bar"; with rows per edge, the top's, else the first edge's). Your config without
+    rows of its own gets the defaults' first (comments and all). One on its own line in a row written
+    a line per entry, else after the last one on its line; a row that isn't there is added."""
+    if row not in ROWS:
+        raise ValueError(f"row: one of {', '.join(ROWS)}")
+    if find_key(text, "bar") is None:               # the bar's rows are the defaults': yours now
+        default = DEFAULT_CONFIG.read_text()
+        span = find_key(default, "bar")
+        text = set_key(text, "bar", default[span[0]:span[1]])
+    start = find_key(text, "bar")[0]
+    if text[start] != "{":
+        raise ValueError('"bar" isn\'t an object of rows')
+    rows = {m["key"]: m for m in entries(text, start)}
+    if not any(k in rows for k in ROWS):            # rows per edge: { "top": { "left": … }, … }
+        edge = rows.get("top") or next((m for m in rows.values() if text[m["value"]] == "{"), None)
+        if edge is None:
+            raise ValueError('"bar" has no rows')
+        start = edge["value"]
+        rows = {m["key"]: m for m in entries(text, start)}
+    entry = json.dumps(pill)
+    if row not in rows:                             # a new row, after the others
+        items = entries(text, start)
+        if not items:
+            return text[:start + 1] + f" {json.dumps(row)}: [{entry}] " + text[skip_value(text, start) - 1:]
+        last = items[-1]
+        line_start = text.rfind("\n", 0, last["start"]) + 1
+        indent = text[line_start:last["start"]]
+        sep = ",\n" + indent if not indent.strip() and "\n" in text[start:last["start"]] else ", "
+        return text[:last["end"]] + sep + f"{json.dumps(row)}: [{entry}]" + text[last["end"]:]
+    arr = rows[row]["value"]
+    items = entries(text, arr)
+    if not items:
+        return text[:arr + 1] + entry + text[skip_value(text, arr) - 1:]
+    last = items[-1]
+    line_start = text.rfind("\n", 0, last["start"]) + 1
+    indent = text[line_start:last["start"]]
+    own_lines = not indent.strip() and "\n" in text[arr:items[0]["start"]]
+    return text[:last["end"]] + ("," + "\n" + indent if own_lines else ", ") + entry + text[last["end"]:]
+
+
 def without_key(text, key):
     """The text without a top-level key (its own lines and the comments right above it, when it
     stands on lines of its own)."""

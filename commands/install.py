@@ -8,6 +8,9 @@ after checking the base (Arch, the window manager, Quickshell, Python, an AUR he
     python3 commands/install.py --apps [APP …]  only the apps that follow the theme: the ones named
                                           (e.g. qutebrowser, installed later), or a choice of them all
     python3 commands/install.py --access     only the accessibility aids (⚙ All settings → Accessibility)
+    python3 commands/install.py --pills-add PILL … [--row left|center|right]
+                                          a pill onto the bar: fetched if this install doesn't hold it,
+                                          its packages, its set-up (⚙ All settings → Pills → Add)
 
 Step by step:
   0. accessibility aids (asked first, default no): what you need, then the bar's settings for it
@@ -496,8 +499,8 @@ def step_link(dry):
             TARGET.symlink_to(HERE)
 
 
-def step_setup(chosen, dry):
-    heading(6, tr("Setting up the pills"))
+def step_setup(chosen, dry, number=6):
+    heading(number, tr("Setting up the pills"))
     todo = [(p, pill_config(p)["setup"]) for p in chosen if pill_config(p).get("setup")]
     if not todo:
         print(tr("None of the chosen pills needs more."))
@@ -2349,6 +2352,66 @@ def pills_off(names, dry):
     return 0
 
 
+def sparse():
+    """This install holds only some pills (a sparse checkout: elements/Pillset.qml)."""
+    r = subprocess.run(["git", "-C", str(HERE), "config", "--bool", "core.sparseCheckout"], capture_output=True, text=True)
+    return r.stdout.strip() == "true"
+
+
+def pills_add(names, row, dry):
+    """--pills-add (Settings → Pills → Add): these pills fetched if this install doesn't hold them
+    (a sparse checkout: git fetches their files, so it needs the network), put at the end of a row
+    of the bar ("left", "center", "right"), their packages installed when you say so, and their
+    set-up run. The bar sees the new folder and reloads with it (elements/scripts/pillset.py)."""
+    print(bold(tr("ostrobar: adding %1", ", ".join(names))) + (dim("  " + tr("(dry run: nothing is changed)")) if dry else ""))
+    catalog = parse(HERE / "pills" / "catalog.json")
+    unknown = [n for n in names if n not in catalog and not (HERE / "pills" / n).is_dir()]
+    if unknown:
+        print(tr("There's no pill %1.", ", ".join(unknown)))
+        return 1
+    # 1. its files
+    heading(1, tr("Downloading"))
+    absent = [n for n in names if not (HERE / "pills" / n).is_dir()]
+    if not absent:
+        print(tr("Already here."))
+    elif not sparse():
+        print(tr("This install has no folder for %1, and it isn't one that fetches pills: git pull, or a new clone.", ", ".join(absent)))
+        return 1
+    elif not run(["git", "-C", str(HERE), "sparse-checkout", "add", *[f"pills/{n}" for n in absent]], dry):
+        print(bold(tr("Couldn't download it: is the network there? Try again later.")))
+        return 1
+    # 2. on the bar
+    heading(2, tr("On the bar"))
+    text = own_config_ok(configtext.read(), dry)
+    if text is None:
+        return 1
+    PILLS.update(pill_names() + names)
+    config = configtext.merged(text)
+    on = needs.names_in([config.get("bar"), config.get("monitors")], set(names))
+    new = text
+    for n in names:
+        if n in on:
+            print(tr("%1 is on the bar already.", n))
+        else:
+            new = configtext.add_pill(new, n, row)
+    if new != text:
+        configtext.write(text, new, dry, lambda q: True)
+    # 3. its packages, 4. its set-up
+    heading(3, tr("Packages"))
+    need = {p: [f"pill {n}"] for n in names for p in pill_config(n).get("dependencies", [])}
+    missing = needs.missing_packages(need) if need else {}
+    if missing is None:
+        print(tr("No pacman here: the names are Arch's. Install these by hand:"), ", ".join(sorted(need)))
+    elif not missing:
+        print(tr("All %1 packages are installed.", len(need)))
+    else:
+        install_packages(missing, dry)
+    step_setup(names, dry, number=4)
+    if not dry:
+        subprocess.run(["python3", "-I", str(HERE / "elements/scripts/pillset.py")], capture_output=True)
+    return 0
+
+
 def pills_keep(names):
     """--pills-keep: the bar asks no more about these pills while the same packages are missing."""
     state = watch_state() or {}
@@ -2459,6 +2522,9 @@ def main():
                     help="only the capture plugin: what the bar leaves out of captures isn't painted black")
     ap.add_argument("--apps-off", nargs="+", metavar="APP", help="these apps keep their own colours")
     ap.add_argument("--pills-off", nargs="+", metavar="PILL", help="these pills off the bar")
+    ap.add_argument("--pills-add", nargs="+", metavar="PILL",
+                    help="these pills onto the bar (fetched first if this install doesn't hold them), with their packages")
+    ap.add_argument("--row", choices=["left", "center", "right"], default="right", help="with --pills-add: which row")
     ap.add_argument("--pills-keep", nargs="+", metavar="PILL",
                     help="the bar asks no more about these pills while the same packages are missing")
     args = ap.parse_args()
@@ -2471,6 +2537,8 @@ def main():
         return pills_off(args.pills_off, dry)
     if args.pills_keep:
         return pills_keep(args.pills_keep)
+    if args.pills_add:
+        return pills_add(args.pills_add, args.row, dry)
     if args.apps is not None and args.list:
         print(json.dumps(apps_list(), ensure_ascii=False))
         return 0

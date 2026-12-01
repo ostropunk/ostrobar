@@ -14,6 +14,12 @@ Every key: [the config reference](../reference/config.md).
 
 Or run `python3 commands/install.py` and choose the pills there (it writes `bar` anew).
 
+Or ⚙ All settings → Pills → **More pills**: every pill the bar has that isn't on yours, with what it
+does and needs. **Add…**, then left, centre or right: a terminal fetches it if your install doesn't hold
+it yet (an install holds only the pills its config uses; this needs the network), puts it at the end of
+that row, offers its packages and runs its set-up (`python3 commands/install.py --pills-add <name> --row
+right` does the same).
+
 ## Put the bar at the bottom
 
 ⚙ → **All settings →** → **Bar** → **Bar position** → Bottom, or `"barEdge": "bottom"` in your config.
