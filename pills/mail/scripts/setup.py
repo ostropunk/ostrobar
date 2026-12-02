@@ -23,6 +23,7 @@ from urllib.parse import quote, unquote, urlparse
 
 sys.path.insert(0, str(Path(os.environ.get("OSTROBAR_DIR") or Path(__file__).resolve().parents[3]) / "elements" / "scripts"))
 import needs  # noqa: E402  (what's there: secret_service)
+import secretservice  # noqa: E402  (the keyring: elements/scripts/secretservice.py)
 from lang import answer, ask, tr  # noqa: E402  (the bar's language, elements/scripts/lang.py)
 
 ACCOUNTS = Path.home() / ".config/aerc/accounts.conf"
@@ -94,8 +95,7 @@ def new_account(dry):
 
 
 def stored(user):
-    r = subprocess.run(["secret-tool", "lookup", "service", SERVICE, "account", user], capture_output=True, text=True)
-    return r.stdout.splitlines()[0] if r.returncode == 0 and r.stdout.strip() else None
+    return secretservice.secret(SERVICE, user)
 
 
 def login_ok(acct, password):

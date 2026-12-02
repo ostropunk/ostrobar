@@ -303,7 +303,8 @@ stream_start() {
     audio=$1 kbps=${2:-6000} how=${3:-screen}
     case $kbps in ''|*[!0-9]*) kbps=6000 ;; esac
     active "$sunit" && exit 0
-    url=$(secret-tool lookup service ostrobar-stream account default 2>/dev/null)
+    # (you asked for it: a locked keyring may ask to unlock, for two minutes)
+    url=$(python3 -I "${self%/pills/capture/scripts/*}/elements/scripts/secretservice.py" get ostrobar-stream default 120 2>/dev/null)
     if [ -z "$url" ]; then
         notify-send -a ostrobar "${OB_STREAM_FAILED:-The stream couldn't start}" \
             "${OB_STREAM_UNSET:-No address to stream to yet: python3 ~/.config/quickshell/ostrobar/pills/capture/scripts/setup.py}"

@@ -102,12 +102,13 @@ Singleton {
         onLoaded: { try { root.streamStarted = JSON.parse(text()).started ?? 0; root.streaming = true } catch (e) { root.streaming = false } }
         onLoadFailed: root.streaming = false
     }
-    // an address to stream to is kept (scripts/setup.py): only whether, never what (it holds the key)
+    // an address to stream to is kept (scripts/setup.py): only whether, never what (it holds the key).
+    // (elements/scripts/secretservice.py has: never asks a locked keyring to unlock)
     property bool streamReady: false
     Process {
         id: streamCheck
         running: true
-        command: ["sh", "-c", "secret-tool lookup service ostrobar-stream account default >/dev/null 2>&1"]
+        command: ["python3", "-I", Quickshell.shellPath("elements/scripts/secretservice.py"), "has", "ostrobar-stream", "default"]
         onExited: code => root.streamReady = code === 0
     }
     function checkStream() { if (!streamCheck.running) streamCheck.running = true }

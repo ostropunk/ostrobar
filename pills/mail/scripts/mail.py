@@ -49,6 +49,7 @@ BAR_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "
 LANG_DIR = os.path.join(BAR_DIR, "languages")
 sys.path.insert(0, os.path.join(BAR_DIR, "elements", "scripts"))
 from ostrobar import loads  # noqa: E402  (the bar's JSON: // comments)
+import secretservice  # noqa: E402  (the keyring: elements/scripts/secretservice.py)
 
 
 def load_strings(lang):
@@ -228,12 +229,7 @@ class Account:
 
     def from_keyring(self, wait):
         """The password from the Secret Service (KeePassXC); None if it isn't there (yet)."""
-        try:
-            r = subprocess.run(["secret-tool", "lookup", "service", "ostrobar-mail", "account", self.user],
-                               capture_output=True, text=True, timeout=wait)
-        except (OSError, subprocess.TimeoutExpired):
-            return None
-        return r.stdout.splitlines()[0] if r.returncode == 0 and r.stdout.strip() else None
+        return secretservice.secret("ostrobar-mail", self.user, wait)
 
     def unlock(self, prompt=False):
         pw = self.from_keyring(wait=60) if prompt or self.keyring_open() else None

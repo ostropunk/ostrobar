@@ -23,6 +23,7 @@ from urllib.parse import urlparse
 
 sys.path.insert(0, str(Path(os.environ.get("OSTROBAR_DIR") or Path(__file__).resolve().parents[3]) / "elements" / "scripts"))
 import needs  # noqa: E402  (what's there: secret_service)
+import secretservice  # noqa: E402  (the keyring: elements/scripts/secretservice.py)
 from lang import answer, ask, tr  # noqa: E402  (the bar's language, elements/scripts/lang.py)
 
 SECRET = ["service", "ostrobar-stream", "account", "default"]
@@ -34,10 +35,7 @@ SERVICES = {
 
 
 def stored():
-    if not shutil.which("secret-tool"):
-        return ""
-    r = subprocess.run(["secret-tool", "lookup", *SECRET], capture_output=True, text=True)
-    return r.stdout.strip() if r.returncode == 0 else ""
+    return secretservice.secret(SECRET[1], SECRET[3]) or ""
 
 
 def server(url):
