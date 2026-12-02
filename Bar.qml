@@ -713,8 +713,27 @@ PanelWindow {
         navItem = null;
         navLevel = "bar";
         navActive = false;
+        navQuiet = false;
     }
     function toggleNav() { if (navActive) stopNav(); else startNav() }
+    // a key in a card the mouse opened (PillBox.keyToNav: Tab, an arrow it doesn't use): the navigation
+    // starts there, from where you are in it (the field you clicked into: ↓ goes on to what's under it,
+    // the search's results), else its first stop; the key then moves as it would. Quiet: no outline
+    // round the card (you know which one it is: you opened it); the focused element's ring only
+    property bool navQuiet: false
+    function navFromMouse(key) {
+        const f = navKeys.Window.activeFocusItem;
+        startNav();
+        if (!navActive || !navPill?.open) return;
+        navEnterLater.stop();
+        navQuiet = true;
+        const list = navElements();
+        const at = f ? list.find(e => e === f || isInside(f, e)) : null;
+        navLevel = "card";
+        if (at) { navItem = navRep(at, list); navKeys.forceActiveFocus(); navKey(key) }
+        else { navItem = navInto(list, navPill.navFocusHint ?? null) ?? navRep(list[0] ?? null, list); navKeys.forceActiveFocus() }
+    }
+    onNavLevelChanged: if (navLevel === "bar") navQuiet = false
     function navFocus(p) {
         if (navOpened && navOpened !== p) { const o = navOpened; navOpened = null; o.close() }   // opened from here: close it on the way
         if (navPill && navPill !== p && navPill.hoverOpen !== undefined && !navPill.pinned) navPill.hoverOpen = false;

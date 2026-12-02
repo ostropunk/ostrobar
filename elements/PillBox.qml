@@ -95,14 +95,14 @@ Item {
     readonly property bool wantsKeyboard: !(pinnedPill && pinnedPill.grabPaused)
                                           && (pinned || wantsExclusive || cardPills.some(s => s.needsKeyboard))
     // a card opened with the mouse: Tab, Shift+Tab or an arrow its pill doesn't use itself starts the
-    // keyboard navigation, in that card (the bar's startNav goes into a pinned one), as if started by
-    // its keybind: the keys move from the mouse to the keyboard without a step between
+    // keyboard navigation in that card, from where you are in it (Bar.navFromMouse): the keys move
+    // from the mouse to the keyboard without a step between
     function keyToNav(e) {
-        if (e.accepted || !pinned || !window || window.navActive || typeof window.startNav !== "function") return;
+        if (e.accepted || !pinned || !window || window.navActive || typeof window.navFromMouse !== "function") return;
         if (e.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) return;
         const keys = [Qt.Key_Tab, Qt.Key_Backtab, Qt.Key_Up, Qt.Key_Down, Qt.Key_Left, Qt.Key_Right];
         if (!keys.includes(e.key)) return;
-        window.startNav();
+        window.navFromMouse(e.key);
         e.accepted = true;
     }
     // the pill last shown in the card / the panel: its view stays up while that fades out
@@ -280,7 +280,8 @@ Item {
     onCardPillsChanged: place()
 
     // keyboard navigation (Bar.qml) is on this box's open card or panel: outline it
-    readonly property bool lit: (window?.navActive ?? false) && window.navPill?.box === box && (window.navPill?.open ?? false)
+    readonly property bool lit: (window?.navActive ?? false) && !(window?.navQuiet ?? false)
+                                && window.navPill?.box === box && (window.navPill?.open ?? false)
 
     MorphCard {
         id: mc

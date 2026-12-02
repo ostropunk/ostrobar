@@ -128,6 +128,7 @@ CardPill {
             id: side
             x: Theme.px(14); y: Theme.px(44)
             width: full.sideW - Theme.px(14)
+            readonly property string cardLayout: "list"    // ↓ from the search: its results, then the place
             spacing: Theme.space(1.5)
             TextBox {
                 id: search
