@@ -157,10 +157,14 @@ setting, command and building block: [the reference](reference/).
   `Config` puts a `revision` in every box's spec (a pill's settings file changed).
 - **Changed files restart the bar** (config `"reload"`, default `"restart"`): `shell.qml` runs
   `elements/scripts/restart.sh --after 1.5` on Quickshell's `reloadCompleted`, which comes in the new
-  bar. A hot reload could leave Quickshell holding the old generation for good (its root never
-  deleted): `ipc` then says "Not ready to accept queries yet" until a restart (2026-12-02: after keys
-  typed into the atlas card's search, cause not found). For work on pills, `"reload": "hot"` (or
-  `OSTROBAR_RELOAD=hot`) reloads in place; `tests/hotreload_test.sh` runs the bar that way.
+  bar. For work on pills, `"reload": "hot"` (or `OSTROBAR_RELOAD=hot`) reloads in place;
+  `tests/hotreload_test.sh` runs the bar that way.
+- **Quickshell's reload popup never shows** (`shell.qml` inhibits it on every reload, done or failed;
+  a failed one is told in a notification of the bar's). The popup is an engine generation of its own,
+  and while there are two, `ipc` answers "Not ready to accept queries yet". It goes when its fade-out
+  ends, which runs only while its window (top left, under the bar) gets frames: with a card's panel
+  open over it, it waited for good, and so did every `ipc` call (2026-12-02, found with gdb: breakpoints
+  on `EngineGeneration`'s constructor, `destroy` and destructor; vm-tools/gen.gdb).
 - **Renaming a singleton's properties** (`Theme.qml`, a backend) needs a Quickshell restart
   (`commands/restart.sh`: it kills the instance and starts it again through Hyprland, so
   it has Hyprland's environment, `QT_QPA_PLATFORMTHEME` …, as at login; not `qs kill`, which can

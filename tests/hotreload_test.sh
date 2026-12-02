@@ -38,12 +38,12 @@ pills_json() {
     return 1
 }
 # Quickshell can keep the old generation alive after a reload and never make the new one current: its
-# IPC then answers "Not ready to accept queries yet" for good, whatever the pill (seen in the VM after
-# hours of reloads; a reboot cleared it). That's the bar's state, not the code: say so and stop.
+# IPC then answers "Not ready to accept queries yet" for good, whatever the pill (its reload popup, stuck
+# under the bar, 2026-12-02; shell.qml now keeps it away). That's not the pill: say so and stop.
 stuck() {
     ipc bar pills 2>&1 | grep -q "Not ready to accept queries" || return 1
-    echo "STOP the bar's IPC is stuck at \"Not ready to accept queries yet\" after a reload (Quickshell kept"
-    echo "     the old generation): not this code. Restart the bar (in the VM: reboot it) and run again."
+    echo "STOP the bar's IPC is stuck at \"Not ready to accept queries yet\" after a reload: Quickshell holds a"
+    echo "     second generation (its reload popup, which shell.qml keeps away: is that gone?). Restart the bar."
     exit 2
 }
 if [ "${1:-}" = --update ]; then

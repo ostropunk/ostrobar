@@ -312,7 +312,7 @@ Singleton {
     // Super+B: the hover card opens on the focused pill while moving (else a ring shows it)
     readonly property bool keyboardPeek: data.keyboardPeek === true
     // what changed files do to the running bar: "restart" (it starts again: always clean) or "hot" (it
-    // reloads in place: quicker, for working on pills; Quickshell can keep the old bar alive then).
+    // reloads in place: quicker, for working on pills).
     // OSTROBAR_RELOAD=hot in the bar's environment wins (the hot-reload test).
     readonly property string reload: (Quickshell.env("OSTROBAR_RELOAD") || data.reload) === "hot" ? "hot" : "restart"
     readonly property bool keyboardVim: data.keyboardVim === true

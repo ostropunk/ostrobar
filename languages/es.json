@@ -786,6 +786,7 @@
         "Save %1 s": "Guardar %1 s",
         "Set up streaming now?": "¿Configurar la emisión ahora?",
         "Stream ended": "Emisión terminada",
+        "The bar's change didn't load": "El cambio en la barra no se cargó",
         "That isn't an RTMP address with a key (rtmp(s)://server/app/key): nothing kept.": "No es una dirección RTMP con clave (rtmp(s)://servidor/app/clave): no se guarda nada.",
         "The Secret Service didn't take it: %1": "El Secret Service no la aceptó: %1",
         "The address (not shown): ": "La dirección (oculta): ",

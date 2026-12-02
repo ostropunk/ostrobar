@@ -4,10 +4,12 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
-- **An update restarts the bar** instead of reloading it in place: a hot reload could leave Quickshell
-  holding the old bar and the bar no longer taking `ipc` calls (your keybinds) until a restart (after
-  typing in the map's search, for one). Config `"reload": "hot"` keeps reloading in place, for working
-  on pills. `commands/restart.sh` is now `elements/scripts/restart.sh` (the command stays).
+- **An update restarts the bar** instead of reloading it in place, the way that always loads cleanly.
+  Config `"reload": "hot"` keeps reloading in place, for working on pills. `commands/restart.sh` is now
+  `elements/scripts/restart.sh` (the command stays).
+- **Keybinds no longer stop working after a reload**: Quickshell's "Config reloaded" popup, hidden under
+  the bar while a card's panel was open, could stay for good, and while it's there Quickshell takes no
+  `ipc` calls. The bar keeps the popup away; a change that doesn't load is told in a notification.
 
 - **A locked keyring no longer leaves the bar waiting**: the keyring goes through one element
   (`elements/scripts/secretservice.py`); the capture pill's check at every start had waited for the

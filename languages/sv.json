@@ -786,6 +786,7 @@
         "Save %1 s": "Spara %1 s",
         "Set up streaming now?": "Ställa in sändning nu?",
         "Stream ended": "Sändningen avslutad",
+        "The bar's change didn't load": "Ändringen i baren laddades inte",
         "That isn't an RTMP address with a key (rtmp(s)://server/app/key): nothing kept.": "Det är ingen RTMP-adress med nyckel (rtmp(s)://server/app/nyckel): inget sparat.",
         "The Secret Service didn't take it: %1": "Secret Service tog inte emot den: %1",
         "The address (not shown): ": "Adressen (visas inte): ",
