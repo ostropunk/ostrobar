@@ -4,6 +4,15 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **An update restarts the bar** instead of reloading it in place: a hot reload could leave Quickshell
+  holding the old bar and the bar no longer taking `ipc` calls (your keybinds) until a restart (after
+  typing in the map's search, for one). Config `"reload": "hot"` keeps reloading in place, for working
+  on pills. `commands/restart.sh` is now `elements/scripts/restart.sh` (the command stays).
+
+- **A locked keyring no longer leaves the bar waiting**: the keyring goes through one element
+  (`elements/scripts/secretservice.py`); the capture pill's check at every start had waited for the
+  unlock prompt for good, one process per start.
+
 - **Less memory**: the bar's window is only as tall as the bar while nothing is open (it was the bar
   plus 900 px all the time, so a card had room); it grows as the pointer reaches a pill, a card or panel
   opens, ⋯ opens or the keyboard comes to the bar, and shrinks a moment after. About 6-8 MB less per bar

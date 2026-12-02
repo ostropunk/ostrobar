@@ -35,6 +35,11 @@
     // Esc closes it and Esc again leaves. false: a ring shows the pill you're on; true: its hover
     // card opens as you move. Also in the ⚙ settings card.
     "keyboardPeek": true,
+    // when the bar's files change (an update, a merge, your edit): "restart" starts the bar again a
+    // moment later, the way that always loads cleanly; "hot" reloads it in place, quicker while you work
+    // on a pill (open cards stay open), but Quickshell can then keep the old bar alive and stop taking
+    // `ipc` calls (your keybinds) until a restart.
+    "reload": "restart",
     // true: resting the pointer on a pill opens its card for a look (it closes as you move away);
     // false: cards open only on a click. Also in the ⚙ settings card.
     "hoverPeek": true,

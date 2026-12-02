@@ -155,6 +155,12 @@ setting, command and building block: [the reference](reference/).
   Folder names can't have dashes (they're QML module names).
 - **Equal rows don't rebuild.** A Repeater given a model equal to the old one does nothing, so
   `Config` puts a `revision` in every box's spec (a pill's settings file changed).
+- **Changed files restart the bar** (config `"reload"`, default `"restart"`): `shell.qml` runs
+  `elements/scripts/restart.sh --after 1.5` on Quickshell's `reloadCompleted`, which comes in the new
+  bar. A hot reload could leave Quickshell holding the old generation for good (its root never
+  deleted): `ipc` then says "Not ready to accept queries yet" until a restart (2026-12-02: after keys
+  typed into the atlas card's search, cause not found). For work on pills, `"reload": "hot"` (or
+  `OSTROBAR_RELOAD=hot`) reloads in place; `tests/hotreload_test.sh` runs the bar that way.
 - **Renaming a singleton's properties** (`Theme.qml`, a backend) needs a Quickshell restart
   (`commands/restart.sh`: it kills the instance and starts it again through Hyprland, so
   it has Hyprland's environment, `QT_QPA_PLATFORMTHEME` …, as at login; not `qs kill`, which can

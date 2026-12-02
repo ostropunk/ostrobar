@@ -19,8 +19,12 @@
 # reload), then once the bar has loaded again: no load error in the log ("is not a type", "no pill", "couldn't be made", a failed
 # configuration), and the pill still on the bar (ipc call bar pills). Then the files put back as they were
 # (and the bar reloaded with them). Exit 1 on a failure.
+# The bar runs with OSTROBAR_RELOAD=hot meanwhile (it would restart on a change otherwise: config "reload"),
+# and is restarted as usual at the end.
 set -u
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+restart OSTROBAR_RELOAD=hot >/dev/null 2>&1
+trap 'restart >/dev/null 2>&1' EXIT
 
 # the bar's pills as JSON, asked again until it answers (just after a start or a reload it says nothing
 # for a moment). Only the JSON line: in a C locale Quickshell writes a warning about it to stdout first.
@@ -71,7 +75,7 @@ PY
             gone)    mkdir -p "$SHELL_DIR/$(dirname "$rel")"; cp -p "$old/$rel" "$SHELL_DIR/$rel" ;;
         esac
     done < "$keep/diff"
-    restart >/dev/null 2>&1; sleep 6
+    restart OSTROBAR_RELOAD=hot >/dev/null 2>&1; sleep 6
     mapfile -t pills < <(pills_json | python3 -c 'import json,sys
 print("\n".join(sorted({p["type"] for p in json.load(sys.stdin)})))' 2>/dev/null)
     echo "${#pills[@]} pills on the old version; the update written in …"

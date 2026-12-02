@@ -55,6 +55,16 @@ ShellRoot {
              : b.vertical ? { x: b.edge === "right" ? sx + sw - b.width : sx, y: sy + sh - below - b.height }
              : { x: sx, y: sy };
     }
+    // changed files (an update): the bar starts again, unless config "reload" is "hot" (elements/Config.qml).
+    // reloadCompleted comes in the new bar, which runs fine even when the old one is never let go.
+    Connections {
+        target: Quickshell
+        function onReloadCompleted() {
+            if (Config.reload !== "restart") return;
+            Quickshell.inhibitReloadPopup();
+            Quickshell.execDetached(["sh", Quickshell.shellPath("elements/scripts/restart.sh"), "--after", "1.5"]);
+        }
+    }
     IpcHandler {
         target: "bar"
         // the keyboard to the bar on the focused monitor, or back (Super+B; Bar.qml)
