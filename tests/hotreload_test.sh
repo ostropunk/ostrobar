@@ -33,6 +33,15 @@ pills_json() {
     done
     return 1
 }
+# Quickshell can keep the old generation alive after a reload and never make the new one current: its
+# IPC then answers "Not ready to accept queries yet" for good, whatever the pill (seen in the VM after
+# hours of reloads; a reboot cleared it). That's the bar's state, not the code: say so and stop.
+stuck() {
+    ipc bar pills 2>&1 | grep -q "Not ready to accept queries" || return 1
+    echo "STOP the bar's IPC is stuck at \"Not ready to accept queries yet\" after a reload (Quickshell kept"
+    echo "     the old generation): not this code. Restart the bar (in the VM: reboot it) and run again."
+    exit 2
+}
 if [ "${1:-}" = --update ]; then
     old=${2:?"--update <old-dir>"}; [ -d "$old" ] || { echo "no folder $old"; exit 2; }
     keep=$(mktemp -d)
@@ -78,6 +87,7 @@ print("\n".join(sorted({p["type"] for p in json.load(sys.stdin)})))' 2>/dev/null
     wait_reload "$before" 2>/dev/null || echo "(no reload seen: is the bar running?)"
     sleep 3
     errs=$(log | tail -n +"$((mark + 1))" | grep -E "is not a type|no pill |couldn't be made|Failed to load configuration" | sort -u | head -5)
+    pills_json >/dev/null || stuck
     now=$(pills_json | python3 -c 'import json,sys; print(" ".join(sorted({p["type"] for p in json.load(sys.stdin)})))' 2>/dev/null)
     bad=0
     for pill in "${pills[@]}"; do
@@ -96,7 +106,7 @@ for p in json.load(sys.stdin):
     if p["type"] not in seen: seen.append(p["type"])
 print("\n".join(seen))' 2>/dev/null)
 fi
-[ ${#pills[@]} -gt 0 ] || { echo "FAIL no pills on the bar (is it running?)"; exit 1; }
+[ ${#pills[@]} -gt 0 ] || stuck || { echo "FAIL no pills on the bar (is it running?)"; exit 1; }
 
 bad=0
 for pill in "${pills[@]}"; do
@@ -117,6 +127,7 @@ for pill in "${pills[@]}"; do
     while IFS= read -r f; do cat "$keep/$n" > "$f"; touch -r "$keep/$n" "$f"; n=$((n + 1)); done < "$keep/list"
     rm -rf "$keep"; wait_reload "$before" 2>/dev/null; sleep 1
     if [ "$reloaded" = 0 ]; then echo "FAIL $pill: no reload seen"; bad=$((bad + 1)); continue; fi
+    [ "$there" = True ] || stuck
     if [ -n "$errs" ] || [ "$there" != True ]; then
         echo "FAIL $pill: ${errs:-not on the bar after the reload}"
         bad=$((bad + 1))
