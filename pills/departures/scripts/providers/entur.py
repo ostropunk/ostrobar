@@ -123,8 +123,8 @@ def search(query_text):
 
 
 TRIP = """
-query ($from: String!, $to: String!, $when: DateTime, $arriveBy: Boolean) {
-  trip(from: { place: $from }, to: { place: $to }, dateTime: $when, arriveBy: $arriveBy, numTripPatterns: 3) {
+query ($from: Location!, $to: Location!, $when: DateTime, $arriveBy: Boolean) {
+  trip(from: $from, to: $to, dateTime: $when, arriveBy: $arriveBy, numTripPatterns: 3) {
     tripPatterns {
       legs {
         mode realtime aimedStartTime expectedStartTime expectedEndTime
@@ -137,7 +137,10 @@ query ($from: String!, $to: String!, $when: DateTime, $arriveBy: Boolean) {
 
 
 def trip(origin, dest, when=None, mode="dep"):
-    variables = {"from": origin, "to": dest}
+    # (a place: its coordinates, which the planner walks from)
+    to = {"coordinates": {"latitude": dest["lat"], "longitude": dest["lon"]}, "name": dest["name"] or None} \
+        if isinstance(dest, dict) else {"place": dest}
+    variables = {"from": {"place": origin}, "to": to}
     target = None
     if when:
         t = dt.datetime.strptime(when, "%Y%m%d%H%M").astimezone()

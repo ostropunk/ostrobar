@@ -142,6 +142,24 @@ Singleton {
     }
     function setWalk(m) { cfg.walk = Math.max(0, Math.min(60, m)) }
 
+    // ───────── a trip to a place another pill sends (Share: a geo: URI, the map's "Send to…") ─────────
+    // The providers route to coordinates (departures.py: --to geo:…); the card opens on the trip.
+    // Without a stop yet, the place waits until one is chosen.
+    signal tripRequested()
+    property var placeWaiting: null
+    function tripToPlace(parcel) {
+        const p = Share.place(parcel.data);
+        if (!p) return null;
+        const name = p.label || parcel.label || L.t("the place");
+        const dest = { name: name, tripId: Share.geo(p.lat, p.lon, name).data };
+        if (hasStop) planTrip(dest); else placeWaiting = dest;
+        tripRequested();
+        return "";
+    }
+    onHasStopChanged: if (hasStop && placeWaiting) { planTrip(placeWaiting); placeWaiting = null }
+    Component.onCompleted: Share.accept("departures.trip", { types: ["geo"], label: () => L.t("Plan a trip"), icon: "tram",
+        receive: parcel => root.tripToPlace(parcel) })
+
     // keybind: qs -p ~/.config/quickshell/ostrobar ipc call departures toggle  (opens the card, keyboard ready)
     signal toggleRequested()
     IpcHandler {

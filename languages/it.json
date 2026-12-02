@@ -786,6 +786,8 @@
         "Save %1 s": "Salva %1 s",
         "Set up streaming now?": "Configurare la diretta ora?",
         "Stream ended": "Diretta terminata",
+        "Plan a trip": "Pianifica un viaggio",
+        "the place": "il luogo",
         "The bar's change didn't load": "La modifica alla barra non è stata caricata",
         "That isn't an RTMP address with a key (rtmp(s)://server/app/key): nothing kept.": "Non è un indirizzo RTMP con chiave (rtmp(s)://server/app/chiave): niente salvato.",
         "The Secret Service didn't take it: %1": "Il Secret Service non l’ha accettato: %1",

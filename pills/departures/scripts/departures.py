@@ -8,6 +8,8 @@ Standard library only, never crashes: every command prints exactly one JSON obje
   departures.py <provider> search --query "slussen"   find stops (to change stop, or a trip's destination)
   departures.py <provider> trip --from TRIPID --to TRIPID [--when YYYYMMDDHHMM --mode dep|arr]
                                                       the next journeys (default: leaving now)
+                  --to may be a place: a geo: URI (RFC 5870, "geo:59.3293,18.0686?q=Name", as Share's
+                  parcels carry them), handed to the provider as {"lat", "lon", "name"}
 
 A stop has two ids: "id" for its departures and "tripId" for trips (the same for most providers).
 Every answer carries the provider's "credits" (the texts and links the card shows, as its terms ask)
@@ -18,7 +20,8 @@ A provider is a module with:
           "identify": True if its terms want the app and a contact named in every request}
   departures(stop) → {"stopName", "departures": [...], "directions": [...], "stopDeviations": [...]}
   search(query)    → [{"name", "locality", "id", "tripId", "modes"}]
-  trip(origin, dest, when, mode) → {"journeys": [...], "mode", "target"}
+  trip(origin, dest, when, mode) → {"journeys": [...], "mode", "target"}   (dest: a tripId, or a place
+                   {"lat", "lon", "name"}: the provider routes there, or to the stop nearest it)
 in the shape providers/sl.py gives (the first one). get() below is for their HTTP requests,
 journeys() makes trip()'s answer from the journeys they found.
 """
@@ -28,6 +31,7 @@ import importlib.util
 import json
 import os
 import pathlib
+import re
 import sys
 import urllib.parse
 import urllib.request
@@ -105,6 +109,18 @@ def load(name):
     return mod
 
 
+def place(text):
+    """a geo: URI → {"lat", "lon", "name"} (a trip to a place), or None: it's a stop's tripId"""
+    m = re.match(r"^geo:(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)(?:,[^;?]*)?(?:;[^?]*)?(?:\?(.*))?$", text, re.I)
+    if not m:
+        return None
+    lat, lon = float(m.group(1)), float(m.group(2))
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        raise ValueError("a place outside the map")
+    q = re.search(r"(?:^|&)q=([^&]*)", m.group(3) or "")
+    return {"lat": lat, "lon": lon, "name": urllib.parse.unquote(q.group(1).replace("+", " "))[:200] if q else ""}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("provider", choices=PROVIDERS)
@@ -130,7 +146,13 @@ def main():
         elif a.cmd == "search":
             out(ok=True, **info, results=prov.search(a.query)[:8])
         else:
-            out(ok=True, **info, **prov.trip(a.origin, a.to, a.when, a.mode))
+            dest = place(a.to)
+            found = prov.trip(a.origin, dest or a.to, a.when, a.mode)
+            if dest and dest["name"]:     # the end called by the place's name (not "END" or a street address)
+                for j in found.get("journeys", []):
+                    if j.get("legs"):
+                        j["legs"][-1]["to"] = dest["name"]
+            out(ok=True, **info, **found)
     except SystemExit:
         raise
     except Exception as e:   # network down, a provider's hiccup, odd data: report, don't crash

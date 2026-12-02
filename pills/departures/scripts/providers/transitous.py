@@ -102,7 +102,9 @@ def search(query):
 
 
 def trip(origin, dest, when=None, mode="dep"):
-    params = {"fromPlace": origin, "toPlace": dest, "numItineraries": 3, "detailedTransfers": "false"}
+    # (a place: MOTIS takes "lat,lon" and walks from the nearest stops)
+    to = f"{dest['lat']},{dest['lon']}" if isinstance(dest, dict) else dest
+    params = {"fromPlace": origin, "toPlace": to, "numItineraries": 3, "detailedTransfers": "false"}
     target = None
     if when:
         t = dt.datetime.strptime(when, "%Y%m%d%H%M").astimezone()

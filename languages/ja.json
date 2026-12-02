@@ -792,6 +792,8 @@
         "Save %1 s": "%1 秒を保存",
         "Set up streaming now?": "今すぐ配信を設定しますか？",
         "Stream ended": "配信が終了しました",
+        "Plan a trip": "経路を調べる",
+        "the place": "その場所",
         "The bar's change didn't load": "バーの変更を読み込めませんでした",
         "That isn't an RTMP address with a key (rtmp(s)://server/app/key): nothing kept.": "キー付きの RTMP アドレスではありません（rtmp(s)://サーバー/アプリ/キー）：何も保存していません。",
         "The Secret Service didn't take it: %1": "Secret Service が受け付けませんでした：%1",

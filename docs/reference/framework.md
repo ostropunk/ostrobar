@@ -575,8 +575,9 @@ itself; commands get it as an argument, never through a shell (a `busctl` call e
 anew from its numbers (`Share.geo`), a link opened only if it's one web link.
 
 The bar's own receivers: **Copy** (the clipboard; a place as an OpenStreetMap link) and **Open in the
-browser** (a place on openstreetmap.org, or a web link). `qs … ipc call share targets <type>` lists who
-takes a type.
+browser** (a place on openstreetmap.org, or a web link). Pills' receivers so far: the map (`atlas.show`,
+shows a place), the phone (`phone.send`), departures (`departures.trip`: a trip to a place).
+`qs … ipc call share targets <type>` lists who takes a type.
 
 
 ## A Python pill's API

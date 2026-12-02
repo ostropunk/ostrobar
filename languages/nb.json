@@ -786,6 +786,8 @@
         "Save %1 s": "Lagre %1 s",
         "Set up streaming now?": "Sette opp strømming nå?",
         "Stream ended": "Strømmen er avsluttet",
+        "Plan a trip": "Planlegg en reise",
+        "the place": "stedet",
         "The bar's change didn't load": "Endringen i linjen ble ikke lastet",
         "That isn't an RTMP address with a key (rtmp(s)://server/app/key): nothing kept.": "Det er ikke en RTMP-adresse med nøkkel (rtmp(s)://server/app/nøkkel): ingenting lagret.",
         "The Secret Service didn't take it: %1": "Secret Service tok ikke imot den: %1",

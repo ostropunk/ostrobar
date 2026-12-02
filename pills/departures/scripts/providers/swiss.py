@@ -89,6 +89,12 @@ def search(query):
 
 
 def trip(origin, dest, when=None, mode_="dep"):
+    if isinstance(dest, dict):   # (no coordinates in connections: the station nearest the place)
+        near = [s for s in get(f"{API}/locations", {"x": dest["lat"], "y": dest["lon"], "type": "station"}).get("stations", [])
+                if s.get("id")]
+        if not near:
+            return journeys([], None, mode_)
+        dest = str(near[0]["id"])
     params = {"from": origin, "to": dest, "limit": 3}
     target = None
     if when:

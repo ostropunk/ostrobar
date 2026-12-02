@@ -163,6 +163,11 @@ CardPill {
             if (root.pinned) root.pinned = false;
             else { root.pin(); root.takeFocus() }
         }
+        // a place sent here (the map's "Send to…"): the trip page, open
+        function onTripRequested() {
+            if (!root.here) return;
+            root.stopSearch = false; root.page = 1; root.pin();
+        }
     }
     readonly property int pillWidth: pillRow.implicitWidth + Theme.px(20)
     readonly property int cardWidth: Theme.card("M")

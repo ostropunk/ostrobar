@@ -96,8 +96,10 @@ def search(query):
 
 
 def trip(origin, dest, when=None, mode="dep"):
-    params = {"type_origin": "any", "name_origin": origin, "type_destination": "any",
-              "name_destination": dest, "calc_number_of_trips": 3}
+    # (a place: EFA's coordinate form, longitude first)
+    params = {"type_origin": "any", "name_origin": origin, "calc_number_of_trips": 3,
+              "type_destination": "coord" if isinstance(dest, dict) else "any",
+              "name_destination": f"{dest['lon']:.6f}:{dest['lat']:.6f}:WGS84[dd.ddddd]" if isinstance(dest, dict) else dest}
     target = None
     if when:
         t = dt.datetime.strptime(when, "%Y%m%d%H%M")

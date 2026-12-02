@@ -786,6 +786,8 @@
         "Save %1 s": "Tallenna %1 s",
         "Set up streaming now?": "Asetetaanko lähetys nyt?",
         "Stream ended": "Lähetys päättyi",
+        "Plan a trip": "Suunnittele matka",
+        "the place": "paikka",
         "The bar's change didn't load": "Palkin muutos ei latautunut",
         "That isn't an RTMP address with a key (rtmp(s)://server/app/key): nothing kept.": "Tämä ei ole RTMP-osoite avaimella (rtmp(s)://palvelin/sovellus/avain): mitään ei tallennettu.",
         "The Secret Service didn't take it: %1": "Secret Service ei ottanut sitä vastaan: %1",
