@@ -155,9 +155,10 @@ setting, command and building block: [the reference](reference/).
   Folder names can't have dashes (they're QML module names).
 - **Equal rows don't rebuild.** A Repeater given a model equal to the old one does nothing, so
   `Config` puts a `revision` in every box's spec (a pill's settings file changed).
-- **Changed files restart the bar** (config `"reload"`, default `"restart"`): `shell.qml` runs
-  `elements/scripts/restart.sh --after 1.5` on Quickshell's `reloadCompleted`, which comes in the new
-  bar. For work on pills, `"reload": "hot"` (or `OSTROBAR_RELOAD=hot`) reloads in place;
+- **Changed files restart the bar** (config `"reload"`, default `"restart"`): `elements/Reloads.qml`
+  runs `elements/scripts/restart.sh --after 1.5` on Quickshell's `reloadCompleted`, which comes in the
+  new bar, and when the checkout's commit changes (read every 5 s from `.git`): git writes a merge's
+  files as new ones, and Quickshell's watcher missed a merge of pill files only (2026-12-03). For work on pills, `"reload": "hot"` (or `OSTROBAR_RELOAD=hot`) reloads in place;
   `tests/hotreload_test.sh` runs the bar that way.
 - **Quickshell's reload popup never shows** (`shell.qml` inhibits it on every reload, done or failed;
   a failed one is told in a notification of the bar's). The popup is an engine generation of its own,

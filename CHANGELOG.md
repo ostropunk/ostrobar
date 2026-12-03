@@ -7,7 +7,9 @@ What changed from one version to the next. The newest is first.
 - **Departures: a trip to a place.** The map's *Send to → Plan a trip* opens the departures card on the
   trip there; SL, Entur and Transitous route to the place itself, Swiss to the station nearest it.
 
-- **An update restarts the bar** instead of reloading it in place, the way that always loads cleanly.
+- **An update restarts the bar** instead of reloading it in place, the way that always loads cleanly;
+  a new commit in the bar's folder (a merge, a pull) restarts it too, even when Quickshell didn't see
+  the files change.
   Config `"reload": "hot"` keeps reloading in place, for working on pills. `commands/restart.sh` is now
   `elements/scripts/restart.sh` (the command stays).
 - **Keybinds no longer stop working after a reload**: Quickshell's "Config reloaded" popup, hidden under

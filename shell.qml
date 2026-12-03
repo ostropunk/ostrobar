@@ -55,30 +55,8 @@ ShellRoot {
              : b.vertical ? { x: b.edge === "right" ? sx + sw - b.width : sx, y: sy + sh - below - b.height }
              : { x: sx, y: sy };
     }
-    // changed files (an update): the bar starts again, unless config "reload" is "hot" (elements/Config.qml).
-    // Quickshell's own reload popup never shows: it runs as a second engine generation, and while there are
-    // two, `ipc` answers "Not ready to accept queries yet". It goes when its fade-out ends, and the fade runs
-    // only while its window gets frames: under the bar (an open panel over its corner) it can wait for good,
-    // and the bar's IPC with it (2026-12-02). A failed reload is told in a notification of the bar's instead.
-    Connections {
-        target: Quickshell
-        function onReloadCompleted() {
-            Quickshell.inhibitReloadPopup();
-            if (Config.reload === "restart")
-                Quickshell.execDetached(["sh", Quickshell.shellPath("elements/scripts/restart.sh"), "--after", "1.5"]);
-        }
-        property string lastFail: ""
-        property real lastFailAt: 0
-        function onReloadFailed(error) {
-            Quickshell.inhibitReloadPopup();
-            // (the bar keeps running as it was; a restart would load the broken file. One write can make
-            // Quickshell try twice: the same error again within 10 s isn't told again)
-            if (String(error) === lastFail && Date.now() - lastFailAt < 10000) return;
-            lastFail = String(error); lastFailAt = Date.now();
-            Quickshell.execDetached(["notify-send", "-a", "ostrobar", "-u", "critical", L.t("The bar's change didn't load"),
-                                     String(error).split("\n").slice(0, 6).join("\n")]);
-        }
-    }
+    // a change on disk (an update, a merge, your edit): the bar starts again, or reloads (config "reload")
+    Reloads {}
     IpcHandler {
         target: "bar"
         // the keyboard to the bar on the focused monitor, or back (Super+B; Bar.qml)
