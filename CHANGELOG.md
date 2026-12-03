@@ -8,8 +8,8 @@ What changed from one version to the next. The newest is first.
   trip there; SL, Entur and Transitous route to the place itself, Swiss to the station nearest it.
 
 - **An update restarts the bar** instead of reloading it in place, the way that always loads cleanly;
-  a new commit in the bar's folder (a merge, a pull) restarts it too, even when Quickshell didn't see
-  the files change.
+  for developers, `"watchCommits": true` restarts it on a new commit in its folder too (a merge
+  Quickshell's watcher missed).
   Config `"reload": "hot"` keeps reloading in place, for working on pills. `commands/restart.sh` is now
   `elements/scripts/restart.sh` (the command stays).
 - **Keybinds no longer stop working after a reload**: Quickshell's "Config reloaded" popup, hidden under

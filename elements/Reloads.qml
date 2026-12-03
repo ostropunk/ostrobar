@@ -8,10 +8,10 @@ import Quickshell.Io
 //
 // Two ways a change is seen:
 //  - Quickshell's reload: it watches the files it loaded and reloads when one is written in place.
-//  - the checkout's commit (a merge, a pull, an update): git writes the files it changes as new files,
-//    which Quickshell's watcher can miss (a merge of pill files only, 2026-12-03). The commit is read
-//    every 5 s (.git/HEAD and its branch, two small files; a worktree's .git file and packed-refs too);
-//    a new one restarts the bar (in "restart" mode only: working on pills, a commit alone changes nothing).
+//  - the checkout's commit, for developers (config "watchCommits": true, off by default): git writes the
+//    files a merge changes as new files, which Quickshell's watcher can miss (a merge of pill files only,
+//    2026-12-03). The commit is read every 5 s (.git/HEAD and its branch, two small files; a worktree's
+//    .git file and packed-refs too); a new one restarts the bar (in "restart" mode only).
 //
 // Quickshell's own reload popup never shows: it runs as a second engine generation, and while there are
 // two, `ipc` answers "Not ready to accept queries yet". It goes when its fade-out ends, and the fade runs
@@ -68,14 +68,14 @@ Scope {
         return packed ? packed.split(" ")[0] : "";
     }
     Timer {
-        interval: 5000; repeat: true; running: true; triggeredOnStart: true
+        interval: 5000; repeat: true; running: Config.watchCommits && Config.reload === "restart"; triggeredOnStart: true
         onTriggered: {
             const now = root.current();
             if (!now) return;
             if (!root.commit) { root.commit = now; return }
             if (now === root.commit) return;
             root.commit = now;
-            if (Config.reload === "restart") root.restart();
+            root.restart();
         }
     }
 }
