@@ -193,7 +193,7 @@
    "xdg-desktop-portal-gtk"
   ],
   "settings": [],
-  "kB": 140,
+  "kB": 130,
   "setup": "scripts/setup.py"
  },
  "music": {

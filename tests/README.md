@@ -1,5 +1,12 @@
 # Testing ostrobar changes
 
+Every check that passes or fails, in one command:
+
+```sh
+tests/run.sh              # quick: no running bar needed, ~10 s; the pre-commit hook runs it
+tests/run.sh vm --update /tmp/old   # in the test VM, with the bar running: reloads, restarts, glyphs, nothing moving
+```
+
 The bar reloads by itself when a file changes, so the quickest test is to save and look. These
 tools make the looking repeatable: the same screenshots before and after a change, compared pixel
 by pixel, with real pointer motion for hover.
@@ -22,6 +29,7 @@ the red overlay to see whether anything else did. Hands off the mouse while `sho
 
 | | |
 |---|---|
+| `run.sh [quick\|vm\|all] [--update <old-dir>]` | the checks below that pass or fail, grouped by where they can run; one line each, exit code = failures. `vm` refuses on a machine that isn't virtual (`OSTROBAR_TEST_HERE=1` overrides) |
 | `shots.sh <dir>` | the bar on every monitor, every card pill with a hover view (hovered with real motion), and the views only a keybind opens (calendar, alarms, launcher, music, SL, mail) |
 | `compare.sh <a> <b>` | the two sets compared, with red overlays in `<b>/diff/` |
 | `padding.py <bar.png> <pills.json>` | each pill's room left and right of what it shows, from the pixels; flags one off by 2 px or more (exit 1) |
@@ -89,6 +97,8 @@ depend on where a pill happens to sit.
 - **Renaming a singleton's properties** (`Theme.qml`, `Config.qml`, a backend) needs `restart`:
   a hot reload can leave parts of the bar on the old copy ("Unable to assign [undefined]").
   The notification history survives a restart (without the apps' buttons).
+- **A new uinput keyboard's first key** is often dropped by GTK windows (the portal's file dialog):
+  a lost Esc there is the test, not the bar. `wtype` doesn't reach them at all.
 - **Lock keys.** `wtype` can't change Caps or Num Lock (its virtual keyboard has its own state).
   `presskey.py 58 2` can: twice on one device, so you end where you started.
 - **Screenshots shown scaled down.** Don't read positions off a wide screenshot. Use `pill`, or

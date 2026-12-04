@@ -1,0 +1,73 @@
+# Decisions
+
+The choices that shape ostrobar, each with why, so they aren't argued again by accident. A new
+lasting decision gets a line here when it's made; the rules that follow from them are in
+[developing.md](../developing.md#the-rules).
+
+## The bar and your files
+
+- **The program is a git clone, everything of yours is outside it** (2026-11-22). The clone sits in
+  `~/.config/quickshell/ostrobar` and is never edited by hand; your `config.json` (and later your own
+  pills and themes) live in `~/.config/ostrobar/`. So an update never meets your changes, and your
+  dotfiles hold only what's yours.
+- **`config.default.json` is never written; your `config.json` holds only what you change** (2026-11-22).
+  The bar reads yours over the defaults, keeps the last good one, and tells you what's wrong in yours
+  (the ⚠ pill) instead of failing.
+- **A user install holds only what it uses** (2026-12-01): the core always; a pill's folder only while
+  a layout names it (gone at the next start after it's taken off, never while it's on). Docs, tests and
+  devtools only with `--docs` / `--dev`. Packages the installer put there for a pill are offered for
+  removal once, never ones that were there before. Translations are central (`languages/`) for now.
+- **Changed files restart the bar** (2026-12-03, `"reload": "restart"`): Quickshell's own watcher
+  missed files git wrote as new ones, and its reload popup could leave the bar's IPC stuck. A restart is
+  always whole. Hot reload stays as a developer's choice (`"reload": "hot"`).
+
+## How it's built
+
+- **A pill stands alone** (2026-11-21): only the bar, `elements/`, `themes/` and `languages/`; pills
+  reach each other through hooks and sharing, and work without each other. A pill can then be added,
+  removed or downloaded on its own.
+- **What the bar needs of the compositor goes through one element** (`elements/Compositor.qml`,
+  2026-12-04), so another compositor is one adapter, not a search through the code.
+- **Fix it for every pill, with a test** (2026-11-27): one fix in the framework instead of one per
+  pill, and a check that fails if it comes back. Text too: fallback fonts and any script.
+- **Panel or card is a setting, not the pill's code** (2026-11-27): every card pill works both ways.
+- **Wait for the event, not for a while** (2026-11-26): timers only for what's about time; a guessed
+  delay works on one machine only.
+- **Alarms and timers are systemd timers** (2026-11-21): they fire even with the bar stopped, and
+  survive a restart.
+- **The keyring through one element** (`elements/scripts/secretservice.py`, 2026-12-02): a locked
+  keyring once left a lookup waiting for good.
+
+## Sharing between pills and the system
+
+- **A parcel in a standard format** (2026-12-02): a place is a `geo:` URI (RFC 5870), then
+  `text/plain`, `text/uri-list`; later iCalendar and GPX. The bar never parses a parcel; senders pack,
+  receivers check. A receiver gives back a receipt, so the sender can later ask about or withdraw it.
+- **Nothing from outside acts by itself**: an incoming parcel is shown or asked about, never acted on.
+- **System standards at the edges**: the map is the system's `geo:` handler, phones through KDE Connect,
+  `xdg-open` for the rest, geoclue for where you are. `Share.qml` only where no system standard
+  exists (pill to pill inside the bar).
+
+## Outside services
+
+- **Free, keyless, swappable providers** (2026-11-21): weather, departures, map tiles, search and
+  routing are each a provider chosen in `config.json`, behind the same JSON shape. Keys, where a
+  provider needs one, go to the keyring, never into config.
+- **Each service's terms are kept**: an identifying User-Agent with a contact page
+  (`elements/identity.json`), attribution shown, rate limits (Nominatim 1 request/s, no
+  search-as-you-type there), no personal data in requests. Services that require a contact page stay
+  off without one.
+- **Dark maps are darkened OSM tiles** (2026-12-02, a shader): the dark basemaps that looked right
+  started requiring an API key.
+
+## Accessibility
+
+- **The bar and its own pills support it; nobody else's pill is refused for it** (2026-11-27). Most
+  of it comes free from the elements; the tools report, they don't gate.
+- **A state is never told by colour alone, and motion can be turned off** (2026-11-26).
+
+## Docs and project
+
+- **Docs by kind** ([Diátaxis](https://diataxis.fr)): tutorials, how-to, reference, explanation; what
+  something does and how apart from its specs (memory, packages, versions).
+- **Only what may be redistributed** comes in from elsewhere, with its licence in `THIRD-PARTY.md`.

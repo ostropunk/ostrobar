@@ -12,6 +12,11 @@ setting, command and building block: [the reference](reference/).
 
 ## The rules
 
+- **Fix it for every pill, and keep it fixed.** A fix to how things look or behave goes where every
+  pill gets it, now and later (`elements/`, `CardPill`, `Theme`), not into the one pill where it showed
+  up; and it comes with a check in `tests/` that fails if it ever comes back (`layout_test.py`,
+  `rowarea_test.py`, `tabrow_test.sh` are such checks). Text included: try fallback fonts, other
+  scripts and the user's own font, not only the bar's icons.
 - **A pill stands alone.** It needs only the bar itself and what's shared (`elements/`, `themes/`,
   `languages/`), never another pill's files, state or backend. Pills use each other only through
   [hooks](reference/framework.md#hooks), and work without the other pill. Something two
@@ -45,6 +50,13 @@ setting, command and building block: [the reference](reference/).
   for an action). A pill's own row is read by the text it shows; an icon-only button of its own needs `a11ySpeaks`
   + `Accessible.name`; a card with nothing to step to an `accessibleSummary` (weather). Check with `ipc call bar navAudit` (Qt keeps hidden items in the tree: a closed
   card's buttons would be read out). `elements/A11y.qml` puts it together; `tests/a11y_tree.py` shows the result.
+  This holds for the bar and the pills that come with it. Someone else's pill is never refused for
+  it: most of it comes free from the elements, and the tools (`devtools/check-pill.py`, `navAudit`)
+  report, they don't block.
+- **Panel or card is the user's choice.** Every card pill works both as a card (grown out of its box,
+  beside the tabs) and as a panel (below the bar): its heading, header buttons, keyboard and sizes,
+  either way. `peekStyle` / `fullStyle` in a pill's code are only its default; build card features
+  that don't depend on the style (`CardHeading`, `CardHeaderRow` adapt to it).
 - **A field for a secret** (password, PIN, token) has `echoMode: TextInput.Password`: dots on screen, and
   Qt's "password text" role, so screen readers neither say nor log what's typed, and nothing on the
   accessibility bus gets its text. An accessible name never carries a secret. `tests/secret_fields.py`
@@ -191,6 +203,12 @@ setting, command and building block: [the reference](reference/).
 
 ## Testing
 
+- `tests/run.sh`: every check that passes or fails, in one command. `quick` (the default, ~10 s, no
+  running bar needed) before every commit: `devtools/git-hooks/pre-commit` runs it (install:
+  `cp devtools/git-hooks/pre-commit "$(git rev-parse --git-common-dir)/hooks/"`). `vm` (with the bar
+  running, on a test machine only: it restarts the bar and moves the pointer) before every merge into a
+  bar someone uses, with `--update <old-dir>` holding the tree being updated from
+  ([hotreload_test.sh](../tests/README.md#the-tools)).
 - `tests/`: screenshots of the bar and every card before and after a change, compared pixel
   by pixel, with real pointer motion for hover, and where every pill is (`ipc call bar pills`).
   How to use it, and what fools a test: [tests/README.md](../tests/README.md).

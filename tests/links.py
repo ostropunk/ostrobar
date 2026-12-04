@@ -15,8 +15,12 @@ def slugs(path):
         out.add(t if n==0 else f"{t}-{n}")
     return out
 bad=0
-for f in glob.glob(os.path.join(root,'**/*.md'), recursive=True):
-    if 'CONTINUE.md' in f or '/.git/' in f: continue
+files=glob.glob(os.path.join(root,'**/*.md'), recursive=True)
+files+=glob.glob(os.path.join(root,'.claude/rules/**/*.md'), recursive=True)
+files+=glob.glob(os.path.join(root,'.claude/skills/**/*.md'), recursive=True)
+for f in files:
+    # local notes (never committed) and other checkouts are not the docs
+    if os.path.basename(f) in ('CONTINUE.md','STATE.md','CLAUDE.local.md') or '/.git/' in f: continue
     text=open(f).read()
     text=re.sub(r'```.*?```','',text,flags=re.S)
     for m in re.finditer(r'\]\(([^)\s]+)\)', text):

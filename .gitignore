@@ -2,3 +2,6 @@ __pycache__/
 config.json
 /pillset/Imports.qml
 /tmp/
+.claude/worktrees/
+.claude/settings.local.json
+CLAUDE.local.md

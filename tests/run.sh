@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Run the checks as one command, by where they can run.
+#
+#     tests/run.sh [quick]              the checks that need no running bar (~10 s): run before every commit
+#                                       (the git pre-commit hook in devtools/git-hooks/ does)
+#     tests/run.sh vm [--update DIR]    with the bar running, on a test machine (a VM): every pill reloads
+#                                       (--update DIR: also an update from the older tree in DIR arriving),
+#                                       changed files restart the bar, text sized right, nothing moves
+#                                       while a card opens. Run it before every merge into a bar people use.
+#     tests/run.sh all [--update DIR]   both
+#
+# Each check prints one line, ok or FAIL with its last output; the exit code is the number of failures.
+# vm refuses to run outside a virtual machine (it restarts the bar and moves the pointer);
+# OSTROBAR_TEST_HERE=1 runs it anyway.
+cd "$(dirname "$(readlink -f "$0")")/.." || exit 1
+
+fails=0
+check() {
+    local out rc
+    out=$("$@" 2>&1); rc=$?
+    if [ $rc -eq 0 ]; then
+        printf 'ok    %s\n' "$*"
+    else
+        printf 'FAIL  %s\n' "$*"
+        printf '%s\n' "$out" | tail -n 15 | sed 's/^/      /'
+        fails=$((fails + 1))
+    fi
+}
+
+quick() {
+    for t in structure links names layout rowarea compositor files secret_fields; do
+        [ -f "tests/$t.py" ] && check python3 "tests/$t.py" || check python3 "tests/${t}_test.py"
+    done
+    for t in configtext contrast imports install plural secretservice apply; do
+        check python3 "tests/${t}_test.py"
+    done
+    if command -v node >/dev/null; then
+        for t in cardnav clipsecret configqml share; do check node "tests/${t}_test.js"; done
+    else
+        echo 'skip  node tests (node not installed)'
+    fi
+    if command -v qml6 >/dev/null || [ -x /usr/lib/qt6/bin/qml ]; then
+        check sh tests/tabrow_test.sh
+    else
+        echo 'skip  tabrow_test.sh (qml6 not installed)'
+    fi
+    check python3 devtools/docs.py --check
+    check python3 devtools/catalog.py --check
+    check python3 devtools/lang-check.py
+}
+
+vm() {
+    if [ "${OSTROBAR_TEST_HERE:-}" != 1 ] && [ "$(systemd-detect-virt 2>/dev/null)" = none ]; then
+        echo 'run.sh vm: this is not a virtual machine; these tests restart the bar and move the pointer.' >&2
+        echo '           Run them in the test VM, or set OSTROBAR_TEST_HERE=1.' >&2
+        exit 2
+    fi
+    check bash tests/hotreload_test.sh
+    [ -n "$update" ] && check bash tests/hotreload_test.sh --update "$update"
+    check bash tests/autorestart_test.sh
+    check bash tests/glyphs.sh
+    check bash tests/still_test.sh
+}
+
+tier=${1:-quick}; shift 2>/dev/null
+update=
+[ "${1:-}" = --update ] && update=${2:?--update needs a folder}
+
+case "$tier" in
+    quick) quick ;;
+    vm)    vm ;;
+    all)   quick; vm ;;
+    *)     sed -n '2,15p' "$0"; exit 2 ;;
+esac
+[ $fails -eq 0 ] && echo "all passed" || echo "$fails failed"
+exit $fails

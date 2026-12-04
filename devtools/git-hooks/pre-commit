@@ -1,0 +1,13 @@
+#!/bin/sh
+# The quick checks before every commit (tests/run.sh quick, ~10 s). Skip once with `git commit --no-verify`.
+# Install: cp devtools/git-hooks/pre-commit "$(git rev-parse --git-common-dir)/hooks/"
+# (one copy serves every worktree; it runs the checks of the tree being committed.)
+top=$(git rev-parse --show-toplevel) || exit 1
+# git's variables for this commit (GIT_INDEX_FILE …) would steer the tests' own git commands
+# (a scratch clone) into this repository: leave them out.
+unset $(git rev-parse --local-env-vars)
+[ -x "$top/tests/run.sh" ] || exit 0
+out=$("$top/tests/run.sh" quick 2>&1) && exit 0
+printf '%s\n' "$out" | grep -v '^ok ' >&2
+echo "pre-commit: checks failed (tests/run.sh quick); commit with --no-verify to skip." >&2
+exit 1

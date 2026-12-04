@@ -25,6 +25,12 @@ import sys
 import tempfile
 from pathlib import Path
 
+# Run from a git hook, git's own variables point every git command (the scratch clone's too) at the
+# repository being committed: its index was emptied that way. The test's git commands find their
+# repositories themselves.
+for _k in subprocess.run(["git", "rev-parse", "--local-env-vars"], capture_output=True, text=True).stdout.split():
+    os.environ.pop(_k, None)
+
 HERE = Path(__file__).resolve().parents[1]
 CONFIG = """// test
 {
