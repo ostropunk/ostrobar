@@ -12,5 +12,6 @@ Code the bar and the pills share, run or imported (nothing here is for running b
 - `secretservice.py`: the keyring (secret-tool): `has` (never asks to unlock), `secret`/`get` (gives up after a wait). Pills don't run `secret-tool lookup` themselves (tests/secretservice_test.py)
 - `pickfiles.py`: the file chooser (attachments)
 - `restart.sh`: restarts the bar through Hyprland (`commands/restart.sh`, and the bar itself after its files changed: config `"reload"`)
+- `barlog.sh`: the bar's start and restart log, `~/.local/state/ostrobar/restarts.log`, while config `"logRestarts"` is on (why it restarted; a bar that ended with no restart: a crash); `devtools/restarts.sh` reads it
 - `terminal.sh`: your terminal, or the first one installed
 - `capture-plugin.sh`: the capture plugin (ostrobar-capture): built, built again for a new Hyprland, loaded (config `"captures"`)

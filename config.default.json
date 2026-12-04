@@ -42,6 +42,9 @@
     // for developing the bar: true restarts it when its folder's git commit changes (a merge or a
     // checkout; Quickshell can miss files git writes). Read every 5 s, so off unless you need it.
     "watchCommits": false,
+    // for developing the bar: true logs every start and restart of the bar, and why, and a bar that
+    // stopped with no restart (a crash); devtools/restarts.sh shows the log.
+    "logRestarts": false,
     // true: resting the pointer on a pill opens its card for a look (it closes as you move away);
     // false: cards open only on a click. Also in the ⚙ settings card.
     "hoverPeek": true,

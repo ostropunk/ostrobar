@@ -4,6 +4,12 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **For developers: a log of the bar's starts and restarts**, and why (config `"logRestarts": true`,
+  off by default; `devtools/restarts.sh` shows it): files changed, a new commit, `commands/restart.sh`.
+  A bar that stopped with no restart (a crash, a kill) is logged at the next start, with the signal
+  and Quickshell's crash report when it wrote one. A bar started with `OSTROBAR_*` settings in its environment keeps
+  them when it restarts itself.
+
 - **Departures: a trip to a place.** The map's *Send to → Plan a trip* opens the departures card on the
   trip there; SL, Entur and Transitous route to the place itself, Swiss to the station nearest it.
 

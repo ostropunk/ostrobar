@@ -20,15 +20,35 @@ import Quickshell.Io
 Scope {
     id: root
 
-    function restart() {
-        Quickshell.execDetached(["sh", Quickshell.shellPath("elements/scripts/restart.sh"), "--after", "1.5"]);
+    // reason: for the bar's start and restart log (elements/scripts/barlog.sh,
+    // ~/.local/state/ostrobar/restarts.log), which also tells a bar that ended with no restart (a crash)
+    function restart(reason) {
+        Quickshell.execDetached(["sh", Quickshell.shellPath("elements/scripts/restart.sh"), "--after", "1.5",
+                                 "--reason", reason]);
+    }
+    // every start (and a hot reload: a second start of the same process), while config "logRestarts" is
+    // on. Off, nothing runs; only a mark left from when it was on (restart.sh can't read the config:
+    // barlog.sh keeps restarts.on while logging is on) is taken away, which logs "off" once
+    function barlog(event) {
+        Quickshell.execDetached(["sh", Quickshell.shellPath("elements/scripts/barlog.sh"), event, String(Quickshell.processId)]);
+    }
+    Component.onCompleted: if (Config.logRestarts) barlog("start")
+    Connections {
+        target: Config
+        function onLogRestartsChanged() { if (Config.logRestarts) root.barlog("start"); else mark.reload() }
+    }
+    FileView {
+        id: mark
+        path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/ostrobar/restarts.on"
+        printErrors: false
+        onLoaded: if (!Config.logRestarts) root.barlog("off")
     }
 
     Connections {
         target: Quickshell
         function onReloadCompleted() {
             Quickshell.inhibitReloadPopup();
-            if (Config.reload === "restart") root.restart();
+            if (Config.reload === "restart") root.restart("files changed (Quickshell reloaded them)");
         }
         property string lastFail: ""
         property real lastFailAt: 0
@@ -74,8 +94,8 @@ Scope {
             if (!now) return;
             if (!root.commit) { root.commit = now; return }
             if (now === root.commit) return;
+            root.restart("new commit " + root.commit.slice(0, 7) + " → " + now.slice(0, 7));
             root.commit = now;
-            root.restart();
         }
     }
 }

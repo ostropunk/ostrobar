@@ -10,6 +10,11 @@
 - **An icon is `?`**: the theme lacks that icon, or the font doesn't have the glyph.
 - **Restart the bar**: `commands/restart.sh` (it starts it through Hyprland, with Hyprland's
   environment; the notification history survives). Editing files needs no restart.
+- **The bar seems to restart by itself**: turn on `"logRestarts": true` in your config, then
+  `devtools/restarts.sh` says when and why (files changed, a new commit, `commands/restart.sh`);
+  `ended` is a bar that stopped with no restart, a crash or a kill (with the crash's signal and the
+  folder of Quickshell's crash report, its stack trace and log, when it wrote one). A bar that blinks but keeps running isn't
+  restarting: the log shows no new start.
 - **An app doesn't follow the theme**: check its set-up and when it changes in
   [the themed apps](../reference/theme-apps.md). A config file of your own where the bar wants a
   link is left alone, and the log says so.

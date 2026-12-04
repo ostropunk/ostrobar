@@ -8,6 +8,7 @@ For working on ostrobar, not for using it ([docs/developing.md](../docs/developi
 - `contrast.py`: how readable each theme is
 - `logo.py`: the logo, `docs/images/logo/` (an SVG for every theme) and the text `commands/fetch.py`
   prints on its pill; run it after adding or changing a theme (`--check`: out of date?)
+- `restarts.sh`: the bar's starts and restarts, and why, and crashes (config `"logRestarts": true` writes the log; `--crashes`, `-f`)
 - `check-pill.py <pill>`: how a pill does with the keyboard and a screen reader
 - `demo/`: records the demo video
 

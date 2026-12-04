@@ -318,6 +318,9 @@ Singleton {
     // a developer's: restart when the bar folder's git commit changes (a merge Quickshell's watcher missed);
     // read every 5 s, so off unless asked for (OSTROBAR_WATCH_COMMITS=1 in the environment too: the test)
     readonly property bool watchCommits: Quickshell.env("OSTROBAR_WATCH_COMMITS") === "1" || data.watchCommits === true
+    // a developer's: log the bar's starts and restarts, and why (elements/scripts/barlog.sh; read with
+    // devtools/restarts.sh). OSTROBAR_LOG_RESTARTS=1 in the environment too (the test)
+    readonly property bool logRestarts: Quickshell.env("OSTROBAR_LOG_RESTARTS") === "1" || data.logRestarts === true
     readonly property bool keyboardVim: data.keyboardVim === true
     // Super+B starts on: "last" (where you left off), "left", "center", "right", or a pill's name
     readonly property string keyboardStart: typeof data.keyboardStart === "string" && data.keyboardStart ? data.keyboardStart : "last"

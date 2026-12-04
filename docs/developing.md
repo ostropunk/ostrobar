@@ -161,6 +161,9 @@ setting, command and building block: [the reference](reference/).
   commit changes (read every 5 s from `.git`): git writes a merge's files as new ones, and Quickshell's
   watcher missed a merge of pill files only (2026-12-03). For work on pills, `"reload": "hot"` (or `OSTROBAR_RELOAD=hot`) reloads in place;
   `tests/hotreload_test.sh` runs the bar that way.
+  With `"logRestarts": true` (a developer's setting, off by default) every start and restart goes in
+  `~/.local/state/ostrobar/restarts.log` with its reason (`elements/scripts/barlog.sh`); a start after
+  a bar that ended with no restart logs it as `ended`. `devtools/restarts.sh` shows it (`--crashes`, `-f`).
 - **Quickshell's reload popup never shows** (`shell.qml` inhibits it on every reload, done or failed;
   a failed one is told in a notification of the bar's). The popup is an engine generation of its own,
   and while there are two, `ipc` answers "Not ready to accept queries yet". It goes when its fade-out
