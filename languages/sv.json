@@ -1446,11 +1446,14 @@
         "the laptop's battery, shown only on a computer that has one.": "laptopens batteri, visas bara på en dator som har ett.",
         "the screen's brightness and the keyboard's light, shown only where there's one (a laptop).": "skärmens ljusstyrka och tangentbordets belysning, visas bara där det finns (en laptop).",
         "ostrobar has an update": "ostrobar har en uppdatering",
-        "What's new (%1):": "Nytt (%1):",
         "ostrobar's folder has changes of its own, so it isn't updated by itself: git pull in %1": "ostrobars mapp har egna ändringar, så den uppdateras inte av sig själv: git pull i %1",
         "ostrobar is up to date": "ostrobar är uppdaterad",
         "ostrobar isn't updated through git here": "ostrobar uppdateras inte genom git här",
         "Couldn't check for an update of ostrobar": "Kunde inte se efter en uppdatering av ostrobar",
-        "ostrobar's update didn't go through": "Uppdateringen av ostrobar gick inte igenom"
+        "ostrobar's update didn't go through": "Uppdateringen av ostrobar gick inte igenom",
+        "What's new": "Nyheter",
+        "ostrobar was updated": "ostrobar har uppdaterats",
+        "What's new in ostrobar": "Nytt i ostrobar",
+        "Nothing new in the changelog: the changes are under the hood.": "Inget nytt i ändringsloggen: ändringarna är under huven."
     }
 }

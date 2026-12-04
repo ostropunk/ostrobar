@@ -1446,11 +1446,14 @@
         "the laptop's battery, shown only on a computer that has one.": "a bateria do portátil, só aparece num computador que a tem.",
         "the screen's brightness and the keyboard's light, shown only where there's one (a laptop).": "o brilho do ecrã e a luz do teclado, só onde existem (um portátil).",
         "ostrobar has an update": "Há uma atualização do ostrobar",
-        "What's new (%1):": "Novidades (%1):",
         "ostrobar's folder has changes of its own, so it isn't updated by itself: git pull in %1": "A pasta do ostrobar tem alterações próprias, por isso não se atualiza sozinha: git pull em %1",
         "ostrobar is up to date": "O ostrobar está atualizado",
         "ostrobar isn't updated through git here": "Aqui o ostrobar não é atualizado pelo git",
         "Couldn't check for an update of ostrobar": "Não foi possível procurar uma atualização do ostrobar",
-        "ostrobar's update didn't go through": "A atualização do ostrobar não foi concluída"
+        "ostrobar's update didn't go through": "A atualização do ostrobar não foi concluída",
+        "What's new": "Novidades",
+        "ostrobar was updated": "O ostrobar foi atualizado",
+        "What's new in ostrobar": "Novidades do ostrobar",
+        "Nothing new in the changelog: the changes are under the hood.": "Nada de novo no registo de alterações: as mudanças são internas."
     }
 }

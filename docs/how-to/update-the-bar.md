@@ -7,11 +7,16 @@ so an update never touches them.
 ## When the bar tells you
 
 About two minutes after the bar starts, and then every 12 hours, it asks the repository it came from
-whether there's a newer version. When there is, a notification says so, with the newest changes:
+whether there's a newer version. When there is, a notification says so, with the headlines of what's
+new in it:
 
-1. Click **Update** in the notification.
-2. The bar puts the new version in and starts again a moment later. Your notifications and settings
+1. To read more first, click **What's new**: a window shows those changes in full, with links to
+   the guides about them. Esc closes it; Enter, or its **Update**, updates.
+2. Click **Update** in the notification.
+3. The bar puts the new version in and starts again a moment later. Your notifications and settings
    stay.
+4. Once it's back, a notification "ostrobar was updated" lists what came in; its **What's new** opens
+   the same window. You get this one after a `git pull` by hand too.
 
 Each new version is told once. Closing the notification leaves it for later: the next newer version
 is told again, and you can always update yourself (below).
@@ -23,6 +28,8 @@ If the update doesn't go through, a notification says why, and the bar stays on 
 - `ostrobar barUpdates check`: looks now and tells what it found (up to date, an update, or why it
   couldn't look).
 - `ostrobar barUpdates update`: puts an update in now, as **Update** in the notification does.
+- `ostrobar barUpdates news`: the **What's new** window: of the update waiting, or else of the last
+  one that came in.
 - By hand, in a terminal: `git -C ~/.config/quickshell/ostrobar pull --ff-only`. The bar starts
   again by itself once its files change.
 
@@ -30,7 +37,7 @@ If the update doesn't go through, a notification says why, and the bar stays on 
 
 The bar only moves forward to the new version. It leaves the folder alone when you changed files in
 it or made commits of your own there: then the notification says to update by hand, and the merge is
-yours. It does nothing on a copy that isn't a git clone, or one that follows no branch.
+yours. Its **What's new** still shows what the new version brings. It does nothing on a copy that isn't a git clone, or one that follows no branch.
 
 ## Turn it off
 

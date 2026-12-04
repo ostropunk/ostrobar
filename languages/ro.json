@@ -1446,11 +1446,14 @@
         "the laptop's battery, shown only on a computer that has one.": "bateria laptopului, apare doar pe un calculator care are una.",
         "the screen's brightness and the keyboard's light, shown only where there's one (a laptop).": "luminozitatea ecranului și lumina tastaturii, apar doar unde există (un laptop).",
         "ostrobar has an update": "Există o actualizare pentru ostrobar",
-        "What's new (%1):": "Noutăți (%1):",
         "ostrobar's folder has changes of its own, so it isn't updated by itself: git pull in %1": "Dosarul ostrobar are modificări proprii, deci nu se actualizează singur: git pull în %1",
         "ostrobar is up to date": "ostrobar este la zi",
         "ostrobar isn't updated through git here": "Aici ostrobar nu se actualizează prin git",
         "Couldn't check for an update of ostrobar": "Nu s-a putut căuta o actualizare pentru ostrobar",
-        "ostrobar's update didn't go through": "Actualizarea ostrobar nu a reușit"
+        "ostrobar's update didn't go through": "Actualizarea ostrobar nu a reușit",
+        "What's new": "Noutăți",
+        "ostrobar was updated": "ostrobar a fost actualizat",
+        "What's new in ostrobar": "Noutăți în ostrobar",
+        "Nothing new in the changelog: the changes are under the hood.": "Nimic nou în jurnalul de modificări: schimbările sunt sub capotă."
     }
 }

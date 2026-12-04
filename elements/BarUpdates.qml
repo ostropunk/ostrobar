@@ -10,25 +10,116 @@ import Quickshell.Io
 // one with changes or commits of its own (the notification says to update it by hand).
 // Config "checkUpdates": false turns it off. Each check asks the server (GitHub for most): it sees your
 // address, as any `git pull` does; nothing else is sent.
+// What's new: the notification lists the headlines of the changelog's new entries (or, without any, the
+// commits' subjects), and its "What's new" opens them in full (elements/WhatsNew.qml), with Update. After
+// the bar's folder moved on (this update, or a git pull by hand), the first start tells what came in the
+// same way (only forward, and only when the changelog has something new: a step back or another branch
+// says nothing). That reads the folder alone, so it's on with "checkUpdates" false too.
 // OSTROBAR_UPDATE_CHECK=<seconds> in the bar's environment: the first check after that long, then that
 // often (the tests).
 Scope {
     id: root
     readonly property string script: Quickshell.shellPath("elements/scripts/barupdate.sh")
+    readonly property string news: Quickshell.shellPath("elements/scripts/whatsnew.py")
     readonly property int every: Number(Quickshell.env("OSTROBAR_UPDATE_CHECK")) || 0
     // the last check: "" (none yet), "none", "failed", "current", "behind" or "changed"
     property string state: ""
     property int count: 0                   // new commits
     property string upstream: ""            // the newest one
-    property var subjects: []               // their first lines, up to 5
+    property var subjects: []               // what's new: the changelog's headlines, or the commits' subjects
     property string message: ""             // why a check failed
     property bool loud: false               // this check was asked for: tell its result whatever it is
 
-    StateFile { name: "barupdates.json"; JsonAdapter { id: saved; property string told: "" } }
+    StateFile {
+        name: "barupdates.json"
+        JsonAdapter {
+            id: saved
+            property string told: ""        // the newest upstream commit told in a notification
+            property string seen: ""        // the commit the bar last started on
+            property string from: ""        // the one before it, when it moved forward (what's new since)
+        }
+        onLoaded: head.running = true
+        onLoadFailed: head.running = true
+    }
 
     Timer { interval: (root.every || 120) * 1000; running: Config.checkUpdates; onTriggered: root.check(false) }
     Timer { interval: (root.every || 12 * 3600) * 1000; repeat: true; running: Config.checkUpdates; onTriggered: root.check(false) }
 
+    // ── after an update: what came in ──
+    Process {
+        id: head
+        command: ["git", "-C", Quickshell.shellDir, "rev-parse", "HEAD"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const now = text.trim();
+                if (!now) return;
+                if (saved.seen && saved.seen !== now) {
+                    updated.from = saved.seen;
+                    updated.lines = [];
+                    updated.command = ["python3", root.news, saved.seen, now, "--headlines"];
+                    updated.running = true;
+                }
+                saved.seen = now;
+            }
+        }
+    }
+    Process {
+        id: updated
+        property string from: ""
+        property var lines: []
+        stdout: SplitParser { onRead: line => { if (line.trim()) updated.lines.push(line) } }
+        onExited: {
+            if (lines.length === 0) return;        // a step back, another branch, nothing for users
+            saved.from = from;
+            told.command = ["notify-send", "-a", "ostrobar", "-p", "-i", "system-software-update",
+                            "-A", "news=" + L.t("What's new"), L.t("ostrobar was updated"), root.bullets(lines)];
+            told.running = true;
+        }
+    }
+    Process {
+        id: told
+        stdout: SplitParser { onRead: line => { if (line.trim() === "news") root.showNews(saved.from, saved.seen, false) } }
+    }
+
+    // up to 5 lines as a list, "…" for more
+    function bullets(lines) {
+        return lines.slice(0, 5).map(s => "• " + s).join("\n") + (lines.length > 5 ? "\n…" : "");
+    }
+
+    // ── the "What's new" window: the changelog's entries from one commit to another, in full ──
+    // (made only while it shows, from its file's path: see elements/WhatsNew.qml)
+    property bool newsShown: false
+    property string newsText: ""
+    property bool newsOffer: false
+    LazyLoader { id: window; active: root.newsShown; source: Quickshell.shellPath("elements/WhatsNew.qml") }
+    Binding { when: window.item !== null; target: window.item; property: "title"; value: L.t("What's new in ostrobar") }
+    Binding { when: window.item !== null; target: window.item; property: "text"; value: root.newsText }
+    Binding { when: window.item !== null; target: window.item; property: "offerUpdate"; value: root.newsOffer }
+    Connections {
+        target: window.item
+        ignoreUnknownSignals: true
+        function onUpdate() { root.update() }
+        function onDismissed() { root.newsShown = false }
+    }
+    function showNews(from, to, offerUpdate) {
+        if (!from || !to || full.running) return;
+        full.offer = offerUpdate;
+        full.command = ["python3", root.news, from, to];
+        full.running = true;
+    }
+    Process {
+        id: full
+        property bool offer: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.newsText = text.trim() || L.t("Nothing new in the changelog: the changes are under the hood.");
+                root.newsOffer = full.offer;
+                root.newsShown = true;
+            }
+        }
+    }
+
+    // ── the check ──
     function check(asked) {
         if (checker.running) return;
         loud = asked;
@@ -46,7 +137,7 @@ Scope {
             root.message = root.state === "failed" ? first.slice(1).join(" ") : "";
             root.count = Number(first[1]) || 0;
             root.upstream = first[2] ?? "";
-            root.subjects = lines.slice(1, 6);
+            root.subjects = lines.slice(1);
             root.tell();
         }
     }
@@ -57,14 +148,14 @@ Scope {
             // each new version once, unless asked
             if (!loud && saved.told === upstream) return;
             saved.told = upstream;
-            // (the newest 5 commits' first lines, in English as they're written)
-            const what = L.t("What's new (%1):", count) + "\n" + subjects.map(s => "• " + s).join("\n");
-            if (state === "changed") {
-                note(title, what + "\n\n" + L.t("ostrobar's folder has changes of its own, so it isn't updated by itself: git pull in %1", Quickshell.shellDir));
-                return;
-            }
-            ask.command = ["notify-send", "-a", "ostrobar", "-p", "-i", "system-software-update",
-                           "-A", "update=" + L.t("Update"), title, what];
+            // (the changelog's headlines, or the commits' first lines: in English, as they're written)
+            const what = bullets(subjects);
+            // with changes of its own: What's new only (updating is for whoever made them)
+            const own = state === "changed";
+            ask.command = ["notify-send", "-a", "ostrobar", "-p", "-i", "system-software-update"]
+                .concat(own ? [] : ["-A", "update=" + L.t("Update")])
+                .concat(["-A", "news=" + L.t("What's new"), title,
+                         own ? what + "\n\n" + L.t("ostrobar's folder has changes of its own, so it isn't updated by itself: git pull in %1", Quickshell.shellDir) : what]);
             ask.running = true;
         } else if (loud) {
             note(state === "current" ? L.t("ostrobar is up to date")
@@ -78,7 +169,12 @@ Scope {
     }
     Process {
         id: ask
-        stdout: SplitParser { onRead: line => { if (line.trim() === "update") root.update() } }
+        stdout: SplitParser {
+            onRead: line => {
+                if (line.trim() === "update") root.update();
+                else if (line.trim() === "news") root.showNews("HEAD", root.upstream, root.state === "behind");
+            }
+        }
     }
     // detached: the new files restart the bar, and a restart ends what the bar started (restart.sh)
     function update() {
@@ -91,9 +187,17 @@ Scope {
         function check(): void { root.check(true) }
         // put the update in now (as the notification's Update)
         function update(): void { root.update() }
+        // the "What's new" window: the update waiting, if there's one, else the last one that came in
+        function news(): void {
+            if ((root.state === "behind" || root.state === "changed") && root.upstream)
+                root.showNews("HEAD", root.upstream, root.state === "behind");
+            else root.showNews(saved.from, saved.seen, false);
+        }
+        function closeNews(): void { root.newsShown = false }
         function state(): string {
             return JSON.stringify({ state: root.state, count: root.count, upstream: root.upstream,
                                     subjects: root.subjects, message: root.message, told: saved.told,
+                                    seen: saved.seen, from: saved.from, newsShown: root.newsShown && window.item !== null,
                                     on: Config.checkUpdates });
         }
     }

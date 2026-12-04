@@ -45,7 +45,9 @@ Underneath, each is a message to the running bar (IPC: Quickshell's `qs ipc`), a
 | | `setup <apps>` | hook up these apps (a terminal runs `./install.sh --apps …`) |
 | `barUpdates` | `check` | look for a newer version of the bar now, and tell what was found, whatever it is ([update the bar](../how-to/update-the-bar.md)) |
 | | `update` | put the newer version in now (a fast-forward), then start again, as the notification's Update does |
-| | `state` | the last check as JSON: `state` (`none`, `failed`, `current`, `behind`, `changed`), the new commits, the one told last (for tests) |
+| | `news` | the What's new window: the changelog's new entries in full, of the update waiting (with Update), or else of the last one that came in |
+| | `closeNews` | close that window |
+| | `state` | the last check as JSON: `state` (`none`, `failed`, `current`, `behind`, `changed`), what's new, the one told last, whether the window shows (for tests) |
 
 ## The pills
 

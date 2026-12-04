@@ -13,6 +13,7 @@ Code the bar and the pills share, run or imported (nothing here is for running b
 - `pickfiles.py`: the file chooser (attachments)
 - `restart.sh`: restarts the bar through Hyprland (`commands/restart.sh`, and the bar itself after its files changed: config `"reload"`)
 - `barupdate.sh`: the bar's own updates through git: `check` (anything new upstream?) and `pull` (a fast-forward to it, then a restart); `elements/BarUpdates.qml` runs it (config `"checkUpdates"`)
+- `whatsnew.py`: what's new for users between two versions of the bar: the changelog's new entries, in full or their headlines (the update notification, the What's new window)
 - `barlog.sh`: the bar's start and restart log, `~/.local/state/ostrobar/restarts.log`, while config `"logRestarts"` is on (why it restarted; a bar that ended with no restart: a crash); `devtools/restarts.sh` reads it
 - `terminal.sh`: your terminal, or the first one installed
 - `capture-plugin.sh`: the capture plugin (ostrobar-capture): built, built again for a new Hyprland, loaded (config `"captures"`)

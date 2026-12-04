@@ -4,6 +4,11 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **What's new in an update**: the update notification lists the headlines of this changelog's new
+  entries, and its **What's new** opens them in full in a window, with Update. After an update (or a
+  `git pull` by hand), a notification tells what came in. `ostrobar barUpdates news` opens the
+  window ([update the bar](docs/how-to/update-the-bar.md)).
+
 - **The bar tells you when it has an update**: about two minutes after it starts and then every
   12 hours, it asks the repository it came from for a newer version, and offers it once in a
   notification; **Update** puts it in and starts the bar again. It only moves forward, never over

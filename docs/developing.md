@@ -196,6 +196,11 @@ setting, command and building block: [the reference](reference/).
 - **An inline component that doesn't compile** shows only as "<Name> is not a type" where it's
   declared. Some member names do that (a signal `done`; properties `type`, `def`, a function `set`):
   rename them. Declare inline components before the parts that use them.
+- **A new QML file used by a changed one** in the same update: a hot reload can come between the two
+  writes and fail with "<Name> is not a type" (the new file isn't watched yet, so nothing reloads
+  again). `tests/hotreload_test.sh --update` catches it. Load a window that's only sometimes there by
+  path (`LazyLoader { source: Quickshell.shellPath("elements/X.qml") }`, as `BarUpdates.qml` does
+  `WhatsNew.qml`), or keep it in the changed file.
 - **Names that are taken** in a pill: [the list](reference/framework.md#names-a-pill-cant-use).
 - **A FileView's `loaded`** can be false while `text()` already has the file.
 - **`sed -i` on a live file** replaces it (a new inode), and Quickshell stops watching it. Write

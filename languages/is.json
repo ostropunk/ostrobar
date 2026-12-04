@@ -1446,11 +1446,14 @@
         "the laptop's battery, shown only on a computer that has one.": "rafhlaða fartölvunnar, sést aðeins á tölvu sem hefur hana.",
         "the screen's brightness and the keyboard's light, shown only where there's one (a laptop).": "birta skjásins og ljós lyklaborðsins, sést aðeins þar sem það er (fartölva).",
         "ostrobar has an update": "Uppfærsla er til fyrir ostrobar",
-        "What's new (%1):": "Nýtt (%1):",
         "ostrobar's folder has changes of its own, so it isn't updated by itself: git pull in %1": "Mappa ostrobar hefur eigin breytingar, svo hún uppfærist ekki sjálf: git pull í %1",
         "ostrobar is up to date": "ostrobar er uppfært",
         "ostrobar isn't updated through git here": "ostrobar er ekki uppfært með git hér",
         "Couldn't check for an update of ostrobar": "Gat ekki leitað að uppfærslu fyrir ostrobar",
-        "ostrobar's update didn't go through": "Uppfærsla ostrobar tókst ekki"
+        "ostrobar's update didn't go through": "Uppfærsla ostrobar tókst ekki",
+        "What's new": "Nýjungar",
+        "ostrobar was updated": "ostrobar var uppfært",
+        "What's new in ostrobar": "Nýtt í ostrobar",
+        "Nothing new in the changelog: the changes are under the hood.": "Ekkert nýtt í breytingaskránni: breytingarnar eru undir húddinu."
     }
 }

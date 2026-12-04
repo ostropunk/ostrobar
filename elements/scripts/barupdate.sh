@@ -6,7 +6,9 @@
 #         none                no git checkout here, or its branch follows no upstream: nothing to do
 #         failed <message>    the fetch didn't work (offline, the server, …)
 #         current             nothing new (commits of its own only count as nothing new)
-#         behind <n> <sha>    n new commits, the newest <sha>; then their subjects, up to 5, a line each
+#         behind <n> <sha>    n new commits, the newest <sha>; then what's new, a line each: the
+#                             headlines of the changelog's new entries (whatsnew.py), or without any
+#                             the commits' subjects, up to 5
 #         changed <n> <sha>   as behind, but the folder has changes or commits of its own: it isn't
 #                             updated by itself (that is for the person who made them)
 #   barupdate.sh pull [--restart] [--failed TITLE]
@@ -54,7 +56,8 @@ check)
     state=behind
     { [ "$own" -gt 0 ] || [ -n "$dirty" ]; } && state=changed
     echo "$state $n $(g rev-parse '@{u}')"
-    g log --format=%s -n 5 'HEAD..@{u}'
+    news=$(python3 "$dir/elements/scripts/whatsnew.py" --dir "$dir" HEAD '@{u}' --headlines 2>/dev/null)
+    if [ -n "$news" ]; then printf '%s\n' "$news"; else g log --format=%s -n 5 'HEAD..@{u}'; fi
     ;;
 pull)
     [ "$n" -gt 0 ] || { echo ok; exit 0; }
@@ -67,6 +70,6 @@ pull)
     [ -n "$restart" ] && sh "$dir/elements/scripts/restart.sh" --reason "update ($up)" >/dev/null
     ;;
 *)
-    sed -n '2,17p' "$0"; exit 2 ;;
+    sed -n '2,19p' "$0"; exit 2 ;;
 esac
 exit 0

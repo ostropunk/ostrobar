@@ -9,6 +9,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parents[1]
 SCRIPT = HERE / "elements/scripts/barupdate.sh"
+NEWS = HERE / "elements/scripts/whatsnew.py"
 # git's own variables (a hook's) would steer every git command here into the repository being committed
 for k in subprocess.run(["git", "rev-parse", "--local-env-vars"], capture_output=True, text=True).stdout.split():
     os.environ.pop(k, None)
@@ -45,6 +46,8 @@ with tempfile.TemporaryDirectory() as tmp:
     git("clone", "-q", str(up), str(work), cwd=tmp)
     (work / "elements/scripts").mkdir(parents=True)
     shutil.copy(SCRIPT, work / "elements/scripts/barupdate.sh")
+    shutil.copy(NEWS, work / "elements/scripts/whatsnew.py")
+    (work / "CHANGELOG.md").write_text("# Changelog\n\n## Unreleased\n\n- **An old one**: from before.\n")
     (work / "a.txt").write_text("1\n")
     git("add", "-A", cwd=work); git("commit", "-q", "-m", "first", cwd=work); git("push", "-q", "origin", "main", cwd=work)
 
@@ -99,6 +102,27 @@ with tempfile.TemporaryDirectory() as tmp:
     git("remote", "set-url", "origin", str(tmp / "gone.git"), cwd=bar)
     out = run(bar, "check")
     check("unreachable: failed", out.startswith("failed ") and len(out.strip()) > len("failed "), out)
+    git("remote", "set-url", "origin", str(up), cwd=bar)
+
+    # what's new from the changelog: its new entries' headlines in the check, in full from whatsnew.py
+    before = git("rev-parse", "HEAD", cwd=bar)
+    log = work / "CHANGELOG.md"
+    log.write_text(log.read_text().replace("## Unreleased\n\n", "## Unreleased\n\n"
+        "- **A new thing**: it does more, see [the guide](docs/guide.md#start)\n  and [the web](https://example.org).\n\n"
+        "- A plain one without bold words. More text.\n\n"))
+    git("commit", "-q", "-am", "Feature: the commit subject", cwd=work); git("push", "-q", "origin", "main", cwd=work)
+    out = run(bar, "check").splitlines()
+    check("what's new: the changelog's headlines, not the subjects", out[1:] == ["A new thing", "A plain one without bold words."], out)
+    def news(*a):
+        return subprocess.run(["python3", str(bar / "elements/scripts/whatsnew.py"), "--dir", str(bar), *a],
+                              env=env, capture_output=True, text=True).stdout
+    full = news("HEAD", "@{u}")
+    check("what's new in full: both entries, not the old one", "it does more" in full and "plain one" in full and "old one" not in full, full)
+    check("what's new: a doc's link to the file in the bar's folder", f"(file://{bar.resolve()}/docs/guide.md#start)" in full, full)
+    check("what's new: a web link stays", "(https://example.org)" in full, full)
+    run(bar, "pull")
+    check("what's new after the update (from the old commit)", news(before, "HEAD", "--headlines").splitlines() == ["A new thing", "A plain one without bold words."])
+    check("what's new backwards: nothing", news("HEAD", before).strip() == "", news("HEAD", before))
 
 print(f"barupdate: {'ok' if not fails else str(fails) + ' failed'}")
 sys.exit(1 if fails else 0)
