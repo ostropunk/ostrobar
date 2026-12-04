@@ -4,8 +4,7 @@
    ```sh
    python3 ~/.config/quickshell/ostrobar/pills/departures/scripts/setup.py
    ```
-   It asks for the provider (SL in Stockholm, or Switzerland), finds your home stop by name, and
-   picks the calendar a reminder's event goes in.
+   It asks for the provider (SL in Stockholm, Switzerland, Norway, …) and finds your home stop by name.
 2. Put `"departures"` on the bar if it isn't there.
 
 **Change your home stop later**: open the board, go to the stop, and click ⌂ beside its name.
@@ -14,4 +13,5 @@
 stop again: a stop belongs to its provider. Which providers there are:
 [the departures pill](../../pills/departures/README.md#requirements).
 
-**Reminders** need the clock pill (the alarm) and the calendar pill (the event) on the bar.
+**Reminders** need the clock pill (the alarm) and the calendar pill (the event) on the bar; the
+card's Send to… row picks which (the event goes in the calendar pill's `defaultCalendar`).
