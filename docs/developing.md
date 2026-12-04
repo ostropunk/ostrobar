@@ -16,6 +16,9 @@ setting, command and building block: [the reference](reference/).
   `languages/`), never another pill's files, state or backend. Pills use each other only through
   [hooks](reference/framework.md#hooks), and work without the other pill. Something two
   pills need goes into `elements/` (`Location.qml`: the weather pill and the rules both use it).
+- **What the bar needs of the compositor goes through `elements/Compositor.qml`**: the bar says what
+  it needs there, an adapter per compositor does it (`elements/compositor/`, its README says how to
+  add one, e.g. for niri). New compositor-specific code goes there, not straight to `hyprctl`.
 - **The user's `config.json` is theirs.** It sits in `~/.config/ostrobar/` and holds only what they
   change; `config.default.json` here holds the defaults and is never written. The code never assumes
   what's in the user's file; the ⚙ card changes single values in it (`Config.setValue`) and keeps

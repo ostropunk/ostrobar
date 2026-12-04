@@ -4,11 +4,16 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **The bar no longer blinks when you hover a pill**: its window grows while a card may open, and
+  Hyprland animated each resize (the bar's picture stretched and slid in). The bar now asks the
+  compositor not to, through one place for what it needs of the compositor (`elements/Compositor.qml`,
+  an adapter per compositor in `elements/compositor/`: Hyprland's today, others such as niri can follow).
+
 - **For developers: a log of the bar's starts and restarts**, and why (config `"logRestarts": true`,
   off by default; `devtools/restarts.sh` shows it): files changed, a new commit, `commands/restart.sh`.
   A bar that stopped with no restart (a crash, a kill) is logged at the next start, with the signal
-  and Quickshell's crash report when it wrote one. A bar started with `OSTROBAR_*` settings in its environment keeps
-  them when it restarts itself.
+  and Quickshell's crash report when it wrote one. A bar started with `OSTROBAR_*` settings in its
+  environment keeps them when it restarts itself.
 
 - **Departures: a trip to a place.** The map's *Send to → Plan a trip* opens the departures card on the
   trip there; SL, Entur and Transitous route to the place itself, Swiss to the station nearest it.
