@@ -125,7 +125,17 @@ def main():
             print("".join(difflib.unified_diff((want or "").splitlines(True), got.splitlines(True), "want", "got")))
         else:
             print(f"ok   {name}")
-    print(f"\n{len(CASES) - bad} of {len(CASES)} passed")
+    # a setting's default can't be null: Config.qml checks your value's kind against the default's,
+    # so any real value would be "the wrong kind" (leave it out, as a comment, and name its kind in
+    # Config.qml's extraKinds, as "home" and "monitors" are)
+    from needs import DEFAULT_CONFIG
+    nulls = [k for k, v in ct.loads(DEFAULT_CONFIG.read_text()).items() if v is None]
+    if nulls:
+        bad += 1
+        print(f"FAIL config.default.json: null defaults {nulls}: a value of yours there would be refused")
+    else:
+        print("ok   no null defaults in config.default.json")
+    print(f"\n{len(CASES) + 1 - bad} of {len(CASES) + 1} passed")
     return 1 if bad else 0
 
 

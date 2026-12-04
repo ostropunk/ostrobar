@@ -59,7 +59,7 @@
   "settings": [
    "defaultCalendar"
   ],
-  "kB": 120,
+  "kB": 130,
   "setup": "scripts/setup.py"
  },
  "capture": {

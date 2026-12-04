@@ -277,7 +277,7 @@ Singleton {
     }
     // your settings, checked against the defaults: a setting the bar doesn't know is pointed out
     // (it's left in: harmless); one of the wrong kind is pointed out and left out (the default is used)
-    readonly property var extraKinds: ({ rules: "a list", rulesAuto: "true or false", monitors: "an object",
+    readonly property var extraKinds: ({ rules: "a list", rulesAuto: "true or false", monitors: "an object", home: "an object",
                                          themeRules: "a list", themeAuto: "true or false" })
     function kindOf(v) {
         return Array.isArray(v) ? "a list" : v === null ? "null" : typeof v === "object" ? "an object"

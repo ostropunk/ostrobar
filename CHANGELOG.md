@@ -4,6 +4,12 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **An event's place, sent on; your home**: an event with a place finds it on the map when you open
+  it. **Send to…** takes it to the map, a trip there (departures) or your phone, and **⌂** makes it
+  your home: a new setting, `"home"`, for whatever in the bar needs it (`ipc call location
+  setHome|home|clearHome`). The place search is now the bar's own (`elements/scripts/places.py`),
+  shared by the map and the calendar.
+
 - **Departure reminders go where you send them**: 🔔 on a departure offers a notification, and
   every pill on the bar that takes an event: the clock (an alarm at the leave time) and the calendar
   (an event in its `defaultCalendar`, on your phone too when the calendar syncs). Pick several; 🔔

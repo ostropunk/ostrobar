@@ -10,6 +10,9 @@ The date. Its card is a calendar with an agenda, where you add, open, change and
   description, with **Edit** (the form, filled in; Save changes it in place, in its calendar) and
   **Delete** (asks first). Repeating events, ones over several days and read-only calendars (holidays)
   only show: change those in your calendar app.
+- **An event's place**: found on the map when you open the event. Then **Send to…** takes it on
+  (the map, a trip there with the departures pill, your phone), and **⌂** makes it your home (lit
+  when it is; config `"home"`).
 - **Keys** in the card, much as Google Calendar's (`?` shows them):
 
   | Key | |
@@ -67,4 +70,4 @@ khal with your calendars, synced by vdirsyncer. khal's dates must be YYYY-MM-DD;
 
 ## How it works
 
-The backend `Agenda.qml` runs khal. One panel grows between the month and the agenda, centred under the box. It provides the hooks `calendar.addEvent` and `calendar.deleteEvent`, and takes events through Share (`calendar.add`, `text/calendar`): one sent to it (a departure's reminder) goes into `defaultCalendar` under its own UID, quietly, and is deleted again when the sender takes it back. One that can't be saved says so in a notification.
+The backend `Agenda.qml` runs khal. One panel grows between the month and the agenda, centred under the box. It provides the hooks `calendar.addEvent` and `calendar.deleteEvent`, and takes events through Share (`calendar.add`, `text/calendar`): one sent to it (a departure's reminder) goes into `defaultCalendar` under its own UID, quietly, and is deleted again when the sender takes it back. One that can't be saved says so in a notification. An event's place is searched with the bar's `elements/scripts/places.py` (Photon, near the bar's `location`; only when an event with a place is opened, and remembered while the bar runs); a `geo:` or map link there is a place already.

@@ -129,6 +129,44 @@ Singleton {
                                                          L.t("Not added to the calendar"), Share.plain(e.title + ": " + err)]));
         return e.uid;
     }
+    // ───── an event's place: its location text as a place on the map (elements/scripts/places.py,
+    // searched near the bar's location), asked only when an event is opened, a day's cache there ─────
+    // places: location text → { lat, lon, name } (found), false (not found), "…" (asking)
+    property var places: ({})
+    function placeOf(text) {
+        const t = String(text ?? "").trim();
+        if (!t) return null;
+        const p = places[t];
+        return p === undefined || p === "…" ? null : p;
+    }
+    function findPlace(text) {
+        const t = String(text ?? "").trim().slice(0, 200);
+        if (!t || places[t] !== undefined) return;
+        const own = Share.place(t);                     // a geo: or map link is a place already
+        if (own) { setPlace(t, { lat: own.lat, lon: own.lon, name: own.label || t }); return }
+        if (placeProc.running) { placeProc.waiting = t; return }
+        setPlace(t, "…");
+        placeProc.text = t;
+        placeProc.command = ["python3", "-I", Quickshell.shellPath("elements/scripts/places.py"), "search", "--q", t,
+                             "--near", Location.lat + "," + Location.lon, "--lang", L.lang];
+        placeProc.running = true;
+    }
+    function setPlace(t, v) { const o = Object.assign({}, places); o[t] = v; places = o }
+    Process {
+        id: placeProc
+        property string text: ""
+        property string waiting: ""
+        stdout: StdioCollector { onStreamFinished: {
+            let found = undefined;                      // (no answer: asked again next time it's opened)
+            try {
+                const d = JSON.parse(text);
+                if (d.ok) found = d.places.length ? { lat: d.places[0].lat, lon: d.places[0].lon, name: placeProc.text } : false;
+            } catch (e) {}
+            root.setPlace(placeProc.text, found);
+        } }
+        onExited: if (waiting) { const w = waiting; waiting = ""; Qt.callLater(() => root.findPlace(w)) }
+    }
+
     property var eventQueue: []
     // { calendar ("": the first writable), title, date: Date, start?, end?: "HH:MM", alarm?: minutes,
     //   uid?, location? }; done(uid) once it's saved, failed(error) when it isn't

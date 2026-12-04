@@ -501,7 +501,8 @@ In `elements/`, used by `PillBox`; useful on their own for something that isn't 
   (true), `saveWhen` (true: false holds changes back, e.g. until read), `saveDelay` (0 ms), `save()`.
 - **Shared state**: `Units` (what config.json's `"units"` says, a pill's own over it: `temp(celsius, o, unit)` → "12°" / "54°F", `fahrenheit(o)`; values stay metric inside), `DateTime` (times and dates as config.json's `"dateTime"` says, a pill's own over it: `time(ms, o)`, `date(d, o, short)`, `timeFormat(o)`, `dateFormat(o)`, `twelveHour(o)`, `weekStart(o)`, `weekStartOf(d, o)`, `weekNumber(d, o)`, `weekNumbers(o)`), `Theme`, `L` (translations, `pad`, `hhmm`: 24 h for other programs), `Config` (config.json and the
   pills' settings), `Location` (the bar's place: `name`, `lat`, `lon`, `set()`; `ipc call location
-  set <name> <lat> <lon>`), `Catalog` (the themes and languages there are), `Rules`,
+  set <name> <lat> <lon>`; and your home, config `"home"`: `home` (null: none), `setHome()`, `clearHome()`,
+  `isHome(lat, lon)`; `ipc call location setHome|home|clearHome`), `Catalog` (the themes and languages there are), `Rules`,
   `SpecialWorkspaces` (which special workspace each monitor shows), `Hooks`.
 
 ## Hooks

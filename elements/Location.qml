@@ -27,6 +27,27 @@ Singleton {
         Config.setValue("location", { name: name, lat: lat, lon: lon });
     }
 
+    // ── home: where you live, an address rather than a town (config's "home": { "name", "lat", "lon" },
+    // none by default). Set in the calendar (⌂ beside an event's place) or by script:
+    //   qs -p ~/.config/quickshell/ostrobar ipc call location setHome "Storgatan 1" 59.33 18.06
+    // null: none set. ──
+    readonly property var home: {
+        const h = Config.data.home;
+        return h && typeof h === "object" && isFinite(h.lat) && isFinite(h.lon) ? h : null;
+    }
+    function setHome(name, lat, lon) {
+        if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+            console.warn(`location: home ${lat}, ${lon} isn't a place`);
+            return;
+        }
+        Config.setValue("home", { name: String(name ?? "").slice(0, 200), lat: +(+lat).toFixed(6), lon: +(+lon).toFixed(6) });
+    }
+    function clearHome() { Config.setValue("home", null) }
+    // a place is home when it's within ~50 m of it
+    function isHome(lat, lon) {
+        return home !== null && Math.abs(home.lat - lat) < 0.0005 && Math.abs(home.lon - lon) < 0.0005 / Math.max(0.1, Math.cos(lat * Math.PI / 180));
+    }
+
     // Before the place was in the config it was kept in Quickshell's state dir (location.json, and
     // before that the weather pill's weather.json): taken into your config once, when yours has none.
     FileView { id: older; path: Quickshell.statePath("location.json"); printErrors: false; onLoaded: root.fromOlder(this) }
@@ -46,5 +67,8 @@ Singleton {
         target: "location"
         function set(name: string, lat: real, lon: real): void { root.set(name, lat, lon) }
         function get(): string { return `${root.name} ${root.lat} ${root.lon}` }
+        function setHome(name: string, lat: real, lon: real): void { root.setHome(name, lat, lon) }
+        function home(): string { return root.home ? `${root.home.name} ${root.home.lat} ${root.home.lon}` : "" }
+        function clearHome(): void { root.clearHome() }
     }
 }

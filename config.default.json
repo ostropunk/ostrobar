@@ -20,6 +20,11 @@
     // pill's setup (pills/weather/scripts/setup.py) finds a place by name; `ipc call location set …` too.
     "location": { "name": "Stockholm", "lat": 59.33, "lon": 18.07 },
 
+    // your home, an address rather than a town: { "name", "lat", "lon" }; none by default, for whatever
+    // in the bar needs it. Set with ⌂ beside an event's place in the calendar,
+    // or `ipc call location setHome <name> <lat> <lon>` (`clearHome` takes it out).
+    // "home": { "name": "Storgatan 1", "lat": 59.33, "lon": 18.06 },
+
     // exact sizes over the theme's, e.g. { "animation": 200, "cardRadius": 16 }: "animation" (ms),
     // "radius", "cardRadius", "boxGap", "panelGap" and the other sizes in docs/reference/theme-files.md, "Sizes" (px);
     // "opacity": the boxes' and cards' background in % (30–100; text and icons stay solid).

@@ -629,6 +629,11 @@ CardPill {
                         visible: ev !== null && !root.addingEvent
                         readonly property string cardLayout: "list"     // what it is, then its buttons
                         readonly property string why: root.cantChange(ev)
+                        // its place, once found (Agenda.findPlace: asked when an event with a location is opened)
+                        readonly property var placeState: visible && ev?.location ? Agenda.places[String(ev.location).trim()] : undefined
+                        readonly property var place: visible && ev?.location ? Agenda.placeOf(ev.location) : null
+                        onVisibleChanged: if (visible && ev?.location) Agenda.findPlace(ev.location)
+                        onEvChanged: if (visible && ev?.location) Agenda.findPlace(ev.location)
 
                         Flickable {   // what it is (a long description scrolls)
                             id: evInfo
@@ -670,13 +675,38 @@ CardPill {
                                     color: Theme.textSoft
                                     font.family: Theme.font; font.pixelSize: Theme.fs("body")
                                 }
-                                Text {
+                                Item {   // where it is; ⌂: lit when it's your home, else a click makes it so
                                     width: parent.width
-                                    visible: text !== ""
-                                    wrapMode: Text.WordWrap
-                                    text: eventView.ev?.location ? Theme.icon("location") + "  " + eventView.ev.location : ""
-                                    color: Theme.textSoft
-                                    font.family: Theme.font; font.pixelSize: Theme.fs("body")
+                                    height: Math.max(evPlace.height, homeBtn.visible ? homeBtn.height : 0)
+                                    visible: evPlace.text !== ""
+                                    Text {
+                                        id: evPlace
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: parent.width - (homeBtn.visible ? homeBtn.width + Theme.space(1) : 0)
+                                        wrapMode: Text.WordWrap
+                                        text: eventView.ev?.location ? Theme.icon("location") + "  " + eventView.ev.location
+                                              + (eventView.placeState === "…" ? "  ·  " + L.t("finding the place…")
+                                                 : eventView.placeState === false ? "  ·  " + L.t("not found on the map") : "") : ""
+                                        color: Theme.textSoft
+                                        font.family: Theme.font; font.pixelSize: Theme.fs("body")
+                                    }
+                                    IconButton {
+                                        id: homeBtn
+                                        anchors.right: parent.right
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        visible: eventView.place !== null
+                                        size: Theme.control
+                                        icon: Theme.icon("home")
+                                        readonly property bool isHome: eventView.place !== null && Location.isHome(eventView.place.lat, eventView.place.lon)
+                                        toggled: isHome
+                                        fg: isHome ? Theme.accent : Theme.textDim
+                                        hint: isHome ? L.t("Your home") : L.t("Make this your home")
+                                        onClicked: if (!isHome) Location.setHome(eventView.place.name, eventView.place.lat, eventView.place.lon)
+                                    }
+                                }
+                                SendTo {   // the place: to the map, a trip there, the phone
+                                    width: parent.width
+                                    parcel: eventView.place ? Share.geo(eventView.place.lat, eventView.place.lon, eventView.place.name) : null
                                 }
                                 Text {
                                     width: parent.width

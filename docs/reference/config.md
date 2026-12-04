@@ -129,6 +129,7 @@ Wind speeds stay in m/s.
 | `themeApps` | which apps follow the theme: `{ "<app>": true\|false }`; one not listed follows. The apps and what each needs: [theme-apps.md](theme-apps.md) | all `true` |
 | `wallpaper` | `{ "pictures": { "<key>": "<file or folder>" } }`, a key being a theme (`"everforest/dark"`), a scheme (`"gruvbox"`), `"light"` / `"dark"`, or `"default"` (everything else, and when `themeApps.wallpaper` is off). A folder: one of its pictures per theme. Nothing that fits: a gradient in the theme's colours | `{ "pictures": {} }` |
 | `location` | the bar's place, `{ "name", "lat", "lon" }`: the weather and the rules' sunrise and sunset | Stockholm |
+| `home` | your home, `{ "name", "lat", "lon" }`, for whatever needs it. ⌂ beside an event's place in the calendar sets it | none |
 
 ## Rules
 
