@@ -4,6 +4,13 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **A card near the screen's edge opens out of its pill**: a card that has to move over to fit on
+  the screen (the capture card on a narrow screen) grew from its far edge, so for a moment its pill
+  was drawn somewhere else in the bar. It now grows out of the pill both ways, and the pill stays put.
+  For developers: `tests/run.sh` (`quick` before a commit, `vm` before an update reaches a bar), the
+  rules for working on ostrobar in `CLAUDE.md` and `docs/developing.md`, and the choices behind them in
+  `docs/explanation/decisions.md`.
+
 - **The bar no longer blinks when you hover a pill**: its window grows while a card may open, and
   Hyprland animated each resize (the bar's picture stretched and slid in). The bar now asks the
   compositor not to, through one place for what it needs of the compositor (`elements/Compositor.qml`,

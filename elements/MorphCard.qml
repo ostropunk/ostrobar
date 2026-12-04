@@ -2,7 +2,7 @@ import QtQuick
 
 // A box in the bar that grows into a card when it opens (weather, Bluetooth, sound, SL, …).
 // The box stays at the card's top edge; which way the card grows is `grow` (a card that would reach
-// past the screen's edge rests against it instead: PillBox.slide, with `stripAt`):
+// past the screen's edge rests against it instead and grows out of its tabs: PillBox.slide, `tabsAt`):
 //   "left"   : the right edge stays put (the right-hand side of the bar)
 //   "right"  : the left edge stays put (the left-hand side)
 //   "center" : equally both ways, the box stays centred on top. The widget's bounds grow both
@@ -29,8 +29,13 @@ Item {
     property int cardHeight: 0
     property string grow: "left"            // "left", "right" or "center", see above
     // ≥ 0: where the strip sits along the open card's top instead (the card moved to stay on the
-    // screen, its tabs where they were: PillBox.slide)
-    property real stripAt: -1
+    // screen, its tabs where they were: PillBox.slide). Such a card grows out of its tabs, both edges
+    // at once, so the tabs stay put and are inside it all the way (from its far edge, it didn't reach
+    // them at first and the tabs were drawn at its growing edge for a moment)
+    property real tabsAt: -1
+    readonly property bool slid: open && tabsAt >= 0
+    // how far the card has opened, 0 … 1 (its animated width)
+    readonly property real grown: cardWidth > boxWidth ? Math.max(0, Math.min(1, (card.width - boxWidth) / (cardWidth - boxWidth))) : 1
     // x of something `inner` wide inside something `outer` wide, by the grow direction
     function place(outer, inner) {
         return grow === "right" ? 0 : grow === "center" ? Math.round((outer - inner) / 2) : outer - inner;
@@ -69,7 +74,7 @@ Item {
         id: card
         width: mc.open ? mc.cardWidth : mc.boxWidth
         height: mc.open ? mc.cardHeight : mc.pillThick
-        x: mc.place(mc.width, width)
+        x: mc.slid ? Math.round(mc.tabsAt * (1 - mc.grown)) : mc.place(mc.width, width)
         radius: mc.open ? Theme.cardRadius : Theme.radius
         bottomLeftRadius: mc.squareBottomLeft ? 0 : radius
         bottomRightRadius: mc.squareBottomRight ? 0 : radius
@@ -135,7 +140,7 @@ Item {
         // the pills, at the edge that stays put (or in the middle)
         Item {
             id: stripSlot
-            x: mc.open && mc.stripAt >= 0 ? mc.stripAt : mc.place(card.width, mc.boxWidth)
+            x: mc.slid ? mc.tabsAt - card.x : mc.place(card.width, mc.boxWidth)
             width: mc.boxWidth
             height: mc.pillThick
             transform: Scale { origin.y: stripSlot.height / 2; yScale: mc.flipped ? -1 : 1 }
@@ -144,7 +149,7 @@ Item {
         // the card's content, fading in as it opens
         Item {
             id: body
-            x: mc.place(card.width, mc.cardWidth)
+            x: mc.slid ? -card.x : mc.place(card.width, mc.cardWidth)
             width: mc.cardWidth
             height: mc.cardHeight
             transform: Scale { origin.y: body.height / 2; yScale: mc.bodyFlipped ? -1 : 1 }
