@@ -53,13 +53,11 @@ CardPill {
 
     // settings (DeparturesConfig.json; set them in config.json)
     property string provider: "sl"
-    property string reminderCalendar: ""
     property var stop: ""                    // your home stop: { provider, id, tripId, name } (Departures.home)
     property string lineColors: "official"   // "official": a line's own colour when the provider sends it; "theme": by kind
     onProviderChanged: Departures.provider = provider
-    onReminderCalendarChanged: Departures.reminderCalendar = reminderCalendar
     onStopChanged: Departures.stopSetting = stop
-    Component.onCompleted: { Departures.reminderCalendar = reminderCalendar; Departures.provider = provider; Departures.stopSetting = stop }
+    Component.onCompleted: { Departures.provider = provider; Departures.stopSetting = stop }
 
     // ── its own look, the departure board: themes/default.json in this folder (following the theme
     // by default; a file named after a theme can make it a real board) ──
@@ -288,42 +286,57 @@ CardPill {
         TapHandler { onTapped: { root.pin(); bfi.forceActiveFocus() } }
     }
 
-    // 🔔: pick notification or alarm (closes itself after 4 s); set → shows which, click removes
+    // 🔔: pick a notification, or send the trip as an event to whoever takes one (the bar says who:
+    // the clock's alarm, the calendar …; several in a row, it stays open while you pick; closes itself
+    // after 6 s); set → shows which, click removes it from all of them
     component ReminderButton: Row {
         id: rb
         property string key
         property real depart
         property string label
         property bool choosing: false
-        property int chooseIndex: 0          // keyboard: 0 notis, 1 larm
-        readonly property var current: { Departures.reminders; Hooks.changes; return Departures.reminderFor(key) }
+        property int chooseIndex: 0          // keyboard: 0 notify, then the receivers
+        readonly property var targets: Share.targets("text/calendar", "departures.trip")
+        readonly property var current: { Departures.reminders; return Departures.reminderFor(key) }
         readonly property bool active: current !== null
-        // keyboard: Enter = open the picker / confirm the highlighted choice / remove a set reminder
+        readonly property var sentTo: current?.type === "sent" ? current.receipts.map(x => x.owner) : []
+        function send(to) {
+            const parcel = Departures.reminderEvent(key, depart, label);
+            Departures.addSent(key, depart, label, parcel, Share.send(parcel, to));
+            chooseTimeout.restart();
+        }
+        // keyboard: Enter = open the picker / take the highlighted choice / remove a set reminder
         function keyActivate() {
-            if (choosing) { Departures.addReminder(key, depart, label, chooseIndex === 0 ? "notify" : "alarm"); choosing = false }
+            if (choosing && chooseIndex === 0) { Departures.addReminder(key, depart, label); choosing = false }
+            else if (choosing) send(targets[chooseIndex - 1].id);
             else if (active) Departures.removeReminder(key);
             else { choosing = true; chooseIndex = 0; chooseTimeout.restart() }
         }
-        function keyMove(d) { chooseIndex = Math.max(0, Math.min(1, chooseIndex + d)); chooseTimeout.restart() }
+        function keyMove(d) { chooseIndex = Math.max(0, Math.min(targets.length, chooseIndex + d)); chooseTimeout.restart() }
         spacing: Theme.space(1)
         BoardChip {
             toggles: false      // an action: a screen reader doesn't say on/off
             visible: rb.choosing
             selected: rb.chooseIndex === 0
             text: Theme.icon("notify") + " " + L.t("notify")
-            onClicked: { Departures.addReminder(rb.key, rb.depart, rb.label, "notify"); rb.choosing = false }
+            onClicked: { Departures.addReminder(rb.key, rb.depart, rb.label); rb.choosing = false }
         }
-        BoardChip {
-            toggles: false      // an action: a screen reader doesn't say on/off
-            visible: rb.choosing
-            selected: rb.chooseIndex === 1
-            text: Theme.icon("alarmClock") + " " + L.t("alarm")
-            onClicked: { Departures.addReminder(rb.key, rb.depart, rb.label, "alarm"); rb.choosing = false }
+        Repeater {
+            model: rb.choosing ? rb.targets : []
+            BoardChip {
+                required property var modelData
+                required property int index
+                visible: rb.choosing
+                toggles: true       // on once sent there
+                selected: rb.chooseIndex === index + 1 || rb.sentTo.includes(modelData.id)
+                text: (modelData.icon ? Theme.icon(modelData.icon) + " " : "") + modelData.label
+                onClicked: if (!rb.sentTo.includes(modelData.id)) rb.send(modelData.id)
+            }
         }
         BoardButton {
             visible: !rb.choosing
             active: rb.active
-            icon: rb.current?.type === "alarm" ? Theme.icon("alarmClock") : rb.active ? Theme.icon("notify") : Theme.icon("notifyOff")
+            icon: rb.current?.type === "sent" ? Theme.icon(Departures.sentIcon(rb.current) || "notify") : rb.active ? Theme.icon("notify") : Theme.icon("notifyOff")
             hint: (rb.active ? L.t("Remove the reminder") : L.t("Remind me")) + ": " + rb.label + ", " + DateTime.time(rb.depart, root.dateTime)   // which one
             onClicked: {
                 if (rb.active) Departures.removeReminder(rb.key);

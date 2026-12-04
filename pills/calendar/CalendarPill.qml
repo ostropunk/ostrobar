@@ -57,6 +57,8 @@ CardPill {
     property int evEnd: 10 * 60
     property string evCalendar: ""
     property string defaultCalendar: ""       // setting: the calendar a new event goes in ("": the first one)
+    onDefaultCalendarChanged: Agenda.defaultCalendar = defaultCalendar    // (shared events go there too)
+    Component.onCompleted: Agenda.defaultCalendar = defaultCalendar
     property string editingUid: ""           // the form changes this event (else it makes a new one)
     // ev: an event to edit (the form filled in from it), else a new one on the selected day
     function openEventForm(ev) {

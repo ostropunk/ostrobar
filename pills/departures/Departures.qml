@@ -15,7 +15,6 @@ Singleton {
     // ───────── settings ─────────
     // the pill's settings (DeparturesConfig.json)
     property string provider: "sl"
-    property string reminderCalendar: ""        // the calendar a reminder's event goes in ("": no event)
     // ── your home stop: the "stop" setting, { provider, id, tripId, name } (in your config; the ⌂ in
     // the card sets it, scripts/setup.py too; the pill's default is T-Centralen, SL). The board starts
     // there, and goes there again whenever the setting changes; a stop picked in the card holds until
@@ -355,46 +354,52 @@ Singleton {
     }
 
     // ───────── leave-now reminders ─────────
-    // { key, depart (ms), label, type: "notify" | "alarm", alarmId }
+    // { key, depart (ms), label, type: "notify" | "sent", uid, receipts }
     //   notify: a notification at depart − walk (follows delays)
-    //   alarm : a one-off, labelled alarm in the clock pill at the leave time, plus an event in the
-    //           calendar named by the setting reminderCalendar (a synced one: the phone reminds you
-    //           even when the computer is off). Both through hooks (elements/Hooks.qml): without the
-    //           clock pill there's no alarm, without the calendar pill (or the setting) no event.
+    //   sent  : the trip as an event (Share: text/calendar, from the leave time to the departure, a
+    //           reminder at its start) handed to whoever takes events: the clock (an alarm), the
+    //           calendar (a synced one: the phone reminds you even when the computer is off) … The
+    //           bar says who (Share.targets); the receipts it gives back let the reminder be taken
+    //           back from all of them at once. Sent to several, it's one reminder.
     readonly property var reminders: cfg.reminders ?? []
     function depKey(d) { return d.line + "|" + d.destination + "|" + d.scheduled }
+    // a sent reminder is gone once every receiver says what it took is gone (an alarm rung or
+    // deleted in the clock); one that can't say keeps it until the departure
+    function sentGone(r) { return r.receipts.length > 0 && r.receipts.every(x => Share.has(x) === false) }
     function reminderFor(key) {
         const r = reminders.find(x => x.key === key);
-        if (!r) return null;
-        if (r.type === "alarm" && !Hooks.call("alarm.exists", r.alarmId)) return null;   // alarm deleted / rung in the clock widget
-        return r;
+        return !r || (r.type === "sent" && sentGone(r)) ? null : r;
     }
     function removeReminder(key) {
         const r = reminders.find(x => x.key === key);
-        if (r && r.type === "alarm" && Hooks.call("alarm.exists", r.alarmId)) Hooks.call("alarm.remove", r.alarmId);
+        if (r && r.type === "sent") for (const x of r.receipts) if (Share.has(x) !== false) Share.withdraw(x);
         cfg.reminders = reminders.filter(x => x.key !== key);
     }
-    function addReminder(key, depart, label, type) {
-        cfg.reminders = reminders.filter(x => x.key !== key);
-        if (type === "alarm") {
-            const leave = new Date(leaveAt(depart));
-            const id = Hooks.call("alarm.add", leave.getHours(), leave.getMinutes(), false, label + " " + DateTime.time(depart), leave.getTime());
-            if (id === undefined) return;      // no clock pill: no alarm to remind with
-            addCalendarEvent(id, "\u{1f686} " + label + " " + DateTime.time(depart), leave, new Date(depart));
-            cfg.reminders = reminders.concat([{ key: key, depart: depart, label: label, type: "alarm", alarmId: id }]);
-        } else {
-            cfg.reminders = reminders.concat([{ key: key, depart: depart, label: label, type: "notify" }]);
-        }
+    function addReminder(key, depart, label) {
+        cfg.reminders = reminders.filter(x => x.key !== key).concat([{ key: key, depart: depart, label: label, type: "notify" }]);
     }
-    // the calendar half of an alarm reminder; its uid is kept on the alarm so deleting the alarm
-    // (here or in the clock widget) deletes the event too
-    function addCalendarEvent(alarmId, title, start, end) {
-        if (!reminderCalendar) return;
-        Hooks.call("calendar.addEvent",
-                   { calendar: reminderCalendar, title: title, date: start,
-                     start: L.hhmm(start.getTime()), end: L.hhmm(end.getTime()), alarm: 0 },   // khal wants "HH:MM"
-                   uid => Hooks.call("alarm.attachEvent", alarmId, uid));
+    // the event a reminder sends: its UID stays the same for the same departure, so sending it to
+    // another receiver is the same event there too
+    function reminderEvent(key, depart, label) {
+        const r = reminders.find(x => x.key === key && x.type === "sent");
+        const uid = r ? r.uid : "ostrobar-departure-" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+        return Share.event({ uid: uid, title: "\u{1f686} " + label + " " + DateTime.time(depart), start: leaveAt(depart), end: depart, alarm: 0 });
     }
+    // a receipt from Share (SendTo's sent): kept on the departure's reminder (a notify one becomes sent)
+    function addSent(key, depart, label, parcel, receipt) {
+        if (!receipt) return;
+        const ev = Share.readEvent(parcel.data);
+        const r = reminders.find(x => x.key === key && x.type === "sent");
+        const receipts = (r ? r.receipts : []).filter(x => x.owner !== receipt.owner).concat([receipt]);
+        cfg.reminders = reminders.filter(x => x.key !== key)
+            .concat([{ key: key, depart: depart, label: label, type: "sent", uid: ev ? ev.uid : "", receipts: receipts }]);
+    }
+    // the icon of the first receiver it went to ("": that one's gone)
+    function sentIcon(r) { Share.changes; return r.receipts.length ? Share.receivers[r.receipts[0].owner]?.icon ?? "" : "" }
+    // reminders from before Share: an alarm in the clock (its calendar event goes with it there)
+    onStateReadChanged: if (stateRead && reminders.some(r => r.type === "alarm"))
+        cfg.reminders = reminders.map(r => r.type !== "alarm" ? r
+            : { key: r.key, depart: r.depart, label: r.label, type: "sent", uid: "", receipts: [{ owner: "clock.alarm", id: String(r.alarmId) }] });
 
     // a departure's expected time moved (delay) → move its notification along
     function syncReminders() {
@@ -405,9 +410,10 @@ Singleton {
         });
     }
     function pruneReminders() {
-        // alarm reminders only while the clock is there to ask (it may not have started yet)
-        const clock = Hooks.has("alarm.exists");
-        const keep = reminders.filter(r => r.type === "alarm" ? !clock || Hooks.call("alarm.exists", r.alarmId) : r.depart > now - 3600000);
+        // a sent one while a receiver still has it (Share.has false only from a receiver that's there
+        // and says so: one that hasn't started yet can't throw it away), else until an hour after
+        const keep = reminders.filter(r => r.type === "sent" ? !sentGone(r) && (r.depart > now - 3600000 || r.receipts.some(x => Share.has(x) === true))
+                                                             : r.depart > now - 3600000);
         if (keep.length !== reminders.length) cfg.reminders = keep;
     }
     Timer { interval: 60000; running: true; repeat: true; triggeredOnStart: true; onTriggered: root.pruneReminders() }

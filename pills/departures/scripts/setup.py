@@ -1,19 +1,17 @@
 #!/usr/bin/env python3
-"""Sets up the departures pill: where its data comes from, your stop, and the calendar its reminders
-go in. commands/install.py runs it (DeparturesConfig.json's "setup"); it runs by itself too:
+"""Sets up the departures pill: where its data comes from and your stop. commands/install.py runs it (DeparturesConfig.json's "setup"); it runs by itself too:
 python3 pills/departures/scripts/setup.py [--dry-run]
 
 1. The provider: SL (Stockholm), Switzerland, … (scripts/providers/); one that's off says why.
 2. Your home stop: searched for by name with that provider, chosen from the list (the pill's
    default is T-Centralen; the ⌂ in the card sets it too). The board starts there; a stop picked in
    the card holds until this setting changes.
-3. The reminder calendar (khal's calendars), or none: a "leave now" reminder then only notifies.
-All three go into your config as the pill's settings, after you've seen the change.
+Both go into your config as the pill's settings, after you've seen the change ("reminderCalendar",
+from before a reminder's event was sent from the card, is taken out).
 """
 import argparse
 import json
 import os
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -94,13 +92,6 @@ def find_stop(provider, current):
             return {"provider": provider, "id": str(s["id"]), "tripId": str(s.get("tripId") or s["id"]), "name": s["name"]}
 
 
-def calendars():
-    if not shutil.which("khal"):
-        return []
-    r = subprocess.run(["khal", "printcalendars"], capture_output=True, text=True)
-    return [c.strip() for c in r.stdout.splitlines() if c.strip()] if r.returncode == 0 else []
-
-
 def own_settings(pill):
     """The pill's settings in your own config file (not the defaults): None if it has none."""
     try:
@@ -128,7 +119,7 @@ def main():
         print(line or tr("not set up yet"))
         return 0 if line else 1
     dry = opts.dry_run
-    print(tr("Departures: where the data comes from, your stop, and the calendar for reminders."))
+    print(tr("Departures: where the data comes from, and your stop."))
 
     text = configtext.read()
     current = configtext.pill_settings(configtext.merged(text), "departures")
@@ -145,18 +136,8 @@ def main():
     stop_now = here.get("stop") if isinstance(here.get("stop"), dict) and here["stop"].get("provider") == provider else None
     stop = find_stop(provider, stop_now) or stop_now
 
-    cals = calendars()
-    calendar = here.get("reminderCalendar", "")
-    if cals:
-        print("\n" + tr("A \"leave now\" reminder can also go into a calendar, as an event:"))
-        items = [("", tr("none: only the notification"), "")] + [(c, c, "") for c in cals]
-        calendar = choose(items, calendar if calendar in cals else "",
-                          (tr("Which calendar (a number)"), tr("Which calendar (a number, Enter = keep the marked one)")))
-        calendar = "" if calendar is None else calendar
-    elif calendar:
-        print("\n" + tr("(No calendars found with khal; the reminder calendar stays \"%1\".)", calendar))
-
-    want = {"provider": provider, "stop": stop or None, "reminderCalendar": calendar}
+    # (a reminder's event goes wherever you send it from the card now: "reminderCalendar" is taken out)
+    want = {"provider": provider, "stop": stop or None, "reminderCalendar": None}
     defaults_here = pill_defaults()
     # a value that's the pill's default needn't be in your config
     change = {k: (None if v == defaults_here.get(k) or v is None else v) for k, v in want.items()}

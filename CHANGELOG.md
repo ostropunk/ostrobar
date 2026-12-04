@@ -4,6 +4,13 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Departure reminders go where you send them**: 🔔 on a departure offers a notification, and
+  every pill on the bar that takes an event: the clock (an alarm at the leave time) and the calendar
+  (an event in its `defaultCalendar`, on your phone too when the calendar syncs). Pick several; 🔔
+  again takes the reminder back from all of them. The departures setting `reminderCalendar` is gone
+  (its setup takes it out of your config). Pills can now hand each other events (`text/calendar`,
+  iCalendar) through Share.
+
 - **What's new in an update**: the update notification lists the headlines of this changelog's new
   entries, and its **What's new** opens them in full in a window, with Update. After an update (or a
   `git pull` by hand), a notification tells what came in. `ostrobar barUpdates news` opens the

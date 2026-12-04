@@ -108,17 +108,43 @@ Singleton {
     }
     // ---------- hooks for other pills (elements/Hooks.qml): events made and deleted from elsewhere ----------
     // (SL's reminders). Queued, and quiet: nothing shows in the calendar's own form.
+    // Share (elements/Share.qml): an event (text/calendar) goes into the calendar pill's
+    // defaultCalendar ("": the first one you can write to), under its own UID: that's the receipt, and
+    // withdrawing it deletes the event
+    property string defaultCalendar: ""
     Component.onCompleted: {
         Hooks.provide("calendar.addEvent", (ev, done) => root.queueEvent(ev, done));
         Hooks.provide("calendar.deleteEvent", uid => root.deleteEvent(uid));
+        Share.accept("calendar.add", { types: ["text/calendar"], label: () => L.t("Calendar"), icon: "calendar",
+            receive: p => root.receiveEvent(p), withdraw: uid => root.queueDelete(uid) });
+    }
+    function receiveEvent(p) {
+        const e = Share.readEvent(p.data);
+        if (!e) return null;
+        const s = new Date(e.start), en = new Date(e.end);
+        queueEvent({ calendar: defaultCalendar, uid: e.uid, title: e.title || L.t("(no title)"), date: s, location: e.location,
+                     start: e.allDay ? "" : L.hhmm(e.start), end: e.allDay ? "" : L.hhmm(e.end > e.start ? e.end : e.start),
+                     alarm: e.alarm === null ? undefined : Math.max(0, e.alarm) },
+                   null, err => Quickshell.execDetached(["notify-send", "-a", "ostrobar", "-i", "x-office-calendar",
+                                                         L.t("Not added to the calendar"), Share.plain(e.title + ": " + err)]));
+        return e.uid;
     }
     property var eventQueue: []
-    function queueEvent(ev, done) {   // { calendar, title, date: Date, start?, end?: "HH:MM", alarm?: minutes }
+    // { calendar ("": the first writable), title, date: Date, start?, end?: "HH:MM", alarm?: minutes,
+    //   uid?, location? }; done(uid) once it's saved, failed(error) when it isn't
+    function queueEvent(ev, done, failed) {
         const cmd = ["python3", "-I", Quickshell.shellPath("pills/calendar/scripts/addevent.py"),
-                     "--calendar", ev.calendar, "--title", ev.title, "--date", key(ev.date)];
+                     "--calendar", ev.calendar ?? "", "--title", ev.title, "--date", key(ev.date)];
         if (ev.start) cmd.push("--start", ev.start, "--end", ev.end);
         if (ev.alarm !== undefined) cmd.push("--alarm", String(ev.alarm));
-        eventQueue = eventQueue.concat([{ cmd: cmd, done: done }]);
+        if (ev.uid) cmd.push("--uid", ev.uid);
+        if (ev.location) cmd.push("--location", ev.location);
+        eventQueue = eventQueue.concat([{ cmd: cmd, done: done, failed: failed }]);
+        nextEvent();
+    }
+    // a quiet delete, after what's queued before it (a shared event withdrawn)
+    function queueDelete(uid) {
+        eventQueue = eventQueue.concat([{ cmd: ["python3", "-I", Quickshell.shellPath("pills/calendar/scripts/delevent.py"), "--uid", uid] }]);
         nextEvent();
     }
     function nextEvent() {
@@ -134,10 +160,10 @@ Singleton {
         stdout: StdioCollector {
             id: eventOut
             onStreamFinished: {
-                try {
-                    const j = JSON.parse(eventOut.text);
-                    if (j.ok && j.uid) { eventProc.job.done?.(j.uid); root.loadedRange = "" }
-                } catch (e) {}
+                let j;
+                try { j = JSON.parse(eventOut.text) } catch (e) { j = { ok: false, error: L.t("couldn't save the event") } }
+                if (j.ok) { if (j.uid) eventProc.job.done?.(j.uid); root.loadedRange = "" }
+                else eventProc.job.failed?.(j.error ?? "");
             }
         }
         onExited: root.nextEvent()

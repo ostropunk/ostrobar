@@ -6,15 +6,18 @@ which khal sees immediately, then starts vdirsyncer.service so it reaches Google
 instead of at the next 15-minute sync.
 
 usage: addevent.py --calendar "Personal" --title "Dentist" --date 2026-11-18
+                   (--calendar "": the first calendar that can be written to)
                    [--start 14:00 --end 15:00]  (omit for an all-day event)
                    [--location "Main street 1"]
                    [--alarm 0]   a notification N minutes before the start (phone/Google reminds you)
+                   [--uid ID]    the event's UID (one shared from another pill); else a new one
 Prints {"ok": true, "uid": "..."} or {"ok": false, "error": "..."}.
 """
 import argparse
 import datetime as dt
 import glob
 import os
+import re
 import subprocess
 import sys
 import uuid
@@ -24,6 +27,11 @@ from calendars import ROOT, local_zone, out  # noqa: E402
 
 
 def calendar_dir(name):
+    if not name:                               # "": the first one that can be written to
+        for d in sorted(glob.glob(os.path.join(ROOT, "*/"))):
+            if "@virtual" not in d and os.path.exists(os.path.join(d, "displayname")):
+                return d
+        return None
     for d in glob.glob(os.path.join(ROOT, "*/")):
         try:
             with open(os.path.join(d, "displayname"), encoding="utf-8") as f:
@@ -43,7 +51,10 @@ def main():
     ap.add_argument("--end")
     ap.add_argument("--location", default="")
     ap.add_argument("--alarm", type=int, default=None)
+    ap.add_argument("--uid", default="")
     a = ap.parse_args()
+    if a.uid and (not re.fullmatch(r"[\w.@+=-]{1,200}", a.uid, re.ASCII) or a.uid.startswith(".")):
+        out(ok=False, error="bad uid")
 
     try:
         import icalendar
@@ -61,7 +72,7 @@ def main():
 
     day = dt.date.fromisoformat(a.date)
     ev = icalendar.Event()
-    uid = str(uuid.uuid4())
+    uid = a.uid or str(uuid.uuid4())
     ev.add("uid", uid)
     ev.add("summary", title)
     ev.add("dtstamp", dt.datetime.now(dt.timezone.utc))

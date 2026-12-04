@@ -29,16 +29,18 @@ import Quickshell.Io
 //   Share.targets("geo")                → [{ id, label, icon }] the receivers that take it (built-in last)
 //   const r = Share.send(parcel, "phone.send")   → a receipt { owner, id } (null: not taken)
 //   Share.has(r) → true / false (undefined: the owner can't say, or is gone);  Share.withdraw(r)
+//   (a receiver calls Share.changed() when what its has() answers may have changed: bindings follow)
 // From outside:  qs -p ~/.config/quickshell/ostrobar ipc call share send geo "geo:59.33,18.07" "Stockholm"
 //   (or `ostrobar share send …`): shown, never acted on by itself (Share.incoming)
 Singleton {
     id: root
 
-    readonly property var types: ["geo", "text/plain", "text/uri-list"]
+    readonly property var types: ["geo", "text/plain", "text/uri-list", "text/calendar"]
     property var receivers: ({})        // id → { types, label, icon, receive, has?, withdraw?, shows?, builtIn? }
-    property int changes: 0             // bumped when receivers come or go (bindings on targets re-run)
+    property int changes: 0             // bumped when receivers come or go, or say they've changed (bindings on targets and has re-run)
 
     function accept(id, r) { receivers[id] = r; changes++ }
+    function changed() { changes++ }    // a receiver: what its has() answers may have changed
     function drop(id) { delete receivers[id]; changes++ }
     function targets(type, except) {
         changes;
@@ -54,6 +56,7 @@ Singleton {
         return id === null || id === undefined ? null : { owner: to, id: String(id) };
     }
     function has(receipt) {
+        changes;
         const r = receipt ? receivers[receipt.owner] : null;
         return r && r.has ? !!r.has(receipt.id) : undefined;
     }
@@ -134,6 +137,61 @@ Singleton {
         return isFinite(lat) && isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat: lat, lon: lon, label: label } : null;
     }
     function osmLink(p) { return "https://www.openstreetmap.org/?mlat=" + p.lat + "&mlon=" + p.lon + "#map=16/" + p.lat + "/" + p.lon }
+
+    // ── events: an iCalendar event made and read (RFC 5545) ──
+    // event({ uid, title, start, end (ms), location?, alarm? (minutes before the start; left out: none) })
+    //   → a text/calendar parcel: one VEVENT, times in UTC, with a VALARM when alarm is given
+    function event(e) {
+        const esc = t => String(t ?? "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+        const utc = ms => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+        const fold = l => { const c = Array.from(l); let o = c.slice(0, 60).join("");     // (by characters: an emoji stays whole)
+                            for (let i = 60; i < c.length; i += 60) o += "\r\n " + c.slice(i, i + 60).join(""); return o };
+        const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ostrobar//share//EN", "BEGIN:VEVENT",
+                       "UID:" + e.uid, "DTSTAMP:" + utc(Date.now()), "DTSTART:" + utc(e.start), "DTEND:" + utc(e.end ?? e.start),
+                       "SUMMARY:" + esc(e.title)];
+        if (e.location) lines.push("LOCATION:" + esc(e.location));
+        if (e.alarm !== undefined && e.alarm !== null)
+            lines.push("BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + esc(e.title),
+                       "TRIGGER:" + (e.alarm > 0 ? "-PT" + Math.round(e.alarm) + "M" : "PT0S"), "END:VALARM");
+        lines.push("END:VEVENT", "END:VCALENDAR");
+        return { type: "text/calendar", data: lines.map(fold).join("\r\n") + "\r\n", label: String(e.title ?? "") };
+    }
+    // a text/calendar parcel's (first) event → { uid, title, start, end (ms), allDay, location, alarm
+    // (minutes before the start, null: none) } or null. Times in UTC (…Z) or local (floating, or with a
+    // TZID: read as this computer's zone); a date alone is a whole day.
+    function readEvent(text) {
+        const s = String(text ?? "").slice(0, maxData).replace(/\r?\n[ \t]/g, "");
+        const b = s.indexOf("BEGIN:VEVENT"), en = s.indexOf("END:VEVENT", b);
+        if (b < 0 || en < 0) return null;
+        const body = s.slice(b, en);
+        const vb = body.indexOf("BEGIN:VALARM"), ve = body.indexOf("END:VALARM", vb);
+        const own = vb < 0 ? body : body.slice(0, vb) + (ve < 0 ? "" : body.slice(ve));
+        const prop = (src, name) => {
+            const m = new RegExp("(?:^|\\n)" + name + "(;[^:\\r\\n]*)?:([^\\r\\n]*)", "i").exec(src);
+            return m ? { params: m[1] ?? "", value: m[2] } : null;
+        };
+        const unesc = t => t.replace(/\\([\\;,nN])/g, (x, c) => c === "n" || c === "N" ? "\n" : c);
+        const time = p => {
+            const m = p ? /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/.exec(p.value.trim()) : null;
+            if (!m) return null;
+            const a = [+m[1], +m[2] - 1, +m[3], +(m[4] ?? 0), +(m[5] ?? 0), +(m[6] ?? 0)];
+            return { ms: m[7] ? Date.UTC(...a) : new Date(...a).getTime(), day: m[4] === undefined };
+        };
+        const uid = prop(own, "UID")?.value.trim() ?? "";
+        const st = time(prop(own, "DTSTART"));
+        if (!/^[\w.@+=-]{1,200}$/.test(uid) || uid.startsWith(".") || !st || !isFinite(st.ms)) return null;
+        const et = time(prop(own, "DTEND"));
+        let alarm = null;
+        const tr = vb < 0 ? null : prop(body.slice(vb), "TRIGGER");
+        const d = tr ? /^(-)?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(tr.value.trim()) : null;
+        if (d && !/RELATED=END/i.test(tr.params)) {
+            const mins = (+(d[2] ?? 0)) * 10080 + (+(d[3] ?? 0)) * 1440 + (+(d[4] ?? 0)) * 60 + (+(d[5] ?? 0)) + Math.floor((+(d[6] ?? 0)) / 60);
+            alarm = d[1] ? mins : -mins;
+        }
+        return { uid: uid, title: unesc(prop(own, "SUMMARY")?.value ?? "").slice(0, 500), start: st.ms,
+                 end: et && isFinite(et.ms) && et.ms >= st.ms ? et.ms : st.ms, allDay: st.day,
+                 location: unesc(prop(own, "LOCATION")?.value ?? "").slice(0, 500), alarm: alarm };
+    }
 
     // ── the bar's own receivers: the clipboard, and the browser (a place as an OpenStreetMap link) ──
     Component.onCompleted: {

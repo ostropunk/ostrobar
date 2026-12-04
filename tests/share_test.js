@@ -7,7 +7,7 @@ const path = require("path");
 
 const root = path.join(__dirname, "..");
 const src = fs.readFileSync(path.join(root, "elements/Share.qml"), "utf8");
-const wanted = ["geo", "place", "check", "osmLink", "plain", "decode"];
+const wanted = ["geo", "place", "check", "osmLink", "plain", "decode", "event", "readEvent"];
 let code = "";
 for (const name of wanted) {
     const start = src.indexOf(`    function ${name}(`);
@@ -17,7 +17,7 @@ for (const name of wanted) {
         ? start + line.length : src.indexOf("\n    }\n", start) + 6;
     code += src.slice(start, end) + "\n";
 }
-const fns = new Function(code + `return { ${wanted.join(", ")} };`)();
+const fns = new Function("const maxData = 65536;\n" + code + `return { ${wanted.join(", ")} };`)();
 
 let bad = 0;
 function check(name, ok, detail) {
@@ -61,6 +61,28 @@ check("plain(): long text cut", fns.plain("x".repeat(1000)).length === 301);
 check("a very long input isn't read past its start", fns.place("geo:1,2?q=" + "a".repeat(100000)) !== null);
 check("geo(): a name can't break out of the URI", !/[ <>"&]/.test(fns.geo(1, 2, 'a"&q=x <b>').data.split("?q=")[1]));
 check("osmLink", fns.osmLink({ lat: 59.33, lon: 18.06 }) === "https://www.openstreetmap.org/?mlat=59.33&mlon=18.06#map=16/59.33/18.06");
+
+// events (text/calendar, RFC 5545): made and read back
+const t0 = Date.UTC(2026, 11, 4, 7, 30), t1 = Date.UTC(2026, 11, 4, 7, 52);
+const title = "🚆 17 Åkeshov, 08:52; with \\ and \n" + "x".repeat(80);
+const ev = fns.event({ uid: "ostrobar-dep-abc123", title: title, start: t0, end: t1, alarm: 0 });
+const back = fns.readEvent(ev.data);
+check("event(): a text/calendar parcel", ev.type === "text/calendar" && ev.data.includes("\r\nBEGIN:VEVENT\r\n") && ev.data.endsWith("END:VCALENDAR\r\n"), ev);
+check("event(): lines folded at 60 characters", ev.data.split("\r\n").every(l => Array.from(l).length <= 61));
+check("event() read back", back && back.uid === "ostrobar-dep-abc123" && back.start === t0 && back.end === t1 && back.alarm === 0
+      && back.title === title && !back.allDay, back);
+check("event(): no alarm when none asked", fns.readEvent(fns.event({ uid: "u1", title: "x", start: t0 }).data).alarm === null);
+check("event(): an alarm 15 min before", fns.readEvent(fns.event({ uid: "u1", title: "x", start: t0, alarm: 15 }).data).alarm === 15);
+const g = fns.readEvent("BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:abc@google.com\nDTSTART;TZID=Europe/Stockholm:20261204T083000\n"
+    + "DTEND;TZID=Europe/Stockholm:20261204T090000\nSUMMARY:Tandläkare\nBEGIN:VALARM\nTRIGGER;VALUE=DURATION:-P0DT1H30M0S\n"
+    + "DESCRIPTION:not the title\nEND:VALARM\nEND:VEVENT\nEND:VCALENDAR\n");
+check("readEvent(): a TZID time as local, a duration with days", g && g.start === new Date(2026, 11, 4, 8, 30).getTime() && g.alarm === 90
+      && g.title === "Tandläkare", g);
+const day = fns.readEvent("BEGIN:VEVENT\r\nUID:d1\r\nDTSTART;VALUE=DATE:20261224\r\nSUMMARY:Jul\r\nEND:VEVENT");
+check("readEvent(): a date alone is a whole day", day && day.allDay && day.start === new Date(2026, 11, 24).getTime(), day);
+for (const no of ["", "hello", "BEGIN:VEVENT\nUID:x\nEND:VEVENT", "BEGIN:VEVENT\nUID:../x\nDTSTART:20261204T073000Z\nEND:VEVENT",
+                  "BEGIN:VEVENT\nUID:a/b\nDTSTART:20261204T073000Z\nEND:VEVENT", "BEGIN:VEVENT\nUID:x\nDTSTART:soon\nEND:VEVENT"])
+    check(`not an event: ${JSON.stringify(no)}`, fns.readEvent(no) === null, fns.readEvent(no));
 
 // every Share.accept in the pills and elements names only listed types
 const listed = JSON.parse(/readonly property var types: (\[[^\]]*\])/.exec(src)[1]);

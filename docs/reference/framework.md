@@ -556,6 +556,7 @@ and `tests/share_test.js` holds pills to that list:
 | `geo` | a place: a geo: URI (RFC 5870), `geo:59.3293,18.0686?q=Riksdagen`; `Share.geo(lat, lon, name)` makes one, `Share.place(text)` reads one (and the links map sites and phones share) |
 | `text/plain` | text |
 | `text/uri-list` | links, one a line |
+| `text/calendar` | an event: iCalendar (RFC 5545), one VEVENT; its UID is the receipt's id where the receiver keeps it. `Share.event({ uid, title, start, end, location, alarm })` makes one (times in ms, alarm in minutes before the start), `Share.readEvent(text)` reads one (UTC, local or TZID times, whole days, a VALARM's TRIGGER) |
 
 ```qml
 // take something (a backend's Component.onCompleted): receive gives back an id (a receipt),
@@ -566,17 +567,22 @@ Share.accept("phone.send", { types: ["geo", "text/plain"], label: () => L.t("Pho
 SendTo { parcel: Share.geo(lat, lon, name); except: "map.show"; onSent: (receipt, to) => … }
 // follow it up later, without knowing who took it: routed to its owner
 Share.has(receipt); Share.withdraw(receipt)
+// a receiver whose has() answers may have changed (an alarm rang): bindings on Share.has follow
+Share.changed()
 ```
 
 What comes in is anyone's who runs as you, so it's treated as untrusted: a known shape of type name,
 at most 64 KB, one question at a time, shown with its markup escaped (`Share.plain`), never acted on by
 itself; commands get it as an argument, never through a shell (a `busctl` call ends its options with
 `--`). A receiver checks what it's given before using it: a place is read with `Share.place` and made
-anew from its numbers (`Share.geo`), a link opened only if it's one web link.
+anew from its numbers (`Share.geo`), a link opened only if it's one web link, an event read with
+`Share.readEvent` (its UID only letters, digits and `.@+=-`).
 
 The bar's own receivers: **Copy** (the clipboard; a place as an OpenStreetMap link) and **Open in the
 browser** (a place on openstreetmap.org, or a web link). Pills' receivers so far: the map (`atlas.show`,
-shows a place), the phone (`phone.send`), departures (`departures.trip`: a trip to a place).
+shows a place), the phone (`phone.send`), departures (`departures.trip`: a trip to a place), the clock
+(`clock.alarm`: an event as an alarm) and the calendar (`calendar.add`: an event in its calendar).
+Departures' reminders send to whoever takes `text/calendar`.
 `qs … ipc call share targets <type>` lists who takes a type.
 
 

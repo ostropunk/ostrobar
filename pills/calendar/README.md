@@ -67,4 +67,4 @@ khal with your calendars, synced by vdirsyncer. khal's dates must be YYYY-MM-DD;
 
 ## How it works
 
-The backend `Agenda.qml` runs khal. One panel grows between the month and the agenda, centred under the box. It provides the hook `calendar.addEvent` (the departure board's reminders use it).
+The backend `Agenda.qml` runs khal. One panel grows between the month and the agenda, centred under the box. It provides the hooks `calendar.addEvent` and `calendar.deleteEvent`, and takes events through Share (`calendar.add`, `text/calendar`): one sent to it (a departure's reminder) goes into `defaultCalendar` under its own UID, quietly, and is deleted again when the sender takes it back. One that can't be saved says so in a notification.

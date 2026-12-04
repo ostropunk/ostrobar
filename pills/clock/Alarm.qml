@@ -9,8 +9,8 @@ import qs.pills.clock
 // Saved in Quickshell's state dir (not in the dotfiles), so they survive restarts.
 //
 // An alarm: { id, hour, minute, daily, enabled, ringAt (ms), snoozeUntil (ms), label?, eventUid? }
-// eventUid: a calendar event made with it (SL reminders); deleted together with the alarm, through
-// the calendar pill's hook (calendar.deleteEvent).
+// eventUid: a calendar event made with it (departures' reminders before they went through Share);
+// deleted together with the alarm, through the calendar pill's hook (calendar.deleteEvent).
 // Ringing also pings the phone via KDE Connect.
 // Each pending alarm has a systemd user timer (see "going off" below): alarms ring even with
 // the bar down (`systemctl --user list-timers 'ostrobar-alarm-*'`).
@@ -36,6 +36,7 @@ Singleton {
     readonly property var alarms: data.alarms ?? []
     onAlarmsChanged: {
         Hooks.changed();                    // what alarm.exists answers may have changed
+        Share.changed();                    // and what clock.alarm's has() does
         if (listRead) syncTimers.restart()  // the systemd timers follow
     }
 
@@ -54,7 +55,10 @@ Singleton {
         Hooks.provide("alarm.add", (h, m, daily, label, at) => root.add(h, m, daily, label, at));
         Hooks.provide("alarm.exists", id => root.exists(id));
         Hooks.provide("alarm.remove", id => root.remove(id));
-        Hooks.provide("alarm.attachEvent", (id, uid) => root.setEventUid(id, uid));
+        // Share (elements/Share.qml): an event (text/calendar) becomes a one-off alarm at its reminder
+        // (its VALARM; none: its start), labelled with its title; the receipt is the alarm's id
+        Share.accept("clock.alarm", { types: ["text/calendar"], label: () => L.t("Alarm"), icon: "alarmClock",
+            receive: p => root.receiveEvent(p), has: id => root.exists(id), withdraw: id => root.remove(id) });
         dropPassed();
         listRead = true;
         syncTimers.restart();
@@ -125,7 +129,19 @@ Singleton {
     }
     function exists(id) { return alarms.some(a => a.id === id && (a.enabled || a.snoozeUntil > 0)) }
     function title(a) { return a.label ? a.label : shownTime(a) }
-    function setEventUid(id, uid) { update(id, a => { a.eventUid = uid; return a }) }
+    function receiveEvent(p) {
+        const e = Share.readEvent(p.data);
+        const at = e && !e.allDay ? e.start - Math.max(0, e.alarm ?? 0) * 60000 : 0;
+        if (at <= Date.now()) {
+            Quickshell.execDetached(["notify-send", "-a", "ostrobar", "-i", "alarm-symbolic", L.t("No alarm set"),
+                Share.plain(!e ? L.t("This isn't an event")
+                            : e.allDay ? L.t("%1: a whole day has no time to ring at", e.title)
+                            : L.t("%1: that time has passed", e.title))]);
+            return null;
+        }
+        const d = new Date(at);
+        return add(d.getHours(), d.getMinutes(), false, e.title || L.t("Alarm"), at);
+    }
     function remove(id) {
         if (ringingAlarm && ringingAlarm.id === id) stop();
         const a = alarms.find(x => x.id === id);
