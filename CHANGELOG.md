@@ -4,6 +4,13 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **The bar tells you when it has an update**: about two minutes after it starts and then every
+  12 hours, it asks the repository it came from for a newer version, and offers it once in a
+  notification; **Update** puts it in and starts the bar again. It only moves forward, never over
+  changes or commits of your own in its folder (then it says to update by hand). Config
+  `"checkUpdates": false` turns it off; `ostrobar barUpdates check` looks now
+  ([update the bar](docs/how-to/update-the-bar.md)).
+
 - **A card near the screen's edge opens out of its pill**: a card that has to move over to fit on
   the screen (the capture card on a narrow screen) grew from its far edge, so for a moment its pill
   was drawn somewhere else in the bar. It now grows out of the pill both ways, and the pill stays put.

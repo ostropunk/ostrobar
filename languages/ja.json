@@ -1450,6 +1450,13 @@
         "on battery": "バッテリー駆動",
         "plugged in, not charging": "接続中、充電していません",
         "the laptop's battery, shown only on a computer that has one.": "ノートパソコンのバッテリー。バッテリーのあるコンピューターでのみ表示。",
-        "the screen's brightness and the keyboard's light, shown only where there's one (a laptop).": "画面の明るさとキーボードのライト。それがある所(ノートパソコン)でのみ表示。"
+        "the screen's brightness and the keyboard's light, shown only where there's one (a laptop).": "画面の明るさとキーボードのライト。それがある所(ノートパソコン)でのみ表示。",
+        "ostrobar has an update": "ostrobar のアップデートがあります",
+        "What's new (%1):": "新着 (%1):",
+        "ostrobar's folder has changes of its own, so it isn't updated by itself: git pull in %1": "ostrobar のフォルダーに独自の変更があるため、自動では更新されません: %1 で git pull",
+        "ostrobar is up to date": "ostrobar は最新です",
+        "ostrobar isn't updated through git here": "ここでは ostrobar は git で更新されません",
+        "Couldn't check for an update of ostrobar": "ostrobar のアップデートを確認できませんでした",
+        "ostrobar's update didn't go through": "ostrobar のアップデートに失敗しました"
     }
 }

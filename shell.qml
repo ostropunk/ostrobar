@@ -59,6 +59,8 @@ ShellRoot {
     }
     // a change on disk (an update, a merge, your edit): the bar starts again, or reloads (config "reload")
     Reloads {}
+    // ostrobar's own updates: looked for twice a day, offered in a notification (config "checkUpdates")
+    BarUpdates {}
     IpcHandler {
         target: "bar"
         // the keyboard to the bar on the focused monitor, or back (Super+B; Bar.qml)

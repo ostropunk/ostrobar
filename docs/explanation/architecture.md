@@ -221,5 +221,6 @@ translations and the tests change together, and a pill never imports another.
   `pillset.py --tidy` drops the folders no layout names (bar, monitors, modes); a quick undo keeps it.
   The packages the installer put there only for them (its log, `~/.local/state/ostrobar/packages.json`)
   are offered for removal once; ones you had before never are.
-- `git pull` (by hand: the updates pill counts system packages, not the bar) works as before: only the checked-out folders change.
+- An update (the bar's own offer, or `git pull` by hand: [update the bar](../how-to/update-the-bar.md))
+  works as before: only the checked-out folders change.
 - A full clone (a developer's, or `--full`) is never tidied.

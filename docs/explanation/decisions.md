@@ -17,6 +17,9 @@ lasting decision gets a line here when it's made; the rules that follow from the
   a layout names it (gone at the next start after it's taken off, never while it's on). Docs, tests and
   devtools only with `--docs` / `--dev`. Packages the installer put there for a pill are offered for
   removal once, never ones that were there before. Translations are central (`languages/`) for now.
+- **The bar offers its updates, it never takes them by itself** (2026-12-04): a check twice a day
+  (not every few seconds: set and forget), each new version told once, put in only on Update, and
+  only as a fast-forward: changes or commits of your own in its folder are never overwritten.
 - **Changed files restart the bar** (2026-12-03, `"reload": "restart"`): Quickshell's own watcher
   missed files git wrote as new ones, and its reload popup could leave the bar's IPC stuck. A restart is
   always whole. Hot reload stays as a developer's choice (`"reload": "hot"`).

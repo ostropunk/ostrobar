@@ -39,6 +39,9 @@
     // later, the way that always loads cleanly; "hot" (for developing pills) reloads it in place,
     // quicker, open cards stay open.
     "reload": "restart",
+    // look for an update of the bar itself twice a day (asking the git repository it came from) and
+    // offer it in a notification; false: never (you update with git pull yourself).
+    "checkUpdates": true,
     // for developing the bar: true restarts it when its folder's git commit changes (a merge or a
     // checkout; Quickshell can miss files git writes). Read every 5 s, so off unless you need it.
     "watchCommits": false,

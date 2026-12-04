@@ -321,6 +321,10 @@ Singleton {
     // a developer's: log the bar's starts and restarts, and why (elements/scripts/barlog.sh; read with
     // devtools/restarts.sh). OSTROBAR_LOG_RESTARTS=1 in the environment too (the test)
     readonly property bool logRestarts: Quickshell.env("OSTROBAR_LOG_RESTARTS") === "1" || data.logRestarts === true
+    // look for an update of the bar itself twice a day (elements/BarUpdates.qml); on unless false.
+    // OSTROBAR_CHECK_UPDATES=0 / 1 in the environment wins (the tests)
+    readonly property bool checkUpdates: { const e = Quickshell.env("OSTROBAR_CHECK_UPDATES");
+                                           return e === "1" || (e !== "0" && data.checkUpdates !== false) }
     readonly property bool keyboardVim: data.keyboardVim === true
     // Super+B starts on: "last" (where you left off), "left", "center", "right", or a pill's name
     readonly property string keyboardStart: typeof data.keyboardStart === "string" && data.keyboardStart ? data.keyboardStart : "last"

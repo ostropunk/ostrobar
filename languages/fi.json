@@ -1444,6 +1444,13 @@
         "on battery": "akulla",
         "plugged in, not charging": "kytketty, ei lataudu",
         "the laptop's battery, shown only on a computer that has one.": "kannettavan akku, näkyy vain tietokoneessa, jossa sellainen on.",
-        "the screen's brightness and the keyboard's light, shown only where there's one (a laptop).": "näytön kirkkaus ja näppäimistön valo, näkyy vain missä sellainen on (kannettava)."
+        "the screen's brightness and the keyboard's light, shown only where there's one (a laptop).": "näytön kirkkaus ja näppäimistön valo, näkyy vain missä sellainen on (kannettava).",
+        "ostrobar has an update": "ostrobariin on päivitys",
+        "What's new (%1):": "Uutta (%1):",
+        "ostrobar's folder has changes of its own, so it isn't updated by itself: git pull in %1": "ostrobarin kansiossa on omia muutoksia, joten se ei päivity itsestään: git pull kansiossa %1",
+        "ostrobar is up to date": "ostrobar on ajan tasalla",
+        "ostrobar isn't updated through git here": "ostrobaria ei päivitetä täällä gitin kautta",
+        "Couldn't check for an update of ostrobar": "ostrobarin päivitystä ei voitu tarkistaa",
+        "ostrobar's update didn't go through": "ostrobarin päivitys ei onnistunut"
     }
 }

@@ -43,6 +43,9 @@ Underneath, each is a message to the running bar (IPC: Quickshell's `qs ipc`), a
 | `installs` | `check` | look for new and removed apps now |
 | | `list` | what's waiting for an answer |
 | | `setup <apps>` | hook up these apps (a terminal runs `./install.sh --apps …`) |
+| `barUpdates` | `check` | look for a newer version of the bar now, and tell what was found, whatever it is ([update the bar](../how-to/update-the-bar.md)) |
+| | `update` | put the newer version in now (a fast-forward), then start again, as the notification's Update does |
+| | `state` | the last check as JSON: `state` (`none`, `failed`, `current`, `behind`, `changed`), the new commits, the one told last (for tests) |
 
 ## The pills
 

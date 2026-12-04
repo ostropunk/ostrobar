@@ -1444,6 +1444,13 @@
         "on battery": "im Akkubetrieb",
         "plugged in, not charging": "angeschlossen, lädt nicht",
         "the laptop's battery, shown only on a computer that has one.": "der Akku des Laptops, nur auf einem Rechner zu sehen, der einen hat.",
-        "the screen's brightness and the keyboard's light, shown only where there's one (a laptop).": "die Helligkeit des Bildschirms und das Licht der Tastatur, nur wo es sie gibt (ein Laptop)."
+        "the screen's brightness and the keyboard's light, shown only where there's one (a laptop).": "die Helligkeit des Bildschirms und das Licht der Tastatur, nur wo es sie gibt (ein Laptop).",
+        "ostrobar has an update": "Für ostrobar gibt es ein Update",
+        "What's new (%1):": "Neu (%1):",
+        "ostrobar's folder has changes of its own, so it isn't updated by itself: git pull in %1": "Der Ordner von ostrobar hat eigene Änderungen, daher wird er nicht von selbst aktualisiert: git pull in %1",
+        "ostrobar is up to date": "ostrobar ist aktuell",
+        "ostrobar isn't updated through git here": "ostrobar wird hier nicht über git aktualisiert",
+        "Couldn't check for an update of ostrobar": "Konnte nicht nach einem Update von ostrobar suchen",
+        "ostrobar's update didn't go through": "Das Update von ostrobar hat nicht geklappt"
     }
 }

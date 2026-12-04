@@ -13,6 +13,7 @@ Steps for one task each. The facts behind them (every setting, command, key, req
 - [Set your place and the weather service](set-your-place.md)
 - [Connect your phone](set-up-the-phone.md)
 - [Turn on the clipboard history](clipboard-history.md)
+- [Update the bar](update-the-bar.md): when the bar offers it, or yourself
 
 **Changing the bar**
 

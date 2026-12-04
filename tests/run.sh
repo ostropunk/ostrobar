@@ -31,7 +31,7 @@ quick() {
     for t in structure links names layout rowarea compositor files secret_fields; do
         [ -f "tests/$t.py" ] && check python3 "tests/$t.py" || check python3 "tests/${t}_test.py"
     done
-    for t in configtext contrast imports install plural secretservice apply; do
+    for t in configtext contrast imports install plural secretservice apply barupdate; do
         check python3 "tests/${t}_test.py"
     done
     if command -v node >/dev/null; then

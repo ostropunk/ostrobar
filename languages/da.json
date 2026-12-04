@@ -1444,6 +1444,13 @@
         "on battery": "på batteri",
         "plugged in, not charging": "tilsluttet, lader ikke",
         "the laptop's battery, shown only on a computer that has one.": "den bærbares batteri, vises kun på en computer, der har et.",
-        "the screen's brightness and the keyboard's light, shown only where there's one (a laptop).": "skærmens lysstyrke og tastaturets lys, vises kun hvor der er et (en bærbar)."
+        "the screen's brightness and the keyboard's light, shown only where there's one (a laptop).": "skærmens lysstyrke og tastaturets lys, vises kun hvor der er et (en bærbar).",
+        "ostrobar has an update": "ostrobar har en opdatering",
+        "What's new (%1):": "Nyt (%1):",
+        "ostrobar's folder has changes of its own, so it isn't updated by itself: git pull in %1": "ostrobars mappe har egne ændringer, så den opdateres ikke af sig selv: git pull i %1",
+        "ostrobar is up to date": "ostrobar er opdateret",
+        "ostrobar isn't updated through git here": "ostrobar opdateres ikke gennem git her",
+        "Couldn't check for an update of ostrobar": "Kunne ikke se efter en opdatering af ostrobar",
+        "ostrobar's update didn't go through": "Opdateringen af ostrobar gik ikke igennem"
     }
 }
