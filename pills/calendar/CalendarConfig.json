@@ -9,6 +9,9 @@
         // the calendar a new event goes in (as khal names it); "": the first one you can write to
         "defaultCalendar": "",
         // an event sent on (Send to… the clock's alarm, the phone) rings that many minutes before it starts
-        "alarmBefore": 15
+        "alarmBefore": 15,
+        // leave in time (an event with a place, your config's "home" set): how you go there,
+        // "transit" (public transport), "walk", "bike" or "car"
+        "travelBy": "transit"
     }
 }

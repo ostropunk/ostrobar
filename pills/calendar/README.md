@@ -13,6 +13,9 @@ The date. Its card is a calendar with an agenda, where you add, open, change and
 - **An event's place**: found on the map when you open the event. Then **Place to…** takes it on
   (the map, a trip there with the departures pill, your phone), and **⌂** makes it your home (lit
   when it is; config `"home"`).
+- **Leave in time**: with your home set, an event with a place that's still ahead says when to
+  leave home to be there at its start, and how long the way takes (`travelBy`: public transport by
+  default). **Alarm then** sets the clock's alarm for that time (with the clock pill on the bar).
 - **The event itself**: **Event to…** sends it on: the clock's alarm rings `alarmBefore` minutes
   before it starts, your phone gets it as a file its calendar app adds. Only an event with a time
   (an all-day one has none to ring at).
@@ -47,6 +50,7 @@ The date. Its card is a calendar with an agenda, where you add, open, change and
 |---|---|---|
 | `defaultCalendar` | `""` | the calendar a new event goes in (as khal names it); "": the first one you can write to |
 | `alarmBefore` | `15` | an event sent on (Send to… the clock's alarm, the phone) rings that many minutes before it starts |
+| `travelBy` | `"transit"` | leave in time (an event with a place, your config's "home" set): how you go there, "transit" (public transport), "walk", "bike" or "car" |
 
 In your `config.json`: `{ "calendar": { "<setting>": … } }`.
 <!-- /generated -->
@@ -74,4 +78,4 @@ khal with your calendars, synced by vdirsyncer. khal's dates must be YYYY-MM-DD;
 
 ## How it works
 
-The backend `Agenda.qml` runs khal. One panel grows between the month and the agenda, centred under the box. It provides the hooks `calendar.addEvent` and `calendar.deleteEvent`, and takes events through Share (`calendar.add`, `text/calendar`): one sent to it (a departure's reminder) goes into `defaultCalendar` under its own UID, quietly, and is deleted again when the sender takes it back. One that can't be saved says so in a notification. An event's place is searched with the bar's `elements/scripts/places.py` (Photon, near the bar's `location`; only when an event with a place is opened, and remembered while the bar runs); a `geo:` or map link there is a place already.
+The backend `Agenda.qml` runs khal. One panel grows between the month and the agenda, centred under the box. It provides the hooks `calendar.addEvent` and `calendar.deleteEvent`, and takes events through Share (`calendar.add`, `text/calendar`): one sent to it (a departure's reminder) goes into `defaultCalendar` under its own UID, quietly, and is deleted again when the sender takes it back. One that can't be saved says so in a notification. An event's place is searched with the bar's `elements/scripts/places.py` (Photon, near the bar's `location`; only when an event with a place is opened, and remembered while the bar runs); a `geo:` or map link there is a place already. The way from home there comes from `elements/scripts/routes.py` (`--arrive` at the event's start; public transport: Transitous, the last trip that's there in time; on foot, by bike or car: Valhalla), asked once per event, place and way while the bar runs.

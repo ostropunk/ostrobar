@@ -62,14 +62,20 @@ CardPill {
     property int alarmBefore: 15              // setting: an event sent on rings that many minutes before it starts
     // an event as an iCalendar parcel (Share.event), for Send to… (the clock's alarm, the phone): one with
     // a time only (an all-day one has no time to ring at); a repeating one's day gets its own UID
-    function eventParcel(ev) {
+    // (alarm: minutes before the start it rings; left out: alarmBefore)
+    function eventParcel(ev, alarm) {
         if (!ev || ev.allDay || !ev.startTime) return null;
-        const at = (d, t) => { const x = dateOf(d); const [h, m] = String(t).split(":").map(Number); x.setHours(h, m, 0, 0); return x.getTime() };
-        const start = at(ev.startDate, ev.startTime);
-        const end = ev.endTime ? at(ev.endDate || ev.startDate, ev.endTime) : start;
+        const start = timeOf(ev.startDate, ev.startTime);
+        const end = ev.endTime ? timeOf(ev.endDate || ev.startDate, ev.endTime) : start;
         return Share.event({ uid: ev.repeats ? ev.uid + "-" + ev.startDate : ev.uid, title: ev.title, start: start,
-                             end: Math.max(start, end), location: ev.location, alarm: Math.max(0, alarmBefore) });
+                             end: Math.max(start, end), location: ev.location, alarm: Math.max(0, alarm ?? alarmBefore) });
     }
+    function timeOf(d, t) { const x = dateOf(d); const [h, m] = String(t).split(":").map(Number); x.setHours(h, m, 0, 0); return x.getTime() }
+    function startOf(ev) { return ev && !ev.allDay && ev.startTime ? timeOf(ev.startDate, ev.startTime) : 0 }
+    // leave in time: how you go from home to an event's place ("transit", "walk", "bike", "car")
+    property string travelBy: "transit"
+    readonly property var travelWords: ({ transit: L.t("by public transport"), walk: L.t("on foot"), bike: L.t("by bike"), car: L.t("by car") })
+    readonly property var travelIcons: ({ transit: "bus", walk: "walk", bike: "bike", car: "car" })
     property string editingUid: ""           // the form changes this event (else it makes a new one)
     // ev: an event to edit (the form filled in from it), else a new one on the selected day
     function openEventForm(ev) {
@@ -645,6 +651,14 @@ CardPill {
                         readonly property var place: visible && ev?.location ? Agenda.placeOf(ev.location) : null
                         onVisibleChanged: if (visible && ev?.location) Agenda.findPlace(ev.location)
                         onEvChanged: { sentTo = []; if (visible && ev?.location) Agenda.findPlace(ev.location) }
+                        // leave in time: home set, the place found and not home, the event still ahead
+                        readonly property real start: root.startOf(ev)
+                        readonly property bool wantsTrip: place !== null && Location.home !== null && start > Date.now()
+                                                          && !Location.isHome(place.lat, place.lon)
+                        readonly property string tripKey: wantsTrip ? Agenda.tripKey(place, start, root.travelBy) : ""
+                        readonly property var tripState: tripKey ? Agenda.trips[tripKey] : undefined
+                        readonly property var trip: tripKey ? Agenda.tripOf(place, start, root.travelBy) : null
+                        onTripKeyChanged: if (tripKey) Agenda.findTrip(place, start, root.travelBy)
                         property var sentTo: []         // where this event was sent while it's open (labels)
 
                         Flickable {   // what it is (a long description scrolls)
@@ -714,6 +728,41 @@ CardPill {
                                         fg: isHome ? Theme.accent : Theme.textDim
                                         hint: isHome ? L.t("Your home") : L.t("Make this your home")
                                         onClicked: if (!isHome) Location.setHome(eventView.place.name, eventView.place.lat, eventView.place.lon)
+                                    }
+                                }
+                                Item {   // leave in time: when to go from home to be there at the start; ⏰ an alarm then
+                                    width: parent.width
+                                    height: Math.max(leaveText.height, leaveAlarm.visible ? leaveAlarm.height : 0)
+                                    visible: eventView.tripState !== undefined
+                                    Text {
+                                        id: leaveText
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: parent.width - (leaveAlarm.visible ? leaveAlarm.width + Theme.space(1) : 0)
+                                        wrapMode: Text.WordWrap
+                                        text: Theme.icon(root.travelIcons[root.travelBy] ?? "walk") + "  " + (
+                                              eventView.tripState === "…" ? L.t("finding the way from home…")
+                                            : eventView.tripState === false ? L.t("no way there in time from home")
+                                            : eventView.trip ? L.t("Leave home at %1 (%2 %3)", DateTime.time(eventView.trip.leave),
+                                                                   L.n({ one: "%1 minute", other: "%1 minutes" }, Math.max(1, Math.round(eventView.trip.duration / 60))),
+                                                                   root.travelWords[root.travelBy] ?? "") : "")
+                                        color: Theme.textSoft
+                                        font.family: Theme.font; font.pixelSize: Theme.fs("body")
+                                    }
+                                    Chip {
+                                        id: leaveAlarm
+                                        anchors.right: parent.right
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        height: Theme.px(22)
+                                        toggles: false
+                                        readonly property bool hasClock: { Share.changes; return !!Share.receivers["clock.alarm"] }
+                                        visible: eventView.trip !== null && hasClock && eventView.trip.leave > Date.now()
+                                        text: Theme.icon("alarmClock") + "  " + L.t("Alarm then")
+                                        accessibleName: L.t("An alarm when it's time to leave")
+                                        onClicked: {
+                                            const before = (eventView.start - eventView.trip.leave) / 60000;
+                                            const r = Share.send(root.eventParcel(eventView.ev, before), "clock.alarm");
+                                            if (r) eventView.sentTo = eventView.sentTo.concat([L.t("Alarm") + " " + DateTime.time(eventView.trip.leave)]);
+                                        }
                                     }
                                 }
                                 SendTo {   // the place: to the map, a trip there, the phone

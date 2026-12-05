@@ -4,6 +4,11 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Leave in time**: with your home set (⌂), an event with a place says when to leave home to be
+  there at its start ("Leave home at 08:39 (18 minutes by public transport)"), and **Alarm then**
+  sets the clock's alarm for it. The calendar's new `travelBy` setting: `transit`, `walk`, `bike`
+  or `car`. Routes are now the bar's own (`elements/scripts/routes.py`), shared with the map.
+
 - **An event, sent on**: the calendar's event card has **Event to…** beside **Place to…**: the
   clock's alarm rings before it starts (the calendar's new `alarmBefore` setting, 15 minutes), and
   the phone gets it as a file its calendar app adds (the phone pill now takes events).

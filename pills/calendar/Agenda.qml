@@ -167,6 +167,45 @@ Singleton {
         onExited: if (waiting) { const w = waiting; waiting = ""; Qt.callLater(() => root.findPlace(w)) }
     }
 
+    // ───── leave in time: from your home (Location.home) to an event's place, there by its start
+    // (elements/scripts/routes.py; asked when such an event is opened, remembered while the bar runs) ─────
+    // trips: key → { leave (ms), duration (s), mode } (found), false (no way there in time), "…" (asking)
+    property var trips: ({})
+    function tripKey(place, start, mode) {
+        const h = Location.home;
+        return h && place ? [h.lat, h.lon, place.lat, place.lon, start, mode].join("|") : "";
+    }
+    function tripOf(place, start, mode) { const t = trips[tripKey(place, start, mode)]; return t === undefined || t === "…" ? null : t }
+    function findTrip(place, start, mode) {
+        const k = tripKey(place, start, mode), h = Location.home;
+        if (!k || trips[k] !== undefined || start <= Date.now()) return;
+        if (tripProc.running) { tripProc.waiting = [place, start, mode]; return }
+        setTrip(k, "…");
+        tripProc.key = k;
+        tripProc.mode = mode;
+        tripProc.command = ["python3", "-I", Quickshell.shellPath("elements/scripts/routes.py"), "route",
+                            "--from", h.lat + "," + h.lon, "--to", place.lat + "," + place.lon, "--mode", mode,
+                            "--arrive", new Date(start).toISOString(), "--lang", L.lang];
+        tripProc.running = true;
+    }
+    function setTrip(k, v) { const o = Object.assign({}, trips); o[k] = v; trips = o }
+    Process {
+        id: tripProc
+        property string key: ""
+        property string mode: ""
+        property var waiting: null
+        stdout: StdioCollector { onStreamFinished: {
+            let found = undefined;                      // (no answer: asked again next time it's opened)
+            try {
+                const d = JSON.parse(text);
+                if (d.ok) found = d.route.shape.length && d.route.start
+                    ? { leave: Date.parse(d.route.start), duration: d.route.duration, mode: tripProc.mode } : false;
+            } catch (e) {}
+            root.setTrip(tripProc.key, found);
+        } }
+        onExited: if (waiting) { const w = waiting; waiting = null; Qt.callLater(() => root.findTrip(...w)) }
+    }
+
     property var eventQueue: []
     // { calendar ("": the first writable), title, date: Date, start?, end?: "HH:MM", alarm?: minutes,
     //   uid?, location? }; done(uid) once it's saved, failed(error) when it isn't

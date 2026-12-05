@@ -20,8 +20,8 @@
     // pill's setup (pills/weather/scripts/setup.py) finds a place by name; `ipc call location set …` too.
     "location": { "name": "Stockholm", "lat": 59.33, "lon": 18.07 },
 
-    // your home, an address rather than a town: { "name", "lat", "lon" }; none by default, for whatever
-    // in the bar needs it. Set with ⌂ beside an event's place in the calendar,
+    // your home, an address rather than a town: { "name", "lat", "lon" }; none by default. The calendar's
+    // "leave home at …" starts there. Set with ⌂ beside an event's place in the calendar,
     // or `ipc call location setHome <name> <lat> <lon>` (`clearHome` takes it out).
     // "home": { "name": "Storgatan 1", "lat": 59.33, "lon": 18.06 },
 
