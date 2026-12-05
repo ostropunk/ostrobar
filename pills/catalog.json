@@ -57,6 +57,7 @@
    "python-icalendar"
   ],
   "settings": [
+   "alarmBefore",
    "defaultCalendar"
   ],
   "kB": 130,

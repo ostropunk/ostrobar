@@ -77,16 +77,21 @@ Singleton {
     function sendClipboard() { dbus("/clipboard", "clipboard", "sendClipboard", "", []) }
     // for other pills (the clock's alarm): a ping to the phone; with no phone pill, nothing
     Component.onCompleted: Hooks.provide("phone.ping", text => root.ping(text))
-    // for every pill (elements/Share.qml): a place, a link or a text to the phone, while it's reachable.
+    // for every pill (elements/Share.qml): a place, a link, a text or an event to the phone, while it's reachable.
     // A place goes as its geo: link, which the phone opens in its map or navigation app.
     onReachableChanged: shareOffer()
     onDeviceChanged: shareOffer()
     function shareOffer() {
         if (!reachable || !device) { Share.drop("phone.send"); return }
-        Share.accept("phone.send", { types: ["geo", "text/uri-list", "text/plain"], label: () => L.t("Phone"), icon: "phone",
+        Share.accept("phone.send", { types: ["geo", "text/uri-list", "text/plain", "text/calendar"], label: () => L.t("Phone"), icon: "phone",
             receive: p => {
                 if (!root.reachable) return null;
                 if (p.type === "text/plain") root.dbus("/share", "share", "shareText", "s", [p.data]);
+                // an event as a .ics file: the phone's calendar app offers to add it
+                else if (p.type === "text/calendar") {
+                    if (!Share.readEvent(p.data)) return null;
+                    Quickshell.execDetached(["python3", "-I", root.script, "event", root.device, String(p.data)]);
+                }
                 else {
                     // a place made anew from its numbers (and name), not passed on as it came; a link only if web
                     const where = p.type === "geo" ? Share.place(p.data) : null;

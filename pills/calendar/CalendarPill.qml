@@ -59,6 +59,17 @@ CardPill {
     property string defaultCalendar: ""       // setting: the calendar a new event goes in ("": the first one)
     onDefaultCalendarChanged: Agenda.defaultCalendar = defaultCalendar    // (shared events go there too)
     Component.onCompleted: Agenda.defaultCalendar = defaultCalendar
+    property int alarmBefore: 15              // setting: an event sent on rings that many minutes before it starts
+    // an event as an iCalendar parcel (Share.event), for Send to… (the clock's alarm, the phone): one with
+    // a time only (an all-day one has no time to ring at); a repeating one's day gets its own UID
+    function eventParcel(ev) {
+        if (!ev || ev.allDay || !ev.startTime) return null;
+        const at = (d, t) => { const x = dateOf(d); const [h, m] = String(t).split(":").map(Number); x.setHours(h, m, 0, 0); return x.getTime() };
+        const start = at(ev.startDate, ev.startTime);
+        const end = ev.endTime ? at(ev.endDate || ev.startDate, ev.endTime) : start;
+        return Share.event({ uid: ev.repeats ? ev.uid + "-" + ev.startDate : ev.uid, title: ev.title, start: start,
+                             end: Math.max(start, end), location: ev.location, alarm: Math.max(0, alarmBefore) });
+    }
     property string editingUid: ""           // the form changes this event (else it makes a new one)
     // ev: an event to edit (the form filled in from it), else a new one on the selected day
     function openEventForm(ev) {
@@ -633,7 +644,8 @@ CardPill {
                         readonly property var placeState: visible && ev?.location ? Agenda.places[String(ev.location).trim()] : undefined
                         readonly property var place: visible && ev?.location ? Agenda.placeOf(ev.location) : null
                         onVisibleChanged: if (visible && ev?.location) Agenda.findPlace(ev.location)
-                        onEvChanged: if (visible && ev?.location) Agenda.findPlace(ev.location)
+                        onEvChanged: { sentTo = []; if (visible && ev?.location) Agenda.findPlace(ev.location) }
+                        property var sentTo: []         // where this event was sent while it's open (labels)
 
                         Flickable {   // what it is (a long description scrolls)
                             id: evInfo
@@ -706,7 +718,25 @@ CardPill {
                                 }
                                 SendTo {   // the place: to the map, a trip there, the phone
                                     width: parent.width
+                                    label: L.t("Place to")
                                     parcel: eventView.place ? Share.geo(eventView.place.lat, eventView.place.lon, eventView.place.name) : null
+                                }
+                                SendTo {   // the event: an alarm before it, onto the phone (not back into the calendar)
+                                    id: eventSend
+                                    width: parent.width
+                                    label: L.t("Event to")
+                                    except: "calendar.add"
+                                    parcel: eventView.visible ? root.eventParcel(eventView.ev) : null
+                                    onSent: (receipt, to) => eventView.sentTo = receipt
+                                        ? eventView.sentTo.concat([Share.targets("text/calendar").find(t => t.id === to)?.label ?? to]) : eventView.sentTo
+                                }
+                                Text {
+                                    width: parent.width
+                                    visible: eventView.sentTo.length > 0
+                                    wrapMode: Text.WordWrap
+                                    text: Theme.icon("check") + "  " + L.t("Sent to %1", eventView.sentTo.join(", "))
+                                    color: Theme.textDim
+                                    font.family: Theme.font; font.pixelSize: Theme.fs("small")
                                 }
                                 Text {
                                     width: parent.width

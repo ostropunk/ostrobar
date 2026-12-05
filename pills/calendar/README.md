@@ -10,9 +10,12 @@ The date. Its card is a calendar with an agenda, where you add, open, change and
   description, with **Edit** (the form, filled in; Save changes it in place, in its calendar) and
   **Delete** (asks first). Repeating events, ones over several days and read-only calendars (holidays)
   only show: change those in your calendar app.
-- **An event's place**: found on the map when you open the event. Then **Send to…** takes it on
+- **An event's place**: found on the map when you open the event. Then **Place to…** takes it on
   (the map, a trip there with the departures pill, your phone), and **⌂** makes it your home (lit
   when it is; config `"home"`).
+- **The event itself**: **Event to…** sends it on: the clock's alarm rings `alarmBefore` minutes
+  before it starts, your phone gets it as a file its calendar app adds. Only an event with a time
+  (an all-day one has none to ring at).
 - **Keys** in the card, much as Google Calendar's (`?` shows them):
 
   | Key | |
@@ -43,6 +46,7 @@ The date. Its card is a calendar with an agenda, where you add, open, change and
 | Setting | Default | |
 |---|---|---|
 | `defaultCalendar` | `""` | the calendar a new event goes in (as khal names it); "": the first one you can write to |
+| `alarmBefore` | `15` | an event sent on (Send to… the clock's alarm, the phone) rings that many minutes before it starts |
 
 In your `config.json`: `{ "calendar": { "<setting>": … } }`.
 <!-- /generated -->

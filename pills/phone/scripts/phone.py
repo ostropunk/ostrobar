@@ -5,6 +5,8 @@
     phone.py thread DEVICE ID [COUNT]       the last COUNT (30) messages of one, oldest first
     phone.py reply DEVICE ID TEXT           answer in a conversation
     phone.py send DEVICE NUMBER TEXT        a new message to a number
+    phone.py event DEVICE ICS               an event (iCalendar text) to the phone as a .ics file: its
+                                            calendar app offers to add it (the file: the runtime dir)
 
 A message: {"thread", "addresses": [...], "names": [...], "body", "date" (ms), "sent", "read"}.
 Names come from the contacts KDE Connect has synced (~/.local/share/kpeoplevcard/kdeconnect-<id>/),
@@ -131,6 +133,27 @@ def main():
             out({"ok": False, "error": "no number"})
         call("sendWithoutConversation", "avsav", [("(s)", (number,))], sys.argv[4], [])
         out({"ok": True})
+
+    if what == "event":
+        ics = sys.argv[3]
+        if not ics.startswith("BEGIN:VCALENDAR") or len(ics) > 65536:
+            out({"ok": False, "error": "not an event"})
+        m = re.search(r"^SUMMARY:(.*)$", ics, re.M)
+        name = re.sub(r"[^\w\- ]+", "", m.group(1) if m else "")[:40].strip() or "event"
+        folder = Path(os.environ.get("XDG_RUNTIME_DIR") or "/tmp") / "ostrobar-phone"
+        folder.mkdir(mode=0o700, exist_ok=True)
+        f = folder / f"{name}.ics"
+        f.touch(mode=0o600)
+        f.write_text(ics, encoding="utf-8")
+        share = DBusAddress(path + "/share", bus_name=BUS, interface="org.kde.kdeconnect.device.share")
+        try:
+            reply = conn.send_and_get_reply(new_method_call(share, "shareUrl", "s", (f.as_uri(),)), timeout=10)
+        except Exception as e:
+            out({"ok": False, "error": f"{type(e).__name__}: {e}"[:200]})
+        if reply.header.message_type.name == "error":
+            f.unlink(missing_ok=True)
+            out({"ok": False, "error": str(reply.body[0] if reply.body else "D-Bus error")[:200]})
+        out({"ok": True, "file": str(f)})
 
     sys.exit(__doc__)
 

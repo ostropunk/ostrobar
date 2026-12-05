@@ -7,6 +7,8 @@
     "dependencies": ["python", "khal", "vdirsyncer", "python-icalendar"],
     "settings": {
         // the calendar a new event goes in (as khal names it); "": the first one you can write to
-        "defaultCalendar": ""
+        "defaultCalendar": "",
+        // an event sent on (Send to… the clock's alarm, the phone) rings that many minutes before it starts
+        "alarmBefore": 15
     }
 }

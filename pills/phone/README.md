@@ -5,6 +5,9 @@ Your phone through KDE Connect, with its battery.
 ## Using it
 
 - **Hover or click**: ring it, send it files or the clipboard, read and answer SMS, write a new one.
+- **From other pills** (their Send to… rows, while the phone is reachable): a place opens in the
+  phone's map, a link in its browser, a text is shared, and an event comes as a file its calendar
+  app adds.
 
 ## Settings
 
@@ -39,4 +42,4 @@ The KDE Connect app on the phone, paired, on the same network; for SMS the app's
 
 ## How it works
 
-KDE Connect over D-Bus (`busctl`). `Phone.qml` reads reachable / battery every 20 s (opening the card while it's away searches again: `kdeconnect-cli --refresh`). Ring = `findmyphone.ring`, a ping (the `phone.ping` hook: the clock's alarm) = `ping.sendPing`, files = `share.shareUrls`, clipboard = `clipboard.sendClipboard`. SMS through `scripts/phone.py` (jeepney): `threads`, `thread <id>` (requestConversation, then the conversationUpdated signals until conversationLoaded), `reply`, `send`; only while the card is open, nothing kept. A panel under the bar at its box (a card's top row would run under the next box).
+KDE Connect over D-Bus (`busctl`). `Phone.qml` reads reachable / battery every 20 s (opening the card while it's away searches again: `kdeconnect-cli --refresh`). Ring = `findmyphone.ring`, a ping (the `phone.ping` hook: the clock's alarm) = `ping.sendPing`, files = `share.shareUrls`, clipboard = `clipboard.sendClipboard`. SMS through `scripts/phone.py` (jeepney): `threads`, `thread <id>` (requestConversation, then the conversationUpdated signals until conversationLoaded), `reply`, `send`; only while the card is open, nothing kept; and `event`: an event another pill sends (Share, `text/calendar`) goes to the phone as a `.ics` file (`share.shareUrl`), written to the runtime dir (gone at logout). A panel under the bar at its box (a card's top row would run under the next box).

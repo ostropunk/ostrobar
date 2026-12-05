@@ -4,6 +4,10 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **An event, sent on**: the calendar's event card has **Event to…** beside **Place to…**: the
+  clock's alarm rings before it starts (the calendar's new `alarmBefore` setting, 15 minutes), and
+  the phone gets it as a file its calendar app adds (the phone pill now takes events).
+
 - **An event's place, sent on; your home**: an event with a place finds it on the map when you open
   it. **Send to…** takes it to the map, a trip there (departures) or your phone, and **⌂** makes it
   your home: a new setting, `"home"`, for whatever in the bar needs it (`ipc call location

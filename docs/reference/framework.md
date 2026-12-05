@@ -566,6 +566,7 @@ Share.accept("phone.send", { types: ["geo", "text/plain"], label: () => L.t("Pho
     receive: p => …, has: id => …, withdraw: id => … })     // has/withdraw: optional
 // offer something, in a card
 SendTo { parcel: Share.geo(lat, lon, name); except: "map.show"; onSent: (receipt, to) => … }
+//   (two rows in one card: label: L.t("Place to") says what each sends; default "Send to")
 // follow it up later, without knowing who took it: routed to its owner
 Share.has(receipt); Share.withdraw(receipt)
 // a receiver whose has() answers may have changed (an alarm rang): bindings on Share.has follow
