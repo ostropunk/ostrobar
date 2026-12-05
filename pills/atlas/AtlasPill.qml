@@ -264,7 +264,7 @@ CardPill {
                     accessibleName: L.t("Start the route here")
                     onClicked: Atlas.setStart(Atlas.place)
                 }
-                SendTo { width: parent.width; parcel: Atlas.place ? Share.geo(Atlas.place.lat, Atlas.place.lon, Atlas.place.name) : null; except: "atlas.show" }
+                SendTo { from: "atlas"; width: parent.width; parcel: Atlas.place ? Share.geo(Atlas.place.lat, Atlas.place.lon, Atlas.place.name) : null; except: "atlas.show" }
             }
             // the route
             Text {

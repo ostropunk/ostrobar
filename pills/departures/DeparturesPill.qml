@@ -297,7 +297,7 @@ CardPill {
         property string label
         property bool choosing: false
         property int chooseIndex: 0          // keyboard: 0 notify, then the receivers
-        readonly property var targets: Share.targets("text/calendar", "departures.trip")
+        readonly property var targets: Share.targets("text/calendar", "departures.trip", "departures")
         readonly property var current: { Departures.reminders; return Departures.reminderFor(key) }
         readonly property bool active: current !== null
         readonly property var sentTo: current?.type === "sent" ? current.receipts.map(x => x.to) : []

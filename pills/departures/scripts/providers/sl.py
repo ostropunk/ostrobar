@@ -102,7 +102,7 @@ def trip(origin, dest, when=None, mode="dep"):
               "name_destination": f"{dest['lon']:.6f}:{dest['lat']:.6f}:WGS84[dd.ddddd]" if isinstance(dest, dict) else dest}
     target = None
     if when:
-        t = dt.datetime.strptime(when, "%Y%m%d%H%M")
+        t = when_in(when, "Europe/Stockholm")         # (the planner reads Stockholm time)
         target = t.timestamp() * 1000
         params.update({"itd_date": t.strftime("%Y%m%d"), "itd_time": t.strftime("%H%M"),
                        "itd_trip_date_time_dep_arr": "arr" if mode == "arr" else "dep"})

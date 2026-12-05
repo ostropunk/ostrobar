@@ -37,7 +37,8 @@ import Quickshell.Io
 //              without asking
 //   (Share.changed() when what its state() answers may have changed: bindings follow)
 // Send:
-//   Share.targets("geo")                       → [{ id, label, icon }] who takes it (built-in last)
+//   Share.targets("geo", except, from)         → [{ id, label, icon }] who takes it (with `from`, the pill
+//                                                asking: where it sent that last first; built-in last)
 //   const r = Share.send(parcel, "phone.send") → a receipt { to, id, ok, info } (null: no such receiver)
 //   Share.state(r) → "active" / "done" / "gone" / undefined (can't say: never read it as "gone")
 //   Share.withdraw(r, "departures")            (only the sender's own: its id starts with its name)
@@ -84,10 +85,13 @@ Singleton {
     function accept(id, r) { receivers[id] = r; changes++ }
     function changed() { changes++ }    // a receiver: what its state() answers may have changed
     function drop(id) { delete receivers[id]; changes++ }
-    function targets(type, except) {
+    // who takes a type; with `from` (the asking pill): where it sent that type last comes first
+    function targets(type, except, from) {
         changes;
+        const last = from ? lastUsed.items?.[from + "|" + type] ?? "" : "";
+        const rank = id => id === last ? 0 : receivers[id].builtIn ? 2 : 1;
         return Object.keys(receivers).filter(id => id !== except && (receivers[id].types ?? []).includes(type))
-            .sort((a, b) => (receivers[a].builtIn ? 1 : 0) - (receivers[b].builtIn ? 1 : 0))
+            .sort((a, b) => rank(a) - rank(b))
             .map(id => ({ id: id, label: typeof receivers[id].label === "function" ? receivers[id].label() : receivers[id].label,
                           icon: receivers[id].icon ?? "" }));
     }
@@ -115,9 +119,21 @@ Singleton {
     }
     function own(id, from) { return validFrom(from) && String(id ?? "").startsWith(from + ":") }
 
+    // where each pill sent each type last ("calendar|text/calendar" → "clock.alarm"): first next time
+    // (share-last.json in the state folder; only which receiver, nothing of what was sent)
+    readonly property var lastUsed: lastFile.adapter
+    StateFile { id: lastFile; name: "share-last.json"; onLoaded: root.changes++; JsonAdapter { property var items: ({}) } }
+    function remember(from, type, to) {
+        if (!validFrom(from) || lastUsed.items?.[from + "|" + type] === to) return;
+        const o = Object.assign({}, lastUsed.items ?? {});
+        o[from + "|" + type] = to;
+        lastUsed.items = o;
+        changes++;
+    }
     function send(parcel, to) {
         const r = receivers[to];
         if (!r || !parcel || !(r.types ?? []).includes(parcel.type)) return null;
+        if (!r.builtIn) remember(parcel.from, parcel.type, to);      // (Copy isn't a place things go)
         const id = /^outside:/.test(parcel.id ?? "") ? parcel.id : idOf(parcel.from, parcel.key) || newId(parcel.from);
         const p = { type: parcel.type, data: parcel.data, label: parcel.label ?? "", from: validFrom(parcel.from) ? parcel.from : "outside", id: id };
         let got = null;

@@ -581,8 +581,10 @@ readonly property var ledger: Share.ledger("clock-share.json")
 ledger.remember(p.id, alarm.id); ledger.find(p.id); ledger.forget(p.id); ledger.idsOf(alarm.id)
 
 // offer something, in a card (onSent gives the receipt { to, id, ok, info })
-SendTo { parcel: Object.assign(Share.geo(lat, lon, name), { from: "calendar", key: ev.uid }); except: "map.show" }
+SendTo { from: "calendar"; parcel: Object.assign(Share.geo(lat, lon, name), { key: ev.uid }); except: "map.show" }
 //   (two rows in one card: label: L.t("Place to") says what each sends; default "Send to")
+//   where the pill (the parcel's from) sent that type last comes first; only one taker: one button,
+//   "Event to Alarm". Share.targets(type, except, from) gives the same order
 // a pill's own "show it" button (departures' map button): the one pill that shows that type
 Share.show(parcel); Share.showers(type)
 // follow it up later, without knowing who took it

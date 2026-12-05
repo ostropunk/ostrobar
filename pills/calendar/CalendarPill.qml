@@ -763,6 +763,7 @@ CardPill {
                                     font.family: Theme.font; font.pixelSize: Theme.fs("body")
                                 }
                                 SendTo {   // a reminder when it's time to leave (the latest way): an alarm, the phone
+                                    from: "calendar"
                                     width: parent.width
                                     label: L.t("Reminder then")
                                     except: "calendar.add"
@@ -770,11 +771,13 @@ CardPill {
                                     onSent: (receipt, to) => eventView.noteSent(receipt, to)
                                 }
                                 SendTo {   // the place: to the map, a trip there, the phone
+                                    from: "calendar"
                                     width: parent.width
                                     label: L.t("Place to")
                                     parcel: eventView.place ? Share.geo(eventView.place.lat, eventView.place.lon, eventView.place.name) : null
                                 }
                                 SendTo {   // the event: an alarm before it, onto the phone (not back into the calendar)
+                                    from: "calendar"
                                     id: eventSend
                                     width: parent.width
                                     label: L.t("Event to")

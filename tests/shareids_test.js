@@ -12,7 +12,7 @@ const path = require("path");
 
 const root = path.join(__dirname, "..");
 const src = fs.readFileSync(path.join(root, "elements/Share.qml"), "utf8");
-const wanted = ["hash", "validFrom", "newId", "idOf", "own", "send", "state", "withdraw", "ask", "answers", "waiting"];
+const wanted = ["hash", "validFrom", "newId", "idOf", "own", "remember", "targets", "send", "state", "withdraw", "ask", "answers", "waiting"];
 let code = "";
 for (const name of wanted) {
     const start = src.indexOf(`    function ${name}(`);
@@ -25,6 +25,7 @@ for (const name of wanted) {
 const timers = [];
 const env = `
 let receivers = {}, changes = 0, asked = {};
+const lastUsed = { items: {} };
 const askKeep = 15 * 60000, askWait = 30000, questions = ["leave-by"];
 const root = null;
 const askTimer = { createObject: (p, o) => { const t = { reply: o.reply, start() {} }; timers.push(t); return t } };
@@ -75,6 +76,20 @@ S.withdraw(r1, "departures");
 check("withdraw: by its sender", gone.length === 1 && S.state(r1) === "gone");
 S.withdraw({ to: "clock.alarm", id: "lx3k2" }, "departures");
 check("withdraw: a receipt from before the ids (no name in it) still works", gone.includes("lx3k2"));
+
+// 2b. where a pill sent a type last comes first; built-in last; Copy isn't remembered
+S.receivers = {
+    "bar.clipboard": { types: ["text/calendar"], builtIn: true, label: "Copy", receive: p => "" },
+    "calendar.add": { types: ["text/calendar"], label: "Calendar", receive: p => "" },
+    "clock.alarm": { types: ["text/calendar"], label: "Alarm", receive: p => "" }
+};
+const order = from => S.targets("text/calendar", "", from).map(t => t.id).join(",");
+check("targets: built-in last", order() === "calendar.add,clock.alarm,bar.clipboard", order());
+S.send(Object.assign({}, parcel, { from: "calendar" }), "clock.alarm");
+check("targets: where the pill sent it last comes first", order("calendar") === "clock.alarm,calendar.add,bar.clipboard", order("calendar"));
+check("targets: another pill's last use doesn't count", order("departures") === "calendar.add,clock.alarm,bar.clipboard", order("departures"));
+S.send(Object.assign({}, parcel, { from: "calendar" }), "bar.clipboard");
+check("targets: a built-in (Copy) isn't remembered as the place it goes", order("calendar").startsWith("clock.alarm"), order("calendar"));
 
 // 3. ask
 const replies = {};
@@ -131,6 +146,9 @@ for (const [d, f, text] of files) {
         if (ids[id] === d) continue;
         if (code.includes(`"${id}"`)) check(`pills/${d}/${f}: names ${ids[id]}'s receiver "${id}" (send to whoever takes the type, or ask)`, false);
     }
+    // (a parcel's or a SendTo's from; one with a `to:` beside it is a time span, the rules' { from: "sunset", to: … })
+    for (const line of code.split("\n").filter(l => !/\bto:/.test(l)))
+        for (const m of line.matchAll(/\bfrom:\s*"([^"]+)"/g)) if (m[1] !== d) check(`pills/${d}/${f}: sends as "${m[1]}" (a pill's from is its own name)`, false);
     if (/Hooks\.(call|has)\(/.test(code)) check(`pills/${d}/${f}: calls a hook (pills reach each other through Share)`, false);
     for (const m of code.matchAll(/Hooks\.provide\("([^"]+)"/g))
         if (!["notifs.setDnd", "weather.condition"].includes(m[1])) check(`pills/${d}/${f}: offers a new hook "${m[1]}" (Share instead)`, false);

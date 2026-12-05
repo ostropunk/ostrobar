@@ -36,7 +36,12 @@ for b in snaps:   # every pill, its own included (its tabs stay where they are w
         if not was.get(key(p)): continue
         q = was[key(p)].pop(0)
         m = "%s %d→%d" % (p["type"], q["x"], p["x"])
-        if abs(p["x"] - q["x"]) > 1 and m not in moved: moved.append(m)
+        if abs(p["x"] - q["x"]) > 1 and m not in moved:
+            moved.append(m)
+            if len(moved) == 1:   # what the row looked like then (a move with no pill wider: something between them)
+                sys.stderr.write("      before: %s\n      then:   %s\n" % (
+                    " ".join("%s@%d+%d" % (x["type"], x["x"], x["width"]) for x in sorted(a, key=lambda x: x["x"])),
+                    " ".join("%s@%d+%d" % (x["type"], x["x"], x["width"]) for x in sorted(b, key=lambda x: x["x"]))))
 me = [p for p in snaps[-1] if p["type"] == t and p.get("open")]
 if me:   # its card under it: over the middle of the pill (at the edge of the screen the card keeps its margin)
     p, c = me[0], me[0]["open"]

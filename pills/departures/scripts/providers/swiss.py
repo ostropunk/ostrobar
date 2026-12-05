@@ -98,7 +98,7 @@ def trip(origin, dest, when=None, mode_="dep"):
     params = {"from": origin, "to": dest, "limit": 3}
     target = None
     if when:
-        t = dt.datetime.strptime(when, "%Y%m%d%H%M")
+        t = when_in(when, "Europe/Zurich")            # (the API reads Swiss time)
         target = t.timestamp() * 1000
         params.update({"date": t.strftime("%Y-%m-%d"), "time": t.strftime("%H:%M"),
                        "isArrivalTime": 1 if mode_ == "arr" else 0})

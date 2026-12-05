@@ -97,6 +97,14 @@ def journeys(found, target=None, mode="dep", strict=False):
     return {"journeys": keep, "mode": mode if target else "now", "target": int(target) if target else 0}
 
 
+def when_in(when, zone):
+    """--when (YYYYMMDDHHMM, this computer's time) as that moment in the provider's own zone, for a
+    planner that reads a time without a zone as its own (SL: Stockholm, Swiss: Zurich): a computer set
+    to another zone would ask for the wrong hour."""
+    from zoneinfo import ZoneInfo
+    return dt.datetime.strptime(when, "%Y%m%d%H%M").astimezone().astimezone(ZoneInfo(zone))
+
+
 def polyline(text, precision=5):
     """An encoded polyline (Google's format) → [[lat, lon], …]: the bar's elements/scripts/routes.py."""
     f = HERE.parents[2] / "elements" / "scripts" / "routes.py"
@@ -124,6 +132,7 @@ def load(name):
     mod = importlib.util.module_from_spec(spec)
     mod.get = get
     mod.journeys = journeys
+    mod.when_in = when_in
     mod.polyline = polyline
     mod.thin = thin
     mod.USER_AGENT = USER_AGENT

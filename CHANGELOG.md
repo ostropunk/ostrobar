@@ -4,6 +4,11 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Send to… learns**: where you sent something last comes first next time, and when only one pill
+  takes it the row is one button ("Event to Alarm"). Nothing to set.
+- **Departures in another time zone**: a trip planned "arrive by" or "leave at" on a computer set to
+  another zone than the provider's (SL: Stockholm, Swiss: Zurich) asked for the wrong hour and could
+  find nothing. Fixed.
 - **Share, with ids and questions**: what one pill sends another carries an id the sender makes from
   what the thing is, so sending it twice is one thing (an event sent twice to the alarm is one
   alarm), and the sender can ask what became of it (active, done, gone) or take it back. Pills can
