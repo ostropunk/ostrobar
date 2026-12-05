@@ -4,6 +4,14 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **A trip on the map**: a journey in the departures card has a map button: the map shows the trip
+  you picked, the lines it takes leg by leg, with their times (from every provider; Switzerland
+  stop to stop). Pills can hand each other trips and routes as GPX (`application/gpx+xml`), and
+  the map takes them from other programs too (`ostrobar share send application/gpx+xml …`).
+  A card opened from another card opens beside it and leaves it open. The map shown from a trip
+  goes to its own edge, narrower, never fullscreen, and you stay in departures; departures from the
+  map's "Plan a trip" takes the keyboard, and Esc takes you back to the map.
+
 - **Leave in time**: with your home set (⌂), an event with a place says when to leave home to be
   there at its start ("Leave home at 08:39 (18 minutes by public transport)"), and **Alarm then**
   sets the clock's alarm for it. The calendar's new `travelBy` setting: `transit`, `walk`, `bike`

@@ -22,7 +22,7 @@ A provider is a module with:
   search(query)    → [{"name", "locality", "id", "tripId", "modes"}]
   trip(origin, dest, when, mode) → {"journeys": [...], "mode", "target"}   (dest: a tripId, or a place
                    {"lat", "lon", "name"}: the provider routes there, or to the stop nearest it)
-in the shape providers/sl.py gives (the first one). get() below is for their HTTP requests,
+in the shape providers/sl.py gives (the first one; a leg's "shape": its line, [[lat, lon], …], thin()). get() below is for their HTTP requests,
 journeys() makes trip()'s answer from the journeys they found.
 """
 import argparse
@@ -97,12 +97,35 @@ def journeys(found, target=None, mode="dep", strict=False):
     return {"journeys": keep, "mode": mode if target else "now", "target": int(target) if target else 0}
 
 
+def polyline(text, precision=5):
+    """An encoded polyline (Google's format) → [[lat, lon], …]: the bar's elements/scripts/routes.py."""
+    f = HERE.parents[2] / "elements" / "scripts" / "routes.py"
+    sys.path.insert(0, str(f.parent))
+    spec = importlib.util.spec_from_file_location("routes", f)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.polyline(text, precision)
+
+
+def thin(shape, most=120):
+    """A leg's line on the map, [[lat, lon], …] (5 decimals: a metre), at most `most` points: every
+    n-th, the ends kept (a trip goes to the map as text: Share's parcels are small)."""
+    pts = [[round(float(p[0]), 5), round(float(p[1]), 5)] for p in shape or []
+           if len(p) >= 2 and -90 <= float(p[0]) <= 90 and -180 <= float(p[1]) <= 180]
+    if len(pts) <= most:
+        return pts
+    step = (len(pts) - 1) / (most - 1)
+    return [pts[round(i * step)] for i in range(most)]
+
+
 def load(name):
     """The provider's module, by its file (the script runs with python -I: no import path)."""
     spec = importlib.util.spec_from_file_location(f"provider_{name}", HERE / "providers" / f"{name}.py")
     mod = importlib.util.module_from_spec(spec)
     mod.get = get
     mod.journeys = journeys
+    mod.polyline = polyline
+    mod.thin = thin
     mod.USER_AGENT = USER_AGENT
     mod.APP = APP
     spec.loader.exec_module(mod)

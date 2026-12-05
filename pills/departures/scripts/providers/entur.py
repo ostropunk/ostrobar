@@ -130,6 +130,7 @@ query ($from: Location!, $to: Location!, $when: DateTime, $arriveBy: Boolean) {
         mode realtime aimedStartTime expectedStartTime expectedEndTime
         fromPlace { name } toPlace { name }
         line { publicCode presentation { colour } }
+        pointsOnLink { points }
       }
     }
   }
@@ -164,6 +165,7 @@ def trip(origin, dest, when=None, mode="dep"):
                 "dep": start,
                 "arr": ms(L.get("expectedEndTime")),
                 "delay": round((start - sched) / 60000) if L.get("realtime") and sched else 0,
+                "shape": thin(polyline((L.get("pointsOnLink") or {}).get("points") or "", 5)),
             })
         found.append(legs)
     return journeys(found, target, mode)

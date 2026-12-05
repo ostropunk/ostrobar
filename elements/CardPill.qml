@@ -184,6 +184,16 @@ Item {
     // its box moved to the bar's second row (a narrow screen) and that row closed: the row opens first
     function togglePin() { if (box?.parked && window?.openMoreFor) { window.openMoreFor(pill, () => pill.togglePin()); return } if (pop.togglePin()) takeFocus() }
     function pin() { if (box?.parked && window?.openMoreFor) { window.openMoreFor(pill, () => pill.pin()); return } pop.pin(); takeFocus() }
+    // pinned beside the cards open now: a card opened from another (Share's "show") leaves it open
+    function pinBeside() { if (box?.parked && window?.openMoreFor) { window.openMoreFor(pill, () => pill.pinBeside()); return } pop.pinBeside(); takeFocus() }
+    // open beside the card you're in, which keeps the keyboard (a map showing what that card sent)
+    function openBeside() { if (box?.parked && window?.openMoreFor) { window.openMoreFor(pill, () => pill.openBeside()); return } pop.openBeside() }
+    // the only card open (the others close), with the grab and the keyboard
+    function alone() { pop.alone(); takeFocus() }
+    // kept open together with a card in another box (CardGrab): another box opening doesn't close it
+    function keptBeside() { return CardGrab.together(pop) }
+    // open beside a card it was opened from (openBeside): a pill can make room for that one (the map, narrower and at its edge)
+    readonly property bool besideOther: CardGrab.isBeside(pop)
     function takeFocus() { if (box) Qt.callLater(() => box.focusOn(pill)) }
     // it closes only to open again in another view (the ⚙ card turning into All settings): the keyboard
     // navigation stays on it rather than ending (Bar.qml, navUsed)
@@ -193,6 +203,10 @@ Item {
     // out of the way for what it starts (an app, a screenshot): closed, hover too
     function dismiss() { pop.pinned = false; pop.hoverOpen = false }
 
+    Connections {   // the grab back from a card beside it that closed (CardGrab): the keyboard too
+        target: pop
+        function onHandedOffChanged() { if (!pop.handedOff && pop.pinned) pill.takeFocus() }
+    }
     Popover {
         id: pop
         window: pill.window

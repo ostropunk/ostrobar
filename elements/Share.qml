@@ -11,7 +11,7 @@ import Quickshell.Io
 // A parcel: { type, data, label }
 //   type   a standard format: "geo" (a place: a geo: URI, RFC 5870: "geo:59.3293,18.0686?q=Stockholm"),
 //          "text/plain", "text/uri-list" (one link a line); more when a pill needs one (text/calendar
-//          for events, application/gpx+xml for routes). Keep this list (and docs/reference/framework.md,
+//          for events, application/gpx+xml for trips and routes: Share.gpx / readGpx). Keep this list (and docs/reference/framework.md,
 //          "Share") up to date: tests/share_test.js holds pills to it.
 //   data   the thing itself, as text in that format
 //   label  what a person calls it ("Stockholm Central"), for the chooser and notifications
@@ -35,7 +35,7 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    readonly property var types: ["geo", "text/plain", "text/uri-list", "text/calendar"]
+    readonly property var types: ["geo", "text/plain", "text/uri-list", "text/calendar", "application/gpx+xml"]
     property var receivers: ({})        // id → { types, label, icon, receive, has?, withdraw?, shows?, builtIn? }
     property int changes: 0             // bumped when receivers come or go, or say they've changed (bindings on targets and has re-run)
 
@@ -191,6 +191,58 @@ Singleton {
         return { uid: uid, title: unesc(prop(own, "SUMMARY")?.value ?? "").slice(0, 500), start: st.ms,
                  end: et && isFinite(et.ms) && et.ms >= st.ms ? et.ms : st.ms, allDay: st.day,
                  location: unesc(prop(own, "LOCATION")?.value ?? "").slice(0, 500), alarm: alarm };
+    }
+
+    // ── trips: a route made and read as GPX 1.1 (application/gpx+xml) ──
+    // gpx({ name, legs: [{ line, mode, walk, from, to, start, end (ms), shape: [[lat, lon], …] }] })
+    //   → a parcel: one track a leg, its name the line ("" walking), its type the mode ("walk"), its
+    //   first and last point named from/to and timed start/end
+    function gpx(t) {
+        const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        const iso = ms => isFinite(ms) && ms > 0 ? new Date(ms).toISOString().replace(/\.\d+Z$/, "Z") : "";
+        const r = n => String(Math.round(n * 1e5) / 1e5);
+        const trks = (t.legs ?? []).map(l => {
+            const pts = (l.shape ?? []).filter(p => check(+p[0], +p[1], ""));
+            const pt = (p, i) => {
+                const end = i === 0 ? [l.start, l.from] : i === pts.length - 1 ? [l.end, l.to] : null;
+                return `<trkpt lat="${r(p[0])}" lon="${r(p[1])}">` + (end && iso(end[0]) ? `<time>${iso(end[0])}</time>` : "")
+                     + (end && end[1] ? `<name>${esc(end[1])}</name>` : "") + "</trkpt>";
+            };
+            return `<trk><name>${esc(l.walk ? "" : l.line)}</name><type>${esc(l.walk ? "walk" : l.mode || "transit")}</type>`
+                 + `<trkseg>${pts.map(pt).join("")}</trkseg></trk>`;
+        });
+        return { type: "application/gpx+xml", label: String(t.name ?? ""),
+                 data: `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="ostrobar" xmlns="http://www.topografix.com/GPX/1/1">`
+                     + `<metadata><name>${esc(t.name)}</name></metadata>${trks.join("")}</gpx>\n` };
+    }
+    // every match of a /g regex in a text (QML's JavaScript has no String.matchAll)
+    function every(re, s) {
+        const out = [];
+        re.lastIndex = 0;
+        for (let m = re.exec(s); m && out.length < 10000; m = re.exec(s)) { out.push(m); if (!m[0]) re.lastIndex++ }
+        return out;
+    }
+    // a GPX text → { name, legs: [{ line, mode, walk, from, to, start, end (ms, 0: none), shape }] }
+    // (its tracks; a route's points (rtept) as one leg), or null: no points in it
+    function readGpx(text) {
+        const s = String(text ?? "").slice(0, maxData);
+        const un = x => String(x ?? "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+            .replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&").trim().slice(0, 200);
+        const tag = (src, name) => { const m = new RegExp(`<${name}>([\\s\\S]*?)</${name}>`).exec(src); return m ? un(m[1]) : "" };
+        const points = (src, kind) => every(new RegExp(`<${kind}\\b([^>]*?)(?:/>|>([\\s\\S]*?)</${kind}>)`, "g"), src).map(m => {
+            const a = n => { const x = new RegExp(`\\b${n}\\s*=\\s*["']([^"']*)["']`).exec(m[1]); return x ? +x[1] : NaN };
+            return { lat: a("lat"), lon: a("lon"), time: Date.parse(tag(m[2] ?? "", "time")) || 0, name: tag(m[2] ?? "", "name") };
+        }).filter(p => check(p.lat, p.lon, ""));
+        const leg = (src, kind) => {
+            const p = points(src, kind);
+            const type = tag(src.replace(/<trkseg>[\s\S]*$|<rtept[\s\S]*$/, ""), "type");
+            return p.length ? { line: tag(src.replace(/<trkseg>[\s\S]*$|<rtept[\s\S]*$/, ""), "name"), mode: type === "walk" ? "" : type,
+                                walk: type === "walk", from: p[0].name, to: p[p.length - 1].name, start: p[0].time,
+                                end: p[p.length - 1].time, shape: p.map(x => [x.lat, x.lon]) } : null;
+        };
+        const legs = every(/<trk>([\s\S]*?)<\/trk>/g, s).map(m => leg(m[1], "trkpt"))
+            .concat(every(/<rte>([\s\S]*?)<\/rte>/g, s).map(m => leg(m[1], "rtept"))).filter(l => l);
+        return legs.length ? { name: tag(/<metadata>([\s\S]*?)<\/metadata>/.exec(s)?.[1] ?? "", "name"), legs: legs } : null;
     }
 
     // ── the bar's own receivers: the clipboard, and the browser (a place as an OpenStreetMap link) ──

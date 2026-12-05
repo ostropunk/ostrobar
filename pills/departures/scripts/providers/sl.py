@@ -125,6 +125,7 @@ def trip(origin, dest, when=None, mode="dep"):
                 "arr": ms_utc(e.get("arrivalTimeEstimated") or e.get("arrivalTimePlanned")),
                 "delay": round((ms_utc(o.get("departureTimeEstimated")) - ms_utc(o.get("departureTimePlanned"))) / 60000)
                          if o.get("departureTimeEstimated") and o.get("departureTimePlanned") else 0,
+                "shape": thin(L.get("coords")),
             })
         found.append(legs)
     # strict: the planner also gives trips arriving after an "arrive by" time, or just before a "leave at"

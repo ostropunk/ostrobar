@@ -44,7 +44,20 @@ Scope {
     // Closed under the pointer: stay a box until it leaves and comes back (closed from elsewhere —
     // Esc, a keybind — the next hover opens as usual)
     function reset() { openTimer.stop(); closeTimer.stop(); hoverSuppressed = hovered; hoverOpen = false }
-    onPinnedChanged: if (!pinned) reset()
+    onPinnedChanged: {
+        if (!pinned) { reset(); CardGrab.holderClosed(pop, closedByClick); closedByClick = false; handedOff = false }
+        CardGrab.setPinned(pop, pinned);
+    }
+    // pinned beside the cards open now (opened from one of them): they stay open (elements/CardGrab.qml)
+    function pinBeside() { CardGrab.join(pop); pin() }
+    // open beside the card you're in without taking its grab (nor the keyboard): you stay there
+    function openBeside() { if (CardGrab.add(pop)) handedOff = true; pin() }
+    // kept beside another card: its own grab is the other's now; regrab() takes it back
+    property bool handedOff: false
+    property bool closedByClick: false
+    function regrab() { handedOff = false }
+    function handOff() { handedOff = true }
+    function alone() { CardGrab.alone(pop) }
 
     function hover(h) {
         hovered = h;
@@ -64,7 +77,14 @@ Scope {
     Timer { id: closeTimer; interval: pop.closeDelay; onTriggered: pop.hoverOpen = false }
     HyprlandFocusGrab {
         windows: pop.window?.windows ?? [pop.window]
-        active: (pop.pinned || pop.keepGrab) && !pop.grabPaused && !pop.grabHeld
-        onCleared: { if (pop.grabPaused || pop.grabHeld) return; pop.unpin(); pop.grabCleared() }
+        active: (pop.pinned || pop.keepGrab) && !pop.grabPaused && !pop.grabHeld && !pop.handedOff
+        onCleared: {
+            if (pop.grabPaused || pop.grabHeld) return;
+            // a card opened beside this one took the grab: this one stays open (CardGrab)
+            if (CardGrab.isBeside(pop)) { pop.handedOff = true; return }
+            pop.closedByClick = true;
+            pop.unpin();
+            pop.grabCleared();
+        }
     }
 }

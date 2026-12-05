@@ -128,6 +128,8 @@ def trip(origin, dest, when=None, mode="dep"):
                 "dep": start,
                 "arr": ms(L.get("endTime")),
                 "delay": round((start - sched) / 60000) if L.get("realTime") and sched else 0,
+                "shape": thin(polyline((L.get("legGeometry") or {}).get("points", ""),
+                                       int((L.get("legGeometry") or {}).get("precision", 6)))),
             })
         found.append(legs)
     return journeys(found, target, mode)

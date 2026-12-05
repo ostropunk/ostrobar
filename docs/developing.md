@@ -123,6 +123,9 @@ setting, command and building block: [the reference](reference/).
 
 ## Pitfalls
 
+- **Node isn't the bar's JavaScript**: `tests/*_test.js` run QML functions in node, which has more
+  than Qt's engine. `String.matchAll` passed there and threw in the bar (Share's GPX reader); use a
+  `RegExp.exec` loop. `tests/qmljs_test.py` lists what the engine lacks: add to it when you find more.
 - **An `id` hides a property of the same name**: inside the file, `bars` means the item with `id: bars`,
   not `property int bars`, with no warning. CavaPill once named its Row `bars`, so `Cava.bars = …bars`
   got an object, became 0 and cava had no bars. Give ids names no property of the file has.

@@ -24,7 +24,7 @@ Underneath, each is a message to the running bar (IPC: Quickshell's `qs ipc`), a
 | `bar` | `nav` | the keyboard to the bar, and back ([keys](keys.md#the-bar-superb)) |
 | | `navTo <pill>` | the keyboard to the bar, straight onto that pill (its name, as `pills` lists it) |
 | | `navKey <key>` | a key while the keyboard is on the bar: `left`, `right`, `up`, `down`, `space`, `enter`, `esc`, or `type:<text>`; prints where it is (for tests) |
-| | `pills` | every pill on every monitor as JSON: monitor, name, position, size, whether it opens a card (for tests) |
+| | `pills` | every pill on every monitor as JSON: monitor, name, position, size, whether it opens a card and whether it's pinned open (for tests) |
 | `config` | `problems` | what the ⚠ lists, or "none" |
 | | `open` | your config in your editor |
 | | `restore` | the last version that worked (your file backed up first) |

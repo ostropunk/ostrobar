@@ -7,7 +7,7 @@ const path = require("path");
 
 const root = path.join(__dirname, "..");
 const src = fs.readFileSync(path.join(root, "elements/Share.qml"), "utf8");
-const wanted = ["geo", "place", "check", "osmLink", "plain", "decode", "event", "readEvent"];
+const wanted = ["geo", "place", "check", "osmLink", "plain", "decode", "event", "readEvent", "gpx", "readGpx", "every"];
 let code = "";
 for (const name of wanted) {
     const start = src.indexOf(`    function ${name}(`);
@@ -83,6 +83,21 @@ check("readEvent(): a date alone is a whole day", day && day.allDay && day.start
 for (const no of ["", "hello", "BEGIN:VEVENT\nUID:x\nEND:VEVENT", "BEGIN:VEVENT\nUID:../x\nDTSTART:20261204T073000Z\nEND:VEVENT",
                   "BEGIN:VEVENT\nUID:a/b\nDTSTART:20261204T073000Z\nEND:VEVENT", "BEGIN:VEVENT\nUID:x\nDTSTART:soon\nEND:VEVENT"])
     check(`not an event: ${JSON.stringify(no)}`, fns.readEvent(no) === null, fns.readEvent(no));
+
+// trips (application/gpx+xml, GPX 1.1): made and read back
+const trip = { name: "Trip to <Slussen> & back", legs: [
+    { walk: true, from: "Home", to: "T-Centralen", start: t0, end: t0 + 300000, shape: [[59.331, 18.06], [59.3312, 18.0601]] },
+    { line: "14", mode: "METRO", from: "T-Centralen", to: "Slussen", start: t0 + 360000, end: t1, shape: [[59.3312, 18.0601], [59.325, 18.07], [59.3195, 18.0721]] }] };
+const gp = fns.gpx(trip), gb = fns.readGpx(gp.data);
+check("gpx(): an application/gpx+xml parcel", gp.type === "application/gpx+xml" && gp.data.includes('<gpx version="1.1"') && gp.label === trip.name, gp);
+check("gpx(): a name can't break the XML", !gp.data.includes("<Slussen>") && gp.data.includes("&lt;Slussen&gt; &amp;"));
+check("gpx() read back", gb && gb.name === trip.name && gb.legs.length === 2 && gb.legs[0].walk && !gb.legs[1].walk
+      && gb.legs[1].line === "14" && gb.legs[1].mode === "METRO" && gb.legs[1].from === "T-Centralen" && gb.legs[1].to === "Slussen"
+      && gb.legs[1].start === t0 + 360000 && gb.legs[1].end === t1 && gb.legs[1].shape.length === 3 && gb.legs[1].shape[2][0] === 59.3195, gb);
+const other = fns.readGpx('<?xml version="1.0"?><gpx><rte><name>Walk</name><rtept lat="59.1" lon="18.1"/><rtept lat=\'59.2\' lon=\'18.2\'><name>End</name></rtept></rte></gpx>');
+check("readGpx(): a route's points (another app's GPX)", other && other.legs.length === 1 && other.legs[0].shape.length === 2 && other.legs[0].to === "End", other);
+for (const no of ["", "<gpx></gpx>", '<gpx><trk><trkseg><trkpt lat="200" lon="1"/></trkseg></trk></gpx>', "hello"])
+    check(`no trip: ${JSON.stringify(no)}`, fns.readGpx(no) === null, fns.readGpx(no));
 
 // every Share.accept in the pills and elements names only listed types
 const listed = JSON.parse(/readonly property var types: (\[[^\]]*\])/.exec(src)[1]);

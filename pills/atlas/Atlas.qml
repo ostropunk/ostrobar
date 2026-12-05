@@ -141,8 +141,28 @@ Singleton {
         showRequested();
         return true;
     }
-    Component.onCompleted: Share.accept("atlas.show", { types: ["geo"], label: () => L.t("Map"), icon: "map", shows: true,
-        receive: parcel => root.show(parcel.data, parcel.label) ? "" : null })
+    // a trip or route (GPX: Share.readGpx), shown as the route: its legs, the place it goes to
+    function showTrip(text, label) {
+        const t = Share.readGpx(text);
+        if (!t) return false;
+        const last = t.legs[t.legs.length - 1], end = last.shape[last.shape.length - 1];
+        const iso = ms => ms ? new Date(ms).toISOString() : "";
+        const first = t.legs.find(l => l.start)?.start ?? 0, done = [...t.legs].reverse().find(l => l.end)?.end ?? 0;
+        place = { lat: end[0], lon: end[1], name: last.to || t.name || label || L.t("Shared place"), detail: "" };
+        from = null; routeError = ""; mode = "transit";     // (the bus button lit: it's a public transport trip)
+        route = { mode: "transit", distance: 0, duration: first && done > first ? (done - first) / 1000 : 0,
+                  shape: [].concat(...t.legs.map(l => l.shape)), steps: [], credits: [],
+                  legs: t.legs.map(l => ({ mode: l.walk ? "WALK" : l.mode, line: l.line, from: l.from, to: l.to,
+                                           start: iso(l.start), end: iso(l.end), colour: "", headsign: "" })) };
+        showRequested();
+        return true;
+    }
+    Component.onCompleted: {
+        Share.accept("atlas.show", { types: ["geo"], label: () => L.t("Map"), icon: "map", shows: true,
+            receive: parcel => root.show(parcel.data, parcel.label) ? "" : null });
+        Share.accept("atlas.route", { types: ["application/gpx+xml"], label: () => L.t("Map"), icon: "map", shows: true,
+            receive: parcel => root.showTrip(parcel.data, parcel.label) ? "" : null });
+    }
 
     // the time and distance of a route, in words
     function duration(s) {

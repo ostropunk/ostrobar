@@ -10,6 +10,7 @@ A map of OpenStreetMap, in a card or over the whole screen: places searched as y
 - **Right click** on the map: what's there.
 - **A place**: its name and address, a route there by car, bike, on foot or by public transport (from the bar's place, config `"location"`, or a place you chose with **Start here**; ✕ goes back to the bar's place), and **Send to** (your phone, the browser, the clipboard, any pill that takes places).
 - **Shared with you**: a place another pill or a program sends (`ostrobar share send geo "geo:59.33,18.07"`) opens the map on it. With its set-up (`python3 pills/atlas/scripts/setup.py`, which the installer offers), the map is the computer's handler for `geo:` links, so a place opened anywhere lands here: a link in a browser or a mail, and what your phone shares through KDE Connect. `--undo` gives them back to the one before.
+- **A trip shared with you** (GPX, `application/gpx+xml`: a journey from the departures pill's map button) shows as the route: its lines on the map, its legs with their times beside it.
 - **Where am I** (the crosshair): geoclue, the system's location service, finds you from the Wi-Fi networks around; the set-up allows the bar in its config (with sudo, shown first). Without Wi-Fi (a desktop), without geoclue or not allowed: the bar's own place (config `"location"`).
 - A dark theme darkens the map's tiles; the route and the marker stay in the theme's colours.
 - Esc closes it; / goes to the search.

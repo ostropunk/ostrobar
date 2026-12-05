@@ -68,7 +68,8 @@ PanelWindow {
     function registerBox(g) { if (!boxes.includes(g)) boxes = boxes.concat([g]) }
     function unregisterBox(g) { boxes = boxes.filter(o => o !== g) }
     function blocksHover(g) { return boxes.some(o => o !== g && o.pinned) }
-    function boxOpened(g) { for (const o of boxes) if (o !== g) o.closeAll() }
+    // (cards kept open beside each other, elements/CardGrab.qml, stay)
+    function boxOpened(g) { for (const o of boxes) if (o !== g && !o.pinnedPill?.keptBeside?.()) o.closeAll() }
     readonly property bool anyCardOpen: boxes.some(g => g.open)
     // An open card, peek or panel is what you look at: always over every other pill. A box lifts
     // itself over its own row (PillBox z); this lifts its row (left / centre / right) over the others,

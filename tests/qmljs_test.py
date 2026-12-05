@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""JavaScript the bar's QML engine doesn't have: code that runs in node (tests/*_test.js) but throws
+in the bar ("TypeError: Property 'matchAll' of object … is not a function"). Every .qml and .js file
+the bar loads, comments left out.
+    python3 tests/qmljs_test.py      (exit 1 on a find)
+Found one: write it the old way (String.matchAll → a RegExp.exec loop: Share.qml's every()).
+Also a function named like a property's change signal (property pinned, function pinnedChanged):
+the file doesn't load, nor anything that uses it.
+"""
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+MISSING = {
+    r"\.matchAll\(": "String.matchAll (QML's JavaScript has none: a RegExp.exec loop)",
+}
+
+
+def main():
+    bad = []
+    for top, dirs, names in os.walk(ROOT):
+        dirs[:] = [d for d in dirs if not d.startswith(".") and d not in ("tests", "node_modules")]
+        for name in names:
+            if not name.endswith((".qml", ".js")):
+                continue
+            path = os.path.join(top, name)
+            for n, line in enumerate(open(path, encoding="utf-8", errors="replace"), 1):
+                code = re.sub(r"//.*", "", line)
+                for pat, why in MISSING.items():
+                    if re.search(pat, code):
+                        bad.append(f"{os.path.relpath(path, ROOT)}:{n}: {why}")
+    # a function named like a property's change signal (property pinned + function pinnedChanged): the
+    # whole file fails to load ("Duplicate method name"), and every file that uses it
+    for top, dirs, names in os.walk(ROOT):
+        dirs[:] = [d for d in dirs if not d.startswith(".") and d not in ("tests", "node_modules")]
+        for name in names:
+            if not name.endswith(".qml"):
+                continue
+            path = os.path.join(top, name)
+            src = open(path, encoding="utf-8", errors="replace").read()
+            props = set(re.findall(r"^\s{4}(?:readonly\s+|required\s+|default\s+)*property\s+\S+\s+(\w+)", src, re.M))
+            for m in re.finditer(r"^\s{4}function\s+(\w+)Changed\s*\(", src, re.M):
+                if m.group(1) in props:
+                    n = src.count("\n", 0, m.start()) + 1
+                    bad.append(f"{os.path.relpath(path, ROOT)}:{n}: function {m.group(1)}Changed: the change signal of property {m.group(1)}")
+    for b in bad:
+        print(b)
+    print("JavaScript the QML engine has: " + ("ok" if not bad else f"{len(bad)} use(s) of what it lacks"))
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

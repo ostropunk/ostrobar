@@ -156,6 +156,12 @@ Singleton {
         return "";
     }
     onHasStopChanged: if (hasStop && placeWaiting) { planTrip(placeWaiting); placeWaiting = null }
+    // a journey as GPX (Share.gpx): its legs' lines, named and timed, for the map to show
+    function tripParcel(j) {
+        return Share.gpx({ name: L.t("Trip to %1", tripDest?.name ?? ""),
+                           legs: j.legs.map(l => ({ walk: l.walk, line: l.line, mode: l.mode, from: l.from, to: l.to,
+                                                    start: l.dep, end: l.arr, shape: l.shape ?? [] })) });
+    }
     Component.onCompleted: Share.accept("departures.trip", { types: ["geo"], label: () => L.t("Plan a trip"), icon: "tram",
         receive: parcel => root.tripToPlace(parcel) })
 

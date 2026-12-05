@@ -32,14 +32,16 @@ CardPill {
     peekWidth: Theme.card("S")
     peekHeight: Theme.px(290)
     fullStyle: "panel"
-    panelAlign: "bar"
+    panelAlign: besideOther ? "right" : "bar"       // (opened beside a card: at its own edge, that card left in view)
     property bool fullscreen: false
-    fullWidth: fullscreen ? (window?.width ?? 2560) - Theme.px(24) : Theme.card("XL")
+    onFullscreenChanged: if (fullscreen && pinned) root.alone()     // (the cards beside would be under it)
+    fullWidth: fullscreen ? (window?.width ?? 2560) - Theme.px(24) : Theme.card(besideOther ? "L" : "XL")
     fullHeight: fullscreen ? (window?.screen?.height ?? 1440) - Theme.barHeight - Theme.panelGap - Theme.panelMargin : Theme.px(640)
     onModeChanged: if (mode === 2) root.takeFocus()
     Connections {
         target: Atlas
-        function onShowRequested() { if (root.here) root.pinned = true }
+        // shown from another card (a trip, a place): beside it, which keeps the keyboard; as a card (never fullscreen)
+        function onShowRequested() { if (root.here) { root.fullscreen = false; if (!root.pinned) root.openBeside() } }
         function onToggleRequested() { if (root.here) root.pinned = !root.pinned }
     }
 
@@ -299,14 +301,16 @@ CardPill {
                 pane.map.center = QtPositioning.coordinate(Atlas.here.lat, Atlas.here.lon);
                 pane.map.zoomLevel = Math.max(pane.map.zoomLevel, 15);
             }
-            function onRouteChanged() {
-                const sh = Atlas.route?.shape ?? [];
-                if (!sh.length) return;
-                const lats = sh.map(p => p[0]), lons = sh.map(p => p[1]);
-                pane.map.fitViewportToGeoShape(QtPositioning.rectangle(
-                    QtPositioning.coordinate(Math.max(...lats), Math.min(...lons)),
-                    QtPositioning.coordinate(Math.min(...lats), Math.max(...lons))), Theme.px(60));
-            }
+            function onRouteChanged() { full.fitRoute() }
+        }
+        // (again when the map gets its size: a route shared while the card was closed was fitted to a small map)
+        function fitRoute() {
+            const sh = Atlas.route?.shape ?? [];
+            if (!sh.length || pane.width < Theme.px(100) || pane.height < Theme.px(100)) return;
+            const lats = sh.map(p => p[0]), lons = sh.map(p => p[1]);
+            pane.map.fitViewportToGeoShape(QtPositioning.rectangle(
+                QtPositioning.coordinate(Math.max(...lats), Math.min(...lons)),
+                QtPositioning.coordinate(Math.min(...lats), Math.max(...lons))), Theme.px(60));
         }
         function choose(p) {
             Atlas.choose(p);
@@ -318,6 +322,8 @@ CardPill {
         MapPane {
             id: pane
             x: full.sideW + Theme.px(8); y: Theme.px(40)
+            onWidthChanged: full.fitRoute()
+            onHeightChanged: full.fitRoute()
             width: full.width - x - Theme.px(12); height: full.height - y - Theme.px(12)
             tilePlugin: tilesPlugin
             darkTiles: root.darken

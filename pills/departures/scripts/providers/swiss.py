@@ -121,6 +121,10 @@ def trip(origin, dest, when=None, mode_="dep"):
                 "dep": start,
                 "arr": ms(((arr.get("prognosis") or {}).get("arrival")) or arr.get("arrival")),
                 "delay": round((start - planned) / 60000) if prog and planned else 0,
+                "shape": thin([[c.get("x"), c.get("y")] for c in
+                               ([(p.get("station") or {}).get("coordinate") or {} for p in (j or {}).get("passList", [])]
+                                or [(dep.get("station") or {}).get("coordinate") or {}, (arr.get("station") or {}).get("coordinate") or {}])
+                               if c.get("x") is not None and c.get("y") is not None]),
             })
         found.append((legs, c["transfers"]) if c.get("transfers") is not None else legs)
     return journeys(found, target, mode_)

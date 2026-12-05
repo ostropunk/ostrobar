@@ -161,10 +161,11 @@ CardPill {
             if (root.pinned) root.pinned = false;
             else { root.pin(); root.takeFocus() }
         }
-        // a place sent here (the map's "Send to…"): the trip page, open
+        // a place sent here (the map's or the calendar's "Send to…"): the trip page, open beside the card it came from
         function onTripRequested() {
             if (!root.here) return;
-            root.stopSearch = false; root.page = 1; root.pin();
+            root.stopSearch = false; root.page = 1;
+            if (!root.pinned) root.pinBeside();
         }
     }
     readonly property int pillWidth: pillRow.implicitWidth + Theme.px(20)
@@ -817,7 +818,7 @@ CardPill {
                         font.family: Theme.font; font.pixelSize: Theme.px(17); font.bold: true
                     }
                     Text {
-                        anchors.right: jbell.left; anchors.rightMargin: Theme.space(2)
+                        anchors.right: jmap.visible ? jmap.left : jbell.left; anchors.rightMargin: Theme.space(2)
                         y: Theme.px(9)
                         visible: !jbell.choosing      // make room for the notis/alarm picker
                         text: (jrow.j.best ? Theme.icon("best") + " " + L.t("best") + "  ·  " : "") + jrow.j.duration + " min · " + root.changesText(jrow.j.changes)
@@ -857,6 +858,16 @@ CardPill {
                             : L.t("leave in %1 min", Math.floor(jrow.leaveIn))
                         color: jrow.leaveIn < -1 ? root.amberDim : jrow.leaveIn < 1 ? root.alert : root.amberDim
                         font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                    }
+                    BoardButton {   // the trip on the map (GPX through Share; the first pill that shows one)
+                        id: jmap
+                        anchors.right: jbell.left; anchors.rightMargin: Theme.space(0.5)
+                        y: Theme.px(4)
+                        readonly property var to: { Share.changes; return Share.targets("application/gpx+xml")[0] ?? null }
+                        visible: !jbell.choosing && to !== null && jrow.j.legs.some(l => (l.shape ?? []).length > 1)
+                        icon: Theme.icon("map")
+                        hint: L.t("Show the trip on the map")
+                        onClicked: Share.send(Departures.tripParcel(jrow.j), to.id)
                     }
                     ReminderButton {
                         id: jbell

@@ -51,7 +51,7 @@ changes, comments and all.
 
 | | Why |
 |---|---|
-| properties `tab`, `peek`, `full`, `fullOn`, `fullShown`, `view`, `style`, `mode`, `open`, `pinned`, `shown`, `box`, `window`, `popup`; functions `pin`, `close`, `togglePin`, `topFor`, `styleFor` | CardPill's own (the launcher's `tab` became `category`). An `id` with one of these names is fine |
+| properties `tab`, `peek`, `full`, `fullOn`, `fullShown`, `view`, `style`, `mode`, `open`, `pinned`, `shown`, `box`, `window`, `popup`; `besideOther`; functions `pin`, `pinBeside`, `openBeside`, `close`, `togglePin`, `topFor`, `styleFor` | CardPill's own (the launcher's `tab` became `category`). An `id` with one of these names is fine |
 | a property `data`, on any Item (a delegate too) | where an Item's children go: they'd vanish |
 | `on` + a capital (`onAccent`) | QML reads it as a signal handler: the property is undefined, with no warning (a colour draws black) |
 | a pill's name the bar has already, or with a dash | the folder is a QML module (`qs.pills.<name>`) |
@@ -83,6 +83,12 @@ open at a time:
 - **Click** a tab → that pill's full view, pinned: it stays while you hover the other pills, and
   closes on Esc, a click outside the bar, or another click on its tab. Clicking another pill
   switches to it.
+- **Opened from another card**, a card in another box opens beside the one it came from, which
+  stays open: one click outside closes both (`elements/CardGrab.qml`: Hyprland has one focus grab,
+  one card holds it for both). `pinBeside()`: the new card takes the keyboard (departures from the
+  map's "Plan a trip"); Esc closes it and you're back in the first. `openBeside()`: the first keeps
+  the keyboard (the map showing a journey from departures: you go on picking journeys); closing the
+  first leaves the other open, with the keyboard.
 - A view shown as a **card** grows out of the *whole* box: every pill becomes a tab along the
   card's top, the open one merged into the card, the others with corners rounded towards it.
 - A view shown as a **panel** opens under the bar, joined by a bridge to its own pill. The bridge
@@ -558,6 +564,7 @@ and `tests/share_test.js` holds pills to that list:
 | `text/plain` | text |
 | `text/uri-list` | links, one a line |
 | `text/calendar` | an event: iCalendar (RFC 5545), one VEVENT; its UID is the receipt's id where the receiver keeps it. `Share.event({ uid, title, start, end, location, alarm })` makes one (times in ms, alarm in minutes before the start), `Share.readEvent(text)` reads one (UTC, local or TZID times, whole days, a VALARM's TRIGGER) |
+| `application/gpx+xml` | a trip or route: GPX 1.1, one track a leg (its name the line, "" walking; its type the mode, `walk`; its first and last point named and timed). `Share.gpx({ name, legs: [{ line, mode, walk, from, to, start, end, shape }] })` makes one (times in ms, `shape` `[[lat, lon], …]`), `Share.readGpx(text)` reads one (tracks, or another app's route points) |
 
 ```qml
 // take something (a backend's Component.onCompleted): receive gives back an id (a receipt),
