@@ -110,13 +110,20 @@ Singleton {
     function update(id, fn) { save(alarms.map(a => a.id === id ? fn(Object.assign({}, a)) : a)) }
 
     // ───────── actions ─────────
+    // the alarm that adding (h, m, daily, label, at) would make again: the same time without a label,
+    // or a one-off with the same label at the very same moment (an event sent twice: tests/alarm_test.js)
+    function sameAlarm(a, h, m, daily, label, at) {
+        if (a.hour !== h || a.minute !== m) return false;
+        if (!label) return !a.label;
+        return !!at && !daily && !a.daily && a.label === label && a.ringAt === at;
+    }
     // label: optional text (e.g. "Resa till Slussen 07:54"); at: exact time in ms (e.g. tomorrow
     // morning for a trip) instead of the next occurrence of h:m. Returns the alarm's id.
     function add(h, m, daily, label, at) {
-        // same time already in the list → just switch that one on (labelled alarms stay separate)
-        const existing = label ? null : alarms.find(a => a.hour === h && a.minute === m && !a.label);
+        // the same alarm already in the list (sameAlarm) → just switch that one on
+        const existing = alarms.find(a => sameAlarm(a, h, m, daily, label, at));
         if (existing) {
-            update(existing.id, a => { a.enabled = true; a.daily = daily; a.ringAt = nextOccurrence(h, m); a.snoozeUntil = 0; return a });
+            update(existing.id, a => { a.enabled = true; a.daily = daily; a.ringAt = at && at > Date.now() ? at : nextOccurrence(h, m); a.snoozeUntil = 0; return a });
             return existing.id;
         }
         const id = Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);

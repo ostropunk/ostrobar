@@ -701,33 +701,20 @@ CardPill {
                                     color: Theme.textSoft
                                     font.family: Theme.font; font.pixelSize: Theme.fs("body")
                                 }
-                                Item {   // where it is; ⌂: lit when it's your home, else a click makes it so
+                                Item {   // where it is (your home is set on the map, ⌂)
                                     width: parent.width
-                                    height: Math.max(evPlace.height, homeBtn.visible ? homeBtn.height : 0)
+                                    height: evPlace.height
                                     visible: evPlace.text !== ""
                                     Text {
                                         id: evPlace
                                         anchors.verticalCenter: parent.verticalCenter
-                                        width: parent.width - (homeBtn.visible ? homeBtn.width + Theme.space(1) : 0)
+                                        width: parent.width
                                         wrapMode: Text.WordWrap
                                         text: eventView.ev?.location ? Theme.icon("location") + "  " + eventView.ev.location
                                               + (eventView.placeState === "…" ? "  ·  " + L.t("finding the place…")
                                                  : eventView.placeState === false ? "  ·  " + L.t("not found on the map") : "") : ""
                                         color: Theme.textSoft
                                         font.family: Theme.font; font.pixelSize: Theme.fs("body")
-                                    }
-                                    IconButton {
-                                        id: homeBtn
-                                        anchors.right: parent.right
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        visible: eventView.place !== null
-                                        size: Theme.control
-                                        icon: Theme.icon("home")
-                                        readonly property bool isHome: eventView.place !== null && Location.isHome(eventView.place.lat, eventView.place.lon)
-                                        toggled: isHome
-                                        fg: isHome ? Theme.accent : Theme.textDim
-                                        hint: isHome ? L.t("Your home") : L.t("Make this your home")
-                                        onClicked: if (!isHome) Location.setHome(eventView.place.name, eventView.place.lat, eventView.place.lon)
                                     }
                                 }
                                 Item {   // leave in time: when to go from home to be there at the start; ⏰ an alarm then
@@ -776,8 +763,11 @@ CardPill {
                                     label: L.t("Event to")
                                     except: "calendar.add"
                                     parcel: eventView.visible ? root.eventParcel(eventView.ev) : null
-                                    onSent: (receipt, to) => eventView.sentTo = receipt
-                                        ? eventView.sentTo.concat([Share.targets("text/calendar").find(t => t.id === to)?.label ?? to]) : eventView.sentTo
+                                    // (sent twice to one place: named once; the alarm, for one, gives back the one it set)
+                                    onSent: (receipt, to) => {
+                                        const name = Share.targets("text/calendar").find(t => t.id === to)?.label ?? to;
+                                        if (receipt && !eventView.sentTo.includes(name)) eventView.sentTo = eventView.sentTo.concat([name]);
+                                    }
                                 }
                                 Text {
                                     width: parent.width

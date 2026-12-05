@@ -14,8 +14,65 @@ Item {
     property bool darkTiles: true
     property int startZoom: 14
     property bool interactive: true
+    // the card's: its view kept for the session (Atlas.view), the map opens where you left it
+    property bool remember: false
     readonly property var map: view.map
     clip: true
+
+    // ── where it looks: the view left this session (the card), else the route, all of it, else the place,
+    // else you; then it follows what comes (a place: there; a route: all of it) ──
+    function fitRoute() {
+        const sh = Atlas.route?.shape ?? [];
+        if (!sh.length || width < Theme.px(100) || height < Theme.px(100)) return false;
+        const lats = sh.map(p => p[0]), lons = sh.map(p => p[1]);
+        view.map.fitViewportToGeoShape(QtPositioning.rectangle(
+            QtPositioning.coordinate(Math.max(...lats), Math.min(...lons)),
+            QtPositioning.coordinate(Math.min(...lats), Math.max(...lons))), Math.min(width, height) * 0.12);
+        return true;
+    }
+    function centre(p, zoom) {
+        view.map.center = QtPositioning.coordinate(p.lat, p.lon);
+        if (zoom !== undefined) view.map.zoomLevel = zoom;
+    }
+    // what it opens on (before its size has settled: the route is fitted once it has, settle below)
+    function opening() {
+        if (remember && Atlas.view) centre(Atlas.view, Atlas.view.zoom);
+        else centre(Atlas.place ?? Atlas.you, startZoom);
+    }
+    property bool settled: false
+    Timer {   // its size settled (a card grows open): the route fitted to it, and from now on the view kept
+        id: settle
+        interval: 150
+        onTriggered: {
+            if (!(mapArea.remember && Atlas.view)) mapArea.fitRoute();
+            mapArea.settled = true;
+            mapArea.keep();
+        }
+    }
+    onWidthChanged: if (!settled) settle.restart()
+    onHeightChanged: if (!settled) settle.restart()
+    Component.onCompleted: { opening(); settle.restart() }
+    function keep() {
+        if (!remember || !settled) return;
+        const c = view.map.center;
+        Atlas.view = { lat: c.latitude, lon: c.longitude, zoom: view.map.zoomLevel };
+    }
+    Connections {
+        target: view.map
+        function onCenterChanged() { mapArea.keep() }
+        function onZoomLevelChanged() { mapArea.keep() }
+    }
+    Connections {
+        target: Atlas
+        // (later: a new place clears the route right after, and a place with a route is the route's to show)
+        function onPlaceChanged() { Qt.callLater(() => { if (Atlas.place && !Atlas.route) { mapArea.centre(Atlas.place); mapArea.keep() } }) }
+        function onRouteChanged() { if (mapArea.fitRoute()) mapArea.keep() }
+        function onLocated() {
+            if (!Atlas.here) return;
+            mapArea.centre(Atlas.here, Math.max(view.map.zoomLevel, 15));
+            mapArea.keep();
+        }
+    }
     // the keyboard: a stop of its own (the card's), its keys its own: the arrows move the map a quarter of
     // it, Page Up / Page Down zoom, Home back to the place; Tab on to the next stop
     property var home: null                 // { lat, lon }: where Home goes
@@ -43,8 +100,6 @@ Item {
         map.plugin: mapArea.tilePlugin
         map.activeMapType: map.supportedMapTypes[map.supportedMapTypes.length - 1]
         map.copyrightsVisible: false            // (said below, legibly, in the theme)
-        map.zoomLevel: mapArea.startZoom
-        map.center: QtPositioning.coordinate(Atlas.place ? Atlas.place.lat : Atlas.home.lat, Atlas.place ? Atlas.place.lon : Atlas.home.lon)
         // a dark theme: the tiles darkened (light ↔ dark, each colour back to its own hue)
         layer.enabled: mapArea.darkTiles && !Theme.light
         enabled: mapArea.interactive          // (the peek's: a picture, the card's to move around)

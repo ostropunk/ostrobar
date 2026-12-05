@@ -36,6 +36,7 @@ the red overlay to see whether anything else did. Hands off the mouse while `sho
 | `../check-pill.py <pill> [--orca]` | a pill with the keyboard and a screen reader: every stop in its card and what's said there, what Tab reaches, Esc back; marks what says nothing or only a sign (`ipc call bar navTo <pill>` goes straight to it). For anyone making a pill: it reports, it doesn't judge |
 | `contrast_test.py` | readable text as promised: every theme ≥ 4.5:1 with `"contrast": "readable"`, the High contrast themes without it (`devtools/contrast.py`) |
 | `imports_test.py` | every Python script the bar or a pill runs finds what it imports (each one with `--help`, run as the bar runs them) |
+| `alarm_test.js` | which alarm adding one would make again (`pills/clock/Alarm.qml`'s `sameAlarm`): an event sent to the alarm twice gives the alarm already set |
 | `share_test.js` | places made and read by `elements/Share.qml` (geo: URIs and the map links phones share; nothing made up from an address or a short link), and every pill's `Share.accept` names only listed types |
 | `rowarea_test.py` | a list with gaps between its rows (a ListView, Column or CardList with `spacing`) uses `RowArea` for its rows, not a MouseArea that fills them: no arrow / hand switching between rows |
 | `compositor_test.py` | every window in `Bar.qml` is in `Compositor.stillLayers` (not animated as it resizes: a blink on Hyprland), and every adapter in `elements/compositor/` is loaded |
@@ -66,7 +67,7 @@ the red overlay to see whether anything else did. Hands off the mouse while `sho
 | `plural_test.py` | the plural rules: the bar's (`L.qml`) and the Python pills' (`ostrobar.py`) agree for every language, and `pill.n` gives the right form and decimal mark |
 | `node cardnav_test.js` | the keyboard's way through the card layout elements (`elements/CardNav.js`) on made-up cards: reading order, a list's rows, a row's cells, panes, a grid, a scrolling list, landing, "3 of 8" |
 | `node clipsecret_test.js` | which clipboard entries the launcher hides as password-like (29 cases) |
-| `qmljs_test.py` | no JavaScript the bar's QML engine lacks (`String.matchAll`: it runs in node's tests and throws in the bar), and no function named like a property's change signal (the file wouldn't load) |
+| `qmljs_test.py` | no JavaScript the bar's QML engine lacks (`String.matchAll`: it runs in node's tests and throws in the bar), no function named like a property's change signal (the file wouldn't load), and no bar `Location` where an unqualified `import QtPositioning` hides it |
 | `secret_fields.py` | every field for a password, PIN or token is in password mode (screen readers then don't say or log what's typed), else lists it |
 | `qs ipc … call bar navAudit` | with the keyboard navigation in an open card: what a screen reader hears for each element there, `(silent)` for one with nothing to say. `navKey` answers end in `#n says "…"` too (#n: the stop's place in the card's reading order, the same however it has scrolled; "…" with a list's "3 of 8"): speech checked without listening |
 | `lib.sh` | helpers for your own scripts (below) |

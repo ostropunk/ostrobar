@@ -26,6 +26,8 @@ CardPill {
     property string tiles: "https://tile.openstreetmap.org/"
     property bool darken: true
     property int zoom: 14
+    property string locate: "auto"
+    Binding { target: Atlas; property: "locateMode"; value: root.locate }
 
     // hover: a small map of the place (or the bar's place), the route if there is one · click: the map in a
     // panel under the bar, or over the whole screen (F11 / z, or the button: as the mail client)
@@ -75,7 +77,7 @@ CardPill {
 
     peekView: Component { Item {
         width: root.peekWidth; height: root.peekHeight
-        CardHeading { pill: root; text: Atlas.place ? Atlas.place.name : (Atlas.home.name || L.t("Map")) }
+        CardHeading { pill: root; text: Atlas.place ? Atlas.place.name : (Atlas.you.name || L.t("Map")) }
         MapPane {
             x: Theme.px(10); y: Theme.px(36)
             width: parent.width - Theme.px(20); height: parent.height - y - Theme.px(30)
@@ -111,10 +113,10 @@ CardPill {
                 text: Atlas.locating ? L.t("Finding where you are…") : Atlas.locateNote
                 color: Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fs("small")
             }
-            IconButton {
+            IconButton {   // start over: no place or route, the map on you (geoclue, else your home, else the bar's place)
                 icon: Theme.icon("myLocation")
-                hint: L.t("Where am I")
-                onClicked: Atlas.locate()
+                hint: L.t("Start over, where you are")
+                onClicked: { full.searchItem.text = ""; Atlas.reset() }
             }
             IconButton {
                 icon: root.fullscreen ? Theme.icon("fullscreenExit") : Theme.icon("fullscreen")
@@ -183,15 +185,32 @@ CardPill {
                 visible: !!Atlas.place && !results.visible
                 width: parent.width
                 spacing: Theme.space(1)
-                Text {
-                    width: parent.width; wrapMode: Text.Wrap
-                    text: Atlas.place ? Atlas.place.name : ""
-                    color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.fs("medium"); font.bold: true
-                    readonly property bool navStop: visible
-                    readonly property bool a11ySpeaks: true
-                    Component.onCompleted: root.placeItem = this
-                    Accessible.role: Accessible.Heading
-                    Accessible.name: text + (Atlas.place?.detail ? ", " + Atlas.place.detail : "")
+                Item {      // its name, ⌂ beside it: this place as your home (bar-wide: departures, leave in time)
+                    width: parent.width; height: Math.max(placeName.height, homeBtn.height)
+                    Text {
+                        id: placeName
+                        width: parent.width - homeBtn.width - Theme.space(1); wrapMode: Text.Wrap
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: Atlas.place ? Atlas.place.name : ""
+                        color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.fs("medium"); font.bold: true
+                        readonly property bool navStop: visible
+                        readonly property bool a11ySpeaks: true
+                        Component.onCompleted: root.placeItem = this
+                        Accessible.role: Accessible.Heading
+                        Accessible.name: text + (Atlas.place?.detail ? ", " + Atlas.place.detail : "")
+                    }
+                    IconButton {
+                        id: homeBtn
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        size: Theme.control
+                        icon: Theme.icon("home")
+                        readonly property bool isHome: !!Atlas.place && Atlas.isHome(Atlas.place.lat, Atlas.place.lon)
+                        toggled: isHome
+                        fg: isHome ? Theme.accent : Theme.textDim
+                        hint: isHome ? L.t("Your home") : L.t("Make this your home")
+                        onClicked: if (!isHome) Atlas.setHome(Atlas.place.name, Atlas.place.lat, Atlas.place.lon)
+                    }
                 }
                 Text {
                     visible: text !== ""
@@ -210,7 +229,7 @@ CardPill {
                         id: startText
                         width: parent.width - (clearStart.visible ? clearStart.width + Theme.px(6) : 0); wrapMode: Text.Wrap
                         anchors.verticalCenter: parent.verticalCenter
-                        text: L.t("Route here from %1", (Atlas.from ?? Atlas.home).name || L.t("your place"))
+                        text: L.t("Route here from %1", (Atlas.from ?? Atlas.you).name || L.t("your place"))
                         color: Theme.textDim; font.family: Theme.font; font.pixelSize: Theme.fs("small")
                     }
                     Chip {
@@ -293,25 +312,6 @@ CardPill {
                 }
             }
         }
-        // a route found: the map shows all of it; where you are found: the map goes there
-        Connections {
-            target: Atlas
-            function onLocated() {
-                if (!Atlas.here) return;
-                pane.map.center = QtPositioning.coordinate(Atlas.here.lat, Atlas.here.lon);
-                pane.map.zoomLevel = Math.max(pane.map.zoomLevel, 15);
-            }
-            function onRouteChanged() { full.fitRoute() }
-        }
-        // (again when the map gets its size: a route shared while the card was closed was fitted to a small map)
-        function fitRoute() {
-            const sh = Atlas.route?.shape ?? [];
-            if (!sh.length || pane.width < Theme.px(100) || pane.height < Theme.px(100)) return;
-            const lats = sh.map(p => p[0]), lons = sh.map(p => p[1]);
-            pane.map.fitViewportToGeoShape(QtPositioning.rectangle(
-                QtPositioning.coordinate(Math.max(...lats), Math.min(...lons)),
-                QtPositioning.coordinate(Math.min(...lats), Math.max(...lons))), Theme.px(60));
-        }
         function choose(p) {
             Atlas.choose(p);
             search.text = "";
@@ -322,13 +322,12 @@ CardPill {
         MapPane {
             id: pane
             x: full.sideW + Theme.px(8); y: Theme.px(40)
-            onWidthChanged: full.fitRoute()
-            onHeightChanged: full.fitRoute()
+            remember: true
             width: full.width - x - Theme.px(12); height: full.height - y - Theme.px(12)
             tilePlugin: tilesPlugin
             darkTiles: root.darken
             startZoom: root.zoom
-            home: Atlas.place ?? Atlas.here ?? Atlas.home
+            home: Atlas.place ?? Atlas.you
         }
     } }
 }

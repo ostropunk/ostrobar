@@ -12,6 +12,9 @@
         // a dark theme darkens the tiles (false: the tiles' own colours always)
         "darken": true,
         // how close the map starts (1: the whole world, 19: a house)
-        "zoom": 14
+        "zoom": 14,
+        // where you are (⌖, and where routes start): "auto" asks the computer (geoclue), else takes your
+        // home (config "home"), else the bar's place; "home" takes your home always, geoclue not asked
+        "locate": "auto"
     }
 }

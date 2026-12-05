@@ -4,6 +4,13 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Your home from the map**: ⌂ beside a place's name in the map card makes it your home; the
+  calendar's ⌂ is gone (home is set on the map). An event sent to the alarm twice no longer sets two alarms. The map's routes "from your
+  place" start at the bar's place (config `"location"`) again, not always central Stockholm.
+- **The map remembers**: it opens where you left it while the bar runs; a new place, route or trip
+  opens it on that instead, a route shown whole with a margin (the hover map too). The crosshair
+  starts over on where you are: geoclue, else your home, else the bar's place; the map's setting
+  `"locate": "home"` makes it your home always.
 - **A trip on the map**: a journey in the departures card has a map button: the map shows the trip
   you picked, the lines it takes leg by leg, with their times (from every provider; Switzerland
   stop to stop). Pills can hand each other trips and routes as GPX (`application/gpx+xml`), and

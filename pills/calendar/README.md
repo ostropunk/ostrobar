@@ -11,9 +11,8 @@ The date. Its card is a calendar with an agenda, where you add, open, change and
   **Delete** (asks first). Repeating events, ones over several days and read-only calendars (holidays)
   only show: change those in your calendar app.
 - **An event's place**: found on the map when you open the event. Then **Place to…** takes it on
-  (the map, a trip there with the departures pill, your phone), and **⌂** makes it your home (lit
-  when it is; config `"home"`).
-- **Leave in time**: with your home set, an event with a place that's still ahead says when to
+  (the map, a trip there with the departures pill, your phone).
+- **Leave in time**: with your home set (⌂ beside a place on the map; config `"home"`), an event with a place that's still ahead says when to
   leave home to be there at its start, and how long the way takes (`travelBy`: public transport by
   default). **Alarm then** sets the clock's alarm for that time (with the clock pill on the bar).
 - **The event itself**: **Event to…** sends it on: the clock's alarm rings `alarmBefore` minutes

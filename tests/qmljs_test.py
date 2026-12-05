@@ -5,7 +5,8 @@ the bar loads, comments left out.
     python3 tests/qmljs_test.py      (exit 1 on a find)
 Found one: write it the old way (String.matchAll → a RegExp.exec loop: Share.qml's every()).
 Also a function named like a property's change signal (property pinned, function pinnedChanged):
-the file doesn't load, nor anything that uses it.
+the file doesn't load, nor anything that uses it. And the bar's Location under an unqualified
+`import QtPositioning`, whose own Location type hides it.
 """
 import os
 import re
@@ -39,6 +40,14 @@ def main():
                 continue
             path = os.path.join(top, name)
             src = open(path, encoding="utf-8", errors="replace").read()
+            # QtPositioning imported as it is has a Location type that hides the bar's (elements/Location.qml):
+            # Location.home there is undefined, Location.setHome "not a function"
+            if re.search(r"^import QtPositioning\s*$", src, re.M):
+                for m in re.finditer(r"(?<![\w.])Location\.\w", src):
+                    n = src.count("\n", 0, m.start()) + 1
+                    line = src.splitlines()[n - 1]
+                    if not re.match(r"\s*//", line):
+                        bad.append(f"{os.path.relpath(path, ROOT)}:{n}: Location under an unqualified `import QtPositioning` is QtPositioning's, not the bar's (import it `as Pos`)")
             props = set(re.findall(r"^\s{4}(?:readonly\s+|required\s+|default\s+)*property\s+\S+\s+(\w+)", src, re.M))
             for m in re.finditer(r"^\s{4}function\s+(\w+)Changed\s*\(", src, re.M):
                 if m.group(1) in props:

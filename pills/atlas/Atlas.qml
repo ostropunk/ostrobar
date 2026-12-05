@@ -2,7 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import QtPositioning
+import QtPositioning as Pos       // (qualified: its Location type would hide the bar's, elements/Location.qml)
 import qs.elements
 
 // The map pill's backend (Atlas: QtLocation's map type is called Map): what's searched, the place chosen, the route; scripts/atlas.py asks the services
@@ -15,34 +15,56 @@ Singleton {
 
     // where the map looks first: the place chosen, else the bar's own place (config "location")
     property var place: null                // { lat, lon, name, detail } chosen (a result, a click, a share)
+    // the bar's home (config "home", elements/Location.qml): ⌂ in the card
+    function isHome(lat, lon) { return Location.isHome(lat, lon) }
+    function setHome(name, lat, lon) { Location.setHome(name, lat, lon) }
     readonly property var home: Location.lat || Location.lon ? { lat: Location.lat, lon: Location.lon, name: Location.name } : { lat: 59.3293, lon: 18.0686, name: "" }
+    // you, when geoclue hasn't said (or isn't asked: locateMode "home"): your home (config "home"), else
+    // the bar's place
+    readonly property var yourHome: Location.home ? { lat: Location.home.lat, lon: Location.home.lon, name: Location.home.name || L.t("Home") } : null
+    readonly property var fallback: yourHome ?? home
+    property string locateMode: "auto"      // the pill's setting "locate": "auto" (geoclue first) or "home"
+    // where routes start and the map goes back to: where you were found, else the fallback
+    readonly property var you: here ?? fallback
+
+    // the map's view this session ({ lat, lon, zoom }: the card's map, as you left it); a new place or
+    // route clears it, so the map opens on that instead
+    property var view: null
+    onPlaceChanged: view = null
+    onRouteChanged: view = null
     signal showRequested                     // a place came: the pill opens on it
     signal toggleRequested                   // ipc: open or close
 
     // ── where am I: geoclue (the system's location service, from Wi-Fi networks around), asked once a
-    // time; without it (not installed, not allowed for the bar, no Wi-Fi: a desktop) the bar's own place ──
+    // time; without it (not installed, not allowed for the bar, no Wi-Fi: a desktop) your home, else the
+    // bar's own place. locateMode "home": your home always, geoclue not asked ──
     property var here: null                 // { lat, lon, name } found, or null
     property bool locating: false
     property string locateNote: ""          // why it's the bar's place instead
     signal located
     function locate() {
         locateNote = "";
-        if (!gps.valid) { useHome(L.t("This computer can't tell where it is (geoclue): the bar's place")); return }
+        if (locateMode === "home" && yourHome) { useHome(""); return }
+        if (!gps.valid) { useHome(cantTell()); return }
         locating = true;
         gps.update(20000);
+    }
+    function cantTell() {
+        return yourHome ? L.t("This computer can't tell where it is (geoclue): your home")
+                        : L.t("This computer can't tell where it is (geoclue): the bar's place")
     }
     function useHome(note) {
         locating = false;
         locateNote = note;
-        here = { lat: home.lat, lon: home.lon, name: home.name || L.t("your place") };
+        here = { lat: fallback.lat, lon: fallback.lon, name: fallback.name || L.t("your place") };
         from = null;
         located();
     }
-    PositionSource {
+    Pos.PositionSource {
         id: gps
         name: "geoclue2"
         active: false
-        PluginParameter { name: "desktopId"; value: "ostrobar" }
+        Pos.PluginParameter { name: "desktopId"; value: "ostrobar" }
         onPositionChanged: {
             const c = position.coordinate;
             if (!root.locating || !c.isValid) return;
@@ -51,8 +73,8 @@ Singleton {
             root.from = root.here;
             root.located();
         }
-        onSourceErrorChanged: if (sourceError !== PositionSource.NoError && root.locating)
-            root.useHome(L.t("This computer can't tell where it is (geoclue): the bar's place"))
+        onSourceErrorChanged: if (sourceError !== Pos.PositionSource.NoError && root.locating)
+            root.useHome(root.cantTell())
     }
 
     // ── search as you type (a moment after the last key) ──
@@ -69,6 +91,8 @@ Singleton {
     }
     Timer { id: typing; property var near: null; interval: 350; onTriggered: root.run("search", ["--q", root.query].concat(near ? ["--near", near.lat + "," + near.lon] : [])) }
     function choose(p) { place = p; route = null; routeError = "" }
+    // start over (the card's ⌖): no place, no route, the map back on you
+    function reset() { place = null; from = null; route = null; routeError = ""; view = null; locate() }
 
     // ── what's here (a right click on the map) ──
     function whatsHere(lat, lon) {
@@ -85,13 +109,13 @@ Singleton {
     function plan(m) {
         if (m) mode = m;
         if (!place) return;
-        const a = from ?? home;
+        const a = from ?? you;
         route = null; routeError = "";
         routing = true;
         run("route", ["--from", a.lat + "," + a.lon, "--to", place.lat + "," + place.lon, "--mode", mode]);
     }
     function clearRoute() { route = null; routeError = ""; from = null }
-    // the start of routes: a place (the route there from the place chosen next), or null: the bar's place
+    // the start of routes: a place (the route there from the place chosen next), or null: you (`you`)
     function setStart(p) { from = p ? { lat: p.lat, lon: p.lon, name: p.name } : null; route = null; routeError = "" }
 
     // ── the script (one at a time per kind: a newer search wins) ──

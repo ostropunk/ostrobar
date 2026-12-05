@@ -126,6 +126,10 @@ setting, command and building block: [the reference](reference/).
 - **Node isn't the bar's JavaScript**: `tests/*_test.js` run QML functions in node, which has more
   than Qt's engine. `String.matchAll` passed there and threw in the bar (Share's GPX reader); use a
   `RegExp.exec` loop. `tests/qmljs_test.py` lists what the engine lacks: add to it when you find more.
+- **A Qt module's type hides a bar singleton**: `import QtPositioning` brings its own `Location`, so
+  in that file `Location.home` is undefined and `Location.setHome` "not a function"; the map's
+  routes "from your place" quietly started in Stockholm. Import such a module qualified
+  (`import QtPositioning as Pos`, then `Pos.PositionSource`); `tests/qmljs_test.py` checks this one.
 - **An `id` hides a property of the same name**: inside the file, `bars` means the item with `id: bars`,
   not `property int bars`, with no warning. CavaPill once named its Row `bars`, so `Cava.bars = …bars`
   got an object, became 0 and cava had no bars. Give ids names no property of the file has.

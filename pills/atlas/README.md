@@ -8,10 +8,11 @@ A map of OpenStreetMap, in a card or over the whole screen: places searched as y
 - **Click**: the map in a panel under the bar; **F11** / **z** or its button: over the whole screen, as the mail client. Type in the search field: places as you type; Enter or a click picks one.
 - **With the keyboard** (the bar's keyboard navigation, and a screen reader): into the card, you're on the place's name; Shift+Tab to the search, Tab through the results (one stop each, read with their address), Enter picks one and you're on its name. The map is a stop of its own: the arrows move it, Page Up / Page Down (or + / −) zoom, Home goes back to the place; Tab on.
 - **Right click** on the map: what's there.
-- **A place**: its name and address, a route there by car, bike, on foot or by public transport (from the bar's place, config `"location"`, or a place you chose with **Start here**; ✕ goes back to the bar's place), and **Send to** (your phone, the browser, the clipboard, any pill that takes places).
+- **A place**: its name and address, a route there by car, bike, on foot or by public transport (from where you are, as **Start over** finds it, or a place you chose with **Start here**; ✕ goes back to where you are), and **Send to** (your phone, the browser, the clipboard, any pill that takes places). ⌂ beside its name makes it your home (config `"home"`, for the whole bar: departures' trips home, the calendar's leave in time); lit, it is your home.
 - **Shared with you**: a place another pill or a program sends (`ostrobar share send geo "geo:59.33,18.07"`) opens the map on it. With its set-up (`python3 pills/atlas/scripts/setup.py`, which the installer offers), the map is the computer's handler for `geo:` links, so a place opened anywhere lands here: a link in a browser or a mail, and what your phone shares through KDE Connect. `--undo` gives them back to the one before.
 - **A trip shared with you** (GPX, `application/gpx+xml`: a journey from the departures pill's map button) shows as the route: its lines on the map, its legs with their times beside it.
-- **Where am I** (the crosshair): geoclue, the system's location service, finds you from the Wi-Fi networks around; the set-up allows the bar in its config (with sudo, shown first). Without Wi-Fi (a desktop), without geoclue or not allowed: the bar's own place (config `"location"`).
+- **Start over** (the crosshair): no place, no route, the map on where you are. geoclue, the system's location service, finds you from the Wi-Fi networks around; the set-up allows the bar in its config (with sudo, shown first). Without Wi-Fi (a desktop), without geoclue or not allowed: your home (⌂, config `"home"`), else the bar's own place (config `"location"`). With the setting `"locate": "home"` it's your home always, and geoclue isn't asked.
+- **It remembers**: the map opens where you left it, while the bar runs. Something new (a place, a route, a trip) opens it on that instead; a route or trip is shown whole, with a margin, in the card and in the hover map.
 - A dark theme darkens the map's tiles; the route and the marker stay in the theme's colours.
 - Esc closes it; / goes to the search.
 
@@ -23,6 +24,7 @@ A map of OpenStreetMap, in a card or over the whole screen: places searched as y
 | `tiles` | `"https://tile.openstreetmap.org/"` | the map's tiles: an address the tile numbers go after (z/x/y.png); OpenStreetMap's own by default (fine for one person's use; their policy: no heavy use, the credit shown, which the map does) |
 | `darken` | `true` | a dark theme darkens the tiles (false: the tiles' own colours always) |
 | `zoom` | `14` | how close the map starts (1: the whole world, 19: a house) |
+| `locate` | `"auto"` | where you are (⌖, and where routes start): "auto" asks the computer (geoclue), else takes your home (config "home"), else the bar's place; "home" takes your home always, geoclue not asked |
 
 In your `config.json`: `{ "atlas": { "<setting>": … } }`.
 <!-- /generated -->
