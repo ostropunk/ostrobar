@@ -12,7 +12,8 @@ Providers (--provider):
               meteofrance_seamless, knmi_seamless, dmi_seamless, ukmo_seamless, metno_seamless
               (default: best_match)                                       WMO weather codes
   metno       MET Norway (yr.no): the whole world, best in the Nordics; they ask for an identifying
-              User-Agent: --contact adds a website or address of yours to it (optional)
+              User-Agent: --contact adds a website or address of yours to it (optional;
+              "keyring": the one the setup kept in the keyring, service ostrobar-weather)
   brightsky   Bright Sky: DWD's (Germany's) open data; Germany, and Europe from DWD's stations
   fmi         FMI, Finland: Scandinavia, Finland and the Baltics
 
@@ -107,6 +108,15 @@ def num(v, default=0.0):
         return default
 
 
+def own_contact(contact):
+    """The contact as given; "keyring": the one kept there (none when it's locked: never waits for it)."""
+    if contact != "keyring":
+        return contact
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "elements", "scripts"))
+    import secretservice                                # noqa: E402
+    return (secretservice.secret("ostrobar-weather", "contact", 3) or "").strip()[:200]
+
+
 def get(url, contact=""):
     ua = f"{UA} {contact}".strip() if contact else UA
     req = urllib.request.Request(url, headers={"User-Agent": ua, "Accept-Encoding": "identity"})
@@ -171,7 +181,7 @@ def metno_symbol(code):
 def metno(lat, lon, a):
     url = f"https://api.met.no/weatherapi/locationforecast/2.0/complete?lat={lat:.4f}&lon={lon:.4f}"
     rows = []
-    for s in json.loads(get(url, a.contact))["properties"]["timeseries"]:
+    for s in json.loads(get(url, own_contact(a.contact)))["properties"]["timeseries"]:
         d = s["data"]
         inst = d["instant"]["details"]
         nxt = d.get("next_1_hours") or d.get("next_6_hours") or d.get("next_12_hours") or {}

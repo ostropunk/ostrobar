@@ -150,7 +150,8 @@ Singleton {
         const p = Share.place(parcel.data);
         if (!p) return null;
         const name = p.label || parcel.label || L.t("the place");
-        const dest = { name: name, tripId: Share.geo(p.lat, p.lon, name).data };
+        const o = Location.outward(p.lat, p.lon);      // (your home only to ~200 m with config "roundHome")
+        const dest = { name: name, tripId: Share.geo(o.lat, o.lon, name).data };
         if (hasStop) planTrip(dest); else placeWaiting = dest;
         tripRequested();
         return "";
@@ -433,4 +434,7 @@ Singleton {
                                      L.t("Time to go"), L.t("%1 leaves %2", r.label, DateTime.time(r.depart)) + (left > 0 ? " " + L.t("(in %1 min)", left) : "")]);
         }
     }
+    // what it keeps about you, forgotten with ⚙ → Privacy → Forget everything (elements/Privacy.qml)
+    QtObject { Component.onCompleted: Privacy.keeps("departures", () => L.t("the trips you planned last"), () => { cfg.recent = [] }) }
+
 }

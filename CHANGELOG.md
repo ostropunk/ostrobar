@@ -4,6 +4,13 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Privacy**: a page that says what the bar keeps, where, and what it sends to which service
+  (docs/reference/privacy.md). Your places (the bar's place and your home) are kept in the keyring
+  when there is one, and moved there from config.json once: config.json then says `"keyring"`.
+  New setting `"roundHome": true` sends your home only as the middle of its 200 m square, also
+  in ⚙ → Privacy. There, **Forget everything** deletes what the bar keeps about you (your places,
+  histories, caches with places in them); settings, alarms and accounts stay. The weather pill's
+  MET Norway contact is kept in the keyring too.
 - **Your home from the map**: ⌂ beside a place's name in the map card makes it your home; the
   calendar's ⌂ is gone (home is set on the map). An event sent to the alarm twice no longer sets two alarms. The map's routes "from your
   place" start at the bar's place (config `"location"`) again, not always central Stockholm.

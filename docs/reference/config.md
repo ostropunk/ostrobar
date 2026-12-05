@@ -128,8 +128,9 @@ Wind speeds stay in m/s.
 |---|---|---|
 | `themeApps` | which apps follow the theme: `{ "<app>": true\|false }`; one not listed follows. The apps and what each needs: [theme-apps.md](theme-apps.md) | all `true` |
 | `wallpaper` | `{ "pictures": { "<key>": "<file or folder>" } }`, a key being a theme (`"everforest/dark"`), a scheme (`"gruvbox"`), `"light"` / `"dark"`, or `"default"` (everything else, and when `themeApps.wallpaper` is off). A folder: one of its pictures per theme. Nothing that fits: a gradient in the theme's colours | `{ "pictures": {} }` |
-| `location` | the bar's place, `{ "name", "lat", "lon" }`: the weather and the rules' sunrise and sunset | Stockholm |
-| `home` | your home, `{ "name", "lat", "lon" }`: the calendar's "leave home at …" starts there. ⌂ beside a place's name on the map sets it | none |
+| `location` | the bar's place, `{ "name", "lat", "lon" }`: the weather and the rules' sunrise and sunset. Kept in the keyring when there is one: then it says `"keyring"` here ([privacy](privacy.md)) | Stockholm |
+| `home` | your home, `{ "name", "lat", "lon" }`: the map starts there when it can't tell where you are, the calendar's "leave home at …" too. ⌂ beside a place's name on the map sets it. Kept in the keyring like `location` | none |
+| `roundHome` | (⚙ → Privacy) `true`: your home is sent to services (routes, place search) only as the middle of its 200 m square; other places as they are ([privacy](privacy.md#your-home-rounded)) | `false` |
 
 ## Rules
 

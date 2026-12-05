@@ -55,6 +55,12 @@ Singleton {
     }
     Timer { interval: 30 * 60000; running: true; repeat: true; triggeredOnStart: true; onTriggered: root.refresh() }
 
+    // forget (⚙ → Privacy): the forecasts kept in the cache, named by their place; fetched again
+    function forget() {
+        Quickshell.execDetached(["sh", "-c", 'rm -f "$1"/weather-*.json "$1"/smhi-*.json', "forget", (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/ostrobar"]);
+        refreshLater.restart();
+    }
+
     // ── for other parts (elements/Rules.qml: rules by the weather) ──
     // the weather now as one word: clear, partly, cloudy, fog, rain, sleet, snow, thunder ("" unknown)
     function condition(sym) {
@@ -127,4 +133,7 @@ Singleton {
                      "from the southwest", "from the west", "from the northwest"];
         return L.t(pts[Math.round(((deg % 360) + 360) % 360 / 45) % 8]);
     }
+    // what it keeps about you, forgotten with ⚙ → Privacy → Forget everything (elements/Privacy.qml)
+    QtObject { Component.onCompleted: Privacy.keeps("weather", () => L.t("the forecasts kept for a while (with the place they are for)"), () => { root.forget() }) }
+
 }

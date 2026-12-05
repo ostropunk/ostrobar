@@ -28,7 +28,7 @@ check() {
 }
 
 quick() {
-    for t in structure links names layout rowarea compositor files secret_fields qmljs; do
+    for t in structure links names layout rowarea compositor files secret_fields qmljs privacy; do
         [ -f "tests/$t.py" ] && check python3 "tests/$t.py" || check python3 "tests/${t}_test.py"
     done
     for t in configtext contrast imports install plural secretservice apply barupdate; do

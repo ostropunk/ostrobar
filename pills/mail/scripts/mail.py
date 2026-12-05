@@ -17,7 +17,7 @@ Two IMAP connections: one for the bar's requests, one sitting in IDLE on the inb
 new mail shows up at once. New mail is also posted as a desktop notification (the bar is
 the notification daemon) with Open and an inline Reply that sends straight from here.
 
-Commands: folders, list, unread, get, draft, send, flag, move, attachment, contacts, unlock
+Commands: folders, list, unread, get, draft, send, flag, move, attachment, contacts, forget, unlock
 """
 import argparse
 import configparser
@@ -927,6 +927,19 @@ class Mail:
             self.contacts_dirty = False
         except OSError as e:
             log("contacts:", e)
+
+    def cmd_forget(self, req):
+        """What it learned (the addresses) and the pictures kept: gone (⚙ → Privacy → Forget everything)."""
+        self.contacts = {}
+        self.contacts_dirty = True
+        self.save_contacts()
+        if os.path.isdir(IMG_CACHE):
+            for f in os.listdir(IMG_CACHE):
+                try:
+                    os.remove(os.path.join(IMG_CACHE, f))
+                except OSError:
+                    pass
+        return {}
 
     def cmd_contacts(self, req):
         top = sorted(self.contacts.items(), key=lambda kv: -kv[1]["n"])[:800]

@@ -275,7 +275,11 @@ Singleton {
         stdout: StdioCollector { onStreamFinished: root.picturesDir = text.trim() }
     }
 
-    // the last screenshot (for the card)
+    // the last screenshot (for the card); forget (⚙ → Privacy): not shown any more
+    function forget() {
+        lastShot = "";
+        Quickshell.execDetached(["rm", "-f", (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/ostrobar" + "/last-shot"]);
+    }
     property string lastShot: ""
     FileView {
         path: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/ostrobar/last-shot"
@@ -294,4 +298,7 @@ Singleton {
         function save(): void { root.replaySave() }            // its last seconds into a file
         function stream(): void { root.streamToggle() }        // live / ended
     }
+    // what it keeps about you, forgotten with ⚙ → Privacy → Forget everything (elements/Privacy.qml)
+    QtObject { Component.onCompleted: Privacy.keeps("capture", () => L.t("the last capture shown in its card"), () => { root.forget() }) }
+
 }

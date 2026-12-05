@@ -183,4 +183,7 @@ Singleton {
         function fullscreen(): void { root.fullscreenRequested() }
         function unlock(): void { root.unlock() }
     }
+    // what it keeps about you, forgotten with ⚙ → Privacy → Forget everything (elements/Privacy.qml)
+    QtObject { Component.onCompleted: Privacy.keeps("mail", () => L.t("the addresses learned from your mail, the pictures from it kept for a while"), () => { root.request("forget", {}, () => root.loadContacts()); root.contacts = [] }) }
+
 }

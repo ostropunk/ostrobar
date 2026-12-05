@@ -15,7 +15,7 @@ The weather now, the next 12 hours and 7 days, from a service that needs no acco
 |---|---|---|
 | `provider` | `"smhi"` | "smhi" SMHI (Sweden): the Nordics<br>"openmeteo" Open-Meteo: the whole world ("model" below picks a national weather service's model)<br>"metno" MET Norway (yr.no): the whole world, best in the Nordics<br>"brightsky" DWD (Germany) through Bright Sky: Germany, Europe from DWD's stations<br>"fmi" FMI (Finland): Scandinavia, Finland and the Baltics |
 | `model` | `""` | (only with `provider` "openmeteo") Open-Meteo only: "" (its best match), or e.g. "icon_seamless" (DWD), "meteofrance_seamless", "knmi_seamless", "dmi_seamless", "ukmo_seamless", "metno_seamless" |
-| `contact` | `""` | (only with `provider` "metno") MET Norway asks apps to name a contact in their User-Agent: a website or an address of yours, if you like (sent only to the provider you chose); empty: the bar's name only |
+| `contact` | `""` | (only with `provider` "metno") MET Norway asks apps to name a contact in their User-Agent: a website or an address of yours, if you like (sent only to the provider you chose); empty: the bar's name only. The setup keeps it in the keyring when there is one: the setting then says "keyring" |
 
 In your `config.json`: `{ "weather": { "<setting>": … } }`.
 <!-- /generated -->

@@ -5,6 +5,8 @@
    for good). Text another program runs is the exception: vdirsyncer's and aerc's configs (the setups).
 2. The element, against a fake secret-tool: `has` answers from `search --all` and never calls lookup;
    `get` gives up on a lookup that hangs, after its wait.
+3. Your places (elements/scripts/privateplace.py), against a fake keyring: in and out again, config.json's
+   text saying "keyring" instead of the coordinates; without a keyring, the place in the text.
     python3 tests/secretservice_test.py
 """
 import os
@@ -67,6 +69,47 @@ with tempfile.TemporaryDirectory() as tmp:
     check("lookup" not in calls, "has: called lookup (it may wait for an unlock prompt for good)")
     code, out, took = run("get", "there", "default", "1")
     check(code == 1 and out == "" and took < 5, f"get: a hanging lookup not given up after its wait ({took:.1f} s)")
+
+# your places (elements/scripts/privateplace.py) against a fake keyring that keeps items in a folder:
+# put and get give the place back; config.json's text says "keyring" then, never the coordinates;
+# without secret-tool a place stays in the text as it is
+PLACES = os.path.join(ROOT, "elements", "scripts", "privateplace.py")
+with tempfile.TemporaryDirectory() as tmp:
+    store = os.path.join(tmp, "items")
+    os.mkdir(store)
+    fake = os.path.join(tmp, "secret-tool")
+    with open(fake, "w") as fh:
+        fh.write('#!/bin/sh\n'
+                 f'S={store}\n'
+                 'case "$1" in\n'
+                 '  store) shift; while [ "${1#--}" != "$1" ]; do shift; done; cat > "$S/$2.$4" ;;\n'
+                 '  lookup) [ -f "$S/$3.$5" ] && cat "$S/$3.$5" || exit 1 ;;\n'
+                 '  clear) rm -f "$S/$3.$5" ;;\n'
+                 'esac\n')
+    os.chmod(fake, 0o755)
+    env = dict(os.environ, PATH=tmp + os.pathsep + os.environ["PATH"])
+    home = {"name": "Storgatan 1", "lat": 59.334567, "lon": 18.071234}
+
+    def places(*args, stdin=""):
+        r = subprocess.run([sys.executable, "-I", PLACES, *args], env=env, input=stdin, capture_output=True, text=True, timeout=20)
+        return r.returncode, r.stdout
+
+    import json
+    check(places("put", "home", stdin=json.dumps(home))[0] == 0, "privateplace put: not kept in the keyring")
+    code, out = places("get", "home", "5")
+    check(code == 0 and json.loads(out or "null") == home, f"privateplace get: not the place put in ({out.strip()})")
+    check(places("put", "secrets", stdin=json.dumps(home))[0] != 0, "privateplace: kept a key that isn't a place")
+    check(places("put", "home", stdin='{"lat": 999, "lon": 0}')[0] != 0, "privateplace: kept a place off the globe")
+    places("clear", "home")
+    check(places("get", "home", "5")[0] == 1, "privateplace clear: still there")
+
+    script = (f"import sys, os; sys.path.insert(0, {os.path.join(ROOT, 'elements', 'scripts')!r}); os.environ['PATH'] = sys.argv[1]\n"
+              "import privateplace\n"
+              "print(privateplace.save('{\\n    \"language\": \"sv\"\\n}\\n', 'home', {'name': 'x', 'lat': 59.334567, 'lon': 18.071234}))")
+    kept = subprocess.run([sys.executable, "-c", script, env["PATH"]], capture_output=True, text=True, timeout=20).stdout
+    check('"home": "keyring"' in kept and "59.33" not in kept, "privateplace.save: config.json's text holds the coordinates with a keyring there")
+    plain = subprocess.run([sys.executable, "-c", script, "/nonexistent"], capture_output=True, text=True, timeout=20).stdout
+    check("59.334567" in plain and '"keyring"' not in plain, "privateplace.save: without a keyring the place isn't kept in the text")
 
 for f in fails:
     print("FAIL", f)

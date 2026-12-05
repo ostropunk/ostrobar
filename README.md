@@ -195,6 +195,8 @@ your first changes.
 - [Explanation](docs/explanation/): the concepts, and how it works inside.
 - [Developing ostrobar](docs/developing.md): the project's rules, where things are, pitfalls,
   testing.
+- [Privacy](docs/reference/privacy.md): what the bar keeps on your computer, what it sends to which
+  service, and how to delete it. No account, server or analytics of its own.
 - [Contributing](CONTRIBUTING.md): reporting a bug (`commands/report.py`), sending a pill of your own.
 
 ## Licence

@@ -12,5 +12,6 @@ by step, see [the how-to guides](../how-to/).
 | [theme-files.md](theme-files.md) | a theme's format: colours, sizes, icons; a pill's own look; the apps' templates |
 | [framework.md](framework.md) | a pill's folder and config, PillBox, ButtonPill, CardPill, the keyboard conventions, hooks, the Python pill API |
 | [resources.md](resources.md) | memory and CPU: the processes, what costs what, the timers |
+| [privacy.md](privacy.md) | what the bar keeps and where, what it sends to which service, your home rounded, deleting it all |
 | [requirements.md](requirements.md) | packages and versions: the base, each pill, each app (generated) |
 | [The pills](../../pills/) | each pill's README: what it does, settings, commands, requirements, how it works |

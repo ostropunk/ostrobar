@@ -12,10 +12,86 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    readonly property var place: {
-        const l = Config.data.location;
-        return l && typeof l === "object" && isFinite(l.lat) && isFinite(l.lon) ? l : { name: "Stockholm", lat: 59.33, lon: 18.07 };
+    // ── your places, kept in the keyring (elements/scripts/privateplace.py): config.json says "keyring"
+    // for one kept there, read from the keyring at start; one still written out there is moved into the
+    // keyring once. No keyring (none running, secret-tool not installed): it stays in config.json, and a
+    // notification says so once. ──
+    readonly property string keeper: Quickshell.shellPath("elements/scripts/privateplace.py")
+    property var kept: ({})                 // { location, home } read from the keyring
+    property var asked: ({})                // { location, home }: read from the keyring once
+    function stored(key) {
+        const v = Config.data[key];
+        if (v === "keyring") return kept[key] ?? null;
+        return v && typeof v === "object" && isFinite(v.lat) && isFinite(v.lon) ? v : null;
     }
+    // false while a place kept in the keyring hasn't been read yet (the bar's place is Stockholm's until then)
+    readonly property bool ready: (Config.data.location !== "keyring" || "location" in kept)
+                                  && (Config.data.home !== "keyring" || "home" in kept)
+    onReadyChanged: if (ready) Qt.callLater(moveOut)
+    Connections {
+        target: Config
+        function onDataChanged() { root.readKept() }
+    }
+    Component.onCompleted: readKept()
+    function readKept() {
+        for (const key of Config.keyringKeys)
+            if (Config.data[key] === "keyring" && !asked[key]) {
+                asked = Object.assign({}, asked, { [key]: true });
+                run(["get", key, "120"], "", (ok, out) => {
+                    let p = null;
+                    try { p = ok ? JSON.parse(out) : null } catch (e) {}
+                    kept = Object.assign({}, kept, { [key]: p });
+                    if (!p) console.warn(`location: your ${key} isn't in the keyring (or it wasn't unlocked)`);
+                });
+            }
+        if (ready) Qt.callLater(moveOut);
+    }
+    // one still written out in your config: into the keyring, the config only says "keyring" then
+    property bool movedOut: false
+    function moveOut() {
+        if (movedOut || Config.ownFrom === "") return;
+        movedOut = true;
+        for (const key of Config.keyringKeys) {
+            const v = Config.own[key];
+            if (v && typeof v === "object" && isFinite(v.lat) && isFinite(v.lon)) keep(key, v);
+        }
+    }
+    // a place of yours: into the keyring, else into config.json
+    function keep(key, p) {
+        const v = { name: String(p.name ?? "").slice(0, 200), lat: +(+p.lat).toFixed(6), lon: +(+p.lon).toFixed(6) };
+        run(["put", key], JSON.stringify(v), (ok, out, code) => {
+            if (ok) {
+                kept = Object.assign({}, kept, { [key]: v });
+                asked = Object.assign({}, asked, { [key]: true });
+                Config.setValue(key, "keyring");
+                return;
+            }
+            Config.setValue(key, v);
+            if (warned[key]) return;
+            warned = Object.assign({}, warned, { [key]: true });
+            Quickshell.execDetached(["notify-send", "-a", "ostrobar", L.t("Your place is kept as plain text"), code === 3
+                ? L.t("The keyring wasn't unlocked: it's in your config.json as it is for now, and goes into the keyring at the bar's next start, if it's unlocked then.")
+                : L.t("There's no keyring to keep it in (GNOME Keyring or KeePassXC, with secret-tool): it's in your config.json as it is.")]);
+        });
+    }
+    property var warned: ({})
+    function run(args, input, done) {
+        const p = runner.createObject(root, { command: ["python3", "-I", keeper].concat(args), input: input, done: done });
+        p.running = true;
+    }
+    Component {
+        id: runner
+        Process {
+            property string input: ""
+            property var done
+            stdinEnabled: input !== ""
+            stdout: StdioCollector { id: out }
+            onStarted: if (input !== "") { write(input); stdinEnabled = false }
+            onExited: code => { done(code === 0, out.text, code); destroy() }
+        }
+    }
+
+    readonly property var place: stored("location") ?? { name: "Stockholm", lat: 59.33, lon: 18.07 }
     readonly property string name: place.name ?? ""
     readonly property real lat: place.lat
     readonly property real lon: place.lon
@@ -24,25 +100,49 @@ Singleton {
             console.warn(`location: ${lat}, ${lon} isn't a place`);
             return;
         }
-        Config.setValue("location", { name: name, lat: lat, lon: lon });
+        keep("location", { name: name, lat: lat, lon: lon });
     }
 
-    // ── home: where you live, an address rather than a town (config's "home": { "name", "lat", "lon" },
-    // none by default). Set in the calendar (⌂ beside an event's place) or by script:
+    // ── home: where you live, an address rather than a town (config's "home", none by default). Set on
+    // the map (⌂ beside a place) or by script:
     //   qs -p ~/.config/quickshell/ostrobar ipc call location setHome "Storgatan 1" 59.33 18.06
     // null: none set. ──
-    readonly property var home: {
-        const h = Config.data.home;
-        return h && typeof h === "object" && isFinite(h.lat) && isFinite(h.lon) ? h : null;
-    }
+    readonly property var home: stored("home")
     function setHome(name, lat, lon) {
         if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
             console.warn(`location: home ${lat}, ${lon} isn't a place`);
             return;
         }
-        Config.setValue("home", { name: String(name ?? "").slice(0, 200), lat: +(+lat).toFixed(6), lon: +(+lon).toFixed(6) });
+        keep("home", { name: name, lat: lat, lon: lon });
     }
-    function clearHome() { Config.setValue("home", null) }
+    // forget your places (Privacy.forgetAll): out of the keyring and config.json, the older files they
+    // came from too (else they'd be taken in again); the bar's place back to its default
+    function forget() {
+        moved = true;
+        Quickshell.execDetached(["rm", "-f", Quickshell.statePath("location.json"), Quickshell.statePath("weather.json")]);
+        for (const key of Config.keyringKeys) {
+            run(["clear", key], "", () => {});
+            Config.setValue(key, null);
+        }
+        kept = {};
+    }
+    function clearHome() {
+        if (Config.data.home === "keyring") run(["clear", "home"], "", () => {});
+        kept = Object.assign({}, kept, { home: null });
+        Config.setValue("home", null);
+    }
+
+    // ── what a service is told: your home only to about 200 m with config "roundHome" (a grid of its own,
+    // so asking again gives the same square, not a new guess around the house); any other place as it is.
+    // Every call that sends a place out goes through here (docs/reference/privacy.md) ──
+    function outward(lat, lon) {
+        if (!(Config.data.roundHome === true && isHome(lat, lon))) return { lat: lat, lon: lon };
+        // (home's own square, whichever point near it was asked about)
+        const step = 0.0018;                                            // ≈ 200 m of latitude
+        const lonStep = step / Math.max(0.1, Math.cos(home.lat * Math.PI / 180));
+        return { lat: +((Math.floor(home.lat / step) + 0.5) * step).toFixed(5),
+                 lon: +((Math.floor(home.lon / lonStep) + 0.5) * lonStep).toFixed(5) };
+    }
     // a place is home when it's within ~50 m of it
     function isHome(lat, lon) {
         return home !== null && Math.abs(home.lat - lat) < 0.0005 && Math.abs(home.lon - lon) < 0.0005 / Math.max(0.1, Math.cos(lat * Math.PI / 180));

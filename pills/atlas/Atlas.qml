@@ -89,15 +89,21 @@ Singleton {
         typing.near = near ? { lat: near.lat ?? near.latitude, lon: near.lon ?? near.longitude } : null;
         typing.restart();
     }
-    Timer { id: typing; property var near: null; interval: 350; onTriggered: root.run("search", ["--q", root.query].concat(near ? ["--near", near.lat + "," + near.lon] : [])) }
+    Timer { id: typing; property var near: null; interval: 350; onTriggered: root.run("search", ["--q", root.query].concat(near ? ["--near", root.out(near)] : [])) }
     function choose(p) { place = p; route = null; routeError = "" }
+    // forget it all (⚙ → Privacy): nothing chosen, found or remembered; the map's caches emptied
+    function forget() {
+        place = null; from = null; route = null; routeError = ""; here = null; view = null; locateNote = ""
+        query = ""; results = [];
+        Quickshell.execDetached(["sh", "-c", 'rm -rf "$1"/atlas "$1"/map', "forget", (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/ostrobar"]);
+    }
     // start over (the card's ⌖): no place, no route, the map back on you
     function reset() { place = null; from = null; route = null; routeError = ""; view = null; locate() }
 
     // ── what's here (a right click on the map) ──
     function whatsHere(lat, lon) {
         choose({ lat: lat, lon: lon, name: L.t("Here"), detail: "" });
-        run("reverse", ["--at", lat + "," + lon]);
+        run("reverse", ["--at", out({ lat: lat, lon: lon })]);
     }
 
     // ── a route: from (the bar's place unless chosen) to the place, by car | bike | walk | transit ──
@@ -112,11 +118,15 @@ Singleton {
         const a = from ?? you;
         route = null; routeError = "";
         routing = true;
-        run("route", ["--from", a.lat + "," + a.lon, "--to", place.lat + "," + place.lon, "--mode", mode]);
+        run("route", ["--from", out(a), "--to", out(place), "--mode", mode]);
     }
     function clearRoute() { route = null; routeError = ""; from = null }
     // the start of routes: a place (the route there from the place chosen next), or null: you (`you`)
     function setStart(p) { from = p ? { lat: p.lat, lon: p.lon, name: p.name } : null; route = null; routeError = "" }
+
+    // a place as a service is told it: "lat,lon", your home only to ~200 m with config "roundHome"
+    // (Location.outward; docs/reference/privacy.md)
+    function out(p) { const o = Location.outward(p.lat, p.lon); return o.lat + "," + o.lon }
 
     // ── the script (one at a time per kind: a newer search wins) ──
     function run(cmd, args) {
@@ -161,7 +171,7 @@ Singleton {
         const p = Share.place(text);
         if (!p) return false;
         choose({ lat: p.lat, lon: p.lon, name: p.label || label || L.t("Shared place"), detail: "" });
-        if (!p.label && !label) run("reverse", ["--at", p.lat + "," + p.lon]);
+        if (!p.label && !label) run("reverse", ["--at", out(p)]);
         showRequested();
         return true;
     }
@@ -200,4 +210,7 @@ Singleton {
         function open(place: string): void { root.show(place, "") }     // a geo: link or a map link
         function toggle(): void { root.toggleRequested() }
     }
+    // what it keeps about you, forgotten with ⚙ → Privacy → Forget everything (elements/Privacy.qml)
+    QtObject { Component.onCompleted: Privacy.keeps("atlas", () => L.t("the map as you left it, its place and route, where you were found"), () => { root.forget() }) }
+
 }

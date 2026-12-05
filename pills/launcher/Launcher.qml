@@ -256,4 +256,7 @@ Singleton {
         function mode(tab: string): void { if (["apps", "emoji", "symbols", "kaomoji", "clipboard"].includes(tab)) root.toggleRequested(tab) }
         function search(text: string): void { root.searchRequested(text) }
     }
+    // what it keeps about you, forgotten with ⚙ → Privacy → Forget everything (elements/Privacy.qml)
+    QtObject { Component.onCompleted: Privacy.keeps("launcher", () => L.t("which apps you start how often, the characters you copied"), () => { cfg.launches = {}; cfg.recent = [] }) }
+
 }

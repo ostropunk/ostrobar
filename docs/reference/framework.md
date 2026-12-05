@@ -545,6 +545,20 @@ readonly property var current: { Hooks.changes; return Departures.reminderFor(ke
 A new hook: provide it in the backend's `Component.onCompleted`, and add it to this table and to
 the list at the top of `elements/Hooks.qml`.
 
+## Privacy
+
+A pill that keeps something about you (a history, what it learned, a cache with your places in it)
+says so, and forgets it when you choose ⚙ → Privacy → Forget everything (`elements/Privacy.qml`):
+
+```qml
+QtObject { Component.onCompleted: Privacy.keeps("launcher", () => L.t("which apps you start how often"),
+                                                () => { cfg.launches = {}; cfg.recent = [] }) }
+```
+
+The text says what it keeps, in a few words; the function deletes it. Settings, alarms, accounts
+and passwords aren't in it: they belong to the user, and the pill's setup removes them. A new kind of
+file kept about the user also gets a row in [privacy.md](privacy.md#what-stays-on-your-computer).
+
 ## Share
 
 Hooks are direct calls between pills that know each other's names. **Share** is for handing something

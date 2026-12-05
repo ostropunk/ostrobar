@@ -6,13 +6,21 @@
     secret(service, account, wait=60)  the secret, or None (not there, no keyring, nobody unlocked it in
                                        `wait` seconds). May ask to unlock: only for something you asked for
 
+    store(service, account, label, value)  kept in the keyring under that label: True; False when there's
+                                       no keyring to keep it in; None when it's locked and nobody
+                                       unlocked it in time
+    clear(service, account)            out of the keyring
+
 From the shell or QML (nothing printed for `has`; `get` prints the secret, so only into a variable):
     python3 -I elements/scripts/secretservice.py has SERVICE ACCOUNT          exit 0 stored, 1 not
     python3 -I elements/scripts/secretservice.py get SERVICE ACCOUNT [WAIT]   the secret on stdout, exit 1 without
+    python3 -I elements/scripts/secretservice.py store SERVICE ACCOUNT LABEL  the secret from stdin; exit 1: no keyring, 3: locked
+    python3 -I elements/scripts/secretservice.py clear SERVICE ACCOUNT
 
 Why: `secret-tool lookup` on a locked keyring waits for the unlock prompt for good. A check at every bar
 start left one such process behind per start (capture's stream address, 2026-12-02).
-Storing and clearing stay with the setups (they label what they store).
+Setups store their own (they label what they store); store() is for what the bar keeps itself (your
+places: elements/scripts/privateplace.py).
 """
 import shutil
 import subprocess
@@ -41,6 +49,30 @@ def secret(service, account, wait=60):
     return r.stdout.splitlines()[0] if r.returncode == 0 and r.stdout.strip() else None
 
 
+def store(service, account, label, value, wait=60):
+    if not shutil.which("secret-tool"):
+        return False
+    try:
+        r = subprocess.run(["secret-tool", "store", f"--label={label}", "service", service, "account", account],
+                           input=value, capture_output=True, text=True, timeout=wait)
+    except subprocess.TimeoutExpired:
+        return None
+    except OSError:
+        return False
+    return r.returncode == 0
+
+
+def clear(service, account, wait=10):
+    if not shutil.which("secret-tool"):
+        return False
+    try:
+        r = subprocess.run(["secret-tool", "clear", "service", service, "account", account],
+                           capture_output=True, text=True, timeout=wait)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return r.returncode == 0
+
+
 def main(argv):
     if len(argv) >= 3 and argv[0] == "has":
         return 0 if has(argv[1], argv[2]) else 1
@@ -50,6 +82,11 @@ def main(argv):
             return 1
         sys.stdout.write(s + "\n")
         return 0
+    if len(argv) >= 4 and argv[0] == "store":
+        r = store(argv[1], argv[2], argv[3], sys.stdin.read().strip())
+        return 0 if r else 3 if r is None else 1
+    if len(argv) >= 3 and argv[0] == "clear":
+        return 0 if clear(argv[1], argv[2]) else 1
     sys.stderr.write(__doc__.split("\n\n")[2] + "\n")
     return 2
 

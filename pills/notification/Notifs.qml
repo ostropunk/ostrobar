@@ -321,4 +321,7 @@ Singleton {
             root.replying = n;
         }
     }
+    // what it keeps about you, forgotten with ⚙ → Privacy → Forget everything (elements/Privacy.qml)
+    QtObject { Component.onCompleted: Privacy.keeps("notification", () => L.t("the notifications kept in the bell card (their history)"), () => { root.clearAll() }) }
+
 }

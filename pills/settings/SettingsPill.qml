@@ -120,6 +120,7 @@ CardPill {
         { key: "pills",    label: L.t("Pills"),    icon: "app",         page: pillsPage },
         { key: "apps",     label: L.t("Apps in the theme"), icon: "star", page: appsPage },
         { key: "rules",    label: L.t("Rules"),    icon: "clock",       page: rulesPage },
+        { key: "privacy",  label: L.t("Privacy"),  icon: "locked",      page: privacyPage },
         { key: "wallpaper", label: L.t("Wallpaper"), icon: "image",     page: wallpaperPage }
     ]
     onSectionChanged: { if (full) full.sectionViewItem.contentY = 0; sayLater.restart() }
@@ -1275,6 +1276,86 @@ CardPill {
             Gap {}
             Note { text: "* " + L.t("the default for the chosen language and place") }
             Note { text: L.t("A pill can have its own settings in config.json, which go before these: docs/how-to/dates-and-units.md") }
+        }
+    }
+
+    // Privacy: your home rounded when it's sent (config.json "roundHome"), where your places are kept,
+    // what the bar keeps about you (elements/Privacy.qml: the pills say) and forgetting all of it
+    Component {
+        id: privacyPage
+        CardList {
+            id: pv
+            spacing: Theme.space(1)
+            width: parent ? parent.width : 0
+            property bool asking: false             // "Forget everything" clicked once: asks before it does
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("Your home, sent to a service") }
+            CardRow {
+                leftPadding: Theme.space(1.5)
+                spacing: Theme.space(1.5)
+                Chip {
+                    text: L.t("Exactly")
+                    selected: Config.data.roundHome !== true
+                    accent: Theme.accent
+                    onClicked: if (!selected) Config.setValue("roundHome", null)
+                }
+                Chip {
+                    text: L.t("To about 200 m")
+                    selected: Config.data.roundHome === true
+                    accent: Theme.accent
+                    onClicked: if (!selected) Config.setValue("roundHome", true)
+                }
+            }
+            Note { text: L.t("Routes and place searches from your home get the middle of the 200 m square it's in. Other places are sent as they are.") }
+            Note {   // (none of yours set: nothing to say)
+                visible: ["location", "home"].some(k => Config.own[k] !== undefined && Config.own[k] !== null)
+                text: Config.data.location === "keyring" || Config.data.home === "keyring"
+                    ? L.t("Your places are kept in the keyring, encrypted.")
+                    : L.t("Your places are kept in config.json as text: they go into the keyring once there is one (GNOME Keyring or KeePassXC, with secret-tool).")
+            }
+            Gap {}
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("What the bar keeps about you") }
+            Repeater {
+                model: Privacy.list
+                Note { required property var modelData; text: "•  " + modelData.what }
+            }
+            Note { text: L.t("Your settings, alarms, accounts and passwords stay: they're yours, and each pill's set-up removes them.") }
+            CardRow {
+                leftPadding: Theme.space(1.5)
+                spacing: Theme.space(1.5)
+                Chip {
+                    visible: !pv.asking
+                    text: Theme.icon("trash") + "  " + L.t("Forget everything")
+                    accessibleName: L.t("Forget everything the bar keeps about you")
+                    toggles: false
+                    onClicked: pv.asking = true
+                }
+                Chip {
+                    visible: pv.asking
+                    text: Theme.icon("trash") + "  " + L.t("Yes, forget it")
+                    accessibleName: L.t("Yes, forget everything: it can't be undone")
+                    toggles: false
+                    accent: Theme.urgent
+                    selected: true
+                    onClicked: { pv.asking = false; Privacy.forgetAll() }
+                }
+                Chip {
+                    visible: pv.asking
+                    text: L.t("Keep it")
+                    toggles: false
+                    onClicked: pv.asking = false
+                }
+            }
+            Note { visible: pv.asking; text: L.t("It can't be undone.") }
+            Gap {}
+            Note { text: L.t("What the bar sends, and to which service: docs/reference/privacy.md") }
+            CardRow {
+                leftPadding: Theme.space(1.5)
+                Chip {
+                    text: L.t("Read the privacy page")
+                    toggles: false
+                    onClicked: Qt.openUrlExternally("file://" + Quickshell.shellPath("docs/reference/privacy.md"))
+                }
+            }
         }
     }
 

@@ -16,7 +16,8 @@
         // "knmi_seamless", "dmi_seamless", "ukmo_seamless", "metno_seamless"
         "model": "",
         // MET Norway asks apps to name a contact in their User-Agent: a website or an address of
-        // yours, if you like (sent only to the provider you chose); empty: the bar's name only
+        // yours, if you like (sent only to the provider you chose); empty: the bar's name only. The setup
+        // keeps it in the keyring when there is one: the setting then says "keyring"
         "contact": ""
     },
     // settings that only apply with another one's value: hidden otherwise (⚙ All settings), and

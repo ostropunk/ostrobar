@@ -60,6 +60,10 @@ lasting decision gets a line here when it's made; the rules that follow from the
   (`elements/identity.json`), attribution shown, rate limits (Nominatim 1 request/s, no
   search-as-you-type there), no personal data in requests. Services that require a contact page stay
   off without one.
+- **Nothing leaves but the request** (2026-12-05): the bar has no server, account, analytics or crash
+  reporting of its own. Your places live in the keyring (plain text in config.json only without one);
+  exact places may go to a service you chose, your home rounded to 200 m if you ask. Every server
+  the code contacts is named in [privacy.md](../reference/privacy.md), checked by a test.
 - **Dark maps are darkened OSM tiles** (2026-12-02, a shader): the dark basemaps that looked right
   started requiring an API key.
 

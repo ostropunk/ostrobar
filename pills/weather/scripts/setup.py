@@ -21,6 +21,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(os.environ.get("OSTROBAR_DIR") or Path(__file__).resolve().parents[3]) / "elements" / "scripts"))
 import configtext  # noqa: E402
+import privateplace
+import secretservice  # noqa: E402
 from identity import user_agent  # noqa: E402
 from lang import answer, ask, tr  # noqa: E402
 
@@ -85,7 +87,8 @@ def status():
         own = configtext.loads(configtext.read())
     except ValueError:
         return None
-    place = (own.get("location") or {}).get("name")
+    # (kept in the keyring: not looked up here, which could ask to unlock it unasked)
+    place = tr("your place, in the keyring") if own.get("location") == privateplace.MARK else (own.get("location") or {}).get("name")
     mine = configtext.pill_settings(own, "weather") or {}
     if not place:
         return None
@@ -113,7 +116,7 @@ def main():
     defaults = check_defaults()
     here = {**defaults, **current}
     language = config.get("language") or "en"
-    place_now = config.get("location") or {}
+    place_now = privateplace.load(config, "location") or {}
 
     place = find_place(place_now, language)
     country = (place or {}).get("country", "")
@@ -131,6 +134,8 @@ def main():
     provider = SERVICES[int(a) - 1][0] if a.isdigit() and 1 <= int(a) <= len(SERVICES) else (suggested or keep)
 
     contact = here.get("contact", "")
+    if contact == "keyring":
+        contact = secretservice.secret("ostrobar-weather", "contact") or ""
     if provider == "metno":
         print("\n" + tr("MET Norway asks apps to name a contact (sent only to them): a website or an address of yours."))
         contact = answer(tr("A contact (Enter = none, the bar's name only)"), contact)
@@ -148,7 +153,12 @@ def main():
     if place:
         loc = {"name": place["name"], "lat": place["lat"], "lon": place["lon"]}
         if loc != {k: place_now.get(k) for k in ("name", "lat", "lon")}:
-            new = configtext.set_key(new, "location", configtext.inline(loc))
+            new = privateplace.save(new, "location", loc)     # into the keyring if there is one
+    # the contact into the keyring when there is one (the config then says "keyring"), else as text
+    if contact and not dry and secretservice.store("ostrobar-weather", "contact", "ostrobar: MET Norway contact", contact):
+        contact = "keyring"
+    elif not contact and not dry:
+        secretservice.clear("ostrobar-weather", "contact")
     change = {"provider": None if provider == defaults.get("provider") else provider,
               "contact": contact or None}
     if any(current.get(k) != v for k, v in change.items()):

@@ -279,6 +279,7 @@ Singleton {
     // (it's left in: harmless); one of the wrong kind is pointed out and left out (the default is used)
     readonly property var extraKinds: ({ rules: "a list", rulesAuto: "true or false", monitors: "an object", home: "an object",
                                          themeRules: "a list", themeAuto: "true or false" })
+    readonly property var keyringKeys: ["location", "home"]    // (elements/scripts/privateplace.py)
     function kindOf(v) {
         return Array.isArray(v) ? "a list" : v === null ? "null" : typeof v === "object" ? "an object"
              : typeof v === "boolean" ? "true or false" : typeof v === "number" ? "a number" : "text";
@@ -289,7 +290,8 @@ Singleton {
             const want = k in defaults ? kindOf(defaults[k]) : extraKinds[k];
             const line = lineOf(src, topLevelValue(src, k).start);
             if (!want) { found.push(problem("Unknown setting \"%1\": the bar doesn't use it (a typo?)", [k], userPath, line)); out[k] = value[k]; continue }
-            if (kindOf(value[k]) !== want) { found.push(problem("\"%1\" should be %2, not %3: the default is used", [k, want, kindOf(value[k])], userPath, line)); continue }
+            // (your places may say "keyring": kept there, elements/Location.qml)
+            if (kindOf(value[k]) !== want && !(value[k] === "keyring" && keyringKeys.includes(k))) { found.push(problem("\"%1\" should be %2, not %3: the default is used", [k, want, kindOf(value[k])], userPath, line)); continue }
             out[k] = value[k];
         }
         const bar = out.bar;

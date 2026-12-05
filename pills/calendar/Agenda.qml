@@ -167,6 +167,8 @@ Singleton {
         onExited: if (waiting) { const w = waiting; waiting = ""; Qt.callLater(() => root.findPlace(w)) }
     }
 
+    // a place as a service is told it: your home only to ~200 m with config "roundHome" (Location.outward)
+    function out(p) { const o = Location.outward(p.lat, p.lon); return o.lat + "," + o.lon }
     // ───── leave in time: from your home (Location.home) to an event's place, there by its start
     // (elements/scripts/routes.py; asked when such an event is opened, remembered while the bar runs) ─────
     // trips: key → { leave (ms), duration (s), mode } (found), false (no way there in time), "…" (asking)
@@ -184,7 +186,7 @@ Singleton {
         tripProc.key = k;
         tripProc.mode = mode;
         tripProc.command = ["python3", "-I", Quickshell.shellPath("elements/scripts/routes.py"), "route",
-                            "--from", h.lat + "," + h.lon, "--to", place.lat + "," + place.lon, "--mode", mode,
+                            "--from", out(h), "--to", out(place), "--mode", mode,
                             "--arrive", new Date(start).toISOString(), "--lang", L.lang];
         tripProc.running = true;
     }
@@ -310,4 +312,7 @@ Singleton {
         }
         onExited: root.startPending()
     }
+    // what it keeps about you, forgotten with ⚙ → Privacy → Forget everything (elements/Privacy.qml)
+    QtObject { Component.onCompleted: Privacy.keeps("calendar", () => L.t("the events' places, and the ways there, found while the bar runs"), () => { root.places = {}; root.trips = {} }) }
+
 }
