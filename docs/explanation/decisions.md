@@ -27,7 +27,7 @@ lasting decision gets a line here when it's made; the rules that follow from the
 ## How it's built
 
 - **A pill stands alone** (2026-11-21): only the bar, `elements/`, `themes/` and `languages/`; pills
-  reach each other through hooks and sharing, and work without each other. A pill can then be added,
+  reach each other through Share, and work without each other. A pill can then be added,
   removed or downloaded on its own.
 - **What the bar needs of the compositor goes through one element** (`elements/Compositor.qml`,
   2026-12-04), so another compositor is one adapter, not a search through the code.
@@ -72,6 +72,13 @@ lasting decision gets a line here when it's made; the rules that follow from the
 - **The bar and its own pills support it; nobody else's pill is refused for it** (2026-11-27). Most
   of it comes free from the elements; the tools report, they don't gate.
 - **A state is never told by colour alone, and motion can be turned off** (2026-11-26).
+
+- **Pills reach each other only through Share, by type and question, never by name** (2026-12-05):
+  a pill sends to whoever takes a type (the person picks) or asks a question any pill may answer
+  (`leave-by`); hooks between pills are gone, two remain for the rules until the bar's services are
+  decided. The **sender makes the id** (its name and a hash of its key): sending twice is one thing,
+  the id can be made again after a restart without keeping it, and the receivers' files don't say
+  what it was. The receiver keeps its ids beside what it made (`Share.ledger`, in its own state file).
 
 ## Docs and project
 

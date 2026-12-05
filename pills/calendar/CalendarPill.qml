@@ -63,16 +63,21 @@ CardPill {
     // an event as an iCalendar parcel (Share.event), for Send to… (the clock's alarm, the phone): one with
     // a time only (an all-day one has no time to ring at); a repeating one's day gets its own UID
     // (alarm: minutes before the start it rings; left out: alarmBefore)
-    function eventParcel(ev, alarm) {
+    // an event as a parcel (Share): its key the event (one of a repeating one: that day's), and what it's
+    // for ("leave": the reminder when it's time to go), so sending it again moves what's there
+    function eventParcel(ev, alarm, part) {
         if (!ev || ev.allDay || !ev.startTime) return null;
         const start = timeOf(ev.startDate, ev.startTime);
         const end = ev.endTime ? timeOf(ev.endDate || ev.startDate, ev.endTime) : start;
-        return Share.event({ uid: ev.repeats ? ev.uid + "-" + ev.startDate : ev.uid, title: ev.title, start: start,
-                             end: Math.max(start, end), location: ev.location, alarm: Math.max(0, alarm ?? alarmBefore) });
+        const uid = ev.repeats ? ev.uid + "-" + ev.startDate : ev.uid;
+        return Object.assign(Share.event({ uid: part ? uid + "-" + part : uid, title: ev.title, start: start,
+                                           end: Math.max(start, end), location: ev.location, alarm: Math.max(0, alarm ?? alarmBefore) }),
+                             { from: "calendar", key: uid + (part ? "|" + part : "") });
     }
     function timeOf(d, t) { const x = dateOf(d); const [h, m] = String(t).split(":").map(Number); x.setHours(h, m, 0, 0); return x.getTime() }
     function startOf(ev) { return ev && !ev.allDay && ev.startTime ? timeOf(ev.startDate, ev.startTime) : 0 }
-    // leave in time: how you go from home to an event's place ("transit", "walk", "bike", "car")
+    // leave in time: how you go from home to an event's place ("transit", "walk", "bike", "car"): asked
+    // of whoever answers "leave-by" (Share.ask: the map, departures)
     property string travelBy: "transit"
     readonly property var travelWords: ({ transit: L.t("by public transport"), walk: L.t("on foot"), bike: L.t("by bike"), car: L.t("by car") })
     readonly property var travelIcons: ({ transit: "bus", walk: "walk", bike: "bike", car: "car" })
@@ -655,11 +660,26 @@ CardPill {
                         readonly property real start: root.startOf(ev)
                         readonly property bool wantsTrip: place !== null && Location.home !== null && start > Date.now()
                                                           && !Location.isHome(place.lat, place.lon)
-                        readonly property string tripKey: wantsTrip ? Agenda.tripKey(place, start, root.travelBy) : ""
-                        readonly property var tripState: tripKey ? Agenda.trips[tripKey] : undefined
-                        readonly property var trip: tripKey ? Agenda.tripOf(place, start, root.travelBy) : null
-                        onTripKeyChanged: if (tripKey) Agenda.findTrip(place, start, root.travelBy)
+                        readonly property var leaveAsk: wantsTrip && visible
+                            ? { to: Share.geo(place.lat, place.lon).data, arrive: start, modes: [root.travelBy],
+                                from: Share.geo(Location.home.lat, Location.home.lon).data } : null
+                        property string leaveQ: ""
+                        onLeaveAskChanged: leaveQ = leaveAsk ? Share.ask("leave-by", leaveAsk) : ""
+                        // the ways the answers give, latest leaving first: [{ mode, leave, duration, label, by }]
+                        readonly property var ways: {
+                            const out = [];
+                            for (const a of Share.answers(leaveQ))
+                                for (const w of [].concat(a.answer)) if (w && w.leave > Date.now()) out.push(Object.assign({ by: a.label }, w));
+                            return out.sort((x, y) => y.leave - x.leave).slice(0, 3);
+                        }
+                        readonly property bool finding: leaveQ !== "" && Share.waiting(leaveQ)
                         property var sentTo: []         // where this event was sent while it's open (labels)
+                        // what a receipt says ("Alarm 07:40"), else the receiver's name; sent twice: named once
+                        function noteSent(receipt, to) {
+                            if (!receipt?.ok) return;
+                            const name = receipt.info || (Share.targets("text/calendar").find(t => t.id === to)?.label ?? to);
+                            if (!sentTo.includes(name)) sentTo = sentTo.concat([name]);
+                        }
 
                         Flickable {   // what it is (a long description scrolls)
                             id: evInfo
@@ -717,40 +737,37 @@ CardPill {
                                         font.family: Theme.font; font.pixelSize: Theme.fs("body")
                                     }
                                 }
-                                Item {   // leave in time: when to go from home to be there at the start; ⏰ an alarm then
-                                    width: parent.width
-                                    height: Math.max(leaveText.height, leaveAlarm.visible ? leaveAlarm.height : 0)
-                                    visible: eventView.tripState !== undefined
+                                Repeater {   // leave in time: when to go from home to be there at the start (one line a way)
+                                    model: eventView.ways
                                     Text {
-                                        id: leaveText
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: parent.width - (leaveAlarm.visible ? leaveAlarm.width + Theme.space(1) : 0)
+                                        required property var modelData
+                                        width: evCol.width
                                         wrapMode: Text.WordWrap
-                                        text: Theme.icon(root.travelIcons[root.travelBy] ?? "walk") + "  " + (
-                                              eventView.tripState === "…" ? L.t("finding the way from home…")
-                                            : eventView.tripState === false ? L.t("no way there in time from home")
-                                            : eventView.trip ? L.t("Leave home at %1 (%2 %3)", DateTime.time(eventView.trip.leave),
-                                                                   L.n({ one: "%1 minute", other: "%1 minutes" }, Math.max(1, Math.round(eventView.trip.duration / 60))),
-                                                                   root.travelWords[root.travelBy] ?? "") : "")
+                                        text: Theme.icon(root.travelIcons[modelData.mode] ?? "walk") + "  "
+                                              + L.t("Leave home at %1 (%2 %3)", DateTime.time(modelData.leave),
+                                                    L.n({ one: "%1 minute", other: "%1 minutes" }, Math.max(1, Math.round(modelData.duration / 60))),
+                                                    root.travelWords[modelData.mode] ?? "")
+                                              + (modelData.label ? ", " + modelData.label : "")
                                         color: Theme.textSoft
                                         font.family: Theme.font; font.pixelSize: Theme.fs("body")
                                     }
-                                    Chip {
-                                        id: leaveAlarm
-                                        anchors.right: parent.right
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        height: Theme.px(22)
-                                        toggles: false
-                                        readonly property bool hasClock: { Share.changes; return !!Share.receivers["clock.alarm"] }
-                                        visible: eventView.trip !== null && hasClock && eventView.trip.leave > Date.now()
-                                        text: Theme.icon("alarmClock") + "  " + L.t("Alarm then")
-                                        accessibleName: L.t("An alarm when it's time to leave")
-                                        onClicked: {
-                                            const before = (eventView.start - eventView.trip.leave) / 60000;
-                                            const r = Share.send(root.eventParcel(eventView.ev, before), "clock.alarm");
-                                            if (r) eventView.sentTo = eventView.sentTo.concat([L.t("Alarm") + " " + DateTime.time(eventView.trip.leave)]);
-                                        }
-                                    }
+                                }
+                                Text {   // asking, or nobody had a way
+                                    width: parent.width
+                                    visible: eventView.leaveQ !== "" && eventView.ways.length === 0 && text !== ""
+                                    wrapMode: Text.WordWrap
+                                    text: Theme.icon(root.travelIcons[root.travelBy] ?? "walk") + "  "
+                                          + (eventView.finding ? L.t("finding the way from home…")
+                                             : Share.answers(eventView.leaveQ).length ? L.t("no way there in time from home") : "")
+                                    color: Theme.textSoft
+                                    font.family: Theme.font; font.pixelSize: Theme.fs("body")
+                                }
+                                SendTo {   // a reminder when it's time to leave (the latest way): an alarm, the phone
+                                    width: parent.width
+                                    label: L.t("Reminder then")
+                                    except: "calendar.add"
+                                    parcel: eventView.ways.length ? root.eventParcel(eventView.ev, (eventView.start - eventView.ways[0].leave) / 60000, "leave") : null
+                                    onSent: (receipt, to) => eventView.noteSent(receipt, to)
                                 }
                                 SendTo {   // the place: to the map, a trip there, the phone
                                     width: parent.width
@@ -763,11 +780,7 @@ CardPill {
                                     label: L.t("Event to")
                                     except: "calendar.add"
                                     parcel: eventView.visible ? root.eventParcel(eventView.ev) : null
-                                    // (sent twice to one place: named once; the alarm, for one, gives back the one it set)
-                                    onSent: (receipt, to) => {
-                                        const name = Share.targets("text/calendar").find(t => t.id === to)?.label ?? to;
-                                        if (receipt && !eventView.sentTo.includes(name)) eventView.sentTo = eventView.sentTo.concat([name]);
-                                    }
+                                    onSent: (receipt, to) => eventView.noteSent(receipt, to)
                                 }
                                 Text {
                                     width: parent.width

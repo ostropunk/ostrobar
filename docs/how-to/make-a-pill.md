@@ -118,13 +118,13 @@ Variations:
 - **A keybind**: in its backend singleton, an `IpcHandler` that emits a signal. In the pill, a
   `Connections` on it that acts only if `here` (copy `here` from any pill) and calls `pin()`,
   `close()` or toggles `hoverOpen`.
-- **Another pill's features** (an alarm, a calendar event): through a hook, see
-  [hooks](../reference/framework.md#hooks).
+- **Another pill's features** (an alarm, a calendar event, when to leave): through Share, see
+  [Share](../reference/framework.md#share).
 
 ## Before you're done
 
 - **Self-contained.** No references to other pills' folders, to `Bar.qml` or to `config.json`. Read
-  data from a backend singleton in its own folder, use hooks for other pills, and `box` / `window`
+  data from a backend singleton in its own folder, reach other pills through Share, and `box` / `window`
   for the rest.
 - **Names that are taken.** Some property names belong to the framework: [the list](../reference/framework.md#names-a-pill-cant-use).
 - **Hiding.** Set `shown` (or `away`), never `visible`. The pill shrinks away and grows back by itself
@@ -178,6 +178,10 @@ says nothing or only a sign. It only reports; nothing it says is a rule.
 
 ## Use another pill's features
 
-Pills don't import each other: one offers a feature under a name, another calls it, and nothing
-happens when the first isn't on the bar. The hooks there are and how to add one:
-[the framework](../reference/framework.md#hooks).
+Pills don't import each other or name each other. To hand something over (a place, an event), send
+it to whoever takes its type: a `SendTo` row in the card, the person chooses. To get an answer (when
+to leave), ask a question any pill may answer (`Share.ask`). Give what you send a `from` and a `key`,
+so sending it again moves what's there, and you can ask what became of it (`Share.state`). With no
+such pill on the bar, nothing is offered and your pill still works: [Share](../reference/framework.md#share).
+To see what the running bar offers, its receivers, formats and questions, and how to make each:
+`ostrobar share catalog`.

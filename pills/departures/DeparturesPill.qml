@@ -300,7 +300,7 @@ CardPill {
         readonly property var targets: Share.targets("text/calendar", "departures.trip")
         readonly property var current: { Departures.reminders; return Departures.reminderFor(key) }
         readonly property bool active: current !== null
-        readonly property var sentTo: current?.type === "sent" ? current.receipts.map(x => x.owner) : []
+        readonly property var sentTo: current?.type === "sent" ? current.receipts.map(x => x.to) : []
         function send(to) {
             const parcel = Departures.reminderEvent(key, depart, label);
             Departures.addSent(key, depart, label, parcel, Share.send(parcel, to));
@@ -859,15 +859,14 @@ CardPill {
                         color: jrow.leaveIn < -1 ? root.amberDim : jrow.leaveIn < 1 ? root.alert : root.amberDim
                         font.family: Theme.font; font.pixelSize: Theme.fs("small")
                     }
-                    BoardButton {   // the trip on the map (GPX through Share; the first pill that shows one)
+                    BoardButton {   // the trip shown (GPX through Share.show: the pill that shows trips, the map)
                         id: jmap
                         anchors.right: jbell.left; anchors.rightMargin: Theme.space(0.5)
                         y: Theme.px(4)
-                        readonly property var to: { Share.changes; return Share.targets("application/gpx+xml")[0] ?? null }
-                        visible: !jbell.choosing && to !== null && jrow.j.legs.some(l => (l.shape ?? []).length > 1)
+                        visible: !jbell.choosing && Share.showers("application/gpx+xml").length > 0 && jrow.j.legs.some(l => (l.shape ?? []).length > 1)
                         icon: Theme.icon("map")
                         hint: L.t("Show the trip on the map")
-                        onClicked: Share.send(Departures.tripParcel(jrow.j), to.id)
+                        onClicked: Share.show(Departures.tripParcel(jrow.j))
                     }
                     ReminderButton {
                         id: jbell

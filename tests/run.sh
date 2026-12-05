@@ -35,7 +35,7 @@ quick() {
         check python3 "tests/${t}_test.py"
     done
     if command -v node >/dev/null; then
-        for t in alarm cardnav clipsecret configqml share; do check node "tests/${t}_test.js"; done
+        for t in alarm cardnav clipsecret configqml share shareids; do check node "tests/${t}_test.js"; done
     else
         echo 'skip  node tests (node not installed)'
     fi

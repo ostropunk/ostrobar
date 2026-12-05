@@ -11,7 +11,7 @@
         // an event sent on (Send to… the clock's alarm, the phone) rings that many minutes before it starts
         "alarmBefore": 15,
         // leave in time (an event with a place, your config's "home" set): how you go there,
-        // "transit" (public transport), "walk", "bike" or "car"
+        // "transit" (public transport), "walk", "bike" or "car"; the map and departures answer it"
         "travelBy": "transit"
     }
 }

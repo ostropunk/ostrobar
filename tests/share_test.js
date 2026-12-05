@@ -100,7 +100,9 @@ for (const no of ["", "<gpx></gpx>", '<gpx><trk><trkseg><trkpt lat="200" lon="1"
     check(`no trip: ${JSON.stringify(no)}`, fns.readGpx(no) === null, fns.readGpx(no));
 
 // every Share.accept in the pills and elements names only listed types
-const listed = JSON.parse(/readonly property var types: (\[[^\]]*\])/.exec(src)[1]);
+const fmt = src.slice(src.indexOf("formats: ({"), src.indexOf("questionInfo: ({"));
+const listed = [...fmt.matchAll(/^\s*"([a-z][\w.+\/-]*)":\s*\{ what:/gm)].map(m => m[1]);   // Share.formats' keys
+check("Share.formats lists the types", listed.length >= 6 && !listed.includes("leave-by"), listed);
 const files = [];
 (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) {
     const p = path.join(d, e.name);

@@ -4,6 +4,15 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Share, with ids and questions**: what one pill sends another carries an id the sender makes from
+  what the thing is, so sending it twice is one thing (an event sent twice to the alarm is one
+  alarm), and the sender can ask what became of it (active, done, gone) or take it back. Pills can
+  also ask each other: the calendar's leave in time asks "when to leave?", and the map (from home,
+  any way) and departures (from your stop, your walk counted) answer, one line each. **Reminder
+  then** sends to whoever takes events, not only the alarm. A ringing alarm goes to whoever takes a
+  notification (the phone; clock setting `ringElsewhere`). Departures' map button shows the trip
+  where trips are shown. No pill names another any more; the old hooks between pills are gone. `ostrobar share catalog`
+  lists what's on the running bar: receivers, formats, questions, and how to use each.
 - **Privacy**: a page that says what the bar keeps, where, and what it sends to which service
   (docs/reference/privacy.md). Your places (the bar's place and your home) are kept in the keyring
   when there is one, and moved there from config.json once: config.json then says `"keyring"`.

@@ -106,28 +106,39 @@ Singleton {
         addProc.command = cmd;
         addProc.running = true;
     }
-    // ---------- hooks for other pills (elements/Hooks.qml): events made and deleted from elsewhere ----------
-    // (SL's reminders). Queued, and quiet: nothing shows in the calendar's own form.
-    // Share (elements/Share.qml): an event (text/calendar) goes into the calendar pill's
-    // defaultCalendar ("": the first one you can write to), under its own UID: that's the receipt, and
-    // withdrawing it deletes the event
+    // ---------- for other pills: Share (elements/Share.qml) ----------
+    // An event (text/calendar) goes into the calendar pill's defaultCalendar ("": the first one you can
+    // write to), under its own UID; queued, and quiet: nothing shows in the calendar's own form. The ids
+    // it came with are kept (calendar-share.json): the same id again replaces that event, withdrawing it
+    // deletes it, and state() says "done" once it's over.
     property string defaultCalendar: ""
+    readonly property var ledger: Share.ledger("calendar-share.json")
     Component.onCompleted: {
-        Hooks.provide("calendar.addEvent", (ev, done) => root.queueEvent(ev, done));
-        Hooks.provide("calendar.deleteEvent", uid => root.deleteEvent(uid));
         Share.accept("calendar.add", { types: ["text/calendar"], label: () => L.t("Calendar"), icon: "calendar",
-            receive: p => root.receiveEvent(p), withdraw: uid => root.queueDelete(uid) });
+            receive: p => root.receiveEvent(p), state: id => root.shareState(id), withdraw: id => root.shareWithdraw(id) });
     }
+    // the ledger keeps "uid|end (ms)"; receipts from before the ids: the id is the uid itself
+    function sharedUid(id) { return (ledger.find(id) || id).split("|")[0] }
+    function shareState(id) {
+        const v = ledger.find(id);
+        if (!ledger.ready || !v) return undefined;
+        return +v.split("|")[1] < Date.now() ? "done" : "active";
+    }
+    function shareWithdraw(id) { queueDelete(sharedUid(id)); ledger.forget(id) }
     function receiveEvent(p) {
         const e = Share.readEvent(p.data);
         if (!e) return null;
+        // sent again: the old one goes first (its uid may be another)
+        const before = ledger.find(p.id);
+        if (before) queueDelete(before.split("|")[0]);
+        ledger.remember(p.id, e.uid + "|" + e.end);
         const s = new Date(e.start), en = new Date(e.end);
         queueEvent({ calendar: defaultCalendar, uid: e.uid, title: e.title || L.t("(no title)"), date: s, location: e.location,
                      start: e.allDay ? "" : L.hhmm(e.start), end: e.allDay ? "" : L.hhmm(e.end > e.start ? e.end : e.start),
                      alarm: e.alarm === null ? undefined : Math.max(0, e.alarm) },
                    null, err => Quickshell.execDetached(["notify-send", "-a", "ostrobar", "-i", "x-office-calendar",
                                                          L.t("Not added to the calendar"), Share.plain(e.title + ": " + err)]));
-        return e.uid;
+        return L.t("In the calendar");
     }
     // ───── an event's place: its location text as a place on the map (elements/scripts/places.py,
     // searched near the bar's location), asked only when an event is opened, a day's cache there ─────
@@ -165,47 +176,6 @@ Singleton {
             root.setPlace(placeProc.text, found);
         } }
         onExited: if (waiting) { const w = waiting; waiting = ""; Qt.callLater(() => root.findPlace(w)) }
-    }
-
-    // a place as a service is told it: your home only to ~200 m with config "roundHome" (Location.outward)
-    function out(p) { const o = Location.outward(p.lat, p.lon); return o.lat + "," + o.lon }
-    // ───── leave in time: from your home (Location.home) to an event's place, there by its start
-    // (elements/scripts/routes.py; asked when such an event is opened, remembered while the bar runs) ─────
-    // trips: key → { leave (ms), duration (s), mode } (found), false (no way there in time), "…" (asking)
-    property var trips: ({})
-    function tripKey(place, start, mode) {
-        const h = Location.home;
-        return h && place ? [h.lat, h.lon, place.lat, place.lon, start, mode].join("|") : "";
-    }
-    function tripOf(place, start, mode) { const t = trips[tripKey(place, start, mode)]; return t === undefined || t === "…" ? null : t }
-    function findTrip(place, start, mode) {
-        const k = tripKey(place, start, mode), h = Location.home;
-        if (!k || trips[k] !== undefined || start <= Date.now()) return;
-        if (tripProc.running) { tripProc.waiting = [place, start, mode]; return }
-        setTrip(k, "…");
-        tripProc.key = k;
-        tripProc.mode = mode;
-        tripProc.command = ["python3", "-I", Quickshell.shellPath("elements/scripts/routes.py"), "route",
-                            "--from", out(h), "--to", out(place), "--mode", mode,
-                            "--arrive", new Date(start).toISOString(), "--lang", L.lang];
-        tripProc.running = true;
-    }
-    function setTrip(k, v) { const o = Object.assign({}, trips); o[k] = v; trips = o }
-    Process {
-        id: tripProc
-        property string key: ""
-        property string mode: ""
-        property var waiting: null
-        stdout: StdioCollector { onStreamFinished: {
-            let found = undefined;                      // (no answer: asked again next time it's opened)
-            try {
-                const d = JSON.parse(text);
-                if (d.ok) found = d.route.shape.length && d.route.start
-                    ? { leave: Date.parse(d.route.start), duration: d.route.duration, mode: tripProc.mode } : false;
-            } catch (e) {}
-            root.setTrip(tripProc.key, found);
-        } }
-        onExited: if (waiting) { const w = waiting; waiting = null; Qt.callLater(() => root.findTrip(...w)) }
     }
 
     property var eventQueue: []
@@ -313,6 +283,6 @@ Singleton {
         onExited: root.startPending()
     }
     // what it keeps about you, forgotten with ⚙ → Privacy → Forget everything (elements/Privacy.qml)
-    QtObject { Component.onCompleted: Privacy.keeps("calendar", () => L.t("the events' places, and the ways there, found while the bar runs"), () => { root.places = {}; root.trips = {} }) }
+    QtObject { Component.onCompleted: Privacy.keeps("calendar", () => L.t("the events' places found while the bar runs"), () => { root.places = {} }) }
 
 }

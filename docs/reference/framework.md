@@ -513,37 +513,16 @@ In `elements/`, used by `PillBox`; useful on their own for something that isn't 
 
 ## Hooks
 
-Pills don't import each other. When one pill uses another's features (SL's "remind me" sets an
-alarm in the clock and puts an event in the calendar), it goes through a **hook**: the pill that
-has the feature offers it under a name in `elements/Hooks.qml`, the other one calls it by name. If
-the pill that offers it isn't on the bar, the call does nothing and gives `undefined`, so every
-pill still works on its own.
-
-```qml
-// offering (in the backend, Alarm.qml):
-Component.onCompleted: Hooks.provide("alarm.add", (h, m, daily, label, at) => root.add(h, m, daily, label, at))
-onAlarmsChanged: Hooks.changed()          // what its hooks answer has changed
-
-// using (Departures.qml):
-const id = Hooks.call("alarm.add", 7, 30, false, "Train 07:42");   // undefined: no clock pill
-if (Hooks.has("alarm.exists")) …
-readonly property var current: { Hooks.changes; return Departures.reminderFor(key) }   // re-run on changes
-```
+Pills don't use each other through hooks: they go through [Share](#share), where nothing names another
+pill. Two hooks remain for the bar's own rules (`elements/Rules.qml`), until it's decided how the bar
+uses a pill's features (rules, and a pill that works for the bar while it isn't on it): don't add to them.
+A hook is offered under a name in `elements/Hooks.qml`; if the pill isn't on the bar, a call gives
+`undefined`.
 
 | Hook | From | |
 |---|---|---|
-| `alarm.add(hour, minute, daily, label?, at?)` → id | `clock` | a new alarm; `at`: an exact time in ms |
-| `alarm.exists(id)` → bool | `clock` | still set (on, or snoozed) |
-| `alarm.remove(id)` | `clock` | |
-| `alarm.attachEvent(id, uid)` | `clock` | a calendar event that goes with the alarm: deleted with it |
-| `calendar.addEvent({ calendar, title, date, start?, end?, alarm? }, done?(uid))` | `calendar` | `start`/`end` `"HH:MM"` (none: all day); `alarm`: a reminder that many minutes before |
-| `calendar.deleteEvent(uid)` | `calendar` | |
-| `phone.ping(text)` | `phone` | a notification on the phone: the clock's alarm rings there too |
 | `notifs.setDnd(on)` | `notification` | do not disturb on or off (the rules use it) |
 | `weather.condition()` → word | `weather` | the weather now as a rule's word: `clear`, `partly`, `cloudy`, `fog`, `rain`, `sleet`, `snow`, `thunder` |
-
-A new hook: provide it in the backend's `Component.onCompleted`, and add it to this table and to
-the list at the top of `elements/Hooks.qml`.
 
 ## Privacy
 
@@ -561,15 +540,16 @@ file kept about the user also gets a row in [privacy.md](privacy.md#what-stays-o
 
 ## Share
 
-Hooks are direct calls between pills that know each other's names. **Share** is for handing something
-over without knowing who takes it: a place, a link, a text. A pill that can take something says so
-once; a pill that has something asks who takes it and shows them as a "Send to…" row (`SendTo`); the
-bar routes it and never reads it. It's the same from outside: a script, or the phone (through KDE
-Connect and the system's `geo:` handler), sends through `ostrobar share send …`, and what comes in is
-shown, never acted on by itself (one receiver that only shows it, like the map, takes it; otherwise a
-notification asks where it goes).
+**Share** is how pills hand things to each other and ask each other, without knowing each other: a
+place, a link, an event, a trip. A pill that can take something, or answer something, says so once;
+a pill that has something asks who takes it and shows them as a "Send to…" row (`SendTo`); the bar
+routes it and never reads it. A pill never names another pill's receiver in its code: who gets what
+is the person's choice (`tests/share_test.js` checks it). It's the same from outside: a script, or the
+phone (through KDE Connect and the system's `geo:` handler), sends through `ostrobar share send …`,
+and what comes in is shown, never acted on by itself (one receiver that only shows it, like the map,
+takes it; otherwise a notification asks where it goes).
 
-A **parcel** is `{ type, data, label }` in a standard format; `elements/Share.qml` lists the ones in use
+A **parcel** is `{ type, data, label, from, key }`, its data in a standard format; `elements/Share.qml` lists the ones in use
 and `tests/share_test.js` holds pills to that list:
 
 | type | data |
@@ -577,22 +557,60 @@ and `tests/share_test.js` holds pills to that list:
 | `geo` | a place: a geo: URI (RFC 5870), `geo:59.3293,18.0686?q=Riksdagen`; `Share.geo(lat, lon, name)` makes one, `Share.place(text)` reads one (and the links map sites and phones share) |
 | `text/plain` | text |
 | `text/uri-list` | links, one a line |
-| `text/calendar` | an event: iCalendar (RFC 5545), one VEVENT; its UID is the receipt's id where the receiver keeps it. `Share.event({ uid, title, start, end, location, alarm })` makes one (times in ms, alarm in minutes before the start), `Share.readEvent(text)` reads one (UTC, local or TZID times, whole days, a VALARM's TRIGGER) |
+| `text/calendar` | an event: iCalendar (RFC 5545), one VEVENT. `Share.event({ uid, title, start, end, location, alarm })` makes one (times in ms, alarm in minutes before the start), `Share.readEvent(text)` reads one (UTC, local or TZID times, whole days, a VALARM's TRIGGER) |
+| `notification` | something to tell you elsewhere (the phone pings): its text |
 | `application/gpx+xml` | a trip or route: GPX 1.1, one track a leg (its name the line, "" walking; its type the mode, `walk`; its first and last point named and timed). `Share.gpx({ name, legs: [{ line, mode, walk, from, to, start, end, shape }] })` makes one (times in ms, `shape` `[[lat, lon], …]`), `Share.readGpx(text)` reads one (tracks, or another app's route points) |
 
+**Ids.** `from` is the sending pill's name, `key` what the thing is to it, made of what doesn't change
+about it: an event's uid, a departure's line and timetabled time (not its delay). Share makes the
+parcel's id from them, `from:` and a hash of the key, so the receivers' files don't say what the
+things were. The same key again is the same thing: the receiver moves what it made instead of making
+another (an event sent twice to the alarm is one alarm). No key: a new id each time (`Share.newId`).
+The sender can make the id again any time (`Share.idOf(from, key)`), so it needn't keep it; it may
+take back only its own (the id starts with its name). Parcels from outside get `outside:` ids.
+
 ```qml
-// take something (a backend's Component.onCompleted): receive gives back an id (a receipt),
-// "" for nothing to follow up, or null when it can't take this one (it says why itself)
-Share.accept("phone.send", { types: ["geo", "text/plain"], label: () => L.t("Phone"), icon: "phone",
-    receive: p => …, has: id => …, withdraw: id => … })     // has/withdraw: optional
-// offer something, in a card
-SendTo { parcel: Share.geo(lat, lon, name); except: "map.show"; onSent: (receipt, to) => … }
+// take something (a backend's Component.onCompleted); receive gives back "" or a text the sender may
+// show ("Alarm 07:40"), or null when it can't take this one (it says why itself)
+Share.accept("clock.alarm", { types: ["text/calendar"], label: () => L.t("Alarm"), icon: "alarmClock",
+    receive: p => …,                 // p: { type, data, label, from, id }
+    state: id => …,                  // "active", "done" (rung, used, past), "gone"; undefined: can't say
+    withdraw: id => … })             // state and withdraw: optional
+// a receiver keeps the ids it was sent beside what it made of them, in its own state file
+readonly property var ledger: Share.ledger("clock-share.json")
+ledger.remember(p.id, alarm.id); ledger.find(p.id); ledger.forget(p.id); ledger.idsOf(alarm.id)
+
+// offer something, in a card (onSent gives the receipt { to, id, ok, info })
+SendTo { parcel: Object.assign(Share.geo(lat, lon, name), { from: "calendar", key: ev.uid }); except: "map.show" }
 //   (two rows in one card: label: L.t("Place to") says what each sends; default "Send to")
-// follow it up later, without knowing who took it: routed to its owner
-Share.has(receipt); Share.withdraw(receipt)
-// a receiver whose has() answers may have changed (an alarm rang): bindings on Share.has follow
+// a pill's own "show it" button (departures' map button): the one pill that shows that type
+Share.show(parcel); Share.showers(type)
+// follow it up later, without knowing who took it
+Share.state(receipt)                 // undefined is "can't say" (the pill isn't there, or hasn't started): never "gone"
+Share.withdraw(receipt, "departures")
+// a receiver whose state() answers may have changed (an alarm rang): bindings on Share.state follow
 Share.changed()
 ```
+
+**Ask.** A question any pill may answer; the asker shows the answers as they come, and nothing when
+no pill on the bar answers it. Answers are kept 15 minutes by the question; one that comes after 30
+seconds, or after the question was asked anew, is dropped.
+
+```qml
+// ask (from a binding's change, not inside a binding)
+leaveQ = Share.ask("leave-by", { to: Share.geo(lat, lon).data, arrive: start, modes: ["transit"],
+                                 from: Share.geo(home.lat, home.lon).data })
+Share.answers(leaveQ)    // [{ by, label, icon, answer }]: grows as they come in
+Share.waiting(leaveQ)    // someone's still answering
+// answer (in accept): reply(answer), reply([]) for "none", reply(null) for "not mine to answer"
+answers: { "leave-by": (q, reply) => … }
+```
+
+| Question | Asked with | Answer |
+|---|---|---|
+| `leave-by` | `{ to, from }` (geo: URIs; `from` your home), `arrive` (ms), `modes` (`transit`, `walk`, `bike`, `car`) | `[{ mode, leave (ms), duration (s), label }]`: when to leave to be there in time. The map answers every mode from home; departures answers `transit` from your stop, your walk to it counted |
+
+A place sent out by an answer goes through `Location.outward` like any other ([privacy](privacy.md)).
 
 What comes in is anyone's who runs as you, so it's treated as untrusted: a known shape of type name,
 at most 64 KB, one question at a time, shown with its markup escaped (`Share.plain`), never acted on by
@@ -603,10 +621,18 @@ anew from its numbers (`Share.geo`), a link opened only if it's one web link, an
 
 The bar's own receivers: **Copy** (the clipboard; a place as an OpenStreetMap link) and **Open in the
 browser** (a place on openstreetmap.org, or a web link). Pills' receivers so far: the map (`atlas.show`,
-shows a place), the phone (`phone.send`), departures (`departures.trip`: a trip to a place), the clock
-(`clock.alarm`: an event as an alarm) and the calendar (`calendar.add`: an event in its calendar).
-Departures' reminders send to whoever takes `text/calendar`.
-`qs … ipc call share targets <type>` lists who takes a type.
+shows a place, answers `leave-by`; `atlas.route` shows a trip), the phone (`phone.send`: a place, link,
+text or event, and a `notification` as a ping), departures (`departures.trip`: a trip to a place;
+answers `leave-by`), the clock (`clock.alarm`: an event as an alarm) and the calendar (`calendar.add`:
+an event in its calendar). Departures' reminders and the calendar's events go to whoever takes
+`text/calendar`; a ringing alarm to whoever takes a `notification`.
+`qs … ipc call share targets <type>` lists who takes a type. **What's there now**:
+`ostrobar share catalog` (or `Share.catalog()` in QML) gives, as JSON, every receiver on the running
+bar (what it takes, the questions it answers, whether it can say what became of something or take it
+back), every format with what its data is and how to make and read it, every question with what it's
+asked with and what it answers, and who takes or answers each. It's built from what the pills said when
+they started, so it shows exactly what a new pill can use on this bar. A new format or question goes
+into `Share.formats` / `Share.questionInfo` with its line in this page.
 
 
 ## A Python pill's API

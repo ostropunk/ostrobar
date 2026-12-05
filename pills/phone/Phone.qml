@@ -75,17 +75,17 @@ Singleton {
     function ring() { dbus("/findmyphone", "findmyphone", "ring", "", []) }
     function ping(text) { dbus("/ping", "ping", "sendPing", "s", [text]) }      // a notification on the phone
     function sendClipboard() { dbus("/clipboard", "clipboard", "sendClipboard", "", []) }
-    // for other pills (the clock's alarm): a ping to the phone; with no phone pill, nothing
-    Component.onCompleted: Hooks.provide("phone.ping", text => root.ping(text))
     // for every pill (elements/Share.qml): a place, a link, a text or an event to the phone, while it's reachable.
     // A place goes as its geo: link, which the phone opens in its map or navigation app.
     onReachableChanged: shareOffer()
     onDeviceChanged: shareOffer()
     function shareOffer() {
         if (!reachable || !device) { Share.drop("phone.send"); return }
-        Share.accept("phone.send", { types: ["geo", "text/uri-list", "text/plain", "text/calendar"], label: () => L.t("Phone"), icon: "phone",
+        Share.accept("phone.send", { types: ["geo", "text/uri-list", "text/plain", "text/calendar", "notification"], label: () => L.t("Phone"), icon: "phone",
             receive: p => {
                 if (!root.reachable) return null;
+                // a notification (the clock's alarm ringing): a ping on the phone, nothing on the bar
+                if (p.type === "notification") { root.ping(String(p.data).slice(0, 500)); return "" }
                 if (p.type === "text/plain") root.dbus("/share", "share", "shareText", "s", [p.data]);
                 // an event as a .ics file: the phone's calendar app offers to add it
                 else if (p.type === "text/calendar") {

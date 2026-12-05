@@ -19,7 +19,8 @@ setting, command and building block: [the reference](reference/).
   scripts and the user's own font, not only the bar's icons.
 - **A pill stands alone.** It needs only the bar itself and what's shared (`elements/`, `themes/`,
   `languages/`), never another pill's files, state or backend. Pills use each other only through
-  [hooks](reference/framework.md#hooks), and work without the other pill. Something two
+  [Share](reference/framework.md#share), never naming another pill's receiver, and work without the
+  other pill. Something two
   pills need goes into `elements/` (`Location.qml`: the weather pill and the rules both use it).
 - **What the bar needs of the compositor goes through `elements/Compositor.qml`**: the bar says what
   it needs there, an adapter per compositor does it (`elements/compositor/`, its README says how to
@@ -101,8 +102,9 @@ setting, command and building block: [the reference](reference/).
   and checks them: `Config.problems`, shown by `pills/configCheck`, which `layoutFor` puts first in
   the right row while there are any; `ConfigBox` reports pills it can't make with `reportPill`),
   `Location.qml` (the bar's place), `Catalog.qml` (the themes and languages), `Rules.qml` (the theme, do not disturb and the night light by the clock or the sun), `Installs.qml` (your config following what's installed: watches `/var/log/pacman.log` without reading it, asks `commands/install.py --apps --status --tidy`, which takes removed apps out of `themeApps` and keeps `~/.local/state/ostrobar/apps.json`; notifications with actions for new apps and for pills whose packages are gone, and ⚙'s dot)
-  and `SpecialWorkspaces.qml` (which special workspace each monitor shows), `Hooks.qml` (how pills use each
-  other: [hooks](reference/framework.md#hooks))
+  and `SpecialWorkspaces.qml` (which special workspace each monitor shows), `Share.qml` (how
+  pills use each other: [Share](reference/framework.md#share)), `Hooks.qml` (two the rules use:
+  [hooks](reference/framework.md#hooks))
 - `pills/<name>/`: one folder per pill, named as in `config.json`: `<Name>Pill.qml`,
   `<Name>Config.json` (dependencies, settings and their defaults), its backend singleton if it has
   one (`Mail.qml`, `Notifs.qml`, `Launcher.qml`, `Music.qml`, `Departures.qml`, `Weather.qml`, `Agenda.qml`,

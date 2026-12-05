@@ -8,10 +8,11 @@ import qs.pills.clock
 // Alarms for the clock widget: any number of them, each once or every day.
 // Saved in Quickshell's state dir (not in the dotfiles), so they survive restarts.
 //
-// An alarm: { id, hour, minute, daily, enabled, ringAt (ms), snoozeUntil (ms), label?, eventUid? }
-// eventUid: a calendar event made with it (departures' reminders before they went through Share);
-// deleted together with the alarm, through the calendar pill's hook (calendar.deleteEvent).
-// Ringing also pings the phone via KDE Connect.
+// An alarm: { id, hour, minute, daily, enabled, ringAt (ms), snoozeUntil (ms), label? }
+// Other pills set alarms through Share ("clock.alarm" takes an event); the ids they sent are kept in
+// clock-share.json (Share.ledger): the same id again moves that alarm instead of making another.
+// Ringing also tells whoever takes a "notification" (the phone pill), unless the pill's
+// "ringElsewhere" is false.
 // Each pending alarm has a systemd user timer (see "going off" below): alarms ring even with
 // the bar down (`systemctl --user list-timers 'ostrobar-alarm-*'`).
 // When one rings, Ringer pauses music and opens the clock panel (close / snooze, 60 s timeout).
@@ -25,8 +26,8 @@ Singleton {
         name: "alarms.json"
         // no watchChanges: only this bar writes the file (reloading on our own
         // writes raced with multi-step updates)
-        onLoaded: root.provideHooks()
-        onLoadFailed: root.provideHooks()
+        onLoaded: root.offerShare()
+        onLoadFailed: root.offerShare()
         JsonAdapter {
             id: data
             property var alarms: []
@@ -35,8 +36,7 @@ Singleton {
 
     readonly property var alarms: data.alarms ?? []
     onAlarmsChanged: {
-        Hooks.changed();                    // what alarm.exists answers may have changed
-        Share.changed();                    // and what clock.alarm's has() does
+        Share.changed();                    // what clock.alarm's state() answers may have changed
         if (listRead) syncTimers.restart()  // the systemd timers follow
     }
 
@@ -48,17 +48,15 @@ Singleton {
         function alarms(): void { root.openRequested("alarms") }
     }
 
-    // ───────── hooks for other pills (elements/Hooks.qml) ─────────
-    // offered once alarms.json is read: before that, alarm.exists would answer false for every
-    // alarm, and SL would throw its alarm reminders away at startup
-    function provideHooks() {
-        Hooks.provide("alarm.add", (h, m, daily, label, at) => root.add(h, m, daily, label, at));
-        Hooks.provide("alarm.exists", id => root.exists(id));
-        Hooks.provide("alarm.remove", id => root.remove(id));
-        // Share (elements/Share.qml): an event (text/calendar) becomes a one-off alarm at its reminder
-        // (its VALARM; none: its start), labelled with its title; the receipt is the alarm's id
+    // ───────── for other pills: Share (elements/Share.qml) ─────────
+    // offered once alarms.json is read: before that, state() would say "gone" for every alarm, and
+    // departures would throw its reminders away at startup. An event (text/calendar) becomes a one-off
+    // alarm at its reminder (its VALARM; none: its start), labelled with its title.
+    readonly property var ledger: Share.ledger("clock-share.json")
+    property bool ringElsewhere: true       // the pill's setting (ClockPill sets it)
+    function offerShare() {
         Share.accept("clock.alarm", { types: ["text/calendar"], label: () => L.t("Alarm"), icon: "alarmClock",
-            receive: p => root.receiveEvent(p), has: id => root.exists(id), withdraw: id => root.remove(id) });
+            receive: p => root.receiveEvent(p), state: id => root.shareState(id), withdraw: id => root.shareWithdraw(id) });
         dropPassed();
         listRead = true;
         syncTimers.restart();
@@ -136,6 +134,14 @@ Singleton {
     }
     function exists(id) { return alarms.some(a => a.id === id && (a.enabled || a.snoozeUntil > 0)) }
     function title(a) { return a.label ? a.label : shownTime(a) }
+    // a parcel's id → its alarm's id (receipts from before the ids: the alarm's own id)
+    function alarmOf(id) { return ledger.find(id) || id }
+    function shareState(id) {
+        if (!listRead || !ledger.ready) return undefined;
+        const a = alarms.find(x => x.id === alarmOf(id));
+        return !a ? "gone" : a.enabled || a.snoozeUntil > 0 ? "active" : "done";
+    }
+    function shareWithdraw(id) { remove(alarmOf(id)); ledger.forget(id) }
     function receiveEvent(p) {
         const e = Share.readEvent(p.data);
         const at = e && !e.allDay ? e.start - Math.max(0, e.alarm ?? 0) * 60000 : 0;
@@ -146,13 +152,17 @@ Singleton {
                             : L.t("%1: that time has passed", e.title))]);
             return null;
         }
-        const d = new Date(at);
-        return add(d.getHours(), d.getMinutes(), false, e.title || L.t("Alarm"), at);
+        const d = new Date(at), label = e.title || L.t("Alarm");
+        // the same id again (sent twice, or the thing moved): that alarm moves, no second one
+        const mine = alarms.find(x => x.id === ledger.find(p.id));
+        if (mine) update(mine.id, a => { a.hour = d.getHours(); a.minute = d.getMinutes(); a.daily = false; a.label = label;
+                                          a.enabled = true; a.ringAt = at; a.snoozeUntil = 0; return a });
+        else ledger.remember(p.id, add(d.getHours(), d.getMinutes(), false, label, at));
+        return L.t("Alarm %1", DateTime.time(at));
     }
     function remove(id) {
         if (ringingAlarm && ringingAlarm.id === id) stop();
-        const a = alarms.find(x => x.id === id);
-        if (a && a.eventUid) Hooks.call("calendar.deleteEvent", a.eventUid);
+        for (const k of ledger.idsOf(id)) ledger.forget(k);
         save(alarms.filter(a => a.id !== id));
     }
     function toggle(id) {
@@ -270,8 +280,12 @@ Singleton {
                          "-A", "snooze=" + L.t("Snooze 5 min"), "-A", "stop=" + L.t("Stop"), L.t("Alarm %1", shownTime(a)), a.label || timeText(a)];
         sound.running = true;
         notif.running = true;
-        // and on the phone, when the phone pill is on the bar (its hook; without it, nothing)
-        Hooks.call("phone.ping", "\u23f0 " + L.t("Alarm %1", shownTime(a)) + (a.label ? " · " + a.label : ""));
+        // and elsewhere: whoever takes a notification (the phone pill); none on the bar: nothing
+        if (ringElsewhere) {
+            const text = "\u23f0 " + L.t("Alarm %1", shownTime(a)) + (a.label ? " · " + a.label : "");
+            for (const t of Share.targets("notification"))
+                Share.send({ type: "notification", data: text, label: L.t("Alarm %1", shownTime(a)), from: "clock", key: a.id + "@" + a.ringAt }, t.id);
+        }
         Ringer.start("alarm");      // pauses music, opens the panel, 60 s timeout
     }
     function stop() {

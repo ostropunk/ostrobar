@@ -37,6 +37,7 @@ the red overlay to see whether anything else did. Hands off the mouse while `sho
 | `contrast_test.py` | readable text as promised: every theme ≥ 4.5:1 with `"contrast": "readable"`, the High contrast themes without it (`devtools/contrast.py`) |
 | `imports_test.py` | every Python script the bar or a pill runs finds what it imports (each one with `--help`, run as the bar runs them) |
 | `alarm_test.js` | which alarm adding one would make again (`pills/clock/Alarm.qml`'s `sameAlarm`): an event sent to the alarm twice gives the alarm already set |
+| `shareids_test.js` | Share's ids (the sender's name and a hash of its key: the same key, the same id, unreadable), receipts, `state` (undefined is "can't say") and `withdraw` (only the sender's own), `ask` (answers as they come, late ones dropped, kept by the question); and that no pill names another pill's receiver, calls a hook, or reads `Share.state` as yes/no |
 | `share_test.js` | places made and read by `elements/Share.qml` (geo: URIs and the map links phones share; nothing made up from an address or a short link), and every pill's `Share.accept` names only listed types |
 | `rowarea_test.py` | a list with gaps between its rows (a ListView, Column or CardList with `spacing`) uses `RowArea` for its rows, not a MouseArea that fills them: no arrow / hand switching between rows |
 | `compositor_test.py` | every window in `Bar.qml` is in `Compositor.stillLayers` (not animated as it resizes: a blink on Hyprland), and every adapter in `elements/compositor/` is loaded |

@@ -47,6 +47,7 @@ Singleton {
         id: files
         onExited: {
             Config.lastGoodText = "";           // (the copy in memory too: "restore" would bring your places back)
+            Share.asked = ({});                 // (the questions asked, with their places: leave-by)
             Location.forget();
             Quickshell.execDetached(["notify-send", "-a", "ostrobar", L.t("Forgotten"),
                                      L.t("What the bar kept about you is gone. Your settings, alarms and accounts are as they were.")]);

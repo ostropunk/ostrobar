@@ -4,7 +4,7 @@ import QtQuick
 // there (Share.send). Nothing to send, or nobody takes it: the row isn't there.
 //   SendTo { parcel: Share.geo(lat, lon, name); except: "map.show"; width: parent.width }
 //   label: what the row starts with ("Send to"; two rows in one card say what each sends: "Place to")
-//   onSent: receipt => …            (the receipt, to follow it up: Share.has / Share.withdraw)
+//   onSent: receipt => …            (the receipt { to, id, ok, info }, to follow it up: Share.state / Share.withdraw)
 Flow {
     id: st
     property var parcel: null

@@ -53,9 +53,10 @@ every bar, and each bar only draws it.
 ## Pills stand alone
 
 A pill needs only the bar itself (its building blocks, the theme, the languages), never another
-pill. When one uses another's features (the departure board's reminder sets an alarm in the clock
-and puts an event in the calendar), it asks by name through a **hook**, and gets nothing back when
-that pill isn't on the bar. So any pill can be left out, and a pill you make, or download, can go
+pill. When one uses another's features (the departure board's reminder becomes an alarm in the clock,
+the calendar asks when to leave), it goes through **Share**: it sends to whoever takes that kind of
+thing, or asks a question any pill may answer, without naming a pill. Nothing is offered when no
+such pill is on the bar. So any pill can be left out, and a pill you make, or download, can go
 anywhere.
 
 A pill lives in a folder named after it, which holds everything it is: its code, its settings with their defaults, what it needs

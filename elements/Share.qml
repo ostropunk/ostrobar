@@ -3,44 +3,86 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Share: one-way handoffs between pills, and from outside, in standard formats. A pill that can take
-// something says so once; a pill that has something asks who takes it (elements/SendTo.qml shows them
-// as a "Send to…" row) and sends it there. The bar routes and never reads what's sent: the sender
-// packs it, the receiver checks and unpacks it. Beside Hooks, which stay for direct calls.
+// Share: how pills hand things to each other, and ask each other, without knowing each other. A pill
+// that can take something, or answer something, says so once; a pill that has something asks who
+// takes it (elements/SendTo.qml shows them as a "Send to…" row) and sends it there. The bar routes it
+// and never reads it: the sender packs it, the receiver checks and unpacks it. A pill never names
+// another pill's receiver in its code (tests/share_test.js): who gets what is the person's choice.
 //
-// A parcel: { type, data, label }
+// A parcel: { type, data, label, from, key }
 //   type   a standard format: "geo" (a place: a geo: URI, RFC 5870: "geo:59.3293,18.0686?q=Stockholm"),
-//          "text/plain", "text/uri-list" (one link a line); more when a pill needs one (text/calendar
-//          for events, application/gpx+xml for trips and routes: Share.gpx / readGpx). Keep this list (and docs/reference/framework.md,
-//          "Share") up to date: tests/share_test.js holds pills to it.
+//          "text/plain", "text/uri-list" (one link a line), "text/calendar" (an event: Share.event /
+//          readEvent), "application/gpx+xml" (a trip or route: Share.gpx / readGpx), "notification"
+//          (something to tell you elsewhere, like on the phone: its text). Keep this list (and
+//          docs/reference/framework.md, "Share") up to date: tests/share_test.js holds pills to it.
 //   data   the thing itself, as text in that format
 //   label  what a person calls it ("Stockholm Central"), for the chooser and notifications
+//   from   the sending pill's name ("departures")
+//   key    what the thing is to the sender, made of what doesn't change about it (an event's uid, a
+//          trip and its stop: not its time, which may move). The same key again is the same thing:
+//          the receiver updates what it made instead of making another. No key: a new thing each time.
+// Share makes the parcel's id out of them: from + ":" + a hash of the key ("departures:k3x9…"); the
+// receiver sees parcel.id, the sender can make it again any time (Share.idOf) and needn't keep it.
 //
 // Receive (usually in a backend's Component.onCompleted):
-//   Share.accept("phone.send", { types: ["geo", "text/plain", "text/uri-list"], label: () => L.t("Phone"),
-//                icon: "phone", receive: parcel => id-or-null, has: id => bool, withdraw: id => void,
-//                shows: false })
-//     receive  takes it; gives back an id for it (a receipt), "" when there's nothing to follow up, or
-//              null when it can't take this one (it says why itself)
-//     has / withdraw   (optional) whether what it took is still there / take it back, by that id
+//   Share.accept("clock.alarm", { types: ["text/calendar"], label: () => L.t("Alarm"), icon: "alarmClock",
+//                receive: parcel => …, state: id => …, withdraw: id => …, answers: { … }, shows: false })
+//     receive  takes it: gives back what the sender may want to know ("" or a text: the receipt's info,
+//              "Alarm 07:40"), or null when it can't take this one (it says why itself)
+//     state    (optional) what became of it, by parcel.id: "active", "done" (rung, used, past) or "gone"
+//              (deleted); undefined: can't say. Share.ledger() keeps a receiver's ids → its own things.
+//     withdraw (optional) take it back, by parcel.id
+//     answers  (optional) questions it answers: { "leave-by": (question, reply) => … } (ask, below)
 //     shows    (optional) it only shows the parcel (the map): something from outside may go there
 //              without asking
+//   (Share.changed() when what its state() answers may have changed: bindings follow)
 // Send:
-//   Share.targets("geo")                → [{ id, label, icon }] the receivers that take it (built-in last)
-//   const r = Share.send(parcel, "phone.send")   → a receipt { owner, id } (null: not taken)
-//   Share.has(r) → true / false (undefined: the owner can't say, or is gone);  Share.withdraw(r)
-//   (a receiver calls Share.changed() when what its has() answers may have changed: bindings follow)
+//   Share.targets("geo")                       → [{ id, label, icon }] who takes it (built-in last)
+//   const r = Share.send(parcel, "phone.send") → a receipt { to, id, ok, info } (null: no such receiver)
+//   Share.state(r) → "active" / "done" / "gone" / undefined (can't say: never read it as "gone")
+//   Share.withdraw(r, "departures")            (only the sender's own: its id starts with its name)
+// Ask (a question any pill may answer; answers come as they come, kept 15 min, late ones dropped):
+//   const q = Share.ask("leave-by", { to: Share.geo(…).data, arrive: ms, from: Share.geo(…).data, modes: ["walk"] })
+//   Share.answers(q) → [{ by, label, icon, answer }], a binding: it grows as answers come in
+//   Share.waiting(q) → true while someone is still answering
+//   a pill that answers: answers: { "leave-by": (question, reply) => { …; reply(answer) } } (reply(null):
+//   no answer from it). The questions there are (keep docs/reference/framework.md in step):
+//     "leave-by"  { to: a geo: URI, arrive: ms, from: a geo: URI (home), modes: ["transit", "walk", "bike", "car"] }
+//                 → [{ mode, leave: ms, duration: s, label }]: when to leave to be there in time ([]: no
+//                 way there in time; null: not one it answers)
 // From outside:  qs -p ~/.config/quickshell/ostrobar ipc call share send geo "geo:59.33,18.07" "Stockholm"
-//   (or `ostrobar share send …`): shown, never acted on by itself (Share.incoming)
+//   (or `ostrobar share send …`): shown, never acted on by itself (Share.incoming); its id "outside:…"
 Singleton {
     id: root
 
-    readonly property var types: ["geo", "text/plain", "text/uri-list", "text/calendar", "application/gpx+xml"]
-    property var receivers: ({})        // id → { types, label, icon, receive, has?, withdraw?, shows?, builtIn? }
-    property int changes: 0             // bumped when receivers come or go, or say they've changed (bindings on targets and has re-run)
+    // the formats and questions there are, each with how it's made and read (Share.catalog() shows them;
+    // a new one goes here, with its line in docs/reference/framework.md)
+    readonly property var formats: ({
+        "geo":                 { what: "a place", data: "a geo: URI (RFC 5870): geo:59.3293,18.0686?q=Riksdagen",
+                                 make: "Share.geo(lat, lon, name)", read: "Share.place(text) → { lat, lon, label }" },
+        "text/plain":          { what: "text", data: "the text", make: "{ type: \"text/plain\", data: text, label }", read: "the data" },
+        "text/uri-list":       { what: "links", data: "one link a line", make: "{ type: \"text/uri-list\", data: links.join(\"\\n\"), label }", read: "the data, split on lines" },
+        "text/calendar":       { what: "an event", data: "iCalendar (RFC 5545), one VEVENT, an optional VALARM",
+                                 make: "Share.event({ uid, title, start, end (ms), location, alarm (minutes before) })",
+                                 read: "Share.readEvent(text) → { uid, title, start, end, allDay, location, alarm }" },
+        "application/gpx+xml": { what: "a trip or route", data: "GPX 1.1, one track a leg",
+                                 make: "Share.gpx({ name, legs: [{ line, mode, walk, from, to, start, end, shape }] })",
+                                 read: "Share.readGpx(text) → { name, legs }" },
+        "notification":        { what: "something to tell you elsewhere (the phone pings)", data: "the text",
+                                 make: "{ type: \"notification\", data: text, label: title }", read: "the data" }
+    })
+    readonly property var questionInfo: ({
+        "leave-by": { what: "when to leave to be somewhere in time",
+                      ask: "{ to: geo: URI, from: geo: URI (home), arrive: ms, modes: [\"transit\", \"walk\", \"bike\", \"car\"] }",
+                      answer: "[{ mode, leave: ms, duration: s, label }]; [] none in time; null: not one it answers" }
+    })
+    readonly property var types: Object.keys(formats)
+    readonly property var questions: Object.keys(questionInfo)
+    property var receivers: ({})        // id → { types, label, icon, receive, state?, withdraw?, answers?, shows?, builtIn? }
+    property int changes: 0             // bumped when receivers come or go, or say they've changed (bindings on targets and state re-run)
 
     function accept(id, r) { receivers[id] = r; changes++ }
-    function changed() { changes++ }    // a receiver: what its has() answers may have changed
+    function changed() { changes++ }    // a receiver: what its state() answers may have changed
     function drop(id) { delete receivers[id]; changes++ }
     function targets(type, except) {
         changes;
@@ -49,31 +91,178 @@ Singleton {
             .map(id => ({ id: id, label: typeof receivers[id].label === "function" ? receivers[id].label() : receivers[id].label,
                           icon: receivers[id].icon ?? "" }));
     }
+
+    // ── ids: the sender's name and a hash of its key (the key may say what the thing is: the hash keeps
+    // it out of the receivers' files); no key: a new one each time ──
+    function hash(t) {
+        // two FNV-1a passes, about 64 bits in base 36 (not a secret: only so the key can't be read back)
+        let h1 = 0x811c9dc5, h2 = 0x050c5d1f;
+        const s = String(t);
+        for (let i = 0; i < s.length; i++) {
+            const c = s.charCodeAt(i);
+            h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+            h2 = Math.imul(h2 ^ c, 0x01000193) >>> 0;
+            h2 = (h2 ^ (h2 >>> 13)) >>> 0;
+        }
+        return h1.toString(36) + h2.toString(36);
+    }
+    function validFrom(from) { return /^[a-z][a-z0-9_-]{0,40}$/.test(String(from ?? "")) }
+    function newId(from) {
+        return (validFrom(from) ? from : "outside") + ":" + Date.now().toString(36) + Math.floor(Math.random() * 1e9).toString(36);
+    }
+    function idOf(from, key) {
+        return validFrom(from) && key !== undefined && key !== null && String(key) !== "" ? from + ":" + hash(key) : "";
+    }
+    function own(id, from) { return validFrom(from) && String(id ?? "").startsWith(from + ":") }
+
     function send(parcel, to) {
         const r = receivers[to];
         if (!r || !parcel || !(r.types ?? []).includes(parcel.type)) return null;
-        const id = r.receive(parcel);
-        return id === null || id === undefined ? null : { owner: to, id: String(id) };
+        const id = /^outside:/.test(parcel.id ?? "") ? parcel.id : idOf(parcel.from, parcel.key) || newId(parcel.from);
+        const p = { type: parcel.type, data: parcel.data, label: parcel.label ?? "", from: validFrom(parcel.from) ? parcel.from : "outside", id: id };
+        let got = null;
+        try { got = r.receive(p) } catch (e) { console.warn(`share: ${to} couldn't take it: ${e}`) }
+        const ok = got !== null && got !== undefined && got !== false;
+        return { to: to, id: id, ok: ok, info: ok ? String(typeof got === "object" ? got.info ?? "" : got) : "" };
     }
-    function has(receipt) {
+    function state(receipt) {
         changes;
-        const r = receipt ? receivers[receipt.owner] : null;
-        return r && r.has ? !!r.has(receipt.id) : undefined;
+        const r = receipt ? receivers[receipt.to] : null;
+        if (!r || !r.state) return undefined;
+        const s = r.state(String(receipt.id));
+        return ["active", "done", "gone"].includes(s) ? s : undefined;
     }
-    function withdraw(receipt) {
-        const r = receipt ? receivers[receipt.owner] : null;
-        if (r && r.withdraw) r.withdraw(receipt.id);
+    function withdraw(receipt, from) {
+        if (!receipt) return;
+        const id = String(receipt.id ?? "");
+        // (an id without a name: a receipt from before the ids, the receiver's own id, kept by the sender)
+        if (!own(id, from) && id.includes(":")) { console.warn(`share: ${from} can't take back ${id}: not its own`); return }
+        const r = receivers[receipt.to];
+        if (r && r.withdraw) r.withdraw(id);
     }
+
+    // ── a receiver's ledger: the ids it was sent → what it made of them (an alarm's id, an event's uid),
+    // kept in the pill's own state file, so they survive restarts; the ids are hashes, nothing in it
+    // says what the things were. (Made here, not a file of its own: a new type isn't there yet when a
+    // hot reload comes between the files of an update.)
+    //     readonly property var ledger: Share.ledger("clock-share.json")
+    //     ledger.remember(parcel.id, alarm.id)    ledger.find(parcel.id) → alarm.id or ""
+    //     ledger.forget(parcel.id)                 ledger.idsOf(alarm.id) → the ids that made it
+    //     ledger.ready                             read (before that, find() can't say: state() undefined)
+    property var ledgers: ({})
+    function ledger(name) {
+        if (!ledgers[name]) ledgers[name] = ledgerMaker.createObject(root, { name: name });
+        return ledgers[name];
+    }
+    Component {
+        id: ledgerMaker
+        QtObject {
+            id: lg
+            property string name
+            property bool ready: false
+            readonly property var items: data.items ?? ({})         // id → local
+            function remember(id, local) { const o = Object.assign({}, items); o[id] = String(local); data.items = o }
+            function find(id) { return items[id] ?? "" }
+            function forget(id) { if (id in items) { const o = Object.assign({}, items); delete o[id]; data.items = o } }
+            function idsOf(local) { return Object.keys(items).filter(k => items[k] === String(local)) }
+            readonly property StateFile file: StateFile {
+                name: lg.name
+                onLoaded: lg.ready = true
+                onLoadFailed: lg.ready = true
+                JsonAdapter { id: data; property var items: ({}) }
+            }
+        }
+    }
+
+    // ── what's on the bar now, for whoever builds a pill (or asks the bar from a script: ipc call share
+    // catalog): every receiver, what it takes and answers and whether it can say what became of
+    // something; every format and question, how to make it and read it, and who takes or answers it ──
+    function catalog() {
+        changes;
+        const name = r => typeof r.label === "function" ? r.label() : r.label;
+        const rs = Object.keys(receivers).sort().map(id => {
+            const r = receivers[id];
+            return { id: id, label: name(r), icon: r.icon ?? "", takes: r.types ?? [], answers: Object.keys(r.answers ?? {}),
+                     state: !!r.state, withdraw: !!r.withdraw, shows: !!r.shows, builtIn: !!r.builtIn };
+        });
+        return {
+            receivers: rs,
+            formats: types.map(t => Object.assign({ type: t, takenBy: rs.filter(r => r.takes.includes(t)).map(r => r.id) }, formats[t])),
+            questions: questions.map(q => Object.assign({ question: q, answeredBy: rs.filter(r => r.answers.includes(q)).map(r => r.id) }, questionInfo[q])),
+            send: "Share.send({ type, data, label, from: \"<your pill>\", key: \"<what it is to you>\" }, \"<receiver id>\") → { to, id, ok, info }; Share.state(receipt), Share.withdraw(receipt, \"<your pill>\")",
+            ask: "const q = Share.ask(\"<question>\", { … }); Share.answers(q) → [{ by, label, icon, answer }]"
+        };
+    }
+
+    // ── ask: a question to every pill that answers it; answers kept 15 min, by the question ──
+    readonly property int askKeep: 15 * 60000
+    readonly property int askWait: 30000
+    property var asked: ({})            // key → { at (ms), answers: { by: answer }, waiting: [by…] }
+    function ask(question, q) {
+        if (!questions.includes(question)) { console.warn(`share: no question "${question}"`); return "" }
+        const key = question + "|" + JSON.stringify(q);
+        const old = asked[key];
+        if (old && (Date.now() - old.at < askKeep || old.waiting.length)) return key;
+        const entry = { at: Date.now(), answers: {}, waiting: [] };
+        const all = {};
+        for (const k of Object.keys(asked)) if (Date.now() - asked[k].at < askKeep || asked[k].waiting.length) all[k] = asked[k];
+        all[key] = entry;
+        asked = all;
+        for (const by of Object.keys(receivers)) {
+            const fn = receivers[by].answers?.[question];
+            if (!fn) continue;
+            entry.waiting.push(by);
+            let done = false;
+            const reply = answer => {
+                if (done) return;
+                done = true;
+                entry.waiting = entry.waiting.filter(x => x !== by);
+                if (asked[key] === entry && answer !== null && answer !== undefined) entry.answers[by] = answer;   // (late, or asked anew: dropped)
+                changes++;
+            };
+            const t = askTimer.createObject(root, { reply: reply });
+            t.start();
+            Qt.callLater(() => { try { fn(q, reply) } catch (e) { console.warn(`share: ${by} couldn't answer: ${e}`); reply(null) } });
+        }
+        changes++;
+        return key;
+    }
+    Component { id: askTimer; Timer { property var reply; interval: root.askWait; onTriggered: { reply(null); destroy() } } }
+    function answers(key) {
+        changes;
+        const e = asked[key];
+        if (!e) return [];
+        return Object.keys(e.answers).filter(by => receivers[by]).map(by => ({
+            by: by, answer: e.answers[by], icon: receivers[by].icon ?? "",
+            label: typeof receivers[by].label === "function" ? receivers[by].label() : receivers[by].label }));
+    }
+    function waiting(key) { changes; return (asked[key]?.waiting ?? []).length > 0 }
 
     // ── a parcel from outside (a script, the phone): shown, never acted on by itself. One receiver that
     // only shows (the map) takes it; otherwise a notification asks where it goes ──
     // (what comes in is anyone's who runs as you: a known kind of type name, not too big, shown as plain
     // text, one question at a time; receivers check the data themselves before they use it)
     readonly property int maxData: 65536
+    // "show it" (a pill's own button, like departures' map button): the one receiver that only shows
+    // that type takes it; several: a notification asks which (as for what comes from outside)
+    function showers(type) { changes; return targets(type).filter(t => receivers[t.id].shows) }
+    function show(parcel) {
+        const all = showers(parcel?.type);
+        if (all.length === 1) return send(parcel, all[0].id);
+        if (all.length > 1 && !asking.running) {
+            asking.parcel = parcel;
+            asking.command = ["notify-send", "-a", "ostrobar", "-i", "document-send"]
+                .concat([].concat(...all.slice(0, 6).map(t => ["-A", t.id + "=" + t.label])))
+                .concat([L.t("Where should this go?"), plain(parcel.label || "")]);
+            asking.running = true;
+        }
+        return null;
+    }
     function incoming(parcel) {
         if (!parcel || !/^[a-z][\w.+-]*(\/[\w.+-]+)?$/i.test(String(parcel.type ?? "")) || !parcel.data) return;
         if (String(parcel.data).length > maxData || String(parcel.label ?? "").length > 500) return;
-        if (ask.running) return;                // (one question at a time: a flood isn't a pile of notifications)
+        if (asking.running) return;             // (one question at a time: a flood isn't a pile of notifications)
+        parcel = { type: parcel.type, data: parcel.data, label: parcel.label, id: newId("outside") };
         const all = targets(parcel.type);
         const shows = all.filter(t => receivers[t.id].shows);
         if (shows.length === 1) { send(parcel, shows[0].id); return }
@@ -81,16 +270,16 @@ Singleton {
             Quickshell.execDetached(["notify-send", "-a", "ostrobar", L.t("Nothing on the bar takes this"), plain(parcel.label || parcel.data)]);
             return;
         }
-        ask.parcel = parcel;
-        ask.command = ["notify-send", "-a", "ostrobar", "-i", "document-send"]
+        asking.parcel = parcel;
+        asking.command = ["notify-send", "-a", "ostrobar", "-i", "document-send"]
             .concat([].concat(...all.slice(0, 6).map(t => ["-A", t.id + "=" + t.label])))
             .concat([L.t("Where should this go?"), plain(parcel.label ? parcel.label + "\n" + parcel.data : parcel.data)]);
-        ask.running = true;
+        asking.running = true;
     }
     Process {
-        id: ask
+        id: asking
         property var parcel: null
-        stdout: SplitParser { onRead: line => { const t = line.trim(); if (root.receivers[t]) root.send(ask.parcel, t) } }
+        stdout: SplitParser { onRead: line => { const t = line.trim(); if (root.receivers[t]) root.send(asking.parcel, t) } }
     }
 
     // text for a notification: its markup characters escaped (the bar's notifications show styled text:
@@ -264,5 +453,7 @@ Singleton {
         function send(type: string, data: string, label: string): void { root.incoming({ type: type, data: data, label: label }) }
         // the receivers that take a type, one a line (for scripts)
         function targets(type: string): string { return root.targets(type).map(t => t.id + "\t" + t.label).join("\n") }
+        // everything Share has on the bar now, as JSON (receivers, formats, questions: Share.catalog)
+        function catalog(): string { return JSON.stringify(root.catalog(), null, 1) }
     }
 }

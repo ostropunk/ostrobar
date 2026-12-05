@@ -13,7 +13,11 @@ The time, a running timer and the next alarm. Its card holds the timer and the a
 ## Settings
 
 <!-- generated: settings -->
-None.
+| Setting | Default | |
+|---|---|---|
+| `ringElsewhere` | `true` | true: a ringing alarm is also sent to whatever on the bar takes a notification (the phone pill: a ping on your phone); false: it rings on the computer only |
+
+In your `config.json`: `{ "clock": { "<setting>": … } }`.
 <!-- /generated -->
 
 ## Commands
@@ -37,4 +41,4 @@ Packages (Arch): `libnotify`, `glib2`, `systemd`, `pipewire`.
 
 ## How it works
 
-Backends `Countdown.qml`, `Alarm.qml`, `Ringer.qml`. Alarms go off through systemd user timers: `scripts/alarm-timers.sh` keeps one per pending alarm, and `alarm-fire.sh` asks the bar over IPC (`alarm fire <id> <due>`), ringing by itself when the bar is down; the bar's own check every second is a safety net. At start, alarms whose time passed meanwhile aren't rung: once-only ones are deleted, daily ones move on, and one "Missed alarm" notification names them. The timer rings from the bar to the second, with a systemd timer `ostrobar-countdown` for the same end as a backup (`timer fire countdown <due>`). It provides the hooks `alarm.add`, `alarm.exists` and `alarm.remove`, and takes events through Share (`clock.alarm`, `text/calendar`): a one-off alarm at the event's reminder (or its start), labelled with its title; the receipt is the alarm, so the sender can ask whether it's still set and take it back. The same event sent again (same title, same moment) gives the alarm already set, not a second one. A whole-day event, or one whose time has passed, isn't set: a notification says why.
+Backends `Countdown.qml`, `Alarm.qml`, `Ringer.qml`. Alarms go off through systemd user timers: `scripts/alarm-timers.sh` keeps one per pending alarm, and `alarm-fire.sh` asks the bar over IPC (`alarm fire <id> <due>`), ringing by itself when the bar is down; the bar's own check every second is a safety net. At start, alarms whose time passed meanwhile aren't rung: once-only ones are deleted, daily ones move on, and one "Missed alarm" notification names them. The timer rings from the bar to the second, with a systemd timer `ostrobar-countdown` for the same end as a backup (`timer fire countdown <due>`). It takes events through Share (`clock.alarm`, `text/calendar`): a one-off alarm at the event's reminder (or its start), labelled with its title. The ids it was sent are kept beside their alarms (`clock-share.json`, `Share.ledger`): the same id again moves that alarm, the sender can ask whether it's still set (`active`, `done` once rung, `gone`) and take it back. An event sent again without an id (same title, same moment) gives the alarm already set too. A ringing alarm is also sent to whoever takes a `notification` (the phone pill: a ping), unless `ringElsewhere` is false. A whole-day event, or one whose time has passed, isn't set: a notification says why.

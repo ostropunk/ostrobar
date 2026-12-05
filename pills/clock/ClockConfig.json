@@ -1,7 +1,11 @@
 // ClockPill: the time; click: countdown timer and alarms.
 // What it needs besides Quickshell, and its settings with their defaults. Change a setting
-// in config.json, not here: this pill has no settings yet.
+// in config.json, not here.
 {
     "dependencies": ["libnotify", "glib2", "systemd", "pipewire"],
-    "settings": {}
+    "settings": {
+        // true: a ringing alarm is also sent to whatever on the bar takes a notification (the phone
+        // pill: a ping on your phone); false: it rings on the computer only
+        "ringElsewhere": true
+    }
 }

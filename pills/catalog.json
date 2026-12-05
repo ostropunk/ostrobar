@@ -113,7 +113,9 @@
    "systemd",
    "pipewire"
   ],
-  "settings": [],
+  "settings": [
+   "ringElsewhere"
+  ],
   "kB": 60
  },
  "configCheck": {

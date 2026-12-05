@@ -166,6 +166,48 @@ Singleton {
         } }
     }
 
+    // ── "leave-by" (Share.ask; the calendar's leave in time): when to leave `from` (home) to be at `to` by
+    // `arrive`, one route a way asked (walk, bike, car, transit: elements/scripts/routes.py --arrive) ──
+    function leaveBy(q, reply) {
+        const a = Share.place(q?.from), b = Share.place(q?.to);
+        const modes = (q?.modes ?? []).filter(m => ["walk", "bike", "car", "transit"].includes(m));
+        if (!a || !b || !modes.length || !(q.arrive > Date.now())) { reply(null); return }
+        const found = [];
+        let left = modes.length, failed = 0;
+        for (const m of modes) {
+            const proc = wayProc.createObject(root, { mode: m });
+            proc.done = (o, answered) => {
+                if (o) found.push(o);
+                if (!answered) failed++;
+                // ([]: no way there in time; null: the service didn't answer, nothing to say)
+                if (--left === 0) reply(failed === modes.length ? null : found.sort((x, y) => y.leave - x.leave));
+            };
+            proc.command = ["python3", "-I", Quickshell.shellPath("elements/scripts/routes.py"), "route",
+                            "--from", out(a), "--to", out(b), "--mode", m,
+                            "--arrive", new Date(q.arrive).toISOString(), "--lang", L.lang];
+            proc.running = true;
+        }
+    }
+    Component {
+        id: wayProc
+        Process {
+            property string mode
+            property var done
+            stdout: StdioCollector { id: wayOut }
+            onExited: {
+                let o = null, answered = false;
+                try {
+                    const d = JSON.parse(wayOut.text);
+                    answered = d.ok;                // (ok with no shape: no way there in time)
+                    if (d.ok && d.route.shape.length && d.route.start)
+                        o = { mode: mode, leave: Date.parse(d.route.start), duration: d.route.duration, label: "" };
+                } catch (e) {}
+                done(o, answered);
+                destroy();
+            }
+        }
+    }
+
     // ── places from other pills and from outside: shown (Share.place reads and checks them) ──
     function show(text, label) {
         const p = Share.place(text);
@@ -193,7 +235,8 @@ Singleton {
     }
     Component.onCompleted: {
         Share.accept("atlas.show", { types: ["geo"], label: () => L.t("Map"), icon: "map", shows: true,
-            receive: parcel => root.show(parcel.data, parcel.label) ? "" : null });
+            receive: parcel => root.show(parcel.data, parcel.label) ? "" : null,
+            answers: { "leave-by": (q, reply) => root.leaveBy(q, reply) } });
         Share.accept("atlas.route", { types: ["application/gpx+xml"], label: () => L.t("Map"), icon: "map", shows: true,
             receive: parcel => root.showTrip(parcel.data, parcel.label) ? "" : null });
     }

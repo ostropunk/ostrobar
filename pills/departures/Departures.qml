@@ -164,7 +164,41 @@ Singleton {
                                                     start: l.dep, end: l.arr, shape: l.shape ?? [] })) });
     }
     Component.onCompleted: Share.accept("departures.trip", { types: ["geo"], label: () => L.t("Plan a trip"), icon: "tram",
-        receive: parcel => root.tripToPlace(parcel) })
+        receive: parcel => root.tripToPlace(parcel),
+        answers: { "leave-by": (q, reply) => root.leaveBy(q, reply) } })
+
+    // "leave-by" (Share.ask; the calendar's leave in time), by public transport: the last trip from your
+    // stop that's there by `arrive` (the provider's planner, arriving by), and when to leave for the stop
+    // (your walk to it). Not while you look at another stop than your home stop: that isn't where you start.
+    function leaveBy(q, reply) {
+        const b = Share.place(q?.to);
+        if (!hasStop || (home !== null && !atHome) || !b || !(q.arrive > Date.now()) || !(q.modes ?? []).includes("transit")) { reply(null); return }
+        const o = Location.outward(b.lat, b.lon), to = Share.geo(o.lat, o.lon).data;
+        const d = new Date(q.arrive);
+        const when = `${d.getFullYear()}${L.pad(d.getMonth() + 1)}${L.pad(d.getDate())}${L.pad(d.getHours())}${L.pad(d.getMinutes())}`;
+        const proc = leaveProc.createObject(root, { reply: reply, stop: stopName });
+        proc.command = root.script("trip", "--from", cfg.tripId, "--to", to, "--when", when, "--mode", "arr");
+        proc.running = true;
+    }
+    Component {
+        id: leaveProc
+        Process {
+            property var reply
+            property string stop
+            stdout: StdioCollector { id: leaveOut }
+            onExited: {
+                let o = null;                   // (null: no answer; []: no trip there in time)
+                try {
+                    const d = JSON.parse(leaveOut.text);
+                    const j = (d.journeys ?? []).find(x => x.best) ?? null;
+                    o = !Array.isArray(d.journeys) ? null : !j ? [] : [{ mode: "transit", leave: root.leaveAt(j.dep), duration: Math.round((j.arr - root.leaveAt(j.dep)) / 1000),
+                                  label: L.t("from %1", stop) }];
+                } catch (e) {}
+                reply(o);
+                destroy();
+            }
+        }
+    }
 
     // keybind: qs -p ~/.config/quickshell/ostrobar ipc call departures toggle  (opens the card, keyboard ready)
     signal toggleRequested()
@@ -366,20 +400,22 @@ Singleton {
     //   sent  : the trip as an event (Share: text/calendar, from the leave time to the departure, a
     //           reminder at its start) handed to whoever takes events: the clock (an alarm), the
     //           calendar (a synced one: the phone reminds you even when the computer is off) … The
-    //           bar says who (Share.targets); the receipts it gives back let the reminder be taken
-    //           back from all of them at once. Sent to several, it's one reminder.
+    //           bar says who (Share.targets). Sent with the departure's key (line, destination,
+    //           timetabled time: not its delay), so sending again moves what's there instead of
+    //           making another; the receipts let it be taken back from all of them at once.
     readonly property var reminders: cfg.reminders ?? []
     function depKey(d) { return d.line + "|" + d.destination + "|" + d.scheduled }
-    // a sent reminder is gone once every receiver says what it took is gone (an alarm rung or
-    // deleted in the clock); one that can't say keeps it until the departure
-    function sentGone(r) { return r.receipts.length > 0 && r.receipts.every(x => Share.has(x) === false) }
+    // a sent reminder is gone once every receiver says what it took is done or gone (an alarm rung or
+    // deleted in the clock); one that can't say (undefined) keeps it until the departure
+    function over(x) { const s = Share.state(x); return s === "done" || s === "gone" }
+    function sentGone(r) { return r.receipts.length > 0 && r.receipts.every(over) }
     function reminderFor(key) {
         const r = reminders.find(x => x.key === key);
         return !r || (r.type === "sent" && sentGone(r)) ? null : r;
     }
     function removeReminder(key) {
         const r = reminders.find(x => x.key === key);
-        if (r && r.type === "sent") for (const x of r.receipts) if (Share.has(x) !== false) Share.withdraw(x);
+        if (r && r.type === "sent") for (const x of r.receipts) if (Share.state(x) !== "gone") Share.withdraw(x, "departures");
         cfg.reminders = reminders.filter(x => x.key !== key);
     }
     function addReminder(key, depart, label) {
@@ -390,23 +426,26 @@ Singleton {
     function reminderEvent(key, depart, label) {
         const r = reminders.find(x => x.key === key && x.type === "sent");
         const uid = r ? r.uid : "ostrobar-departure-" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
-        return Share.event({ uid: uid, title: "\u{1f686} " + label + " " + DateTime.time(depart), start: leaveAt(depart), end: depart, alarm: 0 });
+        return Object.assign(Share.event({ uid: uid, title: "\u{1f686} " + label + " " + DateTime.time(depart), start: leaveAt(depart), end: depart, alarm: 0 }),
+                             { from: "departures", key: key });
     }
     // a receipt from Share (SendTo's sent): kept on the departure's reminder (a notify one becomes sent)
     function addSent(key, depart, label, parcel, receipt) {
-        if (!receipt) return;
+        if (!receipt?.ok) return;
         const ev = Share.readEvent(parcel.data);
         const r = reminders.find(x => x.key === key && x.type === "sent");
-        const receipts = (r ? r.receipts : []).filter(x => x.owner !== receipt.owner).concat([receipt]);
+        const receipts = (r ? r.receipts : []).filter(x => x.to !== receipt.to).concat([{ to: receipt.to, id: receipt.id, info: receipt.info }]);
         cfg.reminders = reminders.filter(x => x.key !== key)
             .concat([{ key: key, depart: depart, label: label, type: "sent", uid: ev ? ev.uid : "", receipts: receipts }]);
     }
     // the icon of the first receiver it went to ("": that one's gone)
-    function sentIcon(r) { Share.changes; return r.receipts.length ? Share.receivers[r.receipts[0].owner]?.icon ?? "" : "" }
-    // reminders from before Share: an alarm in the clock (its calendar event goes with it there)
-    onStateReadChanged: if (stateRead && reminders.some(r => r.type === "alarm"))
-        cfg.reminders = reminders.map(r => r.type !== "alarm" ? r
-            : { key: r.key, depart: r.depart, label: r.label, type: "sent", uid: "", receipts: [{ owner: "clock.alarm", id: String(r.alarmId) }] });
+    function sentIcon(r) { Share.changes; return r.receipts.length ? Share.receivers[r.receipts[0].to]?.icon ?? "" : "" }
+    // older reminders, once: receipts { owner, id } (before the ids: the id is the receiver's own, which
+    // it still knows); an alarm set before Share (type "alarm"): let go (its departure is long gone; the
+    // alarm stays in the clock)
+    onStateReadChanged: if (stateRead && reminders.some(r => r.type === "alarm" || (r.receipts ?? []).some(x => x.owner)))
+        cfg.reminders = reminders.filter(r => r.type !== "alarm")
+            .map(r => r.receipts ? Object.assign({}, r, { receipts: r.receipts.map(x => x.owner ? { to: x.owner, id: String(x.id) } : x) }) : r);
 
     // a departure's expected time moved (delay) → move its notification along
     function syncReminders() {
@@ -417,9 +456,9 @@ Singleton {
         });
     }
     function pruneReminders() {
-        // a sent one while a receiver still has it (Share.has false only from a receiver that's there
+        // a sent one while a receiver still has it ("done"/"gone" only from a receiver that's there
         // and says so: one that hasn't started yet can't throw it away), else until an hour after
-        const keep = reminders.filter(r => r.type === "sent" ? !sentGone(r) && (r.depart > now - 3600000 || r.receipts.some(x => Share.has(x) === true))
+        const keep = reminders.filter(r => r.type === "sent" ? !sentGone(r) && (r.depart > now - 3600000 || r.receipts.some(x => Share.state(x) === "active"))
                                                              : r.depart > now - 3600000);
         if (keep.length !== reminders.length) cfg.reminders = keep;
     }

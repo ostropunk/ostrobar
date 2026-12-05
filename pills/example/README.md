@@ -49,8 +49,9 @@ and hot-reloads, folders that something imports). More: docs/how-to/make-a-pill.
 - **Its own look** goes in `themes/default.json` (`{ "colors": { … }, "icons": { … } }`), read
   with `PillTheme { id: look; name: "<name>" }`; `themes/light.json` changes it for every light theme, `themes/<scheme>/<variant>.json` for one theme.
 - **Scripts** are found with `Quickshell.shellPath("pills/<name>/scripts/foo.py")`.
-- **Other pills** are used through hooks (`elements/Hooks.qml`), never by importing their folder:
-  `Hooks.call("alarm.add", …)` does nothing when the clock pill isn't on the bar.
+- **Other pills** are reached through Share (`elements/Share.qml`), never by importing their folder or
+  naming their receiver: send to whoever takes a type (`SendTo`), or ask a question any pill may
+  answer (`Share.ask`). With none of them on the bar, nothing is offered, and the pill still works.
 - **Split it up** into more files only when the pill is big (music, SL, calendar).
 
 ## Settings
