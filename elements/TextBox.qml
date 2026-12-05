@@ -1,6 +1,7 @@
 import QtQuick
 
-// A one-line text field (the map's search, the route's ends): an optional label before it, a placeholder,
+// A one-line text field (the map's search, the route's ends): an optional label before it, a placeholder
+// (shown until something is typed, with the keyboard in it too),
 // accepted on Enter, every key to `key` first (set event.accepted to keep it), Tab / Shift+Tab to next / prev.
 Rectangle {
     id: fld
@@ -50,7 +51,7 @@ Rectangle {
     }
     Text {
         x: fin.x; anchors.verticalCenter: parent.verticalCenter
-        visible: fin.text === "" && !fin.activeFocus
+        visible: fin.text === ""        // (with the keyboard in it too: a field that has it from the start says what it's for)
         text: fld.placeholder
         color: Theme.textFaint
         font.family: Theme.font; font.pixelSize: Theme.fs("body")

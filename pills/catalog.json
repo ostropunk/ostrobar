@@ -9,11 +9,12 @@
   ],
   "settings": [
    "darken",
+   "layers",
    "locate",
    "tiles",
    "zoom"
   ],
-  "kB": 60,
+  "kB": 70,
   "setup": "scripts/setup.py"
  },
  "battery": {

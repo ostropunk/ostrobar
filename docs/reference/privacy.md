@@ -49,14 +49,19 @@ identifier, no tracking cookie.
 | Service | Run by | Receives | When |
 |---|---|---|---|
 | tile.openstreetmap.org | OpenStreetMap Foundation | which map squares you look at | while the map is on screen |
+| tile.opentopomap.org | OpenTopoMap | which map squares you look at | while the map shows the Terrain layer |
+| a.tile-cyclosm.openstreetmap.fr | OpenStreetMap France (CyclOSM) | which map squares you look at | while the map shows the Cycling layer |
+| tile.memomaps.de | memomaps.de (ÖPNVKarte) | which map squares you look at | while the map shows the Public transport layer |
+| a.tile.openstreetmap.fr | OpenStreetMap France (HOT) | which map squares you look at | while the map shows the Humanitarian layer |
 | photon.komoot.io | komoot | what you type in the search, and the map's centre to sort results | while you search; an event's place when you open the event |
 | nominatim.openstreetmap.org | OpenStreetMap Foundation | a place you right-click, or a search | when you ask |
 | valhalla1.openstreetmap.de | FOSSGIS e.V. | a route's start and end | a route by car, bike or on foot |
 | api.transitous.org | Transitous | a route's start and end, and the time | a route by public transport |
 
 A route starts where you are: geoclue's answer, else your home, else the bar's place. The map's
-links (www.openstreetmap.org, transitous.org, nominatim.org) open in your browser only when you click
-them.
+links (www.openstreetmap.org, transitous.org, nominatim.org, and the layers' credits: opentopomap.org,
+www.cyclosm.org, www.openstreetmap.fr, memomaps.de, www.hotosm.org) open in your browser only when you
+click them.
 
 ### Weather (the weather pill)
 

@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
+import QtCore
 import QtLocation
 import QtPositioning
 import Quickshell
@@ -9,10 +10,12 @@ import qs.pills.atlas
 // AtlasPill: a map (OpenStreetMap), places searched as you type, routes by car, bike, on foot and by public
 // transport, a place sent on (Share: the phone, the browser, other pills) and places from them shown.
 //   pill   : a map glyph
-//   hover  : a small map of the place chosen (or the bar's place), with the route if there is one
+//   hover  : a small map of the place chosen (or the bar's place), with the route if there is one, and a
+//            search field: typing there opens the map, searching
 //   click  : the map in a panel under the bar, over the whole screen with F11 / z or its button (like the mail
-//            client): search and the place or the route on the left, the map on the right. Right click on
-//            the map: what's there. Esc closes; / searches.
+//            client): search and the place or the route on the left, the map on the right, its layers
+//            (standard, terrain, cycling, public transport, humanitarian) above it. Right click on the
+//            map: what's there. Esc closes; / searches.
 // A dark theme darkens the map's own tiles (shaders/dark.frag); the route and the marker stay in the theme.
 // Backend: Atlas.qml → scripts/atlas.py. Settings: AtlasConfig.json.
 CardPill {
@@ -27,19 +30,29 @@ CardPill {
     property bool darken: true
     property int zoom: 14
     property string locate: "auto"
+    property var layers: ["osm", "topo", "cycle", "transit", "hot"]
     Binding { target: Atlas; property: "locateMode"; value: root.locate }
+    // the layers offered (the setting's, in Atlas.layers' order); one or none: no chips
+    readonly property var layerChoice: Atlas.layers.filter(l => (root.layers ?? []).includes(l.id))
+    Binding { target: Atlas; property: "layer"; value: "osm"; when: !root.layerChoice.some(l => l.id === Atlas.layer) }
 
     // hover: a small map of the place (or the bar's place), the route if there is one · click: the map in a
     // panel under the bar, or over the whole screen (F11 / z, or the button: as the mail client)
     peekWidth: Theme.card("S")
-    peekHeight: Theme.px(290)
+    peekHeight: Theme.px(326)
+    // the peek's search field takes the keyboard; typing there opens the map, the text in its search
+    peekKeyboard: true
+    property string typed: ""               // what was typed in the peek, for the card's search to take over
+    property bool searchFirst: false        // opened by typing: the keyboard in the card's search
+    focusItem: mode === 1 ? (peek?.searchInput ?? null) : searchFirst && full ? full.searchItem.input : null
     fullStyle: "panel"
     panelAlign: besideOther ? "right" : "bar"       // (opened beside a card: at its own edge, that card left in view)
     property bool fullscreen: false
     onFullscreenChanged: if (fullscreen && pinned) root.alone()     // (the cards beside would be under it)
     fullWidth: fullscreen ? (window?.width ?? 2560) - Theme.px(24) : Theme.card(besideOther ? "L" : "XL")
     fullHeight: fullscreen ? (window?.screen?.height ?? 1440) - Theme.barHeight - Theme.panelGap - Theme.panelMargin : Theme.px(640)
-    onModeChanged: if (mode === 2) root.takeFocus()
+    // open: the keyboard in it; closed: no longer opened by typing (typed: the card's search takes it as it's made)
+    onModeChanged: { if (mode === 2) root.takeFocus(); else if (mode === 0) searchFirst = false }
     Connections {
         target: Atlas
         // shown from another card (a trip, a place): beside it, which keeps the keyboard; as a card (never fullscreen)
@@ -65,23 +78,51 @@ CardPill {
         e.accepted = true;
     }
 
-    // ── the map's tiles: the plugin "osm" with a tile address of its own (the last map type: custom) ──
-    Plugin {
-        id: tilesPlugin
-        name: "osm"
-        PluginParameter { name: "osm.useragent"; value: "ostrobar-atlas (+https://github.com/ostropunk/ostrobar)" }
-        PluginParameter { name: "osm.mapping.custom.host"; value: root.tiles }
-        PluginParameter { name: "osm.mapping.providersrepository.disabled"; value: true }
-        PluginParameter { name: "osm.mapping.copyright"; value: "© OpenStreetMap contributors" }
+    // ── the map's tiles: the plugin "osm" with a tile address of its own (the last map type: custom), one
+    // per layer, made the first time it's shown (a map's plugin can't change: MapPane makes its map anew).
+    // Each layer its own tile cache (one would show another layer's tiles); the standard one Qt's own. ──
+    readonly property string cacheRoot: String(StandardPaths.writableLocation(StandardPaths.GenericCacheLocation)).replace(/^file:\/\//, "") + "/QtLocation/5.8/tiles/osm"
+    property var plugins: ({})
+    function pluginFor(l) {
+        if (!plugins[l.id]) plugins[l.id] = tilesComp.createObject(root, {
+            host: l.id === "osm" ? root.tiles : l.url,
+            cache: l.id === "osm" ? root.cacheRoot : root.cacheRoot + "-" + l.id,
+            cacheSize: l.id === "osm" ? 50 * 1024 * 1024 : 20 * 1024 * 1024
+        });
+        return plugins[l.id];
+    }
+    readonly property var tilesPlugin: pluginFor(Atlas.currentLayer)
+    Component {
+        id: tilesComp
+        Plugin {
+            property string host
+            property string cache
+            property int cacheSize
+            name: "osm"
+            PluginParameter { name: "osm.useragent"; value: "ostrobar-atlas (+https://github.com/ostropunk/ostrobar)" }
+            PluginParameter { name: "osm.mapping.custom.host"; value: host }
+            PluginParameter { name: "osm.mapping.providersrepository.disabled"; value: true }
+            PluginParameter { name: "osm.mapping.copyright"; value: "© OpenStreetMap contributors" }
+            PluginParameter { name: "osm.mapping.cache.directory"; value: cache }
+            PluginParameter { name: "osm.mapping.cache.disk.size"; value: cacheSize }
+        }
     }
 
     peekView: Component { Item {
         width: root.peekWidth; height: root.peekHeight
+        readonly property Item searchInput: peekSearch.input
         CardHeading { pill: root; text: Atlas.place ? Atlas.place.name : (Atlas.you.name || L.t("Map")) }
+        TextBox {   // typing here: the map opens, searching (the card's field takes the text over)
+            id: peekSearch
+            x: Theme.px(10); y: Theme.px(36); width: parent.width - Theme.px(20)
+            placeholder: Theme.icon("search") + "  " + L.t("Search a place")
+            onTextChanged: if (text !== "") { root.typed = text; root.searchFirst = true; root.pin() }
+        }
         MapPane {
-            x: Theme.px(10); y: Theme.px(36)
+            x: Theme.px(10); y: peekSearch.y + peekSearch.height + Theme.px(8)
             width: parent.width - Theme.px(20); height: parent.height - y - Theme.px(30)
-            tilePlugin: tilesPlugin
+            tilePlugin: root.tilesPlugin
+            maxZoom: Atlas.currentLayer.max
             darkTiles: root.darken
             startZoom: Atlas.route ? 12 : 14
             interactive: false
@@ -138,7 +179,11 @@ CardPill {
                 id: search
                 width: parent.width
                 placeholder: Theme.icon("search") + "  " + L.t("Search a place")
-                onTextChanged: Atlas.search(text, pane.map.center)
+                // typed in the peek: that text, the cursor after it (the card may be made already, or just now)
+                function takeTyped() { if (root.typed) { text = root.typed; root.typed = ""; input.cursorPosition = text.length } }
+                Component.onCompleted: takeTyped()
+                Connections { target: root; function onTypedChanged() { search.takeTyped() } }
+                onTextChanged: Atlas.search(text, pane.map ? pane.map.center : Atlas.you)
                 onAccepted: if (Atlas.results.length) choose(Atlas.results[0])
                 onKey: e => { if (e.key === Qt.Key_Escape) { if (text) text = ""; else root.pinned = false; e.accepted = true } }
             }
@@ -319,12 +364,34 @@ CardPill {
             pane.map.zoomLevel = Math.max(pane.map.zoomLevel, 15);
         }
 
+        // the map's layers (Atlas.layers; the setting "layers" says which), above it
+        Flow {      // (wraps in a narrow card: beside another)
+            id: layerRow
+            readonly property string cardLayout: "row"
+            x: full.sideW + Theme.px(8); y: Theme.px(40)
+            width: full.width - x - Theme.px(12)
+            visible: root.layerChoice.length > 1
+            spacing: Theme.space(1)
+            Repeater {
+                model: root.layerChoice
+                Chip {
+                    required property var modelData
+                    height: Theme.px(24)
+                    text: Theme.icon(modelData.icon) + "  " + modelData.name
+                    accessibleName: L.t("Map layer: %1", modelData.name)
+                    selected: Atlas.layer === modelData.id
+                    accent: Theme.accent
+                    onClicked: Atlas.layer = modelData.id
+                }
+            }
+        }
         MapPane {
             id: pane
-            x: full.sideW + Theme.px(8); y: Theme.px(40)
+            x: full.sideW + Theme.px(8); y: layerRow.visible ? layerRow.y + layerRow.height + Theme.px(8) : Theme.px(40)
             remember: true
             width: full.width - x - Theme.px(12); height: full.height - y - Theme.px(12)
-            tilePlugin: tilesPlugin
+            tilePlugin: root.tilesPlugin
+            maxZoom: Atlas.currentLayer.max
             darkTiles: root.darken
             startZoom: root.zoom
             home: Atlas.place ?? Atlas.you

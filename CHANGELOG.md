@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **The map's layers**: chips above the map draw it as standard, terrain, cycling, public transport
+  or humanitarian. Its hover card has a search field: typing there opens the map, searching.
 - **Send to… learns**: where you sent something last comes first next time, and when only one pill
   takes it the row is one button ("Event to Alarm"). Nothing to set.
 - **Departures in another time zone**: a trip planned "arrive by" or "leave at" on a computer set to

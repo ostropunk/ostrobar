@@ -5,34 +5,37 @@ import QtPositioning
 import qs.elements
 import qs.pills.atlas
 
-// The atlas pill's map: OpenStreetMap's tiles (darkened in a dark theme: shaders/dark.frag), the route and
+// The atlas pill's map: the layer's tiles (darkened in a dark theme: shaders/dark.frag), the route and
 // the place over it (not in it: the tiles' effect would turn them too), and the sources' credits, always
 // shown. The card's and the peek's (a file of its own: an inline component wasn't found after a hot reload).
+// Another layer is another plugin, and a map's plugin is set once: the map is made anew, where it was.
 Item {
     id: mapArea
     property var tilePlugin
+    property int maxZoom: 19                // the layer's closest (its server has no tiles past it)
     property bool darkTiles: true
     property int startZoom: 14
     property bool interactive: true
     // the card's: its view kept for the session (Atlas.view), the map opens where you left it
     property bool remember: false
-    readonly property var map: view.map
+    readonly property var map: view.item ? view.item.map : null
     clip: true
 
     // ── where it looks: the view left this session (the card), else the route, all of it, else the place,
     // else you; then it follows what comes (a place: there; a route: all of it) ──
     function fitRoute() {
         const sh = Atlas.route?.shape ?? [];
-        if (!sh.length || width < Theme.px(100) || height < Theme.px(100)) return false;
+        if (!map || !sh.length || width < Theme.px(100) || height < Theme.px(100)) return false;
         const lats = sh.map(p => p[0]), lons = sh.map(p => p[1]);
-        view.map.fitViewportToGeoShape(QtPositioning.rectangle(
+        mapArea.map.fitViewportToGeoShape(QtPositioning.rectangle(
             QtPositioning.coordinate(Math.max(...lats), Math.min(...lons)),
             QtPositioning.coordinate(Math.min(...lats), Math.max(...lons))), Math.min(width, height) * 0.12);
         return true;
     }
     function centre(p, zoom) {
-        view.map.center = QtPositioning.coordinate(p.lat, p.lon);
-        if (zoom !== undefined) view.map.zoomLevel = zoom;
+        if (!map) return;
+        mapArea.map.center = QtPositioning.coordinate(p.lat, p.lon);
+        if (zoom !== undefined) mapArea.map.zoomLevel = zoom;
     }
     // what it opens on (before its size has settled: the route is fitted once it has, settle below)
     function opening() {
@@ -51,14 +54,13 @@ Item {
     }
     onWidthChanged: if (!settled) settle.restart()
     onHeightChanged: if (!settled) settle.restart()
-    Component.onCompleted: { opening(); settle.restart() }
     function keep() {
-        if (!remember || !settled) return;
-        const c = view.map.center;
-        Atlas.view = { lat: c.latitude, lon: c.longitude, zoom: view.map.zoomLevel };
+        if (!remember || !settled || !map) return;
+        const c = mapArea.map.center;
+        Atlas.view = { lat: c.latitude, lon: c.longitude, zoom: mapArea.map.zoomLevel };
     }
     Connections {
-        target: view.map
+        target: mapArea.map
         function onCenterChanged() { mapArea.keep() }
         function onZoomLevelChanged() { mapArea.keep() }
     }
@@ -68,8 +70,8 @@ Item {
         function onPlaceChanged() { Qt.callLater(() => { if (Atlas.place && !Atlas.route) { mapArea.centre(Atlas.place); mapArea.keep() } }) }
         function onRouteChanged() { if (mapArea.fitRoute()) mapArea.keep() }
         function onLocated() {
-            if (!Atlas.here) return;
-            mapArea.centre(Atlas.here, Math.max(view.map.zoomLevel, 15));
+            if (!Atlas.here || !mapArea.map) return;
+            mapArea.centre(Atlas.here, Math.max(mapArea.map.zoomLevel, 15));
             mapArea.keep();
         }
     }
@@ -79,10 +81,11 @@ Item {
     property bool navStop: interactive
     readonly property bool a11ySpeaks: true
     Accessible.role: Accessible.Graphic
-    Accessible.name: L.t("Map, zoom %1", Math.round(view.map.zoomLevel))
+    Accessible.name: L.t("Map, zoom %1", Math.round(mapArea.map?.zoomLevel ?? 0))
     Accessible.description: L.t("Arrows move it, Page Up and Page Down zoom, Home goes back to the place")
     function navOwnKey(k) {
-        const m = view.map, dx = width / 4, dy = height / 4;
+        if (!map) return false;
+        const m = mapArea.map, dx = width / 4, dy = height / 4;
         if (k === Qt.Key_Left) m.pan(-dx, 0);
         else if (k === Qt.Key_Right) m.pan(dx, 0);
         else if (k === Qt.Key_Up) m.pan(0, -dy);
@@ -94,27 +97,41 @@ Item {
         return true;
     }
     Rectangle { anchors.fill: parent; radius: Theme.px(10); color: Theme.bgRaised }
-    MapView {
+    // the map, made anew for another layer (its plugin): the view it had kept, else what it opens on
+    property var was: null
+    onTilePluginChanged: if (view.item) {
+        was = { lat: map.center.latitude, lon: map.center.longitude, zoom: map.zoomLevel };
+        view.active = false;
+        view.active = true;
+    }
+    Loader {
         id: view
         anchors.fill: parent
-        map.plugin: mapArea.tilePlugin
-        map.activeMapType: map.supportedMapTypes[map.supportedMapTypes.length - 1]
-        map.copyrightsVisible: false            // (said below, legibly, in the theme)
-        // a dark theme: the tiles darkened (light ↔ dark, each colour back to its own hue)
-        layer.enabled: mapArea.darkTiles && !Theme.light
-        enabled: mapArea.interactive          // (the peek's: a picture, the card's to move around)
-        layer.effect: ShaderEffect {
-            property real dim: 0.92
-            fragmentShader: Qt.resolvedUrl("shaders/dark.frag.qsb")
+        onLoaded: {
+            if (mapArea.was) { mapArea.centre(mapArea.was, Math.min(mapArea.was.zoom, mapArea.maxZoom)); mapArea.was = null }
+            else { mapArea.opening(); settle.restart() }
         }
-        TapHandler {   // right click: what's there
-            acceptedButtons: Qt.RightButton
-            onTapped: ev => { const c = view.map.toCoordinate(ev.position, false); Atlas.whatsHere(c.latitude, c.longitude) }
+        sourceComponent: MapView {
+            map.plugin: mapArea.tilePlugin
+            map.activeMapType: map.supportedMapTypes[map.supportedMapTypes.length - 1]
+            map.maximumZoomLevel: mapArea.maxZoom
+            map.copyrightsVisible: false            // (said below, legibly, in the theme)
+            // a dark theme: the tiles darkened (light ↔ dark, each colour back to its own hue)
+            layer.enabled: mapArea.darkTiles && !Theme.light
+            enabled: mapArea.interactive          // (the peek's: a picture, the card's to move around)
+            layer.effect: ShaderEffect {
+                property real dim: 0.92
+                fragmentShader: Qt.resolvedUrl("shaders/dark.frag.qsb")
+            }
+            TapHandler {   // right click: what's there
+                acceptedButtons: Qt.RightButton
+                onTapped: ev => { const c = mapArea.map.toCoordinate(ev.position, false); Atlas.whatsHere(c.latitude, c.longitude) }
+            }
         }
     }
     // over the map, not in it (the dark tiles' effect would turn them too): the route and the place
-    readonly property var mapState: [view.map.center, view.map.zoomLevel, view.map.width, view.map.height, view.map.bearing]
-    function at(lat, lon) { mapState; return view.map.fromCoordinate(QtPositioning.coordinate(lat, lon), false) }
+    readonly property var mapState: map ? [map.center, map.zoomLevel, map.width, map.height, map.bearing] : []
+    function at(lat, lon) { mapState; return map ? map.fromCoordinate(QtPositioning.coordinate(lat, lon), false) : Qt.point(-100, -100) }
     Shape {
         anchors.fill: parent
         visible: !!Atlas.route
@@ -166,9 +183,15 @@ Item {
         Text {
             id: credits
             anchors.centerIn: parent
+            // (several sources in a small map: on two lines, never past its edge)
+            width: Math.min(implicitWidth, mapArea.width - Theme.px(24))
+            wrapMode: Text.Wrap
+            horizontalAlignment: Text.AlignRight
             textFormat: Text.StyledText
             linkColor: Theme.textSoft
-            text: ((Atlas.route?.credits ?? []).length ? Atlas.route.credits : [{ text: "© OpenStreetMap contributors", url: "https://www.openstreetmap.org/copyright" }])
+            // the layer's, then the route's sources (each once)
+            text: Atlas.currentLayer.credits.concat(Atlas.route?.credits ?? [])
+                .filter((c, i, all) => all.findIndex(o => o.text === c.text) === i)
                 .map(c => '<a href="' + c.url + '">' + c.text + '</a>').join("  ·  ")
             color: Theme.textSoft
             font.family: Theme.font; font.pixelSize: Theme.fs("tiny")

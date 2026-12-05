@@ -30,6 +30,24 @@ Singleton {
     // the map's view this session ({ lat, lon, zoom }: the card's map, as you left it); a new place or
     // route clears it, so the map opens on that instead
     property var view: null
+
+    // ── the map's layers: other drawings of OpenStreetMap's data, each from a server of its own (the tile
+    // numbers go after the address: z/x/y.png). All free to use lightly, their credit shown on the map;
+    // no aerial photos (none free to use). The one chosen is kept this session. ──
+    readonly property var osmCredit: ({ text: "© OpenStreetMap contributors", url: "https://www.openstreetmap.org/copyright" })
+    readonly property var layers: [
+        { id: "osm", name: L.t("Standard"), icon: "map", url: "https://tile.openstreetmap.org/", max: 19, credits: [osmCredit] },
+        { id: "topo", name: L.t("Terrain"), icon: "terrain", url: "https://tile.opentopomap.org/", max: 17,
+          credits: [osmCredit, { text: "OpenTopoMap (CC BY-SA)", url: "https://opentopomap.org/about" }] },
+        { id: "cycle", name: L.t("Cycling"), icon: "bike", url: "https://a.tile-cyclosm.openstreetmap.fr/cyclosm/", max: 20,
+          credits: [osmCredit, { text: "CyclOSM", url: "https://www.cyclosm.org" }, { text: "OSM France", url: "https://www.openstreetmap.fr" }] },
+        { id: "transit", name: L.t("Public transport"), icon: "bus", url: "https://tile.memomaps.de/tilegen/", max: 18,
+          credits: [osmCredit, { text: "ÖPNVKarte, memomaps.de (CC BY-SA)", url: "https://memomaps.de" }] },
+        { id: "hot", name: L.t("Humanitarian"), icon: "people", url: "https://a.tile.openstreetmap.fr/hot/", max: 20,
+          credits: [osmCredit, { text: "Humanitarian OSM Team", url: "https://www.hotosm.org" }, { text: "OSM France", url: "https://www.openstreetmap.fr" }] }
+    ]
+    property string layer: "osm"
+    readonly property var currentLayer: layers.find(l => l.id === layer) ?? layers[0]
     onPlaceChanged: view = null
     onRouteChanged: view = null
     signal showRequested                     // a place came: the pill opens on it
