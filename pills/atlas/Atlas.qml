@@ -48,6 +48,30 @@ Singleton {
     ]
     property string layer: "osm"
     readonly property var currentLayer: layers.find(l => l.id === layer) ?? layers[0]
+
+    // ── the standard layer in the theme's colours: OpenFreeMap's vector tiles drawn by MapLibre (the
+    // package maplibre-native-qt), its style recoloured from the theme by scripts/atlas.py style (a file
+    // in the cache). Without MapLibre, or until the file is made: OpenStreetMap's own tiles. ──
+    property string styleFile: ""           // the style for the colours asked last ("": none yet)
+    property string styleFor: ""            // (those colours, as JSON: asked once each)
+    property bool vector: false             // the pill's: the standard layer drawn from vector tiles now
+    function makeStyle(colours) {
+        if (colours === styleFor) return;
+        styleFor = colours;
+        styleProc.command = ["python3", "-I", script, "style", "--colors", colours];
+        styleProc.running = false;
+        styleProc.running = true;
+    }
+    Process {
+        id: styleProc
+        stdout: StdioCollector { onStreamFinished: {
+            try { const d = JSON.parse(text); if (d.ok) root.styleFile = d.path }
+            catch (e) {}                    // (none: the standard layer stays OpenStreetMap's tiles)
+        } }
+    }
+    readonly property var vectorCredits: [osmCredit, { text: "OpenFreeMap", url: "https://openfreemap.org" },
+                                          { text: "© OpenMapTiles", url: "https://www.openmaptiles.org" }]
+    readonly property var layerCredits: vector && layer === "osm" ? vectorCredits : currentLayer.credits
     onPlaceChanged: view = null
     onRouteChanged: view = null
     signal showRequested                     // a place came: the pill opens on it

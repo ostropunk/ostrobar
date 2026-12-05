@@ -190,7 +190,7 @@ Item {
             textFormat: Text.StyledText
             linkColor: Theme.textSoft
             // the layer's, then the route's sources (each once)
-            text: Atlas.currentLayer.credits.concat(Atlas.route?.credits ?? [])
+            text: Atlas.layerCredits.concat(Atlas.route?.credits ?? [])
                 .filter((c, i, all) => all.findIndex(o => o.text === c.text) === i)
                 .map(c => '<a href="' + c.url + '">' + c.text + '</a>').join("  ·  ")
             color: Theme.textSoft

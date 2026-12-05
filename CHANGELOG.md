@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **The map in the theme's colours**: its Standard layer is drawn from vector tiles (OpenFreeMap) by
+  MapLibre, in the theme's own colours, and repainted when the theme changes. Needs the package
+  `maplibre-native-qt`; without it the map is OpenStreetMap's tiles as before.
 - **The map's layers**: chips above the map draw it as standard, terrain, cycling, public transport
   or humanitarian. Its hover card has a search field: typing there opens the map, searching.
 - **Send to… learns**: where you sent something last comes first next time, and when only one pill

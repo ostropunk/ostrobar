@@ -15,7 +15,7 @@ A map of OpenStreetMap, in a card or over the whole screen: places searched as y
 - **When to leave**: other pills may ask the map when to leave home to be somewhere in time (the calendar's leave in time: Share's `leave-by` question). It answers for the ways asked (on foot, by bike, by car, by public transport) with `elements/scripts/routes.py`, arriving by the time asked; your home is rounded first when `roundHome` is on.
 - **Start over** (the crosshair): no place, no route, the map on where you are. geoclue, the system's location service, finds you from the Wi-Fi networks around; the set-up allows the bar in its config (with sudo, shown first). Without Wi-Fi (a desktop), without geoclue or not allowed: your home (⌂, config `"home"`), else the bar's own place (config `"location"`). With the setting `"locate": "home"` it's your home always, and geoclue isn't asked.
 - **It remembers**: the map opens where you left it, while the bar runs. Something new (a place, a route, a trip) opens it on that instead; a route or trip is shown whole, with a margin, in the card and in the hover map.
-- A dark theme darkens the map's tiles; the route and the marker stay in the theme's colours.
+- **In the theme's colours**: the Standard layer is drawn from vector tiles (OpenFreeMap's, of OpenStreetMap's data) in the theme's own colours: water towards its blue, woods and parks towards its green, big roads in its orange and yellow, labels in its text colours. Another theme repaints it. It needs MapLibre (the package `maplibre-native-qt`, which the pill's packages include); without it, or with `"themed": false`, the Standard layer is OpenStreetMap's own tiles, darkened in a dark theme. The other layers are always their makers' tiles, darkened in a dark theme; the route and the marker stay in the theme's colours.
 - Esc closes it; / goes to the search.
 
 ## Settings
@@ -28,6 +28,7 @@ A map of OpenStreetMap, in a card or over the whole screen: places searched as y
 | `zoom` | `14` | how close the map starts (1: the whole world, 19: a house) |
 | `locate` | `"auto"` | where you are (⌖, and where routes start): "auto" asks the computer (geoclue), else takes your home (config "home"), else the bar's place; "home" takes your home always, geoclue not asked |
 | `layers` | `["osm", "topo", "cycle", "transit", "hot"]` | the layers offered above the map, as chips (one, or none: no chips): "osm" standard, "topo" terrain (OpenTopoMap), "cycle" cycling (CyclOSM), "transit" public transport (ÖPNVKarte), "hot" humanitarian (HOT); each the free server of its makers, for light use, its credit on the map |
+| `themed` | `true` | the standard layer in the theme's colours (OpenFreeMap's vector tiles, drawn by MapLibre: the package maplibre-native-qt); false, or MapLibre missing: OpenStreetMap's own tiles |
 
 In your `config.json`: `{ "atlas": { "<setting>": … } }`.
 <!-- /generated -->
@@ -44,7 +45,7 @@ In your `config.json`: `{ "atlas": { "<setting>": … } }`.
 ## Requirements
 
 <!-- generated: requirements -->
-Packages (Arch): `python`, `qt6-location`.
+Packages (Arch): `python`, `qt6-location`, `maplibre-native-qt`.
 
 Set-up: `python3 pills/atlas/scripts/setup.py` (the install helper runs it when you choose the pill).
 
@@ -53,4 +54,4 @@ Set-up: `python3 pills/atlas/scripts/setup.py` (the install helper runs it when 
 
 ## How it works
 
-`scripts/atlas.py` asks the services: through the bar's `elements/scripts/places.py`, Photon (komoot) for search as you type and Nominatim for "what's there" (at most one request a second, cached a day), and through `elements/scripts/routes.py`, Valhalla on FOSSGIS's server for routes by car, bike and on foot (turn by turn, in the bar's language), and Transitous for public transport. Every request names the app and its page (`elements/identity.json`), as their terms ask, and carries nothing about you but what you searched for or the route's two ends. The map is QtLocation's, with the layer's tiles, each from its makers' own server (free for light use, their credit always on the map). A map's tile source can't change once it's made, so another layer makes the map anew, where it was. Each layer keeps its own tile cache (the standard one in QtLocation's own folder, the others beside it, `~/.cache/QtLocation/5.8/tiles/osm-<layer>`, at most 20 MB each); a dark theme runs them through `shaders/dark.frag` (built with `qsb` into `dark.frag.qsb`). The credits the services ask for are always on the map.
+`scripts/atlas.py` asks the services: through the bar's `elements/scripts/places.py`, Photon (komoot) for search as you type and Nominatim for "what's there" (at most one request a second, cached a day), and through `elements/scripts/routes.py`, Valhalla on FOSSGIS's server for routes by car, bike and on foot (turn by turn, in the bar's language), and Transitous for public transport. Every request names the app and its page (`elements/identity.json`), as their terms ask, and carries nothing about you but what you searched for or the route's two ends. The map is QtLocation's, with the layer's tiles, each from its makers' own server (free for light use, their credit always on the map). A map's tile source can't change once it's made, so another layer makes the map anew, where it was. The themed Standard layer is MapLibre's (a plugin of QtLocation's): `scripts/atlas.py style` fetches OpenFreeMap's style ("liberty") at most once a week into `~/.cache/ostrobar/atlas/`, and `scripts/mapstyle.py` gives every layer of it a colour from the theme, by what it draws (water, land, roads, labels), into a file of its own there; the map loads that file, and is made anew for another theme. The relief and the picture fills are left out (they can't follow a theme). MapLibre keeps its tiles in `~/.cache/QtLocation/5.8/tiles/maplibre/`. Each raster layer keeps its own tile cache (the standard one in QtLocation's own folder, the others beside it, `~/.cache/QtLocation/5.8/tiles/osm-<layer>`, at most 20 MB each); a dark theme runs them through `shaders/dark.frag` (built with `qsb` into `dark.frag.qsb`). The credits the services ask for are always on the map.

@@ -4,7 +4,7 @@
 {
     // the map for geo: links (a place opened anywhere, or shared from the phone) and geoclue (where am I)
     "setup": "scripts/setup.py",
-    "dependencies": ["python", "qt6-location"],
+    "dependencies": ["python", "qt6-location", "maplibre-native-qt"],
     "settings": {
         // the map's tiles: an address the tile numbers go after (z/x/y.png); OpenStreetMap's own by default
         // (fine for one person's use; their policy: no heavy use, the credit shown, which the map does)
@@ -19,6 +19,9 @@
         // the layers offered above the map, as chips (one, or none: no chips): "osm" standard, "topo"
         // terrain (OpenTopoMap), "cycle" cycling (CyclOSM), "transit" public transport (ÖPNVKarte), "hot"
         // humanitarian (HOT); each the free server of its makers, for light use, its credit on the map
-        "layers": ["osm", "topo", "cycle", "transit", "hot"]
+        "layers": ["osm", "topo", "cycle", "transit", "hot"],
+        // the standard layer in the theme's colours (OpenFreeMap's vector tiles, drawn by MapLibre: the
+        // package maplibre-native-qt); false, or MapLibre missing: OpenStreetMap's own tiles
+        "themed": true
     }
 }

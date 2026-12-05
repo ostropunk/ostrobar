@@ -23,7 +23,7 @@ Only the pills on your bar need theirs.
 
 | Pill | Packages | Set-up |
 |---|---|---|
-| [`atlas`](../../pills/atlas/README.md) | `python`, `qt6-location` | `pills/atlas/scripts/setup.py` |
+| [`atlas`](../../pills/atlas/README.md) | `python`, `qt6-location`, `maplibre-native-qt` | `pills/atlas/scripts/setup.py` |
 | [`battery`](../../pills/battery/README.md) | `upower` |  |
 | [`bluetooth`](../../pills/bluetooth/README.md) | `bluez`, `blueman` |  |
 | [`brightness`](../../pills/brightness/README.md) | `brightnessctl` |  |

@@ -31,6 +31,7 @@ CardPill {
     property int zoom: 14
     property string locate: "auto"
     property var layers: ["osm", "topo", "cycle", "transit", "hot"]
+    property bool themed: true
     Binding { target: Atlas; property: "locateMode"; value: root.locate }
     // the layers offered (the setting's, in Atlas.layers' order); one or none: no chips
     readonly property var layerChoice: Atlas.layers.filter(l => (root.layers ?? []).includes(l.id))
@@ -91,7 +92,35 @@ CardPill {
         });
         return plugins[l.id];
     }
-    readonly property var tilesPlugin: pluginFor(Atlas.currentLayer)
+    // the theme's colours on the map: MapLibre there (a plugin of QtLocation's, the package
+    // maplibre-native-qt), the setting on; the style made while the map is seen, again for another theme
+    Plugin { id: providers; name: "itemsoverlay" }      // (any plugin: it lists the ones installed)
+    readonly property bool hasVector: providers.availableServiceProviders.includes("maplibre")
+    function hex(c) { const h = v => ("0" + Math.round(v * 255).toString(16)).slice(-2); return "#" + h(c.r) + h(c.g) + h(c.b) }
+    readonly property string colours: JSON.stringify({
+        bg: hex(Theme.bgSolid), text: hex(Theme.text), textDim: hex(Theme.textDim), textSoft: hex(Theme.textSoft),
+        blue: hex(Theme.blue), green: hex(Theme.green), yellow: hex(Theme.yellow), orange: hex(Theme.orange) })
+    readonly property bool wantsStyle: themed && hasVector && seen
+    onWantsStyleChanged: if (wantsStyle) Atlas.makeStyle(colours)
+    onColoursChanged: if (wantsStyle) Qt.callLater(() => Atlas.makeStyle(root.colours))
+    readonly property string vectorStyle: themed && hasVector ? Atlas.styleFile : ""
+    readonly property bool vectorNow: vectorStyle !== "" && Atlas.layer === "osm"
+    Binding { target: Atlas; property: "vector"; value: root.vectorNow }
+    readonly property var tilesPlugin: vectorNow ? vectorFor(vectorStyle) : pluginFor(Atlas.currentLayer)
+    // one plugin a style (a theme): made once, kept while the bar runs (a map may still hold the last one)
+    function vectorFor(file) {
+        const key = "vector|" + file;
+        if (!plugins[key]) plugins[key] = vectorComp.createObject(root, { style: "file://" + file });
+        return plugins[key];
+    }
+    Component {
+        id: vectorComp
+        Plugin {
+            property string style
+            name: "maplibre"
+            PluginParameter { name: "maplibre.map.styles"; value: style }
+        }
+    }
     Component {
         id: tilesComp
         Plugin {
@@ -123,7 +152,7 @@ CardPill {
             width: parent.width - Theme.px(20); height: parent.height - y - Theme.px(30)
             tilePlugin: root.tilesPlugin
             maxZoom: Atlas.currentLayer.max
-            darkTiles: root.darken
+            darkTiles: root.darken && !root.vectorNow      // (the theme's own colours: nothing to darken)
             startZoom: Atlas.route ? 12 : 14
             interactive: false
         }
@@ -392,7 +421,7 @@ CardPill {
             width: full.width - x - Theme.px(12); height: full.height - y - Theme.px(12)
             tilePlugin: root.tilesPlugin
             maxZoom: Atlas.currentLayer.max
-            darkTiles: root.darken
+            darkTiles: root.darken && !root.vectorNow      // (the theme's own colours: nothing to darken)
             startZoom: root.zoom
             home: Atlas.place ?? Atlas.you
         }

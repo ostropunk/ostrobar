@@ -5,16 +5,18 @@
   "about": "a map of OpenStreetMap, search, routes by car, bike, on foot and by public transport; places sent on and shown.",
   "dependencies": [
    "python",
-   "qt6-location"
+   "qt6-location",
+   "maplibre-native-qt"
   ],
   "settings": [
    "darken",
    "layers",
    "locate",
+   "themed",
    "tiles",
    "zoom"
   ],
-  "kB": 70,
+  "kB": 80,
   "setup": "scripts/setup.py"
  },
  "battery": {

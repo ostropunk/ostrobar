@@ -49,6 +49,7 @@ identifier, no tracking cookie.
 | Service | Run by | Receives | When |
 |---|---|---|---|
 | tile.openstreetmap.org | OpenStreetMap Foundation | which map squares you look at | while the map is on screen |
+| tiles.openfreemap.org | OpenFreeMap | which map squares you look at, the map's style (once a week), its fonts and symbols | while the map is on screen, in the theme's colours (MapLibre installed) |
 | tile.opentopomap.org | OpenTopoMap | which map squares you look at | while the map shows the Terrain layer |
 | a.tile-cyclosm.openstreetmap.fr | OpenStreetMap France (CyclOSM) | which map squares you look at | while the map shows the Cycling layer |
 | tile.memomaps.de | memomaps.de (ÖPNVKarte) | which map squares you look at | while the map shows the Public transport layer |
@@ -59,7 +60,7 @@ identifier, no tracking cookie.
 | api.transitous.org | Transitous | a route's start and end, and the time | a route by public transport |
 
 A route starts where you are: geoclue's answer, else your home, else the bar's place. The map's
-links (www.openstreetmap.org, transitous.org, nominatim.org, and the layers' credits: opentopomap.org,
+links (www.openstreetmap.org, transitous.org, nominatim.org, and the layers' credits: openfreemap.org, www.openmaptiles.org, opentopomap.org,
 www.cyclosm.org, www.openstreetmap.fr, memomaps.de, www.hotosm.org) open in your browser only when you
 click them.
 

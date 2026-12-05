@@ -66,6 +66,11 @@ lasting decision gets a line here when it's made; the rules that follow from the
   the code contacts is named in [privacy.md](../reference/privacy.md), checked by a test.
 - **Dark maps are darkened OSM tiles** (2026-12-02, a shader): the dark basemaps that looked right
   started requiring an API key.
+- **The map in the theme's colours is vector tiles, recoloured on your computer** (2026-12-05):
+  MapLibre (BSD-2, in Arch's repos) draws OpenFreeMap's tiles (free, no key) with its style, fetched
+  and given the theme's colours by layer kind on the computer; the style isn't shipped with the bar.
+  A shader alone only tints pictures and never matches a theme. Without MapLibre the darkened OSM
+  tiles above stay; the other layers are always their makers' pictures.
 
 ## Accessibility
 
