@@ -57,6 +57,7 @@ CardPill {
             Glyph {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Brightness.screen ? root.screenPct + " %" : Theme.icon("keyboardLight")
+                steadyDigits: true      // (still while you scroll it)
                 color: Theme.text
                 icon: !Brightness.screen
             }

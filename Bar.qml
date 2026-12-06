@@ -432,7 +432,7 @@ PanelWindow {
         let same = 0;
         while (same < Math.min(keys.length, stepKeys.length) && keys[same] === stepKeys[same]) same++;
         stepKeys = keys;
-        taken = Math.min(taken, same); saved = saved.slice(0, taken); applyGiveWay();
+        taken = Math.min(taken, same); saved = saved.slice(0, taken); flapped = ({}); applyGiveWay();
     }
     // an optional pill coming up (cava, as music starts) where the bar has no room for it: it stays
     // away instead of showing for a moment and pushing a box into the second row
@@ -456,18 +456,26 @@ PanelWindow {
     // the room step i would take back now: a moved box's width as it is (and its gap), an optional pill's
     // whole width; a shrink, what it saved when taken. (Not what a move saved when it was taken: pills
     // still loading are wide for a moment, the departures' "SL …", and a step taken then never fit back.)
+    // A move that had to be taken again right after it came back (a box narrower in the second row than in
+    // its own: the window title, 20 px there, 190 here) counts what it saved instead, else the bar would
+    // move it back and forth for ever. Forgotten when the steps or the bar's width change.
     function giveBack(i) {
         const st = giveWay[i];
         if (!st) return 0;
         if (st.yieldPill) return st.yieldPill.naturalWidth ?? (saved[i] ?? 0);
-        if (st.move) return st.move.reduce((w, b) => w + (b.boxPills.some(p => p.shown) ? b.tabsWidth + Theme.boxGap : 0), 0);
+        if (st.move) {
+            const now = st.move.reduce((w, b) => w + (b.boxPills.some(p => p.shown) ? b.tabsWidth + Theme.boxGap : 0), 0);
+            return flapped[i] ? Math.max(now, saved[i] ?? 0) : now;
+        }
         return saved[i] ?? 0;
     }
+    property var flapped: ({})              // step → true: it came back and had to go again at once
+    property var backAt: ({})               // step → when it last came back (ms)
     // the rows' widths follow a step at the next frame (Row lays out then), and a pill shrinks away in
     // Theme.anim: after a step, wait for the need to change, then 120 ms to settle; else 400 ms
     function settle(ms) { fitTimer.interval = ms; fitTimer.restart() }
     onNeedChanged: settle(120)
-    onWidthChanged: settle(120)
+    onWidthChanged: { flapped = ({}); settle(120) }      // (another width: every step on trial again)
     Timer {
         id: fitTimer
         interval: 120
@@ -478,12 +486,20 @@ PanelWindow {
                 stage.needBefore = 0;
             }
             if (stage.need > win.along && stage.taken < stage.giveWay.length) {
+                // (back less than 3 s ago: it flaps; from now on it comes back only for what it saves)
+                if (Date.now() - (stage.backAt[stage.taken] ?? 0) < 3000)
+                    stage.flapped = Object.assign({}, stage.flapped, { [stage.taken]: true });
                 stage.needBefore = stage.need; stage.taken++; stage.applyGiveWay(); stage.settle(400);
             } else if (stage.taken > 0) {
                 // back as many steps at once as the room they saved fits (a wider screen: all at once)
                 let n = stage.taken, room = win.along - stage.need - 24;
                 while (n > 0 && room >= stage.giveBack(n - 1)) { room -= stage.giveBack(n - 1); n-- }
-                if (n < stage.taken) { stage.taken = n; stage.saved = stage.saved.slice(0, n); stage.applyGiveWay(); stage.settle(400) }
+                if (n < stage.taken) {
+                    const at = Object.assign({}, stage.backAt);
+                    for (let k = n; k < stage.taken; k++) at[k] = Date.now();
+                    stage.backAt = at;
+                    stage.taken = n; stage.saved = stage.saved.slice(0, n); stage.applyGiveWay(); stage.settle(400);
+                }
             }
             // every step taken and still too wide: the bar scrolls
             stage.scrolling = stage.need > win.along && stage.taken >= stage.giveWay.length;

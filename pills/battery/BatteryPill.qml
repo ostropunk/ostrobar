@@ -58,6 +58,7 @@ CardPill {
         Glyph {
             anchors.verticalCenter: parent.verticalCenter
             text: Battery.known ? Battery.pct + " %" : "–"
+            steadyDigits: true
             color: Battery.low ? Theme.error : Theme.text
         }
     }

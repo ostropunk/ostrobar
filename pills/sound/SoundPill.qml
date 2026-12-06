@@ -234,6 +234,7 @@ CardPill {
                 visible: root.level
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.muted ? "0 %" : Math.round(root.vol * 100) + " %"
+                steadyDigits: true      // (still while you scroll it)
                 color: Theme.text
             }
         },

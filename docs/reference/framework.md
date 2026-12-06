@@ -479,6 +479,10 @@ In `elements/`, used by `PillBox`; useful on their own for something that isn't 
   width: a Nerd Font icon often reaches past its advance on one side, a letter has side bearings,
   which made a pill's room uneven. Any text: words, other scripts, emoji, a fallback font's glyphs.
   In the bar's font and size already; `icon: true` for an icon (`Theme.iconSize`).
+  `steadyDigits: true` for a number that changes by itself (a time, a date, a countdown, a level): it
+  keeps the width of its widest digits and sits in the middle of it, so the pills beside it don't move
+  as the digits change (ink widths differ by digit, in a monospaced font too). A change in how many
+  digits there are still changes the width.
   `InkText` is the same without the bar's font (anywhere text must sit exactly). A pill fitting its
   content gets `tabInset` on both sides. `tests/layout_test.py` fails on a plain `Text` in a tab.
 - **A card's top row**: `CardHeading { pill: root; text: … }`, the title, and

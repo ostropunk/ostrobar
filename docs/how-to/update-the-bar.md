@@ -18,8 +18,9 @@ new in it:
 4. Once it's back, a notification "ostrobar was updated" lists what came in; its **What's new** opens
    the same window. You get this one after a `git pull` by hand too.
 
-Each new version is told once. Closing the notification leaves it for later: the next newer version
-is told again, and you can always update yourself (below).
+Each new version is told once while the bar runs. Closing the notification leaves it for later: the
+next time the bar starts (a login, a restart) it tells you again, and you can always update yourself
+(below).
 
 If the update doesn't go through, a notification says why, and the bar stays on the version it had.
 

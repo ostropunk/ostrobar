@@ -6,7 +6,8 @@ import Quickshell.Io
 // About two minutes after the bar starts, then every 12 hours, elements/scripts/barupdate.sh asks the
 // git repository the bar was installed from (its folder's upstream) whether there's anything new. Each
 // new version is told once, in a notification with Update: a fast-forward to it, then the bar starts
-// again. Nothing on a folder that isn't a git checkout or follows no branch, and nothing by itself on
+// again. A bar started again without updating tells it again at its first check, in the old one's place
+// (that one's buttons ended with the bar that showed it). Nothing on a folder that isn't a git checkout or follows no branch, and nothing by itself on
 // one with changes or commits of its own (the notification says to update it by hand).
 // Config "checkUpdates": false turns it off. Each check asks the server (GitHub for most): it sees your
 // address, as any `git pull` does; nothing else is sent.
@@ -29,6 +30,16 @@ Scope {
     property var subjects: []               // what's new: the changelog's headlines, or the commits' subjects
     property string message: ""             // why a check failed
     property bool loud: false               // this check was asked for: tell its result whatever it is
+    property bool toldThisRun: false        // the update waiting was told since the bar started
+    // that notification's id, to replace it rather than add one: kept across a reload (the notification
+    // server keeps its notifications and ids then), not a restart (a new server numbers from 1 again, and
+    // an old id could be another app's notification by then)
+    property alias notice: kept.notice
+    PersistentProperties {
+        id: kept
+        reloadableId: "barUpdates"
+        property int notice: 0
+    }
 
     StateFile {
         name: "barupdates.json"
@@ -145,17 +156,22 @@ Scope {
     function tell() {
         const title = L.t("ostrobar has an update");
         if (state === "behind" || state === "changed") {
-            // each new version once, unless asked
-            if (!loud && saved.told === upstream) return;
+            // each new version once a run of the bar, unless asked: told before this run (the bar started
+            // or reloaded since), the notification shown has lost its buttons (they were the old run's
+            // notify-send), so it's told again (after a reload in that one's place: notice)
+            if (!loud && saved.told === upstream && toldThisRun) return;
             saved.told = upstream;
+            toldThisRun = true;
             // (the changelog's headlines, or the commits' first lines: in English, as they're written)
             const what = bullets(subjects);
             // with changes of its own: What's new only (updating is for whoever made them)
             const own = state === "changed";
             ask.command = ["notify-send", "-a", "ostrobar", "-p", "-i", "system-software-update"]
+                .concat(root.notice > 0 ? ["-r", String(root.notice)] : [])
                 .concat(own ? [] : ["-A", "update=" + L.t("Update")])
                 .concat(["-A", "news=" + L.t("What's new"), title,
                          own ? what + "\n\n" + L.t("ostrobar's folder has changes of its own, so it isn't updated by itself: git pull in %1", Quickshell.shellDir) : what]);
+            ask.running = false;            // (one still waiting: this one takes its place)
             ask.running = true;
         } else if (loud) {
             note(state === "current" ? L.t("ostrobar is up to date")
@@ -171,7 +187,8 @@ Scope {
         id: ask
         stdout: SplitParser {
             onRead: line => {
-                if (line.trim() === "update") root.update();
+                if (/^\d+$/.test(line.trim())) root.notice = Number(line.trim());    // (-p: its id, first)
+                else if (line.trim() === "update") root.update();
                 else if (line.trim() === "news") root.showNews("HEAD", root.upstream, root.state === "behind");
             }
         }

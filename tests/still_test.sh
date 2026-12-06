@@ -9,7 +9,11 @@ SCR=$(main_screen)
 snap() { ipc bar pills | python3 -I -c '
 import json, sys
 print(json.dumps([p for p in json.load(sys.stdin) if p["screen"] == sys.argv[1]]))' "$SCR"; }
-rest; sleep 1
+# until the bar stands still: two snapshots alike, 0.2 s apart (at most ~4 s). A closed card can leave
+# the rows settling for a moment (a crowded bar's give-way steps: a box to the second row and back, a
+# pill shrinking), and a "before" taken then saw a move that wasn't the card's
+settle() { local a b; a=$(snap); for _ in $(seq 1 20); do sleep 0.2; b=$(snap); [ "$a" = "$b" ] && break; a=$b; done; }
+rest; sleep 1; settle
 BEFORE=$(snap)
 mapfile -t PILLS < <(python3 -I -c '
 import json, sys
@@ -49,7 +53,7 @@ if me:   # its card under it: over the middle of the pill (at the edge of the sc
         moved.append("its card at %d–%d, not under it (%d–%d)" % (c["x"], c["x"] + c["width"], p["x"], p["x"] + p["width"]))
 if moved: print("FAIL %s open: moved %s" % (t, ", ".join(moved))); sys.exit(1)
 print("ok   " + t)' "$t" "$BEFORE" "$SNAPS" || fail=1
-    rest; sleep 0.8
+    rest; sleep 0.8; settle
 done
 [ ${#PILLS[@]} -gt 0 ] || { echo "no pills with a hover card found"; exit 1; }
 exit $fail

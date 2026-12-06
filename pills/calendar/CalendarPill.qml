@@ -37,6 +37,7 @@ CardPill {
         id: dateText
         y: Math.round((parent.height - implicitHeight) / 2)
         text: Theme.icon("calendar") + " " + DateTime.date(clock.date, root.dateTime, root.compact)   // compact: no year
+        steadyDigits: true      // (the same width every day)
         color: root.tabHovered || root.mode !== 0 ? Theme.accent : Theme.text
         Behavior on color { ColorAnimation { duration: Theme.ms(120) } }
     }

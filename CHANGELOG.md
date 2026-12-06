@@ -4,6 +4,16 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **The update notice after a restart**: when the bar started again before you pressed Update, the
+  notification it had shown kept its buttons but they did nothing. The bar now tells you again, with
+  working buttons; asked twice in one run, the new notice takes the old one's place.
+- **No more flicker on a crowded bar**: on a screen just too narrow for the rows, the window title
+  could move to the second row and back about twice a second, the pills around it with it (it's
+  narrower there than in its own row, so it seemed to fit back). A box that has to go again right
+  after it came back now waits until there's room for all it saved.
+- **Steady numbers on the bar**: a pill's width followed the ink of its digits, so the pills beside
+  the clock, the date, a running timer, the system pill's percentages, battery, sound and brightness
+  could move a pixel as the digits changed. They now keep the width of their widest digits.
 - **The map light or dark**: chips above the map (Auto, Light, Dark) draw it light or dark whatever
   the theme. The other kind uses the scheme's own light or dark colours, or colours made from the
   theme's when it has none.

@@ -112,6 +112,12 @@ depend on where a pill happens to sit.
 - **Screenshots shown scaled down.** Don't read positions off a wide screenshot. Use `pill`, or
   crop and zoom.
 - **After a restart**, the window title is empty until a window gets focus.
+- **A crowded bar settles.** On a narrow screen, a card closing or a pill's text changing can make
+  the give-way steps move a box to the second row and back, or shrink a pill, over a short
+  animation. Measure positions once two snapshots in a row agree (`still_test.sh`'s `settle`),
+  not after a fixed wait.
+- **Ink widths differ by digit.** A pill's text is as wide as what it draws: "11:11" is narrower than
+  "10:00" in a monospaced font too. A number that changes by itself uses `Glyph`'s `steadyDigits`.
 
 **Keyboard navigation without key presses**: `ipc bar nav`, then `ipc bar navKey right|down|…`
 prints where it is (`calendar card button@1147,105 …`); `type:<text>` types into a field. Space and

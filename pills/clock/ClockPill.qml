@@ -44,12 +44,14 @@ CardPill {
         spacing: Theme.space(2)
         Glyph {
             text: Theme.icon("clock") + " " + DateTime.time(clock.date, root.dateTime)
+            steadyDigits: true      // (the pills beside it stay put as the minutes go by)
             color: root.tabHovered || root.mode === 2 ? Theme.accent : Theme.text
             Behavior on color { ColorAnimation { duration: Theme.ms(120) } }
         }
         Glyph {   // live countdown in the pill
             id: pillTimer
             visible: Countdown.active
+            steadyDigits: true      // (every second)
             // ringing, paused or running: each its own sign too, not only its colour
             text: (Countdown.finished ? Theme.icon("alarm") : Countdown.paused ? Theme.icon("pause") : Theme.icon("timer")) + " " + Countdown.fmt(Countdown.remaining)
             color: Countdown.finished ? Theme.error : Countdown.running ? Theme.success : Theme.warning
@@ -64,6 +66,7 @@ CardPill {
         Glyph {   // alarm set / snoozed / ringing
             id: pillAlarm
             visible: Alarm.next !== null || Alarm.ringing
+            steadyDigits: true
             // snoozed: the snooze sign, not only its colour
             text: (!Alarm.ringing && Alarm.next && Alarm.next.snoozeUntil > 0 ? Theme.icon("snooze") : Theme.icon("alarm")) + " "
                   + (Alarm.ringing ? Alarm.shownTime(Alarm.ringingAlarm, root.dateTime)

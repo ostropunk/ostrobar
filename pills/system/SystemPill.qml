@@ -53,6 +53,7 @@ CardPill {
                     text: modelData === "ram" ? Math.round(System.ram) + "%"
                         : modelData === "temp" ? root.deg(System.cpuTemp)
                         : Math.round(System.cpu) + "%"
+                    steadyDigits: true      // (every few seconds: the pills beside it stay put)
                     color: modelData === "ram" ? root.busy(System.ram)
                          : modelData === "temp" ? root.hot(System.cpuTemp) : root.cpuColor
                 }
