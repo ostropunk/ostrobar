@@ -18,6 +18,11 @@ ButtonPill {
     icon: Theme.icon("signal")
     iconColor: signalWin ? Theme.blue : Theme.textFaint
     count: unread
+    // Signal's own notifications: the count here shows them, so the bell leaves them out while this pill
+    // is on a bar (an extra: config "extras": { "signal.notices": true }). Signal Desktop's: desktop entry
+    // or app name "signal" (a phone's mirrored Signal says "Signal: …" in its title: not these)
+    Component.onCompleted: Share.accept("signal.notices", { types: [], label: () => L.t("Signal"), icon: "signal", view: true,
+                                                            claims: note => /^signal(-desktop)?$/i.test(note.entry) || /^signal$/i.test(note.app) })
     onClicked: {
         box?.closeAll();
         if (!signalWin) Quickshell.execDetached(["signal-desktop"]);

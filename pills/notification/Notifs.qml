@@ -220,7 +220,8 @@ Singleton {
                  summary: n.summary ?? "", body: n.body ?? "", urgency: n.urgency };
     }
     readonly property int historyMax: 100
-    function saveHistory() { historyFile.setText(JSON.stringify(all.slice(0, historyMax).map(snapshot), null, 1)) }
+    // (not those folded into another: the same news once)
+    function saveHistory() { historyFile.setText(JSON.stringify(all.filter(n => !foldedInto[n.id]).slice(0, historyMax).map(snapshot), null, 1)) }
     Timer { id: saveSoon; interval: 500; onTriggered: root.saveHistory() }
     onListChanged: saveSoon.restart()
 
@@ -258,6 +259,14 @@ Singleton {
             });
             const critical = n.urgency === NotificationUrgency.Critical;
             // a mode that keeps some back: held out of the bell, or just not popped up
+            // the same news as one already here (the phone's mail app and the bar's mail): one
+            // notification, the other folded into it: no popup, not in the bell, its app named on it
+            const twin = root.twinOf(n);
+            if (twin) {
+                const f = Object.assign({}, root.foldedInto); f[n.id] = twin.id; root.foldedInto = f;
+                const a = Object.assign({}, root.alsoFrom); a[twin.id] = (a[twin.id] ?? []).concat([n.appName || "?"]); root.alsoFrom = a;
+                return;
+            }
             if (root.modeRules && !(critical && root.criticalThrough)) {
                 root.heldMode = Modes.active;
                 if (!root.allowed(root.bellApps, n)) { root.held = root.held.concat([n]); root.missed = root.missed.concat([n]); return }
@@ -268,10 +277,41 @@ Singleton {
         }
     }
 
+    // ── shown elsewhere, or twice ──
+    // A pill on the bar that shows some notifications itself (the mail pill its new mail: a Share
+    // receiver's "claims", an extra such as "mail.notices") takes them out of the bell's list; their
+    // popup still comes, once. The same news from two apps within 10 minutes (the same sender line and
+    // subject: the phone's mail app and the bar's mail) is one notification: the second is folded
+    // into the first (no popup, not in the list; the first names its app and takes it along when
+    // dismissed).
+    function plainText(t) {
+        return String(t ?? "").replace(/<[^>]*>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"")
+            .replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&").replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").trim();
+    }
+    function noteOf(n) { return { app: n.appName ?? "", entry: n.desktopEntry ?? "", summary: plainText(n.summary), body: plainText(n.body) } }
+    function claimed(n) { return Share.claimedBy(noteOf(n)) !== "" }
+    property var foldedInto: ({})       // id → the id of the one it was folded into
+    property var alsoFrom: ({})         // id → the apps whose same news was folded into it
+    // what makes two the same news: the title (the sender) and the text's first line, in lower case,
+    // and also the title without an app's "Gmail: " in front (a phone's mirrored notifications)
+    function newsKeys(summary, body) {
+        const first = String(body ?? "").split(/\n/)[0].trim().toLowerCase(), t = String(summary ?? "").trim().toLowerCase();
+        if (!t || !first) return [];
+        const keys = [t + "\n" + first], m = /^[^:]{1,30}:\s*(.+)$/.exec(t);
+        if (m) keys.push(m[1] + "\n" + first);
+        return keys;
+    }
+    function sameNews(a, b) { const kb = newsKeys(b.summary, b.body); return newsKeys(a.summary, a.body).some(k => kb.includes(k)) }
+    function twinOf(n) {
+        const me = noteOf(n), now = Date.now();
+        return all.find(o => o !== n && o.id !== n.id && !foldedInto[o.id] && now - timeOf(o) < 600000 && sameNews(noteOf(o), me)) ?? null;
+    }
+
     // newest first: the live ones and those restored from before a restart
     readonly property var all: server.trackedNotifications.values.concat(restored).sort((a, b) => timeOf(b) - timeOf(a))
     // what the bell shows: all but those a mode holds back
-    readonly property var list: held.length ? all.filter(n => !held.includes(n)) : all
+    // (not what a pill on the bar shows itself, nor the same news a second time)
+    readonly property var list: all.filter(n => !held.includes(n) && !foldedInto[n.id] && !claimed(n))
     readonly property int count: list.length
 
     // ── popups: at most 4; more wait their turn (each stays popupSeconds), "+N" on the stack's edge ──
@@ -373,6 +413,11 @@ Singleton {
     function done(n) { if (!n.resident) dismiss(n); else unpop(n) }
     function dismiss(n) {
         unpop(n);
+        // what was folded into it goes with it
+        for (const id of Object.keys(foldedInto).filter(id => foldedInto[id] === n.id)) {
+            const o = all.find(x => String(x.id) === id);
+            if (o && o !== n) dismiss(o);
+        }
         if (n.restored) restored = restored.filter(r => r !== n);
         else n.dismiss();
     }

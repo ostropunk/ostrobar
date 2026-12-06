@@ -2,6 +2,11 @@
 // What it needs besides Quickshell, and its settings with their defaults. Change a setting
 // in config.json, not here: this pill has no settings yet.
 {
+    // what it gives other pills, the rules and you, each turned on in config.json "extras":
+    // { "signal.notices": true } (opt-in; ⚙ and the installer ask)
+    "extras": {
+        "signal.notices": "Signal's messages are left out of the notification list while the Signal pill is on the bar; their popups still show."
+    },
     "dependencies": ["signal-desktop", "hyprland"],
     "settings": {}
 }

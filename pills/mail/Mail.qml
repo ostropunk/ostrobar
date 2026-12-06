@@ -184,6 +184,10 @@ Singleton {
         function unlock(): void { root.unlock() }
     }
     // what it keeps about you, forgotten with ⚙ → Privacy → Forget everything (elements/Privacy.qml)
+    // its own new-mail notifications (mail.py's, desktop entry "ostrobar-mail"): the envelope shows them,
+    // so the bell leaves them out while it's on a bar (an extra: config "extras": { "mail.notices": true })
+    QtObject { Component.onCompleted: Share.accept("mail.notices", { types: [], label: () => L.t("Mail"), icon: "mail", view: true,
+                                                                     claims: note => note.entry === "ostrobar-mail" }) }
     QtObject { Component.onCompleted: Privacy.keeps("mail", () => L.t("the addresses learned from your mail, the pictures from it kept for a while"), () => { root.request("forget", {}, () => root.loadContacts()); root.contacts = [] }) }
 
 }

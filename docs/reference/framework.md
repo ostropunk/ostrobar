@@ -605,6 +605,8 @@ Share.accept("clock.alarm", { types: ["text/calendar"], label: () => L.t("Alarm"
     state: id => …,                  // "active", "done" (rung, used, past), "gone"; undefined: can't say
     withdraw: id => … })             // state and withdraw: optional
 //   view: true                     a receiver that opens its pill: offered only while the pill is on a bar
+//   claims: note => …              notifications the pill shows itself (note: { app, entry, summary, body });
+//                                  true leaves them out of the bell's list (Share.claimedBy; types: [])
 // a receiver keeps the ids it was sent beside what it made of them, in its own state file
 readonly property var ledger: Share.ledger("clock-share.json")
 ledger.remember(p.id, alarm.id); ledger.find(p.id); ledger.forget(p.id); ledger.idsOf(alarm.id)

@@ -261,7 +261,10 @@
   ],
   "settings": [],
   "kB": 140,
-  "setup": "scripts/setup.py"
+  "setup": "scripts/setup.py",
+  "extras": {
+   "mail.notices": "New mail is left out of the notification list while the envelope is on the bar; its popup still shows."
+  }
  },
  "music": {
   "description": "The playing track, from any player (rmpc/MPD, Spotify, a browser), as a yellow pill with the cover, a play button and the progress. Its card grows out of the pill.",
@@ -389,7 +392,10 @@
    "hyprland"
   ],
   "settings": [],
-  "kB": 10
+  "kB": 10,
+  "extras": {
+   "signal.notices": "Signal's messages are left out of the notification list while the Signal pill is on the bar; their popups still show."
+  }
  },
  "sound": {
   "description": "The volume. A red microphone beside its icon while an app records from the microphone (who: in the card).",

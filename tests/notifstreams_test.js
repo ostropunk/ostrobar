@@ -59,4 +59,15 @@ for (const dir of fs.readdirSync(path.join(__dirname, "..", "pills"))) {
     }
 }
 
+// the same news twice (folded into one): fixed examples
+const news = new Function(["plainText", "newsKeys", "sameNews"].map(fn).join("\n") + "return { plainText, newsKeys, sameNews };")();
+const same = (a, b) => news.sameNews({ summary: news.plainText(a[0]), body: news.plainText(a[1]) }, { summary: news.plainText(b[0]), body: news.plainText(b[1]) });
+check("the bar's mail and the phone's Gmail: the same", same(["Anna Berg", "Lunch on Friday?"], ["Gmail: Anna Berg", "Lunch on Friday?\nHi, are you free"]));
+check("case, spaces and markup don't matter", same(["anna  berg", "<b>Lunch</b> on friday?"], ["Anna Berg", "Lunch on Friday?"]));
+check("another subject: not the same", !same(["Anna Berg", "Lunch on Friday?"], ["Anna Berg", "Dinner on Friday?"]));
+check("another sender: not the same", !same(["Anna Berg", "Hi"], ["Bo Ek", "Hi"]));
+check("no text: never the same", !same(["Update", ""], ["Update", ""]));
+check("a colon that's part of the title still compares whole", same(["Re: plans", "See you"], ["Re: plans", "See you"]));
+check("only the first line of the text counts", same(["Bo Ek", "Photos\nfrom the trip"], ["Bo Ek", "Photos\n3 attachments"]));
+
 process.exit(bad ? 1 : 0);

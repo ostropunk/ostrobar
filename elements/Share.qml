@@ -119,6 +119,20 @@ Singleton {
         const r = receivers[id];
         return !!r && !off(id) && (!(r.view || r.shows) || r.builtIn || Config.onBar(id.split(".")[0]));
     }
+    // ── claims: notifications a pill shows itself (its receiver's "claims": note → true), so the bell
+    // leaves them out (pills/notification/Notifs.qml). note: { app, entry (desktop entry), summary, body
+    // (plain text) }. Only while the extra is on and, with "view", its pill on a bar. The first that
+    // claims it, or "" ──
+    function claimedBy(note) {
+        changes;
+        for (const id of Object.keys(receivers)) {
+            const r = receivers[id];
+            if (typeof r.claims !== "function" || off(id)) continue;
+            if (r.view && !Config.onBar(id.split(".")[0])) continue;
+            try { if (r.claims(note) === true) return id } catch (e) { console.warn(`Share: ${id}'s claims: ${e}`) }
+        }
+        return "";
+    }
     // who takes a type; with `from` (the asking pill): where it sent that type last comes first
     function targets(type, except, from) {
         changes;
@@ -233,7 +247,7 @@ Singleton {
         const rs = Object.keys(receivers).sort().map(id => {
             const r = receivers[id];
             return { id: id, label: name(r), icon: r.icon ?? "", takes: r.types ?? [], answers: Object.keys(r.answers ?? {}),
-                     state: !!r.state, withdraw: !!r.withdraw, shows: !!r.shows, builtIn: !!r.builtIn, on: !off(id) };
+                     state: !!r.state, withdraw: !!r.withdraw, shows: !!r.shows, claims: typeof r.claims === "function", builtIn: !!r.builtIn, on: !off(id) };
         });
         return {
             receivers: rs,

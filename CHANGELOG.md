@@ -4,6 +4,10 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Notifications once**: the same news from two apps (your phone's mail app and the bar's mail) is
+  one notification, "also from" the other. With the extras `mail.notices` and `signal.notices` on,
+  the bell's list leaves out what the mail and Signal pills on the bar show themselves; the popup
+  still comes.
 - **Place the notification streams by hand**: ⚙ All settings → Pills → notification → *Place on the
   screen*: a card for each stream, dragged or moved with the keys, saved with Enter.
 - **Launcher**: on the emoji and symbol tabs, ←/→ move the cursor in the text again; ↓ goes into the

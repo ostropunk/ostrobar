@@ -110,7 +110,9 @@ Rectangle {
         x: Theme.px(60); y: Theme.px(10)
         width: parent.width - x - Theme.px(40) - timeText.implicitWidth
         elide: Text.ElideRight
-        text: nc.n?.appName || "?"
+        // and the apps whose same news was folded into it (Notifs.qml "shown elsewhere, or twice")
+        readonly property var also: nc.n ? (Notifs.alsoFrom[nc.n.id] ?? []) : []
+        text: (nc.n?.appName || "?") + (also.length ? "  ·  " + L.t("also from %1", also.join(", ")) : "")
         color: Theme.textDim
         font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
     }
