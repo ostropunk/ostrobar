@@ -4,6 +4,8 @@
 // its settings with their defaults. Change a setting in config.json, not here:
 // { "capture": { "shotFolder": "~/Pictures/Screenshots" } }.
 {
+    // what it gives without the pill on the bar, kept for its services (config.json "services")
+    "service": { "backends": ["Capture"], "gives": "Screenshots, recordings and replays by key (ipc call capture …)." },
     // satty (editing a screenshot) is used when it's installed
     "dependencies": ["hyprshot", "grim", "slurp", "hyprpicker", "wl-clipboard", "gpu-screen-recorder", "jq", "libnotify", "xdg-user-dirs", "xdg-utils"],
     // live streaming's address and key, kept in the Secret Service (optional: Enter skips it)

@@ -8,12 +8,13 @@ import Quickshell.Hyprland
 // commented out; the older name "themeRules" is read too). A rule has a time and sets any of:
 //   { "from": "sunset", "to": "sunrise", "variant": "dark" }      the current scheme's dark variant
 //   { "from": "22:00", "to": "06:30", "theme": "nord/dark" }       a whole theme
-//   { "from": "23:00", "to": "07:00", "dnd": true }                do not disturb (the notification pill)
+//   { "from": "23:00", "to": "07:00", "dnd": true }                do not disturb (who takes "do-not-disturb": the notification pill)
 //   { "from": "sunset", "to": "sunrise", "nightLight": 3500 }      a warmer screen, in kelvin (hyprsunset)
 //   { "weather": "snow", "wallpaper": "~/Pictures/snow/" }            a wallpaper (a file, or a folder)
 // Besides its time, a rule can ask for a "season" (spring, summer, autumn, winter: by the month at the
 // bar's place, flipped south of the equator) and the "weather" (clear, partly, cloudy, fog, rain,
-// sleet, snow, thunder: from the weather pill's hook; without that pill a weather rule never holds),
+// sleet, snow, thunder: Share's "weather" question, which the weather pill answers, on the bar or kept
+// for its services (config.json "services"); without it a weather rule never holds),
 // each a word or a list. A rule without "from" / "to" holds all day while its conditions do.
 // "from" / "to": "HH:MM", "sunrise" or "sunset" (at the bar's place, Location.qml, worked out here, no
 // network), with an offset if you like: "sunset-30m", "sunrise+1h". A rule whose "to" is before its
@@ -129,9 +130,21 @@ Singleton {
     }
     readonly property var seasons: ["spring", "summer", "autumn", "winter"]
     readonly property var weathers: ["clear", "partly", "cloudy", "fog", "rain", "sleet", "snow", "thunder"]
-    property string weatherNow: ""          // from the weather pill's hook
+    // the weather now: Share's "weather" question (the weather pill answers it, on the bar or kept for its
+    // services: config.json "services"), asked only while a rule asks for the weather; asked again once
+    // Share's answer is 15 min old. What's known stays while a new answer is coming.
+    property string weatherNow: ""
+    property string weatherQ: ""
     function weatherRead() {
-        weatherNow = Hooks.has("weather.condition") ? (Hooks.call("weather.condition") || "") : "";
+        if (!rules.some(r => r.weather !== undefined)) { weatherQ = ""; weatherNow = ""; return }
+        weatherQ = Share.ask("weather", {});
+        weatherHeard();
+    }
+    function weatherHeard() {
+        if (!weatherQ) return;
+        const a = Share.answers(weatherQ).find(x => x.answer?.condition);
+        if (a) weatherNow = a.answer.condition;
+        else if (!Share.waiting(weatherQ)) weatherNow = "";     // nobody answers: no weather
     }
     // a rule's "season" / "weather": "" when it asks for neither, what holds ("winter|snow") when they
     // hold, null when they don't
@@ -156,12 +169,12 @@ Singleton {
     }
 
     function check() {
-        weatherRead();
         if (!on) {
             current = null; dndRule = null; nightRule = null; wallRule = null; Theme.ruleWallpaper = "";
             nightBack();                // off: the screen back to normal
             return;
         }
+        weatherRead();
         const now = Date.now();
         rules.forEach((r, i) => {
             if (!r.variant && !r.theme && r.dnd === undefined && r.nightLight === undefined && r.wallpaper === undefined)
@@ -197,8 +210,9 @@ Singleton {
         Theme.ruleStamp = stamp;
     }
 
-    // ── do not disturb: on when a rule's time starts, off when it ends (through the notification
-    // pill's hook; without that pill, nothing) ──
+    // ── do not disturb: on when a rule's time starts, off when it ends (sent through Share as
+    // "do-not-disturb" to whoever takes it: the notification pill, on the bar or kept for its services;
+    // without one, nothing) ──
     function checkDnd(now) {
         if (!rules.some(r => r.dnd !== undefined)) { dndRule = null; return }
         dndRule = find(now, r => r.dnd !== undefined);
@@ -206,9 +220,10 @@ Singleton {
         if (!stateRead || stamp === state.dndStamp) return;
         // the first time, outside every rule's time: nothing to undo, a DND set by hand stays
         if (state.dndStamp === "" && stamp === "-") { state.dndStamp = stamp; return }
-        if (!Hooks.has("notifs.setDnd")) return;
+        const to = Share.targets("do-not-disturb");
+        if (!to.length) return;
         const want = dndRule ? dndRule.rule.dnd === true : false;
-        Hooks.call("notifs.setDnd", want);
+        for (const t of to) Share.send({ type: "do-not-disturb", data: want ? "on" : "off", label: L.t("do not disturb"), from: "rules" }, t.id);
         console.log(`rules: do not disturb ${want ? "on" : "off"}`);
         state.dndStamp = stamp;
     }
@@ -371,6 +386,13 @@ Singleton {
     onRulesChanged: later.restart()
     onOnChanged: later.restart()
     onLatChanged: later.restart()
-    // the weather changed (the weather pill's hook): check again
-    Connections { target: Hooks; function onChangesChanged() { const w = root.weatherNow; root.weatherRead(); if (root.weatherNow !== w) later.restart() } }
+    // an answer came, or who takes what changed (the weather changed; a do-not-disturb taker came): check again
+    Connections {
+        target: Share
+        function onChangesChanged() {
+            const w = root.weatherNow;
+            root.weatherHeard();
+            if (root.weatherNow !== w || root.on && state.dndStamp !== root.stampOf(root.dndRule)) later.restart();
+        }
+    }
 }

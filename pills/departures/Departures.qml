@@ -14,12 +14,14 @@ Singleton {
 
     // ───────── settings ─────────
     // the pill's settings (DeparturesConfig.json)
-    property string provider: "sl"
+    // its settings, read here (the same without the pill on the bar: config.json "services")
+    readonly property var settings: Config.settingsOf("departures")
+    readonly property string provider: settings.provider || "sl"
     // ── your home stop: the "stop" setting, { provider, id, tripId, name } (in your config; the ⌂ in
     // the card sets it, scripts/setup.py too; the pill's default is T-Centralen, SL). The board starts
     // there, and goes there again whenever the setting changes; a stop picked in the card holds until
     // then. A home stop of another provider is left for when that one's chosen. ──
-    property var stopSetting: ""
+    readonly property var stopSetting: settings.stop ?? ""
     readonly property var home: stopSetting && typeof stopSetting === "object" && stopSetting.id
                                 && (stopSetting.provider || provider) === provider ? stopSetting : null
     readonly property bool atHome: hasStop && home !== null && String(home.id) === cfg.stopId
@@ -163,7 +165,8 @@ Singleton {
                            legs: j.legs.map(l => ({ walk: l.walk, line: l.line, mode: l.mode, from: l.from, to: l.to,
                                                     start: l.dep, end: l.arr, shape: l.shape ?? [] })) });
     }
-    Component.onCompleted: Share.accept("departures.trip", { types: ["geo"], label: () => L.t("Plan a trip"), icon: "tram",
+    // (view: it opens the pill on the trip, so only while the pill is on a bar; leave-by answers either way)
+    Component.onCompleted: Share.accept("departures.trip", { types: ["geo"], label: () => L.t("Plan a trip"), icon: "tram", view: true,
         receive: parcel => root.tripToPlace(parcel),
         answers: { "leave-by": (q, reply) => root.leaveBy(q, reply) } })
 
@@ -282,8 +285,10 @@ Singleton {
             }
         }
     }
+    // the board, while a departures pill is on a bar or a reminder waits on its departure (kept for its
+    // services alone, config.json "services": only what's asked, "leave-by")
     Timer {
-        running: true; repeat: true; triggeredOnStart: true
+        running: Config.onBar("departures") || root.reminders.length > 0; repeat: true; triggeredOnStart: true
         interval: 1000 * (root.watchers > 0 ? root.rates.open
                 : root.catchable && root.catchable.expected - root.now < 30 * 60000 ? root.rates.near : root.rates.far)
         onTriggered: root.refresh()

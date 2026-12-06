@@ -111,7 +111,7 @@ Singleton {
     // write to), under its own UID; queued, and quiet: nothing shows in the calendar's own form. The ids
     // it came with are kept (calendar-share.json): the same id again replaces that event, withdrawing it
     // deletes it, and state() says "done" once it's over.
-    property string defaultCalendar: ""
+    readonly property string defaultCalendar: Config.settingsOf("calendar").defaultCalendar ?? ""    // (read here: the same without the pill)
     readonly property var ledger: Share.ledger("calendar-share.json")
     Component.onCompleted: {
         Share.accept("calendar.add", { types: ["text/calendar"], label: () => L.t("Calendar"), icon: "calendar",

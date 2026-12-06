@@ -14,8 +14,9 @@ import qs.elements
 Singleton {
     id: root
 
-    property string helper: "auto"          // the pill's "helper" setting: auto, yay, paru, pikaur, none
-    property string terminal: ""            // the pill's "terminal" setting ("": the bar's, $TERMINAL)
+    readonly property var settings: Config.settingsOf("updates")     // (read here, not handed over by the pill)
+    readonly property string helper: settings.helper || "auto"      // auto, yay, paru, pikaur, none
+    readonly property string terminal: settings.terminal ?? ""      // "": the bar's, $TERMINAL
 
     readonly property string script: Quickshell.shellPath("pills/updates/scripts/updates.py")
     readonly property string statePath: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/ostrobar/updates.json"

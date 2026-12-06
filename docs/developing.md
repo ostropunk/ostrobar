@@ -103,8 +103,8 @@ setting, command and building block: [the reference](reference/).
   the right row while there are any; `ConfigBox` reports pills it can't make with `reportPill`),
   `Location.qml` (the bar's place), `Catalog.qml` (the themes and languages), `Rules.qml` (the theme, do not disturb and the night light by the clock or the sun), `Installs.qml` (your config following what's installed: watches `/var/log/pacman.log` without reading it, asks `commands/install.py --apps --status --tidy`, which takes removed apps out of `themeApps` and keeps `~/.local/state/ostrobar/apps.json`; notifications with actions for new apps and for pills whose packages are gone, and ⚙'s dot)
   and `SpecialWorkspaces.qml` (which special workspace each monitor shows), `Share.qml` (how
-  pills use each other: [Share](reference/framework.md#share)), `Hooks.qml` (two the rules use:
-  [hooks](reference/framework.md#hooks))
+  pills use each other: [Share](reference/framework.md#share)), `Services.qml` (pills as
+  [background services](reference/framework.md#background-services): config.json `"services"`)
 - `pills/<name>/`: one folder per pill, named as in `config.json`: `<Name>Pill.qml`,
   `<Name>Config.json` (dependencies, settings and their defaults), its backend singleton if it has
   one (`Mail.qml`, `Notifs.qml`, `Launcher.qml`, `Music.qml`, `Departures.qml`, `Weather.qml`, `Agenda.qml`,

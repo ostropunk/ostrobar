@@ -59,7 +59,7 @@ Singleton {
         return out;
     }
     readonly property var problems: {
-        const names = namesIn([data.bar, data.monitors, modeBars]);
+        const names = namesIn([data.bar, data.monitors, modeBars, data.services]);
         const own = Pillset.problems.map(p => problem(p.text, p.args, p.file, 0));       // your own pills
         const pills = pillReports.filter(r => names.has(r.type)).map(r => {
             const file = r.line ? userPath : defaultFile.path;
@@ -70,7 +70,12 @@ Singleton {
                 ? problem("The pill \"%1\" isn't downloaded in this install: left out", [r.type], file, r.line)
                 : problem("There's no pill \"%1\" (no folder pills/%1): left out", [r.type], file, r.line);
         });
-        return fileProblems.concat(valueProblems, own, pills);
+        // a pill in "services" that has none to keep (no "service" in its <Name>Config.json)
+        const at = Math.max(0, topLevelValue(userText, "services").start);
+        const idle = services.filter(p => !pillReports.some(r => r.type === p.type) && pillFiles[p.type]?.text() && !pillService(p.type))
+            .map(p => problem("The pill \"%1\" has no background services (\"services\"): left out", [p.type], userPath,
+                              "services" in own ? lineOf(userText, userText.indexOf(`"${p.type}"`, at)) : 0));
+        return fileProblems.concat(valueProblems, own, pills, idle);
     }
     readonly property bool showCheck: problems.length > 0
     property bool stale: false      // your file is broken now: what was read before it still holds
@@ -380,6 +385,7 @@ Singleton {
             ? (Object.keys(value).length ? "{ " + Object.keys(value).map(k => `${JSON.stringify(k)}: ${JSON.stringify(value[k])}`).join(", ") + " }" : "{}")
             : Array.isArray(value) && value.length && value.every(v => v && typeof v === "object")
             ? "[\n" + value.map(v => "        " + inline(v)).join(",\n") + "\n    ]"
+            : Array.isArray(value) ? inline(value)       // ["clock", { "weather": { … } }]
             : JSON.stringify(value);
         const out = withKey(src, key, json);
         if (out === src) return;
@@ -521,7 +527,7 @@ Singleton {
                 } else i = src[v] === "{" || src[v] === "[" ? v : vEnd;   // look inside a box's pills
             }
         };
-        for (const key of ["bar", "monitors"]) {
+        for (const key of ["bar", "monitors", "services"]) {
             const at = topLevelValue(src, key);
             if (at.start >= 0) scan(at.start, at.end);
         }
@@ -753,6 +759,34 @@ Singleton {
             out[e.key] = { note: lines.filter(l => !listed || !/^"([^"]*)"\s{2,}/.test(l)).join(" "), options: listed ? options : [] };
         }
         return out;
+    }
+    // what a pill gives the bar, other pills and you without being on the bar: its <Name>Config.json
+    // "service" ({ "backends": ["Weather"], "gives": ["…"] }), null if nothing (elements/Services.qml)
+    function pillService(type) {
+        pillSettings(type);
+        const text = pillFiles[type]?.text() ?? "";
+        return text ? (parse(text, {}, `pills/${type}/${pillName(type)}Config.json`).service ?? null) : null;
+    }
+    // the pills whose services run without them on the bar (config.json "services", elements/Services.qml):
+    // [{ type, props }], each written like in a row: "weather" or { "weather": { "provider": "metno" } }
+    readonly property var services: { const l = data.services; return Array.isArray(l) ? l.map(pill).filter(p => p.type) : [] }
+    function isService(type) { return services.some(p => p.type === type) }
+    function onBar(type) { return pillsOnBar().some(p => p.type === type) }
+    // a pill's entry: where it's first on the bar, else in "services"; null: in neither
+    function pillEntry(type) { return pillsOnBar().find(p => p.type === type) ?? services.find(p => p.type === type) ?? null }
+    // a pill's settings as its backend sees them: the defaults (<Name>Config.json) with yours over them,
+    // from its entry. A backend reads them itself, so they hold without the pill on the bar too:
+    //     readonly property var settings: Config.settingsOf("weather")
+    function settingsOf(type) { revision; return Object.assign({}, pillSettings(type), pillEntry(type)?.props ?? {}) }
+    // keep a pill's services without it on the bar, or stop (on: false): its entry in "services" added
+    // or taken out; added with the settings it has on the bar
+    function setService(type, on) {
+        if (on === isService(type)) return;
+        const list = Array.isArray(data.services) ? data.services : [];
+        const keep = list.filter(e => (typeof e === "string" ? e : Object.keys(e ?? {})[0]) !== type);
+        const props = pillsOnBar().find(p => p.type === type)?.props ?? {};
+        const next = on ? keep.concat([Object.keys(props).length ? { [type]: props } : type]) : keep;
+        setValue("services", next.length || Array.isArray(defaults.services) && defaults.services.length ? next : null);
     }
     // every pill on the bar (all monitors, both edges), once each: [{ type, props }] (its settings
     // where it's first)

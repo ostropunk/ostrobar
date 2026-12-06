@@ -58,8 +58,6 @@ CardPill {
     property int evEnd: 10 * 60
     property string evCalendar: ""
     property string defaultCalendar: ""       // setting: the calendar a new event goes in ("": the first one)
-    onDefaultCalendarChanged: Agenda.defaultCalendar = defaultCalendar    // (shared events go there too)
-    Component.onCompleted: Agenda.defaultCalendar = defaultCalendar
     property int alarmBefore: 15              // setting: an event sent on rings that many minutes before it starts
     // an event as an iCalendar parcel (Share.event), for Send to… (the clock's alarm, the phone): one with
     // a time only (an all-day one has no time to ring at); a repeating one's day gets its own UID

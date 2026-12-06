@@ -12,7 +12,7 @@ const path = require("path");
 
 const root = path.join(__dirname, "..");
 const src = fs.readFileSync(path.join(root, "elements/Share.qml"), "utf8");
-const wanted = ["hash", "validFrom", "newId", "idOf", "own", "remember", "targets", "send", "state", "withdraw", "ask", "answers", "waiting"];
+const wanted = ["hash", "validFrom", "newId", "idOf", "own", "remember", "open", "targets", "send", "state", "withdraw", "ask", "answers", "waiting"];
 let code = "";
 for (const name of wanted) {
     const start = src.indexOf(`    function ${name}(`);
@@ -28,13 +28,15 @@ let receivers = {}, changes = 0, asked = {};
 const lastUsed = { items: {} };
 const askKeep = 15 * 60000, askWait = 30000, questions = ["leave-by"];
 const root = null;
+const Config = { onBar: pill => onBar.includes(pill) };
 const askTimer = { createObject: (p, o) => { const t = { reply: o.reply, start() {} }; timers.push(t); return t } };
 const later = [];
 const Qt = { callLater: f => later.push(f) };
 const console = { warn: () => {} };
 `;
-const S = new Function("timers", env + code + `return { ${wanted.join(", ")},
-    set receivers(r) { receivers = r }, get asked() { return asked }, run() { while (later.length) later.shift()() } };`)(timers);
+const onBar = ["atlas", "departures"];         // the pills on the bar (Config.onBar)
+const S = new Function("timers", "onBar", env + code + `return { ${wanted.join(", ")},
+    set receivers(r) { receivers = r }, get asked() { return asked }, run() { while (later.length) later.shift()() } };`)(timers, onBar);
 
 let bad = 0;
 function check(name, ok, detail) {
@@ -127,6 +129,27 @@ oldReply([{ mode: "transit", leave: 3, duration: 60, label: "" }]);
 check("ask: an answer to the question before it was asked anew is dropped", S.answers(k3).length === 0, S.answers(k3));
 check("ask: an unknown question isn't asked", S.ask("nonsense", {}) === "");
 
+// 3b. a receiver that opens its pill ("view", "shows") takes things only while the pill is on a bar (a
+// pill kept for its services alone has nothing to open); its answers hold either way
+let viewed = 0;
+S.receivers = {
+    "departures.trip": { types: ["geo"], view: true, receive: p => { viewed++; return "" },
+                         answers: { "leave-by": (q, reply) => reply([{ mode: "transit", leave: 1, duration: 60, label: "" }]) } },
+    "atlas.show": { types: ["geo"], shows: true, receive: p => "" },
+    "phone.send": { types: ["geo"], receive: p => "" }
+};
+onBar.splice(0, onBar.length, "atlas");          // departures kept for its services only
+check("view: a pill not on the bar isn't offered", S.targets("geo").map(t => t.id).join() === "atlas.show,phone.send", S.targets("geo"));
+check("view: nor sent to", S.send({ type: "geo", data: "geo:1,2", from: "calendar" }, "departures.trip") === null && viewed === 0);
+const kv = S.ask("leave-by", { to: "geo:1,2", arrive: 5 });
+S.run();
+check("view: its answers hold", S.answers(kv).length === 1, S.answers(kv));
+onBar.push("departures");
+check("view: on the bar, offered again", S.targets("geo").some(t => t.id === "departures.trip"));
+onBar.splice(0, onBar.length);
+check("view: a receiver without it takes things whatever is on the bar", S.targets("geo").map(t => t.id).join() === "phone.send");
+onBar.push("atlas", "departures");
+
 // 4. in the pills
 const pills = path.join(root, "pills");
 const ids = {};          // receiver id → pill
@@ -140,6 +163,27 @@ for (const d of fs.readdirSync(pills)) {
         for (const m of text.matchAll(/Share\.accept\("([^"]+)"/g)) ids[m[1]] = d;
     }
 }
+// each pill's backends (its singletons) and its settings' names (its <Name>Config.json)
+const backends = {};
+for (const [d, f, text] of files) if (/^pragma Singleton/m.test(text)) (backends[d] = backends[d] ?? []).push(f.replace(/\.qml$/, ""));
+function settingsOf(d) {
+    const file = fs.readdirSync(path.join(pills, d)).find(f => f.endsWith("Config.json"));
+    if (!file) return [];
+    const t = fs.readFileSync(path.join(pills, d, file), "utf8");
+    const at = t.indexOf('"settings"');
+    if (at < 0) return [];
+    let depth = 0, i = t.indexOf("{", at), out = [];
+    for (let j = i; j < t.length; j++) {
+        if (t[j] === "{") depth++;
+        else if (t[j] === "}" && --depth === 0) break;
+        else if (depth === 1 && t[j] === '"') {
+            const e = t.indexOf('"', j + 1);
+            if (/^\s*:/.test(t.slice(e + 1))) out.push(t.slice(j + 1, e));
+            j = e;
+        } else if (t[j] === "/" && t[j + 1] === "/") j = t.indexOf("\n", j);
+    }
+    return out;
+}
 for (const [d, f, text] of files) {
     const code = text.split("\n").filter(l => !/^\s*\/\//.test(l)).join("\n");
     for (const id of Object.keys(ids)) {
@@ -149,9 +193,12 @@ for (const [d, f, text] of files) {
     // (a parcel's or a SendTo's from; one with a `to:` beside it is a time span, the rules' { from: "sunset", to: … })
     for (const line of code.split("\n").filter(l => !/\bto:/.test(l)))
         for (const m of line.matchAll(/\bfrom:\s*"([^"]+)"/g)) if (m[1] !== d) check(`pills/${d}/${f}: sends as "${m[1]}" (a pill's from is its own name)`, false);
-    if (/Hooks\.(call|has)\(/.test(code)) check(`pills/${d}/${f}: calls a hook (pills reach each other through Share)`, false);
-    for (const m of code.matchAll(/Hooks\.provide\("([^"]+)"/g))
-        if (!["notifs.setDnd", "weather.condition"].includes(m[1])) check(`pills/${d}/${f}: offers a new hook "${m[1]}" (Share instead)`, false);
+    if (/\bHooks\./.test(code)) check(`pills/${d}/${f}: uses hooks (gone: the bar and pills reach pills through Share)`, false);
+    // a backend reads its own settings (Config.settingsOf), so its services hold without the pill
+    // (config.json "services"): a pill doesn't hand them over
+    for (const m of code.matchAll(/\b([A-Z][A-Za-z0-9]*)\.([a-z][A-Za-z0-9]*)\s*=\s*([a-z][A-Za-z0-9]*)\s*(?:;|$|\})/gm))
+        if (backends[d]?.includes(m[1]) && m[2] !== "replying" && settingsOf(d).includes(m[3]))
+            check(`pills/${d}/${f}: hands its setting "${m[3]}" to ${m[1]} (the backend reads it: Config.settingsOf("${d}"))`, false);
     if (/!\s*Share\.state\(|Share\.state\([^)]*\)\s*(===|!==)\s*(true|false|undefined)\b|Share\.has\(/.test(code))
         check(`pills/${d}/${f}: reads Share.state as yes/no (undefined is "can't say", not "gone")`, false);
 }

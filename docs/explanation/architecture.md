@@ -87,8 +87,8 @@ read the right way up is turned back where it's drawn (`flipped` in `PillBox`, `
   when its time starts, like `ipc call theme set`; a change by hand holds until the next start (or,
   for `dnd`, end), across restarts too (`Theme.ruleStamp`, `rules.json` in the state folder).
   Editing the rules applies the ones whose time it is again. The first time the rules run outside
-  every `dnd` rule's time, a do not disturb set by hand stays. `dnd` goes through the hook
-  `notifs.setDnd`, the weather through `weather.condition`. Sun times are worked out for
+  every `dnd` rule's time, a do not disturb set by hand stays. `dnd` goes through Share
+  (`do-not-disturb`, to whoever takes it), the weather is Share's `weather` question. Sun times are worked out for
   `Location` (no network; the same formula as `weather.py`).
 - **The night light**: `hyprctl hyprsunset` (hyprsunset started with `--identity`). hyprsunset
   forgets it when it restarts, so the bar sets it again at every start of its own, and tries again

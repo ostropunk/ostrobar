@@ -20,6 +20,8 @@ ShellRoot {
     readonly property int pillset: Pillset.present.length
     // and sharing between pills and from outside (its `share` IPC, the bar's own receivers: Share.qml)
     readonly property int share: Share.changes
+    // and the pills' services kept without them on the bar (config.json "services": Services.qml)
+    readonly property int services: Services.started.length
     // and what the bar asks of the compositor (its windows not animated as they resize: Compositor.qml)
     readonly property string compositor: Compositor.name
     Variants {

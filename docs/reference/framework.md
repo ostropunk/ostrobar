@@ -1,7 +1,7 @@
 # The framework
 
-What a pill is made of, with everything it can set: the QML building blocks in `elements/`, hooks
-between pills, and the Python pill's API. Writing a pill step by step: [the how-to guides](../how-to/).
+What a pill is made of, with everything it can set: the QML building blocks in `elements/`, Share
+between pills, background services, and the Python pill's API. Writing a pill step by step: [the how-to guides](../how-to/).
 
 ## A pill's folder
 
@@ -11,7 +11,8 @@ pills/<name>/
 ├─ <Name>Config.json   what it needs ("dependencies": Arch packages, commands/check.py), its settings with their
 │                      defaults, optionally "setup": a script commands/install.py runs (an account, a password),
 │                      and "shownWhen": settings that only apply with another's value (pills/example/README.md)
-├─ <Backend>.qml       optional: a singleton with its data, processes and IPC (Mail.qml, Departures.qml…)
+├─ <Backend>.qml       optional: a singleton with its data, processes and IPC (Mail.qml, Departures.qml…):
+│                      what it gives the bar and other pills; it reads its own settings (Config.settingsOf)
 ├─ scripts/            optional: its own helper scripts (Python, shell…)
 └─ themes/             optional: its own look, default.json, light.json, <scheme>/<variant>.json (PillTheme)
 ```
@@ -32,6 +33,7 @@ settings table, `devtools/docs.py`).
 | `dependencies` | the Arch packages it needs; `commands/check.py` checks them (`pacman -T`: a package that provides one counts), `commands/install.py` installs them |
 | `setup` | optional: a script in the folder (`"scripts/setup.py"`) for what packages don't do: an account, a password, a pairing. The install helper offers it when the pill is chosen |
 | `byTheBar` | `true`: the bar places it itself (configCheck); not offered as a choice |
+| `service` | optional: what it gives as a [background service](#background-services), without the pill on the bar: `{ "backends": ["Weather"], "gives": "The weather for the rules …" }` (its singletons, and one line the install helper and ⚙ show) |
 | `renamedFrom` | `["oldName"]`: the names it had before. A config that still names one gets "The pill … is called … now" in the ⚠, and a slim install fetches the new one at its next start. Run `devtools/catalog.py` after adding it |
 
 **A setup script** talks to the user in the terminal; a secret goes straight to the keyring,
@@ -513,20 +515,32 @@ In `elements/`, used by `PillBox`; useful on their own for something that isn't 
   pills' settings), `Location` (the bar's place: `name`, `lat`, `lon`, `set()`; `ipc call location
   set <name> <lat> <lon>`; and your home, config `"home"`: `home` (null: none), `setHome()`, `clearHome()`,
   `isHome(lat, lon)`; `ipc call location setHome|home|clearHome`), `Catalog` (the themes and languages there are), `Rules`,
-  `SpecialWorkspaces` (which special workspace each monitor shows), `Hooks`.
+  `SpecialWorkspaces` (which special workspace each monitor shows), `Services` (the background
+  services, below).
 
-## Hooks
+## Background services
 
-Pills don't use each other through hooks: they go through [Share](#share), where nothing names another
-pill. Two hooks remain for the bar's own rules (`elements/Rules.qml`), until it's decided how the bar
-uses a pill's features (rules, and a pill that works for the bar while it isn't on it): don't add to them.
-A hook is offered under a name in `elements/Hooks.qml`; if the pill isn't on the bar, a call gives
-`undefined`.
+A pill is two parts: its **backend**, the singleton that does the work (what it receives and answers
+through [Share](#share), alarms, OSDs, keys), and its **view**, the pill on the bar. A pill in
+config.json's `"services"` runs its backend without the view: `elements/Services.qml` makes the
+singletons its `<Name>Config.json` names in `"service": { "backends" }`. The pill still stands alone:
+its core never depends on another pill; what it gives others is an extra.
 
-| Hook | From | |
-|---|---|---|
-| `notifs.setDnd(on)` | `notification` | do not disturb on or off (the rules use it) |
-| `weather.condition()` → word | `weather` | the weather now as a rule's word: `clear`, `partly`, `cloudy`, `fog`, `rain`, `sleet`, `snow`, `thunder` |
+What a backend keeps to, so it works the same with or without its pill:
+
+- **It reads its own settings**: `readonly property var settings: Config.settingsOf("weather")` (the
+  defaults with the user's over them, from the pill's entry on the bar or in `"services"`). A pill
+  never hands its settings to its backend (`tests/shareids_test.js` checks it).
+- **Only what's asked, or what's about time.** Polling for a view only while a pill is seen
+  (`Seen`); without one, it works when a question or a parcel comes (the weather fetches when the
+  rules ask, if what it has is older than half an hour), or when it's time (an alarm).
+- **A receiver that opens its pill** says `view: true` (or `shows: true`, the map): Share offers it
+  only while that pill is on a bar. Its answers hold either way (`departures.trip` doesn't take
+  places then, but departures still answers `leave-by`).
+
+`Config.isService(type)`, `Config.setService(type, on)` (⚙'s switch), `Config.onBar(type)`,
+`Config.pillService(type)`. The bar's own parts use pills the same way, through Share: the rules ask
+the `weather` question and send `do-not-disturb` to whoever takes it.
 
 ## Privacy
 
@@ -563,6 +577,7 @@ and `tests/share_test.js` holds pills to that list:
 | `text/uri-list` | links, one a line |
 | `text/calendar` | an event: iCalendar (RFC 5545), one VEVENT. `Share.event({ uid, title, start, end, location, alarm })` makes one (times in ms, alarm in minutes before the start), `Share.readEvent(text)` reads one (UTC, local or TZID times, whole days, a VALARM's TRIGGER) |
 | `notification` | something to tell you elsewhere (the phone pings): its text |
+| `do-not-disturb` | `on` or `off`: the rules send it by the clock; the notification pill takes it |
 | `application/gpx+xml` | a trip or route: GPX 1.1, one track a leg (its name the line, "" walking; its type the mode, `walk`; its first and last point named and timed). `Share.gpx({ name, legs: [{ line, mode, walk, from, to, start, end, shape }] })` makes one (times in ms, `shape` `[[lat, lon], …]`), `Share.readGpx(text)` reads one (tracks, or another app's route points) |
 
 **Ids.** `from` is the sending pill's name, `key` what the thing is to it, made of what doesn't change
@@ -580,6 +595,7 @@ Share.accept("clock.alarm", { types: ["text/calendar"], label: () => L.t("Alarm"
     receive: p => …,                 // p: { type, data, label, from, id }
     state: id => …,                  // "active", "done" (rung, used, past), "gone"; undefined: can't say
     withdraw: id => … })             // state and withdraw: optional
+//   view: true                     a receiver that opens its pill: offered only while the pill is on a bar
 // a receiver keeps the ids it was sent beside what it made of them, in its own state file
 readonly property var ledger: Share.ledger("clock-share.json")
 ledger.remember(p.id, alarm.id); ledger.find(p.id); ledger.forget(p.id); ledger.idsOf(alarm.id)
@@ -599,7 +615,7 @@ Share.changed()
 ```
 
 **Ask.** A question any pill may answer; the asker shows the answers as they come, and nothing when
-no pill on the bar answers it. Answers are kept 15 minutes by the question; one that comes after 30
+no pill answers it (on the bar, or as a [background service](#background-services)). Answers are kept 15 minutes by the question; one that comes after 30
 seconds, or after the question was asked anew, is dropped.
 
 ```qml
@@ -614,6 +630,7 @@ answers: { "leave-by": (q, reply) => … }
 
 | Question | Asked with | Answer |
 |---|---|---|
+| `weather` | `{}` | `{ condition, temp, place }`: the weather now at the bar's place, `condition` one of `clear`, `partly`, `cloudy`, `fog`, `rain`, `sleet`, `snow`, `thunder` (the rules' words). The weather pill answers, fetching first if what it has is old |
 | `leave-by` | `{ to, from }` (geo: URIs; `from` your home), `arrive` (ms), `modes` (`transit`, `walk`, `bike`, `car`) | `[{ mode, leave (ms), duration (s), label }]`: when to leave to be there in time. The map answers every mode from home; departures answers `transit` from your stop, your walk to it counted |
 
 A place sent out by an answer goes through `Location.outward` like any other ([privacy](privacy.md)).
@@ -629,8 +646,9 @@ The bar's own receivers: **Copy** (the clipboard; a place as an OpenStreetMap li
 browser** (a place on openstreetmap.org, or a web link). Pills' receivers so far: the map (`atlas.show`,
 shows a place, answers `leave-by`; `atlas.route` shows a trip), the phone (`phone.send`: a place, link,
 text or event, and a `notification` as a ping), departures (`departures.trip`: a trip to a place;
-answers `leave-by`), the clock (`clock.alarm`: an event as an alarm) and the calendar (`calendar.add`:
-an event in its calendar). Departures' reminders and the calendar's events go to whoever takes
+answers `leave-by`), the clock (`clock.alarm`: an event as an alarm), the calendar (`calendar.add`:
+an event in its calendar), the weather (`weather.now`: answers `weather`) and the notifications
+(`notification.dnd`: `do-not-disturb`). Departures' reminders and the calendar's events go to whoever takes
 `text/calendar`; a ringing alarm to whoever takes a `notification`.
 `qs … ipc call share targets <type>` lists who takes a type. **What's there now**:
 `ostrobar share catalog` (or `Share.catalog()` in QML) gives, as JSON, every receiver on the running

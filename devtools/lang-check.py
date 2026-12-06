@@ -72,6 +72,11 @@ def main():
         if d:
             called.add(d)
             literals.add(d)
+        # and what it gives as a service ("service": { "gives" }: the installer, ⚙)
+        g = (needs.pill_config(name).get("service") or {}).get("gives")
+        if g:
+            called.add(g)
+            literals.add(g)
 
     literals |= called                  # a call is a use (install.sh's quotes inside $(T …) pair up oddly for the scan above)
 

@@ -139,6 +139,11 @@ Variations:
   yours does.
 - **Its own backend** (a singleton in its folder) is used with `import qs.pills.<name>`, also from
   inside the folder: without it, a file gets a second copy of the singleton.
+- **Its backend reads its own settings** (`Config.settingsOf("<name>")`), the pill doesn't hand them
+  over: then it works the same as a [background service](../reference/framework.md#background-services).
+  If it does something useful with no pill shown (takes things through Share, answers a question, an
+  OSD, keys), say so in `<Name>Config.json`: `"service": { "backends": ["Mine"], "gives": "…" }`. A
+  receiver that opens the pill gets `view: true`.
 
 ## Keyboard and screen readers
 

@@ -27,6 +27,21 @@ next time the bar starts (not while it runs, so a quick undo keeps it), and once
 whether to remove the packages the installer put there only for it (default: keep them; a package you
 had before is never offered). A full checkout keeps every folder.
 
+## Keep a pill's services without the pill
+
+Some pills do things for the rest of the bar: the clock's alarms take events, the weather answers the
+rules, the map and departures say when to leave for an event. To keep that without the pill on the bar:
+
+- ⚙ All settings → Pills: on a pill on the bar, **Background services** → **kept without it**. Then
+  take the pill off the bar; its services go on.
+- A pill not on the bar: More pills → **Add only background services** (a terminal fetches it, offers
+  its packages and runs its set-up, as Add does).
+- Or in config.json: `"services": ["clock", "weather"]` (a pill's settings as in a row:
+  `{ "weather": { "provider": "metno" } }`). From a terminal: `ostrobar --services-add clock`,
+  `ostrobar --services-off clock`.
+
+Which pills have them, and what each does: [the config reference](../reference/config.md#background-services).
+
 ## Put the bar at the bottom
 
 ⚙ → **All settings →** → **Bar** → **Bar position** → Bottom, or `"barEdge": "bottom"` in your config.

@@ -23,9 +23,6 @@ CardPill {
     // ── settings: defaults in NotificationConfig.json, your own in config.json ──
     property real popupSeconds: 6
     property bool announce: true
-    onPopupSecondsChanged: Notifs.popupSeconds = Math.max(1, popupSeconds)
-    onAnnounceChanged: Notifs.announce = announce
-    Component.onCompleted: { Notifs.popupSeconds = Math.max(1, popupSeconds); Notifs.announce = announce }
     peekWidth: cardWidth
     peekHeight: cardHeight
     tabColor: Notifs.dnd ? Theme.muted : "transparent"

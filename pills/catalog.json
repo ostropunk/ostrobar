@@ -18,7 +18,13 @@
    "zoom"
   ],
   "kB": 90,
-  "setup": "scripts/setup.py"
+  "setup": "scripts/setup.py",
+  "service": {
+   "backends": [
+    "Atlas"
+   ],
+   "gives": "When to leave on foot, by bike or by car to be at an event in time."
+  }
  },
  "battery": {
   "description": "The laptop's battery; on a computer without one it doesn't show.",
@@ -29,7 +35,13 @@
   "settings": [
    "warnAt"
   ],
-  "kB": 20
+  "kB": 20,
+  "service": {
+   "backends": [
+    "Battery"
+   ],
+   "gives": "A notification when the battery runs low."
+  }
  },
  "bluetooth": {
   "description": "Bluetooth, with a connected device's battery.",
@@ -50,7 +62,13 @@
   "settings": [
    "osd"
   ],
-  "kB": 20
+  "kB": 20,
+  "service": {
+   "backends": [
+    "Brightness"
+   ],
+   "gives": "The screen's brightness by key, its level shown on the screen."
+  }
  },
  "calendar": {
   "description": "The date. Its card is a calendar with an agenda, where you add, open, change and delete events.",
@@ -67,7 +85,13 @@
    "travelBy"
   ],
   "kB": 140,
-  "setup": "scripts/setup.py"
+  "setup": "scripts/setup.py",
+  "service": {
+   "backends": [
+    "Agenda"
+   ],
+   "gives": "Events sent to it (Send to → Calendar) go into your calendar."
+  }
  },
  "capture": {
   "description": "Screenshots, screen recordings, a replay buffer and live streaming. While it records: a red dot that breathes, and the time; while it's live: LIVE and the time; while the replay buffer runs: ↺. While another app records or shares the screen (OBS, a call, the browser, through Hyprland's portal): a still amber dot.",
@@ -91,7 +115,13 @@
    "videoFolder"
   ],
   "kB": 70,
-  "setup": "scripts/setup.py"
+  "setup": "scripts/setup.py",
+  "service": {
+   "backends": [
+    "Capture"
+   ],
+   "gives": "Screenshots, recordings and replays by key (ipc call capture …)."
+  }
  },
  "cava": {
   "description": "Audio bars in the theme's colours, only while something plays.",
@@ -120,7 +150,13 @@
   "settings": [
    "ringElsewhere"
   ],
-  "kB": 60
+  "kB": 60,
+  "service": {
+   "backends": [
+    "Alarm"
+   ],
+   "gives": "Alarms: an event sent to Alarm, or ipc call alarm add 07:30; they ring with a notification."
+  }
  },
  "configCheck": {
   "description": "The ⚠ box: shown first in the right row while something in your config is wrong, gone again once it's right. You don't put it on the bar; placed by hand, it stays where you put it.",
@@ -146,7 +182,13 @@
    "stop"
   ],
   "kB": 140,
-  "setup": "scripts/setup.py"
+  "setup": "scripts/setup.py",
+  "service": {
+   "backends": [
+    "Departures"
+   ],
+   "gives": "When to leave by public transport to be at an event in time."
+  }
  },
  "example": {
   "description": "A template for a new pill. Put `\"example\"` in a row of `config.json` to see it on the bar.",
@@ -270,7 +312,13 @@
    "device"
   ],
   "kB": 50,
-  "setup": "scripts/setup.py"
+  "setup": "scripts/setup.py",
+  "service": {
+   "backends": [
+    "Phone"
+   ],
+   "gives": "Things sent to your phone (Send to → Phone), and a ringing alarm on it."
+  }
  },
  "power": {
   "description": "Lock, suspend, hibernate, reboot, shut down. Hibernate, reboot and shut down ask for a second click.",
@@ -324,7 +372,13 @@
    "level",
    "osd"
   ],
-  "kB": 20
+  "kB": 20,
+  "service": {
+   "backends": [
+    "SoundOsd"
+   ],
+   "gives": "The volume shown on the screen when it changes."
+  }
  },
  "submap": {
   "description": "The active Hyprland submap, only while there is one.",
@@ -382,7 +436,13 @@
    "provider"
   ],
   "kB": 60,
-  "setup": "scripts/setup.py"
+  "setup": "scripts/setup.py",
+  "service": {
+   "backends": [
+    "Weather"
+   ],
+   "gives": "The weather for the rules (a rule by rain or snow), fetched only when they ask."
+  }
  },
  "windowTitle": {
   "description": "The focused window's title, for a window on the shown workspace. Add `\"yields\": true` to let it step aside while a card in its row is pinned (a box setting, see the config reference).",

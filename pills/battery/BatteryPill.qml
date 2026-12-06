@@ -18,8 +18,6 @@ CardPill {
 
     // ── settings (BatteryConfig.json) ──
     property int warnAt: 10             // a notification at this level, on battery (0: none)
-    onWarnAtChanged: Battery.warnAt = warnAt
-    Component.onCompleted: Battery.warnAt = warnAt
 
     function levelIcon(p, bolt) {   // the theme's lists: empty, 10 … 90 %, full
         const b = Theme.icon(bolt ? "batteryCharging" : "battery");

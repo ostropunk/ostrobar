@@ -12,9 +12,6 @@ CardPill {
     // ── settings: defaults in UpdatesConfig.json, your own in config.json ──
     property string helper: "auto"
     property string terminal: ""
-    onHelperChanged: Updates.helper = helper
-    onTerminalChanged: Updates.terminal = terminal
-    Component.onCompleted: { Updates.helper = helper; Updates.terminal = terminal }
 
     shown: Updates.count > 0
 

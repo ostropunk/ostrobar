@@ -10,7 +10,7 @@ import qs.elements
 Singleton {
     id: root
 
-    property int warnAt: 10                  // the pill's "warnAt" setting (BatteryPill passes it on)
+    readonly property int warnAt: Config.settingsOf("battery").warnAt ?? 10     // the "warnAt" setting (read here)
 
     readonly property var dev: UPower.displayDevice              // all the batteries as one
     readonly property var laptop: UPower.devices.values.find(d => d.isLaptopBattery && d.isPresent) ?? null

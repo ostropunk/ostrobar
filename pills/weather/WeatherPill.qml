@@ -17,14 +17,12 @@ CardPill {
         if (open) hourAt = 0;      // (the keyboard on the hours starts at the first one)
     }
 
-    // ── settings: defaults in WeatherConfig.json, your own in config.json ──
+    // ── settings: defaults in WeatherConfig.json, your own in config.json; the backend reads them itself
+    // (Weather.settings), so they hold for its services without the pill too ──
     property string provider: "smhi"
     property string model: ""
     property string contact: ""
-    onProviderChanged: Weather.provider = provider
-    onModelChanged: Weather.model = model
-    onContactChanged: Weather.contact = contact
-    Component.onCompleted: { Weather.contact = contact; Weather.model = model; Weather.provider = provider }
+    SeenBy { key: "weather"; on: root.seen }     // (its backend fetches every half hour while one is seen)
 
     readonly property var now: Weather.now
     readonly property int pillWidth: pillRow.implicitWidth + Theme.px(20)

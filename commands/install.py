@@ -11,11 +11,16 @@ after checking the base (Arch, the window manager, Quickshell, Python, an AUR he
     python3 commands/install.py --pills-add PILL … [--row left|center|right]
                                           a pill onto the bar: fetched if this install doesn't hold it,
                                           its packages, its set-up (⚙ All settings → Pills → Add)
+    python3 commands/install.py --services-add PILL …   a pill's services kept without it on the bar
+                                          (config.json "services"): fetched, its packages, its set-up;
+                                          --services-off PILL … stops keeping them
 
 Step by step:
   0. accessibility aids (asked first, default no): what you need, then the bar's settings for it
      (step 3), its packages (step 4) and the rest (step 7: Hyprland's config, the GNOME settings)
-  1. the pills you want on the bar (the ones on it now are chosen)
+  1. the pills you want on the bar (the ones on it now are chosen); then the services of pills not on
+     it that you keep anyway (config.json "services": the alarms an event is sent to, the weather
+     for the rules …), explained there
   2. the apps that follow the bar's theme, the theme, the language, cards on hover, the vim keys (h / j / k / l)
   3. your config (~/.config/ostrobar/config.json): what changes, then written (a copy of the old
      one goes to ~/.local/state/ostrobar/); your other settings and comments stay as they are.
@@ -291,6 +296,22 @@ def step_pills(config):
                         if not (pill_config(p) or cat.get(p, {})).get("byTheBar")], on)
 
 
+def step_services(config, chosen):
+    """Pills not on the bar that can still work for it: kept for their services (config.json
+    "services"). → the names chosen."""
+    offer = [p for p in needs.known_pills() if p not in chosen and needs.service_of(p).get("gives")]
+    if not offer:
+        return []
+    print("\n" + bold(tr("Background services only")))
+    print(tr("A pill is also what it does for the rest of the bar: the alarms an event is sent to, the weather for the rules, when to leave for an event. Those can keep working without the pill on the bar: nothing is shown for them, and they work only when something asks (an alarm still rings with a notification). Chosen: what you keep now.") + "\n")  # noqa: E501
+    on = [p for p in needs.service_pills(config) if p in offer]
+    return choose_many([(p, tr(needs.service_of(p)["gives"]), "") for p in offer], on,
+                       question=tr("Which pills do you add as background services only?"))
+
+
+services_entries = needs.services_for
+
+
 # ───────────────────────── a slim install: only the pills it uses ─────────────────────────
 # A clone made by install.sh holds only the core and the pills its config uses (a sparse checkout,
 # fetched as needed: git clone --filter=blob:none). Without the docs and the developer's files unless
@@ -326,10 +347,9 @@ def fetch_pills(names, dry):
 
 
 def slim_folders(config, extras=()):
-    """The folders a slim install of this config holds: the core, the pills its layouts use, extras."""
-    used = names_in([config.get("bar"), config.get("monitors"),
-                     [m.get("bar") for m in (config.get("modes") or {}).values() if isinstance(m, dict)]],
-                    set(needs.known_pills()))
+    """The folders a slim install of this config holds: the core, the pills its layouts use and the
+    ones kept for their services ("services"), extras."""
+    used = needs.used_pills(config)
     out = CORE_DIRS + [f"pills/{n}" for n in sorted(used) if f"pills/{n}" not in CORE_DIRS]
     for e in extras:
         out += [d for d in EXTRAS[e] if d not in out]
@@ -451,12 +471,15 @@ def own_folder(dry):
     print(tr("To back them up, keep %1 in your dotfiles (GNU stow, a git repository …).", home_path(own.parent)))
 
 
-def step_config(text, config, chosen, theme_apps, theme, lang, vim, hover, access, dry):
+def step_config(text, config, chosen, theme_apps, theme, lang, vim, hover, access, dry, services=()):
     heading(3, tr("Your config (%1)", configtext.config_path()))
     new = text
     bar = layout_for(config.get("bar"), chosen)
     if bar != config.get("bar"):
         new = set_key(new, "bar", rows_text(bar))
+    entries = services_entries(config, services)
+    if entries != needs.service_entries(config):
+        new = set_key(new, "services", "[" + ", ".join(inline(e) for e in entries) + "]" if entries else "[]")
     if config.get("monitors"):
         # a monitor's own rows only lose pills: nothing new is put on them
         mons = {m: ({r: [y for y in (keep_only(x, set(chosen)) for x in items) if y is not None]
@@ -2500,6 +2523,62 @@ def pills_off(names, dry):
     return 0
 
 
+def services_add(names, dry):
+    """--services-add: these pills' services kept without them on the bar (config.json "services"):
+    fetched if this install doesn't hold them, their packages, their set-up."""
+    print(bold(tr("ostrobar: adding the background services of %1", ", ".join(names))) + (dim("  " + tr("(dry run: nothing is changed)")) if dry else ""))
+    unknown = [n for n in names if n not in needs.known_pills()]
+    if unknown:
+        print(tr("There's no pill %1.", ", ".join(unknown)))
+        return 1
+    idle = [n for n in names if not needs.service_of(n).get("gives")]
+    if idle:
+        print(tr("%1 has no background services.", ", ".join(idle)))
+        return 1
+    for n in names:
+        print("  " + bold(n) + "  " + tr(needs.service_of(n)["gives"]))
+    heading(1, tr("Downloading"))
+    if fetch_pills(names, dry):
+        return 1
+    heading(2, tr("Your config (%1)", configtext.config_path()))
+    text = own_config_ok(configtext.read(), dry)
+    if text is None:
+        return 1
+    config = configtext.merged(text)
+    have = needs.service_pills(config)
+    entries = services_entries(config, have + [n for n in names if n not in have])
+    if entries != needs.service_entries(config):
+        configtext.write(text, set_key(text, "services", "[" + ", ".join(inline(e) for e in entries) + "]"), dry, lambda q: True)
+    else:
+        print(tr("Nothing to change."))
+    heading(3, tr("Packages"))
+    need = {p: [f"pill {n}"] for n in names for p in pill_config(n).get("dependencies", [])}
+    missing = needs.missing_packages(need) if need else {}
+    if missing is None:
+        print(tr("No pacman here: the names are Arch's. Install these by hand:"), ", ".join(sorted(need)))
+    elif not missing:
+        print(tr("All %1 packages are installed.", len(need)))
+    else:
+        install_packages(missing, dry)
+    step_setup(names, dry, number=4)
+    return 0
+
+
+def services_off(names, dry):
+    """--services-off: these pills' services no longer kept without them (their folders go at the next
+    start of the bar, unless they're on it)."""
+    text = own_config_ok(configtext.read(), dry)
+    if text is None:
+        return 1
+    config = configtext.merged(text)
+    entries = services_entries(config, [n for n in needs.service_pills(config) if n not in names])
+    if entries == needs.service_entries(config):
+        print(tr("Nothing to change."))
+        return 0
+    configtext.write(text, set_key(text, "services", "[" + ", ".join(inline(e) for e in entries) + "]"), dry, lambda q: True)
+    return 0
+
+
 def sparse():
     """This install holds only some pills (a sparse checkout: elements/Pillset.qml)."""
     r = subprocess.run(["git", "-C", str(HERE), "config", "--bool", "core.sparseCheckout"], capture_output=True, text=True)
@@ -2715,6 +2794,9 @@ def main():
     ap.add_argument("--pills-off", nargs="+", metavar="PILL", help="these pills off the bar")
     ap.add_argument("--pills-add", nargs="+", metavar="PILL",
                     help="these pills onto the bar (fetched first if this install doesn't hold them), with their packages")
+    ap.add_argument("--services-add", nargs="+", metavar="PILL",
+                    help="these pills' services kept without them on the bar (config.json \"services\"), with their packages")
+    ap.add_argument("--services-off", nargs="+", metavar="PILL", help="these pills' services no longer kept without them")
     ap.add_argument("--row", choices=list(configtext.ROWS + configtext.SIDE_ROWS), default=None,
                     help="with --pills-add: which row (default right; on a side bar: top, middle, bottom; default bottom)")
     ap.add_argument("--bar", choices=list(configtext.BARS), default="main",
@@ -2760,6 +2842,10 @@ def main():
     if args.places:
         print(json.dumps(configtext.places(configtext.merged(configtext.read()))))
         return 0
+    if args.services_add:
+        return services_add(args.services_add, dry)
+    if args.services_off:
+        return services_off(args.services_off, dry)
     if args.pills_add:
         row = args.row or ("bottom" if args.bar.startswith("side-") else "right")
         return pills_add(args.pills_add, row, dry, args.bar, args.monitor, args.mode)
@@ -2805,14 +2891,15 @@ def main():
 
     access = step_access(config)
     chosen = step_pills(config)
-    fetch_pills(chosen, dry)                # a slim install: the chosen ones that aren't here yet
+    services = step_services(config, chosen)
+    fetch_pills(chosen + services, dry)     # a slim install: the chosen ones that aren't here yet
     theme_apps, theme, lang, vim, hover = step_look(config, access, chosen)
-    text = step_config(text, config, chosen, theme_apps, theme, lang, vim, hover, access, dry)
+    text = step_config(text, config, chosen, theme_apps, theme, lang, vim, hover, access, dry, services)
     config = configtext.merged(text)
-    step_packages(config, chosen, dry, configtext.loads(text), access)
+    step_packages(config, chosen + services, dry, configtext.loads(text), access)
     step_link(dry)
     link_command(dry)
-    step_setup(chosen, dry)
+    step_setup(chosen + services, dry)
     step_done(config, chosen, dry, configtext.loads(text), access)
     return 0
 

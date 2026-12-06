@@ -88,6 +88,8 @@ def entry(pill):
     }
     if c.get("setup"):
         out["setup"] = c["setup"]
+    if c.get("service"):
+        out["service"] = c["service"]          # what it gives kept without the pill (config.json "services")
     if c.get("byTheBar"):
         out["byTheBar"] = True
     if c.get("renamedFrom"):

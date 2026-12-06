@@ -33,8 +33,10 @@ Singleton {
     function setDnd(on) { cfg.dnd = on; if (on) { popups = []; queue = []; extra = 0 } }
 
     // ── the notification pill's settings (NotificationConfig.json) ──
-    property real popupSeconds: 6       // how long a popup stays before the next waiting one comes
-    property bool announce: true        // a new popup said to a screen reader
+    // its settings, read here (the same without the pill on the bar: config.json "services")
+    readonly property var settings: Config.settingsOf("notification")
+    readonly property real popupSeconds: Math.max(1, settings.popupSeconds ?? 6)    // how long a popup stays before the next waiting one comes
+    readonly property bool announce: settings.announce !== false                     // a new popup said to a screen reader
 
     // ── a mode's notifications (config "modes": { "game": { "notifications": { … } } }, Modes.qml) ──
     // "popups": the apps that pop up while it's on, "bell": the apps that show in the bell's list
@@ -94,8 +96,13 @@ Singleton {
     }
     Component.onCompleted: {
         restoreHistory();
-        // for the rules (elements/Rules.qml): do not disturb by the clock
-        Hooks.provide("notifs.setDnd", on => root.setDnd(on));
+        // do not disturb from whoever sends it (the rules, by the clock: elements/Rules.qml)
+        Share.accept("notification.dnd", { types: ["do-not-disturb"], label: () => L.t("Notifications"), icon: "bell",
+            receive: p => {
+                if (p.data !== "on" && p.data !== "off") return null;
+                root.setDnd(p.data === "on");
+                return p.data === "on" ? L.t("do not disturb") : "";
+            } });
     }
     function restoreHistory() {
         let saved = [];

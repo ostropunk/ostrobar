@@ -61,6 +61,32 @@ empties the file. The bar writes the file in place, so a symbolic link stays one
 The centre's anchor box (the middle one unless one has `"anchor": true`) is centred on the screen. When the left or right row reaches into the
 centre (a long window title), the centre moves aside, one gap from it, and back when there's room.
 
+## Background services
+
+`services` lists pills added as **background services only**: what they give the bar, other pills and
+you goes on, with no pill on the bar. Each is written like in a row: `"weather"`, or
+`{ "weather": { "provider": "metno" } }` with its settings. Default `[]`. A pill on the bar gives them
+anyway. Also ⚙ All settings → Pills ("Background services" on a pill, "Add only background services"
+under More pills), the install helper's first step, and `install.sh --services-add <pill>` /
+`--services-off <pill>`. A background service works only when something asks or when it's time: nothing
+is shown, nothing polls for a view. What the pill opens itself (the map showing a place, departures'
+"Plan a trip") is offered only while the pill is on a bar.
+
+| Pill | Its background services |
+|---|---|
+| `atlas` | when to leave on foot, by bike or by car to be at an event in time |
+| `battery` | a notification when the battery runs low |
+| `brightness` | the screen's brightness by key, its level shown on the screen |
+| `calendar` | events sent to it (Send to → Calendar) go into your calendar |
+| `capture` | screenshots, recordings and replays by key (`ipc call capture …`) |
+| `clock` | alarms: an event sent to Alarm, or `ipc call alarm add 07:30`; they ring with a notification |
+| `departures` | when to leave by public transport to be at an event in time |
+| `phone` | things sent to your phone (Send to → Phone), and a ringing alarm on it |
+| `sound` | the volume shown on the screen when it changes |
+| `weather` | the weather for the rules (a rule by rain or snow), fetched only when they ask |
+
+A pill named there that has none, or isn't there, is left out and shown in the ⚠.
+
 ## The look
 
 | Key | | Default |
@@ -140,7 +166,7 @@ Wind speeds stay in m/s.
 |---|---|
 | `from`, `to` | `"HH:MM"`, `"sunrise"` or `"sunset"`, with an offset (`"sunset-30m"`, `"sunrise+1h"`); sun times at `location`. `to` before `from` runs over midnight |
 | `season` | `"spring"`, `"summer"`, `"autumn"`, `"winter"`, or a list (by the month; flipped south of the equator) |
-| `weather` | `"clear"`, `"partly"`, `"cloudy"`, `"fog"`, `"rain"`, `"sleet"`, `"snow"`, `"thunder"`, or a list (from the weather pill; without it, never) |
+| `weather` | `"clear"`, `"partly"`, `"cloudy"`, `"fog"`, `"rain"`, `"sleet"`, `"snow"`, `"thunder"`, or a list (Share's `weather` question: the weather pill on the bar, or as a [background service](#background-services); without it, never) |
 
 Without `from` / `to`, a rule holds all day while its other conditions do.
 

@@ -2,6 +2,8 @@
 // What it needs besides Quickshell, and its settings with their defaults. Change a setting in
 // config.json, not here: { "departures": { "provider": "sl" } }.
 {
+    // what it gives without the pill on the bar, kept for its services (config.json "services")
+    "service": { "backends": ["Departures"], "gives": "When to leave by public transport to be at an event in time." },
     // the provider and your stop (commands/install.py runs it; it runs by itself too)
     "setup": "scripts/setup.py",
     "dependencies": ["python", "libnotify"],

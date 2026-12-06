@@ -196,7 +196,17 @@ Singleton {
         setup.command = [terminal, "--readable", "--class", "ostrobar-apps", "--title", L.t("Adding %1", name), "--"].concat(run);
         setup.running = true;
     }
-    signal setUpDone()      // a terminal of setUp / setUpAccess / setUpCapture / removeLoginScreen / addPill closed
+    // a pill as background services only (⚙ All settings → More pills → Add only background services): install.py
+    // --services-add in a terminal, which fetches it, writes config.json "services", installs its packages
+    // when you say so and runs its set-up
+    function addService(name) {
+        if (setup.running) return;
+        const sh = 'python3 "$1" --services-add "${@:3}"; printf "\\n%s " "$2"; read _';
+        const run = ["env", "OSTROBAR_LANG=" + L.lang, "bash", "-c", sh, "bash", helper, L.t("Done · press Enter to close"), name];
+        setup.command = [terminal, "--readable", "--class", "ostrobar-apps", "--title", L.t("Adding the background services of %1", name), "--"].concat(run);
+        setup.running = true;
+    }
+    signal setUpDone()      // a terminal of setUp / setUpAccess / setUpCapture / removeLoginScreen / addPill / addService closed
     Process { id: setup; onExited: { root.check(); root.setUpDone() } }
     // the login screen back to what it was (ostrobar's SDDM theme out, with sudo, in a terminal), and
     // themeApps "sddm" off

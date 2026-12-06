@@ -80,10 +80,15 @@ lasting decision gets a line here when it's made; the rules that follow from the
 
 - **Pills reach each other only through Share, by type and question, never by name** (2026-12-05):
   a pill sends to whoever takes a type (the person picks) or asks a question any pill may answer
-  (`leave-by`); hooks between pills are gone, two remain for the rules until the bar's services are
-  decided. The **sender makes the id** (its name and a hash of its key): sending twice is one thing,
+  (`leave-by`); the bar's own parts (the rules) do the same, and there are no hooks. The **sender makes the id** (its name and a hash of its key): sending twice is one thing,
   the id can be made again after a restart without keeping it, and the receivers' files don't say
   what it was. The receiver keeps its ids beside what it made (`Share.ledger`, in its own state file).
+- **A pill is its backend and its view; the backend can run alone** (2026-12-06): config.json's
+  `"services"` adds a pill as background services only (its alarms, its answers, its OSD), with nothing
+  shown. Better than a hidden bar: no pill is made, and the backend reads its own settings, so it is
+  the same either way. It works only when asked or when it's time, never polls for a view; a receiver
+  that opens its pill is offered only while the pill is on a bar. The backend stays in the pill's
+  folder (not in `elements/`), so a pill is still added, removed or downloaded on its own.
 
 ## Docs and project
 

@@ -20,8 +20,10 @@ import qs.elements
 Singleton {
     id: root
 
-    property string shotFolder: ""          // the pill's settings ("" = Pictures/<Screenshots>, Videos)
-    property string videoFolder: ""
+    // its settings, read here (the same without the pill on the bar: config.json "services")
+    readonly property var settings: Config.settingsOf("capture")
+    readonly property string shotFolder: settings.shotFolder ?? ""     // "" = Pictures/<Screenshots>, Videos
+    readonly property string videoFolder: settings.videoFolder ?? ""
     readonly property string script: Quickshell.shellPath("pills/capture/scripts/capture.sh")
     readonly property string runtime: Quickshell.env("XDG_RUNTIME_DIR") || "/run/user/1000"
 
@@ -77,8 +79,8 @@ Singleton {
 
     // ── the replay buffer and live streaming (capture.sh replay / stream: user units ostrobar-replay and
     // ostrobar-stream, their state in $XDG_RUNTIME_DIR while they run) ──
-    property int replaySeconds: 30          // the pill's settings
-    property int streamBitrate: 6000
+    readonly property int replaySeconds: settings.replaySeconds ?? 30
+    readonly property int streamBitrate: settings.streamBitrate ?? 6000
     property bool replaying: false
     property bool streaming: false
     property real streamStarted: 0

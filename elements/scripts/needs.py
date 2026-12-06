@@ -125,12 +125,44 @@ def known_pills():
 
 
 def used_pills(config, everything=False):
-    """The pills on the bar ("bar", "monitors" and the modes' bars), downloaded or not (a slim install
-    holds only some: the catalog knows the rest), or every pill there is (everything: the folders here)."""
+    """The pills the bar uses: on the bar ("bar", "monitors" and the modes' bars) or kept for their
+    services ("services"), downloaded or not (a slim install holds only some: the catalog knows the
+    rest), or every pill there is (everything: the folders here)."""
     pills = set(pill_names()) if everything else set(known_pills())
+    return sorted(pills if everything else names_in(layouts(config) + [service_entries(config)], pills))
+
+
+def layouts(config):
+    """Every bar layout in a config: "bar", "monitors" and the modes' bars."""
     modes = config.get("modes")
     mode_bars = [m.get("bar") for m in modes.values() if isinstance(m, dict)] if isinstance(modes, dict) else []
-    return sorted(pills if everything else names_in([config.get("bar"), config.get("monitors"), mode_bars], pills))
+    return [config.get("bar"), config.get("monitors"), mode_bars]
+
+
+def service_entries(config):
+    """config.json "services": the pills kept for their services without them on the bar."""
+    s = config.get("services")
+    return s if isinstance(s, list) else []
+
+
+def services_for(config, names):
+    """config.json "services" holding these pills: the entries there kept as they were (with their
+    settings), the new ones by name, the rest out (a pill put on the bar leaves it: it gives them there)."""
+    def name(e):
+        return e if isinstance(e, str) else next(iter(e), "") if isinstance(e, dict) else ""
+    kept = [e for e in service_entries(config) if name(e) in names]
+    return kept + [p for p in names if p not in {name(e) for e in kept}]
+
+
+def service_pills(config):
+    """The names in "services" (only those, not the ones on the bar)."""
+    return sorted(names_in(service_entries(config), set(known_pills())))
+
+
+def service_of(name):
+    """What a pill gives kept without it on the bar ({ backends, gives }), or {}: its <Name>Config.json
+    "service", or the catalog's (not downloaded)."""
+    return pill_config(name).get("service") or catalog().get(name, {}).get("service") or {}
 
 
 def needed(config, used, own=None):

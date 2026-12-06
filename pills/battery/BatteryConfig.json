@@ -2,6 +2,8 @@
 // Quickshell, and its settings with their defaults. Change a setting in config.json, not here:
 // { "battery": { "warnAt": 15 } }.
 {
+    // what it gives without the pill on the bar, kept for its services (config.json "services")
+    "service": { "backends": ["Battery"], "gives": "A notification when the battery runs low." },
     "dependencies": ["upower"],
     "settings": {
         "warnAt": 10        // a notification when it's this low (%), on battery; 0: none

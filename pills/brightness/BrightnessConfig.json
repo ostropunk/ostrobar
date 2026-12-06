@@ -2,6 +2,8 @@
 // (a laptop). What it needs besides Quickshell, and its settings with their defaults. Change a
 // setting in config.json, not here: { "brightness": { "osd": false } }.
 {
+    // what it gives without the pill on the bar, kept for its services (config.json "services")
+    "service": { "backends": ["Brightness"], "gives": "The screen's brightness by key, its level shown on the screen." },
     "dependencies": ["brightnessctl"],
     "settings": {
         // where the bar can't be seen (a fullscreen window), a brightness key's change shows on the

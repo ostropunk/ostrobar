@@ -23,19 +23,11 @@ CardPill {
         }
     }
 
-    // ── settings: defaults in CaptureConfig.json, your own in config.json ──
+    // ── settings: defaults in CaptureConfig.json, your own in config.json (Capture reads them itself) ──
     property string shotFolder: ""
     property string videoFolder: ""
-    onShotFolderChanged: Capture.shotFolder = shotFolder
-    onVideoFolderChanged: Capture.videoFolder = videoFolder
     property int replaySeconds: 30
     property int streamBitrate: 6000
-    onReplaySecondsChanged: Capture.replaySeconds = replaySeconds
-    onStreamBitrateChanged: Capture.streamBitrate = streamBitrate
-    Component.onCompleted: {
-        Capture.shotFolder = shotFolder; Capture.videoFolder = videoFolder
-        Capture.replaySeconds = replaySeconds; Capture.streamBitrate = streamBitrate
-    }
 
     // a click while recording (or counting in) stops it (else: pin the card, as usual)
     onClicked: m => { if ((Capture.recording || Capture.counting) && m.button === Qt.LeftButton) { Capture.stop(); m.accepted = true } }

@@ -22,10 +22,12 @@ Singleton {
     property real fetched: 0
     property string providerName: ""      // as the script names it ("SMHI", "Open-Meteo · icon_seamless")
 
-    // the pill's settings (WeatherConfig.json); a change fetches again
-    property string provider: "smhi"
-    property string model: ""
-    property string contact: ""
+    // its settings (WeatherConfig.json, yours over them), read here: the same with or without the pill on
+    // the bar (config.json "services"); a change fetches again
+    readonly property var settings: Config.settingsOf("weather")
+    readonly property string provider: settings.provider || "smhi"
+    readonly property string model: settings.model ?? ""
+    readonly property string contact: settings.contact ?? ""
     onProviderChanged: refreshLater.restart()
     onModelChanged: refreshLater.restart()
     Timer { id: refreshLater; interval: 300; onTriggered: root.refresh() }
@@ -42,18 +44,44 @@ Singleton {
             id: out
             onStreamFinished: {
                 let j;
-                try { j = JSON.parse(out.text) } catch (e) { root.error = "bad data"; return }
+                try { j = JSON.parse(out.text) } catch (e) { root.error = "bad data"; root.fetchedNow(); return }
                 root.providerName = j.provider ?? "";
                 root.outside = j.outside === true;
-                if (!j.ok) { root.error = j.error || "error"; console.warn("weather:", root.error); return }
+                if (!j.ok) { root.error = j.error || "error"; console.warn("weather:", root.error); root.fetchedNow(); return }
                 root.error = "";
                 root.now = j.now; root.hours = j.hours; root.days = j.days; root.sun = j.sun;
                 root.stale = j.stale;
                 root.fetched = Date.now();
+                root.fetchedNow();
             }
         }
     }
-    Timer { interval: 30 * 60000; running: true; repeat: true; triggeredOnStart: true; onTriggered: root.refresh() }
+    // every half hour while a weather pill is seen (elements/Seen.qml); without one (its services only:
+    // config.json "services"), only when asked (the "weather" question, below)
+    readonly property bool seen: Seen.any("weather")
+    readonly property int maxAge: 30 * 60000
+    Timer { interval: root.maxAge; running: root.seen; repeat: true; onTriggered: root.refresh() }
+    onSeenChanged: if (seen && Date.now() - fetched > maxAge) refreshLater.restart()
+    Component.onCompleted: {
+        if (seen) refreshLater.restart();
+        // ── what it gives the bar and other pills (Share: the rules by the weather) ──
+        Share.accept("weather.now", { types: [], label: () => L.t("Weather"), icon: "weatherPartlyCloudy",
+            answers: { "weather": (q, reply) => root.whenFresh(() => reply(root.now ? { condition: root.condition(root.now.symbol), temp: root.now.temp ?? null,
+                                                                                       place: root.place } : null)) } });
+    }
+    // the forecast as it is, or once a fetch has made it fresh (no older than maxAge)
+    property var pending: []        // waiting for the fetch that's running
+    function whenFresh(fn) {
+        if (now && Date.now() - fetched < maxAge) { fn(); return }
+        pending.push(fn);
+        refresh();
+    }
+    function fetchedNow() {
+        const l = pending;
+        pending = [];
+        for (const fn of l) fn();
+        Share.changed();
+    }
 
     // forget (⚙ → Privacy): the forecasts kept in the cache, named by their place; fetched again
     function forget() {
@@ -61,8 +89,8 @@ Singleton {
         refreshLater.restart();
     }
 
-    // ── for other parts (elements/Rules.qml: rules by the weather) ──
     // the weather now as one word: clear, partly, cloudy, fog, rain, sleet, snow, thunder ("" unknown)
+    // (the "weather" question's condition: the rules' words)
     function condition(sym) {
         if (sym === 1 || sym === 2) return "clear";
         if (sym === 3 || sym === 4) return "partly";
@@ -74,8 +102,6 @@ Singleton {
         if ((sym >= 15 && sym <= 17) || (sym >= 25 && sym <= 27)) return "snow";
         return "";
     }
-    Component.onCompleted: Hooks.provide("weather.condition", () => root.now ? root.condition(root.now.symbol) : "")
-    onNowChanged: Hooks.changed()
     // the location finished loading from the saved settings → fetch for it
     // wait until both lat and lon have changed (they're set one after the other)
     Timer { id: relocate; interval: 300; onTriggered: root.refresh() }

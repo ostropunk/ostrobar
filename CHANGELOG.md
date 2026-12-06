@@ -4,6 +4,17 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Background services**: a pill can be added for what it does without being on the bar. The
+  clock's alarms still take events sent to them and ring; the weather still answers the rules; the
+  map and departures still say when to leave for an event; the brightness and volume still show on
+  the screen. Nothing is shown for them, and they work only when something asks. In ⚙ All settings
+  → Pills ("Add only background services"), the install helper's first step, or config.json's
+  `"services"`.
+- **Rules without hooks**: do not disturb by the clock and rules by the weather now go through Share,
+  like everything between pills, so they work with those pills on the bar or as background services.
+- **The weather fetches less**: every half hour only while a weather pill is on a screen, otherwise
+  only when the rules ask. Departures check the board only while the pill is on the bar or a
+  reminder waits.
 - **The update notice after a restart**: when the bar started again before you pressed Update, the
   notification it had shown kept its buttons but they did nothing. The bar now tells you again, with
   working buttons; asked twice in one run, the new notice takes the old one's place.

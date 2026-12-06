@@ -2,6 +2,8 @@
 // What it needs besides Quickshell, and its settings with their defaults. Change a setting in
 // config.json, not here: { "atlas": { "zoom": 12 } }.
 {
+    // what it gives without the pill on the bar, kept for its services (config.json "services")
+    "service": { "backends": ["Atlas"], "gives": "When to leave on foot, by bike or by car to be at an event in time." },
     // the map for geo: links (a place opened anywhere, or shared from the phone) and geoclue (where am I)
     "setup": "scripts/setup.py",
     "dependencies": ["python", "qt6-location", "maplibre-native-qt"],

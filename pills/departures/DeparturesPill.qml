@@ -55,9 +55,6 @@ CardPill {
     property string provider: "sl"
     property var stop: ""                    // your home stop: { provider, id, tripId, name } (Departures.home)
     property string lineColors: "official"   // "official": a line's own colour when the provider sends it; "theme": by kind
-    onProviderChanged: Departures.provider = provider
-    onStopChanged: Departures.stopSetting = stop
-    Component.onCompleted: { Departures.provider = provider; Departures.stopSetting = stop }
 
     // ── its own look, the departure board: themes/default.json in this folder (following the theme
     // by default; a file named after a theme can make it a real board) ──

@@ -122,7 +122,7 @@ def set_key(text, key, value_text):
 def inline(v):
     """A value on one line, as config.json writes them: { "a": ["b", "c"] }."""
     if isinstance(v, dict):
-        return "{ " + ", ".join(f"{json.dumps(k)}: {inline(x)}" for k, x in v.items()) + " }"
+        return "{ " + ", ".join(f"{json.dumps(k)}: {inline(x)}" for k, x in v.items()) + " }" if v else "{}"
     if isinstance(v, list):
         return "[" + ", ".join(inline(x) for x in v) + "]"
     return json.dumps(v, ensure_ascii=False)
@@ -130,8 +130,8 @@ def inline(v):
 
 # ───────────────────────── a pill's settings ─────────────────────────
 def pill_settings(config, pill):
-    """The settings config.json gives the pill (the first place it's on the bar): {} if none, None
-    if it isn't on the bar."""
+    """The settings config.json gives the pill (the first place it's on the bar, else its entry in
+    "services": a background service): {} if none, None if it's in neither."""
     def look(node):
         if isinstance(node, str):
             return {} if node == pill else None
@@ -146,11 +146,14 @@ def pill_settings(config, pill):
                     return r
         return None
     rows = [config.get("bar")] + list((config.get("monitors") or {}).values())
-    return next((r for r in map(look, [x for x in rows if isinstance(x, dict)]) if r is not None), None)
+    found = next((r for r in map(look, [x for x in rows if isinstance(x, dict)]) if r is not None), None)
+    services = config.get("services")
+    return found if found is not None or not isinstance(services, list) else look(services)
 
 
 def set_pill(text, pill, settings):
-    """The text with the pill's settings changed wherever it is on the bar ("bar" and "monitors"):
+    """The text with the pill's settings changed wherever it is on the bar ("bar" and "monitors") or
+    kept for its services ("services"):
     "phone" becomes { "phone": { "device": "…" } }, and an entry with settings has them merged in.
     A setting set to None is taken out; a pill left with none is written as its name again."""
     edits = []                                  # (start, end, new text), in order
@@ -198,7 +201,7 @@ def set_pill(text, pill, settings):
         span = find_key(default, "bar")
         if span:
             text = set_key(text, "bar", default[span[0]:span[1]])
-    for key in ("bar", "monitors"):
+    for key in ("bar", "monitors", "services"):
         span = find_key(text, key)
         if span:
             scan(*span)

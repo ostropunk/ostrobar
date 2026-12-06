@@ -1378,11 +1378,15 @@ CardPill {
             readonly property var opensAsOptions: [["", L.t("as the pill does it (some open below the bar, most out of their box)"), L.t("its own")],
                                                    ["card", L.t("a card, grown out of its box beside its tabs")],
                                                    ["panel", L.t("a panel below the bar")]]
-            // [{ type, props, defaults, notes, card }], the pills that have settings (a card pill: opensAs at least)
-            readonly property var pills: { Config.revision; return Config.pillsOnBar().map(p => ({
+            // [{ type, props, defaults, notes, card, service, onBar }], the pills that have settings (a card pill:
+            // opensAs at least) or services to keep without them (config.json "services"): the bar's, then
+            // the ones kept for their services alone
+            readonly property var pills: { Config.revision; const bar = Config.pillsOnBar();
+                return bar.concat(Config.services.filter(s => !bar.some(p => p.type === s.type))).map(p => ({
                 type: p.type, props: p.props, defaults: Config.pillSettings(p.type), notes: Config.pillSettingNotes(p.type),
-                when: Config.pillShownWhen(p.type), card: cardTypes.includes(p.type)
-            })).filter(p => Object.keys(p.defaults).length || p.card) }
+                when: Config.pillShownWhen(p.type), card: cardTypes.includes(p.type),
+                service: Config.pillService(p.type), onBar: bar.includes(p)
+            })).filter(p => Object.keys(p.defaults).length || p.card || p.service) }
             // a setting applies: no "shownWhen", or the settings it names have one of their values
             function applies(p, key) {
                 const cond = p.when[key];
@@ -1399,9 +1403,46 @@ CardPill {
                     spacing: Theme.space(0.5)
                     Text {
                         x: Theme.px(8); height: Theme.px(26); verticalAlignment: Text.AlignVCenter
-                        text: pblock.modelData.type
+                        text: pblock.modelData.type + (pblock.modelData.onBar ? "" : "  ·  " + L.t("background services only, not on the bar"))
                         color: Theme.accent
                         font.family: Theme.font; font.pixelSize: Theme.fs("medium"); font.bold: true
+                    }
+                    // its services kept without it on the bar (config.json "services", elements/Services.qml)
+                    Column {
+                        id: svc
+                        visible: !!pblock.modelData.service
+                        width: pblock.width
+                        readonly property bool kept: Config.isService(pblock.modelData.type)
+                        Item {
+                            width: svc.width; height: Theme.px(30)
+                            Text {
+                                x: Theme.px(8); width: Theme.px(150); anchors.verticalCenter: parent.verticalCenter
+                                elide: Text.ElideRight
+                                text: L.t("Background services")
+                                color: svc.kept ? Theme.text : Theme.textSoft
+                                font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                            }
+                            Row {
+                                x: Theme.px(164); anchors.verticalCenter: parent.verticalCenter
+                                spacing: Theme.space(1.5)
+                                Chip { text: L.t("kept without it"); selected: svc.kept; accent: Theme.accent
+                                       accessibleName: L.t("Add only the background services of %1", pblock.modelData.type)
+                                       onClicked: Config.setService(pblock.modelData.type, true) }
+                                Chip { text: pblock.modelData.onBar ? L.t("only with it on the bar") : L.t("not kept"); selected: !svc.kept; accent: Theme.accent
+                                       accessibleName: L.t("Background services of %1: %2", pblock.modelData.type, text)
+                                       onClicked: Config.setService(pblock.modelData.type, false) }
+                            }
+                        }
+                        Text {
+                            x: Theme.px(164); width: svc.width - x - Theme.px(28)
+                            wrapMode: Text.WordWrap
+                            text: L.t(pblock.modelData.service?.gives ?? "") + "\n"
+                                + (pblock.modelData.onBar ? L.t("Kept: they go on working when you take the pill off the bar.")
+                                                          : L.t("Not kept: they stop, and the pill goes, as one taken off the bar does."))
+                            color: Theme.textFaint
+                            font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
+                            bottomPadding: Theme.space(1)
+                        }
                     }
                     PillSetting {   // card or panel: every card pill's, the user's choice
                         visible: pblock.modelData.card
@@ -1470,7 +1511,7 @@ CardPill {
             }
             readonly property var others: {
                 Config.revision;
-                const on = new Set(Config.pillsOnBar().map(p => p.type));
+                const on = new Set(Config.pillsOnBar().map(p => p.type).concat(Config.services.map(p => p.type)));
                 const cat = Pillset.catalog;
                 return Object.keys(cat).filter(n => !on.has(n) && !cat[n].core && !cat[n].template)
                     .map(n => ({ name: n, info: cat[n], here: Pillset.present.includes(n) }));
@@ -1532,6 +1573,13 @@ CardPill {
                             color: Theme.textSoft
                             font.family: Theme.font; font.pixelSize: Theme.fs("small")
                         }
+                        Text {   // what it gives without being on the bar
+                            visible: !!orow.modelData.info.service?.gives
+                            width: parent.width; wrapMode: Text.WordWrap
+                            text: L.t("Background services: %1", L.t(orow.modelData.info.service?.gives ?? ""))
+                            color: Theme.textSoft
+                            font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                        }
                         Text {
                             visible: orow.needs !== ""
                             width: parent.width; wrapMode: Text.WordWrap
@@ -1550,6 +1598,13 @@ CardPill {
                                 text: L.t("Add…")
                                 accessibleName: L.t("Add %1", orow.modelData.name)
                                 onClicked: orow.start()
+                            }
+                            // or only what it gives the bar (config.json "services"): a terminal, as for Add
+                            Chip { toggles: false
+                                visible: !orow.choosing && !!orow.modelData.info.service?.gives
+                                text: L.t("Add only background services")
+                                accessibleName: L.t("Add only the background services of %1", orow.modelData.name)
+                                onClicked: { root.close(); Installs.addService(orow.modelData.name) }
                             }
                             // more than one bar (edges, side bars, monitors, modes): which one first
                             Label { visible: orow.choosing && !orow.place; height: Theme.px(26); verticalAlignment: Text.AlignVCenter; text: L.t("Which bar?") }

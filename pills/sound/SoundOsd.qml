@@ -15,11 +15,7 @@ Singleton {
     readonly property var source: Pipewire.defaultAudioSource
     PwObjectTracker { objects: [root.sink, root.source].filter(n => n) }
 
-    readonly property bool on: {
-        Config.revision;
-        const p = Config.pillsOnBar().find(x => x.type === "sound");
-        return (p?.props?.osd ?? Config.pillSettings("sound").osd) !== false;
-    }
+    readonly property bool on: Config.settingsOf("sound").osd !== false
     property bool ready: false              // not while it starts (the levels arrive then)
     Timer { running: true; interval: 3000; onTriggered: root.ready = true }
 

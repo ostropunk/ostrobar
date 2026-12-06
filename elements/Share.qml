@@ -13,7 +13,8 @@ import Quickshell.Io
 //   type   a standard format: "geo" (a place: a geo: URI, RFC 5870: "geo:59.3293,18.0686?q=Stockholm"),
 //          "text/plain", "text/uri-list" (one link a line), "text/calendar" (an event: Share.event /
 //          readEvent), "application/gpx+xml" (a trip or route: Share.gpx / readGpx), "notification"
-//          (something to tell you elsewhere, like on the phone: its text). Keep this list (and
+//          (something to tell you elsewhere, like on the phone: its text), "do-not-disturb" ("on" or
+//          "off": the rules). Keep this list (and
 //          docs/reference/framework.md, "Share") up to date: tests/share_test.js holds pills to it.
 //   data   the thing itself, as text in that format
 //   label  what a person calls it ("Stockholm Central"), for the chooser and notifications
@@ -51,6 +52,10 @@ import Quickshell.Io
 //     "leave-by"  { to: a geo: URI, arrive: ms, from: a geo: URI (home), modes: ["transit", "walk", "bike", "car"] }
 //                 → [{ mode, leave: ms, duration: s, label }]: when to leave to be there in time ([]: no
 //                 way there in time; null: not one it answers)
+//     "weather"   {} → { condition: "clear" … "thunder" (the rules' words), temp: °C, place }: the weather now
+// The bar's own parts (elements/Rules.qml) use pills the same way: they ask, and send to whoever takes a
+// type ("do-not-disturb"), never naming a pill. A pill's backend may run without the pill on the bar
+// (config.json "services", elements/Services.qml), so what it accepts here holds either way.
 // From outside:  qs -p ~/.config/quickshell/ostrobar ipc call share send geo "geo:59.33,18.07" "Stockholm"
 //   (or `ostrobar share send …`): shown, never acted on by itself (Share.incoming); its id "outside:…"
 Singleton {
@@ -70,27 +75,38 @@ Singleton {
                                  make: "Share.gpx({ name, legs: [{ line, mode, walk, from, to, start, end, shape }] })",
                                  read: "Share.readGpx(text) → { name, legs }" },
         "notification":        { what: "something to tell you elsewhere (the phone pings)", data: "the text",
-                                 make: "{ type: \"notification\", data: text, label: title }", read: "the data" }
+                                 make: "{ type: \"notification\", data: text, label: title }", read: "the data" },
+        "do-not-disturb":      { what: "do not disturb on or off (the rules)", data: "on or off",
+                                 make: "{ type: \"do-not-disturb\", data: \"on\", label }", read: "the data: \"on\" or \"off\"" }
     })
     readonly property var questionInfo: ({
         "leave-by": { what: "when to leave to be somewhere in time",
                       ask: "{ to: geo: URI, from: geo: URI (home), arrive: ms, modes: [\"transit\", \"walk\", \"bike\", \"car\"] }",
-                      answer: "[{ mode, leave: ms, duration: s, label }]; [] none in time; null: not one it answers" }
+                      answer: "[{ mode, leave: ms, duration: s, label }]; [] none in time; null: not one it answers" },
+        "weather":  { what: "the weather now at the bar's place (the rules)", ask: "{}",
+                      answer: "{ condition: clear|partly|cloudy|fog|rain|sleet|snow|thunder, temp: °C, place }; null: not known" }
     })
     readonly property var types: Object.keys(formats)
     readonly property var questions: Object.keys(questionInfo)
-    property var receivers: ({})        // id → { types, label, icon, receive, state?, withdraw?, answers?, shows?, builtIn? }
+    property var receivers: ({})        // id → { types, label, icon, receive, state?, withdraw?, answers?, shows?, view?, builtIn? }
     property int changes: 0             // bumped when receivers come or go, or say they've changed (bindings on targets and state re-run)
 
     function accept(id, r) { receivers[id] = r; changes++ }
     function changed() { changes++ }    // a receiver: what its state() answers may have changed
     function drop(id) { delete receivers[id]; changes++ }
+    // a receiver that opens its pill to show what came ("view": true, or "shows": the map) takes things only
+    // while that pill is on a bar: kept for its services alone (config.json "services"), there's nothing
+    // to open. Its answers hold either way. (The pill: the receiver id's first part, "departures.trip".)
+    function open(id) {
+        const r = receivers[id];
+        return !!r && (!(r.view || r.shows) || r.builtIn || Config.onBar(id.split(".")[0]));
+    }
     // who takes a type; with `from` (the asking pill): where it sent that type last comes first
     function targets(type, except, from) {
         changes;
         const last = from ? lastUsed.items?.[from + "|" + type] ?? "" : "";
         const rank = id => id === last ? 0 : receivers[id].builtIn ? 2 : 1;
-        return Object.keys(receivers).filter(id => id !== except && (receivers[id].types ?? []).includes(type))
+        return Object.keys(receivers).filter(id => id !== except && (receivers[id].types ?? []).includes(type) && open(id))
             .sort((a, b) => rank(a) - rank(b))
             .map(id => ({ id: id, label: typeof receivers[id].label === "function" ? receivers[id].label() : receivers[id].label,
                           icon: receivers[id].icon ?? "" }));
@@ -132,7 +148,7 @@ Singleton {
     }
     function send(parcel, to) {
         const r = receivers[to];
-        if (!r || !parcel || !(r.types ?? []).includes(parcel.type)) return null;
+        if (!r || !parcel || !(r.types ?? []).includes(parcel.type) || !open(to)) return null;
         if (!r.builtIn) remember(parcel.from, parcel.type, to);      // (Copy isn't a place things go)
         const id = /^outside:/.test(parcel.id ?? "") ? parcel.id : idOf(parcel.from, parcel.key) || newId(parcel.from);
         const p = { type: parcel.type, data: parcel.data, label: parcel.label ?? "", from: validFrom(parcel.from) ? parcel.from : "outside", id: id };

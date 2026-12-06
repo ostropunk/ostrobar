@@ -23,11 +23,7 @@ Singleton {
     property bool osdShown: false
     // the on-screen indicator: here, not in the pill, so it goes on when the pills go (a mode without
     // a bar). The pill's "osd" setting (false: off), wherever a brightness pill is named
-    readonly property bool osd: {
-        Config.revision;
-        const p = Config.pillsOnBar().find(x => x.type === "brightness");
-        return (p?.props?.osd ?? Config.pillSettings("brightness").osd) !== false;
-    }
+    readonly property bool osd: Config.settingsOf("brightness").osd !== false
     function sunIcon(p) {   // the theme's "brightness": dim, middle, bright
         const b = Theme.icon("brightness");
         if (!Array.isArray(b) || b.length < 3) return "";

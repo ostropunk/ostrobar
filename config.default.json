@@ -237,6 +237,13 @@
         ]
     },
 
+    // Pills added as background services only, not on the bar: what they give other pills, the rules
+    // and you (the clock's alarms for "Send to", the weather for the rules, when to leave for an
+    // event), with no pill shown. Written like a row: "weather", or { "weather": { "provider": "metno" } }
+    // with its settings. Also in ⚙ All settings → Pills ("Background services", "Add only background
+    // services"). A pill on the bar gives them anyway. Which pills have any: docs/reference/config.md.
+    "services": [],
+
     // Bar modes: another bar while something's going on, for every monitor. A mode turns on while one
     // of its windows ("when": "apps" are window classes, "titles" window titles, as case-insensitive
     // patterns; "steam": true, any game Steam started) is on a screen, or anywhere with "background": true, and off when none is; or by

@@ -3,6 +3,8 @@
 // (and Contacts, for names). What it needs besides Quickshell, and its settings with their defaults.
 // Change a setting in config.json, not here: { "phone": { "device": "<id>" } }.
 {
+    // what it gives without the pill on the bar, kept for its services (config.json "services")
+    "service": { "backends": ["Phone"], "gives": "Things sent to your phone (Send to → Phone), and a ringing alarm on it." },
     // which phone, paired through KDE Connect (commands/install.py runs it; it runs by itself too)
     "setup": "scripts/setup.py",
     "dependencies": ["kdeconnect", "python", "python-gobject", "python-jeepney", "systemd", "xdg-desktop-portal", "xdg-desktop-portal-gtk"],

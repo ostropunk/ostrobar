@@ -15,8 +15,6 @@ CardPill {
 
     // ── settings: defaults in PhoneConfig.json, your own in config.json ──
     property string device: ""              // a KDE Connect device id; "" = the first paired phone
-    onDeviceChanged: Phone.deviceSetting = device
-    Component.onCompleted: Phone.deviceSetting = device
 
     // the SMS only while the card is open; let go of them when it closes
     onOpenChanged: if (open) { if (!Phone.reachable && Phone.device) Phone.search(); else Phone.refresh(); Phone.loadThreads() }

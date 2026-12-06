@@ -13,7 +13,7 @@ import qs.elements
 Singleton {
     id: root
 
-    property string deviceSetting: ""       // the pill's "device"
+    readonly property string deviceSetting: Config.settingsOf("phone").device ?? ""    // the "device" setting (read here: the same without the pill)
     property string device: ""              // the one in use
     property string name: ""
     property bool reachable: false

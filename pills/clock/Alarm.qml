@@ -53,7 +53,7 @@ Singleton {
     // departures would throw its reminders away at startup. An event (text/calendar) becomes a one-off
     // alarm at its reminder (its VALARM; none: its start), labelled with its title.
     readonly property var ledger: Share.ledger("clock-share.json")
-    property bool ringElsewhere: true       // the pill's setting (ClockPill sets it)
+    readonly property bool ringElsewhere: Config.settingsOf("clock").ringElsewhere !== false    // the clock's setting (read here: the same without the pill)
     function offerShare() {
         Share.accept("clock.alarm", { types: ["text/calendar"], label: () => L.t("Alarm"), icon: "alarmClock",
             receive: p => root.receiveEvent(p), state: id => root.shareState(id), withdraw: id => root.shareWithdraw(id) });

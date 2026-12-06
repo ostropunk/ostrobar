@@ -2,6 +2,8 @@
 // What it needs besides Quickshell, and its settings with their defaults. Change a setting
 // in config.json, not here.
 {
+    // what it gives without the pill on the bar, kept for its services (config.json "services")
+    "service": { "backends": ["Alarm"], "gives": "Alarms: an event sent to Alarm, or ipc call alarm add 07:30; they ring with a notification." },
     "dependencies": ["libnotify", "glib2", "systemd", "pipewire"],
     "settings": {
         // true: a ringing alarm is also sent to whatever on the bar takes a notification (the phone
