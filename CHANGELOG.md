@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Rules by the forecast**: `{ "forecast": "rain", "within": 2 }` holds when it rains now or the
+  forecast says rain within two hours.
 - **Rules by your calendar**: `{ "event": "meeting", "dnd": true }` turns on do not disturb while an
   event with "meeting" in its title is on (or `"event": true` for any event, or a calendar's name).
 - **Rules set more**: a rule's `"set"` dims the screen (`"brightness": 30`) or turns the map dark

@@ -167,6 +167,7 @@ Wind speeds stay in m/s.
 | `from`, `to` | `"HH:MM"`, `"sunrise"` or `"sunset"`, with an offset (`"sunset-30m"`, `"sunrise+1h"`); sun times at `location`. `to` before `from` runs over midnight |
 | `season` | `"spring"`, `"summer"`, `"autumn"`, `"winter"`, or a list (by the month; flipped south of the equator) |
 | `weather` | `"clear"`, `"partly"`, `"cloudy"`, `"fog"`, `"rain"`, `"sleet"`, `"snow"`, `"thunder"`, or a list (Share's `weather` question: the weather pill on the bar, or as a [background service](#background-services); without it, never) |
+| `forecast`, `within` | the same words as `weather`: it's that weather now, or the forecast says it within the next `within` hours (1–12, default 3): `{ "forecast": "rain", "within": 2, "wallpaper": "~/Pictures/rain/" }` |
 | `event` | `true`: while an event with a time is on in your calendar; or words, `"meeting"` or a list, found in an event's title or naming its calendar (`"Work"`): an all-day event counts too. The calendar pill answers, on the bar or as a background service; an event added counts within 15 minutes |
 
 Without `from` / `to`, a rule holds all day while its other conditions do; with `event`, while the

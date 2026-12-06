@@ -1,5 +1,5 @@
-// The rules' "event" condition (elements/Rules.qml eventFor): which event a rule holds for, read
-// straight from the QML. Run: node tests/rules_event_test.js
+// The rules' "event" and "forecast" conditions (elements/Rules.qml eventFor, forecastFor), read
+// straight from the QML. Run: node tests/rules_conditions_test.js
 const fs = require("fs"), path = require("path");
 const src = fs.readFileSync(path.join(__dirname, "..", "elements/Rules.qml"), "utf8");
 const start = src.indexOf("    function eventFor(");
@@ -32,5 +32,20 @@ check("no match", f({ event: "dentist" }, h(9.5)) === null);
 check("false or none: no event", f({ event: false }, h(9.5)) === null && f({}, h(9.5)) === null);
 check("no events known", eventFor([])({ event: true }, h(9.5)) === null);
 
-console.log(bad ? `${bad} failed` : "rules_event: ok");
+// "forecast": now, or within "within" hours (1–12, default 3)
+const fs2 = src.indexOf("    function forecastFor(");
+if (fs2 < 0) throw new Error("no function forecastFor in Rules.qml");
+const fcode = src.slice(fs2, src.indexOf("\n    }\n", fs2) + 6);
+const forecast = (now, hours) => new Function("weatherNow", "weatherHours", fcode + "return forecastFor;")(now, hours);
+const hours = [{ at: h(1), condition: "cloudy" }, { at: h(2), condition: "rain" }, { at: h(6), condition: "snow" }, { at: h(14), condition: "fog" }];
+const ff = forecast("clear", hours);
+check("forecast: within 3 h by default", ff({}, 0, ["rain"]) === "rain", ff({}, 0, ["rain"]));
+check("forecast: not past within", ff({ within: 1 }, 0, ["rain"]) === "", ff({ within: 1 }, 0, ["rain"]));
+check("forecast: further with within", ff({ within: 6 }, 0, ["snow"]) === "snow");
+check("forecast: within at most 12", ff({ within: 99 }, 0, ["snow"]) === "snow" && ff({ within: 99 }, 0, ["fog"]) === "");
+check("forecast: now counts", forecast("rain", [])({}, 0, ["rain"]) === "rain");
+check("forecast: none known", forecast("", [])({}, 0, ["rain"]) === "");
+check("forecast: a list", ff({}, 0, ["sleet", "cloudy"]) === "cloudy");
+
+console.log(bad ? `${bad} failed` : "rules_conditions: ok");
 process.exit(bad ? 1 : 0);

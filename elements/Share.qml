@@ -53,7 +53,8 @@ import Quickshell.Io
 //     "leave-by"  { to: a geo: URI, arrive: ms, from: a geo: URI (home), modes: ["transit", "walk", "bike", "car"] }
 //                 → [{ mode, leave: ms, duration: s, label }]: when to leave to be there in time ([]: no
 //                 way there in time; null: not one it answers)
-//     "weather"   {} → { condition: "clear" … "thunder" (the rules' words), temp: °C, place }: the weather now
+//     "weather"   {} → { condition: "clear" … "thunder" (the rules' words), temp: °C, place, hours: [{ at: ms,
+//                 condition }] }: the weather now, and the forecast for the next hours
 //     "events"    { from: ms, to: ms } → [{ title, calendar, start: ms, end: ms, allDay }]: the events in
 //                 that time (an all-day one from its first midnight to the one after its last day)
 // The bar's own parts (elements/Rules.qml) use pills the same way: they ask, and send to whoever takes a
@@ -94,7 +95,7 @@ Singleton {
                       ask: "{ to: geo: URI, from: geo: URI (home), arrive: ms, modes: [\"transit\", \"walk\", \"bike\", \"car\"] }",
                       answer: "[{ mode, leave: ms, duration: s, label }]; [] none in time; null: not one it answers" },
         "weather":  { what: "the weather now at the bar's place (the rules)", ask: "{}",
-                      answer: "{ condition: clear|partly|cloudy|fog|rain|sleet|snow|thunder, temp: °C, place }; null: not known" },
+                      answer: "{ condition: clear|partly|cloudy|fog|rain|sleet|snow|thunder, temp: °C, place, hours: [{ at: ms, condition }] (the next hours) }; null: not known" },
         "events":   { what: "the calendar's events between two times (the rules)", ask: "{ from: ms, to: ms }",
                       answer: "[{ title, calendar, start: ms, end: ms, allDay }]; null: not known" }
     })

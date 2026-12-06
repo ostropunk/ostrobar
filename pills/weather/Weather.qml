@@ -67,7 +67,8 @@ Singleton {
         // ── what it gives the bar and other pills (Share: the rules by the weather) ──
         Share.accept("weather.now", { types: [], label: () => L.t("Weather"), icon: "weatherPartlyCloudy",
             answers: { "weather": (q, reply) => root.whenFresh(() => reply(root.now ? { condition: root.condition(root.now.symbol), temp: root.now.temp ?? null,
-                                                                                       place: root.place } : null)) } });
+                                                                                       place: root.place,
+                                                                                       hours: root.hours.map(h => ({ at: h.t, condition: root.condition(h.symbol) })) } : null)) } });
     }
     // the forecast as it is, or once a fetch has made it fresh (no older than maxAge)
     property var pending: []        // waiting for the fetch that's running

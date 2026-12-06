@@ -143,7 +143,8 @@
     //                  (to whichever pill takes it; back to what it was at the end)
     // Besides "from" / "to" a rule can ask for a "season" ("spring" … "winter") and the "weather"
     // ("clear", "partly", "cloudy", "fog", "rain", "sleet", "snow", "thunder"; from the weather pill),
-    // a word or a list, and an "event": true while an event is on in your calendar, or words found in
+    // a word or a list, a "forecast" (the same words, now or within the next "within" hours, default 3),
+    // and an "event": true while an event is on in your calendar, or words found in
     // its title or naming its calendar ("meeting"); without "from" / "to" it holds while they do.
     // Each of them takes the first rule that sets it and whose time it is. A change by hand (the ⚙
     // card, the bell, ipc, a keybind) holds until the next start or end. With rules here, the ⚙ card

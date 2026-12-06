@@ -18,7 +18,8 @@ import Quickshell.Hyprland
 // bar's place, flipped south of the equator) and the "weather" (clear, partly, cloudy, fog, rain,
 // sleet, snow, thunder: Share's "weather" question, which the weather pill answers, on the bar or kept
 // for its services (config.json "services"); without it a weather rule never holds),
-// each a word or a list, and an "event": true while an event is on in the calendar, or words found in the
+// each a word or a list, a "forecast" (the same words: now, or the forecast says it within the next
+// "within" hours, 1–12, default 3: { "forecast": "rain", "within": 2 }), and an "event": true while an event is on in the calendar, or words found in the
 // event's title or its calendar's name ("meeting", ["standup", "Work"]; Share's "events" question).
 // A rule without "from" / "to" holds all day while its conditions do (with "event": while the event is on).
 // "from" / "to": "HH:MM", "sunrise" or "sunset" (at the bar's place, Location.qml, worked out here, no
@@ -146,17 +147,26 @@ Singleton {
     // services: config.json "services"), asked only while a rule asks for the weather; asked again once
     // Share's answer is 15 min old. What's known stays while a new answer is coming.
     property string weatherNow: ""
+    property var weatherHours: []       // the forecast: [{ at: ms, condition }]
     property string weatherQ: ""
     function weatherRead() {
-        if (!rules.some(r => r.weather !== undefined)) { weatherQ = ""; weatherNow = ""; return }
+        if (!rules.some(r => r.weather !== undefined || r.forecast !== undefined)) { weatherQ = ""; weatherNow = ""; weatherHours = []; return }
         weatherQ = Share.ask("weather", {});
         weatherHeard();
     }
     function weatherHeard() {
         if (!weatherQ) return;
         const a = Share.answers(weatherQ).find(x => x.answer?.condition);
-        if (a) weatherNow = a.answer.condition;
-        else if (!Share.waiting(weatherQ)) weatherNow = "";     // nobody answers: no weather
+        if (a) { weatherNow = a.answer.condition; weatherHours = Array.isArray(a.answer.hours) ? a.answer.hours : [] }
+        else if (!Share.waiting(weatherQ)) { weatherNow = ""; weatherHours = [] }     // nobody answers: no weather
+    }
+    // a rule's "forecast" (words, as "weather"): now or within its "within" hours (1–12, default 3): the
+    // first of them the weather says in that time, or "" (none, or no forecast)
+    function forecastFor(r, now, words) {
+        if (words.includes(weatherNow)) return weatherNow;
+        const within = Math.max(1, Math.min(12, Number(r.within ?? 3) || 3)) * 3600000;
+        const h = weatherHours.find(x => x.at >= now - 3600000 && x.at <= now + within && words.includes(x.condition));
+        return h ? h.condition : "";
     }
     // ── a rule's "event": true (any event with a time), or words ("meeting", ["standup", "Work"]) found in
     // an event's title or its calendar's name: the rule holds while such an event is on. Share's "events"
@@ -208,6 +218,11 @@ Singleton {
         if (r.weather !== undefined) {
             if (!list(r.weather, weathers, "weather").includes(weatherNow)) return null;
             parts.push(weatherNow);
+        }
+        if (r.forecast !== undefined) {
+            const f = forecastFor(r, day.getTime(), list(r.forecast, weathers, "weather"));
+            if (!f) return null;
+            parts.push("forecast:" + f);
         }
         if (r.event !== undefined && r.event !== false) {
             const e = eventFor(r, day.getTime());
@@ -495,10 +510,10 @@ Singleton {
     Connections {
         target: Share
         function onChangesChanged() {
-            const w = root.weatherNow, ev = JSON.stringify(root.eventsToday);
+            const w = root.weatherNow + JSON.stringify(root.weatherHours), ev = JSON.stringify(root.eventsToday);
             root.weatherHeard();
             root.eventsHeard();
-            if (root.weatherNow !== w || JSON.stringify(root.eventsToday) !== ev || root.on && (state.dndStamp !== root.stampOf(root.dndRule)
+            if (root.weatherNow + JSON.stringify(root.weatherHours) !== w || JSON.stringify(root.eventsToday) !== ev || root.on && (state.dndStamp !== root.stampOf(root.dndRule)
                     || root.setTypes.some(t => (state.setStamps?.[t] ?? "") !== root.stampOf(root.setRules[t] ?? null)))) later.restart();
         }
     }
