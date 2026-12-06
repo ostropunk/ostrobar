@@ -15,7 +15,7 @@ Tabs: Apps · Emoji · Symbols · Kaomoji · Clipboard (Tab / Shift+Tab; `:` fir
 
 **Clipboard**: everything you've copied, text and pictures, newest first; type to search. Enter copies one back, Shift+Del removes it. What a password manager marks as secret (KeePassXC does) is never stored; an entry that still looks like a password (copied from elsewhere: a generated password, a key, a token) is shown hidden, "•••••••• hidden: looks like a password (16 characters)", to screen readers too, and isn't searched. Enter still copies it.
 
-Keys: ↑↓ (and ←→ in the grids) move · Enter takes · Tab switches tab · Esc closes. Right click on the pill: emoji.
+Keys: ↑↓ move · ←→ move the cursor in the text · Enter takes · Tab switches tab · Esc closes. In a grid (emoji, symbols) ↓ goes into it (the lit one framed), where ←→ move between them; ↑ from its top row goes back to the text. Right click on the pill: emoji.
 
 ## Settings
 

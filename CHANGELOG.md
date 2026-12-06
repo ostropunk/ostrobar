@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Launcher**: on the emoji and symbol tabs, ←/→ move the cursor in the text again; ↓ goes into the
+  grid, where they move between symbols, and ↑ from its top row comes back to the text.
 - **Departures**: a line between the options and the departures, and a filter button beside the
   stop that shows or hides the lines and the walk time, as the music pill's queue button (remembered).
 - **Notification streams**: popups in groups, each in its own corner of a screen and each seen by

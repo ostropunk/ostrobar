@@ -50,9 +50,12 @@ CardPill {
     readonly property var categoryLabels: ({ apps: "Apps", emoji: "Emoji", symbols: "Symbols", kaomoji: "Kaomoji", clipboard: "Clipboard" })
     readonly property bool symbolTab: category === "emoji" || category === "symbols" || category === "kaomoji"
     property int sel: 0
+    // in a grid tab (emoji, symbols): the keys are in the grid (↓ from the text) or in the text, where
+    // ←/→ move the cursor (↑ from the grid's top row goes back); typing or another tab: the text again
+    property bool inGrid: false
 
     onOpenChanged: if (open) {
-        query = ""; sel = 0; if (peek) peek.footerItem.hovered = null;
+        query = ""; sel = 0; inGrid = false; if (peek) peek.footerItem.hovered = null;
     } else { Launcher.release(); Launcher.dropClips() }   // the symbol helper stops a while after it closes; the history isn't kept
     // the clipboard history: read each time its tab shows (it changes all the time)
     readonly property bool clipTab: open && category === "clipboard"
@@ -61,7 +64,7 @@ CardPill {
     property bool categoryQuiet: false
     onModeChanged: if (mode === 1 && category !== "apps") { categoryQuiet = true; category = "apps"; categoryQuiet = false }
     onCategoryChanged: {
-        sel = 0; if (peek) peek.footerItem.hovered = null;
+        sel = 0; inGrid = false; if (peek) peek.footerItem.hovered = null;
         if (mode === 1 && !categoryQuiet) pin();
     }
     Connections {
@@ -86,7 +89,7 @@ CardPill {
     // ───────── results ─────────
     property string query: ""                  // what's typed (here: the field is made as the card opens)
     onQueryChanged: {
-        sel = 0;
+        sel = 0; inGrid = false;
         if (query !== "" && mode === 1) pin();    // typing in the small field: show the results
         if (category === "apps" && query.startsWith(":")) { category = "emoji"; Qt.callLater(() => root.query = root.query.replace(/^:/, "")); return }
         // not `mathy`: that binding may not have caught up with the new text yet
@@ -247,12 +250,14 @@ CardPill {
                     if (e.key === Qt.Key_Escape) root.close();
                     else if (e.key === Qt.Key_Tab) root.switchTab(1);
                     else if (e.key === Qt.Key_Backtab) root.switchTab(-1);
+                    else if (root.grid && !root.inGrid && (e.key === Qt.Key_Down || e.key === Qt.Key_PageDown)) root.inGrid = true;   // into the grid, at the lit one
+                    else if (root.grid && e.key === Qt.Key_Up && root.inGrid && root.sel < step) root.inGrid = false;           // back to the text
                     else if (e.key === Qt.Key_Down) root.sel = Math.min(root.count - 1, root.sel + step);
                     else if (e.key === Qt.Key_Up) root.sel = Math.max(0, root.sel - step);
                     else if (e.key === Qt.Key_PageDown) root.sel = Math.min(root.count - 1, root.sel + page);
                     else if (e.key === Qt.Key_PageUp) root.sel = Math.max(0, root.sel - page);
-                    else if (root.grid && e.key === Qt.Key_Right) root.sel = Math.min(root.count - 1, root.sel + 1);
-                    else if (root.grid && e.key === Qt.Key_Left) root.sel = Math.max(0, root.sel - 1);
+                    else if (root.grid && root.inGrid && e.key === Qt.Key_Right) root.sel = Math.min(root.count - 1, root.sel + 1);
+                    else if (root.grid && root.inGrid && e.key === Qt.Key_Left) root.sel = Math.max(0, root.sel - 1);
                     else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) root.activate(root.sel);
                     else if (root.category === "clipboard" && e.key === Qt.Key_Delete && (e.modifiers & Qt.ShiftModifier) && root.current) {
                         Launcher.deleteClip(root.current); root.sel = Math.min(root.sel, root.count - 2);   // Shift+Del: out of the history
@@ -410,7 +415,7 @@ CardPill {
                         radius: Theme.px(8)
                         color: tile.index === root.sel ? Theme.bgHigh : tileMa.containsMouse ? Theme.bgRaised : "transparent"
                         border.width: tile.index === root.sel ? 1 : 0
-                        border.color: Theme.bgSelect
+                        border.color: root.inGrid ? Theme.accent : Theme.bgSelect     // the keys are in the grid
                         Text {
                             anchors.centerIn: parent
                             text: tile.modelData.c
