@@ -1523,7 +1523,7 @@
         "A notification when the battery runs low.": "O notificare când bateria e pe terminate.",
         "A pill is also what it does for the rest of the bar: the alarms an event is sent to, the weather for the rules, when to leave for an event. Those can keep working without the pill on the bar: nothing is shown for them, and they work only when something asks (an alarm still rings with a notification). Chosen: what you keep now.": "O pastilă e și ce face pentru restul barei: alarmele la care se trimite un eveniment, vremea pentru reguli, când să pleci la un eveniment. Acestea pot merge mai departe fără pastilă pe bară: nu se arată nimic pentru ele și lucrează doar când ceva întreabă (o alarmă tot sună, cu o notificare). Ales: ce păstrezi acum.",
         "Alarms: an event sent to Alarm, or ipc call alarm add 07:30; they ring with a notification.": "Alarme: un eveniment trimis la Alarmă, sau ipc call alarm add 07:30; sună cu o notificare.",
-        "Events sent to it (Send to → Calendar) go into your calendar.": "Evenimentele trimise aici (Trimite la → Calendar) ajung în calendarul tău.",
+        "Events sent to it (Send to → Calendar) go into your calendar, and the rules can hold during your events.": "Evenimentele trimise aici (Trimite la → Calendar) ajung în calendarul tău, iar regulile pot fi active în timpul evenimentelor tale.",
         "Background services": "Servicii de fundal",
         "Background services: %1": "Servicii de fundal: %1",
         "Add only background services": "Adaugă doar servicii de fundal",

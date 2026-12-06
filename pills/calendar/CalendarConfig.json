@@ -3,7 +3,7 @@
 // in config.json, not here: { "calendar": { "defaultCalendar": "Personal" } }.
 {
     // what it gives without the pill on the bar, kept for its services (config.json "services")
-    "service": { "backends": ["Agenda"], "gives": "Events sent to it (Send to → Calendar) go into your calendar." },
+    "service": { "backends": ["Agenda"], "gives": "Events sent to it (Send to → Calendar) go into your calendar, and the rules can hold during your events." },
     // your calendars: khal, and where they come from (commands/install.py runs it; it runs by itself too)
     "setup": "scripts/setup.py",
     "dependencies": ["python", "khal", "vdirsyncer", "python-icalendar"],

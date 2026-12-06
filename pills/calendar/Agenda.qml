@@ -115,7 +115,44 @@ Singleton {
     readonly property var ledger: Share.ledger("calendar-share.json")
     Component.onCompleted: {
         Share.accept("calendar.add", { types: ["text/calendar"], label: () => L.t("Calendar"), icon: "calendar",
-            receive: p => root.receiveEvent(p), state: id => root.shareState(id), withdraw: id => root.shareWithdraw(id) });
+            receive: p => root.receiveEvent(p), state: id => root.shareState(id), withdraw: id => root.shareWithdraw(id),
+            answers: { "events": (q, reply) => root.eventsBetween(q, reply) } });
+    }
+    // ── Share's "events" question (the rules: { "event": "meeting" }): the events between q.from and q.to
+    // (ms), read with agenda.py on its own, so the views' loaded range stays as it is ──
+    property var eventAsks: []          // [{ q, reply }] while it reads
+    function eventsBetween(q, reply) {
+        const from = Number(q?.from), to = Number(q?.to);
+        if (!(from > 0 && to > from) || to - from > 31 * 86400000) { reply(null); return }
+        eventAsks = eventAsks.concat([{ from: from, to: to, reply: reply }]);
+        if (!askProc.running) {
+            askProc.command = ["python3", "-I", Quickshell.shellPath("pills/calendar/scripts/agenda.py"),
+                               "--from", key(new Date(from)), "--to", key(new Date(to))];
+            askProc.running = true;
+        }
+    }
+    function ms(date, time) {          // "YYYY-MM-DD", "HH:MM" (or "") → ms, local time
+        const [y, m, dd] = date.split("-").map(Number);
+        const [h, mi] = (time || "0:0").split(":").map(Number);
+        return new Date(y, m - 1, dd, h, mi).getTime();
+    }
+    Process {
+        id: askProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let list = null;
+                try {
+                    const j = JSON.parse(text);
+                    if (j.status === "ok")
+                        list = j.events.map(e => ({ title: e.title, calendar: e.cal, allDay: e.allDay,
+                            start: root.ms(e.startDate, e.startTime),
+                            end: e.allDay ? root.ms(e.endDate, "") + 86400000 : root.ms(e.endDate, e.endTime) }));
+                } catch (e) { console.warn(`calendar: events for Share: ${e}`) }
+                const asks = root.eventAsks;
+                root.eventAsks = [];
+                for (const a of asks) a.reply(list ? list.filter(e => e.end > a.from && e.start < a.to) : null);
+            }
+        }
     }
     // the ledger keeps "uid|end (ms)"; receipts from before the ids: the id is the uid itself
     function sharedUid(id) { return (ledger.find(id) || id).split("|")[0] }

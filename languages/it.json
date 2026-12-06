@@ -1523,7 +1523,7 @@
         "A notification when the battery runs low.": "Una notifica quando la batteria sta per finire.",
         "A pill is also what it does for the rest of the bar: the alarms an event is sent to, the weather for the rules, when to leave for an event. Those can keep working without the pill on the bar: nothing is shown for them, and they work only when something asks (an alarm still rings with a notification). Chosen: what you keep now.": "Una pillola è anche ciò che fa per il resto della barra: le sveglie a cui si manda un evento, il meteo per le regole, quando partire per un evento. Questo può continuare senza la pillola nella barra: non si mostra niente, e lavora solo quando qualcosa chiede (una sveglia suona comunque, con una notifica). Scelto: ciò che tieni ora.",
         "Alarms: an event sent to Alarm, or ipc call alarm add 07:30; they ring with a notification.": "Sveglie: un evento mandato a Sveglia, o ipc call alarm add 07:30; suonano con una notifica.",
-        "Events sent to it (Send to → Calendar) go into your calendar.": "Gli eventi mandati qui (Invia a → Calendario) vanno nel tuo calendario.",
+        "Events sent to it (Send to → Calendar) go into your calendar, and the rules can hold during your events.": "Gli eventi mandati qui (Invia a → Calendario) vanno nel tuo calendario, e le regole possono valere durante i tuoi eventi.",
         "Background services": "Servizi in background",
         "Background services: %1": "Servizi in background: %1",
         "Add only background services": "Aggiungi solo i servizi in background",

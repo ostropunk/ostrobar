@@ -90,7 +90,7 @@
    "backends": [
     "Agenda"
    ],
-   "gives": "Events sent to it (Send to → Calendar) go into your calendar."
+   "gives": "Events sent to it (Send to → Calendar) go into your calendar, and the rules can hold during your events."
   }
  },
  "capture": {

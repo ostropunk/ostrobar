@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Rules by your calendar**: `{ "event": "meeting", "dnd": true }` turns on do not disturb while an
+  event with "meeting" in its title is on (or `"event": true` for any event, or a calendar's name).
 - **Rules set more**: a rule's `"set"` dims the screen (`"brightness": 30`) or turns the map dark
   (`"map-scheme": "dark"`) while it holds, and puts back what was there when it ends. It goes through
   Share, so any pill that takes it can be set by the rules.

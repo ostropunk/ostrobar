@@ -18,7 +18,9 @@ import Quickshell.Hyprland
 // bar's place, flipped south of the equator) and the "weather" (clear, partly, cloudy, fog, rain,
 // sleet, snow, thunder: Share's "weather" question, which the weather pill answers, on the bar or kept
 // for its services (config.json "services"); without it a weather rule never holds),
-// each a word or a list. A rule without "from" / "to" holds all day while its conditions do.
+// each a word or a list, and an "event": true while an event is on in the calendar, or words found in the
+// event's title or its calendar's name ("meeting", ["standup", "Work"]; Share's "events" question).
+// A rule without "from" / "to" holds all day while its conditions do (with "event": while the event is on).
 // "from" / "to": "HH:MM", "sunrise" or "sunset" (at the bar's place, Location.qml, worked out here, no
 // network), with an offset if you like: "sunset-30m", "sunrise+1h". A rule whose "to" is before its
 // "from" goes over midnight. Each setting takes the first rule that names it and whose time it is.
@@ -107,8 +109,8 @@ Singleton {
             const cond = conditions(r, today);
             if (cond === null) continue;
             if (r.from === undefined && r.to === undefined) {     // no time: all day, while the conditions hold
-                const day = shift(today, 0);
-                return { index: i, rule: r, start: day.getTime(), end: shift(day, 1).getTime(), cond };
+                const day = shift(today, 0), e = eventFor(r, now);
+                return { index: i, rule: r, start: e ? e.start : day.getTime(), end: e ? e.end : shift(day, 1).getTime(), cond };
             }
             // today's time, and yesterday's when it runs over midnight
             for (const d of [0, -1]) {
@@ -117,7 +119,7 @@ Singleton {
                 let end = at(r.to, day);
                 if (!isFinite(start) || !isFinite(end)) break;
                 if (end <= start) end = at(r.to, shift(day, 1));
-                if (now >= start && now < end) return { index: i, rule: r, start, end, cond };
+                if (now >= start && now < end) { const e = eventFor(r, now); return { index: i, rule: r, start, end: e ? Math.min(end, e.end) : end, cond } }
             }
         }
         return null;
@@ -156,6 +158,39 @@ Singleton {
         if (a) weatherNow = a.answer.condition;
         else if (!Share.waiting(weatherQ)) weatherNow = "";     // nobody answers: no weather
     }
+    // ── a rule's "event": true (any event with a time), or words ("meeting", ["standup", "Work"]) found in
+    // an event's title or its calendar's name: the rule holds while such an event is on. Share's "events"
+    // question for today (the calendar pill answers it, on the bar or as a background service; kept 15
+    // min, so an event added holds within that), asked only while a rule asks for events. An all-day
+    // event counts only when the rule names it ("event": words), never for true. ──
+    property var eventsToday: []
+    property string eventsQ: ""
+    function eventsRead(now) {
+        if (!rules.some(r => r.event !== undefined && r.event !== false)) { eventsQ = ""; eventsToday = []; return }
+        const d = new Date(now), from = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+        eventsQ = Share.ask("events", { from: from, to: from + 86400000 });
+        eventsHeard();
+    }
+    function eventsHeard() {
+        if (!eventsQ) return;
+        const a = Share.answers(eventsQ).find(x => Array.isArray(x.answer));
+        if (a) eventsToday = a.answer;
+        else if (!Share.waiting(eventsQ)) eventsToday = [];      // nobody answers: no events
+    }
+    // the event a rule's "event" holds for at `now` (ms), the one ending last; or null
+    function eventFor(r, now) {
+        if (r.event === undefined || r.event === false) return null;
+        const words = r.event === true ? null
+            : (Array.isArray(r.event) ? r.event : [r.event]).map(w => String(w).toLowerCase()).filter(w => w);
+        let best = null;
+        for (const e of eventsToday) {
+            if (!(e.start <= now && now < e.end)) continue;
+            if (words === null ? e.allDay
+                : !words.some(w => String(e.title).toLowerCase().includes(w) || String(e.calendar).toLowerCase() === w)) continue;
+            if (!best || e.end > best.end) best = e;
+        }
+        return best;
+    }
     // a rule's "season" / "weather": "" when it asks for neither, what holds ("winter|snow") when they
     // hold, null when they don't
     function conditions(r, day) {
@@ -174,6 +209,11 @@ Singleton {
             if (!list(r.weather, weathers, "weather").includes(weatherNow)) return null;
             parts.push(weatherNow);
         }
+        if (r.event !== undefined && r.event !== false) {
+            const e = eventFor(r, day.getTime());
+            if (!e) return null;
+            parts.push("event@" + Math.round(e.start / 60000));     // (a new event: a new start, sent again)
+        }
         if ((r.from === undefined) !== (r.to === undefined)) { warnOnce(`a rule has "${r.from === undefined ? "to" : "from"}" without "${r.from === undefined ? "from" : "to"}"`); return null }
         return parts.join("|");
     }
@@ -187,6 +227,7 @@ Singleton {
         }
         weatherRead();
         const now = Date.now();
+        eventsRead(now);
         rules.forEach((r, i) => {
             if (!r.variant && !r.theme && r.dnd === undefined && r.nightLight === undefined && r.wallpaper === undefined && !r.set)
                 warnOnce(`rule ${i + 1} sets none of "variant", "theme", "dnd", "nightLight", "wallpaper", "set"`);
@@ -454,9 +495,10 @@ Singleton {
     Connections {
         target: Share
         function onChangesChanged() {
-            const w = root.weatherNow;
+            const w = root.weatherNow, ev = JSON.stringify(root.eventsToday);
             root.weatherHeard();
-            if (root.weatherNow !== w || root.on && (state.dndStamp !== root.stampOf(root.dndRule)
+            root.eventsHeard();
+            if (root.weatherNow !== w || JSON.stringify(root.eventsToday) !== ev || root.on && (state.dndStamp !== root.stampOf(root.dndRule)
                     || root.setTypes.some(t => (state.setStamps?.[t] ?? "") !== root.stampOf(root.setRules[t] ?? null)))) later.restart();
         }
     }

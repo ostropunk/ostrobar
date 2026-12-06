@@ -1523,7 +1523,7 @@
         "A notification when the battery runs low.": "Et varsel når batteriet holder på å gå tomt.",
         "A pill is also what it does for the rest of the bar: the alarms an event is sent to, the weather for the rules, when to leave for an event. Those can keep working without the pill on the bar: nothing is shown for them, and they work only when something asks (an alarm still rings with a notification). Chosen: what you keep now.": "En pille er også det den gjør for resten av baren: alarmene en hendelse sendes til, været for reglene, når du skal gå til en hendelse. De kan fortsette å virke uten pillen på baren: ingenting vises for dem, og de jobber bare når noe spør (en alarm ringer likevel, med et varsel). Valgt: det du beholder nå.",
         "Alarms: an event sent to Alarm, or ipc call alarm add 07:30; they ring with a notification.": "Alarmer: en hendelse sendt til Alarm, eller ipc call alarm add 07:30; de ringer med et varsel.",
-        "Events sent to it (Send to → Calendar) go into your calendar.": "Hendelser sendt hit (Send til → Kalender) havner i kalenderen din.",
+        "Events sent to it (Send to → Calendar) go into your calendar, and the rules can hold during your events.": "Hendelser sendt hit (Send til → Kalender) havner i kalenderen din, og reglene kan gjelde under hendelsene dine.",
         "Background services": "Bakgrunnstjenester",
         "Background services: %1": "Bakgrunnstjenester: %1",
         "Add only background services": "Legg bare til bakgrunnstjenester",

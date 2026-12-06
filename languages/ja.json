@@ -1529,7 +1529,7 @@
         "A notification when the battery runs low.": "バッテリーが少なくなったときの通知。",
         "A pill is also what it does for the rest of the bar: the alarms an event is sent to, the weather for the rules, when to leave for an event. Those can keep working without the pill on the bar: nothing is shown for them, and they work only when something asks (an alarm still rings with a notification). Chosen: what you keep now.": "ピルは、バーのほかの部分のためにすることでもあります：予定を送るアラーム、ルールのための天気、予定に出かける時刻。これらはピルがバーになくても動き続けられます：何も表示されず、何かが尋ねたときだけ働きます（アラームは通知で鳴ります）。選択済み：いま続けているもの。",
         "Alarms: an event sent to Alarm, or ipc call alarm add 07:30; they ring with a notification.": "アラーム：アラームに送った予定、または ipc call alarm add 07:30。通知で鳴ります。",
-        "Events sent to it (Send to → Calendar) go into your calendar.": "ここに送った予定（送る先 → カレンダー）はカレンダーに入ります。",
+        "Events sent to it (Send to → Calendar) go into your calendar, and the rules can hold during your events.": "ここに送った予定（送る先 → カレンダー）はカレンダーに入ります。ルールを予定の間だけ働かせることもできます。",
         "Background services": "バックグラウンドサービス",
         "Background services: %1": "バックグラウンドサービス：%1",
         "Add only background services": "バックグラウンドサービスだけを追加",

@@ -77,7 +77,7 @@ is shown, nothing polls for a view. What the pill opens itself (the map showing 
 | `atlas` | when to leave on foot, by bike or by car to be at an event in time |
 | `battery` | a notification when the battery runs low |
 | `brightness` | the screen's brightness by key, its level shown on the screen |
-| `calendar` | events sent to it (Send to → Calendar) go into your calendar |
+| `calendar` | events sent to it (Send to → Calendar) go into your calendar, and the rules can hold during your events |
 | `capture` | screenshots, recordings and replays by key (`ipc call capture …`) |
 | `clock` | alarms: an event sent to Alarm, or `ipc call alarm add 07:30`; they ring with a notification |
 | `departures` | when to leave by public transport to be at an event in time |
@@ -167,8 +167,10 @@ Wind speeds stay in m/s.
 | `from`, `to` | `"HH:MM"`, `"sunrise"` or `"sunset"`, with an offset (`"sunset-30m"`, `"sunrise+1h"`); sun times at `location`. `to` before `from` runs over midnight |
 | `season` | `"spring"`, `"summer"`, `"autumn"`, `"winter"`, or a list (by the month; flipped south of the equator) |
 | `weather` | `"clear"`, `"partly"`, `"cloudy"`, `"fog"`, `"rain"`, `"sleet"`, `"snow"`, `"thunder"`, or a list (Share's `weather` question: the weather pill on the bar, or as a [background service](#background-services); without it, never) |
+| `event` | `true`: while an event with a time is on in your calendar; or words, `"meeting"` or a list, found in an event's title or naming its calendar (`"Work"`): an all-day event counts too. The calendar pill answers, on the bar or as a background service; an event added counts within 15 minutes |
 
-Without `from` / `to`, a rule holds all day while its other conditions do.
+Without `from` / `to`, a rule holds all day while its other conditions do; with `event`, while the
+event is on: `{ "event": "meeting", "dnd": true }` is do not disturb in your meetings.
 
 | Sets | |
 |---|---|
