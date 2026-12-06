@@ -124,7 +124,7 @@ def main():
     text = configtext.read()
     current = configtext.pill_settings(configtext.merged(text), "departures")
     if current is None:
-        print(tr("The departures pill isn't on the bar, so there's nothing to set up (./install.sh puts it on)."))
+        print(tr("The departures pill isn't on the bar or running as a background service, so there's nothing to set up (./install.sh puts it on)."))
         return 0
     here = {**pill_defaults(), **current}
 

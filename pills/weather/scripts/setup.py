@@ -111,7 +111,7 @@ def main():
     config = configtext.merged(text)
     current = configtext.pill_settings(config, "weather")
     if current is None:
-        print(tr("The weather pill isn't on the bar, so there's nothing to set up (./install.sh puts it on)."))
+        print(tr("The weather pill isn't on the bar or running as a background service, so there's nothing to set up (./install.sh puts it on)."))
         return 0
     defaults = check_defaults()
     here = {**defaults, **current}

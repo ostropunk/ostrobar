@@ -81,6 +81,7 @@ is shown, nothing polls for a view. What the pill opens itself (the map showing 
 | `capture` | screenshots, recordings and replays by key (`ipc call capture …`) |
 | `clock` | alarms: an event sent to Alarm, or `ipc call alarm add 07:30`; they ring with a notification |
 | `departures` | when to leave by public transport to be at an event in time |
+| `mail` | new mail as notifications; their open and send to → mail go to your mail client (its client setting) |
 | `notification` | notifications pop up in the corner of the screen (or each stream in its place); do not disturb keeps them quiet. The list of past ones needs the bell |
 | `phone` | things sent to your phone (Send to → Phone), and a ringing alarm on it |
 | `sound` | the volume shown on the screen when it changes |

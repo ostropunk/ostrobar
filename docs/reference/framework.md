@@ -610,6 +610,9 @@ Share.accept("clock.alarm", { types: ["text/calendar"], label: () => L.t("Alarm"
 // a receiver keeps the ids it was sent beside what it made of them, in its own state file
 readonly property var ledger: Share.ledger("clock-share.json")
 ledger.remember(p.id, alarm.id); ledger.find(p.id); ledger.forget(p.id); ledger.idsOf(alarm.id)
+// a parcel as text a person reads (for a mail or a message): { title, text }, or null (a trip, bad data);
+// a place: its name and an OpenStreetMap link, an event: its title, when and where
+Share.asText(p)
 
 // offer something, in a card (onSent gives the receipt { to, id, ok, info })
 SendTo { from: "calendar"; parcel: Object.assign(Share.geo(lat, lon, name), { key: ev.uid }); except: "map.show" }
@@ -659,7 +662,8 @@ browser** (a place on openstreetmap.org, or a web link). Pills' receivers so far
 shows a place, answers `leave-by`; `atlas.route` shows a trip), the phone (`phone.send`: a place, link,
 text or event, and a `notification` as a ping), departures (`departures.trip`: a trip to a place;
 answers `leave-by`), the clock (`clock.alarm`: an event as an alarm), the calendar (`calendar.add`:
-an event in its calendar), the weather (`weather.now`: answers `weather`) and the notifications
+an event in its calendar), the mail (`mail.compose`: a place, link, text or event as a new mail), the
+weather (`weather.now`: answers `weather`) and the notifications
 (`notification.dnd`: `do-not-disturb`). Departures' reminders and the calendar's events go to whoever takes
 `text/calendar`; a ringing alarm to whoever takes a `notification`.
 `qs … ipc call share targets <type>` lists who takes a type. **What's there now**:

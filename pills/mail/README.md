@@ -12,12 +12,20 @@ The number of unread mails, and a full mail client for one account.
   other server the words anywhere in the messages of the folder you're in.
 - **Sent mail** is saved under Sent (Gmail does that by itself).
 - **Keys** in the client (when you're not typing in a field): ↑↓ or j/k move · Enter opens · r reply · R reply all · f forward · c new mail · a archive · Del delete · u read/unread · Shift+U unread only · s star · / search · z or F11 full screen · Esc closes. While writing: Tab / Shift+Tab between the fields, Ctrl+Enter sends, Esc cancels.
+- **Send to → Mail** (the extra `mail.compose`): a place, link, text or event from another pill as a new mail.
+- **As a background service** (⚙ → Pills, or config.json `"services": ["mail"]`): no envelope on the
+  bar, but new mail still comes as notifications. Their Open, `mail toggle`, `mail compose` and Send to
+  → Mail go to your mail client (the `client` setting) instead of the envelope's.
 - **Attach** opens the file chooser: several files at a time, up to 25 MB together. A forwarded mail doesn't bring the original's attachments.
 
 ## Settings
 
 <!-- generated: settings -->
-None.
+| Setting | Default | |
+|---|---|---|
+| `client` | `"aerc"` | the mail client used while the envelope isn't on a bar (a background service): "aerc" (in a terminal), "thunderbird", or a command that takes a mailto: link as its last argument |
+
+In your `config.json`: `{ "mail": { "<setting>": … } }`.
 <!-- /generated -->
 
 ## Commands

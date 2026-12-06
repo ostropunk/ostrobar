@@ -34,6 +34,7 @@ pills turned on, so nothing goes away with the update.
 | `calendar.add` | calendar | an event put into your calendar (Send to → Calendar) | departures' reminders, events from outside | no Calendar in Send to |
 | `clock.alarm` | clock | an alarm at an event's time (Send to → Alarm) | the calendar's events and "Alarm then", departures' reminders | no Alarm in Send to |
 | `departures.trip` | departures | a trip planned to a place | the calendar's event place, the map | no Plan a trip in Send to |
+| `mail.compose` | mail | a new mail with a place, link, text or event in it (Send to → Mail), in the envelope's own mail or, as a background service, in your mail client | Send to everywhere | no Mail in Send to |
 | `mail.notices` | mail | its new-mail notifications left out of the bell's list while the envelope is on the bar (the popup still shows) | the notification pill | each new mail also in the bell's list |
 | `notification.dnd` | notification | do not disturb on or off | the rules' `"dnd"` | the rule does nothing |
 | `phone.send` | phone | things sent to your phone, and a ring there | Send to everywhere, the clock's alarms (`ringElsewhere`) | no Phone in Send to |

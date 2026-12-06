@@ -4,6 +4,13 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Mail as a background service**: without the envelope on the bar, new mail still comes as
+  notifications, and their Open goes to your mail client: the mail pill's `client` setting, `"aerc"`
+  (in a terminal), `"thunderbird"` or a command that takes a `mailto:` link.
+- **Send to → Mail** (the extra `mail.compose`): a place, link, text or event from another pill as a
+  new mail, in the envelope's mail or your mail client.
+- The weather, departures and phone set-ups no longer say "isn't on the bar" for a pill kept as a
+  background service.
 - **Notifications once**: the same news from two apps (your phone's mail app and the bar's mail) is
   one notification, "also from" the other. With the extras `mail.notices` and `signal.notices` on,
   the bell's list leaves out what the mail and Signal pills on the bar show themselves; the popup

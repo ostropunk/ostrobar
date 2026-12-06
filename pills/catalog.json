@@ -259,11 +259,20 @@
    "xdg-desktop-portal",
    "xdg-desktop-portal-gtk"
   ],
-  "settings": [],
+  "settings": [
+   "client"
+  ],
   "kB": 140,
   "setup": "scripts/setup.py",
+  "service": {
+   "backends": [
+    "Mail"
+   ],
+   "gives": "New mail as notifications; their Open and Send to → Mail go to your mail client (its client setting)."
+  },
   "extras": {
-   "mail.notices": "New mail is left out of the notification list while the envelope is on the bar; its popup still shows."
+   "mail.notices": "New mail is left out of the notification list while the envelope is on the bar; its popup still shows.",
+   "mail.compose": "Places, links, text and events can be mailed (Send to → Mail): a new mail with them in it."
   }
  },
  "music": {

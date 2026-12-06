@@ -391,6 +391,32 @@ Singleton {
     }
     function osmLink(p) { return "https://www.openstreetmap.org/?mlat=" + p.lat + "&mlon=" + p.lon + "#map=16/" + p.lat + "/" + p.lon }
 
+    // a parcel as text a person reads (a mail, a message): { title, text }, or null for a type that has no
+    // such text (a trip) or data that isn't what its type says. A place: its name and a map link; an event:
+    // its title, when and where; text and links as they are
+    function asText(p) {
+        const data = String(p?.data ?? "").slice(0, maxData);
+        switch (p?.type) {
+        case "text/plain": case "text/uri-list":
+            return data.trim() ? { title: String(p.label ?? ""), text: data } : null;
+        case "geo": {
+            const pl = place(data);
+            return pl ? { title: pl.label || String(p.label ?? ""), text: (pl.label ? pl.label + "\n" : "") + osmLink(pl) } : null;
+        }
+        case "text/calendar": {
+            const e = readEvent(data);
+            if (!e) return null;
+            const day = d => L.locale.toString(d, "dddd d MMMM yyyy");
+            const s = new Date(e.start), en = new Date(e.end);
+            const when = e.allDay ? day(s)
+                : s.toDateString() === en.toDateString() ? day(s) + " " + DateTime.time(e.start) + (e.end > e.start ? "–" + DateTime.time(e.end) : "")
+                : day(s) + " " + DateTime.time(e.start) + " – " + day(en) + " " + DateTime.time(e.end);
+            return { title: e.title || String(p.label ?? ""), text: [e.title, when, e.location].filter(x => x).join("\n") };
+        }
+        }
+        return null;
+    }
+
     // ── events: an iCalendar event made and read (RFC 5545) ──
     // event({ uid, title, start, end (ms), location?, alarm? (minutes before the start; left out: none) })
     //   → a text/calendar parcel: one VEVENT, times in UTC, with a VALARM when alarm is given

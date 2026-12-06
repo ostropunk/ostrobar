@@ -48,7 +48,7 @@ CardPill {
         target: Mail
         function onToggleRequested() { if (root.here) root.pinned = !root.pinned }
         function onFullscreenRequested() { if (root.here) { if (root.mode === 2) root.fullscreen = !root.fullscreen; else { root.fullscreen = true; root.pinned = true } } }
-        function onComposeRequested() { if (root.here) { root.pinned = true; root.startDraft("new") } }
+        function onComposeRequested(draft) { if (root.here) { root.pinned = true; root.startDraft("new", draft) } }
         function onOpenRequested(folder, uid) {
             if (!root.here) return;
             root.showMessage(folder, uid);
@@ -176,13 +176,15 @@ CardPill {
     property string composeError: ""
     property var draftMeta: ({})
     property var attachments: []    // [{path, name, size}] for the mail being written
-    function startDraft(kind) {
+    // new: an empty mail, or one with draft's { subject, body } (Send to → Mail)
+    function startDraft(kind, draft) {
         composeError = "";
         attachments = [];
         if (!full) return;                  // (writing happens in the client's view)
         if (kind === "new") {
             draftMeta = {};
-            full.toFieldItem.text = ""; full.ccFieldItem.text = ""; full.subjectFieldItem.text = ""; full.bodyEditItem.text = "";
+            full.toFieldItem.text = ""; full.ccFieldItem.text = "";
+            full.subjectFieldItem.text = draft?.subject ?? ""; full.bodyEditItem.text = draft?.body ?? "";
             composing = true;
             Qt.callLater(() => { if (full) full.toFieldItem.input.forceActiveFocus() });
             return;

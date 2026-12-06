@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 import qs.elements
 
 // Mail for the bar: talks to scripts/mail.py (IMAP/SMTP, account from aerc's accounts.conf)
@@ -12,11 +13,13 @@ import qs.elements
 //   qs -p ~/.config/quickshell/ostrobar ipc call mail toggle    open/close the mail client
 //   qs -p ~/.config/quickshell/ostrobar ipc call mail compose   write a new mail
 //   qs -p ~/.config/quickshell/ostrobar ipc call mail fullscreen open it full screen (or back)
+// Without the envelope on a bar (a background service, config.json "services"), new mail still comes as
+// notifications; Open, toggle and compose go to the mail client of the "client" setting instead.
 Singleton {
     id: root
 
     signal toggleRequested
-    signal composeRequested
+    signal composeRequested(var draft)                 // draft: { subject, body } or null (an empty one)
     signal fullscreenRequested
     signal openRequested(string folder, string uid)    // e.g. "Open" on a new-mail notification
     signal changed(string folder)                      // something arrived / moved: refresh lists
@@ -64,7 +67,8 @@ Singleton {
             refreshUnread(); refreshFolders(); changed(m.folder ?? "");
             break;
         case "open":
-            openRequested(m.folder, String(m.uid));
+            if (viewed) openRequested(m.folder, String(m.uid));
+            else openClient("");
             break;
         case "error":
             lastError = m.error; errorTimer.restart();
@@ -176,11 +180,42 @@ Singleton {
                   drafts: Theme.icon("folderDrafts"), all: Theme.icon("folderAll"), junk: Theme.icon("folderJunk"), trash: Theme.icon("folderTrash") })[role] ?? Theme.icon("folder");
     }
 
+    // ── the envelope on a bar, or the mail client ──
+    // the envelope shows the mail itself while it's on a bar; without it, the "client" setting does:
+    // "aerc" (in a terminal), "thunderbird", or a command that takes a mailto: link as its last argument
+    readonly property bool viewed: Config.onBar("mail")
+    readonly property string client: String(Config.settingsOf("mail").client ?? "aerc").trim() || "aerc"
+    function toggle() { if (viewed) toggleRequested(); else openClient("") }
+    // a new mail, with a subject and text already in it (or none)
+    function compose(draft) {
+        if (viewed) composeRequested(draft ?? null);
+        else openClient(mailto(draft));
+    }
+    function mailto(d) {
+        const q = [d?.subject ? "subject=" + encodeURIComponent(d.subject) : "", d?.body ? "body=" + encodeURIComponent(d.body) : ""].filter(x => x);
+        return "mailto:" + (q.length ? "?" + q.join("&") : "");
+    }
+    // the client's window, if one is open: brought forward instead of starting another
+    function clientWindow() {
+        const ids = client === "aerc" ? ["ostrobar-mail"]
+                  : client === "thunderbird" ? ["thunderbird", "org.mozilla.thunderbird", "net.thunderbird.thunderbird"]
+                  : [client.split(/\s+/)[0].split("/").pop().toLowerCase()];
+        return ToplevelManager.toplevels.values.find(t => ids.includes(String(t.appId).toLowerCase())) ?? null;
+    }
+    function openClient(link) {
+        const open = clientWindow();
+        if (open && !link) { open.activate(); return }
+        Quickshell.execDetached(client === "aerc"
+            ? (link && open ? ["aerc", link]        // (a running aerc takes the link and opens it itself)
+                            : [Quickshell.shellPath("elements/scripts/terminal.sh"), "--class", "ostrobar-mail", "--title", L.t("Mail"), "--", "aerc"].concat(link ? [link] : []))
+            : client.split(/\s+/).concat(link ? [link] : []));
+    }
+
     IpcHandler {
         target: "mail"
-        function toggle(): void { root.toggleRequested() }
-        function compose(): void { root.composeRequested() }
-        function fullscreen(): void { root.fullscreenRequested() }
+        function toggle(): void { root.toggle() }
+        function compose(): void { root.compose(null) }
+        function fullscreen(): void { if (root.viewed) root.fullscreenRequested(); else root.openClient("") }
         function unlock(): void { root.unlock() }
     }
     // what it keeps about you, forgotten with ⚙ → Privacy → Forget everything (elements/Privacy.qml)
@@ -188,6 +223,10 @@ Singleton {
     // so the bell leaves them out while it's on a bar (an extra: config "extras": { "mail.notices": true })
     QtObject { Component.onCompleted: Share.accept("mail.notices", { types: [], label: () => L.t("Mail"), icon: "mail", view: true,
                                                                      claims: note => note.entry === "ostrobar-mail" }) }
+    // "Send to → Mail": a new mail with it (a place, a link, text, an event) as its text; in the envelope's
+    // own mail while it's on a bar, else in the client (an extra: config "extras": { "mail.compose": true })
+    QtObject { Component.onCompleted: Share.accept("mail.compose", { types: ["geo", "text/plain", "text/uri-list", "text/calendar"], label: () => L.t("Mail"), icon: "mail",
+                                                                     receive: p => { const t = Share.asText(p); if (!t) return null; root.compose({ subject: t.title, body: t.text }); return "" } }) }
     QtObject { Component.onCompleted: Privacy.keeps("mail", () => L.t("the addresses learned from your mail, the pictures from it kept for a while"), () => { root.request("forget", {}, () => root.loadContacts()); root.contacts = [] }) }
 
 }

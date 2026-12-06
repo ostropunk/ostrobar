@@ -1,14 +1,21 @@
 // MailPill: unread count; hover: the newest mail, click: the mail client.
 // What it needs besides Quickshell, and its settings with their defaults. Change a setting
-// in config.json, not here: this pill has no settings yet.
+// in config.json, not here.
 {
     // what it gives other pills, the rules and you, each turned on in config.json "extras":
     // { "mail.notices": true } (opt-in; ⚙ and the installer ask)
     "extras": {
-        "mail.notices": "New mail is left out of the notification list while the envelope is on the bar; its popup still shows."
+        "mail.notices": "New mail is left out of the notification list while the envelope is on the bar; its popup still shows.",
+        "mail.compose": "Places, links, text and events can be mailed (Send to → Mail): a new mail with them in it."
     },
+    // what it gives without the envelope on the bar, kept for its services (config.json "services")
+    "service": { "backends": ["Mail"], "gives": "New mail as notifications; their Open and Send to → Mail go to your mail client (its client setting)." },
     // the account and its password (commands/install.py runs it; it runs by itself too)
     "setup": "scripts/setup.py",
     "dependencies": ["python", "python-gobject", "python-jeepney", "libsecret", "xdg-utils", "aerc", "xdg-desktop-portal", "xdg-desktop-portal-gtk"],
-    "settings": {}
+    "settings": {
+        // the mail client used while the envelope isn't on a bar (a background service): "aerc" (in a
+        // terminal), "thunderbird", or a command that takes a mailto: link as its last argument
+        "client": "aerc"
+    }
 }

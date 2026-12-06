@@ -184,7 +184,7 @@ def main():
     text = configtext.read()
     current = configtext.pill_settings(configtext.merged(text), "phone")
     if current is None:
-        print(tr("(The phone pill isn't on the bar, so nothing is written into config.json; ./install.sh puts it on.)"))
+        print(tr("(The phone pill isn't on the bar or running as a background service, so nothing is written into config.json; ./install.sh puts it on.)"))
     setting = (current or {}).get("device", "")
 
     phones = [d for d in paired if d["type"] == "phone"]
