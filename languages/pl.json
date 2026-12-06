@@ -576,6 +576,8 @@
         "By the rules": "Według reguł",
         "no rule now": "teraz brak reguły",
         "until %1": "do %1",
+        "brightness %1 %": "jasność %1 %",
+        "the map %1": "mapa %1",
         "light": "jasny",
         "dark": "ciemny",
         "Theme": "Motyw",

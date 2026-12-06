@@ -575,6 +575,8 @@
         "By the rules": "Nach den Regeln",
         "no rule now": "gerade keine Regel",
         "until %1": "bis %1",
+        "brightness %1 %": "Helligkeit %1 %",
+        "the map %1": "Karte %1",
         "light": "hell",
         "dark": "dunkel",
         "Theme": "Thema",

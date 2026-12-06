@@ -204,5 +204,19 @@ for (const [d, f, text] of files) {
 }
 check("pills: the receivers found", Object.keys(ids).length >= 6, Object.keys(ids));
 
+// 5. what a rule's "set" sends: each type a pill takes, and takes back (the rules withdraw it when the
+// rule's time ends: without a withdraw it would stay set)
+const formatsText = src.slice(src.indexOf("readonly property var formats"), src.indexOf("readonly property var settable"));
+const settable = [...formatsText.matchAll(/^\s*"([^"]+)":\s*\{[^\n]*\bsettable:\s*true/gm)].map(m => m[1]);
+check("settable: brightness and map-scheme", settable.includes("brightness") && settable.includes("map-scheme"), settable);
+for (const type of settable) {
+    const takers = [];
+    for (const [d, f, text] of files)
+        for (const m of text.matchAll(/Share\.accept\("([^"]+)",\s*\{([\s\S]*?)\}\);/g))
+            if (new RegExp(`types:\\s*\\[[^\\]]*"${type}"`).test(m[2])) takers.push([m[1], /\bwithdraw:/.test(m[2])]);
+    check(`settable "${type}": a pill takes it`, takers.length > 0);
+    for (const [id, w] of takers) check(`settable "${type}": ${id} takes it back (withdraw)`, w);
+}
+
 console.log(bad ? `${bad} failed` : "shareids: ok");
 process.exit(bad ? 1 : 0);

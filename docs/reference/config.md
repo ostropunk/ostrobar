@@ -177,6 +177,7 @@ Without `from` / `to`, a rule holds all day while its other conditions do.
 | `dnd` | `true`: do not disturb, off again when the rule ends |
 | `nightLight` | a warmer screen, in kelvin (`3500`; `true` = 4000); needs hyprsunset running |
 | `wallpaper` | a picture or a folder, before `wallpaper.pictures` |
+| `set` | what other pills take through Share, while the rule holds: `{ "brightness": 30, "map-scheme": "dark" }`. `brightness`: the screen's, 1–100 (the brightness pill); `map-scheme`: `"auto"`, `"light"` or `"dark"` (the map). Each goes back to what it was when the rule ends. Nothing happens while no pill takes it, on the bar or as a [background service](#background-services) |
 
 For each setting, the first rule that sets it and holds wins. A change by hand (⚙, the bell, a
 command) holds until the next rule starts or ends.

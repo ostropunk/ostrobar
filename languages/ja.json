@@ -581,6 +581,8 @@
         "By the rules": "ルールに従う",
         "no rule now": "現在ルールなし",
         "until %1": "%1 まで",
+        "brightness %1 %": "明るさ %1 %",
+        "the map %1": "地図 %1",
         "light": "ライト",
         "dark": "ダーク",
         "Theme": "テーマ",

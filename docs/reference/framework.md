@@ -578,6 +578,12 @@ and `tests/share_test.js` holds pills to that list:
 | `text/calendar` | an event: iCalendar (RFC 5545), one VEVENT. `Share.event({ uid, title, start, end, location, alarm })` makes one (times in ms, alarm in minutes before the start), `Share.readEvent(text)` reads one (UTC, local or TZID times, whole days, a VALARM's TRIGGER) |
 | `notification` | something to tell you elsewhere (the phone pings): its text |
 | `do-not-disturb` | `on` or `off`: the rules send it by the clock; the notification pill takes it |
+| `brightness` | the screen's brightness, `1`–`100`: a rule's `set`; the brightness pill takes it |
+| `map-scheme` | `auto`, `light` or `dark`: a rule's `set`; the map takes it |
+
+A rule's `set` sends the types `Share.settable` lists (`settable: true` in `Share.formats`) when its
+time starts and withdraws them when it ends. A receiver of one keeps what was there before it in its
+ledger and puts it back on the withdraw: a rule never names a pill, and a pill knows nothing of rules.
 | `application/gpx+xml` | a trip or route: GPX 1.1, one track a leg (its name the line, "" walking; its type the mode, `walk`; its first and last point named and timed). `Share.gpx({ name, legs: [{ line, mode, walk, from, to, start, end, shape }] })` makes one (times in ms, `shape` `[[lat, lon], …]`), `Share.readGpx(text)` reads one (tracks, or another app's route points) |
 
 **Ids.** `from` is the sending pill's name, `key` what the thing is to it, made of what doesn't change

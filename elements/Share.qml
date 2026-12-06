@@ -14,7 +14,8 @@ import Quickshell.Io
 //          "text/plain", "text/uri-list" (one link a line), "text/calendar" (an event: Share.event /
 //          readEvent), "application/gpx+xml" (a trip or route: Share.gpx / readGpx), "notification"
 //          (something to tell you elsewhere, like on the phone: its text), "do-not-disturb" ("on" or
-//          "off": the rules). Keep this list (and
+//          "off": the rules), and what a rule's "set" sets ("settable": sent when its time starts,
+//          withdrawn when it ends): "brightness" ("40"), "map-scheme" ("auto", "light", "dark"). Keep this list (and
 //          docs/reference/framework.md, "Share") up to date: tests/share_test.js holds pills to it.
 //   data   the thing itself, as text in that format
 //   label  what a person calls it ("Stockholm Central"), for the chooser and notifications
@@ -77,8 +78,15 @@ Singleton {
         "notification":        { what: "something to tell you elsewhere (the phone pings)", data: "the text",
                                  make: "{ type: \"notification\", data: text, label: title }", read: "the data" },
         "do-not-disturb":      { what: "do not disturb on or off (the rules)", data: "on or off",
-                                 make: "{ type: \"do-not-disturb\", data: \"on\", label }", read: "the data: \"on\" or \"off\"" }
+                                 make: "{ type: \"do-not-disturb\", data: \"on\", label }", read: "the data: \"on\" or \"off\"" },
+        "brightness":          { what: "the screen's brightness (the rules)", data: "a percentage, 1–100: \"40\"", settable: true,
+                                 make: "{ type: \"brightness\", data: \"40\", label }", read: "parseInt(the data)" },
+        "map-scheme":          { what: "the map light or dark (the rules)", data: "auto, light or dark", settable: true,
+                                 make: "{ type: \"map-scheme\", data: \"dark\", label }", read: "the data" }
     })
+    // the types a rule may set ("set": { "brightness": 40 }): sent when its time starts, withdrawn when it
+    // ends, and the receiver puts back what was there before (elements/Rules.qml)
+    readonly property var settable: Object.keys(formats).filter(t => formats[t].settable)
     readonly property var questionInfo: ({
         "leave-by": { what: "when to leave to be somewhere in time",
                       ask: "{ to: geo: URI, from: geo: URI (home), arrive: ms, modes: [\"transit\", \"walk\", \"bike\", \"car\"] }",

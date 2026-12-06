@@ -4,6 +4,10 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Rules set more**: a rule's `"set"` dims the screen (`"brightness": 30`) or turns the map dark
+  (`"map-scheme": "dark"`) while it holds, and puts back what was there when it ends. It goes through
+  Share, so any pill that takes it can be set by the rules.
+- Danish, Norwegian and Swedish: "leave home at" no longer says "walk" when you go by bike or car.
 - **Background services**: a pill can be added for what it does without being on the bar. The
   clock's alarms still take events sent to them and ring; the weather still answers the rules; the
   map and departures still say when to leave for an event; the brightness and volume still show on

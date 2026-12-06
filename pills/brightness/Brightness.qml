@@ -48,6 +48,7 @@ Singleton {
                 const lights = rows.filter(r => r.kind === "backlight");
                 root.screen = lights.find(r => !r.name.startsWith("acpi_video")) ?? lights[0] ?? null;
                 root.keyboard = rows.find(r => r.kind === "leds" && r.name.includes("kbd_backlight")) ?? null;
+                if (root.screen && root.waiting) { const w = root.waiting; root.waiting = null; root.take(w.id, w.pct) }
             }
         }
     }
@@ -75,6 +76,32 @@ Singleton {
         set(which, d.pct + dir * by);
         osdShown = showOsd(which);
         stepped(which);
+    }
+
+    // ── the rules' "set": { "brightness": 40 } (Share type "brightness"): set while the rule's time lasts,
+    // back to what it was when it's withdrawn (the rules withdraw one before sending the next). What it
+    // was is kept in a ledger, so it comes back after a restart too; a parcel before the first read waits ──
+    readonly property var ledger: Share.ledger("brightness-share.json")
+    property var waiting: null          // { id, pct } until the screen is known
+    function take(id, pct) {
+        if (!screen) { waiting = { id: id, pct: pct }; return }
+        if (!ledger.find(id)) ledger.remember(id, String(screen.pct));
+        set("screen", pct);
+    }
+    Component.onCompleted: {
+        Share.accept("brightness.screen", { types: ["brightness"], label: () => L.t("Brightness"), icon: "monitor",
+            receive: p => {
+                const pct = parseInt(p.data);
+                if (!(pct >= 1 && pct <= 100)) return null;
+                root.take(p.id, pct);
+                return pct + " %";
+            },
+            withdraw: id => {
+                if (root.waiting?.id === id) root.waiting = null;
+                const before = parseInt(root.ledger.find(id));
+                root.ledger.forget(id);
+                if (before >= 1) root.set("screen", before);
+            } });
     }
 
     IpcHandler {

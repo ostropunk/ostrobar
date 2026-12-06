@@ -284,6 +284,34 @@ Singleton {
             answers: { "leave-by": (q, reply) => root.leaveBy(q, reply) } });
         Share.accept("atlas.route", { types: ["application/gpx+xml"], label: () => L.t("Map"), icon: "map", shows: true,
             receive: parcel => root.showTrip(parcel.data, parcel.label) ? "" : null });
+        Share.accept("atlas.scheme", { types: ["map-scheme"], label: () => L.t("Map"), icon: "map",
+            receive: parcel => root.schemeFrom(parcel) ? "" : null,
+            withdraw: id => root.schemeBack(id) });
+    }
+    // ── the rules' "set": { "map-scheme": "dark" }: light or dark while the rule's time lasts, then back to
+    // what it was. Kept in a ledger (id → { before, now }): the scheme is only kept while the bar runs,
+    // so after a restart the rule's comes back from there ──
+    readonly property var schemeLedger: Share.ledger("atlas-share.json")
+    function schemeFrom(parcel) {
+        if (!["auto", "light", "dark"].includes(parcel.data)) return false;
+        const had = schemeLedger.find(parcel.id);
+        let before = scheme;
+        try { if (had) before = JSON.parse(had).before } catch (e) {}
+        schemeLedger.remember(parcel.id, JSON.stringify({ before: before, now: parcel.data }));
+        scheme = parcel.data;
+        return true;
+    }
+    function schemeBack(id) {
+        const had = schemeLedger.find(id);
+        schemeLedger.forget(id);
+        try { if (had) scheme = JSON.parse(had).before ?? "" } catch (e) {}
+    }
+    Connections {
+        target: root.schemeLedger
+        function onReadyChanged() {
+            for (const id of Object.keys(root.schemeLedger.items))
+                try { root.scheme = JSON.parse(root.schemeLedger.items[id]).now } catch (e) {}
+        }
     }
 
     // the time and distance of a route, in words

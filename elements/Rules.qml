@@ -11,6 +11,9 @@ import Quickshell.Hyprland
 //   { "from": "23:00", "to": "07:00", "dnd": true }                do not disturb (who takes "do-not-disturb": the notification pill)
 //   { "from": "sunset", "to": "sunrise", "nightLight": 3500 }      a warmer screen, in kelvin (hyprsunset)
 //   { "weather": "snow", "wallpaper": "~/Pictures/snow/" }            a wallpaper (a file, or a folder)
+//   { "from": "22:00", "to": "07:00", "set": { "brightness": 30, "map-scheme": "dark" } }
+//        sent through Share to whoever takes it (the brightness pill, the map; Share.settable lists
+//        the types), taken back when its time ends
 // Besides its time, a rule can ask for a "season" (spring, summer, autumn, winter: by the month at the
 // bar's place, flipped south of the equator) and the "weather" (clear, partly, cloudy, fog, rain,
 // sleet, snow, thunder: Share's "weather" question, which the weather pill answers, on the bar or kept
@@ -47,7 +50,14 @@ Singleton {
         dndRule && dndRule.rule.dnd ? `${L.t("do not disturb")} ${L.t("until %1", DateTime.time(dndRule.end))}` : "",
         nightRule && kelvin(nightRule.rule.nightLight)
             ? `${L.t("night light")} ${nightPause ? L.t("paused: %1", nightPause === "by hand" ? L.t("by hand") : nightPause) : L.t("until %1", DateTime.time(nightRule.end))}` : ""
-    ].filter(s => s !== "").join(" · ")
+    ].concat(Object.keys(setRules).filter(t => setRules[t]).map(t =>      // "set": "brightness 40 % until 07:00"
+        `${setWords(t, setRules[t].rule.set[t])} ${L.t("until %1", DateTime.time(setRules[t].end))}`))
+     .filter(s => s !== "").join(" · ")
+    function setWords(type, v) {
+        if (type === "brightness") return L.t("brightness %1 %", v);
+        if (type === "map-scheme") return L.t("the map %1", v === "auto" ? L.t("Auto") : L.t(String(v)));
+        return `${type} ${v}`;
+    }
 
     // turned on or off in the ⚙ card: on applies the rules whose time it is right away
     function setOn(value) {
@@ -172,16 +182,18 @@ Singleton {
         if (!on) {
             current = null; dndRule = null; nightRule = null; wallRule = null; Theme.ruleWallpaper = "";
             nightBack();                // off: the screen back to normal
+            if (stateRead) setBack();   // and what "set" set, taken back
             return;
         }
         weatherRead();
         const now = Date.now();
         rules.forEach((r, i) => {
-            if (!r.variant && !r.theme && r.dnd === undefined && r.nightLight === undefined && r.wallpaper === undefined)
-                warnOnce(`rule ${i + 1} sets none of "variant", "theme", "dnd", "nightLight", "wallpaper"`);
+            if (!r.variant && !r.theme && r.dnd === undefined && r.nightLight === undefined && r.wallpaper === undefined && !r.set)
+                warnOnce(`rule ${i + 1} sets none of "variant", "theme", "dnd", "nightLight", "wallpaper", "set"`);
         });
         checkTheme(now);
         checkDnd(now);
+        checkSet(now);
         checkNight(now);
         checkWallpaper(now);
     }
@@ -226,6 +238,56 @@ Singleton {
         for (const t of to) Share.send({ type: "do-not-disturb", data: want ? "on" : "off", label: L.t("do not disturb"), from: "rules" }, t.id);
         console.log(`rules: do not disturb ${want ? "on" : "off"}`);
         state.dndStamp = stamp;
+    }
+
+    // ── "set": { "brightness": 40, "map-scheme": "dark" }: each sent through Share to whoever takes that
+    // type (Share.settable) when the rule's time starts, and withdrawn when it ends: the receiver puts
+    // back what was there before. The rules never name a pill; nobody takes it: nothing happens (until
+    // one comes). A change by hand holds until the next start or end, as for the theme. The parcel's id
+    // is made from the type and the stamp, so it's withdrawn after a restart too. ──
+    property var setRules: ({})         // type → the rule whose time it is ({ index, rule, start, end }), or null
+    readonly property var setTypes: {
+        const out = [];
+        for (const r of rules)
+            if (r.set && typeof r.set === "object" && !Array.isArray(r.set))
+                for (const k of Object.keys(r.set)) if (!out.includes(k)) out.push(k);
+        return out;
+    }
+    function setKey(type, stamp) { return type + "|" + stamp }
+    function setStamp(type, stamp) { const o = Object.assign({}, state.setStamps); o[type] = stamp; state.setStamps = o }
+    function checkSet(now) {
+        const out = {};
+        // (and the ones set last time: a rule taken out of config.json while it held is taken back)
+        const types = setTypes.concat(Object.keys(state.setStamps ?? {}).filter(t => !setTypes.includes(t)));
+        for (const type of types) {
+            if (!Share.settable.includes(type)) { warnOnce(`"set": "${type}" can't be set by a rule: ${Share.settable.join(", ")}`); continue }
+            const c = find(now, r => r.set?.[type] !== undefined && r.set?.[type] !== null);
+            out[type] = c;
+            const stamp = stampOf(c), was = state.setStamps?.[type] ?? "";
+            if (!stateRead || stamp === was) continue;
+            // the first time, outside every rule's time: nothing to take back, what was set by hand stays
+            if (was === "" && stamp === "-") { setStamp(type, stamp); continue }
+            const to = Share.targets(type);
+            if (!to.length) continue;                   // (nobody takes it yet: again when one comes)
+            if (was && was !== "-")
+                for (const t of to) Share.withdraw({ to: t.id, id: Share.idOf("rules", setKey(type, was)) }, "rules");
+            if (c)
+                for (const t of to) Share.send({ type: type, data: String(c.rule.set[type]), label: L.t("Rules"),
+                                                 from: "rules", key: setKey(type, stamp) }, t.id);
+            setStamp(type, stamp);
+            console.log(`rules: ${type} ${c ? c.rule.set[type] : "back"}`);
+        }
+        setRules = out;
+    }
+    // the rules turned off: what they set is taken back
+    function setBack() {
+        for (const type of Object.keys(state.setStamps ?? {})) {
+            const was = state.setStamps[type];
+            if (!was || was === "-") continue;
+            for (const t of Share.targets(type)) Share.withdraw({ to: t.id, id: Share.idOf("rules", setKey(type, was)) }, "rules");
+            setStamp(type, "-");
+        }
+        setRules = ({});
     }
 
     // ── the night light: hyprsunset (started by hyprland.lua), set through hyprctl ──
@@ -348,6 +410,7 @@ Singleton {
         JsonAdapter {
             id: state
             property string dndStamp: ""
+            property var setStamps: ({})        // "set": type → the stamp last applied
         }
     }
     property bool stateRead: false
@@ -364,6 +427,7 @@ Singleton {
             const parts = [say(root.current, r => r.variant ?? r.theme),
                            say(root.dndRule, r => `dnd ${r.dnd === true ? "on" : "off"}`),
                            say(root.nightRule, r => `night light ${root.kelvin(r.nightLight) || "off"}` + (root.nightPause ? ` paused (${root.nightPause})` : "")),
+                           ...Object.keys(root.setRules).map(t => say(root.setRules[t], r => `${t} ${r.set[t]}`)),
                            say(root.wallRule, r => `wallpaper ${r.wallpaper}`)].filter(s => s);
             parts.push(`(${root.season(new Date())}${root.weatherNow ? ", " + root.weatherNow : ""})`);
             return parts.length ? parts.join(" · ") : "no rule now";
@@ -392,7 +456,8 @@ Singleton {
         function onChangesChanged() {
             const w = root.weatherNow;
             root.weatherHeard();
-            if (root.weatherNow !== w || root.on && state.dndStamp !== root.stampOf(root.dndRule)) later.restart();
+            if (root.weatherNow !== w || root.on && (state.dndStamp !== root.stampOf(root.dndRule)
+                    || root.setTypes.some(t => (state.setStamps?.[t] ?? "") !== root.stampOf(root.setRules[t] ?? null)))) later.restart();
         }
     }
 }

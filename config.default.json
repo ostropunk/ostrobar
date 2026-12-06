@@ -139,6 +139,8 @@
     //   "dnd": true    do not disturb (off again when the time ends)
     //   "nightLight":  a warmer screen in kelvin, 3500 (true = 4000; hyprsunset; normal again at the end)
     //   "wallpaper":   a picture or a folder, over the theme's own (below) while the rule holds
+    //   "set": { "brightness": 30, "map-scheme": "dark" }   the screen's brightness, the map light or dark
+    //                  (to whichever pill takes it; back to what it was at the end)
     // Besides "from" / "to" a rule can ask for a "season" ("spring" … "winter") and the "weather"
     // ("clear", "partly", "cloudy", "fog", "rain", "sleet", "snow", "thunder"; from the weather pill),
     // a word or a list; without "from" / "to" it holds all day while they do.
