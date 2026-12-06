@@ -73,22 +73,8 @@ Singleton {
     readonly property real lat: Location.lat
     readonly property real lon: Location.lon
 
-    // sunrise and sunset (ms) on the day of `day` (a Date): NOAA's simplified algorithm, ±1–2 min,
-    // as in pills/weather/scripts/weather.py. Polar day or night → NaN.
-    function sunTimes(day) {
-        const utc = Date.UTC(day.getFullYear(), day.getMonth(), day.getDate());
-        const n = Math.round((utc - Date.UTC(day.getFullYear(), 0, 1)) / 86400000) + 1;
-        const g = 2 * Math.PI / 365 * (n - 1);
-        const eqt = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g)
-                              - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
-        const decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g)
-                     + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
-        const la = lat * Math.PI / 180;
-        const c = Math.cos(90.833 * Math.PI / 180) / (Math.cos(la) * Math.cos(decl)) - Math.tan(la) * Math.tan(decl);
-        if (c > 1 || c < -1) return { rise: NaN, set: NaN };
-        const ha = Math.acos(c) * 180 / Math.PI;
-        return { rise: utc + (720 - 4 * (lon + ha) - eqt) * 60000, set: utc + (720 - 4 * (lon - ha) - eqt) * 60000 };
-    }
+    // sunrise and sunset (ms) on the day of `day` at the bar's place: Location.sunTimes
+    function sunTimes(day) { return Location.sunTimes(day) }
     // a rule's "from" / "to" on the day of `day` → ms, or NaN (and logged once) if it can't be read
     function at(spec, day) {
         const m = /^\s*(?:(sunrise|sunset)|(\d{1,2}):(\d{2}))\s*(?:([+-])\s*(\d+)\s*([mh]?))?\s*$/.exec(String(spec));

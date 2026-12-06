@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **The day's sky in the calendar**: sunrise and sunset, and the day's weather while the forecast
+  reaches it, at the top of the day and beside each day in the week.
 - **Rules by the forecast**: `{ "forecast": "rain", "within": 2 }` holds when it rains now or the
   forecast says rain within two hours.
 - **Rules by your calendar**: `{ "event": "meeting", "dnd": true }` turns on do not disturb while an

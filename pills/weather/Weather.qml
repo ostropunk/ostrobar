@@ -68,7 +68,8 @@ Singleton {
         Share.accept("weather.now", { types: [], label: () => L.t("Weather"), icon: "weatherPartlyCloudy",
             answers: { "weather": (q, reply) => root.whenFresh(() => reply(root.now ? { condition: root.condition(root.now.symbol), temp: root.now.temp ?? null,
                                                                                        place: root.place,
-                                                                                       hours: root.hours.map(h => ({ at: h.t, condition: root.condition(h.symbol) })) } : null)) } });
+                                                                                       hours: root.hours.map(h => ({ at: h.t, condition: root.condition(h.symbol) })),
+                                                                                       days: root.days.map(x => ({ date: x.date, condition: root.condition(x.symbol), min: x.min, max: x.max })) } : null)) } });
     }
     // the forecast as it is, or once a fetch has made it fresh (no older than maxAge)
     property var pending: []        // waiting for the fetch that's running

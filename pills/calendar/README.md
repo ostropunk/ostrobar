@@ -6,6 +6,9 @@ The date. Its card is a calendar with an agenda, where you add, open, change and
 
 - **Hover**: the month, with week numbers.
 - **Click**: the calendar with a day or week agenda; add an event there.
+- **The day's sky**: at the top of the day (and beside each day in the week), sunrise and sunset at the
+  bar's place, and the weather for the day (its icon, highest / lowest) while the forecast reaches it.
+  The weather is asked of the weather pill, on the bar or as a background service; without it, only the sun.
 - **An event**: a click (or Enter) opens it over the agenda: title, time, place, calendar and
   description, with **Edit** (the form, filled in; Save changes it in place, in its calendar) and
   **Delete** (asks first). Repeating events, ones over several days and read-only calendars (holidays)

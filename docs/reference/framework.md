@@ -636,7 +636,7 @@ answers: { "leave-by": (q, reply) => … }
 
 | Question | Asked with | Answer |
 |---|---|---|
-| `weather` | `{}` | `{ condition, temp, place, hours }`: the weather now at the bar's place, `hours` the forecast for the next hours (`[{ at (ms), condition }]`), `condition` one of `clear`, `partly`, `cloudy`, `fog`, `rain`, `sleet`, `snow`, `thunder` (the rules' words). The weather pill answers, fetching first if what it has is old |
+| `weather` | `{}` | `{ condition, temp, place, hours }`: the weather now at the bar's place, `hours` the forecast for the next hours (`[{ at (ms), condition }]`), `days` for the next days (`[{ date, condition, min, max }]`), `condition` one of `clear`, `partly`, `cloudy`, `fog`, `rain`, `sleet`, `snow`, `thunder` (the rules' words). The weather pill answers, fetching first if what it has is old |
 | `leave-by` | `{ to, from }` (geo: URIs; `from` your home), `arrive` (ms), `modes` (`transit`, `walk`, `bike`, `car`) | `[{ mode, leave (ms), duration (s), label }]`: when to leave to be there in time. The map answers every mode from home; departures answers `transit` from your stop, your walk to it counted |
 | `events` | `{ from, to }` (ms) | `[{ title, calendar, start, end, allDay }]` (ms): the events in that time; an all-day one runs from midnight to the midnight after its last day. The calendar answers, reading khal on its own |
 

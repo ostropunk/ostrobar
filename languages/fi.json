@@ -575,6 +575,7 @@
         "By the rules": "Sääntöjen mukaan",
         "no rule now": "ei sääntöä nyt",
         "until %1": "%1 asti",
+        "%1, %2 to %3": "%1, %2–%3",
         "brightness %1 %": "kirkkaus %1 %",
         "the map %1": "kartta %1",
         "light": "vaalea",

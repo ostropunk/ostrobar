@@ -51,6 +51,38 @@ CardPill {
     property var selected: new Date()
     property bool weekView: false
 
+    // ───────── the day's weather and sun (the agenda's top row; each day's heading in the week) ─────────
+    // the weather through Share's "weather" question (the weather pill answers, on the bar or as a
+    // background service), asked while the agenda shows; the sun worked out here (Location.sunTimes)
+    property string skyQ: ""
+    readonly property bool skyShown: mode === 2
+    onSkyShownChanged: if (skyShown) skyQ = Share.ask("weather", {})
+    readonly property var skyDays: {                // "YYYY-MM-DD" → { condition, min, max }
+        const out = {};
+        for (const a of Share.answers(skyQ))
+            for (const x of (Array.isArray(a.answer?.days) ? a.answer.days : [])) if (x?.date) out[x.date] = x;
+        return out;
+    }
+    readonly property var skyIcons: ({ clear: "weatherClear", partly: "weatherPartlyCloudy", cloudy: "weatherCloudy", fog: "weatherFog",
+                                       rain: "weatherRain", sleet: "weatherSleet", snow: "weatherSnow", thunder: "weatherThunder" })
+    readonly property var skyWords: ({ clear: L.t("clear"), partly: L.t("partly cloudy"), cloudy: L.t("cloudy"), fog: L.t("fog"),
+                                       rain: L.t("rain"), sleet: L.t("sleet"), snow: L.t("snow"), thunder: L.t("thunder") })
+    // a day's weather and sun: { text (icons), spoken }; "" each when there's nothing to say
+    function sky(day) {
+        const w = skyDays[Agenda.key(day)], sun = Location.sunTimes(day);
+        const t = v => Math.round(v) + "°";
+        const parts = [], spoken = [];
+        if (w) {
+            parts.push(`${Theme.icon(skyIcons[w.condition] ?? "weatherCloudy")} ${t(w.max)} / ${t(w.min)}`);
+            spoken.push(L.t("%1, %2 to %3", skyWords[w.condition] ?? "", t(w.min), t(w.max)));
+        }
+        if (isFinite(sun.rise) && isFinite(sun.set)) {
+            parts.push(`${Theme.icon("sunrise")} ${DateTime.time(sun.rise)}  ${Theme.icon("sunset")} ${DateTime.time(sun.set)}`);
+            spoken.push(L.t("sunrise %1, sunset %2", DateTime.time(sun.rise), DateTime.time(sun.set)));
+        }
+        return { text: parts.join("  ·  "), spoken: spoken.join(", ") };
+    }
+
     // ───────── new event form ─────────
     property bool addingEvent: false
     property bool evAllDay: false
@@ -1098,6 +1130,7 @@ CardPill {
                                 }
                             } else {
                                 const evs = Agenda.eventsOn(root.selected);
+                                items.push({ type: "sky", day: root.selected });
                                 if (evs.length === 0) items.push({ type: "empty", day: root.selected });
                                 evs.forEach(e => items.push({ type: "event", ev: e, day: root.selected }));
                             }
@@ -1109,7 +1142,24 @@ CardPill {
                             readonly property var ev: modelData.ev
                             readonly property string dayKey: Agenda.key(modelData.day)
                             width: agendaList.width - Theme.px(6)
-                            height: modelData.type === "event" ? Theme.px(44) : modelData.type === "day" ? Theme.px(30) : modelData.type === "none" ? Theme.px(22) : Theme.px(60)
+                            height: modelData.type === "event" ? Theme.px(44) : modelData.type === "day" ? Theme.px(30) : modelData.type === "none" || modelData.type === "sky" ? Theme.px(22) : Theme.px(60)
+                            readonly property var skyNow: modelData.type === "sky" || modelData.type === "day" ? root.sky(modelData.day) : null
+
+                            // the day's weather and sun (day view: a row of its own; week view: beside the heading)
+                            Text {
+                                visible: item.skyNow !== null && text !== ""
+                                x: item.modelData.type === "sky" ? Theme.px(12) : 0
+                                y: item.modelData.type === "sky" ? Theme.px(2) : Theme.px(11)
+                                width: parent.width - x
+                                horizontalAlignment: item.modelData.type === "day" ? Text.AlignRight : Text.AlignLeft
+                                elide: Text.ElideRight
+                                text: item.skyNow?.text ?? ""
+                                color: Theme.textFaint
+                                font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                                Accessible.role: Accessible.StaticText
+                                Accessible.name: item.skyNow?.spoken ?? ""
+                                Accessible.ignored: !visible
+                            }
 
                             // week view: day heading (click → that day)
                             Text {
