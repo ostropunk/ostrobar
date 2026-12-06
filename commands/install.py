@@ -312,6 +312,35 @@ def step_services(config, chosen):
 services_entries = needs.services_for
 
 
+def step_extras(config, pills):
+    """What the pills give each other, the rules and you (config.json "extras"): opt-in, each its own
+    switch. Chosen at first: what's on now; a config without "extras" yet (a new one, or from before
+    they were opt-in): all of them. → { name: True / False } for the extras offered."""
+    offer = [(name, said, p) for p in pills for name, said in needs.extras_of(p).items()]
+    if not offer:
+        return {}
+    print("\n" + bold(tr("Extras")))
+    print(tr("Pills can also work together: the weather for the rules and the calendar, an alarm for an event, the map turned dark by the rules. Each of these extras is off until you turn it on; off, the pills simply do without it, with nothing missing that they need. You can change them later in ⚙ All settings → Pills.") + "\n")  # noqa: E501
+    now = configtext.loads(configtext.read()).get("extras")      # yours (the merged config always has one)
+    on = [n for n, _, _ in offer] if not isinstance(now, dict) else [n for n, _, _ in offer if now.get(n) is True]
+    # (said again on the prompt line by their numbers in the list: their names are only the code's)
+    chosen = choose_many([(n, tr(said), "(" + p + ")") for n, said, p in offer], on, keys=False,
+                         question=tr("Which extras do you turn on?"),
+                         short={n: str(i) for i, (n, _, _) in enumerate(offer, 1)})
+    return {n: n in chosen for n, _, _ in offer}
+
+
+def extras_text(config, extras):
+    """config.json's "extras" with these set (only the ones on are written; the rest stay as they are)."""
+    now = dict(config.get("extras") or {}) if isinstance(config.get("extras"), dict) else {}
+    for n, on in extras.items():
+        if on:
+            now[n] = True
+        else:
+            now.pop(n, None)
+    return inline(now)
+
+
 # ───────────────────────── a slim install: only the pills it uses ─────────────────────────
 # A clone made by install.sh holds only the core and the pills its config uses (a sparse checkout,
 # fetched as needed: git clone --filter=blob:none). Without the docs and the developer's files unless
@@ -471,9 +500,13 @@ def own_folder(dry):
     print(tr("To back them up, keep %1 in your dotfiles (GNU stow, a git repository …).", home_path(own.parent)))
 
 
-def step_config(text, config, chosen, theme_apps, theme, lang, vim, hover, access, dry, services=()):
+def step_config(text, config, chosen, theme_apps, theme, lang, vim, hover, access, dry, services=(), extras=None):
     heading(3, tr("Your config (%1)", configtext.config_path()))
     new = text
+    if extras is not None:
+        want = extras_text(config, extras)
+        if want != inline(config.get("extras")) or "extras" not in configtext.loads(text):
+            new = set_key(new, "extras", want)
     bar = layout_for(config.get("bar"), chosen)
     if bar != config.get("bar"):
         new = set_key(new, "bar", rows_text(bar))
@@ -2548,7 +2581,10 @@ def services_add(names, dry):
     have = needs.service_pills(config)
     entries = services_entries(config, have + [n for n in names if n not in have])
     if entries != needs.service_entries(config):
-        configtext.write(text, set_key(text, "services", "[" + ", ".join(inline(e) for e in entries) + "]"), dry, lambda q: True)
+        # (its extras are what it does then: turned on with it)
+        new = set_key(text, "services", "[" + ", ".join(inline(e) for e in entries) + "]")
+        new = set_key(new, "extras", extras_text(config, {x: True for n in names for x in needs.extras_of(n)}))
+        configtext.write(text, new, dry, lambda q: True)
     else:
         print(tr("Nothing to change."))
     heading(3, tr("Packages"))
@@ -2893,8 +2929,9 @@ def main():
     chosen = step_pills(config)
     services = step_services(config, chosen)
     fetch_pills(chosen + services, dry)     # a slim install: the chosen ones that aren't here yet
+    extras = step_extras(config, chosen + services)
     theme_apps, theme, lang, vim, hover = step_look(config, access, chosen)
-    text = step_config(text, config, chosen, theme_apps, theme, lang, vim, hover, access, dry, services)
+    text = step_config(text, config, chosen, theme_apps, theme, lang, vim, hover, access, dry, services, extras)
     config = configtext.merged(text)
     step_packages(config, chosen + services, dry, configtext.loads(text), access)
     step_link(dry)

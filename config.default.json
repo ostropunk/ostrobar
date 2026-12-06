@@ -248,6 +248,13 @@
     // services"). A pill on the bar gives them anyway. Which pills have any: docs/reference/config.md.
     "services": [],
 
+    // Extras: what pills give each other, the rules and you (the weather for the rules and the calendar,
+    // an alarm for an event, the map light or dark by the rules, …). Opt-in: each is on only when it's
+    // true here, { "weather.now": true, "clock.alarm": true }; off, it's as if its pill weren't there.
+    // ⚙ All settings → Pills shows each pill's with a switch; the installer asks. The list, in words:
+    // docs/reference/extras.md, or `ostrobar share catalog`.
+    "extras": {},
+
     // Bar modes: another bar while something's going on, for every monitor. A mode turns on while one
     // of its windows ("when": "apps" are window classes, "titles" window titles, as case-insensitive
     // patterns; "steam": true, any game Steam started) is on a screen, or anywhere with "background": true, and off when none is; or by

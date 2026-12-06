@@ -24,6 +24,11 @@
     "Atlas"
    ],
    "gives": "When to leave on foot, by bike or by car to be at an event in time."
+  },
+  "extras": {
+   "atlas.show": "Places from other pills open on the map (Send to → Map), and the calendar learns when to leave home for an event.",
+   "atlas.route": "Trips planned in departures can be drawn on the map.",
+   "atlas.scheme": "The rules can make the map light or dark."
   }
  },
  "battery": {
@@ -68,6 +73,9 @@
     "Brightness"
    ],
    "gives": "The screen's brightness by key, its level shown on the screen."
+  },
+  "extras": {
+   "brightness.screen": "The rules can dim or brighten the screen."
   }
  },
  "calendar": {
@@ -91,6 +99,9 @@
     "Agenda"
    ],
    "gives": "Events sent to it (Send to → Calendar) go into your calendar, and the rules can hold during your events."
+  },
+  "extras": {
+   "calendar.add": "Events from other pills can go into your calendar (Send to → Calendar), and the rules can follow your events."
   }
  },
  "capture": {
@@ -156,6 +167,9 @@
     "Alarm"
    ],
    "gives": "Alarms: an event sent to Alarm, or ipc call alarm add 07:30; they ring with a notification."
+  },
+  "extras": {
+   "clock.alarm": "Events from other pills can get an alarm (Send to → Alarm)."
   }
  },
  "configCheck": {
@@ -188,6 +202,9 @@
     "Departures"
    ],
    "gives": "When to leave by public transport to be at an event in time."
+  },
+  "extras": {
+   "departures.trip": "Places from other pills can be planned as a trip (Send to → Plan a trip), and the calendar learns when to leave by public transport."
   }
  },
  "example": {
@@ -294,7 +311,10 @@
    "announce",
    "popupSeconds"
   ],
-  "kB": 50
+  "kB": 50,
+  "extras": {
+   "notification.dnd": "The rules can turn do not disturb on and off."
+  }
  },
  "phone": {
   "description": "Your phone through KDE Connect, with its battery.",
@@ -318,6 +338,9 @@
     "Phone"
    ],
    "gives": "Things sent to your phone (Send to → Phone), and a ringing alarm on it."
+  },
+  "extras": {
+   "phone.send": "Places, links, text and events can be sent to your phone (Send to → Phone), and alarms can ring there too."
   }
  },
  "power": {
@@ -442,6 +465,9 @@
     "Weather"
    ],
    "gives": "The weather for the rules (a rule by rain or snow), fetched only when they ask."
+  },
+  "extras": {
+   "weather.now": "The rules can follow the weather and the forecast, and the calendar shows each day's weather."
   }
  },
  "windowTitle": {

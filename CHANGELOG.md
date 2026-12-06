@@ -4,6 +4,13 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Extras are opt-in**: what pills do for each other, the rules and you (the weather for the rules
+  and the calendar, an alarm for an event, the map turned dark by a rule, …) is now each its own
+  switch, off until turned on: ⚙ All settings → Pills (a sentence each), the installer, or
+  config.json's `"extras"`. Off, the pills do without it: no line, no button, no warning. Your config
+  gets the extras of its pills turned on once, so nothing goes away. The list: docs/reference/extras.md.
+- The rules' status no longer names a "set" no pill takes, and the brightness pill no longer warns
+  when brightnessctl isn't installed.
 - **The day's sky in the calendar**: sunrise and sunset, and the day's weather while the forecast
   reaches it, at the top of the day and beside each day in the week.
 - **Rules by the forecast**: `{ "forecast": "rain", "within": 2 }` holds when it rains now or the

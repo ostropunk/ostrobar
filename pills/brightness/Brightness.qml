@@ -38,7 +38,8 @@ Singleton {
     function refresh() { if (!list.running) list.running = true }
     Process {
         id: list
-        command: ["brightnessctl", "-l", "-m"]
+        // (without brightnessctl: nothing, quietly; Quickshell warns when a program isn't there)
+        command: ["sh", "-c", "command -v brightnessctl >/dev/null && exec brightnessctl -l -m"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
@@ -48,6 +49,7 @@ Singleton {
                 const lights = rows.filter(r => r.kind === "backlight");
                 root.screen = lights.find(r => !r.name.startsWith("acpi_video")) ?? lights[0] ?? null;
                 root.keyboard = rows.find(r => r.kind === "leds" && r.name.includes("kbd_backlight")) ?? null;
+                if (root.screen) root.offer();
                 if (root.screen && root.waiting) { const w = root.waiting; root.waiting = null; root.take(w.id, w.pct) }
             }
         }
@@ -80,7 +82,7 @@ Singleton {
 
     // ── the rules' "set": { "brightness": 40 } (Share type "brightness"): set while the rule's time lasts,
     // back to what it was when it's withdrawn (the rules withdraw one before sending the next). What it
-    // was is kept in a ledger, so it comes back after a restart too; a parcel before the first read waits ──
+    // was is kept in a ledger, so it comes back after a restart too ──
     readonly property var ledger: Share.ledger("brightness-share.json")
     property var waiting: null          // { id, pct } until the screen is known
     function take(id, pct) {
@@ -88,7 +90,12 @@ Singleton {
         if (!ledger.find(id)) ledger.remember(id, String(screen.pct));
         set("screen", pct);
     }
-    Component.onCompleted: {
+    // offered once a screen light is found: without one there's nothing to set, and nobody is told
+    // there is (the rules' status says nothing of it)
+    property bool offered: false
+    function offer() {
+        if (offered) return;
+        offered = true;
         Share.accept("brightness.screen", { types: ["brightness"], label: () => L.t("Brightness"), icon: "monitor",
             receive: p => {
                 const pct = parseInt(p.data);

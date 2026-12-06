@@ -12,7 +12,7 @@ const path = require("path");
 
 const root = path.join(__dirname, "..");
 const src = fs.readFileSync(path.join(root, "elements/Share.qml"), "utf8");
-const wanted = ["hash", "validFrom", "newId", "idOf", "own", "remember", "open", "targets", "send", "state", "withdraw", "ask", "answers", "waiting"];
+const wanted = ["off", "hash", "validFrom", "newId", "idOf", "own", "remember", "open", "targets", "send", "state", "withdraw", "ask", "answers", "waiting"];
 let code = "";
 for (const name of wanted) {
     const start = src.indexOf(`    function ${name}(`);
@@ -26,17 +26,18 @@ const timers = [];
 const env = `
 let receivers = {}, changes = 0, asked = {};
 const lastUsed = { items: {} };
-const askKeep = 15 * 60000, askWait = 30000, questions = ["leave-by"];
+const askKeep = 15 * 60000, askWait = 30000, questions = ["leave-by", "weather"];
 const root = null;
-const Config = { onBar: pill => onBar.includes(pill) };
+const Config = { onBar: pill => onBar.includes(pill), extraOn: id => !offList.includes(id) };
 const askTimer = { createObject: (p, o) => { const t = { reply: o.reply, start() {} }; timers.push(t); return t } };
 const later = [];
 const Qt = { callLater: f => later.push(f) };
 const console = { warn: () => {} };
 `;
 const onBar = ["atlas", "departures"];         // the pills on the bar (Config.onBar)
-const S = new Function("timers", "onBar", env + code + `return { ${wanted.join(", ")},
-    set receivers(r) { receivers = r }, get asked() { return asked }, run() { while (later.length) later.shift()() } };`)(timers, onBar);
+const offList = [];                             // the extras not turned on (config.json "extras", Config.extraOn)
+const S = new Function("timers", "onBar", "offList", env + code + `return { ${wanted.join(", ")},
+    set receivers(r) { receivers = r }, get asked() { return asked }, run() { while (later.length) later.shift()() } };`)(timers, onBar, offList);
 
 let bad = 0;
 function check(name, ok, detail) {
@@ -150,6 +151,23 @@ onBar.splice(0, onBar.length);
 check("view: a receiver without it takes things whatever is on the bar", S.targets("geo").map(t => t.id).join() === "phone.send");
 onBar.push("atlas", "departures");
 
+// "extras": one not turned on is as if its pill weren't there
+{
+    const asks = [];
+    S.receivers = {
+        "weather.now": { types: [], answers: { "weather": (q, reply) => { asks.push("weather.now"); reply({ condition: "rain" }) } } },
+        "atlas.scheme": { types: ["map-scheme"], receive: () => "" },
+    };
+    offList.push("weather.now", "atlas.scheme");
+    check("extras: not a target", S.targets("map-scheme").length === 0, S.targets("map-scheme"));
+    check("extras: nothing sent to it", S.send({ type: "map-scheme", data: "dark", from: "rules", key: "x" }, "atlas.scheme") === null);
+    const q = S.ask("weather", { off: 1 }); S.run();
+    check("extras: not asked", asks.length === 0 && S.answers(q).length === 0, asks);
+    offList.length = 0;
+    const q2 = S.ask("weather", { off: 2 }); S.run();
+    check("extras: back when taken out", asks.length === 1 && S.answers(q2).length === 1 && S.targets("map-scheme").length === 1, [asks, S.answers(q2), S.targets("map-scheme")]);
+}
+
 // 4. in the pills
 const pills = path.join(root, "pills");
 const ids = {};          // receiver id → pill
@@ -203,6 +221,48 @@ for (const [d, f, text] of files) {
         check(`pills/${d}/${f}: reads Share.state as yes/no (undefined is "can't say", not "gone")`, false);
 }
 check("pills: the receivers found", Object.keys(ids).length >= 6, Object.keys(ids));
+
+// every extra is declared, with a sentence, in its pill's <Name>Config.json "extras" (⚙ and the
+// installer show it; opt-in), and nothing is declared that isn't a receiver
+{
+    // (JSON with // comments, also at a line's end, never inside a string; and trailing commas)
+    const strip = t => {
+        let out = "", inStr = false;
+        for (let i = 0; i < t.length; i++) {
+            const c = t[i];
+            if (inStr) { out += c; if (c === "\\") out += t[++i]; else if (c === '"') inStr = false; continue }
+            if (c === '"') { inStr = true; out += c; continue }
+            if (c === "/" && t[i + 1] === "/") { while (i < t.length && t[i] !== "\n") i++; out += "\n"; continue }
+            out += c;
+        }
+        return out.replace(/,(\s*[}\]])/g, "$1");
+    };
+    for (const d of fs.readdirSync(pills)) {
+        const dir = path.join(pills, d);
+        if (!fs.statSync(dir).isDirectory()) continue;
+        const file = fs.readdirSync(dir).find(f => f.endsWith("Config.json"));
+        if (!file) continue;
+        let extras = {};
+        try { extras = JSON.parse(strip(fs.readFileSync(path.join(dir, file), "utf8"))).extras ?? {} }
+        catch (e) { check(`pills/${d}/${file} can be read`, false, e.message); continue }
+        for (const [id, said] of Object.entries(extras)) {
+            check(`pills/${d}: its extra ${id} is a receiver of its own`, ids[id] === d);
+            check(`pills/${d}: its extra ${id} says what you get (a sentence)`, typeof said === "string" && said.length > 20 && /\.$/.test(said), said);
+        }
+        for (const id of Object.keys(ids).filter(i => ids[i] === d))
+            check(`pills/${d}: ${id} is declared in ${file}'s "extras"`, id in extras);
+    }
+}
+
+// every extra is in docs/reference/extras.md's list, and the list names no extra that isn't there
+{
+    const doc = fs.readFileSync(path.join(root, "docs/reference/extras.md"), "utf8");
+    const listed = [...doc.matchAll(/^\| `([a-z]+\.[a-z]+)` \|/gm)].map(m => m[1]);
+    for (const id of Object.keys(ids)) check(`extras.md lists ${id}`, listed.includes(id));
+    for (const id of listed) check(`extras.md: ${id} is a pill's`, id in ids);
+    for (const q of [...src.matchAll(/^        "([a-z-]+)":\s*\{ what:[^\n]*\bask:/gm)].map(m => m[1]))
+        check(`extras.md lists the question ${q}`, new RegExp("^\\| `" + q + "` \\|", "m").test(doc));
+}
 
 // 5. what a rule's "set" sends: each type a pill takes, and takes back (the rules withdraw it when the
 // rule's time ends: without a withdraw it would stay set)

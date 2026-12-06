@@ -33,6 +33,7 @@ settings table, `devtools/docs.py`).
 | `dependencies` | the Arch packages it needs; `commands/check.py` checks them (`pacman -T`: a package that provides one counts), `commands/install.py` installs them |
 | `setup` | optional: a script in the folder (`"scripts/setup.py"`) for what packages don't do: an account, a password, a pairing. The install helper offers it when the pill is chosen |
 | `byTheBar` | `true`: the bar places it itself (configCheck); not offered as a choice |
+| `extras` | optional: its Share receivers, each with a sentence of what you get with it on: `{ "weather.now": "The rules can follow the weather …" }`. Opt-in: one not `true` in config.json's `"extras"` is neither sent to nor asked ([extras.md](extras.md)) |
 | `service` | optional: what it gives as a [background service](#background-services), without the pill on the bar: `{ "backends": ["Weather"], "gives": "The weather for the rules …" }` (its singletons, and one line the install helper and ⚙ show) |
 | `renamedFrom` | `["oldName"]`: the names it had before. A config that still names one gets "The pill … is called … now" in the ⚠, and a slim install fetches the new one at its next start. Run `devtools/catalog.py` after adding it |
 

@@ -2,6 +2,13 @@
 // What it needs besides Quickshell, and its settings with their defaults. Change a setting in
 // config.json, not here: { "atlas": { "zoom": 12 } }.
 {
+    // what it gives other pills, the rules and you, each turned on in config.json "extras":
+    // { "atlas.show": true } (opt-in; ⚙ and the installer ask)
+    "extras": {
+        "atlas.show": "Places from other pills open on the map (Send to → Map), and the calendar learns when to leave home for an event.",
+        "atlas.route": "Trips planned in departures can be drawn on the map.",
+        "atlas.scheme": "The rules can make the map light or dark."
+    },
     // what it gives without the pill on the bar, kept for its services (config.json "services")
     "service": { "backends": ["Atlas"], "gives": "When to leave on foot, by bike or by car to be at an event in time." },
     // the map for geo: links (a place opened anywhere, or shared from the phone) and geoclue (where am I)

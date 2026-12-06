@@ -1385,8 +1385,8 @@ CardPill {
                 return bar.concat(Config.services.filter(s => !bar.some(p => p.type === s.type))).map(p => ({
                 type: p.type, props: p.props, defaults: Config.pillSettings(p.type), notes: Config.pillSettingNotes(p.type),
                 when: Config.pillShownWhen(p.type), card: cardTypes.includes(p.type),
-                service: Config.pillService(p.type), onBar: bar.includes(p)
-            })).filter(p => Object.keys(p.defaults).length || p.card || p.service) }
+                service: Config.pillService(p.type), onBar: bar.includes(p), extras: Config.pillExtras(p.type)
+            })).filter(p => Object.keys(p.defaults).length || p.card || p.service || Object.keys(p.extras).length) }
             // a setting applies: no "shownWhen", or the settings it names have one of their values
             function applies(p, key) {
                 const cond = p.when[key];
@@ -1442,6 +1442,45 @@ CardPill {
                             color: Theme.textFaint
                             font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
                             bottomPadding: Theme.space(1)
+                        }
+                    }
+                    // its extras: what it gives other pills, the rules and you; opt-in (config.json "extras")
+                    Repeater {
+                        model: Object.keys(pblock.modelData.extras)
+                        delegate: Column {
+                            id: xrow
+                            required property string modelData
+                            readonly property bool on: { Config.revision; return Config.extraOn(xrow.modelData) }
+                            readonly property string says: L.t(pblock.modelData.extras[xrow.modelData])
+                            width: pblock.width
+                            Item {
+                                width: xrow.width; height: Theme.px(30)
+                                Text {
+                                    x: Theme.px(8); width: Theme.px(150); anchors.verticalCenter: parent.verticalCenter
+                                    elide: Text.ElideRight
+                                    text: L.t("Extra")
+                                    color: xrow.on ? Theme.text : Theme.textSoft
+                                    font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                                }
+                                Row {
+                                    x: Theme.px(164); anchors.verticalCenter: parent.verticalCenter
+                                    spacing: Theme.space(1.5)
+                                    Chip { text: L.t("on"); selected: xrow.on; accent: Theme.accent
+                                           accessibleName: L.t("Extra, on: %1", xrow.says)
+                                           onClicked: Config.setExtra(xrow.modelData, true) }
+                                    Chip { text: L.t("off"); selected: !xrow.on; accent: Theme.accent
+                                           accessibleName: L.t("Extra, off: %1", xrow.says)
+                                           onClicked: Config.setExtra(xrow.modelData, false) }
+                                }
+                            }
+                            Text {
+                                x: Theme.px(164); width: xrow.width - x - Theme.px(28)
+                                wrapMode: Text.WordWrap
+                                text: xrow.says
+                                color: Theme.textFaint
+                                font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
+                                bottomPadding: Theme.space(1)
+                            }
                         }
                     }
                     PillSetting {   // card or panel: every card pill's, the user's choice

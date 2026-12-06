@@ -77,6 +77,10 @@ def main():
         if g:
             called.add(g)
             literals.add(g)
+        # and its extras, each a sentence ("extras": { "weather.now": "…" }: the installer, ⚙)
+        for e in (needs.pill_config(name).get("extras") or {}).values():
+            called.add(e)
+            literals.add(e)
 
     literals |= called                  # a call is a use (install.sh's quotes inside $(T …) pair up oddly for the scan above)
 

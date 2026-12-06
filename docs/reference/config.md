@@ -87,6 +87,9 @@ is shown, nothing polls for a view. What the pill opens itself (the map showing 
 
 A pill named there that has none, or isn't there, is left out and shown in the ⚠.
 
+What pills can do for each other, the rules and you (their extras) is opt-in: `"extras"` (default
+`{}`) turns each on by name, `{ "weather.now": true }`. Each one, in words: [extras.md](extras.md).
+
 ## The look
 
 | Key | | Default |

@@ -165,6 +165,12 @@ def service_of(name):
     return pill_config(name).get("service") or catalog().get(name, {}).get("service") or {}
 
 
+def extras_of(name):
+    """What a pill gives others, opt-in ({ "weather.now": "what you get, in a sentence" }), or {}: its
+    <Name>Config.json "extras", or the catalog's (not downloaded)."""
+    return pill_config(name).get("extras") or catalog().get(name, {}).get("extras") or {}
+
+
 def needed(config, used, own=None):
     """package → who needs it: the bar, the pills, the themeApps that are on, the theme's fonts,
     the rules, the language (its "packages"). A themeApp counts only when your own config (own: its text's dict; None reads your file)

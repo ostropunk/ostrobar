@@ -2,6 +2,11 @@
 // What it needs besides Quickshell, and its settings with their defaults. Change a setting
 // in config.json, not here: { "calendar": { "defaultCalendar": "Personal" } }.
 {
+    // what it gives other pills, the rules and you, each turned on in config.json "extras":
+    // { "calendar.add": true } (opt-in; ⚙ and the installer ask)
+    "extras": {
+        "calendar.add": "Events from other pills can go into your calendar (Send to → Calendar), and the rules can follow your events."
+    },
     // what it gives without the pill on the bar, kept for its services (config.json "services")
     "service": { "backends": ["Agenda"], "gives": "Events sent to it (Send to → Calendar) go into your calendar, and the rules can hold during your events." },
     // your calendars: khal, and where they come from (commands/install.py runs it; it runs by itself too)

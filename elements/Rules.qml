@@ -287,7 +287,8 @@ Singleton {
     // back what was there before. The rules never name a pill; nobody takes it: nothing happens (until
     // one comes). A change by hand holds until the next start or end, as for the theme. The parcel's id
     // is made from the type and the stamp, so it's withdrawn after a restart too. ──
-    property var setRules: ({})         // type → the rule whose time it is ({ index, rule, start, end }), or null
+    property var setRules: ({})         // type → the rule whose time it is ({ index, rule, start, end }) and a pill takes it, or null
+    property var setWanted: ({})        // (the same, taken or not)
     readonly property var setTypes: {
         const out = [];
         for (const r of rules)
@@ -319,7 +320,11 @@ Singleton {
             setStamp(type, stamp);
             console.log(`rules: ${type} ${c ? c.rule.set[type] : "back"}`);
         }
-        setRules = out;
+        setWanted = out;
+        // (said in the status only while a pill takes it: nobody there, nothing set, nothing said)
+        const shown = {};
+        for (const t of Object.keys(out)) shown[t] = out[t] && Share.targets(t).length ? out[t] : null;
+        setRules = shown;
     }
     // the rules turned off: what they set is taken back
     function setBack() {
@@ -329,7 +334,7 @@ Singleton {
             for (const t of Share.targets(type)) Share.withdraw({ to: t.id, id: Share.idOf("rules", setKey(type, was)) }, "rules");
             setStamp(type, "-");
         }
-        setRules = ({});
+        setRules = ({}); setWanted = ({});
     }
 
     // ── the night light: hyprsunset (started by hyprland.lua), set through hyprctl ──
@@ -500,7 +505,7 @@ Singleton {
             root.weatherHeard();
             root.eventsHeard();
             if (root.weatherNow + JSON.stringify(root.weatherHours) !== w || JSON.stringify(root.eventsToday) !== ev || root.on && (state.dndStamp !== root.stampOf(root.dndRule)
-                    || root.setTypes.some(t => (state.setStamps?.[t] ?? "") !== root.stampOf(root.setRules[t] ?? null)))) later.restart();
+                    || root.setTypes.some(t => (state.setStamps?.[t] ?? "") !== root.stampOf(root.setWanted[t] ?? null)))) later.restart();
         }
     }
 }

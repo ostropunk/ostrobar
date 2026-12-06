@@ -2,6 +2,11 @@
 // What it needs besides Quickshell, and its settings with their defaults. Change a setting
 // in config.json, not here: { "notification": { "popupSeconds": 10 } }.
 {
+    // what it gives other pills, the rules and you, each turned on in config.json "extras":
+    // { "notification.dnd": true } (opt-in; ⚙ and the installer ask)
+    "extras": {
+        "notification.dnd": "The rules can turn do not disturb on and off."
+    },
     "dependencies": ["python", "wl-clipboard", "hyprland", "gawk", "dbus"],
     "settings": {
         "popupSeconds": 6,      // how long a popup stays (hover keeps it); at most 4 show, the next waits

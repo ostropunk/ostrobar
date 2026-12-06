@@ -279,6 +279,9 @@ Singleton {
         fileProblems = found;
         stale = broken && ownFrom === "yours";
         data = merge(defaults, own);
+        // a config from before the extras were opt-in (no "extras"): the extras of its pills are written
+        // in, turned on, once, so nothing it had goes away with the update
+        if (ownFrom === "yours" && !broken && !("extras" in own)) Qt.callLater(migrateExtras);
     }
     // your settings, checked against the defaults: a setting the bar doesn't know is pointed out
     // (it's left in: harmless); one of the wrong kind is pointed out and left out (the default is used)
@@ -762,6 +765,28 @@ Singleton {
     }
     // what a pill gives the bar, other pills and you without being on the bar: its <Name>Config.json
     // "service" ({ "backends": ["Weather"], "gives": ["…"] }), null if nothing (elements/Services.qml)
+    // ── extras (what a pill gives others through Share): opt-in, config.json "extras": { "weather.now": true }.
+    // A pill's own are in its <Name>Config.json "extras": { "<name>": "what it gives, in a sentence" } ──
+    function extraOn(id) { return data.extras?.[id] === true }
+    function pillExtras(type) {
+        pillSettings(type);
+        const text = pillFiles[type]?.text() ?? "";
+        const e = text ? parse(text, {}, `pills/${type}/${pillName(type)}Config.json`).extras : null;
+        return e && typeof e === "object" && !Array.isArray(e) ? e : {};
+    }
+    function setExtra(id, on) {
+        const next = Object.assign({}, own.extras ?? {});
+        next[id] = !!on;
+        setValue("extras", next);
+    }
+    function migrateExtras() {
+        if (ownFrom !== "yours" || "extras" in own) return;
+        const next = {};
+        for (const p of pillsOnBar().concat(services))
+            for (const id of Object.keys(pillExtras(p.type))) next[id] = true;
+        console.log(`config: the extras are opt-in now; on for your pills: ${Object.keys(next).join(", ") || "none"}`);
+        setValue("extras", next);
+    }
     function pillService(type) {
         pillSettings(type);
         const text = pillFiles[type]?.text() ?? "";
@@ -787,6 +812,12 @@ Singleton {
         const props = pillsOnBar().find(p => p.type === type)?.props ?? {};
         const next = on ? keep.concat([Object.keys(props).length ? { [type]: props } : type]) : keep;
         setValue("services", next.length || Array.isArray(defaults.services) && defaults.services.length ? next : null);
+        // kept for its services: its extras are what it does then, so they're turned on with it
+        if (on) {
+            const ex = Object.assign({}, own.extras ?? {});
+            for (const id of Object.keys(pillExtras(type))) ex[id] = true;
+            setValue("extras", ex);
+        }
     }
     // every pill on the bar (all monitors, both edges), once each: [{ type, props }] (its settings
     // where it's first)

@@ -6,6 +6,7 @@ by step, see [the how-to guides](../how-to/).
 | Page | |
 |---|---|
 | [config.md](config.md) | every setting of `config.json`: the rows, the look, the desktop, rules |
+| [extras.md](extras.md) | what pills give each other (the extras), what uses each, what happens without it, turning one off |
 | [commands.md](commands.md) | every `ipc call` the bar answers |
 | [keys.md](keys.md) | the mouse, Super+B, each card's keys, suggested keybinds |
 | [theme-apps.md](theme-apps.md) | the apps that follow the theme: when each changes, its set-up |

@@ -144,6 +144,10 @@ Variations:
   If it does something useful with no pill shown (takes things through Share, answers a question, an
   OSD, keys), say so in `<Name>Config.json`: `"service": { "backends": ["Mine"], "gives": "…" }`. A
   receiver that opens the pill gets `view: true`.
+- Each `Share.accept` name is an **extra**, opt-in: list it in `<Name>Config.json`'s `"extras"` with one
+  plain sentence of what someone gets with it on (`"extras": { "mine.show": "Places from other pills
+  open in Mine." }`), and in [extras.md](../reference/extras.md). Until it's turned on, nothing is
+  sent to it and it's asked nothing; a pill that uses another's extra does without it, quietly.
 
 ## Keyboard and screen readers
 

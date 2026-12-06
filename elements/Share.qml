@@ -111,9 +111,13 @@ Singleton {
     // a receiver that opens its pill to show what came ("view": true, or "shows": the map) takes things only
     // while that pill is on a bar: kept for its services alone (config.json "services"), there's nothing
     // to open. Its answers hold either way. (The pill: the receiver id's first part, "departures.trip".)
+    // the extras are opt-in (config.json "extras": { "weather.now": true }, Config.extraOn): one not turned
+    // on is as if its pill weren't there, nothing sent to it, no question asked of it. The bar's own
+    // (builtIn: Copy, Open in the browser) are always there
+    function off(id) { const r = receivers[id]; return !(r?.builtIn) && !Config.extraOn(id) }
     function open(id) {
         const r = receivers[id];
-        return !!r && (!(r.view || r.shows) || r.builtIn || Config.onBar(id.split(".")[0]));
+        return !!r && !off(id) && (!(r.view || r.shows) || r.builtIn || Config.onBar(id.split(".")[0]));
     }
     // who takes a type; with `from` (the asking pill): where it sent that type last comes first
     function targets(type, except, from) {
@@ -229,7 +233,7 @@ Singleton {
         const rs = Object.keys(receivers).sort().map(id => {
             const r = receivers[id];
             return { id: id, label: name(r), icon: r.icon ?? "", takes: r.types ?? [], answers: Object.keys(r.answers ?? {}),
-                     state: !!r.state, withdraw: !!r.withdraw, shows: !!r.shows, builtIn: !!r.builtIn };
+                     state: !!r.state, withdraw: !!r.withdraw, shows: !!r.shows, builtIn: !!r.builtIn, on: !off(id) };
         });
         return {
             receivers: rs,
@@ -256,7 +260,7 @@ Singleton {
         asked = all;
         for (const by of Object.keys(receivers)) {
             const fn = receivers[by].answers?.[question];
-            if (!fn) continue;
+            if (!fn || off(by)) continue;
             entry.waiting.push(by);
             let done = false;
             const reply = answer => {
@@ -278,7 +282,7 @@ Singleton {
         changes;
         const e = asked[key];
         if (!e) return [];
-        return Object.keys(e.answers).filter(by => receivers[by]).map(by => ({
+        return Object.keys(e.answers).filter(by => receivers[by] && !off(by)).map(by => ({
             by: by, answer: e.answers[by], icon: receivers[by].icon ?? "",
             label: typeof receivers[by].label === "function" ? receivers[by].label() : receivers[by].label }));
     }
