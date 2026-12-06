@@ -7,7 +7,7 @@
     "icons": {
         // general
         "close": "", "check": "", "plus": "", "minus": "", "chevronLeft": "",
-        "chevronRight": "", "warning": "", "restart": "", "search": "󰍉", "home": "󰋜", "find": "",
+        "chevronRight": "", "filter": "", "warning": "", "restart": "", "search": "󰍉", "home": "󰋜", "find": "",
         "settings": "󰒓", "more": "󰇘", "refresh": "󰑐", "updates": "󰏗", "cpu": "󰻠", "memory": "󰘚", "temperature": "󰔏", "gpu": "󰢮", "clipboard": "󰅌", "camera": "󰄀", "record": "󰑊", "replay": "󰕍", "map": "󰍍", "terrain": "󰋵", "people": "󰡉", "layers": "󰌨", "mapMarker": "󰍎", "car": "󰄋", "bike": "󰂣", "route": "󰇐", "myLocation": "󰆤", "swap": "󰓡", "download": "󰇚", "area": "󰨾", "window": "󰖲", "stop": "󰓛", "star": "󰓎", "accessibility": "󰋦", "starOutline": "󰓒", "best": "★", "image": "󰋩",
         "location": "", "moon": "",
         // bar

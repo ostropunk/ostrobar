@@ -467,11 +467,22 @@ CardPill {
                 onClicked: if (!Departures.atHome) Departures.setHome()
             }
             BoardButton {
+                id: findButton
                 x: (homeButton.visible ? homeButton.x + homeButton.width : stopTitle.x + stopTitle.width) + Theme.px(6); y: Theme.px(41)
                 icon: Theme.icon("find")
                 active: root.stopSearch
                 hint: L.t("Find a stop"); toggleable: true
                 onClicked: { root.pin(); root.stopSearch = !root.stopSearch; if (root.stopSearch) { stopField.text = ""; Departures.results = []; stopField.input.forceActiveFocus() } }
+            }
+            BoardButton {   // the lines, directions and walk time: shown or folded away (more room for the departures)
+                id: foldButton
+                x: findButton.x + findButton.width + Theme.px(6); y: Theme.px(41)
+                visible: root.page === 0 && !root.stopSearch && Departures.hasStop
+                icon: Theme.icon("filter")
+                active: !Departures.optionsHidden       // lit while they show (as the music pill's queue)
+                toggleable: true
+                hint: L.t("Lines and walk time")
+                onClicked: Departures.setOptionsHidden(!Departures.optionsHidden)
             }
             Text {
                 anchors.right: parent.right; anchors.rightMargin: Theme.space(4)
@@ -493,6 +504,7 @@ CardPill {
 
             Item {   // the lines, then the walk time beside them (the wrapper changes nothing on screen)
                 readonly property string cardLayout: "row"
+                visible: !Departures.optionsHidden
                 width: parent.width; height: parent.height
                 // lines at the stop (Alla + each line), then the chosen line's directions
                 CardFlow {
@@ -537,7 +549,7 @@ CardPill {
             CardRow {
                 id: dirRow
                 readonly property var dirs: Departures.directionsFor(Departures.line)
-                visible: Departures.line !== "" && dirs.length > 1
+                visible: !Departures.optionsHidden && Departures.line !== "" && dirs.length > 1
                 x: Theme.px(14); y: lineFlow.y + lineFlow.height + Theme.px(6)
                 spacing: Theme.space(1)
                 BoardChip { text: "↔ " + L.t("both"); selected: Departures.direction === 0; onClicked: Departures.setDirection(0) }
@@ -555,7 +567,7 @@ CardPill {
             Rectangle {
                 id: banner
                 visible: Departures.stopDeviations.length > 0
-                x: Theme.px(14); y: (dirRow.visible ? dirRow.y + dirRow.height : lineFlow.y + lineFlow.height) + Theme.px(6)
+                x: Theme.px(14); y: Departures.optionsHidden ? 0 : (dirRow.visible ? dirRow.y + dirRow.height : lineFlow.y + lineFlow.height) + Theme.px(6)
                 width: parent.width - Theme.px(28)
                 height: visible ? bannerText.implicitHeight + Theme.px(12) : 0
                 radius: Theme.px(4)
@@ -572,13 +584,20 @@ CardPill {
                 }
             }
 
+            Rectangle {
+                id: listRule
+                visible: !Departures.optionsHidden || banner.visible
+                x: Theme.px(14); y: banner.visible ? banner.y + banner.height + Theme.px(6) : banner.y
+                width: parent.width - Theme.px(28); height: Theme.px(1); color: root.rule
+            }
             ListView {
                 id: depList
                 readonly property string cardLayout: "list"
                 readonly property bool announcePosition: true
                 cacheBuffer: 100000     // (as journeyList: all the rows, for the keyboard)
                 x: Theme.px(8)
-                y: banner.visible ? banner.y + banner.height + Theme.px(6) : banner.y
+                // under the options and the notices, a line between (none when both are folded away)
+                y: listRule.visible ? listRule.y + Theme.px(7) : 0
                 currentIndex: root.depIndex
                 onCountChanged: root.depIndex = root.clamp(root.depIndex, 0, Math.max(0, count - 1))
                 highlightMoveDuration: 120

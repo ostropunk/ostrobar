@@ -68,6 +68,7 @@ Singleton {
             property var recent: []             // recent trip destinations [{ name, tripId }]
             property var reminders: []          // see "leave-now reminders" below
             property string stopFromSetting: "" // the "stop" setting last taken ([provider, id, tripId, name])
+            property bool optionsHidden: false  // the board's lines, directions and walk time folded away
         }
     }
     // the SL pill's settings (sl.json, from before the rename) become these, once: read only when
@@ -117,6 +118,8 @@ Singleton {
     readonly property string line: cfg.line
     readonly property int direction: cfg.direction
     readonly property int walk: cfg.walk
+    readonly property bool optionsHidden: cfg.optionsHidden
+    function setOptionsHidden(on) { cfg.optionsHidden = on }
     readonly property var recent: hasStop ? (cfg.recent ?? []) : []
 
     function setDirection(code) { cfg.direction = code }

@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Departures**: a line between the options and the departures, and a filter button beside the
+  stop that shows or hides the lines and the walk time, as the music pill's queue button (remembered).
 - **Notification streams**: popups in groups, each in its own corner of a screen and each seen by
   screen captures or not: chat popups in a stream or a recording, everything else left out with the
   bar. A mode can name the streams that pop up while it's on. The notification pill's `"streams"`.
