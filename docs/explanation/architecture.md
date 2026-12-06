@@ -74,6 +74,10 @@ read the right way up is turned back where it's drawn (`flipped` in `PillBox`, `
 - `Theme.qml` reads `themes/<scheme>/<variant>.json` and its `inherits` (one level), and resolves
   every colour name: a role → a colour name → the palette → `#rrggbb` (`Theme.pick`). A missing
   colour is magenta and logged; a missing icon `?` (unless the caller gives a fallback).
+- Another variant's colours without switching to it: `Theme.variantOf("light" | "dark")` names the
+  scheme's variant of that kind (the one last on, else the first; `""` if it has none) and
+  `Theme.colourIn(name, role)` reads a colour from its file as Catalog has it (`""` if it doesn't say).
+  The map's light/dark switch uses them.
 - A switch by command is remembered in the state folder until `config.json`'s `"theme"` changes.
 - `Theme.size(key, fallback)` reads `config.json`'s `look` first, then the theme. Look values are
   held to `Theme.lookRanges` (All settings' sliders' ranges).

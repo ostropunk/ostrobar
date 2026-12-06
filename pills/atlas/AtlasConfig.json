@@ -22,6 +22,10 @@
         "layers": ["osm", "topo", "cycle", "transit", "hot"],
         // the standard layer in the theme's colours (OpenFreeMap's vector tiles, drawn by MapLibre: the
         // package maplibre-native-qt); false, or MapLibre missing: OpenStreetMap's own tiles
-        "themed": true
+        "themed": true,
+        // the map light or dark (chips above the map change it while the bar runs): "auto" as the theme,
+        // "light", "dark"; the other kind's colours are the scheme's own variant (Everforest light), else
+        // made from the theme's; the image layers are darkened for dark
+        "scheme": "auto"
     }
 }

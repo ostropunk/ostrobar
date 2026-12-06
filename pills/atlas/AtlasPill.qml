@@ -32,7 +32,14 @@ CardPill {
     property string locate: "auto"
     property var layers: ["osm", "topo", "cycle", "transit", "hot"]
     property bool themed: true
+    property string scheme: "auto"
     Binding { target: Atlas; property: "locateMode"; value: root.locate }
+    // light or dark: the choice above the map, else the setting; "auto" as the theme
+    readonly property string schemeNow: Atlas.scheme || (["light", "dark"].includes(root.scheme) ? root.scheme : "auto")
+    readonly property bool mapLight: schemeNow === "auto" ? Theme.light : schemeNow === "light"
+    // the image tiles (the other layers, or no MapLibre) darkened for a dark map: chosen, or as the
+    // theme while "darken" is on; the themed one is already in its colours
+    readonly property bool darkTiles: !mapLight && !vectorNow && (schemeNow !== "auto" || darken)
     // the layers offered (the setting's, in Atlas.layers' order); one or none: no chips
     readonly property var layerChoice: Atlas.layers.filter(l => (root.layers ?? []).includes(l.id))
     Binding { target: Atlas; property: "layer"; value: "osm"; when: !root.layerChoice.some(l => l.id === Atlas.layer) }
@@ -97,9 +104,21 @@ CardPill {
     Plugin { id: providers; name: "itemsoverlay" }      // (any plugin: it lists the ones installed)
     readonly property bool hasVector: providers.availableServiceProviders.includes("maplibre")
     function hex(c) { const h = v => ("0" + Math.round(v * 255).toString(16)).slice(-2); return "#" + h(c.r) + h(c.g) + h(c.b) }
-    readonly property string colours: JSON.stringify({
+    readonly property var roles: ["bg", "text", "textDim", "textSoft", "blue", "green", "yellow", "orange"]
+    readonly property var themeColours: ({
         bg: hex(Theme.bgSolid), text: hex(Theme.text), textDim: hex(Theme.textDim), textSoft: hex(Theme.textSoft),
         blue: hex(Theme.blue), green: hex(Theme.green), yellow: hex(Theme.yellow), orange: hex(Theme.orange) })
+    // the other kind than the theme's: the scheme's own variant of it (everforest/light), else the theme's
+    // colours made over by mapstyle.py ("flip": a scheme with no such variant: nord, dracula)
+    readonly property string colours: {
+        if (mapLight === Theme.light) return JSON.stringify(themeColours);
+        const want = mapLight ? "light" : "dark";
+        const other = Theme.variantOf(want);
+        const own = {};
+        if (other) for (const k of roles) { const c = Theme.colourIn(other, k); if (c) own[k] = c }    // (none: mapstyle.py takes text's)
+        if (own.bg && own.text) return JSON.stringify(own);
+        return JSON.stringify(Object.assign({ flip: want }, themeColours));
+    }
     readonly property bool wantsStyle: themed && hasVector && seen
     onWantsStyleChanged: if (wantsStyle) Atlas.makeStyle(colours)
     onColoursChanged: if (wantsStyle) Qt.callLater(() => Atlas.makeStyle(root.colours))
@@ -152,7 +171,7 @@ CardPill {
             width: parent.width - Theme.px(20); height: parent.height - y - Theme.px(30)
             tilePlugin: root.tilesPlugin
             maxZoom: Atlas.currentLayer.max
-            darkTiles: root.darken && !root.vectorNow      // (the theme's own colours: nothing to darken)
+            darkTiles: root.darkTiles
             startZoom: Atlas.route ? 12 : 14
             interactive: false
         }
@@ -399,10 +418,9 @@ CardPill {
             readonly property string cardLayout: "row"
             x: full.sideW + Theme.px(8); y: Theme.px(40)
             width: full.width - x - Theme.px(12)
-            visible: root.layerChoice.length > 1
             spacing: Theme.space(1)
             Repeater {
-                model: root.layerChoice
+                model: root.layerChoice.length > 1 ? root.layerChoice : []
                 Chip {
                     required property var modelData
                     height: Theme.px(24)
@@ -413,15 +431,33 @@ CardPill {
                     onClicked: Atlas.layer = modelData.id
                 }
             }
+            Item { width: Theme.px(10); height: 1; visible: root.layerChoice.length > 1 }    // (apart from the layers)
+            // light or dark, or as the theme (Atlas.scheme: kept while the bar runs)
+            Repeater {
+                model: [
+                    { id: "auto", name: L.t("Auto"), icon: (b => Array.isArray(b) ? b[1] : b)(Theme.icon("brightness")) },
+                    { id: "light", name: L.t("Light"), icon: Theme.icon("weatherClear") },
+                    { id: "dark", name: L.t("Dark"), icon: Theme.icon("weatherClearNight") }
+                ]
+                Chip {
+                    required property var modelData
+                    height: Theme.px(24)
+                    text: modelData.icon + "  " + modelData.name
+                    accessibleName: L.t("Map colours: %1", modelData.name)
+                    selected: root.schemeNow === modelData.id
+                    accent: Theme.accent
+                    onClicked: Atlas.scheme = modelData.id
+                }
+            }
         }
         MapPane {
             id: pane
-            x: full.sideW + Theme.px(8); y: layerRow.visible ? layerRow.y + layerRow.height + Theme.px(8) : Theme.px(40)
+            x: full.sideW + Theme.px(8); y: layerRow.y + layerRow.height + Theme.px(8)
             remember: true
             width: full.width - x - Theme.px(12); height: full.height - y - Theme.px(12)
             tilePlugin: root.tilesPlugin
             maxZoom: Atlas.currentLayer.max
-            darkTiles: root.darken && !root.vectorNow      // (the theme's own colours: nothing to darken)
+            darkTiles: root.darkTiles
             startZoom: root.zoom
             home: Atlas.place ?? Atlas.you
         }

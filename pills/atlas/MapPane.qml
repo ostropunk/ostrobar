@@ -5,7 +5,7 @@ import QtPositioning
 import qs.elements
 import qs.pills.atlas
 
-// The atlas pill's map: the layer's tiles (darkened in a dark theme: shaders/dark.frag), the route and
+// The atlas pill's map: the layer's tiles (darkened for a dark map: shaders/dark.frag), the route and
 // the place over it (not in it: the tiles' effect would turn them too), and the sources' credits, always
 // shown. The card's and the peek's (a file of its own: an inline component wasn't found after a hot reload).
 // Another layer is another plugin, and a map's plugin is set once: the map is made anew, where it was.
@@ -116,8 +116,8 @@ Item {
             map.activeMapType: map.supportedMapTypes[map.supportedMapTypes.length - 1]
             map.maximumZoomLevel: mapArea.maxZoom
             map.copyrightsVisible: false            // (said below, legibly, in the theme)
-            // a dark theme: the tiles darkened (light ↔ dark, each colour back to its own hue)
-            layer.enabled: mapArea.darkTiles && !Theme.light
+            // a dark map: the tiles darkened (light ↔ dark, each colour back to its own hue)
+            layer.enabled: mapArea.darkTiles
             enabled: mapArea.interactive          // (the peek's: a picture, the card's to move around)
             layer.effect: ShaderEffect {
                 property real dim: 0.92

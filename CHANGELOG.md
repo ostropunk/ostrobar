@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **The map light or dark**: chips above the map (Auto, Light, Dark) draw it light or dark whatever
+  the theme. The other kind uses the scheme's own light or dark colours, or colours made from the
+  theme's when it has none.
 - **The map in the theme's colours**: its Standard layer is drawn from vector tiles (OpenFreeMap) by
   MapLibre, in the theme's own colours, and repainted when the theme changes. Needs the package
   `maplibre-native-qt`; without it the map is OpenStreetMap's tiles as before.

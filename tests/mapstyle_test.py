@@ -92,6 +92,37 @@ for name, theme in THEMES.items():
     check(f"{name}: a motorway apart from a street", by["road_motorway"]["paint"]["line-color"] != by["road_minor"]["paint"]["line-color"])
 check("the style fetched is left as it was", STYLE == before)
 
+# 6. a scheme with no variant of the other kind (the map set light or dark above it): its colours made
+# over ("flip"), each hue kept, the background that kind, the text readable on it, the hues apart from it
+def light_of(c):
+    return mapstyle._lightness(c)[1]
+
+
+def contrast(a, b):
+    def lum(c):
+        ch = [v / 255 for v in mapstyle._rgb(c)]
+        ch = [v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4 for v in ch]
+        return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]
+    x, y = sorted((lum(a), lum(b)), reverse=True)
+    return (x + 0.05) / (y + 0.05)
+
+
+for name, theme in THEMES.items():
+    for want in ("light", "dark"):
+        f = mapstyle.flipped(theme, want)
+        tag = f"{name} made {want}"
+        check(f"{tag}: the background is {want}", (light_of(f["bg"]) > 0.85) if want == "light" else (light_of(f["bg"]) < 0.2), f["bg"])
+        check(f"{tag}: the text readable on it", contrast(f["text"], f["bg"]) >= 7, round(contrast(f["text"], f["bg"]), 1))
+        check(f"{tag}: the dim text readable on it", contrast(f["textDim"], f["bg"]) >= 3, round(contrast(f["textDim"], f["bg"]), 1))
+        for hue in ("blue", "green", "yellow", "orange"):
+            check(f"{tag}: {hue} stands out from the background", contrast(f[hue], f["bg"]) >= 2, round(contrast(f[hue], f["bg"]), 1))
+            h0, h1 = mapstyle._lightness(theme[hue])[0], mapstyle._lightness(f[hue])[0]
+            check(f"{tag}: {hue} keeps its hue", min(abs(h0 - h1), 1 - abs(h0 - h1)) < 0.03, (h0, h1))
+    s = mapstyle.recolour(STYLE, dict(theme, flip="light" if name == "dark" else "dark"))
+    by = {l["id"]: l for l in s["layers"]}
+    check(f"{name}: \"flip\" draws the map in the made-over colours",
+          by["background"]["paint"]["background-color"] == mapstyle.flipped(theme, "light" if name == "dark" else "dark")["bg"])
+
 for f in fails:
     print("FAIL", f)
 print("mapstyle: " + ("ok" if not fails else f"{len(fails)} problem(s)"))

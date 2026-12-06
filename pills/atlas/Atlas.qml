@@ -52,6 +52,9 @@ Singleton {
     // ── the standard layer in the theme's colours: OpenFreeMap's vector tiles drawn by MapLibre (the
     // package maplibre-native-qt), its style recoloured from the theme by scripts/atlas.py style (a file
     // in the cache). Without MapLibre, or until the file is made: OpenStreetMap's own tiles. ──
+    // light or dark, chosen above the map (or ipc atlas scheme): "" the setting "scheme" (the pill's),
+    // else "auto" (as the theme), "light", "dark"; kept while the bar runs, like the layer
+    property string scheme: ""
     property string styleFile: ""           // the style for the colours asked last ("": none yet)
     property string styleFor: ""            // (those colours, as JSON: asked once each)
     property bool vector: false             // the pill's: the standard layer drawn from vector tiles now
@@ -294,6 +297,12 @@ Singleton {
         target: "atlas"
         function open(place: string): void { root.show(place, "") }     // a geo: link or a map link
         function toggle(): void { root.toggleRequested() }
+        // the map light or dark: "auto" (as the theme), "light", "dark", "" (the setting's) → the choice
+        function scheme(want: string): string {
+            if (!["", "auto", "light", "dark"].includes(want)) return `"${want}": auto, light or dark`;
+            root.scheme = want;
+            return want || "the setting's";
+        }
     }
     // what it keeps about you, forgotten with ⚙ → Privacy → Forget everything (elements/Privacy.qml)
     QtObject { Component.onCompleted: Privacy.keeps("atlas", () => L.t("the map as you left it, its place and route, where you were found"), () => { root.forget() }) }

@@ -78,11 +78,28 @@ Singleton {
         if (want !== "light" && want !== "dark") return `"${want}": light or dark`;
         if ((want === "light") === light) return name;
         if (!Catalog.ready) return "";
-        const options = Catalog.variantsOf(scheme).filter(v => (v.spec.light === true) === (want === "light")).map(v => v.variant);
-        if (!options.length) return `${scheme} has no ${want} variant`;
-        const last = cfg.lastVariants?.[scheme]?.[want];
-        cfg.theme = `${scheme}/${options.includes(last) ? last : options[0]}`;
+        const other = variantOf(want);
+        if (!other) return `${scheme} has no ${want} variant`;
+        cfg.theme = other;
         return cfg.theme;
+    }
+    // the same, switching nothing: that variant's name, "" when the scheme has none (or not listed yet)
+    function variantOf(want) {
+        if ((want === "light") === light) return name;
+        const options = Catalog.variantsOf(scheme).filter(v => (v.spec.light === true) === (want === "light")).map(v => v.variant);
+        if (!options.length) return "";
+        const last = cfg.lastVariants?.[scheme]?.[want];
+        return `${scheme}/${options.includes(last) ? last : options[0]}`;
+    }
+    // a colour of another theme, as its own file gives it (Catalog's, nothing inherited): "" when it doesn't
+    // (the map in the scheme's other variant: pills/atlas)
+    function colourIn(other, key, depth) {
+        const t = Catalog.specs[other] ?? {};
+        const v = t.colors?.[key];
+        if (v === undefined) return "";
+        if (t.palette?.[v] !== undefined) return t.palette[v];
+        if (v !== key && t.colors?.[v] !== undefined && (depth ?? 0) < 4) return colourIn(other, v, (depth ?? 0) + 1);
+        return /^#[0-9a-fA-F]{6}$/.test(v) ? v : "";
     }
     // remember the variant on now, as the scheme's light or dark one
     onLightChanged: rememberVariant()
