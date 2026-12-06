@@ -27,7 +27,7 @@ CardPill {
     readonly property var now: Weather.now
     readonly property int pillWidth: pillRow.implicitWidth + Theme.px(20)
     readonly property int cardWidth: Theme.card("S")
-    readonly property int cardHeight: Theme.px(212) + Math.max(1, Weather.days.length) * Theme.px(27) + Theme.px(12)
+    readonly property int cardHeight: Theme.px(232) + Math.max(1, Weather.days.length) * Theme.px(27) + Theme.px(12)
 
 
     function dayName(iso, i) {
@@ -135,6 +135,22 @@ CardPill {
                 color: Theme.textDim
                 font.family: Theme.font; font.pixelSize: Theme.fs("small")
             }
+            // sunrise and sunset, under the temperature: each glyph before its time
+            Row {
+                x: bigTemp.x; y: Theme.px(76)
+                visible: root.now !== null && root.now !== undefined
+                spacing: Theme.space(1)
+                readonly property bool navStop: true
+                readonly property bool a11ySpeaks: true
+                Accessible.role: Accessible.StaticText
+                Accessible.name: L.cap(L.t("sunrise %1, sunset %2", DateTime.time(Weather.sun.rise, root.dateTime), DateTime.time(Weather.sun.set, root.dateTime)))
+                Accessible.ignored: !visible
+                Text { text: Theme.icon("sunrise"); color: Theme.textDim; font.family: Theme.font; font.pixelSize: Theme.fs("body"); anchors.verticalCenter: parent.verticalCenter }
+                Text { text: DateTime.time(Weather.sun.rise, root.dateTime); color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small"); anchors.verticalCenter: parent.verticalCenter }
+                Item { width: Theme.space(2); height: Theme.px(1) }
+                Text { text: Theme.icon("sunset"); color: Theme.textDim; font.family: Theme.font; font.pixelSize: Theme.fs("body"); anchors.verticalCenter: parent.verticalCenter }
+                Text { text: DateTime.time(Weather.sun.set, root.dateTime); color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small"); anchors.verticalCenter: parent.verticalCenter }
+            }
             // details on the right
             CardList {
                 anchors.right: parent.right
@@ -148,9 +164,7 @@ CardPill {
                                       + (root.now.gust > root.now.wind + 2 ? ", " + L.t("gusts %1", root.msSpoken(Math.round(root.now.gust))) : "")],
                         [Theme.icon("precipitation"), Math.round(root.now.precipProb) + " %  ·  " + root.now.precip.toFixed(1) + " mm",
                          L.t("Rain") + ": " + Math.round(root.now.precipProb) + " %, " + root.mmSpoken(Math.round(root.now.precip * 10) / 10)],
-                        [Theme.icon("humidity"), Math.round(root.now.humidity) + " %", L.t("humidity %1 %", Math.round(root.now.humidity))],
-                        [Theme.icon("sunrise"), DateTime.time(Weather.sun.rise, root.dateTime) + "   " + Theme.icon("sunset") + " " + DateTime.time(Weather.sun.set, root.dateTime),
-                         L.t("sunrise %1, sunset %2", DateTime.time(Weather.sun.rise, root.dateTime), DateTime.time(Weather.sun.set, root.dateTime))]
+                        [Theme.icon("humidity"), Math.round(root.now.humidity) + " %", L.t("humidity %1 %", Math.round(root.now.humidity))]
                     ] : []
                     delegate: Row {
                         required property var modelData
@@ -168,12 +182,12 @@ CardPill {
             }
         }
 
-        Rectangle { x: Theme.px(16); y: Theme.px(112); width: parent.width - Theme.px(32); height: Theme.px(1); color: Theme.bgHigh }
+        Rectangle { x: Theme.px(16); y: Theme.px(132); width: parent.width - Theme.px(32); height: Theme.px(1); color: Theme.bgHigh }
 
         // ── next 12 hours ──
         Row {
             id: hoursRow
-            x: Theme.px(16); y: Theme.px(122)
+            x: Theme.px(16); y: Theme.px(142)
             spacing: 0
             Repeater {
                 model: Weather.hours
@@ -240,11 +254,11 @@ CardPill {
             }
         }
 
-        Rectangle { x: Theme.px(16); y: Theme.px(204); width: parent.width - Theme.px(32); height: Theme.px(1); color: Theme.bgHigh }
+        Rectangle { x: Theme.px(16); y: Theme.px(224); width: parent.width - Theme.px(32); height: Theme.px(1); color: Theme.bgHigh }
 
         // ── next 7 days: name, symbol, min–max on a shared scale, precipitation ──
         CardList {   // ↑/↓ through the days, "3 of 7"
-            x: Theme.px(16); y: Theme.px(212)
+            x: Theme.px(16); y: Theme.px(232)
             width: parent.width - Theme.px(32)
             spacing: 0
             announcePosition: true

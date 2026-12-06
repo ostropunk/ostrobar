@@ -4,7 +4,7 @@ The weather now, the next 12 hours and 7 days, from a service that needs no acco
 
 ## Using it
 
-- **Hover**: now, the next 12 hours, 7 days.
+- **Hover**: now (with sunrise and sunset under the temperature), the next 12 hours, 7 days.
 - °C or °F: `"units"` in your config, or the pill's own (`{ "weather": { "units": { "temperature": "fahrenheit" } } }`; [units](../../docs/reference/config.md#units)).
 - It uses the bar's place: `"location": { "name", "lat", "lon" }` in your config (Stockholm by default). The set-up finds your place by name and suggests the service made for your country.
 
