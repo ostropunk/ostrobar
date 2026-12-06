@@ -267,7 +267,8 @@
     // (none unless given). "notifications": what may come while it's on: "popups" and "bell", the
     // apps (patterns, as "apps"; [] none; left out: all) that pop up / show in the bell's list; the
     // rest wait (a dot on the bell) and come back when it ends, the newest as popups, "+N" on their
-    // edge; "critical": true lets critical ones through whatever the lists say.
+    // edge; "critical": true lets critical ones through whatever the lists say; "streams": the
+    // notification pill's streams that pop up (names; left out: all).
     // Game mode: a game from Steam, Big Picture.
     "modes": {
         "game": {

@@ -64,231 +64,19 @@ CardPill {
         }
     }
     // popups wait while any card on the bar is open (Bar.qml's anyCardOpen)
-    readonly property bool showToasts: !(window?.anyCardOpen ?? false) && Notifs.popups.length > 0
+    // (only the streams at the bell: the others show in windows of their own, NotifStreams.qml)
+    readonly property bool showToasts: !(window?.anyCardOpen ?? false) && Notifs.bellPopups.length > 0
                                        && window?.screen?.name === Notifs.popupScreen
 
     readonly property int count: Notifs.count
-
-    SystemClock { id: clock; precision: SystemClock.Minutes }
-    function ago(n) {
-        const t = Notifs.timeOf(n), mins = Math.floor((clock.date.getTime() - t) / 60000);
-        if (mins < 1) return L.t("now");
-        if (mins < 60) return L.t("%1 min", mins);
-        const d = new Date(t);
-        return L.locale.toString(d, new Date().toDateString() === d.toDateString() ? DateTime.timeFormat(root.dateTime) : "d MMM " + DateTime.timeFormat(root.dateTime));
-    }
+    // the backend shows a stream's popups here while a bell is on this monitor (Notifs.bells)
+    readonly property string screenName: window?.screen?.name ?? ""
+    Component.onCompleted: Notifs.addBell(root)
+    Component.onDestruction: Notifs.removeBell(root)
 
     readonly property int cardWidth: Theme.card("S")
     readonly property int listMax: Theme.px(600)
     readonly property int cardHeight: Theme.px(36) + Math.min(listMax, Math.max(Theme.px(40), peek ? peek.listHeight : 0)) + Theme.px(12)
-
-    // ── one notification ──
-    component NotifCard: Rectangle {
-        id: nc
-        property var n
-        property bool floating: false        // popup: own border, a little more contrast
-        readonly property bool critical: n?.urgency === NotificationUrgency.Critical
-        readonly property var extra: (n?.actions ?? []).filter(a => a.identifier !== "default" && a.text !== "")
-        readonly property bool canReply: n ? Notifs.canReply(n) : false
-        readonly property bool replying: n !== null && n !== undefined && Notifs.replying === n
-        onReplyingChanged: if (replying) Qt.callLater(() => replyInput.forceActiveFocus())
-        readonly property string icon: n ? Notifs.iconFor(n) : ""
-        readonly property string image: n ? Notifs.imageFor(n) : ""
-        readonly property bool hasImage: image !== "" && picImg.status !== Image.Error
-        readonly property alias hovered: ncHover.hovered
-        height: Math.max(Theme.px(56), (replyBox.visible ? replyBox.y + replyBox.height
-                                             : actionRow.visible ? actionRow.y + actionRow.height : body.y + body.height) + Theme.px(10))
-        radius: Theme.px(10)
-        color: ncm.containsMouse ? Theme.bgHigh : floating ? Theme.bg : Theme.bgRaised
-        border.width: floating ? 1 : 0
-        border.color: critical ? Theme.error : Theme.border
-        Behavior on color { ColorAnimation { duration: Theme.ms(100) } }
-        HoverHandler { id: ncHover }
-
-        MouseArea {
-            id: ncm
-            anchors.fill: parent
-            hoverEnabled: true
-            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-            cursorShape: Qt.PointingHandCursor
-            onClicked: m => { if ((m?.button ?? Qt.LeftButton) === Qt.LeftButton) Notifs.activate(nc.n); else Notifs.dismiss(nc.n) }   // no m: the keyboard (Bar.qml)
-        }
-        Rectangle {   // urgency stripe
-            visible: nc.critical
-            x: 0; y: Theme.px(10); width: Theme.px(3); height: parent.height - Theme.px(20); radius: Theme.px(2)
-            color: Theme.error
-        }
-
-        // picture: the notification's own image (avatar, cover) → app icon → bell
-        ClippingRectangle {
-            id: pic
-            x: Theme.px(12); y: Theme.px(12)
-            width: Theme.px(36); height: Theme.px(36)
-            radius: nc.hasImage ? Theme.px(18) : Theme.px(8)
-            color: nc.hasImage || iconImg.status === Image.Ready ? "transparent" : Theme.bgHigh
-            Image {
-                id: picImg
-                anchors.fill: parent
-                visible: nc.hasImage
-                source: nc.image
-                fillMode: Image.PreserveAspectCrop
-                sourceSize: Qt.size(72, 72)
-                asynchronous: true
-            }
-            IconImage {
-                id: iconImg
-                visible: !nc.hasImage && nc.icon !== ""
-                anchors.fill: parent
-                source: nc.icon
-                asynchronous: true
-            }
-            Text {
-                visible: !nc.hasImage && (nc.icon === "" || iconImg.status !== Image.Ready)
-                anchors.centerIn: parent
-                text: Theme.icon("bell")
-                color: Theme.textDim
-                font.family: Theme.font; font.pixelSize: Theme.fs("title")
-            }
-        }
-        // small app icon on the avatar's corner
-        IconImage {
-            visible: nc.hasImage && nc.icon !== "" && nc.icon !== nc.image
-            x: pic.x + pic.width - Theme.px(12); y: pic.y + pic.height - Theme.px(12)
-            width: Theme.px(16); height: Theme.px(16)
-            source: visible ? nc.icon : ""
-            asynchronous: true
-        }
-
-        Text {
-            id: appLine
-            x: Theme.px(60); y: Theme.px(10)
-            width: parent.width - x - Theme.px(40) - timeText.implicitWidth
-            elide: Text.ElideRight
-            text: nc.n?.appName || "?"
-            color: Theme.textDim
-            font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
-        }
-        Text {
-            id: timeText
-            visible: !closeBtn.visible
-            anchors.right: parent.right; anchors.rightMargin: Theme.space(3)
-            y: Theme.px(10)
-            text: root.ago(nc.n)
-            color: Theme.textFaint
-            font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
-        }
-        Rectangle {   // ×
-            id: closeBtn
-            visible: nc.hovered
-            anchors.right: parent.right; anchors.rightMargin: Theme.space(1.5)
-            y: Theme.px(5)
-            width: Theme.px(22); height: Theme.px(22); radius: Theme.px(11)
-            color: cbm.containsMouse ? Theme.border : "transparent"
-            Text {
-                anchors.centerIn: parent
-                text: Theme.icon("dismiss")
-                color: cbm.containsMouse ? Theme.error : Theme.textSoft
-                font.family: Theme.font; font.pixelSize: Theme.fs("medium")
-            }
-            MouseArea { id: cbm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Notifs.dismiss(nc.n) }
-        }
-        Text {
-            id: summary
-            x: Theme.px(60); y: Theme.px(25)
-            width: parent.width - x - Theme.px(14)
-            wrapMode: Text.Wrap
-            maximumLineCount: 2
-            elide: Text.ElideRight
-            textFormat: Text.PlainText
-            text: nc.n?.summary ?? ""
-            color: nc.critical ? Theme.error : Theme.text
-            font.family: Theme.font; font.pixelSize: Theme.fs("body"); font.bold: true
-        }
-        Text {
-            id: body
-            x: Theme.px(60); y: summary.y + summary.height + Theme.px(3)
-            width: parent.width - x - Theme.px(14)
-            height: text === "" ? 0 : implicitHeight
-            wrapMode: Text.Wrap
-            maximumLineCount: nc.floating ? 3 : 5
-            elide: Text.ElideRight
-            textFormat: Text.StyledText
-            text: (nc.n?.body ?? "").replace(/\n/g, "<br>")
-            color: Theme.textSoft
-            linkColor: Theme.accent
-            onLinkActivated: url => Qt.openUrlExternally(url)
-            font.family: Theme.font; font.pixelSize: Theme.fs("small")
-        }
-        Flow {
-            id: actionRow
-            visible: (nc.extra.length > 0 || nc.canReply) && !nc.replying
-            x: Theme.px(60); y: body.y + body.height + Theme.px(8)
-            width: parent.width - x - Theme.px(14)
-            spacing: Theme.space(1.5)
-            ActionButton {   // quick reply (native inline reply, or pasted into the app)
-                visible: nc.canReply
-                label: Theme.icon("reply") + "  " + L.t("Reply")
-                accent: true
-                onClicked: { root.pinIfOpen(); Notifs.replying = nc.n }
-            }
-            ActionButton {   // open the app on the conversation
-                visible: nc.canReply
-                label: Theme.icon("openExternal") + "  " + L.t("Open")
-                onClicked: Notifs.activate(nc.n)
-            }
-            Repeater {
-                model: nc.extra
-                delegate: ActionButton {
-                    required property var modelData
-                    label: modelData.text
-                    onClicked: Notifs.invoke(nc.n, modelData)
-                }
-            }
-        }
-        // reply box: Enter sends, Esc cancels
-        Rectangle {
-            id: replyBox
-            visible: nc.replying
-            x: Theme.px(60); y: body.y + body.height + Theme.px(8)
-            width: parent.width - x - Theme.px(14)
-            height: Theme.px(32); radius: Theme.px(8)
-            color: Theme.bgRaised
-            border.width: Theme.px(1)
-            border.color: replyInput.activeFocus ? Theme.accent : Theme.border
-            TextInput {
-                id: replyInput
-                Accessible.name: nc.n?.inlineReplyPlaceholder || L.t("Reply to %1…", nc.n?.summary ?? "")
-                Accessible.ignored: !visible
-                x: Theme.px(10)
-                width: parent.width - Theme.px(20) - sendHint.width
-                anchors.verticalCenter: parent.verticalCenter
-                clip: true
-                color: Theme.text
-                selectionColor: Theme.bgSelect
-                font.family: Theme.font; font.pixelSize: Theme.fs("body")
-                onAccepted: { Notifs.reply(nc.n, text); text = ""; Notifs.replying = null }
-                Keys.onEscapePressed: { text = ""; Notifs.replying = null }
-            }
-            Text {
-                x: Theme.px(10)
-                anchors.verticalCenter: parent.verticalCenter
-                visible: replyInput.text === "" && !replyInput.preeditText
-                text: nc.n?.inlineReplyPlaceholder || L.t("Reply to %1…", nc.n?.summary ?? "")
-                width: replyInput.width; elide: Text.ElideRight
-                color: Theme.textFaint
-                font.family: Theme.font; font.pixelSize: Theme.fs("body")
-            }
-            Text {
-                id: sendHint
-                anchors.right: parent.right; anchors.rightMargin: Theme.space(2)
-                anchors.verticalCenter: parent.verticalCenter
-                text: Theme.icon("send")
-                color: replyInput.text === "" ? Theme.textFaint : Theme.accent
-                font.family: Theme.font; font.pixelSize: Theme.px(14)
-                MouseArea { anchors.fill: parent; anchors.margins: -Theme.space(1.5); cursorShape: Qt.PointingHandCursor; onClicked: replyInput.accepted() }
-            }
-        }
-    }
 
     component TextButton: Rectangle {
         id: tb
@@ -383,10 +171,13 @@ CardPill {
                 spacing: Theme.space(1.5)
                 boundsBehavior: Flickable.StopAtBounds
                 model: root.open ? Notifs.list : []
-                delegate: NotifCard {
+                // one notification (NotifCard.qml, by its path: Notifs.cardPath)
+                delegate: Loader {
+                    id: row
                     required property var modelData
                     width: list.width
-                    n: modelData
+                    Component.onCompleted: setSource(Notifs.cardPath, { n: row.modelData })
+                    onLoaded: item.replyStarted.connect(root.pinIfOpen)
                 }
                 add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.ms(150) } }
                 displaced: Transition { NumberAnimation { property: "y"; duration: Theme.ms(150); easing.type: Easing.OutCubic } }
@@ -405,23 +196,12 @@ CardPill {
             // the newest nearest the bar: last in the column on a bottom bar
             // (a ScriptModel keeps the cards that stay, and their timers: a plain list made them anew
             // at every change, and each new one restarted the others' time)
-            model: ScriptModel { values: !root.showToasts ? [] : root.flipped ? Notifs.popups.slice().reverse() : Notifs.popups }
-            delegate: NotifCard {
+            model: ScriptModel { values: !root.showToasts ? [] : root.flipped ? Notifs.bellPopups.slice().reverse() : Notifs.bellPopups }
+            delegate: Loader {
                 id: toast
                 required property var modelData
-                n: modelData
-                floating: true
                 width: Theme.px(380)
-                // the pill's popupSeconds (the next waiting one comes when it goes)
-                readonly property real secs: Notifs.popupSeconds
-                Timer {
-                    interval: toast.secs * 1000
-                    running: !toast.critical && !toast.hovered && !toast.replying
-                    onTriggered: Notifs.unpop(toast.n)
-                }
-                opacity: 0
-                Component.onCompleted: opacity = 1
-                Behavior on opacity { NumberAnimation { duration: Theme.ms(160) } }
+                Component.onCompleted: setSource(Notifs.cardPath, { floating: true, n: toast.modelData })
             }
         }
         StackEdge { visible: !root.flipped && Notifs.more > 0; under: true }

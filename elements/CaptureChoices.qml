@@ -14,7 +14,7 @@ CardList {
         spacing: Theme.space(1.5)
         Chip { height: root.chipHeight; text: L.t("No bar in captures"); selected: !Captures.bar; accent: Theme.accent
                onClicked: Captures.setNoBar(!selected) }
-        Chip { height: root.chipHeight; text: L.t("No notifications in captures"); selected: !Captures.notifications; accent: Theme.accent
+        Chip { height: root.chipHeight; text: L.t("No notifications in captures"); selected: !Config.captureNotifications; accent: Theme.accent
                onClicked: Captures.setNoNotifications(!selected) }
     }
     Info {

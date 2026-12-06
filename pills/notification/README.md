@@ -8,6 +8,8 @@ The notification daemon: the bell with the count, every notification in its card
 - New ones pop up under the bell (above it on a bottom bar), newest nearest the bar, while no card is open. At most 4 at a time: more wait their turn, each popup staying `popupSeconds`; the edges of cards behind the last one show "+N" (a click opens the list).
 - **Modes** (config `"modes"`: `"notifications"`): while a mode is on, only the apps it allows pop up or show in the bell; the rest wait, with a dot on the bell, and come back when it ends: the newest 4 as popups, "+N" for the rest. Critical ones come through unless the mode says `"critical": false`.
 - A screen reader hears each new popup ("Notification from Signal: …"; `"announce": false` turns that off, the list is read either way), and how many came during a mode when it ends.
+- **Streams** (setting `"streams"`): popups in groups, each in its own place and seen by screen captures or not (below).
+- **Without a bell on the bar** of the screen they pop up on (the pill kept as a background service, or a monitor without it): notifications still pop up, in the top-right corner of that screen, clear of the bar.
 - **Middle-click**: do not disturb.
 - The history survives restarts (without the apps' buttons and reply fields).
 
@@ -18,9 +20,42 @@ The notification daemon: the bell with the count, every notification in its card
 |---|---|---|
 | `popupSeconds` | `6` | how long a popup stays (hover keeps it); at most 4 show, the next waits |
 | `announce` | `true` | a new popup said to a screen reader (the bell's list is read either way) |
+| `streams` | `[]` | groups of popups, each in its own place, seen by captures or not (README: Streams) |
 
 In your `config.json`: `{ "notification": { "<setting>": … } }`.
 <!-- /generated -->
+
+## Streams
+
+A stream is a group of popups with its own place on the screen and its own say in what recordings,
+screenshots and screen sharing show. The first stream that matches a notification takes it:
+
+```jsonc
+"notification": {
+    "streams": [
+        { "name": "chat", "apps": ["discord", "twitch"], "captured": true,
+          "where": { "screen": "DP-1", "corner": "bottom-left", "x": 40, "y": 40 } },
+        { "name": "rest", "captured": false }
+    ]
+}
+```
+
+Here viewers of a stream or a recording see the chat popups; every other popup is on your screen
+only, and left out of the picture with the bar (config `"captures"`).
+
+| Key | |
+|---|---|
+| `name` | the stream's name (letters, digits, `-`) |
+| `apps` | patterns for the app (desktop entry or name), as in a mode; left out: every app |
+| `urgency` | `["low", "normal", "critical"]`, any of them; left out: every urgency |
+| `where` | `"bell"` (under the bell, the default) or `{ "screen": "focused" or a monitor's name, "corner": "top-left", "top-right", "bottom-left" or "bottom-right", "x": …, "y": … }` (pixels from that corner) |
+| `captured` | `true`: screen captures show it; `false`: left out. Default: as config `"captures"`' `"noNotifications"` says. The streams under the bell share one window: it's seen if one of them says `true` |
+| `overlay` | `true`: over full-screen windows; default: as the mode's bar |
+
+- A stream with neither `apps` nor `urgency` takes the rest; without one, a `"rest"` stream under the bell is made.
+- Each stream shows at most 4 popups; more wait their turn in it, "+N" at its edge.
+- A mode can name the streams that pop up while it's on: `"modes": { "game": { "notifications": { "streams": ["chat"] } } }`; the others wait, as with `"popups"`.
+- A stream away from the bell needs the capture plugin (config `"captures"` in [config.md](../../docs/reference/config.md)) to be left out of a capture rather than painted black.
 
 ## Commands
 

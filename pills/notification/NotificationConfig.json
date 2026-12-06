@@ -7,9 +7,11 @@
     "extras": {
         "notification.dnd": "The rules can turn do not disturb on and off."
     },
+    "service": { "backends": ["Notifs"], "gives": "Notifications pop up in the corner of the screen (or each stream in its place); do not disturb keeps them quiet. The list of past ones needs the bell." },
     "dependencies": ["python", "wl-clipboard", "hyprland", "gawk", "dbus"],
     "settings": {
         "popupSeconds": 6,      // how long a popup stays (hover keeps it); at most 4 show, the next waits
-        "announce": true        // a new popup said to a screen reader (the bell's list is read either way)
+        "announce": true,       // a new popup said to a screen reader (the bell's list is read either way)
+        "streams": []          // groups of popups, each in its own place, seen by captures or not (README: Streams)
     }
 }

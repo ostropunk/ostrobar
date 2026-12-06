@@ -32,6 +32,87 @@ Singleton {
     function toggleDnd() { setDnd(!cfg.dnd) }
     function setDnd(on) { cfg.dnd = on; if (on) { popups = []; queue = []; extra = 0 } }
 
+    // ── streams: groups of popups, each with its own place on the screen and its own say in what
+    // screen captures show (the pill's "streams" setting). The first that matches a notification takes
+    // it: "apps" (patterns, as a mode's: desktop entry or app name) and "urgency" ("low", "normal",
+    // "critical"), either left out: any. One with neither catches the rest (made, at the bell, if
+    // none does). "where": "bell" (under the bell; the default) or { "screen": "focused" or a monitor's
+    // name, "corner": "top-right" …, "x", "y" (px from that corner) }. "captured": recordings,
+    // screenshots and screen sharing show it (default: config "captures": "noNotifications"; under
+    // the bell, one window shows them all: seen if one of them says so). "overlay": over full-screen windows (default: as the mode's bar) ──
+    readonly property var streams: parseStreams(settings.streams)
+    function parseStreams(raw) {
+        const out = [];
+        for (const s of (Array.isArray(raw) ? raw : [])) {
+            if (!s || typeof s !== "object" || !s.name) { console.warn(`notifications: a stream needs a "name"`); continue }
+            const name = String(s.name).toLowerCase().replace(/[^a-z0-9-]/g, "-");
+            if (out.some(o => o.name === name)) { console.warn(`notifications: two streams named "${name}"`); continue }
+            out.push({ name: name, apps: patterns(s.apps), urgency: Array.isArray(s.urgency) ? s.urgency.map(u => String(u).toLowerCase()) : null,
+                       captured: typeof s.captured === "boolean" ? s.captured : null,
+                       overlay: typeof s.overlay === "boolean" ? s.overlay : null,
+                       where: s.where && typeof s.where === "object" && !Array.isArray(s.where) ? s.where : "bell" });
+        }
+        if (!out.some(o => o.apps === null && o.urgency === null))
+            out.push({ name: "rest", apps: null, urgency: null, captured: null, overlay: null, where: "bell" });
+        return out;
+    }
+    function urgencyWord(n) { return n.urgency === NotificationUrgency.Critical ? "critical" : n.urgency === NotificationUrgency.Low ? "low" : "normal" }
+    function streamOf(n) { return pickStream(streams, n, urgencyWord(n)) }
+    function pickStream(list, n, urgency) {
+        return (list.find(s => (s.apps === null || allowed(s.apps, n)) && (s.urgency === null || s.urgency.includes(urgency))) ?? list[list.length - 1]).name;
+    }
+    function stream(name) { return streams.find(s => s.name === name) ?? null }
+    // the stream a popup came in (kept: a change to "streams" doesn't move the ones showing)
+    property var streamFor: ({})
+    function streamOfShown(n) { return streamFor[n.id] ?? streamOf(n) }
+    // at the bell: its "where" says so and a bell is on the bar of the monitor the popups go to (else
+    // in that screen's top-right corner). The bells there are now (each pill adds itself: a mode's
+    // bar or a monitor's own rows can have none)
+    property var bells: []
+    function addBell(b) { if (!bells.includes(b)) bells = bells.concat([b]) }
+    function removeBell(b) { bells = bells.filter(x => x !== b) }
+    readonly property bool bellThere: bells.some(b => b.screenName === popupScreen)
+    function atBell(name) { return bellThere && (stream(name)?.where ?? "bell") === "bell" }
+    // where a stream away from the bell goes: { screen, corner, x, y }
+    function placeOf(name) {
+        const w = stream(name)?.where;
+        const o = w && typeof w === "object" ? w : {};
+        const corner = ["top-left", "top-right", "bottom-left", "bottom-right"].includes(o.corner) ? o.corner : "top-right";
+        return { screen: typeof o.screen === "string" && o.screen ? o.screen : "focused", corner: corner,
+                 x: Number(o.x) >= 0 ? Number(o.x) : Theme.px(12), y: Number(o.y) >= 0 ? Number(o.y) : Theme.px(12) };
+    }
+    // seen by screen captures: its own "captured", else the notifications' (config "captures")
+    function capturedOf(name) { const c = stream(name)?.captured; return typeof c === "boolean" ? c : Config.captureNotifications }
+    readonly property var bellPopups: popups.filter(n => atBell(streamOfShown(n)))
+    readonly property var placedPopups: popups.filter(n => !atBell(streamOfShown(n)))
+    // the streams away from the bell, each its own window (NotifStreams.qml), their capture rules set
+    readonly property var placedStreams: streams.filter(s => !atBell(s.name)).map(s => s.name)
+    onPlacedStreamsChanged: tellCaptures()
+    onStreamsChanged: tellCaptures()
+    Connections { target: Config; function onCaptureNotificationsChanged() { root.tellCaptures() } }
+    function tellCaptures() {
+        const want = {};
+        for (const name of placedStreams) want["ostrobar-popups-" + name] = capturedOf(name);
+        Captures.setLayers("notification", want);
+        // the bell's popups: as its streams say, when one says ("captured" on a stream at the bell)
+        const said = streams.filter(s => s.where === "bell" && typeof s.captured === "boolean");
+        Captures.setBell(said.length ? said.some(s => s.captured) : null);
+    }
+    LazyLoader {
+        active: root.placedPopups.length > 0
+        source: Quickshell.shellPath("pills/notification/NotifStreams.qml")
+    }
+    readonly property string cardPath: Quickshell.shellPath("pills/notification/NotifCard.qml")
+    SystemClock { id: clock; precision: SystemClock.Minutes }
+    // when it came, in words: "now", "5 min", "14:02", "3 Dec 14:02"
+    function ago(n) {
+        const t = timeOf(n), mins = Math.floor((clock.date.getTime() - t) / 60000);
+        if (mins < 1) return L.t("now");
+        if (mins < 60) return L.t("%1 min", mins);
+        const d = new Date(t);
+        return L.locale.toString(d, new Date().toDateString() === d.toDateString() ? DateTime.timeFormat() : "d MMM " + DateTime.timeFormat());
+    }
+
     // ── the notification pill's settings (NotificationConfig.json) ──
     // its settings, read here (the same without the pill on the bar: config.json "services")
     readonly property var settings: Config.settingsOf("notification")
@@ -52,6 +133,8 @@ Singleton {
         return out;
     }
     readonly property var popupApps: modeRules ? patterns(modeRules.popups) : null
+    // the streams that pop up while it's on ("streams": names; left out: all)
+    readonly property var popupStreams: modeRules && Array.isArray(modeRules.streams) ? modeRules.streams.map(x => String(x).toLowerCase()) : null
     readonly property var bellApps: modeRules ? patterns(modeRules.bell) : null
     readonly property bool criticalThrough: modeRules?.critical !== false
     function allowed(apps, n) { return apps === null || apps.some(re => re.test(n.desktopEntry ?? "") || re.test(n.appName ?? "")) }
@@ -72,7 +155,16 @@ Singleton {
         released(back.length, heldMode);
         if (dnd) return;
         popupScreen = Hyprland.focusedMonitor?.name ?? "";
-        const shown = back.filter(n => !popups.includes(n)).slice(0, Math.max(0, 4 - popups.length));
+        // the newest of each stream, as many as it has room for (4 a stream); the rest "+N" at the bell
+        const shown = [], room = {};
+        for (const n of back.filter(x => !popups.includes(x))) {
+            const st = streamOf(n);
+            if (room[st] === undefined) room[st] = Math.max(0, 4 - popups.filter(p => streamOfShown(p) === st).length);
+            if (room[st] > 0) { room[st]--; shown.push(n) }
+        }
+        const f = Object.assign({}, streamFor);
+        for (const n of shown) f[n.id] = streamOf(n);
+        streamFor = f;
         popups = shown.concat(popups);
         extra = back.length - shown.length;    // in the bell: "+N" on the stack's edge until these go
     }
@@ -169,7 +261,8 @@ Singleton {
             if (root.modeRules && !(critical && root.criticalThrough)) {
                 root.heldMode = Modes.active;
                 if (!root.allowed(root.bellApps, n)) { root.held = root.held.concat([n]); root.missed = root.missed.concat([n]); return }
-                if (!root.allowed(root.popupApps, n)) { root.missed = root.missed.concat([n]); return }
+                if (!root.allowed(root.popupApps, n)
+                    || root.popupStreams && !root.popupStreams.includes(root.streamOf(n))) { root.missed = root.missed.concat([n]); return }
             }
             if (!root.dnd || critical) root.pop(n);
         }
@@ -185,17 +278,20 @@ Singleton {
     property var popups: []
     property var queue: []              // waiting, oldest first
     property int extra: 0               // a mode's that didn't come up as popups (in the bell)
-    readonly property int more: queue.length + extra
     property var replying: null        // the notification whose reply box is open (needs the keyboard)
     property string popupScreen: ""     // the monitor that was focused when the latest one arrived
     signal arrived(var n)       // a popup came (the bell on popupScreen says it to a screen reader)
+    // at most 4 a stream; more wait their turn in it
     function pop(n) {
         popupScreen = Hyprland.focusedMonitor?.name ?? "";
-        if (popups.includes(n) || popups.length < 4) {
+        const st = streamOf(n);
+        if (streamFor[n.id] !== st) { const f = Object.assign({}, streamFor); f[n.id] = st; streamFor = f }
+        const mine = popups.filter(p => streamOfShown(p) === st);
+        if (mine.includes(n) || mine.length < 4) {
             popups = [n].concat(popups.filter(p => p !== n));      // replaced → back on top
         } else if (n.urgency === NotificationUrgency.Critical) {
-            // a critical one doesn't wait: the oldest that isn't critical waits again instead
-            const out = popups.slice().reverse().find(p => p.urgency !== NotificationUrgency.Critical);
+            // a critical one doesn't wait: the oldest of its stream that isn't critical waits again instead
+            const out = mine.slice().reverse().find(p => p.urgency !== NotificationUrgency.Critical);
             if (out) { popups = [n].concat(popups.filter(p => p !== out)); queue = [out].concat(queue) }
             else popups = [n].concat(popups);
         } else {
@@ -207,11 +303,16 @@ Singleton {
     function unpop(n) {
         if (queue.includes(n)) queue = queue.filter(p => p !== n);
         if (!popups.includes(n)) return;
+        const st = streamOfShown(n);
         popups = popups.filter(p => p !== n);
         if (n.transient) n.expire();     // transient ones never go into the history
-        if (queue.length) { const next = queue[0]; queue = queue.slice(1); pop(next) }
+        const next = queue.find(q => streamOfShown(q) === st);
+        if (next) { queue = queue.filter(q => q !== next); pop(next) }
         if (!popups.length) extra = 0;
     }
+    // waiting, and a mode's kept back ("+N"): the bell's, and each placed stream's
+    readonly property int more: queue.filter(q => atBell(streamOfShown(q))).length + extra
+    function moreIn(name) { return queue.filter(q => streamOfShown(q) === name).length }
 
     // ── who sent what ──
     // id → [pid, parent pid, …] of the sending process, so a click can focus *that* window:

@@ -1555,6 +1555,7 @@
         "Kept: they go on working when you take the pill off the bar.": "続ける：ピルをバーから外しても動き続けます。",
         "Not kept: they stop, and the pill goes, as one taken off the bar does.": "続けない：止まり、バーから外したピルと同じようにピルもなくなります。",
         "Screenshots, recordings and replays by key (ipc call capture …).": "キーでスクリーンショット、録画、リプレイ（ipc call capture …）。",
+        "Notifications pop up in the corner of the screen (or each stream in its place); do not disturb keeps them quiet. The list of past ones needs the bell.": "通知は画面の隅に表示されます（ストリームごとにその場所に）。おやすみモードで静かになります。過去の一覧にはベルが必要です。",
         "Background services of %1: %2": "%1 のバックグラウンドサービス：%2",
         "Background services only": "バックグラウンドサービスのみ",
         "The screen's brightness by key, its level shown on the screen.": "キーで画面の明るさ、そのレベルを画面に表示。",

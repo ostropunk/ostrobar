@@ -1549,6 +1549,7 @@
         "Kept: they go on working when you take the pill off the bar.": "Säilytetty: ne toimivat edelleen, kun otat pillerin pois palkista.",
         "Not kept: they stop, and the pill goes, as one taken off the bar does.": "Ei säilytetty: ne loppuvat, ja pilleri lähtee, kuten palkista poistettu.",
         "Screenshots, recordings and replays by key (ipc call capture …).": "Kuvakaappaukset, tallenteet ja uusinnat näppäimellä (ipc call capture …).",
+        "Notifications pop up in the corner of the screen (or each stream in its place); do not disturb keeps them quiet. The list of past ones needs the bell.": "Ilmoitukset ponnahtavat näytön kulmaan (tai kukin virta paikalleen); Älä häiritse pitää ne hiljaa. Aiempien luettelo tarvitsee kellon.",
         "Background services of %1: %2": "Pillerin %1 taustapalvelut: %2",
         "Background services only": "Vain taustapalvelut",
         "The screen's brightness by key, its level shown on the screen.": "Näytön kirkkaus näppäimellä, taso näytöllä.",

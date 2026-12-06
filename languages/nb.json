@@ -1549,6 +1549,7 @@
         "Kept: they go on working when you take the pill off the bar.": "Beholdt: de fortsetter å virke når du tar pillen av baren.",
         "Not kept: they stop, and the pill goes, as one taken off the bar does.": "Ikke beholdt: de stopper, og pillen forsvinner, som en som er tatt av baren.",
         "Screenshots, recordings and replays by key (ipc call capture …).": "Skjermbilder, opptak og reprise med tast (ipc call capture …).",
+        "Notifications pop up in the corner of the screen (or each stream in its place); do not disturb keeps them quiet. The list of past ones needs the bell.": "Varsler dukker opp i skjermens hjørne (eller hver strøm på sin plass); ikke forstyrr holder dem stille. Listen over tidligere trenger klokken.",
         "Background services of %1: %2": "Bakgrunnstjenester fra %1: %2",
         "Background services only": "Bare bakgrunnstjenester",
         "The screen's brightness by key, its level shown on the screen.": "Skjermens lysstyrke med tast, nivået vist på skjermen.",

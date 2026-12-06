@@ -24,7 +24,8 @@ Singleton {
                                  : Quickshell.env("SWAYSOCK") ? "sway"
                                  : ""
 
-    readonly property var stillLayers: ["ostrobar", "ostrobar-popups"]
+    // (a pattern: the notification streams' windows, "ostrobar-popups-<stream>")
+    readonly property var stillLayers: ["ostrobar", "ostrobar-popups", "ostrobar-popups-[a-z0-9-]+"]
 
     // the running compositor's adapter, given the needs above
     LazyLoader { active: root.name === "hyprland"; HyprlandAdapter { stillLayers: root.stillLayers } }

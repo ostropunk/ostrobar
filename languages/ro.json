@@ -1549,6 +1549,7 @@
         "Kept: they go on working when you take the pill off the bar.": "Păstrate: merg mai departe când scoți pastila de pe bară.",
         "Not kept: they stop, and the pill goes, as one taken off the bar does.": "Nepăstrate: se opresc, iar pastila pleacă, ca una scoasă de pe bară.",
         "Screenshots, recordings and replays by key (ipc call capture …).": "Capturi de ecran, înregistrări și reluări cu o tastă (ipc call capture …).",
+        "Notifications pop up in the corner of the screen (or each stream in its place); do not disturb keeps them quiet. The list of past ones needs the bell.": "Notificările apar în colțul ecranului (sau fiecare flux la locul lui); Nu deranja le ține liniștite. Lista celor anterioare are nevoie de clopoțel.",
         "Background services of %1: %2": "Serviciile de fundal pentru %1: %2",
         "Background services only": "Doar servicii de fundal",
         "The screen's brightness by key, its level shown on the screen.": "Luminozitatea ecranului cu o tastă, nivelul arătat pe ecran.",

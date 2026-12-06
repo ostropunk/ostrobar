@@ -4,6 +4,11 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Notification streams**: popups in groups, each in its own corner of a screen and each seen by
+  screen captures or not: chat popups in a stream or a recording, everything else left out with the
+  bar. A mode can name the streams that pop up while it's on. The notification pill's `"streams"`.
+- Notifications pop up without the bell on the bar too (kept as a background service): in the
+  top-right corner of the focused screen.
 - **Extras are opt-in**: what pills do for each other, the rules and you (the weather for the rules
   and the calendar, an alarm for an event, the map turned dark by a rule, …) is now each its own
   switch, off until turned on: ⚙ All settings → Pills (a sentence each), the installer, or

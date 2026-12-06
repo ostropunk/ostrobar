@@ -798,7 +798,12 @@ Singleton {
     function isService(type) { return services.some(p => p.type === type) }
     function onBar(type) { return pillsOnBar().some(p => p.type === type) }
     // a pill's entry: where it's first on the bar, else in "services"; null: in neither
-    function pillEntry(type) { return pillsOnBar().find(p => p.type === type) ?? services.find(p => p.type === type) ?? null }
+    // (the bar's, a monitor's, then "services", then a mode's bar: a mode's rows name it bare, and its
+    // settings stayed the defaults while it was only a background service)
+    function pillEntry(type) {
+        const own = pillsOnBar(false).find(p => p.type === type);
+        return own ?? services.find(p => p.type === type) ?? pillsOnBar().find(p => p.type === type) ?? null;
+    }
     // a pill's settings as its backend sees them: the defaults (<Name>Config.json) with yours over them,
     // from its entry. A backend reads them itself, so they hold without the pill on the bar too:
     //     readonly property var settings: Config.settingsOf("weather")
@@ -819,11 +824,11 @@ Singleton {
             setValue("extras", ex);
         }
     }
-    // every pill on the bar (all monitors, both edges), once each: [{ type, props }] (its settings
-    // where it's first)
-    function pillsOnBar() {
+    // every pill on the bar (all monitors, both edges, and the modes' bars unless withModes is false),
+    // once each: [{ type, props }] (its settings where it's first)
+    function pillsOnBar(withModes) {
         const seen = {}, out = [];
-        const layouts = [data.bar ?? {}, ...Object.values(data.monitors ?? {}).filter(m => m && typeof m === "object"), ...modeBars];
+        const layouts = [data.bar ?? {}, ...Object.values(data.monitors ?? {}).filter(m => m && typeof m === "object"), ...(withModes === false ? [] : modeBars)];
         for (const l of layouts)
             for (const part of [l, ...edges.map(e => l[e]).filter(x => x && typeof x === "object")])
                 for (const r of ["left", "center", "right"])

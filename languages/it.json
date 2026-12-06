@@ -1549,6 +1549,7 @@
         "Kept: they go on working when you take the pill off the bar.": "Tenuti: continuano quando togli la pillola dalla barra.",
         "Not kept: they stop, and the pill goes, as one taken off the bar does.": "Non tenuti: si fermano, e la pillola se ne va, come una tolta dalla barra.",
         "Screenshots, recordings and replays by key (ipc call capture …).": "Screenshot, registrazioni e replay con un tasto (ipc call capture …).",
+        "Notifications pop up in the corner of the screen (or each stream in its place); do not disturb keeps them quiet. The list of past ones needs the bell.": "Le notifiche compaiono nell'angolo dello schermo (o ogni flusso al suo posto); Non disturbare le zittisce. L'elenco delle precedenti richiede la campanella.",
         "Background services of %1: %2": "Servizi in background di %1: %2",
         "Background services only": "Solo servizi in background",
         "The screen's brightness by key, its level shown on the screen.": "La luminosità dello schermo con un tasto, il livello mostrato sullo schermo.",

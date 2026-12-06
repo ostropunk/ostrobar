@@ -309,9 +309,16 @@
   ],
   "settings": [
    "announce",
-   "popupSeconds"
+   "popupSeconds",
+   "streams"
   ],
-  "kB": 50,
+  "kB": 70,
+  "service": {
+   "backends": [
+    "Notifs"
+   ],
+   "gives": "Notifications pop up in the corner of the screen (or each stream in its place); do not disturb keeps them quiet. The list of past ones needs the bell."
+  },
   "extras": {
    "notification.dnd": "The rules can turn do not disturb on and off."
   }

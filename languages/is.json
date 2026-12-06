@@ -1549,6 +1549,7 @@
         "Kept: they go on working when you take the pill off the bar.": "Haldið: hún heldur áfram þegar þú tekur pilluna af stikunni.",
         "Not kept: they stop, and the pill goes, as one taken off the bar does.": "Ekki haldið: hún hættir, og pillan fer, eins og pilla sem tekin er af stikunni.",
         "Screenshots, recordings and replays by key (ipc call capture …).": "Skjámyndir, upptökur og endurspilun með lykli (ipc call capture …).",
+        "Notifications pop up in the corner of the screen (or each stream in its place); do not disturb keeps them quiet. The list of past ones needs the bell.": "Tilkynningar birtast í horni skjásins (eða hver straumur á sínum stað); Ekki trufla heldur þeim hljóðum. Listi yfir eldri þarf bjölluna.",
         "Background services of %1: %2": "Bakgrunnsþjónusta %1: %2",
         "Background services only": "Aðeins bakgrunnsþjónusta",
         "The screen's brightness by key, its level shown on the screen.": "Birta skjásins með lykli, stigið sýnt á skjánum.",
