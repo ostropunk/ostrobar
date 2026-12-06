@@ -41,4 +41,22 @@ check("a stream without apps or urgency catches the rest", lib.pickStream(s, mai
 s = lib.parseStreams([{ apps: ["x"] }, { name: "b" }, { name: "B" }, "junk"]);
 check("no name, twice the same, not an object: left out", s.map(x => x.name).join() === "b", s.map(x => x.name));
 
+// the pill's default ("streams" in NotificationConfig.json) is today's: one stream for all, at the bell
+const conf = fs.readFileSync(path.join(__dirname, "..", "pills/notification/NotificationConfig.json"), "utf8");
+const m = /"streams":\s*(\[[^\n]*\])/.exec(conf);
+s = m ? lib.parseStreams(JSON.parse(m[1])) : [];
+check("the default: one stream for all, at the bell", s.length === 1 && s[0].apps === null && s[0].urgency === null && s[0].where === "bell", m && m[1]);
+
+// every pill's "placeable" names a setting of its own whose default is a list of records with names
+for (const dir of fs.readdirSync(path.join(__dirname, "..", "pills"))) {
+    const f = path.join(__dirname, "..", "pills", dir, dir[0].toUpperCase() + dir.slice(1) + "Config.json");
+    if (!fs.existsSync(f)) continue;
+    const text = fs.readFileSync(f, "utf8").replace(/^\s*\/\/.*$/gm, "").replace(/\s\/\/[^"\n]*$/gm, "");
+    let c; try { c = JSON.parse(text) } catch (e) { continue }
+    for (const k of Object.keys(c.placeable ?? {})) {
+        const d = c.settings?.[k];
+        check(`${dir}: "placeable" ${k} is a setting, a list of named records`, Array.isArray(d) && d.length > 0 && d.every(r => r && typeof r === "object" && r.name), d);
+    }
+}
+
 process.exit(bad ? 1 : 0);

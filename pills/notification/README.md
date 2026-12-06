@@ -20,7 +20,7 @@ The notification daemon: the bell with the count, every notification in its card
 |---|---|---|
 | `popupSeconds` | `6` | how long a popup stays (hover keeps it); at most 4 show, the next waits |
 | `announce` | `true` | a new popup said to a screen reader (the bell's list is read either way) |
-| `streams` | `[]` | groups of popups, each in its own place, seen by captures or not (README: Streams) |
+| `streams` | `[{"name": "rest"}]` | groups of popups, each in its own place, seen by captures or not (README: Streams) |
 
 In your `config.json`: `{ "notification": { "<setting>": … } }`.
 <!-- /generated -->
@@ -39,6 +39,11 @@ screenshots and screen sharing show. The first stream that matches a notificatio
     ]
 }
 ```
+
+**Placing them by hand:** ⚙ All settings → Pills → notification → streams → *Place on the screen*.
+A card for each stream shows over every screen: drag it, or Tab to it and move it with the arrows
+(Shift: a pixel at a time); S puts it on another screen, B back under the bell; Enter saves its
+`"where"`, Esc leaves it as it was. The other keys (`apps`, `captured` …) are set in config.json.
 
 Here viewers of a stream or a recording see the chat popups; every other popup is on your screen
 only, and left out of the picture with the bar (config `"captures"`).

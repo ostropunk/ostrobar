@@ -8,10 +8,13 @@
         "notification.dnd": "The rules can turn do not disturb on and off."
     },
     "service": { "backends": ["Notifs"], "gives": "Notifications pop up in the corner of the screen (or each stream in its place); do not disturb keeps them quiet. The list of past ones needs the bell." },
+    // settings that are places on the screen: ⚙ places each record's "where" by hand (elements/PlaceOnScreen.qml),
+    // a sample card this big (px), "onBar": the "where" that means its place on the bar
+    "placeable": { "streams": { "width": 380, "height": 64, "onBar": "bell" } },
     "dependencies": ["python", "wl-clipboard", "hyprland", "gawk", "dbus"],
     "settings": {
         "popupSeconds": 6,      // how long a popup stays (hover keeps it); at most 4 show, the next waits
         "announce": true,       // a new popup said to a screen reader (the bell's list is read either way)
-        "streams": []          // groups of popups, each in its own place, seen by captures or not (README: Streams)
+        "streams": [{ "name": "rest" }]   // groups of popups, each in its own place, seen by captures or not (README: Streams)
     }
 }

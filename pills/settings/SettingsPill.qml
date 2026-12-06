@@ -104,6 +104,24 @@ CardPill {
     readonly property var brokenPills: Installs.pills
     peekHeight: peek ? peek.cardHeight : Theme.px(300)       // (from the card's rows: peekView)
 
+    // ── a pill's places on the screen ("placeable"), set by hand: the editor over every screen, at the
+    // pill's root (the card closes as it takes the keyboard); what it gives back goes into config.json ──
+    property var placing: null      // { type, key, place, records }
+    function placeOnScreen(type, key, place, records) { placing = { type: type, key: key, place: place ?? {}, records: records } }
+    LazyLoader {
+        active: root.placing !== null
+        source: Quickshell.shellPath("elements/PlaceOnScreen.qml")     // (by path: a new file in an update)
+        onItemChanged: if (item && root.placing) {
+            const p = root.placing;
+            item.cardWidth = Theme.px(p.place.width ?? 380);
+            item.cardHeight = Theme.px(p.place.height ?? 64);
+            item.onBarValue = p.place.onBar ?? "";
+            item.records = p.records;
+            item.done.connect(list => { Config.setPill(p.type, { [p.key]: list }); root.placing = null });
+            item.cancelled.connect(() => { root.placing = null });
+        }
+    }
+
     // ── All settings: a big panel with every section (the card's tabs and the set-once ones) ──
     // Opened by the card's "All settings" or `ipc call settings open`; a click on ⚙ pins the card.
     property bool allSettings: false
@@ -343,12 +361,17 @@ CardPill {
         property string note
         property var options: []            // [[value, what]] the comments list: chips instead of a field
         property var unusedWith: v => []    // the settings a value leaves without use (taken out with it)
+        property var place: null            // places on the screen ("placeable"): { width, height, onBar }
         readonly property bool isSet: own !== undefined
         readonly property var value: isSet ? own : fallback
+        // (a list of objects, as the notification streams: shown by their names, set in config.json)
+        readonly property bool records: fallback && typeof fallback === "object" && typeof fallback.length === "number"
+                                        && Array.from(fallback).concat(Array.from(value ?? [])).some(x => x && typeof x === "object")
         readonly property string kind: typeof fallback === "boolean" ? "bool" : typeof fallback === "number" ? "number"
+                                     : records ? "object"
                                      : fallback && typeof fallback === "object" && typeof fallback.length === "number" ? "list" : fallback !== null && typeof fallback === "object" ? "object" : "text"
         // (a list arrives as a QML sequence, not an Array: Array.from)
-        function shown(v) { return kind === "list" ? Array.from(v ?? []).join(", ") : kind === "object" ? (v?.name ?? JSON.stringify(v)) : String(v ?? "") }
+        function shown(v) { return kind === "list" ? Array.from(v ?? []).join(", ") : records ? Array.from(v ?? []).map(x => x?.name ?? "…").join(", ") : kind === "object" ? (v?.name ?? JSON.stringify(v)) : String(v ?? "") }
         function write(v) {
             const same = JSON.stringify(v) === JSON.stringify(kind === "list" ? Array.from(fallback) : fallback);
             if (same && !isSet) return;
@@ -454,10 +477,16 @@ CardPill {
             wrapMode: Text.WordWrap
             // the listed values with what each is, then the rest of the help
             text: ps.options.map(o => `${o[2] ?? (o[0] || L.t("(empty)"))}: ${o[1]}`).concat(ps.note ? [ps.note] : [])
-                  .concat(ps.kind === "object" ? [L.t("Set in its card or its setup.")] : []).join("\n")
+                  .concat(ps.records ? [ps.place ? L.t("Place them on the screen below, the rest in config.json (the pill's README says how).") : L.t("Set in config.json (the pill's README says how).")] : ps.kind === "object" ? [L.t("Set in its card or its setup.")] : []).join("\n")
             color: Theme.textFaint
             font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
             bottomPadding: Theme.space(1)
+        }
+        ActionButton {   // a place on the screen for each: dragged or moved with the keys
+            visible: ps.place !== null
+            x: Theme.px(164)
+            label: Theme.icon("monitor") + "  " + L.t("Place on the screen")
+            onClicked: root.placeOnScreen(ps.pillType, ps.key, ps.place, JSON.parse(JSON.stringify(Array.from(ps.value ?? []))))
         }
     }
     component Note: Text {      // a hint under a section; a stop of its own, so it's read too
@@ -1383,7 +1412,7 @@ CardPill {
             // the ones kept for their services alone
             readonly property var pills: { Config.revision; const bar = Config.pillsOnBar();
                 return bar.concat(Config.services.filter(s => !bar.some(p => p.type === s.type))).map(p => ({
-                type: p.type, props: p.props, defaults: Config.pillSettings(p.type), notes: Config.pillSettingNotes(p.type),
+                type: p.type, props: p.props, defaults: Config.pillSettings(p.type), notes: Config.pillSettingNotes(p.type), place: Config.pillPlaceable(p.type),
                 when: Config.pillShownWhen(p.type), card: cardTypes.includes(p.type),
                 service: Config.pillService(p.type), onBar: bar.includes(p), extras: Config.pillExtras(p.type)
             })).filter(p => Object.keys(p.defaults).length || p.card || p.service || Object.keys(p.extras).length) }
@@ -1504,6 +1533,7 @@ CardPill {
                             own: pblock.modelData.props[modelData]
                             note: pblock.modelData.notes[modelData]?.note ?? ""
                             options: pblock.modelData.notes[modelData]?.options ?? []
+                            place: pblock.modelData.place[modelData] ?? null
                             // set settings that stop applying with a new value of this one: [key]
                             unusedWith: v => Object.keys(pblock.modelData.when).filter(k => {
                                 const c = pblock.modelData.when[k];

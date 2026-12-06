@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Place the notification streams by hand**: ⚙ All settings → Pills → notification → *Place on the
+  screen*: a card for each stream, dragged or moved with the keys, saved with Enter.
 - **Launcher**: on the emoji and symbol tabs, ←/→ move the cursor in the text again; ↓ goes into the
   grid, where they move between symbols, and ↑ from its top row comes back to the text.
 - **Departures**: a line between the options and the departures, and a filter button beside the

@@ -735,6 +735,13 @@ Singleton {
         const text = pillFiles[type]?.text() ?? "";
         return text ? (parse(text, {}, `pills/${type}/${pillName(type)}Config.json`).shownWhen ?? {}) : {};
     }
+    // which settings are places on the screen, set by hand in ⚙ (elements/PlaceOnScreen.qml):
+    // { "streams": { "width": 380, "height": 64, "onBar": "bell" } }; the pill's <Name>Config.json "placeable"
+    function pillPlaceable(type) {
+        pillSettings(type);
+        const text = pillFiles[type]?.text() ?? "";
+        return text ? (parse(text, {}, `pills/${type}/${pillName(type)}Config.json`).placeable ?? {}) : {};
+    }
     // what a pill's <Name>Config.json says about each setting: its comment lines right above it and
     // the comment after it on its line ({ "provider": { note, options } }). Lines that list the
     // values one each (// "smhi"   SMHI (Sweden): the Nordics) become `options` ([[value, what]])

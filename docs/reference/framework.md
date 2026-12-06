@@ -10,7 +10,9 @@ pills/<name>/
 ├─ <Name>Pill.qml      the pill: a ButtonPill or a CardPill (elements/)
 ├─ <Name>Config.json   what it needs ("dependencies": Arch packages, commands/check.py), its settings with their
 │                      defaults, optionally "setup": a script commands/install.py runs (an account, a password),
-│                      and "shownWhen": settings that only apply with another's value (pills/example/README.md)
+│                      "shownWhen": settings that only apply with another's value (pills/example/README.md),
+│                      and "placeable": settings whose records have a "where" on the screen, placed by hand
+│                      in ⚙ → Pills (elements/PlaceOnScreen.qml; the notification streams)
 ├─ <Backend>.qml       optional: a singleton with its data, processes and IPC (Mail.qml, Departures.qml…):
 │                      what it gives the bar and other pills; it reads its own settings (Config.settingsOf)
 ├─ scripts/            optional: its own helper scripts (Python, shell…)
