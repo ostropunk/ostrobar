@@ -128,7 +128,15 @@ def requirements_page():
     out += ["", "## Rules", "", "What a rule's setting needs, when a rule uses it.", "", "| Setting | Packages |", "|---|---|"]
     for k, pk in deps.get("rules", {}).items():
         out.append(f"| `{k}` | " + ", ".join(f"`{x}`" for x in pk) + " |")
-    known = {"bar", "themeApps", "themeAppsIfThere", "fonts", "rules"}
+    tested = deps.get("testedWith") or {}
+    if tested:
+        out += ["", "## Tested with", "",
+                f"The versions the whole bar was last tested with ({tested.get('date', '')}). Newer ones",
+                "usually work too.", "",
+                "| Package | Version |", "|---|---|"]
+        for k, v in (tested.get("packages") or {}).items():
+            out.append(f"| `{k}` | {v} |")
+    known = {"bar", "themeApps", "themeAppsIfThere", "fonts", "rules", "testedWith"}
     if set(deps) - known:
         raise SystemExit(f"devtools/docs.py doesn't know dependencies.json's {sorted(set(deps) - known)}: add them to requirements_page()")
     return "\n".join(out) + "\n"

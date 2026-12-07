@@ -240,6 +240,11 @@ setting, command and building block: [the reference](reference/).
   `DEFAULT_BAR` there, the same as `config.default.json`'s `bar`: keep them the same. Piped input works
   (Enter = the default), for testing.
 - After switching themes in a test, put back the theme that was on (`ipc call theme get` first).
+- New releases of Hyprland, Quickshell or the Hypr apps: `tests/run.sh vm` and `--update` on them,
+  then each app the bar reaches by hand (hyprctl's JSON and `eval`, the capture layer rules after
+  `hyprctl reload`, hyprlock lock and unlock, hyprpaper on a theme switch, a `nightLight` rule,
+  a screenshot). Then `dependencies.json`'s `testedWith` gets the versions (`devtools/docs.py`
+  puts them in [requirements.md](reference/requirements.md#tested-with)).
 
 ## The demo video
 

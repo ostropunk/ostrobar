@@ -105,3 +105,22 @@ What a rule's setting needs, when a rule uses it.
 |---|---|
 | `nightLight` | `hyprsunset` |
 | `wallpaper` | `hyprpaper` |
+
+## Tested with
+
+The versions the whole bar was last tested with (2026-12-07). Newer ones
+usually work too.
+
+| Package | Version |
+|---|---|
+| `hyprland` | 0.57.2 |
+| `quickshell` | 0.3.2 |
+| `qt6-base` | 6.12.1 |
+| `aquamarine` | 0.16.0 |
+| `hyprutils` | 0.14.4 |
+| `hyprlock` | 0.9.7 |
+| `hyprpaper` | 0.8.5 |
+| `hypridle` | 0.1.8 |
+| `hyprsunset` | 0.4.0 |
+| `hyprshot` | 1.3.0 |
+| `xdg-desktop-portal-hyprland` | 1.5.0 |
