@@ -42,12 +42,15 @@ In your `config.json`: `{ "capture": { "<setting>": … } }`.
 
 | Command | |
 |---|---|
+| `capture toggle` | the card |
 | `capture shot area\|window\|screen` | a screenshot |
 | `capture record` | start a recording, or stop it |
 | `capture stop` | stop the recording |
 | `capture replay` | the replay buffer on, or off |
 | `capture save` | save the replay buffer's last seconds |
 | `capture stream` | go live, or end the stream |
+
+The card shows the last screenshot while its file is there; moved or deleted, it isn't shown.
 
 ## Requirements
 

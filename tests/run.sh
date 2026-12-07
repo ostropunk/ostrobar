@@ -22,6 +22,8 @@ check() {
         printf 'ok    %s\n' "$*"
     else
         printf 'FAIL  %s\n' "$*"
+        # its FAIL lines first (a long test's may be further up than the tail), then its last lines
+        printf '%s\n' "$out" | grep -E '^ *FAIL' | head -n 10 | sed 's/^/      /'
         printf '%s\n' "$out" | tail -n 15 | sed 's/^/      /'
         fails=$((fails + 1))
     fi
@@ -61,6 +63,7 @@ vm() {
     check bash tests/glyphs.sh
     check bash tests/still_test.sh
     check bash tests/beside_test.sh
+    check bash tests/lastshot_test.sh
 }
 
 tier=${1:-quick}; shift 2>/dev/null

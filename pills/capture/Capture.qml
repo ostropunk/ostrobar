@@ -178,6 +178,7 @@ Singleton {
     // said to a screen reader, once (by the capture pill on that monitor): the count-in, each number,
     // a cancel, the recording's start (its end: the "Recording saved" notification)
     signal say(string text, string screen)
+    signal toggleRequested()
     function sayHere(text) { say(text, counting ? countScreen : (Hyprland.focusedMonitor?.name ?? "")) }
     function startsIn(n) { return L.n({ one: "Recording starts in %1 second", other: "Recording starts in %1 seconds" }, n) }
     onRecordingChanged: if (recording) sayHere(L.t("Recording started"))
@@ -283,6 +284,25 @@ Singleton {
         Quickshell.execDetached(["rm", "-f", (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/ostrobar" + "/last-shot"]);
     }
     property string lastShot: ""
+    // whether that file is still there (it may have been moved or deleted since): the card shows it
+    // only then, so an Image never asks for a missing file ("Cannot open" in the log). Checked by the
+    // card when it opens and when a new shot comes while it's open
+    property bool lastShotThere: false
+    function checkLastShot() {
+        lastShotThere = false;
+        if (!lastShot) return;
+        if (shotThere.running) { shotThere.again = true; return }
+        shotThere.command = ["test", "-f", lastShot];
+        shotThere.running = true;
+    }
+    Process {
+        id: shotThere
+        property bool again: false
+        onExited: code => {
+            if (again) { again = false; root.checkLastShot(); return }
+            root.lastShotThere = code === 0;
+        }
+    }
     FileView {
         path: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/ostrobar/last-shot"
         watchChanges: true
@@ -293,6 +313,7 @@ Singleton {
 
     IpcHandler {
         target: "capture"
+        function toggle(): void { root.toggleRequested() }      // the card on the focused screen
         function shot(mode: string): void { if (["area", "window", "screen"].includes(mode)) root.shot(mode) }
         function record(): void { root.record("", "") }
         function stop(): void { root.stop() }

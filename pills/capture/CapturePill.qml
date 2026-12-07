@@ -21,7 +21,15 @@ CardPill {
         function onSay(text, screen) {
             if (root.window?.screen?.name === screen) root.Accessible.announce(text, Accessible.Assertive);
         }
+        function onLastShotChanged() { if (root.open) Capture.checkLastShot() }
+        function onToggleRequested() {
+            if (!root.here) return;
+            if (root.pinned) root.pinned = false;
+            else { root.pin(); root.takeFocus() }
+        }
     }
+    // the last screenshot: shown only while its file is there (moved or deleted since: not shown)
+    onOpenChanged: if (open) Capture.checkLastShot()
 
     // ── settings: defaults in CaptureConfig.json, your own in config.json (Capture reads them itself) ──
     property string shotFolder: ""
@@ -227,9 +235,9 @@ CardPill {
             CaptureChoices { width: body.width; chipHeight: Theme.px(22) }
 
             // the last screenshot: a click opens it
-            Item { width: Theme.px(1); height: Theme.px(2); visible: Capture.lastShot !== "" && shotImage.status === Image.Ready }
+            Item { width: Theme.px(1); height: Theme.px(2); visible: Capture.lastShotThere && shotImage.status === Image.Ready }
             Rectangle {
-                visible: Capture.lastShot !== "" && shotImage.status === Image.Ready
+                visible: Capture.lastShotThere && shotImage.status === Image.Ready
                 width: body.width; height: Theme.px(120); radius: Theme.px(8)
                 color: Theme.bgRaised
                 clip: true
@@ -239,7 +247,7 @@ CardPill {
                     fillMode: Image.PreserveAspectFit
                     asynchronous: true; cache: false
                     sourceSize.height: Theme.px(240)
-                    source: root.open && Capture.lastShot ? "file://" + Capture.lastShot : ""
+                    source: root.open && Capture.lastShotThere ? "file://" + Capture.lastShot : ""
                 }
                 readonly property bool a11ySpeaks: true
                 Accessible.role: Accessible.Button

@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **The capture card's last screenshot**: moved or deleted, it's no longer asked for (the log had
+  "Cannot open"); `ipc call capture toggle` opens the card.
 - **Signal once**: a message from your phone's Signal through KDE Connect is folded into the same
   message from Signal Desktop, and with `signal.notices` on the Signal pill takes it out of the bell's
   list too.
