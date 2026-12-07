@@ -38,7 +38,7 @@ pills turned on, so nothing goes away with the update.
 | `mail.notices` | mail | its new-mail notifications left out of the bell's list while the envelope is on the bar (the popup still shows) | the notification pill | each new mail also in the bell's list |
 | `notification.dnd` | notification | do not disturb on or off | the rules' `"dnd"` | the rule does nothing |
 | `phone.send` | phone | things sent to your phone, and a ring there | Send to everywhere, the clock's alarms (`ringElsewhere`) | no Phone in Send to |
-| `signal.notices` | signal | Signal's notifications left out of the bell's list while the Signal pill is on the bar (the popups still show) | the notification pill | Signal's messages also in the bell's list |
+| `signal.notices` | signal | Signal's notifications, and the phone's Signal mirrored by KDE Connect, left out of the bell's list while the Signal pill is on the bar (the popups still show) | the notification pill | Signal's messages also in the bell's list |
 | `weather.now` | weather | the weather now and the forecast (Share's `weather` question) | the rules' `"weather"` and `"forecast"`, the calendar's day | weather rules never hold; the calendar shows only the sun |
 
 Questions answered (Share's `ask`):

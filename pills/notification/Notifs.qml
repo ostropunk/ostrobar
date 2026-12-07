@@ -286,19 +286,30 @@ Singleton {
     // dismissed).
     function plainText(t) {
         return String(t ?? "").replace(/<[^>]*>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"")
-            .replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&").replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").trim();
+            .replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&")
+            .replace(/[‎‏‪-‮⁦-⁩]/g, "")     // direction marks (a phone's "⁨Anna⁩: …")
+            .replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").trim();
     }
     function noteOf(n) { return { app: n.appName ?? "", entry: n.desktopEntry ?? "", summary: plainText(n.summary), body: plainText(n.body) } }
     function claimed(n) { return Share.claimedBy(noteOf(n)) !== "" }
     property var foldedInto: ({})       // id → the id of the one it was folded into
     property var alsoFrom: ({})         // id → the apps whose same news was folded into it
     // what makes two the same news: the title (the sender) and the text's first line, in lower case,
-    // and also the title without an app's "Gmail: " in front (a phone's mirrored notifications)
+    // and also the title without an app's "Gmail: " in front (a phone's mirrored notifications), and a
+    // phone's message mirrored with the app as its title (KDE Connect: "Signal", then "Anna: …" in the
+    // text, a conversation's earlier messages first and the newest last): the sender with the first and
+    // with the last message
     function newsKeys(summary, body) {
-        const first = String(body ?? "").split(/\n/)[0].trim().toLowerCase(), t = String(summary ?? "").trim().toLowerCase();
-        if (!t || !first) return [];
-        const keys = [t + "\n" + first], m = /^[^:]{1,30}:\s*(.+)$/.exec(t);
-        if (m) keys.push(m[1] + "\n" + first);
+        const lines = String(body ?? "").toLowerCase().split(/\n/).map(l => l.trim()).filter(l => l);
+        const t = String(summary ?? "").trim().toLowerCase();
+        if (!t || !lines.length) return [];
+        const keys = [t + "\n" + lines[0]], m = /^[^:]{1,30}:\s*(.+)$/.exec(t);
+        if (m) keys.push(m[1] + "\n" + lines[0]);
+        const s = /^([^:]{1,40}):\s*(.*)$/.exec(lines[0]);
+        if (s) {
+            const said = [s[2].trim()].concat(lines.slice(1)).filter(l => l);
+            if (said.length) keys.push(s[1].trim() + "\n" + said[0], s[1].trim() + "\n" + said[said.length - 1]);
+        }
         return keys;
     }
     function sameNews(a, b) { const kb = newsKeys(b.summary, b.body); return newsKeys(a.summary, a.body).some(k => kb.includes(k)) }

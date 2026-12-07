@@ -69,5 +69,10 @@ check("another sender: not the same", !same(["Anna Berg", "Hi"], ["Bo Ek", "Hi"]
 check("no text: never the same", !same(["Update", ""], ["Update", ""]));
 check("a colon that's part of the title still compares whole", same(["Re: plans", "See you"], ["Re: plans", "See you"]));
 check("only the first line of the text counts", same(["Bo Ek", "Photos\nfrom the trip"], ["Bo Ek", "Photos\n3 attachments"]));
+// a phone's Signal through KDE Connect: the app as the title, the sender in direction marks, earlier messages first
+check("the phone's Signal and Signal Desktop: the same", same(["Anna Berg", "See you at 6"], ["Signal", "⁨Anna Berg⁩: Are you coming?\nI'll bring cake\nSee you at 6"]));
+check("the phone's Signal, one message: the same", same(["Anna Berg", "See you at 6"], ["Signal", "⁨Anna Berg⁩: See you at 6"]));
+check("the phone's Signal from someone else: not the same", !same(["Anna Berg", "See you at 6"], ["Signal", "⁨Bo Ek⁩: See you at 6"]));
+check("a mail's last line alone doesn't make it the same", !same(["Anna Berg", "Lunch on Friday?\nBest, Anna"], ["Anna Berg", "Dinner?\nBest, Anna"]));
 
 process.exit(bad ? 1 : 0);

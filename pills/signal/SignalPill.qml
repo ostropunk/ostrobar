@@ -20,9 +20,11 @@ ButtonPill {
     count: unread
     // Signal's own notifications: the count here shows them, so the bell leaves them out while this pill
     // is on a bar (an extra: config "extras": { "signal.notices": true }). Signal Desktop's: desktop entry
-    // or app name "signal" (a phone's mirrored Signal says "Signal: …" in its title: not these)
+    // or app name "signal"; and the phone's Signal through KDE Connect (its title "Signal", the sender in
+    // the text): the same messages reach Signal Desktop, a linked device, and its count
     Component.onCompleted: Share.accept("signal.notices", { types: [], label: () => L.t("Signal"), icon: "signal", view: true,
-                                                            claims: note => /^signal(-desktop)?$/i.test(note.entry) || /^signal$/i.test(note.app) })
+                                                            claims: note => /^signal(-desktop)?$/i.test(note.entry) || /^signal$/i.test(note.app)
+                                                                            || (/kdeconnect/i.test(note.entry) && /^signal$/i.test(note.summary)) })
     onClicked: {
         box?.closeAll();
         if (!signalWin) Quickshell.execDetached(["signal-desktop"]);

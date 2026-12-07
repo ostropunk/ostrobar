@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Signal once**: a message from your phone's Signal through KDE Connect is folded into the same
+  message from Signal Desktop, and with `signal.notices` on the Signal pill takes it out of the bell's
+  list too.
 - **Mail as a background service**: without the envelope on the bar, new mail still comes as
   notifications, and their Open goes to your mail client: the mail pill's `client` setting, `"aerc"`
   (in a terminal), `"thunderbird"` or a command that takes a `mailto:` link.
