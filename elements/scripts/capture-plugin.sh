@@ -3,7 +3,8 @@
 # (config "captures") are left out of them, instead of painted black by Hyprland.
 #
 #   capture-plugin.sh build     fetch it (git) and build it against the running Hyprland's headers
-#   capture-plugin.sh ensure    built for the running Hyprland (else built again), and loaded; does
+#   capture-plugin.sh ensure    built for the running Hyprland (else built again, also when Hyprland
+#                               refuses it as built against other headers), and loaded; does
 #                               nothing while it isn't installed or hyprland.lua doesn't load it
 #                               (./install.sh --undo took the line out): the bar runs this at its start
 #   capture-plugin.sh status    missing | stale (built for another Hyprland) | built | loaded
@@ -44,7 +45,12 @@ case $1 in
     build)  build ;;
     ensure) [ -f "$so" ] && wanted || exit 0
             fresh || build || exit 1
-            loaded || hyprctl plugin load "$so" >/dev/null ;;
+            loaded && exit 0
+            # the same Hyprland version can still refuse it: a rebuilt package (or a new hyprutils)
+            # changes what it was built against; the plugin then says "version mismatch": build again
+            case $(hyprctl plugin load "$so" 2>&1) in
+                *"version mismatch"*) build && hyprctl plugin load "$so" >/dev/null ;;
+            esac ;;
     status) if loaded; then echo loaded; elif [ ! -f "$so" ]; then echo missing
             elif fresh; then echo built; else echo stale; fi ;;
     *)      sed -n '2,13p' "$0"; exit 2 ;;
