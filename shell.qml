@@ -152,7 +152,8 @@ ShellRoot {
                                    card: s.peek !== undefined, peek: !!s.hasPeek, pinned: !!s.pinned });
                         if (g.cardShown && g.current === s) {   // its open card, on the screen (still_test.sh)
                             const c = g.card.card, q = c.mapToItem(null, 0, 0);
-                            out[out.length - 1].open = { x: Math.round((b.screen?.x ?? 0) + q.x), width: Math.round(c.width) };
+                            out[out.length - 1].open = { x: Math.round((b.screen?.x ?? 0) + q.x), y: Math.round((b.screen?.y ?? 0) + q.y),
+                                                          width: Math.round(c.width), height: Math.round(c.height) };
                         }
                     }
             return JSON.stringify(out);

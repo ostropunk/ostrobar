@@ -244,96 +244,106 @@ CardPill {
     ]
 
     peekView: Component { Item {
-        readonly property real contentHeight: content.implicitHeight     // (the pill's size from it)
+        readonly property real contentHeight: scroller.height     // (the pill's size from it)
         width: root.cardWidth; height: root.cardHeight
         // output: its heading in the card's top row, beside the box's tabs
         CardHeading { pill: root; text: L.t("Output") }   // beside the box's tabs
-        CardList {   // output, input, apps, ↑/↓ (elements/CardNav.js)
-            id: content
+        // taller than a small screen (many apps playing): the list scrolls (the wheel; the keyboard keeps its row in view)
+        Flickable {
+            id: scroller
             x: Theme.px(16); y: Theme.px(34)
             width: root.cardWidth - Theme.px(32)
-            spacing: Theme.space(1.5)
+            height: Math.min(content.implicitHeight, root.roomHeight - y - Theme.px(8))
+            contentWidth: width; contentHeight: content.implicitHeight
+            interactive: contentHeight > height
+            clip: interactive
+            boundsBehavior: Flickable.StopAtBounds
+            CardList {   // output, input, apps, ↑/↓ (elements/CardNav.js)
+                id: content
+                width: scroller.width
+                spacing: Theme.space(1.5)
 
-            VolumeRow {
-                width: parent.width
-                node: root.sink
-                icon: root.volIcon(root.sink?.audio?.volume ?? 0, root.sink?.audio?.muted ?? false)
-                title: root.label(root.sink)
-            }
-            CardList {   // the devices
-                width: parent.width
-                spacing: 0
-                visible: root.sinks.length > 1
-                Repeater {
-                    model: root.sinks
-                    delegate: DeviceRow {
-                        required property var modelData
-                        width: parent.width
-                        node: modelData
-                        icon: root.deviceIcon(modelData)
-                        current: modelData === root.sink
-                        onPicked: Pipewire.preferredDefaultAudioSink = modelData
-                    }
-                }
-            }
-
-            Item { width: Theme.px(1); height: Theme.px(4) }
-            Rectangle { width: parent.width; height: Theme.px(1); color: Theme.bgHigh }
-
-            // input
-            Heading { text: L.t("Input") }
-            Text {      // who's using the microphone now
-                visible: root.recorders.length > 0
-                width: parent.width; wrapMode: Text.Wrap
-                text: Theme.icon("mic") + "  " + L.t("Microphone in use: %1", root.recorderNames)
-                color: Theme.error
-                font.family: Theme.font; font.pixelSize: Theme.fs("small")
-            }
-            VolumeRow {
-                width: parent.width
-                visible: root.source !== null
-                node: root.source
-                icon: root.source?.audio?.muted ? Theme.icon("micOff") : Theme.icon("mic")
-                title: root.label(root.source)
-                monitor: micLevel
-            }
-            CardList {   // the devices
-                width: parent.width
-                spacing: 0
-                visible: root.sources.length > 1
-                Repeater {
-                    model: root.sources
-                    delegate: DeviceRow {
-                        required property var modelData
-                        width: parent.width
-                        node: modelData
-                        icon: Theme.icon("mic")
-                        current: modelData === root.source
-                        onPicked: Pipewire.preferredDefaultAudioSource = modelData
-                    }
-                }
-            }
-
-            Item { width: Theme.px(1); height: Theme.px(4) }
-            Rectangle { width: parent.width; height: Theme.px(1); color: Theme.bgHigh }
-
-            // apps
-            Heading { text: L.t("Apps") }
-            Text {
-                visible: root.apps.length === 0
-                text: L.t("No apps are playing sound")
-                color: Theme.textFaint
-                font.family: Theme.font; font.pixelSize: Theme.fs("small")
-            }
-            Repeater {
-                model: root.apps
-                delegate: VolumeRow {
-                    required property var modelData
+                VolumeRow {
                     width: parent.width
-                    node: modelData
-                    icon: root.volIcon(modelData.audio?.volume ?? 0, modelData.audio?.muted ?? false)
-                    title: root.appName(modelData)
-                    subtitle: modelData.properties?.["media.name"] ?? ""
+                    node: root.sink
+                    icon: root.volIcon(root.sink?.audio?.volume ?? 0, root.sink?.audio?.muted ?? false)
+                    title: root.label(root.sink)
+                }
+                CardList {   // the devices
+                    width: parent.width
+                    spacing: 0
+                    visible: root.sinks.length > 1
+                    Repeater {
+                        model: root.sinks
+                        delegate: DeviceRow {
+                            required property var modelData
+                            width: parent.width
+                            node: modelData
+                            icon: root.deviceIcon(modelData)
+                            current: modelData === root.sink
+                            onPicked: Pipewire.preferredDefaultAudioSink = modelData
+                        }
+                    }
+                }
+
+                Item { width: Theme.px(1); height: Theme.px(4) }
+                Rectangle { width: parent.width; height: Theme.px(1); color: Theme.bgHigh }
+
+                // input
+                Heading { text: L.t("Input") }
+                Text {      // who's using the microphone now
+                    visible: root.recorders.length > 0
+                    width: parent.width; wrapMode: Text.Wrap
+                    text: Theme.icon("mic") + "  " + L.t("Microphone in use: %1", root.recorderNames)
+                    color: Theme.error
+                    font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                }
+                VolumeRow {
+                    width: parent.width
+                    visible: root.source !== null
+                    node: root.source
+                    icon: root.source?.audio?.muted ? Theme.icon("micOff") : Theme.icon("mic")
+                    title: root.label(root.source)
+                    monitor: micLevel
+                }
+                CardList {   // the devices
+                    width: parent.width
+                    spacing: 0
+                    visible: root.sources.length > 1
+                    Repeater {
+                        model: root.sources
+                        delegate: DeviceRow {
+                            required property var modelData
+                            width: parent.width
+                            node: modelData
+                            icon: Theme.icon("mic")
+                            current: modelData === root.source
+                            onPicked: Pipewire.preferredDefaultAudioSource = modelData
+                        }
+                    }
+                }
+
+                Item { width: Theme.px(1); height: Theme.px(4) }
+                Rectangle { width: parent.width; height: Theme.px(1); color: Theme.bgHigh }
+
+                // apps
+                Heading { text: L.t("Apps") }
+                Text {
+                    visible: root.apps.length === 0
+                    text: L.t("No apps are playing sound")
+                    color: Theme.textFaint
+                    font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                }
+                Repeater {
+                    model: root.apps
+                    delegate: VolumeRow {
+                        required property var modelData
+                        width: parent.width
+                        node: modelData
+                        icon: root.volIcon(modelData.audio?.volume ?? 0, modelData.audio?.muted ?? false)
+                        title: root.appName(modelData)
+                        subtitle: modelData.properties?.["media.name"] ?? ""
+                    }
                 }
             }
         }

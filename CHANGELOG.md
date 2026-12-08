@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **The sound and workspaces cards on a small screen**: with many apps playing, or many windows on
+  a workspace, they ran off the bottom of the screen. Now they stop at its edge and scroll, like the
+  capture card. `ostrobar bar pills` gives an open card's `y` and `height` too.
 - **The capture card on a small screen**: taller than the screen (an 800-px one), it ran off the
   bottom. Now it stops at the screen's edge and scrolls: with the wheel, and with the keyboard to the
   button it's on (Send to at the end). Cards get `roomHeight` for this (framework reference).

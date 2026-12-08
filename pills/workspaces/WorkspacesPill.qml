@@ -101,11 +101,11 @@ Repeater {
         readonly property real tileHeight: shotHeight + Theme.px(34)
         // hover: the windows as rows; pinned (a right click): the thumbnails
         peekWidth: Theme.card("S")
-        peekHeight: Theme.px(34) + windows.length * rowHeight + Theme.px(8)
+        peekHeight: Math.min(Theme.px(34) + windows.length * rowHeight + Theme.px(8), roomHeight)
         fullWidth: Theme.card(columns === 3 ? "L" : columns === 2 ? "M" : "S")
         readonly property int tileRows: Math.ceil(tiled.length / columns)
-        fullHeight: Theme.px(34) + (tileRows ? tileRows * tileHeight + (tileRows - 1) * gap : 0)
-                    + (tileRows && listed.length ? gap : 0) + listed.length * rowHeight + Theme.px(8)
+        fullHeight: Math.min(Theme.px(34) + (tileRows ? tileRows * tileHeight + (tileRows - 1) * gap : 0)
+                    + (tileRows && listed.length ? gap : 0) + listed.length * rowHeight + Theme.px(8), roomHeight)
         // a window as a row: its app's icon and its title; a click goes to it
         Component {
             id: windowRow
@@ -153,85 +153,107 @@ Repeater {
         peekView: Component { Item {
             width: ws.peekWidth; height: ws.peekHeight
             CardHeading { pill: ws; text: L.t("Workspace %1", ws.shortName) }   // beside the box's tabs
-            CardList {   // its windows, ↑/↓ (elements/CardNav.js)
+            // more windows than a small screen holds: the rows scroll (the wheel; the keyboard keeps its row in view)
+            Flickable {
+                id: scroller
                 x: Theme.px(8); y: Theme.px(34)
                 width: parent.width - Theme.px(16)
-                spacing: 0
-                announcePosition: true
-                Repeater { model: ws.windows; delegate: windowRow }
+                height: Math.min(rows.implicitHeight, ws.roomHeight - y - Theme.px(8))
+                contentWidth: width; contentHeight: rows.implicitHeight
+                interactive: contentHeight > height
+                clip: interactive
+                boundsBehavior: Flickable.StopAtBounds
+                CardList {   // its windows, ↑/↓ (elements/CardNav.js)
+                    id: rows
+                    width: scroller.width
+                    spacing: 0
+                    announcePosition: true
+                    Repeater { model: ws.windows; delegate: windowRow }
+                }
             }
         } }
         fullView: root.thumbnails ? thumbView : null
         Component { id: thumbView; Item {
             width: ws.fullWidth; height: ws.fullHeight
             CardHeading { pill: ws; text: L.t("Workspace %1", ws.shortName) }
-            CardList {   // the tiles (arrows), then the rows (↑/↓) (elements/CardNav.js)
+            // taller than a small screen: the tiles and rows scroll (the wheel; the keyboard keeps its stop in view)
+            Flickable {
+                id: scroller
                 x: Theme.px(8); y: Theme.px(34)
                 width: parent.width - Theme.px(16)
-                spacing: 0
-                CardGrid {
-                    columns: ws.columns
-                    spacing: ws.gap
-                    bottomPadding: ws.listed.length ? ws.gap : 0
-                    Repeater {
-                        model: ws.tiled
-                        delegate: Rectangle {
-                            id: tile
-                            required property var modelData
-                            readonly property string icon: root.iconOf(modelData)
-                            width: ws.tileWidth; height: ws.tileHeight; radius: Theme.px(8)
-                            color: tm.containsMouse ? Theme.bgRaised : Theme.bgHigh
-                            Behavior on color { ColorAnimation { duration: Theme.ms(120) } }
-                            Item {   // the picture, fitted into its 16:10 place (letterboxed)
-                                id: frame
-                                x: Theme.px(4); y: Theme.px(4)
-                                width: parent.width - Theme.px(8); height: ws.shotHeight - Theme.px(4)
-                                clip: true
-                                ScreencopyView {
-                                    id: shot
-                                    readonly property real ratio: hasContent && sourceSize.width > 0 ? sourceSize.height / sourceSize.width : 10 / 16
-                                    anchors.centerIn: parent
-                                    width: Math.min(frame.width, frame.height / ratio)
-                                    height: width * ratio
-                                    captureSource: tile.modelData.wayland ?? null
-                                    live: false
-                                    constraintSize: Qt.size(frame.width, frame.height)
+                height: Math.min(tiles.implicitHeight, ws.roomHeight - y - Theme.px(8))
+                contentWidth: width; contentHeight: tiles.implicitHeight
+                interactive: contentHeight > height
+                clip: interactive
+                boundsBehavior: Flickable.StopAtBounds
+                CardList {   // the tiles (arrows), then the rows (↑/↓) (elements/CardNav.js)
+                    id: tiles
+                    width: scroller.width
+                    spacing: 0
+                    CardGrid {
+                        columns: ws.columns
+                        spacing: ws.gap
+                        bottomPadding: ws.listed.length ? ws.gap : 0
+                        Repeater {
+                            model: ws.tiled
+                            delegate: Rectangle {
+                                id: tile
+                                required property var modelData
+                                readonly property string icon: root.iconOf(modelData)
+                                width: ws.tileWidth; height: ws.tileHeight; radius: Theme.px(8)
+                                color: tm.containsMouse ? Theme.bgRaised : Theme.bgHigh
+                                Behavior on color { ColorAnimation { duration: Theme.ms(120) } }
+                                Item {   // the picture, fitted into its 16:10 place (letterboxed)
+                                    id: frame
+                                    x: Theme.px(4); y: Theme.px(4)
+                                    width: parent.width - Theme.px(8); height: ws.shotHeight - Theme.px(4)
+                                    clip: true
+                                    ScreencopyView {
+                                        id: shot
+                                        readonly property real ratio: hasContent && sourceSize.width > 0 ? sourceSize.height / sourceSize.width : 10 / 16
+                                        anchors.centerIn: parent
+                                        width: Math.min(frame.width, frame.height / ratio)
+                                        height: width * ratio
+                                        captureSource: tile.modelData.wayland ?? null
+                                        live: false
+                                        constraintSize: Qt.size(frame.width, frame.height)
+                                    }
+                                    Glyph {    // no picture (yet): the app's sign
+                                        visible: !shot.hasContent
+                                        anchors.centerIn: parent
+                                        text: Theme.icon("app")
+                                        color: Theme.textFaint
+                                    }
                                 }
-                                Glyph {    // no picture (yet): the app's sign
-                                    visible: !shot.hasContent
-                                    anchors.centerIn: parent
-                                    text: Theme.icon("app")
-                                    color: Theme.textFaint
+                                IconImage {
+                                    id: ticon
+                                    visible: tile.icon !== ""
+                                    x: Theme.px(8); y: ws.shotHeight + Math.round((Theme.px(30) - height) / 2)
+                                    implicitSize: Theme.px(16)
+                                    source: tile.icon
                                 }
-                            }
-                            IconImage {
-                                id: ticon
-                                visible: tile.icon !== ""
-                                x: Theme.px(8); y: ws.shotHeight + Math.round((Theme.px(30) - height) / 2)
-                                implicitSize: Theme.px(16)
-                                source: tile.icon
-                            }
-                            Text {
-                                x: tile.icon !== "" ? Theme.px(30) : Theme.px(8)
-                                width: parent.width - x - Theme.px(8)
-                                y: ws.shotHeight; height: Theme.px(30)
-                                verticalAlignment: Text.AlignVCenter
-                                text: tile.modelData.title || root.appOf(tile.modelData)
-                                elide: Text.ElideRight
-                                color: Theme.text
-                                font.family: Theme.font; font.pixelSize: Theme.fs("body")
-                            }
-                            MouseArea {
-                                id: tm
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: { ws.close(); root.focusWindow(tile.modelData) }
+                                Text {
+                                    x: tile.icon !== "" ? Theme.px(30) : Theme.px(8)
+                                    width: parent.width - x - Theme.px(8)
+                                    y: ws.shotHeight; height: Theme.px(30)
+                                    verticalAlignment: Text.AlignVCenter
+                                    text: tile.modelData.title || root.appOf(tile.modelData)
+                                    elide: Text.ElideRight
+                                    color: Theme.text
+                                    font.family: Theme.font; font.pixelSize: Theme.fs("body")
+                                }
+                                MouseArea {
+                                    id: tm
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: { ws.close(); root.focusWindow(tile.modelData) }
+                                }
                             }
                         }
                     }
+                    Repeater { model: ws.listed; delegate: windowRow }
                 }
-                Repeater { model: ws.listed; delegate: windowRow }
             }
         } }
     }

@@ -417,7 +417,7 @@
    "level",
    "osd"
   ],
-  "kB": 20,
+  "kB": 30,
   "service": {
    "backends": [
     "SoundOsd"
