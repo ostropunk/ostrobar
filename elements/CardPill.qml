@@ -119,7 +119,17 @@ Item {
     // The focus grab stays paused until then: going exclusive would clear it and close the card.
     property bool reclaimingKeyboard: false
     onGrabPausedChanged: if (!grabPaused && pinned) { reclaimingKeyboard = true; reclaimTimer.restart() }
-    Timer { id: reclaimTimer; interval: 250; onTriggered: pill.reclaimingKeyboard = false }
+    Timer { id: reclaimTimer; interval: 250; onTriggered: pill.endReclaim() }
+    // with an input method (no focus grab, below) the bar going back from exclusive gives the keyboard
+    // to the window under the pointer (Hyprland's follow_mouse), which closes the card: opened by a
+    // keybind with the pointer over a window, it keeps the keyboard until the pointer comes onto it
+    // (Esc and the keybind close it meanwhile; a click outside counts once the pointer has been on it)
+    function endReclaim() { if (!(A11y.inputMethod && pinned && !pop.hovered)) reclaimingKeyboard = false }
+    Connections {
+        target: pop
+        function onHoveredChanged() { if (pop.hovered && pill.reclaimingKeyboard && !reclaimTimer.running) pill.reclaimingKeyboard = false }
+        function onPinnedChanged() { if (!pop.pinned && pill.reclaimingKeyboard && !reclaimTimer.running) pill.reclaimingKeyboard = false }
+    }
     // take the keyboard now, e.g. a click into a text field of a card that was only hovered: the
     // bar didn't have the keyboard when the click came, so the compositor wouldn't give it
     function claimKeyboard() { reclaimingKeyboard = true; reclaimTimer.restart() }

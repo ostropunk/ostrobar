@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Cards opened by a keybind with an input method on** (fcitx5, IBus): with the pointer over a
+  window they closed at once (the capture card, music, mail …). They stay open now; Esc closes them.
 - **Snaps follows the theme** (`themeApps` `snaps`): the picture viewer's colours change at once with
   the bar's theme, open windows too.
 - **Pictures in Share** (the `picture` type): below the last screenshot in the capture card, *Send to*

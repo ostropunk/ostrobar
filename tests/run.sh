@@ -64,6 +64,7 @@ vm() {
     check bash tests/still_test.sh
     check bash tests/beside_test.sh
     check bash tests/lastshot_test.sh
+    check bash tests/imfocus_test.sh
 }
 
 tier=${1:-quick}; shift 2>/dev/null

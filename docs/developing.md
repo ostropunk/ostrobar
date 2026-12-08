@@ -144,7 +144,10 @@ setting, command and building block: [the reference](reference/).
   is on, the input method doesn't compose, a field focused under one never connects to it, and fcitx5
   can stay stuck for every app until it's restarted. So with `A11y.inputMethod` (the bar started with
   `QT_IM_MODULE(S)`), `Popover.grabHeld` keeps the grab off; a card closes on the bar losing the
-  keyboard instead, and takes the keyboard itself when it opens (`claimKeyboard()`). Placeholders hide
+  keyboard instead, and takes the keyboard itself when it opens (`claimKeyboard()`). Hyprland gives the
+  keyboard to the window under the pointer when the bar lets go of it (follow_mouse), so a card opened
+  by a keybind holds it until the pointer comes onto the card (`CardPill.endReclaim`); a pointer that
+  leaves a card for a window still takes the keyboard, and the card closes. Placeholders hide
   while something is being composed (`preeditText`). Tested in the VM (fcitx5 + mozc).
 - **Qt's JavaScript has no `\p{…}` regex classes** (`/\p{Ll}/u` never matches, no error): node runs
   them, so a node test passes and the bar quietly does nothing. Tell letters apart by case
