@@ -922,7 +922,7 @@ BY_ITSELF = {"gtk": (None, "GTK apps"), "yazi": ("yazi", "yazi"), "thunderbird":
              "firefox": ("firefox", "Firefox"), "zen": ("zen-browser", "Zen"), "librewolf": ("librewolf", "LibreWolf"),
              "floorp": ("floorp", "Floorp"), "waterfox": ("waterfox", "Waterfox"), "chromium": ("chromium", "Chromium"),
              "chrome": ("google-chrome-stable", "Chrome"), "brave": ("brave", "Brave"),
-             "edge": ("microsoft-edge-stable", "Edge")}
+             "edge": ("microsoft-edge-stable", "Edge"), "snaps": ("snaps", "Snaps")}
 
 
 def theme_app_on(config, app, only=None):

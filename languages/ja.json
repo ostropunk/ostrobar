@@ -853,6 +853,8 @@
         "the start": "出発地",
         "your place": "あなたの場所",
         "Copy": "コピー",
+        "Snaps album": "Snaps のアルバム",
+        "%1 pictures": {"other": "%1 枚の画像"},
         "Nothing on the bar takes this": "バーにはこれを受け取るものがありません",
         "Send %1 to: %2": "%1 を送る：%2",
         "Send to": "送る先",

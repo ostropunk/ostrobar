@@ -7,7 +7,8 @@ const path = require("path");
 
 const root = path.join(__dirname, "..");
 const src = fs.readFileSync(path.join(root, "elements/Share.qml"), "utf8");
-const wanted = ["geo", "place", "check", "osmLink", "plain", "decode", "event", "readEvent", "gpx", "readGpx", "every"];
+const wanted = ["geo", "place", "check", "osmLink", "plain", "decode", "event", "readEvent", "gpx", "readGpx", "every",
+                "picture", "pictureFiles", "pictureType"];
 let code = "";
 for (const name of wanted) {
     const start = src.indexOf(`    function ${name}(`);
@@ -17,7 +18,8 @@ for (const name of wanted) {
         ? start + line.length : src.indexOf("\n    }\n", start) + 6;
     code += src.slice(start, end) + "\n";
 }
-const fns = new Function("const maxData = 65536;\n" + code + `return { ${wanted.join(", ")} };`)();
+const L = { n: (forms, n) => (n === 1 ? forms.one : forms.other).replace("%1", n) };   // (the bar's words: as in English)
+const fns = new Function("L", "const maxData = 65536;\n" + code + `return { ${wanted.join(", ")} };`)(L);
 
 let bad = 0;
 function check(name, ok, detail) {
@@ -98,6 +100,21 @@ const other = fns.readGpx('<?xml version="1.0"?><gpx><rte><name>Walk</name><rtep
 check("readGpx(): a route's points (another app's GPX)", other && other.legs.length === 1 && other.legs[0].shape.length === 2 && other.legs[0].to === "End", other);
 for (const no of ["", "<gpx></gpx>", '<gpx><trk><trkseg><trkpt lat="200" lon="1"/></trkseg></trk></gpx>', "hello"])
     check(`no trip: ${JSON.stringify(no)}`, fns.readGpx(no) === null, fns.readGpx(no));
+
+// pictures (file: URIs, RFC 8089, one a line): made and read back; anything else read as nothing
+const shot = "/home/me/Bilder/Skärmbilder/shot 2026 #1%.png";
+const pic = fns.picture(shot);
+check("picture(): a file: URI, the name as label", pic.type === "picture" && /^file:\/\/\/home\/me\//.test(pic.data)
+      && !/[ #%]/.test(pic.data.replace(/%[0-9A-F]{2}/g, "")) && pic.label === "shot 2026 #1%.png", pic);
+check("picture() read back", JSON.stringify(fns.pictureFiles(pic.data)) === JSON.stringify([shot]), fns.pictureFiles(pic.data));
+const two = fns.picture([shot, "/home/me/b.JPG"]);
+check("picture(): several, one a line, counted in the label", two.data.split("\n").length === 2 && two.label === "2 pictures", two);
+check("picture(): several read back", JSON.stringify(fns.pictureFiles(two.data)) === JSON.stringify([shot, "/home/me/b.JPG"]));
+check("pictureType", fns.pictureType("/a/b.JPG") === "image/jpeg" && fns.pictureType("/a/b.png") === "image/png");
+for (const no of ["", "/home/me/a.png", "file://host/home/me/a.png", "file:///home/me/a.png?x=1", "file:///home/me/../../etc/a.png",
+                  "file:///home/me/notes.txt", "file:///home/me/a%0A.png", "file:///home/me/%E0%A4%A.png", "https://x/a.png",
+                  "file:///home/me/a.png\nfile:///etc/passwd", Array(101).fill("file:///a.png").join("\n")])
+    check(`not pictures: ${JSON.stringify(no.slice(0, 60))}`, fns.pictureFiles(no).length === 0, fns.pictureFiles(no));
 
 // every Share.accept in the pills and elements names only listed types
 const fmt = src.slice(src.indexOf("formats: ({"), src.indexOf("questionInfo: ({"));

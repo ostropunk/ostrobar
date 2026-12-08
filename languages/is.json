@@ -847,6 +847,8 @@
         "the start": "upphafinu",
         "your place": "staðurinn þinn",
         "Copy": "Afrita",
+        "Snaps album": "Snaps-albúm",
+        "%1 pictures": {"one": "%1 mynd", "other": "%1 myndir"},
         "Nothing on the bar takes this": "Ekkert á stikunni tekur við þessu",
         "Send %1 to: %2": "Senda %1 til: %2",
         "Send to": "Senda til",

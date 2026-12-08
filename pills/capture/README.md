@@ -50,7 +50,9 @@ In your `config.json`: `{ "capture": { "<setting>": … } }`.
 | `capture save` | save the replay buffer's last seconds |
 | `capture stream` | go live, or end the stream |
 
-The card shows the last screenshot while its file is there; moved or deleted, it isn't shown.
+The card shows the last screenshot while its file is there; moved or deleted, it isn't shown. Below it,
+**Send to** offers what takes a picture: *Copy* (the picture itself), the phone, and with Snaps (a
+picture viewer) installed a *Snaps album* (Snaps asks which album and moves the shot into its library).
 
 ## Requirements
 

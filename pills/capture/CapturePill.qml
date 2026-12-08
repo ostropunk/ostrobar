@@ -258,6 +258,13 @@ CardPill {
                     onClicked: { root.dismiss(); Qt.openUrlExternally("file://" + Capture.lastShot) }
                 }
             }
+            // …and sent on (a picture organiser's album); a shot moved away is gone from the card
+            SendTo {
+                width: body.width
+                from: "capture"
+                parcel: Capture.lastShotThere ? Share.picture(Capture.lastShot) : null
+                onSent: (receipt, to) => { if (receipt?.ok) root.dismiss() }
+            }
         }
     } }
 }

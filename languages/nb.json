@@ -847,6 +847,8 @@
         "the start": "starten",
         "your place": "ditt sted",
         "Copy": "Kopier",
+        "Snaps album": "Snaps-album",
+        "%1 pictures": {"one": "%1 bilde", "other": "%1 bilder"},
         "Nothing on the bar takes this": "Ingenting på baren tar imot dette",
         "Send %1 to: %2": "Send %1 til: %2",
         "Send to": "Send til",

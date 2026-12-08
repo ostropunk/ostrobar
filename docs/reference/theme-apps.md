@@ -25,6 +25,7 @@ up: `./install.sh --apps <name>` ([how-to](../how-to/)). What each needs install
 | yazi | `yazi` | in new yazi windows | none |
 | mpv | `mpv` | at its next start | `include="~/.local/state/ostrobar/theme/mpv.conf"` in `mpv.conf` |
 | swayimg | `swayimg` | in new swayimg windows | `pcall(dofile, os.getenv("HOME") .. "/.local/state/ostrobar/theme/swayimg.lua")` in swayimg's `init.lua` |
+| Snaps (picture viewer) | `snaps` | at once | none: `~/.config/snaps/style.css` is a link to the bar's (a `style.css` of your own is left alone) |
 | hyprlock | `hyprlock` | at the next lock | `source = ~/.local/state/ostrobar/theme/hyprlock.conf` in `hyprlock.conf`, using its `$ob_*` values (`theming/apps/hyprlock/hyprlock.conf` shows how; the helper makes one when you have none) |
 | the wallpaper | `wallpaper` | at once | hyprpaper started at login, its `hyprpaper.conf` pointing at `~/.local/state/ostrobar/theme/wallpaper` |
 | the login screen (SDDM) | `sddm` | at its next start | ostrobar's SDDM theme, installed once with `sudo theming/apps/sddm/install.sh` (the install helper offers it, and SDDM itself when there's no login screen); the bar writes its colours, font, corners, words and wallpaper to `/var/lib/ostrobar-sddm`. `install.sh --remove` takes it out |

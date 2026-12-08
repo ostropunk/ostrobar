@@ -848,6 +848,8 @@
         "the start": "startu",
         "your place": "twoje miejsce",
         "Copy": "Kopiuj",
+        "Snaps album": "Album Snaps",
+        "%1 pictures": {"one": "%1 zdjęcie", "few": "%1 zdjęcia", "many": "%1 zdjęć"},
         "Nothing on the bar takes this": "Nic na pasku tego nie przyjmuje",
         "Send %1 to: %2": "Wyślij %1 do: %2",
         "Send to": "Wyślij do",

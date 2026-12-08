@@ -81,9 +81,17 @@ Singleton {
     onDeviceChanged: shareOffer()
     function shareOffer() {
         if (!reachable || !device) { Share.drop("phone.send"); return }
-        Share.accept("phone.send", { types: ["geo", "text/uri-list", "text/plain", "text/calendar", "notification"], label: () => L.t("Phone"), icon: "phone",
+        Share.accept("phone.send", { types: ["geo", "text/uri-list", "text/plain", "text/calendar", "notification", "picture"], label: () => L.t("Phone"), icon: "phone",
             receive: p => {
                 if (!root.reachable) return null;
+                // pictures: the files, as KDE Connect shares them (the phone saves them)
+                if (p.type === "picture") {
+                    const files = Share.pictureFiles(p.data);
+                    if (!files.length) return null;
+                    root.sendFiles(files);
+                    Quickshell.execDetached(["notify-send", "-a", "ostrobar", "-i", "phone", L.t("Sent to the phone"), Share.plain(p.label || files[0])]);
+                    return "";
+                }
                 // a notification (the clock's alarm ringing): a ping on the phone, nothing on the bar
                 if (p.type === "notification") { root.ping(String(p.data).slice(0, 500)); return "" }
                 if (p.type === "text/plain") root.dbus("/share", "share", "shareText", "s", [p.data]);

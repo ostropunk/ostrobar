@@ -126,6 +126,7 @@ Its output goes to the bar's log (`theme → kitty: gruvbox/dark`).
 | yazi | `theming/yazi.toml` (a flavor) + `theming/yazi.tmTheme` (code previews) | the flavor `~/.config/yazi/flavors/ostrobar.yazi` (a link to `yazi/` here); `theme.toml`'s `[flavor]` set to it for dark and light, the lines it had kept in `yazi-flavor.toml` and put back when it's off | new yazi windows (read at start) |
 | Chromium, Chrome, Brave, Edge (`chromium_kin`: each its config folder and process name) | (none) its GTK mode: `extensions.theme.system_theme` 1 and `browser.theme.color_scheme2` 0 (the system's light / dark) in each profile's `Preferences`, set only while the browser is closed (it writes the file when it quits); the values before kept in `<app>-before.json` and put back when it's off | GTK mode follows the Ostrobar GTK theme (live) |
 | swayimg | `theming/swayimg.lua` (text, the window, the gallery, marks; colours as `0xAARRGGBB`) | `pcall(dofile, …/swayimg.lua)` in `~/.config/swayimg/init.lua`; off: the file goes, and `pcall` lets swayimg start without it | new swayimg windows |
+| Snaps | `theming/gtk4.css` (libadwaita's colours, this theme only), as `snaps.css` | `~/.config/snaps/style.css`, a link to it (made only when `snaps` is installed); off: the link and the file go | at once: Snaps reads the file again when it changes |
 | qutebrowser | `theming/qutebrowser.py` (`c.colors.*`: tabs, status bar, completion, hints, prompts, messages, downloads, the context menu; the theme's monospace font; `preferred_color_scheme`) | `config.py` runs `config.source()` on it when it's there | `qutebrowser :config-source` when one is running (`--clear` when it's off) (live; `preferred_color_scheme` at the next start) |
 | mpv | `theming/mpv.conf` (the OSD: font, text, outline, box, selection), `theming/mpv-osc.conf` (the on-screen controller), `theming/mpv-console.conf` (console and menus) | `include=` in `~/.config/mpv/mpv.conf`; `~/.config/mpv/script-opts/osc.conf` and `console.conf` link here; off: `mpv.conf` stays, empty, the links go | at mpv's next start |
 
@@ -191,8 +192,8 @@ come from the same icon theme.
 **Without the bar** (or with an app off) each app uses its own config: kitty's
 `current-theme.conf` and `hyprland.lua`'s colours, both Everforest; GTK plain adw-gtk3-dark, Qt
 qt6ct's / qt5ct's own palette; starship, cava and nvim Everforest; Firefox, Zen and Thunderbird their own
-look; yazi the flavor it had; Chromium the appearance it had (once it's closed); mpv and
-swayimg their own colours.
+look; yazi the flavor it had; Chromium the appearance it had (once it's closed); mpv,
+swayimg and Snaps their own colours.
 
 ## Your own pills
 

@@ -86,7 +86,9 @@ Singleton {
         "brightness":          { what: "the screen's brightness (the rules)", data: "a percentage, 1–100: \"40\"", settable: true,
                                  make: "{ type: \"brightness\", data: \"40\", label }", read: "parseInt(the data)" },
         "map-scheme":          { what: "the map light or dark (the rules)", data: "auto, light or dark", settable: true,
-                                 make: "{ type: \"map-scheme\", data: \"dark\", label }", read: "the data" }
+                                 make: "{ type: \"map-scheme\", data: \"dark\", label }", read: "the data" },
+        "picture":             { what: "pictures: one or more picture files", data: "file: URIs (RFC 8089), one a line: file:///home/me/Pictures/shot.png",
+                                 make: "Share.picture(path or [paths], label)", read: "Share.pictureFiles(text) → [paths], or [] when any line isn't one" }
     })
     // the types a rule may set ("set": { "brightness": 40 }): sent when its time starts, withdrawn when it
     // ends, and the receiver puts back what was there before (elements/Rules.qml)
@@ -326,8 +328,10 @@ Singleton {
         if (!parcel || !/^[a-z][\w.+-]*(\/[\w.+-]+)?$/i.test(String(parcel.type ?? "")) || !parcel.data) return;
         if (String(parcel.data).length > maxData || String(parcel.label ?? "").length > 500) return;
         if (asking.running) return;             // (one question at a time: a flood isn't a pile of notifications)
+        const app = /^[a-z][\w-]*$/i.test(String(parcel.app ?? "")) ? parcel.app : "";
         parcel = { type: parcel.type, data: parcel.data, label: parcel.label, id: newId("outside") };
-        const all = targets(parcel.type);
+        // an app's own receiver isn't offered what that app sent (Snaps' pictures don't go back to Snaps)
+        const all = targets(parcel.type).filter(t => !app || receivers[t.id].app !== app);
         const shows = all.filter(t => receivers[t.id].shows);
         if (shows.length === 1) { send(parcel, shows[0].id); return }
         if (!all.length) {
@@ -353,6 +357,31 @@ Singleton {
         return (s.length > 300 ? s.slice(0, 300) + "…" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
     function decode(t) { try { return decodeURIComponent(String(t).replace(/\+/g, " ")) } catch (e) { return "" } }
+
+    // ── pictures: file: URIs made and read (RFC 8089), one a line. Read: each a local absolute path with
+    // a picture's ending, nothing else (no host, no query, no ".." to climb out with); one that isn't
+    // makes it all nothing. At most 100 ──
+    function picture(paths, label) {
+        const all = [].concat(paths).map(String);
+        return { type: "picture", data: all.map(p => "file://" + p.split("/").map(encodeURIComponent).join("/")).join("\n"),
+                 label: label ?? (all.length === 1 ? all[0].split("/").pop() : L.n({ one: "%1 picture", other: "%1 pictures" }, all.length)) };
+    }
+    function pictureFiles(text) {
+        const lines = String(text ?? "").split(/\r?\n/).map(l => l.trim()).filter(l => l);
+        if (!lines.length || lines.length > 100) return [];
+        const paths = lines.map(l => {
+            const m = /^file:\/\/(\/[^?#\s]*)$/.exec(l);
+            let path = "";
+            try { path = m ? decodeURIComponent(m[1]) : "" } catch (e) { return "" }
+            if (!path || /[\n\0]/.test(path) || path.split("/").includes("..")) return "";
+            return /\.(png|jpe?g|webp|gif|avif|heic|heif|jxl|tiff?|bmp|ico|tga|qoi|pnm|pbm|pgm|ppm)$/i.test(path) ? path : "";
+        });
+        return paths.includes("") ? [] : paths;
+    }
+    function pictureType(path) {
+        const e = String(path).split(".").pop().toLowerCase();
+        return "image/" + ({ jpg: "jpeg", tif: "tiff", svg: "svg+xml" }[e] ?? e);
+    }
 
     // ── places: a geo: URI made and read (RFC 5870), and the links map sites and phones share ──
     function geo(lat, lon, label) {
@@ -526,8 +555,20 @@ Singleton {
 
     // ── the bar's own receivers: the clipboard, and the browser (a place as an OpenStreetMap link) ──
     Component.onCompleted: {
-        accept("bar.clipboard", { types: ["geo", "text/plain", "text/uri-list"], label: () => L.t("Copy"), icon: "clipboard", builtIn: true,
-            receive: p => { Quickshell.execDetached(["wl-copy", "--", p.type === "geo" ? (place(p.data) ? osmLink(place(p.data)) : p.data) : p.data]); return "" } });
+        accept("bar.clipboard", { types: ["geo", "text/plain", "text/uri-list", "picture"], label: () => L.t("Copy"), icon: "clipboard", builtIn: true,
+            receive: p => {
+                if (p.type === "picture") {
+                    // one picture: the picture itself (pasted into a chat or an editor); several: the files (a file manager)
+                    const files = pictureFiles(p.data);
+                    if (!files.length) return null;
+                    Quickshell.execDetached(files.length === 1
+                        ? ["sh", "-c", 'exec wl-copy --type "$1" < "$2"', "sh", pictureType(files[0]), files[0]]
+                        : ["wl-copy", "--type", "text/uri-list", "--", picture(files).data]);
+                    return "";
+                }
+                Quickshell.execDetached(["wl-copy", "--", p.type === "geo" ? (place(p.data) ? osmLink(place(p.data)) : p.data) : p.data]);
+                return "";
+            } });
         accept("bar.browser", { types: ["geo", "text/uri-list"], label: () => L.t("Open in the browser"), icon: "web", builtIn: true,
             receive: p => {
                 const url = p.type === "geo" ? (place(p.data) ? osmLink(place(p.data)) : "") : String(p.data).split("\n")[0].trim();
@@ -535,12 +576,32 @@ Singleton {
                 Qt.openUrlExternally(url);
                 return "";
             } });
+        snapsThere.running = true;
+    }
+    // Snaps (a picture viewer and organiser), when it's installed: a picture into one of its albums. Snaps
+    // asks which album, in its window, and moves the picture into its library (where: asked the first
+    // time, then remembered for the album)
+    Process {
+        id: snapsThere
+        command: ["sh", "-c", "command -v snaps"]
+        onExited: code => {
+            if (code !== 0) return;
+            root.accept("bar.snaps", { types: ["picture"], label: () => L.t("Snaps album"), icon: "image", builtIn: true, app: "snaps",
+                receive: p => {
+                    const files = root.pictureFiles(p.data);
+                    if (!files.length) return null;
+                    Quickshell.execDetached(["snaps", "add-to-album", "--choose", "--move", "--"].concat(files));
+                    return "";
+                } });
+        }
     }
 
     IpcHandler {
         target: "share"
         // send(type, data, label): something from outside, shown or asked about (never acted on by itself)
         function send(type: string, data: string, label: string): void { root.incoming({ type: type, data: data, label: label }) }
+        // sendFrom(app, …): the same, from an app with a receiver of its own on the bar (Snaps): that one isn't offered
+        function sendFrom(app: string, type: string, data: string, label: string): void { root.incoming({ type: type, data: data, label: label, app: app }) }
         // the receivers that take a type, one a line (for scripts)
         function targets(type: string): string { return root.targets(type).map(t => t.id + "\t" + t.label).join("\n") }
         // everything Share has on the bar now, as JSON (receivers, formats, questions: Share.catalog)

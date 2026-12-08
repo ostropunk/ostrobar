@@ -86,6 +86,7 @@ use that app (a browser you don't have isn't missing).
 | `qutebrowser` | `qutebrowser` | if there |
 | `mpv` | `mpv` |  |
 | `swayimg` | `swayimg` |  |
+| `snaps` | `snaps` | if there |
 | `sddm` | `sddm` |  |
 
 ## Fonts

@@ -118,7 +118,7 @@
     "themeApps": {
         "kitty": true, "hyprland": true, "gtk": true, "qt": true, "firefox": true, "zen": true,
         "starship": true, "cava": true, "fastfetch": true, "nvim": true, "hyprlock": true, "wallpaper": true,
-        "thunderbird": true, "yazi": true, "mpv": true, "swayimg": true,
+        "thunderbird": true, "yazi": true, "mpv": true, "swayimg": true, "snaps": true,
         "chromium": true, "chrome": true, "brave": true, "edge": true,
         "librewolf": true, "floorp": true, "waterfox": true, "qutebrowser": true
     },

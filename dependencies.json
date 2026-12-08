@@ -30,12 +30,13 @@
         "qutebrowser": ["qutebrowser"],
         "mpv": ["mpv"],
         "swayimg": ["swayimg"],
+        "snaps": ["snaps"],
         "sddm": ["sddm"]
     },
     // apps the theme reaches only when you have them (a browser you don't use isn't missing): the
     // check leaves these out; the install helper still offers them
     "themeAppsIfThere": ["firefox", "zen", "librewolf", "floorp", "waterfox", "thunderbird",
-                         "chromium", "chrome", "brave", "edge", "qutebrowser"],
+                         "chromium", "chrome", "brave", "edge", "qutebrowser", "snaps"],
 
     // the fonts the themes use (their "font" and "desktop" font families): the package with each
     "fonts": {

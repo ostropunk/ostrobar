@@ -10,6 +10,7 @@ own are never touched):  python3 tests/apply_test.py   (exit 1 on a failure).
   back exactly as it was.
 - A browser that isn't there: nothing happens, nothing is said.
 - qutebrowser: the file runs as Python, and every setting it makes is a colour (or a known string).
+- Snaps: style.css a link to the bar's, only with Snaps installed; off takes it out; your own is kept.
 """
 import json
 import os
@@ -46,9 +47,11 @@ def check(name, ok, detail=""):
     bad += not ok
 
 
-def run(home, args, apps):
+def run(home, args, apps, path=None):
     env = {**os.environ, "HOME": str(home), "XDG_CONFIG_HOME": str(home / ".config"),
            "XDG_STATE_HOME": str(home / ".local/state")}
+    if path is not None:
+        env["PATH"] = path
     r = subprocess.run([sys.executable, "-c", RUNNER, str(HERE / "theming"), json.dumps(args), json.dumps(apps)],
                        capture_output=True, text=True, env=env)
     if r.returncode:
@@ -177,6 +180,26 @@ def main():
                and k != "colors.prompts.border"}
         check(f"qutebrowser: {len(got)} settings, each a colour", len(got) > 80 and not odd, json.dumps(odd))
         check("qutebrowser: the scheme for web pages", got.get("colors.webpage.preferred_color_scheme") == "dark")
+
+        # ── Snaps: a link to snaps.css, only when it's installed; one of your own left alone ──
+        style = home / ".config/snaps/style.css"
+        done, _ = run(home, dark, ["snaps"], path="/nonexistent")
+        check("snaps not installed: nothing made", not done["snaps"] and not style.exists() and not style.is_symlink())
+        fake = Path(tmp) / "bin"
+        fake.mkdir()
+        (fake / "snaps").write_text("#!/bin/sh\n")
+        (fake / "snaps").chmod(0o755)
+        done, _ = run(home, dark, ["snaps"], path=str(fake))
+        css = (out / "snaps.css").read_text() if (out / "snaps.css").exists() else ""
+        check("snaps: style.css links to snaps.css", done["snaps"] and style.is_symlink() and style.readlink() == out / "snaps.css")
+        check("snaps.css: libadwaita's colours for this theme", "--window-bg-color: #2d353b" in css and css.count("prefers-color-scheme") == 1)
+        done, _ = run(home, dark, ["snaps"], path=str(fake))
+        check("snaps: the same theme again changes nothing", done["snaps"] is False)
+        run(home, None, ["snaps"], path=str(fake))
+        check("snaps off: the link and the file gone", not style.is_symlink() and not (out / "snaps.css").exists())
+        style.write_text("/* mine */")
+        run(home, dark, ["snaps"], path=str(fake))
+        check("snaps: a style.css of your own left alone", not style.is_symlink() and style.read_text() == "/* mine */")
 
     throwaway_home_test()
     print(f"\n{'all passed' if not bad else f'{bad} failed'}")

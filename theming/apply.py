@@ -759,6 +759,29 @@ def reload_swayimg(args):
     pass    # read at start
 
 
+# ── Snaps (a libadwaita picture viewer): ~/.config/snaps/style.css, a link to snaps.css here, which
+# Snaps reads again whenever it changes: GTK 4's colours (gtk4.css) for this theme only, so open
+# windows follow a switch at once (gtk.css reaches them only at start). A style.css of your own is
+# left alone. Off: the link and the file go.
+
+SNAPS_STYLE = CONFIG / "snaps/style.css"
+
+
+def snaps(args):
+    if args is None:
+        unlink(SNAPS_STYLE, OUT / "snaps.css")
+        return remove(OUT / "snaps.css")
+    if not shutil.which("snaps"):
+        return False        # not installed: nothing to theme
+    text = "/* Snaps in the bar's theme: written by ostrobar/theming/apply.py, read by Snaps live */\n"
+    changed = write(OUT / "snaps.css", text + fill("gtk4.css", args))
+    return link(SNAPS_STYLE, OUT / "snaps.css") | changed
+
+
+def reload_snaps(args):
+    pass    # Snaps watches the file
+
+
 # app → (write its files from args, or remove them with None: True if anything changed; reload)
 # ── sddm: ostrobar's login screen (theming/apps/sddm, installed with sudo by its install.sh). SDDM
 # reads its theme's theme.conf.user, a link to /var/lib/ostrobar-sddm/theme.conf.user, which is
@@ -843,6 +866,7 @@ APPS = {
     "mpv": (mpv, reload_mpv),
     "qutebrowser": (qutebrowser, reload_qutebrowser),
     "swayimg": (swayimg, reload_swayimg),
+    "snaps": (snaps, reload_snaps),
     "thunderbird": (mozilla("thunderbird", profiles_in(CONFIG / "thunderbird", HOME / ".thunderbird"), "Thunderbird",
                             "thunderbird.css"), reload_mozilla),
     "starship": (starship, reload_starship),

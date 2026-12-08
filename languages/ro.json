@@ -847,6 +847,8 @@
         "the start": "plecarea",
         "your place": "locul tău",
         "Copy": "Copiază",
+        "Snaps album": "Album Snaps",
+        "%1 pictures": {"one": "%1 imagine", "few": "%1 imagini", "other": "%1 de imagini"},
         "Nothing on the bar takes this": "Nimic de pe bară nu primește asta",
         "Send %1 to: %2": "Trimite %1 la: %2",
         "Send to": "Trimite la",

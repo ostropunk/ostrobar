@@ -6,8 +6,8 @@ Your phone through KDE Connect, with its battery.
 
 - **Hover or click**: ring it, send it files or the clipboard, read and answer SMS, write a new one.
 - **From other pills** (their Send to… rows, while the phone is reachable): a place opens in the
-  phone's map, a link in its browser, a text is shared, and an event comes as a file its calendar
-  app adds.
+  phone's map, a link in its browser, a text is shared, an event comes as a file its calendar
+  app adds, and pictures (a screenshot, or Snaps' Send To…) are saved there.
 
 ## Settings
 

@@ -4,6 +4,12 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Snaps follows the theme** (`themeApps` `snaps`): the picture viewer's colours change at once with
+  the bar's theme, open windows too.
+- **Pictures in Share** (the `picture` type): below the last screenshot in the capture card, *Send to*
+  the phone, *Copy* (the picture itself) or a *Snaps album* (Snaps asks which album and moves the shot
+  into its library). Snaps' *Send To…* (Ctrl+Shift+S) hands its pictures to the bar, which asks where
+  they go; `ostrobar share sendFrom` for apps like it.
 - **The capture plugin after a Hyprland package rebuild**: Arch can rebuild Hyprland (or update
   hyprutils) without a new Hyprland version; the plugin then refused to load ("needs a rebuild") and
   the bar didn't build it again. Now it does, as it starts.

@@ -568,7 +568,9 @@ routes it and never reads it. A pill never names another pill's receiver in its 
 is the person's choice (`tests/share_test.js` checks it). It's the same from outside: a script, or the
 phone (through KDE Connect and the system's `geo:` handler), sends through `ostrobar share send …`,
 and what comes in is shown, never acted on by itself (one receiver that only shows it, like the map,
-takes it; otherwise a notification asks where it goes).
+takes it; otherwise a notification asks where it goes). An app with a receiver of its own on the bar
+sends with `ostrobar share sendFrom <app> <type> <data> <label>`: its own receiver (the one whose
+`app` is that name) isn't offered what it sent. Snaps' *Send To…* does that with its pictures.
 
 A **parcel** is `{ type, data, label, from, key }`, its data in a standard format; `elements/Share.qml` lists the ones in use
 and `tests/share_test.js` holds pills to that list:
@@ -583,6 +585,7 @@ and `tests/share_test.js` holds pills to that list:
 | `do-not-disturb` | `on` or `off`: the rules send it by the clock; the notification pill takes it |
 | `brightness` | the screen's brightness, `1`–`100`: a rule's `set`; the brightness pill takes it |
 | `map-scheme` | `auto`, `light` or `dark`: a rule's `set`; the map takes it |
+| `picture` | one or more picture files: `file:` URIs (RFC 8089), one a line, `file:///home/me/Pictures/shot.png`; `Share.picture(path or [paths], label)` makes one (no label: the file's name, or "3 pictures"), `Share.pictureFiles(text)` reads one: the paths, each local, absolute and with a picture's ending, at most 100, else `[]` |
 
 A rule's `set` sends the types `Share.settable` lists (`settable: true` in `Share.formats`) when its
 time starts and withdraws them when it ends. A receiver of one keeps what was there before it in its
@@ -657,10 +660,12 @@ itself; commands get it as an argument, never through a shell (a `busctl` call e
 anew from its numbers (`Share.geo`), a link opened only if it's one web link, an event read with
 `Share.readEvent` (its UID only letters, digits and `.@+=-`).
 
-The bar's own receivers: **Copy** (the clipboard; a place as an OpenStreetMap link) and **Open in the
-browser** (a place on openstreetmap.org, or a web link). Pills' receivers so far: the map (`atlas.show`,
+The bar's own receivers: **Copy** (the clipboard; a place as an OpenStreetMap link; one picture as the
+picture, several as files), **Open in the browser** (a place on openstreetmap.org, or a web link) and,
+with Snaps installed, **Snaps album** (`bar.snaps`, `app: "snaps"`: pictures into an album Snaps asks
+for, moved into its library). Pills' receivers so far: the map (`atlas.show`,
 shows a place, answers `leave-by`; `atlas.route` shows a trip), the phone (`phone.send`: a place, link,
-text or event, and a `notification` as a ping), departures (`departures.trip`: a trip to a place;
+text, event or pictures, and a `notification` as a ping), departures (`departures.trip`: a trip to a place;
 answers `leave-by`), the clock (`clock.alarm`: an event as an alarm), the calendar (`calendar.add`:
 an event in its calendar), the mail (`mail.compose`: a place, link, text or event as a new mail), the
 weather (`weather.now`: answers `weather`) and the notifications
