@@ -148,7 +148,8 @@ setting, command and building block: [the reference](reference/).
   keyboard to the window under the pointer when the bar lets go of it (follow_mouse), so a card opened
   by a keybind holds it until the pointer comes onto the card (`CardPill.endReclaim`); a pointer that
   leaves a card for a window still takes the keyboard, and the card closes. Placeholders hide
-  while something is being composed (`preeditText`). Tested in the VM (fcitx5 + mozc).
+  while something is being composed (`preeditText`). Tested in the VM (fcitx5 + mozc, pinyin):
+  `tests/imfocus_test.sh`, `tests/imtype_test.sh`.
 - **Qt's JavaScript has no `\p{…}` regex classes** (`/\p{Ll}/u` never matches, no error): node runs
   them, so a node test passes and the bar quietly does nothing. Tell letters apart by case
   (`c !== c.toUpperCase()`) instead.
