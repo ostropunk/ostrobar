@@ -172,6 +172,10 @@ Item {
         (box?.turned ? (window?.screen?.width ?? 100000) - (window?.barThick ?? 0) : (window?.width ?? 100000)) - 2 * Theme.panelMargin)
     readonly property int viewHeight: box?.turned ? Math.min(fullShown ? fullHeight : peekHeight, (window?.along ?? 100000) - 2 * Theme.panelMargin)
                                                   : fullShown ? fullHeight : peekHeight
+    // the most a view can be tall on this screen (less the panel margin at both ends): a view taller
+    // than that on a small screen scrolls its body in a Flickable that tall at most (the capture card)
+    readonly property int roomHeight: box?.turned ? (window?.along ?? 100000) - 2 * Theme.panelMargin
+        : (window?.screen?.height ?? 100000) - 2 * Theme.panelMargin - (flipped ? Theme.pillHeight : 0)
     readonly property bool tabHovered: ma.containsMouse
     // on the focused monitor: an IPC call or a keybind (calendar open, mail toggle…) acts only on that bar
     readonly property bool here: window?.screen?.name === Hyprland.focusedMonitor?.name

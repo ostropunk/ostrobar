@@ -298,7 +298,8 @@ pins/unpins unless accepted), `keyPressed(event)` (Esc closes unless accepted),
 **State** (read-only): `mode`, `open`, `pinned` and `hoverOpen` (writable aliases of the
 Popover's state, used by keybinds: `root.hoverOpen = !root.hoverOpen` peeks), `tabHovered`,
 `here` (its window is on the focused monitor: an IPC call or a keybind acts only on that bar),
-`window`, `box`, `popover`, `style` / `view` / `viewWidth` / `viewHeight` (what's on show),
+`window`, `box`, `popover`, `style` / `view` / `viewWidth` / `viewHeight` (what's on show), `roomHeight` (the most a view can be tall on its screen: a
+longer body scrolls in a Flickable that tall at most, which the keyboard navigation keeps the focused part in),
 `shownMode` (the last open mode, so a closing view fades out as it was), `hasPeek` / `hasFull` (a view, built or not); with `morph`: `morphing`,
 `morphShown`, `tabRect`, `bodyRect`, `flipped` (below).
 

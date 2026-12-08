@@ -127,143 +127,153 @@ CardPill {
     peekWidth: Theme.card("S")
     peekHeight: peek ? peek.bodyBottom + Theme.px(12) : Theme.px(300)
     peekView: Component { Item {
-        readonly property real bodyBottom: body.y + body.height     // (the pill's size from it)
+        readonly property real bodyBottom: scroller.y + scroller.height     // (the pill's size from it)
         width: root.peekWidth; height: root.peekHeight
         CardHeading {   // beside the box's tabs, centred on them
             pill: root
             text: L.t("Capture")
         }
-        CardList {   // the sections, ↑/↓; the tiles and chips of a row ←/→ (elements/CardNav.js)
-            id: body
+        // taller than a small screen: the body scrolls (the wheel; the keyboard keeps its button in view)
+        Flickable {
+            id: scroller
             x: Theme.px(16); y: Theme.px(36)
             width: parent.width - Theme.px(32)
-            spacing: Theme.space(2)
-
-            Text {      // another app has the screen
-                visible: Capture.shared && !Capture.recording
-                width: parent.width; wrapMode: Text.Wrap
-                text: Theme.icon("record") + "  " + L.t("The screen is being recorded or shared")
-                color: Theme.warning
-                font.family: Theme.font; font.pixelSize: Theme.fs("small")
-            }
-            Heading { text: L.t("Screenshot"); height: Theme.px(16) }
-            CardRow {
+            height: Math.min(body.height, root.roomHeight - y - Theme.px(12))
+            contentWidth: width; contentHeight: body.height
+            interactive: contentHeight > height
+            clip: interactive
+            boundsBehavior: Flickable.StopAtBounds
+            CardList {   // the sections, ↑/↓; the tiles and chips of a row ←/→ (elements/CardNav.js)
+                id: body
+                width: scroller.width
                 spacing: Theme.space(2)
-                Tile { section: L.t("Screenshot"); icon: Theme.icon("area"); label: L.t("Area"); keys: "Print"; onClicked: root.shoot("area") }
-                Tile { section: L.t("Screenshot"); icon: Theme.icon("window"); label: L.t("Window"); keys: "Shift+Print"; onClicked: root.shoot("window") }
-                Tile { section: L.t("Screenshot"); icon: Theme.icon("monitor"); label: L.t("Screen"); keys: "Ctrl+Print"; onClicked: root.shoot("screen") }
-            }
-            Hint { text: "Print · Shift+Print · Ctrl+Print" }
 
-            Item { width: Theme.px(1); height: Theme.px(2) }
-            Heading { text: L.t("Recording"); height: Theme.px(16) }
-            CardRow {
-                visible: !Capture.recording
-                spacing: Theme.space(2)
-                Tile { section: L.t("Recording"); icon: Theme.icon("area"); label: L.t("Area"); keys: Capture.recMode === "area" ? "Super+Shift+R" : ""; onClicked: root.record("area") }
-                Tile { section: L.t("Recording"); icon: Theme.icon("monitor"); label: L.t("Screen"); keys: Capture.recMode === "screen" ? "Super+Shift+R" : ""; onClicked: root.record("screen") }
-            }
-            Tile {
-                visible: Capture.recording
-                width: body.width
-                danger: true
-                icon: Theme.icon("stop")
-                keys: "Super+Shift+R"
-                label: L.t("Stop") + "  ·  " + Capture.elapsed
-                onClicked: Capture.stop()
-            }
-            CardRow {   // the sound for the next recording (kept)
-                visible: !Capture.recording
-                Repeater {
-                    model: [["none", L.t("No sound")], ["desktop", L.t("Desktop sound")], ["both", L.t("+ microphone")]]
-                    Chip {
-                        required property var modelData
-                        height: Theme.px(22)
-                        text: modelData[1]
-                        selected: Capture.audio === modelData[0]
-                        accent: Theme.accent
-                        onClicked: Capture.audio = modelData[0]
+                Text {      // another app has the screen
+                    visible: Capture.shared && !Capture.recording
+                    width: parent.width; wrapMode: Text.Wrap
+                    text: Theme.icon("record") + "  " + L.t("The screen is being recorded or shared")
+                    color: Theme.warning
+                    font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                }
+                Heading { text: L.t("Screenshot"); height: Theme.px(16) }
+                CardRow {
+                    spacing: Theme.space(2)
+                    Tile { section: L.t("Screenshot"); icon: Theme.icon("area"); label: L.t("Area"); keys: "Print"; onClicked: root.shoot("area") }
+                    Tile { section: L.t("Screenshot"); icon: Theme.icon("window"); label: L.t("Window"); keys: "Shift+Print"; onClicked: root.shoot("window") }
+                    Tile { section: L.t("Screenshot"); icon: Theme.icon("monitor"); label: L.t("Screen"); keys: "Ctrl+Print"; onClicked: root.shoot("screen") }
+                }
+                Hint { text: "Print · Shift+Print · Ctrl+Print" }
+
+                Item { width: Theme.px(1); height: Theme.px(2) }
+                Heading { text: L.t("Recording"); height: Theme.px(16) }
+                CardRow {
+                    visible: !Capture.recording
+                    spacing: Theme.space(2)
+                    Tile { section: L.t("Recording"); icon: Theme.icon("area"); label: L.t("Area"); keys: Capture.recMode === "area" ? "Super+Shift+R" : ""; onClicked: root.record("area") }
+                    Tile { section: L.t("Recording"); icon: Theme.icon("monitor"); label: L.t("Screen"); keys: Capture.recMode === "screen" ? "Super+Shift+R" : ""; onClicked: root.record("screen") }
+                }
+                Tile {
+                    visible: Capture.recording
+                    width: body.width
+                    danger: true
+                    icon: Theme.icon("stop")
+                    keys: "Super+Shift+R"
+                    label: L.t("Stop") + "  ·  " + Capture.elapsed
+                    onClicked: Capture.stop()
+                }
+                CardRow {   // the sound for the next recording (kept)
+                    visible: !Capture.recording
+                    Repeater {
+                        model: [["none", L.t("No sound")], ["desktop", L.t("Desktop sound")], ["both", L.t("+ microphone")]]
+                        Chip {
+                            required property var modelData
+                            height: Theme.px(22)
+                            text: modelData[1]
+                            selected: Capture.audio === modelData[0]
+                            accent: Theme.accent
+                            onClicked: Capture.audio = modelData[0]
+                        }
                     }
                 }
-            }
-            CountInChips { visible: !Capture.recording }     // a count-in before it starts (config "captures")
-            Hint { text: "Super+Shift+R · " + L.t("a click on the pill stops it") }
+                CountInChips { visible: !Capture.recording }     // a count-in before it starts (config "captures")
+                Hint { text: "Super+Shift+R · " + L.t("a click on the pill stops it") }
 
-            Item { width: Theme.px(1); height: Theme.px(2) }
-            Heading { text: L.t("Replay"); height: Theme.px(16) }
-            CardRow {   // the last seconds kept in memory all the time, saved when something happened
-                spacing: Theme.space(2)
+                Item { width: Theme.px(1); height: Theme.px(2) }
+                Heading { text: L.t("Replay"); height: Theme.px(16) }
+                CardRow {   // the last seconds kept in memory all the time, saved when something happened
+                    spacing: Theme.space(2)
+                    Tile {
+                        section: L.t("Replay")
+                        icon: Theme.icon("replay")
+                        label: Capture.replaying ? L.t("Turn off") : L.t("Turn on")
+                        keys: "Super+Alt+R"
+                        onClicked: Capture.replayToggle()
+                    }
+                    Tile {
+                        visible: Capture.replaying
+                        section: L.t("Replay")
+                        icon: Theme.icon("download")
+                        label: L.t("Save %1 s", Capture.replaySeconds)
+                        keys: "Super+Alt+S"
+                        onClicked: { root.dismiss(); Capture.replaySave() }
+                    }
+                }
+                Hint { width: body.width; wrapMode: Text.Wrap; text: "Super+Alt+R · Super+Alt+S · " + L.t("the last %1 seconds of the screen, with the sound chosen above", Capture.replaySeconds) }
+
+                Item { width: Theme.px(1); height: Theme.px(2) }
+                Heading { text: L.t("Live"); height: Theme.px(16) }
                 Tile {
-                    section: L.t("Replay")
-                    icon: Theme.icon("replay")
-                    label: Capture.replaying ? L.t("Turn off") : L.t("Turn on")
-                    keys: "Super+Alt+R"
-                    onClicked: Capture.replayToggle()
+                    visible: Capture.streamReady || Capture.streaming
+                    width: body.width
+                    danger: Capture.streaming
+                    section: L.t("Live")
+                    icon: Capture.streaming ? Theme.icon("stop") : Theme.icon("record")
+                    label: Capture.streaming ? L.t("End the stream") + "  ·  " + Capture.streamElapsed : L.t("Go live")
+                    keys: "Super+Alt+L"
+                    onClicked: Capture.streamToggle()
                 }
-                Tile {
-                    visible: Capture.replaying
-                    section: L.t("Replay")
-                    icon: Theme.icon("download")
-                    label: L.t("Save %1 s", Capture.replaySeconds)
-                    keys: "Super+Alt+S"
-                    onClicked: { root.dismiss(); Capture.replaySave() }
+                Hint {
+                    visible: !Capture.streamReady && !Capture.streaming
+                    width: body.width; wrapMode: Text.Wrap
+                    text: L.t("Not set up: where to stream to (Twitch, YouTube…) is asked in a terminal: %1", "python3 ~/.config/quickshell/ostrobar/pills/capture/scripts/setup.py")
                 }
-            }
-            Hint { width: body.width; wrapMode: Text.Wrap; text: "Super+Alt+R · Super+Alt+S · " + L.t("the last %1 seconds of the screen, with the sound chosen above", Capture.replaySeconds) }
+                Hint { visible: Capture.streamReady || Capture.streaming; width: body.width; wrapMode: Text.Wrap; text: "Super+Alt+L · " + L.t("the screen and the sound chosen above") }
 
-            Item { width: Theme.px(1); height: Theme.px(2) }
-            Heading { text: L.t("Live"); height: Theme.px(16) }
-            Tile {
-                visible: Capture.streamReady || Capture.streaming
-                width: body.width
-                danger: Capture.streaming
-                section: L.t("Live")
-                icon: Capture.streaming ? Theme.icon("stop") : Theme.icon("record")
-                label: Capture.streaming ? L.t("End the stream") + "  ·  " + Capture.streamElapsed : L.t("Go live")
-                keys: "Super+Alt+L"
-                onClicked: Capture.streamToggle()
-            }
-            Hint {
-                visible: !Capture.streamReady && !Capture.streaming
-                width: body.width; wrapMode: Text.Wrap
-                text: L.t("Not set up: where to stream to (Twitch, YouTube…) is asked in a terminal: %1", "python3 ~/.config/quickshell/ostrobar/pills/capture/scripts/setup.py")
-            }
-            Hint { visible: Capture.streamReady || Capture.streaming; width: body.width; wrapMode: Text.Wrap; text: "Super+Alt+L · " + L.t("the screen and the sound chosen above") }
+                Item { width: Theme.px(1); height: Theme.px(2) }
+                Heading { text: L.t("Captures"); height: Theme.px(16) }
+                CaptureChoices { width: body.width; chipHeight: Theme.px(22) }
 
-            Item { width: Theme.px(1); height: Theme.px(2) }
-            Heading { text: L.t("Captures"); height: Theme.px(16) }
-            CaptureChoices { width: body.width; chipHeight: Theme.px(22) }
-
-            // the last screenshot: a click opens it
-            Item { width: Theme.px(1); height: Theme.px(2); visible: Capture.lastShotThere && shotImage.status === Image.Ready }
-            Rectangle {
-                visible: Capture.lastShotThere && shotImage.status === Image.Ready
-                width: body.width; height: Theme.px(120); radius: Theme.px(8)
-                color: Theme.bgRaised
-                clip: true
-                Image {
-                    id: shotImage
-                    anchors.fill: parent; anchors.margins: Theme.space(1)
-                    fillMode: Image.PreserveAspectFit
-                    asynchronous: true; cache: false
-                    sourceSize.height: Theme.px(240)
-                    source: root.open && Capture.lastShotThere ? "file://" + Capture.lastShot : ""
+                // the last screenshot: a click opens it
+                Item { width: Theme.px(1); height: Theme.px(2); visible: Capture.lastShotThere && shotImage.status === Image.Ready }
+                Rectangle {
+                    visible: Capture.lastShotThere && shotImage.status === Image.Ready
+                    width: body.width; height: Theme.px(120); radius: Theme.px(8)
+                    color: Theme.bgRaised
+                    clip: true
+                    Image {
+                        id: shotImage
+                        anchors.fill: parent; anchors.margins: Theme.space(1)
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: true; cache: false
+                        sourceSize.height: Theme.px(240)
+                        source: root.open && Capture.lastShotThere ? "file://" + Capture.lastShot : ""
+                    }
+                    readonly property bool a11ySpeaks: true
+                    Accessible.role: Accessible.Button
+                    Accessible.name: L.t("Open the last screenshot")
+                    Accessible.ignored: !visible
+                    MouseArea {
+                        anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                        onClicked: { root.dismiss(); Qt.openUrlExternally("file://" + Capture.lastShot) }
+                    }
                 }
-                readonly property bool a11ySpeaks: true
-                Accessible.role: Accessible.Button
-                Accessible.name: L.t("Open the last screenshot")
-                Accessible.ignored: !visible
-                MouseArea {
-                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                    onClicked: { root.dismiss(); Qt.openUrlExternally("file://" + Capture.lastShot) }
+                // …and sent on (a picture organiser's album); a shot moved away is gone from the card
+                SendTo {
+                    width: body.width
+                    from: "capture"
+                    parcel: Capture.lastShotThere ? Share.picture(Capture.lastShot) : null
+                    onSent: (receipt, to) => { if (receipt?.ok) root.dismiss() }
                 }
-            }
-            // …and sent on (a picture organiser's album); a shot moved away is gone from the card
-            SendTo {
-                width: body.width
-                from: "capture"
-                parcel: Capture.lastShotThere ? Share.picture(Capture.lastShot) : null
-                onSent: (receipt, to) => { if (receipt?.ok) root.dismiss() }
             }
         }
     } }

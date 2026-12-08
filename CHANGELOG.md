@@ -4,6 +4,11 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **The capture card on a small screen**: taller than the screen (an 800-px one), it ran off the
+  bottom. Now it stops at the screen's edge and scrolls: with the wheel, and with the keyboard to the
+  button it's on (Send to at the end). Cards get `roomHeight` for this (framework reference).
+- **Quick ↓ in a pinned card**: pressed right after the keyboard navigation started, it was thrown
+  back to the card's first button a moment later.
 - **Cards opened by a keybind with an input method on** (fcitx5, IBus): with the pointer over a
   window they closed at once (the capture card, music, mail …). They stay open now; Esc closes them.
 - **Snaps follows the theme** (`themeApps` `snaps`): the picture viewer's colours change at once with

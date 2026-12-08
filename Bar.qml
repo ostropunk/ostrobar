@@ -928,7 +928,8 @@ PanelWindow {
         navItem = navInto(list, navPill.navFocusHint ?? null) ?? navRep(list.find(it => onShow(it, view, true)) ?? list[0], list);
         navKeys.forceActiveFocus();
     }
-    Timer { id: navEnterLater; interval: Theme.anim + 60; onTriggered: if (win.navActive && win.navPill?.open) win.navEnterCard(false) }
+    // (only while still on the bar: a ↓ quicker than it went into the card already, and moved on there)
+    Timer { id: navEnterLater; interval: Theme.anim + 60; onTriggered: if (win.navActive && win.navLevel === "bar" && win.navPill?.open) win.navEnterCard(false) }
     // Esc in a card: back one step inside it first, if it has one (navBack(): false, true, or an
     // item to go into: the calendar's event view → its agenda); else back to the bar
     function navEscape() {
