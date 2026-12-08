@@ -69,7 +69,6 @@ if grep -qE "says \"[^\"]*\b$active\b" <<<"$first" && command -v kitty >/dev/nul
     for _ in $(seq 1 20); do setsid -f kitty --class ostrobar-cardscroll >/dev/null 2>&1; done
     for _ in $(seq 1 20); do [ "$(hyprctl -j clients | grep -c '"class": "ostrobar-cardscroll"')" -ge 20 ] && break; sleep 0.5; done
     sleep 1; fits workspaces
-    # (not at once: windows closing within ~2 s of the thumbnails closing kill the bar, a known bug)
-    sleep 3; pkill -f "kitty --class ostrobar-cardscroll"
+    pkill -f "kitty --class ostrobar-cardscroll"
 else echo "skip: workspaces (its first pill isn't the active workspace, or no kitty)"; fi
 exit $bad

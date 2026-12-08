@@ -92,8 +92,22 @@ Repeater {
         readonly property int rowHeight: Theme.px(36)
         // thumbnails: tiles in two columns (one for a lone window, three for more than four), a 16:10
         // picture over the title
-        readonly property var tiled: root.thumbnails ? windows.slice(0, root.maxThumbnails) : []
-        readonly property var listed: windows.slice(tiled.length)
+        // (a window closing goes at once; one coming in, new or moving up as a tiled one closes, waits
+        // until the windows have been still 500 ms: each picture is a capture asked of Hyprland, and one
+        // asked of a window closing that moment kills the bar's Wayland connection, a Hyprland bug:
+        // closing many windows at once did it)
+        property var tiled: []
+        readonly property var listed: windows.filter(w => !tiled.includes(w))
+        readonly property bool thumbnailsOn: root.thumbnails
+        function retile() { tiled = thumbnailsOn ? windows.slice(0, root.maxThumbnails) : [] }
+        onWindowsChanged: {
+            const kept = tiled.filter(w => windows.includes(w));
+            if (kept.length !== tiled.length) tiled = kept;
+            settle.restart();
+        }
+        onThumbnailsOnChanged: retile()
+        Component.onCompleted: retile()
+        Timer { id: settle; interval: 500; onTriggered: ws.retile() }
         readonly property int columns: tiled.length > 4 ? 3 : tiled.length > 1 ? 2 : 1
         readonly property int gap: Theme.px(8)
         readonly property real tileWidth: Math.floor((fullWidth - Theme.px(16) - (columns - 1) * gap) / columns)
@@ -195,7 +209,10 @@ Repeater {
                         spacing: ws.gap
                         bottomPadding: ws.listed.length ? ws.gap : 0
                         Repeater {
-                            model: ws.tiled
+                            // (a ScriptModel keeps the tiles that stay, and their pictures: a plain list made
+                            // every tile anew on any change, each asking Hyprland for a new picture, and a
+                            // picture asked of a window closing that moment killed the bar's Wayland connection)
+                            model: ScriptModel { values: ws.tiled }
                             delegate: Rectangle {
                                 id: tile
                                 required property var modelData

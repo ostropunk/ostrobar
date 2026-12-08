@@ -65,6 +65,7 @@ vm() {
     check bash tests/beside_test.sh
     check bash tests/lastshot_test.sh
     check bash tests/cardscroll_test.sh
+    check bash tests/thumbclose_test.sh
     check bash tests/imfocus_test.sh
     check bash tests/imtype_test.sh
 }

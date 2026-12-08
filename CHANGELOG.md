@@ -4,6 +4,10 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **The bar died when windows closed** right after the workspaces card had shown its thumbnails
+  (several at once, or while it was open): a picture asked of a window closing that very moment
+  ended its Wayland connection (Hyprland answers it with nothing). The tiles that stay now keep their
+  picture, and a window moving up into a tile waits until the windows have been still half a second.
 - **The sound and workspaces cards on a small screen**: with many apps playing, or many windows on
   a workspace, they ran off the bottom of the screen. Now they stop at its edge and scroll, like the
   capture card. `ostrobar bar pills` gives an open card's `y` and `height` too.
