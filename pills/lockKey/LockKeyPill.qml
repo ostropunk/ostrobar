@@ -13,6 +13,7 @@ ButtonPill {
     readonly property bool caps: key === "caps"
     readonly property bool locked: caps ? LockKeys.capsLock : LockKeys.numLock
     readonly property bool switchable: caps ? LockKeys.canSwitchCaps : LockKeys.canSwitchNum
+    SeenBy { key: "lockKey"; on: root.seen }     // (its backend reads the lights while one is seen)
 
     // for screen readers: "Caps Lock, on". As a switch, its checked state says on/off (not the name too)
     accessibleName: (caps ? L.t("Caps Lock") : L.t("Num Lock")) + (switchable ? "" : ", " + (locked ? L.t("on") : L.t("off")))

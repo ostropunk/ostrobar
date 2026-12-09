@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Caps Lock or Num Lock stuck on a keyboard with only one light** (no Num Lock light: many laptops,
+  Apple keyboards): the pill showed the state from the bar's start and never changed. Each light is
+  now read on its own, and only while a lock key pill is seen.
 - **A timer and an alarm going off together**: closing (or the 60 s timeout) stopped only the one
   that rang last; the other kept ringing. Now close stops both, and ↻ restarts the timer and snoozes
   the alarm.

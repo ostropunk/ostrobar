@@ -3,14 +3,15 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
+import qs.elements
 
 // Num Lock and Caps Lock, for the lockKey box (one reader however many monitors).
 Singleton {
     id: root
 
-    // keyboard-state, from the keyboard LEDs in sysfs: two tiny file reads a second (asking
-    // hyprctl meant starting a process every second). The LED files are found at start, and
-    // again when one can't be read (a keyboard reconnected under a new inputN) or none was found.
+    // keyboard-state, from the keyboard LEDs in sysfs: two tiny file reads a second while a pill is
+    // seen (asking hyprctl meant starting a process every second). The LED files are found at start,
+    // and again when one can't be read (a keyboard reconnected under a new inputN) or none was found.
     property bool capsLock: false
     property bool numLock: false
     property string capsLed: ""
@@ -74,12 +75,20 @@ Singleton {
         onExited: { capsFile.reload(); numFile.reload() }
     }
 
+    // The lights are read a second while a lockKey pill is seen (Seen.qml), and at once when one comes
+    // into view. Each light found is read on its own: a keyboard with only one of the two (no
+    // Num Lock light on many laptops and Apple keyboards) keeps that one up to date.
     Timer {
-        interval: 1000; running: true; repeat: true
-        onTriggered: {
-            if (!root.capsLed || !root.numLed) { if (!findLeds.running && ++tries % 10 === 0) findLeds.running = true; return }
-            capsFile.reload(); numFile.reload();
-        }
-        property int tries: 0
+        interval: 1000; repeat: true; triggeredOnStart: true
+        running: Seen.any("lockKey")
+        onTriggered: root.tick()
+    }
+    property int ticks: 0
+    function tick() {
+        if (capsLed) capsFile.reload();
+        if (numLed) numFile.reload();
+        // no light at all (no keyboard yet): looked for every 10 s. One that goes (unplugged, back
+        // under a new inputN) fails to load, and that looks for them again (onLoadFailed above).
+        if (!capsLed && !numLed && !findLeds.running && ++ticks % 10 === 0) findLeds.running = true;
     }
 }
