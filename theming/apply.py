@@ -782,6 +782,151 @@ def reload_snaps(args):
     pass    # Snaps watches the file
 
 
+# ── the cursor: an installed black-and-white cursor theme (Bibata-Modern-Classic, else Adwaita)
+# recoloured, its body in config.json's "cursorColor" (a colour of the theme, the accent unless set,
+# or #rrggbb) and its outline in the theme's text colour; a coloured part (Bibata's spinner) in the
+# theme's nearest hue. Made into icons/ostrobar-cursor-<colours> (one a theme, the
+# old ones tidied away), and icons/ostrobar-cursor, which inherits it: hyprland.lua's
+# XCURSOR_THEME names that one, so the cursor is right from login. A switch tells Hyprland
+# (hyprctl setcursor) and GTK (its cursor-theme) the new name: at once. The cursor before ours is
+# kept in cursor-before here and put back when it's off.
+
+ICONS = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share") / "icons"
+CURSOR = "ostrobar-cursor"
+CURSOR_SOURCES = ("Bibata-Modern-Classic", "Adwaita")
+CURSOR_BEFORE = OUT / "cursor-before"
+CURSOR_SET = Path(os.environ.get("XDG_RUNTIME_DIR") or "/tmp") / "ostrobar-cursor-set"
+# where each hue sits on the colour wheel (degrees): a coloured pixel takes the theme's nearest
+HUES = {"red": 0, "orange": 30, "yellow": 55, "green": 120, "aqua": 165, "blue": 210, "purple": 285}
+
+
+def cursor_source():
+    dirs = [ICONS, HOME / ".icons"] + [Path(d) / "icons" for d in
+                                       (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":") if d]
+    for name in CURSOR_SOURCES:
+        for d in dirs:
+            if (d / name / "cursors").is_dir():
+                return d / name
+    return None
+
+
+def cursor_recolour(fill, line, hues):
+    """A pixel (ARGB, alpha premultiplied, as XCursor keeps them) → the same in the theme's colours:
+    grey from black (the body: fill) to white (the outline: line); a coloured one towards its hue."""
+    import colorsys
+    rgb = lambda c: tuple(int(c.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4))
+    fill, line = rgb(fill), rgb(line)
+    wheel = [(deg, rgb(c)) for name, deg in HUES.items() if (c := hues.get(name))]
+    cache = {}
+
+    def one(px):
+        a = px >> 24
+        if a == 0:
+            return 0
+        r, g, b = (min(255, ((px >> s) & 255) * 255 // a) for s in (16, 8, 0))
+        h, l, s = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
+        out = [line[k] * l + fill[k] * (1 - l) for k in range(3)]
+        if s > 0.15 and wheel:              # (a clearly coloured one all in its hue, a faint one partly)
+            deg, k = h * 360, min(1, (s - 0.15) / 0.25)
+            hue = min(wheel, key=lambda w: min(abs(w[0] - deg), 360 - abs(w[0] - deg)))[1]
+            out = [hue[i] * k + out[i] * (1 - k) for i in range(3)]
+        r, g, b = (round(v * a / 255) for v in out)
+        return (a << 24) | (r << 16) | (g << 8) | b
+
+    def get(px):
+        v = cache.get(px)
+        if v is None:
+            v = cache[px] = one(px)
+        return v
+    return get
+
+
+def cursor_make(source, dest, recolour):
+    """Every cursor file of source, recoloured, into dest/cursors (its links kept as links)."""
+    import array
+    import struct
+    tmp = dest.with_name(dest.name + ".part")
+    shutil.rmtree(tmp, ignore_errors=True)
+    (tmp / "cursors").mkdir(parents=True)
+    for f in (source / "cursors").iterdir():
+        if f.is_symlink():
+            (tmp / "cursors" / f.name).symlink_to(f.readlink())
+            continue
+        data = bytearray(f.read_bytes())
+        if data[:4] != b"Xcur":
+            continue
+        for i in range(struct.unpack_from("<I", data, 12)[0]):
+            kind, _, pos = struct.unpack_from("<III", data, 16 + 12 * i)
+            if kind != 0xfffd0002:          # an image (the rest: comments)
+                continue
+            w, h = struct.unpack_from("<II", data, pos + 16)
+            start, end = pos + 36, pos + 36 + 4 * w * h
+            px = array.array("I")
+            px.frombytes(bytes(data[start:end]))
+            data[start:end] = array.array("I", map(recolour, px)).tobytes()
+        (tmp / "cursors" / f.name).write_bytes(data)
+    (tmp / "index.theme").write_text(f"[Icon Theme]\nName={dest.name}\nComment=ostrobar's theme over {source.name}\n")
+    shutil.rmtree(dest, ignore_errors=True)
+    tmp.rename(dest)
+
+
+def cursor_size():
+    try:
+        return int(gsettings_get("cursor-size") or os.environ.get("XCURSOR_SIZE") or 24)
+    except ValueError:
+        return 24
+
+
+def cursor(args):
+    stable = ICONS / CURSOR
+    if args is None:
+        gone = stable.exists()
+        for d in ICONS.glob(CURSOR + "*"):
+            shutil.rmtree(d, ignore_errors=True)
+        return gone
+    source = cursor_source()
+    if source is None:
+        return False                        # no cursor theme to colour
+    c = args["colors"]
+    want = args.get("cursorColor") or "accent"
+    fill = want if re.fullmatch(r"#[0-9a-fA-F]{6}", want) else c.get(want) or c.get("accent", "#888888")
+    line = c.get("text", "#ffffff")
+    made = ICONS / f"{CURSOR}-{abs(hash_of(f'{source}|{fill}|{line}|' + json.dumps(c, sort_keys=True))):x}"
+    changed = False
+    if not (made / "index.theme").exists():
+        cursor_make(source, made, cursor_recolour(fill, line, c))
+        changed = True
+    for old in ICONS.glob(CURSOR + "-*"):
+        if old != made:
+            shutil.rmtree(old, ignore_errors=True)
+    stable.mkdir(parents=True, exist_ok=True)
+    changed |= write(stable / "index.theme", f"[Icon Theme]\nName={CURSOR}\nComment=ostrobar's cursor: the one made for the theme in use\nInherits={made.name}\n")
+    # Hyprland started with another cursor (hyprland.lua without the line, or before it): set ours
+    # at the bar's start too, not only at a switch
+    # (CURSOR_SET, in the runtime folder: emptied at logout, so once a login)
+    if live() and os.environ.get("XCURSOR_THEME") not in (CURSOR, made.name) and \
+            not (CURSOR_SET.exists() and CURSOR_SET.read_text() == made.name):
+        changed = True
+    if not CURSOR_BEFORE.exists():
+        before = gsettings_get("cursor-theme") if live() else ""     # (a test's home: not the desktop's)
+        write(CURSOR_BEFORE, before if before and not before.startswith(CURSOR) else os.environ.get("XCURSOR_THEME", "Adwaita"))
+    return changed
+
+
+def reload_cursor(args):
+    if args is None:
+        name = CURSOR_BEFORE.read_text().strip() if CURSOR_BEFORE.exists() else "Adwaita"
+        CURSOR_BEFORE.unlink(missing_ok=True)
+    else:
+        name = (ICONS / CURSOR / "index.theme").read_text().split("Inherits=", 1)[-1].strip()
+    run("hyprctl", "setcursor", name, str(cursor_size()))
+    if args is None:
+        CURSOR_SET.unlink(missing_ok=True)
+    else:
+        CURSOR_SET.write_text(name)
+    run("gsettings", "set", "org.gnome.desktop.interface", "cursor-theme", name)
+
+
 # app → (write its files from args, or remove them with None: True if anything changed; reload)
 # ── sddm: ostrobar's login screen (theming/apps/sddm, installed with sudo by its install.sh). SDDM
 # reads its theme's theme.conf.user, a link to /var/lib/ostrobar-sddm/theme.conf.user, which is
@@ -867,6 +1012,7 @@ APPS = {
     "qutebrowser": (qutebrowser, reload_qutebrowser),
     "swayimg": (swayimg, reload_swayimg),
     "snaps": (snaps, reload_snaps),
+    "cursor": (cursor, reload_cursor),
     "thunderbird": (mozilla("thunderbird", profiles_in(CONFIG / "thunderbird", HOME / ".thunderbird"), "Thunderbird",
                             "thunderbird.css"), reload_mozilla),
     "starship": (starship, reload_starship),

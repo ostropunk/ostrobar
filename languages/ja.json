@@ -1135,6 +1135,7 @@
         "Go on?": "続けますか？",
         "Google wants every app that reads your calendar to have an OAuth client of its own, made by you": "Google では、カレンダーを読むアプリごとに、あなた自身が作る OAuth クライアントが必要です",
         "Hyprland's borders": "Hyprland の枠線",
+        "The cursor": "カーソル",
         "GTK apps": "GTK アプリ",
         "Hyprland's workspaces, one button each.": "Hyprland のワークスペース、1 つにつき 1 ボタン。",
         "Install it now (sudo asks for your password)?": "今インストールしますか（sudo がパスワードを尋ねます）？",

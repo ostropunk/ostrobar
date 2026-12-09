@@ -11,6 +11,9 @@ own are never touched):  python3 tests/apply_test.py   (exit 1 on a failure).
 - A browser that isn't there: nothing happens, nothing is said.
 - qutebrowser: the file runs as Python, and every setting it makes is a colour (or a known string).
 - Snaps: style.css a link to the bar's, only with Snaps installed; off takes it out; your own is kept.
+- The cursor: a made-up black-and-white cursor theme recoloured (black → accent or cursorColor,
+  white → text, red → the theme's red, alpha kept), links kept; ostrobar-cursor inherits it; a new theme replaces it;
+  off takes both out; no source theme: nothing.
 """
 import json
 import os
@@ -47,9 +50,9 @@ def check(name, ok, detail=""):
     bad += not ok
 
 
-def run(home, args, apps, path=None):
+def run(home, args, apps, path=None, **more):
     env = {**os.environ, "HOME": str(home), "XDG_CONFIG_HOME": str(home / ".config"),
-           "XDG_STATE_HOME": str(home / ".local/state")}
+           "XDG_STATE_HOME": str(home / ".local/state"), **more}
     if path is not None:
         env["PATH"] = path
     r = subprocess.run([sys.executable, "-c", RUNNER, str(HERE / "theming"), json.dumps(args), json.dumps(apps)],
@@ -57,6 +60,65 @@ def run(home, args, apps, path=None):
     if r.returncode:
         raise SystemExit(f"apply.py failed:\n{r.stderr}")
     return json.loads(r.stdout), r.stderr
+
+
+def xcursor(pixels):
+    """A one-image XCursor file, 2 rows high, pixels ARGB premultiplied."""
+    import struct
+    w = len(pixels) // 2
+    head = struct.pack("<4sIII", b"Xcur", 16, 0x10000, 1) + struct.pack("<III", 0xfffd0002, 24, 28)
+    image = struct.pack("<9I", 36, 0xfffd0002, 24, 1, w, 2, 0, 0, 0) + struct.pack(f"<{len(pixels)}I", *pixels)
+    return head + image
+
+
+def pixels_of(path):
+    import struct
+    data = path.read_bytes()
+    w = struct.unpack_from("<I", data, 28 + 16)[0]
+    return list(struct.unpack_from(f"<{2 * w}I", data, 28 + 36))
+
+
+def cursor_test():
+    colors = {**COLORS, "red": "#e67e80", "green": "#a7c080", "blue": "#7fbbb3", "yellow": "#dbbc7f"}
+    dark = {"theme": "everforest/dark", "light": False, "colors": colors}
+    with tempfile.TemporaryDirectory() as tmp:
+        home, none = Path(tmp) / "home", Path(tmp) / "none"
+        icons = home / ".local/share/icons"
+        env = {"XDG_DATA_DIRS": str(none), "XDG_DATA_HOME": str(home / ".local/share")}
+        done, _ = run(home, dark, ["cursor"], **env)
+        check("cursor: no cursor theme to colour, nothing made", done["cursor"] is False and not icons.exists())
+        src = icons / "Bibata-Modern-Classic/cursors"
+        src.mkdir(parents=True)
+        # black (the body), white (the outline), red (a spinner), half-transparent black, transparent, grey
+        (src / "left_ptr").write_bytes(xcursor([0xff000000, 0xffffffff, 0xffff0000, 0x80000000, 0, 0xff808080]))
+        (src / "default").symlink_to("left_ptr")
+        done, _ = run(home, dark, ["cursor"], **env)
+        made = sorted(icons.glob("ostrobar-cursor-*"))
+        stable = icons / "ostrobar-cursor/index.theme"
+        check("cursor: one theme made, ostrobar-cursor inherits it", done["cursor"] and len(made) == 1 and stable.exists()
+              and f"Inherits={made[0].name}" in stable.read_text())
+        px = pixels_of(made[0] / "cursors/left_ptr") if made else [0] * 6
+        check("cursor: black → accent, white → text, red → the red, half alpha kept",
+              px[:3] == [0xffa7c080, 0xffd3c6aa, 0xffe67e80] and px[3] >> 24 == 0x80 and px[4] == 0,
+              " ".join(f"{p:08x}" for p in px))
+        check("cursor: a link stays a link", bool(made) and (made[0] / "cursors/default").is_symlink())
+        done, _ = run(home, dark, ["cursor"], **env)
+        check("cursor: the same theme again changes nothing", done["cursor"] is False)
+        done, _ = run(home, {**dark, "cursorColor": "red"}, ["cursor"], **env)
+        red = sorted(icons.glob("ostrobar-cursor-*"))
+        check("cursor: cursorColor \"red\": the body in the theme's red", done["cursor"] and len(red) == 1
+              and pixels_of(red[0] / "cursors/left_ptr")[0] == 0xffe67e80)
+        done, _ = run(home, {**dark, "cursorColor": "#123456"}, ["cursor"], **env)
+        own = sorted(icons.glob("ostrobar-cursor-*"))
+        check("cursor: cursorColor \"#123456\": that colour", own and pixels_of(own[0] / "cursors/left_ptr")[0] == 0xff123456)
+        light = {**dark, "colors": {**colors, "accent": "#8da101", "bg": "#fdf6e3"}}
+        done, _ = run(home, light, ["cursor"], **env)
+        again = sorted(icons.glob("ostrobar-cursor-*"))
+        check("cursor: another theme: a new one, the old one gone", done["cursor"] and len(again) == 1 and again != made
+              and pixels_of(again[0] / "cursors/left_ptr")[0] == 0xff8da101)
+        run(home, None, ["cursor"], **env)
+        check("cursor off: both gone, the source left",
+              not list(icons.glob("ostrobar-cursor*")) and (src / "left_ptr").exists())
 
 
 def throwaway_home_test():
@@ -201,6 +263,7 @@ def main():
         run(home, dark, ["snaps"], path=str(fake))
         check("snaps: a style.css of your own left alone", not style.is_symlink() and style.read_text() == "/* mine */")
 
+    cursor_test()
     throwaway_home_test()
     print(f"\n{'all passed' if not bad else f'{bad} failed'}")
     return 1 if bad else 0

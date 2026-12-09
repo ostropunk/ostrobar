@@ -4,6 +4,13 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **The cursor follows the theme** (`themeApps` `cursor`): the bar colours an installed black-and-white
+  cursor theme (Bibata-Modern-Classic if you have it, else Adwaita's) in the theme's colours, its body
+  in the accent (`cursorColor` names another: `"orange"`) and its outline in the text colour, Bibata's
+  spinner in the theme's hues. A theme
+  switch changes it at once. For the right one from login: `hl.env("XCURSOR_THEME",
+  "ostrobar-cursor")` (and `HYPRCURSOR_THEME`) in `hyprland.lua`; `./install.sh --apps cursor` adds
+  them. Without them the bar sets it as it starts.
 - **The bar died when windows closed** right after the workspaces card had shown its thumbnails
   (several at once, or while it was open): a picture asked of a window closing that very moment
   ended its Wayland connection (Hyprland answers it with nothing). The tiles that stay now keep their

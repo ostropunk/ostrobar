@@ -964,6 +964,11 @@ def hook_apps(config, chosen, dry, only=None):
              f"\n-- the bar's theme (ostrobar, themeApps \"hyprland\"): window borders and groups in its colours\n"
              f"pcall(dofile, {home_path(THEME_OUT / 'hyprland.lua', 'lua')})\n")
 
+    if hypr is not None and on("cursor"):
+        want(tr("The cursor"), hypr, '"ostrobar-cursor"',
+             '\n-- the cursor in the bar\'s theme (ostrobar, themeApps "cursor"): after any cursor theme above\n'
+             'hl.env("XCURSOR_THEME", "ostrobar-cursor")\nhl.env("HYPRCURSOR_THEME", "ostrobar-cursor")\n')
+
     if hypr is not None and on("qt") and shutil.which("qt5ct"):
         want(tr("Qt apps"), hypr, "QT_QPA_PLATFORMTHEME",
              ('\n-- Qt apps in the bar\'s theme (ostrobar, themeApps "qt"): Qt 5 loads qt5ct, Qt 6 qt6ct-kde\n'

@@ -31,6 +31,7 @@
         "mpv": ["mpv"],
         "swayimg": ["swayimg"],
         "snaps": ["snaps"],
+        "cursor": ["adwaita-cursors"],
         "sddm": ["sddm"]
     },
     // apps the theme reaches only when you have them (a browser you don't use isn't missing): the

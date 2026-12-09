@@ -260,6 +260,9 @@ Singleton {
     // a wallpaper the rules (Rules.qml) choose now, over the theme's own; "" = none
     property string ruleWallpaper: ""
     onRuleWallpaperChanged: applyLater.restart()
+    // config.json "cursorColor": the cursor's body (themeApps "cursor", theming/apply.py)
+    readonly property string cursorColor: Config.data.cursorColor ?? "accent"
+    onCursorColorChanged: applyLater.restart()
     Connections {
         target: Config
         function onThemeAppsChanged() { applyLater.restart() }
@@ -283,7 +286,7 @@ Singleton {
             applier.command = ["python3", Quickshell.shellPath("theming/apply.py"),
                                JSON.stringify({ theme: root.name, light: root.light, colors, desktop,
                                                barFont: root.font, apps: Config.themeApps, wallpaperConf: Config.wallpaper,
-                                               wallpaperRule: root.ruleWallpaper, lang: L.lang, loginScreen: Config.data.loginScreen ?? {},
+                                               wallpaperRule: root.ruleWallpaper, lang: L.lang, loginScreen: Config.data.loginScreen ?? {}, cursorColor: root.cursorColor,
                                                look: { radius: root.radius, cardRadius: root.cardRadius, opacity: root.opacity } })];
             applier.running = true;
         }

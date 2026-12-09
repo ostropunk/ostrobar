@@ -47,8 +47,14 @@ nav_off; ipc capture toggle >/dev/null
 # a card that grows with its rows: pinned, it ends on the screen, and so does its last stop
 fits() {   # fits PILL
     local t=$1 open at last="" bottom
-    nav_off; ipc bar navTo "$t" >/dev/null; ipc bar navKey enter >/dev/null; sleep 1.5
-    open=$(ipc bar pills | python3 -I -c "import json,sys; o=[p['open'] for p in json.load(sys.stdin) if p['type']==sys.argv[1] and p.get('open')]; print(o[0]['y'] + o[0]['height'] if o else '')" "$t")
+    nav_off; ipc bar navTo "$t" >/dev/null; ipc bar navKey enter >/dev/null
+    # (open, and grown to its size: 20 windows' card takes a moment; at most ~5 s)
+    open=""; for _ in $(seq 1 10); do
+        sleep 0.5
+        now=$(ipc bar pills | python3 -I -c "import json,sys; o=[p['open'] for p in json.load(sys.stdin) if p['type']==sys.argv[1] and p.get('open')]; print(o[0]['y'] + o[0]['height'] if o else '')" "$t")
+        [ -n "$now" ] && [ "$now" = "$open" ] && break
+        open=$now
+    done
     check "the $t card ends on the screen (bottom ${open:-not open} of $screen_h)" '[ -n "$open" ] && [ "$open" -le "$screen_h" ]'
     for _ in $(seq 1 40); do at=$(ipc bar navKey down); [ "$at" = "$last" ] && break; last=$at; done
     bottom=$(sed -nE 's/.*button@-?[0-9]+,(-?[0-9]+) [0-9]+x([0-9]+).*/\1 \2/p' <<<"$last" | awk '{print $1 + $2}')
@@ -68,7 +74,7 @@ active=$(hyprctl -j activeworkspace | python3 -I -c "import json,sys; print(json
 if grep -qE "says \"[^\"]*\b$active\b" <<<"$first" && command -v kitty >/dev/null; then
     for _ in $(seq 1 20); do setsid -f kitty --class ostrobar-cardscroll >/dev/null 2>&1; done
     for _ in $(seq 1 20); do [ "$(hyprctl -j clients | grep -c '"class": "ostrobar-cardscroll"')" -ge 20 ] && break; sleep 0.5; done
-    sleep 1; fits workspaces
+    sleep 3; fits workspaces     # (the windows still coming in take the focus: the navigation goes off)
     pkill -f "kitty --class ostrobar-cardscroll"
 else echo "skip: workspaces (its first pill isn't the active workspace, or no kitty)"; fi
 exit $bad
