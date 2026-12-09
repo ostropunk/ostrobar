@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Rules missed calendar events** when two questions about the calendar came at once: the second
+  got the first one's days, so its events were missing. Each now gets an answer read for its own
+  days.
 - **A calendar event deleted or changed in the bar could come back** after the next sync: the bar
   synced a pair named "google", but the calendar setup names it "calendar", so the sync before and
   after the change never ran. The bar now syncs through whichever pair holds

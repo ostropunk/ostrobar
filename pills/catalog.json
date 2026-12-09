@@ -92,7 +92,7 @@
    "defaultCalendar",
    "travelBy"
   ],
-  "kB": 140,
+  "kB": 150,
   "setup": "scripts/setup.py",
   "service": {
    "backends": [

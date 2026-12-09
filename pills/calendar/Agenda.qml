@@ -120,16 +120,36 @@ Singleton {
     }
     // ── Share's "events" question (the rules: { "event": "meeting" }): the events between q.from and q.to
     // (ms), read with agenda.py on its own, so the views' loaded range stays as it is ──
-    property var eventAsks: []          // [{ q, reply }] while it reads
+    // A run reads whole days; each question is answered only by a run that read all of its days. One
+    // asked while a run reads other days waits for the next run (made for all that wait).
+    property var eventAsks: []          // [{ from, to, reply }] not answered yet
+    property var askRead: null          // { from, to } (ms): the days the running run reads
     function eventsBetween(q, reply) {
         const from = Number(q?.from), to = Number(q?.to);
         if (!(from > 0 && to > from) || to - from > 31 * 86400000) { reply(null); return }
         eventAsks = eventAsks.concat([{ from: from, to: to, reply: reply }]);
-        if (!askProc.running) {
-            askProc.command = ["python3", "-I", Quickshell.shellPath("pills/calendar/scripts/agenda.py"),
-                               "--from", key(new Date(from)), "--to", key(new Date(to))];
-            askProc.running = true;
-        }
+        nextAsk();
+    }
+    // the days to read for these questions: all of theirs, or the first one's when that's over 31 days
+    function askDays(asks) {
+        const day = t => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()) };
+        let from = Math.min(...asks.map(a => a.from)), to = Math.max(...asks.map(a => a.to));
+        if (to - from > 31 * 86400000) { from = asks[0].from; to = asks[0].to }
+        return { from: day(from).getTime(), to: addDays(day(to), 1).getTime(),     // (--to's day is read too)
+                 fromKey: key(day(from)), toKey: key(day(to)) };
+    }
+    // a run's answer: { answered: the questions it read all the days of, waiting: the others }
+    function askSplit(asks, read) {
+        const inside = a => a.from >= read.from && a.to <= read.to;
+        return { answered: asks.filter(inside), waiting: asks.filter(a => !inside(a)) };
+    }
+    function nextAsk() {
+        if (askProc.running || !eventAsks.length) return;
+        const d = askDays(eventAsks);
+        askRead = { from: d.from, to: d.to };
+        askProc.command = ["python3", "-I", Quickshell.shellPath("pills/calendar/scripts/agenda.py"),
+                           "--from", d.fromKey, "--to", d.toKey];
+        askProc.running = true;
     }
     function ms(date, time) {          // "YYYY-MM-DD", "HH:MM" (or "") → ms, local time
         const [y, m, dd] = date.split("-").map(Number);
@@ -148,11 +168,18 @@ Singleton {
                             start: root.ms(e.startDate, e.startTime),
                             end: e.allDay ? root.ms(e.endDate, "") + 86400000 : root.ms(e.endDate, e.endTime) }));
                 } catch (e) { console.warn(`calendar: events for Share: ${e}`) }
-                const asks = root.eventAsks;
-                root.eventAsks = [];
-                for (const a of asks) a.reply(list ? list.filter(e => e.end > a.from && e.start < a.to) : null);
+                root.answerAsks(list);
             }
         }
+        // the next run for those still waiting (and none for this one's if it printed nothing)
+        onExited: { root.answerAsks(null); Qt.callLater(root.nextAsk) }
+    }
+    function answerAsks(list) {
+        if (!askRead) return;              // (answered already)
+        const split = askSplit(eventAsks, askRead);
+        eventAsks = split.waiting;
+        askRead = null;
+        for (const a of split.answered) a.reply(list ? list.filter(e => e.end > a.from && e.start < a.to) : null);
     }
     // the ledger keeps "uid|end (ms)"; receipts from before the ids: the id is the uid itself
     function sharedUid(id) { return (ledger.find(id) || id).split("|")[0] }
