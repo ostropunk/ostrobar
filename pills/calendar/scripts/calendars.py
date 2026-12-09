@@ -1,5 +1,6 @@
 """What addevent.py, editevent.py and delevent.py share: where the synced calendars are, finding an
-event's file, syncing a calendar with Google, the local time zone, the JSON answer."""
+event's file, syncing a calendar with its server (vdirsyncer), the local time zone, the JSON answer."""
+import configparser
 import glob
 import json
 import os
@@ -8,7 +9,6 @@ import sys
 import zoneinfo
 
 ROOT = os.path.expanduser("~/.local/share/calendars")
-PAIR = "google"          # the pair name in ~/.config/vdirsyncer/config
 
 
 def out(**o):
@@ -38,13 +38,58 @@ def event_files(uid):
     return found
 
 
+def vdirsyncer_config():
+    """where vdirsyncer reads its config (in its own order), or None"""
+    if os.environ.get("VDIRSYNCER_CONFIG"):
+        return os.environ["VDIRSYNCER_CONFIG"]
+    xdg = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+    for p in (os.path.expanduser("~/.vdirsyncer/config"), os.path.join(xdg, "vdirsyncer", "config")):
+        if os.path.isfile(p):
+            return p
+    return None
+
+
+def pairs():
+    """The vdirsyncer pairs that sync into ROOT: those with a storage whose path is it (the calendar
+    setup names its pair "calendar"; a config of your own may name it anything). All pairs if none says."""
+    conf = configparser.ConfigParser(interpolation=None)
+    try:
+        conf.read(vdirsyncer_config() or [])
+    except configparser.Error:
+        return []
+
+    def value(section, key):        # vdirsyncer's values are JSON ("~/.local/share/calendars/", ["from a"])
+        try:
+            return json.loads(conf.get(section, key, fallback="null"))
+        except ValueError:
+            return None
+
+    def into_root(pair):
+        for side in ("a", "b"):
+            path = value(f"storage {value(f'pair {pair}', side)}", "path")
+            if isinstance(path, str) and os.path.normpath(os.path.expanduser(path)) == os.path.normpath(ROOT):
+                return True
+        return False
+    found = [s.split(None, 1)[1] for s in conf.sections() if s.startswith("pair ")]
+    return [p for p in found if into_root(p)] or found
+
+
 def sync(collections):
-    """sync these calendars (folder names) with Google now, blocking (OSTROBAR_NO_SYNC: not)"""
+    """sync these calendars (folder names) with their server now, blocking (OSTROBAR_NO_SYNC: not).
+    A failed sync is told on stderr (the bar's log); the change goes on (the next timed sync takes it)."""
     if os.environ.get("OSTROBAR_NO_SYNC"):
         return
+    through = pairs()
     for col in collections:
-        subprocess.run(["vdirsyncer", "sync", f"{PAIR}/{col}"], timeout=120,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for pair in through:
+            try:
+                r = subprocess.run(["vdirsyncer", "sync", f"{pair}/{col}"], timeout=120,
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+                failed = r.returncode != 0 and ((r.stderr.strip().splitlines() or ["?"])[-1])
+            except (OSError, subprocess.TimeoutExpired) as e:
+                failed = str(e)
+            if failed:
+                print(f"calendar: vdirsyncer sync {pair}/{col} failed: {failed}", file=sys.stderr)
 
 
 def collection(path):

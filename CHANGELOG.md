@@ -4,6 +4,10 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **A calendar event deleted or changed in the bar could come back** after the next sync: the bar
+  synced a pair named "google", but the calendar setup names it "calendar", so the sync before and
+  after the change never ran. The bar now syncs through whichever pair holds
+  `~/.local/share/calendars`, and a failed sync shows in the bar's log.
 - **Caps Lock or Num Lock stuck on a keyboard with only one light** (no Num Lock light: many laptops,
   Apple keyboards): the pill showed the state from the bar's start and never changed. Each light is
   now read on its own, and only while a lock key pill is seen.

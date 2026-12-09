@@ -243,6 +243,7 @@ Singleton {
     Process {
         id: eventProc
         property var job
+        stderr: SplitParser { onRead: line => console.warn(line) }     // (a failed sync: calendars.py)
         stdout: StdioCollector {
             id: eventOut
             onStreamFinished: {
@@ -267,6 +268,7 @@ Singleton {
     }
     Process {
         id: delProc
+        stderr: SplitParser { onRead: line => console.warn(line) }     // (a failed sync: calendars.py)
         stdout: StdioCollector {
             id: delOut
             onStreamFinished: {
@@ -281,6 +283,7 @@ Singleton {
 
     Process {
         id: addProc
+        stderr: SplitParser { onRead: line => console.warn(line) }     // (a failed sync: calendars.py)
         stdout: StdioCollector {
             id: addOut
             onStreamFinished: {
