@@ -5,8 +5,10 @@ the mail backend) and looked up in the file of the language that's on: `language
 The installer reads the same files (`T "…"` in `install.sh`, `tr("…")` in `commands/install.py` and the
 pills' setups, through `elements/scripts/lang.py`): your config's `"language"`, else the system's (`LANG`),
 else English; the bar passes its own to what it opens (⚙ → Set up).
-A Python pill's text (`pill.t("…")` in its `pill.py`) is looked up in the pill's own
-`languages/<code>.json` first, then here: a pill of your own brings its translations along.
+Every Python script of the bar takes its text through `elements/scripts/lang.py` (`tr("…")`, and
+`n(…)` for a number; a Python pill's `pill.t` / `pill.n` hand over to it): the pill's own
+`languages/<code>.json` first (the pill a script is in), then here; a pill of your own brings its
+translations along. No script reads these files by itself (`tests/lang_test.py`).
 
 > **Not reviewed yet:** every language here except Swedish (and English, the code's own) was
 > translated without a native speaker checking it. They're complete, but expect odd wording. A

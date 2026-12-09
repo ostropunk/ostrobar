@@ -46,26 +46,10 @@ from urllib.parse import unquote, urlparse
 
 ATTACH_LIMIT = 25 * 1024 * 1024    # Gmail's limit for a mail's attachments
 BAR_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")
-LANG_DIR = os.path.join(BAR_DIR, "languages")
 sys.path.insert(0, os.path.join(BAR_DIR, "elements", "scripts"))
-from ostrobar import loads  # noqa: E402  (the bar's JSON: // comments)
 import secretservice  # noqa: E402  (the keyring: elements/scripts/secretservice.py)
+from lang import tr, use as use_language  # noqa: E402  (the text: elements/scripts/lang.py, the pill's own first)
 
-
-def load_strings(lang):
-    """the bar's translations for a language: languages/<lang>.json "strings" (JSON with // comments)"""
-    if not re.fullmatch(r"[A-Za-z][A-Za-z_-]*", lang or ""):
-        return {}
-    try:
-        with open(os.path.join(LANG_DIR, lang + ".json"), encoding="utf-8") as f:
-            src = f.read()
-    except OSError:
-        return {}
-    try:
-        return loads(src).get("strings", {})
-    except ValueError as e:
-        log(f"languages/{lang}.json:", e)
-        return {}
 
 POLICY = email.policy.default
 OUT = threading.Lock()
@@ -551,7 +535,7 @@ HEADER_FIELDS = "FROM TO CC SUBJECT DATE MESSAGE-ID CONTENT-TYPE"
 class Mail:
     def __init__(self, acct, lang, state_dir):
         self.acct = acct
-        self.strings = load_strings(lang)
+        use_language(lang)
         self.imap = Imap(acct)
         self.folders = []
         self.cache = {}      # (folder, uid) → parsed message (last few)
@@ -564,11 +548,8 @@ class Mail:
         self.contacts_dirty = False
 
     def t(self, s, *args):
-        """text for the bar, in its language (languages/<lang>.json); %1, %2 … filled from args"""
-        r = self.strings.get(s) or s
-        for i, a in enumerate(args):
-            r = r.replace(f"%{i + 1}", str(a))
-        return r
+        """text for the bar, in its language (elements/scripts/lang.py); %1, %2 … filled from args"""
+        return tr(s, *args)
 
     # ── folders ──
     def role_folder(self, role):
@@ -1031,11 +1012,11 @@ class Notifier:
         t = self.mail.t
         hints = {"desktop-entry": ("s", "ostrobar-mail"),
                  "category": ("s", "email.arrived"),
-                 "x-kde-reply-placeholder-text": ("s", t("Reply to %s…", "Svara %s…") % (frm["name"] or frm["addr"]))}
+                 "x-kde-reply-placeholder-text": ("s", t("Reply to %1…", frm["name"] or frm["addr"]))}
         msg = new_method_call(self.addr, "Notify", "susssasa{sv}i", (
-            t("Mail", "E-post"), 0, "mail-unread",
-            frm["name"] or frm["addr"], env["subject"] or t("(no subject)", "(inget ämne)"),
-            ["default", t("Open", "Öppna"), "inline-reply", t("Reply", "Svara")], hints, -1))
+            t("Mail"), 0, "mail-unread",
+            frm["name"] or frm["addr"], env["subject"] or t("(no subject)"),
+            ["default", t("Open"), "inline-reply", t("Reply")], hints, -1))
         try:
             with self.lock:
                 reply = self.conn.send_and_get_reply(msg, timeout=5)
@@ -1076,7 +1057,7 @@ class Notifier:
 # ───────────────────────── main loop ─────────────────────────
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--lang", default="sv")
+    ap.add_argument("--lang", default="")
     ap.add_argument("--state", default=os.path.expanduser("~/.local/state/quickshell"))
     ap.add_argument("--socket", help="serve the bar on this Unix socket instead of stdin/stdout")
     args = ap.parse_args()
@@ -1094,7 +1075,8 @@ def main():
         acct = Account()
     except Exception as e:
         # in the bar's language when the languages/ file has it ("no account in …")
-        emit({"event": "status", "state": "error", "error": load_strings(args.lang).get(str(e)) or str(e)})
+        use_language(args.lang)
+        emit({"event": "status", "state": "error", "error": tr(str(e))})
         if SOCKET_MODE:
             time.sleep(30)          # long enough for the bar to (re)connect and show the error
         return
@@ -1145,7 +1127,7 @@ def main():
         cmd = req.get("cmd", "")
         try:
             if cmd == "_lang":              # the bar's language changed
-                mail.strings = load_strings(req.get("lang", ""))
+                use_language(req.get("lang", ""))
                 continue
             if cmd == "unlock":
                 data = {"ok": unlock(prompt=True)}

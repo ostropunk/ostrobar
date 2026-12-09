@@ -1,10 +1,16 @@
-"""The install helper's and the setups' text in the bar's language, from the same files as the bar
-(languages/<code>.json "strings", what L.t reads). The text is written in English in the code;
-anything a language doesn't translate (missing or "") shows in English.
+"""Text in the bar's language for every Python script of the bar: the install helper, the setups,
+the pills' scripts and Python pills (ostrobar.py's Pill.t and Pill.n hand over to this). The same
+files as the bar's L.t: a pill's own languages/<code>.json first (pills/<name>/languages/, found from
+the script's own path), then the bar's languages/<code>.json, "strings". The text is written in
+English in the code; anything a language doesn't translate (missing or "") shows in English.
 
-    from lang import tr
+    from lang import tr, n
     print(tr("Nothing missing."))           # "Inget saknas." with "language": "sv"
     tr("Stop %1 now?", "dunst")             # %1, %2 …: filled in from the arguments
+    n({"one": "%1 disk", "other": "%1 disks"}, 3)   # a number's text in the language's form (as L.n)
+
+A script behind a pill rather hands data to the pill and lets it say it (L.t); this is for text a
+script shows itself (a terminal, a notification it sends, a setup's questions).
 
 Which language: OSTROBAR_LANG if it's set (the bar passes its own to what it starts), else your
 config's "language", else the system's (LANG=sv_SE.UTF-8 → sv, when languages/ has it), else English.
@@ -13,11 +19,14 @@ devtools/lang-check.py finds every call of tr and lists what a language lacks.
 """
 import os
 import re
+import sys
+from pathlib import Path
 
 import needs
 
 _lang = None
 _strings = None
+_pack = None
 
 
 def current():
@@ -48,29 +57,95 @@ def system_language():
 
 def use(code):
     """switch to this language from now on (a name that isn't a file in languages/ → English)"""
-    global _lang, _strings
-    _lang, _strings = code, None
+    global _lang, _strings, _pack
+    code = code if re.fullmatch(r"[A-Za-z][A-Za-z_-]*", code or "") else "en"
+    _lang, _strings, _pack = code, None, None
     os.environ["OSTROBAR_LANG"] = code      # and the scripts started from here (the pills' setups)
 
 
+def pill_folder(script=None):
+    """the pill a script belongs to (sys.argv[0] by default): pills/<name>/ for one in the bar's
+    folder, else (a pill of your own elsewhere) the script's folder if it has a languages/; or None"""
+    try:
+        path = Path(script or sys.argv[0]).resolve()
+    except (OSError, RuntimeError):
+        return None
+    try:
+        rel = path.relative_to((needs.HERE / "pills").resolve())
+        return needs.HERE / "pills" / rel.parts[0] if len(rel.parts) > 1 else None
+    except ValueError:
+        return path.parent if (path.parent / "languages").is_dir() else None
+
+
+def pack():
+    """the language file of the bar in use (its "strings", "decimal", "console" …), {} if none"""
+    global _pack
+    if _pack is None:
+        try:
+            _pack = needs.parse(needs.HERE / "languages" / f"{current()}.json")
+        except (OSError, ValueError):
+            _pack = {}
+    return _pack
+
+
 def strings():
+    """the bar's strings with the pill's own over them (the pill's win)"""
     global _strings
     if _strings is None:
-        try:
-            pack = needs.parse(needs.HERE / "languages" / f"{current()}.json")
-        except (OSError, ValueError):
-            pack = {}
         # the text console has no font for some scripts (a language's "console": false): English there
-        _strings = {} if os.environ.get("TERM") == "linux" and pack.get("console") is False else pack.get("strings", {})
+        if os.environ.get("TERM") == "linux" and pack().get("console") is False:
+            _strings = {}
+            return _strings
+        _strings = dict(pack().get("strings", {}))
+        pill = pill_folder()
+        if pill:
+            try:
+                _strings.update(needs.parse(pill / "languages" / f"{current()}.json").get("strings", {}))
+            except (OSError, ValueError):
+                pass
     return _strings
 
 
 def tr(s, *args):
     """s in the language in use; %1, %2 … replaced by args"""
     r = strings().get(s) or s
-    if isinstance(r, dict):                 # a plural entry (the bar's L.n): its "other" form
+    if isinstance(r, dict):                 # a plural entry (n): its "other" form
         r = r.get("other") or s
     for i, a in enumerate(args, 1):
+        r = r.replace(f"%{i}", str(a))
+    return r
+
+
+def plural_of(lang, count):
+    """which form a whole number takes in a language (CLDR's rules): the same as the bar's
+    elements/L.qml pluralOf (tests/plural_test.py keeps the two the same)"""
+    i, lang = int(abs(count)), (lang or "en").split("_")[0].split("-")[0]
+    if lang == "ja":
+        return "other"
+    if lang == "fr":
+        return "one" if i <= 1 else "other"
+    if lang == "is":
+        return "one" if i % 10 == 1 and i % 100 != 11 else "other"
+    if lang == "pl":
+        return "one" if i == 1 else "few" if 2 <= i % 10 <= 4 and not 12 <= i % 100 <= 14 else "many"
+    if lang == "ro":
+        return "one" if i == 1 else "few" if i == 0 or 2 <= i % 100 <= 19 else "other"
+    return "one" if i == 1 else "other"
+
+
+def n(forms, count, *args):
+    """A text with a number, in the form the language uses for it, as the bar's L.n:
+    n({"one": "%1 disk", "other": "%1 disks"}, 3). %1 is the number (with decimals as the language
+    writes them), %2 … the rest. A language file translates it under its "other" text as an object
+    of forms ({"one": …, "few": …, "many": …, "other": …}: languages/README.md)."""
+    e = strings().get(forms["other"])
+    form = plural_of(current(), count)
+    if isinstance(e, dict):
+        r = e.get(form) or e.get("other") or forms["other"]
+    else:
+        r = e or forms.get(form) or forms["other"]
+    shown = str(int(count)) if float(count).is_integer() else f"{count:.1f}".replace(".", pack().get("decimal") or ".")
+    for i, a in enumerate((shown,) + args, 1):
         r = r.replace(f"%{i}", str(a))
     return r
 

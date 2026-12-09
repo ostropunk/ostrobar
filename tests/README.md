@@ -80,6 +80,7 @@ the red overlay to see whether anything else did. Hands off the mouse while `sho
 | `presskey.py <code> [times]` | presses a key on a temporary uinput keyboard (`58` = Caps Lock) |
 | `a11y_tree.py [app]` | what a screen reader gets: the bar's accessibility tree, each element's role and name (start the bar with `QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1` when no screen reader runs). A `text:` or `push button:` with nothing after it has no name yet |
 | `orca_heard.py -- <command>` | what Orca really says while the command runs (e.g. `ipc call bar navKey …` steps): Orca restarted with its debug output into a pipe, only what it says about the bar kept (never other apps or typed keys: its debug output has passwords), then restarted plain. Don't type while it runs |
+| `lang_test.py` | Python text (`elements/scripts/lang.py`): the pill's own language file first, then the bar's, then English; `pill.t`/`pill.n` and the updates and mail scripts go through it; no script reads the language files itself |
 | `plural_test.py` | the plural rules: the bar's (`L.qml`) and the Python pills' (`ostrobar.py`) agree for every language, and `pill.n` gives the right form and decimal mark |
 | `node cardnav_test.js` | the keyboard's way through the card layout elements (`elements/CardNav.js`) on made-up cards: reading order, a list's rows, a row's cells, panes, a grid, a scrolling list, landing, "3 of 8" |
 | `node clipsecret_test.js` | which clipboard entries the launcher hides as password-like (29 cases) |

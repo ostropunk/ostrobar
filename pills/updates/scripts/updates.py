@@ -28,6 +28,8 @@ STATE = CACHE / "updates.json"
 HELPERS = ["yay", "paru", "pikaur"]          # AUR helpers that know -Qua and -Syu, in this order
 LINE = re.compile(r"^(\S+)\s+(\S+)\s+->\s+(\S+)")
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parents[2] / "elements" / "scripts"))
+import lang  # noqa: E402  (the notification's words: elements/scripts/lang.py, the pill's own first)
 
 
 def arg(name, default=None):
@@ -42,24 +44,6 @@ def helper():
     if want != "auto":
         return want if shutil.which(want) else None
     return next((h for h in HELPERS if shutil.which(h)), None)
-
-
-def strings():
-    """The pill's words in the bar's language (languages/<code>.json), English otherwise."""
-    lang = arg("--lang", "en")
-    try:
-        if re.fullmatch(r"[a-z]{2,3}", lang):
-            return json.loads((HERE.parents[2] / "languages" / f"{lang}.json").read_text()).get("strings", {})
-    except (OSError, ValueError):
-        pass
-    return {}
-
-
-def t(words, text, *args):
-    s = words.get(text) or text
-    for i, a in enumerate(args, 1):
-        s = s.replace(f"%{i}", str(a))
-    return s
 
 
 def listed(cmd, ok_codes, errors, what):
@@ -110,11 +94,11 @@ def check():
         before = {p["name"] for p in old.get("repo", []) + old.get("aur", [])}
         fresh = [p["name"] for p in repo + aur if p["name"] not in before]
         if fresh and shutil.which("notify-send"):
-            w = strings()
+            lang.use(arg("--lang", "") or lang.current())
             count = len(repo) + len(aur)
             names = ", ".join(fresh[:6]) + (" …" if len(fresh) > 6 else "")
             subprocess.run(["notify-send", "-a", "ostrobar", "-i", "system-software-update",
-                            t(w, "%1 updates", count) if count != 1 else t(w, "1 update"), names],
+                            lang.tr("%1 updates", count) if count != 1 else lang.tr("1 update"), names],
                            capture_output=True)
     return 0
 

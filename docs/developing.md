@@ -113,7 +113,7 @@ setting, command and building block: [the reference](reference/).
 - `theming/`: kitty, Hyprland, GTK, Qt, Firefox (and its forks), Zen, Thunderbird, qutebrowser, Chromium, yazi, mpv, swayimg, Snaps, starship, cava, nvim, hyprlock and the wallpaper in the bar's theme: a template per app and `apply.py`, which
   `Theme.qml` runs when the theme changes ([architecture](explanation/architecture.md#the-apps-in-the-theme))
 - `elements/scripts/`: the shared code the bar and the pills run or import: `needs.py` (what's
-  needed and missing, reading the config), `lang.py` (text in the bar's language for Python),
+  needed and missing, reading the config), `lang.py` (the one way for Python scripts to say something in the bar's language),
   `configtext.py` (changing config.json in place), `ostrobar.py` (the Python pills' helper), …
 - `commands/`: what you run yourself: `install.py` (the install helper; `install.sh` starts it),
   `check.py` (what's missing), `report.py` (a bug report), `restart.sh`

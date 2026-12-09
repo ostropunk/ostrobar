@@ -65,69 +65,30 @@ def loads(src):
     return json.loads(re.sub(r",(\s*[}\]])", r"\1", strip_comments(src)))
 
 
-def _strings_in(path):
-    """A language file's "strings" (JSON with // comments), or {}."""
-    try:
-        src = open(path, encoding="utf-8").read()
-    except OSError:
-        return {}
-    try:
-        return loads(src).get("strings", {})
-    except ValueError as e:
-        print(f"{path}: {e}", file=sys.stderr)
-        return {}
-
-
 class Pill:
     def __init__(self):
         self.settings = json.loads(os.environ.get("OSTROBAR_SETTINGS") or "{}")
         self.lang = os.environ.get("OSTROBAR_LANG", "en")
-        self._strings = None
+        import lang                      # (here, not at the top: needs.py, which lang uses, imports this)
+        lang.use(self.lang)
         self._handlers = {}
         self._timers = []                # [seconds, function, next time]
         self._events = queue.Queue()
 
+    # the text: elements/scripts/lang.py, the one way for every Python script of the bar (the pill's
+    # own languages/<code>.json first, then the bar's)
     def t(self, s, *args):
         """s in the bar's language (the pill's own languages/<lang>.json first, then the bar's)."""
-        if self._strings is None:
-            self._strings = {}
-            here = os.path.dirname(os.path.abspath(sys.argv[0]))
-            bar = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "languages")
-            for folder in (bar, os.path.join(here, "languages")):       # the pill's own win
-                self._strings.update(_strings_in(os.path.join(folder, self.lang + ".json")))
-        r = self._strings.get(s) or s
-        if isinstance(r, dict):                 # a text with plural forms: see n()
-            r = r.get("other") or s
-        for i, a in enumerate(args, 1):
-            r = r.replace(f"%{i}", str(a))
-        return r
-
-    def _decimal(self):
-        """The language's decimal mark (its file's "decimal": "," for 2,4), "." without one."""
-        try:
-            path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "languages", self.lang + ".json")
-            src = re.sub(r"//[^\n\"]*\n", "\n", open(path, encoding="utf-8").read())
-            m = re.search(r'"decimal"\s*:\s*"([^"]*)"', src)
-            return m.group(1) if m else "."
-        except OSError:
-            return "."
+        import lang
+        return lang.tr(s, *args)
 
     def n(self, forms, count, *args):
         """A text with a number, in the form the bar's language uses for it, as the bar's L.n:
         pill.n({"one": "%1 disk", "other": "%1 disks"}, 3). %1 is the number (with decimals as the
         language writes them), %2 … the rest. A language file translates it under its "other" text
         as an object of forms ({"one": …, "few": …, "many": …, "other": …}: languages/README.md)."""
-        self.t("")                              # (the strings, read once)
-        e = self._strings.get(forms["other"])
-        form = plural_of(self.lang, count)
-        if isinstance(e, dict):
-            r = e.get(form) or e.get("other") or forms["other"]
-        else:
-            r = e or forms.get(form) or forms["other"]
-        shown = str(int(count)) if float(count).is_integer() else f"{count:.1f}".replace(".", self._decimal())
-        for i, a in enumerate((shown,) + args, 1):
-            r = r.replace(f"%{i}", str(a))
-        return r
+        import lang
+        return lang.n(forms, count, *args)
 
     def show(self, text="", icon="", color="", hidden=False, card=None, name=""):
         """What the bar shows: text and an icon (a Nerd Font glyph, or an icon name of the theme's),
@@ -196,21 +157,11 @@ class Pill:
 
 
 # ── the card's items ──
-# which form a number takes in a language: the same rules as the bar's (elements/L.qml pluralOf;
-# tests/plural_test.py keeps the two the same)
-def plural_of(lang, count):
-    i, lang = int(abs(count)), (lang or "en").split("_")[0].split("-")[0]
-    if lang == "ja":
-        return "other"
-    if lang == "fr":
-        return "one" if i <= 1 else "other"
-    if lang == "is":
-        return "one" if i % 10 == 1 and i % 100 != 11 else "other"
-    if lang == "pl":
-        return "one" if i == 1 else "few" if 2 <= i % 10 <= 4 and not 12 <= i % 100 <= 14 else "many"
-    if lang == "ro":
-        return "one" if i == 1 else "few" if i == 0 or 2 <= i % 100 <= 19 else "other"
-    return "one" if i == 1 else "other"
+# which form a number takes in a language (kept for pills that call it; the rules are lang.py's)
+def plural_of(lang_code, count):
+    """which form a whole number takes in a language (elements/scripts/lang.py's, as the bar's L.n)"""
+    import lang
+    return lang.plural_of(lang_code, count)
 
 
 def _spoken(d, spoken):

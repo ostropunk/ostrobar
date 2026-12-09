@@ -4,6 +4,10 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **The updates notification was always in English**: its script read the language files as plain
+  JSON, which their comments break. The mail notification's "Reply to …", "Open" and "Reply" stayed
+  English too. Every Python script now takes its text the same way (`elements/scripts/lang.py`:
+  the pill's own translations first, then the bar's).
 - **Rules missed calendar events** when two questions about the calendar came at once: the second
   got the first one's days, so its events were missing. Each now gets an answer read for its own
   days.
