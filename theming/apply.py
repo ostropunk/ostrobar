@@ -646,8 +646,8 @@ def chromium_kin(app, folder, process):
         return [d / "Preferences" for d in sorted(base.glob("*")) if (d / "Preferences").is_file()
                 and (d.name == "Default" or d.name.startswith("Profile "))]
 
-    def running():
-        return subprocess.run(["pgrep", "-x", process], capture_output=True).returncode == 0
+    def running():      # (a test's home: the desktop's browser isn't its own)
+        return live() and subprocess.run(["pgrep", "-x", process], capture_output=True).returncode == 0
 
     def files(args):
         found = profiles()
