@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **A timer and an alarm going off together**: closing (or the 60 s timeout) stopped only the one
+  that rang last; the other kept ringing. Now close stops both, and ↻ restarts the timer and snoozes
+  the alarm.
 - **The cursor can follow the theme**, opt-in (`themeApps` `"cursor": true`; the install helper
   ticks it, an existing config keeps its cursor until you turn it on): the bar colours an installed black-and-white
   cursor theme (Bibata-Modern-Classic if you have it, else Adwaita's) in the theme's colours, its body

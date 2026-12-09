@@ -13,7 +13,7 @@ Singleton {
     id: root
 
     property bool active: false
-    property string kind: ""                 // "timer" | "alarm"
+    property string kind: ""                 // "timer" | "alarm": the last to ring (its tab opens)
     property var pausedPlayers: []           // what we paused, to resume later
     property real startedAt: 0
     readonly property int timeoutSec: 60
@@ -39,9 +39,11 @@ Singleton {
         openPanel(k);
     }
 
+    // Every answer is for all that rings now: a timer and an alarm going off together both stop
+    // (asked of each, not of `kind`, which only knows the last one)
     function stopRinging() {
-        if (kind === "timer") Countdown.dismiss();
-        else if (kind === "alarm") Alarm.stop();
+        if (Countdown.finished) Countdown.dismiss();
+        if (Alarm.ringing) Alarm.stop();
     }
     function resumeMusic() {
         for (const p of pausedPlayers) if (p && p.canPlay) p.play();
@@ -59,8 +61,8 @@ Singleton {
     // ↻ restart: the timer runs again with the same duration, an alarm snoozes 5 min
     function restart() {
         if (!active) return;
-        if (kind === "timer") { Countdown.reset(); Countdown.start() }
-        else Alarm.snooze();
+        if (Countdown.finished) { Countdown.reset(); Countdown.start() }
+        if (Alarm.ringing) Alarm.snooze();
         resumeMusic();
         finish();
     }
