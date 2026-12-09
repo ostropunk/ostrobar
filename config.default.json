@@ -117,13 +117,15 @@
 
     // the apps that take the bar's theme too (docs/reference/theme-apps.md):
     // false keeps an app on its own colours; one that isn't here follows. gtk: GTK 3 and
-    // 4/libadwaita; qt: Qt 5 and 6, KDE apps. (rmpc and cava's terminal follow kitty.)
+    // 4/libadwaita; qt: Qt 5 and 6, KDE apps. (rmpc and cava's terminal follow kitty.) The cursor is
+    // opt-in: "cursor": true in yours (the install helper ticks it for you to choose).
     "themeApps": {
         "kitty": true, "hyprland": true, "gtk": true, "qt": true, "firefox": true, "zen": true,
         "starship": true, "cava": true, "fastfetch": true, "nvim": true, "hyprlock": true, "wallpaper": true,
         "thunderbird": true, "yazi": true, "mpv": true, "swayimg": true, "snaps": true,
         "chromium": true, "chrome": true, "brave": true, "edge": true,
-        "librewolf": true, "floorp": true, "waterfox": true, "qutebrowser": true
+        "librewolf": true, "floorp": true, "waterfox": true, "qutebrowser": true,
+        "cursor": false
     },
 
     // The wallpaper per theme (hyprpaper; themeApps "wallpaper"). A rule's "wallpaper" (above) first,

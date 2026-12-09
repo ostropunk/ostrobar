@@ -135,7 +135,15 @@ def main():
         print(f"FAIL config.default.json: null defaults {nulls}: a value of yours there would be refused")
     else:
         print("ok   no null defaults in config.default.json")
-    print(f"\n{len(CASES) + 1 - bad} of {len(CASES) + 1} passed")
+    # the cursor is opt-in: a config that doesn't name it keeps its own cursor (the install helper ticks it)
+    off = ct.merged('{ "themeApps": { "kitty": false } }')["themeApps"]
+    on = ct.merged('{ "themeApps": { "cursor": true } }')["themeApps"]
+    if off.get("cursor") is False and on.get("cursor") is True and off.get("gtk") is True:
+        print("ok   themeApps cursor: off unless yours turns it on")
+    else:
+        bad += 1
+        print(f"FAIL themeApps cursor: off {off.get('cursor')}, on {on.get('cursor')}, gtk {off.get('gtk')}")
+    print(f"\n{len(CASES) + 2 - bad} of {len(CASES) + 2} passed")
     return 1 if bad else 0
 
 

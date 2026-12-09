@@ -3,7 +3,8 @@
 When the theme changes, these apps change with it: their colours, and for GTK, Qt and kitty also the
 font and the icon theme. Which ones: `themeApps` in [your config](config.md#the-desktop). Hooking one
 up: `./install.sh --apps <name>` ([how-to](../how-to/)). What each needs installed:
-[requirements](requirements.md#the-apps-that-follow-the-theme).
+[requirements](requirements.md#the-apps-that-follow-the-theme). All of them follow unless turned
+off, except the cursor: it's opt-in (`"cursor": true`; the install helper ticks it for you to choose).
 
 | App | `themeApps` | When it changes | Set-up (the line the install helper adds) |
 |---|---|---|---|

@@ -435,8 +435,13 @@ def extras(add, remove, dry):
 TERMINALS = ("kitty", "foot", "alacritty", "wezterm", "ghostty", "konsole", "gnome-terminal", "xterm", "st")
 
 
-def choose_apps(config):
-    """Which apps follow the theme: { app: True/False } for every one dependencies.json knows."""
+# off in the bar's defaults (config.default.json) but ticked here unless your own config turns them off
+TICKED_HERE = ("cursor",)
+
+
+def choose_apps(config, own):
+    """Which apps follow the theme: { app: True/False } for every one dependencies.json knows.
+    own: the themeApps of your own config (not merged with the defaults)."""
     print(tr("They take the bar's colours when the theme changes (docs/reference/theme-apps.md).") + "\n")
     deps = parse(HERE / "dependencies.json").get("themeApps", {})
     apps = config.get("themeApps", {})
@@ -445,7 +450,7 @@ def choose_apps(config):
     for app, pkgs in deps.items():
         installed = not any(p in missing for p in pkgs)
         items.append((app, ", ".join(pkgs), "" if installed else tr("(not installed: choosing it installs it)")))
-        if installed and apps.get(app, True) is not False:
+        if installed and (apps.get(app, True) is not False or (app in TICKED_HERE and own.get(app) is not False)):
             on.append(app)
     # no terminal at all (a clean system): kitty, the one the bar and Hyprland's example config open
     if "kitty" in deps and "kitty" not in on and not any(shutil.which(x) for x in TERMINALS):
@@ -454,9 +459,9 @@ def choose_apps(config):
     return {app: app in chosen for app in deps}
 
 
-def step_look(config, access, chosen):
+def step_look(config, access, chosen, own):
     heading(2, tr("The apps that follow the theme"))
-    theme_apps = choose_apps(config)
+    theme_apps = choose_apps(config, own)
 
     print("\n" + (tr("%1 (the ⚙ pill switches them later too):", bold(tr("The theme"))) if "settings" in chosen
                   else bold(tr("The theme")) + ":"))
@@ -2747,7 +2752,7 @@ def apps_only(names, dry):
         print(tr("Not an app the theme reaches: %1. These are: %2", ', '.join(unknown), ', '.join(known)))
         return 2
     now = {app: theme_app_on(config, app) for app in known}
-    wanted = {**now, **{n: True for n in names}} if names else choose_apps(config)
+    wanted = {**now, **{n: True for n in names}} if names else choose_apps(config, own_theme_apps(text))
     new = with_theme_apps(text, {a: v for a, v in wanted.items() if v != now[a] or a in names})
     if new != text:
         print()
@@ -2935,7 +2940,7 @@ def main():
     services = step_services(config, chosen)
     fetch_pills(chosen + services, dry)     # a slim install: the chosen ones that aren't here yet
     extras = step_extras(config, chosen + services)
-    theme_apps, theme, lang, vim, hover = step_look(config, access, chosen)
+    theme_apps, theme, lang, vim, hover = step_look(config, access, chosen, own_theme_apps(text))
     text = step_config(text, config, chosen, theme_apps, theme, lang, vim, hover, access, dry, services, extras)
     config = configtext.merged(text)
     step_packages(config, chosen + services, dry, configtext.loads(text), access)
