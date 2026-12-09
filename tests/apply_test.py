@@ -111,6 +111,11 @@ def cursor_test():
         done, _ = run(home, {**dark, "cursorColor": "#123456"}, ["cursor"], **env)
         own = sorted(icons.glob("ostrobar-cursor-*"))
         check("cursor: cursorColor \"#123456\": that colour", own and pixels_of(own[0] / "cursors/left_ptr")[0] == 0xff123456)
+        done, _ = run(home, {**dark, "cursorColor": "#123456", "cursorOutline": "#000000"}, ["cursor"], **env)
+        dark_edge = sorted(icons.glob("ostrobar-cursor-*"))
+        px = pixels_of(dark_edge[0] / "cursors/left_ptr") if dark_edge else [0] * 6
+        check("cursor: cursorOutline \"#000000\": white → black, the body kept", done["cursor"] and px[:2] == [0xff123456, 0xff000000],
+              " ".join(f"{p:08x}" for p in px[:2]))
         light = {**dark, "colors": {**colors, "accent": "#8da101", "bg": "#fdf6e3"}}
         done, _ = run(home, light, ["cursor"], **env)
         again = sorted(icons.glob("ostrobar-cursor-*"))

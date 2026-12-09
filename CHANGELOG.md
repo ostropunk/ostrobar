@@ -7,7 +7,7 @@ What changed from one version to the next. The newest is first.
 - **The cursor can follow the theme**, opt-in (`themeApps` `"cursor": true`; the install helper
   ticks it, an existing config keeps its cursor until you turn it on): the bar colours an installed black-and-white
   cursor theme (Bibata-Modern-Classic if you have it, else Adwaita's) in the theme's colours, its body
-  in the accent (`cursorColor` names another: `"orange"`) and its outline in the text colour, Bibata's
+  in the accent (`cursorColor` names another: `"orange"`) and its outline in the text colour (`cursorOutline`: `"bg"` or `"#000000"` for a dark edge), Bibata's
   spinner in the theme's hues. A theme
   switch changes it at once. For the right one from login: `hl.env("XCURSOR_THEME",
   "ostrobar-cursor")` (and `HYPRCURSOR_THEME`) in `hyprland.lua`; `./install.sh --apps cursor` adds

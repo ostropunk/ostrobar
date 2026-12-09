@@ -784,7 +784,7 @@ def reload_snaps(args):
 
 # ── the cursor: an installed black-and-white cursor theme (Bibata-Modern-Classic, else Adwaita)
 # recoloured, its body in config.json's "cursorColor" (a colour of the theme, the accent unless set,
-# or #rrggbb) and its outline in the theme's text colour; a coloured part (Bibata's spinner) in the
+# or #rrggbb) and its outline in "cursorOutline" (the same kinds, the text colour unless set); a coloured part (Bibata's spinner) in the
 # theme's nearest hue. Made into icons/ostrobar-cursor-<colours> (one a theme, the
 # old ones tidied away), and icons/ostrobar-cursor, which inherits it: hyprland.lua's
 # XCURSOR_THEME names that one, so the cursor is right from login. A switch tells Hyprland
@@ -888,9 +888,11 @@ def cursor(args):
     if source is None:
         return False                        # no cursor theme to colour
     c = args["colors"]
-    want = args.get("cursorColor") or "accent"
-    fill = want if re.fullmatch(r"#[0-9a-fA-F]{6}", want) else c.get(want) or c.get("accent", "#888888")
-    line = c.get("text", "#ffffff")
+    def colour(key, default, fallback):     # a colour of the theme by name, or #rrggbb
+        want = args.get(key) or default
+        return want if re.fullmatch(r"#[0-9a-fA-F]{6}", want) else c.get(want) or c.get(default, fallback)
+    fill = colour("cursorColor", "accent", "#888888")
+    line = colour("cursorOutline", "text", "#ffffff")
     made = ICONS / f"{CURSOR}-{abs(hash_of(f'{source}|{fill}|{line}|' + json.dumps(c, sort_keys=True))):x}"
     changed = False
     if not (made / "index.theme").exists():

@@ -67,8 +67,9 @@
     // buddy!" in the bar's language; "": none; any other text: that one.
     "loginScreen": {},
     // the cursor's colour (themeApps "cursor"): a colour of the theme ("accent", "orange", "red" …) or
-    // "#rrggbb"; its outline is the theme's text colour
+    // "#rrggbb"; cursorOutline: its outline, the same kinds ("bg" a dark one in a dark theme)
     "cursorColor": "accent",
+    "cursorOutline": "text",
     // true: h / j / k / l move as ← / ↓ / ↑ / → too, on the bar and in the cards (not while typing in a
     // field). Also in the ⚙ settings card.
     "keyboardVim": false,
