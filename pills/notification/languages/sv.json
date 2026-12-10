@@ -25,7 +25,10 @@
         "now": "nu",
         "min": "{mins} min",
         "do_not_disturb_2": "stör ej",
-        "the_notifications_kept_in_the_bell": "aviseringarna som sparas i klockkortet (deras historik)"
+        "the_notifications_kept_in_the_bell": "aviseringarna som sparas i klockkortet (deras historik)",
+        "config.about": "aviseringstjänsten: klockan, historiken och popup-rutorna.",
+        "config.gives": "Aviseringar dyker upp i skärmens hörn (eller varje ström på sin plats); stör ej håller dem tysta. Listan över tidigare behöver klockan.",
+        "config.extra.notification.dnd": "Reglerna kan slå på och av stör ej."
     },
     "from": {
         "notification_from": "139f79d7",
@@ -43,6 +46,9 @@
         "now": "0aa8e985",
         "min": "88ded69e",
         "do_not_disturb_2": "0fb4a7f3",
-        "the_notifications_kept_in_the_bell": "0402adc6"
+        "the_notifications_kept_in_the_bell": "0402adc6",
+        "config.about": "4b384cc0",
+        "config.gives": "24464e34",
+        "config.extra.notification.dnd": "6a9e3d1f"
     }
 }

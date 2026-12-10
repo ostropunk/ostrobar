@@ -91,7 +91,10 @@
         "compass_spoken.s": "fra sør",
         "compass_spoken.sw": "fra sørvest",
         "compass_spoken.w": "fra vest",
-        "compass_spoken.nw": "fra nordvest"
+        "compass_spoken.nw": "fra nordvest",
+        "config.about": "værmeldingen, fra en tjeneste som ikke trenger konto eller nøkkel (scripts/weather.py).",
+        "config.gives": "Været for reglene (en regel ved regn eller snø), hentet bare når de spør.",
+        "config.extra.weather.now": "Reglene kan følge været og varselet, og kalenderen viser hver dags vær."
     },
     "from": {
         "a_contact_enter_none_the_bar": "aee0b716",
@@ -178,6 +181,9 @@
         "wind": "bca5384a",
         "your_place_a_name_to_search": "04ceece3",
         "your_place_in_the_keyring": "7b2d6fd7",
-        "your_place_now": "0d42c301"
+        "your_place_now": "0d42c301",
+        "config.about": "c464f7e2",
+        "config.gives": "65b4dafe",
+        "config.extra.weather.now": "c7e8cba9"
     }
 }

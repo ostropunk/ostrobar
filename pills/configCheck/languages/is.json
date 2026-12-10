@@ -7,7 +7,8 @@
         "open_your_config": "Opna stillingaskrána þína",
         "restore_the_last_version_that_worked": "Endurheimta síðustu útgáfu sem virkaði",
         "sure_click_again": "Viss? Smelltu aftur",
-        "reset_to_defaults": "Endurstilla á sjálfgefið"
+        "reset_to_defaults": "Endurstilla á sjálfgefið",
+        "config.about": "⚠-kassi hleðsluathugunarinnar."
     },
     "from": {
         "config_problems": "4cb6fcca",
@@ -16,6 +17,7 @@
         "open_your_config": "ba4b0b1c",
         "restore_the_last_version_that_worked": "cdd2454f",
         "sure_click_again": "163a02cf",
-        "reset_to_defaults": "558e1a03"
+        "reset_to_defaults": "558e1a03",
+        "config.about": "307286fb"
     }
 }

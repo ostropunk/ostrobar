@@ -240,7 +240,8 @@
         "start.center": "il centro",
         "start.right": "l'estremità destra",
         "mode.light": "chiaro",
-        "mode.dark": "scuro"
+        "mode.dark": "scuro",
+        "config.about": "il tema e la lingua della barra, scelti da una scheda; scritti in config.json."
     },
     "from": {
         "settings": "1dfb6701",
@@ -482,6 +483,7 @@
         "start.center": "05be7e33",
         "start.right": "cea665f9",
         "mode.light": "8bec54ef",
-        "mode.dark": "016608ab"
+        "mode.dark": "016608ab",
+        "config.about": "1c5c6aea"
     }
 }

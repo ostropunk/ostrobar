@@ -12,7 +12,8 @@
         "connected": "yhdistetty",
         "not_connected": "ei yhdistetty",
         "disconnect": "katkaise",
-        "connect": "yhdistä"
+        "connect": "yhdistä",
+        "config.about": "Bluetooth-laitteet."
     },
     "from": {
         "bluetooth": "58bdc07c",
@@ -26,6 +27,7 @@
         "connected": "d366b990",
         "not_connected": "4202d26c",
         "disconnect": "df96e053",
-        "connect": "fe907aa1"
+        "connect": "fe907aa1",
+        "config.about": "95ba299f"
     }
 }

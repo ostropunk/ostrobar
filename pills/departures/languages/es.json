@@ -112,7 +112,10 @@
         "which_provider_a_number_enter_keep": "Qué servicio (un número, Intro = mantener el marcado)",
         "your_config_has_these_already": "Tu configuración ya los tiene.",
         "leave_at": "salida a las {time}",
-        "arrive_by": "llegada antes de las {time}"
+        "arrive_by": "llegada antes de las {time}",
+        "config.about": "un panel de salidas y planificador de viajes para tu parada, de un proveedor de transporte público.",
+        "config.gives": "Cuándo salir para llegar a tiempo a un evento en transporte público.",
+        "config.extra.departures.trip": "Los lugares de otras píldoras se pueden planear como un viaje (Enviar a → Planear un viaje), y el calendario sabe cuándo salir en transporte público."
     },
     "from": {
         "all": "9a9877c8",
@@ -208,6 +211,9 @@
         "your_home_stop_2": "edab5ce3",
         "your_home_stop_a_name_to": "b176e28b",
         "your_home_stop_a_name_to_2": "6312cc0b",
-        "your_home_stop_now": "7a734864"
+        "your_home_stop_now": "7a734864",
+        "config.about": "f7aa4de8",
+        "config.gives": "72ee75fc",
+        "config.extra.departures.trip": "2b78812f"
     }
 }

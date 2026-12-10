@@ -3,11 +3,13 @@
     "text": {
         "workspace": "Espacio de trabajo {short_name}",
         "needs_attention": "requiere atención",
-        "shown": "visible"
+        "shown": "visible",
+        "config.about": "Los espacios de trabajo de Hyprland, un botón cada uno."
     },
     "from": {
         "workspace": "6b392be4",
         "needs_attention": "49acc06e",
-        "shown": "1f0abee8"
+        "shown": "1f0abee8",
+        "config.about": "92f0b128"
     }
 }

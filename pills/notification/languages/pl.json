@@ -28,7 +28,10 @@
         "now": "teraz",
         "min": "{mins} min",
         "do_not_disturb_2": "nie przeszkadzać",
-        "the_notifications_kept_in_the_bell": "powiadomienia przechowywane w karcie dzwonka (ich historia)"
+        "the_notifications_kept_in_the_bell": "powiadomienia przechowywane w karcie dzwonka (ich historia)",
+        "config.about": "demon powiadomień: dzwonek, historia i dymki.",
+        "config.gives": "Powiadomienia pojawiają się w rogu ekranu (lub każdy strumień w swoim miejscu); Nie przeszkadzać je wycisza. Lista wcześniejszych wymaga dzwonka.",
+        "config.extra.notification.dnd": "Reguły mogą włączać i wyłączać Nie przeszkadzać."
     },
     "from": {
         "notification_from": "139f79d7",
@@ -46,6 +49,9 @@
         "now": "0aa8e985",
         "min": "88ded69e",
         "do_not_disturb_2": "0fb4a7f3",
-        "the_notifications_kept_in_the_bell": "0402adc6"
+        "the_notifications_kept_in_the_bell": "0402adc6",
+        "config.about": "4b384cc0",
+        "config.gives": "24464e34",
+        "config.extra.notification.dnd": "6a9e3d1f"
     }
 }

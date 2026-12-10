@@ -26,7 +26,8 @@
         "category.emoji": "Emoji",
         "category.symbols": "Tákn",
         "category.kaomoji": "Kaomoji",
-        "category.clipboard": "Klippiborð"
+        "category.clipboard": "Klippiborð",
+        "config.about": "forrit, reikningur, vefsíður, vefleit, emoji og tákn, saga klippiborðsins."
     },
     "from": {
         "apps_maths_or_a_website": "fd18b6c6",
@@ -54,6 +55,7 @@
         "search_the_web": "f416ba20",
         "shift_del_removes": "32958782",
         "tab_switches": "a6b94546",
-        "which_apps_you_start_how_often": "2ed93f17"
+        "which_apps_you_start_how_often": "2ed93f17",
+        "config.about": "df81bee6"
     }
 }

@@ -1,9 +1,11 @@
 // The cava pill's text in Svenska. Missing or "": the English (en.json). "from": devtools/lang-check.py.
 {
     "text": {
-        "audio_bars": "Ljudstaplar"
+        "audio_bars": "Ljudstaplar",
+        "config.about": "ljudstaplar i temats färger medan något spelas (dolda annars)."
     },
     "from": {
-        "audio_bars": "5c93d009"
+        "audio_bars": "5c93d009",
+        "config.about": "833901e1"
     }
 }

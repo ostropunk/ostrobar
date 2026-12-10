@@ -1,9 +1,11 @@
 // The windowTitle pill's text in Français. Missing or "": the English (en.json). "from": devtools/lang-check.py.
 {
     "text": {
-        "window_title": "Titre de la fenêtre"
+        "window_title": "Titre de la fenêtre",
+        "config.about": "le titre de la fenêtre active."
     },
     "from": {
-        "window_title": "2152ebeb"
+        "window_title": "2152ebeb",
+        "config.about": "fac17d5f"
     }
 }

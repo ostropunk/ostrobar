@@ -7,6 +7,7 @@
         "action.suspend": "suspend",
         "action.hibernate": "hibernate",
         "action.reboot": "reboot",
-        "action.shutdown": "shutdown"
+        "action.shutdown": "shutdown",
+        "config.about": "lock (hyprlock), suspend, hibernate, reboot, shut down."
     }
 }

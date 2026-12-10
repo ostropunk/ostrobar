@@ -75,7 +75,9 @@
         "dry_run_not_kept": "(prøvekjøring: ikke lagret)",
         "the_secret_service_didn_t_take": "Secret Service tok ikke imot den: {strip}",
         "kept_the_capture_pill_streams_to": "Lagret. Opptakspillen strømmer til {server} (Super+Alt+L, eller Gå live i kortet).",
-        "cant_save_in": "Kan ikke lagre i {folder}: gi opptakspillen en annen {setting} i config.json"
+        "cant_save_in": "Kan ikke lagre i {folder}: gi opptakspillen en annen {setting} i config.json",
+        "config.about": "skjermbilder (et område, et vindu, skjermen) og skjermopptak.",
+        "config.gives": "Skjermbilder, opptak og reprise med tast (ipc call capture …)."
     },
     "from": {
         "replay_buffer_on": "fd7a3eea",
@@ -149,6 +151,8 @@
         "dry_run_not_kept": "9647f868",
         "the_secret_service_didn_t_take": "16d9588a",
         "kept_the_capture_pill_streams_to": "1dc7d708",
-        "cant_save_in": "3502c664"
+        "cant_save_in": "3502c664",
+        "config.about": "ffca3c46",
+        "config.gives": "f1b7ad10"
     }
 }

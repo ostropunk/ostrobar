@@ -1,0 +1,9 @@
+// The tray pill's text in Polski. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "config.about": "zasobnik systemowy, przycisk na ikonę."
+    },
+    "from": {
+        "config.about": "0989c9f1"
+    }
+}

@@ -46,7 +46,10 @@
         "timer_finished": "Temporizador terminado",
         "timer_is_done": "O temporizador de {duration} terminou",
         "shift.more": "mais",
-        "shift.less": "menos"
+        "shift.less": "menos",
+        "config.about": "a hora; clique: temporizador e alarmes.",
+        "config.gives": "Alarmes: um evento enviado para Alarme, ou ipc call alarm add 07:30; tocam com uma notificação.",
+        "config.extra.clock.alarm": "Os eventos de outras pílulas podem ter um alarme (Enviar para → Alarme)."
     },
     "from": {
         "1_alarm": "b697655c",
@@ -94,6 +97,9 @@
         "timer_is_done": "79901bdf",
         "today": "619b44a6",
         "tomorrow": "9586e67b",
-        "wake_up": "952cc9d0"
+        "wake_up": "952cc9d0",
+        "config.about": "e16577d1",
+        "config.gives": "0f74dc59",
+        "config.extra.clock.alarm": "e77574a8"
     }
 }

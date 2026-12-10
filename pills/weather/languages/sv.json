@@ -91,7 +91,10 @@
         "compass_spoken.s": "från söder",
         "compass_spoken.sw": "från sydväst",
         "compass_spoken.w": "från väster",
-        "compass_spoken.nw": "från nordväst"
+        "compass_spoken.nw": "från nordväst",
+        "config.about": "prognosen, från en tjänst som inte behöver konto eller nyckel (scripts/weather.py).",
+        "config.gives": "Vädret för reglerna (en regel vid regn eller snö), hämtat bara när de frågar.",
+        "config.extra.weather.now": "Reglerna kan följa vädret och prognosen, och kalendern visar varje dags väder."
     },
     "from": {
         "a_contact_enter_none_the_bar": "aee0b716",
@@ -178,6 +181,9 @@
         "wind": "bca5384a",
         "your_place_a_name_to_search": "04ceece3",
         "your_place_in_the_keyring": "7b2d6fd7",
-        "your_place_now": "0d42c301"
+        "your_place_now": "0d42c301",
+        "config.about": "c464f7e2",
+        "config.gives": "65b4dafe",
+        "config.extra.weather.now": "c7e8cba9"
     }
 }

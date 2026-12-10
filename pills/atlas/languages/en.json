@@ -60,6 +60,11 @@
         "geo_links_back_to": "geo: links: back to {before}.",
         "geo_links_open_in_the_map_2": "geo: links open in the map",
         "not_set_up_yet": "not set up yet",
-        "the_map_geo_links_and_where": "The map: geo: links, and where am I."
+        "the_map_geo_links_and_where": "The map: geo: links, and where am I.",
+        "config.about": "a map of OpenStreetMap, search, routes by car, bike, on foot and by public transport; places sent on and shown.",
+        "config.gives": "When to leave on foot, by bike or by car to be at an event in time.",
+        "config.extra.atlas.show": "Places from other pills open on the map (Send to → Map), and the calendar learns when to leave home for an event.",
+        "config.extra.atlas.route": "Trips planned in departures can be drawn on the map.",
+        "config.extra.atlas.scheme": "The rules can make the map light or dark."
     }
 }

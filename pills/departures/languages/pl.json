@@ -118,7 +118,10 @@
         "which_provider_a_number_enter_keep": "Która usługa (numer, Enter = zostaw zaznaczoną)",
         "your_config_has_these_already": "Twoja konfiguracja już je ma.",
         "leave_at": "odjazd o {time}",
-        "arrive_by": "przyjazd do {time}"
+        "arrive_by": "przyjazd do {time}",
+        "config.about": "tablica odjazdów i planer podróży dla twojego przystanku, od dostawcy transportu publicznego.",
+        "config.gives": "Kiedy wyjść, by zdążyć na wydarzenie komunikacją miejską.",
+        "config.extra.departures.trip": "Miejsca z innych pigułek można zaplanować jako podróż (Wyślij do → Zaplanuj podróż), a kalendarz wie, kiedy wyjść, by zdążyć komunikacją."
     },
     "from": {
         "all": "9a9877c8",
@@ -214,6 +217,9 @@
         "your_home_stop_2": "edab5ce3",
         "your_home_stop_a_name_to": "b176e28b",
         "your_home_stop_a_name_to_2": "6312cc0b",
-        "your_home_stop_now": "7a734864"
+        "your_home_stop_now": "7a734864",
+        "config.about": "f7aa4de8",
+        "config.gives": "72ee75fc",
+        "config.extra.departures.trip": "2b78812f"
     }
 }

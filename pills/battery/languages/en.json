@@ -26,6 +26,8 @@
             "one": "{count} watt",
             "other": "{count} watts"
         },
-        "power_profile": "Power profile"
+        "power_profile": "Power profile",
+        "config.about": "the laptop's battery, shown only on a computer that has one.",
+        "config.gives": "A notification when the battery runs low."
     }
 }

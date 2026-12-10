@@ -91,6 +91,9 @@
         "compass_spoken.s": "from the south",
         "compass_spoken.sw": "from the southwest",
         "compass_spoken.w": "from the west",
-        "compass_spoken.nw": "from the northwest"
+        "compass_spoken.nw": "from the northwest",
+        "config.about": "the forecast, from a service that needs no account or key (scripts/weather.py).",
+        "config.gives": "The weather for the rules (a rule by rain or snow), fetched only when they ask.",
+        "config.extra.weather.now": "The rules can follow the weather and the forecast, and the calendar shows each day's weather."
     }
 }

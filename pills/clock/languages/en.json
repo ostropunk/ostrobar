@@ -46,6 +46,9 @@
         "timer_finished": "Timer finished",
         "timer_is_done": "{duration} timer is done",
         "shift.more": "more",
-        "shift.less": "less"
+        "shift.less": "less",
+        "config.about": "the time; click: countdown timer and alarms.",
+        "config.gives": "Alarms: an event sent to Alarm, or ipc call alarm add 07:30; they ring with a notification.",
+        "config.extra.clock.alarm": "Events from other pills can get an alarm (Send to → Alarm)."
     }
 }

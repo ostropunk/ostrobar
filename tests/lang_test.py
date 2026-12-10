@@ -80,6 +80,12 @@ check("lang.py say: a pill's key, with a number", got == "3 uppdateringar", got)
 got = run(["python3", "-I", str(HERE / "elements/scripts/lang.py"), "say", "lockKey.install.need_sudo"], env).stdout.strip()
 check("lang.py say: lockKey's install text", got == "kör det med sudo", got)
 
+# a pill's Config.json words (its service's "gives"): its languages/<code>.json config.*, else the English
+code = (f"import sys; sys.path.insert(0, {str(HERE / 'elements/scripts')!r})\n"
+        "import lang; print(lang.pill_config_text('clock', 'gives', 'X')); print(lang.pill_config_text('clock', 'extra.none', 'English'))")
+got = run(["python3", "-I", "-c", code], env).stdout.splitlines()
+check("a pill's Config.json words in the language, else as given", got[:1] and got[0].startswith("Larm:") and got[1:] == ["English"], got)
+
 # no script reads the language files' text by itself, and no old two-language t("en", "sv") calls
 own = []
 for p in list(HERE.glob("pills/**/*.py")) + list(HERE.glob("elements/scripts/*.py")) + list(HERE.glob("commands/*.py")):

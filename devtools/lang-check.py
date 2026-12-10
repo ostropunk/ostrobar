@@ -64,24 +64,6 @@ def main():
         literals.update(unescape(m) for m in re.findall(STRING, src))
         literals.update(unescape(m) for m in re.findall(r"'((?:[^'\\\n]|\\.)*)'", src))
 
-    # the pills' descriptions in the install helper (their <Name>Config.json comment): looked up as they are
-    sys.path.insert(0, os.path.join(ROOT, "commands"))
-    import install
-    for name in install.pill_names():
-        d = install.describe(name, translate=False)
-        if d:
-            called.add(d)
-            literals.add(d)
-        # and what it gives as a service ("service": { "gives" }: the installer, ⚙)
-        g = (needs.pill_config(name).get("service") or {}).get("gives")
-        if g:
-            called.add(g)
-            literals.add(g)
-        # and its extras, each a sentence ("extras": { "weather.now": "…" }: the installer, ⚙)
-        for e in (needs.pill_config(name).get("extras") or {}).values():
-            called.add(e)
-            literals.add(e)
-
     literals |= called                  # a call is a use (install.sh's quotes inside $(T …) pair up oddly for the scan above)
     # a key ("mail.card.title", or the start of one put together) is no English text: check_keys has those
     called = {c for c in called if not re.fullmatch(r"[a-z][A-Za-z0-9]*\.[A-Za-z0-9_.]*", c)}
@@ -197,6 +179,25 @@ def key_uses():
     return used, starts, named
 
 
+def config_texts(pill):
+    """a pill's words in its <Name>Config.json, as config.* keys: "about" (its comment's first sentence,
+    the installer's line), "gives" (its service), "extra.<name>" (its extras). L.pillConfig reads them."""
+    sys.path.insert(0, os.path.join(ROOT, "commands"))
+    import install
+    out = {}
+    if pill not in install.pill_names():         # (the examples: the installer doesn't offer them)
+        return out
+    about = install.describe(pill, translate=False)
+    if about:
+        out["config.about"] = about
+    conf = needs.pill_config(pill)
+    if (conf.get("service") or {}).get("gives"):
+        out["config.gives"] = conf["service"]["gives"]
+    for x, said in (conf.get("extras") or {}).items():
+        out["config.extra." + x] = said
+    return out
+
+
 def check_keys(only, confirm):
     """The keyed text of each pill and the bar: what the code asks for is in en.json, what en.json
     has is asked for, every language has it all, and was translated from the English there now
@@ -221,8 +222,13 @@ def check_keys(only, confirm):
         asked = used.get(ns, set())
         put_together = starts.get(ns, set())
         lacking = sorted(asked - set(en))
-        unused = sorted(k for k in en if k not in asked and k not in named.get(ns, set())
+        config = config_texts(ns) if ns != "bar" else {}
+        unused = sorted(k for k in en if k not in asked and k not in named.get(ns, set()) and k not in config
                         and not any(k.startswith(s) for s in put_together))
+        for k, english in config.items():       # the <Name>Config.json words: en.json says them as they are
+            if en.get(k) != english:
+                print(f"{where}/en.json: {k} isn't as in its Config.json: {json.dumps(english, ensure_ascii=False)[:90]}")
+                fault = True
         if lacking:
             print(f"{where}/en.json lacks what the code asks for: " + ", ".join(f"{ns}.{k}" for k in lacking))
             fault = True

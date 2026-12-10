@@ -61,7 +61,10 @@
         "the_phone_pill_isn_t_on": "(Die Handy-Pille ist nicht auf der Leiste und läuft auch nicht als Hintergrunddienst, also wird nichts in config.json geschrieben; ./install.sh setzt sie drauf.)",
         "config_json_names_the_device_which": "config.json nennt das Gerät {setting}, das nicht (mehr) gekoppelt ist.",
         "the_phone": "Das Handy: {label}",
-        "config_json_names_it_with_only": "(config.json nennt es; mit nur einem gekoppelten Handy ist das nicht nötig, schadet aber nicht.)"
+        "config_json_names_it_with_only": "(config.json nennt es; mit nur einem gekoppelten Handy ist das nicht nötig, schadet aber nicht.)",
+        "config.about": "das Handy über KDE Connect: Akku, klingeln lassen, Dateien oder die Zwischenablage senden, seine SMS.",
+        "config.gives": "Was an dein Handy geschickt wird (Senden an → Handy), und ein klingelnder Wecker darauf.",
+        "config.extra.phone.send": "Orte, Links, Text und Termine lassen sich an dein Handy senden (Senden an → Handy), und Wecker können auch dort klingeln."
     },
     "from": {
         "phone": "36e20458",
@@ -124,6 +127,9 @@
         "the_phone_pill_isn_t_on": "e33abfd5",
         "config_json_names_the_device_which": "878f65b9",
         "the_phone": "6f28903c",
-        "config_json_names_it_with_only": "4b5e5fe5"
+        "config_json_names_it_with_only": "4b5e5fe5",
+        "config.about": "da518a57",
+        "config.gives": "b03fdc8d",
+        "config.extra.phone.send": "a9f2e9b7"
     }
 }

@@ -1,0 +1,9 @@
+// The tray pill's text in 日本語. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "config.about": "システムトレイ、アイコンごとに 1 ボタン。"
+    },
+    "from": {
+        "config.about": "0989c9f1"
+    }
+}

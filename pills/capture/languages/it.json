@@ -75,7 +75,9 @@
         "dry_run_not_kept": "(prova: non salvato)",
         "the_secret_service_didn_t_take": "Il Secret Service non l’ha accettato: {strip}",
         "kept_the_capture_pill_streams_to": "Salvato. La pillola di cattura trasmette a {server} (Super+Alt+L, o Vai in diretta nella sua scheda).",
-        "cant_save_in": "Impossibile salvare in {folder}: dai alla pillola di cattura un altro {setting} in config.json"
+        "cant_save_in": "Impossibile salvare in {folder}: dai alla pillola di cattura un altro {setting} in config.json",
+        "config.about": "screenshot (un’area, una finestra, lo schermo) e registrazioni dello schermo.",
+        "config.gives": "Screenshot, registrazioni e replay con un tasto (ipc call capture …)."
     },
     "from": {
         "replay_buffer_on": "fd7a3eea",
@@ -149,6 +151,8 @@
         "dry_run_not_kept": "9647f868",
         "the_secret_service_didn_t_take": "16d9588a",
         "kept_the_capture_pill_streams_to": "1dc7d708",
-        "cant_save_in": "3502c664"
+        "cant_save_in": "3502c664",
+        "config.about": "ffca3c46",
+        "config.gives": "f1b7ad10"
     }
 }

@@ -76,6 +76,8 @@ Bar.qml                   one per monitor: three rows of boxes from config.json
 
 They're in `elements/`, with the small shared parts, and a pill uses them with
 `import qs.elements`. Text goes through `L.t("<pill>.<key>")`, from the pill's own `languages/` ([languages](../../languages/README.md));
+another pill's `<Name>Config.json` words (its installer line, `"gives"`, extras) through
+`L.pillConfig(pill, "gives", english)`;
 colours, icons and sizes come from `Theme`.
 
 ## Boxes: `PillBox`

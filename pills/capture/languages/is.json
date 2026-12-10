@@ -75,7 +75,9 @@
         "dry_run_not_kept": "(prufukeyrsla: ekki geymt)",
         "the_secret_service_didn_t_take": "Secret Service tók ekki við því: {strip}",
         "kept_the_capture_pill_streams_to": "Geymt. Upptökupillan streymir til {server} (Super+Alt+L, eða Fara í beina útsendingu í spjaldinu).",
-        "cant_save_in": "Ekki hægt að vista í {folder}: gefðu upptökupillunni annað {setting} í config.json"
+        "cant_save_in": "Ekki hægt að vista í {folder}: gefðu upptökupillunni annað {setting} í config.json",
+        "config.about": "skjámyndir (svæði, gluggi, skjárinn) og skjáupptökur.",
+        "config.gives": "Skjámyndir, upptökur og endurspilun með lykli (ipc call capture …)."
     },
     "from": {
         "replay_buffer_on": "fd7a3eea",
@@ -149,6 +151,8 @@
         "dry_run_not_kept": "9647f868",
         "the_secret_service_didn_t_take": "16d9588a",
         "kept_the_capture_pill_streams_to": "1dc7d708",
-        "cant_save_in": "3502c664"
+        "cant_save_in": "3502c664",
+        "config.about": "ffca3c46",
+        "config.gives": "f1b7ad10"
     }
 }

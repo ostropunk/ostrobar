@@ -3,11 +3,17 @@
     "text": {
         "brightness": "Jasność",
         "screen": "Ekran",
-        "keyboard": "Klawiatura"
+        "keyboard": "Klawiatura",
+        "config.about": "jasność ekranu i podświetlenie klawiatury, widoczne tylko tam, gdzie są (laptop).",
+        "config.gives": "Jasność ekranu klawiszem, jej poziom pokazany na ekranie.",
+        "config.extra.brightness.screen": "Reguły mogą przyciemnić lub rozjaśnić ekran."
     },
     "from": {
         "brightness": "86a985df",
         "screen": "5d8af054",
-        "keyboard": "721156df"
+        "keyboard": "721156df",
+        "config.about": "7c8903e3",
+        "config.gives": "5312d070",
+        "config.extra.brightness.screen": "6d32243a"
     }
 }

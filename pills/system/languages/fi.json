@@ -8,7 +8,8 @@
         "gigabytes": "{mem} gigatavua",
         "megabytes": "{value} megatavua",
         "reading": "luetaan…",
-        "this_bar_ram_cpu": "tämä palkki: {value} RAM · {bar_cpu} CPU"
+        "this_bar_ram_cpu": "tämä palkki: {value} RAM · {bar_cpu} CPU",
+        "config.about": "CPU ja RAM palkissa; osoitin päällä: kaaviot, käyttö ytimittäin, lämpötilat, GPU, raskaimmat prosessit, palkin oma käyttö."
     },
     "from": {
         "system": "e2038e83",
@@ -18,6 +19,7 @@
         "gigabytes": "7dcd9aa5",
         "megabytes": "41b3b255",
         "reading": "53b1c03b",
-        "this_bar_ram_cpu": "77431f97"
+        "this_bar_ram_cpu": "77431f97",
+        "config.about": "e7f93324"
     }
 }

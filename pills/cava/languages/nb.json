@@ -1,9 +1,11 @@
 // The cava pill's text in Norsk bokmål. Missing or "": the English (en.json). "from": devtools/lang-check.py.
 {
     "text": {
-        "audio_bars": "Lydsøyler"
+        "audio_bars": "Lydsøyler",
+        "config.about": "lydsøyler i temaets farger mens noe spilles (skjult ellers)."
     },
     "from": {
-        "audio_bars": "5c93d009"
+        "audio_bars": "5c93d009",
+        "config.about": "833901e1"
     }
 }

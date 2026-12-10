@@ -112,6 +112,9 @@
         "which_provider_a_number_enter_keep": "Which provider (a number, Enter = keep the marked one)",
         "your_config_has_these_already": "Your config has these already.",
         "leave_at": "leave at {time}",
-        "arrive_by": "arrive by {time}"
+        "arrive_by": "arrive by {time}",
+        "config.about": "a departure board and trip planner for your stop, from a public-transport provider.",
+        "config.gives": "When to leave by public transport to be at an event in time.",
+        "config.extra.departures.trip": "Places from other pills can be planned as a trip (Send to → Plan a trip), and the calendar learns when to leave by public transport."
     }
 }

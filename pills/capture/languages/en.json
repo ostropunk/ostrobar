@@ -75,6 +75,8 @@
         "dry_run_not_kept": "(dry run: not kept)",
         "the_secret_service_didn_t_take": "The Secret Service didn't take it: {strip}",
         "kept_the_capture_pill_streams_to": "Kept. The capture pill streams to {server} (Super+Alt+L, or Go live in its card).",
-        "cant_save_in": "Can't save in {folder}: give the capture pill another {setting} in config.json"
+        "cant_save_in": "Can't save in {folder}: give the capture pill another {setting} in config.json",
+        "config.about": "screenshots (an area, a window, the screen) and screen recordings.",
+        "config.gives": "Screenshots, recordings and replays by key (ipc call capture …)."
     }
 }

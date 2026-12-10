@@ -112,7 +112,10 @@
         "which_provider_a_number_enter_keep": "Mikä palvelu (numero, Enter = pidä merkitty)",
         "your_config_has_these_already": "Asetuksissasi on nämä jo.",
         "leave_at": "lähtö {time}",
-        "arrive_by": "perillä viimeistään {time}"
+        "arrive_by": "perillä viimeistään {time}",
+        "config.about": "lähtötaulu ja reittisuunnittelija pysäkillesi joukkoliikenteen palvelusta.",
+        "config.gives": "Milloin lähteä ehtiäkseen tapahtumaan joukkoliikenteellä.",
+        "config.extra.departures.trip": "Muiden pillereiden paikkoihin voi suunnitella matkan (Lähetä → Suunnittele matka), ja kalenteri saa tietää, milloin lähteä joukkoliikenteellä."
     },
     "from": {
         "all": "9a9877c8",
@@ -208,6 +211,9 @@
         "your_home_stop_2": "edab5ce3",
         "your_home_stop_a_name_to": "b176e28b",
         "your_home_stop_a_name_to_2": "6312cc0b",
-        "your_home_stop_now": "7a734864"
+        "your_home_stop_now": "7a734864",
+        "config.about": "f7aa4de8",
+        "config.gives": "72ee75fc",
+        "config.extra.departures.trip": "2b78812f"
     }
 }

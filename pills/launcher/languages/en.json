@@ -26,6 +26,7 @@
         "category.emoji": "Emoji",
         "category.symbols": "Symbols",
         "category.kaomoji": "Kaomoji",
-        "category.clipboard": "Clipboard"
+        "category.clipboard": "Clipboard",
+        "config.about": "apps, maths, websites, web search, emoji and symbols, the clipboard history."
     }
 }

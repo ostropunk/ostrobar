@@ -17,7 +17,7 @@
    "tiles",
    "zoom"
   ],
-  "kB": 170,
+  "kB": 180,
   "setup": "scripts/setup.py",
   "service": {
    "backends": [
@@ -92,7 +92,7 @@
    "defaultCalendar",
    "travelBy"
   ],
-  "kB": 370,
+  "kB": 380,
   "setup": "scripts/setup.py",
   "service": {
    "backends": [
@@ -161,7 +161,7 @@
   "settings": [
    "ringElsewhere"
   ],
-  "kB": 110,
+  "kB": 120,
   "service": {
    "backends": [
     "Alarm"
@@ -195,7 +195,7 @@
    "provider",
    "stop"
   ],
-  "kB": 260,
+  "kB": 270,
   "setup": "scripts/setup.py",
   "service": {
    "backends": [
@@ -235,7 +235,7 @@
    "browser",
    "search"
   ],
-  "kB": 90
+  "kB": 100
  },
  "lockKey": {
   "description": "Num Lock or Caps Lock, as a small square: \"1\" for Num Lock, \"a\" / \"A\" for Caps Lock; while on it takes the focused colour with a tiny lock in its corner. For both, use two in one box: `{ \"lockKeys\": [{ \"lockKey\": { \"key\": \"num\" } }, { \"lockKey\": { \"key\": \"caps\" } }] }`.",
@@ -262,7 +262,7 @@
   "settings": [
    "client"
   ],
-  "kB": 290,
+  "kB": 300,
   "setup": "scripts/setup.py",
   "service": {
    "backends": [
@@ -284,7 +284,7 @@
    "mpd-mpris"
   ],
   "settings": [],
-  "kB": 60
+  "kB": 70
  },
  "musicClient": {
   "description": "Shows or hides your music client on a special workspace of its own. While nothing's there, a click starts it there (no window rule needed). Hide the workspace in the workspaces pill too (`hidden`).",
@@ -324,7 +324,7 @@
    "popupSeconds",
    "streams"
   ],
-  "kB": 100,
+  "kB": 110,
   "service": {
    "backends": [
     "Notifs"
@@ -350,7 +350,7 @@
   "settings": [
    "device"
   ],
-  "kB": 150,
+  "kB": 160,
   "setup": "scripts/setup.py",
   "service": {
    "backends": [
@@ -401,7 +401,7 @@
    "hyprland"
   ],
   "settings": [],
-  "kB": 10,
+  "kB": 20,
   "extras": {
    "signal.notices": "Signal's messages are left out of the notification list while the Signal pill is on the bar; their popups still show."
   }

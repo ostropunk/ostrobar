@@ -60,7 +60,12 @@
         "geo_links_back_to": "Linki geo:: z powrotem do {before}.",
         "geo_links_open_in_the_map_2": "Linki geo: otwierają się w mapie",
         "not_set_up_yet": "jeszcze nie skonfigurowany",
-        "the_map_geo_links_and_where": "Mapa: linki geo: i gdzie jestem."
+        "the_map_geo_links_and_where": "Mapa: linki geo: i gdzie jestem.",
+        "config.about": "mapa z OpenStreetMap, wyszukiwanie, trasy samochodem, rowerem, pieszo i transportem publicznym; miejsca przesyłane dalej i pokazywane.",
+        "config.gives": "Kiedy wyjść, by zdążyć na wydarzenie pieszo, rowerem lub samochodem.",
+        "config.extra.atlas.show": "Miejsca z innych pigułek otwierają się na mapie (Wyślij do → Mapa), a kalendarz wie, kiedy wyjść z domu na wydarzenie.",
+        "config.extra.atlas.route": "Podróże zaplanowane w odjazdach można narysować na mapie.",
+        "config.extra.atlas.scheme": "Reguły mogą ustawić mapę jasną lub ciemną."
     },
     "from": {
         "add_it": "afd53dbe",
@@ -122,6 +127,11 @@
         "where_am_i_this_computer_has": "646f41c4",
         "where_you_are": "814205b8",
         "your_home": "ad94f8e6",
-        "your_place": "4eaa9002"
+        "your_place": "4eaa9002",
+        "config.about": "c016b7f7",
+        "config.gives": "e83eb9b4",
+        "config.extra.atlas.show": "3ca90057",
+        "config.extra.atlas.route": "19e2fadd",
+        "config.extra.atlas.scheme": "9e41cc1f"
     }
 }

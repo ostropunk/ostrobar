@@ -61,7 +61,10 @@
         "the_phone_pill_isn_t_on": "(A pílula do telemóvel não está na barra nem está a correr como serviço em segundo plano, por isso nada é escrito no config.json; ./install.sh põe-na lá.)",
         "config_json_names_the_device_which": "o config.json indica o dispositivo {setting}, que não está (já) emparelhado.",
         "the_phone": "O telemóvel: {label}",
-        "config_json_names_it_with_only": "(o config.json indica-o; com um só telemóvel emparelhado não é preciso, mas não faz mal.)"
+        "config_json_names_it_with_only": "(o config.json indica-o; com um só telemóvel emparelhado não é preciso, mas não faz mal.)",
+        "config.about": "o telemóvel através do KDE Connect: bateria, fazê-lo tocar, enviar-lhe ficheiros ou a área de transferência, as SMS.",
+        "config.gives": "O que se envia para o teu telemóvel (Enviar para → Telemóvel), e um alarme a tocar nele.",
+        "config.extra.phone.send": "Locais, ligações, texto e eventos podem ser enviados para o telemóvel (Enviar para → Telemóvel), e os alarmes também podem tocar lá."
     },
     "from": {
         "phone": "36e20458",
@@ -124,6 +127,9 @@
         "the_phone_pill_isn_t_on": "e33abfd5",
         "config_json_names_the_device_which": "878f65b9",
         "the_phone": "6f28903c",
-        "config_json_names_it_with_only": "4b5e5fe5"
+        "config_json_names_it_with_only": "4b5e5fe5",
+        "config.about": "da518a57",
+        "config.gives": "b03fdc8d",
+        "config.extra.phone.send": "a9f2e9b7"
     }
 }

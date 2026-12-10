@@ -1,9 +1,11 @@
 // The submap pill's text in Dansk. Missing or "": the English (en.json). "from": devtools/lang-check.py.
 {
     "text": {
-        "keybind_mode": "Tastetilstand"
+        "keybind_mode": "Tastetilstand",
+        "config.about": "navnet på det aktive Hyprland-submap; skjult, når der ikke er noget."
     },
     "from": {
-        "keybind_mode": "15f49152"
+        "keybind_mode": "15f49152",
+        "config.about": "fc907eff"
     }
 }

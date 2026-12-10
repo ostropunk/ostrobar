@@ -1,9 +1,11 @@
 // The musicClient pill's text in Português. Missing or "": the English (en.json). "from": devtools/lang-check.py.
 {
     "text": {
-        "music_player": "Leitor de música"
+        "music_player": "Leitor de música",
+        "config.about": "um botão que mostra o seu cliente de música (rmpc) numa área de trabalho especial própria."
     },
     "from": {
-        "music_player": "4bff83e4"
+        "music_player": "4bff83e4",
+        "config.about": "976ab774"
     }
 }

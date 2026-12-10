@@ -149,6 +149,11 @@ Variations:
   plain sentence of what someone gets with it on (`"extras": { "mine.show": "Places from other pills
   open in Mine." }`), and in [extras.md](../reference/extras.md). Until it's turned on, nothing is
   sent to it and it's asked nothing; a pill that uses another's extra does without it, quietly.
+- The installer's line (the first sentence of `<Name>Config.json`'s comment), `"gives"` and each extra
+  are in English there; the same words go in the pill's `languages/en.json` as `config.about`,
+  `config.gives` and `config.extra.<name>`, translated in the other languages' files.
+  `devtools/lang-check.py` says when en.json and Config.json differ; the installer and ⚙ show them
+  through `L.pillConfig` / `lang.pill_config_text`.
 
 ## Keyboard and screen readers
 

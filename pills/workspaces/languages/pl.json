@@ -3,11 +3,13 @@
     "text": {
         "workspace": "Obszar roboczy {short_name}",
         "needs_attention": "wymaga uwagi",
-        "shown": "widoczny"
+        "shown": "widoczny",
+        "config.about": "Obszary robocze Hyprlanda, po jednym przycisku."
     },
     "from": {
         "workspace": "6b392be4",
         "needs_attention": "49acc06e",
-        "shown": "1f0abee8"
+        "shown": "1f0abee8",
+        "config.about": "92f0b128"
     }
 }

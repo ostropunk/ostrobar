@@ -3,11 +3,13 @@
     "text": {
         "workspace": "Vinnusvæði {short_name}",
         "needs_attention": "þarfnast athygli",
-        "shown": "sýnt"
+        "shown": "sýnt",
+        "config.about": "Vinnusvæði Hyprland, einn hnappur á hvert."
     },
     "from": {
         "workspace": "6b392be4",
         "needs_attention": "49acc06e",
-        "shown": "1f0abee8"
+        "shown": "1f0abee8",
+        "config.about": "92f0b128"
     }
 }

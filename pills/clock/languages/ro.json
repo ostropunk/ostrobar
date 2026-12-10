@@ -46,7 +46,10 @@
         "timer_finished": "Cronometru terminat",
         "timer_is_done": "Cronometrul de {duration} s-a terminat",
         "shift.more": "mai mult",
-        "shift.less": "mai puțin"
+        "shift.less": "mai puțin",
+        "config.about": "ora; clic: cronometru și alarme.",
+        "config.gives": "Alarme: un eveniment trimis la Alarmă, sau ipc call alarm add 07:30; sună cu o notificare.",
+        "config.extra.clock.alarm": "Evenimentele din alte pastile pot primi o alarmă (Trimite la → Alarmă)."
     },
     "from": {
         "1_alarm": "b697655c",
@@ -94,6 +97,9 @@
         "timer_is_done": "79901bdf",
         "today": "619b44a6",
         "tomorrow": "9586e67b",
-        "wake_up": "952cc9d0"
+        "wake_up": "952cc9d0",
+        "config.about": "e16577d1",
+        "config.gives": "0f74dc59",
+        "config.extra.clock.alarm": "e77574a8"
     }
 }

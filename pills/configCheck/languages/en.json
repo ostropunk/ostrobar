@@ -7,6 +7,7 @@
         "open_your_config": "Open your config",
         "restore_the_last_version_that_worked": "Restore the last version that worked",
         "sure_click_again": "Sure? Click again",
-        "reset_to_defaults": "Reset to defaults"
+        "reset_to_defaults": "Reset to defaults",
+        "config.about": "the load check's ⚠ box."
     }
 }

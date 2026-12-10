@@ -3,6 +3,7 @@
     "text": {
         "workspace": "Workspace {short_name}",
         "needs_attention": "needs attention",
-        "shown": "shown"
+        "shown": "shown",
+        "config.about": "Hyprland's workspaces, one button each."
     }
 }

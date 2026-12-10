@@ -112,7 +112,10 @@
         "which_provider_a_number_enter_keep": "Hvilken tjeneste (et tal, Enter = behold den markerede)",
         "your_config_has_these_already": "Din konfiguration har dem allerede.",
         "leave_at": "afgang {time}",
-        "arrive_by": "fremme senest {time}"
+        "arrive_by": "fremme senest {time}",
+        "config.about": "en afgangstavle og rejseplanlægger for dit stoppested, fra en udbyder af offentlig transport.",
+        "config.gives": "Hvornår du skal gå for at nå en begivenhed med offentlig transport.",
+        "config.extra.departures.trip": "Steder fra andre piller kan planlægges som en tur (Send til → Planlæg en tur), og kalenderen får at vide, hvornår du skal af sted med offentlig transport."
     },
     "from": {
         "all": "9a9877c8",
@@ -208,6 +211,9 @@
         "your_home_stop_2": "edab5ce3",
         "your_home_stop_a_name_to": "b176e28b",
         "your_home_stop_a_name_to_2": "6312cc0b",
-        "your_home_stop_now": "7a734864"
+        "your_home_stop_now": "7a734864",
+        "config.about": "f7aa4de8",
+        "config.gives": "72ee75fc",
+        "config.extra.departures.trip": "2b78812f"
     }
 }

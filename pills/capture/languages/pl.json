@@ -76,7 +76,9 @@
         "dry_run_not_kept": "(próba: nie zapisano)",
         "the_secret_service_didn_t_take": "Secret Service go nie przyjął: {strip}",
         "kept_the_capture_pill_streams_to": "Zapisano. Pigułka nagrywania transmituje do {server} (Super+Alt+L albo Nadawaj na żywo w jej karcie).",
-        "cant_save_in": "Nie można zapisać w {folder}: ustaw pigułce przechwytywania inne {setting} w config.json"
+        "cant_save_in": "Nie można zapisać w {folder}: ustaw pigułce przechwytywania inne {setting} w config.json",
+        "config.about": "zrzuty ekranu (obszar, okno, ekran) i nagrania ekranu.",
+        "config.gives": "Zrzuty ekranu, nagrania i powtórki klawiszem (ipc call capture …)."
     },
     "from": {
         "replay_buffer_on": "fd7a3eea",
@@ -150,6 +152,8 @@
         "dry_run_not_kept": "9647f868",
         "the_secret_service_didn_t_take": "16d9588a",
         "kept_the_capture_pill_streams_to": "1dc7d708",
-        "cant_save_in": "3502c664"
+        "cant_save_in": "3502c664",
+        "config.about": "ffca3c46",
+        "config.gives": "f1b7ad10"
     }
 }

@@ -11,7 +11,9 @@
         "input": "入力",
         "microphone_in_use_2": "マイク使用中：{recorder_names}",
         "apps": "アプリ",
-        "no_apps_are_playing_sound": "音を出しているアプリはありません"
+        "no_apps_are_playing_sound": "音を出しているアプリはありません",
+        "config.about": "音量、出力、入力、アプリ。",
+        "config.gives": "音量が変わったときに画面に表示。"
     },
     "from": {
         "muted": "c49fac38",
@@ -24,6 +26,8 @@
         "input": "da43ea3f",
         "microphone_in_use_2": "952d08e0",
         "apps": "bc2cc2da",
-        "no_apps_are_playing_sound": "0646fc40"
+        "no_apps_are_playing_sound": "0646fc40",
+        "config.about": "6ca96d59",
+        "config.gives": "99517a87"
     }
 }

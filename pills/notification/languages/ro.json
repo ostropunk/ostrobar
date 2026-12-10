@@ -28,7 +28,10 @@
         "now": "acum",
         "min": "{mins} min",
         "do_not_disturb_2": "nu deranja",
-        "the_notifications_kept_in_the_bell": "notificările păstrate în cardul clopoțelului (istoricul lor)"
+        "the_notifications_kept_in_the_bell": "notificările păstrate în cardul clopoțelului (istoricul lor)",
+        "config.about": "demonul de notificări: clopoțelul, istoricul și ferestrele pop-up.",
+        "config.gives": "Notificările apar în colțul ecranului (sau fiecare flux la locul lui); Nu deranja le ține liniștite. Lista celor anterioare are nevoie de clopoțel.",
+        "config.extra.notification.dnd": "Regulile pot porni și opri Nu deranja."
     },
     "from": {
         "notification_from": "139f79d7",
@@ -46,6 +49,9 @@
         "now": "0aa8e985",
         "min": "88ded69e",
         "do_not_disturb_2": "0fb4a7f3",
-        "the_notifications_kept_in_the_bell": "0402adc6"
+        "the_notifications_kept_in_the_bell": "0402adc6",
+        "config.about": "4b384cc0",
+        "config.gives": "24464e34",
+        "config.extra.notification.dnd": "6a9e3d1f"
     }
 }

@@ -75,7 +75,9 @@
         "dry_run_not_kept": "(provkörning: inte sparat)",
         "the_secret_service_didn_t_take": "Secret Service tog inte emot den: {strip}",
         "kept_the_capture_pill_streams_to": "Sparat. Fångstpillret sänder till {server} (Super+Alt+L, eller Sänd live i dess kort).",
-        "cant_save_in": "Kan inte spara i {folder}: ge skärmfångstpillret en annan {setting} i config.json"
+        "cant_save_in": "Kan inte spara i {folder}: ge skärmfångstpillret en annan {setting} i config.json",
+        "config.about": "skärmbilder (ett område, ett fönster, skärmen) och skärminspelningar.",
+        "config.gives": "Skärmbilder, inspelningar och repriser med tangent (ipc call capture …)."
     },
     "from": {
         "replay_buffer_on": "fd7a3eea",
@@ -149,6 +151,8 @@
         "dry_run_not_kept": "9647f868",
         "the_secret_service_didn_t_take": "16d9588a",
         "kept_the_capture_pill_streams_to": "1dc7d708",
-        "cant_save_in": "3502c664"
+        "cant_save_in": "3502c664",
+        "config.about": "ffca3c46",
+        "config.gives": "f1b7ad10"
     }
 }

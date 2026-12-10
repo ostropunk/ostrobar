@@ -3,11 +3,13 @@
     "text": {
         "workspace": "Arbejdsområde {short_name}",
         "needs_attention": "kræver opmærksomhed",
-        "shown": "vises"
+        "shown": "vises",
+        "config.about": "Hyprlands arbejdsområder, én knap hver."
     },
     "from": {
         "workspace": "6b392be4",
         "needs_attention": "49acc06e",
-        "shown": "1f0abee8"
+        "shown": "1f0abee8",
+        "config.about": "92f0b128"
     }
 }

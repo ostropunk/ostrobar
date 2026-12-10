@@ -3,11 +3,17 @@
     "text": {
         "brightness": "Helligkeit",
         "screen": "Bildschirm",
-        "keyboard": "Tastatur"
+        "keyboard": "Tastatur",
+        "config.about": "die Helligkeit des Bildschirms und das Licht der Tastatur, nur wo es sie gibt (ein Laptop).",
+        "config.gives": "Die Helligkeit des Bildschirms per Taste, ihre Stufe auf dem Bildschirm.",
+        "config.extra.brightness.screen": "Die Regeln können den Bildschirm dunkler oder heller machen."
     },
     "from": {
         "brightness": "86a985df",
         "screen": "5d8af054",
-        "keyboard": "721156df"
+        "keyboard": "721156df",
+        "config.about": "7c8903e3",
+        "config.gives": "5312d070",
+        "config.extra.brightness.screen": "6d32243a"
     }
 }

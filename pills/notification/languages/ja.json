@@ -22,7 +22,10 @@
         "now": "今",
         "min": "{mins} 分",
         "do_not_disturb_2": "おやすみモード",
-        "the_notifications_kept_in_the_bell": "ベルのカードに保存された通知（その履歴）"
+        "the_notifications_kept_in_the_bell": "ベルのカードに保存された通知（その履歴）",
+        "config.about": "通知デーモン：ベル、履歴、ポップアップ。",
+        "config.gives": "通知は画面の隅に表示されます（ストリームごとにその場所に）。おやすみモードで静かになります。過去の一覧にはベルが必要です。",
+        "config.extra.notification.dnd": "ルールで おやすみモード をオン・オフできます。"
     },
     "from": {
         "notification_from": "139f79d7",
@@ -40,6 +43,9 @@
         "now": "0aa8e985",
         "min": "88ded69e",
         "do_not_disturb_2": "0fb4a7f3",
-        "the_notifications_kept_in_the_bell": "0402adc6"
+        "the_notifications_kept_in_the_bell": "0402adc6",
+        "config.about": "4b384cc0",
+        "config.gives": "24464e34",
+        "config.extra.notification.dnd": "6a9e3d1f"
     }
 }

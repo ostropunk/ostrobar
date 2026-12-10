@@ -1,6 +1,7 @@
 // The cava pill's text in English: where every text starts (keys: languages/README.md).
 {
     "text": {
-        "audio_bars": "Audio bars"
+        "audio_bars": "Audio bars",
+        "config.about": "audio bars in the theme's colours while something plays (hidden otherwise)."
     }
 }

@@ -7,7 +7,8 @@
         "action.suspend": "サスペンド",
         "action.hibernate": "ハイバネート",
         "action.reboot": "再起動",
-        "action.shutdown": "シャットダウン"
+        "action.shutdown": "シャットダウン",
+        "config.about": "ロック（hyprlock）、サスペンド、ハイバネート、再起動、シャットダウン。"
     },
     "from": {
         "action.hibernate": "7726a305",
@@ -16,6 +17,7 @@
         "action.shutdown": "6e4b052b",
         "action.suspend": "60659b4e",
         "click_again": "594f27f0",
-        "power": "9d1f98be"
+        "power": "9d1f98be",
+        "config.about": "b7be8fbd"
     }
 }

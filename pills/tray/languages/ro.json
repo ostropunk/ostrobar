@@ -1,0 +1,9 @@
+// The tray pill's text in Română. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "config.about": "zona de notificare, un buton pe pictogramă."
+    },
+    "from": {
+        "config.about": "0989c9f1"
+    }
+}

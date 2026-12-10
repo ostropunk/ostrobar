@@ -105,7 +105,11 @@
         "the_server_said_no": "Le serveur a refusé : {why}",
         "stored_in_the_secret_service_the": "Stocké dans le Secret Service. La pilule courriel le récupère toute seule (ou redémarrez la barre :",
         "commands_restart_sh": "commands/restart.sh).",
-        "the_secret_service_didn_t_take": "Le Secret Service ne l’a pas accepté (est-il déverrouillé ?)."
+        "the_secret_service_didn_t_take": "Le Secret Service ne l’a pas accepté (est-il déverrouillé ?).",
+        "config.about": "le nombre de non lus ; au survol : le courriel le plus récent, au clic : le client de courriel.",
+        "config.gives": "Le nouveau courriel en notifications ; Ouvrir et « Envoyer à → Courriel » vont à ton logiciel de courriel (le réglage « client »).",
+        "config.extra.mail.notices": "Le nouveau courrier est retiré de la liste des notifications tant que l'enveloppe est dans la barre ; sa fenêtre surgissante s'affiche toujours.",
+        "config.extra.mail.compose": "Lieux, liens, texte et événements peuvent être envoyés par courriel (Envoyer à → Courriel) : un nouveau courriel qui les contient."
     },
     "from": {
         "a_name_for_the_account": "6e3e2472",
@@ -212,6 +216,10 @@
         "with_attachments": "c227d7bc",
         "your_email_address": "88992ba5",
         "your_message": "b8af4774",
-        "your_name_as_others_see_it": "c47d5cbc"
+        "your_name_as_others_see_it": "c47d5cbc",
+        "config.about": "9eeb7098",
+        "config.gives": "4334efec",
+        "config.extra.mail.notices": "d188525c",
+        "config.extra.mail.compose": "bea2bf2c"
     }
 }

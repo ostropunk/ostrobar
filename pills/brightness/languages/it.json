@@ -3,11 +3,17 @@
     "text": {
         "brightness": "Luminosità",
         "screen": "Schermo",
-        "keyboard": "Tastiera"
+        "keyboard": "Tastiera",
+        "config.about": "la luminosità dello schermo e la luce della tastiera, mostrate solo dove ci sono (un portatile).",
+        "config.gives": "La luminosità dello schermo con un tasto, il livello mostrato sullo schermo.",
+        "config.extra.brightness.screen": "Le regole possono abbassare o alzare la luminosità dello schermo."
     },
     "from": {
         "brightness": "86a985df",
         "screen": "5d8af054",
-        "keyboard": "721156df"
+        "keyboard": "721156df",
+        "config.about": "7c8903e3",
+        "config.gives": "5312d070",
+        "config.extra.brightness.screen": "6d32243a"
     }
 }

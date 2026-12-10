@@ -46,7 +46,10 @@
         "timer_finished": "Minuteur terminé",
         "timer_is_done": "Le minuteur de {duration} est terminé",
         "shift.more": "plus",
-        "shift.less": "moins"
+        "shift.less": "moins",
+        "config.about": "l’heure ; au clic : minuteur et alarmes.",
+        "config.gives": "Alarmes : un événement envoyé à Alarme, ou ipc call alarm add 07:30 ; elles sonnent avec une notification.",
+        "config.extra.clock.alarm": "Les événements d'autres pilules peuvent avoir une alarme (Envoyer à → Alarme)."
     },
     "from": {
         "1_alarm": "b697655c",
@@ -94,6 +97,9 @@
         "timer_is_done": "79901bdf",
         "today": "619b44a6",
         "tomorrow": "9586e67b",
-        "wake_up": "952cc9d0"
+        "wake_up": "952cc9d0",
+        "config.about": "e16577d1",
+        "config.gives": "0f74dc59",
+        "config.extra.clock.alarm": "e77574a8"
     }
 }

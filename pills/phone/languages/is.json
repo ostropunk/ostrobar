@@ -61,7 +61,10 @@
         "the_phone_pill_isn_t_on": "(Símapillan er ekki á stikunni né keyrir sem bakgrunnsþjónusta, svo ekkert er skrifað í config.json; ./install.sh setur hana á.)",
         "config_json_names_the_device_which": "config.json nefnir tækið {setting}, sem er ekki (lengur) parað.",
         "the_phone": "Síminn: {label}",
-        "config_json_names_it_with_only": "(config.json nefnir það; með aðeins einn paraðan síma þarf þess ekki, en það skaðar ekki.)"
+        "config_json_names_it_with_only": "(config.json nefnir það; með aðeins einn paraðan síma þarf þess ekki, en það skaðar ekki.)",
+        "config.about": "síminn í gegnum KDE Connect: rafhlaða, láta hann hringja, senda honum skrár eða klippiborðið, SMS-skilaboðin hans.",
+        "config.gives": "Það sem er sent í símann þinn (Senda til → Sími), og vekjari sem hringir í honum.",
+        "config.extra.phone.send": "Staði, tengla, texta og viðburði má senda í símann þinn (Senda til → Sími), og vekjarar geta líka hringt þar."
     },
     "from": {
         "phone": "36e20458",
@@ -124,6 +127,9 @@
         "the_phone_pill_isn_t_on": "e33abfd5",
         "config_json_names_the_device_which": "878f65b9",
         "the_phone": "6f28903c",
-        "config_json_names_it_with_only": "4b5e5fe5"
+        "config_json_names_it_with_only": "4b5e5fe5",
+        "config.about": "da518a57",
+        "config.gives": "b03fdc8d",
+        "config.extra.phone.send": "a9f2e9b7"
     }
 }

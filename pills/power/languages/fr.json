@@ -7,7 +7,8 @@
         "action.suspend": "mettre en veille",
         "action.hibernate": "hiberner",
         "action.reboot": "redémarrer",
-        "action.shutdown": "éteindre"
+        "action.shutdown": "éteindre",
+        "config.about": "verrouiller (hyprlock), veille, hibernation, redémarrer, éteindre."
     },
     "from": {
         "action.hibernate": "7726a305",
@@ -16,6 +17,7 @@
         "action.shutdown": "6e4b052b",
         "action.suspend": "60659b4e",
         "click_again": "594f27f0",
-        "power": "9d1f98be"
+        "power": "9d1f98be",
+        "config.about": "b7be8fbd"
     }
 }

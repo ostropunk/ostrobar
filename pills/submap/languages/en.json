@@ -1,6 +1,7 @@
 // The submap pill's text in English: where every text starts (keys: languages/README.md).
 {
     "text": {
-        "keybind_mode": "Keybind mode"
+        "keybind_mode": "Keybind mode",
+        "config.about": "the active Hyprland submap's name; hidden when there's none."
     }
 }

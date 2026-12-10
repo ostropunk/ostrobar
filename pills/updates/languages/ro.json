@@ -13,7 +13,8 @@
             "one": "{count} actualizare",
             "few": "{count} actualizări",
             "other": "{count} de actualizări"
-        }
+        },
+        "config.about": "actualizări de pachete în așteptare (depozite + AUR) ca număr; la trecerea cursorului: lista; ↻ verifică din nou, Actualizează deschide un terminal care rulează actualizarea."
     },
     "from": {
         "name": "0082e0ec",
@@ -24,6 +25,7 @@
         "card.checking": "c5c40adc",
         "card.checked": "d4d024a9",
         "terminal.done": "734761a5",
-        "notification.count": "9bbc0969"
+        "notification.count": "9bbc0969",
+        "config.about": "70d1fbab"
     }
 }

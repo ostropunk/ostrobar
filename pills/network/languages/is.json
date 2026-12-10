@@ -6,7 +6,8 @@
         "state.login_needed": "innskráning þarf",
         "state.limited": "takmarkað",
         "state.offline": "ótengt",
-        "state.checking": "athugar…"
+        "state.checking": "athugar…",
+        "config.about": "á netinu eða ekki (tengingaathugun NetworkManager)."
     },
     "from": {
         "name": "5f351960",
@@ -14,6 +15,7 @@
         "state.login_needed": "b9cd9493",
         "state.limited": "cd2e2238",
         "state.offline": "09e097b4",
-        "state.checking": "c5c40adc"
+        "state.checking": "c5c40adc",
+        "config.about": "c1accd8e"
     }
 }

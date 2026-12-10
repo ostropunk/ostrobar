@@ -29,7 +29,9 @@
             "few": "{count} wați",
             "other": "{count} de wați"
         },
-        "power_profile": "Profil de energie"
+        "power_profile": "Profil de energie",
+        "config.about": "bateria laptopului, apare doar pe un calculator care are una.",
+        "config.gives": "O notificare când bateria e pe terminate."
     },
     "from": {
         "full": "56d5bffb",
@@ -48,6 +50,8 @@
         "balanced": "818d0346",
         "performance": "f0840050",
         "watts": "12252036",
-        "power_profile": "9b967f5a"
+        "power_profile": "9b967f5a",
+        "config.about": "0d4176a9",
+        "config.gives": "470fe976"
     }
 }

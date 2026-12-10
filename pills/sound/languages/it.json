@@ -11,7 +11,9 @@
         "input": "Ingresso",
         "microphone_in_use_2": "Microfono in uso: {recorder_names}",
         "apps": "App",
-        "no_apps_are_playing_sound": "Nessuna app sta riproducendo suoni"
+        "no_apps_are_playing_sound": "Nessuna app sta riproducendo suoni",
+        "config.about": "volume, uscite, ingressi e app.",
+        "config.gives": "Il volume mostrato sullo schermo quando cambia."
     },
     "from": {
         "muted": "c49fac38",
@@ -24,6 +26,8 @@
         "input": "da43ea3f",
         "microphone_in_use_2": "952d08e0",
         "apps": "bc2cc2da",
-        "no_apps_are_playing_sound": "0646fc40"
+        "no_apps_are_playing_sound": "0646fc40",
+        "config.about": "6ca96d59",
+        "config.gives": "99517a87"
     }
 }

@@ -75,7 +75,9 @@
         "dry_run_not_kept": "(ensaio: não guardado)",
         "the_secret_service_didn_t_take": "O Secret Service não o aceitou: {strip}",
         "kept_the_capture_pill_streams_to": "Guardada. A pílula de captura transmite para {server} (Super+Alt+L, ou Transmitir em direto no seu cartão).",
-        "cant_save_in": "Não é possível guardar em {folder}: dê à pílula de captura outra {setting} em config.json"
+        "cant_save_in": "Não é possível guardar em {folder}: dê à pílula de captura outra {setting} em config.json",
+        "config.about": "capturas de ecrã (uma área, uma janela, o ecrã) e gravações de ecrã.",
+        "config.gives": "Capturas de ecrã, gravações e repetições por tecla (ipc call capture …)."
     },
     "from": {
         "replay_buffer_on": "fd7a3eea",
@@ -149,6 +151,8 @@
         "dry_run_not_kept": "9647f868",
         "the_secret_service_didn_t_take": "16d9588a",
         "kept_the_capture_pill_streams_to": "1dc7d708",
-        "cant_save_in": "3502c664"
+        "cant_save_in": "3502c664",
+        "config.about": "ffca3c46",
+        "config.gives": "f1b7ad10"
     }
 }

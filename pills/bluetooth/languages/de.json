@@ -12,7 +12,8 @@
         "connected": "verbunden",
         "not_connected": "nicht verbunden",
         "disconnect": "trennen",
-        "connect": "verbinden"
+        "connect": "verbinden",
+        "config.about": "Bluetooth-Geräte."
     },
     "from": {
         "bluetooth": "58bdc07c",
@@ -26,6 +27,7 @@
         "connected": "d366b990",
         "not_connected": "4202d26c",
         "disconnect": "df96e053",
-        "connect": "fe907aa1"
+        "connect": "fe907aa1",
+        "config.about": "95ba299f"
     }
 }

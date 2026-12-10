@@ -12,6 +12,7 @@
         "connected": "connected",
         "not_connected": "not connected",
         "disconnect": "disconnect",
-        "connect": "connect"
+        "connect": "connect",
+        "config.about": "Bluetooth devices."
     }
 }

@@ -61,7 +61,10 @@
         "the_phone_pill_isn_t_on": "(Telefonpillret finns inte på baren och körs inte heller som bakgrundstjänst, så inget skrivs i config.json; ./install.sh lägger dit det.)",
         "config_json_names_the_device_which": "config.json namnger enheten {setting}, som inte är parkopplad (längre).",
         "the_phone": "Telefonen: {label}",
-        "config_json_names_it_with_only": "(config.json namnger den; med bara en parkopplad telefon behövs det inte, men det skadar inte.)"
+        "config_json_names_it_with_only": "(config.json namnger den; med bara en parkopplad telefon behövs det inte, men det skadar inte.)",
+        "config.about": "telefonen via KDE Connect: batteri, ring den, skicka filer eller urklipp till den, dess SMS.",
+        "config.gives": "Det som skickas till din telefon (Skicka till → Telefon), och ett larm som ringer där.",
+        "config.extra.phone.send": "Platser, länkar, text och händelser kan skickas till din telefon (Skicka till → Telefon), och larm kan ringa där också."
     },
     "from": {
         "phone": "36e20458",
@@ -124,6 +127,9 @@
         "the_phone_pill_isn_t_on": "e33abfd5",
         "config_json_names_the_device_which": "878f65b9",
         "the_phone": "6f28903c",
-        "config_json_names_it_with_only": "4b5e5fe5"
+        "config_json_names_it_with_only": "4b5e5fe5",
+        "config.about": "da518a57",
+        "config.gives": "b03fdc8d",
+        "config.extra.phone.send": "a9f2e9b7"
     }
 }

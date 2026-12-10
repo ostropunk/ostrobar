@@ -1,9 +1,11 @@
 // The submap pill's text in Italiano. Missing or "": the English (en.json). "from": devtools/lang-check.py.
 {
     "text": {
-        "keybind_mode": "Modalità tasti"
+        "keybind_mode": "Modalità tasti",
+        "config.about": "il nome del submap attivo di Hyprland; nascosto quando non c’è."
     },
     "from": {
-        "keybind_mode": "15f49152"
+        "keybind_mode": "15f49152",
+        "config.about": "fc907eff"
     }
 }

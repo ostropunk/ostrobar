@@ -59,6 +59,13 @@ def sudo_user_config():
         return None
 
 
+def pill_config_text(pill, part, english):
+    """a pill's words from its <Name>Config.json (part: "about", "gives", "extra.weather.now") in the
+    bar's language: its languages/<code>.json "config.<part>", else the English given (as L.pillConfig)"""
+    t = texts(pill, current()).get("config." + part)
+    return t if isinstance(t, str) and t else english
+
+
 def system_language():
     """the system's language (LANG, LC_ALL …) when languages/ has a file for it, else English"""
     for var in ("LC_ALL", "LC_MESSAGES", "LANG"):

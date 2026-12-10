@@ -1,9 +1,11 @@
 // The cava pill's text in 日本語. Missing or "": the English (en.json). "from": devtools/lang-check.py.
 {
     "text": {
-        "audio_bars": "オーディオバー"
+        "audio_bars": "オーディオバー",
+        "config.about": "何か再生中にテーマの色で表示するオーディオバー（それ以外は非表示）。"
     },
     "from": {
-        "audio_bars": "5c93d009"
+        "audio_bars": "5c93d009",
+        "config.about": "833901e1"
     }
 }

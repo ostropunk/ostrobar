@@ -1,0 +1,6 @@
+// The tray pill's text in English: where every text starts (keys: languages/README.md).
+{
+    "text": {
+        "config.about": "the system tray, one button per icon."
+    }
+}

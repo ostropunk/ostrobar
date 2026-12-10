@@ -105,6 +105,10 @@
         "the_server_said_no": "The server said no: {why}",
         "stored_in_the_secret_service_the": "Stored in the Secret Service. The mail pill picks it up by itself (or restart the bar:",
         "commands_restart_sh": "commands/restart.sh).",
-        "the_secret_service_didn_t_take": "The Secret Service didn't take it (is it unlocked?)."
+        "the_secret_service_didn_t_take": "The Secret Service didn't take it (is it unlocked?).",
+        "config.about": "unread count; hover: the newest mail, click: the mail client.",
+        "config.gives": "New mail as notifications; their Open and Send to → Mail go to your mail client (its client setting).",
+        "config.extra.mail.notices": "New mail is left out of the notification list while the envelope is on the bar; its popup still shows.",
+        "config.extra.mail.compose": "Places, links, text and events can be mailed (Send to → Mail): a new mail with them in it."
     }
 }

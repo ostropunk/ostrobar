@@ -112,7 +112,10 @@
         "which_provider_a_number_enter_keep": "Vilken leverantör (ett nummer, Enter = behåll den markerade)",
         "your_config_has_these_already": "Din konfiguration har redan dessa.",
         "leave_at": "avgå {time}",
-        "arrive_by": "framme {time}"
+        "arrive_by": "framme {time}",
+        "config.about": "en avgångstavla och reseplanerare för din hållplats, från en kollektivtrafikleverantör.",
+        "config.gives": "När du ska gå för att hinna till en händelse med kollektivtrafik.",
+        "config.extra.departures.trip": "Platser från andra piller kan planeras som en resa (Skicka till → Planera en resa), och kalendern får veta när du ska gå för att hinna med kollektivtrafik."
     },
     "from": {
         "all": "9a9877c8",
@@ -208,6 +211,9 @@
         "your_home_stop_2": "edab5ce3",
         "your_home_stop_a_name_to": "b176e28b",
         "your_home_stop_a_name_to_2": "6312cc0b",
-        "your_home_stop_now": "7a734864"
+        "your_home_stop_now": "7a734864",
+        "config.about": "f7aa4de8",
+        "config.gives": "72ee75fc",
+        "config.extra.departures.trip": "2b78812f"
     }
 }

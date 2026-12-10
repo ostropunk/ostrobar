@@ -3,11 +3,13 @@
     "text": {
         "workspace": "Spațiul de lucru {short_name}",
         "needs_attention": "cere atenție",
-        "shown": "afișat"
+        "shown": "afișat",
+        "config.about": "Spațiile de lucru Hyprland, câte un buton fiecare."
     },
     "from": {
         "workspace": "6b392be4",
         "needs_attention": "49acc06e",
-        "shown": "1f0abee8"
+        "shown": "1f0abee8",
+        "config.about": "92f0b128"
     }
 }

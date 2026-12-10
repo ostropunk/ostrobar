@@ -156,6 +156,9 @@
         "nothing_more_set_up_run_this": "Nothing more set up; run this again whenever you like.",
         "edit_event": "Edit event · {day}",
         "starts_at": "Starts {time}",
-        "ends_at": "Ends {time}"
+        "ends_at": "Ends {time}",
+        "config.about": "the date; hover: the month, click: calendar and agenda (khal).",
+        "config.gives": "Events sent to it (Send to → Calendar) go into your calendar, and the rules can hold during your events.",
+        "config.extra.calendar.add": "Events from other pills can go into your calendar (Send to → Calendar), and the rules can follow your events."
     }
 }

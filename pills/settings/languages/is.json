@@ -240,7 +240,8 @@
         "start.center": "miðjunni",
         "start.right": "hægri endanum",
         "mode.light": "ljóst",
-        "mode.dark": "dökkt"
+        "mode.dark": "dökkt",
+        "config.about": "þema og tungumál stikunnar, valið af spjaldi; skrifað í config.json."
     },
     "from": {
         "settings": "1dfb6701",
@@ -482,6 +483,7 @@
         "start.center": "05be7e33",
         "start.right": "cea665f9",
         "mode.light": "8bec54ef",
-        "mode.dark": "016608ab"
+        "mode.dark": "016608ab",
+        "config.about": "1c5c6aea"
     }
 }

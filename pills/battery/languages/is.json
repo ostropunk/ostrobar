@@ -26,7 +26,9 @@
             "one": "{count} vatt",
             "other": "{count} vött"
         },
-        "power_profile": "Orkusnið"
+        "power_profile": "Orkusnið",
+        "config.about": "rafhlaða fartölvunnar, sést aðeins á tölvu sem hefur hana.",
+        "config.gives": "Tilkynning þegar rafhlaðan er að tæmast."
     },
     "from": {
         "full": "56d5bffb",
@@ -45,6 +47,8 @@
         "balanced": "818d0346",
         "performance": "f0840050",
         "watts": "12252036",
-        "power_profile": "9b967f5a"
+        "power_profile": "9b967f5a",
+        "config.about": "0d4176a9",
+        "config.gives": "470fe976"
     }
 }

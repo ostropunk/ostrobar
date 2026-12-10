@@ -91,7 +91,10 @@
         "compass_spoken.s": "de sul",
         "compass_spoken.sw": "de sudoeste",
         "compass_spoken.w": "de oeste",
-        "compass_spoken.nw": "de noroeste"
+        "compass_spoken.nw": "de noroeste",
+        "config.about": "a previsão, de um serviço que não precisa de conta nem chave (scripts/weather.py).",
+        "config.gives": "O tempo para as regras (uma regra com chuva ou neve), obtido só quando perguntam.",
+        "config.extra.weather.now": "As regras podem seguir o tempo e a previsão, e o calendário mostra o tempo de cada dia."
     },
     "from": {
         "a_contact_enter_none_the_bar": "aee0b716",
@@ -178,6 +181,9 @@
         "wind": "bca5384a",
         "your_place_a_name_to_search": "04ceece3",
         "your_place_in_the_keyring": "7b2d6fd7",
-        "your_place_now": "0d42c301"
+        "your_place_now": "0d42c301",
+        "config.about": "c464f7e2",
+        "config.gives": "65b4dafe",
+        "config.extra.weather.now": "c7e8cba9"
     }
 }

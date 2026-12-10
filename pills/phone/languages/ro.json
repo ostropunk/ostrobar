@@ -61,7 +61,10 @@
         "the_phone_pill_isn_t_on": "(Pastila telefonului nu e pe bară și nici nu rulează ca serviciu de fundal, deci nu se scrie nimic în config.json; ./install.sh o pune.)",
         "config_json_names_the_device_which": "config.json numește dispozitivul {setting}, care nu (mai) e asociat.",
         "the_phone": "Telefonul: {label}",
-        "config_json_names_it_with_only": "(config.json îl numește; cu un singur telefon asociat nu e nevoie, dar nu strică.)"
+        "config_json_names_it_with_only": "(config.json îl numește; cu un singur telefon asociat nu e nevoie, dar nu strică.)",
+        "config.about": "telefonul prin KDE Connect: baterie, să-l faci să sune, să-i trimiți fișiere sau clipboardul, SMS-urile lui.",
+        "config.gives": "Ce trimiți pe telefon (Trimite la → Telefon), și o alarmă care sună pe el.",
+        "config.extra.phone.send": "Locuri, linkuri, text și evenimente pot fi trimise pe telefon (Trimite la → Telefon), iar alarmele pot suna și acolo."
     },
     "from": {
         "phone": "36e20458",
@@ -124,6 +127,9 @@
         "the_phone_pill_isn_t_on": "e33abfd5",
         "config_json_names_the_device_which": "878f65b9",
         "the_phone": "6f28903c",
-        "config_json_names_it_with_only": "4b5e5fe5"
+        "config_json_names_it_with_only": "4b5e5fe5",
+        "config.about": "da518a57",
+        "config.gives": "b03fdc8d",
+        "config.extra.phone.send": "a9f2e9b7"
     }
 }

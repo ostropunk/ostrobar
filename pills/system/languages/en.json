@@ -8,6 +8,7 @@
         "gigabytes": "{mem} gigabytes",
         "megabytes": "{value} megabytes",
         "reading": "reading…",
-        "this_bar_ram_cpu": "this bar: {value} RAM · {bar_cpu} CPU"
+        "this_bar_ram_cpu": "this bar: {value} RAM · {bar_cpu} CPU",
+        "config.about": "CPU and RAM in the bar; hover: graphs, per-core use, temperatures, the GPU, the top processes, the bar's own use."
     }
 }

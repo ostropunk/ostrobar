@@ -1,9 +1,11 @@
 // The windowTitle pill's text in 日本語. Missing or "": the English (en.json). "from": devtools/lang-check.py.
 {
     "text": {
-        "window_title": "ウィンドウのタイトル"
+        "window_title": "ウィンドウのタイトル",
+        "config.about": "アクティブなウィンドウのタイトル。"
     },
     "from": {
-        "window_title": "2152ebeb"
+        "window_title": "2152ebeb",
+        "config.about": "fac17d5f"
     }
 }

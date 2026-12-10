@@ -7,7 +7,8 @@
         "action.suspend": "uśpij",
         "action.hibernate": "hibernuj",
         "action.reboot": "uruchom ponownie",
-        "action.shutdown": "wyłącz"
+        "action.shutdown": "wyłącz",
+        "config.about": "blokada (hyprlock), uśpienie, hibernacja, ponowne uruchomienie, wyłączenie."
     },
     "from": {
         "action.hibernate": "7726a305",
@@ -16,6 +17,7 @@
         "action.shutdown": "6e4b052b",
         "action.suspend": "60659b4e",
         "click_again": "594f27f0",
-        "power": "9d1f98be"
+        "power": "9d1f98be",
+        "config.about": "b7be8fbd"
     }
 }

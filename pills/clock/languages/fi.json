@@ -46,7 +46,10 @@
         "timer_finished": "Ajastin valmis",
         "timer_is_done": "{duration} ajastin on valmis",
         "shift.more": "enemmän",
-        "shift.less": "vähemmän"
+        "shift.less": "vähemmän",
+        "config.about": "kellonaika; napsautus: ajastin ja hälytykset.",
+        "config.gives": "Hälytykset: tapahtuma lähetettynä kohteeseen Hälytys, tai ipc call alarm add 07:30; ne soivat ilmoituksen kanssa.",
+        "config.extra.clock.alarm": "Muiden pillereiden tapahtumille voi asettaa hälytyksen (Lähetä → Hälytys)."
     },
     "from": {
         "1_alarm": "b697655c",
@@ -94,6 +97,9 @@
         "timer_is_done": "79901bdf",
         "today": "619b44a6",
         "tomorrow": "9586e67b",
-        "wake_up": "952cc9d0"
+        "wake_up": "952cc9d0",
+        "config.about": "e16577d1",
+        "config.gives": "0f74dc59",
+        "config.extra.clock.alarm": "e77574a8"
     }
 }

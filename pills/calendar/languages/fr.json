@@ -156,7 +156,10 @@
         "nothing_more_set_up_run_this": "Rien de plus configuré ; relancez ceci quand vous voulez.",
         "edit_event": "Modifier l'événement · {day}",
         "starts_at": "Commence à {time}",
-        "ends_at": "Finit à {time}"
+        "ends_at": "Finit à {time}",
+        "config.about": "la date ; au survol : le mois, au clic : agenda et liste des événements (khal).",
+        "config.gives": "Les événements envoyés ici (Envoyer à → Agenda) vont dans votre agenda, et les règles peuvent s'appliquer pendant vos événements.",
+        "config.extra.calendar.add": "Les événements d'autres pilules peuvent aller dans votre agenda (Envoyer à → Agenda), et les règles peuvent suivre vos événements."
     },
     "from": {
         "a_calendar_folder_khal_and_the": "e3ffc291",
@@ -311,6 +314,9 @@
         "wk": "ff9d249b",
         "your_language_does": "14c2dfd0",
         "your_nextcloud_s_address": "e63ab831",
-        "your_user_name_often_your_email": "206d12a9"
+        "your_user_name_often_your_email": "206d12a9",
+        "config.about": "4edafb39",
+        "config.gives": "0a60fa70",
+        "config.extra.calendar.add": "1b36aba9"
     }
 }

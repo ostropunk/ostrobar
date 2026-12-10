@@ -9,7 +9,8 @@
         "install.removed": "fjarlægt: lástakkarnir sýna aðeins stöðu sína (frá næstu innskráningu)",
         "install.need_sudo_user": "keyrðu það með sudo sem þú sjálf(ur) (SUDO_USER má skipta þeim)",
         "install.setfacl_missing": "setfacl vantar (pakkinn acl)",
-        "install.done": "lokið: frá næstu innskráningu skiptir smellur á lástakkapillu henni"
+        "install.done": "lokið: frá næstu innskráningu skiptir smellur á lástakkapillu henni",
+        "config.about": "Num Lock eða Caps Lock."
     },
     "from": {
         "install.done": "8969d0fd",
@@ -20,6 +21,7 @@
         "name.caps": "08ba64c2",
         "name.num": "67c2e552",
         "spoken.off": "383f08b3",
-        "spoken.on": "cc29591a"
+        "spoken.on": "cc29591a",
+        "config.about": "afe9b0a5"
     }
 }

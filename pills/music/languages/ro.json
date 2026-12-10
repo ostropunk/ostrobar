@@ -18,7 +18,8 @@
         "replace_queue_play": "înlocuiește coada și redă",
         "position_of": "Poziția {position} din {length}",
         "tab.queue": "Coadă",
-        "tab.playlists": "Liste de redare"
+        "tab.playlists": "Liste de redare",
+        "config.about": "piesa care se redă (MPRIS); la trecerea cursorului: un card, clic: playerul complet."
     },
     "from": {
         "from": "8d6a3b9a",
@@ -38,6 +39,7 @@
         "tab.playlists": "a67ffeb7",
         "tab.queue": "c9dedaae",
         "track": "cc8a7247",
-        "tracks": "06627ac4"
+        "tracks": "06627ac4",
+        "config.about": "62c68c5b"
     }
 }

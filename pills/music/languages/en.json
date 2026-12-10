@@ -18,6 +18,7 @@
         "replace_queue_play": "replace queue & play",
         "position_of": "Position {position} of {length}",
         "tab.queue": "Queue",
-        "tab.playlists": "Playlists"
+        "tab.playlists": "Playlists",
+        "config.about": "the playing track (MPRIS); hover: a card, click: the full player."
     }
 }

@@ -9,7 +9,8 @@
         "install.removed": "usunięto: klawisze blokady tylko pokazują swój stan (od następnego logowania)",
         "install.need_sudo_user": "uruchom z sudo jako ty (SUDO_USER może je przełączać)",
         "install.setfacl_missing": "brak setfacl (pakiet acl)",
-        "install.done": "gotowe: od następnego logowania kliknięcie pigułki klawisza blokady go przełącza"
+        "install.done": "gotowe: od następnego logowania kliknięcie pigułki klawisza blokady go przełącza",
+        "config.about": "Num Lock lub Caps Lock."
     },
     "from": {
         "install.done": "8969d0fd",
@@ -20,6 +21,7 @@
         "name.caps": "08ba64c2",
         "name.num": "67c2e552",
         "spoken.off": "383f08b3",
-        "spoken.on": "cc29591a"
+        "spoken.on": "cc29591a",
+        "config.about": "afe9b0a5"
     }
 }

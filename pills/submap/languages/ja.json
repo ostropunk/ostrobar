@@ -1,9 +1,11 @@
 // The submap pill's text in 日本語. Missing or "": the English (en.json). "from": devtools/lang-check.py.
 {
     "text": {
-        "keybind_mode": "キーバインドモード"
+        "keybind_mode": "キーバインドモード",
+        "config.about": "アクティブな Hyprland サブマップの名前。ないときは非表示。"
     },
     "from": {
-        "keybind_mode": "15f49152"
+        "keybind_mode": "15f49152",
+        "config.about": "fc907eff"
     }
 }

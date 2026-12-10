@@ -23,7 +23,9 @@
         "watts": {
             "other": "{count} ワット"
         },
-        "power_profile": "電源プロファイル"
+        "power_profile": "電源プロファイル",
+        "config.about": "ノートパソコンのバッテリー。バッテリーのあるコンピューターでのみ表示。",
+        "config.gives": "バッテリーが少なくなったときの通知。"
     },
     "from": {
         "full": "56d5bffb",
@@ -42,6 +44,8 @@
         "balanced": "818d0346",
         "performance": "f0840050",
         "watts": "12252036",
-        "power_profile": "9b967f5a"
+        "power_profile": "9b967f5a",
+        "config.about": "0d4176a9",
+        "config.gives": "470fe976"
     }
 }

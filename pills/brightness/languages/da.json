@@ -3,11 +3,17 @@
     "text": {
         "brightness": "Lysstyrke",
         "screen": "Skærm",
-        "keyboard": "Tastatur"
+        "keyboard": "Tastatur",
+        "config.about": "skærmens lysstyrke og tastaturets lys, vises kun hvor der er et (en bærbar).",
+        "config.gives": "Skærmens lysstyrke med tast, niveauet vist på skærmen.",
+        "config.extra.brightness.screen": "Reglerne kan dæmpe eller skrue op for skærmens lys."
     },
     "from": {
         "brightness": "86a985df",
         "screen": "5d8af054",
-        "keyboard": "721156df"
+        "keyboard": "721156df",
+        "config.about": "7c8903e3",
+        "config.gives": "5312d070",
+        "config.extra.brightness.screen": "6d32243a"
     }
 }

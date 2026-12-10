@@ -61,6 +61,9 @@
         "the_phone_pill_isn_t_on": "(The phone pill isn't on the bar or running as a background service, so nothing is written into config.json; ./install.sh puts it on.)",
         "config_json_names_the_device_which": "config.json names the device {setting}, which isn't paired (any more).",
         "the_phone": "The phone: {label}",
-        "config_json_names_it_with_only": "(config.json names it; with only one paired phone that's not needed, but does no harm.)"
+        "config_json_names_it_with_only": "(config.json names it; with only one paired phone that's not needed, but does no harm.)",
+        "config.about": "the phone through KDE Connect: battery, ring it, send it files or the clipboard, its SMS.",
+        "config.gives": "Things sent to your phone (Send to → Phone), and a ringing alarm on it.",
+        "config.extra.phone.send": "Places, links, text and events can be sent to your phone (Send to → Phone), and alarms can ring there too."
     }
 }

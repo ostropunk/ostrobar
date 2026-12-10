@@ -7,7 +7,8 @@
         "open_your_config": "Ouvrir votre configuration",
         "restore_the_last_version_that_worked": "Restaurer la dernière version qui fonctionnait",
         "sure_click_again": "Sûr ? Cliquez encore",
-        "reset_to_defaults": "Rétablir les valeurs par défaut"
+        "reset_to_defaults": "Rétablir les valeurs par défaut",
+        "config.about": "la case ⚠ de la vérification au chargement."
     },
     "from": {
         "config_problems": "4cb6fcca",
@@ -16,6 +17,7 @@
         "open_your_config": "ba4b0b1c",
         "restore_the_last_version_that_worked": "cdd2454f",
         "sure_click_again": "163a02cf",
-        "reset_to_defaults": "558e1a03"
+        "reset_to_defaults": "558e1a03",
+        "config.about": "307286fb"
     }
 }

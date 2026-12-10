@@ -8,7 +8,8 @@
         "gigabytes": "{mem} gigabytes",
         "megabytes": "{value} megabytes",
         "reading": "leyendo…",
-        "this_bar_ram_cpu": "esta barra: {value} RAM · {bar_cpu} CPU"
+        "this_bar_ram_cpu": "esta barra: {value} RAM · {bar_cpu} CPU",
+        "config.about": "CPU y RAM en la barra; al pasar el ratón: gráficas, uso por núcleo, temperaturas, la GPU, los procesos que más consumen, el consumo de la propia barra."
     },
     "from": {
         "system": "e2038e83",
@@ -18,6 +19,7 @@
         "gigabytes": "7dcd9aa5",
         "megabytes": "41b3b255",
         "reading": "53b1c03b",
-        "this_bar_ram_cpu": "77431f97"
+        "this_bar_ram_cpu": "77431f97",
+        "config.about": "e7f93324"
     }
 }

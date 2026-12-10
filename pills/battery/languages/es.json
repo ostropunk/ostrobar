@@ -26,7 +26,9 @@
             "one": "{count} vatio",
             "other": "{count} vatios"
         },
-        "power_profile": "Perfil de energía"
+        "power_profile": "Perfil de energía",
+        "config.about": "la batería del portátil, solo se muestra en un ordenador que la tiene.",
+        "config.gives": "Una notificación cuando la batería se está agotando."
     },
     "from": {
         "full": "56d5bffb",
@@ -45,6 +47,8 @@
         "balanced": "818d0346",
         "performance": "f0840050",
         "watts": "12252036",
-        "power_profile": "9b967f5a"
+        "power_profile": "9b967f5a",
+        "config.about": "0d4176a9",
+        "config.gives": "470fe976"
     }
 }

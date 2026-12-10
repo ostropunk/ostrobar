@@ -91,7 +91,10 @@
         "compass_spoken.s": "del sur",
         "compass_spoken.sw": "del suroeste",
         "compass_spoken.w": "del oeste",
-        "compass_spoken.nw": "del noroeste"
+        "compass_spoken.nw": "del noroeste",
+        "config.about": "la previsión, de un servicio que no necesita cuenta ni clave (scripts/weather.py).",
+        "config.gives": "El tiempo para las reglas (una regla con lluvia o nieve), obtenido solo cuando preguntan.",
+        "config.extra.weather.now": "Las reglas pueden seguir el tiempo y la previsión, y el calendario muestra el tiempo de cada día."
     },
     "from": {
         "a_contact_enter_none_the_bar": "aee0b716",
@@ -178,6 +181,9 @@
         "wind": "bca5384a",
         "your_place_a_name_to_search": "04ceece3",
         "your_place_in_the_keyring": "7b2d6fd7",
-        "your_place_now": "0d42c301"
+        "your_place_now": "0d42c301",
+        "config.about": "c464f7e2",
+        "config.gives": "65b4dafe",
+        "config.extra.weather.now": "c7e8cba9"
     }
 }

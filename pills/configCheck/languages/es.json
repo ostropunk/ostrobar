@@ -7,7 +7,8 @@
         "open_your_config": "Abrir tu configuración",
         "restore_the_last_version_that_worked": "Restaurar la última versión que funcionó",
         "sure_click_again": "¿Seguro? Haz clic otra vez",
-        "reset_to_defaults": "Restablecer los valores predeterminados"
+        "reset_to_defaults": "Restablecer los valores predeterminados",
+        "config.about": "la casilla ⚠ de la comprobación de carga."
     },
     "from": {
         "config_problems": "4cb6fcca",
@@ -16,6 +17,7 @@
         "open_your_config": "ba4b0b1c",
         "restore_the_last_version_that_worked": "cdd2454f",
         "sure_click_again": "163a02cf",
-        "reset_to_defaults": "558e1a03"
+        "reset_to_defaults": "558e1a03",
+        "config.about": "307286fb"
     }
 }

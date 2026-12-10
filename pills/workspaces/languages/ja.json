@@ -3,11 +3,13 @@
     "text": {
         "workspace": "ワークスペース {short_name}",
         "needs_attention": "注意が必要",
-        "shown": "表示中"
+        "shown": "表示中",
+        "config.about": "Hyprland のワークスペース、1 つにつき 1 ボタン。"
     },
     "from": {
         "workspace": "6b392be4",
         "needs_attention": "49acc06e",
-        "shown": "1f0abee8"
+        "shown": "1f0abee8",
+        "config.about": "92f0b128"
     }
 }

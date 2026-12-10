@@ -1,6 +1,7 @@
 // The musicClient pill's text in English: where every text starts (keys: languages/README.md).
 {
     "text": {
-        "music_player": "Music player"
+        "music_player": "Music player",
+        "config.about": "a button that shows your music client (rmpc) on a special workspace of its own."
     }
 }

@@ -25,7 +25,10 @@
         "now": "ahora",
         "min": "{mins} min",
         "do_not_disturb_2": "no molestar",
-        "the_notifications_kept_in_the_bell": "las notificaciones guardadas en la tarjeta de la campana (su historial)"
+        "the_notifications_kept_in_the_bell": "las notificaciones guardadas en la tarjeta de la campana (su historial)",
+        "config.about": "el demonio de notificaciones: la campana, el historial y las ventanas emergentes.",
+        "config.gives": "Las notificaciones aparecen en la esquina de la pantalla (o cada flujo en su lugar); No molestar las silencia. La lista de las anteriores necesita la campana.",
+        "config.extra.notification.dnd": "Las reglas pueden activar y desactivar No molestar."
     },
     "from": {
         "notification_from": "139f79d7",
@@ -43,6 +46,9 @@
         "now": "0aa8e985",
         "min": "88ded69e",
         "do_not_disturb_2": "0fb4a7f3",
-        "the_notifications_kept_in_the_bell": "0402adc6"
+        "the_notifications_kept_in_the_bell": "0402adc6",
+        "config.about": "4b384cc0",
+        "config.gives": "24464e34",
+        "config.extra.notification.dnd": "6a9e3d1f"
     }
 }

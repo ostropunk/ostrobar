@@ -156,7 +156,10 @@
         "nothing_more_set_up_run_this": "Intet mere sat op; kør dette igen, når du vil.",
         "edit_event": "Rediger begivenhed · {day}",
         "starts_at": "Starter {time}",
-        "ends_at": "Slutter {time}"
+        "ends_at": "Slutter {time}",
+        "config.about": "datoen; hold over: måneden, klik: kalender og dagsorden (khal).",
+        "config.gives": "Begivenheder sendt hertil (Send til → Kalender) kommer i din kalender, og reglerne kan gælde under dine begivenheder.",
+        "config.extra.calendar.add": "Begivenheder fra andre piller kan komme i din kalender (Send til → Kalender), og reglerne kan følge dine begivenheder."
     },
     "from": {
         "a_calendar_folder_khal_and_the": "e3ffc291",
@@ -311,6 +314,9 @@
         "wk": "ff9d249b",
         "your_language_does": "14c2dfd0",
         "your_nextcloud_s_address": "e63ab831",
-        "your_user_name_often_your_email": "206d12a9"
+        "your_user_name_often_your_email": "206d12a9",
+        "config.about": "4edafb39",
+        "config.gives": "0a60fa70",
+        "config.extra.calendar.add": "1b36aba9"
     }
 }

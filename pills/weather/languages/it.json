@@ -91,7 +91,10 @@
         "compass_spoken.s": "da sud",
         "compass_spoken.sw": "da sud-ovest",
         "compass_spoken.w": "da ovest",
-        "compass_spoken.nw": "da nord-ovest"
+        "compass_spoken.nw": "da nord-ovest",
+        "config.about": "le previsioni, da un servizio che non chiede account né chiave (scripts/weather.py).",
+        "config.gives": "Il meteo per le regole (una regola con pioggia o neve), preso solo quando lo chiedono.",
+        "config.extra.weather.now": "Le regole possono seguire il meteo e le previsioni, e il calendario mostra il meteo di ogni giorno."
     },
     "from": {
         "a_contact_enter_none_the_bar": "aee0b716",
@@ -178,6 +181,9 @@
         "wind": "bca5384a",
         "your_place_a_name_to_search": "04ceece3",
         "your_place_in_the_keyring": "7b2d6fd7",
-        "your_place_now": "0d42c301"
+        "your_place_now": "0d42c301",
+        "config.about": "c464f7e2",
+        "config.gives": "65b4dafe",
+        "config.extra.weather.now": "c7e8cba9"
     }
 }

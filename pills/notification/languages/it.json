@@ -25,7 +25,10 @@
         "now": "adesso",
         "min": "{mins} min",
         "do_not_disturb_2": "non disturbare",
-        "the_notifications_kept_in_the_bell": "le notifiche conservate nella scheda della campanella (la loro cronologia)"
+        "the_notifications_kept_in_the_bell": "le notifiche conservate nella scheda della campanella (la loro cronologia)",
+        "config.about": "il demone delle notifiche: la campanella, la cronologia e i popup.",
+        "config.gives": "Le notifiche compaiono nell'angolo dello schermo (o ogni flusso al suo posto); Non disturbare le zittisce. L'elenco delle precedenti richiede la campanella.",
+        "config.extra.notification.dnd": "Le regole possono attivare e disattivare Non disturbare."
     },
     "from": {
         "notification_from": "139f79d7",
@@ -43,6 +46,9 @@
         "now": "0aa8e985",
         "min": "88ded69e",
         "do_not_disturb_2": "0fb4a7f3",
-        "the_notifications_kept_in_the_bell": "0402adc6"
+        "the_notifications_kept_in_the_bell": "0402adc6",
+        "config.about": "4b384cc0",
+        "config.gives": "24464e34",
+        "config.extra.notification.dnd": "6a9e3d1f"
     }
 }

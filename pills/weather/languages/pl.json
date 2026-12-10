@@ -93,7 +93,10 @@
         "compass_spoken.s": "z południa",
         "compass_spoken.sw": "z południowego zachodu",
         "compass_spoken.w": "z zachodu",
-        "compass_spoken.nw": "z północnego zachodu"
+        "compass_spoken.nw": "z północnego zachodu",
+        "config.about": "prognoza z usługi, która nie wymaga konta ani klucza (scripts/weather.py).",
+        "config.gives": "Pogoda dla reguł (reguła przy deszczu lub śniegu), pobierana tylko, gdy pytają.",
+        "config.extra.weather.now": "Reguły mogą śledzić pogodę i prognozę, a kalendarz pokazuje pogodę na każdy dzień."
     },
     "from": {
         "a_contact_enter_none_the_bar": "aee0b716",
@@ -180,6 +183,9 @@
         "wind": "bca5384a",
         "your_place_a_name_to_search": "04ceece3",
         "your_place_in_the_keyring": "7b2d6fd7",
-        "your_place_now": "0d42c301"
+        "your_place_now": "0d42c301",
+        "config.about": "c464f7e2",
+        "config.gives": "65b4dafe",
+        "config.extra.weather.now": "c7e8cba9"
     }
 }

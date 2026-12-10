@@ -240,7 +240,8 @@
         "start.center": "mitten",
         "start.right": "högra änden",
         "mode.light": "ljust",
-        "mode.dark": "mörkt"
+        "mode.dark": "mörkt",
+        "config.about": "barens tema och språk, valda från ett kort; skrivs in i config.json."
     },
     "from": {
         "settings": "1dfb6701",
@@ -482,6 +483,7 @@
         "start.center": "05be7e33",
         "start.right": "cea665f9",
         "mode.light": "8bec54ef",
-        "mode.dark": "016608ab"
+        "mode.dark": "016608ab",
+        "config.about": "1c5c6aea"
     }
 }

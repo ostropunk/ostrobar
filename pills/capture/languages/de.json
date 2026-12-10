@@ -75,7 +75,9 @@
         "dry_run_not_kept": "(Probelauf: nicht gespeichert)",
         "the_secret_service_didn_t_take": "Der Secret Service hat sie nicht angenommen: {strip}",
         "kept_the_capture_pill_streams_to": "Gespeichert. Die Aufnahme-Pille streamt zu {server} (Super+Alt+L oder Live gehen in ihrer Karte).",
-        "cant_save_in": "Speichern in {folder} nicht möglich: gib der Aufnahme-Pille ein anderes {setting} in config.json"
+        "cant_save_in": "Speichern in {folder} nicht möglich: gib der Aufnahme-Pille ein anderes {setting} in config.json",
+        "config.about": "Bildschirmfotos (ein Bereich, ein Fenster, der Bildschirm) und Bildschirmaufnahmen.",
+        "config.gives": "Bildschirmfotos, Aufnahmen und Wiederholungen per Taste (ipc call capture …)."
     },
     "from": {
         "replay_buffer_on": "fd7a3eea",
@@ -149,6 +151,8 @@
         "dry_run_not_kept": "9647f868",
         "the_secret_service_didn_t_take": "16d9588a",
         "kept_the_capture_pill_streams_to": "1dc7d708",
-        "cant_save_in": "3502c664"
+        "cant_save_in": "3502c664",
+        "config.about": "ffca3c46",
+        "config.gives": "f1b7ad10"
     }
 }

@@ -1,9 +1,11 @@
 // The submap pill's text in Íslenska. Missing or "": the English (en.json). "from": devtools/lang-check.py.
 {
     "text": {
-        "keybind_mode": "Flýtilyklahamur"
+        "keybind_mode": "Flýtilyklahamur",
+        "config.about": "nafn virka Hyprland-submap; falið þegar ekkert er."
     },
     "from": {
-        "keybind_mode": "15f49152"
+        "keybind_mode": "15f49152",
+        "config.about": "fc907eff"
     }
 }

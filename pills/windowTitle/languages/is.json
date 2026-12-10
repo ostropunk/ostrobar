@@ -1,9 +1,11 @@
 // The windowTitle pill's text in Íslenska. Missing or "": the English (en.json). "from": devtools/lang-check.py.
 {
     "text": {
-        "window_title": "Gluggatitill"
+        "window_title": "Gluggatitill",
+        "config.about": "titill virka gluggans."
     },
     "from": {
-        "window_title": "2152ebeb"
+        "window_title": "2152ebeb",
+        "config.about": "fac17d5f"
     }
 }

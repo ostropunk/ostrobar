@@ -7,7 +7,8 @@
         "open_your_config": "設定ファイルを開く",
         "restore_the_last_version_that_worked": "最後に動いたバージョンに戻す",
         "sure_click_again": "よろしいですか？もう一度クリック",
-        "reset_to_defaults": "既定に戻す"
+        "reset_to_defaults": "既定に戻す",
+        "config.about": "読み込みチェックの ⚠ ボックス。"
     },
     "from": {
         "config_problems": "4cb6fcca",
@@ -16,6 +17,7 @@
         "open_your_config": "ba4b0b1c",
         "restore_the_last_version_that_worked": "cdd2454f",
         "sure_click_again": "163a02cf",
-        "reset_to_defaults": "558e1a03"
+        "reset_to_defaults": "558e1a03",
+        "config.about": "307286fb"
     }
 }

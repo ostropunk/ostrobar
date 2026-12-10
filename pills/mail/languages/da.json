@@ -105,7 +105,11 @@
         "the_server_said_no": "Serveren sagde nej: {why}",
         "stored_in_the_secret_service_the": "Gemt i Secret Service. Mailpillen henter den selv (eller genstart baren:",
         "commands_restart_sh": "commands/restart.sh).",
-        "the_secret_service_didn_t_take": "Secret Service tog ikke imod den (er den låst op?)."
+        "the_secret_service_didn_t_take": "Secret Service tog ikke imod den (er den låst op?).",
+        "config.about": "antal ulæste; hold over: den nyeste mail, klik: mailklienten.",
+        "config.gives": "Ny mail som notifikationer; Åbn og \"Send til → Mail\" går til dit mailprogram (indstillingen \"client\").",
+        "config.extra.mail.notices": "Ny post udelades af notifikationslisten, mens kuverten er i baren; pop op-vinduet vises stadig.",
+        "config.extra.mail.compose": "Steder, links, tekst og begivenheder kan mailes (Send til → Mail): en ny mail med dem i."
     },
     "from": {
         "a_name_for_the_account": "6e3e2472",
@@ -212,6 +216,10 @@
         "with_attachments": "c227d7bc",
         "your_email_address": "88992ba5",
         "your_message": "b8af4774",
-        "your_name_as_others_see_it": "c47d5cbc"
+        "your_name_as_others_see_it": "c47d5cbc",
+        "config.about": "9eeb7098",
+        "config.gives": "4334efec",
+        "config.extra.mail.notices": "d188525c",
+        "config.extra.mail.compose": "bea2bf2c"
     }
 }

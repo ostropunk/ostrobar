@@ -18,7 +18,8 @@
         "replace_queue_play": "remplacer la file et lire",
         "position_of": "Position {position} sur {length}",
         "tab.queue": "File d’attente",
-        "tab.playlists": "Listes de lecture"
+        "tab.playlists": "Listes de lecture",
+        "config.about": "la piste en cours (MPRIS) ; au survol : une carte, au clic : le lecteur complet."
     },
     "from": {
         "from": "8d6a3b9a",
@@ -38,6 +39,7 @@
         "tab.playlists": "a67ffeb7",
         "tab.queue": "c9dedaae",
         "track": "cc8a7247",
-        "tracks": "06627ac4"
+        "tracks": "06627ac4",
+        "config.about": "62c68c5b"
     }
 }

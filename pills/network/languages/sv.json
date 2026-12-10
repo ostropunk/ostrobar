@@ -6,7 +6,8 @@
         "state.login_needed": "inloggning krävs",
         "state.limited": "begränsad",
         "state.offline": "ingen anslutning",
-        "state.checking": "kontrollerar…"
+        "state.checking": "kontrollerar…",
+        "config.about": "uppkopplad eller inte (NetworkManagers anslutningskontroll)."
     },
     "from": {
         "name": "5f351960",
@@ -14,6 +15,7 @@
         "state.login_needed": "b9cd9493",
         "state.limited": "cd2e2238",
         "state.offline": "09e097b4",
-        "state.checking": "c5c40adc"
+        "state.checking": "c5c40adc",
+        "config.about": "c1accd8e"
     }
 }

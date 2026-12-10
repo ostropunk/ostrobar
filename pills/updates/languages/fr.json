@@ -12,7 +12,8 @@
         "notification.count": {
             "one": "{count} mise à jour",
             "other": "{count} mises à jour"
-        }
+        },
+        "config.about": "les mises à jour de paquets en attente (dépôts + AUR) en nombre ; au survol : la liste ; ↻ vérifie à nouveau, Mettre à jour ouvre un terminal qui lance la mise à jour."
     },
     "from": {
         "name": "0082e0ec",
@@ -23,6 +24,7 @@
         "card.checking": "c5c40adc",
         "card.checked": "d4d024a9",
         "terminal.done": "734761a5",
-        "notification.count": "9bbc0969"
+        "notification.count": "9bbc0969",
+        "config.about": "70d1fbab"
     }
 }

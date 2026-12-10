@@ -12,6 +12,7 @@
         "notification.count": {
             "one": "{count} update",
             "other": "{count} updates"
-        }
+        },
+        "config.about": "pending package updates (repos + AUR) as a count; hover: the list; ↻ checks again, Update opens a terminal that runs the update."
     }
 }

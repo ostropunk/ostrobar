@@ -112,7 +112,10 @@
         "which_provider_a_number_enter_keep": "Hvaða þjónusta (tala, Enter = halda því merkta)",
         "your_config_has_these_already": "Stillingarnar þínar hafa þetta þegar.",
         "leave_at": "brottför kl. {time}",
-        "arrive_by": "komin fyrir kl. {time}"
+        "arrive_by": "komin fyrir kl. {time}",
+        "config.about": "brottfarartafla og ferðaskipuleggjandi fyrir stoppistöðina þína, frá almenningssamgönguþjónustu.",
+        "config.gives": "Hvenær á að leggja af stað til að ná atburði með almenningssamgöngum.",
+        "config.extra.departures.trip": "Staði frá öðrum pillum má skipuleggja sem ferð (Senda til → Skipuleggja ferð), og dagatalið veit hvenær þú þarft að leggja af stað með almenningssamgöngum."
     },
     "from": {
         "all": "9a9877c8",
@@ -208,6 +211,9 @@
         "your_home_stop_2": "edab5ce3",
         "your_home_stop_a_name_to": "b176e28b",
         "your_home_stop_a_name_to_2": "6312cc0b",
-        "your_home_stop_now": "7a734864"
+        "your_home_stop_now": "7a734864",
+        "config.about": "f7aa4de8",
+        "config.gives": "72ee75fc",
+        "config.extra.departures.trip": "2b78812f"
     }
 }

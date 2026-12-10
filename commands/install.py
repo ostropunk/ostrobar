@@ -65,7 +65,7 @@ import needs  # noqa: E402
 import configtext
 from needs import HERE, parse, pill_config, pill_names, names_in
 from configtext import STATE, inline, set_key
-from lang import current as current_language, reply, tr, use as use_language
+from lang import current as current_language, pill_config_text, reply, tr, use as use_language
 
 TARGET = Path.home() / ".config/quickshell/ostrobar"
 TTY = sys.stdout.isatty()
@@ -254,7 +254,7 @@ def describe(name, translate=True):
         text = needs.catalog().get(name, {}).get("about", "")
     if not translate:
         return text
-    text = tr(text)                     # the pill's own words in the bar's language (languages/*.json)
+    text = pill_config_text(name, "about", text)     # in the bar's language (the pill's languages/)
     return fit(text, 78)
 
 
@@ -305,7 +305,7 @@ def step_services(config, chosen):
     print("\n" + bold(tr("Background services only")))
     print(tr("A pill is also what it does for the rest of the bar: the alarms an event is sent to, the weather for the rules, when to leave for an event. Those can keep working without the pill on the bar: nothing is shown for them, and they work only when something asks (an alarm still rings with a notification). Chosen: what you keep now.") + "\n")  # noqa: E501
     on = [p for p in needs.service_pills(config) if p in offer]
-    return choose_many([(p, tr(needs.service_of(p)["gives"]), "") for p in offer], on,
+    return choose_many([(p, pill_config_text(p, "gives", needs.service_of(p)["gives"]), "") for p in offer], on,
                        question=tr("Which pills do you add as background services only?"))
 
 
@@ -324,7 +324,7 @@ def step_extras(config, pills):
     now = configtext.loads(configtext.read()).get("extras")      # yours (the merged config always has one)
     on = [n for n, _, _ in offer] if not isinstance(now, dict) else [n for n, _, _ in offer if now.get(n) is True]
     # (said again on the prompt line by their numbers in the list: their names are only the code's)
-    chosen = choose_many([(n, tr(said), "(" + p + ")") for n, said, p in offer], on, keys=False,
+    chosen = choose_many([(n, pill_config_text(p, "extra." + n, said), "(" + p + ")") for n, said, p in offer], on, keys=False,
                          question=tr("Which extras do you turn on?"),
                          short={n: str(i) for i, (n, _, _) in enumerate(offer, 1)})
     return {n: n in chosen for n, _, _ in offer}
@@ -2579,7 +2579,7 @@ def services_add(names, dry):
         print(tr("%1 has no background services.", ", ".join(idle)))
         return 1
     for n in names:
-        print("  " + bold(n) + "  " + tr(needs.service_of(n)["gives"]))
+        print("  " + bold(n) + "  " + pill_config_text(n, "gives", needs.service_of(n)["gives"]))
     heading(1, tr("Downloading"))
     if fetch_pills(names, dry):
         return 1

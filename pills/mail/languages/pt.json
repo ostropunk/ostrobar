@@ -105,7 +105,11 @@
         "the_server_said_no": "O servidor disse que não: {why}",
         "stored_in_the_secret_service_the": "Guardado no Secret Service. A pílula de correio vai buscá-lo sozinha (ou reinicie a barra:",
         "commands_restart_sh": "commands/restart.sh).",
-        "the_secret_service_didn_t_take": "O Secret Service não o aceitou (está desbloqueado?)."
+        "the_secret_service_didn_t_take": "O Secret Service não o aceitou (está desbloqueado?).",
+        "config.about": "número por ler; ao passar: o e-mail mais recente, clique: o cliente de correio.",
+        "config.gives": "Correio novo como notificações; Abrir e «Enviar para → Correio» vão para o teu programa de correio (a definição «client»).",
+        "config.extra.mail.notices": "O correio novo fica fora da lista de notificações enquanto o envelope está na barra; o aviso continua a aparecer.",
+        "config.extra.mail.compose": "Lugares, ligações, texto e eventos podem ir por correio (Enviar para → Correio): um correio novo com eles."
     },
     "from": {
         "a_name_for_the_account": "6e3e2472",
@@ -212,6 +216,10 @@
         "with_attachments": "c227d7bc",
         "your_email_address": "88992ba5",
         "your_message": "b8af4774",
-        "your_name_as_others_see_it": "c47d5cbc"
+        "your_name_as_others_see_it": "c47d5cbc",
+        "config.about": "9eeb7098",
+        "config.gives": "4334efec",
+        "config.extra.mail.notices": "d188525c",
+        "config.extra.mail.compose": "bea2bf2c"
     }
 }

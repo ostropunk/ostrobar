@@ -134,6 +134,12 @@ Singleton {
         onLoaded: root.enPack = Config.parse(text(), root.enPack, "languages/en.json", this)
     }
     property var warned: ({})               // keys already said to be missing (once each)
+    // a pill's words from its <Name>Config.json (part: "about", "gives", "extra.weather.now"), in the
+    // bar's language: its languages/<code>.json "config.<part>", else the English given (the file's)
+    function pillConfig(pill, part, english) {
+        const t = pillText[pill]?.here?.["config." + part];
+        return typeof t === "string" && t !== "" ? t : (english ?? "");
+    }
     // asked before Component.onCompleted (Config's problems, while the bar starts): read the bar's
     // files now. Not through Config.parse: Config may be the one still being made and asking.
     property bool barRead: false

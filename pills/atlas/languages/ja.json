@@ -60,7 +60,12 @@
         "geo_links_back_to": "geo: リンク：{before} に戻しました。",
         "geo_links_open_in_the_map_2": "geo: リンクは地図で開きます",
         "not_set_up_yet": "まだ設定されていません",
-        "the_map_geo_links_and_where": "地図：geo: リンクと現在地。"
+        "the_map_geo_links_and_where": "地図：geo: リンクと現在地。",
+        "config.about": "OpenStreetMap の地図、検索、車・自転車・徒歩・公共交通の経路。場所を送ったり表示したり。",
+        "config.gives": "徒歩、自転車、車で予定に間に合うように出かける時刻。",
+        "config.extra.atlas.show": "ほかのピルの場所が地図で開き（送る先 → 地図）、カレンダーは予定に間に合うよう家を出る時刻がわかります。",
+        "config.extra.atlas.route": "発車案内で調べた経路を地図に描けます。",
+        "config.extra.atlas.scheme": "ルールで地図を明るくも暗くもできます。"
     },
     "from": {
         "add_it": "afd53dbe",
@@ -122,6 +127,11 @@
         "where_am_i_this_computer_has": "646f41c4",
         "where_you_are": "814205b8",
         "your_home": "ad94f8e6",
-        "your_place": "4eaa9002"
+        "your_place": "4eaa9002",
+        "config.about": "c016b7f7",
+        "config.gives": "e83eb9b4",
+        "config.extra.atlas.show": "3ca90057",
+        "config.extra.atlas.route": "19e2fadd",
+        "config.extra.atlas.scheme": "9e41cc1f"
     }
 }

@@ -74,7 +74,9 @@
         "dry_run_not_kept": "（ドライラン：保存していません）",
         "the_secret_service_didn_t_take": "Secret Service が受け付けませんでした：{strip}",
         "kept_the_capture_pill_streams_to": "保存しました。キャプチャピルは {server} に配信します（Super+Alt+L、またはカードの「ライブ配信」）。",
-        "cant_save_in": "{folder} に保存できません: config.json でキャプチャピルの {setting} を別のフォルダーにしてください"
+        "cant_save_in": "{folder} に保存できません: config.json でキャプチャピルの {setting} を別のフォルダーにしてください",
+        "config.about": "スクリーンショット（範囲、ウィンドウ、画面）と画面録画。",
+        "config.gives": "キーでスクリーンショット、録画、リプレイ（ipc call capture …）。"
     },
     "from": {
         "replay_buffer_on": "fd7a3eea",
@@ -148,6 +150,8 @@
         "dry_run_not_kept": "9647f868",
         "the_secret_service_didn_t_take": "16d9588a",
         "kept_the_capture_pill_streams_to": "1dc7d708",
-        "cant_save_in": "3502c664"
+        "cant_save_in": "3502c664",
+        "config.about": "ffca3c46",
+        "config.gives": "f1b7ad10"
     }
 }

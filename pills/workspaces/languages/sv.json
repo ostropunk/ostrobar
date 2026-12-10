@@ -3,11 +3,13 @@
     "text": {
         "workspace": "Arbetsyta {short_name}",
         "needs_attention": "behöver uppmärksamhet",
-        "shown": "visas"
+        "shown": "visas",
+        "config.about": "Hyprlands arbetsytor, en knapp var."
     },
     "from": {
         "workspace": "6b392be4",
         "needs_attention": "49acc06e",
-        "shown": "1f0abee8"
+        "shown": "1f0abee8",
+        "config.about": "92f0b128"
     }
 }

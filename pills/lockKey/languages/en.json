@@ -9,6 +9,7 @@
         "install.removed": "removed: the lock keys only show their state (from your next login)",
         "install.need_sudo_user": "run it with sudo as yourself (SUDO_USER is the one who may switch them)",
         "install.setfacl_missing": "setfacl is missing (package acl)",
-        "install.done": "done: from your next login a click on a lock-key pill switches it"
+        "install.done": "done: from your next login a click on a lock-key pill switches it",
+        "config.about": "Num Lock or Caps Lock."
     }
 }

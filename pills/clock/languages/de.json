@@ -46,7 +46,10 @@
         "timer_finished": "Timer abgelaufen",
         "timer_is_done": "Der {duration}-Timer ist abgelaufen",
         "shift.more": "mehr",
-        "shift.less": "weniger"
+        "shift.less": "weniger",
+        "config.about": "die Uhrzeit; Klick: Countdown-Timer und Wecker.",
+        "config.gives": "Wecker: ein Termin, an Wecker geschickt, oder ipc call alarm add 07:30; sie klingeln mit einer Benachrichtigung.",
+        "config.extra.clock.alarm": "Termine aus anderen Pillen können einen Wecker bekommen (Senden an → Wecker)."
     },
     "from": {
         "1_alarm": "b697655c",
@@ -94,6 +97,9 @@
         "timer_is_done": "79901bdf",
         "today": "619b44a6",
         "tomorrow": "9586e67b",
-        "wake_up": "952cc9d0"
+        "wake_up": "952cc9d0",
+        "config.about": "e16577d1",
+        "config.gives": "0f74dc59",
+        "config.extra.clock.alarm": "e77574a8"
     }
 }

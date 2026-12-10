@@ -25,7 +25,10 @@
         "now": "núna",
         "min": "{mins} mín",
         "do_not_disturb_2": "ekki trufla",
-        "the_notifications_kept_in_the_bell": "tilkynningarnar sem geymdar eru í bjöllukortinu (saga þeirra)"
+        "the_notifications_kept_in_the_bell": "tilkynningarnar sem geymdar eru í bjöllukortinu (saga þeirra)",
+        "config.about": "tilkynningapúkinn: bjallan, sagan og sprettigluggarnir.",
+        "config.gives": "Tilkynningar birtast í horni skjásins (eða hver straumur á sínum stað); Ekki trufla heldur þeim hljóðum. Listi yfir eldri þarf bjölluna.",
+        "config.extra.notification.dnd": "Reglurnar geta kveikt og slökkt á Ekki trufla."
     },
     "from": {
         "notification_from": "139f79d7",
@@ -43,6 +46,9 @@
         "now": "0aa8e985",
         "min": "88ded69e",
         "do_not_disturb_2": "0fb4a7f3",
-        "the_notifications_kept_in_the_bell": "0402adc6"
+        "the_notifications_kept_in_the_bell": "0402adc6",
+        "config.about": "4b384cc0",
+        "config.gives": "24464e34",
+        "config.extra.notification.dnd": "6a9e3d1f"
     }
 }

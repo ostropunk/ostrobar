@@ -25,7 +25,10 @@
         "now": "nå",
         "min": "{mins} min",
         "do_not_disturb_2": "ikke forstyrr",
-        "the_notifications_kept_in_the_bell": "varslene som lagres i klokkekortet (historikken deres)"
+        "the_notifications_kept_in_the_bell": "varslene som lagres i klokkekortet (historikken deres)",
+        "config.about": "varseltjenesten: bjellen, historikken og popup-ene.",
+        "config.gives": "Varsler dukker opp i skjermens hjørne (eller hver strøm på sin plass); ikke forstyrr holder dem stille. Listen over tidligere trenger klokken.",
+        "config.extra.notification.dnd": "Reglene kan slå ikke forstyrr på og av."
     },
     "from": {
         "notification_from": "139f79d7",
@@ -43,6 +46,9 @@
         "now": "0aa8e985",
         "min": "88ded69e",
         "do_not_disturb_2": "0fb4a7f3",
-        "the_notifications_kept_in_the_bell": "0402adc6"
+        "the_notifications_kept_in_the_bell": "0402adc6",
+        "config.about": "4b384cc0",
+        "config.gives": "24464e34",
+        "config.extra.notification.dnd": "6a9e3d1f"
     }
 }

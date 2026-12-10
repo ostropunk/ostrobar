@@ -240,6 +240,7 @@
         "start.center": "the middle",
         "start.right": "the right end",
         "mode.light": "light",
-        "mode.dark": "dark"
+        "mode.dark": "dark",
+        "config.about": "the bar's theme and language, chosen from a card; written into config.json."
     }
 }

@@ -1,9 +1,13 @@
 // The signal pill's text in Polski. Missing or "": the English (en.json). "from": devtools/lang-check.py.
 {
     "text": {
-        "signal": "Signal"
+        "signal": "Signal",
+        "config.about": "przycisk pokazujący Signal na special:signal.",
+        "config.extra.signal.notices": "Wiadomości z Signal nie trafiają na listę powiadomień, gdy pigułka Signal jest na pasku; wyskakujące okienka nadal się pokazują."
     },
     "from": {
-        "signal": "dea47454"
+        "signal": "dea47454",
+        "config.about": "17131a8c",
+        "config.extra.signal.notices": "e6371cd5"
     }
 }

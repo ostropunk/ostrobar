@@ -60,7 +60,12 @@
         "geo_links_back_to": "geo:-lenker: tilbake til {before}.",
         "geo_links_open_in_the_map_2": "geo:-lenker åpnes i kartet",
         "not_set_up_yet": "ikke satt opp ennå",
-        "the_map_geo_links_and_where": "Kartet: geo:-lenker og hvor er jeg."
+        "the_map_geo_links_and_where": "Kartet: geo:-lenker og hvor er jeg.",
+        "config.about": "et kart fra OpenStreetMap, søk, ruter med bil, sykkel, til fots og med kollektivtransport; steder sendes videre og vises.",
+        "config.gives": "Når du må gå for å rekke en hendelse til fots, på sykkel eller med bil.",
+        "config.extra.atlas.show": "Steder fra andre piller åpnes på kartet (Send til → Kart), og kalenderen får vite når du må dra hjemmefra til en hendelse.",
+        "config.extra.atlas.route": "Reiser planlagt i avganger kan tegnes på kartet.",
+        "config.extra.atlas.scheme": "Reglene kan gjøre kartet lyst eller mørkt."
     },
     "from": {
         "add_it": "afd53dbe",
@@ -122,6 +127,11 @@
         "where_am_i_this_computer_has": "646f41c4",
         "where_you_are": "814205b8",
         "your_home": "ad94f8e6",
-        "your_place": "4eaa9002"
+        "your_place": "4eaa9002",
+        "config.about": "c016b7f7",
+        "config.gives": "e83eb9b4",
+        "config.extra.atlas.show": "3ca90057",
+        "config.extra.atlas.route": "19e2fadd",
+        "config.extra.atlas.scheme": "9e41cc1f"
     }
 }

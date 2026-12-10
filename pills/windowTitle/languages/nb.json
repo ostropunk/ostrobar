@@ -1,9 +1,11 @@
 // The windowTitle pill's text in Norsk bokmål. Missing or "": the English (en.json). "from": devtools/lang-check.py.
 {
     "text": {
-        "window_title": "Vindustittel"
+        "window_title": "Vindustittel",
+        "config.about": "tittelen på det aktive vinduet."
     },
     "from": {
-        "window_title": "2152ebeb"
+        "window_title": "2152ebeb",
+        "config.about": "fac17d5f"
     }
 }

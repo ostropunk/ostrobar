@@ -9,7 +9,8 @@
         "install.removed": "entfernt: die Feststelltasten zeigen nur noch ihren Zustand (ab der nächsten Anmeldung)",
         "install.need_sudo_user": "als du selbst mit sudo ausführen (SUDO_USER darf sie umschalten)",
         "install.setfacl_missing": "setfacl fehlt (Paket acl)",
-        "install.done": "fertig: ab der nächsten Anmeldung schaltet ein Klick auf eine Feststelltasten-Pille sie um"
+        "install.done": "fertig: ab der nächsten Anmeldung schaltet ein Klick auf eine Feststelltasten-Pille sie um",
+        "config.about": "Num Lock oder Caps Lock."
     },
     "from": {
         "install.done": "8969d0fd",
@@ -20,6 +21,7 @@
         "name.caps": "08ba64c2",
         "name.num": "67c2e552",
         "spoken.off": "383f08b3",
-        "spoken.on": "cc29591a"
+        "spoken.on": "cc29591a",
+        "config.about": "afe9b0a5"
     }
 }

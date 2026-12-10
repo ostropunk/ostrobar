@@ -7,7 +7,8 @@
         "open_your_config": "Abrir a sua configuração",
         "restore_the_last_version_that_worked": "Restaurar a última versão que funcionou",
         "sure_click_again": "Tem a certeza? Clique outra vez",
-        "reset_to_defaults": "Repor as predefinições"
+        "reset_to_defaults": "Repor as predefinições",
+        "config.about": "a caixa ⚠ da verificação de carregamento."
     },
     "from": {
         "config_problems": "4cb6fcca",
@@ -16,6 +17,7 @@
         "open_your_config": "ba4b0b1c",
         "restore_the_last_version_that_worked": "cdd2454f",
         "sure_click_again": "163a02cf",
-        "reset_to_defaults": "558e1a03"
+        "reset_to_defaults": "558e1a03",
+        "config.about": "307286fb"
     }
 }

@@ -1,0 +1,9 @@
+// The tray pill's text in Dansk. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "config.about": "systembakken, én knap per ikon."
+    },
+    "from": {
+        "config.about": "0989c9f1"
+    }
+}

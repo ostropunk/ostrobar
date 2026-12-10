@@ -9,7 +9,8 @@
         "install.removed": "eliminat: tastele de blocare doar își arată starea (de la următoarea autentificare)",
         "install.need_sudo_user": "rulează-l cu sudo ca tine însuți (SUDO_USER este cel care le poate comuta)",
         "install.setfacl_missing": "lipsește setfacl (pachetul acl)",
-        "install.done": "gata: de la următoarea autentificare, un clic pe o pastilă de tastă de blocare o comută"
+        "install.done": "gata: de la următoarea autentificare, un clic pe o pastilă de tastă de blocare o comută",
+        "config.about": "Num Lock sau Caps Lock."
     },
     "from": {
         "install.done": "8969d0fd",
@@ -20,6 +21,7 @@
         "name.caps": "08ba64c2",
         "name.num": "67c2e552",
         "spoken.off": "383f08b3",
-        "spoken.on": "cc29591a"
+        "spoken.on": "cc29591a",
+        "config.about": "afe9b0a5"
     }
 }

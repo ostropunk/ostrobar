@@ -1465,7 +1465,7 @@ CardPill {
                         Text {
                             x: Theme.px(164); width: svc.width - x - Theme.px(28)
                             wrapMode: Text.WordWrap
-                            text: L.t(pblock.modelData.service?.gives ?? "") + "\n"
+                            text: L.pillConfig(pblock.modelData.type, "gives", pblock.modelData.service?.gives) + "\n"
                                 + (pblock.modelData.onBar ? L.t("settings.kept_they_go_on_working_when")
                                                           : L.t("settings.not_kept_they_stop_and_the"))
                             color: Theme.textFaint
@@ -1480,7 +1480,7 @@ CardPill {
                             id: xrow
                             required property string modelData
                             readonly property bool on: { Config.revision; return Config.extraOn(xrow.modelData) }
-                            readonly property string says: L.t(pblock.modelData.extras[xrow.modelData])
+                            readonly property string says: L.pillConfig(pblock.modelData.type, "extra." + xrow.modelData, pblock.modelData.extras[xrow.modelData])
                             width: pblock.width
                             Item {
                                 width: xrow.width; height: Theme.px(30)
@@ -1645,7 +1645,7 @@ CardPill {
                         Text {   // what it gives without being on the bar
                             visible: !!orow.modelData.info.service?.gives
                             width: parent.width; wrapMode: Text.WordWrap
-                            text: L.t("settings.background_services_2", { service: L.t(orow.modelData.info.service?.gives ?? "") })
+                            text: L.t("settings.background_services_2", { service: L.pillConfig(orow.modelData.name, "gives", orow.modelData.info.service?.gives) })
                             color: Theme.textSoft
                             font.family: Theme.font; font.pixelSize: Theme.fs("small")
                         }

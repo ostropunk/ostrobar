@@ -1,9 +1,11 @@
 // The submap pill's text in Suomi. Missing or "": the English (en.json). "from": devtools/lang-check.py.
 {
     "text": {
-        "keybind_mode": "Pikanäppäintila"
+        "keybind_mode": "Pikanäppäintila",
+        "config.about": "aktiivisen Hyprland-submapin nimi; piilossa, kun sitä ei ole."
     },
     "from": {
-        "keybind_mode": "15f49152"
+        "keybind_mode": "15f49152",
+        "config.about": "fc907eff"
     }
 }

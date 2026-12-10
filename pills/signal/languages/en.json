@@ -1,6 +1,8 @@
 // The signal pill's text in English: where every text starts (keys: languages/README.md).
 {
     "text": {
-        "signal": "Signal"
+        "signal": "Signal",
+        "config.about": "a button that shows Signal on special:signal.",
+        "config.extra.signal.notices": "Signal's messages are left out of the notification list while the Signal pill is on the bar; their popups still show."
     }
 }

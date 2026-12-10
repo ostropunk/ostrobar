@@ -118,7 +118,10 @@
         "which_provider_a_number_enter_keep": "Care serviciu (un număr, Enter = păstrează-l pe cel marcat)",
         "your_config_has_these_already": "Configurația ta le are deja.",
         "leave_at": "plecare la {time}",
-        "arrive_by": "sosire până la {time}"
+        "arrive_by": "sosire până la {time}",
+        "config.about": "un panou de plecări și un planificator de călătorii pentru stația ta, de la un furnizor de transport public.",
+        "config.gives": "Când să pleci ca să ajungi la timp la un eveniment cu transportul public.",
+        "config.extra.departures.trip": "Locurile din alte pastile pot fi planificate ca o călătorie (Trimite la → Planifică o călătorie), iar calendarul află când să pleci cu transportul public."
     },
     "from": {
         "all": "9a9877c8",
@@ -214,6 +217,9 @@
         "your_home_stop_2": "edab5ce3",
         "your_home_stop_a_name_to": "b176e28b",
         "your_home_stop_a_name_to_2": "6312cc0b",
-        "your_home_stop_now": "7a734864"
+        "your_home_stop_now": "7a734864",
+        "config.about": "f7aa4de8",
+        "config.gives": "72ee75fc",
+        "config.extra.departures.trip": "2b78812f"
     }
 }

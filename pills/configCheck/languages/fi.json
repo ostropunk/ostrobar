@@ -7,7 +7,8 @@
         "open_your_config": "Avaa asetustiedostosi",
         "restore_the_last_version_that_worked": "Palauta viimeisin toiminut versio",
         "sure_click_again": "Varmasti? Napsauta uudelleen",
-        "reset_to_defaults": "Palauta oletukset"
+        "reset_to_defaults": "Palauta oletukset",
+        "config.about": "lataustarkistuksen ⚠-laatikko."
     },
     "from": {
         "config_problems": "4cb6fcca",
@@ -16,6 +17,7 @@
         "open_your_config": "ba4b0b1c",
         "restore_the_last_version_that_worked": "cdd2454f",
         "sure_click_again": "163a02cf",
-        "reset_to_defaults": "558e1a03"
+        "reset_to_defaults": "558e1a03",
+        "config.about": "307286fb"
     }
 }

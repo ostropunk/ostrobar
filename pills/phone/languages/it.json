@@ -61,7 +61,10 @@
         "the_phone_pill_isn_t_on": "(La pillola del telefono non è sulla barra né avviata come servizio in background, quindi non si scrive niente in config.json; ./install.sh la mette.)",
         "config_json_names_the_device_which": "config.json nomina il dispositivo {setting}, che non è (più) associato.",
         "the_phone": "Il telefono: {label}",
-        "config_json_names_it_with_only": "(config.json lo nomina; con un solo telefono associato non serve, ma non fa male.)"
+        "config_json_names_it_with_only": "(config.json lo nomina; con un solo telefono associato non serve, ma non fa male.)",
+        "config.about": "il telefono tramite KDE Connect: batteria, farlo squillare, inviargli file o gli appunti, i suoi SMS.",
+        "config.gives": "Ciò che si manda al tuo telefono (Invia a → Telefono), e una sveglia che suona lì.",
+        "config.extra.phone.send": "Luoghi, link, testo ed eventi si possono inviare al telefono (Invia a → Telefono), e le sveglie possono suonare anche lì."
     },
     "from": {
         "phone": "36e20458",
@@ -124,6 +127,9 @@
         "the_phone_pill_isn_t_on": "e33abfd5",
         "config_json_names_the_device_which": "878f65b9",
         "the_phone": "6f28903c",
-        "config_json_names_it_with_only": "4b5e5fe5"
+        "config_json_names_it_with_only": "4b5e5fe5",
+        "config.about": "da518a57",
+        "config.gives": "b03fdc8d",
+        "config.extra.phone.send": "a9f2e9b7"
     }
 }

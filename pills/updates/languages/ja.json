@@ -11,7 +11,8 @@
         "terminal.done": "完了 · Enter で閉じる",
         "notification.count": {
             "other": "アップデート {count} 件"
-        }
+        },
+        "config.about": "保留中のパッケージ更新（リポジトリ + AUR）の数。ホバー：一覧。↻ で再確認、「アップデート」で更新を実行するターミナルを開きます。"
     },
     "from": {
         "name": "0082e0ec",
@@ -22,6 +23,7 @@
         "card.checking": "c5c40adc",
         "card.checked": "d4d024a9",
         "terminal.done": "734761a5",
-        "notification.count": "9bbc0969"
+        "notification.count": "9bbc0969",
+        "config.about": "70d1fbab"
     }
 }

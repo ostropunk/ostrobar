@@ -1,9 +1,13 @@
 // The signal pill's text in Suomi. Missing or "": the English (en.json). "from": devtools/lang-check.py.
 {
     "text": {
-        "signal": "Signal"
+        "signal": "Signal",
+        "config.about": "painike, joka näyttää Signalin työtilassa special:signal.",
+        "config.extra.signal.notices": "Signalin viestit jätetään pois ilmoitusluettelosta, kun Signal-pilleri on palkissa; ponnahdukset näkyvät silti."
     },
     "from": {
-        "signal": "dea47454"
+        "signal": "dea47454",
+        "config.about": "17131a8c",
+        "config.extra.signal.notices": "e6371cd5"
     }
 }

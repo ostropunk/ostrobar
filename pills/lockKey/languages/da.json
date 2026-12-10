@@ -9,7 +9,8 @@
         "install.removed": "fjernet: låsetasterne viser kun deres tilstand (fra næste login)",
         "install.need_sudo_user": "kør det med sudo som dig selv (SUDO_USER er den, der må skifte dem)",
         "install.setfacl_missing": "setfacl mangler (pakken acl)",
-        "install.done": "færdig: fra næste login skifter et klik på en låsetast-pille den"
+        "install.done": "færdig: fra næste login skifter et klik på en låsetast-pille den",
+        "config.about": "Num Lock eller Caps Lock."
     },
     "from": {
         "install.done": "8969d0fd",
@@ -20,6 +21,7 @@
         "name.caps": "08ba64c2",
         "name.num": "67c2e552",
         "spoken.off": "383f08b3",
-        "spoken.on": "cc29591a"
+        "spoken.on": "cc29591a",
+        "config.about": "afe9b0a5"
     }
 }

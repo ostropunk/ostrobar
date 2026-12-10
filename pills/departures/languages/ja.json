@@ -106,7 +106,10 @@
         "which_provider_a_number_enter_keep": "どのサービス（番号、Enter = 印のついたもの）",
         "your_config_has_these_already": "あなたの設定にはすでにあります。",
         "leave_at": "{time} 発",
-        "arrive_by": "{time} までに到着"
+        "arrive_by": "{time} までに到着",
+        "config.about": "公共交通の提供元による、いつもの停留所の発車案内と経路検索。",
+        "config.gives": "公共交通機関で予定に間に合うように出かける時刻。",
+        "config.extra.departures.trip": "ほかのピルの場所への経路を調べられ（送る先 → 経路を調べる）、カレンダーは公共交通で出かける時刻がわかります。"
     },
     "from": {
         "all": "9a9877c8",
@@ -202,6 +205,9 @@
         "your_home_stop_2": "edab5ce3",
         "your_home_stop_a_name_to": "b176e28b",
         "your_home_stop_a_name_to_2": "6312cc0b",
-        "your_home_stop_now": "7a734864"
+        "your_home_stop_now": "7a734864",
+        "config.about": "f7aa4de8",
+        "config.gives": "72ee75fc",
+        "config.extra.departures.trip": "2b78812f"
     }
 }

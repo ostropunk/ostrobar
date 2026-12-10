@@ -25,7 +25,10 @@
         "now": "jetzt",
         "min": "{mins} Min.",
         "do_not_disturb_2": "nicht stören",
-        "the_notifications_kept_in_the_bell": "die Benachrichtigungen in der Glockenkarte (ihr Verlauf)"
+        "the_notifications_kept_in_the_bell": "die Benachrichtigungen in der Glockenkarte (ihr Verlauf)",
+        "config.about": "der Benachrichtigungsdienst: die Glocke, der Verlauf und die Popups.",
+        "config.gives": "Benachrichtigungen erscheinen in der Bildschirmecke (oder jeder Stream an seinem Platz); Nicht stören hält sie still. Die Liste der früheren braucht die Glocke.",
+        "config.extra.notification.dnd": "Die Regeln können Nicht stören ein- und ausschalten."
     },
     "from": {
         "notification_from": "139f79d7",
@@ -43,6 +46,9 @@
         "now": "0aa8e985",
         "min": "88ded69e",
         "do_not_disturb_2": "0fb4a7f3",
-        "the_notifications_kept_in_the_bell": "0402adc6"
+        "the_notifications_kept_in_the_bell": "0402adc6",
+        "config.about": "4b384cc0",
+        "config.gives": "24464e34",
+        "config.extra.notification.dnd": "6a9e3d1f"
     }
 }

@@ -1,9 +1,11 @@
 // The submap pill's text in Svenska. Missing or "": the English (en.json). "from": devtools/lang-check.py.
 {
     "text": {
-        "keybind_mode": "Tangentläge"
+        "keybind_mode": "Tangentläge",
+        "config.about": "namnet på Hyprlands aktiva submap; dolt när det inte finns någon."
     },
     "from": {
-        "keybind_mode": "15f49152"
+        "keybind_mode": "15f49152",
+        "config.about": "fc907eff"
     }
 }

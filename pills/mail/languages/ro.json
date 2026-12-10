@@ -105,7 +105,11 @@
         "the_server_said_no": "Serverul a refuzat: {why}",
         "stored_in_the_secret_service_the": "Stocat în Secret Service. Pastila de e-mail îl preia singură (sau repornește bara:",
         "commands_restart_sh": "commands/restart.sh).",
-        "the_secret_service_didn_t_take": "Secret Service nu l-a acceptat (e deblocat?)."
+        "the_secret_service_didn_t_take": "Secret Service nu l-a acceptat (e deblocat?).",
+        "config.about": "numărul de necitite; la trecerea cursorului: cel mai nou e-mail, clic: clientul de e-mail.",
+        "config.gives": "E-mailurile noi ca notificări; Deschide și „Trimite la → E-mail” merg la clientul tău de e-mail (setarea „client”).",
+        "config.extra.mail.notices": "Mesajele noi nu apar în lista de notificări cât timp plicul e în bară; fereastra pop-up apare totuși.",
+        "config.extra.mail.compose": "Locuri, linkuri, text și evenimente pot fi trimise pe e-mail (Trimite la → E-mail): un e-mail nou care le conține."
     },
     "from": {
         "a_name_for_the_account": "6e3e2472",
@@ -212,6 +216,10 @@
         "with_attachments": "c227d7bc",
         "your_email_address": "88992ba5",
         "your_message": "b8af4774",
-        "your_name_as_others_see_it": "c47d5cbc"
+        "your_name_as_others_see_it": "c47d5cbc",
+        "config.about": "9eeb7098",
+        "config.gives": "4334efec",
+        "config.extra.mail.notices": "d188525c",
+        "config.extra.mail.compose": "bea2bf2c"
     }
 }

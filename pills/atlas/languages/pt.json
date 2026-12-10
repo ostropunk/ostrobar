@@ -60,7 +60,12 @@
         "geo_links_back_to": "Ligações geo:: de volta a {before}.",
         "geo_links_open_in_the_map_2": "As ligações geo: abrem no mapa",
         "not_set_up_yet": "ainda não configurado",
-        "the_map_geo_links_and_where": "O mapa: ligações geo: e onde estou."
+        "the_map_geo_links_and_where": "O mapa: ligações geo: e onde estou.",
+        "config.about": "um mapa do OpenStreetMap, pesquisa, percursos de carro, bicicleta, a pé e de transportes públicos; lugares enviados e mostrados.",
+        "config.gives": "Quando sair para chegar a tempo a um evento a pé, de bicicleta ou de carro.",
+        "config.extra.atlas.show": "Os locais de outras pílulas abrem-se no mapa (Enviar para → Mapa), e o calendário sabe quando sair de casa para um evento.",
+        "config.extra.atlas.route": "As viagens planeadas nas partidas podem ser desenhadas no mapa.",
+        "config.extra.atlas.scheme": "As regras podem pôr o mapa claro ou escuro."
     },
     "from": {
         "add_it": "afd53dbe",
@@ -122,6 +127,11 @@
         "where_am_i_this_computer_has": "646f41c4",
         "where_you_are": "814205b8",
         "your_home": "ad94f8e6",
-        "your_place": "4eaa9002"
+        "your_place": "4eaa9002",
+        "config.about": "c016b7f7",
+        "config.gives": "e83eb9b4",
+        "config.extra.atlas.show": "3ca90057",
+        "config.extra.atlas.route": "19e2fadd",
+        "config.extra.atlas.scheme": "9e41cc1f"
     }
 }

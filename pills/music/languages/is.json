@@ -18,7 +18,8 @@
         "replace_queue_play": "skipta út biðröð og spila",
         "position_of": "Staða {position} af {length}",
         "tab.queue": "Biðröð",
-        "tab.playlists": "Lagalistar"
+        "tab.playlists": "Lagalistar",
+        "config.about": "lagið í spilun (MPRIS); bendill yfir: spjald, smellur: allur spilarinn."
     },
     "from": {
         "from": "8d6a3b9a",
@@ -38,6 +39,7 @@
         "tab.playlists": "a67ffeb7",
         "tab.queue": "c9dedaae",
         "track": "cc8a7247",
-        "tracks": "06627ac4"
+        "tracks": "06627ac4",
+        "config.about": "62c68c5b"
     }
 }

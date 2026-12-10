@@ -6,6 +6,7 @@
         "state.login_needed": "login needed",
         "state.limited": "limited",
         "state.offline": "offline",
-        "state.checking": "checking…"
+        "state.checking": "checking…",
+        "config.about": "online or not (NetworkManager's connectivity check)."
     }
 }

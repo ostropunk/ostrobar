@@ -61,7 +61,10 @@
         "the_phone_pill_isn_t_on": "(Telefonpillen er ikke på baren og kører heller ikke som baggrundstjeneste, så intet skrives i config.json; ./install.sh sætter den på.)",
         "config_json_names_the_device_which": "config.json nævner enheden {setting}, som ikke er parret (længere).",
         "the_phone": "Telefonen: {label}",
-        "config_json_names_it_with_only": "(config.json nævner den; med kun én parret telefon er det ikke nødvendigt, men skader ikke.)"
+        "config_json_names_it_with_only": "(config.json nævner den; med kun én parret telefon er det ikke nødvendigt, men skader ikke.)",
+        "config.about": "telefonen via KDE Connect: batteri, ring den op, send den filer eller udklipsholderen, dens SMS.",
+        "config.gives": "Det, der sendes til din telefon (Send til → Telefon), og en alarm, der ringer der.",
+        "config.extra.phone.send": "Steder, links, tekst og begivenheder kan sendes til din telefon (Send til → Telefon), og alarmer kan også ringe der."
     },
     "from": {
         "phone": "36e20458",
@@ -124,6 +127,9 @@
         "the_phone_pill_isn_t_on": "e33abfd5",
         "config_json_names_the_device_which": "878f65b9",
         "the_phone": "6f28903c",
-        "config_json_names_it_with_only": "4b5e5fe5"
+        "config_json_names_it_with_only": "4b5e5fe5",
+        "config.about": "da518a57",
+        "config.gives": "b03fdc8d",
+        "config.extra.phone.send": "a9f2e9b7"
     }
 }

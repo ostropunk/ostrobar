@@ -7,7 +7,8 @@
         "action.suspend": "suspender",
         "action.hibernate": "hibernar",
         "action.reboot": "reiniciar",
-        "action.shutdown": "encerrar"
+        "action.shutdown": "encerrar",
+        "config.about": "bloquear (hyprlock), suspender, hibernar, reiniciar, encerrar."
     },
     "from": {
         "action.hibernate": "7726a305",
@@ -16,6 +17,7 @@
         "action.shutdown": "6e4b052b",
         "action.suspend": "60659b4e",
         "click_again": "594f27f0",
-        "power": "9d1f98be"
+        "power": "9d1f98be",
+        "config.about": "b7be8fbd"
     }
 }

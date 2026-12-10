@@ -3,11 +3,17 @@
     "text": {
         "brightness": "明るさ",
         "screen": "画面",
-        "keyboard": "キーボード"
+        "keyboard": "キーボード",
+        "config.about": "画面の明るさとキーボードのライト。それがある所(ノートパソコン)でのみ表示。",
+        "config.gives": "キーで画面の明るさ、そのレベルを画面に表示。",
+        "config.extra.brightness.screen": "ルールで画面を暗くしたり明るくしたりできます。"
     },
     "from": {
         "brightness": "86a985df",
         "screen": "5d8af054",
-        "keyboard": "721156df"
+        "keyboard": "721156df",
+        "config.about": "7c8903e3",
+        "config.gives": "5312d070",
+        "config.extra.brightness.screen": "6d32243a"
     }
 }
