@@ -38,7 +38,9 @@ with that start counts as used.
 
 > **Moving to keys:** older text is still written as its English (`L.t("Today")`) and translated in
 > these files' `"strings"`; pill by pill it moves to keys. Both work meanwhile; a key is told apart by
-> its shape (`word.word`, no spaces).
+> its shape (`word.word`, no spaces). `devtools/lang-keys.py` moves a pill: a map of its keys and the
+> English they were builds its files from the translations here; `--prune` then takes out what no
+> code says any more.
 
 > **Not reviewed yet:** every language here except Swedish (and English, the code's own) was
 > translated without a native speaker checking it. They're complete, but expect odd wording. A

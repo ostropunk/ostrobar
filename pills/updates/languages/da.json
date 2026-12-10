@@ -1,0 +1,28 @@
+// The updates pill's text in Dansk. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "name": "Opdateringer",
+        "card.repositories": "Pakkearkiver · {count}",
+        "card.check_button": "Søg efter opdateringer",
+        "card.update_button": "Opdatér",
+        "card.package_spoken": "{name}, fra {from} til {to}",
+        "card.checking": "tjekker…",
+        "card.checked": "tjekket {time}",
+        "terminal.done": "Færdig · tryk Enter for at lukke",
+        "notification.count": {
+            "one": "{count} opdatering",
+            "other": "{count} opdateringer"
+        }
+    },
+    "from": {
+        "name": "0082e0ec",
+        "card.repositories": "30132d05",
+        "card.check_button": "a13fa07f",
+        "card.update_button": "2d970d69",
+        "card.package_spoken": "c1bdbf14",
+        "card.checking": "c5c40adc",
+        "card.checked": "d4d024a9",
+        "terminal.done": "734761a5",
+        "notification.count": "9bbc0969"
+    }
+}

@@ -98,7 +98,7 @@ def check():
             count = len(repo) + len(aur)
             names = ", ".join(fresh[:6]) + (" …" if len(fresh) > 6 else "")
             subprocess.run(["notify-send", "-a", "ostrobar", "-i", "system-software-update",
-                            lang.tr("%1 updates", count) if count != 1 else lang.tr("1 update"), names],
+                            lang.tr("updates.notification.count", count=count), names],
                            capture_output=True)
     return 0
 

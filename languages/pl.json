@@ -108,7 +108,6 @@
         "Reduced motion (no animations in the bar, Hyprland or GTK apps)": "Mniej ruchu (bez animacji w pasku, Hyprlandzie i aplikacjach GTK)",
         "On-screen keyboard (squeekboard, shown when you type in a text field)": "Klawiatura ekranowa (squeekboard, pojawia się, gdy piszesz w polu tekstowym)",
         "From: %1": "Od: %1",
-        "Check for updates": "Szukaj aktualizacji",
         "%1, from %2 to %3": "%1, z %2 na %3",
         "%1, section %2 of %3": "%1, sekcja %2 z %3",
         "↑/↓ section · Tab into it · PgUp/PgDn scroll · Esc back, closes": "↑/↓ sekcja · Tab do środka · PgUp/PgDn przewiń · Esc wstecz, zamyka",

@@ -107,7 +107,6 @@
         "Reduced motion (no animations in the bar, Hyprland or GTK apps)": "Mindre bevegelse (ingen animasjoner i linjen, Hyprland eller GTK-apper)",
         "On-screen keyboard (squeekboard, shown when you type in a text field)": "Skjermtastatur (squeekboard, vises når du skriver i et tekstfelt)",
         "From: %1": "Fra: %1",
-        "Check for updates": "Se etter oppdateringer",
         "%1, from %2 to %3": "%1, fra %2 til %3",
         "%1, section %2 of %3": "%1, del %2 av %3",
         "↑/↓ section · Tab into it · PgUp/PgDn scroll · Esc back, closes": "↑/↓ del · Tab inn i den · PgUp/PgDn rull · Esc tilbake, lukker",

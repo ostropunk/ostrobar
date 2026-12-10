@@ -65,7 +65,7 @@ Singleton {
                  + 'python3 -I "$1" check --helper "$2" --lang "$3"; printf "\\n%s " "$4"; read _';
         Quickshell.execDetached(["env"].concat(terminal ? ["TERMINAL=" + terminal] : [],
                                 [Quickshell.shellPath("elements/scripts/terminal.sh"), "--class", "ostrobar-updates",
-                                 "--title", L.t("Updates"), "--", "sh", "-c", sh, "sh", script, helper, L.lang, L.t("Done · press Enter to close")]));
+                                 "--title", L.t("updates.name"), "--", "sh", "-c", sh, "sh", script, helper, L.lang, L.t("updates.terminal.done")]));
     }
 
     IpcHandler {

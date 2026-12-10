@@ -1,0 +1,29 @@
+// The updates pill's text in Polski. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "name": "Aktualizacje",
+        "card.repositories": "Repozytoria · {count}",
+        "card.check_button": "Szukaj aktualizacji",
+        "card.update_button": "Aktualizuj",
+        "card.package_spoken": "{name}, z {from} na {to}",
+        "card.checking": "sprawdzanie…",
+        "card.checked": "sprawdzono {time}",
+        "terminal.done": "Gotowe · naciśnij Enter, by zamknąć",
+        "notification.count": {
+            "one": "{count} aktualizacja",
+            "few": "{count} aktualizacje",
+            "many": "{count} aktualizacji"
+        }
+    },
+    "from": {
+        "name": "0082e0ec",
+        "card.repositories": "30132d05",
+        "card.check_button": "a13fa07f",
+        "card.update_button": "2d970d69",
+        "card.package_spoken": "c1bdbf14",
+        "card.checking": "c5c40adc",
+        "card.checked": "d4d024a9",
+        "terminal.done": "734761a5",
+        "notification.count": "9bbc0969"
+    }
+}

@@ -467,7 +467,7 @@
    "helper",
    "terminal"
   ],
-  "kB": 20
+  "kB": 40
  },
  "weather": {
   "description": "The weather now, the next 12 hours and 7 days, from a service that needs no account or key.",

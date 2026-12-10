@@ -1,0 +1,17 @@
+// The updates pill's text in English: the English, where every text starts (keys: languages/README.md).
+{
+    "text": {
+        "name": "Updates",
+        "card.repositories": "Repositories · {count}",
+        "card.check_button": "Check for updates",
+        "card.update_button": "Update",
+        "card.package_spoken": "{name}, from {from} to {to}",
+        "card.checking": "checking…",
+        "card.checked": "checked {time}",
+        "terminal.done": "Done · press Enter to close",
+        "notification.count": {
+            "one": "{count} update",
+            "other": "{count} updates"
+        }
+    }
+}

@@ -107,7 +107,6 @@
         "Reduced motion (no animations in the bar, Hyprland or GTK apps)": "Minni hreyfing (engar hreyfimyndir í stikunni, Hyprland eða GTK-forritum)",
         "On-screen keyboard (squeekboard, shown when you type in a text field)": "Skjályklaborð (squeekboard, birtist þegar þú skrifar í textareit)",
         "From: %1": "Frá: %1",
-        "Check for updates": "Leita að uppfærslum",
         "%1, from %2 to %3": "%1, úr %2 í %3",
         "%1, section %2 of %3": "%1, hluti %2 af %3",
         "↑/↓ section · Tab into it · PgUp/PgDn scroll · Esc back, closes": "↑/↓ hluti · Tab inn í hann · PgUp/PgDn fletta · Esc til baka, lokar",

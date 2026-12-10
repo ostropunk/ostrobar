@@ -10,6 +10,8 @@ What changed from one version to the next. The newest is first.
   `devtools/lang-check.py` checks the keys and lists a translation whose English changed since
   ("needs a look"; `--confirm` after). Text written as its English still works while the pills
   move over. `ipc call lang t <key>` shows a text as the bar would.
+- **The updates pill has its own text** (the first one with keys), and the update count now has
+  Polish and Romanian plural forms of its own ("3 aktualizacje", "5 aktualizacji").
 - **The updates notification was always in English**: its script read the language files as plain
   JSON, which their comments break. The mail notification's "Reply to …", "Open" and "Reply" stayed
   English too. Every Python script now takes its text the same way (`elements/scripts/lang.py`:

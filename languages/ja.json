@@ -113,7 +113,6 @@
         "Reduced motion (no animations in the bar, Hyprland or GTK apps)": "動きを減らす（バー、Hyprland、GTK アプリでアニメーションなし）",
         "On-screen keyboard (squeekboard, shown when you type in a text field)": "スクリーンキーボード（squeekboard。テキスト欄で入力するときに表示）",
         "From: %1": "差出人: %1",
-        "Check for updates": "アップデートを確認",
         "%1, from %2 to %3": "%1、%2 から %3 へ",
         "%1, section %2 of %3": "%1、セクション %2/%3",
         "↑/↓ section · Tab into it · PgUp/PgDn scroll · Esc back, closes": "↑/↓ セクション · Tab で中へ · PgUp/PgDn スクロール · Esc 戻る・閉じる",

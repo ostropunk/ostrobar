@@ -7,7 +7,7 @@ import qs.pills.updates
 // update (and checks again when it's done). Click pins the card. The checking is Updates.qml.
 CardPill {
     id: root
-    accessibleName: L.t("Updates")      // for screen readers
+    accessibleName: L.t("updates.name")      // for screen readers
 
     // ── settings: defaults in UpdatesConfig.json, your own in config.json ──
     property string helper: "auto"
@@ -18,7 +18,7 @@ CardPill {
     readonly property int rowHeight: Theme.px(20)
     readonly property var rows: {           // headings and packages, for the list
         const out = [];
-        if (Updates.repo.length) out.push({ heading: L.t("Repositories") + " · " + Updates.repo.length });
+        if (Updates.repo.length) out.push({ heading: L.t("updates.card.repositories", { count: Updates.repo.length }) });
         for (const p of Updates.repo) out.push(p);
         if (Updates.aur.length) out.push({ heading: "AUR · " + Updates.aur.length });
         for (const p of Updates.aur) out.push(p);
@@ -52,11 +52,11 @@ CardPill {
         readonly property string cardLayout: "list"
         CardHeading {   // beside the box's tabs, centred on them
             pill: root
-            text: L.t("Updates")
+            text: L.t("updates.name")
         }
         CardHeaderRow {
             pill: root
-            IconButton { hint: L.t("Check for updates");     // (not "Update": that's the button that installs them)
+            IconButton { hint: L.t("updates.card.check_button");     // (not "Update": that's the button that installs them)
                 anchors.verticalCenter: parent.verticalCenter
                 icon: Theme.icon("refresh"); size: Theme.px(22); iconSize: Theme.px(12); fg: Theme.textDim
                 opacity: Updates.checking ? 0.4 : 1
@@ -64,7 +64,7 @@ CardPill {
             }
             ActionButton {
                 anchors.verticalCenter: parent.verticalCenter
-                label: L.t("Update")
+                label: L.t("updates.card.update_button")
                 accent: true
                 onClicked: { root.dismiss(); Updates.update() }
             }
@@ -85,7 +85,7 @@ CardPill {
                 readonly property bool a11ySpeaks: true
                 Accessible.role: modelData.heading !== undefined ? Accessible.Heading : Accessible.ListItem
                 Accessible.name: modelData.heading !== undefined ? String(modelData.heading).replace(/\s+·\s+/g, ", ")
-                               : L.t("%1, from %2 to %3", modelData.name ?? "", modelData.from ?? "", modelData.to ?? "")
+                               : L.t("updates.card.package_spoken", { name: modelData.name ?? "", from: modelData.from ?? "", to: modelData.to ?? "" })
                 Accessible.ignored: !visible
                 Text {
                     visible: modelData.heading !== undefined
@@ -125,9 +125,9 @@ CardPill {
             width: parent.width - Theme.px(32); height: Theme.px(22)
             verticalAlignment: Text.AlignVCenter
             elide: Text.ElideRight
-            text: Updates.checking ? L.t("checking…")
+            text: Updates.checking ? L.t("updates.card.checking")
                 : Updates.errors.length ? Updates.errors.join(" · ")
-                : Updates.checked ? L.t("checked %1", DateTime.time(Updates.checked, root.dateTime)) + (Updates.usedHelper ? " · " + Updates.usedHelper : "") : ""
+                : Updates.checked ? L.t("updates.card.checked", { time: DateTime.time(Updates.checked, root.dateTime) }) + (Updates.usedHelper ? " · " + Updates.usedHelper : "") : ""
             color: Updates.errors.length ? Theme.warning : Theme.textFaint
             font.family: Theme.font; font.pixelSize: Theme.fs("small")
         }

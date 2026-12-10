@@ -107,7 +107,6 @@
         "Reduced motion (no animations in the bar, Hyprland or GTK apps)": "Vähemmän liikettä (ei animaatioita palkissa, Hyprlandissa eikä GTK-sovelluksissa)",
         "On-screen keyboard (squeekboard, shown when you type in a text field)": "Näyttönäppäimistö (squeekboard, näkyy kun kirjoitat tekstikenttään)",
         "From: %1": "Lähettäjä: %1",
-        "Check for updates": "Etsi päivityksiä",
         "%1, from %2 to %3": "%1, versiosta %2 versioon %3",
         "%1, section %2 of %3": "%1, osio %2/%3",
         "↑/↓ section · Tab into it · PgUp/PgDn scroll · Esc back, closes": "↑/↓ osio · Tab sisään · PgUp/PgDn vieritä · Esc takaisin, sulkee",

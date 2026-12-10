@@ -1,0 +1,27 @@
+// The updates pill's text in 日本語. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "name": "アップデート",
+        "card.repositories": "リポジトリ · {count}",
+        "card.check_button": "アップデートを確認",
+        "card.update_button": "アップデート",
+        "card.package_spoken": "{name}、{from} から {to} へ",
+        "card.checking": "確認中…",
+        "card.checked": "{time} に確認",
+        "terminal.done": "完了 · Enter で閉じる",
+        "notification.count": {
+            "other": "アップデート {count} 件"
+        }
+    },
+    "from": {
+        "name": "0082e0ec",
+        "card.repositories": "30132d05",
+        "card.check_button": "a13fa07f",
+        "card.update_button": "2d970d69",
+        "card.package_spoken": "c1bdbf14",
+        "card.checking": "c5c40adc",
+        "card.checked": "d4d024a9",
+        "terminal.done": "734761a5",
+        "notification.count": "9bbc0969"
+    }
+}
