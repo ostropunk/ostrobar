@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **The weather follows a move made while it's fetching**: the old place's forecast showed under the
+  new name (most often at start, with a place kept in the keyring). A forecast fetched for another
+  place or provider is dropped and fetched again.
 - **h and l type into a peek's search field** (the launcher's, the map's) when the keyboard is on the
   bar: they moved between pills even without `keyboardVim`. With it on they still do, as arrows.
 - **A Python pill's card keeps its items when the script sends a new state**: a slider is no longer

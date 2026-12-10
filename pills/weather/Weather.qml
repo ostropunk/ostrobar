@@ -32,8 +32,14 @@ Singleton {
     onModelChanged: refreshLater.restart()
     Timer { id: refreshLater; interval: 300; onTriggered: root.refresh() }
 
+    // what a fetch is for: the place and the provider's settings. One asked for while another runs
+    // isn't started then: when the running one ends for something else (moved meanwhile, another
+    // provider), its forecast is dropped and the fetch made again for what's wanted now
+    function wanted() { return [Location.lat, Location.lon, provider, model, contact].join(" ") }
+    property string fetching: ""
     function refresh() {
         if (proc.running) return;
+        fetching = wanted();
         proc.command = ["python3", "-I", Quickshell.shellPath("pills/weather/scripts/weather.py"), "--lat", String(Location.lat), "--lon", String(Location.lon),
                         "--provider", provider || "smhi", "--model", model, "--contact", contact];
         proc.running = true;
@@ -43,6 +49,7 @@ Singleton {
         stdout: StdioCollector {
             id: out
             onStreamFinished: {
+                if (root.fetching !== root.wanted()) { refreshLater.restart(); return }   // (pending answers wait for that one)
                 let j;
                 try { j = JSON.parse(out.text) } catch (e) { root.error = "bad data"; root.fetchedNow(); return }
                 root.providerName = j.provider ?? "";

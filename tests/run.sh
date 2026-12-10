@@ -71,6 +71,7 @@ vm() {
     check bash tests/imfocus_test.sh
     check bash tests/imtype_test.sh
     check bash tests/peektype_test.sh
+    check bash tests/weathermove_test.sh
 }
 
 tier=${1:-quick}; shift 2>/dev/null
