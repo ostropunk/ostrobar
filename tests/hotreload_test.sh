@@ -116,6 +116,7 @@ bad=0
 for pill in "${pills[@]}"; do
     dir="$SHELL_DIR/pills/$pill"
     [ -d "$dir" ] || { echo "skip $pill (not a folder of the bar's: one of yours?)"; continue; }
+    [ -n "$(find "$dir" -name '*.qml' -print -quit)" ] || { echo "skip $pill (no QML: a Python pill's script starts again instead)"; continue; }
     mark=$(log_lines); before=$(loads)
     keep=$(mktemp -d); n=0
     while IFS= read -r -d '' f; do              # a comment line added: a change, as an update makes

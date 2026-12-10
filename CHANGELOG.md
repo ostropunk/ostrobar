@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **A Python pill's card keeps its items when the script sends a new state**: a slider is no longer
+  let go mid-drag, the keyboard stays where it was, a list keeps its scroll (every item was made
+  again on each line).
 - **Text only by key now**: the English-as-key way is gone (`"strings"` in the language files,
   `L.n`, `pill.n`, `tr`'s `%1` values). A text that isn't a key shows as it is;
   `devtools/lang-check.py` faults a call given one. A pill of your own written the old way:

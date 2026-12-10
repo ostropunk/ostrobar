@@ -723,5 +723,7 @@ Without the helper, the same by hand: each line on stdout is the whole state as 
 (`{"text", "icon", "color", "hidden", "card": {"title", "width", "items": [{"type": "row", …}]}}`),
 and stdin brings `{"event": "open"}`, `{"event": "click", "button": "middle"}` and
 `{"event": "action", "action": "refresh"}` (a toggle and a slider add `"value"`); the settings
-are JSON in `OSTROBAR_SETTINGS`. The
+are JSON in `OSTROBAR_SETTINGS`. A new state with the same kinds of items in the same order redraws
+them in place (a slider in use, the keyboard's place and a list's scroll stay); another order makes
+them again. The
 helper is `elements/scripts/ostrobar.py`, the drawing `elements/PythonPill.qml`.

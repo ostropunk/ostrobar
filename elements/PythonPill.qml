@@ -46,6 +46,19 @@ CardPill {
     // a slider used on a card that's only hovered: pin it, so it stays while in use (no keyboard
     // claim: that would take the pointer's press away mid-drag; arrows reach it through Super+B)
     function pinForInput() { if (!pinned) pin() }
+    // A Repeater's model: the items' kinds in order, and a new array only when they change. Each
+    // line from the script is the whole state, but a new model would make every item again (a slider
+    // let go mid-drag, the keyboard's place lost, a list scrolled back); kept, each item takes its
+    // new entry by index and redraws in place.
+    function kindsOf(list, fallback) { return (list ?? []).map(e => String(e?.type ?? fallback)) }
+    function sameOr(old, next) { return old.length === next.length && old.every((k, i) => k === next[i]) ? old : next }
+    // the entry at i for an item of that kind (for the moment the kinds change: nothing)
+    function entryAt(list, i, kind, fallback) { const e = (list ?? [])[i]; return e && String(e.type ?? fallback) === kind ? e : ({}) }
+
+    // what the card shows: the script's items, or its last errors while it's stopped
+    readonly property var cardItems: failed ? errors.map(e => ({ type: "text", text: e, style: "dim" })) : (card?.items ?? [])
+    property var cardKinds: []
+    onCardItemsChanged: cardKinds = sameOr(cardKinds, kindsOf(cardItems, "text"))
 
     shown: failed || (!state.hidden && (state.text || state.icon) ? true : false)
     acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
@@ -138,12 +151,13 @@ CardPill {
             width: parent.width - Theme.px(32)
             spacing: Theme.space(1.5)
             Repeater {
-                model: root.failed ? root.errors.map(e => ({ type: "text", text: e, style: "dim" })) : (root.card?.items ?? [])
+                model: root.cardKinds
                 delegate: Loader {
-                    required property var modelData
+                    required property string modelData
+                    required property int index
                     width: items.width
-                    sourceComponent: root.kinds[modelData.type] ?? textItem
-                    readonly property var entry: modelData      // what the item draws (its `d`)
+                    sourceComponent: root.kinds[modelData] ?? textItem
+                    readonly property var entry: root.entryAt(root.cardItems, index, modelData, "text")      // what the item draws (its `d`)
                 }
             }
         }
@@ -283,9 +297,10 @@ CardPill {
             spacing: Theme.space(1.5)
             topPadding: Theme.space(1)
             Repeater {
-                model: buttons.d.buttons ?? []
+                model: (buttons.d.buttons ?? []).length      // a number: the same count keeps the buttons
                 delegate: ActionButton {
-                    required property var modelData
+                    required property int index
+                    readonly property var modelData: buttons.d.buttons?.[index] ?? ({})
                     label: (modelData.icon ? root.iconOf(modelData.icon) + "  " : "") + String(modelData.label ?? "")
                     accessibleName: modelData.spoken !== undefined ? String(modelData.spoken) : ""
                     accent: !!modelData.accent
@@ -399,17 +414,22 @@ CardPill {
             contentHeight: rows.implicitHeight
             clip: true
             boundsBehavior: Flickable.StopAtBounds
+            property var rowKinds: []
+            function sync() { rowKinds = root.sameOr(rowKinds, root.kindsOf(d.items, "row")) }
+            onDChanged: sync()
+            Component.onCompleted: sync()
             CardList {   // its rows, ↑/↓
                 id: rows
                 width: list.width
                 spacing: 0
                 Repeater {
-                    model: list.d.items ?? []
+                    model: list.rowKinds
                     delegate: Loader {
-                        required property var modelData
+                        required property string modelData
+                        required property int index
                         width: rows.width; height: list.rowH
-                        sourceComponent: root.kinds[modelData.type] ?? rowItem
-                        readonly property var entry: modelData
+                        sourceComponent: root.kinds[modelData] ?? rowItem
+                        readonly property var entry: root.entryAt(list.d.items, index, modelData, "row")
                     }
                 }
             }
