@@ -142,26 +142,21 @@ Singleton {
             }
         }
     }
+    // a thread opened while another is loading: that one is stopped, its answer dropped (elements/Ask.qml)
+    property var asks: ({})
     function openThread(t) {
         thread = { id: t.thread, names: t.names, addresses: t.addresses, messages: [] };
         threadLoading = true;
-        threadProc.command = ["python3", "-I", script, "thread", device, String(t.thread), "40"];
-        threadProc.running = true;
+        Qt.createComponent(Quickshell.shellPath("elements/Ask.qml")).createObject(root, {
+            owner: root, kind: "thread", command: ["python3", "-I", script, "thread", device, String(t.thread), "40"],
+            apply: text => {
+                threadLoading = false;
+                const d = JSON.parse(text);
+                if (d.ok && thread && d.thread === thread.id) thread = Object.assign({}, thread, { messages: d.messages });
+            },
+            failed: () => { threadLoading = false } });
     }
-    function closeThread() { thread = null }
-    Process {
-        id: threadProc
-        stdout: StdioCollector {
-            onStreamFinished: {
-                root.threadLoading = false;
-                try {
-                    const d = JSON.parse(text);
-                    if (d.ok && root.thread && d.thread === root.thread.id)
-                        root.thread = Object.assign({}, root.thread, { messages: d.messages });
-                } catch (e) {}
-            }
-        }
-    }
+    function closeThread() { thread = null; threadLoading = false; asks.thread?.drop() }
     // an answer, or a new message to a number; the thread is read again a little later
     function reply(text) {
         if (!thread || !text.trim()) return;
@@ -178,7 +173,7 @@ Singleton {
         interval: 2500
         onTriggered: { if (root.thread) root.openThread({ thread: root.thread.id, names: root.thread.names, addresses: root.thread.addresses }); root.loadThreads() }
     }
-    function drop() { threads = []; thread = null }
+    function drop() { threads = []; closeThread() }
 
     IpcHandler {
         target: "phone"

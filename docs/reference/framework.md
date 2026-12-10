@@ -475,6 +475,11 @@ In `elements/`, used by `PillBox`; useful on their own for something that isn't 
   `atLeftEdge` / `atRightEdge`. Signal: `keyPressed`.
 - **`Bridge`**: just the shape: a neck with concave flares into the box above (`flareTop` 5)
   and the panel below (`flareBottom` 9), the panel's border carried up the lower flares.
+- **`Ask`**: a question to a script where only the newest of its kind counts (a search as you type,
+  a route, a thread): a newer one stops the older, whose answer is dropped. Made by path,
+  `Qt.createComponent(Quickshell.shellPath("elements/Ask.qml")).createObject(owner, { owner, kind,
+  command, apply, failed })`, with `property var asks: ({})` in the owner; `asks.<kind>?.drop()` stops
+  one. `apply(text)` gets the output once it has ended, `failed(e)` when apply throws.
 - **A pill's tab on every edge**: `TabRow` instead of a `Row` (tests/layout_test.py checks): its parts
   in a row on a top or bottom bar, stacked on a side bar, each centred. A `Glyph` on a side bar stands
   its text in rows of the bar's characters (`sideChars`: 2 compact, 4 wide; times, dates, numbers in

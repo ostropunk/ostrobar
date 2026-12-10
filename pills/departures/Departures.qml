@@ -220,6 +220,7 @@ Singleton {
     // a new provider: its own stop (or none yet), fresh lists
     onProviderChanged: {
         results = []; journeys = []; tripDest = null; credits = []; needsContact = false; rates = { open: 30, near: 60, far: 180 };
+        asks.search?.drop(); asks.trip?.drop(); searching = false; tripLoading = false;    // (the old provider's answers)
         infoProc.command = script("info"); infoProc.running = true;
     }
     // the provider's name, credits and refresh, and whether it's off, before any stop is chosen
@@ -307,32 +308,28 @@ Singleton {
     Timer {
         id: searchDelay; interval: 350
         onTriggered: {
-            if (root.pendingQuery.length < 2) { root.results = []; return }
+            if (root.pendingQuery.length < 2) { root.results = []; root.searching = false; root.asks.search?.drop(); return }
             root.searching = true;
-            searchProc.command = root.script("search", "--query", root.pendingQuery);
-            searchProc.running = true;
+            root.ask("search", root.script("search", "--query", root.pendingQuery), text => {
+                root.searching = false;
+                const j = JSON.parse(text);
+                if (j.provider === root.provider) root.takeInfo(j);
+                root.results = j.ok ? j.results : [];
+            }, e => { root.searching = false; root.results = [] });
         }
     }
-    Process {
-        id: searchProc
-        stdout: StdioCollector {
-            id: searchOut
-            onStreamFinished: {
-                root.searching = false;
-                try {
-                    const j = JSON.parse(searchOut.text);
-                    if (j.provider === root.provider) root.takeInfo(j);
-                    root.results = j.ok ? j.results : [];
-                } catch (e) { root.results = [] }
-            }
-        }
+    // a question to the script where only the newest of its kind counts (a search, a trip): a newer
+    // one stops the older, whose answer is dropped (elements/Ask.qml)
+    property var asks: ({})
+    function ask(kind, command, apply, failed) {
+        Qt.createComponent(Quickshell.shellPath("elements/Ask.qml")).createObject(root, { owner: root, kind: kind, command: command, apply: apply, failed: failed });
     }
     function setStop(r) {
         if (!r.id) return;
         if (cfg.stopProvider !== provider) cfg.recent = [];    // another provider's destinations mean nothing here
         cfg.stopProvider = provider; cfg.stopId = r.id; cfg.stopName = r.name; cfg.tripId = r.tripId || r.id;
         cfg.line = ""; cfg.direction = 0;           // new stop: all lines
-        journeys = []; tripFetched = 0;
+        journeys = []; tripFetched = 0; asks.trip?.drop(); tripLoading = false;   // (a trip from the old stop)
         if (tripDest) replanSoon.restart();          // same destination, from the new stop
     }
 
@@ -380,26 +377,19 @@ Singleton {
         cfg.recent = [{ name: dest.name, tripId: to }]
             .concat((cfg.recent ?? []).filter(r => r.tripId !== to)).slice(0, 5);
         tripLoading = true; tripError = "";
-        tripProc.command = root.script("trip", "--from", tripId, "--to", to)
-            .concat(tripMode === "now" ? [] : ["--when", tripWhenArg(), "--mode", tripMode]);
-        tripProc.running = true;
+        ask("trip", root.script("trip", "--from", tripId, "--to", to)
+            .concat(tripMode === "now" ? [] : ["--when", tripWhenArg(), "--mode", tripMode]), text => root.tookTrip(text),
+            e => { tripLoading = false; tripError = "bad data" });
     }
-    function refreshTrip() { if (tripDest && !tripProc.running && tripMode === "now" && now - tripFetched > 60000) planTrip(tripDest) }
-    Process {
-        id: tripProc
-        stdout: StdioCollector {
-            id: tripOut
-            onStreamFinished: {
-                root.tripLoading = false;
-                let j;
-                try { j = JSON.parse(tripOut.text) } catch (e) { root.tripError = "bad data"; return }
-                if (!j.ok) { root.tripError = j.error || "error"; return }
-                root.journeys = j.journeys;
-                root.tripFetched = Date.now();
-                if (!j.journeys.length)
-                    root.tripError = j.mode === "arr" ? L.t("departures.no_trip_arrives_in_time") : L.t("departures.no_trips_found");
-            }
-        }
+    function refreshTrip() { if (tripDest && !asks.trip && tripMode === "now" && now - tripFetched > 60000) planTrip(tripDest) }
+    function tookTrip(text) {
+        tripLoading = false;
+        const j = JSON.parse(text);
+        if (!j.ok) { tripError = j.error || "error"; return }
+        journeys = j.journeys;
+        tripFetched = Date.now();
+        if (!j.journeys.length)
+            tripError = j.mode === "arr" ? L.t("departures.no_trip_arrives_in_time") : L.t("departures.no_trips_found");
     }
 
     // ───────── leave-now reminders ─────────

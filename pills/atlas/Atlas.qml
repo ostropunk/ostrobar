@@ -199,36 +199,14 @@ Singleton {
     function out(p) { const o = Location.outward(p.lat, p.lon); return o.lat + "," + o.lon }
 
     // ── the script: one run at a time per kind (search, reverse, route); a newer one stops the older,
-    // whose answer is dropped. `apply(text)` takes the answer; `failed(e)` when it isn't JSON ──
-    property var current: ({})
+    // whose answer is dropped (elements/Ask.qml). `apply(text)` takes the answer; `failed(e)` when it isn't JSON ──
+    property var asks: ({})
     function run(cmd, args, apply, failed) {
-        stop(cmd);
-        const proc = askProc.createObject(root, { kind: cmd, apply: apply, failed: failed ?? (() => {}) });
-        current[cmd] = proc;
-        proc.command = ["python3", "-I", script, cmd].concat(args, ["--lang", L.lang]);
-        proc.running = true;
+        Qt.createComponent(Quickshell.shellPath("elements/Ask.qml")).createObject(root, {
+            owner: root, kind: cmd, apply: apply, failed: failed ?? (() => {}),
+            command: ["python3", "-I", script, cmd].concat(args, ["--lang", L.lang]) });
     }
-    function stop(cmd) {
-        const old = current[cmd];
-        current[cmd] = null;
-        if (old) old.running = false;       // (its answer is dropped: it isn't current; it goes when it's ended)
-    }
-    Component {
-        id: askProc
-        Process {
-            property string kind
-            property var apply
-            property var failed
-            stdout: StdioCollector { id: askOut }
-            onExited: {
-                if (root.current[kind] === this) {
-                    root.current[kind] = null;
-                    try { apply(askOut.text) } catch (e) { failed(e) }
-                }
-                destroy();
-            }
-        }
-    }
+    function stop(cmd) { asks[cmd]?.drop() }
 
     // ── "leave-by" (Share.ask; the calendar's leave in time): when to leave `from` (home) to be at `to` by
     // `arrive`, one route a way asked (walk, bike, car, transit: elements/scripts/routes.py --arrive) ──

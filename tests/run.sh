@@ -73,6 +73,7 @@ vm() {
     check bash tests/peektype_test.sh
     check bash tests/weathermove_test.sh
     check bash tests/atlasname_test.sh
+    check bash tests/depsearch_test.sh
 }
 
 tier=${1:-quick}; shift 2>/dev/null

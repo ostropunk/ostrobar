@@ -216,6 +216,10 @@ setting, command and building block: [the reference](reference/).
   again). `tests/hotreload_test.sh --update` catches it. Load a window that's only sometimes there by
   path (`LazyLoader { source: Quickshell.shellPath("elements/X.qml") }`, as `BarUpdates.qml` does
   `WhatsNew.qml`), or keep it in the changed file.
+- **A Process given a new command while it runs** finishes the old run first, then runs the new one:
+  the older answer shows for a moment and the newer waits for it (a search typed on, a route
+  replanned). Where only the newest counts, ask through `elements/Ask.qml` (a newer one stops the
+  older, whose answer is dropped).
 - **Names that are taken** in a pill: [the list](reference/framework.md#names-a-pill-cant-use).
 - **A FileView's `loaded`** can be false while `text()` already has the file.
 - **`sed -i` on a live file** replaces it (a new inode), and Quickshell stops watching it. Write

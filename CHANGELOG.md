@@ -4,6 +4,10 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **A stop search typed on, a trip replanned or a phone thread opened while another loads** no longer
+  shows the older answer first and waits for it: the older one is stopped, its answer dropped
+  (the phone's "loading" went off with the older answer). Questions where only the newest counts go
+  through `elements/Ask.qml` now, the map's too.
 - **The map's answers belong to what was asked**: a place's looked-up name or a route that came back
   after another place was chosen went to the new one (place B with A's name, A's route). An older
   search, name or route is dropped now. `ostrobar atlas place` says the place chosen.
