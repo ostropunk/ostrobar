@@ -1,0 +1,23 @@
+// The music pill's text in English: where every text starts (keys: languages/README.md).
+{
+    "text": {
+        "nothing_playing": "Nothing playing",
+        "music": "Music",
+        "previous": "Previous",
+        "pause": "Pause",
+        "play": "Play",
+        "next": "Next",
+        "track": "Track {track_no}",
+        "shuffle": "Shuffle",
+        "repeat": "Repeat",
+        "queue": "Queue",
+        "tracks": "{count} tracks",
+        "from": "from “{last_playlist}”",
+        "saved_playlists": "{count} saved playlists",
+        "loaded": "loaded",
+        "replace_queue_play": "replace queue & play",
+        "position_of": "Position {position} of {length}",
+        "tab.queue": "Queue",
+        "tab.playlists": "Playlists"
+    }
+}

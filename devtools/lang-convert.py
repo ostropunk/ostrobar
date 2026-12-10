@@ -127,7 +127,7 @@ VAGUE = {"text", "s", "self", "forms", "args", "vars", "value", "values", "i", "
 
 def value_name(expr, used):
     """a readable name for a value from the code that gives it"""
-    e = re.split(r"\?\?|\|\||&&|\?", expr)[0].strip()
+    e = re.split(r"\?\?|\|\||&&|\?|\bor\b|\band\b|\bif\b", expr)[0].strip()
     e = re.sub(r"\.toFixed\(.*$|\.toString\(.*$|\.trim\(.*$|\.join\(.*$|\.toUpperCase\(.*$|\.toLowerCase\(.*$", "", e)
     # a wrapper (L.cap(x), String(x), Math.round(x), L.t("…") …): the name of what's inside
     w = re.fullmatch(r"(?:L\.cap|String|Number|Math\.round|Math\.floor|Math\.ceil|Math\.abs|str|int|round|abs|L\.pad)\((.*)\)", e, re.S)

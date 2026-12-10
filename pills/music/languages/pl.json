@@ -1,0 +1,43 @@
+// The music pill's text in Polski. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "nothing_playing": "Nic nie gra",
+        "music": "Muzyka",
+        "previous": "Poprzedni",
+        "pause": "Pauza",
+        "play": "Odtwórz",
+        "next": "Następny",
+        "track": "Utwór {track_no}",
+        "shuffle": "Losowo",
+        "repeat": "Powtarzaj",
+        "queue": "Kolejka",
+        "tracks": "utwory: {count}",
+        "from": "z „{last_playlist}”",
+        "saved_playlists": "zapisane playlisty: {count}",
+        "loaded": "wczytana",
+        "replace_queue_play": "zastąp kolejkę i odtwórz",
+        "position_of": "Pozycja {position} z {length}",
+        "tab.queue": "Kolejka",
+        "tab.playlists": "Playlisty"
+    },
+    "from": {
+        "from": "8d6a3b9a",
+        "loaded": "dd2d05db",
+        "music": "287de171",
+        "next": "8f2cb6c0",
+        "nothing_playing": "13f91abd",
+        "pause": "2f4dd5c6",
+        "play": "5e725108",
+        "position_of": "32382d1f",
+        "previous": "cfc35cf7",
+        "queue": "c9dedaae",
+        "repeat": "1f0de5a6",
+        "replace_queue_play": "32ceda84",
+        "saved_playlists": "1809d33c",
+        "shuffle": "e0da1506",
+        "tab.playlists": "a67ffeb7",
+        "tab.queue": "c9dedaae",
+        "track": "cc8a7247",
+        "tracks": "06627ac4"
+    }
+}

@@ -93,7 +93,7 @@ Singleton {
         rungDue = dueS;
         running = false; remainingIdle = 0; finished = true;
         Quickshell.execDetached(["notify-send", "-u", "critical", "-a", "ostrobar", "-i", "alarm-symbolic",
-                                 L.t("Timer finished"), L.t("%1 timer is done", fmt(duration))]);
+                                 L.t("clock.timer_finished"), L.t("clock.timer_is_done", { duration: fmt(duration) })]);
         sound.running = true;
         Ringer.start("timer");      // pauses music, opens the panel, 60 s timeout
     }
@@ -119,7 +119,7 @@ Singleton {
                     --on-calendar="$(date -d "@$1" '+%Y-%m-%d %H:%M:%S')" --timer-property=AccuracySec=1s \
                     /bin/sh "$2" "$3" "" timer countdown "$1" "$4"`,
                 "sh", String(root.dueS), Quickshell.shellPath("pills/clock/scripts/alarm-fire.sh"), Quickshell.shellDir,
-                L.t("%1 timer is done", root.fmt(root.duration))];
+                L.t("clock.timer_is_done", { duration: root.fmt(root.duration) })];
             unit.running = true;
         }
     }

@@ -14,7 +14,7 @@ import qs.pills.music
 // (the music client's workspace button) in front of it.
 CardPill {
     id: root
-    accessibleName: L.t("Music")      // for screen readers
+    accessibleName: L.t("music.music")      // for screen readers
 
     // hover intent: a small delay so sweeping the mouse across the bar doesn't pop it open,
     // and hovering ▶ in the pill doesn't open it at all
@@ -233,9 +233,9 @@ CardPill {
                 id: hControls
                 y: Theme.px(4)
                 spacing: Theme.space(0.5)
-                IconButton { hint: L.t("Previous"); icon: Theme.icon("previous"); size: Theme.px(26); iconSize: Theme.px(11); onClicked: Music.previous() }
-                IconButton { hint: Music.playing ? L.t("Pause") : L.t("Play"); icon: Music.playing ? Theme.icon("pause") : Theme.icon("play"); size: Theme.px(26); iconSize: Theme.px(11); primary: true; onClicked: Music.togglePlay() }
-                IconButton { hint: L.t("Next"); icon: Theme.icon("next"); size: Theme.px(26); iconSize: Theme.px(11); onClicked: Music.next() }
+                IconButton { hint: L.t("music.previous"); icon: Theme.icon("previous"); size: Theme.px(26); iconSize: Theme.px(11); onClicked: Music.previous() }
+                IconButton { hint: Music.playing ? L.t("music.pause") : L.t("music.play"); icon: Music.playing ? Theme.icon("pause") : Theme.icon("play"); size: Theme.px(26); iconSize: Theme.px(11); primary: true; onClicked: Music.togglePlay() }
+                IconButton { hint: L.t("music.next"); icon: Theme.icon("next"); size: Theme.px(26); iconSize: Theme.px(11); onClicked: Music.next() }
             }
             SeekBar {
                 y: Theme.px(50)
@@ -285,7 +285,7 @@ CardPill {
                     Text {
                         width: parent.width; elide: Text.ElideRight
                         visible: text !== ""
-                        text: [Music.trackNo ? L.t("Track %1", Music.trackNo) : "",
+                        text: [Music.trackNo ? L.t("music.track", { track_no: Music.trackNo }) : "",
                                Music.isMpd ? Music.audioFormat : ""]
                               .filter(s => s).join("  ·  ")
                         color: Theme.textFaint
@@ -301,11 +301,11 @@ CardPill {
                     // play in the middle under the cover, whatever is on either side of it
                     x: Theme.px(18 + 124) - (fullPlay.x + fullPlay.width / 2)
                     spacing: Theme.space(2)
-                    IconButton { hint: L.t("Shuffle"); toggleable: true; icon: Theme.icon("shuffle"); toggled: Music.random; visible: Music.isMpd; onClicked: Music.toggleRandom() }
-                    IconButton { hint: L.t("Previous"); icon: Theme.icon("previous"); onClicked: Music.previous() }
-                    IconButton { id: fullPlay; hint: Music.playing ? L.t("Pause") : L.t("Play"); icon: Music.playing ? Theme.icon("pause") : Theme.icon("play"); primary: true; size: Theme.px(36); iconSize: Theme.px(15); onClicked: Music.togglePlay() }
-                    IconButton { hint: L.t("Next"); icon: Theme.icon("next"); onClicked: Music.next() }
-                    IconButton { hint: L.t("Repeat"); toggleable: true; icon: Music.single ? Theme.icon("repeatOne") : Theme.icon("repeat"); iconSize: Music.single ? Theme.px(16) : Theme.px(13)
+                    IconButton { hint: L.t("music.shuffle"); toggleable: true; icon: Theme.icon("shuffle"); toggled: Music.random; visible: Music.isMpd; onClicked: Music.toggleRandom() }
+                    IconButton { hint: L.t("music.previous"); icon: Theme.icon("previous"); onClicked: Music.previous() }
+                    IconButton { id: fullPlay; hint: Music.playing ? L.t("music.pause") : L.t("music.play"); icon: Music.playing ? Theme.icon("pause") : Theme.icon("play"); primary: true; size: Theme.px(36); iconSize: Theme.px(15); onClicked: Music.togglePlay() }
+                    IconButton { hint: L.t("music.next"); icon: Theme.icon("next"); onClicked: Music.next() }
+                    IconButton { hint: L.t("music.repeat"); toggleable: true; icon: Music.single ? Theme.icon("repeatOne") : Theme.icon("repeat"); iconSize: Music.single ? Theme.px(16) : Theme.px(13)
                                  toggled: Music.repeat || Music.single; visible: Music.isMpd
                                  // cycle: off → repeat → repeat one → off
                                  onClicked: {
@@ -314,7 +314,7 @@ CardPill {
                                      else { Music.toggleRepeat(); Music.toggleSingle() }
                                  } }
                     // the queue and playlists beside the track: shown or hidden (the card narrows)
-                    IconButton { hint: L.t("Queue"); toggleable: true; icon: Theme.icon("queue"); toggled: Music.showQueue; visible: Music.isMpd; onClicked: Music.toggleQueue() }
+                    IconButton { hint: L.t("music.queue"); toggleable: true; icon: Theme.icon("queue"); toggled: Music.showQueue; visible: Music.isMpd; onClicked: Music.toggleQueue() }
                 }
             }
             // (no Close: Esc closes, and so does a click anywhere that isn't a button)
@@ -338,7 +338,7 @@ CardPill {
                     CardRow {
                         id: tabs
                         Repeater {
-                            model: [[Theme.icon("queue"), "Queue"], [Theme.icon("playlists"), "Playlists"]]
+                            model: [[Theme.icon("queue"), "queue"], [Theme.icon("playlists"), "playlists"]]
                             delegate: Rectangle {
                                 required property var modelData
                                 required property int index
@@ -346,7 +346,7 @@ CardPill {
                             // a screen reader: the tab and whether it's the one shown ("Playlists, off")
                             readonly property bool a11ySpeaks: true
                             Accessible.role: Accessible.PageTab
-                            Accessible.name: L.t(modelData[1])
+                            Accessible.name: L.t("music.tab." + modelData[1])
                             Accessible.checkable: true
                             Accessible.checked: side.tab === index
                             Accessible.ignored: !visible
@@ -354,7 +354,7 @@ CardPill {
                                 Text {
                                     id: tl
                                     anchors.centerIn: parent
-                                    text: modelData[0] + "  " + L.t(modelData[1])
+                                    text: modelData[0] + "  " + L.t("music.tab." + modelData[1])
                                     color: side.tab === index ? Theme.text : Theme.textDim
                                     font.family: Theme.font; font.pixelSize: Theme.fs("medium")
                                 }
@@ -368,9 +368,9 @@ CardPill {
                         anchors.right: parent.right; anchors.rightMargin: Theme.space(1)
                         elide: Text.ElideRight
                         text: !Music.isMpd ? "" : side.tab === 0
-                              ? L.t("%1 tracks", Music.queue.length) + " · " + Music.fmt(Music.queueDuration)
-                                + (Music.lastPlaylist ? "  ·  " + L.t("from “%1”", Music.lastPlaylist) : "")
-                              : L.t("%1 saved playlists", Music.playlists.length)
+                              ? L.t("music.tracks", { count: Music.queue.length }) + " · " + Music.fmt(Music.queueDuration)
+                                + (Music.lastPlaylist ? "  ·  " + L.t("music.from", { last_playlist: Music.lastPlaylist }) : "")
+                              : L.t("music.saved_playlists", { count: Music.playlists.length })
                         color: Theme.textFaint
                         font.family: Theme.font; font.pixelSize: Theme.fs("small")
                     }
@@ -476,7 +476,7 @@ CardPill {
                         Text {
                             anchors.right: parent.right; anchors.rightMargin: Theme.space(3)
                             anchors.verticalCenter: parent.verticalCenter
-                            text: prow.loaded ? L.t("loaded") : pma.containsMouse ? L.t("replace queue & play") + "  " + Theme.icon("play") : ""
+                            text: prow.loaded ? L.t("music.loaded") : pma.containsMouse ? L.t("music.replace_queue_play") + "  " + Theme.icon("play") : ""
                             color: prow.loaded ? Theme.highlight : Theme.textDim
                             font.family: Theme.font; font.pixelSize: Theme.fs("small")
                         }

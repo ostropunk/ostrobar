@@ -30,11 +30,11 @@ SCRIPT = Path(__file__).resolve().parent / "weather.py"
 GEOCODER = "https://geocoding-api.open-meteo.com/v1/search"
 # the services (WeatherConfig.json), and the countries each is made for
 SERVICES = [
-    ("smhi", tr("SMHI (Sweden): the Nordics"), {"SE"}),
-    ("metno", tr("MET Norway (yr.no): the whole world, best in the Nordics"), {"NO"}),
-    ("fmi", tr("FMI (Finland): Scandinavia, Finland and the Baltics"), {"FI", "EE", "LV", "LT"}),
-    ("brightsky", tr("DWD (Germany) through Bright Sky: Germany, Europe from DWD's stations"), {"DE"}),
-    ("openmeteo", tr("Open-Meteo: the whole world"), set()),
+    ("smhi", tr("weather.smhi_sweden_the_nordics"), {"SE"}),
+    ("metno", tr("weather.met_norway_yr_no_the_whole"), {"NO"}),
+    ("fmi", tr("weather.fmi_finland_scandinavia_finland_and_the"), {"FI", "EE", "LV", "LT"}),
+    ("brightsky", tr("weather.dwd_germany_through_bright_sky_germany"), {"DE"}),
+    ("openmeteo", tr("weather.open_meteo_the_whole_world"), set()),
 ]
 
 
@@ -47,23 +47,23 @@ def search(name, language):
 
 def find_place(current, language):
     """{name, lat, lon, country} or None to keep what's there."""
-    print("\n" + tr("Your place now: %1 (%2, %3)", current.get('name') or '?', current.get('lat'), current.get('lon')))
+    print("\n" + tr("weather.your_place_now", get=current.get('name') or '?', get2=current.get('lat'), get3=current.get('lon')))
     while True:
-        q = answer(tr("Your place: a name to search for (Enter = keep it)"))
+        q = answer(tr("weather.your_place_a_name_to_search"))
         if not q:
             return None
         try:
             found = search(q, language)
         except OSError as e:
-            print("  " + tr("The place search can't be reached (%1). Enter to keep your place, or try again.", e))
+            print("  " + tr("weather.the_place_search_can_t_be", error=e))
             continue
         if not found:
-            print("  " + tr("Nothing by that name; another spelling, or a bigger place nearby?"))
+            print("  " + tr("weather.nothing_by_that_name_another_spelling"))
             continue
         for i, p in enumerate(found, 1):
             where = ", ".join(x for x in (p.get("admin2"), p.get("admin1"), p.get("country")) if x)
             print(f"  {i:2}  {p['name']}" + (f", {where}" if where else ""))
-        a = answer(tr("Which one (a number, Enter = search again)"))
+        a = answer(tr("weather.which_one_a_number_enter_search"))
         if a.isdigit() and 1 <= int(a) <= len(found):
             p = found[int(a) - 1]
             return {"name": p["name"], "lat": round(p["latitude"], 4), "lon": round(p["longitude"], 4),
@@ -78,7 +78,7 @@ def forecast(provider, place, contact):
     try:
         return json.loads(r.stdout)
     except ValueError:
-        return {"ok": False, "error": (r.stderr or r.stdout).strip()[:200] or tr("no answer")}
+        return {"ok": False, "error": (r.stderr or r.stdout).strip()[:200] or tr("weather.no_answer")}
 
 
 def status():
@@ -88,7 +88,7 @@ def status():
     except ValueError:
         return None
     # (kept in the keyring: not looked up here, which could ask to unlock it unasked)
-    place = tr("your place, in the keyring") if own.get("location") == privateplace.MARK else (own.get("location") or {}).get("name")
+    place = tr("weather.your_place_in_the_keyring") if own.get("location") == privateplace.MARK else (own.get("location") or {}).get("name")
     mine = configtext.pill_settings(own, "weather") or {}
     if not place:
         return None
@@ -102,16 +102,16 @@ def main():
     opts = ap.parse_args()
     if opts.status:
         line = status()
-        print(line or tr("not set up yet"))
+        print(line or tr("weather.not_set_up_yet"))
         return 0 if line else 1
     dry = opts.dry_run
-    print(tr("Weather: your place, and the forecast service."))
+    print(tr("weather.weather_your_place_and_the_forecast"))
 
     text = configtext.read()
     config = configtext.merged(text)
     current = configtext.pill_settings(config, "weather")
     if current is None:
-        print(tr("The weather pill isn't on the bar or running as a background service, so there's nothing to set up (./install.sh puts it on)."))
+        print(tr("weather.the_weather_pill_isn_t_on"))
         return 0
     defaults = check_defaults()
     here = {**defaults, **current}
@@ -121,33 +121,33 @@ def main():
     place = find_place(place_now, language)
     country = (place or {}).get("country", "")
 
-    print("\n" + tr("The forecast service:"))
+    print("\n" + tr("weather.the_forecast_service"))
     # a new place: the service made for its country, else Open-Meteo (it covers everywhere)
     suggested = next((key for key, _, lands in SERVICES if country in lands), "openmeteo") if place else None
     keep = here.get("provider", "smhi")
     for i, (key, label, _) in enumerate(SERVICES, 1):
         mark = "→" if key == keep else " "
-        tip = ("   " + (tr("(made for that country)") if key != "openmeteo" else tr("(suggested: it covers everywhere)"))) if key == suggested else ""
+        tip = ("   " + (tr("weather.made_for_that_country") if key != "openmeteo" else tr("weather.suggested_it_covers_everywhere"))) if key == suggested else ""
         print(f"  {i} {mark} {label}{tip}")
-    a = answer(tr("Which one (a number, Enter = the suggested one)") if suggested and suggested != keep
-               else tr("Which one (a number, Enter = keep the marked one)"))
+    a = answer(tr("weather.which_one_a_number_enter_the") if suggested and suggested != keep
+               else tr("weather.which_one_a_number_enter_keep"))
     provider = SERVICES[int(a) - 1][0] if a.isdigit() and 1 <= int(a) <= len(SERVICES) else (suggested or keep)
 
     contact = here.get("contact", "")
     if contact == "keyring":
         contact = secretservice.secret("ostrobar-weather", "contact") or ""
     if provider == "metno":
-        print("\n" + tr("MET Norway asks apps to name a contact (sent only to them): a website or an address of yours."))
-        contact = answer(tr("A contact (Enter = none, the bar's name only)"), contact)
+        print("\n" + tr("weather.met_norway_asks_apps_to_name"))
+        contact = answer(tr("weather.a_contact_enter_none_the_bar"), contact)
 
     target = place or place_now
-    print("\n" + tr("A forecast for %1 from %2 …", target.get('name'), provider))
+    print("\n" + tr("weather.a_forecast_for_from", get=target.get('name'), provider=provider))
     f = forecast(provider, target, contact)
     if not f.get("ok"):
-        print("  " + tr("That didn't work: %1. Nothing written; try another service.", f.get('error', '?')))
+        print("  " + tr("weather.that_didn_t_work_nothing_written", error=f.get('error', '?')))
         return 1
     now = f.get("now") or {}
-    print("  " + tr("It works: %1 °C now, from %2.", now.get('temp', '?'), f.get('provider', provider)))
+    print("  " + tr("weather.it_works_c_now_from", temp=now.get('temp', '?'), get=f.get('provider', provider)))
 
     new = text
     if place:

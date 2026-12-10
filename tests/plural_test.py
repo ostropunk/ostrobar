@@ -52,9 +52,9 @@ for lang, count, want in [("sv", 1, "om 1 minut"), ("sv", 5, "om 5 minuter"), ("
     pill = ostrobar.Pill()
     got = pill.n({"one": "in %1 minute", "other": "in %1 minutes"}, count)
     check(f"pill.n {lang} {count}", got == want, f"{got!r}, not {want!r}")
-os.environ["OSTROBAR_LANG"] = "sv"
-got = ostrobar.Pill().n({"one": "%1 millimetre", "other": "%1 millimetres"}, 2.4)
-check("pill.n sv 2.4: decimal comma", got == "2,4 millimeter", repr(got))
+langpy.use("sv")
+got = langpy.tr("weather.millimetres", count=2.4)
+check("by key, sv 2.4: decimal comma", got == "2,4 millimeter", repr(got))
 
 print(f"\n{'all passed' if not bad else f'{bad} failed'}")
 sys.exit(1 if bad else 0)

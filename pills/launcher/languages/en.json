@@ -1,0 +1,31 @@
+// The launcher pill's text in English: where every text starts (keys: languages/README.md).
+{
+    "text": {
+        "which_apps_you_start_how_often": "which apps you start how often, the characters you copied",
+        "launcher": "Launcher",
+        "apps_maths_or_a_website": "Apps, maths or a website…",
+        "search": "Search {category}…",
+        "search_kaomoji": "Search kaomoji…",
+        "loading": "Loading…",
+        "hits": "{count} hits",
+        "no_matches": "No matches",
+        "open_in_the_browser": "Open in the browser",
+        "search_the_web": "Search the web",
+        "enter_copies": "{calc_expr} · Enter copies",
+        "hidden_looks_like_a_password_characters": "hidden: looks like a password ({count} characters)",
+        "nothing_matches": "Nothing matches",
+        "nothing_copied_yet": "Nothing copied yet",
+        "enter_copies_2": "Enter copies",
+        "shift_del_removes": "Shift+Del removes",
+        "enter_opens_in_the_browser": "Enter opens in the browser",
+        "enter_searches": "Enter searches",
+        "enter_starts": "Enter starts",
+        "tab_switches": "Tab switches",
+        "esc_closes": "Esc closes",
+        "category.apps": "Apps",
+        "category.emoji": "Emoji",
+        "category.symbols": "Symbols",
+        "category.kaomoji": "Kaomoji",
+        "category.clipboard": "Clipboard"
+    }
+}

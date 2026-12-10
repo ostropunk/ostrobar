@@ -33,7 +33,7 @@ Singleton {
     readonly property bool isMpd: player !== null && isMpdPlayer(player)
 
     // ---------- track ----------
-    readonly property string title: player?.trackTitle || L.t("Nothing playing")
+    readonly property string title: player?.trackTitle || L.t("music.nothing_playing")
     readonly property string artist: player?.trackArtist ?? ""
     readonly property string album: player?.trackAlbum ?? ""
     readonly property string artUrl: player?.trackArtUrl ?? ""

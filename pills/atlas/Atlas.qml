@@ -21,7 +21,7 @@ Singleton {
     readonly property var home: Location.lat || Location.lon ? { lat: Location.lat, lon: Location.lon, name: Location.name } : { lat: 59.3293, lon: 18.0686, name: "" }
     // you, when geoclue hasn't said (or isn't asked: locateMode "home"): your home (config "home"), else
     // the bar's place
-    readonly property var yourHome: Location.home ? { lat: Location.home.lat, lon: Location.home.lon, name: Location.home.name || L.t("Home") } : null
+    readonly property var yourHome: Location.home ? { lat: Location.home.lat, lon: Location.home.lon, name: Location.home.name || L.t("atlas.home") } : null
     readonly property var fallback: yourHome ?? home
     property string locateMode: "auto"      // the pill's setting "locate": "auto" (geoclue first) or "home"
     // where routes start and the map goes back to: where you were found, else the fallback
@@ -36,14 +36,14 @@ Singleton {
     // no aerial photos (none free to use). The one chosen is kept this session. ──
     readonly property var osmCredit: ({ text: "© OpenStreetMap contributors", url: "https://www.openstreetmap.org/copyright" })
     readonly property var layers: [
-        { id: "osm", name: L.t("Standard"), icon: "map", url: "https://tile.openstreetmap.org/", max: 19, credits: [osmCredit] },
-        { id: "topo", name: L.t("Terrain"), icon: "terrain", url: "https://tile.opentopomap.org/", max: 17,
+        { id: "osm", name: L.t("atlas.standard"), icon: "map", url: "https://tile.openstreetmap.org/", max: 19, credits: [osmCredit] },
+        { id: "topo", name: L.t("atlas.terrain"), icon: "terrain", url: "https://tile.opentopomap.org/", max: 17,
           credits: [osmCredit, { text: "OpenTopoMap (CC BY-SA)", url: "https://opentopomap.org/about" }] },
-        { id: "cycle", name: L.t("Cycling"), icon: "bike", url: "https://a.tile-cyclosm.openstreetmap.fr/cyclosm/", max: 20,
+        { id: "cycle", name: L.t("atlas.cycling"), icon: "bike", url: "https://a.tile-cyclosm.openstreetmap.fr/cyclosm/", max: 20,
           credits: [osmCredit, { text: "CyclOSM", url: "https://www.cyclosm.org" }, { text: "OSM France", url: "https://www.openstreetmap.fr" }] },
-        { id: "transit", name: L.t("Public transport"), icon: "bus", url: "https://tile.memomaps.de/tilegen/", max: 18,
+        { id: "transit", name: L.t("atlas.public_transport"), icon: "bus", url: "https://tile.memomaps.de/tilegen/", max: 18,
           credits: [osmCredit, { text: "ÖPNVKarte, memomaps.de (CC BY-SA)", url: "https://memomaps.de" }] },
-        { id: "hot", name: L.t("Humanitarian"), icon: "people", url: "https://a.tile.openstreetmap.fr/hot/", max: 20,
+        { id: "hot", name: L.t("atlas.humanitarian"), icon: "people", url: "https://a.tile.openstreetmap.fr/hot/", max: 20,
           credits: [osmCredit, { text: "Humanitarian OSM Team", url: "https://www.hotosm.org" }, { text: "OSM France", url: "https://www.openstreetmap.fr" }] }
     ]
     property string layer: "osm"
@@ -95,13 +95,13 @@ Singleton {
         gps.update(20000);
     }
     function cantTell() {
-        return yourHome ? L.t("This computer can't tell where it is (geoclue): your home")
-                        : L.t("This computer can't tell where it is (geoclue): the bar's place")
+        return yourHome ? L.t("atlas.this_computer_can_t_tell_where")
+                        : L.t("atlas.this_computer_can_t_tell_where_2")
     }
     function useHome(note) {
         locating = false;
         locateNote = note;
-        here = { lat: fallback.lat, lon: fallback.lon, name: fallback.name || L.t("your place") };
+        here = { lat: fallback.lat, lon: fallback.lon, name: fallback.name || L.t("atlas.your_place") };
         from = null;
         located();
     }
@@ -114,7 +114,7 @@ Singleton {
             const c = position.coordinate;
             if (!root.locating || !c.isValid) return;
             root.locating = false;
-            root.here = { lat: c.latitude, lon: c.longitude, name: L.t("Where you are") };
+            root.here = { lat: c.latitude, lon: c.longitude, name: L.t("atlas.where_you_are") };
             root.from = root.here;
             root.located();
         }
@@ -147,7 +147,7 @@ Singleton {
 
     // ── what's here (a right click on the map) ──
     function whatsHere(lat, lon) {
-        choose({ lat: lat, lon: lon, name: L.t("Here"), detail: "" });
+        choose({ lat: lat, lon: lon, name: L.t("atlas.here"), detail: "" });
         run("reverse", ["--at", out({ lat: lat, lon: lon })]);
     }
 
@@ -205,7 +205,7 @@ Singleton {
             try {
                 const d = JSON.parse(text);
                 if (!d.ok) { root.routeError = d.error; return }
-                if (!d.route.shape.length) { root.routeError = L.t("No route found"); return }
+                if (!d.route.shape.length) { root.routeError = L.t("atlas.no_route_found"); return }
                 root.route = d.route;
             } catch (e) { root.routeError = String(e) }
         } }
@@ -257,7 +257,7 @@ Singleton {
     function show(text, label) {
         const p = Share.place(text);
         if (!p) return false;
-        choose({ lat: p.lat, lon: p.lon, name: p.label || label || L.t("Shared place"), detail: "" });
+        choose({ lat: p.lat, lon: p.lon, name: p.label || label || L.t("atlas.shared_place"), detail: "" });
         if (!p.label && !label) run("reverse", ["--at", out(p)]);
         showRequested();
         return true;
@@ -269,7 +269,7 @@ Singleton {
         const last = t.legs[t.legs.length - 1], end = last.shape[last.shape.length - 1];
         const iso = ms => ms ? new Date(ms).toISOString() : "";
         const first = t.legs.find(l => l.start)?.start ?? 0, done = [...t.legs].reverse().find(l => l.end)?.end ?? 0;
-        place = { lat: end[0], lon: end[1], name: last.to || t.name || label || L.t("Shared place"), detail: "" };
+        place = { lat: end[0], lon: end[1], name: last.to || t.name || label || L.t("atlas.shared_place"), detail: "" };
         from = null; routeError = ""; mode = "transit";     // (the bus button lit: it's a public transport trip)
         route = { mode: "transit", distance: 0, duration: first && done > first ? (done - first) / 1000 : 0,
                   shape: [].concat(...t.legs.map(l => l.shape)), steps: [], credits: [],
@@ -279,12 +279,12 @@ Singleton {
         return true;
     }
     Component.onCompleted: {
-        Share.accept("atlas.show", { types: ["geo"], label: () => L.t("Map"), icon: "map", shows: true,
+        Share.accept("atlas.show", { types: ["geo"], label: () => L.t("atlas.map"), icon: "map", shows: true,
             receive: parcel => root.show(parcel.data, parcel.label) ? "" : null,
             answers: { "leave-by": (q, reply) => root.leaveBy(q, reply) } });
-        Share.accept("atlas.route", { types: ["application/gpx+xml"], label: () => L.t("Map"), icon: "map", shows: true,
+        Share.accept("atlas.route", { types: ["application/gpx+xml"], label: () => L.t("atlas.map"), icon: "map", shows: true,
             receive: parcel => root.showTrip(parcel.data, parcel.label) ? "" : null });
-        Share.accept("atlas.scheme", { types: ["map-scheme"], label: () => L.t("Map"), icon: "map",
+        Share.accept("atlas.scheme", { types: ["map-scheme"], label: () => L.t("atlas.map"), icon: "map",
             receive: parcel => root.schemeFrom(parcel) ? "" : null,
             withdraw: id => root.schemeBack(id) });
     }
@@ -317,9 +317,9 @@ Singleton {
     // the time and distance of a route, in words
     function duration(s) {
         const m = Math.round(s / 60);
-        return m < 60 ? L.t("%1 min", m) : L.t("%1 h %2 min", Math.floor(m / 60), m % 60);
+        return m < 60 ? L.t("atlas.min", { minutes: m }) : L.t("atlas.h_min", { hours: Math.floor(m / 60), minutes: m % 60 });
     }
-    function distance(m) { return m < 1000 ? L.t("%1 m", Math.round(m / 10) * 10) : L.t("%1 km", (m / 1000).toFixed(m < 10000 ? 1 : 0)) }
+    function distance(m) { return m < 1000 ? L.t("atlas.m", { metres: Math.round(m / 10) * 10 }) : L.t("atlas.km", { km: (m / 1000).toFixed(m < 10000 ? 1 : 0) }) }
 
     IpcHandler {
         target: "atlas"
@@ -333,6 +333,6 @@ Singleton {
         }
     }
     // what it keeps about you, forgotten with ⚙ → Privacy → Forget everything (elements/Privacy.qml)
-    QtObject { Component.onCompleted: Privacy.keeps("atlas", () => L.t("the map as you left it, its place and route, where you were found"), () => { root.forget() }) }
+    QtObject { Component.onCompleted: Privacy.keeps("atlas", () => L.t("atlas.the_map_as_you_left_it"), () => { root.forget() }) }
 
 }

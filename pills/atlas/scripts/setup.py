@@ -74,11 +74,11 @@ def geoclue_allowed():
 def setup_handler(dry):
     now = handler()
     if now == DESKTOP.name:
-        print("  ✓ " + tr("geo: links open in the map."))
+        print("  ✓ " + tr("atlas.geo_links_open_in_the_map"))
         return
-    print("\n" + tr("geo: links (a place): now they open with %1.", now or tr("nothing")))
-    print(tr("The map can take them: a place opened anywhere (a browser, a mail, what your phone shares through KDE Connect) shows there."))
-    if not ask(tr("Make the map open geo: links?")):
+    print("\n" + tr("atlas.geo_links_a_place_now_they", now=now or tr("atlas.nothing")))
+    print(tr("atlas.the_map_can_take_them_a"))
+    if not ask(tr("atlas.make_the_map_open_geo_links")):
         return
     cmd = str(BAR / "commands" / "ostrobar")
     text = ("[Desktop Entry]\nType=Application\nName=ostrobar map\nNoDisplay=true\n"
@@ -93,17 +93,17 @@ def setup_handler(dry):
 
 def setup_geoclue(dry):
     if not shutil.which("/usr/lib/geoclue") and not pathlib.Path("/usr/lib/geoclue").exists():
-        print("\n" + tr("Where am I: geoclue isn't installed (sudo pacman -S geoclue); the map uses the bar's place."))
+        print("\n" + tr("atlas.where_am_i_geoclue_isn_t"))
         return
     if not has_wifi():
-        print("\n" + tr("Where am I: this computer has no Wi-Fi, which geoclue finds a place from: the map uses the bar's place (config \"location\")."))
+        print("\n" + tr("atlas.where_am_i_this_computer_has"))
         return
     if geoclue_allowed():
-        print("  ✓ " + tr("geoclue answers the bar."))
+        print("  ✓ " + tr("atlas.geoclue_answers_the_bar"))
         return
-    print("\n" + tr("Where am I: geoclue answers only the apps its config allows. This goes into %1 (with sudo):", GEOCLUE))
+    print("\n" + tr("atlas.where_am_i_geoclue_answers_only", geoclue=GEOCLUE))
     print("".join("    " + l + "\n" for l in ENTRY.splitlines()))
-    if ask(tr("Add it?")):
+    if ask(tr("atlas.add_it")):
         if run(["sudo", "sh", "-c", f'printf "\\n%s" "$1" >> {GEOCLUE}', "sh", ENTRY], dry) and not dry:
             save({**state(), "geoclue": True})
 
@@ -114,7 +114,7 @@ def undo(dry):
         before = s.get("before", "")
         if before:
             run(["xdg-mime", "default", before, "x-scheme-handler/geo"], dry)
-        print("  " + tr("geo: links: back to %1.", before or tr("none")))
+        print("  " + tr("atlas.geo_links_back_to", before=before or tr("atlas.none")))
     if DESKTOP.exists() and not dry:
         DESKTOP.unlink()
     if s.get("geoclue") and geoclue_allowed():
@@ -132,12 +132,12 @@ def main():
     a = ap.parse_args()
     if a.status:
         ok = handler() == DESKTOP.name
-        print(tr("geo: links open in the map") if ok else tr("not set up yet"))
+        print(tr("atlas.geo_links_open_in_the_map_2") if ok else tr("atlas.not_set_up_yet"))
         return 0 if ok else 1
     if a.undo:
         undo(a.dry_run)
         return 0
-    print(tr("The map: geo: links, and where am I."))
+    print(tr("atlas.the_map_geo_links_and_where"))
     setup_handler(a.dry_run)
     setup_geoclue(a.dry_run)
     return 0

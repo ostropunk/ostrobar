@@ -12,7 +12,7 @@ import qs.pills.clock
 // Keys: Tab timer/alarm · Space/Enter start/stop (add the alarm) · ↑/↓ adjust · Esc close
 CardPill {
     id: root
-    accessibleName: L.t("Clock")      // for screen readers
+    accessibleName: L.t("clock.clock")      // for screen readers
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
     fullStyle: "panel"; panelAlign: "box"
@@ -141,8 +141,8 @@ CardPill {
                     y: Theme.px(32)
                     x: Math.round((parent.width - width) / 2)
                     spacing: Theme.space(1.5)
-                    Chip { text: Theme.icon("timer") + "  " + L.t("Timer"); selected: root.clockTab === 0; onClicked: root.clockTab = 0 }
-                    Chip { text: Theme.icon("alarm") + "  " + L.t("Alarm"); selected: root.clockTab === 1; onClicked: root.clockTab = 1 }
+                    Chip { text: Theme.icon("timer") + "  " + L.t("clock.timer"); selected: root.clockTab === 0; onClicked: root.clockTab = 0 }
+                    Chip { text: Theme.icon("alarm") + "  " + L.t("clock.alarm"); selected: root.clockTab === 1; onClicked: root.clockTab = 1 }
                 }
 
                 // ───── timer ─────
@@ -180,10 +180,10 @@ CardPill {
                     Text {
                         y: Theme.px(90)
                         x: Math.round((parent.width - implicitWidth) / 2)
-                        text: Countdown.finished ? L.t("time's up!") + (Ringer.active ? "  ·  " + L.t("closes in %1 s", Ringer.secondsLeft) : "")
-                            : Countdown.running ? L.t("ends at %1", DateTime.time(Countdown.endsAt, root.dateTime))
-                            : Countdown.paused ? L.t("paused")
-                            : L.t("scroll on the minutes or seconds to adjust")
+                        text: Countdown.finished ? L.t("clock.time_s_up") + (Ringer.active ? "  ·  " + L.t("clock.closes_in_s", { seconds_left: Ringer.secondsLeft }) : "")
+                            : Countdown.running ? L.t("clock.ends_at", { time: DateTime.time(Countdown.endsAt, root.dateTime) })
+                            : Countdown.paused ? L.t("clock.paused")
+                            : L.t("clock.scroll_on_the_minutes_or_seconds")
                         color: Theme.textFaint
                         font.family: Theme.font; font.pixelSize: Theme.fs("small")
                     }
@@ -193,7 +193,7 @@ CardPill {
                         spacing: Theme.space(1.5)
                         Chip {
                             toggles: false      // an action: a screen reader doesn't say on/off
-                            text: L.t("clear")
+                            text: L.t("clock.clear")
                             onClicked: { Countdown.reset(); Countdown.setDuration(0) }
                         }
                         Repeater {
@@ -202,7 +202,7 @@ CardPill {
                                 toggles: false      // an action: a screen reader doesn't say on/off
                                 required property int modelData
                                 text: (modelData > 0 ? "+" : "−") + Math.abs(modelData / 60) + "m"
-                                accessibleName: Math.abs(modelData / 60) + " min " + L.t(modelData > 0 ? "more" : "less")   // not "minus 5 m"
+                                accessibleName: Math.abs(modelData / 60) + " min " + (modelData > 0 ? L.t("clock.shift.more") : L.t("clock.shift.less"))   // not "minus 5 m"
                                 onClicked: Countdown.adjust(modelData)
                             }
                         }
@@ -230,10 +230,10 @@ CardPill {
                         Chip {
                             toggles: false      // an action: a screen reader doesn't say on/off
                             anchors.verticalCenter: parent.verticalCenter
-                            text: Theme.icon("restart") + "  " + L.t("restart")
+                            text: Theme.icon("restart") + "  " + L.t("clock.restart")
                             onClicked: Ringer.restart()
                         }
-                        IconButton { hint: L.t("Stop");
+                        IconButton { hint: L.t("clock.stop");
                             icon: Theme.icon("check")
                             primary: true; size: Theme.px(40); iconSize: Theme.px(15)
                             onClicked: Ringer.confirm()
@@ -244,17 +244,17 @@ CardPill {
                         x: Math.round((parent.width - width) / 2)
                         spacing: Theme.space(3)
                         visible: !Countdown.finished
-                        IconButton { hint: L.t("Reset");
+                        IconButton { hint: L.t("clock.reset");
                             anchors.verticalCenter: parent.verticalCenter
                             icon: Theme.icon("restart"); size: Theme.px(32); fg: Theme.textDim
                             onClicked: Countdown.reset()
                         }
-                        IconButton { hint: Countdown.running ? L.t("Pause") : L.t("Start");
+                        IconButton { hint: Countdown.running ? L.t("clock.pause") : L.t("clock.start");
                             icon: Countdown.running ? Theme.icon("pause") : Theme.icon("play")
                             primary: true; size: Theme.px(40); iconSize: Theme.px(16)
                             onClicked: Countdown.toggle()
                         }
-                        IconButton { hint: L.t("Close");
+                        IconButton { hint: L.t("clock.close");
                             anchors.verticalCenter: parent.verticalCenter
                             icon: Theme.icon("close"); size: Theme.px(32); fg: Theme.textDim
                             onClicked: root.close()
@@ -305,7 +305,7 @@ CardPill {
                     Text {
                         y: Theme.px(80)
                         x: Math.round((parent.width - implicitWidth) / 2)
-                        text: Alarm.ringing ? (Alarm.ringingAlarm.label || L.t("wake up!")) + (Ringer.active ? "  ·  " + L.t("closes in %1 s", Ringer.secondsLeft) : "") : L.t("scroll the hours or minutes, then +")
+                        text: Alarm.ringing ? (Alarm.ringingAlarm.label || L.t("clock.wake_up")) + (Ringer.active ? "  ·  " + L.t("clock.closes_in_s", { seconds_left: Ringer.secondsLeft }) : "") : L.t("clock.scroll_the_hours_or_minutes_then")
                         color: Alarm.ringing ? Theme.error : Theme.textFaint
                         font.family: Theme.font; font.pixelSize: Theme.fs("small")
                     }
@@ -319,7 +319,7 @@ CardPill {
                                 toggles: false      // an action: a screen reader doesn't say on/off
                                 required property int modelData
                                 text: (modelData > 0 ? "+" : "−") + (Math.abs(modelData) === 60 ? "1h" : Math.abs(modelData) + "m")
-                                accessibleName: Math.abs(modelData) + " min " + L.t(modelData > 0 ? "more" : "less")
+                                accessibleName: Math.abs(modelData) + " min " + (modelData > 0 ? L.t("clock.shift.more") : L.t("clock.shift.less"))
                                 onClicked: root.adjustNewAlarm(modelData)
                             }
                         }
@@ -347,16 +347,16 @@ CardPill {
                         visible: !Alarm.ringing
                         Chip {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: L.t("every day")
+                            text: L.t("clock.every_day")
                             selected: root.newDaily
                             onClicked: root.newDaily = !root.newDaily
                         }
-                        IconButton { hint: L.t("Add the alarm");
+                        IconButton { hint: L.t("clock.add_the_alarm");
                             icon: Theme.icon("plus")
                             primary: true; size: Theme.px(40); iconSize: Theme.px(15)
                             onClicked: Alarm.add(root.newHour, root.newMinute, root.newDaily)
                         }
-                        IconButton { hint: L.t("Close");
+                        IconButton { hint: L.t("clock.close");
                             anchors.verticalCenter: parent.verticalCenter
                             icon: Theme.icon("close"); size: Theme.px(32); fg: Theme.textDim
                             onClicked: root.close()
@@ -370,10 +370,10 @@ CardPill {
                         visible: Alarm.ringing
                         Chip { toggles: false;   // "restart" for an alarm = ring again in 5 min
                             anchors.verticalCenter: parent.verticalCenter
-                            text: Theme.icon("snooze") + "  " + L.t("snooze 5 min")
+                            text: Theme.icon("snooze") + "  " + L.t("clock.snooze_5_min_2")
                             onClicked: Ringer.restart()
                         }
-                        IconButton { hint: L.t("Stop");
+                        IconButton { hint: L.t("clock.stop");
                             icon: Theme.icon("check")
                             primary: true; size: Theme.px(40); iconSize: Theme.px(15)
                             onClicked: Ringer.confirm()
@@ -384,7 +384,7 @@ CardPill {
                     Rectangle { x: Theme.px(18); y: Theme.px(222); width: parent.width - Theme.px(36); height: Theme.px(1); color: Theme.bgHigh }
                     Text {
                         x: Theme.px(18); y: Theme.px(230)
-                        text: Alarm.alarms.length === 0 ? L.t("No alarms yet") : Alarm.alarms.length === 1 ? L.t("1 alarm") : L.t("%1 alarms", Alarm.alarms.length)
+                        text: Alarm.alarms.length === 0 ? L.t("clock.no_alarms_yet") : Alarm.alarms.length === 1 ? L.t("clock.1_alarm") : L.t("clock.alarms", { count: Alarm.alarms.length })
                         color: Theme.textFaint
                         font.family: Theme.font; font.pixelSize: Theme.fs("small")
                     }
@@ -413,7 +413,7 @@ CardPill {
 
                             // on / off; a screen reader hears which alarm: its time and what's shown under it, then on or off
                             IconButton { hint: { Alarm.now; return Alarm.shownTime(arow.modelData, root.dateTime) + ", " + (arow.modelData.label ? arow.modelData.label + ", " : "")
-                                                 + (arow.isRinging ? L.t("ringing") : Alarm.describe(arow.modelData)) }
+                                                 + (arow.isRinging ? L.t("clock.ringing") : Alarm.describe(arow.modelData)) }
                                 toggleable: true; isOn: arow.active
                                 x: Theme.px(6)
                                 anchors.verticalCenter: parent.verticalCenter
@@ -432,11 +432,11 @@ CardPill {
                                 x: Theme.px(44); y: Theme.px(25)
                                 width: parent.width - x - Theme.px(80)
                                 elide: Text.ElideRight
-                                text: { Alarm.now; return (arow.modelData.label ? arow.modelData.label + "  ·  " : "") + (arow.isRinging ? L.t("ringing") : Alarm.describe(arow.modelData)) }
+                                text: { Alarm.now; return (arow.modelData.label ? arow.modelData.label + "  ·  " : "") + (arow.isRinging ? L.t("clock.ringing") : Alarm.describe(arow.modelData)) }
                                 color: Theme.textFaint
                                 font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
                             }
-                            IconButton { hint: L.t("Every day"); toggleable: true;   // repeat every day
+                            IconButton { hint: L.t("clock.every_day_2"); toggleable: true;   // repeat every day
                                 anchors.right: delBtn.left; anchors.rightMargin: Theme.space(0.5)
                                 anchors.verticalCenter: parent.verticalCenter
                                 size: Theme.px(28); iconSize: Theme.px(11)
@@ -445,7 +445,7 @@ CardPill {
                                 fg: Theme.textFaint
                                 onClicked: Alarm.setDaily(arow.modelData.id, !arow.modelData.daily)
                             }
-                            IconButton { hint: L.t("Delete");   // delete
+                            IconButton { hint: L.t("clock.delete");   // delete
                                 id: delBtn
                                 anchors.right: parent.right; anchors.rightMargin: Theme.space(1)
                                 anchors.verticalCenter: parent.verticalCenter

@@ -1,0 +1,43 @@
+// The music pill's text in Norsk bokmål. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "nothing_playing": "Ingenting spilles",
+        "music": "Musikk",
+        "previous": "Forrige",
+        "pause": "Pause",
+        "play": "Spill",
+        "next": "Neste",
+        "track": "Spor {track_no}",
+        "shuffle": "Bland",
+        "repeat": "Gjenta",
+        "queue": "Kø",
+        "tracks": "{count} spor",
+        "from": "fra «{last_playlist}»",
+        "saved_playlists": "{count} lagrede spillelister",
+        "loaded": "lastet",
+        "replace_queue_play": "erstatt køen og spill",
+        "position_of": "Posisjon {position} av {length}",
+        "tab.queue": "Kø",
+        "tab.playlists": "Spillelister"
+    },
+    "from": {
+        "from": "8d6a3b9a",
+        "loaded": "dd2d05db",
+        "music": "287de171",
+        "next": "8f2cb6c0",
+        "nothing_playing": "13f91abd",
+        "pause": "2f4dd5c6",
+        "play": "5e725108",
+        "position_of": "32382d1f",
+        "previous": "cfc35cf7",
+        "queue": "c9dedaae",
+        "repeat": "1f0de5a6",
+        "replace_queue_play": "32ceda84",
+        "saved_playlists": "1809d33c",
+        "shuffle": "e0da1506",
+        "tab.playlists": "a67ffeb7",
+        "tab.queue": "c9dedaae",
+        "track": "cc8a7247",
+        "tracks": "06627ac4"
+    }
+}
