@@ -80,6 +80,24 @@ check("lang.py say: a pill's key, with a number", got == "3 uppdateringar", got)
 got = run(["python3", "-I", str(HERE / "elements/scripts/lang.py"), "say", "lockKey.install.need_sudo"], env).stdout.strip()
 check("lang.py say: lockKey's install text", got == "kör det med sudo", got)
 
+# install.sh's own reader (bash, before python is there): its read_words, use_language and T as they are
+sh = (HERE / "install.sh").read_text()
+start = sh.index("declare -A WORDS=()")
+part = sh[start:sh.index('\nfor a in "$@"; do', start)]
+script = (f'HERE={str(HERE)!r}; lang=sv; TERM=xterm\n{part}\n'
+          'T "bar.unknown_option_try_help" option=--x; echo\n'       # the language, a value filled in
+          'T "bar.an_aur_helper"; echo\n'
+          'WORDS=(); T "bar.an_aur_helper"; echo\n'                  # the language lacks it: English
+          'T "bar.no_such_key"; echo\n'                              # nothing has it: the key
+          'use_language sv; [ "${WORDS[an_aur_helper]}" = "${WORDS[an_aur_helper]#[0-9a-f][0-9a-f][0-9a-f][0-9a-f]}" ] && echo nohash\n')
+got = run(["bash", "-c", script], env).stdout.splitlines()
+sys.path.insert(0, str(HERE / "elements/scripts"))
+import lang as langpy  # noqa: E402
+sv = langpy.texts("bar", "sv")
+check("install.sh's T: the language, English, else the key; no \"from\" mark as text",
+      got == [sv["unknown_option_try_help"].replace("{option}", "--x"), sv["an_aur_helper"], "An AUR helper",
+              "bar.no_such_key", "nohash"], got)
+
 # a pill's Config.json words (its service's "gives"): its languages/<code>.json config.*, else the English
 code = (f"import sys; sys.path.insert(0, {str(HERE / 'elements/scripts')!r})\n"
         "import lang; print(lang.pill_config_text('clock', 'gives', 'X')); print(lang.pill_config_text('clock', 'extra.none', 'English'))")

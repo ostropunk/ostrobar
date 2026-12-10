@@ -142,36 +142,45 @@ if [ -z "$lang" ]; then
         break
     done
 fi
-declare -A STRINGS=()
-# use_language code: its "strings" from now on (lines like   "English": "translation",   with \" and \\
-# and \n unescaped); a code without a file → English
+declare -A WORDS=() EN=()
+# read_words FILE ARRAY: the bar's words in a language file, by key (lines like   "key": "text",   with
+# \" and \\ and \n unescaped), its "from" block left out (devtools/lang-check.py's marks, no text)
+read_words() {
+    local -n into="$2"
+    local line k v from=0
+    while IFS= read -r line; do
+        if [[ "$line" =~ ^[[:space:]]*\"from\"[[:space:]]*:[[:space:]]*\{ ]]; then from=1; continue; fi
+        if [ "$from" = 1 ]; then [[ "$line" =~ ^[[:space:]]*\} ]] && from=0; continue; fi
+        if [[ "$line" =~ ^[[:space:]]*\"((\\.|[^\"\\])*)\"[[:space:]]*:[[:space:]]*\"((\\.|[^\"\\])*)\" ]]; then
+            k="${BASH_REMATCH[1]}" v="${BASH_REMATCH[3]}"
+            v="${v//\\\"/\"}"; v="${v//\\n/$'\n'}"; v="${v//\\\\/\\}"
+            [ -n "$v" ] && into["$k"]="$v"
+        fi
+    done < "$1"
+}
+read_words "$HERE/languages/en.json" EN        # where every word starts (a word the language lacks)
+# use_language code: its words from now on; a code without a file → English
 use_language() {
     lang="$1"
     [[ "$lang" =~ ^[A-Za-z][A-Za-z_-]*$ ]] && [ -f "$HERE/languages/$lang.json" ] || lang=en
     export OSTROBAR_LANG="$lang"        # commands/install.py goes on in it
-    STRINGS=()
-    local line k v
-    while IFS= read -r line; do
-        if [[ "$line" =~ ^[[:space:]]*\"((\\.|[^\"\\])*)\"[[:space:]]*:[[:space:]]*\"((\\.|[^\"\\])*)\" ]]; then
-            k="${BASH_REMATCH[1]}" v="${BASH_REMATCH[3]}"
-            k="${k//\\\"/\"}"; v="${v//\\\"/\"}"; v="${v//\\n/$'\n'}"; k="${k//\\n/$'\n'}"
-            k="${k//\\\\/\\}"; v="${v//\\\\/\\}"
-            [ -n "$v" ] && STRINGS["$k"]="$v"
-        fi
-    done < <([ "$lang" = en ] || cat "$HERE/languages/$lang.json")
+    WORDS=()
+    [ "$lang" = en ] || read_words "$HERE/languages/$lang.json" WORDS
     # the text console can't show every script (Japanese: no font there): English on it, the language
     # stays chosen for the bar (OSTROBAR_LANG). Said in English: it's for those who can't read the other.
     if [ "${TERM:-}" = linux ] && [ "$lang" != en ] && grep -q '"console"[[:space:]]*:[[:space:]]*false' "$HERE/languages/$lang.json"; then
-        STRINGS=()
+        WORDS=()
         echo "(The text console can't show $lang's characters: this goes on in English here; the bar will be in $lang.)"
     fi
 }
 use_language "$lang"
-# T, then the English text and its args: the text in the language, %1, %2 … filled in from args
+# T bar.key name=value …: the words in the language (else English, else the key), {name} filled in
+# (as L.t and lang.py's tr: languages/README.md)
 T() {
-    local r="${STRINGS["$1"]:-$1}" i=1 a
+    local k="${1#bar.}" r a n
+    r="${WORDS["$k"]:-${EN["$k"]:-$1}}"
     shift
-    for a in "$@"; do r="${r//%$i/$a}"; i=$((i + 1)); done
+    for a in "$@"; do n="${a%%=*}"; r="${r//"{$n}"/"${a#*=}"}"; done
     printf '%s' "$r"
 }
 
@@ -180,7 +189,7 @@ for a in "$@"; do
         --dry-run) DRY=1 ;;
         --undo) cd "$HERE" && exec python3 commands/install.py --undo ;;
         -h|--help) sed -n '2,24p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
-        *) echo "$(T "Unknown option: %1 (try --help)" "$a")"; exit 2 ;;
+        *) echo "$(T "bar.unknown_option_try_help" option="$a")"; exit 2 ;;
     esac
 done
 
@@ -192,9 +201,9 @@ have() { command -v "$1" >/dev/null 2>&1; }
 ask() {
     local hint def="${2:-y}" a
     local yes_hint no_hint
-    hint="$(T "[Y/n]")"; yes_hint="${hint:1:1}"
-    no_hint="$(T "[y/N]")"; no_hint="${no_hint:3:1}"
-    [ "$def" = n ] && hint="$(T "[y/N]")"
+    hint="$(T "bar.y_n_3")"; yes_hint="${hint:1:1}"
+    no_hint="$(T "bar.y_n_4")"; no_hint="${no_hint:3:1}"
+    [ "$def" = n ] && hint="$(T "bar.y_n_4")"
     while true; do
         printf '%s %s ' "$1" "$hint"
         if ! read -r a; then echo; a=""; fi
@@ -237,13 +246,13 @@ missing=()      # what's still missing at the end, for the summary
 sys_lang="$(sed -n 's/^LANG=//p' /etc/locale.conf 2>/dev/null | tr -d '"' | head -1)"
 locale_ok() { locale -a 2>/dev/null | grep -qix "${1%%.*}\.utf-\?8"; }
 if have locale-gen && have localectl && { [ -z "$sys_lang" ] || [ "$sys_lang" = POSIX ] || [[ "$sys_lang" == C || "$sys_lang" == C.* ]] || ! locale_ok "$sys_lang"; }; then
-    heading "$(T "The system's language")"
+    heading "$(T "bar.the_system_s_language")"
     if [[ "$sys_lang" == C || "$sys_lang" == C.* || "$sys_lang" == POSIX ]]; then
-        T "The system's language (locale) is %1, the fallback with no language of its own: programs show English and dates and numbers in no country's way, and Quickshell warns about it." "$sys_lang"; echo
+        T "bar.the_system_s_language_locale_is" sys_lang="$sys_lang"; echo
     elif [ -n "$sys_lang" ]; then
-        T "The system's language (locale) is %1, which isn't set up for use: programs fall back to plain English without å, ä, ö and the like, and Quickshell warns about it." "$sys_lang"; echo
+        T "bar.the_system_s_language_locale_is_2" sys_lang="$sys_lang"; echo
     else
-        T "The system has no language (locale) set: programs fall back to plain English without å, ä, ö and the like, and Quickshell warns about it." ; echo
+        T "bar.the_system_has_no_language_locale" ; echo
     fi
     # the keyboard: the desktop's layout (X11 Layout: se), else the console's keymap (sv-latin1, de, fr-latin9)
     layout="$(localectl status 2>/dev/null | sed -n 's/.*X11 Layout: *\([a-z]*\).*/\1/p' | head -1)"
@@ -272,13 +281,13 @@ if have locale-gen && have localectl && { [ -z "$sys_lang" ] || [ "$sys_lang" = 
     done
     chosen=""
     while true; do
-        printf '%s ' "$(T "A number, another one (like de_DE), or n to leave it; Enter = %1:" "$def")"
+        printf '%s ' "$(T "bar.a_number_another_one_like_de" default="$def")"
         read -r a || a=n
         [ -z "$a" ] && a="$def"
         case "$a" in n|N) break ;; esac
         if [[ "$a" =~ ^[0-9]+$ ]] && [ "$a" -ge 1 ] && [ "$a" -le "${#options[@]}" ]; then chosen="${options[$((a - 1))]}"; break; fi
         if [[ "$a" =~ ^[a-z]{2,3}_[A-Z]{2}$ ]] && grep -q "^#\?[[:space:]]*$a\.UTF-8 UTF-8" /etc/locale.gen; then chosen="$a"; break; fi
-        T "(%1: not in the list, nor in /etc/locale.gen)" "$a"; echo
+        T "bar.not_in_the_list_nor_in" locale="$a"; echo
     done
     if [ -n "$chosen" ]; then
         loc="$chosen.UTF-8"
@@ -287,70 +296,70 @@ if have locale-gen && have localectl && { [ -z "$sys_lang" ] || [ "$sys_lang" = 
             export LANG="$loc"
             # the installer in it too, unless your config names a language of its own
             { [ -r "$conf" ] && grep -q '"language"' "$conf"; } || use_language "${chosen%%_*}"
-            T "Set. Programs started from now on use it; all of them once you log in again."; echo
+            T "bar.set_programs_started_from_now_on"; echo
         else
-            T "That didn't work; the message above says why."; echo
+            T "bar.that_didn_t_work_the_message"; echo
         fi
     else
-        T "Left as it is."; echo
+        T "bar.left_as_it_is_2"; echo
     fi
 fi
 
-printf '%s\n' "$(T "%1: a bar for your desktop." "${B}ostrobar${N}")$([ "$DRY" = 1 ] && printf '  %s%s%s' "$D" "$(T "(dry run: nothing is changed)")" "$N")"
-T "This checks what ostrobar needs and helps you install it. Nothing changes before you say yes."; echo
+printf '%s\n' "$(T "bar.a_bar_for_your_desktop" name="${B}ostrobar${N}")$([ "$DRY" = 1 ] && printf '  %s%s%s' "$D" "$(T "bar.dry_run_nothing_is_changed_2")" "$N")"
+T "bar.this_checks_what_ostrobar_needs_and"; echo
 
 # ───────────────────────── 1. the system ─────────────────────────
-heading "$(T "The system")"
+heading "$(T "bar.the_system")"
 if [ "$(id -u)" = 0 ]; then
-    T "Run this as yourself, not as root (or with sudo): ostrobar goes in your own home folder."; echo
-    T "It asks for your password itself when it installs something."; echo
+    T "bar.run_this_as_yourself_not_as"; echo
+    T "bar.it_asks_for_your_password_itself"; echo
     exit 1
 fi
-os_id="" os_like="" os_name="$(T "this system")"
+os_id="" os_like="" os_name="$(T "bar.this_system")"
 if [ -r /etc/os-release ]; then
     os_id="$(. /etc/os-release; echo "${ID:-}")"
     os_like="$(. /etc/os-release; echo "${ID_LIKE:-}")"
     os_name="$(. /etc/os-release; echo "${PRETTY_NAME:-${NAME:-}}")"
-    [ -n "$os_name" ] || os_name="$(T "this system")"
+    [ -n "$os_name" ] || os_name="$(T "bar.this_system")"
 fi
 if ! have pacman || { [ "$os_id" != arch ] && [[ " $os_like " != *" arch "* ]]; }; then
-    T "ostrobar is made for Arch Linux (and systems built on it, like EndeavourOS or CachyOS), which"; echo
+    T "bar.ostrobar_is_made_for_arch_linux"; echo
     if have pacman; then
-        T "install software with pacman. This is %1, so this installer can't install things for you." "$os_name"; echo
+        T "bar.install_software_with_pacman_this_is" os_name="$os_name"; echo
     else
-        T "install software with pacman. pacman isn't found here (%1), so this installer can't" "$os_name"; echo
-        T "install things for you."; echo
+        T "bar.install_software_with_pacman_pacman_isn" os_name="$os_name"; echo
+        T "bar.install_things_for_you"; echo
     fi
     echo
-    T "What ostrobar needs, to find in your system's own package manager:"; echo
-    T "  - Hyprland (the window manager), Quickshell (draws the bar), Python 3"; echo
-    T "  - and each pill's own packages: pills/<name>/<Name>Config.json, \"dependencies\""; echo
-    T "(the names there are Arch's; yours may differ). Then: python3 commands/install.py"; echo
+    T "bar.what_ostrobar_needs_to_find_in"; echo
+    T "bar.hyprland_the_window_manager_quickshell_draws"; echo
+    T "bar.and_each_pill_s_own_packages"; echo
+    T "bar.the_names_there_are_arch_s"; echo
     exit 1
 fi
-T "%1, with pacman: good." "$os_name"; echo
+T "bar.with_pacman_good" os_name="$os_name"; echo
 
 # ───────────────────────── 2. the window manager ─────────────────────────
 # One line per window manager ostrobar supports: key|name|program|package|what to know.
 # A second line makes this a choice; the key goes to commands/install.py as OSTROBAR_WM.
 WMS=(
-    "hyprland|Hyprland|Hyprland|hyprland|$(T "a tiling window manager for Wayland. You log in to it from your login screen (or type start-hyprland on a text console). Its settings are ~/.config/hypr/hyprland.lua.")"
+    "hyprland|Hyprland|Hyprland|hyprland|$(T "bar.a_tiling_window_manager_for_wayland")"
 )
-heading "$(T "The window manager")"
-T "The window manager arranges your windows and draws the desktop; ostrobar is a bar for it."; echo
+heading "$(T "bar.the_window_manager")"
+T "bar.the_window_manager_arranges_your_windows"; echo
 if [ "${#WMS[@]}" = 1 ]; then
     wm="${WMS[0]}"
     IFS='|' read -r _ name _ _ _ <<<"$wm"
-    T "ostrobar runs on %1 (the only one so far)." "$name"; echo
+    T "bar.ostrobar_runs_on_the_only_one" name="$name"; echo
 else
     i=1
     for w in "${WMS[@]}"; do
         IFS='|' read -r _ name prog _ _ <<<"$w"
-        printf '  %d  %s%s\n' "$i" "$name" "$(have "$prog" && echo "  $(T "(installed)")")"
+        printf '  %d  %s%s\n' "$i" "$name" "$(have "$prog" && echo "  $(T "bar.installed")")"
         i=$((i + 1))
     done
     while true; do
-        printf '%s ' "$(T "Which one (a number):")"
+        printf '%s ' "$(T "bar.which_one_a_number")"
         read -r n || exit 1
         if [[ "$n" =~ ^[0-9]+$ ]] && [ "$n" -ge 1 ] && [ "$n" -le "${#WMS[@]}" ]; then
             wm="${WMS[$((n - 1))]}"; break
@@ -360,20 +369,20 @@ fi
 IFS='|' read -r WM WM_NAME WM_PROG WM_PKG WM_ABOUT <<<"$wm"
 
 # ───────────────────────── 3. the base ─────────────────────────
-heading "$(T "The base")"
-T "Four things everything else stands on. What's there already is just ticked off."; echo
+heading "$(T "bar.the_base")"
+T "bar.four_things_everything_else_stands_on"; echo
 
 # Arch's package lists: installing works only from up-to-date ones (a fresh install's are as old as the
 # medium it came from, and the mirrors drop old package files: everything in one go then fails). Arch has
 # no partial updates (pacman -Sy alone breaks things), so the whole system is updated first.
 if [ -d /var/lib/pacman/sync ] && ! find /var/lib/pacman/sync -maxdepth 1 -name '*.db' -mmin -1440 2>/dev/null | grep -q .; then
     echo
-    printf '  ! %s\n' "$(T "Arch's package lists here are more than a day old. Arch installs only from up-to-date ones: the mirrors drop old package files, and installing then fails.")" \
+    printf '  ! %s\n' "$(T "bar.arch_s_package_lists_here_are")" \
         | fold -s -w 96 | sed '2,$s/^/    /'
-    if ask "    $(T "Update the system now (sudo pacman -Syu)?")"; then
-        run sudo pacman -Syu || echo "    $(T "That didn't work; the message above says why.")"
+    if ask "    $(T "bar.update_the_system_now_sudo_pacman")"; then
+        run sudo pacman -Syu || echo "    $(T "bar.that_didn_t_work_the_message")"
     else
-        echo "    $(T "Later, by hand:  %1" "sudo pacman -Syu")"
+        echo "    $(T "bar.later_by_hand_2" command="sudo pacman -Syu")"
     fi
 fi
 
@@ -381,24 +390,24 @@ fi
 pkg_step() {
     local name="$1" prog="$2" pkg="$3" about="$4"
     if have "$prog"; then
-        printf '\n  ✓ %s%s%s  %s%s%s\n' "$B" "$name" "$N" "$D" "$(T "(installed)")" "$N"
+        printf '\n  ✓ %s%s%s  %s%s%s\n' "$B" "$name" "$N" "$D" "$(T "bar.installed")" "$N"
         return 0
     fi
     echo
-    printf '  ✗ %s\n' "$(T "%1 is missing: %2" "$B$name$N" "$about")" | fold -s -w 96 | sed '2,$s/^/    /'
-    echo "    $(T "It's in Arch's own repositories, installed with pacman (it asks for your password):")"
-    if ask "    $(T "Install it now?")"; then
+    printf '  ✗ %s\n' "$(T "bar.is_missing" package="$B$name$N" about="$about")" | fold -s -w 96 | sed '2,$s/^/    /'
+    echo "    $(T "bar.it_s_in_arch_s_own")"
+    if ask "    $(T "bar.install_it_now")"; then
         run sudo pacman -S --needed "$pkg" && { [ "$DRY" = 1 ] || have "$prog"; } && return 0
-        echo "    $(T "That didn't work; the message above says why.")"
+        echo "    $(T "bar.that_didn_t_work_the_message")"
     else
-        echo "    $(T "Later, by hand:  %1" "sudo pacman -S $pkg")"
+        echo "    $(T "bar.later_by_hand_2" command="sudo pacman -S $pkg")"
     fi
     missing+=("$name ($pkg)")
     return 1
 }
 
 pkg_step "Python" python3 python \
-    "$(T "the programming language the rest of this installer and several pills are written in.")"
+    "$(T "bar.the_programming_language_the_rest_of")"
 pkg_step "$WM_NAME" "$WM_PROG" "$WM_PKG" "$WM_ABOUT"
 # version_step "Name" "installed version" "minimum" "why that one": too old → offers the system update
 # (Arch has no partial updates: one program is updated with everything else)
@@ -407,15 +416,15 @@ version_step() {
     [ -n "$have_v" ] || return 0
     [ "$(printf '%s\n' "$min" "$have_v" | sort -V | head -1)" = "$min" ] && return 0
     echo
-    printf '  ✗ %s\n' "$(T "%1 is too old: ostrobar needs %2 or later (%3)." "$B$name $have_v$N" "$min" "$why")" \
+    printf '  ✗ %s\n' "$(T "bar.is_too_old_ostrobar_needs_or" have="$B$name $have_v$N" min="$min" why="$why")" \
         | fold -s -w 96 | sed '2,$s/^/    /'
-    echo "    $(T "Arch updates it with the whole system:")"
-    if ask "    $(T "Update the system now (sudo pacman -Syu)?")"; then
-        run sudo pacman -Syu || echo "    $(T "That didn't work; the message above says why.")"
-        echo "    $(T "Log out and in again afterwards, so the new version runs.")"
+    echo "    $(T "bar.arch_updates_it_with_the_whole")"
+    if ask "    $(T "bar.update_the_system_now_sudo_pacman")"; then
+        run sudo pacman -Syu || echo "    $(T "bar.that_didn_t_work_the_message")"
+        echo "    $(T "bar.log_out_and_in_again_afterwards")"
     else
-        echo "    $(T "Later, by hand:  %1" "sudo pacman -Syu")"
-        missing+=("$(T "%1 %2 or later (you have %3)" "$name" "$min" "$have_v")")
+        echo "    $(T "bar.later_by_hand_2" command="sudo pacman -Syu")"
+        missing+=("$(T "bar.or_later_you_have" name="$name" min="$min" have="$have_v")")
     fi
 }
 
@@ -423,19 +432,19 @@ version_step() {
 # talks to it in Lua (hl.dsp…).
 if [ "$WM" = hyprland ] && have Hyprland; then
     version_step "Hyprland" "$(Hyprland --version 2>/dev/null | sed -n 's/^Hyprland \([0-9][0-9.]*\).*/\1/p' | head -1)" \
-        0.57 "$(T "the version with the Lua config, hyprland.lua, that the bar works with")"
+        0.57 "$(T "bar.the_version_with_the_lua_config")"
 fi
 pkg_step "Quickshell" qs quickshell \
-    "$(T "the program that draws the bar. ostrobar is a set of files Quickshell reads (its 'configuration').")"
+    "$(T "bar.the_program_that_draws_the_bar")"
 # Quickshell 0.3.2: the version ostrobar is made and tested with. A newer release line (0.4 …) is
 # only named, not refused: it most likely works.
 QS_TESTED=0.3.2
 if have qs; then
     qv="$(qs --version 2>/dev/null | sed -n 's/^Quickshell \([0-9][0-9.]*\).*/\1/p' | head -1)"
-    version_step "Quickshell" "$qv" "$QS_TESTED" "$(T "the version it's made and tested with")"
+    version_step "Quickshell" "$qv" "$QS_TESTED" "$(T "bar.the_version_it_s_made_and")"
     if [ -n "$qv" ] && [ "${qv%.*}" != "${QS_TESTED%.*}" ] && [ "$(printf '%s\n' "$QS_TESTED" "$qv" | sort -V | head -1)" = "$QS_TESTED" ]; then
-        printf '    %s%s\n' "$D" "$(T "Quickshell %1 is newer than ostrobar has been tested with (%2): it most likely works;" "$qv" "$QS_TESTED")"
-        printf '    %s%s\n' "$(T "if something looks wrong, %1 shows why (and a bug report helps)." "qs log -p $HERE")" "$N"
+        printf '    %s%s\n' "$D" "$(T "bar.quickshell_is_newer_than_ostrobar_has" version="$qv" tested="$QS_TESTED")"
+        printf '    %s%s\n' "$(T "bar.if_something_looks_wrong_shows_why" command="qs log -p $HERE")" "$N"
     fi
 fi
 
@@ -443,14 +452,14 @@ fi
 aur_helper=""
 for h in yay paru; do have "$h" && { aur_helper="$h"; break; }; done
 if [ -n "$aur_helper" ]; then
-    printf '\n  ✓ %s%s%s  %s(%s)%s\n' "$B" "$(T "An AUR helper")" "$N" "$D" "$aur_helper" "$N"
+    printf '\n  ✓ %s%s%s  %s(%s)%s\n' "$B" "$(T "bar.an_aur_helper")" "$N" "$D" "$aur_helper" "$N"
 else
-    printf '\n  ✗ %s\n' "$(T "%1 is missing. The AUR (Arch User Repository) holds software that" "$B$(T "An AUR helper")$N")"
-    echo "    $(T "Arch's own repositories don't: build recipes written by other users. Some pills need a")"
-    echo "    $(T "package from there, and an AUR helper (yay or paru) fetches, builds and installs them like")"
-    echo "    $(T "pacman does. AUR packages aren't checked by Arch: install only what you trust.")"
-    echo "    $(T "yay is built once from the AUR itself; that needs git and base-devel (the build tools):")"
-    if ask "    $(T "Install yay now?")"; then
+    printf '\n  ✗ %s\n' "$(T "bar.is_missing_the_aur_arch_user" helper="$B$(T "bar.an_aur_helper")$N")"
+    echo "    $(T "bar.arch_s_own_repositories_don_t")"
+    echo "    $(T "bar.package_from_there_and_an_aur")"
+    echo "    $(T "bar.pacman_does_aur_packages_aren_t")"
+    echo "    $(T "bar.yay_is_built_once_from_the")"
+    if ask "    $(T "bar.install_yay_now")"; then
         tmp="$(mktemp -d)"
         if run sudo pacman -S --needed git base-devel \
             && run git clone --depth 1 https://aur.archlinux.org/yay-bin.git "$tmp/yay-bin" \
@@ -460,41 +469,41 @@ else
             rm -rf "$tmp"
         else
             rm -rf "$tmp"
-            echo "    $(T "That didn't work; the message above says why.")"
-            missing+=("$(T "an AUR helper (yay or paru)")")
+            echo "    $(T "bar.that_didn_t_work_the_message")"
+            missing+=("$(T "bar.an_aur_helper_yay_or_paru")")
         fi
     else
-        echo "    $(T "Later, by hand:")"
+        echo "    $(T "bar.later_by_hand_3")"
         echo "      sudo pacman -S --needed git base-devel"
         echo "      git clone https://aur.archlinux.org/yay-bin.git && cd yay-bin && makepkg -si"
-        echo "    $(T "Without one, pills that need an AUR package get their names listed to install yourself.")"
-        missing+=("$(T "an AUR helper (yay or paru)")")
+        echo "    $(T "bar.without_one_pills_that_need_an")"
+        missing+=("$(T "bar.an_aur_helper_yay_or_paru")")
     fi
 fi
 
 # ───────────────────────── 4. on to the rest ─────────────────────────
-heading "$(T "Then the bar itself")"
+heading "$(T "bar.then_the_bar_itself")"
 if [ "${#missing[@]}" -gt 0 ]; then
-    T "Still missing:"; echo
+    T "bar.still_missing_2"; echo
     printf '  - %s\n' "${missing[@]}"
 fi
 if ! have python3 && [ "$DRY" = 0 ]; then
-    T "Without Python the rest can't run. Install it (sudo pacman -S python) and run ./install.sh again."; echo
+    T "bar.without_python_the_rest_can_t"; echo
     exit 1
 fi
 if [ "$WM" = hyprland ] && [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
-    T "(You're not in Hyprland right now: that's fine for installing. The bar starts once you log in to it.)"; echo
+    T "bar.you_re_not_in_hyprland_right"; echo
 fi
-T "Now the pills, the theme and the language: commands/install.py takes over."; echo
-if ! ask "$(T "Go on?")"; then
-    T "Later:  ./install.sh again"; echo
+T "bar.now_the_pills_the_theme_and"; echo
+if ! ask "$(T "bar.go_on")"; then
+    T "bar.later_install_sh_again"; echo
     exit 0
 fi
 cd "$HERE" || exit 1
 args=()
 [ "$DRY" = 1 ] && args+=(--dry-run)
 if [ "$DRY" = 1 ] && ! have python3; then
-    echo "  \$ python3 commands/install.py --dry-run   ($(T "dry run: Python isn't there to run it"))"
+    echo "  \$ python3 commands/install.py --dry-run   ($(T "bar.dry_run_python_isn_t_there"))"
     exit 0
 fi
 OSTROBAR_WM="$WM" exec python3 commands/install.py "${args[@]}"

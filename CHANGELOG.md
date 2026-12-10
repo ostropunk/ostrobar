@@ -8,7 +8,7 @@ What changed from one version to the next. The newest is first.
   config check's messages (from QML and Python, your own pills' too, with their words like "a
   list" said in your language), the rules' light and dark, and the login screen's words. A word the bar asks for while
   it starts is found then, not a moment later.
-- **The installer by key** (`bar.` too); its list of past runs says an older run's English in your
+- **The installer by key** (`bar.` too; `install.sh`'s own reader in bash, before Python is there); its list of past runs says an older run's English in your
   language. Each pill's installer line, "gives" and extras are in the pill's own language files
   (`config.*`, the English still in its `<Name>Config.json`).
 - **`./install.sh --access` runs to its end again**: it stopped with an error at the packages

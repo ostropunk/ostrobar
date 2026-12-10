@@ -211,7 +211,9 @@ def main():
                 for a in args[:need]:
                     names.append(value_name(re.sub(r"[\"'${}]", "", a) or "value", names))
                 e = entry_for(english, need, names)
-                return f'T "{ns}.{e["key"]}"' + (" " + " ".join(f"{nm}={a}" for nm, a in zip(e["names"], args)) if args else "")
+                # name="…" as one word: a quoted value as it is, a bare $var put in quotes (no splitting)
+                vals = [f"{nm}={a}" if a[0] in "\"'" else f'"{nm}={a}"' for nm, a in zip(e["names"], args)]
+                return f'T "{ns}.{e["key"]}"' + (" " + " ".join(vals) if args else "")
             new = SH_CALL.sub(sh_sub, src)
             if new != src:
                 changed[path] = new
