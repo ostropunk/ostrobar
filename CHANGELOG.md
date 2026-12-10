@@ -4,6 +4,10 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Times in the right zone on a computer set to another one**: SL's departures (Stockholm time,
+  no zone written) were read as the computer's own time, an hour off in Helsinki; a calendar event
+  made where no zone was found was written in Stockholm's. The calendar now follows `$TZ` too, and
+  writes UTC when nothing names a zone.
 - **A quick reply to Signal keeps what you'd copied**: a copied picture was wiped (it was read back
   as text, found none, and the clipboard was cleared); copied files came back as plain text. Now
   the clipboard comes back in its own type. The reply's text goes to the helper on stdin, not on its

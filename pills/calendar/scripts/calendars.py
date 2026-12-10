@@ -98,7 +98,19 @@ def collection(path):
 
 
 def local_zone():
+    """This computer's zone, by name (an event written in it keeps its hour across summer time): $TZ,
+    else /etc/localtime's link, else /etc/timezone; UTC when none names one (the right moment still,
+    not another country's hour)."""
+    link = os.path.realpath("/etc/localtime")
+    names = [os.environ.get("TZ", "").lstrip(":").split("zoneinfo/")[-1],
+             link.split("zoneinfo/")[-1] if "zoneinfo/" in link else ""]
     try:
-        return zoneinfo.ZoneInfo(os.path.realpath("/etc/localtime").split("zoneinfo/")[-1])
-    except Exception:
-        return zoneinfo.ZoneInfo("Europe/Stockholm")
+        names.append(open("/etc/timezone").read().strip())
+    except OSError:
+        pass
+    for name in filter(None, names):
+        try:
+            return zoneinfo.ZoneInfo(name)
+        except (zoneinfo.ZoneInfoNotFoundError, ValueError):
+            continue
+    return zoneinfo.ZoneInfo("UTC")

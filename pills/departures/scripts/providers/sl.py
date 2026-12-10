@@ -4,6 +4,9 @@ trips), Trafiklab's open SL APIs. A stop's "id" is its site number, its "tripId"
 Loaded by ../departures.py, which gives it get() and journeys().
 """
 import datetime as dt
+from zoneinfo import ZoneInfo
+
+STOCKHOLM = ZoneInfo("Europe/Stockholm")
 
 # SL's terms on Trafiklab: say the data comes from Trafiklab.se, and link there
 INFO = {
@@ -30,8 +33,9 @@ def look(mode, line):
 
 
 def ms_local(s):
-    """'2026-11-17T22:38:00' (local, naive) → epoch ms."""
-    return int(dt.datetime.fromisoformat(s).timestamp() * 1000) if s else 0
+    """'2026-11-17T22:38:00' (Stockholm time, with no zone written) → epoch ms, whatever zone this
+    computer is set to."""
+    return int(dt.datetime.fromisoformat(s).replace(tzinfo=STOCKHOLM).timestamp() * 1000) if s else 0
 
 
 def ms_utc(s):
@@ -102,7 +106,7 @@ def trip(origin, dest, when=None, mode="dep"):
               "name_destination": f"{dest['lon']:.6f}:{dest['lat']:.6f}:WGS84[dd.ddddd]" if isinstance(dest, dict) else dest}
     target = None
     if when:
-        t = when_in(when, "Europe/Stockholm")         # (the planner reads Stockholm time)
+        t = when_in(when, STOCKHOLM.key)              # (the planner reads Stockholm time)
         target = t.timestamp() * 1000
         params.update({"itd_date": t.strftime("%Y%m%d"), "itd_time": t.strftime("%H%M"),
                        "itd_trip_date_time_dep_arr": "arr" if mode == "arr" else "dep"})
