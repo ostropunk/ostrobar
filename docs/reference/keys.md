@@ -25,7 +25,7 @@ starts the keyboard there, on its first stop (`elements/PillBox.qml` `keyToNav`,
 
 | Where | Key | |
 |---|---|---|
-| on the bar | ← / → (Tab, h / l); ↑ / ↓ on a side bar | between the pills that have a card |
+| on the bar | ← / → (Tab); ↑ / ↓ on a side bar | between the pills that have a card |
 | | ↓ (↑ on a bottom bar; on a side bar the arrow away from it: → on the left one) | into its card |
 | | F6 / Shift+F6 | to the next / previous bar on the screen (top, left, right, bottom) |
 | | Enter, Space | open it pinned and go in |

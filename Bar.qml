@@ -637,7 +637,7 @@ PanelWindow {
     }
 
     // ───────── keyboard navigation: Super+B (ipc call bar nav) on the focused monitor ─────────
-    // On the bar: ←/→ (Tab / Shift+Tab, h / l) move between the pills with a card, left to right
+    // On the bar: ←/→ (Tab / Shift+Tab; h / l with keyboardVim) move between the pills with a card, left to right
     // over all rows. ↓ goes into its card (opening it first, unless it's peeking), Enter / Space
     // too, opened pinned; keys this doesn't use reach the card (r, F11 …). The arrows move between
     // the card's buttons, sliders and fields by direction (Tab / Shift+Tab in reading order),
@@ -1186,8 +1186,9 @@ PanelWindow {
         navUsed = null;                     // (a key: what the last use did is over)
         if (k === Qt.Key_F6 || k === keyF6Back) { navHandOver(k === Qt.Key_F6 ? 1 : -1); return true }
         if (win.navLevel === "bar") {
-            if (k === win.keyBack || k === Qt.Key_Backtab || k === Qt.Key_H) win.navMove(-1);
-            else if (k === win.keyOn || k === Qt.Key_Tab || k === Qt.Key_L) win.navMove(1);
+            // (h / l only through keyboardVim, as arrows: else they're letters, typed into a peek's field)
+            if (k === win.keyBack || k === Qt.Key_Backtab) win.navMove(-1);
+            else if (k === win.keyOn || k === Qt.Key_Tab) win.navMove(1);
             else if (k === win.keyInto) win.navEnterCard(false);   // into the card, away from the edge
             else if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space) win.navEnterCard(true);
             else if (k === Qt.Key_Escape) win.stopNav();

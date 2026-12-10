@@ -70,6 +70,7 @@ vm() {
     check bash tests/pythonrows_test.sh
     check bash tests/imfocus_test.sh
     check bash tests/imtype_test.sh
+    check bash tests/peektype_test.sh
 }
 
 tier=${1:-quick}; shift 2>/dev/null

@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **h and l type into a peek's search field** (the launcher's, the map's) when the keyboard is on the
+  bar: they moved between pills even without `keyboardVim`. With it on they still do, as arrows.
 - **A Python pill's card keeps its items when the script sends a new state**: a slider is no longer
   let go mid-drag, the keyboard stays where it was, a list keeps its scroll (every item was made
   again on each line).
