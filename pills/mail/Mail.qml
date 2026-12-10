@@ -145,17 +145,28 @@ Singleton {
         if (hasAccount) { state = "starting"; error = ""; tries = 0; sock.connected = true }
         else { reconnect.stop(); sock.connected = false; state = "unset"; error = "" }
     }
+    // connecting again: 40 tries 0.5 s apart (mail.py started every 8th: it exits by itself if one
+    // already runs), then, given up (the error shown), 1, 2, 4, 8 minutes, then every 10, each
+    // starting it once: a mail.py that keeps dying costs a python every 10 minutes, not every 4 s.
+    // Opening the card tries again at once (retry)
+    readonly property int fastTries: 40
     property int tries: 0
     Timer {
         id: reconnect
-        interval: 500
+        interval: root.tries < root.fastTries ? 500 : Math.min(600000, 60000 * Math.pow(2, root.tries - root.fastTries))
         onTriggered: {
             if (sock.connected || !root.hasAccount) return;
-            if (root.tries % 8 === 0) root.startDaemon();   // exits by itself if one already runs
-            if (++root.tries > 40) { root.state = "error"; root.error = Language.t("mail.the_mail_process_stopped", { socket: "socket" }) }
+            if (root.tries >= root.fastTries || root.tries % 8 === 0) root.startDaemon();
+            if (++root.tries >= root.fastTries) { root.state = "error"; root.error = Language.t("mail.the_mail_process_stopped", { socket: "socket" }) }
             sock.connected = false;
             sock.connected = true;
         }
+    }
+    function retry() {
+        if (sock.connected || !hasAccount || tries < fastTries) return;
+        tries = 0;
+        reconnect.stop();
+        reconnect.start();
     }
     Component.onCompleted: if (hasAccount) sock.connected = true; else state = "unset"
     Connections {

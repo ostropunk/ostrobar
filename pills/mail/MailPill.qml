@@ -21,6 +21,7 @@ import qs.pills.mail
 CardPill {
     id: root
     accessibleName: Language.t("mail.mail")      // for screen readers
+    onOpenChanged: if (open) Mail.retry()       // given up on mail.py: try again now (Mail.qml)
 
     // ───────── state ─────────
     // hover: the newest unread in the box's card · click: the client in a panel under the bar
