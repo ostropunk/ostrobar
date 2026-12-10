@@ -43,28 +43,38 @@ with tempfile.TemporaryDirectory() as tmp:
     said = (tmp / "notified").read_text() if (tmp / "notified").exists() else ""
     check("updates: the notification in the bar's language", "2 uppdateringar" in said, said or r.stderr[-300:])
 
-    # a pill's own words win over the bar's, the bar's fill in, English for the rest
+    # a pill of its own (run from where it is): its keys from its languages/, English where its
+    # language lacks one, the bar's words as bar.*, a plural's form with the decimal mark; a text
+    # that's no key as it is; an unknown key as the key
     pill = tmp / "mypill"
     (pill / "languages").mkdir(parents=True)
-    (pill / "languages/sv.json").write_text('{\n  // a pill of its own\n  "strings": { "Mail": "Brev", "Hello pill": "Hej pill" }\n}\n')
+    (pill / "languages/en.json").write_text(json.dumps({"text": {
+        "mail": "Mail", "only_en": "Only in English", "in_min": {"one": "in {count} minute", "other": "in {count} minutes"}}}))
+    (pill / "languages/sv.json").write_text('{\n  // a pill of its own\n  "text": { "mail": "Brev", "only_en": "",'
+                                            ' "in_min": { "one": "om {count} minut", "other": "om {count} minuter" } }\n}\n')
     (pill / "pill.py").write_text(
         f"import sys; sys.path.insert(0, {str(HERE / 'elements/scripts')!r})\n"
-        "from lang import tr, n\n"
-        "print(tr('Mail')); print(tr('Hello pill')); print(tr('1 update')); print(tr('Not translated %1', 'x'))\n"
-        "print(n({'one': 'in %1 minute', 'other': 'in %1 minutes'}, 2.5))\n")
+        "from lang import tr\n"
+        "for x in (tr('mypill.mail'), tr('mypill.only_en'), tr('bar.close'), tr('mypill.in_min', count=2.5),"
+        " tr('mypill.in_min', count=1), tr('kitty'), tr('mypill.nope')): print(x)\n")
     got = run(["python3", "-I", str(pill / "pill.py")], dict(base, OSTROBAR_LANG="sv")).stdout.splitlines()
-    check("a pill's own word wins", got[:1] == ["Brev"], got)
-    check("a pill's own word that the bar lacks", got[1:2] == ["Hej pill"], got)
-    check("the bar's word where the pill has none", got[2:3] == ["1 uppdatering"], got)
-    check("English where none has it", got[3:4] == ["Not translated x"], got)
-    check("n: forms and decimal mark", got[4:5] == ["om 2,5 minuter"], got)
+    check("a pill's own key", got[:1] == ["Brev"], got)
+    check("English where its language lacks one", got[1:2] == ["Only in English"], got)
+    check("the bar's word by bar.*", got[2:3] == ["Stäng"], got)
+    check("a plural: its form, the decimal mark", got[3:5] == ["om 2,5 minuter", "om 1 minut"], got)
+    check("no key: as it is; an unknown key: the key", got[5:] == ["kitty", "mypill.nope"], got)
 
     # a Python pill (ostrobar.Pill) the same way
     (pill / "p2.py").write_text(
         f"import sys; sys.path.insert(0, {str(HERE / 'elements/scripts')!r})\n"
-        "import ostrobar\np = ostrobar.Pill()\nprint(p.t('Mail')); print(p.n({'one': 'in %1 minute', 'other': 'in %1 minutes'}, 1))\n")
+        "import ostrobar\np = ostrobar.Pill()\nprint(p.t('mypill.mail')); print(p.t('mypill.in_min', count=1))\n")
     got = run(["python3", "-I", str(pill / "p2.py")], dict(base, OSTROBAR_LANG="sv")).stdout.splitlines()
-    check("Pill.t / Pill.n through lang.py", got == ["Brev", "om 1 minut"], got)
+    check("Pill.t through lang.py", got == ["Brev", "om 1 minut"], got)
+
+    # the text console can't show every script: a language with "console": false says English there
+    code = f"import sys; sys.path.insert(0, {str(HERE / 'elements/scripts')!r})\nimport lang; print(lang.tr('bar.close'))"
+    got = [run(["python3", "-I", "-c", code], dict(base, OSTROBAR_LANG="ja", TERM=t)).stdout.strip() for t in ("linux", "xterm")]
+    check("the text console: English for a language it can't show", got[0] == "Close" and got[1] not in ("", "Close"), got)
 
     # the language as the user's config says when nothing passes one (and English if it's no file)
     (tmp / "config/ostrobar").mkdir(parents=True)
@@ -108,6 +118,22 @@ code = (f"import sys; sys.path.insert(0, {str(HERE / 'commands')!r}); sys.path.i
         "import install; print(install.said('The lock screen (hyprlock)')); print(install.said('kitty'))")
 got = run(["python3", "-I", "-c", code], env).stdout.splitlines()
 check("the installer's journal: an older run's English said in the language", got == ["Låsskärmen (hyprlock)", "kitty"], got)
+
+# a pill's words (from its en.json, two words or more) never written out in its code: shown as they
+# are, they'd stay English (agenda.py's "(no title)" did). Comments and a shell say's English for
+# when python can't answer (say KEY "English") are fine.
+import needs  # noqa: E402
+written = []
+for d in sorted((HERE / "pills").iterdir()):
+    if not (d / "languages/en.json").exists():
+        continue
+    words = {v for v in needs.parse(d / "languages/en.json").get("text", {}).values() if isinstance(v, str) and " " in v.strip()}
+    for f in [p for e in ("qml", "py", "js", "sh") for p in d.rglob(f"*.{e}")]:
+        for line in f.read_text(encoding="utf-8").splitlines():
+            code = re.split(r"(?:^|\s)(?://|#)", line, maxsplit=1)[0]
+            code = re.sub(r'\bsay \w+ "[^"]*"', "", code)
+            written += [f"{f.relative_to(HERE)}: {v}" for v in words if f'"{v}"' in code or f"'{v}'" in code]
+check("no pill writes out its own words (they'd stay English)", not written, written)
 
 # no script reads the language files' text by itself, and no old two-language t("en", "sv") calls
 own = []

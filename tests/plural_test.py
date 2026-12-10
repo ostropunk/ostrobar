@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The plural rules are written twice: the bar's (elements/L.qml pluralOf, JavaScript) and the Python
 scripts' (elements/scripts/lang.py plural_of). This runs both for every language file and the
-numbers 0 to 200, and checks they agree; and that pill.n gives the forms and decimal mark asked for.
+numbers 0 to 200, and checks they agree; and that a plural key gives the forms and decimal mark asked for.
 
     python3 tests/plural_test.py      (exit 1 on a failure; needs node for the bar's side)
 """
@@ -45,13 +45,13 @@ if shutil.which("node"):
 else:
     print("(no node: the bar's side not checked)")
 
-# pill.n: the language's forms and decimal mark
+# a plural key through a Python pill's t: the language's forms
 for lang, count, want in [("sv", 1, "om 1 minut"), ("sv", 5, "om 5 minuter"), ("pl", 3, "za 3 minuty"),
                           ("pl", 5, "za 5 minut"), ("ja", 5, "5分後"), ("en", 1, "in 1 minute")]:
     os.environ["OSTROBAR_LANG"] = lang
-    pill = ostrobar.Pill()
-    got = pill.n({"one": "in %1 minute", "other": "in %1 minutes"}, count)
-    check(f"pill.n {lang} {count}", got == want, f"{got!r}, not {want!r}")
+    langpy.use(lang)
+    got = ostrobar.Pill().t("departures.in_minutes", count=count)
+    check(f"plural key {lang} {count}", got == want, f"{got!r}, not {want!r}")
 langpy.use("sv")
 got = langpy.tr("weather.millimetres", count=2.4)
 check("by key, sv 2.4: decimal comma", got == "2,4 millimeter", repr(got))

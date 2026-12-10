@@ -68,7 +68,7 @@ CardPill {
 
     tab: Glyph {     // text and icons, sized by what they draw: as much room on both sides
         y: Math.round((parent.height - implicitHeight) / 2)
-        text: L.t("wk") + " " + root.isoWeek(clock.date)
+        text: L.t("week.tab", { week: root.isoWeek(clock.date) })
         color: root.tabHovered || root.open ? Theme.aqua : Theme.text
     }
 
@@ -99,6 +99,15 @@ CardPill {
     } }
 }
 ```
+
+Its words, by key (`week.tab`: the pill's folder, then the name), in English:
+
+```jsonc
+// pills/week/languages/en.json
+{ "text": { "tab": "wk {week}" } }
+```
+
+and `"tab": "v. {week}"` in `languages/sv.json` beside it, for Swedish.
 
 Then `{ "notes": ["scratch", "week"] }` in a row of `config.json` gives one box with both: hover
 the week and the card grows out of the box with ✎ as a tab.
@@ -172,7 +181,7 @@ with the keyboard (Super+B) and heard with a screen reader without anything more
 
 **What only you can say**:
 
-- An icon or a sign has no words: an `IconButton`'s `hint: L.t("Refresh")`, a `Chip`'s
+- An icon or a sign has no words: an `IconButton`'s `hint: L.t("<name>.refresh")`, a `Chip`'s
   `accessibleName` ("+" → "New event").
 - Something clickable of your own (a `MouseArea` on a row): `cursorShape: Qt.PointingHandCursor`
   (that's how the keyboard finds it) and, on the row, `readonly property bool a11ySpeaks: true`

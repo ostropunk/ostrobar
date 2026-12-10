@@ -19,9 +19,9 @@
     pill.run()
 
 pill.settings are the pill's settings (<Name>Config.json's "settings", with config.json's over
-them), pill.lang the bar's language, and pill.t("Free space") a text in it: from the pill's own
-languages/<lang>.json, else the bar's (the same "strings" as the bar's files; %1, %2 … filled in
-from the arguments; what neither has stays as written). Print nothing else to stdout: that's the bar's line. To
+them), pill.lang the bar's language, and pill.t("<name>.free_space", size="2 GB") a text in it, by
+key: from the pill's own languages/<lang>.json "text", else its en.json ({size} filled in; a plural
+entry takes the form for count=). Print nothing else to stdout: that's the bar's line. To
 stderr goes to the bar's log (and, while the pill is stopped by an error, onto its card).
 """
 import inspect
@@ -76,20 +76,12 @@ class Pill:
         self._events = queue.Queue()
 
     # the text: elements/scripts/lang.py, the one way for every Python script of the bar (the pill's
-    # own languages/<code>.json first, then the bar's)
-    def t(self, s, *args, **values):
+    # own languages/<code>.json, the bar's words as bar.*)
+    def t(self, s, **values):
         """s in the bar's language: a key of the pill's ("disks.card.title"; count=3, name="sda" fill
-        {count}, {name}) from its languages/<lang>.json "text", or an English text (before the keys)."""
+        {count}, {name}) from its languages/<lang>.json "text"."""
         import lang
-        return lang.tr(s, *args, **values)
-
-    def n(self, forms, count, *args):
-        """A text with a number, in the form the bar's language uses for it, as the bar's L.n:
-        pill.n({"one": "%1 disk", "other": "%1 disks"}, 3). %1 is the number (with decimals as the
-        language writes them), %2 … the rest. A language file translates it under its "other" text
-        as an object of forms ({"one": …, "few": …, "many": …, "other": …}: languages/README.md)."""
-        import lang
-        return lang.n(forms, count, *args)
+        return lang.tr(s, **values)
 
     def show(self, text="", icon="", color="", hidden=False, card=None, name=""):
         """What the bar shows: text and an icon (a Nerd Font glyph, or an icon name of the theme's),

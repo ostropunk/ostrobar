@@ -109,6 +109,13 @@
         "config.about": "unread count; hover: the newest mail, click: the mail client.",
         "config.gives": "New mail as notifications; their Open and Send to → Mail go to your mail client (its client setting).",
         "config.extra.mail.notices": "New mail is left out of the notification list while the envelope is on the bar; its popup still shows.",
-        "config.extra.mail.compose": "Places, links, text and events can be mailed (Send to → Mail): a new mail with them in it."
+        "config.extra.mail.compose": "Places, links, text and events can be mailed (Send to → Mail): a new mail with them in it.",
+        "saved_to": "Saved to {file}",
+        "no_account": "no account in ~/.config/aerc/accounts.conf",
+        "password_command_failed": "the password command failed",
+        "waiting_for_keepassxc": "waiting for KeePassXC",
+        "no_folder": "no {role} folder",
+        "no_such_attachment": "no such attachment",
+        "locked": "locked"
     }
 }

@@ -1,5 +1,5 @@
-// English: the language the code is written in, so there's nothing to translate. This file only
-// names it for the settings card. How to add a language: languages/README.md.
+// English: the source. "text" holds the bar's words by key (L.t("bar.<key>"), tr("bar.<key>")),
+// the ones every other language translates. How to add a language: languages/README.md.
 {
     "name": "English",
     "locale": "en_GB",      // dates, month and day names
@@ -157,8 +157,6 @@
         "kind.text": "text",
         "variant.light": "light",
         "variant.dark": "dark",
-        "y_n": "[Y/n]",
-        "y_n_2": "[y/N]",
         "chosen": "Chosen: {names}.",
         "none_chosen": "None chosen.",
         "numbers_to_switch_on_or_off": "Numbers to switch on or off (e.g. 3 7 12), a = all, n = none, Enter = done: ",
@@ -506,8 +504,6 @@
         "list_goes_with_apps": "--list goes with --apps (./install.sh --apps --list): alone it changes nothing.",
         "status_goes_with_apps_or_access": "--status goes with --apps or --access (./install.sh --access --status): alone it changes nothing.",
         "unknown_option_try_help": "Unknown option: {option} (try --help)",
-        "y_n_3": "[Y/n]",
-        "y_n_4": "[y/N]",
         "the_system_s_language": "The system's language",
         "the_system_s_language_locale_is": "The system's language (locale) is {sys_lang}, the fallback with no language of its own: programs show English and dates and numbers in no country's way, and Quickshell warns about it.",
         "the_system_s_language_locale_is_2": "The system's language (locale) is {sys_lang}, which isn't set up for use: programs fall back to plain English without å, ä, ö and the like, and Quickshell warns about it.",
@@ -574,7 +570,12 @@
         "now_the_pills_the_theme_and": "Now the pills, the theme and the language: commands/install.py takes over.",
         "go_on": "Go on?",
         "later_install_sh_again": "Later:  ./install.sh again",
-        "dry_run_python_isn_t_there": "dry run: Python isn't there to run it"
+        "dry_run_python_isn_t_there": "dry run: Python isn't there to run it",
+        "hint_yes": "[Y/n]",
+        "hint_no": "[y/N]",
+        "qt_apps_title": "Qt and KDE apps",
+        "hyprlock_title": "the lock screen (hyprlock)",
+        "wallpaper_title": "the wallpaper (hyprpaper)",
+        "sddm_title": "the login screen (SDDM)"
     },
-    "strings": {}
 }

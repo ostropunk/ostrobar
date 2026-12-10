@@ -43,8 +43,8 @@ setting, command and building block: [the reference](reference/).
   in the High contrast theme. Colour can come on top.
 - **Every animation's length through `Theme.ms()`** (or `Theme.anim`), and anything that moves by
   itself stops with `Theme.reduceMotion`: config.json's `"reduceMotion"` turns them all off.
-- **A screen reader can tell what everything is**: a pill sets `accessibleName` (`L.t("Weather")`; it's
-  read with what the tab shows), an icon-only `IconButton` a `hint` (`L.t("Next")`, `toggleable`
+- **A screen reader can tell what everything is**: a pill sets `accessibleName` (`L.t("weather.weather")`; it's
+  read with what the tab shows), an icon-only `IconButton` a `hint` (`L.t("music.next")`, `toggleable`
   for on/off ones), a `Slider` an `accessibleName`, a text field `Accessible.name` (its label or
   placeholder) and `Accessible.ignored: !visible`; a name that reads badly aloud gets its own
   (`accessibleValue` "torsdag 26 november", not "2026-11-26"; a Chip `accessibleName` for "+", `toggles: false`
@@ -62,9 +62,11 @@ setting, command and building block: [the reference](reference/).
   Qt's "password text" role, so screen readers neither say nor log what's typed, and nothing on the
   accessibility bus gets its text. An accessible name never carries a secret. `tests/secret_fields.py`
   checks it.
-- **Every text through `L.t()`**, in English, with the translations in `languages/`
-  (`devtools/lang-check.py` finds what's missing). A text with a number goes through `L.n()` with its plural
-  forms, never one string per number ("in 1 minute") ([languages/README.md](../languages/README.md)).
+- **Every text through `L.t()`** (`tr()` in Python), by key: `L.t("<pill>.<key>", { name })`, the
+  English in the pill's `languages/en.json`, the translations beside it; the bar's own words as `bar.*`
+  in `languages/` (`devtools/lang-check.py` finds what's missing). A text with a number is one plural
+  entry, its forms chosen by `count`, never one string per number ("in 1 minute")
+  ([languages/README.md](../languages/README.md)).
   What a screen reader says is in whole words: "minuter", not "min" (read as the word "min").
 - **What a pill needs** is in its `<Name>Config.json` `"dependencies"`; the bar's own, the theme
   apps' and the rules' in `dependencies.json`. `commands/check.py` must stay green.

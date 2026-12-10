@@ -76,7 +76,7 @@ with tempfile.TemporaryDirectory() as tmp:
     (root / "languages").mkdir()
     for code in ("en", "sv", "pl", "de", "fr"):
         (root / "languages" / f"{code}.json").write_text(json.dumps(
-            {"decimal": DEC[code], "strings": {}, "text": {"cancel": {"en": "Cancel", "sv": "Avbryt"}.get(code, "")}}))
+            {"decimal": DEC[code], "text": {"cancel": {"en": "Cancel", "sv": "Avbryt"}.get(code, "")}}))
     (root / "languages/en.json").write_text(json.dumps({"decimal": ".", "text": {"cancel": "Cancel"}}))
     script = root / "pills/mail/scripts/probe.py"
     script.write_text(

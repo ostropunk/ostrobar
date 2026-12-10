@@ -357,12 +357,12 @@ peek: Item {
     width: root.peekWidth; height: root.peekHeight
     CardList {                              // the card: its sections
         x: Theme.space(4); y: Theme.space(10)
-        CardRow { Chip { text: L.t("Set up") } Chip { text: L.t("Leave it out") } }
+        CardRow { Chip { text: L.t("bar.set_up") } Chip { text: L.t("bar.leave_it_out") } }
         CardList {                          // the themes: a list of like things
             announcePosition: true          // "Everforest, 3 of 8"
             Repeater { model: themes; CardRow { ThemeName {} Chip { text: "Dark" } Chip { text: "Light" } } }
         }
-        Chip { text: L.t("All settings") }
+        Chip { text: L.t("settings.all_settings") }
     }
 }
 ```
@@ -554,7 +554,7 @@ A pill that keeps something about you (a history, what it learned, a cache with 
 says so, and forgets it when you choose ⚙ → Privacy → Forget everything (`elements/Privacy.qml`):
 
 ```qml
-QtObject { Component.onCompleted: Privacy.keeps("launcher", () => L.t("which apps you start how often"),
+QtObject { Component.onCompleted: Privacy.keeps("launcher", () => L.t("launcher.which_apps_you_start_how_often"),
                                                 () => { cfg.launches = {}; cfg.recent = [] }) }
 ```
 
@@ -606,7 +606,7 @@ take back only its own (the id starts with its name). Parcels from outside get `
 ```qml
 // take something (a backend's Component.onCompleted); receive gives back "" or a text the sender may
 // show ("Alarm 07:40"), or null when it can't take this one (it says why itself)
-Share.accept("clock.alarm", { types: ["text/calendar"], label: () => L.t("Alarm"), icon: "alarmClock",
+Share.accept("clock.alarm", { types: ["text/calendar"], label: () => L.t("clock.alarm"), icon: "alarmClock",
     receive: p => …,                 // p: { type, data, label, from, id }
     state: id => …,                  // "active", "done" (rung, used, past), "gone"; undefined: can't say
     withdraw: id => … })             // state and withdraw: optional
@@ -622,7 +622,7 @@ Share.asText(p)
 
 // offer something, in a card (onSent gives the receipt { to, id, ok, info })
 SendTo { from: "calendar"; parcel: Object.assign(Share.geo(lat, lon, name), { key: ev.uid }); except: "map.show" }
-//   (two rows in one card: label: L.t("Place to") says what each sends; default "Send to")
+//   (two rows in one card: label: L.t("<pill>.place_to") says what each sends; default "Send to")
 //   where the pill (the parcel's from) sent that type last comes first; only one taker: one button,
 //   "Event to Alarm". Share.targets(type, except, from) gives the same order
 // a pill's own "show it" button (departures' map button): the one pill that shows that type
@@ -711,8 +711,7 @@ the bar draws it (`elements/PythonPill.qml`).
 - **Its text in the bar's language**: `pill.t("disks.card.free", size=n)`: a key from the pill's
   own `languages/<code>.json` `"text"`, else its `en.json`, as the bar's `L.t` ([languages](../../languages/README.md));
   `{size}` filled in, a number's forms by `count`, the language's decimal mark. Switching the bar's
-  language starts it again. `devtools/lang-check.py` checks the files against the calls. (Before
-  the keys: `pill.t("Free space")` and `pill.n({"one": …, "other": …}, n)`, by the English.)
+  language starts it again. `devtools/lang-check.py` checks the files against the calls.
 - **Keyboard and screen readers**: every item is a stop, read as it shows (a toggle with on / off, a
   slider with what it sets). `spoken="…"` on any item (and `button`) is what a screen reader says
   instead; `pill.show(name="…")` the pill's name (else the card's title, else the folder's).

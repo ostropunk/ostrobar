@@ -1,13 +1,12 @@
 """Text in the bar's language for every Python script of the bar: the install helper, the setups,
-the pills' scripts and Python pills (ostrobar.py's Pill.t and Pill.n hand over to this). The same
-files as the bar's L.t: a pill's own languages/<code>.json first (pills/<name>/languages/, found from
-the script's own path), then the bar's languages/<code>.json, "strings". The text is written in
-English in the code; anything a language doesn't translate (missing or "") shows in English.
+the pills' scripts and Python pills (ostrobar.py's Pill.t hands over to this). The same files and
+keys as the bar's L.t: "<pill>.<key>" from pills/<pill>/languages/<code>.json "text", "bar.<key>"
+from the bar's languages/<code>.json; what a language lacks (missing or "") in English, from en.json.
 
-    from lang import tr, n
-    print(tr("Nothing missing."))           # "Inget saknas." with "language": "sv"
-    tr("Stop %1 now?", "dunst")             # %1, %2 …: filled in from the arguments
-    n({"one": "%1 disk", "other": "%1 disks"}, 3)   # a number's text in the language's form (as L.n)
+    from lang import tr
+    print(tr("bar.nothing_missing"))             # "Inget saknas." with "language": "sv"
+    tr("bar.stop_now", name="dunst")             # {name} filled in
+    tr("disks.count", count=3)                   # a plural entry: the form the language uses for 3
 
 A script behind a pill rather hands data to the pill and lets it say it (L.t); this is for text a
 script shows itself (a terminal, a notification it sends, a setup's questions).
@@ -26,7 +25,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))     # (run as a s
 import needs  # noqa: E402
 
 _lang = None
-_strings = None
 _pack = None
 
 
@@ -77,9 +75,9 @@ def system_language():
 
 def use(code):
     """switch to this language from now on (a name that isn't a file in languages/ → English)"""
-    global _lang, _strings, _pack
+    global _lang, _pack
     code = code if re.fullmatch(r"[A-Za-z][A-Za-z_-]*", code or "") else "en"
-    _lang, _strings, _pack = code, None, None
+    _lang, _pack = code, None
     os.environ["OSTROBAR_LANG"] = code      # and the scripts started from here (the pills' setups)
 
 
@@ -98,7 +96,7 @@ def pill_folder(script=None):
 
 
 def pack():
-    """the language file of the bar in use (its "strings", "decimal", "console" …), {} if none"""
+    """the language file of the bar in use (its "text", "decimal", "console" …), {} if none"""
     global _pack
     if _pack is None:
         try:
@@ -106,24 +104,6 @@ def pack():
         except (OSError, ValueError):
             _pack = {}
     return _pack
-
-
-def strings():
-    """the bar's strings with the pill's own over them (the pill's win)"""
-    global _strings
-    if _strings is None:
-        # the text console has no font for some scripts (a language's "console": false): English there
-        if os.environ.get("TERM") == "linux" and pack().get("console") is False:
-            _strings = {}
-            return _strings
-        _strings = dict(pack().get("strings", {}))
-        pill = pill_folder()
-        if pill:
-            try:
-                _strings.update(needs.parse(pill / "languages" / f"{current()}.json").get("strings", {}))
-            except (OSError, ValueError):
-                pass
-    return _strings
 
 
 KEY = re.compile(r"^([a-z][A-Za-z0-9]*)\.([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)$")
@@ -153,6 +133,9 @@ def by_key(s, vars):
     file, then the pill's en.json, else the key (and a warning on stderr, once)"""
     ns, key = KEY.match(s).groups()
     code = current()
+    # the text console has no font for some scripts (a language's "console": false): English there
+    if os.environ.get("TERM") == "linux" and pack().get("console") is False:
+        code = "en"
     e = texts(ns, code).get(key) if code != "en" else None
     if e in (None, "", {}):
         e, code = texts(ns, "en").get(key), "en"
@@ -179,18 +162,11 @@ def fill(r, vars):
     return re.sub(r"\{(\w+)\}", one, r)
 
 
-def tr(s, *args, **vars):
-    """s in the language in use. A key ("updates.notification.count", count=3; name="Ann" fills
-    {name}): the pill's own text (by_key). Else the English text itself (before the keys): %1, %2 …
-    replaced by args."""
-    if KEY.match(s):
-        return by_key(s, vars)
-    r = strings().get(s) or s
-    if isinstance(r, dict):                 # a plural entry (n): its "other" form
-        r = r.get("other") or s
-    for i, a in enumerate(args, 1):
-        r = r.replace(f"%{i}", str(a))
-    return r
+def tr(s, **vars):
+    """a key in the language in use ("updates.notification.count", count=3; name="Ann" fills
+    {name}): by_key. Anything else is given back as it is (a program's name, an older journal's
+    text)."""
+    return by_key(s, vars) if KEY.match(s) else s
 
 
 def plural_of(lang, count):
@@ -210,29 +186,12 @@ def plural_of(lang, count):
     return "one" if i == 1 else "other"
 
 
-def n(forms, count, *args):
-    """A text with a number, in the form the language uses for it, as the bar's L.n:
-    n({"one": "%1 disk", "other": "%1 disks"}, 3). %1 is the number (with decimals as the language
-    writes them), %2 … the rest. A language file translates it under its "other" text as an object
-    of forms ({"one": …, "few": …, "many": …, "other": …}: languages/README.md)."""
-    e = strings().get(forms["other"])
-    form = plural_of(current(), count)
-    if isinstance(e, dict):
-        r = e.get(form) or e.get("other") or forms["other"]
-    else:
-        r = e or forms.get(form) or forms["other"]
-    shown = str(int(count)) if float(count).is_integer() else f"{count:.1f}".replace(".", pack().get("decimal") or ".")
-    for i, a in enumerate((shown,) + args, 1):
-        r = r.replace(f"%{i}", str(a))
-    return r
-
-
 def reply(a):
     """a [Y/n] answer: True for yes, False for no, None for neither. English y/yes/n/no always work,
     and the letters the language's own hint shows ("[J/n]" → j and n; "[O/n]" → o and n)."""
     a = a.strip().lower()
     yes, no = {"y", "yes", "j", "ja"}, {"n", "no", "nej"}
-    hy, hn = tr("[Y/n]"), tr("[y/N]")
+    hy, hn = tr("bar.hint_yes"), tr("bar.hint_no")
     if len(hy) == 5 and len(hn) == 5:
         yes.add(hy[1].lower()); no.add(hn[3].lower())
     return True if a in yes else False if a in no else None
@@ -250,7 +209,7 @@ def answer(prompt, default="", end=": "):
 
 def ask(question, default=True):
     """a [Y/n] question (the setups): True or False; Enter → default"""
-    a = answer(f"{question} {tr('[Y/n]') if default else tr('[y/N]')}", end=" ").lower()
+    a = answer(f"{question} {tr('bar.hint_yes') if default else tr('bar.hint_no')}", end=" ").lower()
     return default if not a else reply(a) is True
 
 

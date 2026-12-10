@@ -3,11 +3,11 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Language for the whole bar. Text is written in English in the code and looked up in the
-// language's file, languages/<code>.json ("strings"):
-//   L.t("Today")                 → "Idag"            (when the language is Swedish)
-//   L.t("closes in %1 s", 42)    → "stängs om 42 s"
-// Anything missing from the file (or "") is shown in English. Adding a language: languages/README.md.
+// Language for the whole bar. Text is asked for by key and looked up in the language's file:
+//   L.t("bar.close")                                → "Stäng"            (when the language is Swedish)
+//   L.t("clock.closes_in_s", { seconds_left: 42 })  → "stängs om 42 s"
+// Anything missing from the file (or "") is shown in English (en.json). How, below ("text by key");
+// adding a language: languages/README.md.
 // Which language: config.json's "language" (a file name in languages/, "sv", "en", …), also chosen
 // in the settings card. `qs -p ~/.config/quickshell/ostrobar ipc call lang set en` switches for now
 // and is remembered across restarts, until config.json's "language" changes, which then wins
@@ -46,7 +46,7 @@ Singleton {
     }
     Connections { target: Config; function onLanguageChanged() { root.followConfig() } }
 
-    // the language's file: its name, its locale and its strings
+    // the language's file: its name, its locale and the bar's words ("text")
     property var pack: ({})
     property string lastGood: ""            // a language without a file leaves the bar on this one
     BarFile {
@@ -65,7 +65,6 @@ Singleton {
         if (e) enPack = Config.parse(e, enPack, "languages/en.json");
         readImports();
     }
-    readonly property var strings: pack.strings ?? ({})
     // dates, month and day names follow the language
     readonly property var locale: Qt.locale(pack.locale ?? "en_GB")
 
@@ -190,29 +189,8 @@ Singleton {
             return typeof v === "number" && !Number.isInteger(v) ? root.locale.toString(v, "f", 1) : String(v);
         });
     }
-
-    // ── text by its English (before the keys: languages/<code>.json "strings"; it goes once every
-    // pill has keys) ──
-    function t(s, ...args) {
-        if (keyShape.test(s)) return byKey(s, args[0]);
-        let r = strings[s] || s;
-        args.forEach((a, i) => r = r.split("%" + (i + 1)).join(String(a)));
-        return r;
-    }
-    // a text with a number in it, in the form the language uses for that number ("om 1 minut", "om 6
-    // minuter"): L.n({ one: "in %1 minute", other: "in %1 minutes" }, n, …more). %1 is the number, %2 …
-    // the rest. A language file translates it under its "other" text, as an object of forms named as
-    // in CLDR: { "one": …, "few": …, "many": …, "other": … } (the ones its rule below uses)
-    function n(forms, count, ...args) {
-        const e = strings[forms.other];
-        const form = pluralOf(count);
-        let r = e && typeof e === "object" ? (e[form] ?? e.other ?? forms.other)
-              : typeof e === "string" && e ? e : (forms[form] ?? forms.other);
-        // (a number with decimals as the language writes it: "2,4")
-        const shown = Number.isInteger(count) ? String(count) : root.locale.toString(count, "f", 1);
-        [shown, ...args].forEach((a, i) => r = r.split("%" + (i + 1)).join(String(a)));
-        return r;
-    }
+    // a key in the language (byKey); anything else is shown as it is (a name, a word from a file)
+    function t(s, vars) { return keyShape.test(s) ? byKey(s, vars) : s }
     // which form a number takes in the bar's language, or in this one (CLDR's rules, for whole numbers)
     function pluralOf(count, language) {
         const i = Math.floor(Math.abs(count)), lang = (language || root.lang).split(/[_-]/)[0];
@@ -234,7 +212,7 @@ Singleton {
         target: "lang"
         function set(code: string): void { root.setLang(code, "ipc") }
         function get(): string { return root.lang }
-        // a text as the bar shows it: a key or the English; with: its values as JSON ('{"count": 3}')
+        // a key's text as the bar shows it; tWith: its values as JSON ('{"count": 3}')
         function t(text: string): string { return root.t(text) }
         function tWith(text: string, values: string): string {
             try { return root.t(text, JSON.parse(values)) } catch (e) { return `${e}` }

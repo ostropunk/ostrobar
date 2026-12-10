@@ -102,7 +102,7 @@ def answer(prompt):
 
 
 def ask(question, default=True):
-    hint = tr("bar.y_n") if default else tr("bar.y_n_2")
+    hint = tr("bar.hint_yes") if default else tr("bar.hint_no")
     while True:
         a = answer(f"{question} {hint} ").lower()
         if not a:
@@ -2790,8 +2790,8 @@ def login_dm_ok():
 
 
 # the names of the apps the bar themes that aren't programs of their own
-OTHER_TITLES = {"hyprland": "Hyprland", "qt": "Qt and KDE apps", "hyprlock": "hyprlock (the lock screen)",
-                "wallpaper": "the wallpaper (hyprpaper)", "sddm": "SDDM (the login screen)"}
+OTHER_TITLES = {"hyprland": "Hyprland", "qt": "bar.qt_apps_title", "hyprlock": "bar.hyprlock_title",
+                "wallpaper": "bar.wallpaper_title", "sddm": "bar.sddm_title"}       # (tr: a key, or a name as it is)
 
 
 def apps_list():

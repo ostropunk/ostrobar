@@ -164,7 +164,7 @@ Singleton {
                 try {
                     const j = JSON.parse(text);
                     if (j.status === "ok")
-                        list = j.events.map(e => ({ title: e.title, calendar: e.cal, allDay: e.allDay,
+                        list = j.events.map(e => ({ title: e.title || L.t("calendar.no_title"), calendar: e.cal, allDay: e.allDay,
                             start: root.ms(e.startDate, e.startTime),
                             end: e.allDay ? root.ms(e.endDate, "") + 86400000 : root.ms(e.endDate, e.endTime) }));
                 } catch (e) { console.warn(`calendar: events for Share: ${e}`) }
@@ -336,7 +336,10 @@ Singleton {
                     root.status = j.status;
                     const sig = JSON.stringify(j.calendars);
                     if (sig !== root.calendarsSig) { root.colorMap = root.buildColorMap(j.calendars); root.calendarsSig = sig }
-                    for (const e of j.events) e.color = root.colorMap[e.color] ?? root.nearest(e.color);
+                    for (const e of j.events) {
+                        e.color = root.colorMap[e.color] ?? root.nearest(e.color);
+                        e.title = e.title || L.t("calendar.no_title");      // (agenda.py: "" for none)
+                    }
                     root.calendars = j.calendars.map(c => ({ name: c.name, readOnly: c.readOnly,
                                                              color: root.colorMap[c.color] ?? root.nearest(c.color) }));
                     root.events = j.events;

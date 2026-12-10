@@ -181,7 +181,7 @@ class Account:
         cfg = configparser.ConfigParser(interpolation=None)
         cfg.read(os.path.expanduser("~/.config/aerc/accounts.conf"))
         if not cfg.sections():
-            raise RuntimeError("no account in ~/.config/aerc/accounts.conf")
+            raise RuntimeError("mail.no_account")        # (a key: said in the language where it's shown)
         a = cfg[cfg.sections()[0]]
         src = urlparse(a["source"])
         out = urlparse(a["outgoing"])
@@ -220,10 +220,10 @@ class Account:
         if pw is None and prompt and self.cred_cmd:      # last resort: aerc's command (may ask for a GPG passphrase)
             r = subprocess.run(["sh", "-c", self.cred_cmd], capture_output=True, text=True, timeout=120)
             if r.returncode != 0 or not r.stdout.strip():
-                raise RuntimeError((r.stderr.strip().splitlines() or ["the password command failed"])[-1])
+                raise RuntimeError((r.stderr.strip().splitlines() or [tr("mail.password_command_failed")])[-1])
             pw = r.stdout.splitlines()[0]
         if pw is None:
-            raise RuntimeError("waiting for KeePassXC")
+            raise RuntimeError(tr("mail.waiting_for_keepassxc"))
         self.password = pw
 
 
@@ -547,9 +547,9 @@ class Mail:
             self.contacts = {}
         self.contacts_dirty = False
 
-    def t(self, s, *args, **values):
+    def t(self, s, **values):
         """text for the bar, in its language (elements/scripts/lang.py): a key and its {name} values"""
-        return tr(s, *args, **values)
+        return tr(s, **values)
 
     # ── folders ──
     def role_folder(self, role):
@@ -558,7 +558,7 @@ class Mail:
         for f in self.folders or self.cmd_folders({})["folders"]:
             if f["role"] == role:
                 return f["name"]
-        raise RuntimeError(f"no {role} folder")
+        raise RuntimeError(tr("mail.no_folder", role=role))
 
     def cmd_folders(self, req):
         def fn(c):
@@ -867,7 +867,7 @@ class Mail:
         msg = self.fetch(req["folder"], str(req["uid"]))
         part = next((p for i, p in enumerate(msg.walk()) if i == int(req["index"])), None)
         if part is None:
-            raise RuntimeError("no such attachment")
+            raise RuntimeError(tr("mail.no_such_attachment"))
         name = os.path.basename(part.get_filename() or f"bilaga-{req['index']}")
         try:
             folder = subprocess.run(["xdg-user-dir", "DOWNLOAD"], capture_output=True, text=True).stdout.strip()
@@ -1074,7 +1074,7 @@ def main():
     try:
         acct = Account()
     except Exception as e:
-        # in the bar's language when the languages/ file has it ("no account in …")
+        # in the bar's language (a key: "mail.no_account"; anything else as it is)
         use_language(args.lang)
         emit({"event": "status", "state": "error", "error": tr(str(e))})
         if SOCKET_MODE:
@@ -1132,7 +1132,7 @@ def main():
             if cmd == "unlock":
                 data = {"ok": unlock(prompt=True)}
             elif acct.password is None:
-                raise RuntimeError("locked")
+                raise RuntimeError(tr("mail.locked"))
             elif cmd == "_notify":
                 notifier.post(req["env"])
                 continue

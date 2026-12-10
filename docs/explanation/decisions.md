@@ -16,7 +16,8 @@ lasting decision gets a line here when it's made; the rules that follow from the
 - **A user install holds only what it uses** (2026-12-01): the core always; a pill's folder only while
   a layout names it (gone at the next start after it's taken off, never while it's on). Docs, tests and
   devtools only with `--docs` / `--dev`. Packages the installer put there for a pill are offered for
-  removal once, never ones that were there before. Translations are central (`languages/`) for now.
+  removal once, never ones that were there before. A pill's translations go with its folder
+  (`pills/<name>/languages/`); the bar's own words are in `languages/`.
 - **The bar offers its updates, it never takes them by itself** (2026-12-04): a check twice a day
   (not every few seconds: set and forget), each new version told once, put in only on Update, and
   only as a fast-forward: changes or commits of your own in its folder are never overwritten.
@@ -49,6 +50,8 @@ lasting decision gets a line here when it's made; the rules that follow from the
   the English is reworded; `lang-check` notes which English each was made from, so a reworded one
   is looked at again. Plain JSON with `{name}` values and CLDR plural forms: both QML and Python
   read it as it is, with no build step (gettext, Qt's `.qm` and Fluent each need tools or a parser).
+  The English-as-key way is gone, not kept beside it: a text that isn't a key shows as it is, and
+  `lang-check` faults a call given one.
 
 ## Sharing between pills and the system
 

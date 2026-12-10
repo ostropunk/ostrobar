@@ -262,7 +262,7 @@
   "settings": [
    "client"
   ],
-  "kB": 300,
+  "kB": 310,
   "setup": "scripts/setup.py",
   "service": {
    "backends": [

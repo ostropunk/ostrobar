@@ -4,6 +4,14 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Text only by key now**: the English-as-key way is gone (`"strings"` in the language files,
+  `L.n`, `pill.n`, `tr`'s `%1` values). A text that isn't a key shows as it is;
+  `devtools/lang-check.py` faults a call given one. A pill of your own written the old way:
+  `devtools/lang-convert.py <pill>` moves it to keys.
+- **The installer in English on the text console again** for a language it can't show (Japanese):
+  it had been in that language since the installer moved to keys.
+- **An untitled calendar event** says "(no title)" in your language; mail's errors (no account,
+  waiting for KeePassXC, a missing folder or attachment) and "Saved to" too.
 - **The bar's own words by key** (`bar.` in `languages/<code>.json` "text"): its elements, the
   config check's messages (from QML and Python, your own pills' too, with their words like "a
   list" said in your language), the rules' light and dark, and the login screen's words. A word the bar asks for while

@@ -752,7 +752,7 @@ CardPill {
                                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                                     onClicked: m => Mail.request("attachment", { folder: root.msgFolder, uid: root.message.uid,
                                                                  index: parent.modelData.index, open: (m?.button ?? Qt.LeftButton) === Qt.LeftButton },
-                                                                 (ok, d) => { if (ok) root.say(L.t("Saved to %1", d.path.replace(/^.*\//, ""))) })
+                                                                 (ok, d) => { if (ok) root.say(L.t("mail.saved_to", { file: d.path.replace(/^.*\//, "") })) })
                                 }
                             }
                         }

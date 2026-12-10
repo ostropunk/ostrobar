@@ -40,12 +40,9 @@ Keys are short and grouped by where the text shows: `card.…`, `notification.�
 its own way. A key put together in the code (`L.t("weather.condition." + code)`) is fine: every key
 with that start counts as used.
 
-> **Moving to keys:** older text is still written as its English (`L.t("Today")`) and translated in
-> these files' `"strings"`; pill by pill it moves to keys. Both work meanwhile; a key is told apart by
-> its shape (`word.word`, no spaces). `devtools/lang-convert.py <pill>` moves a pill in one go (its calls
-> rewritten, keys made from the English, translations brought along); `devtools/lang-keys.py` does it from a map of keys and the
-> English they were builds its files from the translations here; `--prune` then takes out what no
-> code says any more.
+A text given to `L.t` or `tr` that isn't a key (a program's name, a word from a file) shows as it
+is. A pill of your own written with its English in the calls (`L.t("Refresh")`): `devtools/lang-convert.py <pill>`
+moves it to keys in one go (its calls rewritten, keys made from the English, its `en.json` written).
 
 > **Not reviewed yet:** every language here except Swedish (and English, the code's own) was
 > translated without a native speaker checking it. They're complete, but expect odd wording. A
@@ -59,11 +56,8 @@ with that start counts as used.
     "locale": "sv_SE",          // dates, month and day names (a Qt locale name)
     "decimal": ",",             // the decimal mark, 2,4 (the Python side; the bar takes it from the locale)
     "packages": [],             // optional: what the language needs, e.g. ["noto-fonts-cjk"] (a font), an input method
-    "text": { "cancel": "Avbryt" },     // the bar's own words by key: L.t("bar.cancel")
-    "strings": {                        // (before the keys) the English text in the code → its translation
-        "Today": "Idag",
-        "closes in %1 s": "stängs om %1 s"     // %1, %2 …: filled in by the code
-    }
+    "text": { "close": "Stäng" },       // the bar's own words by key: L.t("bar.close")
+    "from": { "close": "5b1c0d2e" }     // written by devtools/lang-check.py --confirm
 }
 ```
 
@@ -85,8 +79,6 @@ the forms its language uses (the names are CLDR's), and the code gives the numbe
 
 Which form a number takes is `pluralOf` in `elements/L.qml` (Romanian one/few/other, French 0 and 1 as
 "one", Icelandic 21, 31 … as "one"). `devtools/lang-check.py` says when a language lacks a form it needs.
-(Before the keys: `L.n({ one: "in %1 minute", other: "in %1 minutes" }, n)`, translated under the
-`other` text.)
 
 ## Choosing one
 
@@ -102,12 +94,12 @@ Which form a number takes is `pluralOf` in `elements/L.qml` (Romanian one/few/ot
 2. Set `"name"` (in the language itself: "Deutsch") and `"locale"` (`de_DE`). A script the Linux
    text console has no font for (Japanese, Chinese, Korean …): `"console": false`, so the installer
    is in English there (and in your language in a terminal on the desktop).
-3. Translate the right-hand side of each entry. Keep `{name}` (and, in `"strings"`, `%1`, `%2` …)
-   where they fit in the sentence; their order may change. An entry you can't translate yet: `""`.
-   `"[Y/n]"` and `"[y/N]"` take your language's letters for yes and no (`"[J/n]"`, `"[S/n]"`): the
+3. Translate the right-hand side of each entry. Keep each `{name}` where it fits in the sentence;
+   their order may change. An entry you can't translate yet: `""`.
+   `hint_yes` (`"[Y/n]"`) and `hint_no` (`"[y/N]"`) take your language's letters for yes and no (`"[J/n]"`, `"[S/n]"`): the
    installer then takes those letters as answers too (y and n always work).
 4. It shows up in the settings card straight away. Edits to the files show live too.
-5. `devtools/lang-check.py de` lists what's still missing, empty, or no longer used; then
+5. `devtools/lang-check.py de` lists what's still missing or empty, and what no code asks for; then
    `devtools/lang-check.py de --confirm` notes which English each translation was made from.
 
 ## When the code changes

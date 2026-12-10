@@ -106,7 +106,7 @@ def main():
                 # red day: Google's holiday calendars mark official public holidays
                 # "Allmän helgdag" / "Public holiday" (observances like Fars dag don't count)
                 "holiday": desc.startswith("allmän helgdag") or desc.startswith("public holiday"),
-                "title": e["title"].strip() or "(no title)",
+                "title": e["title"].strip(),             # "" for none: the pill says so in its language
                 "location": e["location"].strip(),
                 "allDay": all_day,
                 "startDate": e["start-date"], "endDate": e["end-date"],   # inclusive

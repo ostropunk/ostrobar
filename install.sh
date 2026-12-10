@@ -201,9 +201,9 @@ have() { command -v "$1" >/dev/null 2>&1; }
 ask() {
     local hint def="${2:-y}" a
     local yes_hint no_hint
-    hint="$(T "bar.y_n_3")"; yes_hint="${hint:1:1}"
-    no_hint="$(T "bar.y_n_4")"; no_hint="${no_hint:3:1}"
-    [ "$def" = n ] && hint="$(T "bar.y_n_4")"
+    hint="$(T "bar.hint_yes")"; yes_hint="${hint:1:1}"
+    no_hint="$(T "bar.hint_no")"; no_hint="${no_hint:3:1}"
+    [ "$def" = n ] && hint="$(T "bar.hint_no")"
     while true; do
         printf '%s %s ' "$1" "$hint"
         if ! read -r a; then echo; a=""; fi
