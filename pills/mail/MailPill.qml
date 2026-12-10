@@ -823,7 +823,7 @@ CardPill {
                             color: Theme.text
                             selectionColor: Theme.bgSelect
                             font.family: Theme.font; font.pixelSize: Theme.fs("body")
-                            onLinkActivated: link => Qt.openUrlExternally(link)
+                            onLinkActivated: link => Share.openLink(link)
                             HoverHandler { cursorShape: bodyText.hoveredLink ? Qt.PointingHandCursor : Qt.IBeamCursor }
                         }
                         Flow {   // attached pictures; click opens them in the image viewer

@@ -568,6 +568,10 @@ The text says what it keeps, in a few words; the function deletes it. Settings, 
 and passwords aren't in it: they belong to the user, and the pill's setup removes them. A new kind of
 file kept about the user also gets a row in [privacy.md](privacy.md#what-stays-on-your-computer).
 
+A link in text someone else wrote (a notification, a mail) opens with `Share.openLink(url)`: only one
+http, https or mailto link is opened, anything else is left (`Share.webLink(url)` says which: the
+link, or ""). tests/share_test.js faults an `onLinkActivated` that opens a link unchecked.
+
 ## Share
 
 **Share** is how pills hand things to each other and ask each other, without knowing each other: a

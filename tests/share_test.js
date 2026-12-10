@@ -8,7 +8,7 @@ const path = require("path");
 const root = path.join(__dirname, "..");
 const src = fs.readFileSync(path.join(root, "elements/Share.qml"), "utf8");
 const wanted = ["geo", "place", "check", "osmLink", "plain", "decode", "event", "readEvent", "gpx", "readGpx", "every",
-                "picture", "pictureFiles", "pictureType"];
+                "picture", "pictureFiles", "pictureType", "webLink"];
 let code = "";
 for (const name of wanted) {
     const start = src.indexOf(`    function ${name}(`);
@@ -125,6 +125,13 @@ for (const no of ["", "/home/me/a.png", "file://host/home/me/a.png", "file:///ho
                   "file:///home/me/a.png\nfile:///etc/passwd", Array(101).fill("file:///a.png").join("\n")])
     check(`not pictures: ${JSON.stringify(no.slice(0, 60))}`, fns.pictureFiles(no).length === 0, fns.pictureFiles(no));
 
+// links from outside: only one http(s) or mailto link is opened
+for (const ok of ["https://example.org/a?b=c", "http://example.org", "mailto:a@example.org", "  https://example.org  "])
+    check(`webLink keeps ${JSON.stringify(ok)}`, fns.webLink(ok) === ok.trim(), fns.webLink(ok));
+for (const no of ["file:///etc/passwd", "javascript:alert(1)", "steam://run/1", "/usr/share/applications/x.desktop",
+                  "https://a.org b", "ftp://example.org", "", null, "data:text/html,x", "smb://host/share"])
+    check(`webLink refuses ${JSON.stringify(no)}`, fns.webLink(no) === "", fns.webLink(no));
+
 // every Share.accept in the pills and elements names only listed types
 const fmt = src.slice(src.indexOf("formats: ({"), src.indexOf("questionInfo: ({"));
 const listed = [...fmt.matchAll(/^\s*"([a-z][\w.+\/-]*)":\s*\{ what:/gm)].map(m => m[1]);   // Share.formats' keys
@@ -142,6 +149,16 @@ for (const f of files) {
         const unknown = types.filter(t => !listed.includes(t));
         check(`${path.relative(root, f)}: ${m[1]} takes listed types`, !unknown.length, unknown);
     }
+}
+
+// a link clicked in shown text opens only after a check: Share.openLink, or a test of the url right there
+// (a notification's or a mail's text is anyone's: file:, a desktop file, an app's own scheme)
+for (const f of files) {
+    const lines = fs.readFileSync(f, "utf8").split("\n");
+    lines.forEach((line, i) => {
+        if (/onLinkActivated/.test(line) && /Qt\.openUrlExternally/.test(line) && !/\.test\(/.test(line))
+            check(`${path.relative(root, f)}:${i + 1}: a clicked link opened unchecked (use Share.openLink)`, false);
+    });
 }
 
 console.log(`\n${bad ? bad + " failed" : "all passed"}`);

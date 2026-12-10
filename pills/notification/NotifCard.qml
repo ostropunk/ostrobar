@@ -164,7 +164,7 @@ Rectangle {
         text: (nc.n?.body ?? "").replace(/\n/g, "<br>")
         color: Theme.textSoft
         linkColor: Theme.accent
-        onLinkActivated: url => Qt.openUrlExternally(url)
+        onLinkActivated: url => Share.openLink(url)
         font.family: Theme.font; font.pixelSize: Theme.fs("small")
     }
     Flow {

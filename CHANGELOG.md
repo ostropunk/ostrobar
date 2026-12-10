@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **A link in a notification or a mail opens only when it's a web or mail link** (http, https,
+  mailto): one with `file:`, a desktop file or an app's own scheme isn't opened (the log says so).
+  `Share.openLink(url)` for pills; tests/share_test.js faults a clicked link opened unchecked.
 - **"roundHome" reaches the weather and the calendar's place search**: with your home as the bar's
   place, the forecast service and the place search got it exactly; now only to about 200 m, as
   everywhere else. tests/privacy_test.py no longer lets the bar's own place through unrounded.

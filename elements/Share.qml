@@ -418,6 +418,18 @@ Singleton {
     function check(lat, lon, label) {
         return isFinite(lat) && isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat: lat, lon: lon, label: label } : null;
     }
+    // a link from outside (a notification's text, a mail) opened only when it's one web or mail link:
+    // http(s): or mailto:, no spaces; anything else (file:, a desktop file, an app's own scheme) isn't
+    function webLink(url) {
+        const u = String(url ?? "").trim();
+        return /^(https?:\/\/|mailto:)[^\s]+$/i.test(u) ? u : "";
+    }
+    function openLink(url) {
+        const u = webLink(url);
+        if (u) Qt.openUrlExternally(u);
+        else console.warn(`a link not opened (not http, https or mailto): ${String(url).slice(0, 80)}`);
+        return u !== "";
+    }
     function osmLink(p) { return "https://www.openstreetmap.org/?mlat=" + p.lat + "&mlon=" + p.lon + "#map=16/" + p.lat + "/" + p.lon }
 
     // a parcel as text a person reads (a mail, a message): { title, text }, or null for a type that has no
