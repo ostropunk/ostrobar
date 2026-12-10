@@ -49,6 +49,8 @@ CardPill {
     readonly property var categories: ["apps", "emoji", "symbols", "kaomoji", "clipboard"]
     function categoryLabel(c) { return Language.t("launcher.category." + c) }     // launcher.category.apps …
     readonly property bool symbolTab: category === "emoji" || category === "symbols" || category === "kaomoji"
+    // this tab's list isn't there yet: "Loading…" (in the count's place and, while empty, in the list)
+    readonly property bool loading: symbolTab && !Launcher.symbolsLoaded || category === "clipboard" && !Launcher.clipsLoaded
     property int sel: 0
     // in a grid tab (emoji, symbols): the keys are in the grid (↓ from the text) or in the text, where
     // ←/→ move the cursor (↑ from the grid's top row goes back); typing or another tab: the text again
@@ -296,7 +298,7 @@ CardPill {
             opacity: pane.more; visible: opacity > 0
             anchors.right: parent.right; anchors.rightMargin: Theme.space(4)
             anchors.verticalCenter: tabRow.verticalCenter
-            text: root.symbolTab && !Launcher.symbolsLoaded || root.category === "clipboard" && !Launcher.clipsLoaded ? Language.t("launcher.loading") : Language.t("launcher.hits", { count: root.count })
+            text: root.loading ? Language.t("launcher.loading") : Language.t("launcher.hits", { count: root.count })
             color: Theme.textFaint
             font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
         }
@@ -310,10 +312,11 @@ CardPill {
             width: parent.width - Theme.px(16)
             height: parent.height - y - footer.height - Theme.px(8)
 
-            Text {
-                visible: root.count === 0
+            Text {      // (a loaded clipboard says it its own way, below)
+                visible: root.count === 0 && (root.loading || root.category !== "clipboard")
+                Accessible.role: Accessible.StaticText; Accessible.name: text; Accessible.ignored: !visible
                 anchors.centerIn: parent
-                text: root.category !== "apps" && !Launcher.symbolsLoaded ? Language.t("launcher.loading") : Language.t("launcher.no_matches")
+                text: root.loading ? Language.t("launcher.loading") : Language.t("launcher.no_matches")
                 color: Theme.textFaint
                 font.family: Theme.font; font.pixelSize: Theme.fs("body")
             }
@@ -480,6 +483,7 @@ CardPill {
             }
             Text {
                 visible: root.category === "clipboard" && Launcher.clipsLoaded && root.count === 0
+                Accessible.role: Accessible.StaticText; Accessible.name: text; Accessible.ignored: !visible
                 anchors.centerIn: parent
                 text: Launcher.clips.length ? Language.t("launcher.nothing_matches") : Language.t("launcher.nothing_copied_yet")
                 color: Theme.textFaint

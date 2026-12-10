@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **The launcher's empty clipboard tab says one thing**: "Nothing copied yet", not that and
+  "Loading…" on top of each other (it waited for the emoji list). A screen reader now hears what an
+  empty tab says too.
 - **Do not disturb by command, for scripts**: `ipc call notifs setDnd true` / `false` sets it,
   `notifs dndState` reads it; `notifs dnd` still turns it over (for a keybind) and now answers `on`
   or `off`.

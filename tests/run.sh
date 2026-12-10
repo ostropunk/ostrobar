@@ -79,6 +79,7 @@ vm() {
     check bash tests/depbell_test.sh
     check bash tests/mailretry_test.sh
     check bash tests/rulesnow_test.sh
+    check bash tests/clipempty_test.sh
     check bash tests/dndipc_test.sh
 }
 
