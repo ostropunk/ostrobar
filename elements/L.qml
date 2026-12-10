@@ -3,7 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Language for the whole bar. Text is asked for by key and looked up in the language's file:
+// L = Language (short: it's on every line of text). The language for the whole bar. Text is asked for by key and looked up in the language's file:
 //   L.t("bar.close")                                → "Stäng"            (when the language is Swedish)
 //   L.t("clock.closes_in_s", { seconds_left: 42 })  → "stängs om 42 s"
 // Anything missing from the file (or "") is shown in English (en.json). How, below ("text by key");

@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **No binding loop in the log at start** (`Config.runningOn`, since the language work): the line
+  the ⚠ card shows about your config is now worked out where it's shown.
 - **Deleting the last rule keeps it deleted**: with a config from before the rename (its
   `"themeRules"`), the old rules came back when the last one was deleted in ⚙. Writing a setting now
   takes its older name out (`themeRules`, `themeAuto`).

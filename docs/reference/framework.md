@@ -75,7 +75,8 @@ Bar.qml                   one per monitor: three rows of boxes from config.json
 ```
 
 They're in `elements/`, with the small shared parts, and a pill uses them with
-`import qs.elements`. Text goes through `L.t("<pill>.<key>")`, from the pill's own `languages/` ([languages](../../languages/README.md));
+`import qs.elements`. Text goes through `L.t("<pill>.<key>")` (`L` = the bar's **L**anguage, the
+`elements/L.qml` singleton; short because it's on every line of text), from the pill's own `languages/` ([languages](../../languages/README.md));
 another pill's `<Name>Config.json` words (its installer line, `"gives"`, extras) through
 `L.pillConfig(pill, "gives", english)`;
 colours, icons and sizes come from `Theme`.
@@ -522,7 +523,7 @@ In `elements/`, used by `PillBox`; useful on their own for something that isn't 
 - **Saved state** (across restarts): `StateFile { name: "mine.json"; JsonAdapter { … } }`, a file in the
   bar's state dir, written shortly after a change and at a first start. Options: `writeMissing`
   (true), `saveWhen` (true: false holds changes back, e.g. until read), `saveDelay` (0 ms), `save()`.
-- **Shared state**: `Units` (what config.json's `"units"` says, a pill's own over it: `temp(celsius, o, unit)` → "12°" / "54°F", `fahrenheit(o)`; values stay metric inside), `DateTime` (times and dates as config.json's `"dateTime"` says, a pill's own over it: `time(ms, o)`, `date(d, o, short)`, `timeFormat(o)`, `dateFormat(o)`, `twelveHour(o)`, `weekStart(o)`, `weekStartOf(d, o)`, `weekNumber(d, o)`, `weekNumbers(o)`), `Theme`, `L` (translations, `pad`, `hhmm`: 24 h for other programs), `Config` (config.json and the
+- **Shared state**: `Units` (what config.json's `"units"` says, a pill's own over it: `temp(celsius, o, unit)` → "12°" / "54°F", `fahrenheit(o)`; values stay metric inside), `DateTime` (times and dates as config.json's `"dateTime"` says, a pill's own over it: `time(ms, o)`, `date(d, o, short)`, `timeFormat(o)`, `dateFormat(o)`, `twelveHour(o)`, `weekStart(o)`, `weekStartOf(d, o)`, `weekNumber(d, o)`, `weekNumbers(o)`), `Theme`, `L` (the bar's language: `t` for text by key, `lang`, `locale`, `cap`, `pad`, `hhmm`: 24 h for other programs), `Config` (config.json and the
   pills' settings), `Location` (the bar's place: `name`, `lat`, `lon`, `set()`; `ipc call location
   set <name> <lat> <lon>`; and your home, config `"home"`: `home` (null: none), `setHome()`, `clearHome()`,
   `isHome(lat, lon)`; `ipc call location setHome|home|clearHome`), `Catalog` (the themes and languages there are), `Rules`,

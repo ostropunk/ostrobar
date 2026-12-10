@@ -6,7 +6,7 @@ bar's own (shared words: OK, Cancel, the days of the week) are here, in `languag
 These files here also name each language, its locale and its decimal mark.
 
 ```qml
-L.t("mail.notification.reply_placeholder", { name: sender })     // QML
+L.t("mail.notification.reply_placeholder", { name: sender })     // QML (L: the bar's language, elements/L.qml)
 ```
 ```python
 tr("updates.notification.count", count=3)                       # Python (elements/scripts/lang.py)

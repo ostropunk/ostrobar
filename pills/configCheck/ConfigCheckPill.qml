@@ -92,7 +92,7 @@ CardPill {
             x: Theme.px(16); y: Theme.px(40) + list.height + Theme.px(12)
             width: parent.width - Theme.px(32)
             wrapMode: Text.Wrap
-            text: Config.runningOn
+            text: Config.runningOn()
             color: Theme.textDim
             font.family: Theme.font; font.pixelSize: Theme.fs("small")
         }

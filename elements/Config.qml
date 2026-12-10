@@ -78,11 +78,12 @@ Singleton {
     }
     readonly property bool showCheck: problems.length > 0
     property bool stale: false      // your file is broken now: what was read before it still holds
-    // what the bar runs on (the ⚠ card, the notification)
-    readonly property string runningOn: stale ? L.t("bar.the_bar_keeps_your_config_as")
+    // what the bar runs on (the ⚠ card, the notification). A function, not a property: as a binding
+    // it was the first to touch L, which was then made (and read its files) inside it: a binding loop
+    function runningOn() { return stale ? L.t("bar.the_bar_keeps_your_config_as")
         : ownFrom === "yours" ? L.t("bar.the_bar_uses_your_config_over")
         : ownFrom === "last good" ? L.t("bar.the_bar_runs_on_the_last")
-        : L.t("bar.the_bar_runs_on_its_defaults")
+        : L.t("bar.the_bar_runs_on_its_defaults") }
     // a problem: its text's key, the values for it ({ name: "x" }; a value { key: "bar.kind.list" } is
     // a word, said in the language when shown), the file and line (0: none)
     function problem(key, vars, file, line) { return { text: key, vars: vars, file: file, line: line } }
@@ -191,7 +192,7 @@ Singleton {
             root.notified = key;
             const lines = root.problems.slice(0, 3).map(show);
             if (root.problems.length > 3) lines.push(L.t("bar.and_more", { count: root.problems.length - 3 }));
-            if (root.ownFrom !== "yours" || root.stale) lines.push(root.runningOn);
+            if (root.ownFrom !== "yours" || root.stale) lines.push(root.runningOn());
             Quickshell.execDetached(["notify-send", "-a", "ostrobar", "-i", "dialog-warning",
                                      L.t("bar.ostrobar_the_config_has_a_problem"), lines.join("\n")]);
         }
