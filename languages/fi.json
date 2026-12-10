@@ -228,7 +228,6 @@
         "Clipboard": "Leikepöytä",
         "Update": "Päivitä",
         "Repositories": "Ohjelmalähteet",
-        "checked %1": "tarkistettu %1",
         "%1 updates": "%1 päivitystä",
         "1 update": "1 päivitys",
         "Done · press Enter to close": "Valmis · sulje painamalla Enter",
@@ -325,7 +324,6 @@
         "text": "tekstiä",
         "Reset to defaults": "Palauta oletukset",
         // ── for screen readers: the pills' names, the icon buttons' words
-        "Check again": "Tarkista uudelleen",
         "Bluetooth": "Bluetooth",
         "Close": "Sulje",
         "Delete": "Poista",

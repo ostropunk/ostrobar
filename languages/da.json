@@ -228,7 +228,6 @@
         "Clipboard": "Udklipsholder",
         "Update": "Opdatér",
         "Repositories": "Pakkearkiver",
-        "checked %1": "tjekket %1",
         "%1 updates": "%1 opdateringer",
         "1 update": "1 opdatering",
         "Done · press Enter to close": "Færdig · tryk Enter for at lukke",
@@ -325,7 +324,6 @@
         "text": "tekst",
         "Reset to defaults": "Nulstil til standard",
         // ── for screen readers: the pills' names, the icon buttons' words
-        "Check again": "Tjek igen",
         "Bluetooth": "Bluetooth",
         "Close": "Luk",
         "Delete": "Slet",

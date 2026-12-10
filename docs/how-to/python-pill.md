@@ -35,7 +35,7 @@ and a file per language beside it (`sv.json`: `"card.check_again": "Kolla igen"`
 With the keyboard (Super+B) and a screen reader (check it: `python3 devtools/check-pill.py <name>`): every item is a stop and is read as it shows; a
 toggle says on or off, a slider what it sets and where it is. Where what's shown doesn't read well
 aloud, give the words: `spoken=` on any item ("2,4 millimetres" for "2.4 mm"), and on a button that's
-only an icon (`button("", "refresh", icon="refresh", spoken=pill.t("Check again"))`). `pill.show(name=…)`
+only an icon (`button("", "refresh", icon="refresh", spoken=pill.t("disks.card.check_again"))`). `pill.show(name=…)`
 names the pill (else its card's title).
 
 Everything `pill.py` can show and receive: [the framework](../reference/framework.md#a-python-pills-api).

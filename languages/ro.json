@@ -228,7 +228,6 @@
         "Clipboard": "Clipboard",
         "Update": "Actualizează",
         "Repositories": "Depozite",
-        "checked %1": "verificat %1",
         "%1 updates": "%1 actualizări",
         "1 update": "1 actualizare",
         "Done · press Enter to close": "Gata · apasă Enter pentru a închide",
@@ -325,7 +324,6 @@
         "text": "text",
         "Reset to defaults": "Revino la valorile implicite",
         // ── for screen readers: the pills' names, the icon buttons' words
-        "Check again": "Verifică din nou",
         "Bluetooth": "Bluetooth",
         "Close": "Închide",
         "Delete": "Șterge",

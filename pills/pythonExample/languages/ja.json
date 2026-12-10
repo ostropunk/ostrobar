@@ -1,14 +1,23 @@
-// The pythonExample pill's own text in Japanese (pill.t in pill.py; the bar's languages/ja.json is
-// looked in after this one).
+// The pythonExample pill's text in 日本語. Missing or "": the English (en.json). "from": devtools/lang-check.py.
 {
-    "strings": {
-        "Disks": "ディスク",
-        "%1 GB free": "空き %1 GB",
-        "%1: not there": "%1：ありません",
+    "text": {
+        "disks": "ディスク",
+        "gb_free": "空き {gb} GB",
+        "not_there": "{mount}：ありません",
         "open": "開く",
-        "Free space in the bar": "バーに表示する空き容量",
-        "Too full at": "警告する使用率",
-        "checked %1": "%1 に確認",
-        "Check again": "もう一度確認"
+        "free_space_in_the_bar": "バーに表示する空き容量",
+        "too_full_at": "警告する使用率",
+        "checked": "{time} に確認",
+        "check_again": "もう一度確認"
+    },
+    "from": {
+        "check_again": "78ce0466",
+        "checked": "d4d024a9",
+        "disks": "c945c0d3",
+        "free_space_in_the_bar": "8e0baf0e",
+        "gb_free": "e7e928c1",
+        "not_there": "0efd1453",
+        "open": "f5e5c4e5",
+        "too_full_at": "e74f6590"
     }
 }

@@ -1,14 +1,23 @@
-// The pythonExample pill's own text in Romanian (pill.t in pill.py; the bar's languages/ro.json is
-// looked in after this one).
+// The pythonExample pill's text in Română. Missing or "": the English (en.json). "from": devtools/lang-check.py.
 {
-    "strings": {
-        "Disks": "Discuri",
-        "%1 GB free": "%1 GB liberi",
-        "%1: not there": "%1: nu există",
+    "text": {
+        "disks": "Discuri",
+        "gb_free": "{gb} GB liberi",
+        "not_there": "{mount}: nu există",
         "open": "deschide",
-        "Free space in the bar": "Spațiu liber în bară",
-        "Too full at": "Prea plin de la",
-        "checked %1": "verificat %1",
-        "Check again": "Verifică din nou"
+        "free_space_in_the_bar": "Spațiu liber în bară",
+        "too_full_at": "Prea plin de la",
+        "checked": "verificat {time}",
+        "check_again": "Verifică din nou"
+    },
+    "from": {
+        "check_again": "78ce0466",
+        "checked": "d4d024a9",
+        "disks": "c945c0d3",
+        "free_space_in_the_bar": "8e0baf0e",
+        "gb_free": "e7e928c1",
+        "not_there": "0efd1453",
+        "open": "f5e5c4e5",
+        "too_full_at": "e74f6590"
     }
 }

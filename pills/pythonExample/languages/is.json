@@ -1,14 +1,23 @@
-// The pythonExample pill's own text in Icelandic (pill.t in pill.py; the bar's languages/is.json is
-// looked in after this one).
+// The pythonExample pill's text in Íslenska. Missing or "": the English (en.json). "from": devtools/lang-check.py.
 {
-    "strings": {
-        "Disks": "Diskar",
-        "%1 GB free": "%1 GB laus",
-        "%1: not there": "%1: ekki til",
+    "text": {
+        "disks": "Diskar",
+        "gb_free": "{gb} GB laus",
+        "not_there": "{mount}: ekki til",
         "open": "opna",
-        "Free space in the bar": "Laust pláss í stikunni",
-        "Too full at": "Of fullt við",
-        "checked %1": "athugað %1",
-        "Check again": "Athuga aftur"
+        "free_space_in_the_bar": "Laust pláss í stikunni",
+        "too_full_at": "Of fullt við",
+        "checked": "athugað {time}",
+        "check_again": "Athuga aftur"
+    },
+    "from": {
+        "check_again": "78ce0466",
+        "checked": "d4d024a9",
+        "disks": "c945c0d3",
+        "free_space_in_the_bar": "8e0baf0e",
+        "gb_free": "e7e928c1",
+        "not_there": "0efd1453",
+        "open": "f5e5c4e5",
+        "too_full_at": "e74f6590"
     }
 }

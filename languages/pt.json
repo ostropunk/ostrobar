@@ -228,7 +228,6 @@
         "Clipboard": "Área de transferência",
         "Update": "Atualizar",
         "Repositories": "Repositórios",
-        "checked %1": "verificado %1",
         "%1 updates": "%1 atualizações",
         "1 update": "1 atualização",
         "Done · press Enter to close": "Concluído · prima Enter para fechar",
@@ -325,7 +324,6 @@
         "text": "texto",
         "Reset to defaults": "Repor as predefinições",
         // ── for screen readers: the pills' names, the icon buttons' words
-        "Check again": "Verificar outra vez",
         "Bluetooth": "Bluetooth",
         "Close": "Fechar",
         "Delete": "Eliminar",

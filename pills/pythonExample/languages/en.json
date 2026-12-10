@@ -1,0 +1,13 @@
+// The pythonExample pill's text in English: where every text starts (keys: languages/README.md).
+{
+    "text": {
+        "disks": "Disks",
+        "gb_free": "{gb} GB free",
+        "not_there": "{mount}: not there",
+        "open": "open",
+        "free_space_in_the_bar": "Free space in the bar",
+        "too_full_at": "Too full at",
+        "checked": "checked {time}",
+        "check_again": "Check again"
+    }
+}

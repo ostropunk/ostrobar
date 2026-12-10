@@ -32,20 +32,20 @@ def update():
         icon="\uf0a0",       # a Nerd Font glyph (or an icon name of the theme's: "folder")
         color="warning" if fullest >= full_at else "",
         card={
-            "title": pill.t("Disks"),           # pill.t: in the bar's language (languages/ here)
+            "title": pill.t("pythonExample.disks"),           # pill.t: in the bar's language (languages/ here)
             "width": "XS",
-            "items": [bar(m, f, pill.t("%1 GB free", f"{free / 1e9:.0f}"), "warning" if f >= full_at else "")
-                      if f is not None else text(pill.t("%1: not there", m), "dim") for m, f, free in used]
+            "items": [bar(m, f, pill.t("pythonExample.gb_free", gb=f"{free / 1e9:.0f}"), "warning" if f >= full_at else "")
+                      if f is not None else text(pill.t("pythonExample.not_there", mount=m), "dim") for m, f, free in used]
                      + [separator(),
                         # rows with an action are clickable; more than `show` of them scroll
-                        listing(*[row(m, pill.t("open"), icon="folder", action="open:" + m) for m in mounts], show=4),
+                        listing(*[row(m, pill.t("pythonExample.open"), icon="folder", action="open:" + m) for m in mounts], show=4),
                         separator(),
-                        toggle(pill.t("Free space in the bar"), show_free, "free", icon="folder"),
-                        slider(pill.t("Too full at"), round(full_at * 100), "warnAt", min=50, max=100, step=5,
+                        toggle(pill.t("pythonExample.free_space_in_the_bar"), show_free, "free", icon="folder"),
+                        slider(pill.t("pythonExample.too_full_at"), round(full_at * 100), "warnAt", min=50, max=100, step=5,
                                text=f"{round(full_at * 100)}%"),
                         separator(),
-                        text(pill.t("checked %1", time.strftime('%H:%M:%S')), "dim"),
-                        buttons(button(pill.t("Check again"), "refresh", icon="refresh"))],
+                        text(pill.t("pythonExample.checked", time=time.strftime('%H:%M:%S')), "dim"),
+                        buttons(button(pill.t("pythonExample.check_again"), "refresh", icon="refresh"))],
         })
 
 

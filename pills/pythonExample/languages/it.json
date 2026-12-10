@@ -1,14 +1,23 @@
-// The pythonExample pill's own text in Italian (pill.t in pill.py; the bar's languages/it.json is
-// looked in after this one).
+// The pythonExample pill's text in Italiano. Missing or "": the English (en.json). "from": devtools/lang-check.py.
 {
-    "strings": {
-        "Disks": "Dischi",
-        "%1 GB free": "%1 GB liberi",
-        "%1: not there": "%1: non presente",
+    "text": {
+        "disks": "Dischi",
+        "gb_free": "{gb} GB liberi",
+        "not_there": "{mount}: non presente",
         "open": "apri",
-        "Free space in the bar": "Spazio libero nella barra",
-        "Too full at": "Troppo pieno da",
-        "checked %1": "controllato %1",
-        "Check again": "Controlla di nuovo"
+        "free_space_in_the_bar": "Spazio libero nella barra",
+        "too_full_at": "Troppo pieno da",
+        "checked": "controllato {time}",
+        "check_again": "Controlla di nuovo"
+    },
+    "from": {
+        "check_again": "78ce0466",
+        "checked": "d4d024a9",
+        "disks": "c945c0d3",
+        "free_space_in_the_bar": "8e0baf0e",
+        "gb_free": "e7e928c1",
+        "not_there": "0efd1453",
+        "open": "f5e5c4e5",
+        "too_full_at": "e74f6590"
     }
 }

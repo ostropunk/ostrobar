@@ -322,6 +322,7 @@ def main():
             old = existing.get(code) or {}
             text = dict(old.get("text") or {})
             made = dict(old.get("from") or {})
+            strings = {**strings, **(old.get("strings") or {})}        # (the pill's own old words win)
             for english, e in entries.items():
                 v = translated(e, english, strings, code)
                 text[e["key"]] = v

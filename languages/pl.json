@@ -229,7 +229,6 @@
         "Clipboard": "Schowek",
         "Update": "Aktualizuj",
         "Repositories": "Repozytoria",
-        "checked %1": "sprawdzono %1",
         "%1 updates": "aktualizacje: %1",
         "1 update": "1 aktualizacja",
         "Done · press Enter to close": "Gotowe · naciśnij Enter, by zamknąć",
@@ -326,7 +325,6 @@
         "text": "tekstem",
         "Reset to defaults": "Przywróć ustawienia domyślne",
         // ── for screen readers: the pills' names, the icon buttons' words
-        "Check again": "Sprawdź ponownie",
         "Bluetooth": "Bluetooth",
         "Close": "Zamknij",
         "Delete": "Usuń",

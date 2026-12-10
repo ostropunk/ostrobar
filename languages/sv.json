@@ -228,7 +228,6 @@
         "Clipboard": "Urklipp",
         "Update": "Uppdatera",
         "Repositories": "Förråd",
-        "checked %1": "kollat %1",
         "%1 updates": "%1 uppdateringar",
         "1 update": "1 uppdatering",
         "Done · press Enter to close": "Klart · tryck Enter för att stänga",
@@ -325,7 +324,6 @@
         "text": "text",
         "Reset to defaults": "Återställ till standard",
         // ── for screen readers: the pills' names, the icon buttons' words
-        "Check again": "Kolla igen",
         "Bluetooth": "Bluetooth",
         "Close": "Stäng",
         "Delete": "Ta bort",

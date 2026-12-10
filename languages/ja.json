@@ -234,7 +234,6 @@
         "Clipboard": "クリップボード",
         "Update": "アップデート",
         "Repositories": "リポジトリ",
-        "checked %1": "%1 に確認",
         "%1 updates": "アップデート %1 件",
         "1 update": "アップデート 1 件",
         "Done · press Enter to close": "完了 · Enter で閉じる",
@@ -331,7 +330,6 @@
         "text": "テキスト",
         "Reset to defaults": "既定に戻す",
         // ── for screen readers: the pills' names, the icon buttons' words
-        "Check again": "もう一度確認",
         "Bluetooth": "Bluetooth",
         "Close": "閉じる",
         "Delete": "削除",

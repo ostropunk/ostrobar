@@ -1,14 +1,23 @@
-// The pythonExample pill's own text in Finnish (pill.t in pill.py; the bar's languages/fi.json is
-// looked in after this one).
+// The pythonExample pill's text in Suomi. Missing or "": the English (en.json). "from": devtools/lang-check.py.
 {
-    "strings": {
-        "Disks": "Levyt",
-        "%1 GB free": "%1 Gt vapaana",
-        "%1: not there": "%1: ei löydy",
+    "text": {
+        "disks": "Levyt",
+        "gb_free": "{gb} Gt vapaana",
+        "not_there": "{mount}: ei löydy",
         "open": "avaa",
-        "Free space in the bar": "Vapaa tila palkissa",
-        "Too full at": "Liian täynnä, kun",
-        "checked %1": "tarkistettu %1",
-        "Check again": "Tarkista uudelleen"
+        "free_space_in_the_bar": "Vapaa tila palkissa",
+        "too_full_at": "Liian täynnä, kun",
+        "checked": "tarkistettu {time}",
+        "check_again": "Tarkista uudelleen"
+    },
+    "from": {
+        "check_again": "78ce0466",
+        "checked": "d4d024a9",
+        "disks": "c945c0d3",
+        "free_space_in_the_bar": "8e0baf0e",
+        "gb_free": "e7e928c1",
+        "not_there": "0efd1453",
+        "open": "f5e5c4e5",
+        "too_full_at": "e74f6590"
     }
 }

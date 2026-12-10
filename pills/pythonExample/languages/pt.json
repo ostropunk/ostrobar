@@ -1,14 +1,23 @@
-// The pythonExample pill's own text in Portuguese (pill.t in pill.py; the bar's languages/pt.json is
-// looked in after this one).
+// The pythonExample pill's text in Português. Missing or "": the English (en.json). "from": devtools/lang-check.py.
 {
-    "strings": {
-        "Disks": "Discos",
-        "%1 GB free": "%1 GB livres",
-        "%1: not there": "%1: não existe",
+    "text": {
+        "disks": "Discos",
+        "gb_free": "{gb} GB livres",
+        "not_there": "{mount}: não existe",
         "open": "abrir",
-        "Free space in the bar": "Espaço livre na barra",
-        "Too full at": "Demasiado cheio a partir de",
-        "checked %1": "verificado %1",
-        "Check again": "Verificar outra vez"
+        "free_space_in_the_bar": "Espaço livre na barra",
+        "too_full_at": "Demasiado cheio a partir de",
+        "checked": "verificado {time}",
+        "check_again": "Verificar outra vez"
+    },
+    "from": {
+        "check_again": "78ce0466",
+        "checked": "d4d024a9",
+        "disks": "c945c0d3",
+        "free_space_in_the_bar": "8e0baf0e",
+        "gb_free": "e7e928c1",
+        "not_there": "0efd1453",
+        "open": "f5e5c4e5",
+        "too_full_at": "e74f6590"
     }
 }

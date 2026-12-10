@@ -228,7 +228,6 @@
         "Clipboard": "Klippiborð",
         "Update": "Uppfæra",
         "Repositories": "Pakkasöfn",
-        "checked %1": "athugað %1",
         "%1 updates": "%1 uppfærslur",
         "1 update": "1 uppfærsla",
         "Done · press Enter to close": "Lokið · ýttu á Enter til að loka",
@@ -325,7 +324,6 @@
         "text": "texti",
         "Reset to defaults": "Endurstilla á sjálfgefið",
         // ── for screen readers: the pills' names, the icon buttons' words
-        "Check again": "Athuga aftur",
         "Bluetooth": "Bluetooth",
         "Close": "Loka",
         "Delete": "Eyða",

@@ -1,14 +1,23 @@
-// The pythonExample pill's own text in Danish (pill.t in pill.py; the bar's languages/da.json is
-// looked in after this one).
+// The pythonExample pill's text in Dansk. Missing or "": the English (en.json). "from": devtools/lang-check.py.
 {
-    "strings": {
-        "Disks": "Diske",
-        "%1 GB free": "%1 GB ledig",
-        "%1: not there": "%1: findes ikke",
+    "text": {
+        "disks": "Diske",
+        "gb_free": "{gb} GB ledig",
+        "not_there": "{mount}: findes ikke",
         "open": "åbn",
-        "Free space in the bar": "Ledig plads i baren",
-        "Too full at": "For fuld ved",
-        "checked %1": "tjekket %1",
-        "Check again": "Tjek igen"
+        "free_space_in_the_bar": "Ledig plads i baren",
+        "too_full_at": "For fuld ved",
+        "checked": "tjekket {time}",
+        "check_again": "Tjek igen"
+    },
+    "from": {
+        "check_again": "78ce0466",
+        "checked": "d4d024a9",
+        "disks": "c945c0d3",
+        "free_space_in_the_bar": "8e0baf0e",
+        "gb_free": "e7e928c1",
+        "not_there": "0efd1453",
+        "open": "f5e5c4e5",
+        "too_full_at": "e74f6590"
     }
 }
