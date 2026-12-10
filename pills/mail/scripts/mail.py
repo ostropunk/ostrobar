@@ -547,9 +547,9 @@ class Mail:
             self.contacts = {}
         self.contacts_dirty = False
 
-    def t(self, s, *args):
-        """text for the bar, in its language (elements/scripts/lang.py); %1, %2 … filled from args"""
-        return tr(s, *args)
+    def t(self, s, *args, **values):
+        """text for the bar, in its language (elements/scripts/lang.py): a key and its {name} values"""
+        return tr(s, *args, **values)
 
     # ── folders ──
     def role_folder(self, role):
@@ -581,7 +581,7 @@ class Mail:
                 label = imap_utf7_decode(name)
                 delim = m["delim"] or "/"
                 if role == "inbox":
-                    label = self.t("Inbox")
+                    label = self.t("mail.inbox")
                 elif label.startswith("[Gmail]" + delim):
                     label = label[len("[Gmail]") + 1:]
                 folders.append({"name": name, "label": label, "role": role, "unread": 0})
@@ -701,7 +701,7 @@ class Mail:
             for item in data or []:
                 if isinstance(item, tuple):
                     return item
-            raise RuntimeError(self.t("the message is gone"))
+            raise RuntimeError(self.t("mail.the_message_is_gone"))
         meta, raw = self.imap.run(fn)
         msg = email.message_from_bytes(raw, policy=POLICY)
         self.cache[key] = msg
@@ -752,10 +752,10 @@ class Mail:
         body = body_of(msg)
         fmt = lambda l: ", ".join(email.utils.formataddr((a["name"], a["addr"])) for a in l)
         if kind == "forward":
-            fwd = self.t("Forwarded message")
+            fwd = self.t("mail.forwarded_message")
             head = (f"\n\n---------- {fwd} ----------\n"
-                    f"{self.t('From')}: {fmt(sender)}\n{self.t('Date')}: {when}\n"
-                    f"{self.t('Subject')}: {subj}\n{self.t('To')}: {fmt(addr_list(msg.get('To')))}\n\n")
+                    f"{self.t("mail.from_2")}: {fmt(sender)}\n{self.t("mail.date")}: {when}\n"
+                    f"{self.t("mail.subject")}: {subj}\n{self.t("mail.to_2")}: {fmt(addr_list(msg.get('To')))}\n\n")
             return {"to": "", "cc": "", "subject": subj if re.match(r"(?i)^(fwd?|vb):", subj) else "Fwd: " + subj,
                     "body": head + body, "inReplyTo": "", "references": "", "replyUid": "", "replyFolder": ""}
         mine = self.acct.addr
@@ -767,7 +767,7 @@ class Mail:
                 if a["addr"].lower() not in seen:
                     seen.add(a["addr"].lower())
                     cc.append(a)
-        wrote = self.t("On %1, %2 wrote:", when, who)
+        wrote = self.t("mail.on_wrote", when=when, who=who)
         quoted = "\n".join("> " + l if l else ">" for l in body.splitlines())
         mid = str(msg.get("Message-ID") or "")
         refs = (str(msg.get("References") or "") + " " + mid).strip()
@@ -780,7 +780,7 @@ class Mail:
         to = [a for a in email.utils.getaddresses([req.get("to", "")]) if a[1]]
         cc = [a for a in email.utils.getaddresses([req.get("cc", "")]) if a[1]]
         if not to and not cc:
-            raise RuntimeError(self.t("no recipient"))
+            raise RuntimeError(self.t("mail.no_recipient"))
         m = EmailMessage()
         m["From"] = self.acct.from_
         if to:
@@ -800,10 +800,10 @@ class Mail:
                 with open(path, "rb") as f:
                     data = f.read()
             except OSError as e:
-                raise RuntimeError(self.t("can't read %1: %2", os.path.basename(path), e.strerror))
+                raise RuntimeError(self.t("mail.can_t_read", basename=os.path.basename(path), strerror=e.strerror))
             total += len(data)
             if total > ATTACH_LIMIT:
-                raise RuntimeError(self.t("the attachments are over 25 MB"))
+                raise RuntimeError(self.t("mail.the_attachments_are_over_25_mb"))
             ctype, enc = mimetypes.guess_type(path)
             if not ctype or enc:            # unknown, or compressed (.tar.gz): plain bytes
                 ctype = "application/octet-stream"
@@ -1012,11 +1012,11 @@ class Notifier:
         t = self.mail.t
         hints = {"desktop-entry": ("s", "ostrobar-mail"),
                  "category": ("s", "email.arrived"),
-                 "x-kde-reply-placeholder-text": ("s", t("Reply to %1…", frm["name"] or frm["addr"]))}
+                 "x-kde-reply-placeholder-text": ("s", t("mail.reply_to", name=frm["name"] or frm["addr"]))}
         msg = new_method_call(self.addr, "Notify", "susssasa{sv}i", (
-            t("Mail"), 0, "mail-unread",
-            frm["name"] or frm["addr"], env["subject"] or t("(no subject)"),
-            ["default", t("Open"), "inline-reply", t("Reply")], hints, -1))
+            t("mail.mail"), 0, "mail-unread",
+            frm["name"] or frm["addr"], env["subject"] or t("mail.no_subject"),
+            ["default", t("mail.open"), "inline-reply", t("mail.reply")], hints, -1))
         try:
             with self.lock:
                 reply = self.conn.send_and_get_reply(msg, timeout=5)
@@ -1158,7 +1158,7 @@ def main():
             if rid is not None and (not isinstance(rid, tuple) or rid[1] is not None):
                 respond(rid, {"ok": False, "error": str(e) or e.__class__.__name__})
             elif cmd == "_quickreply":
-                emit({"event": "error", "error": mail.t("Couldn't send the reply: %1", e)})
+                emit({"event": "error", "error": mail.t("mail.couldn_t_send_the_reply", error=e)})
 
 
 if __name__ == "__main__":

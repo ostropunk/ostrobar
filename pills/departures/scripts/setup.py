@@ -22,8 +22,8 @@ from lang import answer, ask, tr  # noqa: E402
 
 SCRIPT = Path(__file__).resolve().parent / "departures.py"
 # where each provider's data is for (its own info only has a name)
-REGIONS = {"sl": tr("Stockholm (SL)"), "swiss": tr("Switzerland"), "entur": tr("Norway"), "transitous": tr("many countries")}
-MODES = {"METRO": tr("metro"), "TRAIN": tr("train"), "TRAM": tr("tram"), "BUS": tr("bus"), "SHIP": tr("boat"), "FERRY": tr("boat")}
+REGIONS = {"sl": tr("departures.stockholm_sl"), "swiss": tr("departures.switzerland"), "entur": tr("departures.norway"), "transitous": tr("departures.many_countries")}
+MODES = {"METRO": tr("departures.metro"), "TRAIN": tr("departures.train"), "TRAM": tr("departures.tram"), "BUS": tr("departures.bus"), "SHIP": tr("departures.boat"), "FERRY": tr("departures.boat")}
 
 
 def call(provider, *args):
@@ -31,7 +31,7 @@ def call(provider, *args):
     try:
         return json.loads(r.stdout)
     except ValueError:
-        return {"ok": False, "error": (r.stderr or r.stdout).strip()[:200] or tr("no answer")}
+        return {"ok": False, "error": (r.stderr or r.stdout).strip()[:200] or tr("departures.no_answer")}
 
 
 def providers():
@@ -50,7 +50,7 @@ def choose(items, current, what):
     """items: [(key, label, off)]; a number, Enter keeps current. Off ones can't be chosen."""
     for i, (key, label, off) in enumerate(items, 1):
         mark = "→" if key == current else " "
-        print(f"  {i:2} {mark} {label}" + ("   " + tr("(off: %1)", off) if off else ""))
+        print(f"  {i:2} {mark} {label}" + ("   " + tr("departures.off", off=off) if off else ""))
     while True:
         a = answer(what[1] if current else what[0])
         if not a and current:
@@ -58,7 +58,7 @@ def choose(items, current, what):
         if a.isdigit() and 1 <= int(a) <= len(items):
             key, _, off = items[int(a) - 1]
             if off:
-                print("  " + tr("That one is off: %1", off))
+                print("  " + tr("departures.that_one_is_off", off=off))
                 continue
             return key
         if not a:
@@ -68,25 +68,25 @@ def choose(items, current, what):
 def find_stop(provider, current):
     """Search by name until a stop is chosen: {provider, id, tripId, name}, or None to keep what's there."""
     if current:
-        print("\n" + tr("Your home stop now: %1", current.get('name') or current.get('id')))
+        print("\n" + tr("departures.your_home_stop_now", get=current.get('name') or current.get('id')))
     while True:
-        q = answer("\n" + (tr("Your home stop: a name to search for (Enter = keep it)") if current
-                           else tr("Your home stop: a name to search for (Enter = none for now)")))
+        q = answer("\n" + (tr("departures.your_home_stop_a_name_to") if current
+                           else tr("departures.your_home_stop_a_name_to_2")))
         if not q:
             return None
         r = call(provider, "search", "--query", q)
         if not r.get("ok"):
-            print("  " + tr("The search didn't work: %1", r.get('error', '?')))
+            print("  " + tr("departures.the_search_didn_t_work", error=r.get('error', '?')))
             continue
         stops = r.get("results", [])[:12]
         if not stops:
-            print("  " + tr("Nothing by that name; another spelling?"))
+            print("  " + tr("departures.nothing_by_that_name_another_spelling"))
             continue
         for i, s in enumerate(stops, 1):
             modes = ", ".join(dict.fromkeys(MODES.get(m, m.lower()) for m in s.get("modes", [])))
             place = f", {s['locality']}" if s.get("locality") else ""
             print(f"  {i:2}  {s['name']}{place}" + (f"  ({modes})" if modes else ""))
-        a = answer(tr("Which one (a number, Enter = search again)"))
+        a = answer(tr("departures.which_one_a_number_enter_search"))
         if a.isdigit() and 1 <= int(a) <= len(stops):
             s = stops[int(a) - 1]
             return {"provider": provider, "id": str(s["id"]), "tripId": str(s.get("tripId") or s["id"]), "name": s["name"]}
@@ -116,21 +116,21 @@ def main():
     opts = ap.parse_args()
     if opts.status:
         line = status()
-        print(line or tr("not set up yet"))
+        print(line or tr("departures.not_set_up_yet"))
         return 0 if line else 1
     dry = opts.dry_run
-    print(tr("Departures: where the data comes from, and your stop."))
+    print(tr("departures.departures_where_the_data_comes_from"))
 
     text = configtext.read()
     current = configtext.pill_settings(configtext.merged(text), "departures")
     if current is None:
-        print(tr("The departures pill isn't on the bar or running as a background service, so there's nothing to set up (./install.sh puts it on)."))
+        print(tr("departures.the_departures_pill_isn_t_on"))
         return 0
     here = {**pill_defaults(), **current}
 
-    print("\n" + tr("Where the departures come from:"))
+    print("\n" + tr("departures.where_the_departures_come_from"))
     provider = choose(providers(), here.get("provider", "sl"),
-                      (tr("Which provider (a number)"), tr("Which provider (a number, Enter = keep the marked one)"))) \
+                      (tr("departures.which_provider_a_number"), tr("departures.which_provider_a_number_enter_keep"))) \
         or here.get("provider", "sl")
 
     stop_now = here.get("stop") if isinstance(here.get("stop"), dict) and here["stop"].get("provider") == provider else None
@@ -142,7 +142,7 @@ def main():
     # a value that's the pill's default needn't be in your config
     change = {k: (None if v == defaults_here.get(k) or v is None else v) for k, v in want.items()}
     if all((current.get(k) is None and v is None) or current.get(k) == v for k, v in change.items()):
-        print("\n" + tr("Your config has these already."))
+        print("\n" + tr("departures.your_config_has_these_already"))
         return 0
     print()
     configtext.write(text, configtext.set_pill(text, "departures", change), dry, lambda q: ask(q))

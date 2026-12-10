@@ -148,6 +148,7 @@ KEY_CALLS = [re.compile(r"\bL\.t\(\s*[\"']" + KEY + r"[\"']"),                  
 KEY_STARTS = [re.compile(r"\b(?:L\.t|tr|self\.t|pill\.t)\(\s*[\"']([a-z][A-Za-z0-9]*\.[A-Za-z0-9_.]*\.)[\"']\s*\+"),
               re.compile(r"\b(?:L\.t|tr|self\.t|pill\.t)\(\s*`([a-z][A-Za-z0-9]*\.[A-Za-z0-9_.]*\.)\$\{"),
               re.compile(r"\"([a-z][A-Za-z0-9]*\.[A-Za-z0-9_.]*\.)\$")]        # a shell script's "lockKey.install.$1"
+KEY_NAMED = re.compile(r"""["']([a-z][A-Za-z0-9]*\.[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)["']""")      # a key held, asked for later
 
 
 def source_hash(value):
@@ -171,8 +172,9 @@ def write_from(path, sources):
 
 
 def key_uses():
-    """every key the code asks for, and the starts of the keys it puts together, by pill ("bar" too)"""
-    used, starts = {}, {}
+    """every key the code asks for, the starts of the keys it puts together, and the keys it only
+    names (a quoted "pill.key" held for later: a ternary, a property, a table), by pill ("bar" too)"""
+    used, starts, named = {}, {}, {}
     engines = {os.path.join(ROOT, p) for p in ("elements/L.qml", "elements/scripts/lang.py", "devtools/lang-check.py")}
     for path in code_files():
         if path in engines:                 # (their L.t(…) / tr(…) are examples)
@@ -186,14 +188,17 @@ def key_uses():
             for k in rx.findall(src):
                 ns, key = k.split(".", 1)
                 starts.setdefault(ns, set()).add(key)
-    return used, starts
+        for k in KEY_NAMED.findall(src):
+            ns, key = k.split(".", 1)
+            named.setdefault(ns, set()).add(key)
+    return used, starts, named
 
 
 def check_keys(only, confirm):
     """The keyed text of each pill and the bar: what the code asks for is in en.json, what en.json
     has is asked for, every language has it all, and was translated from the English there now
     ("from": the hashes; --confirm writes them for what's translated, after a look). True: a fault."""
-    used, starts = key_uses()
+    used, starts, named = key_uses()
     folders = {"bar": Path(LANG_DIR)} | {p.parent.parent.name: p.parent for p in sorted(Path(ROOT, "pills").glob("*/languages/en.json"))}
     fault = False
     for ns in sorted(set(used) | set(starts)):
@@ -213,7 +218,8 @@ def check_keys(only, confirm):
         asked = used.get(ns, set())
         put_together = starts.get(ns, set())
         lacking = sorted(asked - set(en))
-        unused = sorted(k for k in en if k not in asked and not any(k.startswith(s) for s in put_together))
+        unused = sorted(k for k in en if k not in asked and k not in named.get(ns, set())
+                        and not any(k.startswith(s) for s in put_together))
         if lacking:
             print(f"{where}/en.json lacks what the code asks for: " + ", ".join(f"{ns}.{k}" for k in lacking))
             fault = True

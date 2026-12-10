@@ -40,7 +40,7 @@ Singleton {
     property int nextId: 1
     property var pending: ({})
     function request(cmd, args, cb) {
-        if (!sock.connected) { cb?.(false, root.hasAccount ? L.t("the mail process isn't running") : L.t("Mail isn't set up yet. In a terminal: %1", "python3 ~/.config/quickshell/ostrobar/pills/mail/scripts/setup.py")); return }
+        if (!sock.connected) { cb?.(false, root.hasAccount ? L.t("mail.the_mail_process_isn_t_running") : L.t("mail.mail_isn_t_set_up_yet", { py: "python3 ~/.config/quickshell/ostrobar/pills/mail/scripts/setup.py" })); return }
         const id = nextId++;
         if (cb) pending[id] = cb;
         send(Object.assign({ id: id, cmd: cmd }, args ?? {}));
@@ -152,7 +152,7 @@ Singleton {
         onTriggered: {
             if (sock.connected || !root.hasAccount) return;
             if (root.tries % 8 === 0) root.startDaemon();   // exits by itself if one already runs
-            if (++root.tries > 40) { root.state = "error"; root.error = L.t("the mail process stopped (%1)", "socket") }
+            if (++root.tries > 40) { root.state = "error"; root.error = L.t("mail.the_mail_process_stopped", { socket: "socket" }) }
             sock.connected = false;
             sock.connected = true;
         }
@@ -207,7 +207,7 @@ Singleton {
         if (open && !link) { open.activate(); return }
         Quickshell.execDetached(client === "aerc"
             ? (link && open ? ["aerc", link]        // (a running aerc takes the link and opens it itself)
-                            : [Quickshell.shellPath("elements/scripts/terminal.sh"), "--class", "ostrobar-mail", "--title", L.t("Mail"), "--", "aerc"].concat(link ? [link] : []))
+                            : [Quickshell.shellPath("elements/scripts/terminal.sh"), "--class", "ostrobar-mail", "--title", L.t("mail.mail"), "--", "aerc"].concat(link ? [link] : []))
             : client.split(/\s+/).concat(link ? [link] : []));
     }
 
@@ -221,12 +221,12 @@ Singleton {
     // what it keeps about you, forgotten with ⚙ → Privacy → Forget everything (elements/Privacy.qml)
     // its own new-mail notifications (mail.py's, desktop entry "ostrobar-mail"): the envelope shows them,
     // so the bell leaves them out while it's on a bar (an extra: config "extras": { "mail.notices": true })
-    QtObject { Component.onCompleted: Share.accept("mail.notices", { types: [], label: () => L.t("Mail"), icon: "mail", view: true,
+    QtObject { Component.onCompleted: Share.accept("mail.notices", { types: [], label: () => L.t("mail.mail"), icon: "mail", view: true,
                                                                      claims: note => note.entry === "ostrobar-mail" }) }
     // "Send to → Mail": a new mail with it (a place, a link, text, an event) as its text; in the envelope's
     // own mail while it's on a bar, else in the client (an extra: config "extras": { "mail.compose": true })
-    QtObject { Component.onCompleted: Share.accept("mail.compose", { types: ["geo", "text/plain", "text/uri-list", "text/calendar"], label: () => L.t("Mail"), icon: "mail",
+    QtObject { Component.onCompleted: Share.accept("mail.compose", { types: ["geo", "text/plain", "text/uri-list", "text/calendar"], label: () => L.t("mail.mail"), icon: "mail",
                                                                      receive: p => { const t = Share.asText(p); if (!t) return null; root.compose({ subject: t.title, body: t.text }); return "" } }) }
-    QtObject { Component.onCompleted: Privacy.keeps("mail", () => L.t("the addresses learned from your mail, the pictures from it kept for a while"), () => { root.request("forget", {}, () => root.loadContacts()); root.contacts = [] }) }
+    QtObject { Component.onCompleted: Privacy.keeps("mail", () => L.t("mail.the_addresses_learned_from_your_mail"), () => { root.request("forget", {}, () => root.loadContacts()); root.contacts = [] }) }
 
 }

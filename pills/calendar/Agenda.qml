@@ -114,7 +114,7 @@ Singleton {
     readonly property string defaultCalendar: Config.settingsOf("calendar").defaultCalendar ?? ""    // (read here: the same without the pill)
     readonly property var ledger: Share.ledger("calendar-share.json")
     Component.onCompleted: {
-        Share.accept("calendar.add", { types: ["text/calendar"], label: () => L.t("Calendar"), icon: "calendar",
+        Share.accept("calendar.add", { types: ["text/calendar"], label: () => L.t("calendar.calendar"), icon: "calendar",
             receive: p => root.receiveEvent(p), state: id => root.shareState(id), withdraw: id => root.shareWithdraw(id),
             answers: { "events": (q, reply) => root.eventsBetween(q, reply) } });
     }
@@ -197,12 +197,12 @@ Singleton {
         if (before) queueDelete(before.split("|")[0]);
         ledger.remember(p.id, e.uid + "|" + e.end);
         const s = new Date(e.start), en = new Date(e.end);
-        queueEvent({ calendar: defaultCalendar, uid: e.uid, title: e.title || L.t("(no title)"), date: s, location: e.location,
+        queueEvent({ calendar: defaultCalendar, uid: e.uid, title: e.title || L.t("calendar.no_title"), date: s, location: e.location,
                      start: e.allDay ? "" : L.hhmm(e.start), end: e.allDay ? "" : L.hhmm(e.end > e.start ? e.end : e.start),
                      alarm: e.alarm === null ? undefined : Math.max(0, e.alarm) },
                    null, err => Quickshell.execDetached(["notify-send", "-a", "ostrobar", "-i", "x-office-calendar",
-                                                         L.t("Not added to the calendar"), Share.plain(e.title + ": " + err)]));
-        return L.t("In the calendar");
+                                                         L.t("calendar.not_added_to_the_calendar"), Share.plain(e.title + ": " + err)]));
+        return L.t("calendar.in_the_calendar");
     }
     // ───── an event's place: its location text as a place on the map (elements/scripts/places.py,
     // searched near the bar's location), asked only when an event is opened, a day's cache there ─────
@@ -275,7 +275,7 @@ Singleton {
             id: eventOut
             onStreamFinished: {
                 let j;
-                try { j = JSON.parse(eventOut.text) } catch (e) { j = { ok: false, error: L.t("couldn't save the event") } }
+                try { j = JSON.parse(eventOut.text) } catch (e) { j = { ok: false, error: L.t("calendar.couldn_t_save_the_event") } }
                 if (j.ok) { if (j.uid) eventProc.job.done?.(j.uid); root.loadedRange = "" }
                 else eventProc.job.failed?.(j.error ?? "");
             }
@@ -301,7 +301,7 @@ Singleton {
             onStreamFinished: {
                 root.deleting = false;
                 let r;
-                try { r = JSON.parse(delOut.text) } catch (e) { r = { ok: false, error: L.t("couldn't delete the event") } }
+                try { r = JSON.parse(delOut.text) } catch (e) { r = { ok: false, error: L.t("calendar.couldn_t_delete_the_event") } }
                 root.loadedRange = "";
                 if (r.ok) root.eventDeleted(); else root.deleteError = r.error;
             }
@@ -316,7 +316,7 @@ Singleton {
             onStreamFinished: {
                 root.adding = false;
                 let r;
-                try { r = JSON.parse(addOut.text) } catch (e) { r = { ok: false, error: L.t("couldn't save the event") } }
+                try { r = JSON.parse(addOut.text) } catch (e) { r = { ok: false, error: L.t("calendar.couldn_t_save_the_event") } }
                 if (r.ok) {
                     root.loadedRange = "";            // force a reload so it shows up right away
                     root.eventAdded();
@@ -350,6 +350,6 @@ Singleton {
         onExited: root.startPending()
     }
     // what it keeps about you, forgotten with ⚙ → Privacy → Forget everything (elements/Privacy.qml)
-    QtObject { Component.onCompleted: Privacy.keeps("calendar", () => L.t("the events' places found while the bar runs"), () => { root.places = {} }) }
+    QtObject { Component.onCompleted: Privacy.keeps("calendar", () => L.t("calendar.the_events_places_found_while_the"), () => { root.places = {} }) }
 
 }

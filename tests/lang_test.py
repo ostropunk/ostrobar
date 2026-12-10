@@ -51,20 +51,20 @@ with tempfile.TemporaryDirectory() as tmp:
         f"import sys; sys.path.insert(0, {str(HERE / 'elements/scripts')!r})\n"
         "from lang import tr, n\n"
         "print(tr('Mail')); print(tr('Hello pill')); print(tr('1 update')); print(tr('Not translated %1', 'x'))\n"
-        "print(n({'one': '%1 minute', 'other': '%1 minutes'}, 2.5))\n")
+        "print(n({'one': '%1 picture', 'other': '%1 pictures'}, 2.5))\n")
     got = run(["python3", "-I", str(pill / "pill.py")], dict(base, OSTROBAR_LANG="sv")).stdout.splitlines()
     check("a pill's own word wins", got[:1] == ["Brev"], got)
     check("a pill's own word that the bar lacks", got[1:2] == ["Hej pill"], got)
     check("the bar's word where the pill has none", got[2:3] == ["1 uppdatering"], got)
     check("English where none has it", got[3:4] == ["Not translated x"], got)
-    check("n: forms and decimal mark", got[4:5] == ["2,5 minuter"], got)
+    check("n: forms and decimal mark", got[4:5] == ["2,5 bilder"], got)
 
     # a Python pill (ostrobar.Pill) the same way
     (pill / "p2.py").write_text(
         f"import sys; sys.path.insert(0, {str(HERE / 'elements/scripts')!r})\n"
-        "import ostrobar\np = ostrobar.Pill()\nprint(p.t('Mail')); print(p.n({'one': '%1 minute', 'other': '%1 minutes'}, 1))\n")
+        "import ostrobar\np = ostrobar.Pill()\nprint(p.t('Mail')); print(p.n({'one': '%1 picture', 'other': '%1 pictures'}, 1))\n")
     got = run(["python3", "-I", str(pill / "p2.py")], dict(base, OSTROBAR_LANG="sv")).stdout.splitlines()
-    check("Pill.t / Pill.n through lang.py", got == ["Brev", "1 minut"], got)
+    check("Pill.t / Pill.n through lang.py", got == ["Brev", "1 bild"], got)
 
     # the language as the user's config says when nothing passes one (and English if it's no file)
     (tmp / "config/ostrobar").mkdir(parents=True)

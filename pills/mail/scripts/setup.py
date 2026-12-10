@@ -32,13 +32,13 @@ SERVICE = "ostrobar-mail"
 # Providers whose servers are known: domain → (imap host, smtp url form, note)
 PROVIDERS = {
     ("gmail.com", "googlemail.com"): ("imap.gmail.com", "smtps://{u}@smtp.gmail.com:465",
-        tr("Gmail wants an app password (myaccount.google.com/apppasswords; needs 2-step verification).")),
+        tr("mail.gmail_wants_an_app_password_myaccount")),
     ("fastmail.com", "fastmail.fm"): ("imap.fastmail.com", "smtps://{u}@smtp.fastmail.com:465",
-        tr("Fastmail wants an app password (Settings → Privacy & Security → Integrations).")),
+        tr("mail.fastmail_wants_an_app_password_settings")),
     ("icloud.com", "me.com", "mac.com"): ("imap.mail.me.com", "smtp://{u}@smtp.mail.me.com:587",
-        tr("iCloud wants an app-specific password (account.apple.com → Sign-In and Security).")),
+        tr("mail.icloud_wants_an_app_specific_password")),
     ("outlook.com", "hotmail.com", "live.com", "msn.com"): (None, None,
-        tr("Microsoft's own mail no longer takes passwords over IMAP (only OAuth), which the mail pill doesn't do.")),
+        tr("mail.microsoft_s_own_mail_no_longer")),
 }
 
 
@@ -55,24 +55,24 @@ def read_account():
 
 
 def new_account(dry):
-    print("\n" + tr("No account in ~/.config/aerc/accounts.conf yet (aerc is the mail client the pill opens; the pill"))
-    print(tr("reads its account from there). A new one:"))
-    addr = answer("  " + tr("Your email address"))
+    print("\n" + tr("mail.no_account_in_config_aerc_accounts"))
+    print(tr("mail.reads_its_account_from_there_a"))
+    addr = answer("  " + tr("mail.your_email_address"))
     if "@" not in addr:
-        print("  " + tr("That's not an address; nothing written."))
+        print("  " + tr("mail.that_s_not_an_address_nothing"))
         return None
-    name = answer("  " + tr("Your name, as others see it"))
+    name = answer("  " + tr("mail.your_name_as_others_see_it"))
     domain = addr.rsplit("@", 1)[1].lower()
     imap, smtp, note = next((v for k, v in PROVIDERS.items() if domain in k), (f"imap.{domain}", "smtps://{u}@smtp." + domain + ":465", ""))
     if note:
         print(f"  {note}")
     if imap is None:
         return None
-    user = answer("  " + tr("The login name"), addr)
-    imap = answer("  " + tr("The IMAP server (port 993, TLS)"), imap)
-    smtp = answer("  " + tr("Sending (smtps://…:465 for TLS, smtp://…:587 for STARTTLS)"), smtp.format(u=quote(user, safe="")))
+    user = answer("  " + tr("mail.the_login_name"), addr)
+    imap = answer("  " + tr("mail.the_imap_server_port_993_tls"), imap)
+    smtp = answer("  " + tr("mail.sending_smtps_465_for_tls_smtp"), smtp.format(u=quote(user, safe="")))
     lookup = f"secret-tool lookup service {SERVICE} account {user}"
-    text = (f"\n[{answer('  ' + tr('A name for the account'), domain.split('.')[0].capitalize())}]\n"
+    text = (f"\n[{answer('  ' + tr("mail.a_name_for_the_account"), domain.split('.')[0].capitalize())}]\n"
             f"source            = imaps://{quote(user, safe='')}@{imap}:993\n"
             f"source-cred-cmd   = {lookup}\n"
             f"outgoing          = {smtp}\n"
@@ -80,10 +80,10 @@ def new_account(dry):
             f"default           = INBOX\n"
             f"from              = {f'{name} <{addr}>' if name else addr}\n"
             f"cache-headers     = true\n")
-    print("\n" + tr("Into %1:", ACCOUNTS) + text)
+    print("\n" + tr("mail.into", accounts=ACCOUNTS) + text)
     if dry:
-        print(tr("(dry run: not written)"))
-    elif ask(tr("Add it to %1?", ACCOUNTS.name) if ACCOUNTS.exists() else tr("Make %1 with it?", ACCOUNTS.name)):
+        print(tr("mail.dry_run_not_written"))
+    elif ask(tr("mail.add_it_to", name=ACCOUNTS.name) if ACCOUNTS.exists() else tr("mail.make_with_it", name=ACCOUNTS.name)):
         ACCOUNTS.parent.mkdir(parents=True, exist_ok=True)
         fd = os.open(ACCOUNTS, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)   # aerc wants it private
         with os.fdopen(fd, "a") as f:
@@ -112,7 +112,7 @@ def status():
     acct = read_account()
     if not acct or not shutil.which("secret-tool") or not stored(acct["user"]):
         return None
-    return tr("%1, its password in the Secret Service", acct['from'] or acct['user'])
+    return tr("mail.its_password_in_the_secret_service", account=acct['from'] or acct['user'])
 
 
 def main():
@@ -122,23 +122,23 @@ def main():
     opts = ap.parse_args()
     if opts.status:
         line = status()
-        print(line or tr("not set up yet"))
+        print(line or tr("mail.not_set_up_yet"))
         return 0 if line else 1
     dry = opts.dry_run
-    print(tr("Mail: the account and its password."))
+    print(tr("mail.mail_the_account_and_its_password"))
 
     if not needs.secret_service():
-        print(tr("No Secret Service is running, so there's nowhere to keep the password. One of:"))
-        print("  " + tr("KeePassXC: Tools → Settings → Secret Service Integration, on; then in the database's"))
-        print("    " + tr("settings, Secret Service Integration: the group to share (it must stay unlocked)"))
-        print("  " + tr("GNOME Keyring: pacman -S gnome-keyring (it starts when asked)"))
-        print(tr("Then run this again. Without it the pill uses the account's own password command."))
+        print(tr("mail.no_secret_service_is_running_so"))
+        print("  " + tr("mail.keepassxc_tools_settings_secret_service_integration"))
+        print("    " + tr("mail.settings_secret_service_integration_the_group"))
+        print("  " + tr("mail.gnome_keyring_pacman_s_gnome_keyring"))
+        print(tr("mail.then_run_this_again_without_it"))
         return 1
 
     acct = read_account()
     if acct:
-        print("\n" + tr("The account (from %1, [%2]): %3", ACCOUNTS, acct['name'], acct['from'] or acct['user']))
-        print("  " + tr("receiving %1, sending %2", acct['imap'], acct['smtp']))
+        print("\n" + tr("mail.the_account_from", accounts=ACCOUNTS, name=acct['name'], address=acct['from'] or acct['user']))
+        print("  " + tr("mail.receiving_sending", imap=acct['imap'], smtp=acct['smtp']))
     else:
         acct = new_account(dry)
         if not acct:
@@ -149,38 +149,38 @@ def main():
         ok, why = login_ok(acct, have)
         have = None
         if ok:
-            print("\n" + tr("A password for %1 is in the Secret Service already, and it works.", acct['user']))
-            if not ask(tr("Keep it?")):
+            print("\n" + tr("mail.a_password_for_is_in_the", user=acct['user']))
+            if not ask(tr("mail.keep_it")):
                 ok = False
         else:
-            print("\n" + tr("The stored password for %1 didn't work (%2).", acct['user'], why))
+            print("\n" + tr("mail.the_stored_password_for_didn_t", user=acct['user'], why=why))
         if ok:
             return 0
     else:
-        print("\n" + tr("No password for %1 in the Secret Service yet.", acct['user']))
+        print("\n" + tr("mail.no_password_for_in_the_secret", user=acct['user']))
 
     if dry:
-        print(tr("(dry run: no password asked for or stored)"))
+        print(tr("mail.dry_run_no_password_asked_for"))
         return 0
     for _ in range(3):
         try:
-            password = getpass.getpass(tr("The password for %1 (not shown; Enter to stop): ", acct['user']))
+            password = getpass.getpass(tr("mail.the_password_for_not_shown_enter", user=acct['user']))
         except EOFError:
             password = ""
         if not password:
             return 1
         ok, why = login_ok(acct, password)
         if not ok:
-            print("  " + tr("The server said no: %1", why))
+            print("  " + tr("mail.the_server_said_no", why=why))
             continue
         r = subprocess.run(["secret-tool", "store", f"--label=Mail {acct['user']} (ostrobar)", "service", SERVICE,
                             "account", acct["user"]], input=password, text=True)
         password = None
         if r.returncode == 0:
-            print(tr("Stored in the Secret Service. The mail pill picks it up by itself (or restart the bar:"))
-            print(tr("commands/restart.sh)."))
+            print(tr("mail.stored_in_the_secret_service_the"))
+            print(tr("mail.commands_restart_sh"))
             return 0
-        print(tr("The Secret Service didn't take it (is it unlocked?)."))
+        print(tr("mail.the_secret_service_didn_t_take"))
         return 1
     return 1
 

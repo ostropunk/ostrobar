@@ -15,7 +15,7 @@ import qs.pills.calendar
 // each day in full ("torsdag 26 november 2026, idag, 2 händelser").
 CardPill {
     id: root
-    accessibleName: L.t("Calendar")      // for screen readers
+    accessibleName: L.t("calendar.calendar")      // for screen readers
     accessibleValue: L.cap(loc.toString(clock.date, "dddd d MMMM yyyy"))   // not "2026-11-26" read as numbers
     readonly property var loc: L.locale     // follows the bar language (L.qml)
 
@@ -65,8 +65,8 @@ CardPill {
     }
     readonly property var skyIcons: ({ clear: "weatherClear", partly: "weatherPartlyCloudy", cloudy: "weatherCloudy", fog: "weatherFog",
                                        rain: "weatherRain", sleet: "weatherSleet", snow: "weatherSnow", thunder: "weatherThunder" })
-    readonly property var skyWords: ({ clear: L.t("clear"), partly: L.t("partly cloudy"), cloudy: L.t("cloudy"), fog: L.t("fog"),
-                                       rain: L.t("rain"), sleet: L.t("sleet"), snow: L.t("snow"), thunder: L.t("thunder") })
+    readonly property var skyWords: ({ clear: L.t("calendar.clear"), partly: L.t("calendar.partly_cloudy"), cloudy: L.t("calendar.cloudy"), fog: L.t("calendar.fog"),
+                                       rain: L.t("calendar.rain"), sleet: L.t("calendar.sleet"), snow: L.t("calendar.snow"), thunder: L.t("calendar.thunder") })
     // a day's weather and sun: { text (icons), spoken }; "" each when there's nothing to say
     function sky(day) {
         const w = skyDays[Agenda.key(day)], sun = Location.sunTimes(day);
@@ -74,11 +74,11 @@ CardPill {
         const parts = [], spoken = [];
         if (w) {
             parts.push(`${Theme.icon(skyIcons[w.condition] ?? "weatherCloudy")} ${t(w.max)} / ${t(w.min)}`);
-            spoken.push(L.t("%1, %2 to %3", skyWords[w.condition] ?? "", t(w.min), t(w.max)));
+            spoken.push(L.t("calendar.to", { condition: skyWords[w.condition] ?? "", low: t(w.min), high: t(w.max) }));
         }
         if (isFinite(sun.rise) && isFinite(sun.set)) {
             parts.push(`${Theme.icon("sunrise")} ${DateTime.time(sun.rise)}  ${Theme.icon("sunset")} ${DateTime.time(sun.set)}`);
-            spoken.push(L.t("sunrise %1, sunset %2", DateTime.time(sun.rise), DateTime.time(sun.set)));
+            spoken.push(L.t("calendar.sunrise_sunset", { sunrise: DateTime.time(sun.rise), sunset: DateTime.time(sun.set) }));
         }
         return { text: parts.join("  ·  "), spoken: spoken.join(", ") };
     }
@@ -110,7 +110,7 @@ CardPill {
     // leave in time: how you go from home to an event's place ("transit", "walk", "bike", "car"): asked
     // of whoever answers "leave-by" (Share.ask: the map, departures)
     property string travelBy: "transit"
-    readonly property var travelWords: ({ transit: L.t("by public transport"), walk: L.t("on foot"), bike: L.t("by bike"), car: L.t("by car") })
+    readonly property var travelWords: ({ transit: L.t("calendar.by_public_transport"), walk: L.t("calendar.on_foot"), bike: L.t("calendar.by_bike"), car: L.t("calendar.by_car") })
     readonly property var travelIcons: ({ transit: "bus", walk: "walk", bike: "bike", car: "car" })
     property string editingUid: ""           // the form changes this event (else it makes a new one)
     // ev: an event to edit (the form filled in from it), else a new one on the selected day
@@ -154,9 +154,9 @@ CardPill {
     // why it can't be changed here ("" if it can)
     function cantChange(ev) {
         if (!ev) return "-";
-        if (ev.repeats) return L.t("A repeating event: change it in your calendar app");
-        if (!Agenda.writableCalendars.some(c => c.name === ev.cal)) return L.t("This calendar is read-only");
-        if (ev.startDate !== ev.endDate && (ev.allDay || ev.endTime > ev.startTime)) return L.t("Over several days: change it in your calendar app");
+        if (ev.repeats) return L.t("calendar.a_repeating_event_change_it_in");
+        if (!Agenda.writableCalendars.some(c => c.name === ev.cal)) return L.t("calendar.this_calendar_is_read_only");
+        if (ev.startDate !== ev.endDate && (ev.allDay || ev.endTime > ev.startTime)) return L.t("calendar.over_several_days_change_it_in");
         return "";
     }
     function editEvent(ev) {
@@ -170,7 +170,7 @@ CardPill {
         if (why) { say(why); return }
         openDetails(ev, lastEventRow);
         confirmDelete = true;
-        say(L.t("Delete this event?") + " " + ev.title);
+        say(L.t("calendar.delete_this_event") + " " + ev.title);
     }
     // the event a key acts on: the open one, else the one the keyboard is on in the agenda
     function eventAtHand() { return openEvent ?? window?.navItem?.calEvent ?? null }
@@ -180,17 +180,17 @@ CardPill {
         if (!ev) return "";
         const k = ev.startDate;
         const when = L.cap(loc.toString(dateOf(k), "dddd d MMMM")) + ", "
-                   + (ev.allDay ? L.t("all day") : ev.startTime + "–" + ev.endTime);
-        return [ev.title, when, ev.location, ev.cal, ev.repeats ? L.t("repeats") : "", plain(ev.description).slice(0, 400)]
+                   + (ev.allDay ? L.t("calendar.all_day") : ev.startTime + "–" + ev.endTime);
+        return [ev.title, when, ev.location, ev.cal, ev.repeats ? L.t("calendar.repeats") : "", plain(ev.description).slice(0, 400)]
                .filter(t => t).join(". ");
     }
     function plain(s) { return String(s ?? "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").trim() }
     // the keys, for ? (shown, and said)
     readonly property var keyList: [
-        ["← →", L.t("a day")], ["↑ ↓", L.t("a week")], ["Home End", L.t("the week's first / last day")],
-        ["PgUp PgDn  p n", L.t("a month (in week view a week)")], ["t", L.t("today")], ["d  w", L.t("day / week view")],
-        ["c", L.t("new event")], ["Enter", L.t("open the event")], ["e", L.t("edit the event")],
-        ["Delete", L.t("delete the event")], ["Esc", L.t("back")], ["?", L.t("these keys")]]
+        ["← →", L.t("calendar.a_day")], ["↑ ↓", L.t("calendar.a_week")], ["Home End", L.t("calendar.the_week_s_first_last_day")],
+        ["PgUp PgDn  p n", L.t("calendar.a_month_in_week_view_a")], ["t", L.t("calendar.today")], ["d  w", L.t("calendar.day_week_view")],
+        ["c", L.t("calendar.new_event")], ["Enter", L.t("calendar.open_the_event")], ["e", L.t("calendar.edit_the_event")],
+        ["Delete", L.t("calendar.delete_the_event")], ["Esc", L.t("calendar.back")], ["?", L.t("calendar.these_keys")]]
     // the keyboard navigation (Bar.qml): Esc steps back inside the card first
     function navBack() {
         if (showKeys) { showKeys = false; return true }
@@ -217,7 +217,7 @@ CardPill {
     Connections {
         target: Agenda
         function onEventAdded() { root.closeEventForm(); root.closeDetails(); root.loadRange(true) }
-        function onEventDeleted() { root.closeDetails(); root.loadRange(true); root.say(L.t("Deleted")) }
+        function onEventDeleted() { root.closeDetails(); root.loadRange(true); root.say(L.t("calendar.deleted")) }
     }
     // the week's first day and week numbers: config.json's "dateTime", or this pill's own
     readonly property int weekStart: DateTime.weekStart(dateTime)
@@ -272,10 +272,10 @@ CardPill {
     function daySpoken(d) {
         const evs = Agenda.eventsOn(d), k = Agenda.key(d);
         const parts = [L.cap(loc.toString(d, "dddd d MMMM yyyy"))];
-        if (Agenda.sameDay(d, clock.date)) parts.push(L.t("today"));
-        if (!evs.length) parts.push(L.t("Nothing planned"));
+        if (Agenda.sameDay(d, clock.date)) parts.push(L.t("calendar.today"));
+        if (!evs.length) parts.push(L.t("calendar.nothing_planned"));
         for (const e of evs)
-            parts.push(e.holiday ? e.title : `${e.allDay ? L.t("all day") : e.startDate === k ? e.startTime : "…"} ${e.title}`);
+            parts.push(e.holiday ? e.title : `${e.allDay ? L.t("calendar.all_day") : e.startDate === k ? e.startTime : "…"} ${e.title}`);
         return parts.join(", ");
     }
     function loadRange(force) {
@@ -315,13 +315,13 @@ CardPill {
         const month = () => L.cap(root.loc.standaloneMonthName(root.viewMonth, Locale.LongFormat)) + " " + root.viewYear;
         if (t === "?") {
             root.showKeys = !root.showKeys;
-            if (root.showKeys) root.say(L.t("Keyboard shortcuts") + ". " + root.keyList.map(p => p[0] + ": " + p[1]).join(". "));
+            if (root.showKeys) root.say(L.t("calendar.keyboard_shortcuts") + ". " + root.keyList.map(p => p[0] + ": " + p[1]).join(". "));
         }
         else if (t === "c") { if (Agenda.writableCalendars.length) { root.closeDetails(); root.openEventForm() } }
         else if (t === "e") { if (ev) root.editEvent(ev) }
         else if (e.key === Qt.Key_Delete || e.key === Qt.Key_Backspace) { if (ev) root.askDelete(ev) }
-        else if (t === "d") { root.weekView = false; root.say(L.t("Day")) }
-        else if (t === "w") { root.selectWeek(root.weekOf(root.selected)); root.say(L.t("Week")) }
+        else if (t === "d") { root.weekView = false; root.say(L.t("calendar.day")) }
+        else if (t === "w") { root.selectWeek(root.weekOf(root.selected)); root.say(L.t("calendar.week")) }
         else if (t === "n" || t === "p") {
             const s = t === "n" ? 1 : -1;
             if (root.weekView) { root.selectDay(Agenda.addDays(root.weekOf(root.selected), 7 * s)); root.selectWeek(root.selected); root.say(root.daySpoken(root.selected)) }
@@ -357,7 +357,7 @@ CardPill {
                 anchors.centerIn: parent
                 spacing: Theme.space(1.5)
                 Text {
-                    text: L.t("Keyboard shortcuts")
+                    text: L.t("calendar.keyboard_shortcuts")
                     color: Theme.text
                     font.family: Theme.font; font.pixelSize: Theme.fs("title"); font.bold: true
                 }
@@ -386,7 +386,7 @@ CardPill {
             // a screen reader: the month, and what it does (not every number on the card)
             readonly property bool a11ySpeaks: true
             Accessible.role: Accessible.Button
-            Accessible.name: L.cap(root.loc.standaloneMonthName(root.viewMonth, Locale.LongFormat)) + " " + root.viewYear + ", " + L.t("Open the full calendar")
+            Accessible.name: L.cap(root.loc.standaloneMonthName(root.viewMonth, Locale.LongFormat)) + " " + root.viewYear + ", " + L.t("calendar.open_the_full_calendar")
             Accessible.ignored: !enabled
             readonly property Item navUseGoesTo: grid     // Enter: on to the days (the selected one, today)
         }
@@ -436,9 +436,9 @@ CardPill {
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: Theme.space(1)
-                            IconButton { hint: L.t("Previous month"); icon: Theme.icon("chevronLeft"); size: Theme.px(28); iconSize: Theme.px(11); onClicked: root.shiftMonth(-1) }
-                            Chip { text: L.t("Today"); toggles: false; anchors.verticalCenter: parent.verticalCenter; onClicked: root.goToday() }
-                            IconButton { hint: L.t("Next month"); icon: Theme.icon("chevronRight"); size: Theme.px(28); iconSize: Theme.px(11); onClicked: root.shiftMonth(1) }
+                            IconButton { hint: L.t("calendar.previous_month"); icon: Theme.icon("chevronLeft"); size: Theme.px(28); iconSize: Theme.px(11); onClicked: root.shiftMonth(-1) }
+                            Chip { text: L.t("calendar.today_2"); toggles: false; anchors.verticalCenter: parent.verticalCenter; onClicked: root.goToday() }
+                            IconButton { hint: L.t("calendar.next_month"); icon: Theme.icon("chevronRight"); size: Theme.px(28); iconSize: Theme.px(11); onClicked: root.shiftMonth(1) }
                         }
                     }
 
@@ -475,7 +475,7 @@ CardPill {
                                 width: grid.wkW; height: Theme.px(22)
                                 visible: root.weekNumbers
                                 horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                                text: L.t("wk"); color: Theme.textFaint
+                                text: L.t("calendar.wk"); color: Theme.textFaint
                                 font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
                             }
                             Repeater {
@@ -513,7 +513,7 @@ CardPill {
                                     Text {   // the week number (click → week agenda)
                                         readonly property bool a11ySpeaks: true
                                         Accessible.role: Accessible.Button
-                                        Accessible.name: L.t("Week %1", text)
+                                        Accessible.name: L.t("calendar.week_2", { week: text })
                                         Accessible.ignored: !visible
                                         width: grid.wkW; height: parent.height
                                         visible: root.weekNumbers
@@ -645,9 +645,9 @@ CardPill {
                         anchors.verticalCenter: dayWeek.verticalCenter
                         width: parent.width - dayWeek.width - Theme.px(8)
                         elide: Text.ElideRight
-                        text: root.addingEvent ? L.t(root.editingUid ? "Edit event · %1" : "New event · %1", root.loc.toString(root.selected, "ddd d MMM"))
+                        text: root.addingEvent ? L.t(root.editingUid ? "calendar.edit_event" : "calendar.new_event", { day: root.loc.toString(root.selected, "ddd d MMM") })
                             : root.weekView
-                            ? (root.weekNumbers ? L.t("Week %1", DateTime.weekNumber(agendaPane.weekStart, root.dateTime)) + "  ·  " : "")
+                            ? (root.weekNumbers ? L.t("calendar.week_2", { week: DateTime.weekNumber(agendaPane.weekStart, root.dateTime) }) + "  ·  " : "")
                               + `${agendaPane.weekStart.getDate()} ${root.loc.monthName(agendaPane.weekStart.getMonth(), Locale.ShortFormat)} – `
                               + `${Agenda.addDays(agendaPane.weekStart, 6).getDate()} ${root.loc.monthName(Agenda.addDays(agendaPane.weekStart, 6).getMonth(), Locale.ShortFormat)}`
                             : L.cap(root.loc.toString(root.selected, "dddd d MMMM"))
@@ -660,14 +660,14 @@ CardPill {
                         spacing: Theme.space(1)
                         Chip { toggles: false;   // new event on the selected day
                             text: root.addingEvent ? Theme.icon("close") : "+"
-                            accessibleName: root.addingEvent ? L.t("Cancel") : L.t("New event")
+                            accessibleName: root.addingEvent ? L.t("calendar.cancel") : L.t("calendar.new_event_2")
                             selected: root.addingEvent
                             padding: Theme.space(3)
                             visible: Agenda.writableCalendars.length > 0
                             onClicked: root.addingEvent ? root.closeEventForm() : root.openEventForm()
                         }
-                        Chip { text: L.t("Day");  selected: !root.weekView; onClicked: root.weekView = false }
-                        Chip { text: L.t("Week"); selected: root.weekView;  onClicked: root.weekView = true }
+                        Chip { text: L.t("calendar.day");  selected: !root.weekView; onClicked: root.weekView = false }
+                        Chip { text: L.t("calendar.week"); selected: root.weekView;  onClicked: root.weekView = true }
                     }
 
                     // ───── an event in full (covers the agenda list): Enter / a click on it ─────
@@ -747,8 +747,8 @@ CardPill {
                                     width: parent.width
                                     wrapMode: Text.WordWrap
                                     text: !eventView.ev ? "" : L.cap(root.loc.toString(root.dateOf(eventView.ev.startDate), "dddd d MMMM yyyy"))
-                                          + "  ·  " + (eventView.ev.allDay ? L.t("all day") : eventView.ev.startTime + "–" + eventView.ev.endTime)
-                                          + (eventView.ev.repeats ? "  ·  " + Theme.icon("repeat") + " " + L.t("repeats") : "")
+                                          + "  ·  " + (eventView.ev.allDay ? L.t("calendar.all_day") : eventView.ev.startTime + "–" + eventView.ev.endTime)
+                                          + (eventView.ev.repeats ? "  ·  " + Theme.icon("repeat") + " " + L.t("calendar.repeats") : "")
                                     color: Theme.textSoft
                                     font.family: Theme.font; font.pixelSize: Theme.fs("body")
                                 }
@@ -762,8 +762,8 @@ CardPill {
                                         width: parent.width
                                         wrapMode: Text.WordWrap
                                         text: eventView.ev?.location ? Theme.icon("location") + "  " + eventView.ev.location
-                                              + (eventView.placeState === "…" ? "  ·  " + L.t("finding the place…")
-                                                 : eventView.placeState === false ? "  ·  " + L.t("not found on the map") : "") : ""
+                                              + (eventView.placeState === "…" ? "  ·  " + L.t("calendar.finding_the_place")
+                                                 : eventView.placeState === false ? "  ·  " + L.t("calendar.not_found_on_the_map") : "") : ""
                                         color: Theme.textSoft
                                         font.family: Theme.font; font.pixelSize: Theme.fs("body")
                                     }
@@ -775,9 +775,7 @@ CardPill {
                                         width: evCol.width
                                         wrapMode: Text.WordWrap
                                         text: Theme.icon(root.travelIcons[modelData.mode] ?? "walk") + "  "
-                                              + L.t("Leave home at %1 (%2 %3)", DateTime.time(modelData.leave),
-                                                    L.n({ one: "%1 minute", other: "%1 minutes" }, Math.max(1, Math.round(modelData.duration / 60))),
-                                                    root.travelWords[modelData.mode] ?? "")
+                                              + L.t("calendar.leave_home_at", { time: DateTime.time(modelData.leave), minutes: L.t("calendar.minutes", { count: Math.max(1, Math.round(modelData.duration / 60)) }), mode: root.travelWords[modelData.mode] ?? "" })
                                               + (modelData.label ? ", " + modelData.label : "")
                                         color: Theme.textSoft
                                         font.family: Theme.font; font.pixelSize: Theme.fs("body")
@@ -788,15 +786,15 @@ CardPill {
                                     visible: eventView.leaveQ !== "" && eventView.ways.length === 0 && text !== ""
                                     wrapMode: Text.WordWrap
                                     text: Theme.icon(root.travelIcons[root.travelBy] ?? "walk") + "  "
-                                          + (eventView.finding ? L.t("finding the way from home…")
-                                             : Share.answers(eventView.leaveQ).length ? L.t("no way there in time from home") : "")
+                                          + (eventView.finding ? L.t("calendar.finding_the_way_from_home")
+                                             : Share.answers(eventView.leaveQ).length ? L.t("calendar.no_way_there_in_time_from") : "")
                                     color: Theme.textSoft
                                     font.family: Theme.font; font.pixelSize: Theme.fs("body")
                                 }
                                 SendTo {   // a reminder when it's time to leave (the latest way): an alarm, the phone
                                     from: "calendar"
                                     width: parent.width
-                                    label: L.t("Reminder then")
+                                    label: L.t("calendar.reminder_then")
                                     except: "calendar.add"
                                     parcel: eventView.ways.length ? root.eventParcel(eventView.ev, (eventView.start - eventView.ways[0].leave) / 60000, "leave") : null
                                     onSent: (receipt, to) => eventView.noteSent(receipt, to)
@@ -804,14 +802,14 @@ CardPill {
                                 SendTo {   // the place: to the map, a trip there, the phone
                                     from: "calendar"
                                     width: parent.width
-                                    label: L.t("Place to")
+                                    label: L.t("calendar.place_to")
                                     parcel: eventView.place ? Share.geo(eventView.place.lat, eventView.place.lon, eventView.place.name) : null
                                 }
                                 SendTo {   // the event: an alarm before it, onto the phone (not back into the calendar)
                                     from: "calendar"
                                     id: eventSend
                                     width: parent.width
-                                    label: L.t("Event to")
+                                    label: L.t("calendar.event_to")
                                     except: "calendar.add"
                                     parcel: eventView.visible ? root.eventParcel(eventView.ev) : null
                                     onSent: (receipt, to) => eventView.noteSent(receipt, to)
@@ -820,7 +818,7 @@ CardPill {
                                     width: parent.width
                                     visible: eventView.sentTo.length > 0
                                     wrapMode: Text.WordWrap
-                                    text: Theme.icon("check") + "  " + L.t("Sent to %1", eventView.sentTo.join(", "))
+                                    text: Theme.icon("check") + "  " + L.t("calendar.sent_to", { sent_to: eventView.sentTo.join(", ") })
                                     color: Theme.textDim
                                     font.family: Theme.font; font.pixelSize: Theme.fs("small")
                                 }
@@ -855,7 +853,7 @@ CardPill {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: parent.width - btnRow.width - Theme.space(2)
                                 elide: Text.ElideRight
-                                text: Agenda.deleting ? L.t("deleting…") : Agenda.deleteError || (eventView.why !== "-" ? eventView.why : "")
+                                text: Agenda.deleting ? L.t("calendar.deleting") : Agenda.deleteError || (eventView.why !== "-" ? eventView.why : "")
                                 color: Agenda.deleteError ? Theme.error : Theme.textDim
                                 font.family: Theme.font; font.pixelSize: Theme.fs("small")
                             }
@@ -866,17 +864,17 @@ CardPill {
                                 spacing: Theme.space(1)
                                 visible: !root.confirmDelete
                                 Chip {
-                                    text: L.t("Back"); toggles: false
+                                    text: L.t("calendar.back_2"); toggles: false
                                     onClicked: root.closeDetails()
                                     readonly property Item navUseGoesTo: root.lastEventRow ?? agendaList
                                 }
                                 Chip {
-                                    text: L.t("Edit"); toggles: false
+                                    text: L.t("calendar.edit"); toggles: false
                                     visible: eventView.why === ""
                                     onClicked: root.editEvent(eventView.ev)
                                 }
                                 Chip {
-                                    text: L.t("Delete"); toggles: false
+                                    text: L.t("calendar.delete"); toggles: false
                                     visible: eventView.why === "" && !Agenda.deleting
                                     onClicked: root.askDelete(eventView.ev)
                                     readonly property Item navUseGoesTo: confirmRow
@@ -890,17 +888,17 @@ CardPill {
                                 visible: root.confirmDelete
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    text: L.t("Delete this event?")
+                                    text: L.t("calendar.delete_this_event")
                                     color: Theme.text
                                     font.family: Theme.font; font.pixelSize: Theme.fs("body"); font.bold: true
                                 }
                                 Chip {
-                                    text: L.t("Keep"); toggles: false
+                                    text: L.t("calendar.keep"); toggles: false
                                     onClicked: root.confirmDelete = false
                                     readonly property Item navUseGoesTo: evCol
                                 }
                                 Chip {
-                                    text: L.t("Delete"); toggles: false
+                                    text: L.t("calendar.delete"); toggles: false
                                     accent: Theme.error
                                     selected: true
                                     onClicked: { root.confirmDelete = false; Agenda.deleteEvent(eventView.ev.uid) }
@@ -957,7 +955,7 @@ CardPill {
                         component TimeBox: Rectangle {
                             id: tbox
                             property int minutes: 0
-                            property string spoken          // for screen readers: "Starts %1" / "Ends %1"
+                            property string spoken          // for screen readers: calendar.starts_at / calendar.ends_at
                             signal nudged(int delta)
                             width: tRow.implicitWidth + Theme.px(16); height: Theme.px(32); radius: Theme.px(8)
                             color: Theme.bgRaised
@@ -969,7 +967,7 @@ CardPill {
                                     function navAdjust(d) { tbox.nudged(d * 60) }   // ←/→ with the keyboard (Bar.qml)
                                     readonly property bool a11ySpeaks: true
                                     Accessible.role: Accessible.SpinBox
-                                    Accessible.name: L.t(tbox.spoken, root.hhmm(tbox.minutes)) + ", " + L.t("hours")
+                                    Accessible.name: L.t(tbox.spoken, { time: root.hhmm(tbox.minutes) }) + ", " + L.t("calendar.hours")
                                     Accessible.ignored: !visible
                                     text: String(Math.floor(tbox.minutes / 60)).padStart(2, "0")
                                     color: hW.containsMouse ? Theme.accent : Theme.text
@@ -981,7 +979,7 @@ CardPill {
                                     function navAdjust(d) { tbox.nudged(d * 5) }
                                     readonly property bool a11ySpeaks: true
                                     Accessible.role: Accessible.SpinBox
-                                    Accessible.name: L.t(tbox.spoken, root.hhmm(tbox.minutes)) + ", " + L.t("minutes")
+                                    Accessible.name: L.t(tbox.spoken, { time: root.hhmm(tbox.minutes) }) + ", " + L.t("calendar.minutes_2")
                                     Accessible.ignored: !visible
                                     text: String(tbox.minutes % 60).padStart(2, "0")
                                     color: mW.containsMouse ? Theme.accent : Theme.text
@@ -995,7 +993,7 @@ CardPill {
                             id: titleField
                             y: 0
                             width: parent.width
-                            placeholder: L.t("Title")
+                            placeholder: L.t("calendar.title")
                             onAccepted: root.submitEvent()
                         }
 
@@ -1005,14 +1003,14 @@ CardPill {
                             spacing: Theme.space(2)
                             Chip {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: L.t("all day")
+                                text: L.t("calendar.all_day")
                                 selected: root.evAllDay
                                 onClicked: root.evAllDay = !root.evAllDay
                             }
                             TimeBox {
                                 visible: !root.evAllDay
                                 minutes: root.evStart
-                                spoken: "Starts %1"
+                                spoken: "calendar.starts_at"
                                 onNudged: delta => root.shiftEventStart(delta)
                             }
                             Text {
@@ -1024,13 +1022,13 @@ CardPill {
                             TimeBox {
                                 visible: !root.evAllDay
                                 minutes: root.evEnd
-                                spoken: "Ends %1"
+                                spoken: "calendar.ends_at"
                                 onNudged: delta => root.evEnd = ((root.evEnd + delta) % 1440 + 1440) % 1440
                             }
                             Text {
                                 visible: !root.evAllDay
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: L.t("scroll, or ←/→")
+                                text: L.t("calendar.scroll_or")
                                 color: Theme.textFaint
                                 font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
                             }
@@ -1061,7 +1059,7 @@ CardPill {
                             id: locationField
                             y: calFlow.y + calFlow.height + Theme.px(10)
                             width: parent.width
-                            placeholder: L.t("Location (optional)")
+                            placeholder: L.t("calendar.location_optional")
                             onAccepted: root.submitEvent()
                         }
 
@@ -1071,17 +1069,17 @@ CardPill {
                             spacing: Theme.space(2)
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: Agenda.adding ? L.t("saving…") : Agenda.addError
+                                text: Agenda.adding ? L.t("calendar.saving") : Agenda.addError
                                 color: Agenda.adding ? Theme.textDim : Theme.error
                                 font.family: Theme.font; font.pixelSize: Theme.fs("small")
                             }
                             Chip {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: L.t("cancel")
+                                text: L.t("calendar.cancel_2")
                                 toggles: false
                                 onClicked: root.closeEventForm()
                             }
-                            IconButton { hint: L.t("Save");
+                            IconButton { hint: L.t("calendar.save");
                                 icon: Theme.icon("check")
                                 primary: titleField.text.trim() !== ""
                                 fg: Theme.textFaint
@@ -1102,8 +1100,8 @@ CardPill {
                         font.family: Theme.font; font.pixelSize: Theme.fs("body")
                         lineHeight: 1.25
                         text: Agenda.status === "nokhal"
-                            ? L.t("khal isn't installed:") + "<br><br><font color='" + Theme.accent + "'>sudo pacman -S khal vdirsyncer</font>"
-                            : Agenda.status === "error" ? L.t("Couldn't read the calendars from khal.") + "<br>" + L.t("Try %1 in a terminal.", "<font color='" + Theme.accent + "'>khal list</font>")
+                            ? L.t("calendar.khal_isn_t_installed") + "<br><br><font color='" + Theme.accent + "'>sudo pacman -S khal vdirsyncer</font>"
+                            : Agenda.status === "error" ? L.t("calendar.couldn_t_read_the_calendars_from") + "<br>" + L.t("calendar.try_in_a_terminal", { font: "<font color='" + Theme.accent + "'>khal list</font>" })
                             : ""
                     }
 
@@ -1189,13 +1187,13 @@ CardPill {
                                 y: Theme.px(20)
                                 width: parent.width
                                 horizontalAlignment: Text.AlignHCenter
-                                text: L.t("Nothing planned") + "  " + Theme.icon("moon")
+                                text: L.t("calendar.nothing_planned") + "  " + Theme.icon("moon")
                                 // the keyboard stops here, a screen reader says it
                                 readonly property bool navStop: visible
                                 function navOwnKey(k) { return k === Qt.Key_Left ? grid : false }
                                 readonly property bool a11ySpeaks: true
                                 Accessible.role: Accessible.StaticText
-                                Accessible.name: L.t("Nothing planned")
+                                Accessible.name: L.t("calendar.nothing_planned")
                                 Accessible.ignored: !visible
                                 color: Theme.textFaint
                                 font.family: Theme.font; font.pixelSize: Theme.fs("medium")
@@ -1233,7 +1231,7 @@ CardPill {
                                     text: {
                                         const e = item.ev;
                                         if (!e) return "";
-                                        if (e.allDay) return L.t("all day");
+                                        if (e.allDay) return L.t("calendar.all_day");
                                         const s = e.startDate === item.dayKey ? e.startTime : "…";
                                         const t = e.endDate === item.dayKey ? e.endTime : "…";
                                         return s + "–" + t;
@@ -1265,7 +1263,7 @@ CardPill {
                         anchors.bottom: parent.bottom
                         visible: Agenda.status === "ok" && Agenda.errors.length > 0
                         width: parent.width; elide: Text.ElideRight
-                        text: Theme.icon("warning") + "  " + L.t("couldn't load: %1", Agenda.errors.join(", "))
+                        text: Theme.icon("warning") + "  " + L.t("calendar.couldn_t_load", { errors: Agenda.errors.join(", ") })
                         color: Theme.orange
                         font.family: Theme.font; font.pixelSize: Theme.fs("small")
                     }

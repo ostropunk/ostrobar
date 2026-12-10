@@ -154,7 +154,7 @@ Singleton {
     function tripToPlace(parcel) {
         const p = Share.place(parcel.data);
         if (!p) return null;
-        const name = p.label || parcel.label || L.t("the place");
+        const name = p.label || parcel.label || L.t("departures.the_place");
         const o = Location.outward(p.lat, p.lon);      // (your home only to ~200 m with config "roundHome")
         const dest = { name: name, tripId: Share.geo(o.lat, o.lon, name).data };
         if (hasStop) planTrip(dest); else placeWaiting = dest;
@@ -164,12 +164,12 @@ Singleton {
     onHasStopChanged: if (hasStop && placeWaiting) { planTrip(placeWaiting); placeWaiting = null }
     // a journey as GPX (Share.gpx): its legs' lines, named and timed, for the map to show
     function tripParcel(j) {
-        return Share.gpx({ name: L.t("Trip to %1", tripDest?.name ?? ""),
+        return Share.gpx({ name: L.t("departures.trip_to", { trip_dest: tripDest?.name ?? "" }),
                            legs: j.legs.map(l => ({ walk: l.walk, line: l.line, mode: l.mode, from: l.from, to: l.to,
                                                     start: l.dep, end: l.arr, shape: l.shape ?? [] })) });
     }
     // (view: it opens the pill on the trip, so only while the pill is on a bar; leave-by answers either way)
-    Component.onCompleted: Share.accept("departures.trip", { types: ["geo"], label: () => L.t("Plan a trip"), icon: "tram", view: true,
+    Component.onCompleted: Share.accept("departures.trip", { types: ["geo"], label: () => L.t("departures.plan_a_trip"), icon: "tram", view: true,
         receive: parcel => root.tripToPlace(parcel),
         answers: { "leave-by": (q, reply) => root.leaveBy(q, reply) } })
 
@@ -198,7 +198,7 @@ Singleton {
                     const d = JSON.parse(leaveOut.text);
                     const j = (d.journeys ?? []).find(x => x.best) ?? null;
                     o = !Array.isArray(d.journeys) ? null : !j ? [] : [{ mode: "transit", leave: root.leaveAt(j.dep), duration: Math.round((j.arr - root.leaveAt(j.dep)) / 1000),
-                                  label: L.t("from %1", stop) }];
+                                  label: L.t("departures.from", { stop: stop }) }];
                 } catch (e) {}
                 reply(o);
                 destroy();
@@ -238,7 +238,7 @@ Singleton {
     // like the boards: "Nu", "7 min", or the clock time when it's far off
     function countdown(ms) {
         const s = (ms - now) / 1000;
-        if (s < 60) return L.t("Now");
+        if (s < 60) return L.t("departures.now");
         const m = Math.floor(s / 60);
         return m >= 60 ? DateTime.time(ms) : m + " min";
     }
@@ -397,7 +397,7 @@ Singleton {
                 root.journeys = j.journeys;
                 root.tripFetched = Date.now();
                 if (!j.journeys.length)
-                    root.tripError = j.mode === "arr" ? L.t("No trip arrives in time") : L.t("No trips found");
+                    root.tripError = j.mode === "arr" ? L.t("departures.no_trip_arrives_in_time") : L.t("departures.no_trips_found");
             }
         }
     }
@@ -478,10 +478,10 @@ Singleton {
         for (const r of due) {
             const left = Math.round((r.depart - now) / 60000);
             Quickshell.execDetached(["notify-send", "-u", "critical", "-a", "ostrobar", "-i", "mark-location-symbolic",
-                                     L.t("Time to go"), L.t("%1 leaves %2", r.label, DateTime.time(r.depart)) + (left > 0 ? " " + L.t("(in %1 min)", left) : "")]);
+                                     L.t("departures.time_to_go"), L.t("departures.leaves", { label: r.label, time: DateTime.time(r.depart) }) + (left > 0 ? " " + L.t("departures.in_min", { left: left }) : "")]);
         }
     }
     // what it keeps about you, forgotten with ⚙ → Privacy → Forget everything (elements/Privacy.qml)
-    QtObject { Component.onCompleted: Privacy.keeps("departures", () => L.t("the trips you planned last"), () => { cfg.recent = [] }) }
+    QtObject { Component.onCompleted: Privacy.keeps("departures", () => L.t("departures.the_trips_you_planned_last"), () => { cfg.recent = [] }) }
 
 }

@@ -44,12 +44,12 @@ ISO = {"dateformat": "%Y-%m-%d", "longdateformat": "%Y-%m-%d",
        "datetimeformat": "%Y-%m-%d %H:%M", "longdatetimeformat": "%Y-%m-%d %H:%M", "timeformat": "%H:%M"}
 # CalDAV servers that are known: name → (address, a note)
 CALDAV = [
-    ("Nextcloud", "https://<your server>/remote.php/dav/", tr("your Nextcloud's address")),
-    ("Fastmail", "https://caldav.fastmail.com/", tr("an app password (Settings → Privacy & Security → Integrations)")),
-    ("iCloud", "https://caldav.icloud.com/", tr("an app-specific password (account.apple.com → Sign-In and Security)")),
+    ("Nextcloud", "https://<your server>/remote.php/dav/", tr("calendar.your_nextcloud_s_address")),
+    ("Fastmail", "https://caldav.fastmail.com/", tr("calendar.an_app_password_settings_privacy_security")),
+    ("iCloud", "https://caldav.icloud.com/", tr("calendar.an_app_specific_password_account_apple")),
     ("mailbox.org", "https://dav.mailbox.org/", ""),
     ("Posteo", "https://posteo.de:8443/", ""),
-    (tr("another"), "", tr("the CalDAV address your provider gives")),
+    (tr("calendar.another"), "", tr("calendar.the_caldav_address_your_provider_gives")),
 ]
 
 KHAL_NEW = f"""# khal: the calendars the ostrobar calendar pill shows (made by its setup)
@@ -77,15 +77,15 @@ def write(path, text, dry, mode=0o644):
     for line in text.rstrip("\n").splitlines():
         print("  " + line)
     if dry:
-        print(tr("(dry run: not written)"))
+        print(tr("calendar.dry_run_not_written"))
         return True
-    if not ask(tr("Update %1 (a copy of it is kept)?", path.name) if path.exists() else tr("Make %1?", path.name)):
+    if not ask(tr("calendar.update_a_copy_of_it_is", name=path.name) if path.exists() else tr("calendar.make", name=path.name)):
         return False
     if path.exists():
         STATE.mkdir(parents=True, exist_ok=True)
         backup = STATE / f"{path.parent.name}-{path.name}-{dt.datetime.now():%Y%m%d-%H%M%S}"
         backup.write_text(path.read_text())
-        print("  " + tr("(the old one is in %1)", backup))
+        print("  " + tr("calendar.the_old_one_is_in", backup=backup))
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w") as f:
         f.write(text)
@@ -96,15 +96,15 @@ def write(path, text, dry, mode=0o644):
 # ───────── 1. khal ─────────
 def khal_config(dry):
     if not KHAL.exists():
-        print("\n" + tr("khal has no config yet: one that reads every calendar in ~/.local/share/calendars."))
+        print("\n" + tr("calendar.khal_has_no_config_yet_one"))
         return write(KHAL, KHAL_NEW, dry)
     text = KHAL.read_text()
     have = {k: (re.search(rf"^\s*{k}\s*=\s*(.+?)\s*$", text, re.M) or [None, None])[1] for k in ("dateformat", "longdateformat")}
     if all(v == "%Y-%m-%d" for v in have.values()):
-        print("\n" + tr("khal's config (%1): dates as YYYY-MM-DD, as the pill needs.", KHAL))
+        print("\n" + tr("calendar.khal_s_config_dates_as_yyyy", khal=KHAL))
         return True
-    print("\n" + tr("khal's config (%1) writes dates as %2; the calendar pill", KHAL, have['dateformat'] or tr("your language does")))
-    print(tr("hands khal dates as YYYY-MM-DD, so it needs that format (only the date format changes)."))
+    print("\n" + tr("calendar.khal_s_config_writes_dates_as", khal=KHAL, dateformat=have['dateformat'] or tr("calendar.your_language_does")))
+    print(tr("calendar.hands_khal_dates_as_yyyy_mm"))
     new = text
     for k, v in ISO.items():
         if re.search(rf"^\s*{k}\s*=", new, re.M):
@@ -155,33 +155,33 @@ fileext = ".ics"
 
 def setup_caldav(dry):
     if not needs.secret_service():
-        print("\n" + tr("No Secret Service is running, so there's nowhere to keep the password. One of:"))
-        print("  " + tr("KeePassXC: Tools → Settings → Secret Service Integration, on (and the group shared)"))
-        print("  " + tr("GNOME Keyring: pacman -S gnome-keyring (it starts when asked)"))
-        print(tr("Then run this again."))
+        print("\n" + tr("calendar.no_secret_service_is_running_so"))
+        print("  " + tr("calendar.keepassxc_tools_settings_secret_service_integration"))
+        print("  " + tr("calendar.gnome_keyring_pacman_s_gnome_keyring"))
+        print(tr("calendar.then_run_this_again"))
         return False
-    print("\n" + tr("Which server?"))
+    print("\n" + tr("calendar.which_server"))
     for i, (name, url, note) in enumerate(CALDAV, 1):
         print(f"  {i}  {name}" + (f"  ({note})" if note else ""))
-    a = answer(tr("A number"))
+    a = answer(tr("calendar.a_number"))
     if not (a.isdigit() and 1 <= int(a) <= len(CALDAV)):
         return False
     name, url, note = CALDAV[int(a) - 1]
     if "<" in url or not url:
-        url = answer(tr("The address, like %1", url) if url else tr("The address"))
+        url = answer(tr("calendar.the_address_like", url=url) if url else tr("calendar.the_address"))
     else:
-        url = answer(tr("The address"), url)
-    user = answer(tr("Your user name (often your email address)"))
+        url = answer(tr("calendar.the_address"), url)
+    user = answer(tr("calendar.your_user_name_often_your_email"))
     if not url.startswith("https://") or not user:
-        print("  " + tr("An https:// address and a user name are needed."))
+        print("  " + tr("calendar.an_https_address_and_a_user"))
         return False
     if dry:
-        print(tr("(dry run: no password asked for or stored)"))
+        print(tr("calendar.dry_run_no_password_asked_for"))
         password = None
     else:
         for _ in range(3):
             try:
-                password = getpass.getpass(tr("The password (not shown; Enter to stop): "))
+                password = getpass.getpass(tr("calendar.the_password_not_shown_enter_to"))
             except EOFError:
                 password = ""
             if not password:
@@ -189,7 +189,7 @@ def setup_caldav(dry):
             ok, why = caldav_ok(url, user, password)
             if ok:
                 break
-            print("  " + tr("That didn't work: %1", why))
+            print("  " + tr("calendar.that_didn_t_work", why=why))
             password = None
         if not password:
             return False
@@ -197,39 +197,39 @@ def setup_caldav(dry):
                            input=password, text=True)
         password = None
         if r.returncode != 0:
-            print("  " + tr("The Secret Service didn't take it (is it unlocked?)."))
+            print("  " + tr("calendar.the_secret_service_didn_t_take"))
             return False
-        print("  " + tr("It works, and the password is in the Secret Service."))
+        print("  " + tr("calendar.it_works_and_the_password_is"))
     remote = (f'type = "caldav"\nurl = "{url}"\nusername = "{user}"\n'
               f'password.fetch = ["command", "secret-tool", "lookup", "service", "{SERVICE}", "account", "{user}"]\n')
     return write(VDIR, vdir_text(remote), dry, 0o600)
 
 
 def setup_google(dry):
-    print("\n" + tr("Google wants every app that reads your calendar to have an OAuth client of its own, made by you"))
-    print(tr("(free, a few minutes):"))
-    print("  1. " + tr("console.cloud.google.com → a new project (any name)"))
-    print("  2. " + tr("APIs & Services → Library → \"Google Calendar API\" → Enable"))
-    print("  3. " + tr("OAuth consent screen: External; add your own Google address as a test user"))
-    print("  4. " + tr("Credentials → Create credentials → OAuth client ID → Desktop app"))
-    print("  5. " + tr("Copy its client ID and client secret: they're asked for below"))
-    print(tr("vdirsyncer then opens Google in your browser once, where you allow it to read your calendars."))
+    print("\n" + tr("calendar.google_wants_every_app_that_reads"))
+    print(tr("calendar.free_a_few_minutes"))
+    print("  1. " + tr("calendar.console_cloud_google_com_a_new"))
+    print("  2. " + tr("calendar.apis_services_library_google_calendar_api"))
+    print("  3. " + tr("calendar.oauth_consent_screen_external_add_your"))
+    print("  4. " + tr("calendar.credentials_create_credentials_oauth_client_id"))
+    print("  5. " + tr("calendar.copy_its_client_id_and_client"))
+    print(tr("calendar.vdirsyncer_then_opens_google_in_your"))
     if shutil.which("pacman") and subprocess.run(["pacman", "-T", "python-aiohttp-oauthlib"], capture_output=True).returncode != 0:
-        print("\n" + tr("vdirsyncer needs python-aiohttp-oauthlib for Google:"))
+        print("\n" + tr("calendar.vdirsyncer_needs_python_aiohttp_oauthlib_for"))
         if not run(["sudo", "pacman", "-S", "--needed", "python-aiohttp-oauthlib"], dry):
             return False
     if not needs.secret_service():
-        print("\n" + tr("No Secret Service is running to keep the client secret in (KeePassXC's Secret Service"))
-        print(tr("Integration, or GNOME Keyring). Then run this again."))
+        print("\n" + tr("calendar.no_secret_service_is_running_to"))
+        print(tr("calendar.integration_or_gnome_keyring_then_run"))
         return False
-    client_id = answer("\n" + tr("The client ID"))
+    client_id = answer("\n" + tr("calendar.the_client_id"))
     if not client_id:
         return False
     if dry:
-        print(tr("(dry run: no secret asked for or stored)"))
+        print(tr("calendar.dry_run_no_secret_asked_for"))
     else:
         try:
-            secret = getpass.getpass(tr("The client secret (not shown): "))
+            secret = getpass.getpass(tr("calendar.the_client_secret_not_shown"))
         except EOFError:
             secret = ""
         if not secret:
@@ -238,7 +238,7 @@ def setup_google(dry):
                            input=secret, text=True)
         secret = None
         if r.returncode != 0:
-            print("  " + tr("The Secret Service didn't take it (is it unlocked?)."))
+            print("  " + tr("calendar.the_secret_service_didn_t_take"))
             return False
     remote = (f'type = "google_calendar"\ntoken_file = "~/.local/share/vdirsyncer/google-token"\n'
               f'client_id = "{client_id}"\n'
@@ -247,11 +247,11 @@ def setup_google(dry):
 
 
 def setup_local(dry):
-    name = answer("\n" + tr("A name for your calendar"), tr("Personal"))
+    name = answer("\n" + tr("calendar.a_name_for_your_calendar"), tr("calendar.personal"))
     folder = CALENDARS / re.sub(r"[^\w-]+", "-", name.lower()).strip("-")
-    print("\n" + tr("A calendar folder: %1 (khal and the pill keep its events there; nothing is synced).", folder))
+    print("\n" + tr("calendar.a_calendar_folder_khal_and_the", folder=folder))
     if dry:
-        print(tr("(dry run: not made)"))
+        print(tr("calendar.dry_run_not_made"))
         return True
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "displayname").write_text(name)
@@ -262,13 +262,13 @@ def setup_local(dry):
 def sources(dry):
     if VDIR.exists():
         pairs = re.findall(r"^\[pair\s+(\S+?)\]", VDIR.read_text(), re.M)
-        print("\n" + tr("vdirsyncer is set up already (%1: %2); it's left as it is.", VDIR, ', '.join(pairs) or tr("no pairs?")))
+        print("\n" + tr("calendar.vdirsyncer_is_set_up_already_it", vdir=VDIR, pairs=', '.join(pairs) or tr("calendar.no_pairs")))
         return "vdir"
-    print("\n" + tr("Where do your calendars come from?"))
-    print("  1  " + tr("an online calendar over CalDAV (Nextcloud, Fastmail, iCloud, mailbox.org, Posteo, …)"))
+    print("\n" + tr("calendar.where_do_your_calendars_come_from"))
+    print("  1  " + tr("calendar.an_online_calendar_over_caldav_nextcloud"))
     print("  2  Google Calendar")
-    print("  3  " + tr("only this computer (no syncing)"))
-    a = answer(tr("A number (Enter = stop here)"))
+    print("  3  " + tr("calendar.only_this_computer_no_syncing"))
+    a = answer(tr("calendar.a_number_enter_stop_here"))
     if a == "1":
         return "vdir-new" if setup_caldav(dry) else None
     if a == "2":
@@ -281,19 +281,19 @@ def sources(dry):
 # ───────── 3. syncing ─────────
 def syncing(kind, dry):
     if kind == "vdir-new":
-        print("\n" + tr("The first sync: vdirsyncer finds your calendars (Google: it opens your browser once), then fetches them."))
-        if not dry and not ask(tr("Sync now?")):
-            print("  " + tr("Later:  %1", "vdirsyncer discover && vdirsyncer metasync && vdirsyncer sync"))
+        print("\n" + tr("calendar.the_first_sync_vdirsyncer_finds_your"))
+        if not dry and not ask(tr("calendar.sync_now")):
+            print("  " + tr("calendar.later", discover="vdirsyncer discover && vdirsyncer metasync && vdirsyncer sync"))
             return
         for cmd in (["vdirsyncer", "discover"], ["vdirsyncer", "metasync"], ["vdirsyncer", "sync"]):
             if not run(cmd, dry):
-                print("  " + tr("That didn't work; the message above says why. Run this again once it's fixed."))
+                print("  " + tr("calendar.that_didn_t_work_the_message"))
                 return
     if kind in ("vdir", "vdir-new"):
         enabled = subprocess.run(["systemctl", "--user", "is-enabled", "vdirsyncer.timer"], capture_output=True, text=True).stdout.strip()
         if enabled == "enabled":
-            print("\n" + tr("vdirsyncer.timer syncs every 15 minutes."))
-        elif dry or ask("\n" + tr("Sync every 15 minutes from now on (vdirsyncer.timer)?")):
+            print("\n" + tr("calendar.vdirsyncer_timer_syncs_every_15_minutes"))
+        elif dry or ask("\n" + tr("calendar.sync_every_15_minutes_from_now")):
             run(["systemctl", "--user", "enable", "--now", "vdirsyncer.timer"], dry)
 
 
@@ -304,10 +304,10 @@ def check(dry):
     r = subprocess.run(["khal", "printcalendars"], capture_output=True, text=True)
     cals = [c for c in r.stdout.splitlines() if c.strip()]
     if r.returncode == 0 and cals:
-        print("\n" + (tr("khal sees 1 calendar: %1. The pill shows it.", cals[0]) if len(cals) == 1
-                      else tr("khal sees %1 calendars: %2. The pill shows them.", len(cals), ', '.join(cals))))
+        print("\n" + (tr("calendar.khal_sees_1_calendar_the_pill", cals=cals[0]) if len(cals) == 1
+                      else tr("calendar.khal_sees_calendars_the_pill_shows", count=len(cals), calendars=', '.join(cals))))
     else:
-        print("\n" + (tr("khal sees no calendars yet: %1.", r.stderr.strip()[:200]) if r.stderr.strip() else tr("khal sees no calendars yet.")))
+        print("\n" + (tr("calendar.khal_sees_no_calendars_yet", strip=r.stderr.strip()[:200]) if r.stderr.strip() else tr("calendar.khal_sees_no_calendars_yet_2")))
 
 
 def status():
@@ -317,10 +317,10 @@ def status():
     cals = [d.name for d in CALENDARS.iterdir() if d.is_dir()] if CALENDARS.is_dir() else []
     if VDIR.exists():
         pairs = re.findall(r"^\[pair\s+(\S+?)\]", VDIR.read_text(), re.M)
-        return tr("khal and vdirsyncer (%1)", ', '.join(pairs) or tr("no pairs"))
+        return tr("calendar.khal_and_vdirsyncer", pairs=', '.join(pairs) or tr("calendar.no_pairs_2"))
     if not cals:
         return None
-    return tr("khal, 1 calendar on this computer") if len(cals) == 1 else tr("khal, %1 calendars on this computer", len(cals))
+    return tr("calendar.khal_1_calendar_on_this_computer") if len(cals) == 1 else tr("calendar.khal_calendars_on_this_computer", count=len(cals))
 
 
 def main():
@@ -330,18 +330,18 @@ def main():
     opts = ap.parse_args()
     if opts.status:
         line = status()
-        print(line or tr("not set up yet"))
+        print(line or tr("calendar.not_set_up_yet"))
         return 0 if line else 1
     dry = opts.dry_run
-    print(tr("Calendar: your calendars, synced by vdirsyncer and read by khal."))
+    print(tr("calendar.calendar_your_calendars_synced_by_vdirsyncer"))
     if not shutil.which("khal"):
-        print(tr("khal isn't installed: pacman -S khal vdirsyncer python-icalendar, then run this again."))
+        print(tr("calendar.khal_isn_t_installed_pacman_s"))
         return 1
     if not khal_config(dry):
         return 1
     kind = sources(dry)
     if kind is None:
-        print(tr("Nothing more set up; run this again whenever you like."))
+        print(tr("calendar.nothing_more_set_up_run_this"))
         return 0
     syncing(kind, dry)
     check(dry)

@@ -92,7 +92,7 @@
    "defaultCalendar",
    "travelBy"
   ],
-  "kB": 150,
+  "kB": 370,
   "setup": "scripts/setup.py",
   "service": {
    "backends": [
@@ -125,7 +125,7 @@
    "streamBitrate",
    "videoFolder"
   ],
-  "kB": 70,
+  "kB": 180,
   "setup": "scripts/setup.py",
   "service": {
    "backends": [
@@ -195,7 +195,7 @@
    "provider",
    "stop"
   ],
-  "kB": 140,
+  "kB": 260,
   "setup": "scripts/setup.py",
   "service": {
    "backends": [
@@ -262,7 +262,7 @@
   "settings": [
    "client"
   ],
-  "kB": 140,
+  "kB": 290,
   "setup": "scripts/setup.py",
   "service": {
    "backends": [

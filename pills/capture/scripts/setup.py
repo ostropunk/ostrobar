@@ -29,8 +29,8 @@ from lang import answer, ask, tr  # noqa: E402  (the bar's language, elements/sc
 SECRET = ["service", "ostrobar-stream", "account", "default"]
 # where to find the address and key, for the services most people stream to
 SERVICES = {
-    "twitch": ("rtmp://live.twitch.tv/app/", tr("Twitch: Creator Dashboard → Settings → Stream: the primary stream key")),
-    "youtube": ("rtmp://a.rtmp.youtube.com/live2/", tr("YouTube: Studio → Go live → Stream: the stream key")),
+    "twitch": ("rtmp://live.twitch.tv/app/", tr("capture.twitch_creator_dashboard_settings_stream_the")),
+    "youtube": ("rtmp://a.rtmp.youtube.com/live2/", tr("capture.youtube_studio_go_live_stream_the")),
 }
 
 
@@ -57,53 +57,53 @@ def main():
     opts = ap.parse_args()
     have = stored()
     if opts.status:
-        print(tr("streams to %1", server(have)) if have else tr("not set up yet"))
+        print(tr("capture.streams_to", server=server(have)) if have else tr("capture.not_set_up_yet"))
         return 0 if have else 1
     if opts.forget:
         if have and not opts.dry_run:
             subprocess.run(["secret-tool", "clear", *SECRET])
-        print(tr("The streaming address is gone.") if have else tr("There was no streaming address."))
+        print(tr("capture.the_streaming_address_is_gone") if have else tr("capture.there_was_no_streaming_address"))
         return 0
 
-    print(tr("Live streaming from the capture pill: where to stream to (optional)."))
+    print(tr("capture.live_streaming_from_the_capture_pill"))
     if not needs.secret_service():
-        print(tr("No Secret Service is running, so there's nowhere to keep the stream key. One of:"))
-        print("  " + tr("KeePassXC: Tools → Settings → Secret Service Integration, on; then in the database's"))
-        print("    " + tr("settings, Secret Service Integration: the group to share (it must stay unlocked)"))
-        print("  " + tr("GNOME Keyring: pacman -S gnome-keyring (it starts when asked)"))
-        print(tr("Then run this again."))
+        print(tr("capture.no_secret_service_is_running_so"))
+        print("  " + tr("capture.keepassxc_tools_settings_secret_service_integration"))
+        print("    " + tr("capture.settings_secret_service_integration_the_group"))
+        print("  " + tr("capture.gnome_keyring_pacman_s_gnome_keyring"))
+        print(tr("capture.then_run_this_again"))
         return 1
     if have:
-        print(tr("It streams to %1 now.", server(have)))
-        if not ask(tr("Change it?"), default=False):
+        print(tr("capture.it_streams_to_now", server=server(have)))
+        if not ask(tr("capture.change_it"), default=False):
             return 0
-    elif not ask(tr("Set up streaming now?"), default=False):
-        print(tr("Later: %1", "python3 ~/.config/quickshell/ostrobar/pills/capture/scripts/setup.py"))
+    elif not ask(tr("capture.set_up_streaming_now"), default=False):
+        print(tr("capture.later", py="python3 ~/.config/quickshell/ostrobar/pills/capture/scripts/setup.py"))
         return 0
 
     print()
     for name, (_, where) in SERVICES.items():
         print("  " + where)
-    which = answer("\n" + tr("Twitch, YouTube or another (t / y / o)"), "t").lower()[:1]
+    which = answer("\n" + tr("capture.twitch_youtube_or_another_t_y"), "t").lower()[:1]
     if which in ("t", "y"):
         base = SERVICES["twitch" if which == "t" else "youtube"][0]
-        key = getpass.getpass(tr("The stream key (not shown): ")).strip()
+        key = getpass.getpass(tr("capture.the_stream_key_not_shown")).strip()
         url = base + key if key else ""
     else:
-        print(tr("The whole address, rtmp:// or rtmps://, with the key at its end."))
-        url = getpass.getpass(tr("The address (not shown): ")).strip()
+        print(tr("capture.the_whole_address_rtmp_or_rtmps"))
+        url = getpass.getpass(tr("capture.the_address_not_shown")).strip()
     if not valid(url):
-        print(tr("That isn't an RTMP address with a key (rtmp(s)://server/app/key): nothing kept."))
+        print(tr("capture.that_isn_t_an_rtmp_address"))
         return 1
     if opts.dry_run:
-        print(tr("(dry run: not kept)"))
+        print(tr("capture.dry_run_not_kept"))
         return 0
     r = subprocess.run(["secret-tool", "store", "--label=ostrobar: the stream address", *SECRET],
                        input=url, text=True, capture_output=True)
     if r.returncode != 0:
-        print(tr("The Secret Service didn't take it: %1", r.stderr.strip() or "?"))
+        print(tr("capture.the_secret_service_didn_t_take", strip=r.stderr.strip() or "?"))
         return 1
-    print(tr("Kept. The capture pill streams to %1 (Super+Alt+L, or Go live in its card).", server(url)))
+    print(tr("capture.kept_the_capture_pill_streams_to", server=server(url)))
     return 0
 
 

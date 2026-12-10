@@ -20,7 +20,7 @@ import qs.pills.mail
 // "Show pictures" (they're often trackers) or always for senders you've allowed.
 CardPill {
     id: root
-    accessibleName: L.t("Mail")      // for screen readers
+    accessibleName: L.t("mail.mail")      // for screen readers
 
     // ───────── state ─────────
     // hover: the newest unread in the box's card · click: the client in a panel under the bar
@@ -60,7 +60,7 @@ CardPill {
 
     // ───────── data ─────────
     property string folder: "INBOX"
-    readonly property var folderInfo: Mail.folders.find(f => f.name === folder) ?? { label: L.t("Inbox"), role: "inbox" }
+    readonly property var folderInfo: Mail.folders.find(f => f.name === folder) ?? { label: L.t("mail.inbox"), role: "inbox" }
     property string query: ""
     property var messages: []
     property int total: 0
@@ -155,7 +155,7 @@ CardPill {
         const uid = message.uid, i = selIndex;
         Mail.request("move", { folder: msgFolder, uids: [uid], to: to }, ok => {
             if (!ok) return;
-            say(to === "archive" ? L.t("Archived") : to === "trash" ? L.t("Deleted") : L.t("Moved"));
+            say(to === "archive" ? L.t("mail.archived") : to === "trash" ? L.t("mail.deleted") : L.t("mail.moved"));
         });
         setMessages(messages.filter(m => m.uid !== uid));
         total = Math.max(0, total - 1);
@@ -207,7 +207,7 @@ CardPill {
     function send() {
         if (sending || !full) return;
         const toField = full.toFieldItem, ccField = full.ccFieldItem, subjectField = full.subjectFieldItem, bodyEdit = full.bodyEditItem;
-        if (toField.text.trim() === "" && ccField.text.trim() === "") { composeError = L.t("Add a recipient"); return }
+        if (toField.text.trim() === "" && ccField.text.trim() === "") { composeError = L.t("mail.add_a_recipient"); return }
         sending = true; composeError = "";
         Mail.request("send", Object.assign({ to: toField.text, cc: ccField.text, subject: subjectField.text, body: bodyEdit.text,
                                              attachments: attachments.map(a => a.path) }, draftMeta), (ok, d) => {
@@ -215,7 +215,7 @@ CardPill {
             if (!ok) { composeError = d; return }
             composing = false;
             if (draftMeta.replyUid) patch(draftMeta.replyUid, { answered: true });
-            say(L.t("Sent"));
+            say(L.t("mail.sent"));
             root.takeFocus();
         });
     }
@@ -238,7 +238,7 @@ CardPill {
     function unattach(path) { attachments = attachments.filter(a => a.path !== path) }
     Process {
         id: picker
-        command: ["python3", "-I", Quickshell.shellPath("elements/scripts/pickfiles.py"), "--title", L.t("Attach files")]
+        command: ["python3", "-I", Quickshell.shellPath("elements/scripts/pickfiles.py"), "--title", L.t("mail.attach_files")]
         stdout: SplitParser {
             onRead: line => {
                 let f;
@@ -349,7 +349,7 @@ CardPill {
         const img = n => {
             const im = (images ?? [])[n];
             if (!im || !im.src) return "";
-            if (im.remote && !remoteOk) return `<span style="color:${Theme.textFaint}">[${esc(im.alt || L.t("picture"))}]</span>`;
+            if (im.remote && !remoteOk) return `<span style="color:${Theme.textFaint}">[${esc(im.alt || L.t("mail.picture"))}]</span>`;
             const w = im.w > 0 ? Math.min(im.w, maxW) : 0;
             return `<img src="${im.src.replace(/"/g, "%22")}"${w ? ` width="${w}"` : ""}>`;
         };
@@ -423,7 +423,7 @@ CardPill {
         width: root.peekWidth; height: root.peekHeight
         CardHeading {   // beside the box's tabs, centred on them
             pill: root
-            text: Mail.ready ? (Mail.unread > 0 ? L.t("Unread · %1", Mail.unread) : L.t("Inbox")) : L.t("Mail")
+            text: Mail.ready ? (Mail.unread > 0 ? L.t("mail.unread", { unread: Mail.unread }) : L.t("mail.inbox")) : L.t("mail.mail")
         }
         CardHeaderRow {   // the account, at the row's far end
             pill: root
@@ -436,11 +436,11 @@ CardPill {
             visible: !Mail.ready || Mail.unreadList.length === 0
             x: Theme.px(16); y: Theme.px(40); width: parent.width - Theme.px(32)
             wrapMode: Text.Wrap
-            text: Mail.state === "locked" ? L.t("Waiting for KeePassXC — unlock it to read mail. Click the lock to try the GPG password instead.") + (Mail.error ? "\n" + Mail.error : "")
+            text: Mail.state === "locked" ? L.t("mail.waiting_for_keepassxc_unlock_it_to") + (Mail.error ? "\n" + Mail.error : "")
                 : Mail.state === "error" ? Mail.error
-                : Mail.state === "unset" ? L.t("Mail isn't set up yet. In a terminal: %1", "python3 ~/.config/quickshell/ostrobar/pills/mail/scripts/setup.py")
-                : !Mail.ready ? L.t("Connecting…")
-                : L.t("No unread mail")
+                : Mail.state === "unset" ? L.t("mail.mail_isn_t_set_up_yet", { py: "python3 ~/.config/quickshell/ostrobar/pills/mail/scripts/setup.py" })
+                : !Mail.ready ? L.t("mail.connecting")
+                : L.t("mail.no_unread_mail")
             color: Mail.state === "error" ? Theme.error : Theme.textDim
             font.family: Theme.font; font.pixelSize: Theme.fs("small")
         }
@@ -467,7 +467,7 @@ CardPill {
                     }
                     Text {
                         x: Theme.px(10); y: Theme.px(24); width: parent.width - Theme.px(20); elide: Text.ElideRight
-                        text: parent.modelData.subject || L.t("(no subject)")
+                        text: parent.modelData.subject || L.t("mail.no_subject")
                         color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small")
                     }
                     MouseArea { id: um; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.showMessage("INBOX", parent.modelData.uid) }
@@ -476,7 +476,7 @@ CardPill {
             Text {
                 visible: Mail.unread > Mail.unreadList.length
                 x: Theme.px(10); height: Theme.px(22); verticalAlignment: Text.AlignVCenter
-                text: L.t("+%1 more — click the envelope", Mail.unread - Mail.unreadList.length)
+                text: L.t("mail.more_click_the_envelope", { count: Mail.unread - Mail.unreadList.length })
                 color: Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
             }
         }
@@ -500,7 +500,7 @@ CardPill {
         // top bar: folder name · notice · search · new · refresh
         CardHeading {
             pill: root
-            text: root.query ? L.t("Search: %1", root.query) : root.folderInfo.label
+            text: root.query ? L.t("mail.search", { query: root.query }) : root.folderInfo.label
             width: Theme.px(330)
         }
         Text {   // (on the title's row)
@@ -515,13 +515,13 @@ CardPill {
             MailField {
                 id: searchField
                 width: Theme.px(250); height: Theme.px(26)
-                placeholder: Theme.icon("search") + "  " + (Mail.gmail ? L.t("Search (Gmail syntax)") : L.t("Search"))
+                placeholder: Theme.icon("search") + "  " + (Mail.gmail ? L.t("mail.search_gmail_syntax") : L.t("mail.search_2"))
                 onAccepted: { root.search(text); root.takeFocus() }
                 onKey: e => { if (e.key === Qt.Key_Escape) { text = ""; if (root.query) root.search(""); root.takeFocus(); e.accepted = true } }
             }
-            Btn { label: Theme.icon("compose") + "  " + L.t("New"); accent: true; onClicked: root.startDraft("new") }
-            Btn { label: Theme.icon("refresh"); hint: L.t("Refresh"); onClicked: { Mail.refreshFolders(); root.loadList(true, true) } }
-            Btn { label: root.fullscreen ? Theme.icon("fullscreenExit") : Theme.icon("fullscreen"); hint: L.t("Full screen"); toggleable: true; active: root.fullscreen; onClicked: root.fullscreen = !root.fullscreen }
+            Btn { label: Theme.icon("compose") + "  " + L.t("mail.new"); accent: true; onClicked: root.startDraft("new") }
+            Btn { label: Theme.icon("refresh"); hint: L.t("mail.refresh"); onClicked: { Mail.refreshFolders(); root.loadList(true, true) } }
+            Btn { label: root.fullscreen ? Theme.icon("fullscreenExit") : Theme.icon("fullscreen"); hint: L.t("mail.full_screen"); toggleable: true; active: root.fullscreen; onClicked: root.fullscreen = !root.fullscreen }
         }
 
         readonly property int listW: root.fullscreen ? Theme.px(460) : Theme.px(344)
@@ -581,7 +581,7 @@ CardPill {
                     width: full.listW
                     spacing: Theme.space(1)
                     Repeater {
-                        model: [["all", L.t("All")], ["unread", L.t("Unread")], ["starred", L.t("Starred")], ["attachment", L.t("With attachments")]]
+                        model: [["all", L.t("mail.all")], ["unread", L.t("mail.unread_2")], ["starred", L.t("mail.starred")], ["attachment", L.t("mail.with_attachments")]]
                         Chip {
                             required property var modelData
                             height: Theme.px(22)
@@ -620,7 +620,7 @@ CardPill {
                             width: parent.width - x - dateText.width - Theme.px(16)
                             elide: Text.ElideRight
                             text: (row.modelData.answered ? Theme.icon("reply") + " " : "") + (root.folderInfo.role === "sent" || root.folderInfo.role === "drafts"
-                                  ? L.t("To: %1", root.people(row.modelData.to)) : Mail.who(row.modelData.from))
+                                  ? L.t("mail.to", { people: root.people(row.modelData.to) }) : Mail.who(row.modelData.from))
                             color: Theme.text
                             font.family: Theme.font; font.pixelSize: Theme.fs("body"); font.bold: !row.modelData.seen
                         }
@@ -635,7 +635,7 @@ CardPill {
                             x: Theme.px(18); y: Theme.px(26)
                             width: parent.width - x - Theme.px(36)
                             elide: Text.ElideRight
-                            text: row.modelData.subject || L.t("(no subject)")
+                            text: row.modelData.subject || L.t("mail.no_subject")
                             color: row.modelData.seen ? Theme.textDim : Theme.textSoft
                             font.family: Theme.font; font.pixelSize: Theme.fs("small")
                         }
@@ -654,10 +654,10 @@ CardPill {
                             anchors.centerIn: parent
                             // (not set up: said once, in the reading pane, not as an error here too)
                             visible: Mail.state !== "unset"
-                            text: root.loading ? L.t("Loading…") : root.listError ? root.listError
-                                : root.messages.length === 0 ? (root.query ? L.t("No matches") : root.filter === "unread" ? L.t("No unread mail") : root.filter === "starred" ? L.t("No starred mail")
-                                  : root.filter === "attachment" ? L.t("No mail with attachments") : L.t("Nothing here"))
-                                : root.messages.length < root.total ? "" : L.t("%1 messages", root.total)
+                            text: root.loading ? L.t("mail.loading") : root.listError ? root.listError
+                                : root.messages.length === 0 ? (root.query ? L.t("mail.no_matches") : root.filter === "unread" ? L.t("mail.no_unread_mail") : root.filter === "starred" ? L.t("mail.no_starred_mail")
+                                  : root.filter === "attachment" ? L.t("mail.no_mail_with_attachments") : L.t("mail.nothing_here"))
+                                : root.messages.length < root.total ? "" : L.t("mail.messages", { total: root.total })
                             color: root.listError ? Theme.error : Theme.textFaint
                             font.family: Theme.font; font.pixelSize: Theme.fs("small")
                         }
@@ -682,7 +682,7 @@ CardPill {
                     width: Math.min(implicitWidth, parent.width - Theme.px(48))
                     wrapMode: Text.Wrap
                     horizontalAlignment: Text.AlignHCenter
-                    text: root.msgLoading ? L.t("Loading…") : root.msgError || (Mail.ready ? L.t("Pick a message") : Mail.state === "unset" ? L.t("Mail isn't set up yet. In a terminal: %1", "python3 ~/.config/quickshell/ostrobar/pills/mail/scripts/setup.py") : Mail.error || L.t("Connecting…"))
+                    text: root.msgLoading ? L.t("mail.loading") : root.msgError || (Mail.ready ? L.t("mail.pick_a_message") : Mail.state === "unset" ? L.t("mail.mail_isn_t_set_up_yet", { py: "python3 ~/.config/quickshell/ostrobar/pills/mail/scripts/setup.py" }) : Mail.error || L.t("mail.connecting"))
                     color: root.msgError ? Theme.error : Theme.textFaint
                     font.family: Theme.font; font.pixelSize: Theme.fs("body")
                 }
@@ -698,15 +698,15 @@ CardPill {
                     readonly property bool navStop: visible && !root.msgLoading
                     readonly property bool a11ySpeaks: true
                     Accessible.role: Accessible.Heading
-                    Accessible.name: !root.message ? "" : [root.message.subject || L.t("(no subject)"),
-                        L.t("From: %1", root.message.from?.name || root.message.from?.addr || ""),
+                    Accessible.name: !root.message ? "" : [root.message.subject || L.t("mail.no_subject"),
+                        L.t("mail.from", { sender: root.message.from?.name || root.message.from?.addr || "" }),
                         Mail.when(root.message.date ?? 0, true),
-                        L.t("To: %1", root.people(root.message.to))].join(". ")
+                        L.t("mail.to", { people: root.people(root.message.to) })].join(". ")
                     Accessible.ignored: !visible
                     Text {
                         width: parent.width
                         wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
-                        text: root.message?.subject || L.t("(no subject)")
+                        text: root.message?.subject || L.t("mail.no_subject")
                         color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.px(15); font.bold: true
                     }
                     Item {
@@ -725,7 +725,7 @@ CardPill {
                     }
                     Text {
                         width: parent.width; elide: Text.ElideRight
-                        text: L.t("To: %1", root.people(root.message?.to)) + ((root.message?.cc ?? []).length ? "   " + L.t("Cc: %1", root.people(root.message.cc)) : "")
+                        text: L.t("mail.to", { people: root.people(root.message?.to) }) + ((root.message?.cc ?? []).length ? "   " + L.t("mail.cc", { people: root.people(root.message.cc) }) : "")
                         color: Theme.textDim; font.family: Theme.font; font.pixelSize: Theme.fs("small")
                     }
                     CardFlow {   // attachments: click opens, right-click only saves
@@ -760,14 +760,14 @@ CardPill {
                     CardRow {   // actions
                         spacing: Theme.space(0.5)
                         topPadding: Theme.space(1)
-                        Btn { label: Theme.icon("reply") + " " + L.t("Reply"); onClicked: root.startDraft("reply") }
-                        Btn { label: Theme.icon("replyAll") + " " + L.t("All"); onClicked: root.startDraft("replyall") }
-                        Btn { label: Theme.icon("forward") + " " + L.t("Forward"); onClicked: root.startDraft("forward") }
+                        Btn { label: Theme.icon("reply") + " " + L.t("mail.reply"); onClicked: root.startDraft("reply") }
+                        Btn { label: Theme.icon("replyAll") + " " + L.t("mail.all"); onClicked: root.startDraft("replyall") }
+                        Btn { label: Theme.icon("forward") + " " + L.t("mail.forward"); onClicked: root.startDraft("forward") }
                         Item { width: Theme.px(8); height: Theme.px(1) }
-                        Btn { label: Theme.icon("archive"); hint: L.t("Archive"); onClicked: root.move("archive") }
-                        Btn { label: Theme.icon("trash"); hint: L.t("Move to trash"); onClicked: root.move("trash") }
-                        Btn { label: root.message?.seen ? Theme.icon("mailRead") : Theme.icon("mailUnread"); hint: L.t("Read"); toggleable: true; active: root.message?.seen ?? false; onClicked: root.toggle("seen") }
-                        Btn { label: root.message?.flagged ? Theme.icon("star") : Theme.icon("starOutline"); hint: L.t("Starred"); toggleable: true; active: root.message?.flagged ?? false; onClicked: root.toggle("flagged") }
+                        Btn { label: Theme.icon("archive"); hint: L.t("mail.archive"); onClicked: root.move("archive") }
+                        Btn { label: Theme.icon("trash"); hint: L.t("mail.move_to_trash"); onClicked: root.move("trash") }
+                        Btn { label: root.message?.seen ? Theme.icon("mailRead") : Theme.icon("mailUnread"); hint: L.t("mail.read"); toggleable: true; active: root.message?.seen ?? false; onClicked: root.toggle("seen") }
+                        Btn { label: root.message?.flagged ? Theme.icon("star") : Theme.icon("starOutline"); hint: L.t("mail.starred"); toggleable: true; active: root.message?.flagged ?? false; onClicked: root.toggle("flagged") }
                     }
                     Rectangle {   // pictures from the web are held back until asked for
                         readonly property int count: (root.message?.images ?? []).filter(i => i.remote).length
@@ -777,7 +777,7 @@ CardPill {
                         Text {
                             x: Theme.px(10); anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - x - picBtns.width - Theme.px(12); elide: Text.ElideRight
-                            text: Theme.icon("image") + "  " + L.t("%1 pictures from the web are hidden", parent.count)
+                            text: Theme.icon("image") + "  " + L.t("mail.pictures_from_the_web_are_hidden", { count: parent.count })
                             color: Theme.textDim; font.family: Theme.font; font.pixelSize: Theme.fs("small")
                         }
                         CardRow {
@@ -785,8 +785,8 @@ CardPill {
                             anchors.right: parent.right; anchors.rightMargin: Theme.space(1)
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: Theme.space(0.5)
-                            Btn { height: Theme.px(22); label: L.t("Show"); onClicked: root.showRemote = true }
-                            Btn { height: Theme.px(22); label: L.t("Always from this sender"); onClicked: { Mail.trustImages(root.message.from.addr); root.showRemote = true } }
+                            Btn { height: Theme.px(22); label: L.t("mail.show"); onClicked: root.showRemote = true }
+                            Btn { height: Theme.px(22); label: L.t("mail.always_from_this_sender"); onClicked: { Mail.trustImages(root.message.from.addr); root.showRemote = true } }
                         }
                     }
                     Rectangle { width: parent.width; height: Theme.px(1); color: Theme.bgHigh }
@@ -811,7 +811,7 @@ CardPill {
                         spacing: Theme.space(3)
                         TextEdit {
                             id: bodyText
-                            Accessible.name: L.t("The message")
+                            Accessible.name: L.t("mail.the_message")
                             Accessible.ignored: !visible
                             width: parent.width
                             readOnly: true
@@ -904,11 +904,11 @@ CardPill {
                     spacing: Theme.space(1.5)
                     z: 10
                     // Tab: To → Cc (when shown) → Subject → body, Shift+Tab back
-                    AddressField { id: toField; width: parent.width; label: L.t("To"); z: Theme.px(3)
+                    AddressField { id: toField; width: parent.width; label: L.t("mail.to_2"); z: Theme.px(3)
                                    next: root.showCc ? ccField.input : subjectField.input }
-                    AddressField { id: ccField; width: parent.width; label: L.t("Cc"); visible: root.showCc; z: 2
+                    AddressField { id: ccField; width: parent.width; label: L.t("mail.cc_2"); visible: root.showCc; z: 2
                                    prev: toField.input; next: subjectField.input }
-                    MailField { id: subjectField; width: parent.width; label: L.t("Subject"); z: 1
+                    MailField { id: subjectField; width: parent.width; label: L.t("mail.subject"); z: 1
                                 prev: root.showCc ? ccField.input : toField.input; next: bodyEdit }
                 }
                 Rectangle {
@@ -928,7 +928,7 @@ CardPill {
                         }
                         TextEdit {
                             id: bodyEdit
-                            Accessible.name: L.t("Your message")
+                            Accessible.name: L.t("mail.your_message")
                             Accessible.ignored: !visible
                             width: bodyFlick.width
                             wrapMode: TextEdit.Wrap
@@ -979,14 +979,14 @@ CardPill {
                 }
                 CardRow {
                     anchors.bottom: parent.bottom
-                    Btn { label: root.sending ? L.t("Sending…") : Theme.icon("send") + "  " + L.t("Send"); accent: true; onClicked: root.send() }
-                    Btn { label: L.t("Cancel"); onClicked: root.cancelDraft() }
-                    Btn { label: Theme.icon("attachment") + " " + L.t("Attach"); onClicked: root.attach() }
-                    Btn { visible: !root.showCc; label: "+ " + L.t("Cc"); onClicked: { root.showCc = true; Qt.callLater(() => ccField.input.forceActiveFocus()) } }
+                    Btn { label: root.sending ? L.t("mail.sending") : Theme.icon("send") + "  " + L.t("mail.send"); accent: true; onClicked: root.send() }
+                    Btn { label: L.t("mail.cancel"); onClicked: root.cancelDraft() }
+                    Btn { label: Theme.icon("attachment") + " " + L.t("mail.attach"); onClicked: root.attach() }
+                    Btn { visible: !root.showCc; label: "+ " + L.t("mail.cc_2"); onClicked: { root.showCc = true; Qt.callLater(() => ccField.input.forceActiveFocus()) } }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         leftPadding: Theme.space(2)
-                        text: root.composeError || L.t("Ctrl+Enter sends · Esc cancels")
+                        text: root.composeError || L.t("mail.ctrl_enter_sends_esc_cancels")
                         color: root.composeError ? Theme.error : Theme.textFaint
                         font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
                     }
