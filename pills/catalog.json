@@ -191,7 +191,11 @@
    "libnotify"
   ],
   "settings": [
+   "boardLow",
+   "boardOld",
+   "lineAfter",
    "lineColors",
+   "openAfter",
    "provider",
    "stop"
   ],

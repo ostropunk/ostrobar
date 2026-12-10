@@ -98,9 +98,11 @@ CardPill {
     property int page: 0                     // 0 departures, 1 trip (not `tab`: that's the pill's own content in the box)
     property bool stopSearch: false
     onPinnedChanged: if (!pinned) stopSearch = false
+    SeenBy { key: "departures"; on: root.seen }     // (its backend fetches the board while one is seen)
     onOpenChanged: {
         Departures.watchers += open ? 1 : -1;
-        if (open) { Departures.refresh(); if (page === 1) Departures.refreshTrip() }
+        // (a board fetched a moment ago is shown as it is: Departures.qml, when the board is fetched)
+        if (open) { Departures.fetchIfOlder(Departures.openAfter); if (page === 1) Departures.refreshTrip() }
     }
     onPageChanged: if (page === 1) Departures.refreshTrip()
     Component.onDestruction: if (open) Departures.watchers -= 1
@@ -484,7 +486,15 @@ CardPill {
                 hint: L.t("departures.lines_and_walk_time")
                 onClicked: Departures.setOptionsHidden(!Departures.optionsHidden)
             }
+            BoardButton {   // ↻: the board now (else it's fetched only when needed: Departures.qml)
+                x: updatedText.x - width - Theme.px(4); y: Theme.px(41)
+                visible: updatedText.visible && root.page === 0 && !root.stopSearch
+                icon: Theme.icon("refresh")
+                hint: L.t("departures.fetch_now")
+                onClicked: Departures.refresh()
+            }
             Text {
+                id: updatedText
                 anchors.right: parent.right; anchors.rightMargin: Theme.space(4)
                 y: Theme.px(46)
                 visible: Departures.hasStop && !Departures.needsContact

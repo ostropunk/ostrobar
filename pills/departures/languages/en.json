@@ -54,6 +54,7 @@
         "trip": "Trip",
         "stop": "Stop: {stop_name}",
         "your_home_stop": "Your home stop",
+        "fetch_now": "Fetch the departures now",
         "make_this_your_home_stop": "Make this your home stop",
         "find_a_stop": "Find a stop",
         "lines_and_walk_time": "Lines and walk time",

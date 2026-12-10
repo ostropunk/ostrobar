@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 import qs.elements
 
 // The departure board's data: departures, stops and trips from the pill's provider
@@ -125,6 +126,7 @@ Singleton {
     function setDirection(code) { cfg.direction = code }
     function setLine(l) {
         cfg.line = l;
+        if (l !== "") fetchIfOlder(lineAfter);
         // keep the direction only if this line goes that way
         // ("Alla" ignores the direction, so it's kept for when you go back to the line)
         if (l !== "" && cfg.direction !== 0 && !directionsFor(l).some(d => d.code === cfg.direction)) cfg.direction = 0;
@@ -251,8 +253,9 @@ Singleton {
     property var stopDeviations: []
     property real fetched: 0
     property string error: ""
-    readonly property bool stale: fetched > 0 && now - fetched > 5 * 60000
-    property int watchers: 0                     // card open → refresh more often
+    // marked as old: the last fetch failed, or it's older than a board is kept (boardOld)
+    readonly property bool stale: fetched > 0 && (error !== "" || now - fetched > boardOld * 60000 + 60000)
+    property int watchers: 0                     // card open
 
     readonly property var mainDepartures: departures.filter(d => (cfg.line === "" || d.line === cfg.line)
         && (cfg.line === "" || cfg.direction === 0 || d.direction === cfg.direction) && d.expected > now - 30000)
@@ -265,6 +268,7 @@ Singleton {
         if (depProc.running) { refreshPending = true; return }   // run again as soon as this one ends
         depProc.command = root.script("departures", "--stop", stopId);
         depProc.running = true;
+        tried = Date.now();
     }
     Process {
         id: depProc
@@ -283,22 +287,48 @@ Singleton {
                 root.directions = j.directions;
                 root.stopDeviations = j.stopDeviations;
                 root.fetched = j.fetched;
+                root.span = Math.max(0, root.lastAt - j.fetched);
                 // the provider's own name for the stop (keeps the title right whatever picked the stop)
                 if (j.stopName && j.stopName !== cfg.stopName) cfg.stopName = j.stopName;
                 root.syncReminders();
             }
         }
     }
-    // the board, while a departures pill is on a bar or a reminder waits on its departure (kept for its
-    // services alone, config.json "services": only what's asked, "leave-by")
-    Timer {
-        running: Config.onBar("departures") || root.reminders.length > 0; repeat: true; triggeredOnStart: true
-        interval: 1000 * (root.watchers > 0 ? root.rates.open
-                : root.catchable && root.catchable.expected - root.now < 30 * 60000 ? root.rates.near : root.rates.far)
-        onTriggered: root.refresh()
+    // ── when the board is fetched (each fetch is a call to the provider's service: only when it's
+    // needed). The board holds the next hour or so, and the minutes left are counted here, so:
+    //   - a pill seen (on a bar, not given way for room): when the board runs low (less than half of the time it covered is left, at most
+    //     boardLow minutes: a provider sends so many departures, at a busy stop only 15 minutes'
+    //     worth; at most every `far` seconds), or it's older than boardOld minutes; not while you're
+    //     away (the session idle: locked, or no input for 5 min; a video playing isn't away)
+    //   - the card opened: when the board is over openAfter seconds old; a line picked: lineAfter
+    //   - a reminder set (on the board, or sent to the alarm or calendar): the provider's `near`
+    //     rate until its leave time, away or not, so its delays reach the reminder
+    //   - ↻ in the card: always
+    // Kept for its services alone (config.json "services"): only what's asked ("leave-by"). ──
+    readonly property real boardLow: Number(settings.boardLow ?? 30)       // minutes
+    readonly property real boardOld: Number(settings.boardOld ?? 60)       // minutes
+    readonly property real openAfter: Number(settings.openAfter ?? 120)    // seconds
+    readonly property real lineAfter: Number(settings.lineAfter ?? 90)     // seconds
+    IdleMonitor { id: idle; timeout: 300; respectInhibitors: true }
+    readonly property bool away: idle.isIdle
+    onAwayChanged: if (!away) fetchIfWanted()                          // back: a board that ran low or old meanwhile
+    readonly property bool following: reminders.some(r => leaveAt(r.depart) > now)
+    property real lowFetched: 0                                             // (a board that stays low isn't asked for again at once)
+    readonly property real lastAt: departures.length ? Math.max(...departures.map(d => d.expected)) : 0   // the board's last departure
+    property real span: 0                                                   // what the board covered when it came (ms)
+    function age() { return fetched > 0 ? now - fetched : Infinity }
+    function fetchIfOlder(seconds) { if (age() > seconds * 1000) refresh() }
+    property real tried: 0                                                  // the last fetch asked for, answered or not
+    function fetchIfWanted() {
+        // (never more often than the provider's `near` rate; while its service doesn't answer, `far`)
+        if (!hasStop || depProc.running || now - tried < 1000 * (error ? rates.far : rates.near)) return;
+        if (following) { fetchIfOlder(rates.near); return }
+        if (!Seen.any("departures") || away) return;
+        if (fetched === 0 || age() > boardOld * 60000) { refresh(); return }
+        if (lastAt - now < Math.min(boardLow * 60000, span / 2) && now - lowFetched > rates.far * 1000) { lowFetched = now; refresh() }
     }
-    // the list ran dry (everything has left) → fetch again right away
-    onMainDeparturesChanged: if (fetched > 0 && mainDepartures.length === 0 && !depProc.running) refresh()
+    Timer { interval: 15000; running: true; repeat: true; triggeredOnStart: true; onTriggered: root.fetchIfWanted() }
+    onCatchableChanged: if (fetched > 0 && !catchable) fetchIfWanted()     // the one shown has left: the board may have run dry
 
     // ───────── stop search (also used for trip destinations) ─────────
     property var results: []

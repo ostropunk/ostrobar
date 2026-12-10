@@ -54,6 +54,7 @@
         "trip": "Matka",
         "stop": "Pysäkki: {stop_name}",
         "your_home_stop": "Kotipysäkkisi",
+        "fetch_now": "Hae lähdöt nyt",
         "make_this_your_home_stop": "Tee tästä kotipysäkkisi",
         "find_a_stop": "Etsi pysäkki",
         "lines_and_walk_time": "Linjat ja kävelyaika",
@@ -129,9 +130,13 @@
         "change_stop_search": "18cbe017",
         "changes": "bf667042",
         "choose_a_stop": "5f3c5146",
+        "config.about": "f7aa4de8",
+        "config.extra.departures.trip": "2b78812f",
+        "config.gives": "72ee75fc",
         "departures": "3ef5302c",
         "departures_where_the_data_comes_from": "e090825c",
         "direct": "ae5b1b6a",
+        "fetch_now": "3873d32b",
         "find_a_stop": "5597cfa5",
         "from": "9d45e894",
         "go": "9173c639",
@@ -211,9 +216,6 @@
         "your_home_stop_2": "edab5ce3",
         "your_home_stop_a_name_to": "b176e28b",
         "your_home_stop_a_name_to_2": "6312cc0b",
-        "your_home_stop_now": "7a734864",
-        "config.about": "f7aa4de8",
-        "config.gives": "72ee75fc",
-        "config.extra.departures.trip": "2b78812f"
+        "your_home_stop_now": "7a734864"
     }
 }

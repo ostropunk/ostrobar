@@ -11,6 +11,13 @@ A departure board and trip planner for your stop: the next departure, and when t
   Transitous route to the place itself, Swiss to the station nearest it. Without a stop yet, the place
   waits until you pick one.
 - **⌂** beside the stop's name makes the stop you're looking at your home stop; the search offers it first.
+- **Fetched only when needed**: the board holds the next hour or so, and the minutes left are counted
+  on the bar. It's fetched again when it runs low (half of the time it covered left, at most 30
+  minutes: `boardLow`; a busy stop's board covers some 15 minutes), when it's an hour old (`boardOld`),
+  when you open the card and it's over 2 minutes old (`openAfter`), when you pick a line and it's over
+  90 s old (`lineAfter`), and with **↻** beside "updated" in the card. Nothing while the session is
+  idle (locked, or 5 minutes without input). With a reminder set it follows the provider's rate (about
+  once a minute) until it's time to leave, so delays reach the reminder.
 - The card names where the data comes from.
 
 ## Settings
@@ -21,6 +28,10 @@ A departure board and trip planner for your stop: the next departure, and when t
 | `provider` | `"sl"` | where the data comes from (scripts/providers/): "sl" (Stockholm, SL), "swiss" (Switzerland), "entur" (Norway), "transitous" (many countries). Entur and Transitous are off until ostrobar has a public page: their terms ask every app to name itself and a contact. |
 | `lineColors` | `"official"` | (only with `provider` "entur" or "transitous") line colours: "official" = a line's own colour when the provider sends one (Entur, Transitous), else by kind of transport from the board's look; "theme" = always by kind (follows the theme) |
 | `stop` | `{"provider": "sl", "id": "9001", "tripId": "9091001000009001", "name": "T-Centralen"}` | your home stop: where the board starts, and goes again when this changes (a stop picked in the card holds until then). The ⌂ in the card sets it, scripts/setup.py finds one by name. |
+| `boardLow` | `30` | when the board is fetched again (each fetch is a call to the provider; the minutes left are counted on the bar): when less than half of the time it covered is left, at most boardLow minutes (a busy stop's board covers only some 15), or it's older than boardOld minutes (not while the session is idle); the card opened, when it's older than openAfter seconds; a line picked, lineAfter seconds. A reminder set: the provider's own rate until it's time to leave. |
+| `boardOld` | `60` |  |
+| `openAfter` | `120` |  |
+| `lineAfter` | `90` |  |
 
 In your `config.json`: `{ "departures": { "<setting>": … } }`.
 <!-- /generated -->

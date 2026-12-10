@@ -22,7 +22,17 @@
         "lineColors": "official",
         // your home stop: where the board starts, and goes again when this changes (a stop picked in
         // the card holds until then). The ⌂ in the card sets it, scripts/setup.py finds one by name.
-        "stop": { "provider": "sl", "id": "9001", "tripId": "9091001000009001", "name": "T-Centralen" }
+        "stop": { "provider": "sl", "id": "9001", "tripId": "9091001000009001", "name": "T-Centralen" },
+        // when the board is fetched again (each fetch is a call to the provider; the minutes left are
+        // counted on the bar): when less than half of the time it covered is left, at most boardLow
+        // minutes (a busy stop's board covers only some 15), or it's older than boardOld minutes (not
+        // while the session is idle); the card opened, when it's older
+        // than openAfter seconds; a line picked, lineAfter seconds. A reminder set: the provider's own
+        // rate until it's time to leave.
+        "boardLow": 30,
+        "boardOld": 60,
+        "openAfter": 120,
+        "lineAfter": 90
     },
     // settings that only apply with another one's value: hidden otherwise (⚙ All settings), and
     // taken out of config.json when that value changes

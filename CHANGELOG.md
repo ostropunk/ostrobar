@@ -4,6 +4,13 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Departures asks its provider far less often**: the board is kept and the minutes counted on the
+  bar; it's fetched when it runs low (half of the time it covered is left) or is an hour old, when
+  the card opens and it's over 2 minutes
+  old, when a line is picked and it's over 90 s old, and with the new ↻ in the card. Nothing while the
+  session is idle. Only a reminder makes it follow the provider's rate (about once a minute), until
+  it's time to leave. It asked every 30 s to 3 minutes, all day and night (settings `boardLow`,
+  `boardOld`, `openAfter`, `lineAfter`).
 - **Updates are checked every 6 hours while the bar runs** (setting `checkEvery`; 0: only at login
   and ↻): it checked once a login, so a bar left running never heard of new ones. A check that
   failed shows the pill with ⚠ and its error, instead of nothing.
