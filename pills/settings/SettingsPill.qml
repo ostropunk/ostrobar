@@ -15,7 +15,7 @@ import qs.elements
 // it stops.
 CardPill {
     id: root
-    accessibleName: L.t("Settings")      // for screen readers
+    accessibleName: L.t("settings.settings")      // for screen readers
 
     readonly property int rowHeight: Theme.px(30)
     // the themes (a folder per scheme in themes/, a file per variant) and the languages (languages/;
@@ -25,13 +25,13 @@ CardPill {
     // the sizes the card offers: config.json's "look" keys (Theme.size), with their slider's range
     readonly property var lookRows: [
         // (ranges: Theme.lookRanges, the same the bar holds config.json's values to)
-        { key: "scale",      label: "Size",         unit: "%",  step: 5, def: 100 },
-        { key: "animation",  label: "Animation",    unit: "ms", step: 10, def: 280 },
-        { key: "radius",     label: "Box corners",  unit: "px", step: 1, def: 5 },
-        { key: "cardRadius", label: "Card corners", unit: "px", step: 1, def: 12 },
-        { key: "boxGap",     label: "Box spacing",  unit: "px", step: 1, def: 4 },
-        { key: "panelGap",   label: "Panel gap",    unit: "px", step: 1, def: 14 },
-        { key: "opacity",    label: "Background",   unit: "%",  step: 5, def: 100 }
+        { key: "scale",      label: "settings.option.scale",         unit: "%",  step: 5, def: 100 },
+        { key: "animation",  label: "settings.option.animation",    unit: "ms", step: 10, def: 280 },
+        { key: "radius",     label: "settings.option.radius",  unit: "px", step: 1, def: 5 },
+        { key: "cardRadius", label: "settings.option.cardRadius", unit: "px", step: 1, def: 12 },
+        { key: "boxGap",     label: "settings.option.boxGap",  unit: "px", step: 1, def: 4 },
+        { key: "panelGap",   label: "settings.option.panelGap",    unit: "px", step: 1, def: 14 },
+        { key: "opacity",    label: "settings.option.opacity",   unit: "%",  step: 5, def: 100 }
     ]
     // a size being changed: shown at once, written to config.json once it rests
     property var pending: ({})
@@ -73,9 +73,9 @@ CardPill {
     property var iconFamilies: []
     property string fontPicking: ""     // the row whose list is open: "bar" | "desktop" | "monospace"
     readonly property var fontRows: [
-        { key: "bar",       label: "Bar",       theme: Theme.theme.font?.family ?? "" },
-        { key: "desktop",   label: "Apps",      theme: Theme.theme.desktop?.font?.family ?? "" },
-        { key: "monospace", label: "Monospace", theme: Theme.theme.desktop?.font?.monospace ?? Theme.theme.desktop?.font?.family ?? "" }
+        { key: "bar",       label: "settings.option.bar",       theme: Theme.theme.font?.family ?? "" },
+        { key: "desktop",   label: "settings.option.desktop",      theme: Theme.theme.desktop?.font?.family ?? "" },
+        { key: "monospace", label: "settings.option.monospace", theme: Theme.theme.desktop?.font?.monospace ?? Theme.theme.desktop?.font?.family ?? "" }
     ]
     function setFont(key, family) {   // "" = the theme's
         Config.setMembers("fonts", { [key]: family || null });
@@ -127,24 +127,24 @@ CardPill {
     property bool allSettings: false
     property string section: "theme"
     readonly property var sections: [
-        { key: "theme",    label: L.t("Theme"),    icon: "moon",        page: themePage },
-        { key: "look",     label: L.t("Look"),     icon: "monitor",     page: lookPage },
-        { key: "access",   label: L.t("Accessibility"), icon: "accessibility", page: accessPage },
-        { key: "captures", label: L.t("Captures"), icon: "record",      page: capturesPage },
-        { key: "bar",      label: L.t("Bar"),      icon: "window",      page: barPage },
-        { key: "keys",     label: L.t("Keyboard shortcuts"), icon: "keyboard", page: keysPage },
-        { key: "dateTime", label: L.t("Date and time"), icon: "calendar",    page: dateTimePage },
-        { key: "units",    label: L.t("Units"),    icon: "temperature", page: unitsPage },
-        { key: "pills",    label: L.t("Pills"),    icon: "app",         page: pillsPage },
-        { key: "apps",     label: L.t("Apps in the theme"), icon: "star", page: appsPage },
-        { key: "rules",    label: L.t("Rules"),    icon: "clock",       page: rulesPage },
-        { key: "privacy",  label: L.t("Privacy"),  icon: "locked",      page: privacyPage },
-        { key: "wallpaper", label: L.t("Wallpaper"), icon: "image",     page: wallpaperPage }
+        { key: "theme",    label: L.t("settings.theme"),    icon: "moon",        page: themePage },
+        { key: "look",     label: L.t("settings.look"),     icon: "monitor",     page: lookPage },
+        { key: "access",   label: L.t("settings.accessibility"), icon: "accessibility", page: accessPage },
+        { key: "captures", label: L.t("settings.captures"), icon: "record",      page: capturesPage },
+        { key: "bar",      label: L.t("settings.bar"),      icon: "window",      page: barPage },
+        { key: "keys",     label: L.t("settings.keyboard_shortcuts"), icon: "keyboard", page: keysPage },
+        { key: "dateTime", label: L.t("settings.date_and_time"), icon: "calendar",    page: dateTimePage },
+        { key: "units",    label: L.t("settings.units"),    icon: "temperature", page: unitsPage },
+        { key: "pills",    label: L.t("settings.pills"),    icon: "app",         page: pillsPage },
+        { key: "apps",     label: L.t("settings.apps_in_the_theme"), icon: "star", page: appsPage },
+        { key: "rules",    label: L.t("settings.rules"),    icon: "clock",       page: rulesPage },
+        { key: "privacy",  label: L.t("settings.privacy"),  icon: "locked",      page: privacyPage },
+        { key: "wallpaper", label: L.t("settings.wallpaper"), icon: "image",     page: wallpaperPage }
     ]
     onSectionChanged: { if (full) full.sectionViewItem.contentY = 0; sayLater.restart() }
     // for screen readers: the section ("Utseende, avsnitt 2 av 9"), when it changes and when the panel opens
     function sectionSpoken() {
-        return L.t("%1, section %2 of %3", currentSection.label, sections.findIndex(s => s.key === section) + 1, sections.length);
+        return L.t("settings.section_of", { label: currentSection.label, section: sections.findIndex(s => s.key === section) + 1, count: sections.length });
     }
     Timer {   // (a moment: ↑/↓ held goes through several)
         id: sayLater; interval: 120
@@ -188,8 +188,8 @@ CardPill {
     Connections { target: Installs; function onAppsChanged() { if (root.fullShown && root.section === "apps") root.readApps() } }
     // the names the bar gives the ones that aren't a program of their own
     function appTitle(a) {
-        return ({ gtk: L.t("GTK apps"), qt: L.t("Qt and KDE apps"), hyprlock: L.t("the lock screen (hyprlock)"),
-                  wallpaper: L.t("the wallpaper (hyprpaper)"), sddm: L.t("the login screen (SDDM)") })[a.app] ?? a.title;
+        return ({ gtk: L.t("settings.gtk_apps"), qt: L.t("settings.qt_and_kde_apps"), hyprlock: L.t("settings.the_lock_screen_hyprlock"),
+                  wallpaper: L.t("settings.the_wallpaper_hyprpaper"), sddm: L.t("settings.the_login_screen_sddm") })[a.app] ?? a.title;
     }
     // on: an app that reads the theme through a line in its own config and hasn't got it gets it, the
     // login screen its SDDM theme (a terminal shows install.py doing it, sudo for SDDM); off: its own
@@ -209,13 +209,13 @@ CardPill {
     // ── the accessibility aids the installer sets up (install.py --access --status: the ones set up now);
     // "Choose and set up" runs install.py --access in a terminal. The labels are the installer's ──
     readonly property var accessNeeds: [
-        { key: "screenReader", label: "Screen reader (Orca; Super+Alt+S turns it on and off)" },
-        { key: "zoom",         label: "Zoom (Super+Alt+8 on and off, Super+Alt+= or + and Super+Alt+- closer and further)" },
-        { key: "largeText",    label: "Large text (the bar and GTK apps at 125 %)" },
-        { key: "highContrast", label: "High contrast (the bar's High contrast theme, GTK apps too)" },
-        { key: "reduceMotion", label: "Reduced motion (no animations in the bar, Hyprland or GTK apps)" },
-        { key: "bigCursor",    label: "Large cursor" },
-        { key: "osk",          label: "On-screen keyboard (squeekboard, shown when you type in a text field)" }
+        { key: "screenReader", label: "settings.option.screenReader" },
+        { key: "zoom",         label: "settings.option.zoom" },
+        { key: "largeText",    label: "settings.option.largeText" },
+        { key: "highContrast", label: "settings.option.highContrast" },
+        { key: "reduceMotion", label: "settings.option.reduceMotion" },
+        { key: "bigCursor",    label: "settings.option.bigCursor" },
+        { key: "osk",          label: "settings.option.osk" }
     ]
     property var accessOn: []
     function readAccess() { if (!accessProc.running) accessProc.running = true }
@@ -405,7 +405,7 @@ CardPill {
                     model: ps.options
                     Chip {
                         required property var modelData
-                        text: modelData[2] ?? (modelData[0] || L.t("(empty)"))     // (a label of its own: opensAs' "its own")
+                        text: modelData[2] ?? (modelData[0] || L.t("settings.empty"))     // (a label of its own: opensAs' "its own")
                         selected: ps.value === modelData[0]
                         accent: Theme.accent
                         onClicked: ps.write(modelData[0])
@@ -416,8 +416,8 @@ CardPill {
                 x: Theme.px(164); anchors.verticalCenter: parent.verticalCenter
                 visible: ps.kind === "bool"
                 spacing: Theme.space(1.5)
-                Chip { text: L.t("on"); selected: ps.value === true; accent: Theme.accent; onClicked: ps.write(true) }
-                Chip { text: L.t("off"); selected: ps.value === false; accent: Theme.accent; onClicked: ps.write(false) }
+                Chip { text: L.t("settings.on"); selected: ps.value === true; accent: Theme.accent; onClicked: ps.write(true) }
+                Chip { text: L.t("settings.off"); selected: ps.value === false; accent: Theme.accent; onClicked: ps.write(false) }
             }
             Rectangle {
                 visible: ps.kind !== "bool" && !(ps.kind === "text" && ps.options.length > 0)
@@ -441,7 +441,7 @@ CardPill {
                     Text {      // not set: the default, faint (set to nothing: "(empty)")
                         anchors.verticalCenter: parent.verticalCenter
                         visible: !field.text && !field.activeFocus
-                        text: ps.isSet ? L.t("(empty)") : ps.shown(ps.fallback) || L.t("(empty)")
+                        text: ps.isSet ? L.t("settings.empty") : ps.shown(ps.fallback) || L.t("settings.empty")
                         color: Theme.textFaint
                         font: field.font
                     }
@@ -467,7 +467,7 @@ CardPill {
                 color: rs.containsMouse ? Theme.accent : Theme.textDim
                 font.family: Theme.font; font.pixelSize: Theme.fs("medium")
                 MouseArea { id: rs; anchors.fill: parent; anchors.margins: -Theme.space(1); hoverEnabled: true
-            readonly property bool a11ySpeaks: true; Accessible.role: Accessible.Button; Accessible.name: L.t("Reset"); Accessible.ignored: !visible
+            readonly property bool a11ySpeaks: true; Accessible.role: Accessible.Button; Accessible.name: L.t("settings.reset"); Accessible.ignored: !visible
                             cursorShape: Qt.PointingHandCursor; onClicked: Config.setPill(ps.pillType, { [ps.key]: null }) }
             }
         }
@@ -476,8 +476,8 @@ CardPill {
             x: Theme.px(164); width: ps.width - x - Theme.px(28)
             wrapMode: Text.WordWrap
             // the listed values with what each is, then the rest of the help
-            text: ps.options.map(o => `${o[2] ?? (o[0] || L.t("(empty)"))}: ${o[1]}`).concat(ps.note ? [ps.note] : [])
-                  .concat(ps.records ? [ps.place ? L.t("Place them on the screen below, the rest in config.json (the pill's README says how).") : L.t("Set in config.json (the pill's README says how).")] : ps.kind === "object" ? [L.t("Set in its card or its setup.")] : []).join("\n")
+            text: ps.options.map(o => `${o[2] ?? (o[0] || L.t("settings.empty"))}: ${o[1]}`).concat(ps.note ? [ps.note] : [])
+                  .concat(ps.records ? [ps.place ? L.t("settings.place_them_on_the_screen_below") : L.t("settings.set_in_config_json_the_pill")] : ps.kind === "object" ? [L.t("settings.set_in_its_card_or_its")] : []).join("\n")
             color: Theme.textFaint
             font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
             bottomPadding: Theme.space(1)
@@ -485,7 +485,7 @@ CardPill {
         ActionButton {   // a place on the screen for each: dragged or moved with the keys
             visible: ps.place !== null
             x: Theme.px(164)
-            label: Theme.icon("monitor") + "  " + L.t("Place on the screen")
+            label: Theme.icon("monitor") + "  " + L.t("settings.place_on_the_screen")
             onClicked: root.placeOnScreen(ps.pillType, ps.key, ps.place, JSON.parse(JSON.stringify(Array.from(ps.value ?? []))))
         }
     }
@@ -513,7 +513,7 @@ CardPill {
         width: root.peekWidth; height: root.peekHeight
         CardHeading {   // beside the box's tabs, centred on them
             pill: root
-            text: L.t("Settings")
+            text: L.t("settings.settings")
         }
         CardList {      // the card's sections, one under the other (the keyboard: elements/CardNav.js)
             x: Theme.px(8); y: Theme.px(34)
@@ -521,7 +521,7 @@ CardPill {
             spacing: 0
 
             // apps installed later (Installs): the same choices as its notification
-            Label { visible: root.newApps.length > 0; leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("New apps") }
+            Label { visible: root.newApps.length > 0; leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("settings.new_apps") }
             CardList {
                 id: newAppsRow
                 visible: root.newApps.length > 0
@@ -536,23 +536,23 @@ CardPill {
                     Accessible.ignored: !visible
                     width: root.peekWidth - Theme.px(40)
                     wrapMode: Text.WordWrap
-                    text: L.t("%1 can follow the bar's theme.", Installs.names(root.newApps))
+                    text: L.t("settings.can_follow_the_bar_s_theme", { names: Installs.names(root.newApps) })
                     color: Theme.text
                     font.family: Theme.font; font.pixelSize: Theme.fs("body")
                 }
                 CardRow {
                     Chip {
                         toggles: false      // an action: a screen reader doesn't say on/off
-                        text: L.t("Set up")
-                        Accessible.description: L.t("%1 can follow the bar's theme.", Installs.names(root.newApps))   // what it's about
+                        text: L.t("settings.set_up")
+                        Accessible.description: L.t("settings.can_follow_the_bar_s_theme", { names: Installs.names(root.newApps) })   // what it's about
                         accent: Theme.accent
                         // a terminal: the card closes first, so it gets the keyboard
                         onClicked: { root.dismiss(); Installs.setUp(root.newApps.map(a => a.app)) }
                     }
                     Chip {
                         toggles: false      // an action: a screen reader doesn't say on/off
-                        text: L.t("Leave it out")
-                        Accessible.description: L.t("%1 can follow the bar's theme.", Installs.names(root.newApps))
+                        text: L.t("settings.leave_it_out")
+                        Accessible.description: L.t("settings.can_follow_the_bar_s_theme", { names: Installs.names(root.newApps) })
                         onClicked: Installs.leaveOut(root.newApps.map(a => a.app))
                     }
                 }
@@ -560,7 +560,7 @@ CardPill {
             Item { visible: root.newApps.length > 0; width: Theme.px(1); height: Theme.px(14) }
 
             // pills on the bar whose packages are gone
-            Label { visible: root.brokenPills.length > 0; leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("Packages gone") }
+            Label { visible: root.brokenPills.length > 0; leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("settings.packages_gone") }
             CardList {
                 id: pillsRow
                 visible: root.brokenPills.length > 0
@@ -575,25 +575,25 @@ CardPill {
                     Accessible.ignored: !visible
                     width: root.peekWidth - Theme.px(40)
                     wrapMode: Text.WordWrap
-                    text: L.t("Not installed any more: %1", Installs.packages(root.brokenPills)) + " · "
-                          + L.t("needed by %1", Installs.pillNames(root.brokenPills))
+                    text: L.t("settings.not_installed_any_more", { packages: Installs.packages(root.brokenPills) }) + " · "
+                          + L.t("settings.needed_by", { pill_names: Installs.pillNames(root.brokenPills) })
                     color: Theme.text
                     font.family: Theme.font; font.pixelSize: Theme.fs("body")
                 }
                 CardRow {
                     Chip {
                         toggles: false      // an action: a screen reader doesn't say on/off
-                        text: L.t("Take it off")
-                        Accessible.description: L.t("needed by %1", Installs.pillNames(root.brokenPills)) + ", "
-                                                + L.t("Not installed any more: %1", Installs.packages(root.brokenPills))
+                        text: L.t("settings.take_it_off")
+                        Accessible.description: L.t("settings.needed_by", { pill_names: Installs.pillNames(root.brokenPills) }) + ", "
+                                                + L.t("settings.not_installed_any_more", { packages: Installs.packages(root.brokenPills) })
                         accent: Theme.warning
                         onClicked: Installs.pillsOff(root.brokenPills.map(p => p.pill))
                     }
                     Chip {
                         toggles: false      // an action: a screen reader doesn't say on/off
-                        text: L.t("Keep it")
-                        Accessible.description: L.t("needed by %1", Installs.pillNames(root.brokenPills)) + ", "
-                                                + L.t("Not installed any more: %1", Installs.packages(root.brokenPills))
+                        text: L.t("settings.keep_it")
+                        Accessible.description: L.t("settings.needed_by", { pill_names: Installs.pillNames(root.brokenPills) }) + ", "
+                                                + L.t("settings.not_installed_any_more", { packages: Installs.packages(root.brokenPills) })
                         onClicked: Installs.keepPills(root.brokenPills.map(p => p.pill))
                     }
                 }
@@ -613,7 +613,7 @@ CardPill {
                 width: parent.width; height: Theme.px(26)
                 Chip { toggles: false;      // the big panel: every section
                     anchors.right: parent.right; anchors.rightMargin: Theme.space(1)
-                    text: L.t("All settings") + " →"
+                    text: L.t("settings.all_settings") + " →"
                     onClicked: root.openAll("")
                 }
             }
@@ -739,7 +739,7 @@ CardPill {
                 spacing: Theme.space(2)
                 Chip {
                     id: rulesChip
-                    text: L.t("By the rules")
+                    text: L.t("settings.by_the_rules")
                     selected: Rules.on
                     accent: Theme.accent
                     onClicked: Rules.setOn(!selected)
@@ -749,7 +749,7 @@ CardPill {
                     anchors.verticalCenterOffset: parent.topPadding / 2
                     width: rulesRow.parent.width - rulesRow.leftPadding - rulesChip.width - rulesRow.spacing - Theme.px(6)
                     wrapMode: Text.WordWrap
-                    text: Rules.on ? (Rules.status || L.t("no rule now")) : L.t("off: nothing changes by itself")
+                    text: Rules.on ? (Rules.status || L.t("settings.no_rule_now")) : L.t("settings.off_nothing_changes_by_itself")
                 }
             }
         }
@@ -761,7 +761,7 @@ CardPill {
         CardList {
             spacing: 0
             width: parent ? parent.width : 0
-            Label { visible: !root.fullShown; leftPadding: Theme.space(2); height: visible ? Theme.px(22) : 0; text: L.t("Look") }   // All settings has it as its title
+            Label { visible: !root.fullShown; leftPadding: Theme.space(2); height: visible ? Theme.px(22) : 0; text: L.t("settings.look") }   // All settings has it as its title
             Repeater {
                 model: root.lookRows
                 delegate: Item {
@@ -801,8 +801,8 @@ CardPill {
                         value: lrow.current
                         // for screen readers: what it sets and its value in words ("Size, 100 percent")
                         accessibleName: L.t(lrow.modelData.label)
-                        accessibleValue: L.t(({ "%": "%1 percent", ms: "%1 milliseconds", px: "%1 pixels" })[lrow.modelData.unit],
-                                             Math.round(value))
+                        accessibleValue: L.t(({ "%": "settings.unit.percent", ms: "settings.unit.milliseconds", px: "settings.unit.pixels" })[lrow.modelData.unit],
+                                             { value: Math.round(value) })
                         onPressedChanged: if (pressed) root.pinForInput()
                         onMoved: v => root.preview(lrow.key, v)
                         onReleased: root.commit()
@@ -859,32 +859,32 @@ CardPill {
                         color: rm.containsMouse ? Theme.accent : Theme.textDim
                         font.family: Theme.font; font.pixelSize: Theme.fs("medium")
                         MouseArea { id: rm; anchors.fill: parent; anchors.margins: -Theme.space(1); hoverEnabled: true
-            readonly property bool a11ySpeaks: true; Accessible.role: Accessible.Button; Accessible.name: L.t("Reset"); Accessible.ignored: !visible
+            readonly property bool a11ySpeaks: true; Accessible.role: Accessible.Button; Accessible.name: L.t("settings.reset"); Accessible.ignored: !visible
                                     cursorShape: Qt.PointingHandCursor; onClicked: root.resetSize(lrow.key) }
                     }
                 }
             }
 
             Item { width: Theme.px(1); height: Theme.px(14) }
-            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("Motion") }
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("settings.motion") }
             CardRow {   // config.json "reduceMotion": no animation, nothing that moves by itself
                 x: Theme.px(6); spacing: Theme.space(1.5)
-                Chip { text: L.t("animated"); selected: !Theme.reduceMotion; accent: Theme.accent
+                Chip { text: L.t("settings.animated"); selected: !Theme.reduceMotion; accent: Theme.accent
                        onClicked: if (!selected) Config.setValue("reduceMotion", null) }
-                Chip { text: L.t("reduced: nothing moves"); selected: Theme.reduceMotion; accent: Theme.accent
+                Chip { text: L.t("settings.reduced_nothing_moves"); selected: Theme.reduceMotion; accent: Theme.accent
                        onClicked: if (!selected) Config.setValue("reduceMotion", true) }
             }
             Item { width: Theme.px(1); height: Theme.px(14) }
-            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("Contrast") }
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("settings.contrast") }
             CardRow {   // config.json "contrast": the theme's own colours, or every text colour readable (WCAG AA)
                 x: Theme.px(6); spacing: Theme.space(1.5)
-                Chip { text: L.t("the theme's"); selected: Theme.readable === false; accent: Theme.accent
+                Chip { text: L.t("settings.the_theme_s"); selected: Theme.readable === false; accent: Theme.accent
                        onClicked: if (!selected) Config.setValue("contrast", null) }
-                Chip { text: L.t("readable (WCAG AA)"); selected: Theme.readable; accent: Theme.accent
+                Chip { text: L.t("settings.readable_wcag_aa"); selected: Theme.readable; accent: Theme.accent
                        onClicked: if (!selected) Config.setValue("contrast", "readable") }
             }
             Item { width: Theme.px(1); height: Theme.px(14) }
-            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("Fonts") }
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("settings.fonts") }
             CardList {
                 spacing: 0
                 id: fontsBlock
@@ -927,7 +927,7 @@ CardPill {
                                     visible: !frow.own
                                     anchors.right: parent.right; anchors.rightMargin: Theme.space(2)
                                     anchors.verticalCenter: parent.verticalCenter
-                                    text: L.t("the theme's")
+                                    text: L.t("settings.the_theme_s")
                                     color: Theme.textFaint
                                     font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
                                 }
@@ -949,7 +949,7 @@ CardPill {
                                 color: frm.containsMouse ? Theme.accent : Theme.textDim
                                 font.family: Theme.font; font.pixelSize: Theme.fs("medium")
                                 MouseArea { id: frm; anchors.fill: parent; anchors.margins: -Theme.space(1); hoverEnabled: true
-            readonly property bool a11ySpeaks: true; Accessible.role: Accessible.Button; Accessible.name: L.t("Reset"); Accessible.ignored: !visible
+            readonly property bool a11ySpeaks: true; Accessible.role: Accessible.Button; Accessible.name: L.t("settings.reset"); Accessible.ignored: !visible
                                             cursorShape: Qt.PointingHandCursor; onClicked: root.setFont(frow.key, "") }
                             }
                         }
@@ -968,7 +968,7 @@ CardPill {
                                 border.width: Theme.px(1); border.color: search.activeFocus ? Theme.accent : "transparent"
                                 TextInput {
                                     id: search
-                                    Accessible.name: L.t("search %1 fonts", picker.matches.length)
+                                    Accessible.name: L.t("settings.search_fonts", { count: picker.matches.length })
                                     Accessible.ignored: !visible
                                     anchors.fill: parent; anchors.leftMargin: Theme.space(2); anchors.rightMargin: Theme.space(2)
                                     verticalAlignment: TextInput.AlignVCenter
@@ -977,7 +977,7 @@ CardPill {
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         visible: !search.text && !search.preeditText
-                                        text: L.t("search %1 fonts", picker.matches.length)
+                                        text: L.t("settings.search_fonts", { count: picker.matches.length })
                                         color: Theme.textFaint
                                         font: search.font
                                     }
@@ -1019,7 +1019,7 @@ CardPill {
                                 visible: frow.key === "bar"
                                 x: Theme.px(138); y: list.y + list.height + Theme.px(4); width: parent.width - x - Theme.px(28)
                                 wrapMode: Text.WordWrap
-                                text: L.t("Only fonts with the bar's icons (Nerd Fonts). For more, install one: pacman -Ss nerd-fonts")
+                                text: L.t("settings.only_fonts_with_the_bar_s")
                                 color: Theme.textFaint
                                 font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
                             }
@@ -1036,13 +1036,13 @@ CardPill {
         CardList {
             spacing: 0
             width: parent ? parent.width : 0
-            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("Bar position") }
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("settings.bar_position") }
             CardRow {   // where the bar's rows go (config.json "barEdge"); an edge's own rows stay where they are
                 id: edgeRow
                 leftPadding: Theme.space(1.5)
                 spacing: Theme.space(1.5)
                 Repeater {
-                    model: [["top", L.t("Top")], ["bottom", L.t("Bottom")], ["left", L.t("Left")], ["right", L.t("Right")]]
+                    model: [["top", L.t("settings.top")], ["bottom", L.t("settings.bottom")], ["left", L.t("settings.left")], ["right", L.t("settings.right")]]
                     Chip {
                         required property var modelData
                         text: modelData[1]
@@ -1057,7 +1057,7 @@ CardPill {
                 leftPadding: Theme.space(1.5)
                 spacing: Theme.space(1.5)
                 Repeater {
-                    model: [["compact", L.t("Compact"), L.t("A glyph or two characters a row")], ["wide", L.t("Wide"), L.t("A glyph and two characters, or four")]]
+                    model: [["compact", L.t("settings.compact"), L.t("settings.a_glyph_or_two_characters_a")], ["wide", L.t("settings.wide"), L.t("settings.a_glyph_and_two_characters_or")]]
                     Chip {
                         required property var modelData
                         text: modelData[1]
@@ -1070,19 +1070,19 @@ CardPill {
             }
 
             Item { width: Theme.px(1); height: Theme.px(14) }
-            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("Cards open") }
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("settings.cards_open") }
             CardRow {   // config.json "hoverPeek": resting on a pill opens its card, or only a click does
                 id: hoverRow
                 leftPadding: Theme.space(1.5)
                 spacing: Theme.space(1.5)
                 Chip {
-                    text: L.t("on hover")
+                    text: L.t("settings.on_hover")
                     selected: Config.hoverPeek
                     accent: Theme.accent
                     onClicked: if (!selected) Config.setValue("hoverPeek", true)
                 }
                 Chip {
-                    text: L.t("on click only")
+                    text: L.t("settings.on_click_only")
                     selected: !Config.hoverPeek
                     accent: Theme.accent
                     onClicked: if (!selected) Config.setValue("hoverPeek", false)
@@ -1090,25 +1090,25 @@ CardPill {
             }
 
             Item { width: Theme.px(1); height: Theme.px(14) }
-            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("Keyboard (Super+B)") }
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("settings.keyboard_super_b") }
             CardRow {   // what moving between the pills with the keyboard shows (config.json "keyboardPeek")
                 id: keyboardRow
                 leftPadding: Theme.space(1.5)
                 spacing: Theme.space(1.5)
                 Chip {
-                    text: L.t("Focus ring")
+                    text: L.t("settings.focus_ring")
                     selected: !Config.keyboardPeek
                     accent: Theme.accent
                     onClicked: if (!selected) Config.setValue("keyboardPeek", false)
                 }
                 Chip {
-                    text: L.t("Peek at the card")
+                    text: L.t("settings.peek_at_the_card")
                     selected: Config.keyboardPeek
                     accent: Theme.accent
                     onClicked: if (!selected) Config.setValue("keyboardPeek", true)
                 }
                 Chip {   // config.json "keyboardVim": h / j / k / l as the arrows
-                    text: L.t("Vim keys (hjkl)")
+                    text: L.t("settings.vim_keys_hjkl")
                     selected: Config.keyboardVim
                     accent: Theme.accent
                     onClicked: Config.setValue("keyboardVim", !selected)
@@ -1120,12 +1120,12 @@ CardPill {
                 spacing: Theme.space(1.5)
                 Text {
                     height: Theme.control; verticalAlignment: Text.AlignVCenter
-                    text: L.t("Starts at")
+                    text: L.t("settings.starts_at")
                     color: Theme.textDim
                     font.family: Theme.font; font.pixelSize: Theme.fs("small")
                 }
                 Repeater {
-                    model: [["last", "where you left off"], ["left", "the left end"], ["center", "the middle"], ["right", "the right end"]]
+                    model: [["last", "settings.start.last"], ["left", "settings.start.left"], ["center", "settings.start.center"], ["right", "settings.start.right"]]
                     delegate: Chip {
                         required property var modelData
                         text: L.t(modelData[1])
@@ -1137,7 +1137,7 @@ CardPill {
                 }
             }
             Item { width: Theme.px(1); height: Theme.px(14) }
-            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("Language") }
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("settings.language") }
             CardFlow {
                 id: languageFlow
                 x: Theme.px(6); width: parent.width - Theme.px(12)
@@ -1162,19 +1162,19 @@ CardPill {
                 }
             }
             Item { width: Theme.px(1); height: Theme.px(14) }
-            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("Your config") }
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("settings.your_config") }
             CardRow {   // the config file: open it, or start over from the defaults (it's backed up first)
                 id: configRow
                 leftPadding: Theme.space(1.5)
                 spacing: Theme.space(1.5)
                 Chip {
                     toggles: false      // an action: a screen reader doesn't say on/off
-                    text: L.t("Open")
+                    text: L.t("settings.open")
                     onClicked: { root.dismiss(); Config.openConfig() }
                 }
                 Chip {
                     toggles: false      // an action: a screen reader doesn't say on/off
-                    text: root.sureReset ? L.t("Sure? Click again") : L.t("Reset to defaults")
+                    text: root.sureReset ? L.t("settings.sure_click_again") : L.t("settings.reset_to_defaults")
                     accent: Theme.warning
                     selected: root.sureReset
                     onClicked: {
@@ -1200,15 +1200,15 @@ CardPill {
             function dateIn(v) { return DateTime.date(now, { date: v || "iso" }) }
             readonly property var presets: ["", "dmy", "mdy", "dots", "long", "language"]
 
-            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("Clock") }
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("settings.clock") }
             Choices {
                 group: "dateTime"; key: "clock"
                 language: /a/i.test(L.locale.timeFormat(Locale.ShortFormat)) ? "12h" : "24h"
-                options: [["24h", L.t("24-hour (%1)", DateTime.time(dtp.now, { clock: "24h" }))],
-                          ["12h", L.t("12-hour (%1)", DateTime.time(dtp.now, { clock: "12h" }))]]
+                options: [["24h", L.t("settings.24_hour", { time: DateTime.time(dtp.now, { clock: "24h" }) })],
+                          ["12h", L.t("settings.12_hour", { time: DateTime.time(dtp.now, { clock: "12h" }) })]]
             }
             Gap {}
-            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("Date") }
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("settings.date") }
             Choices {
                 id: dateChoices
                 group: "dateTime"; key: "date"
@@ -1223,7 +1223,7 @@ CardPill {
                 Text {
                     x: Theme.px(8); anchors.verticalCenter: parent.verticalCenter
                     id: ownLabel
-                    text: L.t("Your own")
+                    text: L.t("settings.your_own")
                     color: dtp.presets.includes(dateChoices.current) ? Theme.textSoft : Theme.accent
                     font.family: Theme.font; font.pixelSize: Theme.fs("small")
                 }
@@ -1235,7 +1235,7 @@ CardPill {
                     border.width: Theme.px(1); border.color: pattern.activeFocus ? Theme.accent : "transparent"
                     TextInput {
                         id: pattern
-                        Accessible.name: L.t("Your own")
+                        Accessible.name: L.t("settings.your_own")
                         Accessible.ignored: !visible
                         anchors.fill: parent; anchors.leftMargin: Theme.space(2); anchors.rightMargin: Theme.space(2)
                         verticalAlignment: TextInput.AlignVCenter
@@ -1269,7 +1269,7 @@ CardPill {
                 }
             }
             Gap {}
-            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("Week starts on") }
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("settings.week_starts_on") }
             Choices {
                 group: "dateTime"; key: "weekStart"
                 language: ["sunday", "monday", "", "", "", "", "saturday"][L.locale.firstDayOfWeek % 7] || "monday"
@@ -1278,14 +1278,14 @@ CardPill {
                           ["saturday", dtp.cap(L.locale.dayName(6))]]
             }
             Gap {}
-            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("Week numbers in the calendar") }
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("settings.week_numbers_in_the_calendar") }
             Choices {
                 group: "dateTime"; key: "weekNumbers"
-                options: [[true, L.t("on")], [false, L.t("off")]]
+                options: [[true, L.t("settings.on")], [false, L.t("settings.off")]]
             }
             Gap {}
-            Note { text: "* " + L.t("the default for the chosen language and place") }
-            Note { text: L.t("A pill can have its own settings in config.json, which go before these: docs/how-to/dates-and-units.md") }
+            Note { text: "* " + L.t("settings.the_default_for_the_chosen_language") }
+            Note { text: L.t("settings.a_pill_can_have_its_own") }
         }
     }
 
@@ -1295,16 +1295,16 @@ CardPill {
         CardList {
             spacing: 0
             width: parent ? parent.width : 0
-            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("Temperature") }
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("settings.temperature") }
             Choices {
                 group: "units"; key: "temperature"
                 language: L.locale.measurementSystem === Locale.ImperialUSSystem ? "fahrenheit" : "celsius"
-                options: [["celsius", L.t("Celsius (°C)")],
-                          ["fahrenheit", L.t("Fahrenheit (°F)")]]
+                options: [["celsius", L.t("settings.celsius_c")],
+                          ["fahrenheit", L.t("settings.fahrenheit_f")]]
             }
             Gap {}
-            Note { text: "* " + L.t("the default for the chosen language and place") }
-            Note { text: L.t("A pill can have its own settings in config.json, which go before these: docs/how-to/dates-and-units.md") }
+            Note { text: "* " + L.t("settings.the_default_for_the_chosen_language") }
+            Note { text: L.t("settings.a_pill_can_have_its_own") }
         }
     }
 
@@ -1317,51 +1317,51 @@ CardPill {
             spacing: Theme.space(1)
             width: parent ? parent.width : 0
             property bool asking: false             // "Forget everything" clicked once: asks before it does
-            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("Your home, sent to a service") }
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("settings.your_home_sent_to_a_service") }
             CardRow {
                 leftPadding: Theme.space(1.5)
                 spacing: Theme.space(1.5)
                 Chip {
-                    text: L.t("Exactly")
+                    text: L.t("settings.exactly")
                     selected: Config.data.roundHome !== true
                     accent: Theme.accent
                     onClicked: if (!selected) Config.setValue("roundHome", null)
                 }
                 Chip {
-                    text: L.t("To about 200 m")
+                    text: L.t("settings.to_about_200_m")
                     selected: Config.data.roundHome === true
                     accent: Theme.accent
                     onClicked: if (!selected) Config.setValue("roundHome", true)
                 }
             }
-            Note { text: L.t("Routes and place searches from your home get the middle of the 200 m square it's in. Other places are sent as they are.") }
+            Note { text: L.t("settings.routes_and_place_searches_from_your") }
             Note {   // (none of yours set: nothing to say)
                 visible: ["location", "home"].some(k => Config.own[k] !== undefined && Config.own[k] !== null)
                 text: Config.data.location === "keyring" || Config.data.home === "keyring"
-                    ? L.t("Your places are kept in the keyring, encrypted.")
-                    : L.t("Your places are kept in config.json as text: they go into the keyring once there is one (GNOME Keyring or KeePassXC, with secret-tool).")
+                    ? L.t("settings.your_places_are_kept_in_the")
+                    : L.t("settings.your_places_are_kept_in_config")
             }
             Gap {}
-            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("What the bar keeps about you") }
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("settings.what_the_bar_keeps_about_you") }
             Repeater {
                 model: Privacy.list
                 Note { required property var modelData; text: "•  " + modelData.what }
             }
-            Note { text: L.t("Your settings, alarms, accounts and passwords stay: they're yours, and each pill's set-up removes them.") }
+            Note { text: L.t("settings.your_settings_alarms_accounts_and_passwords") }
             CardRow {
                 leftPadding: Theme.space(1.5)
                 spacing: Theme.space(1.5)
                 Chip {
                     visible: !pv.asking
-                    text: Theme.icon("trash") + "  " + L.t("Forget everything")
-                    accessibleName: L.t("Forget everything the bar keeps about you")
+                    text: Theme.icon("trash") + "  " + L.t("settings.forget_everything")
+                    accessibleName: L.t("settings.forget_everything_the_bar_keeps_about")
                     toggles: false
                     onClicked: pv.asking = true
                 }
                 Chip {
                     visible: pv.asking
-                    text: Theme.icon("trash") + "  " + L.t("Yes, forget it")
-                    accessibleName: L.t("Yes, forget everything: it can't be undone")
+                    text: Theme.icon("trash") + "  " + L.t("settings.yes_forget_it")
+                    accessibleName: L.t("settings.yes_forget_everything_it_can_t")
                     toggles: false
                     accent: Theme.urgent
                     selected: true
@@ -1369,18 +1369,18 @@ CardPill {
                 }
                 Chip {
                     visible: pv.asking
-                    text: L.t("Keep it")
+                    text: L.t("settings.keep_it")
                     toggles: false
                     onClicked: pv.asking = false
                 }
             }
-            Note { visible: pv.asking; text: L.t("It can't be undone.") }
+            Note { visible: pv.asking; text: L.t("settings.it_can_t_be_undone") }
             Gap {}
-            Note { text: L.t("What the bar sends, and to which service: docs/reference/privacy.md") }
+            Note { text: L.t("settings.what_the_bar_sends_and_to") }
             CardRow {
                 leftPadding: Theme.space(1.5)
                 Chip {
-                    text: L.t("Read the privacy page")
+                    text: L.t("settings.read_the_privacy_page")
                     toggles: false
                     onClicked: Qt.openUrlExternally("file://" + Quickshell.shellPath("docs/reference/privacy.md"))
                 }
@@ -1404,9 +1404,9 @@ CardPill {
                 return out;
             }
             // how a card pill opens: the framework's setting (CardPill.opensAs), offered for each
-            readonly property var opensAsOptions: [["", L.t("as the pill does it (some open below the bar, most out of their box)"), L.t("its own")],
-                                                   ["card", L.t("a card, grown out of its box beside its tabs")],
-                                                   ["panel", L.t("a panel below the bar")]]
+            readonly property var opensAsOptions: [["", L.t("settings.as_the_pill_does_it_some"), L.t("settings.its_own")],
+                                                   ["card", L.t("settings.a_card_grown_out_of_its")],
+                                                   ["panel", L.t("settings.a_panel_below_the_bar")]]
             // [{ type, props, defaults, notes, card, service, onBar }], the pills that have settings (a card pill:
             // opensAs at least) or services to keep without them (config.json "services"): the bar's, then
             // the ones kept for their services alone
@@ -1421,7 +1421,7 @@ CardPill {
                 const cond = p.when[key];
                 return !cond || Object.keys(cond).every(o => [].concat(cond[o]).includes(p.props[o] ?? p.defaults[o]));
             }
-            Note { text: L.t("Each pill's own settings, wherever it is on the bar. The help comes from the pill's files, in English.") }
+            Note { text: L.t("settings.each_pill_s_own_settings_wherever") }
             Gap {}
             Repeater {
                 model: pp.pills
@@ -1432,7 +1432,7 @@ CardPill {
                     spacing: Theme.space(0.5)
                     Text {
                         x: Theme.px(8); height: Theme.px(26); verticalAlignment: Text.AlignVCenter
-                        text: pblock.modelData.type + (pblock.modelData.onBar ? "" : "  ·  " + L.t("background services only, not on the bar"))
+                        text: pblock.modelData.type + (pblock.modelData.onBar ? "" : "  ·  " + L.t("settings.background_services_only_not_on_the"))
                         color: Theme.accent
                         font.family: Theme.font; font.pixelSize: Theme.fs("medium"); font.bold: true
                     }
@@ -1447,18 +1447,18 @@ CardPill {
                             Text {
                                 x: Theme.px(8); width: Theme.px(150); anchors.verticalCenter: parent.verticalCenter
                                 elide: Text.ElideRight
-                                text: L.t("Background services")
+                                text: L.t("settings.background_services")
                                 color: svc.kept ? Theme.text : Theme.textSoft
                                 font.family: Theme.font; font.pixelSize: Theme.fs("small")
                             }
                             Row {
                                 x: Theme.px(164); anchors.verticalCenter: parent.verticalCenter
                                 spacing: Theme.space(1.5)
-                                Chip { text: L.t("kept without it"); selected: svc.kept; accent: Theme.accent
-                                       accessibleName: L.t("Add only the background services of %1", pblock.modelData.type)
+                                Chip { text: L.t("settings.kept_without_it"); selected: svc.kept; accent: Theme.accent
+                                       accessibleName: L.t("settings.add_only_the_background_services_of", { type: pblock.modelData.type })
                                        onClicked: Config.setService(pblock.modelData.type, true) }
-                                Chip { text: pblock.modelData.onBar ? L.t("only with it on the bar") : L.t("not kept"); selected: !svc.kept; accent: Theme.accent
-                                       accessibleName: L.t("Background services of %1: %2", pblock.modelData.type, text)
+                                Chip { text: pblock.modelData.onBar ? L.t("settings.only_with_it_on_the_bar") : L.t("settings.not_kept"); selected: !svc.kept; accent: Theme.accent
+                                       accessibleName: L.t("settings.background_services_of", { type: pblock.modelData.type, value: text })
                                        onClicked: Config.setService(pblock.modelData.type, false) }
                             }
                         }
@@ -1466,8 +1466,8 @@ CardPill {
                             x: Theme.px(164); width: svc.width - x - Theme.px(28)
                             wrapMode: Text.WordWrap
                             text: L.t(pblock.modelData.service?.gives ?? "") + "\n"
-                                + (pblock.modelData.onBar ? L.t("Kept: they go on working when you take the pill off the bar.")
-                                                          : L.t("Not kept: they stop, and the pill goes, as one taken off the bar does."))
+                                + (pblock.modelData.onBar ? L.t("settings.kept_they_go_on_working_when")
+                                                          : L.t("settings.not_kept_they_stop_and_the"))
                             color: Theme.textFaint
                             font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
                             bottomPadding: Theme.space(1)
@@ -1487,18 +1487,18 @@ CardPill {
                                 Text {
                                     x: Theme.px(8); width: Theme.px(150); anchors.verticalCenter: parent.verticalCenter
                                     elide: Text.ElideRight
-                                    text: L.t("Extra")
+                                    text: L.t("settings.extra")
                                     color: xrow.on ? Theme.text : Theme.textSoft
                                     font.family: Theme.font; font.pixelSize: Theme.fs("small")
                                 }
                                 Row {
                                     x: Theme.px(164); anchors.verticalCenter: parent.verticalCenter
                                     spacing: Theme.space(1.5)
-                                    Chip { text: L.t("on"); selected: xrow.on; accent: Theme.accent
-                                           accessibleName: L.t("Extra, on: %1", xrow.says)
+                                    Chip { text: L.t("settings.on"); selected: xrow.on; accent: Theme.accent
+                                           accessibleName: L.t("settings.extra_on", { says: xrow.says })
                                            onClicked: Config.setExtra(xrow.modelData, true) }
-                                    Chip { text: L.t("off"); selected: !xrow.on; accent: Theme.accent
-                                           accessibleName: L.t("Extra, off: %1", xrow.says)
+                                    Chip { text: L.t("settings.off"); selected: !xrow.on; accent: Theme.accent
+                                           accessibleName: L.t("settings.extra_off", { says: xrow.says })
                                            onClicked: Config.setExtra(xrow.modelData, false) }
                                 }
                             }
@@ -1519,7 +1519,7 @@ CardPill {
                         key: "opensAs"
                         fallback: ""
                         own: pblock.modelData.props.opensAs
-                        note: L.t("How it opens, on hover and on a click.")
+                        note: L.t("settings.how_it_opens_on_hover_and")
                         options: pp.opensAsOptions
                     }
                     Repeater {
@@ -1544,7 +1544,7 @@ CardPill {
                     Gap {}
                 }
             }
-            Note { visible: pp.pills.length === 0; text: L.t("No pill on the bar has settings.") }
+            Note { visible: pp.pills.length === 0; text: L.t("settings.no_pill_on_the_bar_has") }
 
             // every other pill the bar has (pills/catalog.json): what it does, what it needs, and
             // whether this install holds it (an install holds only the pills its config uses)
@@ -1569,14 +1569,14 @@ CardPill {
                 return out;
             }
             function placeLabel(p) {
-                const bar = { main: L.t("the bar"), top: L.t("the top bar"), bottom: L.t("the bottom bar"),
-                              "side-left": L.t("the left side bar"), "side-right": L.t("the right side bar") }[p.bar];
+                const bar = { main: L.t("settings.the_bar"), top: L.t("settings.the_top_bar"), bottom: L.t("settings.the_bottom_bar"),
+                              "side-left": L.t("settings.the_left_side_bar"), "side-right": L.t("settings.the_right_side_bar") }[p.bar];
                 // a monitor's or a mode's own rows: its name alone; an edge or side bar of it: both
-                return [p.bar !== "main" || !(p.monitor || p.mode) ? bar : "", p.monitor, p.mode ? L.t("Mode: %1", p.mode) : ""]
+                return [p.bar !== "main" || !(p.monitor || p.mode) ? bar : "", p.monitor, p.mode ? L.t("settings.mode", { mode: p.mode }) : ""]
                     .filter(x => x).join(" · ");
             }
             function rowLabel(r) {
-                return { left: L.t("left"), center: L.t("centre"), right: L.t("right"), top: L.t("top"), middle: L.t("middle"), bottom: L.t("bottom") }[r];
+                return { left: L.t("settings.left_2"), center: L.t("settings.centre"), right: L.t("settings.right_2"), top: L.t("settings.top_2"), middle: L.t("settings.middle"), bottom: L.t("settings.bottom_2") }[r];
             }
             readonly property var others: {
                 Config.revision;
@@ -1589,11 +1589,11 @@ CardPill {
             Text {
                 visible: pp.others.length > 0
                 x: Theme.px(8); height: Theme.px(26); verticalAlignment: Text.AlignVCenter
-                text: L.t("More pills")
+                text: L.t("settings.more_pills")
                 color: Theme.accent
                 font.family: Theme.font; font.pixelSize: Theme.fs("medium"); font.bold: true
             }
-            Note { visible: pp.others.length > 0; text: L.t("Not on the bar. Put a pill's name in a row of config.json to use it. Their descriptions are in English.") }
+            Note { visible: pp.others.length > 0; text: L.t("settings.not_on_the_bar_put_a") }
             Gap { visible: pp.others.length > 0 }
             Repeater {
                 model: pp.others
@@ -1601,7 +1601,7 @@ CardPill {
                     id: orow
                     required property var modelData
                     readonly property string needs: (modelData.info.dependencies ?? []).join(", ")
-                    readonly property string state: modelData.here ? L.t("downloaded") : L.t("not downloaded")
+                    readonly property string state: modelData.here ? L.t("settings.downloaded") : L.t("settings.not_downloaded")
                     property bool choosing: false   // Add pressed: which bar, then which row?
                     property var place: null        // the bar chosen (one of pp.places)
                     readonly property var places: pp.places     // (pp isn't seen from the chips' delegates)
@@ -1615,7 +1615,7 @@ CardPill {
                     readonly property bool a11ySpeaks: true
                     Accessible.role: Accessible.ListItem
                     Accessible.name: modelData.name + ", " + state
-                    Accessible.description: modelData.info.description + (needs ? ". " + L.t("Needs %1", needs) : "")
+                    Accessible.description: modelData.info.description + (needs ? ". " + L.t("settings.needs", { needs: needs }) : "")
                     Accessible.ignored: !visible
                     Column {
                         id: ocol
@@ -1645,14 +1645,14 @@ CardPill {
                         Text {   // what it gives without being on the bar
                             visible: !!orow.modelData.info.service?.gives
                             width: parent.width; wrapMode: Text.WordWrap
-                            text: L.t("Background services: %1", L.t(orow.modelData.info.service?.gives ?? ""))
+                            text: L.t("settings.background_services_2", { service: L.t(orow.modelData.info.service?.gives ?? "") })
                             color: Theme.textSoft
                             font.family: Theme.font; font.pixelSize: Theme.fs("small")
                         }
                         Text {
                             visible: orow.needs !== ""
                             width: parent.width; wrapMode: Text.WordWrap
-                            text: L.t("Needs %1", orow.needs)
+                            text: L.t("settings.needs", { needs: orow.needs })
                             color: Theme.textFaint
                             font.family: Theme.font; font.pixelSize: Theme.fs("small")
                         }
@@ -1664,44 +1664,44 @@ CardPill {
                             spacing: Theme.space(1.5)
                             Chip { toggles: false
                                 visible: !orow.choosing
-                                text: L.t("Add…")
-                                accessibleName: L.t("Add %1", orow.modelData.name)
+                                text: L.t("settings.add")
+                                accessibleName: L.t("settings.add_2", { name: orow.modelData.name })
                                 onClicked: orow.start()
                             }
                             // or only what it gives the bar (config.json "services"): a terminal, as for Add
                             Chip { toggles: false
                                 visible: !orow.choosing && !!orow.modelData.info.service?.gives
-                                text: L.t("Add only background services")
-                                accessibleName: L.t("Add only the background services of %1", orow.modelData.name)
+                                text: L.t("settings.add_only_background_services")
+                                accessibleName: L.t("settings.add_only_the_background_services_of", { type: orow.modelData.name })
                                 onClicked: { root.close(); Installs.addService(orow.modelData.name) }
                             }
                             // more than one bar (edges, side bars, monitors, modes): which one first
-                            Label { visible: orow.choosing && !orow.place; height: Theme.px(26); verticalAlignment: Text.AlignVCenter; text: L.t("Which bar?") }
+                            Label { visible: orow.choosing && !orow.place; height: Theme.px(26); verticalAlignment: Text.AlignVCenter; text: L.t("settings.which_bar") }
                             Repeater {
                                 model: orow.choosing && !orow.place ? orow.places : []
                                 delegate: Chip { toggles: false
                                     required property var modelData
                                     text: orow.placeLabel(modelData)
-                                    accessibleName: L.t("Add %1: %2", orow.modelData.name, orow.placeLabel(modelData))
+                                    accessibleName: L.t("settings.add_3", { name: orow.modelData.name, place_label: orow.placeLabel(modelData) })
                                     onClicked: orow.place = modelData
                                 }
                             }
                             Label {
                                 visible: !!orow.place; height: Theme.px(26); verticalAlignment: Text.AlignVCenter
-                                text: orow.places.length > 1 && orow.place ? orow.placeLabel(orow.place) + " · " + L.t("which row?") : L.t("Where on the bar?")
+                                text: orow.places.length > 1 && orow.place ? orow.placeLabel(orow.place) + " · " + L.t("settings.which_row") : L.t("settings.where_on_the_bar")
                             }
                             Repeater {
                                 model: orow.place ? orow.place.rows : []
                                 delegate: Chip { toggles: false
                                     required property string modelData
                                     text: orow.rowLabel(modelData)
-                                    accessibleName: L.t("Add %1: %2", orow.modelData.name, (orow.places.length > 1 ? orow.placeLabel(orow.place) + ", " : "") + orow.rowLabel(modelData))
+                                    accessibleName: L.t("settings.add_3", { name: orow.modelData.name, place_label: (orow.places.length > 1 ? orow.placeLabel(orow.place) + ", " : "") + orow.rowLabel(modelData) })
                                     onClicked: orow.add(modelData)
                                 }
                             }
                             Chip { toggles: false
                                 visible: orow.choosing
-                                text: L.t("Cancel")
+                                text: L.t("settings.cancel")
                                 onClicked: orow.cancel()
                             }
                         }
@@ -1719,7 +1719,7 @@ CardPill {
             id: ap
             width: parent ? parent.width : 0
             Component.onCompleted: root.readApps()
-            Note { text: L.t("They take the bar's colours whenever the theme changes. Only the ones installed are listed.") }
+            Note { text: L.t("settings.they_take_the_bar_s_colours") }
             Gap {}
             Repeater {
                 model: root.appList
@@ -1736,13 +1736,13 @@ CardPill {
                     CardRow {
                         x: Theme.px(280); anchors.verticalCenter: parent.verticalCenter
                         spacing: Theme.space(1.5)
-                        Chip { text: L.t("on"); selected: modelData.on; accent: Theme.accent; onClicked: if (!selected) root.setApp(modelData, true) }
-                        Chip { text: L.t("off"); selected: !modelData.on; accent: Theme.accent; onClicked: if (!selected) root.setApp(modelData, false) }
+                        Chip { text: L.t("settings.on"); selected: modelData.on; accent: Theme.accent; onClicked: if (!selected) root.setApp(modelData, true) }
+                        Chip { text: L.t("settings.off"); selected: !modelData.on; accent: Theme.accent; onClicked: if (!selected) root.setApp(modelData, false) }
                     }
                 }
             }
             Gap {}
-            Note { text: L.t("Which file each one gets: docs/reference/theme-apps.md") }
+            Note { text: L.t("settings.which_file_each_one_gets_docs") }
         }
     }
 
@@ -1754,8 +1754,8 @@ CardPill {
             id: acp
             width: parent ? parent.width : 0
             Component.onCompleted: root.readAccess()
-            Note { text: L.t("What the installer sets up for you: a terminal shows each change first and asks.") }
-            Note { text: L.t("A screen reader reads that terminal when GNOME Terminal or Xfce Terminal is installed (sudo pacman -S gnome-terminal); kitty, foot, alacritty and GNOME Console it can't read.") }
+            Note { text: L.t("settings.what_the_installer_sets_up_for") }
+            Note { text: L.t("settings.a_screen_reader_reads_that_terminal") }
             Gap {}
             Repeater {
                 model: root.accessNeeds
@@ -1767,7 +1767,7 @@ CardPill {
                     readonly property bool navStop: true
                     readonly property bool a11ySpeaks: true
                     Accessible.role: Accessible.ListItem
-                    Accessible.name: L.t(modelData.label) + ", " + (on ? L.t("set up") : L.t("not set up"))
+                    Accessible.name: L.t(modelData.label) + ", " + (on ? L.t("settings.set_up_2") : L.t("settings.not_set_up"))
                     Accessible.ignored: !visible
                     Text {
                         id: label
@@ -1779,7 +1779,7 @@ CardPill {
                     }
                     Text {   // a sign and a word, not colour alone
                         anchors.right: parent.right; anchors.rightMargin: Theme.px(8); anchors.verticalCenter: parent.verticalCenter
-                        text: arow.on ? "✓ " + L.t("set up") : "– " + L.t("not set up")
+                        text: arow.on ? "✓ " + L.t("settings.set_up_2") : "– " + L.t("settings.not_set_up")
                         color: arow.on ? Theme.accent : Theme.textFaint
                         font.family: Theme.font; font.pixelSize: Theme.fs("small")
                     }
@@ -1790,12 +1790,12 @@ CardPill {
                 width: acp.width; height: Theme.px(28)
                 Chip { toggles: false
                     x: Theme.px(8)
-                    text: L.t("Choose and set up…")
+                    text: L.t("settings.choose_and_set_up")
                     onClicked: { root.close(); Installs.setUpAccess() }     // the terminal gets the keyboard
                 }
             }
             Gap {}
-            Note { text: L.t("Taking one out again: ./install.sh --undo. The bar's own (size, contrast, motion) are in Look as well.") }
+            Note { text: L.t("settings.taking_one_out_again_install_sh") }
         }
     }
 
@@ -1806,29 +1806,29 @@ CardPill {
     function bindLabel(b) {
         const d = String(b.does ?? "");
         const known = {
-            "bar nav": L.t("The keyboard to the bar"),
-            "launcher toggle": L.t("Open the launcher"),
-            "music toggle": L.t("The music card"),
-            "music next": L.t("Next track"),
-            "music previous": L.t("Previous track"),
-            "music playPause": L.t("Play / pause"),
-            "shot area": L.t("Screenshot") + ": " + L.t("Area"),
-            "shot window": L.t("Screenshot") + ": " + L.t("Window"),
-            "shot screen": L.t("Screenshot") + ": " + L.t("Screen"),
-            "record": L.t("Start or stop a recording"),
-            "notifs toggle": L.t("Notifications"),
-            "settings toggle": L.t("All settings")
+            "bar nav": L.t("settings.the_keyboard_to_the_bar"),
+            "launcher toggle": L.t("settings.open_the_launcher"),
+            "music toggle": L.t("settings.the_music_card"),
+            "music next": L.t("settings.next_track"),
+            "music previous": L.t("settings.previous_track"),
+            "music playPause": L.t("settings.play_pause"),
+            "shot area": L.t("settings.screenshot") + ": " + L.t("settings.area"),
+            "shot window": L.t("settings.screenshot") + ": " + L.t("settings.window"),
+            "shot screen": L.t("settings.screenshot") + ": " + L.t("settings.screen"),
+            "record": L.t("settings.start_or_stop_a_recording"),
+            "notifs toggle": L.t("settings.notifications"),
+            "settings toggle": L.t("settings.all_settings")
         };
         if (b.bar && known[d]) return known[d];
         // a run of digit keys (keybinds.py digit_runs: Super+1…0), as one line: the workspaces they reach
         if (b.digits?.length) {
             const range = b.digits[0] + "–" + b.digits[b.digits.length - 1];
-            if (d === "focus") return L.t("To workspace %1", range);
-            if (d === "move") return L.t("Move the window to workspace %1", range);
+            if (d === "focus") return L.t("settings.to_workspace", { range: range });
+            if (d === "move") return L.t("settings.move_the_window_to_workspace", { range: range });
             return d + " " + range;
         }
         const mode = /^mode toggle (\S+)/.exec(d);
-        if (b.bar && mode) return L.t("Mode: %1", mode[1]);
+        if (b.bar && mode) return L.t("settings.mode", { mode: mode[1] });
         return d;
     }
     component KeyRow: Item {        // a shortcut: its keys, and what it does
@@ -1877,29 +1877,29 @@ CardPill {
                 target: Hyprland
                 function onRawEvent(ev) { if (ev.name === "configreloaded") readBinds.running = true }
             }
-            Note { text: L.t("Every keyboard shortcut Hyprland has now, read again whenever hyprland.lua changes.") }
+            Note { text: L.t("settings.every_keyboard_shortcut_hyprland_has_now") }
             Gap {}
-            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("The bar's") }
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("settings.the_bar_s") }
             Repeater {
                 model: kp.binds.filter(b => b.bar)
                 KeyRow { required property var modelData; keys: modelData.keys.join("+"); text: root.bindLabel(modelData) }
             }
             Gap {}
-            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("In the bar, while the keyboard drives it") }
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("settings.in_the_bar_while_the_keyboard") }
             Repeater {
                 model: [
-                    [Config.barEdge === "left" || Config.barEdge === "right" ? "↑ ↓" : "← →", L.t("Between the pills (on a side bar ↑ ↓; with a screen reader ← → on every bar)")],
-                    ["↓", L.t("Into the card (away from the bar's edge)")],
-                    ["↑", L.t("Back to the bar")],
-                    ["Tab · Shift+Tab", L.t("Next / previous")],
-                    ["Enter · Space", L.t("Use it")],
-                    ["Esc", L.t("Back, or out of the bar")],
-                    ["F6 · Shift+F6", L.t("To the next / previous bar on this screen")]
-                ].concat(Config.keyboardVim ? [["h j k l", L.t("As the arrow keys")]] : [])
+                    [Config.barEdge === "left" || Config.barEdge === "right" ? "↑ ↓" : "← →", L.t("settings.between_the_pills_on_a_side")],
+                    ["↓", L.t("settings.into_the_card_away_from_the")],
+                    ["↑", L.t("settings.back_to_the_bar")],
+                    ["Tab · Shift+Tab", L.t("settings.next_previous")],
+                    ["Enter · Space", L.t("settings.use_it")],
+                    ["Esc", L.t("settings.back_or_out_of_the_bar")],
+                    ["F6 · Shift+F6", L.t("settings.to_the_next_previous_bar_on")]
+                ].concat(Config.keyboardVim ? [["h j k l", L.t("settings.as_the_arrow_keys")]] : [])
                 KeyRow { required property var modelData; keys: modelData[0]; text: modelData[1] }
             }
             Gap {}
-            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("Hyprland") }
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: L.t("settings.hyprland") }
             Repeater {
                 model: kp.binds.filter(b => !b.bar)
                 KeyRow { required property var modelData; keys: modelData.keys.join("+"); text: root.bindLabel(modelData); note: modelData.description }
@@ -1914,11 +1914,11 @@ CardPill {
             id: cpp
             spacing: 0
             width: parent ? parent.width : 0
-            Note { text: L.t("What screenshots, recordings and screen sharing leave out. You still see it; the capture doesn't.") }
+            Note { text: L.t("settings.what_screenshots_recordings_and_screen_sharing") }
             Gap {}
             CaptureChoices { x: Theme.px(6); width: cpp.width - Theme.px(12) }
             Gap {}
-            Note { text: L.t("A count-in before a screen recording: a big countdown in the middle of the screen.") }
+            Note { text: L.t("settings.a_count_in_before_a_screen") }
             CountInChips { x: Theme.px(6) }
         }
     }
@@ -1955,19 +1955,19 @@ CardPill {
             function listOf(v) { return v === undefined ? [] : [].concat(v) }
             function toggled(v, x) { const l = listOf(v); return l.includes(x) ? l.filter(y => y !== x) : l.concat([x]) }
             function one(l) { return l.length === 1 ? l[0] : l }
-            readonly property var seasonWords: ({ spring: L.t("spring"), summer: L.t("summer"), autumn: L.t("autumn"), winter: L.t("winter") })
-            readonly property var weatherWords: ({ clear: L.t("clear sky"), partly: L.t("partly cloudy"), cloudy: L.t("cloudy"), fog: L.t("fog"),
-                                                  rain: L.t("rain"), sleet: L.t("sleet"), snow: L.t("snow"), thunder: L.t("thunder") })
+            readonly property var seasonWords: ({ spring: L.t("settings.spring"), summer: L.t("settings.summer"), autumn: L.t("settings.autumn"), winter: L.t("settings.winter") })
+            readonly property var weatherWords: ({ clear: L.t("settings.clear_sky"), partly: L.t("settings.partly_cloudy"), cloudy: L.t("settings.cloudy"), fog: L.t("settings.fog"),
+                                                  rain: L.t("settings.rain"), sleet: L.t("settings.sleet"), snow: L.t("settings.snow"), thunder: L.t("settings.thunder") })
 
-            Note { text: L.t("Each rule holds while its time, season and weather do. The first one that holds and sets a thing (the theme, do not disturb, the night light, the wallpaper) decides it. From and to: HH:MM, sunrise or sunset, with an offset if you like (sunset-30m).") }
+            Note { text: L.t("settings.each_rule_holds_while_its_time") }
             CardRow {
                 visible: rp.rules.length > 0
                 x: Theme.px(6); spacing: Theme.space(2)
-                Chip { id: rulesOn; text: L.t("By the rules"); selected: Rules.on; accent: Theme.accent; onClicked: Rules.setOn(!selected) }
+                Chip { id: rulesOn; text: L.t("settings.by_the_rules"); selected: Rules.on; accent: Theme.accent; onClicked: Rules.setOn(!selected) }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     width: rp.width - rulesOn.width - Theme.px(30); wrapMode: Text.WordWrap
-                    text: Rules.on ? (Rules.status || L.t("no rule now")) : L.t("off: nothing changes by itself")
+                    text: Rules.on ? (Rules.status || L.t("settings.no_rule_now")) : L.t("settings.off_nothing_changes_by_itself")
                     color: Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fs("small")
                 }
             }
@@ -1989,7 +1989,7 @@ CardPill {
                             width: parent.width; height: Theme.px(22)
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: L.t("Rule %1", card.index + 1)
+                                text: L.t("settings.rule", { index: card.index + 1 })
                                 color: Theme.accent; font.family: Theme.font; font.pixelSize: Theme.fs("body"); font.bold: true
                             }
                             CardRow {
@@ -2012,14 +2012,14 @@ CardPill {
                         // ── when ──
                         CardFlow {
                             width: parent.width; spacing: Theme.space(1.5)
-                            Text { height: Theme.px(24); width: Theme.px(70); verticalAlignment: Text.AlignVCenter; text: L.t("When"); color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
-                            Field { value: card.r.from ?? ""; placeholder: L.t("from"); width: Theme.px(100); onPicked: t => rp.change(card.index, "from", t) }
+                            Text { height: Theme.px(24); width: Theme.px(70); verticalAlignment: Text.AlignVCenter; text: L.t("settings.when"); color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
+                            Field { value: card.r.from ?? ""; placeholder: L.t("settings.from"); width: Theme.px(100); onPicked: t => rp.change(card.index, "from", t) }
                             Text { height: Theme.px(24); verticalAlignment: Text.AlignVCenter; text: "–"; color: Theme.textSoft; font.family: Theme.font }
-                            Field { value: card.r.to ?? ""; placeholder: L.t("to"); width: Theme.px(100); onPicked: t => rp.change(card.index, "to", t) }
+                            Field { value: card.r.to ?? ""; placeholder: L.t("settings.to"); width: Theme.px(100); onPicked: t => rp.change(card.index, "to", t) }
                             Text {
                                 height: Theme.px(24); verticalAlignment: Text.AlignVCenter
                                 visible: (card.r.from === undefined) !== (card.r.to === undefined)
-                                text: L.t("give both, or neither (all day)")
+                                text: L.t("settings.give_both_or_neither_all_day")
                                 color: Theme.error; font.family: Theme.font; font.pixelSize: Theme.fs("small")
                             }
                         }
@@ -2054,40 +2054,40 @@ CardPill {
                         // ── then ──
                         CardFlow {
                             width: parent.width; spacing: Theme.space(1.5)
-                            Text { height: Theme.px(24); width: Theme.px(70); verticalAlignment: Text.AlignVCenter; text: L.t("Then"); color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
+                            Text { height: Theme.px(24); width: Theme.px(70); verticalAlignment: Text.AlignVCenter; text: L.t("settings.then"); color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
                             Repeater {
-                                model: ["light", "dark"]
+                                model: ["light", "dark"]       // settings.mode.light / dark
                                 Chip {
                                     required property string modelData
-                                    text: L.t(modelData); implicitHeight: Theme.control; pixelSize: Theme.fs("small")
+                                    text: L.t("settings.mode." + modelData); implicitHeight: Theme.control; pixelSize: Theme.fs("small")
                                     selected: card.r.variant === modelData && !card.r.theme; accent: Theme.accent
                                     onClicked: { if (card.r.theme) rp.change(card.index, "theme", null); rp.change(card.index, "variant", selected ? null : modelData) }
                                 }
                             }
                             Field {     // a whole theme instead of the scheme's light / dark
-                                value: card.r.theme ?? ""; placeholder: L.t("or a theme: nord/dark"); width: Theme.px(150)
+                                value: card.r.theme ?? ""; placeholder: L.t("settings.or_a_theme_nord_dark"); width: Theme.px(150)
                                 onPicked: t => rp.change(card.index, "theme", t)
                             }
                             Chip {
-                                text: L.t("do not disturb"); implicitHeight: Theme.control; pixelSize: Theme.fs("small")
+                                text: L.t("settings.do_not_disturb"); implicitHeight: Theme.control; pixelSize: Theme.fs("small")
                                 selected: card.r.dnd === true; accent: Theme.accent
                                 onClicked: rp.change(card.index, "dnd", selected ? null : true)
                             }
                             Field {
                                 value: card.r.nightLight === true ? "4000" : card.r.nightLight ? String(card.r.nightLight) : ""
-                                placeholder: L.t("night light"); width: Theme.px(90)
+                                placeholder: L.t("settings.night_light"); width: Theme.px(90)
                                 onPicked: t => rp.change(card.index, "nightLight", /^\d+$/.test(t) ? parseInt(t) : null)
                             }
                             Text { height: Theme.px(24); verticalAlignment: Text.AlignVCenter; text: "K"; color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
                             Field {
-                                value: card.r.wallpaper ?? ""; placeholder: L.t("wallpaper: a picture or folder"); width: Theme.px(230)
+                                value: card.r.wallpaper ?? ""; placeholder: L.t("settings.wallpaper_a_picture_or_folder"); width: Theme.px(230)
                                 onPicked: t => rp.change(card.index, "wallpaper", t)
                             }
                         }
                     }
                 }
             }
-            Chip { toggles: false; x: Theme.px(6); text: "+ " + L.t("Add a rule"); accent: Theme.accent; onClicked: rp.add() }
+            Chip { toggles: false; x: Theme.px(6); text: "+ " + L.t("settings.add_a_rule"); accent: Theme.accent; onClicked: rp.add() }
             Gap { visible: rp.anyNight }
             // the night light's exceptions: only with a rule that warms the screen
             CardList {
@@ -2095,20 +2095,20 @@ CardPill {
                 width: rp.width; spacing: Theme.space(1.5)
                 readonly property var ex: Config.nightLightExceptions
                 readonly property var def: Config.defaults.nightLightExceptions ?? ({})
-                Label { leftPadding: Theme.space(2); text: L.t("The night light pauses for") }
+                Label { leftPadding: Theme.space(2); text: L.t("settings.the_night_light_pauses_for") }
                 CardRow {
                     x: Theme.px(6); spacing: Theme.space(2)
                     Field {
                         width: rp.width - Theme.px(200)
                         value: Array.from(parent.parent.ex.apps ?? parent.parent.def.apps ?? []).join(", ")
-                        placeholder: L.t("window classes, comma between")
+                        placeholder: L.t("settings.window_classes_comma_between")
                         onPicked: t => {
                             const l = t.split(",").map(x => x.trim()).filter(x => x);
                             Config.setMembers("nightLightExceptions", { apps: JSON.stringify(l) === JSON.stringify(Array.from(parent.parent.def.apps ?? [])) ? null : l });
                         }
                     }
                     Chip {
-                        text: L.t("fullscreen windows"); implicitHeight: Theme.control; pixelSize: Theme.fs("small")
+                        text: L.t("settings.fullscreen_windows"); implicitHeight: Theme.control; pixelSize: Theme.fs("small")
                         selected: parent.parent.ex.fullscreen !== false; accent: Theme.accent
                         onClicked: Config.setMembers("nightLightExceptions", { fullscreen: selected ? false : null })
                     }
@@ -2130,7 +2130,7 @@ CardPill {
             property string adding: ""          // a key whose row is new, waiting for its picture
             readonly property string scheme: Theme.name.split("/")[0]
             function label(k) {
-                return k === "default" ? L.t("every theme") : k === "light" ? L.t("light themes") : k === "dark" ? L.t("dark themes") : k;
+                return k === "default" ? L.t("settings.every_theme") : k === "light" ? L.t("settings.light_themes") : k === "dark" ? L.t("settings.dark_themes") : k;
             }
             function setPic(k, path) {
                 const p = JSON.parse(JSON.stringify(pics));
@@ -2143,8 +2143,8 @@ CardPill {
             readonly property var free: [Theme.name, scheme, Theme.light ? "light" : "dark", "default"].filter(k => !(k in pics) && k !== adding)
 
             Note {
-                text: wp.on ? L.t("Your own pictures, per theme: the most exact one that fits is used (a theme, its scheme, light or dark, every theme). A folder: one of its pictures for each theme. None that fits: a gradient in the theme's colours. A rule's wallpaper goes first.")
-                            : L.t("The wallpaper doesn't follow the theme: turn it on in Apps in the theme.")
+                text: wp.on ? L.t("settings.your_own_pictures_per_theme_the")
+                            : L.t("settings.the_wallpaper_doesn_t_follow_the")
             }
             Gap { visible: wp.on }
             Repeater {
@@ -2165,7 +2165,7 @@ CardPill {
                     Field {
                         x: Theme.px(164); width: parent.width - x - Theme.px(110); anchors.verticalCenter: parent.verticalCenter
                         value: prow.path
-                        placeholder: L.t("a picture, or a folder of them: ~/Pictures/…")
+                        placeholder: L.t("settings.a_picture_or_a_folder_of")
                         onPicked: t => wp.setPic(prow.modelData, t)
                         Component.onCompleted: if (!prow.path) children[0].forceActiveFocus()
                     }
@@ -2223,11 +2223,11 @@ CardPill {
         // the keyboard (elements/CardNav.js): the sections (one stop, ↑/↓ change it) beside the one open
         readonly property string cardLayout: "columns"
 
-        CardHeading { pill: root; text: L.t("All settings") }
+        CardHeading { pill: root; text: L.t("settings.all_settings") }
         CardHeaderRow {
             pill: root
             Text {
-                text: L.t("↑/↓ section · Tab into it · PgUp/PgDn scroll · Esc back, closes")
+                text: L.t("settings.section_tab_into_it_pgup_pgdn")
                 color: Theme.textFaint
                 font.family: Theme.font; font.pixelSize: Theme.fs("small")
             }
@@ -2246,7 +2246,7 @@ CardPill {
                     width: sectionList.width; height: Theme.px(32); radius: Theme.px(8)
                     readonly property bool a11ySpeaks: true
                     Accessible.role: Accessible.Button
-                    Accessible.name: L.t("%1, section %2 of %3", modelData.label, index + 1, root.sections.length)
+                    Accessible.name: L.t("settings.section_of", { label: modelData.label, section: index + 1, count: root.sections.length })
                     Accessible.ignored: !visible
                     color: cur ? Theme.bgHigh : sm.containsMouse ? Theme.bgRaised : "transparent"
                     Text {

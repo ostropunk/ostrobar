@@ -7,7 +7,7 @@ What changed from one version to the next. The newest is first.
 - **More pills have their own text, by key**: battery, bluetooth, brightness, cava, configCheck,
   example, music client, notifications, power, signal, sound, submap, system, window title,
   workspaces, then atlas, clock, launcher, music, phone and weather, then calendar, capture,
-  departures and mail (their setups too). `lang-check` counts a key the code holds for later
+  departures and mail (their setups too), and settings. `lang-check` counts a key the code holds for later
   (a ternary, a table) as used.
   `devtools/lang-convert.py <pill>` moves a pill's text in one go: calls, keys and
   translations.
