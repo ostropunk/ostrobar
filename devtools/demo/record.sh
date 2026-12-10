@@ -17,17 +17,16 @@ done
 
 ws=$(hyprctl activeworkspace -j | python3 -c 'import json,sys; print(json.load(sys.stdin)["name"])')
 read -r cx cy <<< "$(hyprctl cursorpos | tr -d ,)"
-dnd_was=$(python3 -c 'import json,glob,sys; f=glob.glob(sys.argv[1]); print(json.load(open(f[0]))["dnd"] if f else False)' \
-          "$HOME/.local/state/quickshell/by-shell/*/notifs.json")
+dnd_was=$("${qs[@]}" notifs dndState)
 
 restore() {
-    [[ $dnd_was == False ]] && "${qs[@]}" notifs dnd >/dev/null || true
+    [[ $dnd_was == on ]] || "${qs[@]}" notifs setDnd false >/dev/null
     hyprctl dispatch "hl.dsp.focus({ workspace = \"$ws\" })" >/dev/null
     hyprctl dispatch "hl.dsp.cursor.move({ x = $cx, y = $cy })" >/dev/null
 }
 trap restore EXIT
 
-[[ $dnd_was == False ]] && "${qs[@]}" notifs dnd >/dev/null
+"${qs[@]}" notifs setDnd true >/dev/null
 hyprctl dispatch 'hl.dsp.focus({ workspace = "9" })' >/dev/null
 sleep 1
 

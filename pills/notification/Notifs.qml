@@ -11,7 +11,9 @@ import qs.elements
 // a short list of "popups" that show as cards under the bell on the focused monitor.
 // The history survives restarts (notif-history.json in the state folder), see "history" below.
 //   qs -p ~/.config/quickshell/ostrobar ipc call notifs toggle   open/close the card
-//   qs -p ~/.config/quickshell/ostrobar ipc call notifs dnd      toggle do-not-disturb
+//   qs -p ~/.config/quickshell/ostrobar ipc call notifs dnd      do-not-disturb on ⇄ off; says which ("on" / "off")
+//   qs -p ~/.config/quickshell/ostrobar ipc call notifs setDnd true|false   on or off, whatever it was; says which
+//   qs -p ~/.config/quickshell/ostrobar ipc call notifs dndState "on" / "off", changing nothing
 //   qs -p ~/.config/quickshell/ostrobar ipc call notifs clear    dismiss everything
 //   qs -p ~/.config/quickshell/ostrobar ipc call notifs open     open the newest (focus the app that sent it)
 //   qs -p ~/.config/quickshell/ostrobar ipc call notifs reply    quick reply to the newest one that allows it
@@ -474,7 +476,9 @@ Singleton {
     IpcHandler {
         target: "notifs"
         function toggle(): void { root.openRequested() }
-        function dnd(): void { root.toggleDnd() }
+        function dnd(): string { root.toggleDnd(); return dndState() }
+        function setDnd(on: bool): string { root.setDnd(on); return dndState() }
+        function dndState(): string { return root.dnd ? "on" : "off" }
         function clear(): void { root.clearAll() }
         function open(): void { if (root.list.length > 0) root.activate(root.list[0]) }
         // quick reply to the newest notification that can take one (open the card if it isn't popping up)

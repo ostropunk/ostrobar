@@ -70,7 +70,9 @@ only, and left out of the picture with the bar (config `"captures"`).
 | Command | |
 |---|---|
 | `notifs toggle` | the card |
-| `notifs dnd` | do not disturb |
+| `notifs dnd` | do not disturb on ⇄ off (for a keybind); answers `on` or `off` |
+| `notifs setDnd true` / `false` | do not disturb on / off, whatever it was; answers `on` or `off` |
+| `notifs dndState` | `on` or `off`, changing nothing |
 | `notifs clear` | clear them |
 | `notifs open` | open the newest |
 | `notifs reply` | reply to the newest that can be answered |

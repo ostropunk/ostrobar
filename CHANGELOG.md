@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Do not disturb by command, for scripts**: `ipc call notifs setDnd true` / `false` sets it,
+  `notifs dndState` reads it; `notifs dnd` still turns it over (for a keybind) and now answers `on`
+  or `off`.
 - **`ipc call rules now` says "no rule now"** when no rule's time is now, with the season and
   weather after it as before ("no rule now (winter)"); it said only "(winter)".
 - **A process in the system card takes the warning colour at 50 % CPU, whatever the scale**: the line was
