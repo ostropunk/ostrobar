@@ -80,10 +80,10 @@ Singleton {
     readonly property bool showCheck: problems.length > 0
     property bool stale: false      // your file is broken now: what was read before it still holds
     // what the bar runs on (the ⚠ card, the notification)
-    readonly property string runningOn: stale ? L.t("The bar keeps your config as it was before this edit.")
-        : ownFrom === "yours" ? L.t("The bar uses your config over its defaults.")
-        : ownFrom === "last good" ? L.t("The bar runs on the last version of your config that worked.")
-        : L.t("The bar runs on its defaults.")
+    readonly property string runningOn: stale ? L.t("bar.the_bar_keeps_your_config_as")
+        : ownFrom === "yours" ? L.t("bar.the_bar_uses_your_config_over")
+        : ownFrom === "last good" ? L.t("bar.the_bar_runs_on_the_last")
+        : L.t("bar.the_bar_runs_on_its_defaults")
     function problem(text, args, file, line) { return { text: text, args: args, file: file, line: line } }
     function lineOf(src, at) { return at >= 0 ? src.slice(0, at).split("\n").length : 0 }
     function lineOfKey(key) { return key in own ? lineOf(userText, topLevelValue(userText, key).start) : 0 }
@@ -178,16 +178,16 @@ Singleton {
         interval: 1500      // a start or a save reads the files a few times: once they've settled
         onTriggered: {
             // the line, unless the text already says it (a file that can't be read)
-            const show = p => L.t(p.text, ...p.args.map(a => L.t(String(a)))) + (p.line && !p.lineInText ? " · " + L.t("line %1", p.line) : "");
+            const show = p => L.t(p.text, ...p.args.map(a => L.t(String(a)))) + (p.line && !p.lineInText ? " · " + L.t("bar.line", { line: p.line }) : "");
             const key = JSON.stringify(root.problems.map(show));
             if (!root.problems.length) { root.notified = ""; return }
             if (key === root.notified) return;
             root.notified = key;
             const lines = root.problems.slice(0, 3).map(show);
-            if (root.problems.length > 3) lines.push(L.t("and %1 more", root.problems.length - 3));
+            if (root.problems.length > 3) lines.push(L.t("bar.and_more", { count: root.problems.length - 3 }));
             if (root.ownFrom !== "yours" || root.stale) lines.push(root.runningOn);
             Quickshell.execDetached(["notify-send", "-a", "ostrobar", "-i", "dialog-warning",
-                                     L.t("ostrobar: the config has a problem"), lines.join("\n")]);
+                                     L.t("bar.ostrobar_the_config_has_a_problem"), lines.join("\n")]);
         }
     }
 
@@ -271,7 +271,7 @@ Singleton {
                     ownFrom = lg.error ? "none" : "last good";
                 }   // broken while running: what was read last stays
                 const line = p.error ? p.error.line : 1;
-                const why = p.error?.comma ? L.t("a comma missing at the end of line %1?", line) : L.t("line %1", line);
+                const why = p.error?.comma ? L.t("bar.a_comma_missing_at_the_end", { line: line }) : L.t("bar.line", { line: line });
                 found.push(Object.assign(problem("Your config can't be read (%1)", [why], userPath, line), { lineInText: true }));
                 broken = true;
             }

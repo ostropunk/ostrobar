@@ -754,8 +754,8 @@ class Mail:
         if kind == "forward":
             fwd = self.t("mail.forwarded_message")
             head = (f"\n\n---------- {fwd} ----------\n"
-                    f"{self.t("mail.from_2")}: {fmt(sender)}\n{self.t("mail.date")}: {when}\n"
-                    f"{self.t("mail.subject")}: {subj}\n{self.t("mail.to_2")}: {fmt(addr_list(msg.get('To')))}\n\n")
+                    f"{self.t('mail.from_2')}: {fmt(sender)}\n{self.t('mail.date')}: {when}\n"
+                    f"{self.t('mail.subject')}: {subj}\n{self.t('mail.to_2')}: {fmt(addr_list(msg.get('To')))}\n\n")
             return {"to": "", "cc": "", "subject": subj if re.match(r"(?i)^(fwd?|vb):", subj) else "Fwd: " + subj,
                     "body": head + body, "inReplyTo": "", "references": "", "replyUid": "", "replyFolder": ""}
         mine = self.acct.addr

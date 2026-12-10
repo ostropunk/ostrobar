@@ -61,8 +61,8 @@ Singleton {
                 root.pills = d.pills ?? [];
                 if ((d.gone ?? []).length)
                     Quickshell.execDetached(["notify-send", "-a", "ostrobar", "-u", "low", "-i", "preferences-desktop-theme",
-                                             L.t("Not installed: %1", d.gone.join(", ")),
-                                             L.t("Taken out of the apps that follow the theme in your config.")]);
+                                             L.t("bar.not_installed", { gone: d.gone.join(", ") }),
+                                             L.t("bar.taken_out_of_the_apps_that")]);
                 root.offerApps();
                 root.offerPills();
             }
@@ -99,17 +99,17 @@ Singleton {
     function offerApps() {
         offer(askApps, apps.map(a => ({ key: "app:" + a.app, name: a.app, item: a })), list => [
             "-i", "preferences-desktop-theme",
-            "-A", "setup=" + L.t("Set up"), "-A", "off=" + L.t("Leave it out"), "-A", "later=" + L.t("Not now"),
-            list.length === 1 ? L.t("%1 is installed", list[0].title) : L.t("New apps: %1", names(list)),
-            L.t("It can follow the bar's theme. Set up shows each change in a terminal first.")]);
+            "-A", "setup=" + L.t("bar.set_up"), "-A", "off=" + L.t("bar.leave_it_out"), "-A", "later=" + L.t("bar.not_now"),
+            list.length === 1 ? L.t("bar.is_installed", { title: list[0].title }) : L.t("bar.new_apps", { names: names(list) }),
+            L.t("bar.it_can_follow_the_bar_s")]);
     }
     function offerPills() {
         offer(askPills, pills.map(p => ({ key: "pill:" + p.pill + ":" + p.packages.join(","), name: p.pill, item: p })), list => [
             "-i", "dialog-warning",
-            "-A", "off=" + L.t("Take it off"), "-A", "keep=" + L.t("Keep it"),
-            L.t("Not installed any more: %1", packages(list)),
-            list.length === 1 ? L.t("The %1 pill needs it. Take it off the bar? (Your config is copied first.)", list[0].pill)
-                              : L.t("The pills %1 need them. Take them off the bar? (Your config is copied first.)", pillNames(list))]);
+            "-A", "off=" + L.t("bar.take_it_off"), "-A", "keep=" + L.t("bar.keep_it"),
+            L.t("bar.not_installed_any_more", { packages: packages(list) }),
+            list.length === 1 ? L.t("bar.the_pill_needs_it_take_it", { pill: list[0].pill })
+                              : L.t("bar.the_pills_need_them_take_them", { pill_names: pillNames(list) })]);
     }
     // waiting: [{ key, name, item }] all that wait now; the ones the open notification names stay in
     // it, the others join when they're due (not asked within a day)
@@ -163,8 +163,8 @@ Singleton {
         if (!list.length || setup.running) return;
         const sh = 'python3 "$1" --apps "${@:3}"; printf "\\n%s " "$2"; read _';
         // in the bar's language, the helper's text too (elements/scripts/lang.py)
-        const run = ["env", "OSTROBAR_LANG=" + L.lang, "bash", "-c", sh, "bash", helper, L.t("Done · press Enter to close")].concat(list);
-        setup.command = [terminal, "--class", "ostrobar-apps", "--title", L.t("Apps in the theme"), "--"].concat(run);
+        const run = ["env", "OSTROBAR_LANG=" + L.lang, "bash", "-c", sh, "bash", helper, L.t("bar.done_press_enter_to_close")].concat(list);
+        setup.command = [terminal, "--class", "ostrobar-apps", "--title", L.t("bar.apps_in_the_theme"), "--"].concat(run);
         setup.running = true;
     }
     // the accessibility aids (⚙ All settings → Accessibility): install.py --access in a terminal, which
@@ -172,16 +172,16 @@ Singleton {
     function setUpAccess() {
         if (setup.running) return;
         const sh = 'python3 "$1" --access; printf "\\n%s " "$2"; read _';
-        const run = ["env", "OSTROBAR_LANG=" + L.lang, "bash", "-c", sh, "bash", helper, L.t("Done · press Enter to close")];
-        setup.command = [terminal, "--readable", "--class", "ostrobar-apps", "--title", L.t("Accessibility"), "--"].concat(run);
+        const run = ["env", "OSTROBAR_LANG=" + L.lang, "bash", "-c", sh, "bash", helper, L.t("bar.done_press_enter_to_close")];
+        setup.command = [terminal, "--readable", "--class", "ostrobar-apps", "--title", L.t("bar.accessibility"), "--"].concat(run);
         setup.running = true;
     }
     // the capture plugin (install.py --capture: built for this Hyprland, its line in hyprland.lua)
     function setUpCapture() {
         if (setup.running) return;
         const sh = 'python3 "$1" --capture; printf "\\n%s " "$2"; read _';
-        const run = ["env", "OSTROBAR_LANG=" + L.lang, "bash", "-c", sh, "bash", helper, L.t("Done · press Enter to close")];
-        setup.command = [terminal, "--readable", "--class", "ostrobar-apps", "--title", L.t("Captures"), "--"].concat(run);
+        const run = ["env", "OSTROBAR_LANG=" + L.lang, "bash", "-c", sh, "bash", helper, L.t("bar.done_press_enter_to_close")];
+        setup.command = [terminal, "--readable", "--class", "ostrobar-apps", "--title", L.t("bar.captures"), "--"].concat(run);
         setup.running = true;
     }
     // a pill onto the bar (⚙ All settings → Pills → Add): install.py --pills-add in a terminal, which
@@ -192,8 +192,8 @@ Singleton {
         if (setup.running) return;
         const where = ["--row", row, "--bar", place?.bar || "main"].concat(place?.monitor ? ["--monitor", place.monitor] : [], place?.mode ? ["--mode", place.mode] : []);
         const sh = 'python3 "$1" --pills-add "${@:3}"; printf "\\n%s " "$2"; read _';
-        const run = ["env", "OSTROBAR_LANG=" + L.lang, "bash", "-c", sh, "bash", helper, L.t("Done · press Enter to close"), name].concat(where);
-        setup.command = [terminal, "--readable", "--class", "ostrobar-apps", "--title", L.t("Adding %1", name), "--"].concat(run);
+        const run = ["env", "OSTROBAR_LANG=" + L.lang, "bash", "-c", sh, "bash", helper, L.t("bar.done_press_enter_to_close"), name].concat(where);
+        setup.command = [terminal, "--readable", "--class", "ostrobar-apps", "--title", L.t("bar.adding", { name: name }), "--"].concat(run);
         setup.running = true;
     }
     // a pill as background services only (⚙ All settings → More pills → Add only background services): install.py
@@ -202,8 +202,8 @@ Singleton {
     function addService(name) {
         if (setup.running) return;
         const sh = 'python3 "$1" --services-add "${@:3}"; printf "\\n%s " "$2"; read _';
-        const run = ["env", "OSTROBAR_LANG=" + L.lang, "bash", "-c", sh, "bash", helper, L.t("Done · press Enter to close"), name];
-        setup.command = [terminal, "--readable", "--class", "ostrobar-apps", "--title", L.t("Adding the background services of %1", name), "--"].concat(run);
+        const run = ["env", "OSTROBAR_LANG=" + L.lang, "bash", "-c", sh, "bash", helper, L.t("bar.done_press_enter_to_close"), name];
+        setup.command = [terminal, "--readable", "--class", "ostrobar-apps", "--title", L.t("bar.adding_the_background_services_of", { name: name }), "--"].concat(run);
         setup.running = true;
     }
     signal setUpDone()      // a terminal of setUp / setUpAccess / setUpCapture / removeLoginScreen / addPill / addService closed
@@ -214,8 +214,8 @@ Singleton {
         if (setup.running) return;
         const sh = 'sudo "$1" --remove && python3 "$2" --apps-off sddm; printf "\\n%s " "$3"; read _';
         const run = ["env", "OSTROBAR_LANG=" + L.lang, "bash", "-c", sh, "bash", Quickshell.shellPath("theming/apps/sddm/install.sh"),
-                     helper, L.t("Done · press Enter to close")];
-        setup.command = [terminal, "--class", "ostrobar-apps", "--title", L.t("Apps in the theme"), "--"].concat(run);
+                     helper, L.t("bar.done_press_enter_to_close")];
+        setup.command = [terminal, "--class", "ostrobar-apps", "--title", L.t("bar.apps_in_the_theme"), "--"].concat(run);
         setup.running = true;
     }
 
@@ -223,16 +223,16 @@ Singleton {
     // the installer put there only for them: one notification; Remove (a terminal asks first) or Keep
     // (not asked again). Without packages: a quiet word that they went, and how to get them back.
     function offerTidy(removed, packages) {
-        const title = removed.length ? L.t("Pills taken away: %1", removed.join(", ")) : L.t("Packages no pill needs now");
-        const back = L.t("No bar names them now. ⚙ All settings → Pills adds them again.");
+        const title = removed.length ? L.t("bar.pills_taken_away", { removed: removed.join(", ") }) : L.t("bar.packages_no_pill_needs_now");
+        const back = L.t("bar.no_bar_names_them_now_all");
         if (!packages.length) {
             Quickshell.execDetached(["notify-send", "-a", "ostrobar", "-u", "low", "-i", "edit-delete", title, back]);
             return;
         }
         askTidy.list = packages;
         askTidy.command = ["notify-send", "-a", "ostrobar", "-p", "-i", "edit-delete",
-            "-A", "remove=" + L.t("Remove"), "-A", "keep=" + L.t("Keep them"), title,
-            (removed.length ? back + " " : "") + L.t("Installed for them, needed by nothing else: %1. Remove those packages?", packages.join(", "))];
+            "-A", "remove=" + L.t("bar.remove"), "-A", "keep=" + L.t("bar.keep_them"), title,
+            (removed.length ? back + " " : "") + L.t("bar.installed_for_them_needed_by_nothing", { packages: packages.join(", ") })];
         askTidy.running = true;
     }
     Process {
@@ -250,8 +250,8 @@ Singleton {
     function removePackages(list) {
         if (!list.length || setup.running) return;
         const sh = 'python3 "$1" --packages-remove "${@:3}"; printf "\\n%s " "$2"; read _';
-        const run = ["env", "OSTROBAR_LANG=" + L.lang, "bash", "-c", sh, "bash", helper, L.t("Done · press Enter to close")].concat(list);
-        setup.command = [terminal, "--readable", "--class", "ostrobar-apps", "--title", L.t("Packages no pill needs now"), "--"].concat(run);
+        const run = ["env", "OSTROBAR_LANG=" + L.lang, "bash", "-c", sh, "bash", helper, L.t("bar.done_press_enter_to_close")].concat(list);
+        setup.command = [terminal, "--readable", "--class", "ostrobar-apps", "--title", L.t("bar.packages_no_pill_needs_now"), "--"].concat(run);
         setup.running = true;
     }
 

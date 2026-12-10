@@ -5,7 +5,7 @@ import QtQuick
 //   - a card (grown out of its box): beside the box's tabs (PillBox.headerLeft), 16 px after them,
 //     centred on the tabs' row
 //   - a panel (below the bar): 16 px in, centred on the panel's top row (Theme.panelRowY, panelRow)
-//     CardHeading { pill: root; text: L.t("Updates") }
+//     CardHeading { pill: root; text: L.t("bar.updates") }
 // `fill: true`: as wide as the row's room (a long line that's cut short with "…", weather's place).
 // Its look can be changed as any Text's (weather's is a line of text, not a title; a client's title
 // in a panel is bigger). Buttons at the other end of that row: CardHeaderRow.

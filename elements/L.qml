@@ -134,8 +134,33 @@ Singleton {
         onLoaded: root.enPack = Config.parse(text(), root.enPack, "languages/en.json", this)
     }
     property var warned: ({})               // keys already said to be missing (once each)
+    // asked before Component.onCompleted (Config's problems, while the bar starts): read the bar's
+    // files now. Not through Config.parse: Config may be the one still being made and asking.
+    property bool barRead: false
+    function readBarNow() {
+        barRead = true;
+        const e = enFile.text(), h = packFile.text();
+        if (e && enPack.text === undefined) enPack = loose(e);
+        if (h && pack.text === undefined) pack = loose(h);
+    }
+    // JSON with // comments and trailing commas (the language files), {} if it doesn't read
+    function loose(s) {
+        let out = "", i = 0;
+        while (i < s.length) {
+            const c = s[i];
+            if (c === '"') {
+                let j = i + 1;
+                while (j < s.length && s[j] !== '"') j += s[j] === "\\" ? 2 : 1;
+                out += s.slice(i, j + 1); i = j + 1;
+            } else if (c === "/" && s[i + 1] === "/") {
+                while (i < s.length && s[i] !== "\n") i++;
+            } else { out += c; i++ }
+        }
+        try { return JSON.parse(out.replace(/,(\s*[}\]])/g, "$1")) } catch (err) { return {} }
+    }
     function byKey(s, vars) {
         const m = keyShape.exec(s);
+        if (m[1] === "bar" && !barRead && enPack.text === undefined) readBarNow();
         const here = m[1] === "bar" ? pack.text : pillText[m[1]]?.here;
         const en = m[1] === "bar" ? enPack.text : pillText[m[1]]?.en;
         let e = here?.[m[2]], lang = root.lang;

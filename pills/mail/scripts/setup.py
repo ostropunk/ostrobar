@@ -72,7 +72,7 @@ def new_account(dry):
     imap = answer("  " + tr("mail.the_imap_server_port_993_tls"), imap)
     smtp = answer("  " + tr("mail.sending_smtps_465_for_tls_smtp"), smtp.format(u=quote(user, safe="")))
     lookup = f"secret-tool lookup service {SERVICE} account {user}"
-    text = (f"\n[{answer('  ' + tr("mail.a_name_for_the_account"), domain.split('.')[0].capitalize())}]\n"
+    text = (f"\n[{answer('  ' + tr('mail.a_name_for_the_account'), domain.split('.')[0].capitalize())}]\n"
             f"source            = imaps://{quote(user, safe='')}@{imap}:993\n"
             f"source-cred-cmd   = {lookup}\n"
             f"outgoing          = {smtp}\n"

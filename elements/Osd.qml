@@ -9,7 +9,7 @@ import Quickshell.Wayland
 // still seen. On the focused monitor, at the bar's edge. Where the bar is in view, its pill shows the
 // level already and nothing pops up.
 //   Osd.show(Theme.icon("volumeMid"), 0.45, "45 %")          a level, 0…1 (over 1: shown full)
-//   Osd.show(Theme.icon("volumeMute"), 0.45, L.t("Muted"), true)    off: the bar dimmed
+//   Osd.show(Theme.icon("volumeMute"), 0.45, L.t("bar.muted"), true)    off: the bar dimmed
 Singleton {
     id: root
 

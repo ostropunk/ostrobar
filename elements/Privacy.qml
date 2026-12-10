@@ -27,7 +27,7 @@ Singleton {
 
     readonly property var list: {
         changes; L.lang;
-        return [{ name: "bar", what: L.t("your places, config.json's older copies, the place search's cache, the restart log") }]
+        return [{ name: "bar", what: L.t("bar.your_places_config_json_s_older") }]
             .concat(Object.keys(keepers).sort().map(k => ({ name: k, what: keepers[k].what() })));
     }
 
@@ -49,8 +49,8 @@ Singleton {
             Config.lastGoodText = "";           // (the copy in memory too: "restore" would bring your places back)
             Share.asked = ({});                 // (the questions asked, with their places: leave-by)
             Location.forget();
-            Quickshell.execDetached(["notify-send", "-a", "ostrobar", L.t("Forgotten"),
-                                     L.t("What the bar kept about you is gone. Your settings, alarms and accounts are as they were.")]);
+            Quickshell.execDetached(["notify-send", "-a", "ostrobar", L.t("bar.forgotten"),
+                                     L.t("bar.what_the_bar_kept_about_you")]);
         }
     }
 }

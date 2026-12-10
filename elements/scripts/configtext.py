@@ -394,7 +394,7 @@ def ensure_object(text, path):
     for n in range(1, len(path)):
         start = value_at(text, path[:n])
         if text[start] != "{":
-            raise ValueError(tr("%1 isn't an object", ".".join(path[:n])))
+            raise ValueError(tr("bar.isn_t_an_object", name=".".join(path[:n])))
         if value_at(text, path[:n + 1]) is None:
             text = add_member(text, start, path[n], "{}")
     return text
@@ -430,20 +430,20 @@ def add_pill(text, pill, row, bar="main", monitor=None, mode=None):
     Your config gets the defaults' rows first where it has none of its own (the bar's, or the
     mode's: comments and all for the bar). Raises ValueError for a place that can't take it."""
     if bar not in BARS:
-        raise ValueError(tr("The bar: one of %1", ", ".join(BARS)))
+        raise ValueError(tr("bar.the_bar_one_of", choices=", ".join(BARS)))
     side = bar.startswith("side-")
     if row not in (SIDE_ROWS if side else ROWS):
-        raise ValueError(tr("The row on a side bar: one of %1", ", ".join(SIDE_ROWS)) if side else tr("The row: one of %1", ", ".join(ROWS)))
+        raise ValueError(tr("bar.the_row_on_a_side_bar", choices=", ".join(SIDE_ROWS)) if side else tr("bar.the_row_one_of", choices=", ".join(ROWS)))
     if monitor and mode:
-        raise ValueError(tr("A monitor or a mode, not both"))
+        raise ValueError(tr("bar.a_monitor_or_a_mode_not"))
     config = merged(text)
     default = DEFAULT_CONFIG.read_text()
     if mode:
         modes = config.get("modes") or {}
         if not isinstance(modes.get(mode), dict):
-            raise ValueError(tr("There's no mode %1 (modes: %2)", mode, ", ".join(modes) or "-"))
+            raise ValueError(tr("bar.there_s_no_mode_modes", mode=mode, modes=", ".join(modes) or "-"))
         if modes[mode].get("bar") is False:
-            raise ValueError(tr("The mode %1 has no bar (\"bar\": false)", mode))
+            raise ValueError(tr("bar.the_mode_has_no_bar_bar", mode=mode))
         if value_at(text, ["modes", mode]) is None:          # the defaults' mode: yours now, then more
             at = value_at(default, ["modes", mode])
             mode_text = default[at:skip_value(default, at)]
@@ -460,7 +460,7 @@ def add_pill(text, pill, row, bar="main", monitor=None, mode=None):
     elif monitor:
         own = (config.get("monitors") or {}).get(monitor)
         if not isinstance(own, dict) or not any(k in own for k in ROWS + ("top", "bottom", "side")):
-            raise ValueError(tr("The monitor %1 has no rows of its own (it shows the bar's): add it to the bar, or give it rows in \"monitors\" first", monitor))
+            raise ValueError(tr("bar.the_monitor_has_no_rows_of", monitor=monitor))
         root = ["monitors", monitor]
     else:
         if find_key(text, "bar") is None:                   # the bar's rows are the defaults': yours now
@@ -482,7 +482,7 @@ def add_pill(text, pill, row, bar="main", monitor=None, mode=None):
     if at is None:
         return add_member(text, value_at(text, path), row, f"[{json.dumps(pill)}]")
     if text[at] != "[":
-        raise ValueError(tr("%1 isn't a list", ".".join(path + [row])))
+        raise ValueError(tr("bar.isn_t_a_list", name=".".join(path + [row])))
     return add_to_list(text, at, json.dumps(pill))
 
 
@@ -553,8 +553,8 @@ def set_member(text, key, name, value):
 
 # ───────────────────────── writing ─────────────────────────
 def diff(old, new):
-    now = tr("%1 (now)", config_path()) if config_path().exists() else tr("%1 (not there yet)", config_path())
-    return list(difflib.unified_diff(old.splitlines(), new.splitlines(), now, tr("(new)"),
+    now = tr("bar.now", config_path=config_path()) if config_path().exists() else tr("bar.not_there_yet", config_path=config_path())
+    return list(difflib.unified_diff(old.splitlines(), new.splitlines(), now, tr("bar.new"),
                                      lineterm="", n=1))
 
 
@@ -562,17 +562,17 @@ def write(old, new, dry, ask, show=print):
     """Shows what changes in your config and saves it when ask("Update your config?") says yes; a copy of
     the old file goes to ~/.local/state/ostrobar/. Returns the text your config has afterwards."""
     if new == old:
-        show(tr("Your config: nothing to change."))
+        show(tr("bar.your_config_nothing_to_change"))
         return old
     loads(new)                      # still valid, or stop here
     for line in diff(old, new):
         show("  " + line)
     path = config_path()
     if dry:
-        show(tr("(dry run: not saved)"))
+        show(tr("bar.dry_run_not_saved"))
         return new
-    if not ask(tr("Update your config?") if path.exists() else tr("Make your config (%1)?", path)):
-        show(tr("Left as it was."))
+    if not ask(tr("bar.update_your_config") if path.exists() else tr("bar.make_your_config", path=path)):
+        show(tr("bar.left_as_it_was"))
         return old
     backup = None
     if path.exists():
@@ -582,5 +582,5 @@ def write(old, new, dry, ask, show=print):
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w") as f:      # in place: the bar's file watcher keeps seeing it (and a link stays one)
         f.write(new)
-    show(tr("Updated %1; a copy from before is in %2.", path, backup) if backup else tr("Made %1.", path))
+    show(tr("bar.updated_a_copy_from_before_is", path=path, backup=backup) if backup else tr("bar.made", path=path))
     return new

@@ -972,9 +972,9 @@ def sddm(args):
     lines += [f"font={args.get('barFont') or desktop(args)['font']}", f"radius={look.get('radius', 5)}",
               f"cardRadius={look.get('cardRadius', 12)}", f"opacity={look.get('opacity', 1)}",
               f"background={background}", f"locale={locale}",
-              f"textPassword={lang.tr('Password')}", f"textLogin={lang.tr('Log in')}",
-              f"textFailed={lang.tr('Wrong password')}", f"textCaps={lang.tr('Caps Lock is on')}",
-              f"textSuspend={lang.tr('Suspend')}", f"textReboot={lang.tr('Restart')}", f"textShutdown={lang.tr('Shut down')}"]
+              f"textPassword={lang.tr('bar.password')}", f"textLogin={lang.tr('bar.log_in')}",
+              f"textFailed={lang.tr('bar.wrong_password')}", f"textCaps={lang.tr('bar.caps_lock_is_on')}",
+              f"textSuspend={lang.tr('bar.suspend')}", f"textReboot={lang.tr('bar.restart')}", f"textShutdown={lang.tr('bar.shut_down')}"]
     # the keyboard layout the login screen types with (the system's X11 one; SDDM's own reading of it
     # can say "us" when it isn't)
     x11 = re.search(r"X11 Layout:\s*(\S+)", subprocess.run(["localectl", "status"], capture_output=True, text=True).stdout
@@ -982,7 +982,7 @@ def sddm(args):
     lines += [f"layout={x11[1] if x11 and x11[1] != '(unset)' else ''}"]
     # config.json "loginScreen": { "welcome": … }: left out, the default in the bar's language; "" none
     welcome = (args.get("loginScreen") or {}).get("welcome")
-    lines += [f"welcome={lang.tr('Welcome, buddy!') if welcome is None else str(welcome).replace(chr(10), ' ')}"]
+    lines += [f"welcome={lang.tr('bar.welcome_buddy') if welcome is None else str(welcome).replace(chr(10), ' ')}"]
     return write(conf, "\n".join(lines) + "\n")
 
 

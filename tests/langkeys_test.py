@@ -112,7 +112,7 @@ const DEC = {json.dumps(DEC)};
 const warnings = [];
 const console = {{ warn: s => warnings.push(s) }};
 const root = {{ lang: "en", locale: {{ toString: (v, f, n) => v.toFixed(n).replace(".", DEC[root.lang]) }} }};
-let pack, enPack, pillText, warned = {{}};
+let pack, enPack, pillText, warned = {{}}, barRead = true;     // (the files are given: no reading)
 const keyShape = {shape};
 {fn("pluralOf")}
 {fn("fill")}

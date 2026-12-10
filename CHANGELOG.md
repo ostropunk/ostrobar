@@ -4,6 +4,11 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **The bar's own words by key** (`bar.` in `languages/<code>.json` "text"): its elements, the
+  config check's messages from Python and the login screen's words. A word the bar asks for while
+  it starts is found then, not a moment later.
+- **The mail and phone setups start on Python before 3.12 again** (an f-string held its own
+  quote); `tests/fstring_test.py` keeps it so.
 - **More pills have their own text, by key**: battery, bluetooth, brightness, cava, configCheck,
   example, music client, notifications, power, signal, sound, submap, system, window title,
   workspaces, then atlas, clock, launcher, music, phone and weather, then calendar, capture,

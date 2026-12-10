@@ -59,7 +59,7 @@ def devices(paired):
 
 
 def label(d):
-    return f"{d['name']} ({d['type'] or tr("phone.device")}, {tr("phone.reachable") if d['reachable'] else tr("phone.not_reachable_now")})  {d['id']}"
+    return f"{d['name']} ({d['type'] or tr('phone.device')}, {tr('phone.reachable') if d['reachable'] else tr('phone.not_reachable_now')})  {d['id']}"
 
 
 def pair(dry):

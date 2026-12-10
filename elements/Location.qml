@@ -69,9 +69,9 @@ Singleton {
             Config.setValue(key, v);
             if (warned[key]) return;
             warned = Object.assign({}, warned, { [key]: true });
-            Quickshell.execDetached(["notify-send", "-a", "ostrobar", L.t("Your place is kept as plain text"), code === 3
-                ? L.t("The keyring wasn't unlocked: it's in your config.json as it is for now, and goes into the keyring at the bar's next start, if it's unlocked then.")
-                : L.t("There's no keyring to keep it in (GNOME Keyring or KeePassXC, with secret-tool): it's in your config.json as it is.")]);
+            Quickshell.execDetached(["notify-send", "-a", "ostrobar", L.t("bar.your_place_is_kept_as_plain"), code === 3
+                ? L.t("bar.the_keyring_wasn_t_unlocked_it")
+                : L.t("bar.there_s_no_keyring_to_keep")]);
         });
     }
     property var warned: ({})

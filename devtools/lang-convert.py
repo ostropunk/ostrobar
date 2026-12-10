@@ -151,16 +151,17 @@ def value_name(expr, used):
 # ── the files ──
 def files_of(target):
     if target == "bar":
-        fs = [p for p in ROOT.glob("*.qml")] + list((ROOT / "elements").rglob("*.qml")) + list((ROOT / "elements").rglob("*.js")) \
+        fs = [p for p in ROOT.glob("*.qml")] + [p for p in (ROOT / "elements").rglob("*.qml") if p.name != "L.qml"] + list((ROOT / "elements").rglob("*.js")) \
             + [p for p in (ROOT / "elements" / "scripts").glob("*.py") if p.name not in ("lang.py", "ostrobar.py")] \
             + list((ROOT / "commands").glob("*.py")) + list((ROOT / "theming").glob("*.py")) + [ROOT / "install.sh"]
     else:
         fs = [p for p in (ROOT / "pills" / target).rglob("*") if p.suffix in (".qml", ".js", ".py", ".sh")]
-    return sorted(p for p in fs if p.is_file())
+    skip = {(ROOT / a.split("=", 1)[1]).resolve() for a in sys.argv if a.startswith("--except=")}
+    return sorted(p for p in fs if p.is_file() and p.resolve() not in skip)       # (--except=install.sh …)
 
 
 QML_CALL = re.compile(r"\bL\.([tn])\(")
-PY_CALL = re.compile(r"(?<![\w.])(self\.t|pill\.t|mail\.t|self\.mail\.t|tr|t)\(")
+PY_CALL = re.compile(r"(?<![\w.])(self\.t|pill\.t|mail\.t|self\.mail\.t|lang\.tr|tr|t)\(")
 SH_CALL = re.compile(r"(?<![\w-])T \"((?:[^\"\\\n]|\\.)*)\"((?: +(?:\"(?:[^\"\\\n]|\\.)*\"|'[^'\n]*'|\$\{?\w+\}?))*)")
 
 
@@ -217,7 +218,7 @@ def main():
             continue
         rx = PY_CALL if python else QML_CALL
         if python and not re.search(r"\bt = (self\.)?\w*\.?t\b|def t\(", src):
-            rx = re.compile(r"(?<![\w.])(self\.t|pill\.t|mail\.t|self\.mail\.t|tr)\(")
+            rx = re.compile(r"(?<![\w.])(self\.t|pill\.t|mail\.t|self\.mail\.t|lang\.tr|tr)\(")
 
         def conv(src):
             out, pos = [], 0
@@ -263,7 +264,8 @@ def main():
                     e = entry_for(english, len(rest), names)
                     if python:
                         values = "".join(f", {nm}={a}" for nm, a in zip(e["names"], rest))
-                        new = f'{fn}("{ns}.{e["key"]}"{values})'
+                        q = args[0][0]          # (its own quotes: inside an f-string they matter before 3.12)
+                        new = f'{fn}({q}{ns}.{e["key"]}{q}{values})'
                     else:
                         values = ", ".join(f"{nm}: {a}" for nm, a in zip(e["names"], rest))
                         new = f'L.t("{ns}.{e["key"]}"' + (f", {{ {values} }})" if rest else ")")

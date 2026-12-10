@@ -863,7 +863,7 @@ PanelWindow {
         const t = A11y.spoken(navItem ?? navPill);
         // a list's row (CardList): its place in it too, "3 of 8"
         const at = navItem && navPill?.view ? CardNav.position(navItem, navElements(), navPill.view) : null;
-        return t && at ? t + ", " + L.t("%1 of %2", at.index, at.count) : t;
+        return t && at ? t + ", " + L.t("bar.of", { index: at.index, count: at.count }) : t;
     }
     onNavPillChanged: Qt.callLater(navSay)
     onNavItemChanged: {   // scroll a list so the focused row is in view (and say it)

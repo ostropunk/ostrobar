@@ -13,7 +13,7 @@ ButtonPill {
     readonly property var bar: box?.window ?? null
     objectName: "more"                      // (ipc call bar pills)
     // for screen readers: "More: music, lock keys"
-    accessibleName: L.t("More") + (bar && bar.moreNames ? ": " + bar.moreNames : "")
+    accessibleName: L.t("bar.more") + (bar && bar.moreNames ? ": " + bar.moreNames : "")
     icon: Theme.icon("more")
     shown: !!bar && bar.moreBoxes.length > 0 && bar.moreSide === side
     active: !!bar && bar.moreOpen

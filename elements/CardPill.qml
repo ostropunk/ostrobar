@@ -189,7 +189,7 @@ Item {
     Accessible.ignored: !visible      // hidden (or in a hidden card): out of the screen reader's tree
     readonly property bool a11ySpeaks: true   // A11y.spoken finds it from its inner mouse area
     Accessible.name: A11y.label(accessibleName || objectName, accessibleValue || A11y.textOf(tabSlot))
-    Accessible.description: L.t("opens a card")
+    Accessible.description: L.t("bar.opens_a_card")
     Accessible.onPressAction: togglePin()
     signal clicked(var mouse)
     signal cardClicked(var mouse)           // on the open card's background (left pins/unpins unless accepted)

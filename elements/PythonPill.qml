@@ -130,7 +130,7 @@ CardPill {
         width: root.peekWidth; height: root.peekHeight
         CardHeading {   // beside the box's tabs, centred on them
             pill: root
-            text: root.failed ? L.t("%1 stopped", root.type) : (root.card?.title ?? root.type)
+            text: root.failed ? L.t("bar.stopped", { type: root.type }) : (root.card?.title ?? root.type)
         }
         CardList {   // the items top to bottom (the keyboard: elements/CardNav.js)
             id: items

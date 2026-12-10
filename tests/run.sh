@@ -30,7 +30,7 @@ check() {
 }
 
 quick() {
-    for t in structure links names layout rowarea compositor files secret_fields qmljs privacy departures_when mapstyle; do
+    for t in structure links names layout rowarea compositor files secret_fields qmljs fstring privacy departures_when mapstyle; do
         [ -f "tests/$t.py" ] && check python3 "tests/$t.py" || check python3 "tests/${t}_test.py"
     done
     for t in configtext contrast imports install plural lang langkeys secretservice apply barupdate services calendarsync; do
