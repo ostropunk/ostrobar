@@ -108,6 +108,10 @@ CardPill {
     Component.onDestruction: if (open) Departures.watchers -= 1
 
     readonly property var next: Departures.catchable
+    // where the keyboard lands when what it was on went away by the card's doing (a 🔔 opening its
+    // choice, the choice closing): ReminderButton sets it; gone with its row (an Item: null then)
+    property Item navHint: null
+    readonly property var navFocusHint: navHint && navHint.visible ? navHint : null
 
     // ───────── keyboard ─────────
     // Avgångar: ↑/↓ departures · ←/→ line · Shift+←/→ direction · Enter 🔔 (←/→ notis/larm, Enter)
@@ -296,6 +300,9 @@ CardPill {
         property string label
         property bool choosing: false
         property int chooseIndex: 0          // keyboard: 0 notify, then the receivers
+        // the keyboard (Super+B): Enter on 🔔 hides it for the choice, Enter on a choice closes the
+        // choice: it lands on the first choice, then back on 🔔 (navFocusHint), not the card's top
+        onChoosingChanged: root.navHint = choosing ? notifyChip : bellButton
         readonly property var targets: Share.targets("text/calendar", "departures.trip", "departures")
         readonly property var current: { Departures.reminders; return Departures.reminderFor(key) }
         readonly property bool active: current !== null
@@ -315,6 +322,7 @@ CardPill {
         function keyMove(d) { chooseIndex = Math.max(0, Math.min(targets.length, chooseIndex + d)); chooseTimeout.restart() }
         spacing: Theme.space(1)
         BoardChip {
+            id: notifyChip
             toggles: false      // an action: a screen reader doesn't say on/off
             visible: rb.choosing
             selected: rb.chooseIndex === 0
@@ -334,6 +342,7 @@ CardPill {
             }
         }
         BoardButton {
+            id: bellButton
             visible: !rb.choosing
             active: rb.active
             icon: rb.current?.type === "sent" ? Theme.icon(Departures.sentIcon(rb.current) || "notify") : rb.active ? Theme.icon("notify") : Theme.icon("notifyOff")

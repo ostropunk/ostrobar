@@ -4,6 +4,10 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **A reminder can be set with the keyboard again** (Super+B on the departures card): Enter on 🔔
+  sent the keyboard to the card's top, so its choice could not be reached. Now it lands on the
+  choice, and back on 🔔 once one is picked. In the bar: after an item used with Enter goes away,
+  the keyboard goes where the card says (`navFocusHint`), in every pill.
 - **Departures asks its provider far less often**: the board is kept and the minutes counted on the
   bar; it's fetched when it runs low (half of the time it covered is left) or is an hour old, when
   the card opens and it's over 2 minutes

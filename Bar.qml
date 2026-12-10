@@ -1051,7 +1051,9 @@ PanelWindow {
                 win.navGoing = goes; win.navGoingFrom = win.navItem;
                 return;
             }
-            if (win.navLevel === "card" && !list.includes(win.navItem)) win.navItem = list[0] ?? null;
+            // (what was used went away by its own doing, a button that opens a choice: where the card says)
+            if (win.navLevel === "card" && !list.includes(win.navItem))
+                win.navItem = win.navInto(list, win.navPill?.navFocusHint ?? null) ?? win.navRep(list[0] ?? null, list);
             navKeys.forceActiveFocus();
         });
     }

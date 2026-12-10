@@ -76,6 +76,7 @@ vm() {
     check bash tests/depsearch_test.sh
     check bash tests/updatesfail_test.sh
     check bash tests/depfetch_test.sh
+    check bash tests/depbell_test.sh
 }
 
 tier=${1:-quick}; shift 2>/dev/null
