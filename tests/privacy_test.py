@@ -5,7 +5,7 @@
    page doesn't name fails: a new service gets its line in the page with the code.
 2. A coordinate leaves the bar only through Location.outward (your home only to ~200 m with config
    "roundHome"): in QML, a script's place argument ("--from", "--to", "--near", "--at", "--lat") that's
-   built straight from .lat / .lon fails, unless it's the bar's own place (Location.lat), which isn't home.
+   built straight from .lat / .lon fails, the bar's own place (Location.lat) too: it's often home.
 3. Location.outward rounds home, and only home, to one square (node runs it out of Location.qml).
 4. ⚙ → Privacy → Forget everything reaches what's kept about you: a pill that keeps a history or
    learns from you (KEEPERS) says so with Privacy.keeps, under its own name; no pill speaks for another.
@@ -68,10 +68,12 @@ for host, where in sorted(seen.items()):
 ARG = re.compile(r'"--(from|to|near|at|lat|lon)"\s*,\s*([^,\]]+)')
 for path in files((".qml",)):
     rel = os.path.relpath(path, ROOT)
+    # names this file sets from Location.outward (const o = Location.outward(…)): their .lat / .lon may go
+    rounded = set(re.findall(r"\b(\w+)\s*=\s*Location\.outward\(", open(path, encoding="utf-8").read()))
     for n, line in code_lines(path):
         for flag, value in ARG.findall(line):
             v = value.strip()
-            if re.search(r"\.(lat|lon)\b", v) and not re.search(r"\bLocation\.(lat|lon)\b", v):
+            if any(m.group(1) not in rounded for m in re.finditer(r"(\w+)\.(?:lat|lon)\b", v)):
                 fails.append(f"{rel}:{n}: --{flag} {v}: a place sent out not through Location.outward")
 
 # 3. the rounding itself

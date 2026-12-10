@@ -222,8 +222,9 @@ Singleton {
         if (placeProc.running) { placeProc.waiting = t; return }
         setPlace(t, "…");
         placeProc.text = t;
+        const near = Location.outward(Location.lat, Location.lon);     // (your home only to ~200 m with "roundHome")
         placeProc.command = ["python3", "-I", Quickshell.shellPath("elements/scripts/places.py"), "search", "--q", t,
-                             "--near", Location.lat + "," + Location.lon, "--lang", Language.lang];
+                             "--near", near.lat + "," + near.lon, "--lang", Language.lang];
         placeProc.running = true;
     }
     function setPlace(t, v) { const o = Object.assign({}, places); o[t] = v; places = o }

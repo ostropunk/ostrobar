@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **"roundHome" reaches the weather and the calendar's place search**: with your home as the bar's
+  place, the forecast service and the place search got it exactly; now only to about 200 m, as
+  everywhere else. tests/privacy_test.py no longer lets the bar's own place through unrounded.
 - **The launcher's empty clipboard tab says one thing**: "Nothing copied yet", not that and
   "Loading…" on top of each other (it waited for the emoji list). A screen reader now hears what an
   empty tab says too.

@@ -40,7 +40,8 @@ Singleton {
     function refresh() {
         if (proc.running) return;
         fetching = wanted();
-        proc.command = ["python3", "-I", Quickshell.shellPath("pills/weather/scripts/weather.py"), "--lat", String(Location.lat), "--lon", String(Location.lon),
+        const at = Location.outward(Location.lat, Location.lon);       // (your home only to ~200 m with "roundHome")
+        proc.command = ["python3", "-I", Quickshell.shellPath("pills/weather/scripts/weather.py"), "--lat", String(at.lat), "--lon", String(at.lon),
                         "--provider", provider || "smhi", "--model", model, "--contact", contact];
         proc.running = true;
     }
