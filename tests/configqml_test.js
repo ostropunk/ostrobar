@@ -6,7 +6,7 @@ const fs = require("fs");
 const path = require("path");
 
 const src = fs.readFileSync(path.join(__dirname, "../elements/Config.qml"), "utf8");
-const wanted = ["withMembers", "withoutKey", "withMember", "gap", "entriesAt", "withoutEntry", "inline", "withKey", "stringEnd", "valueEnd", "topLevelValue"];
+const wanted = ["withMembers", "withoutKey", "withMember", "gap", "entriesAt", "withoutEntry", "inline", "withKey", "stringEnd", "valueEnd", "topLevelValue", "withValue"];
 let code = "";
 for (const name of wanted) {
     const start = src.indexOf(`    function ${name}(`);
@@ -17,6 +17,10 @@ for (const name of wanted) {
         ? start + line.length : src.indexOf("\n    }\n", start) + 6;
     code += src.slice(start, end) + "\n";
 }
+// (withValue reads Config's olderNames)
+const older = /readonly property var olderNames: (\(\{.*\}\))/.exec(src);
+if (!older) throw new Error("no olderNames in Config.qml");
+code = `const olderNames = ${older[1]};\n` + code;
 const fns = new Function(code + `return { ${wanted.join(", ")} };`)();
 
 const CONFIG = `// mine
@@ -31,6 +35,16 @@ const CONFIG = `// mine
         "kitty": true, "zen": false,
         "mpv": true
     }
+}
+`;
+// a config from before the rename
+const OLD = `// mine
+{
+    "themeRules": [
+        { "at": "07:00", "theme": "nord" }
+    ],
+    "themeAuto": true,
+    "theme": "nord"
 }
 `;
 const cases = [
@@ -53,12 +67,22 @@ const cases = [
      CONFIG.replace(`    "fonts": { "bar": "Hurmit Nerd Font", "desktop": "Inter" },\n`, "")],
     ["the only key taken out: an empty config", t => fns.withMembers('// mine\n{\n    "units": { "temperature": "celsius" }\n}\n', "units", { temperature: null }),
      '// mine\n{\n}\n'],
+    // the older names ("themeRules", "themeAuto") go with any write of the new ones, else deleting the
+    // last rule (which takes "rules" out) brought the old ones back
+    ["the last rule deleted: the older name goes too", t => fns.withValue(OLD, "rules", null), OLD.replace(`    "themeRules": [
+        { "at": "07:00", "theme": "nord" }
+    ],
+`, "")],
+    ["rules written: the older name goes", t => fns.withValue(OLD, "rules", [{ at: "07:00", theme: "nord" }]), null, '"themeRules"'],
+    ["rulesAuto off: themeAuto goes", t => fns.withValue(OLD, "rulesAuto", false), null, '"themeAuto"'],
+    ["a key with no older name: the rest stays", t => fns.withValue(OLD, "theme", "gruvbox"), OLD.replace('"theme": "nord"\n', '"theme": "gruvbox"\n')],
 ];
 let bad = 0;
-for (const [name, change, want] of cases) {
+for (const [name, change, want, gone] of cases) {
     const got = change(CONFIG);
     let ok;
-    if (want === null) {
+    if (gone) ok = !got.includes(gone);
+    else if (want === null) {
         ok = got.includes('"rules": { "x": 1 },') && got.includes('"radius": 5');
     } else ok = got === want;
     try { JSON.parse(got.replace(/^\s*\/\/.*$/gm, "")) } catch (e) { ok = false; console.log(`not valid: ${e}`) }

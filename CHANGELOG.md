@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Deleting the last rule keeps it deleted**: with a config from before the rename (its
+  `"themeRules"`), the old rules came back when the last one was deleted in ⚙. Writing a setting now
+  takes its older name out (`themeRules`, `themeAuto`).
 - **A reminder can be set with the keyboard again** (Super+B on the departures card): Enter on 🔔
   sent the keyboard to the card's top, so its choice could not be reached. Now it lands on the
   choice, and back on 🔔 once one is picked. In the bar: after an item used with Enter goes away,

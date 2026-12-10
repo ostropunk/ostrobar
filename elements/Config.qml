@@ -382,13 +382,19 @@ Singleton {
     function setValue(key, value) {
         const src = userText.trim() ? userText : newFile;
         if (topLevelValue(src, key).open < 0) { console.warn(`${userPath}: can't change it, no { … } found`); return }
-        if (value === null || value === undefined) {
-            const out = withoutKey(src, key);
-            if (out === src) return;
-            userFile.setText(out);
-            apply(out);
-            return;
-        }
+        const out = withValue(src, key, value);
+        if (out === src) return;
+        userFile.setText(out);
+        apply(out);     // a write of its own doesn't come back as a change
+    }
+    // a key's older name, read when the key isn't there ("themeRules" for "rules"): it goes out
+    // whenever the key is written or taken out, else it would come back (the last rule deleted)
+    readonly property var olderNames: ({ rules: "themeRules", rulesAuto: "themeAuto" })
+    // setValue's text: the file with `key` set to `value` (null: taken out), its older name gone
+    function withValue(src, key, value) {
+        const older = olderNames[key];
+        if (older) src = withoutKey(src, older);
+        if (value === null || value === undefined) return withoutKey(src, key);
         // an object on one line, spaced like the rest of the file: { "a": 1, "b": 2 }
         const json = value && typeof value === "object" && !Array.isArray(value)
             ? (Object.keys(value).length ? "{ " + Object.keys(value).map(k => `${JSON.stringify(k)}: ${JSON.stringify(value[k])}`).join(", ") + " }" : "{}")
@@ -396,10 +402,7 @@ Singleton {
             ? "[\n" + value.map(v => "        " + inline(v)).join(",\n") + "\n    ]"
             : Array.isArray(value) ? inline(value)       // ["clock", { "weather": { … } }]
             : JSON.stringify(value);
-        const out = withKey(src, key, json);
-        if (out === src) return;
-        userFile.setText(out);
-        apply(out);     // a write of its own doesn't come back as a change
+        return withKey(src, key, json);
     }
     // change some entries of a top-level object in your config ("look": { "radius": 8 }), each on
     // its own: only those entries change, the rest of the object and the file stay as written. A
