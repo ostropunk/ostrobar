@@ -156,7 +156,8 @@
    "libnotify",
    "glib2",
    "systemd",
-   "pipewire"
+   "pipewire",
+   "sound-theme-freedesktop"
   ],
   "settings": [
    "ringElsewhere"

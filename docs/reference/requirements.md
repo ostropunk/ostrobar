@@ -15,7 +15,7 @@ install helper (`./install.sh`) installs it.
 | Python | 3 |
 | an AUR helper: yay or paru | for the packages from the AUR |
 
-Packages: `quickshell`, `hyprland`, `python`.
+Packages: `quickshell`, `hyprland`, `python`, `libnotify`, `wl-clipboard`, `jq`, `git`, `xdg-utils`.
 
 ## The pills
 
@@ -30,7 +30,7 @@ Only the pills on your bar need theirs.
 | [`calendar`](../../pills/calendar/README.md) | `python`, `khal`, `vdirsyncer`, `python-icalendar` | `pills/calendar/scripts/setup.py` |
 | [`capture`](../../pills/capture/README.md) | `hyprshot`, `grim`, `slurp`, `hyprpicker`, `wl-clipboard`, `gpu-screen-recorder`, `jq`, `libnotify`, `xdg-user-dirs`, `xdg-utils` | `pills/capture/scripts/setup.py` |
 | [`cava`](../../pills/cava/README.md) | `cava`, `pipewire` |  |
-| [`clock`](../../pills/clock/README.md) | `libnotify`, `glib2`, `systemd`, `pipewire` |  |
+| [`clock`](../../pills/clock/README.md) | `libnotify`, `glib2`, `systemd`, `pipewire`, `sound-theme-freedesktop` |  |
 | [`configCheck`](../../pills/configCheck/README.md) | `libnotify` |  |
 | [`departures`](../../pills/departures/README.md) | `python`, `libnotify` | `pills/departures/scripts/setup.py` |
 | [`example`](../../pills/example/README.md) | – |  |

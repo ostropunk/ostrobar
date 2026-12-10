@@ -34,7 +34,7 @@ In your `config.json`: `{ "clock": { "<setting>": … } }`.
 ## Requirements
 
 <!-- generated: requirements -->
-Packages (Arch): `libnotify`, `glib2`, `systemd`, `pipewire`.
+Packages (Arch): `libnotify`, `glib2`, `systemd`, `pipewire`, `sound-theme-freedesktop`.
 
 `python3 commands/check.py` says what's missing.
 <!-- /generated -->

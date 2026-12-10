@@ -4,6 +4,10 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **The package lists name what the bar runs**: the bar's own `libnotify`, `wl-clipboard`, `jq`,
+  `git` and `xdg-utils`, and the clock's `sound-theme-freedesktop` (without it an alarm rang
+  silently). The install helper and `commands/check.py` now see them; tests/dependencies_test.py
+  fails on a program run with no package listed.
 - **A link in a notification or a mail opens only when it's a web or mail link** (http, https,
   mailto): one with `file:`, a desktop file or an app's own scheme isn't opened (the log says so).
   `Share.openLink(url)` for pills; tests/share_test.js faults a clicked link opened unchecked.

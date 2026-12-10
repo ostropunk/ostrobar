@@ -1,8 +1,9 @@
 // What the bar needs besides its pills (each pill lists its own in pills/<name>/<Name>Config.json),
 // as Arch package names. commands/check.py reads this; a package that provides another counts too.
 {
-    // the bar itself
-    "bar": ["quickshell", "hyprland", "python"],
+    // the bar itself: notices (notify-send), the clipboard (Send to → Copy), the windows' list
+    // (jq), its own updates (git), links and files opened (xdg-open)
+    "bar": ["quickshell", "hyprland", "python", "libnotify", "wl-clipboard", "jq", "git", "xdg-utils"],
 
     // config.json's "themeApps": what each app that follows the theme needs
     "themeApps": {

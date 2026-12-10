@@ -57,6 +57,7 @@ the red overlay to see whether anything else did. Hands off the mouse while `sho
 | `autorestart_test.sh` | (where the bar runs: the VM) with config `"reload": "restart"`, changed files start the bar again: a new process, one bar, answering `ipc`; so does a new commit with no file changed (an empty one, taken back with `reset --soft`) |
 | `files_test.py` | the bar's own files (defaults, languages, themes, a pill's settings and look) are read with `elements/BarFile.qml`, which reads one caught halfway through a change (git, an editor) again a moment later; and no BarFile has an `onLoadFailed` / `onFileChanged` of its own |
 | `layout_test.py` | the layout rules in the code: a pill's tab draws with `Glyph`, nothing is placed beside a box's tabs by hand (`CardHeading`, `CardHeaderRow`), a theme size is compared only with a size |
+| `dependencies_test.py` | every program the code runs (notify-send, wl-copy, jq, git, the alarm's sound …) has its package in the pill's `dependencies` or the bar's (`dependencies.json`), so the install helper and `commands/check.py` see it |
 | `tabrow_test.sh` | `elements/TabRow.qml` centres every part of a tab across the row (anchored or not, and after the row's height changes), run with `qml6` offscreen |
 | `glyphs.sh` | (where the bar runs) text sized by what it draws comes out right: icons, a fallback font's, letters with marks, Japanese, Arabic, an emoji, in the bar's font and in monospace |
 | `links.py` | every relative link in the docs leads to a file that's there, and to a heading in it |
