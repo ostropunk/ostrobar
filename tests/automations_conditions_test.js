@@ -1,5 +1,6 @@
-// The automations' "event" and "forecast" conditions (elements/Automations.qml eventFor, forecastFor), read
-// straight from the QML. Run: node tests/automations_conditions_test.js
+// The automations' "event" and "forecast" conditions (elements/Automations.qml eventFor, forecastFor), and
+// how a "from" / "to" is read and written (timeParts, timeSpec), straight from the QML.
+// Run: node tests/automations_conditions_test.js
 const fs = require("fs"), path = require("path");
 const src = fs.readFileSync(path.join(__dirname, "..", "elements/Automations.qml"), "utf8");
 const start = src.indexOf("    function eventFor(");
@@ -47,5 +48,23 @@ check("forecast: now counts", forecast("rain", [])({}, 0, ["rain"]) === "rain");
 check("forecast: none known", forecast("", [])({}, 0, ["rain"]) === "");
 check("forecast: a list", ff({}, 0, ["sleet", "cloudy"]) === "cloudy");
 
-console.log(bad ? `${bad} failed` : "rules_conditions: ok");
+// "from" / "to": read (timeParts) and written (timeSpec)
+const fn = name => { const i = src.indexOf(`    function ${name}(`); if (i < 0) throw new Error(`no function ${name} in Automations.qml`); return src.slice(i, src.indexOf("\n    }\n", i) + 6) };
+const T = new Function(fn("timeParts") + fn("timeSpec") + "return { timeParts, timeSpec };")();
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+for (const [spec, want] of [
+    ["07:30", { at: "time", time: "07:30", offset: 0 }], ["7:05", { at: "time", time: "07:05", offset: 0 }],
+    ["sunset", { at: "sunset", time: "", offset: 0 }], ["sunrise+01:15", { at: "sunrise", time: "", offset: 75 }],
+    ["sunset-00:30", { at: "sunset", time: "", offset: -30 }], ["sunset - 30m", { at: "sunset", time: "", offset: -30 }],
+    ["sunrise+1h", { at: "sunrise", time: "", offset: 60 }], ["sunrise+90", { at: "sunrise", time: "", offset: 90 }],
+    ["23:30+01:00", { at: "time", time: "00:30", offset: 0 }],
+    ["24:00", null], ["07:60", null], ["sunset+00:75", null], ["dusk", null], ["", null], [undefined, null]])
+    check(`timeParts ${JSON.stringify(spec)}`, same(T.timeParts(spec), want), T.timeParts(spec));
+for (const [parts, want] of [
+    [{ at: "time", time: "07:30", offset: 0 }, "07:30"], [{ at: "sunset", time: "", offset: -30 }, "sunset-00:30"],
+    [{ at: "sunrise", time: "", offset: 75 }, "sunrise+01:15"], [{ at: "sunset", time: "", offset: 0 }, "sunset"], [null, ""]])
+    check(`timeSpec → ${want || "(nothing)"}`, T.timeSpec(parts) === want, T.timeSpec(parts));
+check("read and written: the same", ["sunset-00:30", "sunrise+02:05", "18:45", "sunset"].every(x => T.timeSpec(T.timeParts(x)) === x));
+
+console.log(bad ? `${bad} failed` : "automations_conditions: ok");
 process.exit(bad ? 1 : 0);

@@ -80,13 +80,16 @@ PY
 print("\n".join(sorted({p["type"] for p in json.load(sys.stdin)})))' 2>/dev/null)
     echo "${#pills[@]} pills on the old version; the update written in …"
     mark=$(log_lines); before=$(loads)
-    while read -r kind rel; do              # the update, in place: changed files rewritten, new ones made
+    # the update, in place: new files first, then the changed ones rewritten (a changed file starts the
+    # reload, and Quickshell doesn't watch a file it never loaded: a new one written after the reload
+    # began is never seen, a race the test made, not the bar; a real update restarts the bar anyway)
+    while read -r kind rel; do
         case $kind in
             changed) cat "$keep/new/$rel" > "$SHELL_DIR/$rel"; touch -r "$keep/new/$rel" "$SHELL_DIR/$rel" ;;
             new)     mv "$keep/new/$rel" "$SHELL_DIR/$rel" ;;
             gone)    rm -f "$SHELL_DIR/$rel" ;;
         esac
-    done < "$keep/diff"
+    done < <(grep '^new ' "$keep/diff"; grep -v '^new ' "$keep/diff")
     rm -rf "$keep"
     wait_reload "$before" 2>/dev/null || echo "(no reload seen: is the bar running?)"
     sleep 3

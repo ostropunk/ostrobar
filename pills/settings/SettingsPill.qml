@@ -314,41 +314,13 @@ CardPill {
     }
     component Gap: Item { width: Theme.px(1); height: Theme.px(14) }
     // a small text field: Enter or leaving it hands over what's typed (`done`), Esc puts it back
-    component Field: Rectangle {
-        id: fld
-        property string value                // what's set now
-        property string placeholder
-        signal picked(string text)
-        width: Theme.px(120); height: Theme.px(24); radius: Theme.px(6)
-        color: Theme.bg
-        border.width: Theme.px(1); border.color: input.activeFocus ? Theme.accent : Theme.border
-        TextInput {
-            id: input
-            anchors.fill: parent; anchors.leftMargin: Theme.space(1.5); anchors.rightMargin: Theme.space(1.5)
-            verticalAlignment: TextInput.AlignVCenter
-            clip: true
-            selectByMouse: true
-            activeFocusOnTab: true
-            Accessible.name: fld.placeholder
-            Accessible.ignored: !visible
-            color: Theme.text; selectionColor: Theme.bgSelect
-            font.family: Theme.font; font.pixelSize: Theme.fs("small")
-            text: fld.value
-            Connections { target: fld; function onValueChanged() { if (!input.activeFocus) input.text = fld.value } }
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                visible: !input.text && !input.activeFocus
-                text: fld.placeholder
-                color: Theme.textFaint
-                font: input.font
-            }
-            function hand() { if (text.trim() !== fld.value) fld.picked(text.trim()) }
-            Keys.onReturnPressed: e => { hand(); fld.forceActiveFocus(); e.accepted = true }
-            Keys.onEnterPressed: e => { hand(); fld.forceActiveFocus(); e.accepted = true }
-            Keys.onEscapePressed: e => { text = fld.value; root.focusCard(); e.accepted = true }   // put back, and out to the sections
-            onActiveFocusChanged: if (!activeFocus) hand()
-        }
-    }
+    component Field: SettingsField { onEscaped: root.focusCard() }
+    // the drop-down that was picked from (DropDown.qml): the keyboard goes back to it
+    property Item navBack: null
+    property string navBackId: ""
+    readonly property var navFocusHint: navBack && navBack.visible ? navBack : null
+    Timer { id: navBackGone; interval: 600; onTriggered: { root.navBack = null; root.navBackId = "" } }     // (only for the pick itself)
+    function navBackTo(item, id) { navBack = item; navBackId = id; navBackGone.restart() }
     // one setting of a pill: on/off chips, or a field (a text, a number, a list as "a, b");
     // an object (a stop …) is shown, set elsewhere (its card, its setup)
     component PillSetting: Column {
@@ -1951,20 +1923,11 @@ CardPill {
                 save(l);
             }
             function remove(i) { const l = JSON.parse(JSON.stringify(automations)); l.splice(i, 1); save(l) }
-            // "from" / "to": the config keeps "sunrise" / "sunset" (any language's config reads the same);
-            // the card shows and takes them in the bar's language ("solnedgång-30m"), the English too
-            readonly property var sunWords: ({ sunrise: Language.t("settings.sunrise"), sunset: Language.t("settings.sunset") })
-            function timeShown(spec) {
-                const m = /^\s*(sunrise|sunset)(.*)$/.exec(spec ?? "");
-                return m ? sunWords[m[1]] + m[2] : (spec ?? "");
-            }
-            function timeStored(text) {
-                const t = text.trim(), low = t.toLocaleLowerCase();
-                for (const k of ["sunrise", "sunset"]) {
-                    const w = sunWords[k].toLocaleLowerCase();
-                    if (low.startsWith(w)) return k + t.slice(w.length);
-                }
-                return t;
+            // "from" and "to" both (null: neither, all day), in one write
+            function setTimes(i, t) {
+                const l = JSON.parse(JSON.stringify(automations));
+                if (t) { l[i].from = t.from; l[i].to = t.to } else { delete l[i].from; delete l[i].to }
+                save(l);
             }
             function add() { save(JSON.parse(JSON.stringify(automations)).concat([{ from: "sunset", to: "sunrise", variant: "dark" }])) }
             // a word or a list in an automation → a list
@@ -2026,19 +1989,29 @@ CardPill {
                                 }
                             }
                         }
-                        // ── when ──
+                        // ── when: all day, or from a start to an end ──
                         CardFlow {
-                            width: parent.width; spacing: Theme.space(1.5)
+                            width: parent.width; spacing: Theme.space(1)
                             Text { height: Theme.px(24); width: Theme.px(70); verticalAlignment: Text.AlignVCenter; text: Language.t("settings.when"); color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
-                            Field { value: rp.timeShown(card.r.from); placeholder: Language.t("settings.from"); width: Theme.px(100); onPicked: t => rp.change(card.index, "from", rp.timeStored(t)) }
-                            Text { height: Theme.px(24); verticalAlignment: Text.AlignVCenter; text: "–"; color: Theme.textSoft; font.family: Theme.font }
-                            Field { value: rp.timeShown(card.r.to); placeholder: Language.t("settings.to"); width: Theme.px(100); onPicked: t => rp.change(card.index, "to", rp.timeStored(t)) }
-                            Text {
-                                height: Theme.px(24); verticalAlignment: Text.AlignVCenter
-                                visible: (card.r.from === undefined) !== (card.r.to === undefined)
-                                text: Language.t("settings.give_both_or_neither_all_day")
-                                color: Theme.error; font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                            DropDown {
+                                host: root
+                                label: Language.t("settings.when"); navId: card.index + "-when"
+                                options: [[true, Language.t("settings.all_day")], [false, Language.t("settings.part_of_the_day")]]
+                                value: card.r.from === undefined && card.r.to === undefined
+                                onChosen: v => rp.setTimes(card.index, v ? null : { from: "sunset", to: "sunrise" })
                             }
+                        }
+                        TimePick {
+                            visible: card.r.from !== undefined || card.r.to !== undefined
+                            host: root; onEscaped: root.focusCard()
+                            label: Language.t("settings.starts"); spec: card.r.from ?? ""; fallback: "18:00"; navId: card.index + "-from"
+                            onPicked: v => rp.change(card.index, "from", v)
+                        }
+                        TimePick {
+                            visible: card.r.from !== undefined || card.r.to !== undefined
+                            host: root; onEscaped: root.focusCard()
+                            label: Language.t("settings.ends"); spec: card.r.to ?? ""; fallback: "07:00"; navId: card.index + "-to"
+                            onPicked: v => rp.change(card.index, "to", v)
                         }
                         CardFlow {
                             width: parent.width; spacing: Theme.space(1)

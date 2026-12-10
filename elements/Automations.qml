@@ -25,9 +25,9 @@ import Quickshell.Hyprland
 // ["standup", "Work"]; Share's "events" question). An automation without "from" / "to" holds all day
 // while its conditions do (with "event": while the event is on).
 // "from" / "to": "HH:MM", "sunrise" or "sunset" (at the bar's place, Location.qml, worked out here, no
-// network), with an offset if you like: "sunset-30m", "sunrise+1h". An automation whose "to" is before
-// its "from" goes over midnight. Each setting takes the first automation that names it and whose time
-// it is.
+// network), with an offset if you like: "sunset-00:30", "sunrise+01:00" (timeParts). An automation
+// whose "to" is before its "from" goes over midnight. Each setting takes the first automation that
+// names it and whose time it is.
 //
 // The theme: an automation switches when its time starts (or the bar starts, or wakes from suspend,
 // inside an automation's time it hasn't applied yet), like `ipc call theme set`; no automation's time →
@@ -81,15 +81,39 @@ Singleton {
 
     // sunrise and sunset (ms) on the day of `day` at the bar's place: Location.sunTimes
     function sunTimes(day) { return Location.sunTimes(day) }
+    // an automation's "from" / "to" read: "HH:MM", or "sunrise" / "sunset" with an offset if you like,
+    // "+01:30" / "-00:30" (and the shorter "+90m" / "-1h"). → { at: "time" | "sunrise" | "sunset",
+    // time: "HH:MM" (for "time"), offset: minutes (for the sun, + after, - before) }, or null if it
+    // can't be read. timeSpec makes the text again ("sunset-00:30"); the ⚙ card uses both.
+    function timeParts(spec) {
+        const m = /^\s*(?:(sunrise|sunset)|(\d{1,2}):(\d{2}))\s*(?:([+-])\s*(?:(\d{1,2}):(\d{2})|(\d+)\s*([mh]?)))?\s*$/.exec(String(spec ?? ""));
+        if (!m) return null;
+        if (m[2] !== undefined && (+m[2] > 23 || +m[3] > 59)) return null;
+        let offset = 0;
+        if (m[4]) {
+            if (m[5] !== undefined && +m[6] > 59) return null;
+            offset = (m[4] === "-" ? -1 : 1) * (m[5] !== undefined ? +m[5] * 60 + +m[6] : +m[7] * (m[8] === "h" ? 60 : 1));
+        }
+        if (m[1]) return { at: m[1], time: "", offset: offset };
+        const hm = String(+m[2]).padStart(2, "0") + ":" + m[3];
+        if (offset) {           // a clock time with an offset: the time it comes to
+            const t = ((+m[2] * 60 + +m[3] + offset) % 1440 + 1440) % 1440;
+            return { at: "time", time: String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"), offset: 0 };
+        }
+        return { at: "time", time: hm, offset: 0 };
+    }
+    function timeSpec(p) {
+        if (!p) return "";
+        if (p.at === "time") return p.time;
+        const o = Math.round(p.offset || 0), a = Math.abs(o);
+        return p.at + (o ? (o < 0 ? "-" : "+") + String(Math.floor(a / 60)).padStart(2, "0") + ":" + String(a % 60).padStart(2, "0") : "");
+    }
     // an automation's "from" / "to" on the day of `day` → ms, or NaN (and logged once) if it can't be read
     function at(spec, day) {
-        const m = /^\s*(?:(sunrise|sunset)|(\d{1,2}):(\d{2}))\s*(?:([+-])\s*(\d+)\s*([mh]?))?\s*$/.exec(String(spec));
-        if (!m) { warnOnce(`"${spec}" isn't a time: "HH:MM", "sunrise" or "sunset", maybe with "+30m" / "-1h"`); return NaN }
-        let t;
-        if (m[1]) t = sunTimes(day)[m[1] === "sunrise" ? "rise" : "set"];
-        else t = new Date(day.getFullYear(), day.getMonth(), day.getDate(), +m[2], +m[3]).getTime();
-        if (m[4]) t += (m[4] === "-" ? -1 : 1) * +m[5] * (m[6] === "h" ? 3600000 : 60000);
-        return t;
+        const p = timeParts(spec);
+        if (!p) { warnOnce(`"${spec}" isn't a time: "HH:MM", "sunrise" or "sunset", maybe with "+01:00" / "-00:30"`); return NaN }
+        if (p.at === "time") return new Date(day.getFullYear(), day.getMonth(), day.getDate(), +p.time.slice(0, 2), +p.time.slice(3)).getTime();
+        return sunTimes(day)[p.at === "sunrise" ? "rise" : "set"] + p.offset * 60000;
     }
     // the first automation that sets something `sets` says yes to and whose time it is at `now` (ms):
     // { index, automation, start, end }, or null

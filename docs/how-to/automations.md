@@ -3,12 +3,14 @@
 Automations switch the theme, do not disturb, a night light and the wallpaper by themselves. Every key:
 [the config reference](../reference/config.md#automations).
 
-1. Copy one of the example sets in `config.default.json` (commented out under `"automations"`) into your
+1. In ⚙ All settings → Automations: **+ Add an automation**, then pick when (all day, or from a
+   time, sunrise or sunset, before or after by hours:minutes), the seasons and weather, and what it
+   sets. Or copy one of the example sets in `config.default.json` (commented out under `"automations"`) into your
    config, or write your own:
    ```jsonc
    "automations": [
-       { "from": "sunrise", "to": "sunset-30m", "variant": "light" },
-       { "from": "sunset-30m", "to": "sunrise", "variant": "dark", "nightLight": 3500 },
+       { "from": "sunrise", "to": "sunset-00:30", "variant": "light" },
+       { "from": "sunset-00:30", "to": "sunrise", "variant": "dark", "nightLight": 3500 },
        { "from": "23:00", "to": "07:00", "dnd": true },
        { "season": "winter", "weather": ["snow", "sleet"], "wallpaper": "~/Pictures/snow" }
    ]

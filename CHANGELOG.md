@@ -4,6 +4,10 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **An automation's start and end picked, not typed**: ⚙ → Automations has drop-downs: All day or
+  Part of the day, then Starts and Ends: a time, or sunrise / sunset, before or after by hours and
+  minutes. Offsets are written `"sunset-00:30"`, `"sunrise+01:15"` (the shorter `"-30m"` still
+  read). Seasons and weather, which take several, stay chips.
 - **Rules are now automations**: config.json `"automations"` and `"automationsOn"`, ⚙ All settings →
   Automations, `ipc call automations now | pause`, `ipc call settings section automations`,
   docs/how-to/automations.md. The old names (`"rules"`, `"rulesAuto"`, `"themeRules"`, `"themeAuto"`,
