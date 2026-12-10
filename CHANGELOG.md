@@ -4,6 +4,10 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **The lock keys' setup speaks your language** (`sudo pills/lockKey/install.sh`): a shell script
+  takes its text from `elements/scripts/lang.py say <key>`, which under sudo reads the language
+  from the config of whoever ran sudo. `devtools/lang-check.py --confirm` works again (the flag was
+  taken for a language name), and it reads the pills' shell scripts too.
 - **The lock-key and network pills have their own text** (keys, in their own `languages/`).
 - **A pill's words by key were a moment late at start**: each showed as its bare key until its file
   was read (the reads waited for a signal that came after the pills asked). They're read as the bar's

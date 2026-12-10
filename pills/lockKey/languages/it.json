@@ -4,12 +4,22 @@
         "name.caps": "Bloc Maiusc",
         "name.num": "Bloc Num",
         "spoken.on": "{name}, accesa",
-        "spoken.off": "{name}, spenta"
+        "spoken.off": "{name}, spenta",
+        "install.need_sudo": "eseguilo con sudo",
+        "install.removed": "rimosso: i tasti di blocco mostrano solo il loro stato (dal prossimo accesso)",
+        "install.need_sudo_user": "eseguilo con sudo come te stesso (SUDO_USER è chi può commutarli)",
+        "install.setfacl_missing": "manca setfacl (pacchetto acl)",
+        "install.done": "fatto: dal prossimo accesso un clic su una pillola di blocco la commuta"
     },
     "from": {
+        "install.done": "8969d0fd",
+        "install.need_sudo": "a6e4b328",
+        "install.need_sudo_user": "14218dc2",
+        "install.removed": "afc8c03c",
+        "install.setfacl_missing": "b633ae73",
         "name.caps": "08ba64c2",
         "name.num": "67c2e552",
-        "spoken.on": "cc29591a",
-        "spoken.off": "383f08b3"
+        "spoken.off": "383f08b3",
+        "spoken.on": "cc29591a"
     }
 }

@@ -11,6 +11,10 @@ L.t("mail.notification.reply_placeholder", { name: sender })     // QML
 ```python
 tr("updates.notification.count", count=3)                       # Python (elements/scripts/lang.py)
 ```
+```sh
+python3 -I elements/scripts/lang.py say lockKey.install.done   # a shell script (under sudo: the
+                                                                # language of whoever ran sudo)
+```
 
 The key's first part is the pill (its folder's name), or `bar` for the words here; the rest names
 the text in that file's `"text"`. A pill asks only for its own keys and the bar's

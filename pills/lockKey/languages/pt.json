@@ -4,12 +4,22 @@
         "name.caps": "Caps Lock",
         "name.num": "Num Lock",
         "spoken.on": "{name}, ligado",
-        "spoken.off": "{name}, desligado"
+        "spoken.off": "{name}, desligado",
+        "install.need_sudo": "execute com sudo",
+        "install.removed": "removido: as teclas de bloqueio só mostram o seu estado (a partir do próximo início de sessão)",
+        "install.need_sudo_user": "execute com sudo como você mesmo (SUDO_USER é quem pode alterná-las)",
+        "install.setfacl_missing": "falta o setfacl (pacote acl)",
+        "install.done": "pronto: a partir do próximo início de sessão, um clique numa pílula de tecla de bloqueio alterna-a"
     },
     "from": {
+        "install.done": "8969d0fd",
+        "install.need_sudo": "a6e4b328",
+        "install.need_sudo_user": "14218dc2",
+        "install.removed": "afc8c03c",
+        "install.setfacl_missing": "b633ae73",
         "name.caps": "08ba64c2",
         "name.num": "67c2e552",
-        "spoken.on": "cc29591a",
-        "spoken.off": "383f08b3"
+        "spoken.off": "383f08b3",
+        "spoken.on": "cc29591a"
     }
 }

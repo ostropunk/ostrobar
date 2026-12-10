@@ -13,7 +13,11 @@
 #     on your keyboards: about what /dev/uinput allows where it's open to you.)
 # Without it the pills only show the state.
 set -eu
-[ "$(id -u)" = 0 ] || { echo "run it with sudo" >&2; exit 1; }
+# its text in the bar's language (the pill's languages/, through elements/scripts/lang.py: under sudo
+# it reads the language from the config of whoever ran sudo); English when python isn't there
+here=$(dirname "$(readlink -f "$0")")
+say() { python3 -I "$here/../../elements/scripts/lang.py" say "lockKey.install.$1" 2>/dev/null || printf '%s\n' "$2"; }
+[ "$(id -u)" = 0 ] || { say need_sudo "run it with sudo" >&2; exit 1; }
 group=ostrobar-keys
 rule=/etc/udev/rules.d/70-ostrobar-keys.rules
 
@@ -22,13 +26,13 @@ if [ "${1:-}" = "--remove" ]; then
     udevadm control --reload
     for d in /dev/input/event*; do setfacl -x "g:$group" "$d" 2>/dev/null || true; done
     getent group "$group" >/dev/null && groupdel "$group"
-    echo "removed: the lock keys only show their state (from your next login)"
+    say removed "removed: the lock keys only show their state (from your next login)"
     exit 0
 fi
 
 user="${SUDO_USER:-}"
-[ -n "$user" ] && [ "$user" != root ] || { echo "run it with sudo as yourself (SUDO_USER is the one who may switch them)" >&2; exit 1; }
-command -v setfacl >/dev/null || { echo "setfacl is missing (package acl)" >&2; exit 1; }
+[ -n "$user" ] && [ "$user" != root ] || { say need_sudo_user "run it with sudo as yourself (SUDO_USER is the one who may switch them)" >&2; exit 1; }
+command -v setfacl >/dev/null || { say setfacl_missing "setfacl is missing (package acl)" >&2; exit 1; }
 getent group "$group" >/dev/null || groupadd --system "$group"
 usermod -aG "$group" "$user"
 cat > "$rule" <<EOF
@@ -39,4 +43,4 @@ EOF
 chmod 644 "$rule"
 udevadm control --reload
 udevadm trigger --subsystem-match=input --action=change
-echo "done: from your next login a click on a lock-key pill switches it"
+say done "done: from your next login a click on a lock-key pill switches it"

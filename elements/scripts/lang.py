@@ -22,7 +22,8 @@ import re
 import sys
 from pathlib import Path
 
-import needs
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))     # (run as a script with -I too)
+import needs  # noqa: E402
 
 _lang = None
 _strings = None
@@ -36,7 +37,7 @@ def current():
         want = os.environ.get("OSTROBAR_LANG", "")
         if not want:
             try:
-                own = needs.user_config_path()
+                own = sudo_user_config() or needs.user_config_path()
                 want = needs.parse(own).get("language", "") if own.exists() else ""
             except (OSError, ValueError):
                 want = ""
@@ -44,6 +45,18 @@ def current():
             want = system_language()
         _lang = want if re.fullmatch(r"[A-Za-z][A-Za-z_-]*", want or "") else "en"
     return _lang
+
+
+def sudo_user_config():
+    """run with sudo (a pill's install.sh as root): the config of whoever ran sudo, not root's"""
+    user = os.environ.get("SUDO_USER", "")
+    if os.geteuid() != 0 or not user or user == "root":
+        return None
+    try:
+        import pwd
+        return Path(pwd.getpwnam(user).pw_dir) / ".config" / "ostrobar" / "config.json"
+    except (KeyError, ImportError):
+        return None
 
 
 def system_language():
@@ -232,3 +245,21 @@ def ask(question, default=True):
     """a [Y/n] question (the setups): True or False; Enter → default"""
     a = answer(f"{question} {tr('[Y/n]') if default else tr('[y/N]')}", end=" ").lower()
     return default if not a else reply(a) is True
+
+
+if __name__ == "__main__":
+    # for a shell script: python3 -I elements/scripts/lang.py say KEY [name=value …]
+    # prints the text (as tr: the language's file, the pill's en.json, else the key)
+    if len(sys.argv) >= 3 and sys.argv[1] == "say":
+        def value(v):
+            try:
+                return int(v)
+            except ValueError:
+                try:
+                    return float(v)
+                except ValueError:
+                    return v
+        print(tr(sys.argv[2], **{k: value(v) for k, v in (a.split("=", 1) for a in sys.argv[3:] if "=" in a)}))
+    else:
+        print("lang.py say KEY [name=value …]", file=sys.stderr)
+        sys.exit(2)

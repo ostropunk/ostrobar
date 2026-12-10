@@ -4,12 +4,22 @@
         "name.caps": "Verr. Maj",
         "name.num": "Verr. Num",
         "spoken.on": "{name}, activée",
-        "spoken.off": "{name}, désactivée"
+        "spoken.off": "{name}, désactivée",
+        "install.need_sudo": "lancez-le avec sudo",
+        "install.removed": "retiré : les touches de verrouillage n'affichent plus que leur état (à partir de votre prochaine connexion)",
+        "install.need_sudo_user": "lancez-le avec sudo en tant que vous-même (SUDO_USER est celui qui peut les basculer)",
+        "install.setfacl_missing": "setfacl manque (paquet acl)",
+        "install.done": "terminé : à partir de votre prochaine connexion, un clic sur une pastille de verrouillage la bascule"
     },
     "from": {
+        "install.done": "8969d0fd",
+        "install.need_sudo": "a6e4b328",
+        "install.need_sudo_user": "14218dc2",
+        "install.removed": "afc8c03c",
+        "install.setfacl_missing": "b633ae73",
         "name.caps": "08ba64c2",
         "name.num": "67c2e552",
-        "spoken.on": "cc29591a",
-        "spoken.off": "383f08b3"
+        "spoken.off": "383f08b3",
+        "spoken.on": "cc29591a"
     }
 }

@@ -4,12 +4,22 @@
         "name.caps": "Bloq Mayús",
         "name.num": "Bloq Num",
         "spoken.on": "{name}, activada",
-        "spoken.off": "{name}, desactivada"
+        "spoken.off": "{name}, desactivada",
+        "install.need_sudo": "ejecútalo con sudo",
+        "install.removed": "eliminado: las teclas de bloqueo solo muestran su estado (desde tu próximo inicio de sesión)",
+        "install.need_sudo_user": "ejecútalo con sudo como tú mismo (SUDO_USER es quien puede cambiarlas)",
+        "install.setfacl_missing": "falta setfacl (paquete acl)",
+        "install.done": "hecho: desde tu próximo inicio de sesión, un clic en una píldora de tecla de bloqueo la cambia"
     },
     "from": {
+        "install.done": "8969d0fd",
+        "install.need_sudo": "a6e4b328",
+        "install.need_sudo_user": "14218dc2",
+        "install.removed": "afc8c03c",
+        "install.setfacl_missing": "b633ae73",
         "name.caps": "08ba64c2",
         "name.num": "67c2e552",
-        "spoken.on": "cc29591a",
-        "spoken.off": "383f08b3"
+        "spoken.off": "383f08b3",
+        "spoken.on": "cc29591a"
     }
 }

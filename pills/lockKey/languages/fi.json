@@ -4,12 +4,22 @@
         "name.caps": "Caps Lock",
         "name.num": "Num Lock",
         "spoken.on": "{name}, päällä",
-        "spoken.off": "{name}, pois"
+        "spoken.off": "{name}, pois",
+        "install.need_sudo": "suorita sudolla",
+        "install.removed": "poistettu: lukitusnäppäimet näyttävät vain tilansa (seuraavasta kirjautumisesta)",
+        "install.need_sudo_user": "suorita sudolla omana itsenäsi (SUDO_USER saa vaihtaa niitä)",
+        "install.setfacl_missing": "setfacl puuttuu (paketti acl)",
+        "install.done": "valmis: seuraavasta kirjautumisesta alkaen napsautus lukitusnäppäinpillerissä vaihtaa sen"
     },
     "from": {
+        "install.done": "8969d0fd",
+        "install.need_sudo": "a6e4b328",
+        "install.need_sudo_user": "14218dc2",
+        "install.removed": "afc8c03c",
+        "install.setfacl_missing": "b633ae73",
         "name.caps": "08ba64c2",
         "name.num": "67c2e552",
-        "spoken.on": "cc29591a",
-        "spoken.off": "383f08b3"
+        "spoken.off": "383f08b3",
+        "spoken.on": "cc29591a"
     }
 }

@@ -4,12 +4,22 @@
         "name.caps": "Caps Lock",
         "name.num": "Num Lock",
         "spoken.on": "{name}, オン",
-        "spoken.off": "{name}, オフ"
+        "spoken.off": "{name}, オフ",
+        "install.need_sudo": "sudo で実行してください",
+        "install.removed": "削除しました: ロックキーは状態の表示のみになります(次回ログインから)",
+        "install.need_sudo_user": "自分のユーザーで sudo を使って実行してください(切り替えられるのは SUDO_USER です)",
+        "install.setfacl_missing": "setfacl がありません(パッケージ acl)",
+        "install.done": "完了: 次回ログインから、ロックキーのピルをクリックすると切り替わります"
     },
     "from": {
+        "install.done": "8969d0fd",
+        "install.need_sudo": "a6e4b328",
+        "install.need_sudo_user": "14218dc2",
+        "install.removed": "afc8c03c",
+        "install.setfacl_missing": "b633ae73",
         "name.caps": "08ba64c2",
         "name.num": "67c2e552",
-        "spoken.on": "cc29591a",
-        "spoken.off": "383f08b3"
+        "spoken.off": "383f08b3",
+        "spoken.on": "cc29591a"
     }
 }

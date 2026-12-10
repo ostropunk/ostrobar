@@ -244,7 +244,7 @@
   "settings": [
    "key"
   ],
-  "kB": 30
+  "kB": 40
  },
  "mail": {
   "description": "The number of unread mails, and a full mail client for one account.",

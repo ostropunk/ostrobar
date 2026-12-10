@@ -51,7 +51,7 @@ def code_files():
             if f == "ostrobar.py":      # the Python pills' helper: its pill.t(…) are examples, not text
                 continue
             if f.endswith(".qml") or f == "pill.py" or (f.endswith(".py") and (os.sep + "scripts" in d or d.endswith((os.sep + "commands", os.sep + "devtools", os.sep + "theming")))) \
-                    or (f.endswith(".sh") and d == ROOT):
+                    or (f.endswith(".sh") and (d == ROOT or os.sep + "pills" + os.sep in d + os.sep)):
                 yield os.path.join(d, f)
 
 
@@ -97,7 +97,7 @@ def main():
     for spec in langs.values():
         wanted |= {k for k in spec.get("strings", {}) if k in literals}
 
-    only = sys.argv[1:]
+    only = [a for a in sys.argv[1:] if not a.startswith("--")]
     missing_any = False
     for code, spec in langs.items():
         if only and code not in only:
@@ -146,7 +146,8 @@ KEY_CALLS = [re.compile(r"\bL\.t\(\s*[\"']" + KEY + r"[\"']"),                  
 # a key put together in the code (L.t("weather.condition." + code), L.t(`weather.condition.${code}`)):
 # every key with that start counts as used
 KEY_STARTS = [re.compile(r"\b(?:L\.t|tr|self\.t|pill\.t)\(\s*[\"']([a-z][A-Za-z0-9]*\.[A-Za-z0-9_.]*\.)[\"']\s*\+"),
-              re.compile(r"\b(?:L\.t|tr|self\.t|pill\.t)\(\s*`([a-z][A-Za-z0-9]*\.[A-Za-z0-9_.]*\.)\$\{")]
+              re.compile(r"\b(?:L\.t|tr|self\.t|pill\.t)\(\s*`([a-z][A-Za-z0-9]*\.[A-Za-z0-9_.]*\.)\$\{"),
+              re.compile(r"\"([a-z][A-Za-z0-9]*\.[A-Za-z0-9_.]*\.)\$")]        # a shell script's "lockKey.install.$1"
 
 
 def source_hash(value):

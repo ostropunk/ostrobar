@@ -73,6 +73,13 @@ with tempfile.TemporaryDirectory() as tmp:
                "import lang; print(lang.current()); lang.use('../x'); print(lang.current())"], base).stdout.split()
     check("the config's language; a bad name → English", got == ["de", "en"], got)
 
+# a shell script's text: lang.py say KEY [name=value] (pills/lockKey/install.sh), numbers as numbers
+env = {"HOME": "/nonexistent", "PATH": "/usr/bin:/bin", "OSTROBAR_LANG": "sv"}
+got = run(["python3", "-I", str(HERE / "elements/scripts/lang.py"), "say", "updates.notification.count", "count=3"], env).stdout.strip()
+check("lang.py say: a pill's key, with a number", got == "3 uppdateringar", got)
+got = run(["python3", "-I", str(HERE / "elements/scripts/lang.py"), "say", "lockKey.install.need_sudo"], env).stdout.strip()
+check("lang.py say: lockKey's install text", got == "kör det med sudo", got)
+
 # no script reads the language files' text by itself, and no old two-language t("en", "sv") calls
 own = []
 for p in list(HERE.glob("pills/**/*.py")) + list(HERE.glob("elements/scripts/*.py")) + list(HERE.glob("commands/*.py")):

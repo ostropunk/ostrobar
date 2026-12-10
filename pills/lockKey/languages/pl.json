@@ -4,12 +4,22 @@
         "name.caps": "Caps Lock",
         "name.num": "Num Lock",
         "spoken.on": "{name}, włączony",
-        "spoken.off": "{name}, wyłączony"
+        "spoken.off": "{name}, wyłączony",
+        "install.need_sudo": "uruchom z sudo",
+        "install.removed": "usunięto: klawisze blokady tylko pokazują swój stan (od następnego logowania)",
+        "install.need_sudo_user": "uruchom z sudo jako ty (SUDO_USER może je przełączać)",
+        "install.setfacl_missing": "brak setfacl (pakiet acl)",
+        "install.done": "gotowe: od następnego logowania kliknięcie pigułki klawisza blokady go przełącza"
     },
     "from": {
+        "install.done": "8969d0fd",
+        "install.need_sudo": "a6e4b328",
+        "install.need_sudo_user": "14218dc2",
+        "install.removed": "afc8c03c",
+        "install.setfacl_missing": "b633ae73",
         "name.caps": "08ba64c2",
         "name.num": "67c2e552",
-        "spoken.on": "cc29591a",
-        "spoken.off": "383f08b3"
+        "spoken.off": "383f08b3",
+        "spoken.on": "cc29591a"
     }
 }
