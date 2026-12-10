@@ -4,6 +4,10 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **The lock-key and network pills have their own text** (keys, in their own `languages/`).
+- **A pill's words by key were a moment late at start**: each showed as its bare key until its file
+  was read (the reads waited for a signal that came after the pills asked). They're read as the bar's
+  language is now, at once (`tests/langstart_test.sh`).
 - **Text by key, in each pill's own files**: `L.t("mail.card.title")` (and `tr(…)` in Python) looks
   the text up in `pills/<name>/languages/<code>.json`, then the pill's `en.json`; values by name
   (`{name}`), plural forms by `count`. A pill asks only for its own keys and the bar's (`bar.…`).

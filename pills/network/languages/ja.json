@@ -1,0 +1,19 @@
+// The network pill's text in 日本語. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "name": "ネットワーク",
+        "state.online": "オンライン",
+        "state.login_needed": "ログインが必要",
+        "state.limited": "制限あり",
+        "state.offline": "オフライン",
+        "state.checking": "確認中…"
+    },
+    "from": {
+        "name": "5f351960",
+        "state.online": "475a52fb",
+        "state.login_needed": "b9cd9493",
+        "state.limited": "cd2e2238",
+        "state.offline": "09e097b4",
+        "state.checking": "c5c40adc"
+    }
+}

@@ -58,7 +58,13 @@ Singleton {
             if (root.lastGood && root.lastGood !== root.lang) cfg.lang = root.lastGood;
         }
     }
-    Component.onCompleted: { const s = packFile.text(); if (s) { pack = Config.parse(s, pack, `languages/${lang}.json`); lastGood = lang } }
+    Component.onCompleted: {
+        const s = packFile.text();
+        if (s) { pack = Config.parse(s, pack, `languages/${lang}.json`); lastGood = lang }
+        const e = enFile.text();                    // (the bar's English and the pills', now: see readImports)
+        if (e) enPack = Config.parse(e, enPack, "languages/en.json");
+        readImports();
+    }
     readonly property var strings: pack.strings ?? ({})
     // dates, month and day names follow the language
     readonly property var locale: Qt.locale(pack.locale ?? "en_GB")
@@ -72,17 +78,20 @@ Singleton {
     // and the log says so. A pill uses only its own keys and the bar's (tests/langkeys_test.py).
     // How the files look and how to add a language: languages/README.md.
     readonly property var keyShape: /^([a-z][A-Za-z0-9]*)\.([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)$/
-    // every pill folder there (pillset/Imports.qml, written before the bar loads: so their words are
-    // read at once, with the bar, not after a moment of keys)
+    // every pill folder there (pillset/Imports.qml, written before the bar loads). Read at once when
+    // this is made, and each pill's files as soon as its reader is made (text(), not onLoaded, which
+    // comes a moment later): the pills ask for their words while the bar loads, before any onLoaded
     property var pillNames: []
     BarFile {
+        id: importsFile
         path: Quickshell.shellPath("pillset/Imports.qml")
-        onLoaded: {
-            const names = [], rx = /^import qs\.pills\.(\w+)\s*$/gm, src = text();
-            for (let m = rx.exec(src); m; m = rx.exec(src)) names.push(m[1]);
-            names.sort();
-            if (JSON.stringify(names) !== JSON.stringify(root.pillNames)) root.pillNames = names;
-        }
+        onLoaded: root.readImports()
+    }
+    function readImports() {
+        const names = [], rx = /^import qs\.pills\.(\w+)\s*$/gm, src = importsFile.text();
+        for (let m = rx.exec(src); m; m = rx.exec(src)) names.push(m[1]);
+        names.sort();
+        if (JSON.stringify(names) !== JSON.stringify(pillNames)) pillNames = names;
     }
     property var pillText: ({})             // pill → { here: its file's "text" in the language, en: in en.json }
     function setPillText(name, which, text) {
@@ -108,12 +117,19 @@ Singleton {
                 onLoaded: root.setPillText(pill.modelData, "en", Config.parse(text(), { text: root.pillText[pill.modelData]?.en }, pill.folder + "en.json", this).text)
                 onFailed: root.setPillText(pill.modelData, "en", null)
             }
+            // (read now: see readImports)
+            Component.onCompleted: {
+                const e = en.text(), h = here.path ? here.text() : "";
+                if (e) root.setPillText(modelData, "en", Config.parse(e, {}, folder + "en.json").text);
+                if (h) root.setPillText(modelData, "here", Config.parse(h, {}, folder + root.lang + ".json").text);
+            }
         }
         onObjectRemoved: (index, object) => { const all = Object.assign({}, root.pillText); delete all[object.modelData]; root.pillText = all }
     }
     // the bar's own keyed words in English (languages/en.json "text"), where the language lacks one
     property var enPack: ({})
     BarFile {
+        id: enFile
         path: Quickshell.shellPath("languages/en.json")
         onLoaded: root.enPack = Config.parse(text(), root.enPack, "languages/en.json", this)
     }

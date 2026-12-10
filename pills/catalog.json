@@ -244,7 +244,7 @@
   "settings": [
    "key"
   ],
-  "kB": 20
+  "kB": 30
  },
  "mail": {
   "description": "The number of unread mails, and a full mail client for one account.",
@@ -307,7 +307,7 @@
    "networkmanager"
   ],
   "settings": [],
-  "kB": 10
+  "kB": 20
  },
  "notification": {
   "description": "The notification daemon: the bell with the count, every notification in its card, and popups for new ones.",

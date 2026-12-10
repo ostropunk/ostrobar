@@ -1,0 +1,11 @@
+// The network pill's text in English: the English, where every text starts (keys: languages/README.md).
+{
+    "text": {
+        "name": "Network",
+        "state.online": "online",
+        "state.login_needed": "login needed",
+        "state.limited": "limited",
+        "state.offline": "offline",
+        "state.checking": "checking…"
+    }
+}

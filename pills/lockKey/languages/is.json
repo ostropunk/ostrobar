@@ -1,0 +1,15 @@
+// The lockKey pill's text in Íslenska. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "name.caps": "Caps Lock",
+        "name.num": "Num Lock",
+        "spoken.on": "{name}, á",
+        "spoken.off": "{name}, af"
+    },
+    "from": {
+        "name.caps": "08ba64c2",
+        "name.num": "67c2e552",
+        "spoken.on": "cc29591a",
+        "spoken.off": "383f08b3"
+    }
+}

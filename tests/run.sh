@@ -60,6 +60,7 @@ vm() {
     check bash tests/hotreload_test.sh
     [ -n "$update" ] && check bash tests/hotreload_test.sh --update "$update"
     check bash tests/autorestart_test.sh
+    check bash tests/langstart_test.sh
     check bash tests/glyphs.sh
     check bash tests/still_test.sh
     check bash tests/beside_test.sh

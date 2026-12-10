@@ -1,0 +1,9 @@
+// The lockKey pill's text in English: the English, where every text starts (keys: languages/README.md).
+{
+    "text": {
+        "name.caps": "Caps Lock",
+        "name.num": "Num Lock",
+        "spoken.on": "{name}, on",
+        "spoken.off": "{name}, off"
+    }
+}

@@ -1,0 +1,19 @@
+// The network pill's text in Italiano. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "name": "Rete",
+        "state.online": "online",
+        "state.login_needed": "serve l’accesso",
+        "state.limited": "limitata",
+        "state.offline": "offline",
+        "state.checking": "controllo…"
+    },
+    "from": {
+        "name": "5f351960",
+        "state.online": "475a52fb",
+        "state.login_needed": "b9cd9493",
+        "state.limited": "cd2e2238",
+        "state.offline": "09e097b4",
+        "state.checking": "c5c40adc"
+    }
+}

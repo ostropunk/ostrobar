@@ -16,7 +16,8 @@ ButtonPill {
     SeenBy { key: "lockKey"; on: root.seen }     // (its backend reads the lights while one is seen)
 
     // for screen readers: "Caps Lock, on". As a switch, its checked state says on/off (not the name too)
-    accessibleName: (caps ? L.t("Caps Lock") : L.t("Num Lock")) + (switchable ? "" : ", " + (locked ? L.t("on") : L.t("off")))
+    readonly property string keyName: caps ? L.t("lockKey.name.caps") : L.t("lockKey.name.num")
+    accessibleName: switchable ? keyName : locked ? L.t("lockKey.spoken.on", { name: keyName }) : L.t("lockKey.spoken.off", { name: keyName })
     Accessible.role: switchable ? Accessible.CheckBox : Accessible.StaticText
     Accessible.checkable: switchable
     Accessible.checked: locked
