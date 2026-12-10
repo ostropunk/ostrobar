@@ -156,6 +156,24 @@ def main():
         check("put-in.sh: into a browser without an autoconfig", (root / "ff/ostrobar.cfg").exists(), r.stderr)
         check("put-in.sh: not into LibreWolf (its own)", not (root / "lw/ostrobar.cfg").exists() and "left alone" in r.stderr)
 
+        # a question alone (--list, --status without --apps / --access) changes nothing: it once fell
+        # through to a whole install run, with real changes
+        before = cfg.read_text()
+        for q in (["--list"], ["--status"]):
+            env = {"HOME": str(home), "XDG_CONFIG_HOME": str(home / ".config"),
+                   "XDG_STATE_HOME": str(home / ".local/state"), "PATH": str(fakebin)}
+            r = subprocess.run([shutil.which("python3"), str(HERE / "commands/install.py"), *q],
+                               capture_output=True, text=True, env=env, stdin=subprocess.DEVNULL, timeout=60)
+            check(f"{q[0]} alone: says what it goes with, changes nothing",
+                  r.returncode == 2 and cfg.read_text() == before and not (home / ".local/state/ostrobar/installer").exists()
+                  and not (home / ".local/bin/ostrobar").exists(), (r.returncode, r.stdout[-300:]))
+
+        # --access by itself (⚙ opens it in a terminal) runs to its end: a local "needs" once hid the
+        # module and it stopped at the packages
+        r = subprocess.run([shutil.which("python3"), str(HERE / "commands/install.py"), "--dry-run", "--access"],
+                           capture_output=True, text=True, env=env, input="\n" * 40, timeout=60)
+        check("--access alone: runs to its end", r.returncode == 0 and "Traceback" not in r.stderr, r.stderr[-400:])
+
     slim_test()
     clipboard_test()
     input_method_test()

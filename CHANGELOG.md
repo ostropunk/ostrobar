@@ -8,6 +8,13 @@ What changed from one version to the next. The newest is first.
   config check's messages (from QML and Python, your own pills' too, with their words like "a
   list" said in your language), the rules' light and dark, and the login screen's words. A word the bar asks for while
   it starts is found then, not a moment later.
+- **The installer by key** (`bar.` too); its list of past runs says an older run's English in your
+  language. Each pill's installer line, "gives" and extras are in the pill's own language files
+  (`config.*`, the English still in its `<Name>Config.json`).
+- **`./install.sh --access` runs to its end again**: it stopped with an error at the packages
+  (⚙ opens it to set up an aid).
+- **`./install.sh --list` or `--status` alone no longer runs a whole install**: they go with
+  `--apps` or `--access`, and alone they say so and change nothing.
 - **The mail and phone setups start on Python before 3.12 again** (an f-string held its own
   quote); `tests/fstring_test.py` keeps it so.
 - **More pills have their own text, by key**: battery, bluetooth, brightness, cava, configCheck,

@@ -86,6 +86,11 @@ code = (f"import sys; sys.path.insert(0, {str(HERE / 'elements/scripts')!r})\n"
 got = run(["python3", "-I", "-c", code], env).stdout.splitlines()
 check("a pill's Config.json words in the language, else as given", got[:1] and got[0].startswith("Larm:") and got[1:] == ["English"], got)
 
+code = (f"import sys; sys.path.insert(0, {str(HERE / 'commands')!r}); sys.path.insert(0, {str(HERE / 'elements/scripts')!r})\n"
+        "import install; print(install.said('The lock screen (hyprlock)')); print(install.said('kitty'))")
+got = run(["python3", "-I", "-c", code], env).stdout.splitlines()
+check("the installer's journal: an older run's English said in the language", got == ["Låsskärmen (hyprlock)", "kitty"], got)
+
 # no script reads the language files' text by itself, and no old two-language t("en", "sv") calls
 own = []
 for p in list(HERE.glob("pills/**/*.py")) + list(HERE.glob("elements/scripts/*.py")) + list(HERE.glob("commands/*.py")):
