@@ -41,8 +41,9 @@ its own way. A key put together in the code (`L.t("weather.condition." + code)`)
 with that start counts as used.
 
 A text given to `L.t` or `tr` that isn't a key (a program's name, a word from a file) shows as it
-is. A pill of your own written with its English in the calls (`L.t("Refresh")`): `devtools/lang-convert.py <pill>`
-moves it to keys in one go (its calls rewritten, keys made from the English, its `en.json` written).
+is. A pill of your own written with its English in the calls (`L.t("Refresh")`): give each text a
+key in its `languages/en.json` and call `L.t` with the key; `devtools/lang-check.py` names the calls
+left.
 
 > **Not reviewed yet:** every language here except Swedish (and English, the code's own) was
 > translated without a native speaker checking it. They're complete, but expect odd wording. A

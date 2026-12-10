@@ -7,7 +7,7 @@ What changed from one version to the next. The newest is first.
 - **Text only by key now**: the English-as-key way is gone (`"strings"` in the language files,
   `L.n`, `pill.n`, `tr`'s `%1` values). A text that isn't a key shows as it is;
   `devtools/lang-check.py` faults a call given one. A pill of your own written the old way:
-  `devtools/lang-convert.py <pill>` moves it to keys.
+  give each text a key in its `languages/en.json` and call `L.t` with the key.
 - **The installer in English on the text console again** for a language it can't show (Japanese):
   it had been in that language since the installer moved to keys.
 - **An untitled calendar event** says "(no title)" in your language; mail's errors (no account,
@@ -30,8 +30,6 @@ What changed from one version to the next. The newest is first.
   workspaces, then atlas, clock, launcher, music, phone and weather, then calendar, capture,
   departures and mail (their setups too), and settings. `lang-check` counts a key the code holds for later
   (a ternary, a table) as used.
-  `devtools/lang-convert.py <pill>` moves a pill's text in one go: calls, keys and
-  translations.
 - **The lock keys' setup speaks your language** (`sudo pills/lockKey/install.sh`): a shell script
   takes its text from `elements/scripts/lang.py say <key>`, which under sudo reads the language
   from the config of whoever ran sudo. `devtools/lang-check.py --confirm` works again (the flag was

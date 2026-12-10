@@ -47,7 +47,7 @@ def code_files():
     for d, dirs, files in os.walk(ROOT):
         dirs[:] = [x for x in dirs if x not in (".git", "languages", "__pycache__", "tests", "demo")]
         for f in files:
-            if f in ("ostrobar.py", "lang-convert.py"):      # their t(…) are examples, not text
+            if f == "ostrobar.py":      # its t(…) are examples, not text
                 continue
             if f.endswith(".qml") or f == "pill.py" or (f.endswith(".py") and (os.sep + "scripts" in d or d.endswith((os.sep + "commands", os.sep + "devtools", os.sep + "theming")))) \
                     or (f.endswith(".sh") and (d == ROOT or os.sep + "pills" + os.sep in d + os.sep)):
