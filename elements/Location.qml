@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 
 // Where the bar is: a place name and its coordinates, for whatever needs it (the weather pill's
-// forecast, the theme rules' sunrise and sunset), so no part of the bar reads another's settings.
+// forecast, the automations' sunrise and sunset), so no part of the bar reads another's settings.
 // It's your config's "location": { "name", "lat", "lon" } (Stockholm city centre by default, in
 // config.default.json); the weather pill's setup finds a place by name. Set it from a script with
 //   qs -p ~/.config/quickshell/ostrobar ipc call location set Berlin 52.5244 13.4105
@@ -96,7 +96,7 @@ Singleton {
     readonly property real lat: place.lat
     readonly property real lon: place.lon
 
-    // sunrise and sunset (ms) on the day of `day` (a Date) at the bar's place (the rules' "sunrise", the
+    // sunrise and sunset (ms) on the day of `day` (a Date) at the bar's place (the automations' "sunrise", the
     // calendar's day): NOAA's simplified algorithm, ±1–2 min,
     // as in pills/weather/scripts/weather.py. Polar day or night → NaN.
     function sunTimes(day) {

@@ -65,7 +65,7 @@
         "config.gives": "Quando partire per arrivare in tempo a un evento a piedi, in bici o in auto.",
         "config.extra.atlas.show": "I luoghi di altre pillole si aprono sulla mappa (Invia a → Mappa), e il calendario sa quando uscire di casa per un evento.",
         "config.extra.atlas.route": "I viaggi pianificati nelle partenze si possono disegnare sulla mappa.",
-        "config.extra.atlas.scheme": "Le regole possono rendere la mappa chiara o scura."
+        "config.extra.atlas.scheme": "Le automazioni possono rendere la mappa chiara o scura."
     },
     "from": {
         "add_it": "afd53dbe",
@@ -132,6 +132,6 @@
         "config.gives": "e83eb9b4",
         "config.extra.atlas.show": "3ca90057",
         "config.extra.atlas.route": "19e2fadd",
-        "config.extra.atlas.scheme": "9e41cc1f"
+        "config.extra.atlas.scheme": "1c70394b"
     }
 }

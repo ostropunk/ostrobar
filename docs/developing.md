@@ -21,7 +21,7 @@ setting, command and building block: [the reference](reference/).
   `languages/`), never another pill's files, state or backend. Pills use each other only through
   [Share](reference/framework.md#share), never naming another pill's receiver, and work without the
   other pill. Something two
-  pills need goes into `elements/` (`Location.qml`: the weather pill and the rules both use it).
+  pills need goes into `elements/` (`Location.qml`: the weather pill and the automations both use it).
 - **What the bar needs of the compositor goes through `elements/Compositor.qml`**: the bar says what
   it needs there, an adapter per compositor does it (`elements/compositor/`, its README says how to
   add one, e.g. for niri). New compositor-specific code goes there, not straight to `hyprctl`.
@@ -69,7 +69,7 @@ setting, command and building block: [the reference](reference/).
   ([languages/README.md](../languages/README.md)).
   What a screen reader says is in whole words: "minuter", not "min" (read as the word "min").
 - **What a pill needs** is in its `<Name>Config.json` `"dependencies"`; the bar's own, the theme
-  apps' and the rules' in `dependencies.json`. `commands/check.py` must stay green.
+  apps' and the automations' in `dependencies.json`. `commands/check.py` must stay green.
 - **Nothing runs that isn't needed**: processes and timers only while a card that shows them is
   open, or while the thing they watch is active (cava while music plays, the window watcher while
   the night light is warm). Polling for a tab only while one of its pills is seen (`elements/Seen.qml`:
@@ -103,7 +103,7 @@ setting, command and building block: [the reference](reference/).
   theme), `Language.qml` (text in the chosen language, from `languages/`), `Config.qml` (reads the defaults and the user's `config.json` over them, keeps the last good one,
   and checks them: `Config.problems`, shown by `pills/configCheck`, which `layoutFor` puts first in
   the right row while there are any; `ConfigBox` reports pills it can't make with `reportPill`),
-  `Location.qml` (the bar's place), `Catalog.qml` (the themes and languages), `Rules.qml` (the theme, do not disturb and the night light by the clock or the sun), `Installs.qml` (your config following what's installed: watches `/var/log/pacman.log` without reading it, asks `commands/install.py --apps --status --tidy`, which takes removed apps out of `themeApps` and keeps `~/.local/state/ostrobar/apps.json`; notifications with actions for new apps and for pills whose packages are gone, and ⚙'s dot)
+  `Location.qml` (the bar's place), `Catalog.qml` (the themes and languages), `Automations.qml` (the theme, do not disturb and the night light by the clock or the sun), `Installs.qml` (your config following what's installed: watches `/var/log/pacman.log` without reading it, asks `commands/install.py --apps --status --tidy`, which takes removed apps out of `themeApps` and keeps `~/.local/state/ostrobar/apps.json`; notifications with actions for new apps and for pills whose packages are gone, and ⚙'s dot)
   and `SpecialWorkspaces.qml` (which special workspace each monitor shows), `Share.qml` (how
   pills use each other: [Share](reference/framework.md#share)), `Services.qml` (pills as
   [background services](reference/framework.md#background-services): config.json `"services"`)
@@ -252,7 +252,7 @@ setting, command and building block: [the reference](reference/).
 - After switching themes in a test, put back the theme that was on (`ipc call theme get` first).
 - New releases of Hyprland, Quickshell or the Hypr apps: `tests/run.sh vm` and `--update` on them,
   then each app the bar reaches by hand (hyprctl's JSON and `eval`, the capture layer rules after
-  `hyprctl reload`, hyprlock lock and unlock, hyprpaper on a theme switch, a `nightLight` rule,
+  `hyprctl reload`, hyprlock lock and unlock, hyprpaper on a theme switch, a `nightLight` automation,
   a screenshot). Then `dependencies.json`'s `testedWith` gets the versions (`devtools/docs.py`
   puts them in [requirements.md](reference/requirements.md#tested-with)).
 

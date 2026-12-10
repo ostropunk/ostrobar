@@ -6,7 +6,7 @@
         "keyboard": "Tangentbord",
         "config.about": "skärmens ljusstyrka och tangentbordets belysning, visas bara där det finns (en laptop).",
         "config.gives": "Skärmens ljusstyrka med tangent, nivån visad på skärmen.",
-        "config.extra.brightness.screen": "Reglerna kan dämpa eller skruva upp skärmens ljus."
+        "config.extra.brightness.screen": "Automationerna kan dämpa eller skruva upp skärmens ljus."
     },
     "from": {
         "brightness": "86a985df",
@@ -14,6 +14,6 @@
         "keyboard": "721156df",
         "config.about": "7c8903e3",
         "config.gives": "5312d070",
-        "config.extra.brightness.screen": "6d32243a"
+        "config.extra.brightness.screen": "cb0da080"
     }
 }

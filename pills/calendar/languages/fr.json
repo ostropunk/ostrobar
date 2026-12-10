@@ -158,8 +158,8 @@
         "starts_at": "Commence à {time}",
         "ends_at": "Finit à {time}",
         "config.about": "la date ; au survol : le mois, au clic : agenda et liste des événements (khal).",
-        "config.gives": "Les événements envoyés ici (Envoyer à → Agenda) vont dans votre agenda, et les règles peuvent s'appliquer pendant vos événements.",
-        "config.extra.calendar.add": "Les événements d'autres pilules peuvent aller dans votre agenda (Envoyer à → Agenda), et les règles peuvent suivre vos événements."
+        "config.gives": "Les événements envoyés ici (Envoyer à → Agenda) vont dans votre agenda, et les automatisations peuvent s'appliquer pendant vos événements.",
+        "config.extra.calendar.add": "Les événements d'autres pilules peuvent aller dans votre agenda (Envoyer à → Agenda), et les automatisations peuvent suivre vos événements."
     },
     "from": {
         "a_calendar_folder_khal_and_the": "e3ffc291",
@@ -316,7 +316,7 @@
         "your_nextcloud_s_address": "e63ab831",
         "your_user_name_often_your_email": "206d12a9",
         "config.about": "4edafb39",
-        "config.gives": "0a60fa70",
-        "config.extra.calendar.add": "1b36aba9"
+        "config.gives": "6ab11971",
+        "config.extra.calendar.add": "d3bfec52"
     }
 }

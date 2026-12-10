@@ -28,7 +28,7 @@
         "the_notifications_kept_in_the_bell": "kellokortissa säilytetyt ilmoitukset (niiden historia)",
         "config.about": "ilmoituspalvelu: kello, historia ja ponnahdukset.",
         "config.gives": "Ilmoitukset ponnahtavat näytön kulmaan (tai kukin virta paikalleen); Älä häiritse pitää ne hiljaa. Aiempien luettelo tarvitsee kellon.",
-        "config.extra.notification.dnd": "Säännöt voivat kytkeä Älä häiritse -tilan päälle ja pois."
+        "config.extra.notification.dnd": "Automaatiot voivat kytkeä Älä häiritse -tilan päälle ja pois."
     },
     "from": {
         "notification_from": "139f79d7",
@@ -49,6 +49,6 @@
         "the_notifications_kept_in_the_bell": "0402adc6",
         "config.about": "4b384cc0",
         "config.gives": "24464e34",
-        "config.extra.notification.dnd": "6a9e3d1f"
+        "config.extra.notification.dnd": "2ad9c62f"
     }
 }

@@ -65,7 +65,7 @@
         "config.gives": "Wann du losmusst, um zu Fuß, mit dem Rad oder dem Auto rechtzeitig zu einem Termin zu kommen.",
         "config.extra.atlas.show": "Orte aus anderen Pillen öffnen sich auf der Karte (Senden an → Karte), und der Kalender erfährt, wann du für einen Termin von zu Hause losmusst.",
         "config.extra.atlas.route": "In Abfahrten geplante Fahrten lassen sich auf der Karte zeigen.",
-        "config.extra.atlas.scheme": "Die Regeln können die Karte hell oder dunkel machen."
+        "config.extra.atlas.scheme": "Die Automatisierungen können die Karte hell oder dunkel machen."
     },
     "from": {
         "add_it": "afd53dbe",
@@ -132,6 +132,6 @@
         "config.gives": "e83eb9b4",
         "config.extra.atlas.show": "3ca90057",
         "config.extra.atlas.route": "19e2fadd",
-        "config.extra.atlas.scheme": "9e41cc1f"
+        "config.extra.atlas.scheme": "1c70394b"
     }
 }

@@ -65,6 +65,6 @@
         "config.gives": "When to leave on foot, by bike or by car to be at an event in time.",
         "config.extra.atlas.show": "Places from other pills open on the map (Send to → Map), and the calendar learns when to leave home for an event.",
         "config.extra.atlas.route": "Trips planned in departures can be drawn on the map.",
-        "config.extra.atlas.scheme": "The rules can make the map light or dark."
+        "config.extra.atlas.scheme": "The automations can make the map light or dark."
     }
 }

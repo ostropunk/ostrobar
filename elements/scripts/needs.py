@@ -4,11 +4,11 @@ them). The bar's code imports it; you run it as commands/check.py:
 
     commands/check.py          the pills in config.json's "bar" (and "monitors", "modes"), the themeApps that are
                             on (a browser or Thunderbird only when it's there: themeAppsIfThere),
-                            what the rules use, the theme's fonts
+                            what the automations use, the theme's fonts
     commands/check.py --all    every pill in pills/, whether it's on the bar or not
 
 Packages come from each pill's pills/<name>/<Name>Config.json "dependencies" and from
-dependencies.json (the bar, themeApps, rules); they're Arch package names, checked with
+dependencies.json (the bar, themeApps, automations); they're Arch package names, checked with
 `pacman -T` (a package that provides another counts). Fonts are checked by family with fc-list.
 Prints what's missing and how to install it; exit 1 if anything is.
 """
@@ -173,7 +173,7 @@ def extras_of(name):
 
 def needed(config, used, own=None):
     """package → who needs it: the bar, the pills, the themeApps that are on, the theme's fonts,
-    the rules, the language (its "packages"). A themeApp counts only when your own config (own: its text's dict; None reads your file)
+    the automations, the language (its "packages"). A themeApp counts only when your own config (own: its text's dict; None reads your file)
     turns it on: the defaults' true means "when it's there", it installs nothing."""
     deps = parse(HERE / "dependencies.json")
     if own is None:
@@ -205,10 +205,10 @@ def needed(config, used, own=None):
     lang_file = HERE / "languages" / f"{code}.json"
     if re.fullmatch(r"[A-Za-z][A-Za-z_-]*", code or "") and lang_file.exists():
         want(parse(lang_file).get("packages", []), f"language {code}")
-    rules = config.get("rules", config.get("themeRules", []))
-    for key, pkgs in deps.get("rules", {}).items():
-        if any(isinstance(r, dict) and key in r for r in rules):
-            want(pkgs, f"rules {key}")
+    automations = config.get("automations", [])
+    for key, pkgs in deps.get("automations", {}).items():
+        if any(isinstance(a, dict) and key in a for a in automations):
+            want(pkgs, f"automations {key}")
     return need
 
 
@@ -292,7 +292,7 @@ def main():
     lacking_fonts = missing_fonts(fonts)
 
     print(f"Checked {len(need)} packages for the bar, {len(used)} pills ({'all' if everything else 'on the bar'}), "
-          f"the themeApps that are on and the rules; {len(fonts)} fonts.")
+          f"the themeApps that are on and the automations; {len(fonts)} fonts.")
     if not missing and not lacking_fonts:
         print("Nothing missing.")
         return 0

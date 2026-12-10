@@ -118,7 +118,7 @@ Singleton {
             receive: p => root.receiveEvent(p), state: id => root.shareState(id), withdraw: id => root.shareWithdraw(id),
             answers: { "events": (q, reply) => root.eventsBetween(q, reply) } });
     }
-    // ── Share's "events" question (the rules: { "event": "meeting" }): the events between q.from and q.to
+    // ── Share's "events" question (the automations: { "event": "meeting" }): the events between q.from and q.to
     // (ms), read with agenda.py on its own, so the views' loaded range stays as it is ──
     // A run reads whole days; each question is answered only by a run that read all of its days. One
     // asked while a run reads other days waits for the next run (made for all that wait).

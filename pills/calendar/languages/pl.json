@@ -159,8 +159,8 @@
         "starts_at": "Zaczyna się o {time}",
         "ends_at": "Kończy się o {time}",
         "config.about": "data; po najechaniu: miesiąc, kliknięcie: kalendarz i plan (khal).",
-        "config.gives": "Wydarzenia wysłane tutaj (Wyślij do → Kalendarz) trafiają do twojego kalendarza, a reguły mogą działać podczas twoich wydarzeń.",
-        "config.extra.calendar.add": "Wydarzenia z innych pigułek mogą trafić do twojego kalendarza (Wyślij do → Kalendarz), a reguły mogą śledzić twoje wydarzenia."
+        "config.gives": "Wydarzenia wysłane tutaj (Wyślij do → Kalendarz) trafiają do twojego kalendarza, a automatyzacje mogą działać podczas twoich wydarzeń.",
+        "config.extra.calendar.add": "Wydarzenia z innych pigułek mogą trafić do twojego kalendarza (Wyślij do → Kalendarz), a automatyzacje mogą śledzić twoje wydarzenia."
     },
     "from": {
         "a_calendar_folder_khal_and_the": "e3ffc291",
@@ -317,7 +317,7 @@
         "your_nextcloud_s_address": "e63ab831",
         "your_user_name_often_your_email": "206d12a9",
         "config.about": "4edafb39",
-        "config.gives": "0a60fa70",
-        "config.extra.calendar.add": "1b36aba9"
+        "config.gives": "6ab11971",
+        "config.extra.calendar.add": "d3bfec52"
     }
 }

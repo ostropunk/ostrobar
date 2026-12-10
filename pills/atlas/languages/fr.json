@@ -65,7 +65,7 @@
         "config.gives": "Quand partir pour arriver à temps à un événement à pied, à vélo ou en voiture.",
         "config.extra.atlas.show": "Les lieux d'autres pilules s'ouvrent sur la carte (Envoyer à → Carte), et l'agenda sait quand partir de chez vous pour un événement.",
         "config.extra.atlas.route": "Les trajets planifiés dans les départs peuvent être tracés sur la carte.",
-        "config.extra.atlas.scheme": "Les règles peuvent rendre la carte claire ou sombre."
+        "config.extra.atlas.scheme": "Les automatisations peuvent rendre la carte claire ou sombre."
     },
     "from": {
         "add_it": "afd53dbe",
@@ -132,6 +132,6 @@
         "config.gives": "e83eb9b4",
         "config.extra.atlas.show": "3ca90057",
         "config.extra.atlas.route": "19e2fadd",
-        "config.extra.atlas.scheme": "9e41cc1f"
+        "config.extra.atlas.scheme": "1c70394b"
     }
 }

@@ -2,7 +2,7 @@
 // What it needs besides Quickshell, and its settings with their defaults. Change a setting in
 // config.json, not here: { "departures": { "provider": "sl" } }.
 {
-    // what it gives other pills, the rules and you, each turned on in config.json "extras":
+    // what it gives other pills, the automations and you, each turned on in config.json "extras":
     // { "departures.trip": true } (opt-in; ⚙ and the installer ask)
     "extras": {
         "departures.trip": "Places from other pills can be planned as a trip (Send to → Plan a trip), and the calendar learns when to leave by public transport."

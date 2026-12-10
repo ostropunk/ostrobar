@@ -6,7 +6,7 @@
         "keyboard": "Teclado",
         "config.about": "el brillo de la pantalla y la luz del teclado, solo donde los hay (un portátil).",
         "config.gives": "El brillo de la pantalla con una tecla, su nivel mostrado en la pantalla.",
-        "config.extra.brightness.screen": "Las reglas pueden bajar o subir el brillo de la pantalla."
+        "config.extra.brightness.screen": "Las automatizaciones pueden bajar o subir el brillo de la pantalla."
     },
     "from": {
         "brightness": "86a985df",
@@ -14,6 +14,6 @@
         "keyboard": "721156df",
         "config.about": "7c8903e3",
         "config.gives": "5312d070",
-        "config.extra.brightness.screen": "6d32243a"
+        "config.extra.brightness.screen": "cb0da080"
     }
 }

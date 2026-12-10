@@ -11,8 +11,8 @@ import qs.elements
 // run:  qs -p ~/.config/quickshell/ostrobar
 ShellRoot {
     id: root
-    // the rules run whether or not a pill shows them (config.json "rules")
-    readonly property bool rules: Rules.on
+    // the automations run whether or not a pill shows them (config.json "automations")
+    readonly property bool automations: Automations.on
     readonly property bool captures: Captures.splitPopups
     // and so does the watch on what's installed (apps for the theme, pills' packages: Installs.qml)
     readonly property int installs: Installs.apps.length + Installs.pills.length

@@ -2,10 +2,10 @@
 // What it needs besides Quickshell, and its settings with their defaults. Change a setting
 // in config.json, not here: { "notification": { "popupSeconds": 10 } }.
 {
-    // what it gives other pills, the rules and you, each turned on in config.json "extras":
+    // what it gives other pills, the automations and you, each turned on in config.json "extras":
     // { "notification.dnd": true } (opt-in; ⚙ and the installer ask)
     "extras": {
-        "notification.dnd": "The rules can turn do not disturb on and off."
+        "notification.dnd": "The automations can turn do not disturb on and off."
     },
     "service": { "backends": ["Notifs"], "gives": "Notifications pop up in the corner of the screen (or each stream in its place); do not disturb keeps them quiet. The list of past ones needs the bell." },
     // settings that are places on the screen: ⚙ places each record's "where" by hand (elements/PlaceOnScreen.qml),

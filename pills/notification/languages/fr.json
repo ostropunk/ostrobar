@@ -28,7 +28,7 @@
         "the_notifications_kept_in_the_bell": "les notifications gardées dans la carte de la cloche (leur historique)",
         "config.about": "le démon de notifications : la cloche, l’historique et les bulles.",
         "config.gives": "Les notifications apparaissent dans le coin de l'écran (ou chaque flux à sa place) ; Ne pas déranger les fait taire. La liste des précédentes a besoin de la cloche.",
-        "config.extra.notification.dnd": "Les règles peuvent activer et désactiver Ne pas déranger."
+        "config.extra.notification.dnd": "Les automatisations peuvent activer et désactiver Ne pas déranger."
     },
     "from": {
         "notification_from": "139f79d7",
@@ -49,6 +49,6 @@
         "the_notifications_kept_in_the_bell": "0402adc6",
         "config.about": "4b384cc0",
         "config.gives": "24464e34",
-        "config.extra.notification.dnd": "6a9e3d1f"
+        "config.extra.notification.dnd": "2ad9c62f"
     }
 }

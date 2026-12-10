@@ -80,8 +80,8 @@ Singleton {
         stepped(which);
     }
 
-    // ── the rules' "set": { "brightness": 40 } (Share type "brightness"): set while the rule's time lasts,
-    // back to what it was when it's withdrawn (the rules withdraw one before sending the next). What it
+    // ── the automations' "set": { "brightness": 40 } (Share type "brightness"): set while the automation's time lasts,
+    // back to what it was when it's withdrawn (the automations withdraw one before sending the next). What it
     // was is kept in a ledger, so it comes back after a restart too ──
     readonly property var ledger: Share.ledger("brightness-share.json")
     property var waiting: null          // { id, pct } until the screen is known
@@ -91,7 +91,7 @@ Singleton {
         set("screen", pct);
     }
     // offered once a screen light is found: without one there's nothing to set, and nobody is told
-    // there is (the rules' status says nothing of it)
+    // there is (the automations' status says nothing of it)
     property bool offered: false
     function offer() {
         if (offered) return;

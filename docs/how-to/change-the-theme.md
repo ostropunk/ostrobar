@@ -7,7 +7,7 @@
   ```lua
   hl.bind(mainMod .. " + SHIFT + T", hl.dsp.exec_cmd("qs -p ~/.config/quickshell/ostrobar ipc call theme toggle"))
   ```
-- **By the time of day**: [rules](rules.md).
+- **By the time of day**: [automations](automations.md).
 - **Easier to read**: the **High contrast** theme (dark or light: every text colour at least 7:1,
   WCAG AAA), or keep your theme and set ⚙ → **All settings →** → **Look** → **Contrast** →
   readable (`"contrast": "readable"`): faint and coloured text is made just dark or light enough

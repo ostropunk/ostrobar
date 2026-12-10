@@ -28,7 +28,7 @@
         "the_notifications_kept_in_the_bell": "tilkynningarnar sem geymdar eru í bjöllukortinu (saga þeirra)",
         "config.about": "tilkynningapúkinn: bjallan, sagan og sprettigluggarnir.",
         "config.gives": "Tilkynningar birtast í horni skjásins (eða hver straumur á sínum stað); Ekki trufla heldur þeim hljóðum. Listi yfir eldri þarf bjölluna.",
-        "config.extra.notification.dnd": "Reglurnar geta kveikt og slökkt á Ekki trufla."
+        "config.extra.notification.dnd": "Sjálfvirku aðgerðirnar geta kveikt og slökkt á Ekki trufla."
     },
     "from": {
         "notification_from": "139f79d7",
@@ -49,6 +49,6 @@
         "the_notifications_kept_in_the_bell": "0402adc6",
         "config.about": "4b384cc0",
         "config.gives": "24464e34",
-        "config.extra.notification.dnd": "6a9e3d1f"
+        "config.extra.notification.dnd": "2ad9c62f"
     }
 }

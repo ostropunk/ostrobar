@@ -65,7 +65,7 @@
         "config.gives": "徒歩、自転車、車で予定に間に合うように出かける時刻。",
         "config.extra.atlas.show": "ほかのピルの場所が地図で開き（送る先 → 地図）、カレンダーは予定に間に合うよう家を出る時刻がわかります。",
         "config.extra.atlas.route": "発車案内で調べた経路を地図に描けます。",
-        "config.extra.atlas.scheme": "ルールで地図を明るくも暗くもできます。"
+        "config.extra.atlas.scheme": "オートメーションで地図を明るくも暗くもできます。"
     },
     "from": {
         "add_it": "afd53dbe",
@@ -132,6 +132,6 @@
         "config.gives": "e83eb9b4",
         "config.extra.atlas.show": "3ca90057",
         "config.extra.atlas.route": "19e2fadd",
-        "config.extra.atlas.scheme": "9e41cc1f"
+        "config.extra.atlas.scheme": "1c70394b"
     }
 }

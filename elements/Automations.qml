@@ -4,8 +4,9 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 
-// Things that happen by themselves, by the clock or the sun: config.json's "rules" (examples there,
-// commented out; the older name "themeRules" is read too). A rule has a time and sets any of:
+// Automations: things that happen by themselves, by the clock, the sun, the weather or your calendar:
+// config.json's "automations" (examples there, commented out). Each has a time and conditions, and
+// sets any of:
 //   { "from": "sunset", "to": "sunrise", "variant": "dark" }      the current scheme's dark variant
 //   { "from": "22:00", "to": "06:30", "theme": "nord/dark" }       a whole theme
 //   { "from": "23:00", "to": "07:00", "dnd": true }                do not disturb (who takes "do-not-disturb": the notification pill)
@@ -14,47 +15,50 @@ import Quickshell.Hyprland
 //   { "from": "22:00", "to": "07:00", "set": { "brightness": 30, "map-scheme": "dark" } }
 //        sent through Share to whoever takes it (the brightness pill, the map; Share.settable lists
 //        the types), taken back when its time ends
-// Besides its time, a rule can ask for a "season" (spring, summer, autumn, winter: by the month at the
-// bar's place, flipped south of the equator) and the "weather" (clear, partly, cloudy, fog, rain,
+// Besides its time, an automation can ask for a "season" (spring, summer, autumn, winter: by the month
+// at the bar's place, flipped south of the equator) and the "weather" (clear, partly, cloudy, fog, rain,
 // sleet, snow, thunder: Share's "weather" question, which the weather pill answers, on the bar or kept
-// for its services (config.json "services"); without it a weather rule never holds),
+// for its services (config.json "services"); without it a weather automation never holds),
 // each a word or a list, a "forecast" (the same words: now, or the forecast says it within the next
-// "within" hours, 1–12, default 3: { "forecast": "rain", "within": 2 }), and an "event": true while an event is on in the calendar, or words found in the
-// event's title or its calendar's name ("meeting", ["standup", "Work"]; Share's "events" question).
-// A rule without "from" / "to" holds all day while its conditions do (with "event": while the event is on).
+// "within" hours, 1–12, default 3: { "forecast": "rain", "within": 2 }), and an "event": true while an
+// event is on in the calendar, or words found in the event's title or its calendar's name ("meeting",
+// ["standup", "Work"]; Share's "events" question). An automation without "from" / "to" holds all day
+// while its conditions do (with "event": while the event is on).
 // "from" / "to": "HH:MM", "sunrise" or "sunset" (at the bar's place, Location.qml, worked out here, no
-// network), with an offset if you like: "sunset-30m", "sunrise+1h". A rule whose "to" is before its
-// "from" goes over midnight. Each setting takes the first rule that names it and whose time it is.
+// network), with an offset if you like: "sunset-30m", "sunrise+1h". An automation whose "to" is before
+// its "from" goes over midnight. Each setting takes the first automation that names it and whose time
+// it is.
 //
-// The theme: a rule switches when its time starts (or the bar starts, or wakes from suspend, inside a
-// rule's time it hasn't applied yet), like `ipc call theme set`; no rule's time → it stays. Do not
-// disturb and the night light are also set back (off, normal) when the time ends. A change by hand
-// (the ⚙ card, the bell, ipc, a keybind) holds until the next start or end: which rule was last
-// applied is kept (Theme.ruleStamp, rules.json), across restarts too (a rule is known by its place
-// in the list and when it started, so editing the rules applies the one whose time it is again).
+// The theme: an automation switches when its time starts (or the bar starts, or wakes from suspend,
+// inside an automation's time it hasn't applied yet), like `ipc call theme set`; no automation's time →
+// it stays. Do not disturb and the night light are also set back (off, normal) when the time ends. A
+// change by hand (the ⚙ card, the bell, ipc, a keybind) holds until the next start or end: which
+// automation was last applied is kept (Theme.automationStamp, automations.json), across restarts too
+// (an automation is known by its place in the list and when it started, so editing the automations
+// applies the one whose time it is again).
 // The night light has no switch by hand: it's set again at every start of the bar (hyprsunset
 // forgets it when it restarts). It pauses (normal colours) while a window where colours matter is
-// on screen: config.json's "nightLightExceptions" (below), or by hand: `ipc call rules pause`.
-// config.json's "rulesAuto" ("themeAuto" before): false turns the rules
-// off without deleting them; the ⚙ card shows that switch when there are rules.
+// on screen: config.json's "nightLightExceptions" (below), or by hand: `ipc call automations pause`.
+// config.json's "automationsOn": false turns the automations off without deleting them; the ⚙ card
+// shows that switch when there are some.
 Singleton {
     id: root
 
-    readonly property var rules: (Config.rules ?? []).filter(r => r && typeof r === "object")
-    readonly property bool available: rules.length > 0
-    readonly property bool on: available && Config.rulesAuto
-    // the rule whose time it is for each setting: { index, rule, start, end } (ms), or null
+    readonly property var automations: (Config.automations ?? []).filter(r => r && typeof r === "object")
+    readonly property bool available: automations.length > 0
+    readonly property bool on: available && Config.automationsOn
+    // the automation whose time it is for each setting: { index, automation, start, end } (ms), or null
     property var current: null      // the theme
-    property var dndRule: null
-    property var nightRule: null
-    // for the ⚙ card: what the rules say now ("dark until 07:12 · do not disturb until 07:00"), or ""
+    property var dndAutomation: null
+    property var nightAutomation: null
+    // for the ⚙ card: what the automations say now ("dark until 07:12 · do not disturb until 07:00"), or ""
     readonly property string status: [
-        current ? `${current.rule.variant ? variantWord(current.rule.variant) : current.rule.theme} ${Language.t("bar.until", { time: DateTime.time(current.end) })}` : "",
-        dndRule && dndRule.rule.dnd ? `${Language.t("bar.do_not_disturb")} ${Language.t("bar.until", { time: DateTime.time(dndRule.end) })}` : "",
-        nightRule && kelvin(nightRule.rule.nightLight)
-            ? `${Language.t("bar.night_light")} ${nightPause ? Language.t("bar.paused", { reason: nightPause === "by hand" ? Language.t("bar.by_hand") : nightPause }) : Language.t("bar.until", { time: DateTime.time(nightRule.end) })}` : ""
-    ].concat(Object.keys(setRules).filter(t => setRules[t]).map(t =>      // "set": "brightness 40 % until 07:00"
-        `${setWords(t, setRules[t].rule.set[t])} ${Language.t("bar.until", { time: DateTime.time(setRules[t].end) })}`))
+        current ? `${current.automation.variant ? variantWord(current.automation.variant) : current.automation.theme} ${Language.t("bar.until", { time: DateTime.time(current.end) })}` : "",
+        dndAutomation && dndAutomation.automation.dnd ? `${Language.t("bar.do_not_disturb")} ${Language.t("bar.until", { time: DateTime.time(dndAutomation.end) })}` : "",
+        nightAutomation && kelvin(nightAutomation.automation.nightLight)
+            ? `${Language.t("bar.night_light")} ${nightPause ? Language.t("bar.paused", { reason: nightPause === "by hand" ? Language.t("bar.by_hand") : nightPause }) : Language.t("bar.until", { time: DateTime.time(nightAutomation.end) })}` : ""
+    ].concat(Object.keys(setAutomations).filter(t => setAutomations[t]).map(t =>      // "set": "brightness 40 % until 07:00"
+        `${setWords(t, setAutomations[t].automation.set[t])} ${Language.t("bar.until", { time: DateTime.time(setAutomations[t].end) })}`))
      .filter(s => s !== "").join(" · ")
     // "light" / "dark" in the bar's language (bar.variant.*); anything else as it's written
     function variantWord(v) { return v === "light" ? Language.t("bar.variant.light") : v === "dark" ? Language.t("bar.variant.dark") : v }
@@ -64,10 +68,10 @@ Singleton {
         return `${type} ${v}`;
     }
 
-    // turned on or off in the ⚙ card: on applies the rules whose time it is right away
+    // turned on or off in the ⚙ card: on applies the automations whose time it is right away
     function setOn(value) {
-        Config.setValue("rulesAuto", value);
-        if (value) { Theme.ruleStamp = ""; state.dndStamp = ""; nightStamp = "" }
+        Config.setValue("automationsOn", value);
+        if (value) { Theme.automationStamp = ""; state.dndStamp = ""; nightStamp = "" }
         later.restart()
     }
 
@@ -77,7 +81,7 @@ Singleton {
 
     // sunrise and sunset (ms) on the day of `day` at the bar's place: Location.sunTimes
     function sunTimes(day) { return Location.sunTimes(day) }
-    // a rule's "from" / "to" on the day of `day` → ms, or NaN (and logged once) if it can't be read
+    // an automation's "from" / "to" on the day of `day` → ms, or NaN (and logged once) if it can't be read
     function at(spec, day) {
         const m = /^\s*(?:(sunrise|sunset)|(\d{1,2}):(\d{2}))\s*(?:([+-])\s*(\d+)\s*([mh]?))?\s*$/.exec(String(spec));
         if (!m) { warnOnce(`"${spec}" isn't a time: "HH:MM", "sunrise" or "sunset", maybe with "+30m" / "-1h"`); return NaN }
@@ -87,19 +91,19 @@ Singleton {
         if (m[4]) t += (m[4] === "-" ? -1 : 1) * +m[5] * (m[6] === "h" ? 3600000 : 60000);
         return t;
     }
-    // the first rule that sets something `sets` says yes to and whose time it is at `now` (ms):
-    // { index, rule, start, end }, or null
+    // the first automation that sets something `sets` says yes to and whose time it is at `now` (ms):
+    // { index, automation, start, end }, or null
     function find(now, sets) {
         const today = new Date(now);
         const shift = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
-        for (let i = 0; i < rules.length; i++) {
-            const r = rules[i];
+        for (let i = 0; i < automations.length; i++) {
+            const r = automations[i];
             if (!sets(r)) continue;
             const cond = conditions(r, today);
             if (cond === null) continue;
             if (r.from === undefined && r.to === undefined) {     // no time: all day, while the conditions hold
                 const day = shift(today, 0), e = eventFor(r, now);
-                return { index: i, rule: r, start: e ? e.start : day.getTime(), end: e ? e.end : shift(day, 1).getTime(), cond };
+                return { index: i, automation: r, start: e ? e.start : day.getTime(), end: e ? e.end : shift(day, 1).getTime(), cond };
             }
             // today's time, and yesterday's when it runs over midnight
             for (const d of [0, -1]) {
@@ -108,18 +112,18 @@ Singleton {
                 let end = at(r.to, day);
                 if (!isFinite(start) || !isFinite(end)) break;
                 if (end <= start) end = at(r.to, shift(day, 1));
-                if (now >= start && now < end) { const e = eventFor(r, now); return { index: i, rule: r, start, end: e ? Math.min(end, e.end) : end, cond } }
+                if (now >= start && now < end) { const e = eventFor(r, now); return { index: i, automation: r, start, end: e ? Math.min(end, e.end) : end, cond } }
             }
         }
         return null;
     }
-    // a rule's "nightLight" → kelvin, 0 = off (true = 4000 K; 1000–20000)
+    // an automation's "nightLight" → kelvin, 0 = off (true = 4000 K; 1000–20000)
     function kelvin(v) {
         if (v === true) return 4000;
         if (typeof v !== "number" || v <= 0) return 0;
         return Math.max(1000, Math.min(20000, Math.round(v)));
     }
-    // what a setting's rules say now → a stamp: the rule and when it started, or "-" (no rule's time)
+    // what a setting's automations say now → a stamp: the automation and when it started, or "-" (no automation's time)
     function stampOf(c) { return c ? `${c.index}@${Math.round(c.start / 60000)}${c.cond ? ":" + c.cond : ""}` : "-" }
 
     // ── conditions besides the time ──
@@ -132,13 +136,13 @@ Singleton {
     readonly property var seasons: ["spring", "summer", "autumn", "winter"]
     readonly property var weathers: ["clear", "partly", "cloudy", "fog", "rain", "sleet", "snow", "thunder"]
     // the weather now: Share's "weather" question (the weather pill answers it, on the bar or kept for its
-    // services: config.json "services"), asked only while a rule asks for the weather; asked again once
+    // services: config.json "services"), asked only while an automation asks for the weather; asked again once
     // Share's answer is 15 min old. What's known stays while a new answer is coming.
     property string weatherNow: ""
     property var weatherHours: []       // the forecast: [{ at: ms, condition }]
     property string weatherQ: ""
     function weatherRead() {
-        if (!rules.some(r => r.weather !== undefined || r.forecast !== undefined)) { weatherQ = ""; weatherNow = ""; weatherHours = []; return }
+        if (!automations.some(r => r.weather !== undefined || r.forecast !== undefined)) { weatherQ = ""; weatherNow = ""; weatherHours = []; return }
         weatherQ = Share.ask("weather", {});
         weatherHeard();
     }
@@ -148,7 +152,7 @@ Singleton {
         if (a) { weatherNow = a.answer.condition; weatherHours = Array.isArray(a.answer.hours) ? a.answer.hours : [] }
         else if (!Share.waiting(weatherQ)) { weatherNow = ""; weatherHours = [] }     // nobody answers: no weather
     }
-    // a rule's "forecast" (words, as "weather"): now or within its "within" hours (1–12, default 3): the
+    // an automation's "forecast" (words, as "weather"): now or within its "within" hours (1–12, default 3): the
     // first of them the weather says in that time, or "" (none, or no forecast)
     function forecastFor(r, now, words) {
         if (words.includes(weatherNow)) return weatherNow;
@@ -156,15 +160,15 @@ Singleton {
         const h = weatherHours.find(x => x.at >= now - 3600000 && x.at <= now + within && words.includes(x.condition));
         return h ? h.condition : "";
     }
-    // ── a rule's "event": true (any event with a time), or words ("meeting", ["standup", "Work"]) found in
-    // an event's title or its calendar's name: the rule holds while such an event is on. Share's "events"
+    // ── an automation's "event": true (any event with a time), or words ("meeting", ["standup", "Work"]) found in
+    // an event's title or its calendar's name: the automation holds while such an event is on. Share's "events"
     // question for today (the calendar pill answers it, on the bar or as a background service; kept 15
-    // min, so an event added holds within that), asked only while a rule asks for events. An all-day
-    // event counts only when the rule names it ("event": words), never for true. ──
+    // min, so an event added holds within that), asked only while an automation asks for events. An all-day
+    // event counts only when the automation names it ("event": words), never for true. ──
     property var eventsToday: []
     property string eventsQ: ""
     function eventsRead(now) {
-        if (!rules.some(r => r.event !== undefined && r.event !== false)) { eventsQ = ""; eventsToday = []; return }
+        if (!automations.some(r => r.event !== undefined && r.event !== false)) { eventsQ = ""; eventsToday = []; return }
         const d = new Date(now), from = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
         eventsQ = Share.ask("events", { from: from, to: from + 86400000 });
         eventsHeard();
@@ -175,7 +179,7 @@ Singleton {
         if (a) eventsToday = a.answer;
         else if (!Share.waiting(eventsQ)) eventsToday = [];      // nobody answers: no events
     }
-    // the event a rule's "event" holds for at `now` (ms), the one ending last; or null
+    // the event an automation's "event" holds for at `now` (ms), the one ending last; or null
     function eventFor(r, now) {
         if (r.event === undefined || r.event === false) return null;
         const words = r.event === true ? null
@@ -189,7 +193,7 @@ Singleton {
         }
         return best;
     }
-    // a rule's "season" / "weather": "" when it asks for neither, what holds ("winter|snow") when they
+    // an automation's "season" / "weather": "" when it asks for neither, what holds ("winter|snow") when they
     // hold, null when they don't
     function conditions(r, day) {
         const list = (v, known, what) => {
@@ -217,13 +221,13 @@ Singleton {
             if (!e) return null;
             parts.push("event@" + Math.round(e.start / 60000));     // (a new event: a new start, sent again)
         }
-        if ((r.from === undefined) !== (r.to === undefined)) { warnOnce(`a rule has "${r.from === undefined ? "to" : "from"}" without "${r.from === undefined ? "from" : "to"}"`); return null }
+        if ((r.from === undefined) !== (r.to === undefined)) { warnOnce(`an automation has "${r.from === undefined ? "to" : "from"}" without "${r.from === undefined ? "from" : "to"}"`); return null }
         return parts.join("|");
     }
 
     function check() {
         if (!on) {
-            current = null; dndRule = null; nightRule = null; wallRule = null; Theme.ruleWallpaper = "";
+            current = null; dndAutomation = null; nightAutomation = null; wallAutomation = null; Theme.automationWallpaper = "";
             nightBack();                // off: the screen back to normal
             if (stateRead) setBack();   // and what "set" set, taken back
             return;
@@ -231,9 +235,9 @@ Singleton {
         weatherRead();
         const now = Date.now();
         eventsRead(now);
-        rules.forEach((r, i) => {
+        automations.forEach((r, i) => {
             if (!r.variant && !r.theme && r.dnd === undefined && r.nightLight === undefined && r.wallpaper === undefined && !r.set)
-                warnOnce(`rule ${i + 1} sets none of "variant", "theme", "dnd", "nightLight", "wallpaper", "set"`);
+                warnOnce(`automation ${i + 1} sets none of "variant", "theme", "dnd", "nightLight", "wallpaper", "set"`);
         });
         checkTheme(now);
         checkDnd(now);
@@ -242,115 +246,118 @@ Singleton {
         checkWallpaper(now);
     }
 
-    // ── the wallpaper: the rule's picture while its time and conditions hold, else the theme's own
-    // (theming/apply.py, config.json "wallpaper"). Theme.ruleWallpaper carries it to apply.py. ──
-    property var wallRule: null
+    // ── the wallpaper: the automation's picture while its time and conditions hold, else the theme's own
+    // (theming/apply.py, config.json "wallpaper"). Theme.automationWallpaper carries it to apply.py. ──
+    property var wallAutomation: null
     function checkWallpaper(now) {
-        if (!rules.some(r => r.wallpaper !== undefined)) { wallRule = null; Theme.ruleWallpaper = ""; return }
-        wallRule = find(now, r => typeof r.wallpaper === "string" && r.wallpaper !== "");
-        Theme.ruleWallpaper = wallRule ? wallRule.rule.wallpaper : "";
+        if (!automations.some(r => r.wallpaper !== undefined)) { wallAutomation = null; Theme.automationWallpaper = ""; return }
+        wallAutomation = find(now, r => typeof r.wallpaper === "string" && r.wallpaper !== "");
+        Theme.automationWallpaper = wallAutomation ? wallAutomation.automation.wallpaper : "";
     }
 
-    // ── the theme: a new rule applies once, then a switch by hand holds ──
+    // ── the theme: a new automation applies once, then a switch by hand holds ──
     function checkTheme(now) {
         current = find(now, r => r.variant || r.theme);
         if (!current) return;
         const stamp = stampOf(current);
-        if (stamp === Theme.ruleStamp) return;
-        const r = current.rule;
+        if (stamp === Theme.automationStamp) return;
+        const r = current.automation;
         let did;
         if (r.theme) { Theme.setTheme(r.theme); did = r.theme }
         else did = Theme.toVariant(r.variant);
         if (did === "") return;         // the scheme's variants not read yet: next time
-        if (!did.includes("/")) console.log(`rule ${current.index + 1}: ${did}`);
-        Theme.ruleStamp = stamp;
+        if (!did.includes("/")) console.log(`automation ${current.index + 1}: ${did}`);
+        Theme.automationStamp = stamp;
     }
 
-    // ── do not disturb: on when a rule's time starts, off when it ends (sent through Share as
+    // ── do not disturb: on when an automation's time starts, off when it ends (sent through Share as
     // "do-not-disturb" to whoever takes it: the notification pill, on the bar or kept for its services;
     // without one, nothing) ──
     function checkDnd(now) {
-        if (!rules.some(r => r.dnd !== undefined)) { dndRule = null; return }
-        dndRule = find(now, r => r.dnd !== undefined);
-        const stamp = stampOf(dndRule);
+        if (!automations.some(r => r.dnd !== undefined)) { dndAutomation = null; return }
+        dndAutomation = find(now, r => r.dnd !== undefined);
+        const stamp = stampOf(dndAutomation);
         if (!stateRead || stamp === state.dndStamp) return;
-        // the first time, outside every rule's time: nothing to undo, a DND set by hand stays
+        // the first time, outside every automation's time: nothing to undo, a DND set by hand stays
         if (state.dndStamp === "" && stamp === "-") { state.dndStamp = stamp; return }
         const to = Share.targets("do-not-disturb");
         if (!to.length) return;
-        const want = dndRule ? dndRule.rule.dnd === true : false;
-        for (const t of to) Share.send({ type: "do-not-disturb", data: want ? "on" : "off", label: Language.t("bar.do_not_disturb"), from: "rules" }, t.id);
-        console.log(`rules: do not disturb ${want ? "on" : "off"}`);
+        const want = dndAutomation ? dndAutomation.automation.dnd === true : false;
+        for (const t of to) Share.send({ type: "do-not-disturb", data: want ? "on" : "off", label: Language.t("bar.do_not_disturb"), from: "automations" }, t.id);
+        console.log(`automations: do not disturb ${want ? "on" : "off"}`);
         state.dndStamp = stamp;
     }
 
     // ── "set": { "brightness": 40, "map-scheme": "dark" }: each sent through Share to whoever takes that
-    // type (Share.settable) when the rule's time starts, and withdrawn when it ends: the receiver puts
-    // back what was there before. The rules never name a pill; nobody takes it: nothing happens (until
+    // type (Share.settable) when the automation's time starts, and withdrawn when it ends: the receiver puts
+    // back what was there before. The automations never name a pill; nobody takes it: nothing happens (until
     // one comes). A change by hand holds until the next start or end, as for the theme. The parcel's id
     // is made from the type and the stamp, so it's withdrawn after a restart too. ──
-    property var setRules: ({})         // type → the rule whose time it is ({ index, rule, start, end }) and a pill takes it, or null
+    property var setAutomations: ({})         // type → the automation whose time it is ({ index, automation, start, end }) and a pill takes it, or null
     property var setWanted: ({})        // (the same, taken or not)
     readonly property var setTypes: {
         const out = [];
-        for (const r of rules)
+        for (const r of automations)
             if (r.set && typeof r.set === "object" && !Array.isArray(r.set))
                 for (const k of Object.keys(r.set)) if (!out.includes(k)) out.push(k);
         return out;
     }
     function setKey(type, stamp) { return type + "|" + stamp }
+    // what an automation set is taken back from whoever takes the type (by its id: the type and stamp)
+    function takeBack(type, was) {
+        for (const t of Share.targets(type)) Share.withdraw({ to: t.id, id: Share.idOf("automations", setKey(type, was)) }, "automations");
+    }
     function setStamp(type, stamp) { const o = Object.assign({}, state.setStamps); o[type] = stamp; state.setStamps = o }
     function checkSet(now) {
         const out = {};
-        // (and the ones set last time: a rule taken out of config.json while it held is taken back)
+        // (and the ones set last time: an automation taken out of config.json while it held is taken back)
         const types = setTypes.concat(Object.keys(state.setStamps ?? {}).filter(t => !setTypes.includes(t)));
         for (const type of types) {
-            if (!Share.settable.includes(type)) { warnOnce(`"set": "${type}" can't be set by a rule: ${Share.settable.join(", ")}`); continue }
+            if (!Share.settable.includes(type)) { warnOnce(`"set": "${type}" can't be set by an automation: ${Share.settable.join(", ")}`); continue }
             const c = find(now, r => r.set?.[type] !== undefined && r.set?.[type] !== null);
             out[type] = c;
             const stamp = stampOf(c), was = state.setStamps?.[type] ?? "";
             if (!stateRead || stamp === was) continue;
-            // the first time, outside every rule's time: nothing to take back, what was set by hand stays
+            // the first time, outside every automation's time: nothing to take back, what was set by hand stays
             if (was === "" && stamp === "-") { setStamp(type, stamp); continue }
             const to = Share.targets(type);
             if (!to.length) continue;                   // (nobody takes it yet: again when one comes)
-            if (was && was !== "-")
-                for (const t of to) Share.withdraw({ to: t.id, id: Share.idOf("rules", setKey(type, was)) }, "rules");
+            if (was && was !== "-") takeBack(type, was);
             if (c)
-                for (const t of to) Share.send({ type: type, data: String(c.rule.set[type]), label: Language.t("bar.rules"),
-                                                 from: "rules", key: setKey(type, stamp) }, t.id);
+                for (const t of to) Share.send({ type: type, data: String(c.automation.set[type]), label: Language.t("bar.automations"),
+                                                 from: "automations", key: setKey(type, stamp) }, t.id);
             setStamp(type, stamp);
-            console.log(`rules: ${type} ${c ? c.rule.set[type] : "back"}`);
+            console.log(`automations: ${type} ${c ? c.automation.set[type] : "back"}`);
         }
         setWanted = out;
         // (said in the status only while a pill takes it: nobody there, nothing set, nothing said)
         const shown = {};
         for (const t of Object.keys(out)) shown[t] = out[t] && Share.targets(t).length ? out[t] : null;
-        setRules = shown;
+        setAutomations = shown;
     }
-    // the rules turned off: what they set is taken back
+    // the automations turned off: what they set is taken back
     function setBack() {
         for (const type of Object.keys(state.setStamps ?? {})) {
             const was = state.setStamps[type];
             if (!was || was === "-") continue;
-            for (const t of Share.targets(type)) Share.withdraw({ to: t.id, id: Share.idOf("rules", setKey(type, was)) }, "rules");
+            takeBack(type, was);
             setStamp(type, "-");
         }
-        setRules = ({}); setWanted = ({});
+        setAutomations = ({}); setWanted = ({});
     }
 
     // ── the night light: hyprsunset (started by hyprland.lua), set through hyprctl ──
     property string nightStamp: ""      // in memory: at every start of the bar it's set again
     function checkNight(now) {
-        if (!rules.some(r => r.nightLight !== undefined)) { nightRule = null; nightBack(); return }
-        nightRule = find(now, r => r.nightLight !== undefined);
-        const k = nightRule ? kelvin(nightRule.rule.nightLight) : 0;
+        if (!automations.some(r => r.nightLight !== undefined)) { nightAutomation = null; nightBack(); return }
+        nightAutomation = find(now, r => r.nightLight !== undefined);
+        const k = nightAutomation ? kelvin(nightAutomation.automation.nightLight) : 0;
         if (k > 0 && !scanned) { scan.restart(); return }    // the windows first: no warm flash before a pause
         const paused = k > 0 && nightPause !== "";
-        const stamp = stampOf(nightRule) + (paused ? "+paused" : "");
+        const stamp = stampOf(nightAutomation) + (paused ? "+paused" : "");
         if (stamp === nightStamp || night.running) return;
         if (paused !== nightStamp.endsWith("+paused") && nightStamp !== "")
-            console.log(paused ? `rules: night light paused (${nightPause})` : "rules: night light back");
+            console.log(paused ? `automations: night light paused (${nightPause})` : "automations: night light back");
         setNight(paused ? 0 : k, stamp);
     }
 
@@ -359,7 +366,7 @@ Singleton {
     // (`hyprctl clients`), as case-insensitive patterns (regular expressions); without "apps" the list
     // below. "fullscreen": any fullscreen window (a film in the browser, a game); false: only the apps.
     // A window counts while it's on screen: on a monitor's workspace or its open special workspace.
-    // Watched only while a night-light rule warms the screen (Hyprland's window events, then one
+    // Watched only while a night-light automation warms the screen (Hyprland's window events, then one
     // `hyprctl -j clients` / `monitors`).
     readonly property var defaultExceptionApps: [
         "krita", "^gimp", "inkscape", "darktable", "rawtherapee", "digikam", "blender",
@@ -378,14 +385,14 @@ Singleton {
     readonly property bool exceptFullscreen: Config.nightLightExceptions.fullscreen !== false
     property string nightPause: ""          // why it's paused now: a window's class, "fullscreen: <class>", "by hand"
     property string windowPause: ""         // what the windows say
-    property string handPause: ""           // `ipc call rules pause`: the night rule's stamp it was paused in
-    readonly property bool watching: on && nightRule !== null && kelvin(nightRule.rule.nightLight) > 0
+    property string handPause: ""           // `ipc call automations pause`: the night automation's stamp it was paused in
+    readonly property bool watching: on && nightAutomation !== null && kelvin(nightAutomation.automation.nightLight) > 0
     property bool scanned: false            // the windows read since watching started
     onExceptionAppsChanged: if (watching) scan.restart()       // config.json edited: look again
     onExceptFullscreenChanged: if (watching) scan.restart()
     onWatchingChanged: { scanned = false; if (watching) scan.restart(); else windowPause = "" }
     function updatePause() {
-        const hand = handPause !== "" && handPause === stampOf(nightRule);
+        const hand = handPause !== "" && handPause === stampOf(nightAutomation);
         if (!hand) handPause = "";
         const why = hand ? "by hand" : windowPause;
         if (why === nightPause) return;
@@ -394,7 +401,7 @@ Singleton {
     }
     onWindowPauseChanged: updatePause()
     onHandPauseChanged: updatePause()
-    onNightRuleChanged: updatePause()
+    onNightAutomationChanged: updatePause()
 
     readonly property var windowEvents: ["openwindow", "closewindow", "movewindowv2", "workspacev2", "focusedmonv2",
         "fullscreen", "activespecialv2", "moveworkspacev2", "monitoraddedv2", "monitorremovedv2", "changefloatingmode"]
@@ -426,11 +433,11 @@ Singleton {
                     }
                     root.windowPause = why;
                     if (!root.scanned) { root.scanned = true; later.restart() }
-                } catch (e) { console.warn("rules: reading the windows:", e) }
+                } catch (e) { console.warn("automations: reading the windows:", e) }
             }
         }
     }
-    // the rules let go of the night light (switched off, its rules gone): normal again if they'd warmed it
+    // the automations let go of the night light (switched off, its automations gone): normal again if they'd warmed it
     function nightBack() { if (nightStamp !== "" && nightStamp !== "-" && !night.running) setNight(0, "") }
     function setNight(k, stamp) {
         night.stamp = stamp;
@@ -443,7 +450,7 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 // ok: done, and look again (the windows may have changed meanwhile)
-                if (text.trim() === "ok") { root.nightStamp = night.stamp; console.log(`rules: night light ${night.command.slice(2).join(" ")}`); later.restart() }
+                if (text.trim() === "ok") { root.nightStamp = night.stamp; console.log(`automations: night light ${night.command.slice(2).join(" ")}`); later.restart() }
                 else root.warnOnce(`the night light needs hyprsunset running (hyprctl said: ${text.trim()}); trying again`);
             }
         }
@@ -451,9 +458,9 @@ Singleton {
 
     // writes wait for the next turn: changes in a row on a file not read yet (a first start) made
     // each write read the one before back in, and the last change was lost
-    StateFile {         // what the rules last applied (the theme's is in Theme.qml's state)
+    StateFile {         // what the automations last applied (the theme's is in Theme.qml's state)
         id: stateFile
-        name: "rules.json"
+        name: "automations.json"
         onLoaded: { root.stateRead = true; later.restart() }
         onLoadFailed: { root.stateRead = true; later.restart() }
         JsonAdapter {
@@ -464,39 +471,40 @@ Singleton {
     }
     property bool stateRead: false
 
-    // `ipc call rules now`: what the rules say now ("dark until 15:02 (rule 2) · …") or "no rule now",
-    // then the season and weather the rules see ("(winter, snow)"); "off" ("rulesAuto": false) or "no rules"
+    // `ipc call automations now`: what the automations say now ("dark until 15:02 (automation 2) · …") or
+    // "no automation now", then the season and weather they see ("(winter, snow)"); "off"
+    // ("automationsOn": false) or "no automations".
     IpcHandler {
-        target: "rules"
+        target: "automations"
         function now(): string {
             root.check();
-            if (!root.available) return "no rules";
+            if (!root.available) return "no automations";
             if (!root.on) return "off";
-            const say = (c, what) => c ? `${what(c.rule)} until ${DateTime.time(c.end)} (rule ${c.index + 1})` : "";
+            const say = (c, what) => c ? `${what(c.automation)} until ${DateTime.time(c.end)} (automation ${c.index + 1})` : "";
             const parts = [say(root.current, r => r.variant ?? r.theme),
-                           say(root.dndRule, r => `dnd ${r.dnd === true ? "on" : "off"}`),
-                           say(root.nightRule, r => `night light ${root.kelvin(r.nightLight) || "off"}` + (root.nightPause ? ` paused (${root.nightPause})` : "")),
-                           ...Object.keys(root.setRules).map(t => say(root.setRules[t], r => `${t} ${r.set[t]}`)),
-                           say(root.wallRule, r => `wallpaper ${r.wallpaper}`)].filter(s => s);
+                           say(root.dndAutomation, r => `dnd ${r.dnd === true ? "on" : "off"}`),
+                           say(root.nightAutomation, r => `night light ${root.kelvin(r.nightLight) || "off"}` + (root.nightPause ? ` paused (${root.nightPause})` : "")),
+                           ...Object.keys(root.setAutomations).map(t => say(root.setAutomations[t], r => `${t} ${r.set[t]}`)),
+                           say(root.wallAutomation, r => `wallpaper ${r.wallpaper}`)].filter(s => s);
             const context = `(${root.season(new Date())}${root.weatherNow ? ", " + root.weatherNow : ""})`;
-            return `${parts.length ? parts.join(" · ") : "no rule now"} ${context}`;
+            return `${parts.length ? parts.join(" · ") : "no automation now"} ${context}`;
         }
-        // the night light to normal colours until it's called again or its rule's time ends
+        // the night light to normal colours until it's called again or its automation's time ends
         // (a keybind for colour work the window list doesn't know); "paused" / "back" / "no night light now"
         function pause(): string {
             if (!root.watching) return "no night light now";
-            root.handPause = root.handPause ? "" : root.stampOf(root.nightRule);
+            root.handPause = root.handPause ? "" : root.stampOf(root.nightAutomation);
             return root.handPause ? "paused" : "back";
         }
     }
     property var warned: ({})
-    function warnOnce(text) { if (!warned[text]) { warned[text] = true; console.warn(`config.json rules: ${text}`) } }
+    function warnOnce(text) { if (!warned[text]) { warned[text] = true; console.warn(`config.json automations: ${text}`) } }
 
-    // every half minute while on (a wake from suspend shows up at the next one); and when the rules,
+    // every half minute while on (a wake from suspend shows up at the next one); and when the automations,
     // the place or the switch change
     Timer { interval: 30000; running: root.on; repeat: true; triggeredOnStart: true; onTriggered: root.check() }
     Timer { id: later; interval: 300; onTriggered: root.check() }
-    onRulesChanged: later.restart()
+    onAutomationsChanged: later.restart()
     onOnChanged: later.restart()
     onLatChanged: later.restart()
     // an answer came, or who takes what changed (the weather changed; a do-not-disturb taker came): check again
@@ -506,7 +514,7 @@ Singleton {
             const w = root.weatherNow + JSON.stringify(root.weatherHours), ev = JSON.stringify(root.eventsToday);
             root.weatherHeard();
             root.eventsHeard();
-            if (root.weatherNow + JSON.stringify(root.weatherHours) !== w || JSON.stringify(root.eventsToday) !== ev || root.on && (state.dndStamp !== root.stampOf(root.dndRule)
+            if (root.weatherNow + JSON.stringify(root.weatherHours) !== w || JSON.stringify(root.eventsToday) !== ev || root.on && (state.dndStamp !== root.stampOf(root.dndAutomation)
                     || root.setTypes.some(t => (state.setStamps?.[t] ?? "") !== root.stampOf(root.setWanted[t] ?? null)))) later.restart();
         }
     }

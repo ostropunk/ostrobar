@@ -159,8 +159,8 @@
         "starts_at": "Începe la {time}",
         "ends_at": "Se termină la {time}",
         "config.about": "data; la trecerea cursorului: luna, clic: calendar și agendă (khal).",
-        "config.gives": "Evenimentele trimise aici (Trimite la → Calendar) ajung în calendarul tău, iar regulile pot fi active în timpul evenimentelor tale.",
-        "config.extra.calendar.add": "Evenimentele din alte pastile pot intra în calendarul tău (Trimite la → Calendar), iar regulile îți pot urma evenimentele."
+        "config.gives": "Evenimentele trimise aici (Trimite la → Calendar) ajung în calendarul tău, iar automatizările pot fi active în timpul evenimentelor tale.",
+        "config.extra.calendar.add": "Evenimentele din alte pastile pot intra în calendarul tău (Trimite la → Calendar), iar automatizările îți pot urma evenimentele."
     },
     "from": {
         "a_calendar_folder_khal_and_the": "e3ffc291",
@@ -317,7 +317,7 @@
         "your_nextcloud_s_address": "e63ab831",
         "your_user_name_often_your_email": "206d12a9",
         "config.about": "4edafb39",
-        "config.gives": "0a60fa70",
-        "config.extra.calendar.add": "1b36aba9"
+        "config.gives": "6ab11971",
+        "config.extra.calendar.add": "d3bfec52"
     }
 }

@@ -157,8 +157,8 @@
         "starts_at": "開始 {time}",
         "ends_at": "終了 {time}",
         "config.about": "日付。ホバー：月、クリック：カレンダーと予定一覧（khal）。",
-        "config.gives": "ここに送った予定（送る先 → カレンダー）はカレンダーに入ります。ルールを予定の間だけ働かせることもできます。",
-        "config.extra.calendar.add": "ほかのピルの予定をカレンダーに入れられ（送る先 → カレンダー）、ルールが予定に合わせて働けます。"
+        "config.gives": "ここに送った予定（送る先 → カレンダー）はカレンダーに入ります。オートメーションを予定の間だけ働かせることもできます。",
+        "config.extra.calendar.add": "ほかのピルの予定をカレンダーに入れられ（送る先 → カレンダー）、オートメーションが予定に合わせて働けます。"
     },
     "from": {
         "a_calendar_folder_khal_and_the": "e3ffc291",
@@ -315,7 +315,7 @@
         "your_nextcloud_s_address": "e63ab831",
         "your_user_name_often_your_email": "206d12a9",
         "config.about": "4edafb39",
-        "config.gives": "0a60fa70",
-        "config.extra.calendar.add": "1b36aba9"
+        "config.gives": "6ab11971",
+        "config.extra.calendar.add": "d3bfec52"
     }
 }

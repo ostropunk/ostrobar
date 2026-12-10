@@ -42,4 +42,4 @@ Set-up: `python3 pills/weather/scripts/setup.py` (the install helper runs it whe
 
 ## How it works
 
-`Weather.qml` runs `scripts/weather.py`, refreshed on opening when older than 10 minutes, cached 10 minutes per provider and place. Every provider's weather codes become SMHI's symbols (Wsymb2), so the icons and the rules' weather words work with all of them. It provides the hook `weather.condition`.
+`Weather.qml` runs `scripts/weather.py`, refreshed on opening when older than 10 minutes, cached 10 minutes per provider and place. Every provider's weather codes become SMHI's symbols (Wsymb2), so the icons and the automations' weather words work with all of them. It provides the hook `weather.condition`.

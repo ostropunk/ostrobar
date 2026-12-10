@@ -14,7 +14,7 @@ import Quickshell.Io
 //          "text/plain", "text/uri-list" (one link a line), "text/calendar" (an event: Share.event /
 //          readEvent), "application/gpx+xml" (a trip or route: Share.gpx / readGpx), "notification"
 //          (something to tell you elsewhere, like on the phone: its text), "do-not-disturb" ("on" or
-//          "off": the rules), and what a rule's "set" sets ("settable": sent when its time starts,
+//          "off": the automations), and what an automation's "set" sets ("settable": sent when its time starts,
 //          withdrawn when it ends): "brightness" ("40"), "map-scheme" ("auto", "light", "dark"). Keep this list (and
 //          docs/reference/framework.md, "Share") up to date: tests/share_test.js holds pills to it.
 //   data   the thing itself, as text in that format
@@ -53,12 +53,12 @@ import Quickshell.Io
 //     "leave-by"  { to: a geo: URI, arrive: ms, from: a geo: URI (home), modes: ["transit", "walk", "bike", "car"] }
 //                 → [{ mode, leave: ms, duration: s, label }]: when to leave to be there in time ([]: no
 //                 way there in time; null: not one it answers)
-//     "weather"   {} → { condition: "clear" … "thunder" (the rules' words), temp: °C, place, hours: [{ at: ms,
+//     "weather"   {} → { condition: "clear" … "thunder" (the automations' words), temp: °C, place, hours: [{ at: ms,
 //                 condition }], days: [{ date: "YYYY-MM-DD", condition, min, max }] }: the weather now, and
 //                 the forecast for the next hours and days
 //     "events"    { from: ms, to: ms } → [{ title, calendar, start: ms, end: ms, allDay }]: the events in
 //                 that time (an all-day one from its first midnight to the one after its last day)
-// The bar's own parts (elements/Rules.qml) use pills the same way: they ask, and send to whoever takes a
+// The bar's own parts (elements/Automations.qml) use pills the same way: they ask, and send to whoever takes a
 // type ("do-not-disturb"), never naming a pill. A pill's backend may run without the pill on the bar
 // (config.json "services", elements/Services.qml), so what it accepts here holds either way.
 // From outside:  qs -p ~/.config/quickshell/ostrobar ipc call share send geo "geo:59.33,18.07" "Stockholm"
@@ -81,25 +81,25 @@ Singleton {
                                  read: "Share.readGpx(text) → { name, legs }" },
         "notification":        { what: "something to tell you elsewhere (the phone pings)", data: "the text",
                                  make: "{ type: \"notification\", data: text, label: title }", read: "the data" },
-        "do-not-disturb":      { what: "do not disturb on or off (the rules)", data: "on or off",
+        "do-not-disturb":      { what: "do not disturb on or off (the automations)", data: "on or off",
                                  make: "{ type: \"do-not-disturb\", data: \"on\", label }", read: "the data: \"on\" or \"off\"" },
-        "brightness":          { what: "the screen's brightness (the rules)", data: "a percentage, 1–100: \"40\"", settable: true,
+        "brightness":          { what: "the screen's brightness (the automations)", data: "a percentage, 1–100: \"40\"", settable: true,
                                  make: "{ type: \"brightness\", data: \"40\", label }", read: "parseInt(the data)" },
-        "map-scheme":          { what: "the map light or dark (the rules)", data: "auto, light or dark", settable: true,
+        "map-scheme":          { what: "the map light or dark (the automations)", data: "auto, light or dark", settable: true,
                                  make: "{ type: \"map-scheme\", data: \"dark\", label }", read: "the data" },
         "picture":             { what: "pictures: one or more picture files", data: "file: URIs (RFC 8089), one a line: file:///home/me/Pictures/shot.png",
                                  make: "Share.picture(path or [paths], label)", read: "Share.pictureFiles(text) → [paths], or [] when any line isn't one" }
     })
-    // the types a rule may set ("set": { "brightness": 40 }): sent when its time starts, withdrawn when it
-    // ends, and the receiver puts back what was there before (elements/Rules.qml)
+    // the types an automation may set ("set": { "brightness": 40 }): sent when its time starts, withdrawn when it
+    // ends, and the receiver puts back what was there before (elements/Automations.qml)
     readonly property var settable: Object.keys(formats).filter(t => formats[t].settable)
     readonly property var questionInfo: ({
         "leave-by": { what: "when to leave to be somewhere in time",
                       ask: "{ to: geo: URI, from: geo: URI (home), arrive: ms, modes: [\"transit\", \"walk\", \"bike\", \"car\"] }",
                       answer: "[{ mode, leave: ms, duration: s, label }]; [] none in time; null: not one it answers" },
-        "weather":  { what: "the weather now at the bar's place (the rules)", ask: "{}",
+        "weather":  { what: "the weather now at the bar's place (the automations)", ask: "{}",
                       answer: "{ condition: clear|partly|cloudy|fog|rain|sleet|snow|thunder, temp: °C, place, hours: [{ at: ms, condition }] (the next hours), days: [{ date: YYYY-MM-DD, condition, min, max }] (°C, the next days) }; null: not known" },
-        "events":   { what: "the calendar's events between two times (the rules)", ask: "{ from: ms, to: ms }",
+        "events":   { what: "the calendar's events between two times (the automations)", ask: "{ from: ms, to: ms }",
                       answer: "[{ title, calendar, start: ms, end: ms, allDay }]; null: not known" }
     })
     readonly property var types: Object.keys(formats)

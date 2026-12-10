@@ -2,7 +2,7 @@
 // What it needs besides Quickshell, and its settings with their defaults. Change a setting
 // in config.json, not here.
 {
-    // what it gives other pills, the rules and you, each turned on in config.json "extras":
+    // what it gives other pills, the automations and you, each turned on in config.json "extras":
     // { "clock.alarm": true } (opt-in; ⚙ and the installer ask)
     "extras": {
         "clock.alarm": "Events from other pills can get an alarm (Send to → Alarm)."

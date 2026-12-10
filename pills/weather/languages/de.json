@@ -93,8 +93,8 @@
         "compass_spoken.w": "aus West",
         "compass_spoken.nw": "aus Nordwest",
         "config.about": "die Vorhersage, von einem Dienst ohne Konto oder Schlüssel (scripts/weather.py).",
-        "config.gives": "Das Wetter für die Regeln (eine Regel bei Regen oder Schnee), nur geholt, wenn sie fragen.",
-        "config.extra.weather.now": "Die Regeln können dem Wetter und der Vorhersage folgen, und der Kalender zeigt das Wetter jedes Tages."
+        "config.gives": "Das Wetter für die Automatisierungen (eine bei Regen oder Schnee), nur geholt, wenn sie fragen.",
+        "config.extra.weather.now": "Die Automatisierungen können dem Wetter und der Vorhersage folgen, und der Kalender zeigt das Wetter jedes Tages."
     },
     "from": {
         "a_contact_enter_none_the_bar": "aee0b716",
@@ -183,7 +183,7 @@
         "your_place_in_the_keyring": "7b2d6fd7",
         "your_place_now": "0d42c301",
         "config.about": "c464f7e2",
-        "config.gives": "65b4dafe",
-        "config.extra.weather.now": "c7e8cba9"
+        "config.gives": "42fe45fa",
+        "config.extra.weather.now": "e87654cc"
     }
 }

@@ -28,7 +28,7 @@
   "extras": {
    "atlas.show": "Places from other pills open on the map (Send to → Map), and the calendar learns when to leave home for an event.",
    "atlas.route": "Trips planned in departures can be drawn on the map.",
-   "atlas.scheme": "The rules can make the map light or dark."
+   "atlas.scheme": "The automations can make the map light or dark."
   }
  },
  "battery": {
@@ -75,7 +75,7 @@
    "gives": "The screen's brightness by key, its level shown on the screen."
   },
   "extras": {
-   "brightness.screen": "The rules can dim or brighten the screen."
+   "brightness.screen": "The automations can dim or brighten the screen."
   }
  },
  "calendar": {
@@ -98,10 +98,10 @@
    "backends": [
     "Agenda"
    ],
-   "gives": "Events sent to it (Send to → Calendar) go into your calendar, and the rules can hold during your events."
+   "gives": "Events sent to it (Send to → Calendar) go into your calendar, and the automations can hold during your events."
   },
   "extras": {
-   "calendar.add": "Events from other pills can go into your calendar (Send to → Calendar), and the rules can follow your events."
+   "calendar.add": "Events from other pills can go into your calendar (Send to → Calendar), and the automations can follow your events."
   }
  },
  "capture": {
@@ -337,7 +337,7 @@
    "gives": "Notifications pop up in the corner of the screen (or each stream in its place); do not disturb keeps them quiet. The list of past ones needs the bell."
   },
   "extras": {
-   "notification.dnd": "The rules can turn do not disturb on and off."
+   "notification.dnd": "The automations can turn do not disturb on and off."
   }
  },
  "phone": {
@@ -395,7 +395,7 @@
   "about": "the bar's theme and language, chosen from a card; written into config.json.",
   "dependencies": [],
   "settings": [],
-  "kB": 470,
+  "kB": 480,
   "core": true
  },
  "signal": {
@@ -492,10 +492,10 @@
    "backends": [
     "Weather"
    ],
-   "gives": "The weather for the rules (a rule by rain or snow), fetched only when they ask."
+   "gives": "The weather for the automations (one by rain or snow), fetched only when they ask."
   },
   "extras": {
-   "weather.now": "The rules can follow the weather and the forecast, and the calendar shows each day's weather."
+   "weather.now": "The automations can follow the weather and the forecast, and the calendar shows each day's weather."
   }
  },
  "windowTitle": {

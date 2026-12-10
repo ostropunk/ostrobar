@@ -65,7 +65,7 @@
         "config.gives": "Milloin lähteä ehtiäkseen tapahtumaan kävellen, pyörällä tai autolla.",
         "config.extra.atlas.show": "Muiden pillereiden paikat avautuvat kartalle (Lähetä → Kartta), ja kalenteri saa tietää, milloin lähteä kotoa tapahtumaan.",
         "config.extra.atlas.route": "Lähdöissä suunnitellut matkat voi piirtää kartalle.",
-        "config.extra.atlas.scheme": "Säännöt voivat tehdä kartasta vaalean tai tumman."
+        "config.extra.atlas.scheme": "Automaatiot voivat tehdä kartasta vaalean tai tumman."
     },
     "from": {
         "add_it": "afd53dbe",
@@ -132,6 +132,6 @@
         "config.gives": "e83eb9b4",
         "config.extra.atlas.show": "3ca90057",
         "config.extra.atlas.route": "19e2fadd",
-        "config.extra.atlas.scheme": "9e41cc1f"
+        "config.extra.atlas.scheme": "1c70394b"
     }
 }

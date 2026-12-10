@@ -5,7 +5,7 @@
 ## Using it
 
 **The card** (hover or click ⚙) is the quick one: a row per theme scheme, a chip per variant (hover a
-chip to see its colours), and with rules a **By the rules** switch. **All settings →** opens the rest.
+chip to see its colours), and with automations a **Follow the automations** switch. **All settings →** opens the rest.
 
 **All settings**: a big panel centred under the bar, on its own. The sections are down the left; ↑/↓
 move between them, Tab goes into one (there ↑/↓, Tab and Shift+Tab go through its chips and fields,
@@ -31,9 +31,9 @@ Space or Enter chooses), PgUp/PgDn scroll, Esc or a click outside closes it.
   a terminal (as `./install.sh --apps` does). The login screen (SDDM) is on with ostrobar's SDDM
   theme installed; on installs it (sudo, in a terminal), off takes it out and the theme before
   comes back.
-- **Rules**: a card per rule (when: from/to, seasons, weather; then: light/dark or a theme, do not
-  disturb, the night light in kelvin, a wallpaper), ↑/↓ to move, ✕ to take out, **+ Add a rule**;
-  the **By the rules** switch, and the night light's exceptions with a rule that uses it.
+- **Automations**: a card per automation (when: from/to, seasons, weather; then: light/dark or a theme, do not
+  disturb, the night light in kelvin, a wallpaper), ↑/↓ to move, ✕ to take out, **+ Add an automation**;
+  the **Follow the automations** switch, and the night light's exceptions with an automation that uses it.
 - **Wallpaper**: your own pictures per theme (every theme, light/dark, a scheme, a theme), each
   with a thumbnail, while the wallpaper follows the theme.
 
@@ -58,4 +58,4 @@ Packages (Arch): none besides the bar's own.
 
 ## How it works
 
-Writes `theme`, `language`, `barEdge`, `hoverPeek`, `keyboardPeek`, `keyboardVim`, `look`, `fonts`, `dateTime` and `units` into your `config.json`, a pill's settings into its entry on the bar (`Config.setPill`), `themeApps` (the list from `commands/install.py --apps --list`), `rules` (the whole list, one rule per line; comments inside it go; no rules: `rules` and `rulesAuto` out), `nightLightExceptions` and `wallpaper` (`Config.setValue`, `setMembers`). A slider shows at once and is written when it rests; using a slider or a number pins the card and takes the keyboard.
+Writes `theme`, `language`, `barEdge`, `hoverPeek`, `keyboardPeek`, `keyboardVim`, `look`, `fonts`, `dateTime` and `units` into your `config.json`, a pill's settings into its entry on the bar (`Config.setPill`), `themeApps` (the list from `commands/install.py --apps --list`), `automations` (the whole list, one automation per line; comments inside it go; no automations: `automations` and `automationsOn` out), `nightLightExceptions` and `wallpaper` (`Config.setValue`, `setMembers`). A slider shows at once and is written when it rests; using a slider or a number pins the card and takes the keyboard.

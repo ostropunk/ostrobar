@@ -1,6 +1,6 @@
 # Architecture
 
-How ostrobar works inside: the bar and its windows, the keyboard, themes and rules, how other apps
+How ostrobar works inside: the bar and its windows, the keyboard, themes and automations, how other apps
 take the theme, and how your own pills are found. Each pill's own internals are in its README
 ("How it works"). The rules the code keeps, and how to test: [developing.md](../developing.md).
 
@@ -69,7 +69,7 @@ read the right way up is turned back where it's drawn (`flipped` in `PillBox`, `
 `BridgeCard`, the popups); the input mask is mirrored by `regionY()`. A morphing pill gets
 `tabRect` / `bodyRect` in its own upright coordinates. The keyboard's ↑/↓ swap meaning.
 
-## Themes, the look and the rules
+## Themes, the look and the automations
 
 - `Theme.qml` reads `themes/<scheme>/<variant>.json` and its `inherits` (one level), and resolves
   every colour name: a role → a colour name → the palette → `#rrggbb` (`Theme.pick`). A missing
@@ -83,18 +83,18 @@ read the right way up is turned back where it's drawn (`flipped` in `PillBox`, `
   held to `Theme.lookRanges` (All settings' sliders' ranges).
 - `Catalog.qml` lists the themes and languages (one `find`, again on `Catalog.refresh()`; each
   theme file read once, for everyone).
-- **Rules** (`elements/Rules.qml`) are checked every 30 s (so also after a suspend). A rule applies
+- **Automations** (`elements/Automations.qml`) are checked every 30 s (so also after a suspend). An automation applies
   when its time starts, like `ipc call theme set`; a change by hand holds until the next start (or,
-  for `dnd`, end), across restarts too (`Theme.ruleStamp`, `rules.json` in the state folder).
-  Editing the rules applies the ones whose time it is again. The first time the rules run outside
-  every `dnd` rule's time, a do not disturb set by hand stays. `dnd` goes through Share
+  for `dnd`, end), across restarts too (`Theme.automationStamp`, `automations.json` in the state folder).
+  Editing the automations applies the ones whose time it is again. The first time the automations run outside
+  every `dnd` automation's time, a do not disturb set by hand stays. `dnd` goes through Share
   (`do-not-disturb`, to whoever takes it), the weather is Share's `weather` question. Sun times are worked out for
   `Location` (no network; the same formula as `weather.py`).
 - **The night light**: `hyprctl hyprsunset` (hyprsunset started with `--identity`). hyprsunset
   forgets it when it restarts, so the bar sets it again at every start of its own, and tries again
   every 30 s while hyprsunset isn't up. The bar watches Hyprland's window events (for the
-  exceptions) only while a rule warms the screen, and reads the windows before it warms (no flash).
-- A rule's `wallpaper` reaches `apply.py` as `Theme.ruleWallpaper`.
+  exceptions) only while an automation warms the screen, and reads the windows before it warms (no flash).
+- An automation's `wallpaper` reaches `apply.py` as `Theme.automationWallpaper`.
 
 ## The apps in the theme
 
@@ -118,7 +118,7 @@ Its output goes to the bar's log (`theme → kitty: gruvbox/dark`).
 | cava | `theming/cava` (a cava theme: a gradient from the accent through the highlight to the warning colour) | `~/.config/cava/themes/ostrobar` (a link, git-ignored), `theme = 'ostrobar'` in cava's config | `SIGUSR2` (live) |
 | nvim | `theming/nvim.lua` | `init.lua` runs it after the plugins; the colour scheme is the theme's own (`"desktop": { "nvim": "catppuccin-latte" }` in each variant), the plugins in `lua/plugins/colorschemes.lua` | every open nvim runs it through its server socket (`$XDG_RUNTIME_DIR/nvim.*.0`, `--remote-expr`: nothing typed into it) (live) |
 | hyprlock | `theming/hyprlock.conf` (`$ob_*` values: font, text, field, accent → highlight border, warning, error) | `source = ~/.local/state/ostrobar/theme/hyprlock.conf` in `hyprlock.conf`, after its own Everforest values; off: the file stays, empty (a missing source would be an error) | read at every lock |
-| wallpaper | (none: chosen by `apply.py`) a rule's `"wallpaper"` (by time, season, weather) first, then `config.json` `"wallpaper"` `pictures` (your own per theme / scheme / light / dark / default, a file or a folder, used as they are), else a gradient in the theme's colours (made into `~/.cache/ostrobar/wallpapers`, 40 kept) | `hyprpaper.conf`'s path is the link `~/.local/state/ostrobar/theme/wallpaper` (right from login) | `hyprctl hyprpaper wallpaper ",<file>"` (live), also when hyprpaper shows another one |
+| wallpaper | (none: chosen by `apply.py`) an automation's `"wallpaper"` (by time, season, weather) first, then `config.json` `"wallpaper"` `pictures` (your own per theme / scheme / light / dark / default, a file or a folder, used as they are), else a gradient in the theme's colours (made into `~/.cache/ostrobar/wallpapers`, 40 kept) | `hyprpaper.conf`'s path is the link `~/.local/state/ostrobar/theme/wallpaper` (right from login) | `hyprctl hyprpaper wallpaper ",<file>"` (live), also when hyprpaper shows another one |
 | Firefox (LibreWolf, Floorp, Waterfox: the same files, `like="firefox"`) | `theming/mozilla.css` (`--ob-*` colours) + `theming/firefox.css` (Firefox's colours from them) | the profile's `chrome/ostrobar.css` (a link to `firefox.css`), imported by `userChrome.css` / `userContent.css` (`theming/apps/firefox`, linked into the profile with `user.js` by `apply.py`) and loaded again by the autoconfig (`theming/apps/autoconfig`) | the autoconfig loads the file again when it changes (live, ≤ 1 s); without it at Firefox's next start (light / dark live) |
 | Zen | `theming/mozilla.css` (`--ob-*` colours) + `theming/zen.css` (Zen's colours from them) | the profile's `chrome/ostrobar.css` (a link to `zen.css`), imported by `userChrome.css` / `userContent.css` (`theming/apps/zen`, linked into the profile with `user.js` by `apply.py`; off: our links go) and loaded again by the autoconfig (`theming/apps/autoconfig`) | the autoconfig loads the file again when it changes (live, ≤ 1 s); without it at Zen's next start (light / dark live) |
 | Thunderbird | `theming/mozilla.css` (`--ob-*` colours) + `theming/thunderbird.css` (Thunderbird's colour tokens from them) | the profile's `chrome/ostrobar.css` (a link to `thunderbird.css`), imported by `userChrome.css` / `userContent.css` (`theming/apps/thunderbird`, linked into the profile with `user.js` by `apply.py`) | at its next start (light / dark live) |

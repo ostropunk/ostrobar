@@ -6,7 +6,7 @@
         "keyboard": "Teclado",
         "config.about": "o brilho do ecrã e a luz do teclado, só onde existem (um portátil).",
         "config.gives": "O brilho do ecrã por tecla, o nível mostrado no ecrã.",
-        "config.extra.brightness.screen": "As regras podem baixar ou subir o brilho do ecrã."
+        "config.extra.brightness.screen": "As automações podem baixar ou subir o brilho do ecrã."
     },
     "from": {
         "brightness": "86a985df",
@@ -14,6 +14,6 @@
         "keyboard": "721156df",
         "config.about": "7c8903e3",
         "config.gives": "5312d070",
-        "config.extra.brightness.screen": "6d32243a"
+        "config.extra.brightness.screen": "cb0da080"
     }
 }

@@ -125,8 +125,8 @@ def requirements_page():
     out += ["", "## Fonts", "", "The themes' fonts.", "", "| Font | Package |", "|---|---|"]
     for font, pk in deps.get("fonts", {}).items():
         out.append(f"| {font} | " + ", ".join(f"`{x}`" for x in pk) + " |")
-    out += ["", "## Rules", "", "What a rule's setting needs, when a rule uses it.", "", "| Setting | Packages |", "|---|---|"]
-    for k, pk in deps.get("rules", {}).items():
+    out += ["", "## Automations", "", "What an automation's setting needs, when an automation uses it.", "", "| Setting | Packages |", "|---|---|"]
+    for k, pk in deps.get("automations", {}).items():
         out.append(f"| `{k}` | " + ", ".join(f"`{x}`" for x in pk) + " |")
     tested = deps.get("testedWith") or {}
     if tested:
@@ -136,7 +136,7 @@ def requirements_page():
                 "| Package | Version |", "|---|---|"]
         for k, v in (tested.get("packages") or {}).items():
             out.append(f"| `{k}` | {v} |")
-    known = {"bar", "themeApps", "themeAppsIfThere", "fonts", "rules", "testedWith"}
+    known = {"bar", "themeApps", "themeAppsIfThere", "fonts", "automations", "testedWith"}
     if set(deps) - known:
         raise SystemExit(f"devtools/docs.py doesn't know dependencies.json's {sorted(set(deps) - known)}: add them to requirements_page()")
     return "\n".join(out) + "\n"

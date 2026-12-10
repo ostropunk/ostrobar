@@ -20,7 +20,7 @@ Steps for one task each. The facts behind them (every setting, command, key, req
 - [Change what's on the bar](change-the-bar.md): pills, the bottom edge, a second monitor, a narrow screen
 - [Change the theme](change-the-theme.md): light and dark, the wallpaper, sizes and fonts
 - [Set times, dates and units](dates-and-units.md): a 12-hour clock, the date format, the week's first day, °C or °F
-- [Change things by the time of day](rules.md): rules, the night light
+- [Change things by the time of day](automations.md): automations, the night light
 - [Put your apps in the theme](theme-your-apps.md)
 - [Make the bar easier to see and use](accessibility.md): set up by the installer; bigger, higher contrast, no motion, zoom, the keyboard, a screen reader, an on-screen keyboard
 - [Bind keys to the bar](keybinds.md)

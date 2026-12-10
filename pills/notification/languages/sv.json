@@ -28,7 +28,7 @@
         "the_notifications_kept_in_the_bell": "aviseringarna som sparas i klockkortet (deras historik)",
         "config.about": "aviseringstjänsten: klockan, historiken och popup-rutorna.",
         "config.gives": "Aviseringar dyker upp i skärmens hörn (eller varje ström på sin plats); stör ej håller dem tysta. Listan över tidigare behöver klockan.",
-        "config.extra.notification.dnd": "Reglerna kan slå på och av stör ej."
+        "config.extra.notification.dnd": "Automationerna kan slå på och av stör ej."
     },
     "from": {
         "notification_from": "139f79d7",
@@ -49,6 +49,6 @@
         "the_notifications_kept_in_the_bell": "0402adc6",
         "config.about": "4b384cc0",
         "config.gives": "24464e34",
-        "config.extra.notification.dnd": "6a9e3d1f"
+        "config.extra.notification.dnd": "2ad9c62f"
     }
 }

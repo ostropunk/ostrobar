@@ -38,8 +38,8 @@ Underneath, each is a message to the running bar (IPC: Quickshell's `qs ipc`), a
 | | `toggle <name>` | that mode off until its windows are gone, or (not on) to its window, or its `"open"` started (a key per mode: Super+G) |
 | | `get` | the mode now, and "(by hand)" when set so |
 | `location` | `set "<name>" <lat> <lon>` · `get` | the bar's place (written into your config) |
-| `rules` | `now` | what the rules say now |
-| | `pause` | pause the night light, or go on, until its rule's time ends |
+| `automations` | `now` | what the automations say now |
+| | `pause` | pause the night light, or go on, until its automation's time ends |
 | `installs` | `check` | look for new and removed apps now |
 | | `list` | what's waiting for an answer |
 | | `setup <apps>` | hook up these apps (a terminal runs `./install.sh --apps …`) |
@@ -68,7 +68,7 @@ Each pill's README has its own, with more on each.
 | `music` | `toggle` · `peek` · `playPause` · `next` · `previous` | [music](../../pills/music/README.md) |
 | `notifs` | `toggle` · `dnd` · `clear` · `open` · `reply` | [notification](../../pills/notification/README.md) |
 | `phone` | `ring` · `status` | [phone](../../pills/phone/README.md) |
-| `settings` | `open` · `toggle` · `close` · `section theme\|look\|bar\|dateTime\|units\|pills\|apps\|rules\|wallpaper` | [settings](../../pills/settings/README.md) |
+| `settings` | `open` · `toggle` · `close` · `section theme\|look\|bar\|dateTime\|units\|pills\|apps\|automations\|wallpaper` | [settings](../../pills/settings/README.md) |
 | `system` | `get` | [system](../../pills/system/README.md) |
 | `updates` | `check` · `update` · `count` | [updates](../../pills/updates/README.md) |
 | `weather` | `refresh` · `setLocation "<name>" <lat> <lon>` | [weather](../../pills/weather/README.md) |

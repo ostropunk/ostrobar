@@ -158,8 +158,8 @@
         "starts_at": "Börjar {time}",
         "ends_at": "Slutar {time}",
         "config.about": "datumet; hovra: månaden, klicka: kalender och agenda (khal).",
-        "config.gives": "Händelser som skickas hit (Skicka till → Kalender) hamnar i din kalender, och reglerna kan gälla under dina händelser.",
-        "config.extra.calendar.add": "Händelser från andra piller kan läggas i din kalender (Skicka till → Kalender), och reglerna kan följa dina händelser."
+        "config.gives": "Händelser som skickas hit (Skicka till → Kalender) hamnar i din kalender, och automationerna kan gälla under dina händelser.",
+        "config.extra.calendar.add": "Händelser från andra piller kan läggas i din kalender (Skicka till → Kalender), och automationerna kan följa dina händelser."
     },
     "from": {
         "a_calendar_folder_khal_and_the": "e3ffc291",
@@ -316,7 +316,7 @@
         "your_nextcloud_s_address": "e63ab831",
         "your_user_name_often_your_email": "206d12a9",
         "config.about": "4edafb39",
-        "config.gives": "0a60fa70",
-        "config.extra.calendar.add": "1b36aba9"
+        "config.gives": "6ab11971",
+        "config.extra.calendar.add": "d3bfec52"
     }
 }

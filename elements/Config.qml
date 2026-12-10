@@ -292,8 +292,7 @@ Singleton {
     }
     // your settings, checked against the defaults: a setting the bar doesn't know is pointed out
     // (it's left in: harmless); one of the wrong kind is pointed out and left out (the default is used)
-    readonly property var extraKinds: ({ rules: "list", rulesAuto: "boolean", monitors: "object", home: "object",
-                                         themeRules: "list", themeAuto: "boolean" })
+    readonly property var extraKinds: ({ automations: "list", automationsOn: "boolean", monitors: "object", home: "object" })
     readonly property var keyringKeys: ["location", "home"]    // (elements/scripts/privateplace.py)
     function kindOf(v) {
         return Array.isArray(v) ? "list" : v === null ? "null" : typeof v === "object" ? "object"     // bar.kind.<it>
@@ -361,11 +360,11 @@ Singleton {
     readonly property var themeApps: data.themeApps && typeof data.themeApps === "object" ? data.themeApps : ({})
     // fonts over the theme's: { "bar": "", "desktop": "", "monospace": "" } ("" = the theme's; Theme.qml)
     readonly property var fonts: data.fonts && typeof data.fonts === "object" && !Array.isArray(data.fonts) ? data.fonts : ({})
-    // things by themselves (Rules.qml): the rules, and whether they're followed (the ⚙ card's switch);
-    // "themeRules" / "themeAuto" are the older names
-    readonly property var rules: Array.isArray(data.rules) ? data.rules : Array.isArray(data.themeRules) ? data.themeRules : []
-    readonly property bool rulesAuto: (data.rulesAuto ?? data.themeAuto) !== false
-    // when the night light pauses (Rules.qml): { "apps": [window classes], "fullscreen": true }
+    // things by themselves (Automations.qml): the automations, and whether they're followed (the ⚙
+    // card's switch)
+    readonly property var automations: Array.isArray(data.automations) ? data.automations : []
+    readonly property bool automationsOn: data.automationsOn !== false
+    // when the night light pauses (Automations.qml): { "apps": [window classes], "fullscreen": true }
     // the wallpaper per theme (theming/apply.py): { "pictures": {…} }
     readonly property var wallpaper: data.wallpaper && typeof data.wallpaper === "object" ? data.wallpaper : ({})
     readonly property var nightLightExceptions: data.nightLightExceptions && typeof data.nightLightExceptions === "object" ? data.nightLightExceptions : ({})
@@ -379,7 +378,7 @@ Singleton {
     // layout and everything else stay as written. Not there yet → added at the top (and the file
     // made, if you had none). The file changes → the bar follows like after any edit. (The settings
     // card uses it.) The defaults are never written.
-    // null (or undefined) takes the key out. A list of objects ("rules") gets one per line.
+    // null (or undefined) takes the key out. A list of objects ("automations") gets one per line.
     function setValue(key, value) {
         const src = userText.trim() ? userText : newFile;
         if (topLevelValue(src, key).open < 0) { console.warn(`${userPath}: can't change it, no { … } found`); return }
@@ -388,13 +387,8 @@ Singleton {
         userFile.setText(out);
         apply(out);     // a write of its own doesn't come back as a change
     }
-    // a key's older name, read when the key isn't there ("themeRules" for "rules"): it goes out
-    // whenever the key is written or taken out, else it would come back (the last rule deleted)
-    readonly property var olderNames: ({ rules: "themeRules", rulesAuto: "themeAuto" })
-    // setValue's text: the file with `key` set to `value` (null: taken out), its older name gone
+    // setValue's text: the file with `key` set to `value` (null: taken out)
     function withValue(src, key, value) {
-        const older = olderNames[key];
-        if (older) src = withoutKey(src, older);
         if (value === null || value === undefined) return withoutKey(src, key);
         // an object on one line, spaced like the rest of the file: { "a": 1, "b": 2 }
         const json = value && typeof value === "object" && !Array.isArray(value)

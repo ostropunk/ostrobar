@@ -17,10 +17,6 @@ for (const name of wanted) {
         ? start + line.length : src.indexOf("\n    }\n", start) + 6;
     code += src.slice(start, end) + "\n";
 }
-// (withValue reads Config's olderNames)
-const older = /readonly property var olderNames: (\(\{.*\}\))/.exec(src);
-if (!older) throw new Error("no olderNames in Config.qml");
-code = `const olderNames = ${older[1]};\n` + code;
 const fns = new Function(code + `return { ${wanted.join(", ")} };`)();
 
 const CONFIG = `// mine
@@ -37,16 +33,6 @@ const CONFIG = `// mine
     }
 }
 `;
-// a config from before the rename
-const OLD = `// mine
-{
-    "themeRules": [
-        { "at": "07:00", "theme": "nord" }
-    ],
-    "themeAuto": true,
-    "theme": "nord"
-}
-`;
 const cases = [
     ["a size changed", t => fns.withMember(t, "look", "radius", 8), CONFIG.replace('"radius": 5', '"radius": 8')],
     ["a size added", t => fns.withMember(t, "look", "opacity", 90), CONFIG.replace('"boxGap": 4', '"boxGap": 4, "opacity": 90')],
@@ -59,7 +45,7 @@ const cases = [
     ["a font taken out, inline", t => fns.withMember(t, "fonts", "bar", null), CONFIG.replace('"bar": "Hurmit Nerd Font", ', "")],
     ["the last font taken out, inline", t => fns.withMember(t, "fonts", "desktop", null), CONFIG.replace(', "desktop": "Inter"', "")],
     ["an app taken out, mid-line", t => fns.withMember(t, "themeApps", "zen", null), CONFIG.replace('"kitty": true, "zen": false,', '"kitty": true,')],
-    ["not there yet: added at the top", t => fns.withMember(t, "rules", "x", 1), null],
+    ["not there yet: added at the top", t => fns.withMember(t, "automations", "x", 1), null],
     ["added to a one-line object (a new config)", t => fns.withMember('{ "themeApps": { "kitty": true } }', "themeApps", "gtk", false),
      '{ "themeApps": { "kitty": true, "gtk": false } }'],
     ["nothing to take out", t => fns.withMember(t, "look", "nope", null), CONFIG],
@@ -67,15 +53,7 @@ const cases = [
      CONFIG.replace(`    "fonts": { "bar": "Hurmit Nerd Font", "desktop": "Inter" },\n`, "")],
     ["the only key taken out: an empty config", t => fns.withMembers('// mine\n{\n    "units": { "temperature": "celsius" }\n}\n', "units", { temperature: null }),
      '// mine\n{\n}\n'],
-    // the older names ("themeRules", "themeAuto") go with any write of the new ones, else deleting the
-    // last rule (which takes "rules" out) brought the old ones back
-    ["the last rule deleted: the older name goes too", t => fns.withValue(OLD, "rules", null), OLD.replace(`    "themeRules": [
-        { "at": "07:00", "theme": "nord" }
-    ],
-`, "")],
-    ["rules written: the older name goes", t => fns.withValue(OLD, "rules", [{ at: "07:00", theme: "nord" }]), null, '"themeRules"'],
-    ["rulesAuto off: themeAuto goes", t => fns.withValue(OLD, "rulesAuto", false), null, '"themeAuto"'],
-    ["a key with no older name: the rest stays", t => fns.withValue(OLD, "theme", "gruvbox"), OLD.replace('"theme": "nord"\n', '"theme": "gruvbox"\n')],
+    ["a value changed: the rest stays", t => fns.withValue(t, "look", { radius: 8 }), null, '"radius": 5'],
 ];
 let bad = 0;
 for (const [name, change, want, gone] of cases) {
@@ -83,7 +61,7 @@ for (const [name, change, want, gone] of cases) {
     let ok;
     if (gone) ok = !got.includes(gone);
     else if (want === null) {
-        ok = got.includes('"rules": { "x": 1 },') && got.includes('"radius": 5');
+        ok = got.includes('"automations": { "x": 1 },') && got.includes('"radius": 5');
     } else ok = got === want;
     try { JSON.parse(got.replace(/^\s*\/\/.*$/gm, "")) } catch (e) { ok = false; console.log(`not valid: ${e}`) }
     console.log(`${ok ? "ok  " : "FAIL"} ${name}`);

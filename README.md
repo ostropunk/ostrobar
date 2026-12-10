@@ -93,7 +93,7 @@ between them cut out.
 be made readable too (WCAG AA): ⚙ → All settings → Look → Contrast.
 
 The ⚙ pill switches between them, and they can change by themselves: light by day and dark by night
-([rules](docs/how-to/rules.md)).
+([automations](docs/how-to/automations.md)).
 
 ## What's on the bar?
 
@@ -189,7 +189,7 @@ your first changes.
 
 - [Tutorials](docs/tutorials/): getting started, your first pill (in QML or in Python).
 - [How-to guides](docs/how-to/): set up mail, the calendar, the departure board; change the bar,
-  the theme, the rules; put your apps in the theme; make a theme, a pill, a language.
+  the theme, the automations; put your apps in the theme; make a theme, a pill, a language.
 - [Reference](docs/reference/): every setting, command and key; the pills (each one's README in
   [`pills/`](pills/)); requirements, the framework, the theme files, memory and CPU.
 - [Explanation](docs/explanation/): the concepts, and how it works inside.

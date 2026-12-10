@@ -4,7 +4,7 @@
 
 1. Your place: searched for by name (Open-Meteo's place search: free, no account; only the name you
    type is sent), chosen from the list. It's the bar's "location" in your config, which the theme
-   rules use too (sunrise and sunset).
+   automations use too (sunrise and sunset).
 2. The service: the one made for that country is suggested (SMHI for Sweden, MET Norway, FMI,
    DWD), Open-Meteo anywhere else. MET Norway may get a contact of yours, if you like.
 3. A forecast is fetched for that place with that service, and only then is anything written

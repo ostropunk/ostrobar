@@ -65,7 +65,7 @@
         "config.gives": "Hvenær á að leggja af stað til að ná atburði gangandi, á hjóli eða á bíl.",
         "config.extra.atlas.show": "Staðir frá öðrum pillum opnast á kortinu (Senda til → Kort), og dagatalið veit hvenær þú þarft að fara að heiman á viðburð.",
         "config.extra.atlas.route": "Ferðir skipulagðar í brottförum má teikna á kortið.",
-        "config.extra.atlas.scheme": "Reglurnar geta gert kortið ljóst eða dökkt."
+        "config.extra.atlas.scheme": "Sjálfvirku aðgerðirnar geta gert kortið ljóst eða dökkt."
     },
     "from": {
         "add_it": "afd53dbe",
@@ -132,6 +132,6 @@
         "config.gives": "e83eb9b4",
         "config.extra.atlas.show": "3ca90057",
         "config.extra.atlas.route": "19e2fadd",
-        "config.extra.atlas.scheme": "9e41cc1f"
+        "config.extra.atlas.scheme": "1c70394b"
     }
 }

@@ -90,7 +90,7 @@
         "brightness": "brightness {percent} %",
         "auto": "Auto",
         "the_map": "the map {scheme}",
-        "rules": "Rules",
+        "automations": "Automations",
         "send_to": "Send to",
         "send_to_2": "Send {parcel} to: {label}",
         "alarm": "Alarm",
@@ -166,10 +166,10 @@
         "chosen_the_ones_on_your_bar": "Chosen: the ones on your bar now. Taken off, a pill stays in pills/ and can come back.",
         "chosen_the_default_bar_taken_off": "Chosen: the default bar. Taken off, a pill stays in pills/ and can come back.",
         "background_services_only": "Background services only",
-        "a_pill_is_also_what_it": "A pill is also what it does for the rest of the bar: the alarms an event is sent to, the weather for the rules, when to leave for an event. Those can keep working without the pill on the bar: nothing is shown for them, and they work only when something asks (an alarm still rings with a notification). Chosen: what you keep now.",
+        "a_pill_is_also_what_it": "A pill is also what it does for the rest of the bar: the alarms an event is sent to, the weather for the automations, when to leave for an event. Those can keep working without the pill on the bar: nothing is shown for them, and they work only when something asks (an alarm still rings with a notification). Chosen: what you keep now.",
         "which_pills_do_you_add_as": "Which pills do you add as background services only?",
         "extras": "Extras",
-        "pills_can_also_work_together_the": "Pills can also work together: the weather for the rules and the calendar, an alarm for an event, the map turned dark by the rules. Each of these extras is off until you turn it on; off, the pills simply do without it, with nothing missing that they need. You can change them later in ⚙ All settings → Pills.",
+        "pills_can_also_work_together_the": "Pills can also work together: the weather for the automations and the calendar, an alarm for an event, the map turned dark by the automations. Each of these extras is off until you turn it on; off, the pills simply do without it, with nothing missing that they need. You can change them later in ⚙ All settings → Pills.",
         "which_extras_do_you_turn_on": "Which extras do you turn on?",
         "downloading": "Downloading {pills} …",
         "couldn_t_download_it_is_the": "Couldn't download it: is the network there? Try again later.",
@@ -204,7 +204,7 @@
         "themeapps": "themeApps {who}",
         "the_theme_s_fonts": "the theme's fonts ({m})",
         "the_theme_s_font": "the theme's font ({m})",
-        "rules_2": "rules {who}",
+        "automations_2": "automations {who}",
         "language": "language {who}",
         "accessibility_2": "accessibility",
         "the_bar": "the bar",
@@ -577,5 +577,5 @@
         "hyprlock_title": "the lock screen (hyprlock)",
         "wallpaper_title": "the wallpaper (hyprpaper)",
         "sddm_title": "the login screen (SDDM)"
-    },
+    }
 }

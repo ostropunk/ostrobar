@@ -77,7 +77,7 @@ is shown, nothing polls for a view. What the pill opens itself (the map showing 
 | `atlas` | when to leave on foot, by bike or by car to be at an event in time |
 | `battery` | a notification when the battery runs low |
 | `brightness` | the screen's brightness by key, its level shown on the screen |
-| `calendar` | events sent to it (Send to → Calendar) go into your calendar, and the rules can hold during your events |
+| `calendar` | events sent to it (Send to → Calendar) go into your calendar, and the automations can hold during your events |
 | `capture` | screenshots, recordings and replays by key (`ipc call capture …`) |
 | `clock` | alarms: an event sent to Alarm, or `ipc call alarm add 07:30`; they ring with a notification |
 | `departures` | when to leave by public transport to be at an event in time |
@@ -85,11 +85,11 @@ is shown, nothing polls for a view. What the pill opens itself (the map showing 
 | `notification` | notifications pop up in the corner of the screen (or each stream in its place); do not disturb keeps them quiet. The list of past ones needs the bell |
 | `phone` | things sent to your phone (Send to → Phone), and a ringing alarm on it |
 | `sound` | the volume shown on the screen when it changes |
-| `weather` | the weather for the rules (a rule by rain or snow), fetched only when they ask |
+| `weather` | the weather for the automations (one by rain or snow), fetched only when they ask |
 
 A pill named there that has none, or isn't there, is left out and shown in the ⚠.
 
-What pills can do for each other, the rules and you (their extras) is opt-in: `"extras"` (default
+What pills can do for each other, the automations and you (their extras) is opt-in: `"extras"` (default
 `{}`) turns each on by name, `{ "weather.now": true }`. Each one, in words: [extras.md](extras.md).
 
 ## The look
@@ -161,13 +161,13 @@ Wind speeds stay in m/s.
 |---|---|---|
 | `themeApps` | which apps follow the theme: `{ "<app>": true\|false }`; one not listed follows, except `cursor` (opt-in: `"cursor": true`; the install helper ticks it). The apps and what each needs: [theme-apps.md](theme-apps.md) | all `true`, `cursor` `false` |
 | `wallpaper` | `{ "pictures": { "<key>": "<file or folder>" } }`, a key being a theme (`"everforest/dark"`), a scheme (`"gruvbox"`), `"light"` / `"dark"`, or `"default"` (everything else, and when `themeApps.wallpaper` is off). A folder: one of its pictures per theme. Nothing that fits: a gradient in the theme's colours | `{ "pictures": {} }` |
-| `location` | the bar's place, `{ "name", "lat", "lon" }`: the weather and the rules' sunrise and sunset. Kept in the keyring when there is one: then it says `"keyring"` here ([privacy](privacy.md)) | Stockholm |
+| `location` | the bar's place, `{ "name", "lat", "lon" }`: the weather and the automations' sunrise and sunset. Kept in the keyring when there is one: then it says `"keyring"` here ([privacy](privacy.md)) | Stockholm |
 | `home` | your home, `{ "name", "lat", "lon" }`: the map starts there when it can't tell where you are, the calendar's "leave home at …" too. ⌂ beside a place's name on the map sets it. Kept in the keyring like `location` | none |
 | `roundHome` | (⚙ → Privacy) `true`: your home is sent to services (routes, place search) only as the middle of its 200 m square; other places as they are ([privacy](privacy.md#your-home-rounded)) | `false` |
 
-## Rules
+## Automations
 
-`rules` is a list; each rule holds while its conditions do, and sets something then.
+`automations` is a list; each automation holds while its conditions do, and sets something then.
 
 | Condition | |
 |---|---|
@@ -177,23 +177,23 @@ Wind speeds stay in m/s.
 | `forecast`, `within` | the same words as `weather`: it's that weather now, or the forecast says it within the next `within` hours (1–12, default 3): `{ "forecast": "rain", "within": 2, "wallpaper": "~/Pictures/rain/" }` |
 | `event` | `true`: while an event with a time is on in your calendar; or words, `"meeting"` or a list, found in an event's title or naming its calendar (`"Work"`): an all-day event counts too. The calendar pill answers, on the bar or as a background service; an event added counts within 15 minutes |
 
-Without `from` / `to`, a rule holds all day while its other conditions do; with `event`, while the
+Without `from` / `to`, an automation holds all day while its other conditions do; with `event`, while the
 event is on: `{ "event": "meeting", "dnd": true }` is do not disturb in your meetings.
 
 | Sets | |
 |---|---|
 | `variant` | `"light"` or `"dark"` of the current scheme |
 | `theme` | a whole theme |
-| `dnd` | `true`: do not disturb, off again when the rule ends |
+| `dnd` | `true`: do not disturb, off again when the automation ends |
 | `nightLight` | a warmer screen, in kelvin (`3500`; `true` = 4000); needs hyprsunset running |
 | `wallpaper` | a picture or a folder, before `wallpaper.pictures` |
-| `set` | what other pills take through Share, while the rule holds: `{ "brightness": 30, "map-scheme": "dark" }`. `brightness`: the screen's, 1–100 (the brightness pill); `map-scheme`: `"auto"`, `"light"` or `"dark"` (the map). Each goes back to what it was when the rule ends. Nothing happens while no pill takes it, on the bar or as a [background service](#background-services) |
+| `set` | what other pills take through Share, while the automation holds: `{ "brightness": 30, "map-scheme": "dark" }`. `brightness`: the screen's, 1–100 (the brightness pill); `map-scheme`: `"auto"`, `"light"` or `"dark"` (the map). Each goes back to what it was when the automation ends. Nothing happens while no pill takes it, on the bar or as a [background service](#background-services) |
 
-For each setting, the first rule that sets it and holds wins. A change by hand (⚙, the bell, a
-command) holds until the next rule starts or ends.
+For each setting, the first automation that sets it and holds wins. A change by hand (⚙, the bell, a
+command) holds until the next automation starts or ends.
 
 | Key | | Default |
 |---|---|---|
-| `rules` | the list above | `[]` (two example sets, commented out, in `config.default.json`) |
+| `automations` | the list above | `[]` (two example sets, commented out, in `config.default.json`) |
 | `rulesAuto` | `false`: the rules are off, kept. ⚙'s "By the rules" | `true` |
 | `nightLightExceptions` | when the night light pauses: `{ "apps": [window classes, regular expressions], "fullscreen": true }` | image and video editors, players, games, full screen |

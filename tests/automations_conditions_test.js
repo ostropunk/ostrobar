@@ -1,9 +1,9 @@
-// The rules' "event" and "forecast" conditions (elements/Rules.qml eventFor, forecastFor), read
-// straight from the QML. Run: node tests/rules_conditions_test.js
+// The automations' "event" and "forecast" conditions (elements/Automations.qml eventFor, forecastFor), read
+// straight from the QML. Run: node tests/automations_conditions_test.js
 const fs = require("fs"), path = require("path");
-const src = fs.readFileSync(path.join(__dirname, "..", "elements/Rules.qml"), "utf8");
+const src = fs.readFileSync(path.join(__dirname, "..", "elements/Automations.qml"), "utf8");
 const start = src.indexOf("    function eventFor(");
-if (start < 0) throw new Error("no function eventFor in Rules.qml");
+if (start < 0) throw new Error("no function eventFor in Automations.qml");
 const code = src.slice(start, src.indexOf("\n    }\n", start) + 6);
 const eventFor = new Function("eventsToday", code + "return eventFor;");
 
@@ -34,7 +34,7 @@ check("no events known", eventFor([])({ event: true }, h(9.5)) === null);
 
 // "forecast": now, or within "within" hours (1–12, default 3)
 const fs2 = src.indexOf("    function forecastFor(");
-if (fs2 < 0) throw new Error("no function forecastFor in Rules.qml");
+if (fs2 < 0) throw new Error("no function forecastFor in Automations.qml");
 const fcode = src.slice(fs2, src.indexOf("\n    }\n", fs2) + 6);
 const forecast = (now, hours) => new Function("weatherNow", "weatherHours", fcode + "return forecastFor;")(now, hours);
 const hours = [{ at: h(1), condition: "cloudy" }, { at: h(2), condition: "rain" }, { at: h(6), condition: "snow" }, { at: h(14), condition: "fog" }];

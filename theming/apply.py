@@ -477,7 +477,7 @@ def reload_hyprlock(args):
 #   "pictures": { "everforest/dark" | "everforest" | "light" | "dark" | "default": a file or a folder }
 #       your own pictures, used as they are (a folder: one of its pictures, the same one per theme);
 #   none that fits: a gradient in the theme's colours, made into ~/.cache/ostrobar/wallpapers.
-# A rule's "wallpaper" (config.json "rules", args["wallpaperRule"]) goes before all of these.
+# An automation's "wallpaper" (config.json "automations", args["wallpaperAutomation"]) goes before all of these.
 # OUT/wallpaper links to the one in use; hyprpaper.conf points there, so the right one shows from
 # login. Off (themeApps "wallpaper": false): back to "pictures"."default".
 
@@ -506,15 +506,15 @@ def wall_screen():
 
 
 def wall_make(args, conf):
-    """The wallpaper for this theme: a rule's, your own, or a gradient made into the cache."""
+    """The wallpaper for this theme: an automation's, your own, or a gradient made into the cache."""
     theme, colors = args["theme"], args["colors"]
     key = theme.replace("/", "-")
-    # a rule's picture (config.json "rules": by the time, the season, the weather) comes first
-    if args.get("wallpaperRule"):
-        pic = wall_pick(args["wallpaperRule"], theme)
+    # an automation's picture (config.json "automations": by the time, the season, the weather) comes first
+    if args.get("wallpaperAutomation"):
+        pic = wall_pick(args["wallpaperAutomation"], theme)
         if pic:
             return pic
-        print(f"wallpaper: {args['wallpaperRule']} (a rule's): no picture there", file=sys.stderr)
+        print(f"wallpaper: {args['wallpaperAutomation']} (an automation's): no picture there", file=sys.stderr)
     pictures = conf.get("pictures") or {}
     scheme_name = theme.split("/")[0]
     for k in (theme, scheme_name, "light" if args["light"] else "dark", "default"):

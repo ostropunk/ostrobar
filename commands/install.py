@@ -20,7 +20,7 @@ Step by step:
      (step 3), its packages (step 4) and the rest (step 7: Hyprland's config, the GNOME settings)
   1. the pills you want on the bar (the ones on it now are chosen); then the services of pills not on
      it that you keep anyway (config.json "services": the alarms an event is sent to, the weather
-     for the rules …), explained there
+     for the automations …), explained there
   2. the apps that follow the bar's theme, the theme, the language, cards on hover, the vim keys (h / j / k / l)
   3. your config (~/.config/ostrobar/config.json): what changes, then written (a copy of the old
      one goes to ~/.local/state/ostrobar/); your other settings and comments stay as they are.
@@ -313,7 +313,7 @@ services_entries = needs.services_for
 
 
 def step_extras(config, pills):
-    """What the pills give each other, the rules and you (config.json "extras"): opt-in, each its own
+    """What the pills give each other, the automations and you (config.json "extras"): opt-in, each its own
     switch. Chosen at first: what's on now; a config without "extras" yet (a new one, or from before
     they were opt-in): all of them. → { name: True / False } for the extras offered."""
     offer = [(name, said, p) for p in pills for name, said in needs.extras_of(p).items()]
@@ -567,8 +567,8 @@ def tr_who(who):
     m = re.match(r"the theme's (fonts?) \((.*)\)$", who)
     if m:
         return tr("bar.the_theme_s_fonts", m=m[2]) if m[1] == "fonts" else tr("bar.the_theme_s_font", m=m[2])
-    if who.startswith("rules "):
-        return tr("bar.rules_2", who=who[6:])
+    if who.startswith("automations "):
+        return tr("bar.automations_2", who=who[12:])
     if who.startswith("language "):
         return tr("bar.language", who=who[9:])
     if who == "accessibility":

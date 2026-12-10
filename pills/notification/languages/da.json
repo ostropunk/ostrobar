@@ -28,7 +28,7 @@
         "the_notifications_kept_in_the_bell": "notifikationerne, der gemmes i klokkekortet (deres historik)",
         "config.about": "notifikationsdæmonen: klokken, historikken og popups.",
         "config.gives": "Notifikationer dukker op i skærmens hjørne (eller hver strøm på sin plads); forstyr ikke holder dem stille. Listen over tidligere kræver klokken.",
-        "config.extra.notification.dnd": "Reglerne kan slå forstyr ikke til og fra."
+        "config.extra.notification.dnd": "Automatiseringerne kan slå forstyr ikke til og fra."
     },
     "from": {
         "notification_from": "139f79d7",
@@ -49,6 +49,6 @@
         "the_notifications_kept_in_the_bell": "0402adc6",
         "config.about": "4b384cc0",
         "config.gives": "24464e34",
-        "config.extra.notification.dnd": "6a9e3d1f"
+        "config.extra.notification.dnd": "2ad9c62f"
     }
 }

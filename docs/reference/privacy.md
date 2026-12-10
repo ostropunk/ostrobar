@@ -26,7 +26,7 @@ change or delete it. It describes what the software does; it isn't legal advice.
 | Your places | the keyring (service `ostrobar-place`), else in `config.json` | the bar's place, your home | `secret-tool clear service ostrobar-place account home` (or `location`); `ipc call location clearHome` |
 | Mail passwords | the keyring (service `ostrobar-mail`) | one per account | the mail pill's setup, or `secret-tool clear` |
 | MET Norway contact | the keyring (service `ostrobar-weather`), else in `config.json` | the contact you gave the weather setup | the weather setup (an empty contact) |
-| The bar's state | `~/.local/state/quickshell/…/ostrobar` and `~/.local/state/ostrobar/` | alarms, rules applied, notification history, the departures you sent on, recent trips | delete the folder |
+| The bar's state | `~/.local/state/quickshell/…/ostrobar` and `~/.local/state/ostrobar/` | alarms, automations applied, notification history, the departures you sent on, recent trips | delete the folder |
 | Caches | `~/.cache/ostrobar/`, `~/.cache/ostrobar-mail` | places looked up, update checks, wallpapers, mail headers | any time: the bar fetches them again |
 | The restart log | `~/.local/state/ostrobar/restarts.log` | when the bar restarted and why (only with config `"logRestarts"`) | delete it |
 

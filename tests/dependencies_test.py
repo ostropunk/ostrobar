@@ -5,7 +5,7 @@ jq and wl-copy with none of them listed).
 
 A program run in a pill's folder needs its package in that pill's <Name>Config.json "dependencies"
 or in the bar's (dependencies.json "bar"); run anywhere else (elements/, shell.qml, Bar.qml), in the
-bar's or, for what a rule sets, the rules' (dependencies.json "rules"). Left out: systemd's programs
+bar's or, for what an automation sets, the automations' (dependencies.json "automations"). Left out: systemd's programs
 (every Arch system has them); a line that first asks whether the program is there (`shutil.which`,
 `command -v`); the keyring's secret-tool, which elements/scripts/needs.py checks as a keyring of its
 own; install.sh, which runs before anything is installed. Comments and Python docstrings too.
@@ -51,7 +51,7 @@ def code_lines(path):
 def main():
     deps = needs.parse(ROOT / "dependencies.json")
     bar = deps["bar"]
-    rules = {pkg for pkgs in deps["rules"].values() for pkg in pkgs}
+    automations = {pkg for pkgs in deps["automations"].values() for pkg in pkgs}
     bad = []
     for top, dirs, names in os.walk(ROOT):
         dirs[:] = [d for d in dirs if not d.startswith(".") and d not in SKIP_DIRS]
@@ -61,7 +61,7 @@ def main():
                 continue
             rel = path.relative_to(ROOT).as_posix()
             pill = re.match(r"pills/([^/]+)/", rel)
-            listed = set(bar) | (set(needs.pill_config(pill.group(1)).get("dependencies", [])) if pill else rules)
+            listed = set(bar) | (set(needs.pill_config(pill.group(1)).get("dependencies", [])) if pill else automations)
             where = f"pills/{pill.group(1)}'s Config.json or dependencies.json \"bar\"" if pill else 'dependencies.json "bar"'
             for n, line in code_lines(path):
                 if ASKS_FIRST.search(line):

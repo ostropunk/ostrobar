@@ -2,7 +2,7 @@
 """What ostrobar needs that isn't installed: packages and fonts, from your config.
 
     python3 commands/check.py          what the pills on your bar, the apps that follow the theme,
-                                       the rules and the theme's fonts need
+                                       the automations and the theme's fonts need
     python3 commands/check.py --all    every pill in pills/, whether it's on the bar or not
 
 Prints what's missing and how to install it; exit 1 if anything is. (The check itself is in

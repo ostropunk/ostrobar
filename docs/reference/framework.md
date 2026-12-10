@@ -35,8 +35,8 @@ settings table, `devtools/docs.py`).
 | `dependencies` | the Arch packages it needs; `commands/check.py` checks them (`pacman -T`: a package that provides one counts), `commands/install.py` installs them |
 | `setup` | optional: a script in the folder (`"scripts/setup.py"`) for what packages don't do: an account, a password, a pairing. The install helper offers it when the pill is chosen |
 | `byTheBar` | `true`: the bar places it itself (configCheck); not offered as a choice |
-| `extras` | optional: its Share receivers, each with a sentence of what you get with it on: `{ "weather.now": "The rules can follow the weather …" }`. Opt-in: one not `true` in config.json's `"extras"` is neither sent to nor asked ([extras.md](extras.md)) |
-| `service` | optional: what it gives as a [background service](#background-services), without the pill on the bar: `{ "backends": ["Weather"], "gives": "The weather for the rules …" }` (its singletons, and one line the install helper and ⚙ show) |
+| `extras` | optional: its Share receivers, each with a sentence of what you get with it on: `{ "weather.now": "The automations can follow the weather …" }`. Opt-in: one not `true` in config.json's `"extras"` is neither sent to nor asked ([extras.md](extras.md)) |
+| `service` | optional: what it gives as a [background service](#background-services), without the pill on the bar: `{ "backends": ["Weather"], "gives": "The weather for the automations …" }` (its singletons, and one line the install helper and ⚙ show) |
 | `renamedFrom` | `["oldName"]`: the names it had before. A config that still names one gets "The pill … is called … now" in the ⚠, and a slim install fetches the new one at its next start. Run `devtools/catalog.py` after adding it |
 
 **A setup script** talks to the user in the terminal; a secret goes straight to the keyring,
@@ -545,13 +545,13 @@ What a backend keeps to, so it works the same with or without its pill:
   never hands its settings to its backend (`tests/shareids_test.js` checks it).
 - **Only what's asked, or what's about time.** Polling for a view only while a pill is seen
   (`Seen`); without one, it works when a question or a parcel comes (the weather fetches when the
-  rules ask, if what it has is older than half an hour), or when it's time (an alarm).
+  automations ask, if what it has is older than half an hour), or when it's time (an alarm).
 - **A receiver that opens its pill** says `view: true` (or `shows: true`, the map): Share offers it
   only while that pill is on a bar. Its answers hold either way (`departures.trip` doesn't take
   places then, but departures still answers `leave-by`).
 
 `Config.isService(type)`, `Config.setService(type, on)` (⚙'s switch), `Config.onBar(type)`,
-`Config.pillService(type)`. The bar's own parts use pills the same way, through Share: the rules ask
+`Config.pillService(type)`. The bar's own parts use pills the same way, through Share: the automations ask
 the `weather` question and send `do-not-disturb` to whoever takes it.
 
 ## Privacy
@@ -595,14 +595,14 @@ and `tests/share_test.js` holds pills to that list:
 | `text/uri-list` | links, one a line |
 | `text/calendar` | an event: iCalendar (RFC 5545), one VEVENT. `Share.event({ uid, title, start, end, location, alarm })` makes one (times in ms, alarm in minutes before the start), `Share.readEvent(text)` reads one (UTC, local or TZID times, whole days, a VALARM's TRIGGER) |
 | `notification` | something to tell you elsewhere (the phone pings): its text |
-| `do-not-disturb` | `on` or `off`: the rules send it by the clock; the notification pill takes it |
-| `brightness` | the screen's brightness, `1`–`100`: a rule's `set`; the brightness pill takes it |
-| `map-scheme` | `auto`, `light` or `dark`: a rule's `set`; the map takes it |
+| `do-not-disturb` | `on` or `off`: the automations send it by the clock; the notification pill takes it |
+| `brightness` | the screen's brightness, `1`–`100`: an automation's `set`; the brightness pill takes it |
+| `map-scheme` | `auto`, `light` or `dark`: an automation's `set`; the map takes it |
 | `picture` | one or more picture files: `file:` URIs (RFC 8089), one a line, `file:///home/me/Pictures/shot.png`; `Share.picture(path or [paths], label)` makes one (no label: the file's name, or "3 pictures"), `Share.pictureFiles(text)` reads one: the paths, each local, absolute and with a picture's ending, at most 100, else `[]` |
 
-A rule's `set` sends the types `Share.settable` lists (`settable: true` in `Share.formats`) when its
+An automation's `set` sends the types `Share.settable` lists (`settable: true` in `Share.formats`) when its
 time starts and withdraws them when it ends. A receiver of one keeps what was there before it in its
-ledger and puts it back on the withdraw: a rule never names a pill, and a pill knows nothing of rules.
+ledger and puts it back on the withdraw: an automation never names a pill, and a pill knows nothing of automations.
 | `application/gpx+xml` | a trip or route: GPX 1.1, one track a leg (its name the line, "" walking; its type the mode, `walk`; its first and last point named and timed). `Share.gpx({ name, legs: [{ line, mode, walk, from, to, start, end, shape }] })` makes one (times in ms, `shape` `[[lat, lon], …]`), `Share.readGpx(text)` reads one (tracks, or another app's route points) |
 
 **Ids.** `from` is the sending pill's name, `key` what the thing is to it, made of what doesn't change
@@ -660,7 +660,7 @@ answers: { "leave-by": (q, reply) => … }
 
 | Question | Asked with | Answer |
 |---|---|---|
-| `weather` | `{}` | `{ condition, temp, place, hours }`: the weather now at the bar's place, `hours` the forecast for the next hours (`[{ at (ms), condition }]`), `days` for the next days (`[{ date, condition, min, max }]`), `condition` one of `clear`, `partly`, `cloudy`, `fog`, `rain`, `sleet`, `snow`, `thunder` (the rules' words). The weather pill answers, fetching first if what it has is old |
+| `weather` | `{}` | `{ condition, temp, place, hours }`: the weather now at the bar's place, `hours` the forecast for the next hours (`[{ at (ms), condition }]`), `days` for the next days (`[{ date, condition, min, max }]`), `condition` one of `clear`, `partly`, `cloudy`, `fog`, `rain`, `sleet`, `snow`, `thunder` (the automations' words). The weather pill answers, fetching first if what it has is old |
 | `leave-by` | `{ to, from }` (geo: URIs; `from` your home), `arrive` (ms), `modes` (`transit`, `walk`, `bike`, `car`) | `[{ mode, leave (ms), duration (s), label }]`: when to leave to be there in time. The map answers every mode from home; departures answers `transit` from your stop, your walk to it counted |
 | `events` | `{ from, to }` (ms) | `[{ title, calendar, start, end, allDay }]` (ms): the events in that time; an all-day one runs from midnight to the midnight after its last day. The calendar answers, reading khal on its own |
 

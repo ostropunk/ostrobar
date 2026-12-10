@@ -7,8 +7,8 @@ import qs.elements
 // Settings for the whole bar, as a pill for any PillBox:
 //   tab   : ⚙
 //   hover : a card with the themes (a row per scheme, a chip per variant, in its own colours) and the
-//           rules switch; click pins it. "All settings →": a big panel with every section (look, bar,
-//           dates, units, pills, apps, rules, wallpaper; Settings.qml for its commands)
+//           automations switch; click pins it. "All settings →": a big panel with every section (look, bar,
+//           dates, units, pills, apps, automations, wallpaper; Settings.qml for its commands)
 // A choice is written into config.json (Config.setValue, setMembers: only that entry), so the file always says what's on, and
 // the bar follows it like after any edit of the file. Sizes go into its "look", over the theme's;
 // while a slider moves, the bar shows it at once (Theme.lookPreview) and the file is written when
@@ -137,7 +137,7 @@ CardPill {
         { key: "units",    label: Language.t("settings.units"),    icon: "temperature", page: unitsPage },
         { key: "pills",    label: Language.t("settings.pills"),    icon: "app",         page: pillsPage },
         { key: "apps",     label: Language.t("settings.apps_in_the_theme"), icon: "star", page: appsPage },
-        { key: "rules",    label: Language.t("settings.rules"),    icon: "clock",       page: rulesPage },
+        { key: "automations", label: Language.t("settings.automations"), icon: "clock",    page: automationsPage },
         { key: "privacy",  label: Language.t("settings.privacy"),  icon: "locked",      page: privacyPage },
         { key: "wallpaper", label: Language.t("settings.wallpaper"), icon: "image",     page: wallpaperPage }
     ]
@@ -621,10 +621,10 @@ CardPill {
     } }
 
     // ───────── the pages of All settings (the first is the card's too) ─────────
-    // Theme: a row per scheme, a chip per variant; the rules switch
+    // Theme: a row per scheme, a chip per variant; the automations switch
     Component {
         id: themePage
-        CardList {      // the themes, then the rules row
+        CardList {      // the themes, then the automations row
             width: parent ? parent.width : 0
             spacing: 0
             CardList {
@@ -731,25 +731,25 @@ CardPill {
                 }
             }
 
-            CardRow {   // only with rules in config.json ("rules"): follow them or not ("rulesAuto")
-                id: rulesRow
-                visible: Rules.available
+            CardRow {   // only with automations in config.json ("automations"): follow them or not ("automationsOn")
+                id: automationsRow
+                visible: Automations.available
                 topPadding: Theme.space(1)
                 leftPadding: Theme.space(1.5)
                 spacing: Theme.space(2)
                 Chip {
-                    id: rulesChip
-                    text: Language.t("settings.by_the_rules")
-                    selected: Rules.on
+                    id: automationsChip
+                    text: Language.t("settings.follow_the_automations")
+                    selected: Automations.on
                     accent: Theme.accent
-                    onClicked: Rules.setOn(!selected)
+                    onClicked: Automations.setOn(!selected)
                 }
                 Label {    // what they say now: wraps under itself when it's long (theme · dnd · night light)
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.verticalCenterOffset: parent.topPadding / 2
-                    width: rulesRow.parent.width - rulesRow.leftPadding - rulesChip.width - rulesRow.spacing - Theme.px(6)
+                    width: automationsRow.parent.width - automationsRow.leftPadding - automationsChip.width - automationsRow.spacing - Theme.px(6)
                     wrapMode: Text.WordWrap
-                    text: Rules.on ? (Rules.status || Language.t("settings.no_rule_now")) : Language.t("settings.off_nothing_changes_by_itself")
+                    text: Automations.on ? (Automations.status || Language.t("settings.no_automation_now")) : Language.t("settings.off_nothing_changes_by_itself")
                 }
             }
         }
@@ -1473,7 +1473,7 @@ CardPill {
                             bottomPadding: Theme.space(1)
                         }
                     }
-                    // its extras: what it gives other pills, the rules and you; opt-in (config.json "extras")
+                    // its extras: what it gives other pills, the automations and you; opt-in (config.json "extras")
                     Repeater {
                         model: Object.keys(pblock.modelData.extras)
                         delegate: Column {
@@ -1923,33 +1923,34 @@ CardPill {
         }
     }
 
-    // Rules: things by themselves, by the clock, the sun, the season and the weather (Rules.qml);
-    // the whole list is written into config.json's "rules" at each change, one rule per line
+    // Automations: things by themselves, by the clock, the sun, the season and the weather
+    // (Automations.qml); the whole list is written into config.json's "automations" at each change,
+    // one per line
     Component {
-        id: rulesPage
+        id: automationsPage
         CardList {
             id: rp
             width: parent ? parent.width : 0
             spacing: Theme.space(2)
-            readonly property var rules: JSON.parse(JSON.stringify(Config.rules))
-            readonly property bool anyNight: rules.some(r => r.nightLight !== undefined && r.nightLight !== false)
+            readonly property var automations: JSON.parse(JSON.stringify(Config.automations))
+            readonly property bool anyNight: automations.some(r => r.nightLight !== undefined && r.nightLight !== false)
             function save(list) {
-                Config.setValue("rules", list.length ? list : null);
-                if (!list.length) Config.setValue("rulesAuto", null);     // no rules: nothing to switch
+                Config.setValue("automations", list.length ? list : null);
+                if (!list.length) Config.setValue("automationsOn", null);     // none: nothing to switch
             }
             function change(i, k, v) {
-                const l = JSON.parse(JSON.stringify(rules));
+                const l = JSON.parse(JSON.stringify(automations));
                 if (v === undefined || v === null || v === "" || Array.isArray(v) && !v.length) delete l[i][k];
                 else l[i][k] = v;
                 save(l);
             }
             function move(i, d) {
-                const l = JSON.parse(JSON.stringify(rules)), j = i + d;
+                const l = JSON.parse(JSON.stringify(automations)), j = i + d;
                 if (j < 0 || j >= l.length) return;
                 [l[i], l[j]] = [l[j], l[i]];
                 save(l);
             }
-            function remove(i) { const l = JSON.parse(JSON.stringify(rules)); l.splice(i, 1); save(l) }
+            function remove(i) { const l = JSON.parse(JSON.stringify(automations)); l.splice(i, 1); save(l) }
             // "from" / "to": the config keeps "sunrise" / "sunset" (any language's config reads the same);
             // the card shows and takes them in the bar's language ("solnedgång-30m"), the English too
             readonly property var sunWords: ({ sunrise: Language.t("settings.sunrise"), sunset: Language.t("settings.sunset") })
@@ -1965,8 +1966,8 @@ CardPill {
                 }
                 return t;
             }
-            function add() { save(JSON.parse(JSON.stringify(rules)).concat([{ from: "sunset", to: "sunrise", variant: "dark" }])) }
-            // a word or a list in a rule → a list
+            function add() { save(JSON.parse(JSON.stringify(automations)).concat([{ from: "sunset", to: "sunrise", variant: "dark" }])) }
+            // a word or a list in an automation → a list
             function listOf(v) { return v === undefined ? [] : [].concat(v) }
             function toggled(v, x) { const l = listOf(v); return l.includes(x) ? l.filter(y => y !== x) : l.concat([x]) }
             function one(l) { return l.length === 1 ? l[0] : l }
@@ -1974,20 +1975,20 @@ CardPill {
             readonly property var weatherWords: ({ clear: Language.t("settings.clear_sky"), partly: Language.t("settings.partly_cloudy"), cloudy: Language.t("settings.cloudy"), fog: Language.t("settings.fog"),
                                                   rain: Language.t("settings.rain"), sleet: Language.t("settings.sleet"), snow: Language.t("settings.snow"), thunder: Language.t("settings.thunder") })
 
-            Note { text: Language.t("settings.each_rule_holds_while_its_time") }
+            Note { text: Language.t("settings.each_automation_holds_while_its") }
             CardRow {
-                visible: rp.rules.length > 0
+                visible: rp.automations.length > 0
                 x: Theme.px(6); spacing: Theme.space(2)
-                Chip { id: rulesOn; text: Language.t("settings.by_the_rules"); selected: Rules.on; accent: Theme.accent; onClicked: Rules.setOn(!selected) }
+                Chip { id: automationsOn; text: Language.t("settings.follow_the_automations"); selected: Automations.on; accent: Theme.accent; onClicked: Automations.setOn(!selected) }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: rp.width - rulesOn.width - Theme.px(30); wrapMode: Text.WordWrap
-                    text: Rules.on ? (Rules.status || Language.t("settings.no_rule_now")) : Language.t("settings.off_nothing_changes_by_itself")
+                    width: rp.width - automationsOn.width - Theme.px(30); wrapMode: Text.WordWrap
+                    text: Automations.on ? (Automations.status || Language.t("settings.no_automation_now")) : Language.t("settings.off_nothing_changes_by_itself")
                     color: Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fs("small")
                 }
             }
             Repeater {
-                model: rp.rules
+                model: rp.automations
                 delegate: Rectangle {
                     id: card
                     required property var modelData
@@ -2004,18 +2005,18 @@ CardPill {
                             width: parent.width; height: Theme.px(22)
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: Language.t("settings.rule", { index: card.index + 1 })
+                                text: Language.t("settings.automation", { index: card.index + 1 })
                                 color: Theme.accent; font.family: Theme.font; font.pixelSize: Theme.fs("body"); font.bold: true
                             }
                             CardRow {
                                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                                 spacing: Theme.space(3)
                                 Repeater {
-                                    // signs on screen; a screen reader says what each does, to which rule
-                                    model: [["↑", -1, "settings.move_rule_up"], ["↓", 1, "settings.move_rule_down"], ["✕", 0, "settings.remove_rule"]]
+                                    // signs on screen; a screen reader says what each does, to which automation
+                                    model: [["↑", -1, "settings.move_automation_up"], ["↓", 1, "settings.move_automation_down"], ["✕", 0, "settings.remove_automation"]]
                                     Chip {
                                         required property var modelData
-                                        visible: modelData[1] === 0 || (card.index + modelData[1] >= 0 && card.index + modelData[1] < rp.rules.length)
+                                        visible: modelData[1] === 0 || (card.index + modelData[1] >= 0 && card.index + modelData[1] < rp.automations.length)
                                         text: modelData[0]
                                         accessibleName: Language.t(modelData[2], { index: card.index + 1 })
                                         toggles: false
@@ -2043,7 +2044,7 @@ CardPill {
                             width: parent.width; spacing: Theme.space(1)
                             Item { width: Theme.px(70); height: Theme.px(22) }
                             Repeater {
-                                model: Rules.seasons
+                                model: Automations.seasons
                                 Chip {
                                     required property string modelData
                                     text: rp.seasonWords[modelData] ?? modelData
@@ -2057,7 +2058,7 @@ CardPill {
                             width: parent.width; spacing: Theme.space(1)
                             Item { width: Theme.px(70); height: Theme.px(22) }
                             Repeater {
-                                model: Rules.weathers
+                                model: Automations.weathers
                                 Chip {
                                     required property string modelData
                                     text: rp.weatherWords[modelData] ?? modelData
@@ -2103,9 +2104,9 @@ CardPill {
                     }
                 }
             }
-            Chip { toggles: false; x: Theme.px(6); text: "+ " + Language.t("settings.add_a_rule"); accent: Theme.accent; onClicked: rp.add() }
+            Chip { toggles: false; x: Theme.px(6); text: "+ " + Language.t("settings.add_an_automation"); accent: Theme.accent; onClicked: rp.add() }
             Gap { visible: rp.anyNight }
-            // the night light's exceptions: only with a rule that warms the screen
+            // the night light's exceptions: only with an automation that warms the screen
             CardList {
                 visible: rp.anyNight
                 width: rp.width; spacing: Theme.space(1.5)

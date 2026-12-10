@@ -99,9 +99,9 @@ The themes' fonts.
 | Hurmit Nerd Font | `otf-hermit-nerd` |
 | Hurmit Nerd Font Mono | `otf-hermit-nerd` |
 
-## Rules
+## Automations
 
-What a rule's setting needs, when a rule uses it.
+What an automation's setting needs, when an automation uses it.
 
 | Setting | Packages |
 |---|---|

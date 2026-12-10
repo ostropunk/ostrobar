@@ -4,6 +4,11 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Rules are now automations**: config.json `"automations"` and `"automationsOn"`, ⚙ All settings →
+  Automations, `ipc call automations now | pause`, `ipc call settings section automations`,
+  docs/how-to/automations.md. The old names (`"rules"`, `"rulesAuto"`, `"themeRules"`, `"themeAuto"`,
+  `ipc call rules …`) aren't read any more: rename the key in your config.json if you have one
+  (⚙ shows it as an unknown setting until then).
 - **⚙ Rules and Wallpaper buttons by keyboard and screen reader**: a rule's ↑, ↓ and ✕ were signs
   only the pointer reached, and the wallpaper's ✕ was read out as "✕". They are buttons now that Tab
   reaches, and say what they do: "Move rule 2 up", "Remove the picture for dark themes".

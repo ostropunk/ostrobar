@@ -158,8 +158,8 @@
         "starts_at": "Beginnt {time}",
         "ends_at": "Endet {time}",
         "config.about": "das Datum; Hover: der Monat, Klick: Kalender und Agenda (khal).",
-        "config.gives": "Hierher geschickte Termine (Senden an → Kalender) kommen in deinen Kalender, und die Regeln können während deiner Termine gelten.",
-        "config.extra.calendar.add": "Termine aus anderen Pillen können in deinen Kalender (Senden an → Kalender), und die Regeln können deinen Terminen folgen."
+        "config.gives": "Hierher geschickte Termine (Senden an → Kalender) kommen in deinen Kalender, und die Automatisierungen können während deiner Termine gelten.",
+        "config.extra.calendar.add": "Termine aus anderen Pillen können in deinen Kalender (Senden an → Kalender), und die Automatisierungen können deinen Terminen folgen."
     },
     "from": {
         "a_calendar_folder_khal_and_the": "e3ffc291",
@@ -316,7 +316,7 @@
         "your_nextcloud_s_address": "e63ab831",
         "your_user_name_often_your_email": "206d12a9",
         "config.about": "4edafb39",
-        "config.gives": "0a60fa70",
-        "config.extra.calendar.add": "1b36aba9"
+        "config.gives": "6ab11971",
+        "config.extra.calendar.add": "d3bfec52"
     }
 }

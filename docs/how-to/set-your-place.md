@@ -1,6 +1,6 @@
 # Set your place and the weather service
 
-The weather and the rules' sunrise and sunset use the bar's place (Stockholm by default).
+The weather and the automations' sunrise and sunset use the bar's place (Stockholm by default).
 
 1. Run the weather set-up (the install helper does this when you choose the weather pill):
    ```sh

@@ -6,7 +6,7 @@
         "keyboard": "Tastatură",
         "config.about": "luminozitatea ecranului și lumina tastaturii, apar doar unde există (un laptop).",
         "config.gives": "Luminozitatea ecranului cu o tastă, nivelul arătat pe ecran.",
-        "config.extra.brightness.screen": "Regulile pot reduce sau mări luminozitatea ecranului."
+        "config.extra.brightness.screen": "Automatizările pot reduce sau mări luminozitatea ecranului."
     },
     "from": {
         "brightness": "86a985df",
@@ -14,6 +14,6 @@
         "keyboard": "721156df",
         "config.about": "7c8903e3",
         "config.gives": "5312d070",
-        "config.extra.brightness.screen": "6d32243a"
+        "config.extra.brightness.screen": "cb0da080"
     }
 }

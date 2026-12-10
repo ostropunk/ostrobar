@@ -285,9 +285,9 @@ Singleton {
             receive: parcel => root.schemeFrom(parcel) ? "" : null,
             withdraw: id => root.schemeBack(id) });
     }
-    // ── the rules' "set": { "map-scheme": "dark" }: light or dark while the rule's time lasts, then back to
+    // ── the automations' "set": { "map-scheme": "dark" }: light or dark while the automation's time lasts, then back to
     // what it was. Kept in a ledger (id → { before, now }): the scheme is only kept while the bar runs,
-    // so after a restart the rule's comes back from there ──
+    // so after a restart the automation's comes back from there ──
     readonly property var schemeLedger: Share.ledger("atlas-share.json")
     function schemeFrom(parcel) {
         if (!["auto", "light", "dark"].includes(parcel.data)) return false;

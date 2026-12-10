@@ -9,7 +9,7 @@ import qs.elements
 Singleton {
     id: root
 
-    // where: the bar's place (elements/Location.qml), which the theme rules use too
+    // where: the bar's place (elements/Location.qml), which the automations use too
     readonly property string place: Location.name
 
     property var now: null
@@ -72,7 +72,7 @@ Singleton {
     onSeenChanged: if (seen && Date.now() - fetched > maxAge) refreshLater.restart()
     Component.onCompleted: {
         if (seen) refreshLater.restart();
-        // ── what it gives the bar and other pills (Share: the rules by the weather) ──
+        // ── what it gives the bar and other pills (Share: the automations by the weather) ──
         Share.accept("weather.now", { types: [], label: () => Language.t("weather.weather"), icon: "weatherPartlyCloudy",
             answers: { "weather": (q, reply) => root.whenFresh(() => reply(root.now ? { condition: root.condition(root.now.symbol), temp: root.now.temp ?? null,
                                                                                        place: root.place,
@@ -100,7 +100,7 @@ Singleton {
     }
 
     // the weather now as one word: clear, partly, cloudy, fog, rain, sleet, snow, thunder ("" unknown)
-    // (the "weather" question's condition: the rules' words)
+    // (the "weather" question's condition: the automations' words)
     function condition(sym) {
         if (sym === 1 || sym === 2) return "clear";
         if (sym === 3 || sym === 4) return "partly";

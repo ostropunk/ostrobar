@@ -18,7 +18,7 @@ Providers (--provider):
   fmi         FMI, Finland: Scandinavia, Finland and the Baltics
 
 Whatever the provider, the bar gets the same thing: SMHI's field names and SMHI's weather symbols
-(Wsymb2 1–27; each provider's codes are translated here), so the card's icons and the rules' weather
+(Wsymb2 1–27; each provider's codes are translated here), so the card's icons and the automations' weather
 words work with any of them. Times are epoch ms. Cached 10 minutes per provider and place in
 ~/.cache/ostrobar/; when the service can't be reached the cached forecast is used ("stale": true).
 """

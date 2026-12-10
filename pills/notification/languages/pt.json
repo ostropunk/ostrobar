@@ -28,7 +28,7 @@
         "the_notifications_kept_in_the_bell": "as notificações guardadas no cartão do sino (o seu histórico)",
         "config.about": "o daemon de notificações: o sino, o histórico e os popups.",
         "config.gives": "As notificações aparecem no canto do ecrã (ou cada fluxo no seu lugar); Não incomodar silencia-as. A lista das anteriores precisa do sino.",
-        "config.extra.notification.dnd": "As regras podem ligar e desligar o Não incomodar."
+        "config.extra.notification.dnd": "As automações podem ligar e desligar o Não incomodar."
     },
     "from": {
         "notification_from": "139f79d7",
@@ -49,6 +49,6 @@
         "the_notifications_kept_in_the_bell": "0402adc6",
         "config.about": "4b384cc0",
         "config.gives": "24464e34",
-        "config.extra.notification.dnd": "6a9e3d1f"
+        "config.extra.notification.dnd": "2ad9c62f"
     }
 }

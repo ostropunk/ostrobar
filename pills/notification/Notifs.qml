@@ -190,7 +190,7 @@ Singleton {
     }
     Component.onCompleted: {
         restoreHistory();
-        // do not disturb from whoever sends it (the rules, by the clock: elements/Rules.qml)
+        // do not disturb from whoever sends it (the automations, by the clock: elements/Automations.qml)
         Share.accept("notification.dnd", { types: ["do-not-disturb"], label: () => Language.t("notification.notifications"), icon: "bell",
             receive: p => {
                 if (p.data !== "on" && p.data !== "off") return null;

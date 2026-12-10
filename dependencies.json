@@ -46,8 +46,8 @@
         "Hurmit Nerd Font Mono": ["otf-hermit-nerd"]
     },
 
-    // config.json's "rules": what a setting needs when a rule uses it
-    "rules": {
+    // config.json's "automations": what a setting needs when an automation uses it
+    "automations": {
         "nightLight": ["hyprsunset"],
         "wallpaper": ["hyprpaper"]
     },

@@ -158,8 +158,8 @@
         "starts_at": "Hefst {time}",
         "ends_at": "Lýkur {time}",
         "config.about": "dagsetningin; bendill yfir: mánuðurinn, smellur: dagatal og dagskrá (khal).",
-        "config.gives": "Atburðir sendir hingað (Senda til → Dagatal) fara í dagatalið þitt, og reglurnar geta gilt á meðan viðburðir þínir standa.",
-        "config.extra.calendar.add": "Viðburðir frá öðrum pillum geta farið í dagatalið þitt (Senda til → Dagatal), og reglurnar geta fylgt viðburðunum þínum."
+        "config.gives": "Atburðir sendir hingað (Senda til → Dagatal) fara í dagatalið þitt, og sjálfvirku aðgerðirnar geta gilt á meðan viðburðir þínir standa.",
+        "config.extra.calendar.add": "Viðburðir frá öðrum pillum geta farið í dagatalið þitt (Senda til → Dagatal), og sjálfvirku aðgerðirnar geta fylgt viðburðunum þínum."
     },
     "from": {
         "a_calendar_folder_khal_and_the": "e3ffc291",
@@ -316,7 +316,7 @@
         "your_nextcloud_s_address": "e63ab831",
         "your_user_name_often_your_email": "206d12a9",
         "config.about": "4edafb39",
-        "config.gives": "0a60fa70",
-        "config.extra.calendar.add": "1b36aba9"
+        "config.gives": "6ab11971",
+        "config.extra.calendar.add": "d3bfec52"
     }
 }

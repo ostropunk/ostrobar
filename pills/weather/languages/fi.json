@@ -93,8 +93,8 @@
         "compass_spoken.w": "lännestä",
         "compass_spoken.nw": "luoteesta",
         "config.about": "ennuste palvelusta, joka ei tarvitse tiliä eikä avainta (scripts/weather.py).",
-        "config.gives": "Sää sääntöjä varten (sääntö sateella tai lumella), haettu vain kun ne kysyvät.",
-        "config.extra.weather.now": "Säännöt voivat seurata säätä ja ennustetta, ja kalenteri näyttää jokaisen päivän sään."
+        "config.gives": "Sää automaatioita varten (automaatio sateella tai lumella), haettu vain kun ne kysyvät.",
+        "config.extra.weather.now": "Automaatiot voivat seurata säätä ja ennustetta, ja kalenteri näyttää jokaisen päivän sään."
     },
     "from": {
         "a_contact_enter_none_the_bar": "aee0b716",
@@ -183,7 +183,7 @@
         "your_place_in_the_keyring": "7b2d6fd7",
         "your_place_now": "0d42c301",
         "config.about": "c464f7e2",
-        "config.gives": "65b4dafe",
-        "config.extra.weather.now": "c7e8cba9"
+        "config.gives": "42fe45fa",
+        "config.extra.weather.now": "e87654cc"
     }
 }

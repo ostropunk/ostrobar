@@ -65,7 +65,7 @@
         "config.gives": "Når du må gå for å rekke en hendelse til fots, på sykkel eller med bil.",
         "config.extra.atlas.show": "Steder fra andre piller åpnes på kartet (Send til → Kart), og kalenderen får vite når du må dra hjemmefra til en hendelse.",
         "config.extra.atlas.route": "Reiser planlagt i avganger kan tegnes på kartet.",
-        "config.extra.atlas.scheme": "Reglene kan gjøre kartet lyst eller mørkt."
+        "config.extra.atlas.scheme": "Automatiseringene kan gjøre kartet lyst eller mørkt."
     },
     "from": {
         "add_it": "afd53dbe",
@@ -132,6 +132,6 @@
         "config.gives": "e83eb9b4",
         "config.extra.atlas.show": "3ca90057",
         "config.extra.atlas.route": "19e2fadd",
-        "config.extra.atlas.scheme": "9e41cc1f"
+        "config.extra.atlas.scheme": "1c70394b"
     }
 }

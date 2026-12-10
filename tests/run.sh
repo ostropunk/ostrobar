@@ -37,7 +37,7 @@ quick() {
         check python3 "tests/${t}_test.py"
     done
     if command -v node >/dev/null; then
-        for t in alarm ringer lockkeys calendarasks cardnav clipsecret configqml share shareids rules_conditions notifstreams mailcompose; do check node "tests/${t}_test.js"; done
+        for t in alarm ringer lockkeys calendarasks cardnav clipsecret configqml share shareids automations_conditions notifstreams mailcompose; do check node "tests/${t}_test.js"; done
     else
         echo 'skip  node tests (node not installed)'
     fi
@@ -78,7 +78,7 @@ vm() {
     check bash tests/depfetch_test.sh
     check bash tests/depbell_test.sh
     check bash tests/mailretry_test.sh
-    check bash tests/rulesnow_test.sh
+    check bash tests/automationsnow_test.sh
     check bash tests/clipempty_test.sh
     check bash tests/dndipc_test.sh
 }

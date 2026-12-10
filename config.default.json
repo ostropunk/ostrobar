@@ -16,7 +16,7 @@
     // chosen in the ⚙ settings card. `ipc call lang set …` switches for now, like the theme.
     "language": "en",
 
-    // where the bar is: the weather pill's forecast and the rules' sunrise and sunset. The weather
+    // where the bar is: the weather pill's forecast and the automations' sunrise and sunset. The weather
     // pill's setup (pills/weather/scripts/setup.py) finds a place by name; `ipc call location set …` too.
     // Yours is kept in the keyring (it says "keyring" here then); without a keyring, here as text.
     "location": { "name": "Stockholm", "lat": 59.33, "lon": 18.07 },
@@ -129,7 +129,7 @@
         "cursor": false
     },
 
-    // The wallpaper per theme (hyprpaper; themeApps "wallpaper"). A rule's "wallpaper" (above) first,
+    // The wallpaper per theme (hyprpaper; themeApps "wallpaper"). An automation's "wallpaper" (below) first,
     // then "pictures": your own, as they are: a theme ("everforest/dark"), a scheme ("everforest"),
     // "light" / "dark", or "default" → a file, or a folder (one of its pictures per theme);
     // none that fits: a gradient in the theme's colours (made into ~/.cache/ostrobar/wallpapers).
@@ -138,42 +138,43 @@
         "pictures": {}
     },
 
-    // Things by themselves: rules by the clock or the sun. Examples, off: remove the // in front of
-    // one set to use it. "from" / "to" are "HH:MM", "sunrise" or "sunset" (at the bar's place), with
-    // an offset if you like ("sunset-30m", "sunrise+1h"). A rule sets any of:
+    // Automations: things by themselves, by the clock or the sun. Examples, off: remove the // in front
+    // of one set to use it. "from" / "to" are "HH:MM", "sunrise" or "sunset" (at the bar's place), with
+    // an offset if you like ("sunset-00:30", "sunrise+01:00"). An automation sets any of:
     //   "variant": the current scheme's "light" / "dark" (the one last used), or "theme": a whole theme
     //   "dnd": true    do not disturb (off again when the time ends)
     //   "nightLight":  a warmer screen in kelvin, 3500 (true = 4000; hyprsunset; normal again at the end)
-    //   "wallpaper":   a picture or a folder, over the theme's own (below) while the rule holds
+    //   "wallpaper":   a picture or a folder, over the theme's own (above) while the automation holds
     //   "set": { "brightness": 30, "map-scheme": "dark" }   the screen's brightness, the map light or dark
     //                  (to whichever pill takes it; back to what it was at the end)
-    // Besides "from" / "to" a rule can ask for a "season" ("spring" … "winter") and the "weather"
+    // Besides "from" / "to" an automation can ask for a "season" ("spring" … "winter") and the "weather"
     // ("clear", "partly", "cloudy", "fog", "rain", "sleet", "snow", "thunder"; from the weather pill),
     // a word or a list, a "forecast" (the same words, now or within the next "within" hours, default 3),
     // and an "event": true while an event is on in your calendar, or words found in
     // its title or naming its calendar ("meeting"); without "from" / "to" it holds while they do.
-    // Each of them takes the first rule that sets it and whose time it is. A change by hand (the ⚙
-    // card, the bell, ipc, a keybind) holds until the next start or end. With rules here, the ⚙ card
-    // gets a switch for them (it writes "rulesAuto": true / false).
-    // By hand (a keybind): `ipc call rules pause` toggles the night light's pause until its rule's time ends.
-    // Without rules: `ipc call theme light | dark | toggle` (a keybind, a script) does the same by hand.
+    // Each of them takes the first automation that sets it and whose time it is. A change by hand (the
+    // ⚙ card, the bell, ipc, a keybind) holds until the next start or end. With automations here, the
+    // ⚙ card gets a switch for them (it writes "automationsOn": true / false).
+    // By hand (a keybind): `ipc call automations pause` toggles the night light's pause until its
+    // automation's time ends. Without automations: `ipc call theme light | dark | toggle` (a keybind, a
+    // script) does the same by hand.
     //
     // light by day, dark by night (the scheme stays), a warm screen after sunset, quiet at night:
-    // "rules": [
+    // "automations": [
     //     { "from": "sunrise", "to": "sunset", "variant": "light" },
     //     { "from": "sunset", "to": "sunrise", "variant": "dark", "nightLight": 3500 },
     //     { "from": "23:00", "to": "07:00", "dnd": true }
     // ],
     //
     // wallpapers by the weather, the time and the season (the first that holds):
-    // "rules": [
+    // "automations": [
     //     { "weather": ["snow", "sleet"], "wallpaper": "~/Pictures/wallpapers/snow/" },
     //     { "from": "sunset", "to": "sunrise", "wallpaper": "~/Pictures/wallpapers/night/" },
     //     { "season": "winter", "wallpaper": "~/Pictures/wallpapers/winter/" }
     // ],
     //
     // by the clock, with a theme of its own late at night:
-    // "rules": [
+    // "automations": [
     //     { "from": "22:30", "to": "06:00", "theme": "nord/dark", "nightLight": 3000 },
     //     { "from": "07:00", "to": "18:00", "variant": "light" },
     //     { "from": "18:00", "to": "07:00", "variant": "dark" }
@@ -247,15 +248,15 @@
         ]
     },
 
-    // Pills added as background services only, not on the bar: what they give other pills, the rules
-    // and you (the clock's alarms for "Send to", the weather for the rules, when to leave for an
+    // Pills added as background services only, not on the bar: what they give other pills, the
+    // automations and you (the clock's alarms for "Send to", the weather for the automations, when to leave for an
     // event), with no pill shown. Written like a row: "weather", or { "weather": { "provider": "metno" } }
     // with its settings. Also in ⚙ All settings → Pills ("Background services", "Add only background
     // services"). A pill on the bar gives them anyway. Which pills have any: docs/reference/config.md.
     "services": [],
 
-    // Extras: what pills give each other, the rules and you (the weather for the rules and the calendar,
-    // an alarm for an event, the map light or dark by the rules, …). Opt-in: each is on only when it's
+    // Extras: what pills give each other, the automations and you (the weather for the automations and
+    // the calendar, an alarm for an event, the map light or dark by the automations, …). Opt-in: each is on only when it's
     // true here, { "weather.now": true, "clock.alarm": true }; off, it's as if its pill weren't there.
     // ⚙ All settings → Pills shows each pill's with a switch; the installer asks. The list, in words:
     // docs/reference/extras.md, or `ostrobar share catalog`.

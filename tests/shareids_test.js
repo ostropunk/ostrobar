@@ -160,7 +160,7 @@ onBar.push("atlas", "departures");
     };
     offList.push("weather.now", "atlas.scheme");
     check("extras: not a target", S.targets("map-scheme").length === 0, S.targets("map-scheme"));
-    check("extras: nothing sent to it", S.send({ type: "map-scheme", data: "dark", from: "rules", key: "x" }, "atlas.scheme") === null);
+    check("extras: nothing sent to it", S.send({ type: "map-scheme", data: "dark", from: "automations", key: "x" }, "atlas.scheme") === null);
     const q = S.ask("weather", { off: 1 }); S.run();
     check("extras: not asked", asks.length === 0 && S.answers(q).length === 0, asks);
     offList.length = 0;
@@ -208,7 +208,7 @@ for (const [d, f, text] of files) {
         if (ids[id] === d) continue;
         if (code.includes(`"${id}"`)) check(`pills/${d}/${f}: names ${ids[id]}'s receiver "${id}" (send to whoever takes the type, or ask)`, false);
     }
-    // (a parcel's or a SendTo's from; one with a `to:` beside it is a time span, the rules' { from: "sunset", to: … })
+    // (a parcel's or a SendTo's from; one with a `to:` beside it is a time span, the automations' { from: "sunset", to: … })
     for (const line of code.split("\n").filter(l => !/\bto:/.test(l)))
         for (const m of line.matchAll(/\bfrom:\s*"([^"]+)"/g)) if (m[1] !== d) check(`pills/${d}/${f}: sends as "${m[1]}" (a pill's from is its own name)`, false);
     if (/\bHooks\./.test(code)) check(`pills/${d}/${f}: uses hooks (gone: the bar and pills reach pills through Share)`, false);
@@ -264,8 +264,8 @@ check("pills: the receivers found", Object.keys(ids).length >= 6, Object.keys(id
         check(`extras.md lists the question ${q}`, new RegExp("^\\| `" + q + "` \\|", "m").test(doc));
 }
 
-// 5. what a rule's "set" sends: each type a pill takes, and takes back (the rules withdraw it when the
-// rule's time ends: without a withdraw it would stay set)
+// 5. what an automation's "set" sends: each type a pill takes, and takes back (the automations withdraw
+// it when its time ends: without a withdraw it would stay set)
 const formatsText = src.slice(src.indexOf("readonly property var formats"), src.indexOf("readonly property var settable"));
 const settable = [...formatsText.matchAll(/^\s*"([^"]+)":\s*\{[^\n]*\bsettable:\s*true/gm)].map(m => m[1]);
 check("settable: brightness and map-scheme", settable.includes("brightness") && settable.includes("map-scheme"), settable);

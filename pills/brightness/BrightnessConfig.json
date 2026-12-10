@@ -2,10 +2,10 @@
 // (a laptop). What it needs besides Quickshell, and its settings with their defaults. Change a
 // setting in config.json, not here: { "brightness": { "osd": false } }.
 {
-    // what it gives other pills, the rules and you, each turned on in config.json "extras":
+    // what it gives other pills, the automations and you, each turned on in config.json "extras":
     // { "brightness.screen": true } (opt-in; ⚙ and the installer ask)
     "extras": {
-        "brightness.screen": "The rules can dim or brighten the screen."
+        "brightness.screen": "The automations can dim or brighten the screen."
     },
     // what it gives without the pill on the bar, kept for its services (config.json "services")
     "service": { "backends": ["Brightness"], "gives": "The screen's brightness by key, its level shown on the screen." },

@@ -65,7 +65,7 @@
         "config.gives": "Când să pleci ca să ajungi la timp la un eveniment pe jos, cu bicicleta sau cu mașina.",
         "config.extra.atlas.show": "Locurile din alte pastile se deschid pe hartă (Trimite la → Hartă), iar calendarul află când să pleci de acasă la un eveniment.",
         "config.extra.atlas.route": "Călătoriile planificate în plecări pot fi desenate pe hartă.",
-        "config.extra.atlas.scheme": "Regulile pot face harta luminoasă sau întunecată."
+        "config.extra.atlas.scheme": "Automatizările pot face harta luminoasă sau întunecată."
     },
     "from": {
         "add_it": "afd53dbe",
@@ -132,6 +132,6 @@
         "config.gives": "e83eb9b4",
         "config.extra.atlas.show": "3ca90057",
         "config.extra.atlas.route": "19e2fadd",
-        "config.extra.atlas.scheme": "9e41cc1f"
+        "config.extra.atlas.scheme": "1c70394b"
     }
 }

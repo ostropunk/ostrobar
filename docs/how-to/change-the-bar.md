@@ -30,7 +30,7 @@ had before is never offered). A full checkout keeps every folder.
 ## Keep a pill's services without the pill
 
 Some pills do things for the rest of the bar: the clock's alarms take events, the weather answers the
-rules, the map and departures say when to leave for an event. To keep that without the pill on the bar:
+automations, the map and departures say when to leave for an event. To keep that without the pill on the bar:
 
 - ⚙ All settings → Pills: on a pill on the bar, **Background services** → **kept without it**. Then
   take the pill off the bar; its services go on.

@@ -32,7 +32,7 @@ Singleton {
             property string theme: "everforest/dark"
             property string fromConfig: ""      // config.json's "theme" when it was last followed
             property var lastVariants: ({})         // scheme → { dark, light }: the variant last on (light/dark switch)
-            property string ruleStamp: ""           // the theme rule whose time it last was (ThemeRules.qml)
+            property string automationStamp: ""     // the theme automation whose time it last was (Automations.qml)
         }
     }
     readonly property string name: cfg.theme
@@ -67,7 +67,7 @@ Singleton {
         cfg.theme = `${name}/${same.includes(last) ? last : (same[0] ?? variants[0].variant)}`;
         return cfg.theme;
     }
-    property alias ruleStamp: cfg.ruleStamp
+    property alias automationStamp: cfg.automationStamp
 
     // ── light and dark within a scheme: its variants (Catalog.qml lists them) and which are light ──
     readonly property string scheme: name.split("/")[0]
@@ -257,9 +257,9 @@ Singleton {
     // theme's colours and reloads them: at start and whenever the theme changes (a switch, an edit
     // of its file). An app whose colours come out the same is left alone. docs/developing.md, "The apps in the theme".
     onThemeChanged: applyLater.restart()
-    // a wallpaper the rules (Rules.qml) choose now, over the theme's own; "" = none
-    property string ruleWallpaper: ""
-    onRuleWallpaperChanged: applyLater.restart()
+    // a wallpaper the automations (Automations.qml) choose now, over the theme's own; "" = none
+    property string automationWallpaper: ""
+    onAutomationWallpaperChanged: applyLater.restart()
     // config.json "cursorColor": the cursor's body (themeApps "cursor", theming/apply.py)
     readonly property string cursorColor: Config.data.cursorColor ?? "accent"
     // config.json "cursorOutline": its outline, the same kinds (the text colour unless set)
@@ -291,7 +291,7 @@ Singleton {
             applier.command = ["python3", Quickshell.shellPath("theming/apply.py"),
                                JSON.stringify({ theme: root.name, light: root.light, colors, desktop,
                                                barFont: root.font, apps: Config.themeApps, wallpaperConf: Config.wallpaper,
-                                               wallpaperRule: root.ruleWallpaper, lang: Language.lang, loginScreen: Config.data.loginScreen ?? {}, cursorColor: root.cursorColor, cursorOutline: root.cursorOutline,
+                                               wallpaperAutomation: root.automationWallpaper, lang: Language.lang, loginScreen: Config.data.loginScreen ?? {}, cursorColor: root.cursorColor, cursorOutline: root.cursorOutline,
                                                look: { radius: root.radius, cardRadius: root.cardRadius, opacity: root.opacity } })];
             applier.running = true;
         }
