@@ -41,7 +41,7 @@ Singleton {
     property string userText: ""    // its text as last read or written (a write of its own isn't read back)
 
     // ── the load check: what's wrong with the config now ──
-    // Each problem: { text, args, file, line } (text in English, through L.t when shown; line 0: none).
+    // Each problem: { text, vars, file, line } (text a key, said by problemText when shown; line 0: none).
     // Shown by the ⚠ box the bar adds at the start of its right row (pills/configCheck) and in one
     // notification whenever the set changes.
     property var fileProblems: []   // from reading the files (apply)
@@ -49,31 +49,30 @@ Singleton {
     readonly property var valueProblems: {
         const out = [];
         if (Catalog.ready && theme && !Catalog.themes.includes(theme))
-            out.push(problem("There's no theme \"%1\" (themes/): the bar keeps its colours as they were", [theme], userPath, lineOfKey("theme")));
+            out.push(problem("bar.problem.no_theme", { theme: theme }, userPath, lineOfKey("theme")));
         // something left out of captures, and no plugin: Hyprland paints it black (Captures.qml)
         if (Captures.leavesOut && Captures.plugin !== "" && Captures.plugin !== "loaded")
-            out.push(problem("Captures leave the bar or its notifications out, but without the capture plugin Hyprland paints them black: %1 installs it",
-                             ["./install.sh --capture"], userPath, lineOfKey("captures")));
+            out.push(problem("bar.problem.captures_need_plugin", { command: "./install.sh --capture" }, userPath, lineOfKey("captures")));
         if (Catalog.languages.length && language && !Catalog.languages.includes(language))
-            out.push(problem("There's no language \"%1\" (languages/): English is shown", [language], userPath, lineOfKey("language")));
+            out.push(problem("bar.problem.no_language", { language: language }, userPath, lineOfKey("language")));
         return out;
     }
     readonly property var problems: {
         const names = namesIn([data.bar, data.monitors, modeBars, data.services]);
-        const own = Pillset.problems.map(p => problem(p.text, p.args, p.file, 0));       // your own pills
+        const own = Pillset.problems.map(p => problem(p.text, p.vars, p.file, 0));       // your own pills
         const pills = pillReports.filter(r => names.has(r.type)).map(r => {
             const file = r.line ? userPath : defaultFile.path;
-            if (!r.missing) return problem("The pill \"%1\" couldn't be made: %2", [r.type, r.error], file, r.line);
+            if (!r.missing) return problem("bar.problem.pill_not_made", { pill: r.type, error: r.error }, file, r.line);
             const renamed = Pillset.renamedTo(r.type);
-            if (renamed) return problem("The pill \"%1\" is called \"%2\" now: change its name in your config", [r.type, renamed], file, r.line);
+            if (renamed) return problem("bar.problem.pill_renamed", { pill: r.type, name: renamed }, file, r.line);
             return Pillset.known(r.type)
-                ? problem("The pill \"%1\" isn't downloaded in this install: left out", [r.type], file, r.line)
-                : problem("There's no pill \"%1\" (no folder pills/%1): left out", [r.type], file, r.line);
+                ? problem("bar.problem.pill_not_downloaded", { pill: r.type }, file, r.line)
+                : problem("bar.problem.no_pill", { pill: r.type }, file, r.line);
         });
         // a pill in "services" that has none to keep (no "service" in its <Name>Config.json)
         const at = Math.max(0, topLevelValue(userText, "services").start);
         const idle = services.filter(p => !pillReports.some(r => r.type === p.type) && pillFiles[p.type]?.text() && !pillService(p.type))
-            .map(p => problem("The pill \"%1\" has no background services (\"services\"): left out", [p.type], userPath,
+            .map(p => problem("bar.problem.pill_no_services", { pill: p.type }, userPath,
                               "services" in own ? lineOf(userText, userText.indexOf(`"${p.type}"`, at)) : 0));
         return fileProblems.concat(valueProblems, own, pills, idle);
     }
@@ -84,7 +83,14 @@ Singleton {
         : ownFrom === "yours" ? L.t("bar.the_bar_uses_your_config_over")
         : ownFrom === "last good" ? L.t("bar.the_bar_runs_on_the_last")
         : L.t("bar.the_bar_runs_on_its_defaults")
-    function problem(text, args, file, line) { return { text: text, args: args, file: file, line: line } }
+    // a problem: its text's key, the values for it ({ name: "x" }; a value { key: "bar.kind.list" } is
+    // a word, said in the language when shown), the file and line (0: none)
+    function problem(key, vars, file, line) { return { text: key, vars: vars, file: file, line: line } }
+    function problemText(p) {
+        const vars = {};
+        for (const k of Object.keys(p.vars ?? {})) vars[k] = p.vars[k]?.key ? L.t(p.vars[k].key) : p.vars[k];
+        return L.t(p.text, vars);
+    }
     function lineOf(src, at) { return at >= 0 ? src.slice(0, at).split("\n").length : 0 }
     function lineOfKey(key) { return key in own ? lineOf(userText, topLevelValue(userText, key).start) : 0 }
     // a pill that couldn't be made (no folder, or its QML has an error)
@@ -163,7 +169,7 @@ Singleton {
     IpcHandler {
         target: "config"
         function problems(): string {
-            return root.problems.map(p => L.t(p.text, ...p.args.map(a => L.t(String(a)))) + (p.line ? ` (${p.file}:${p.line})` : ` (${p.file})`)).join("\n") || "none";
+            return root.problems.map(p => root.problemText(p) + (p.line ? ` (${p.file}:${p.line})` : ` (${p.file})`)).join("\n") || "none";
         }
         function open(): void { root.openConfig() }
         function restore(): string { return root.restore() }
@@ -178,7 +184,7 @@ Singleton {
         interval: 1500      // a start or a save reads the files a few times: once they've settled
         onTriggered: {
             // the line, unless the text already says it (a file that can't be read)
-            const show = p => L.t(p.text, ...p.args.map(a => L.t(String(a)))) + (p.line && !p.lineInText ? " · " + L.t("bar.line", { line: p.line }) : "");
+            const show = p => root.problemText(p) + (p.line && !p.lineInText ? " · " + L.t("bar.line", { line: p.line }) : "");
             const key = JSON.stringify(root.problems.map(show));
             if (!root.problems.length) { root.notified = ""; return }
             if (key === root.notified) return;
@@ -246,10 +252,10 @@ Singleton {
         let broken = false;
         const d = read(defaultFile.text() || "{}");
         if (d.error && defaultFile.retry()) return;     // caught halfway through a change: again in a moment
-        if (d.error) found.push(problem("The bar's defaults can't be read (line %1): the bar's own file is damaged", [d.error.line], defaultFile.path, d.error.line));
+        if (d.error) found.push(problem("bar.problem.defaults_damaged", { line: d.error.line }, defaultFile.path, d.error.line));
         else defaults = d.value;
         const both = xdgFile.text().trim() && folderFile.text().trim();
-        if (both) found.push(problem("Two config files: %1 is used, %2 is ignored", [xdgFile.path, folderFile.path], folderFile.path, 0));
+        if (both) found.push(problem("bar.problem.two_configs", { used: xdgFile.path, ignored: folderFile.path }, folderFile.path, 0));
         if (!src.trim() && ownFrom === "yours" && !emptySeen) {
             // yours just went empty: believed only if it still is once the writing has settled
             emptySeen = true; settle.restart(); return;
@@ -272,7 +278,7 @@ Singleton {
                 }   // broken while running: what was read last stays
                 const line = p.error ? p.error.line : 1;
                 const why = p.error?.comma ? L.t("bar.a_comma_missing_at_the_end", { line: line }) : L.t("bar.line", { line: line });
-                found.push(Object.assign(problem("Your config can't be read (%1)", [why], userPath, line), { lineInText: true }));
+                found.push(Object.assign(problem("bar.problem.config_unreadable", { why: why }, userPath, line), { lineInText: true }));
                 broken = true;
             }
         }
@@ -285,26 +291,26 @@ Singleton {
     }
     // your settings, checked against the defaults: a setting the bar doesn't know is pointed out
     // (it's left in: harmless); one of the wrong kind is pointed out and left out (the default is used)
-    readonly property var extraKinds: ({ rules: "a list", rulesAuto: "true or false", monitors: "an object", home: "an object",
-                                         themeRules: "a list", themeAuto: "true or false" })
+    readonly property var extraKinds: ({ rules: "list", rulesAuto: "boolean", monitors: "object", home: "object",
+                                         themeRules: "list", themeAuto: "boolean" })
     readonly property var keyringKeys: ["location", "home"]    // (elements/scripts/privateplace.py)
     function kindOf(v) {
-        return Array.isArray(v) ? "a list" : v === null ? "null" : typeof v === "object" ? "an object"
-             : typeof v === "boolean" ? "true or false" : typeof v === "number" ? "a number" : "text";
+        return Array.isArray(v) ? "list" : v === null ? "null" : typeof v === "object" ? "object"     // bar.kind.<it>
+             : typeof v === "boolean" ? "boolean" : typeof v === "number" ? "number" : "text";
     }
     function checked(value, src, found) {
         const out = {};
         for (const k of Object.keys(value)) {
             const want = k in defaults ? kindOf(defaults[k]) : extraKinds[k];
             const line = lineOf(src, topLevelValue(src, k).start);
-            if (!want) { found.push(problem("Unknown setting \"%1\": the bar doesn't use it (a typo?)", [k], userPath, line)); out[k] = value[k]; continue }
+            if (!want) { found.push(problem("bar.problem.unknown_setting", { setting: k }, userPath, line)); out[k] = value[k]; continue }
             // (your places may say "keyring": kept there, elements/Location.qml)
-            if (kindOf(value[k]) !== want && !(value[k] === "keyring" && keyringKeys.includes(k))) { found.push(problem("\"%1\" should be %2, not %3: the default is used", [k, want, kindOf(value[k])], userPath, line)); continue }
+            if (kindOf(value[k]) !== want && !(value[k] === "keyring" && keyringKeys.includes(k))) { found.push(problem("bar.problem.wrong_kind", { setting: k, want: { key: "bar.kind." + want }, got: { key: "bar.kind." + kindOf(value[k]) } }, userPath, line)); continue }
             out[k] = value[k];
         }
         const bar = out.bar;
         if (bar) for (const row of ["left", "center", "right"])
-            if (row in bar && !Array.isArray(bar[row])) found.push(problem("bar.%1 should be a list", [row], userPath, lineOf(src, src.indexOf(`"${row}"`))));
+            if (row in bar && !Array.isArray(bar[row])) found.push(problem("bar.problem.row_not_a_list", { row: row }, userPath, lineOf(src, src.indexOf(`"${row}"`))));
         return out;
     }
     function merge(base, over) {

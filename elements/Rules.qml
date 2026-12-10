@@ -49,16 +49,18 @@ Singleton {
     property var nightRule: null
     // for the ⚙ card: what the rules say now ("dark until 07:12 · do not disturb until 07:00"), or ""
     readonly property string status: [
-        current ? `${current.rule.variant ? L.t(current.rule.variant) : current.rule.theme} ${L.t("bar.until", { time: DateTime.time(current.end) })}` : "",
+        current ? `${current.rule.variant ? variantWord(current.rule.variant) : current.rule.theme} ${L.t("bar.until", { time: DateTime.time(current.end) })}` : "",
         dndRule && dndRule.rule.dnd ? `${L.t("bar.do_not_disturb")} ${L.t("bar.until", { time: DateTime.time(dndRule.end) })}` : "",
         nightRule && kelvin(nightRule.rule.nightLight)
             ? `${L.t("bar.night_light")} ${nightPause ? L.t("bar.paused", { reason: nightPause === "by hand" ? L.t("bar.by_hand") : nightPause }) : L.t("bar.until", { time: DateTime.time(nightRule.end) })}` : ""
     ].concat(Object.keys(setRules).filter(t => setRules[t]).map(t =>      // "set": "brightness 40 % until 07:00"
         `${setWords(t, setRules[t].rule.set[t])} ${L.t("bar.until", { time: DateTime.time(setRules[t].end) })}`))
      .filter(s => s !== "").join(" · ")
+    // "light" / "dark" in the bar's language (bar.variant.*); anything else as it's written
+    function variantWord(v) { return v === "light" ? L.t("bar.variant.light") : v === "dark" ? L.t("bar.variant.dark") : v }
     function setWords(type, v) {
         if (type === "brightness") return L.t("bar.brightness", { percent: v });
-        if (type === "map-scheme") return L.t("bar.the_map", { scheme: v === "auto" ? L.t("bar.auto") : L.t(String(v)) });
+        if (type === "map-scheme") return L.t("bar.the_map", { scheme: v === "auto" ? L.t("bar.auto") : variantWord(String(v)) });
         return `${type} ${v}`;
     }
 

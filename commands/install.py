@@ -2927,10 +2927,7 @@ def main():
                            capture_output=True, text=True).stdout
     try:
         for p in json.loads(found).get("problems", []):
-            text_ = p["text"]
-            for n, a in enumerate(p["args"], 1):
-                text_ = text_.replace(f"%{n}", str(a))
-            print(tr("(one of your pills: %1)", tr(p["text"], *p["args"])))
+            print(tr("(one of your pills: %1)", tr(p["text"], **p.get("vars", {}))))
     except ValueError:
         pass
     PILLS.update(pill_names())

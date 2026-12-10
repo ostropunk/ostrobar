@@ -148,6 +148,7 @@ KEY_CALLS = [re.compile(r"\bL\.t\(\s*[\"']" + KEY + r"[\"']"),                  
 KEY_STARTS = [re.compile(r"\b(?:L\.t|tr|self\.t|pill\.t)\(\s*[\"']([a-z][A-Za-z0-9]*\.[A-Za-z0-9_.]*\.)[\"']\s*\+"),
               re.compile(r"\b(?:L\.t|tr|self\.t|pill\.t)\(\s*`([a-z][A-Za-z0-9]*\.[A-Za-z0-9_.]*\.)\$\{"),
               re.compile(r"\"([a-z][A-Za-z0-9]*\.[A-Za-z0-9_.]*\.)\$")]        # a shell script's "lockKey.install.$1"
+KEY_STARTS.append(re.compile(r"""["']([a-z][A-Za-z0-9]*\.[A-Za-z0-9_.]*\.)["']\s*\+"""))     # held: "bar.kind." + want
 KEY_NAMED = re.compile(r"""["']([a-z][A-Za-z0-9]*\.[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)["']""")      # a key held, asked for later
 
 
@@ -187,6 +188,8 @@ def key_uses():
         for rx in KEY_STARTS:
             for k in rx.findall(src):
                 ns, key = k.split(".", 1)
+                if rx is KEY_STARTS[-1] and ns != "bar" and not os.path.isdir(os.path.join(ROOT, "pills", ns)):
+                    continue                # (held, not asked: "org.freedesktop." + … isn't text)
                 starts.setdefault(ns, set()).add(key)
         for k in KEY_NAMED.findall(src):
             ns, key = k.split(".", 1)

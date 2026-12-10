@@ -28,7 +28,7 @@ Singleton {
 
     property var present: []        // every pill folder there (the bar's own and yours)
     property var pills: []          // your own, linked in
-    property var problems: []       // [{ text, args, file }]
+    property var problems: []       // [{ text: a bar.problem.* key, vars, file }] (Config.problem)
 
     // ── at the bar's start (not a reload): a slim install's pills that no layout names go
     // (pillset.py --tidy); said in one notification once the bar has reloaded without them, with the

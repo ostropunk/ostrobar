@@ -10,7 +10,7 @@ CardPill {
 
     shown: Config.problems.length > 0
 
-    function textOf(p) { return L.t(p.text, ...p.args.map(a => L.t(String(a)))) }
+    function textOf(p) { return Config.problemText(p) }
     function whereOf(p) {
         const home = Config.home + "/";
         const file = p.file.startsWith(home) ? "~/" + p.file.slice(home.length) : p.file;

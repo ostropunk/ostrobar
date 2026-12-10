@@ -48,27 +48,27 @@ def main():
     for name in names:
         folder = USER / name
         if not re.fullmatch(r"[a-z][A-Za-z0-9]*", name):
-            problems.append({"text": "Your pill folder \"%1\" needs a name of letters and digits that starts with a small letter (like myPill)",
-                             "args": [name], "file": str(folder)})
+            problems.append({"text": "bar.problem.pill_folder_name",
+                             "vars": {"folder": name}, "file": str(folder)})
             continue
         qml = folder / f"{name[0].upper()}{name[1:]}Pill.qml"
         if not qml.is_file() and not (folder / "pill.py").is_file():
-            problems.append({"text": "Your pill \"%1\" has no %2 (or pill.py, for a pill in Python)", "args": [name, qml.name], "file": str(folder)})
+            problems.append({"text": "bar.problem.pill_no_file", "vars": {"pill": name, "file": qml.name}, "file": str(folder)})
             continue
         link = PILLS / name
         if link.is_symlink():
             if os.readlink(link) != str(folder):               # a link to somewhere else: ours again
                 if not ours(link):
-                    problems.append({"text": "Your pill \"%1\" has the same name as one of the bar's: rename your folder",
-                                     "args": [name], "file": str(folder)})
+                    problems.append({"text": "bar.problem.pill_same_name",
+                                     "vars": {"pill": name}, "file": str(folder)})
                     continue
                 changed = True
                 if not dry:
                     link.unlink()
                     link.symlink_to(folder)
         elif link.exists():
-            problems.append({"text": "Your pill \"%1\" has the same name as one of the bar's: rename your folder",
-                             "args": [name], "file": str(folder)})
+            problems.append({"text": "bar.problem.pill_same_name",
+                             "vars": {"pill": name}, "file": str(folder)})
             continue
         else:
             changed = True
