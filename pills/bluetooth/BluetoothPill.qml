@@ -14,7 +14,7 @@ import qs.elements
 // prompts still work.
 CardPill {
     id: root
-    accessibleName: L.t("Bluetooth")      // for screen readers
+    accessibleName: L.t("bluetooth.bluetooth")      // for screen readers
 
     readonly property var adapter: Bluetooth.defaultAdapter
     readonly property bool powered: adapter?.enabled ?? false
@@ -89,13 +89,13 @@ CardPill {
             Chip {
                 anchors.verticalCenter: parent.verticalCenter
                 height: Theme.px(22)
-                text: root.powered ? L.t("on") : L.t("off")
+                text: root.powered ? L.t("bluetooth.on") : L.t("bluetooth.off")
                 accessibleName: "Bluetooth"          // "Bluetooth, on" (not "on, on")
                 selected: root.powered
                 accent: Theme.blue
                 onClicked: if (root.adapter) root.adapter.enabled = !root.powered
             }
-            IconButton { hint: L.t("Bluetooth settings");   // Blueman for pairing, settings, file transfer …
+            IconButton { hint: L.t("bluetooth.bluetooth_settings");   // Blueman for pairing, settings, file transfer …
                 anchors.verticalCenter: parent.verticalCenter
                 icon: Theme.icon("settings"); size: Theme.px(22); iconSize: Theme.px(12); fg: Theme.textDim
                 onClicked: { root.dismiss(); Quickshell.execDetached(["blueman-manager"]) }
@@ -105,7 +105,7 @@ CardPill {
         Text {
             visible: root.devices.length === 0
             x: Theme.px(16); y: Theme.px(44)
-            text: root.powered ? L.t("No paired devices · pair one in Blueman") : L.t("Bluetooth is off")
+            text: root.powered ? L.t("bluetooth.no_paired_devices_pair_one_in") : L.t("bluetooth.bluetooth_is_off")
             color: Theme.textFaint
             font.family: Theme.font; font.pixelSize: Theme.fs("body")
         }
@@ -148,9 +148,9 @@ CardPill {
                         x: Theme.px(44); y: Theme.px(28)
                         spacing: Theme.space(1.5)
                         Text {
-                            text: row.dev.state === BluetoothDeviceState.Connecting ? L.t("connecting…")
-                                : row.dev.state === BluetoothDeviceState.Disconnecting ? L.t("disconnecting…")
-                                : row.dev.connected ? L.t("connected") : L.t("not connected")
+                            text: row.dev.state === BluetoothDeviceState.Connecting ? L.t("bluetooth.connecting")
+                                : row.dev.state === BluetoothDeviceState.Disconnecting ? L.t("bluetooth.disconnecting")
+                                : row.dev.connected ? L.t("bluetooth.connected") : L.t("bluetooth.not_connected")
                             color: row.dev.connected ? Theme.accent : Theme.textFaint
                             font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
                         }
@@ -185,7 +185,7 @@ CardPill {
                         toggles: false      // an action: a screen reader doesn't say on/off
                         anchors.right: parent.right; anchors.rightMargin: Theme.space(2)
                         anchors.verticalCenter: parent.verticalCenter
-                        text: row.busy ? "…" : row.dev.connected ? L.t("disconnect") : L.t("connect")
+                        text: row.busy ? "…" : row.dev.connected ? L.t("bluetooth.disconnect") : L.t("bluetooth.connect")
                         accessibleName: text + ": " + row.dev.name     // which device
                         selected: row.dev.connected
                         accent: Theme.blue

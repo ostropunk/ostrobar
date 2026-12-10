@@ -1,0 +1,29 @@
+// The sound pill's text in Română. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "muted": "Fără sunet",
+        "sound": "Sunet",
+        "microphone_in_use": "microfonul este folosit",
+        "volume": "volum",
+        "off": "oprită",
+        "mute": "Silențios",
+        "output": "Ieșire",
+        "input": "Intrare",
+        "microphone_in_use_2": "Microfonul este folosit: {recorder_names}",
+        "apps": "Aplicații",
+        "no_apps_are_playing_sound": "Nicio aplicație nu redă sunet"
+    },
+    "from": {
+        "muted": "c49fac38",
+        "sound": "f9d60db4",
+        "microphone_in_use": "46fb8888",
+        "volume": "eed23ccb",
+        "off": "17838f45",
+        "mute": "02f255f4",
+        "output": "26f6dcc5",
+        "input": "da43ea3f",
+        "microphone_in_use_2": "952d08e0",
+        "apps": "bc2cc2da",
+        "no_apps_are_playing_sound": "0646fc40"
+    }
+}

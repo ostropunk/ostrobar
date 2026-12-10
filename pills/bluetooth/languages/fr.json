@@ -1,0 +1,31 @@
+// The bluetooth pill's text in Français. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "bluetooth": "Bluetooth",
+        "on": "activée",
+        "off": "désactivée",
+        "bluetooth_settings": "Réglages Bluetooth",
+        "no_paired_devices_pair_one_in": "Aucun appareil appairé · appairez-en un dans Blueman",
+        "bluetooth_is_off": "Le Bluetooth est désactivé",
+        "connecting": "connexion…",
+        "disconnecting": "déconnexion…",
+        "connected": "connecté",
+        "not_connected": "non connecté",
+        "disconnect": "déconnecter",
+        "connect": "connecter"
+    },
+    "from": {
+        "bluetooth": "58bdc07c",
+        "on": "eb7a1e39",
+        "off": "17838f45",
+        "bluetooth_settings": "67019ee2",
+        "no_paired_devices_pair_one_in": "ee671908",
+        "bluetooth_is_off": "3a03145d",
+        "connecting": "098971d3",
+        "disconnecting": "19a80f41",
+        "connected": "d366b990",
+        "not_connected": "4202d26c",
+        "disconnect": "df96e053",
+        "connect": "fe907aa1"
+    }
+}

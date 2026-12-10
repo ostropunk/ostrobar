@@ -6,7 +6,7 @@ import qs.elements
 // a small card on hover. How to make a new pill from it: README.md in this folder.
 CardPill {
     id: root
-    accessibleName: L.t("Example")      // for screen readers
+    accessibleName: L.t("example.example")      // for screen readers
 
     // ── settings: the defaults are in ExampleConfig.json, the user's own values in config.json ──
     property string text: "Example"
@@ -36,7 +36,7 @@ CardPill {
         CardHeading { pill: root; text: root.text }   // the card's title, beside the box's tabs
         Text {
             x: Theme.px(16); y: Theme.px(44)
-            text: L.t("A template for a new pill")
+            text: L.t("example.a_template_for_a_new_pill")
             color: Theme.textSoft
             font.family: Theme.font; font.pixelSize: Theme.fontSize
         }

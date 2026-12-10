@@ -1,0 +1,11 @@
+// The example pill's text in Dansk. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "example": "Eksempel",
+        "a_template_for_a_new_pill": "En skabelon til en ny pille"
+    },
+    "from": {
+        "example": "602e5e68",
+        "a_template_for_a_new_pill": "039e8f82"
+    }
+}

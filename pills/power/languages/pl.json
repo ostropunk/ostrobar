@@ -1,0 +1,21 @@
+// The power pill's text in Polski. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "power": "Zasilanie",
+        "click_again": "{action} — kliknij jeszcze raz",
+        "action.lock": "zablokuj",
+        "action.suspend": "uśpij",
+        "action.hibernate": "hibernuj",
+        "action.reboot": "uruchom ponownie",
+        "action.shutdown": "wyłącz"
+    },
+    "from": {
+        "action.hibernate": "7726a305",
+        "action.lock": "6c1a0b53",
+        "action.reboot": "d02b9527",
+        "action.shutdown": "6e4b052b",
+        "action.suspend": "60659b4e",
+        "click_again": "594f27f0",
+        "power": "9d1f98be"
+    }
+}

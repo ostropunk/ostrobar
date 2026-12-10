@@ -1,0 +1,30 @@
+// The notification pill's text in English: where every text starts (keys: languages/README.md).
+{
+    "text": {
+        "notification_from": "Notification from {clean}: {clean2}",
+        "also_from": "also from {also}",
+        "reply": "Reply",
+        "open": "Open",
+        "reply_to": "Reply to {n}…",
+        "more_notifications": {
+            "one": "{count} more notification",
+            "other": "{count} more notifications"
+        },
+        "notifications": "Notifications",
+        "notifications_held_until_the_mode_ends": {
+            "one": "{count} notification held until the mode ends",
+            "other": "{count} notifications held until the mode ends"
+        },
+        "notifications_came_during": {
+            "one": "{count} notification came during {mode}",
+            "other": "{count} notifications came during {mode}"
+        },
+        "do_not_disturb": "Do not disturb",
+        "clear_all": "Clear all",
+        "no_notifications": "No notifications",
+        "now": "now",
+        "min": "{mins} min",
+        "do_not_disturb_2": "do not disturb",
+        "the_notifications_kept_in_the_bell": "the notifications kept in the bell card (their history)"
+    }
+}

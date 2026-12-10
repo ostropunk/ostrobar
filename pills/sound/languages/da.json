@@ -1,0 +1,29 @@
+// The sound pill's text in Dansk. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "muted": "Lyd slået fra",
+        "sound": "Lyd",
+        "microphone_in_use": "mikrofonen er i brug",
+        "volume": "lydstyrke",
+        "off": "fra",
+        "mute": "Lydløs",
+        "output": "Udgang",
+        "input": "Indgang",
+        "microphone_in_use_2": "Mikrofonen er i brug: {recorder_names}",
+        "apps": "Apps",
+        "no_apps_are_playing_sound": "Ingen apps afspiller lyd"
+    },
+    "from": {
+        "muted": "c49fac38",
+        "sound": "f9d60db4",
+        "microphone_in_use": "46fb8888",
+        "volume": "eed23ccb",
+        "off": "17838f45",
+        "mute": "02f255f4",
+        "output": "26f6dcc5",
+        "input": "da43ea3f",
+        "microphone_in_use_2": "952d08e0",
+        "apps": "bc2cc2da",
+        "no_apps_are_playing_sound": "0646fc40"
+    }
+}

@@ -1,0 +1,13 @@
+// The brightness pill's text in 日本語. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "brightness": "明るさ",
+        "screen": "画面",
+        "keyboard": "キーボード"
+    },
+    "from": {
+        "brightness": "86a985df",
+        "screen": "5d8af054",
+        "keyboard": "721156df"
+    }
+}

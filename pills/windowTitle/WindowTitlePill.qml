@@ -6,7 +6,7 @@ import qs.elements
 // Only while that window is on the workspace being shown: Hyprland keeps the last active window
 // when you switch to an empty workspace. Gone when there's no title (or while `away`).
 ButtonPill {
-    accessibleName: L.t("Window title")      // for screen readers
+    accessibleName: L.t("windowTitle.window_title")      // for screen readers
     readonly property var w: Hyprland.activeToplevel
     readonly property string title: w && (w.workspace === Hyprland.focusedWorkspace || w.workspace?.name.startsWith("special:")) ? (w.title ?? "") : ""
     readonly property int most: compact ? 20 : 40     // compact (a narrow bar): 20 characters

@@ -1,0 +1,48 @@
+// The notification pill's text in Suomi. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "notification_from": "Ilmoitus sovellukselta {clean}: {clean2}",
+        "also_from": "myös: {also}",
+        "reply": "Vastaa",
+        "open": "Avaa",
+        "reply_to": "Vastaa: {n}…",
+        "more_notifications": {
+            "one": "{count} ilmoitus lisää",
+            "other": "{count} ilmoitusta lisää"
+        },
+        "notifications": "Ilmoitukset",
+        "notifications_held_until_the_mode_ends": {
+            "one": "{count} ilmoitus odottaa tilan päättymistä",
+            "other": "{count} ilmoitusta odottaa tilan päättymistä"
+        },
+        "notifications_came_during": {
+            "one": "{count} ilmoitus tuli tilassa {mode}",
+            "other": "{count} ilmoitusta tuli tilassa {mode}"
+        },
+        "do_not_disturb": "Älä häiritse",
+        "clear_all": "Tyhjennä kaikki",
+        "no_notifications": "Ei ilmoituksia",
+        "now": "nyt",
+        "min": "{mins} min",
+        "do_not_disturb_2": "älä häiritse",
+        "the_notifications_kept_in_the_bell": "kellokortissa säilytetyt ilmoitukset (niiden historia)"
+    },
+    "from": {
+        "notification_from": "139f79d7",
+        "also_from": "b91e3446",
+        "reply": "e2e1ac81",
+        "open": "780d8a56",
+        "reply_to": "3f93ee60",
+        "more_notifications": "57429e4a",
+        "notifications": "8e06250b",
+        "notifications_held_until_the_mode_ends": "3901489b",
+        "notifications_came_during": "caf3cb89",
+        "do_not_disturb": "8f5f6762",
+        "clear_all": "b563d826",
+        "no_notifications": "68da8f26",
+        "now": "0aa8e985",
+        "min": "88ded69e",
+        "do_not_disturb_2": "0fb4a7f3",
+        "the_notifications_kept_in_the_bell": "0402adc6"
+    }
+}

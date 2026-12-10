@@ -1,0 +1,9 @@
+// The musicClient pill's text in Norsk bokmål. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "music_player": "Musikkspiller"
+    },
+    "from": {
+        "music_player": "4bff83e4"
+    }
+}

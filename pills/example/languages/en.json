@@ -1,0 +1,7 @@
+// The example pill's text in English: where every text starts (keys: languages/README.md).
+{
+    "text": {
+        "example": "Example",
+        "a_template_for_a_new_pill": "A template for a new pill"
+    }
+}

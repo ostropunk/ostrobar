@@ -1,0 +1,21 @@
+// The configCheck pill's text in Français. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "config_problems": "Problèmes de configuration",
+        "line": "{file}, ligne {line}",
+        "config": "Configuration",
+        "open_your_config": "Ouvrir votre configuration",
+        "restore_the_last_version_that_worked": "Restaurer la dernière version qui fonctionnait",
+        "sure_click_again": "Sûr ? Cliquez encore",
+        "reset_to_defaults": "Rétablir les valeurs par défaut"
+    },
+    "from": {
+        "config_problems": "4cb6fcca",
+        "line": "5064098d",
+        "config": "96efd87c",
+        "open_your_config": "ba4b0b1c",
+        "restore_the_last_version_that_worked": "cdd2454f",
+        "sure_click_again": "163a02cf",
+        "reset_to_defaults": "558e1a03"
+    }
+}

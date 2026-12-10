@@ -1,0 +1,9 @@
+// The windowTitle pill's text in 日本語. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "window_title": "ウィンドウのタイトル"
+    },
+    "from": {
+        "window_title": "2152ebeb"
+    }
+}

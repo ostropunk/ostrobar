@@ -1,0 +1,9 @@
+// The signal pill's text in 日本語. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "signal": "Signal"
+    },
+    "from": {
+        "signal": "dea47454"
+    }
+}

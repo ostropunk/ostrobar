@@ -1,0 +1,13 @@
+// The brightness pill's text in Suomi. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "brightness": "Kirkkaus",
+        "screen": "Näyttö",
+        "keyboard": "Näppäimistö"
+    },
+    "from": {
+        "brightness": "86a985df",
+        "screen": "5d8af054",
+        "keyboard": "721156df"
+    }
+}

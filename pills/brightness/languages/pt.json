@@ -1,0 +1,13 @@
+// The brightness pill's text in Português. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "brightness": "Brilho",
+        "screen": "Ecrã",
+        "keyboard": "Teclado"
+    },
+    "from": {
+        "brightness": "86a985df",
+        "screen": "5d8af054",
+        "keyboard": "721156df"
+    }
+}

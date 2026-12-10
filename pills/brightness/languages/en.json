@@ -1,0 +1,8 @@
+// The brightness pill's text in English: where every text starts (keys: languages/README.md).
+{
+    "text": {
+        "brightness": "Brightness",
+        "screen": "Screen",
+        "keyboard": "Keyboard"
+    }
+}

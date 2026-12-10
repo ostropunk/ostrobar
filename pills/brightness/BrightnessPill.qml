@@ -10,7 +10,7 @@ import qs.pills.brightness
 //            brightness keys to them): a small level under the pill for a moment, on the focused monitor
 CardPill {
     id: root
-    accessibleName: L.t("Brightness")
+    accessibleName: L.t("brightness.brightness")
     accessibleValue: Brightness.screen ? Brightness.screen.pct + " %" : ""
     shown: Brightness.any
     SeenBy { key: "brightness"; on: root.seen }     // (its backend reads it again while one is seen)
@@ -113,7 +113,7 @@ CardPill {
 
     peekView: Component { Item {
         width: root.cardWidth; height: root.cardHeight
-        CardHeading { pill: root; text: L.t("Brightness") }
+        CardHeading { pill: root; text: L.t("brightness.brightness") }
         CardList {
             x: Theme.px(16); y: Theme.px(38)
             width: root.cardWidth - Theme.px(32)
@@ -121,12 +121,12 @@ CardPill {
             LightRow {
                 width: parent.width
                 visible: Brightness.screen !== null
-                which: "screen"; icon: root.sunIcon(root.screenPct); title: L.t("Screen")
+                which: "screen"; icon: root.sunIcon(root.screenPct); title: L.t("brightness.screen")
             }
             LightRow {
                 width: parent.width
                 visible: Brightness.keyboard !== null
-                which: "keyboard"; icon: Theme.icon("keyboardLight"); title: L.t("Keyboard")
+                which: "keyboard"; icon: Theme.icon("keyboardLight"); title: L.t("brightness.keyboard")
             }
         }
     } }
@@ -144,7 +144,7 @@ CardPill {
         border.color: Theme.bgHigh; border.width: Theme.px(1)
         // for screen readers: said as it changes ("Screen, 40 %")
         Accessible.role: Accessible.StaticText
-        Accessible.name: (root.flashing === "keyboard" ? L.t("Keyboard") : L.t("Screen")) + ", " + flash.pct + " %"
+        Accessible.name: (root.flashing === "keyboard" ? L.t("brightness.keyboard") : L.t("brightness.screen")) + ", " + flash.pct + " %"
         Accessible.ignored: !on
         Row {
             anchors.centerIn: parent

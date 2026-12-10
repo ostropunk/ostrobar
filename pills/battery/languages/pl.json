@@ -1,0 +1,53 @@
+// The battery pill's text in Polski. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "full": "pełna",
+        "charging": "ładuje się",
+        "on_battery": "na baterii",
+        "plugged_in_not_charging": "podłączony, nie ładuje",
+        "hours": {
+            "one": "{count} godzina",
+            "few": "{count} godziny",
+            "many": "{count} godzin"
+        },
+        "minutes": {
+            "one": "{count} minuta",
+            "few": "{count} minuty",
+            "many": "{count} minut"
+        },
+        "full_in": "pełna za {span}",
+        "left": "zostało {span}",
+        "health": "kondycja {value} %",
+        "battery_low": "Słaba bateria",
+        "left_plug_in_the_charger": "Zostało {pct} %. Podłącz ładowarkę.",
+        "battery": "Bateria",
+        "power_saver": "Oszczędzanie energii",
+        "balanced": "Zrównoważony",
+        "performance": "Wydajność",
+        "watts": {
+            "one": "{count} wat",
+            "few": "{count} waty",
+            "many": "{count} watów"
+        },
+        "power_profile": "Profil zasilania"
+    },
+    "from": {
+        "full": "56d5bffb",
+        "charging": "de00b5ef",
+        "on_battery": "66b74637",
+        "plugged_in_not_charging": "2e8e4ffe",
+        "hours": "5324d7d6",
+        "minutes": "f45c2936",
+        "full_in": "7069cadb",
+        "left": "999e913b",
+        "health": "1086c0a9",
+        "battery_low": "8afc68cf",
+        "left_plug_in_the_charger": "8df54f22",
+        "battery": "a6f4c0f2",
+        "power_saver": "cf583802",
+        "balanced": "818d0346",
+        "performance": "f0840050",
+        "watts": "12252036",
+        "power_profile": "9b967f5a"
+    }
+}

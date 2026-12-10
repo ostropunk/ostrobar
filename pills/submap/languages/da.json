@@ -1,0 +1,9 @@
+// The submap pill's text in Dansk. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "keybind_mode": "Tastetilstand"
+    },
+    "from": {
+        "keybind_mode": "15f49152"
+    }
+}

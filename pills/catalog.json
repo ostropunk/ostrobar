@@ -40,7 +40,7 @@
   "settings": [
    "warnAt"
   ],
-  "kB": 20,
+  "kB": 40,
   "service": {
    "backends": [
     "Battery"
@@ -56,7 +56,7 @@
    "blueman"
   ],
   "settings": [],
-  "kB": 20
+  "kB": 30
  },
  "brightness": {
   "description": "The screen's brightness and the keyboard's light, on a laptop; on a computer without them it doesn't show. (An external monitor's own brightness, over DDC, isn't in it.)",
@@ -67,7 +67,7 @@
   "settings": [
    "osd"
   ],
-  "kB": 20,
+  "kB": 30,
   "service": {
    "backends": [
     "Brightness"
@@ -179,7 +179,7 @@
    "libnotify"
   ],
   "settings": [],
-  "kB": 10,
+  "kB": 20,
   "byTheBar": true,
   "core": true
  },
@@ -214,7 +214,7 @@
   "settings": [
    "text"
   ],
-  "kB": 10,
+  "kB": 20,
   "template": true
  },
  "launcher": {
@@ -324,7 +324,7 @@
    "popupSeconds",
    "streams"
   ],
-  "kB": 70,
+  "kB": 100,
   "service": {
    "backends": [
     "Notifs"
@@ -370,7 +370,7 @@
    "hyprlock"
   ],
   "settings": [],
-  "kB": 10
+  "kB": 20
  },
  "pythonExample": {
   "description": "A pill written in Python, as a template: `pill.py` shows how full the fullest disk is, and on hover each disk as a meter, a list of them to click (opens one), a toggle (the bar shows the free space instead), a slider (how full is too full) and a button to check again: one of each kind of item. Put `\"pythonExample\"` in a row of `config.json` to see it. How it works: docs/how-to/python-pill.md.",
@@ -417,7 +417,7 @@
    "level",
    "osd"
   ],
-  "kB": 30,
+  "kB": 40,
   "service": {
    "backends": [
     "SoundOsd"
@@ -444,7 +444,7 @@
    "interval",
    "show"
   ],
-  "kB": 30
+  "kB": 40
  },
  "tray": {
   "description": "The apps' tray icons. Left click: the app's action; middle: its second action; right: its menu.",
@@ -512,6 +512,6 @@
    "preview",
    "thumbnails"
   ],
-  "kB": 20
+  "kB": 30
  }
 }

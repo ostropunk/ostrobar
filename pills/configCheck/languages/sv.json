@@ -1,0 +1,21 @@
+// The configCheck pill's text in Svenska. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "config_problems": "Problem i konfigurationen",
+        "line": "{file}, rad {line}",
+        "config": "Konfiguration",
+        "open_your_config": "Öppna din konfiguration",
+        "restore_the_last_version_that_worked": "Återställ den senaste som fungerade",
+        "sure_click_again": "Säker? Klicka igen",
+        "reset_to_defaults": "Återställ till standard"
+    },
+    "from": {
+        "config_problems": "4cb6fcca",
+        "line": "5064098d",
+        "config": "96efd87c",
+        "open_your_config": "ba4b0b1c",
+        "restore_the_last_version_that_worked": "cdd2454f",
+        "sure_click_again": "163a02cf",
+        "reset_to_defaults": "558e1a03"
+    }
+}

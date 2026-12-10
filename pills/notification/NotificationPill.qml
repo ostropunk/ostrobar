@@ -16,9 +16,9 @@ import qs.pills.notification
 //                      right/middle click or × = dismiss, buttons = the app's own actions
 CardPill {
     id: root
-    accessibleName: L.t("Notifications")      // for screen readers
+    accessibleName: L.t("notification.notifications")      // for screen readers
     // its count, and those a mode holds back (the dot)
-    accessibleValue: String(root.count) + (Notifs.heldCount > 0 ? ", " + L.n({ one: "%1 notification held until the mode ends", other: "%1 notifications held until the mode ends" }, Notifs.heldCount) : "")
+    accessibleValue: String(root.count) + (Notifs.heldCount > 0 ? ", " + L.t("notification.notifications_held_until_the_mode_ends", { count: Notifs.heldCount }) : "")
 
     // ── settings: defaults in NotificationConfig.json, your own in config.json ──
     property real popupSeconds: 6
@@ -40,7 +40,7 @@ CardPill {
         function onArrived(n) {
             if (!Notifs.announce || root.window?.screen?.name !== Notifs.popupScreen) return;
             const body = A11y.clean(String(n.body ?? "").replace(/<[^>]*>/g, ""));
-            const t = L.t("Notification from %1: %2", A11y.clean(n.appName) || "?", A11y.clean(n.summary)) + (body ? ". " + body : "");
+            const t = L.t("notification.notification_from", { clean: A11y.clean(n.appName) || "?", clean2: A11y.clean(n.summary) }) + (body ? ". " + body : "");
             root.Accessible.announce(t, n.urgency === NotificationUrgency.Critical ? Accessible.Assertive : Accessible.Polite);
         }
     }
@@ -49,7 +49,7 @@ CardPill {
         target: Notifs
         function onReleased(count, mode) {
             if (!Notifs.announce || !root.here) return;
-            root.Accessible.announce(L.n({ one: "%1 notification came during %2", other: "%1 notifications came during %2" }, count, mode), Accessible.Polite);
+            root.Accessible.announce(L.t("notification.notifications_came_during", { count: count, mode: mode }), Accessible.Polite);
         }
     }
     // the click on Reply came while the bar didn't have the keyboard: take it, so typing goes in at once
@@ -127,19 +127,19 @@ CardPill {
         // the heading and the buttons in the card's top row, beside the box's tabs (as Updates)
         CardHeading {   // beside the box's tabs, centred on them
             pill: root
-            text: L.t("Notifications")
+            text: L.t("notification.notifications")
         }
         CardHeaderRow {
             id: headerButtons
             pill: root
             spacing: Theme.space(0.5)
-            IconButton { hint: L.t("Do not disturb"); toggleable: true; isOn: Notifs.dnd
+            IconButton { hint: L.t("notification.do_not_disturb"); toggleable: true; isOn: Notifs.dnd
                 anchors.verticalCenter: parent.verticalCenter
                 icon: Notifs.dnd ? Theme.icon("bellOff") : Theme.icon("bell"); size: Theme.px(22); iconSize: Theme.px(12)
                 fg: Notifs.dnd ? Theme.warning : Theme.textDim
                 onClicked: Notifs.toggleDnd()
             }
-            IconButton { hint: L.t("Clear all")
+            IconButton { hint: L.t("notification.clear_all")
                 visible: root.count > 0
                 anchors.verticalCenter: parent.verticalCenter
                 icon: Theme.icon("trash"); size: Theme.px(22); iconSize: Theme.px(12); fg: Theme.textDim
@@ -157,7 +157,7 @@ CardPill {
                 y: Theme.px(12)
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
-                text: L.t("No notifications")
+                text: L.t("notification.no_notifications")
                 color: Theme.textFaint
                 font.family: Theme.font; font.pixelSize: Theme.fs("small")
             }
@@ -252,7 +252,7 @@ CardPill {
         }
         readonly property bool a11ySpeaks: true
         Accessible.role: Accessible.Button
-        Accessible.name: L.n({ one: "%1 more notification", other: "%1 more notifications" }, Notifs.more)
+        Accessible.name: L.t("notification.more_notifications", { count: Notifs.more })
         Accessible.ignored: !visible
         Accessible.onPressAction: root.pin()
     }

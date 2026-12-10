@@ -1,0 +1,12 @@
+// The configCheck pill's text in English: where every text starts (keys: languages/README.md).
+{
+    "text": {
+        "config_problems": "Config problems",
+        "line": "{file}, line {line}",
+        "config": "Config",
+        "open_your_config": "Open your config",
+        "restore_the_last_version_that_worked": "Restore the last version that worked",
+        "sure_click_again": "Sure? Click again",
+        "reset_to_defaults": "Reset to defaults"
+    }
+}

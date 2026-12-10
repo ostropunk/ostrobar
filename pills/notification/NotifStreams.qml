@@ -65,7 +65,7 @@ Scope {
                                 font.family: Theme.font; font.pixelSize: Theme.fs("small"); font.bold: true
                             }
                             Accessible.role: Accessible.StaticText
-                            Accessible.name: L.n({ one: "%1 more notification", other: "%1 more notifications" }, st.waiting)
+                            Accessible.name: L.t("notification.more_notifications", { count: st.waiting })
                         }
                     }
                 }

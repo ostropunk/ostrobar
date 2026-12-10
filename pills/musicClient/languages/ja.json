@@ -1,0 +1,9 @@
+// The musicClient pill's text in 日本語. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "music_player": "音楽プレーヤー"
+    },
+    "from": {
+        "music_player": "4bff83e4"
+    }
+}

@@ -1,0 +1,13 @@
+// The system pill's text in English: where every text starts (keys: languages/README.md).
+{
+    "text": {
+        "system": "System",
+        "percent": "{value} percent",
+        "of_gigabytes": "{gib} of {gib2} gigabytes",
+        "processes": "Processes",
+        "gigabytes": "{mem} gigabytes",
+        "megabytes": "{value} megabytes",
+        "reading": "reading…",
+        "this_bar_ram_cpu": "this bar: {value} RAM · {bar_cpu} CPU"
+    }
+}

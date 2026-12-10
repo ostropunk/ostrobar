@@ -96,7 +96,7 @@ Singleton {
     function offer() {
         if (offered) return;
         offered = true;
-        Share.accept("brightness.screen", { types: ["brightness"], label: () => L.t("Brightness"), icon: "monitor",
+        Share.accept("brightness.screen", { types: ["brightness"], label: () => L.t("brightness.brightness"), icon: "monitor",
             receive: p => {
                 const pct = parseInt(p.data);
                 if (!(pct >= 1 && pct <= 100)) return null;

@@ -28,25 +28,25 @@ Singleton {
     readonly property bool low: known && onBattery && warnAt > 0 && pct <= warnAt
 
     readonly property string stateText:
-        full ? L.t("full")
-        : charging ? L.t("charging")
-        : onBattery ? L.t("on battery")
-        : L.t("plugged in, not charging")
+        full ? L.t("battery.full")
+        : charging ? L.t("battery.charging")
+        : onBattery ? L.t("battery.on_battery")
+        : L.t("battery.plugged_in_not_charging")
 
     // "2 hours 15 minutes", in whole words (a screen reader reads it as it's written)
     function span(seconds) {
         const m = Math.max(1, Math.round(seconds / 60)), h = Math.floor(m / 60), mm = m % 60;
-        const hours = L.n({ one: "%1 hour", other: "%1 hours" }, h);
-        const mins = L.n({ one: "%1 minute", other: "%1 minutes" }, mm);
+        const hours = L.t("battery.hours", { count: h });
+        const mins = L.t("battery.minutes", { count: mm });
         return h === 0 ? mins : mm === 0 ? hours : hours + " " + mins;
     }
     readonly property string timeText:
-        charging && (dev?.timeToFull ?? 0) > 0 ? L.t("full in %1", span(dev.timeToFull))
-        : onBattery && (dev?.timeToEmpty ?? 0) > 0 ? L.t("%1 left", span(dev.timeToEmpty))
+        charging && (dev?.timeToFull ?? 0) > 0 ? L.t("battery.full_in", { span: span(dev.timeToFull) })
+        : onBattery && (dev?.timeToEmpty ?? 0) > 0 ? L.t("battery.left", { span: span(dev.timeToEmpty) })
         : ""
     // how much it holds now, of what it held new
     readonly property string healthText: laptop?.healthSupported && (laptop?.healthPercentage ?? 0) > 0
-        ? L.t("health %1 %", Math.round(laptop.healthPercentage)) : ""
+        ? L.t("battery.health", { value: Math.round(laptop.healthPercentage) }) : ""
 
     property bool warned: false
     onLowChanged: {
@@ -54,7 +54,7 @@ Singleton {
         if (warned) return;
         warned = true;
         Quickshell.execDetached(["notify-send", "-a", "ostrobar", "-u", "critical", "-i", "battery-caution",
-                                 L.t("Battery low"), L.t("%1 % left. Plug in the charger.", pct)]);
+                                 L.t("battery.battery_low"), L.t("battery.left_plug_in_the_charger", { pct: pct })]);
     }
 
     // the power profile (power-profiles-daemon): asked whether it runs (BatteryPill, when its card opens)

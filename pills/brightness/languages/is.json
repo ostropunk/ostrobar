@@ -1,0 +1,13 @@
+// The brightness pill's text in Íslenska. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "brightness": "Birta",
+        "screen": "Skjár",
+        "keyboard": "Lyklaborð"
+    },
+    "from": {
+        "brightness": "86a985df",
+        "screen": "5d8af054",
+        "keyboard": "721156df"
+    }
+}

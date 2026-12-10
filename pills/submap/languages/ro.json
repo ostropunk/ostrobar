@@ -1,0 +1,9 @@
+// The submap pill's text in Română. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "keybind_mode": "Mod de taste"
+    },
+    "from": {
+        "keybind_mode": "15f49152"
+    }
+}

@@ -4,6 +4,10 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **More pills have their own text, by key**: battery, bluetooth, brightness, cava, configCheck,
+  example, music client, notifications, power, signal, sound, submap, system, window title,
+  workspaces. `devtools/lang-convert.py <pill>` moves a pill's text in one go: calls, keys and
+  translations.
 - **The lock keys' setup speaks your language** (`sudo pills/lockKey/install.sh`): a shell script
   takes its text from `elements/scripts/lang.py say <key>`, which under sudo reads the language
   from the config of whoever ran sudo. `devtools/lang-check.py --confirm` works again (the flag was

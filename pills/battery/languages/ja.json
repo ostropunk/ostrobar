@@ -1,0 +1,47 @@
+// The battery pill's text in 日本語. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "full": "満充電",
+        "charging": "充電中",
+        "on_battery": "バッテリー駆動",
+        "plugged_in_not_charging": "接続中、充電していません",
+        "hours": {
+            "other": "{count} 時間"
+        },
+        "minutes": {
+            "other": "{count}分"
+        },
+        "full_in": "満充電まで {span}",
+        "left": "残り {span}",
+        "health": "劣化状態 {value} %",
+        "battery_low": "バッテリー残量低下",
+        "left_plug_in_the_charger": "残り {pct} %。充電器をつないでください。",
+        "battery": "バッテリー",
+        "power_saver": "省電力",
+        "balanced": "バランス",
+        "performance": "パフォーマンス",
+        "watts": {
+            "other": "{count} ワット"
+        },
+        "power_profile": "電源プロファイル"
+    },
+    "from": {
+        "full": "56d5bffb",
+        "charging": "de00b5ef",
+        "on_battery": "66b74637",
+        "plugged_in_not_charging": "2e8e4ffe",
+        "hours": "5324d7d6",
+        "minutes": "f45c2936",
+        "full_in": "7069cadb",
+        "left": "999e913b",
+        "health": "1086c0a9",
+        "battery_low": "8afc68cf",
+        "left_plug_in_the_charger": "8df54f22",
+        "battery": "a6f4c0f2",
+        "power_saver": "cf583802",
+        "balanced": "818d0346",
+        "performance": "f0840050",
+        "watts": "12252036",
+        "power_profile": "9b967f5a"
+    }
+}

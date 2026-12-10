@@ -1,0 +1,21 @@
+// The power pill's text in 日本語. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "power": "電源",
+        "click_again": "{action} — もう一度クリック",
+        "action.lock": "ロック",
+        "action.suspend": "サスペンド",
+        "action.hibernate": "ハイバネート",
+        "action.reboot": "再起動",
+        "action.shutdown": "シャットダウン"
+    },
+    "from": {
+        "action.hibernate": "7726a305",
+        "action.lock": "6c1a0b53",
+        "action.reboot": "d02b9527",
+        "action.shutdown": "6e4b052b",
+        "action.suspend": "60659b4e",
+        "click_again": "594f27f0",
+        "power": "9d1f98be"
+    }
+}

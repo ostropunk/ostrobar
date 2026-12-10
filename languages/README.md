@@ -42,7 +42,8 @@ with that start counts as used.
 
 > **Moving to keys:** older text is still written as its English (`L.t("Today")`) and translated in
 > these files' `"strings"`; pill by pill it moves to keys. Both work meanwhile; a key is told apart by
-> its shape (`word.word`, no spaces). `devtools/lang-keys.py` moves a pill: a map of its keys and the
+> its shape (`word.word`, no spaces). `devtools/lang-convert.py <pill>` moves a pill in one go (its calls
+> rewritten, keys made from the English, translations brought along); `devtools/lang-keys.py` does it from a map of keys and the
 > English they were builds its files from the translations here; `--prune` then takes out what no
 > code says any more.
 

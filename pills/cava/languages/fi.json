@@ -1,0 +1,9 @@
+// The cava pill's text in Suomi. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "audio_bars": "Äänipalkit"
+    },
+    "from": {
+        "audio_bars": "5c93d009"
+    }
+}

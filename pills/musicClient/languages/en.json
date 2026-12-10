@@ -1,0 +1,6 @@
+// The musicClient pill's text in English: where every text starts (keys: languages/README.md).
+{
+    "text": {
+        "music_player": "Music player"
+    }
+}

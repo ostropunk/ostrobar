@@ -1,0 +1,16 @@
+// The sound pill's text in English: where every text starts (keys: languages/README.md).
+{
+    "text": {
+        "muted": "Muted",
+        "sound": "Sound",
+        "microphone_in_use": "microphone in use",
+        "volume": "volume",
+        "off": "off",
+        "mute": "Mute",
+        "output": "Output",
+        "input": "Input",
+        "microphone_in_use_2": "Microphone in use: {recorder_names}",
+        "apps": "Apps",
+        "no_apps_are_playing_sound": "No apps are playing sound"
+    }
+}

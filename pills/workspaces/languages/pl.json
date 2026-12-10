@@ -1,0 +1,13 @@
+// The workspaces pill's text in Polski. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "workspace": "Obszar roboczy {short_name}",
+        "needs_attention": "wymaga uwagi",
+        "shown": "widoczny"
+    },
+    "from": {
+        "workspace": "6b392be4",
+        "needs_attention": "49acc06e",
+        "shown": "1f0abee8"
+    }
+}

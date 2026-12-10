@@ -1,0 +1,48 @@
+// The notification pill's text in Español. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "notification_from": "Notificación de {clean}: {clean2}",
+        "also_from": "también de {also}",
+        "reply": "Responder",
+        "open": "Abrir",
+        "reply_to": "Responder a {n}…",
+        "more_notifications": {
+            "one": "{count} notificación más",
+            "other": "{count} notificaciones más"
+        },
+        "notifications": "Notificaciones",
+        "notifications_held_until_the_mode_ends": {
+            "one": "{count} notificación espera hasta que acabe el modo",
+            "other": "{count} notificaciones esperan hasta que acabe el modo"
+        },
+        "notifications_came_during": {
+            "one": "{count} notificación llegó durante {mode}",
+            "other": "{count} notificaciones llegaron durante {mode}"
+        },
+        "do_not_disturb": "No molestar",
+        "clear_all": "Borrar todo",
+        "no_notifications": "Sin notificaciones",
+        "now": "ahora",
+        "min": "{mins} min",
+        "do_not_disturb_2": "no molestar",
+        "the_notifications_kept_in_the_bell": "las notificaciones guardadas en la tarjeta de la campana (su historial)"
+    },
+    "from": {
+        "notification_from": "139f79d7",
+        "also_from": "b91e3446",
+        "reply": "e2e1ac81",
+        "open": "780d8a56",
+        "reply_to": "3f93ee60",
+        "more_notifications": "57429e4a",
+        "notifications": "8e06250b",
+        "notifications_held_until_the_mode_ends": "3901489b",
+        "notifications_came_during": "caf3cb89",
+        "do_not_disturb": "8f5f6762",
+        "clear_all": "b563d826",
+        "no_notifications": "68da8f26",
+        "now": "0aa8e985",
+        "min": "88ded69e",
+        "do_not_disturb_2": "0fb4a7f3",
+        "the_notifications_kept_in_the_bell": "0402adc6"
+    }
+}

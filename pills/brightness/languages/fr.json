@@ -1,0 +1,13 @@
+// The brightness pill's text in Français. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "brightness": "Luminosité",
+        "screen": "Écran",
+        "keyboard": "Clavier"
+    },
+    "from": {
+        "brightness": "86a985df",
+        "screen": "5d8af054",
+        "keyboard": "721156df"
+    }
+}

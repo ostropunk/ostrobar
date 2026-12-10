@@ -1,0 +1,21 @@
+// The power pill's text in Dansk. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "power": "Strøm",
+        "click_again": "{action} — klik igen",
+        "action.lock": "lås",
+        "action.suspend": "dvale",
+        "action.hibernate": "dyb dvale",
+        "action.reboot": "genstart",
+        "action.shutdown": "sluk"
+    },
+    "from": {
+        "action.hibernate": "7726a305",
+        "action.lock": "6c1a0b53",
+        "action.reboot": "d02b9527",
+        "action.shutdown": "6e4b052b",
+        "action.suspend": "60659b4e",
+        "click_again": "594f27f0",
+        "power": "9d1f98be"
+    }
+}

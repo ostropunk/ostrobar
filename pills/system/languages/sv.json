@@ -1,0 +1,23 @@
+// The system pill's text in Svenska. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "system": "System",
+        "percent": "{value} procent",
+        "of_gigabytes": "{gib} av {gib2} gigabyte",
+        "processes": "Processer",
+        "gigabytes": "{mem} gigabyte",
+        "megabytes": "{value} megabyte",
+        "reading": "läser…",
+        "this_bar_ram_cpu": "den här baren: {value} RAM · {bar_cpu} CPU"
+    },
+    "from": {
+        "system": "e2038e83",
+        "percent": "c08a17f6",
+        "of_gigabytes": "7f052eb5",
+        "processes": "f887657b",
+        "gigabytes": "7dcd9aa5",
+        "megabytes": "41b3b255",
+        "reading": "53b1c03b",
+        "this_bar_ram_cpu": "77431f97"
+    }
+}

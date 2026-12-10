@@ -1,0 +1,9 @@
+// The cava pill's text in 日本語. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "audio_bars": "オーディオバー"
+    },
+    "from": {
+        "audio_bars": "5c93d009"
+    }
+}

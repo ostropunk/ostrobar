@@ -1,0 +1,9 @@
+// The windowTitle pill's text in Português. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "window_title": "Título da janela"
+    },
+    "from": {
+        "window_title": "2152ebeb"
+    }
+}

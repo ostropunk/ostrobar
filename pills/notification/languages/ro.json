@@ -1,0 +1,51 @@
+// The notification pill's text in Română. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "notification_from": "Notificare de la {clean}: {clean2}",
+        "also_from": "și de la {also}",
+        "reply": "Răspunde",
+        "open": "Deschide",
+        "reply_to": "Răspuns către {n}…",
+        "more_notifications": {
+            "one": "încă {count} notificare",
+            "few": "încă {count} notificări",
+            "other": "încă {count} de notificări"
+        },
+        "notifications": "Notificări",
+        "notifications_held_until_the_mode_ends": {
+            "one": "{count} notificare așteaptă până se termină modul",
+            "few": "{count} notificări așteaptă până se termină modul",
+            "other": "{count} de notificări așteaptă până se termină modul"
+        },
+        "notifications_came_during": {
+            "one": "{count} notificare a venit în timpul {mode}",
+            "few": "{count} notificări au venit în timpul {mode}",
+            "other": "{count} de notificări au venit în timpul {mode}"
+        },
+        "do_not_disturb": "Nu deranja",
+        "clear_all": "Șterge tot",
+        "no_notifications": "Nicio notificare",
+        "now": "acum",
+        "min": "{mins} min",
+        "do_not_disturb_2": "nu deranja",
+        "the_notifications_kept_in_the_bell": "notificările păstrate în cardul clopoțelului (istoricul lor)"
+    },
+    "from": {
+        "notification_from": "139f79d7",
+        "also_from": "b91e3446",
+        "reply": "e2e1ac81",
+        "open": "780d8a56",
+        "reply_to": "3f93ee60",
+        "more_notifications": "57429e4a",
+        "notifications": "8e06250b",
+        "notifications_held_until_the_mode_ends": "3901489b",
+        "notifications_came_during": "caf3cb89",
+        "do_not_disturb": "8f5f6762",
+        "clear_all": "b563d826",
+        "no_notifications": "68da8f26",
+        "now": "0aa8e985",
+        "min": "88ded69e",
+        "do_not_disturb_2": "0fb4a7f3",
+        "the_notifications_kept_in_the_bell": "0402adc6"
+    }
+}

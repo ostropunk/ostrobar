@@ -1,0 +1,21 @@
+// The configCheck pill's text in 日本語. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "config_problems": "設定の問題",
+        "line": "{file}、{line} 行目",
+        "config": "設定ファイル",
+        "open_your_config": "設定ファイルを開く",
+        "restore_the_last_version_that_worked": "最後に動いたバージョンに戻す",
+        "sure_click_again": "よろしいですか？もう一度クリック",
+        "reset_to_defaults": "既定に戻す"
+    },
+    "from": {
+        "config_problems": "4cb6fcca",
+        "line": "5064098d",
+        "config": "96efd87c",
+        "open_your_config": "ba4b0b1c",
+        "restore_the_last_version_that_worked": "cdd2454f",
+        "sure_click_again": "163a02cf",
+        "reset_to_defaults": "558e1a03"
+    }
+}

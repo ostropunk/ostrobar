@@ -1,0 +1,45 @@
+// The notification pill's text in 日本語. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "notification_from": "{clean} からの通知：{clean2}",
+        "also_from": "{also} からも",
+        "reply": "返信",
+        "open": "開く",
+        "reply_to": "{n} に返信…",
+        "more_notifications": {
+            "other": "さらに{count}件の通知"
+        },
+        "notifications": "通知",
+        "notifications_held_until_the_mode_ends": {
+            "other": "モードが終わるまで{count}件の通知を保留中"
+        },
+        "notifications_came_during": {
+            "other": "{mode}の間に{count}件の通知が届きました"
+        },
+        "do_not_disturb": "おやすみモード",
+        "clear_all": "すべて消去",
+        "no_notifications": "通知はありません",
+        "now": "今",
+        "min": "{mins} 分",
+        "do_not_disturb_2": "おやすみモード",
+        "the_notifications_kept_in_the_bell": "ベルのカードに保存された通知（その履歴）"
+    },
+    "from": {
+        "notification_from": "139f79d7",
+        "also_from": "b91e3446",
+        "reply": "e2e1ac81",
+        "open": "780d8a56",
+        "reply_to": "3f93ee60",
+        "more_notifications": "57429e4a",
+        "notifications": "8e06250b",
+        "notifications_held_until_the_mode_ends": "3901489b",
+        "notifications_came_during": "caf3cb89",
+        "do_not_disturb": "8f5f6762",
+        "clear_all": "b563d826",
+        "no_notifications": "68da8f26",
+        "now": "0aa8e985",
+        "min": "88ded69e",
+        "do_not_disturb_2": "0fb4a7f3",
+        "the_notifications_kept_in_the_bell": "0402adc6"
+    }
+}

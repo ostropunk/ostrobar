@@ -10,7 +10,7 @@ import qs.pills.system
 CardPill {
     id: root
     SeenBy { key: "system"; on: root.seen }     // (its backend polls while one is seen)
-    accessibleName: L.t("System")      // for screen readers
+    accessibleName: L.t("system.system")      // for screen readers
 
     // ── settings: defaults in SystemConfig.json, your own in config.json ──
     property var show: ["cpu", "ram"]       // in the bar: any of "cpu", "ram", "temp"
@@ -109,7 +109,7 @@ CardPill {
         width: root.peekWidth; height: root.peekHeight
         CardHeading {   // beside the box's tabs, centred on them
             pill: root
-            text: L.t("System")
+            text: L.t("system.system")
         }
 
         CardList {   // CPU, RAM, disk, processes, ↑/↓ (elements/CardNav.js)
@@ -122,7 +122,7 @@ CardPill {
             Item {
                 readonly property bool navStop: visible; readonly property bool a11ySpeaks: true
                 Accessible.role: Accessible.StaticText; Accessible.ignored: !visible
-                Accessible.name: "CPU " + L.t("%1 percent", Math.round(System.cpu)) + (isNaN(System.cpuTemp) ? "" : ", " + root.deg(System.cpuTemp))
+                Accessible.name: "CPU " + L.t("system.percent", { value: Math.round(System.cpu) }) + (isNaN(System.cpuTemp) ? "" : ", " + root.deg(System.cpuTemp))
                 width: parent.width; height: Theme.px(20)
                 Big { text: Theme.icon("cpu") + "  CPU  " + Math.round(System.cpu) + "%"; color: root.cpuColor; anchors.verticalCenter: parent.verticalCenter }
                 Small {
@@ -157,8 +157,8 @@ CardPill {
             Item {
                 readonly property bool navStop: visible; readonly property bool a11ySpeaks: true
                 Accessible.role: Accessible.StaticText; Accessible.ignored: !visible
-                Accessible.name: "RAM " + L.t("%1 percent", Math.round(System.ram)) + ", " + L.t("%1 of %2 gigabytes", root.gib(System.memUsed), root.gib(System.memTotal))
-                    + (System.swapTotal > 0 ? ", swap " + L.t("%1 of %2 gigabytes", root.gib(System.swapUsed), root.gib(System.swapTotal)) : "")
+                Accessible.name: "RAM " + L.t("system.percent", { value: Math.round(System.ram) }) + ", " + L.t("system.of_gigabytes", { gib: root.gib(System.memUsed), gib2: root.gib(System.memTotal) })
+                    + (System.swapTotal > 0 ? ", swap " + L.t("system.of_gigabytes", { gib: root.gib(System.swapUsed), gib2: root.gib(System.swapTotal) }) : "")
                 width: parent.width; height: Theme.px(20)
                 Big { text: Theme.icon("memory") + "  RAM  " + Math.round(System.ram) + "%"; color: root.busy(System.ram); anchors.verticalCenter: parent.verticalCenter }
                 Small {
@@ -175,7 +175,7 @@ CardPill {
                 visible: System.gpu !== null
                 readonly property bool navStop: visible; readonly property bool a11ySpeaks: true
                 Accessible.role: Accessible.StaticText; Accessible.ignored: !visible
-                Accessible.name: (System.gpu?.name ?? "GPU") + (isNaN(System.gpu?.load) ? "" : ", " + L.t("%1 percent", System.gpu?.load))
+                Accessible.name: (System.gpu?.name ?? "GPU") + (isNaN(System.gpu?.load) ? "" : ", " + L.t("system.percent", { value: System.gpu?.load }))
                     + (isNaN(System.gpu?.temp) ? "" : ", " + root.deg(System.gpu?.temp))
                 width: parent.width; height: Theme.px(20)
                 Big {
@@ -201,15 +201,15 @@ CardPill {
             }
 
             Item { width: Theme.px(1); height: Theme.px(4) }
-            Heading { text: L.t("Processes"); height: Theme.px(18) }
+            Heading { text: L.t("system.processes"); height: Theme.px(18) }
             Repeater {
                 model: System.top
                 Item {
                     required property var modelData
                     readonly property bool navStop: visible; readonly property bool a11ySpeaks: true
                     Accessible.role: Accessible.StaticText; Accessible.ignored: !visible
-                    Accessible.name: modelData.name + ", CPU " + L.t("%1 percent", modelData.cpu.toFixed(1)) + ", "
-                        + (modelData.mem >= 1024 ? L.t("%1 gigabytes", (modelData.mem / 1024).toFixed(1)) : L.t("%1 megabytes", Math.round(modelData.mem)))
+                    Accessible.name: modelData.name + ", CPU " + L.t("system.percent", { value: modelData.cpu.toFixed(1) }) + ", "
+                        + (modelData.mem >= 1024 ? L.t("system.gigabytes", { mem: (modelData.mem / 1024).toFixed(1) }) : L.t("system.megabytes", { value: Math.round(modelData.mem) }))
                     width: body.width; height: Theme.px(16)
                     Small { text: modelData.name; color: Theme.text; width: parent.width * 0.55; elide: Text.ElideRight }
                     Small { x: parent.width * 0.58; text: modelData.cpu.toFixed(1) + "%"; color: modelData.cpu >= Theme.px(50) ? Theme.warning : Theme.textSoft }
@@ -218,16 +218,16 @@ CardPill {
             }
             Small {
                 visible: System.top.length === 0
-                text: L.t("reading…"); color: Theme.textFaint
+                text: L.t("system.reading"); color: Theme.textFaint
             }
 
             Item { width: Theme.px(1); height: Theme.px(4) }
             Small {   // the bar itself
                 readonly property bool navStop: visible; readonly property bool a11ySpeaks: true
                 Accessible.role: Accessible.StaticText; Accessible.ignored: !visible
-                Accessible.name: L.t("this bar: %1 RAM · %2 CPU", L.t("%1 megabytes", Math.round(System.barRam / 2 ** 20)), L.t("%1 percent", System.barCpu.toFixed(1))).replace(" · ", ", ")
+                Accessible.name: L.t("system.this_bar_ram_cpu", { value: L.t("system.megabytes", { value: Math.round(System.barRam / 2 ** 20) }), bar_cpu: L.t("system.percent", { value: System.barCpu.toFixed(1) }) }).replace(" · ", ", ")
                 color: Theme.textFaint
-                text: L.t("this bar: %1 RAM · %2 CPU", Math.round(System.barRam / 2 ** 20) + " MB", System.barCpu.toFixed(1) + "%")
+                text: L.t("system.this_bar_ram_cpu", { value: Math.round(System.barRam / 2 ** 20) + " MB", bar_cpu: System.barCpu.toFixed(1) + "%" })
             }
         }
     } }

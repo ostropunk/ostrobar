@@ -1,0 +1,17 @@
+// The bluetooth pill's text in English: where every text starts (keys: languages/README.md).
+{
+    "text": {
+        "bluetooth": "Bluetooth",
+        "on": "on",
+        "off": "off",
+        "bluetooth_settings": "Bluetooth settings",
+        "no_paired_devices_pair_one_in": "No paired devices · pair one in Blueman",
+        "bluetooth_is_off": "Bluetooth is off",
+        "connecting": "connecting…",
+        "disconnecting": "disconnecting…",
+        "connected": "connected",
+        "not_connected": "not connected",
+        "disconnect": "disconnect",
+        "connect": "connect"
+    }
+}

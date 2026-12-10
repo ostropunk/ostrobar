@@ -1,0 +1,11 @@
+// The example pill's text in Deutsch. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "example": "Beispiel",
+        "a_template_for_a_new_pill": "Eine Vorlage für eine neue Pille"
+    },
+    "from": {
+        "example": "602e5e68",
+        "a_template_for_a_new_pill": "039e8f82"
+    }
+}

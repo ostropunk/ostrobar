@@ -1,0 +1,31 @@
+// The bluetooth pill's text in Íslenska. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+{
+    "text": {
+        "bluetooth": "Bluetooth",
+        "on": "á",
+        "off": "af",
+        "bluetooth_settings": "Bluetooth-stillingar",
+        "no_paired_devices_pair_one_in": "Engin pöruð tæki · paraðu eitt í Blueman",
+        "bluetooth_is_off": "Slökkt er á Bluetooth",
+        "connecting": "tengist…",
+        "disconnecting": "aftengist…",
+        "connected": "tengt",
+        "not_connected": "ekki tengt",
+        "disconnect": "aftengja",
+        "connect": "tengja"
+    },
+    "from": {
+        "bluetooth": "58bdc07c",
+        "on": "eb7a1e39",
+        "off": "17838f45",
+        "bluetooth_settings": "67019ee2",
+        "no_paired_devices_pair_one_in": "ee671908",
+        "bluetooth_is_off": "3a03145d",
+        "connecting": "098971d3",
+        "disconnecting": "19a80f41",
+        "connected": "d366b990",
+        "not_connected": "4202d26c",
+        "disconnect": "df96e053",
+        "connect": "fe907aa1"
+    }
+}

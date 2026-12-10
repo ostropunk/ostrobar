@@ -1,0 +1,12 @@
+// The power pill's text in English: where every text starts (keys: languages/README.md).
+{
+    "text": {
+        "power": "Power",
+        "click_again": "{action} — click again",
+        "action.lock": "lock",
+        "action.suspend": "suspend",
+        "action.hibernate": "hibernate",
+        "action.reboot": "reboot",
+        "action.shutdown": "shutdown"
+    }
+}
