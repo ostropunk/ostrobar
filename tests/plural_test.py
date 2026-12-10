@@ -28,11 +28,11 @@ def check(name, ok, detail=""):
     bad += not ok
 
 
-# the bar's pluralOf, out of L.qml as it is, with root.lang as an argument
+# the bar's pluralOf, out of L.qml as it is, given the language
 src = (HERE / "elements/L.qml").read_text()
-start = src.index("    function pluralOf(count) {")
+start = src.index("    function pluralOf(count, language) {")
 end = src.index("\n    }", start) + 6
-fn = src[start:end].replace("function pluralOf(count)", "function pluralOf(count, lang0)").replace("root.lang", "lang0")
+fn = "const root = { lang: \"en\" };\n" + src[start:end]
 if shutil.which("node"):
     js = fn + f"\nconst langs = {json.dumps(langs)}; const out = {{}};\n" \
          "for (const l of langs) out[l] = Array.from({length: 201}, (_, n) => pluralOf(n, l));\n" \

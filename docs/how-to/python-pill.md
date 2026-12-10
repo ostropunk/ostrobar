@@ -26,10 +26,11 @@ pill.every(10, update)      # now, then every 10 seconds
 pill.run()
 ```
 
-In the bar's language: write the text as `pill.t("Check again")` and put the translations in the
-pill's own `languages/<code>.json` (`{ "strings": { "Check again": "Kolla igen" } }`, as
-`pills/pythonExample/languages/sv.json`). A text with a number: `pill.n({"one": "%1 disk", "other":
-"%1 disks"}, n)`, in the form the language uses for that number ([plural forms](../../languages/README.md)).
+In the bar's language: write the text as a key, `pill.t("disks.card.check_again")`, with its
+English in the pill's own `languages/en.json` (`{ "text": { "card.check_again": "Check again" } }`)
+and a file per language beside it (`sv.json`: `"card.check_again": "Kolla igen"`). Values by name:
+`pill.t("disks.card.free", size=12)` for `"{size} GB free"`; a number's forms by `count`
+([languages](../../languages/README.md)).
 
 With the keyboard (Super+B) and a screen reader (check it: `python3 devtools/check-pill.py <name>`): every item is a stop and is read as it shows; a
 toggle says on or off, a slider what it sets and where it is. Where what's shown doesn't read well

@@ -40,6 +40,15 @@ lasting decision gets a line here when it's made; the rules that follow from the
   survive a restart.
 - **The keyring through one element** (`elements/scripts/secretservice.py`, 2026-12-02): a locked
   keyring once left a lookup waiting for good.
+- **Text by key, in the pill's own files** (2026-12-10): `L.t("mail.card.title")`, translated in
+  `pills/mail/languages/<code>.json`; the bar is only the engine (`elements/L.qml`, and
+  `elements/scripts/lang.py` for Python, which find a text the same way). Before, the English was
+  the key and every pill's words were in the bar's files: one word was one translation for every
+  pill, and a pill didn't take its words along. Keys keep pills apart (a pill asks only for its own
+  and the bar's), tell apart the same English meaning two things, and keep the translations when
+  the English is reworded; `lang-check` notes which English each was made from, so a reworded one
+  is looked at again. Plain JSON with `{name}` values and CLDR plural forms: both QML and Python
+  read it as it is, with no build step (gettext, Qt's `.qm` and Fluent each need tools or a parser).
 
 ## Sharing between pills and the system
 

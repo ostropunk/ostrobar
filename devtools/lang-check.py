@@ -83,6 +83,8 @@ def main():
             literals.add(e)
 
     literals |= called                  # a call is a use (install.sh's quotes inside $(T …) pair up oddly for the scan above)
+    # a key ("mail.card.title", or the start of one put together) is no English text: check_keys has those
+    called = {c for c in called if not re.fullmatch(r"[a-z][A-Za-z0-9]*\.[A-Za-z0-9_.]*", c)}
 
     langs = {}
     for f in sorted(os.listdir(LANG_DIR)):
@@ -133,7 +135,117 @@ def main():
         if unused:
             print("  unused: " + ", ".join(json.dumps(k, ensure_ascii=False) for k in unused))
         print()
+    missing_any |= check_keys(only, "--confirm" in sys.argv)
     sys.exit(1 if missing_any else 0)
+
+
+# ── text by key: pills/<name>/languages/<code>.json "text" (the bar's: languages/<code>.json "text") ──
+KEY = r"([a-z][A-Za-z0-9]*\.[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)"
+KEY_CALLS = [re.compile(r"\bL\.t\(\s*[\"']" + KEY + r"[\"']"),                     # QML
+             re.compile(r"\b(?:tr|self\.t|pill\.t|t)\(\s*[\"']" + KEY + r"[\"']")]    # Python
+# a key put together in the code (L.t("weather.condition." + code), L.t(`weather.condition.${code}`)):
+# every key with that start counts as used
+KEY_STARTS = [re.compile(r"\b(?:L\.t|tr|self\.t|pill\.t)\(\s*[\"']([a-z][A-Za-z0-9]*\.[A-Za-z0-9_.]*\.)[\"']\s*\+"),
+              re.compile(r"\b(?:L\.t|tr|self\.t|pill\.t)\(\s*`([a-z][A-Za-z0-9]*\.[A-Za-z0-9_.]*\.)\$\{")]
+
+
+def source_hash(value):
+    """which English a translation was made from: a short hash of en.json's entry"""
+    import hashlib
+    return hashlib.sha1(json.dumps(value, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:8]
+
+
+def write_from(path, sources):
+    """put "from": { key: hash } into a language file, leaving the rest of its text (comments) as it is"""
+    src = path.read_text(encoding="utf-8")
+    block = '"from": {' + ",".join(f'\n        {json.dumps(k)}: "{v}"' for k, v in sorted(sources.items())) + "\n    }"
+    m = re.search(r'"from"\s*:\s*\{[^{}]*\}', src)
+    if m:
+        src = src[:m.start()] + block + src[m.end():]
+    else:
+        end = src.rstrip().rfind("}")
+        body = src[:end].rstrip()
+        src = body + (",\n    " if not body.endswith("{") else "\n    ") + block + "\n}\n"
+    path.write_text(src, encoding="utf-8")
+
+
+def key_uses():
+    """every key the code asks for, and the starts of the keys it puts together, by pill ("bar" too)"""
+    used, starts = {}, {}
+    engines = {os.path.join(ROOT, p) for p in ("elements/L.qml", "elements/scripts/lang.py", "devtools/lang-check.py")}
+    for path in code_files():
+        if path in engines:                 # (their L.t(…) / tr(…) are examples)
+            continue
+        src = open(path, encoding="utf-8").read()
+        for rx in KEY_CALLS:
+            for k in rx.findall(src):
+                ns, key = k.split(".", 1)
+                used.setdefault(ns, set()).add(key)
+        for rx in KEY_STARTS:
+            for k in rx.findall(src):
+                ns, key = k.split(".", 1)
+                starts.setdefault(ns, set()).add(key)
+    return used, starts
+
+
+def check_keys(only, confirm):
+    """The keyed text of each pill and the bar: what the code asks for is in en.json, what en.json
+    has is asked for, every language has it all, and was translated from the English there now
+    ("from": the hashes; --confirm writes them for what's translated, after a look). True: a fault."""
+    used, starts = key_uses()
+    folders = {"bar": Path(LANG_DIR)} | {p.parent.parent.name: p.parent for p in sorted(Path(ROOT, "pills").glob("*/languages/en.json"))}
+    fault = False
+    for ns in sorted(set(used) | set(starts)):
+        if ns not in folders and ns != "bar":
+            print(f"{ns}: keys asked for ({', '.join(sorted(used.get(ns, []))[:3])} …) but no pills/{ns}/languages/en.json")
+            fault = True
+    for ns, folder in folders.items():
+        try:
+            en = needs.loads((folder / "en.json").read_text(encoding="utf-8")).get("text") or {}
+        except (OSError, ValueError) as e:
+            print(f"{folder.relative_to(ROOT)}/en.json: {e}")
+            fault = True
+            continue
+        if not en and ns == "bar" and not used.get("bar"):
+            continue
+        where = folder.relative_to(ROOT)
+        asked = used.get(ns, set())
+        put_together = starts.get(ns, set())
+        lacking = sorted(asked - set(en))
+        unused = sorted(k for k in en if k not in asked and not any(k.startswith(s) for s in put_together))
+        if lacking:
+            print(f"{where}/en.json lacks what the code asks for: " + ", ".join(f"{ns}.{k}" for k in lacking))
+            fault = True
+        if unused:
+            print(f"{where}/en.json: unused " + ", ".join(unused))
+        for f in sorted(folder.glob("*.json")):
+            code = f.stem
+            if code == "en" or (only and code not in only):
+                continue
+            try:
+                spec = needs.loads(f.read_text(encoding="utf-8"))
+            except ValueError as e:
+                print(f"{f.relative_to(ROOT)}: not valid JSON: {e}")
+                fault = True
+                continue
+            mine, made_from = spec.get("text") or {}, spec.get("from") or {}
+            if not mine and not made_from:
+                continue                    # (no keyed text yet in this file)
+            missing = sorted(k for k in en if mine.get(k) in (None, "", {}))
+            need = FORMS.get(code.split("_")[0], {"one", "other"})
+            forms = sorted(k for k, v in mine.items() if isinstance(v, dict) and need - set(v))
+            stale = sorted(k for k in en if k in mine and k not in missing and made_from.get(k) != source_hash(en[k]))
+            extra = sorted(k for k in mine if k not in en)
+            if confirm and stale:
+                write_from(f, {k: source_hash(en[k]) for k in en if k in mine and k not in missing})
+                print(f"{f.relative_to(ROOT)}: confirmed {len(stale)}")
+                stale = []
+            for what, keys in (("missing", missing), ("plural forms missing", forms),
+                               ("needs a look (its English changed; then --confirm)", stale), ("not in en.json", extra)):
+                if keys:
+                    print(f"{f.relative_to(ROOT)}: {what}: " + ", ".join(keys))
+                    fault = True
+    return fault
 
 
 if __name__ == "__main__":

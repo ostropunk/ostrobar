@@ -77,10 +77,11 @@ class Pill:
 
     # the text: elements/scripts/lang.py, the one way for every Python script of the bar (the pill's
     # own languages/<code>.json first, then the bar's)
-    def t(self, s, *args):
-        """s in the bar's language (the pill's own languages/<lang>.json first, then the bar's)."""
+    def t(self, s, *args, **values):
+        """s in the bar's language: a key of the pill's ("disks.card.title"; count=3, name="sda" fill
+        {count}, {name}) from its languages/<lang>.json "text", or an English text (before the keys)."""
         import lang
-        return lang.tr(s, *args)
+        return lang.tr(s, *args, **values)
 
     def n(self, forms, count, *args):
         """A text with a number, in the form the bar's language uses for it, as the bar's L.n:

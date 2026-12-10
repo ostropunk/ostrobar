@@ -75,7 +75,7 @@ Bar.qml                   one per monitor: three rows of boxes from config.json
 ```
 
 They're in `elements/`, with the small shared parts, and a pill uses them with
-`import qs.elements`. Text goes through `L.t("English text")`, translated from `languages/`;
+`import qs.elements`. Text goes through `L.t("<pill>.<key>")`, from the pill's own `languages/` ([languages](../../languages/README.md));
 colours, icons and sizes come from `Theme`.
 
 ## Boxes: `PillBox`
@@ -706,11 +706,11 @@ the bar draws it (`elements/PythonPill.qml`).
 - **Settings**: `pill.settings`, a dict: `"settings"` in its `<Name>Config.json`, with
   `config.json`'s values over them (`{ "<name>": { "every": 30 } }`). `pill.lang` is the bar's
   language.
-- **Its text in the bar's language**: `pill.t("Free space")`, `pill.t("%1 GB free", n)`: from the
-  pill's own `languages/<code>.json` (as the bar's files: `{ "strings": { "Free space": "Ledigt" } }`),
-  else the bar's; what neither has stays as written. Switching the bar's language starts it again.
-  `devtools/lang-check.py` finds the calls and counts the pill's own files. A text with a number:
-  `pill.n({"one": "%1 disk", "other": "%1 disks"}, n)`, the bar's plural rules and decimal mark.
+- **Its text in the bar's language**: `pill.t("disks.card.free", size=n)`: a key from the pill's
+  own `languages/<code>.json` `"text"`, else its `en.json`, as the bar's `L.t` ([languages](../../languages/README.md));
+  `{size}` filled in, a number's forms by `count`, the language's decimal mark. Switching the bar's
+  language starts it again. `devtools/lang-check.py` checks the files against the calls. (Before
+  the keys: `pill.t("Free space")` and `pill.n({"one": …, "other": …}, n)`, by the English.)
 - **Keyboard and screen readers**: every item is a stop, read as it shows (a toggle with on / off, a
   slider with what it sets). `spoken="…"` on any item (and `button`) is what a screen reader says
   instead; `pill.show(name="…")` the pill's name (else the card's title, else the folder's).

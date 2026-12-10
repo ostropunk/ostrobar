@@ -63,7 +63,91 @@ Singleton {
     // dates, month and day names follow the language
     readonly property var locale: Qt.locale(pack.locale ?? "en_GB")
 
+    // ── text by key: a pill's own words, in pills/<name>/languages/<code>.json ──
+    //   L.t("mail.notification.reply_placeholder", { name: "Ann" })   "Reply to {name}…" → "Svara Ann…"
+    //   L.t("updates.count", { count: 3 })     a plural entry: the form the number takes ({count} in it)
+    // The key's first part is the pill (its folder's name), or "bar" for the bar's own words
+    // (languages/<code>.json "text": OK, Cancel …); the rest names the text in that file's "text".
+    // Looked up in the language's file, then the pill's en.json (the source), else the key is shown
+    // and the log says so. A pill uses only its own keys and the bar's (tests/langkeys_test.py).
+    // How the files look and how to add a language: languages/README.md.
+    readonly property var keyShape: /^([a-z][A-Za-z0-9]*)\.([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)$/
+    // every pill folder there (pillset/Imports.qml, written before the bar loads: so their words are
+    // read at once, with the bar, not after a moment of keys)
+    property var pillNames: []
+    BarFile {
+        path: Quickshell.shellPath("pillset/Imports.qml")
+        onLoaded: {
+            const names = [], rx = /^import qs\.pills\.(\w+)\s*$/gm, src = text();
+            for (let m = rx.exec(src); m; m = rx.exec(src)) names.push(m[1]);
+            names.sort();
+            if (JSON.stringify(names) !== JSON.stringify(root.pillNames)) root.pillNames = names;
+        }
+    }
+    property var pillText: ({})             // pill → { here: its file's "text" in the language, en: in en.json }
+    function setPillText(name, which, text) {
+        const all = Object.assign({}, pillText), mine = Object.assign({}, all[name] ?? {});
+        if (text) mine[which] = text; else delete mine[which];
+        all[name] = mine;
+        pillText = all;
+    }
+    Instantiator {
+        model: root.pillNames
+        delegate: QtObject {
+            id: pill
+            required property string modelData
+            readonly property string folder: `pills/${modelData}/languages/`
+            property BarFile here: BarFile {
+                path: root.lang === "en" ? "" : Quickshell.shellPath(pill.folder + root.lang + ".json")
+                onLoaded: root.setPillText(pill.modelData, "here", Config.parse(text(), { text: root.pillText[pill.modelData]?.here }, pill.folder + root.lang + ".json", this).text)
+                onFailed: root.setPillText(pill.modelData, "here", null)
+                onPathChanged: if (!path) root.setPillText(pill.modelData, "here", null)
+            }
+            property BarFile en: BarFile {
+                path: Quickshell.shellPath(pill.folder + "en.json")
+                onLoaded: root.setPillText(pill.modelData, "en", Config.parse(text(), { text: root.pillText[pill.modelData]?.en }, pill.folder + "en.json", this).text)
+                onFailed: root.setPillText(pill.modelData, "en", null)
+            }
+        }
+        onObjectRemoved: (index, object) => { const all = Object.assign({}, root.pillText); delete all[object.modelData]; root.pillText = all }
+    }
+    // the bar's own keyed words in English (languages/en.json "text"), where the language lacks one
+    property var enPack: ({})
+    BarFile {
+        path: Quickshell.shellPath("languages/en.json")
+        onLoaded: root.enPack = Config.parse(text(), root.enPack, "languages/en.json", this)
+    }
+    property var warned: ({})               // keys already said to be missing (once each)
+    function byKey(s, vars) {
+        const m = keyShape.exec(s);
+        const here = m[1] === "bar" ? pack.text : pillText[m[1]]?.here;
+        const en = m[1] === "bar" ? enPack.text : pillText[m[1]]?.en;
+        let e = here?.[m[2]], lang = root.lang;
+        if (e === undefined || e === "" || (typeof e === "object" && !Object.keys(e).length)) { e = en?.[m[2]]; lang = "en" }
+        if (e === undefined || e === "") {
+            if (!warned[s]) {
+                warned[s] = true;
+                console.warn(`text: "${s}" isn't in ${m[1] === "bar" ? "languages" : "pills/" + m[1] + "/languages"}/en.json`);
+            }
+            return s;
+        }
+        if (typeof e === "object") e = e[pluralOf(Number(vars?.count ?? 0), lang)] ?? e.other ?? s;
+        return fill(String(e), vars);
+    }
+    // {name} → vars.name; a number with decimals as the language writes it ("2,4")
+    function fill(r, vars) {
+        if (!vars || typeof vars !== "object") return r;
+        return r.replace(/\{(\w+)\}/g, (all, name) => {
+            if (!(name in vars)) return all;
+            const v = vars[name];
+            return typeof v === "number" && !Number.isInteger(v) ? root.locale.toString(v, "f", 1) : String(v);
+        });
+    }
+
+    // ── text by its English (before the keys: languages/<code>.json "strings"; it goes once every
+    // pill has keys) ──
     function t(s, ...args) {
+        if (keyShape.test(s)) return byKey(s, args[0]);
         let r = strings[s] || s;
         args.forEach((a, i) => r = r.split("%" + (i + 1)).join(String(a)));
         return r;
@@ -82,9 +166,9 @@ Singleton {
         [shown, ...args].forEach((a, i) => r = r.split("%" + (i + 1)).join(String(a)));
         return r;
     }
-    // which form a number takes in the bar's language (CLDR's rules, for whole numbers)
-    function pluralOf(count) {
-        const i = Math.floor(Math.abs(count)), lang = root.lang.split(/[_-]/)[0];
+    // which form a number takes in the bar's language, or in this one (CLDR's rules, for whole numbers)
+    function pluralOf(count, language) {
+        const i = Math.floor(Math.abs(count)), lang = (language || root.lang).split(/[_-]/)[0];
         if (lang === "ja") return "other";
         if (lang === "fr") return i <= 1 ? "one" : "other";
         if (lang === "is") return i % 10 === 1 && i % 100 !== 11 ? "one" : "other";
@@ -103,5 +187,10 @@ Singleton {
         target: "lang"
         function set(code: string): void { root.setLang(code, "ipc") }
         function get(): string { return root.lang }
+        // a text as the bar shows it: a key or the English; with: its values as JSON ('{"count": 3}')
+        function t(text: string): string { return root.t(text) }
+        function tWith(text: string, values: string): string {
+            try { return root.t(text, JSON.parse(values)) } catch (e) { return `${e}` }
+        }
     }
 }

@@ -4,6 +4,12 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Text by key, in each pill's own files**: `L.t("mail.card.title")` (and `tr(…)` in Python) looks
+  the text up in `pills/<name>/languages/<code>.json`, then the pill's `en.json`; values by name
+  (`{name}`), plural forms by `count`. A pill asks only for its own keys and the bar's (`bar.…`).
+  `devtools/lang-check.py` checks the keys and lists a translation whose English changed since
+  ("needs a look"; `--confirm` after). Text written as its English still works while the pills
+  move over. `ipc call lang t <key>` shows a text as the bar would.
 - **The updates notification was always in English**: its script read the language files as plain
   JSON, which their comments break. The mail notification's "Reply to …", "Open" and "Reply" stayed
   English too. Every Python script now takes its text the same way (`elements/scripts/lang.py`:

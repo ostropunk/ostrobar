@@ -129,8 +129,9 @@ Variations:
 - **Names that are taken.** Some property names belong to the framework: [the list](../reference/framework.md#names-a-pill-cant-use).
 - **Hiding.** Set `shown` (or `away`), never `visible`. The pill shrinks away and grows back by itself
   (`reveal`); `present` stays true until it has gone. Don't declare a `shown` of your own.
-- **Text.** In English through `L.t("…")` (`%1` for values), with the translations added to the
-  files in `languages/`; `devtools/lang-check.py` lists what's missing.
+- **Text.** By key, `L.t("<name>.card.title")` (`L.t("<name>.card.free", { size: gb })` for
+  values), with its English in the pill's `languages/en.json` and the translations beside it
+  ([languages](../../languages/README.md)); `devtools/lang-check.py` lists what's missing.
 - **What it needs.** `python3 commands/check.py --all` checks every pill's `"dependencies"`, yours too.
 - **Colours and sizes.** From `Theme`, so it matches everything else: a role (`accent`, `error` …)
   for a meaning, a hue for telling things apart; a look of its own in

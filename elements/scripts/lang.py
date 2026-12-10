@@ -106,8 +106,65 @@ def strings():
     return _strings
 
 
-def tr(s, *args):
-    """s in the language in use; %1, %2 … replaced by args"""
+KEY = re.compile(r"^([a-z][A-Za-z0-9]*)\.([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)$")
+_texts = {}          # (pill or "bar", language) → that file's "text"
+_warned = set()
+
+
+def texts(ns, code):
+    """the "text" of a pill's languages/<code>.json ("bar": the bar's languages/<code>.json), {} if none"""
+    if (ns, code) not in _texts:
+        if ns == "bar":
+            folder = needs.HERE / "languages"
+        else:
+            folder = needs.HERE / "pills" / ns / "languages"
+            own = pill_folder()
+            if own and own.name == ns:              # (a pill of your own, run from where it is)
+                folder = own / "languages"
+        try:
+            _texts[(ns, code)] = needs.parse(folder / f"{code}.json").get("text") or {}
+        except (OSError, ValueError):
+            _texts[(ns, code)] = {}
+    return _texts[(ns, code)]
+
+
+def by_key(s, vars):
+    """a text by its key ("mail.notification.reply_placeholder"), as the bar's L.t: the language's
+    file, then the pill's en.json, else the key (and a warning on stderr, once)"""
+    ns, key = KEY.match(s).groups()
+    code = current()
+    e = texts(ns, code).get(key) if code != "en" else None
+    if e in (None, "", {}):
+        e, code = texts(ns, "en").get(key), "en"
+    if e in (None, ""):
+        if s not in _warned:
+            _warned.add(s)
+            where = "languages" if ns == "bar" else f"pills/{ns}/languages"
+            print(f'text: "{s}" isn\'t in {where}/en.json', file=sys.stderr)
+        return s
+    if isinstance(e, dict):
+        e = e.get(plural_of(code, vars.get("count", 0))) or e.get("other") or s
+    return fill(str(e), vars)
+
+
+def fill(r, vars):
+    """{name} → vars["name"]; a number with decimals as the language writes it ("2,4")"""
+    def one(m):
+        if m.group(1) not in vars:
+            return m.group(0)
+        v = vars[m.group(1)]
+        if isinstance(v, float) and not v.is_integer():
+            return f"{v:.1f}".replace(".", pack().get("decimal") or ".")
+        return str(int(v)) if isinstance(v, float) else str(v)
+    return re.sub(r"\{(\w+)\}", one, r)
+
+
+def tr(s, *args, **vars):
+    """s in the language in use. A key ("updates.notification.count", count=3; name="Ann" fills
+    {name}): the pill's own text (by_key). Else the English text itself (before the keys): %1, %2 …
+    replaced by args."""
+    if KEY.match(s):
+        return by_key(s, vars)
     r = strings().get(s) or s
     if isinstance(r, dict):                 # a plural entry (n): its "other" form
         r = r.get("other") or s

@@ -1,26 +1,59 @@
 # Languages
 
-The bar's text is written in English in the code (`L.t("Today")` in QML, `self.t("Inbox")` in
-the mail backend) and looked up in the file of the language that's on: `languages/<code>.json`.
-The installer reads the same files (`T "…"` in `install.sh`, `tr("…")` in `commands/install.py` and the
-pills' setups, through `elements/scripts/lang.py`): your config's `"language"`, else the system's (`LANG`),
-else English; the bar passes its own to what it opens (⚙ → Set up).
-Every Python script of the bar takes its text through `elements/scripts/lang.py` (`tr("…")`, and
-`n(…)` for a number; a Python pill's `pill.t` / `pill.n` hand over to it): the pill's own
-`languages/<code>.json` first (the pill a script is in), then here; a pill of your own brings its
-translations along. No script reads these files by itself (`tests/lang_test.py`).
+Every text the bar shows is looked up by a **key** that says what it is, in the file of the
+language that's on. Each pill keeps its own words, in `pills/<name>/languages/<code>.json`; the
+bar's own (shared words: OK, Cancel, the days of the week) are here, in `languages/<code>.json`.
+These files here also name each language, its locale and its decimal mark.
+
+```qml
+L.t("mail.notification.reply_placeholder", { name: sender })     // QML
+```
+```python
+tr("updates.notification.count", count=3)                       # Python (elements/scripts/lang.py)
+```
+
+The key's first part is the pill (its folder's name), or `bar` for the words here; the rest names
+the text in that file's `"text"`. A pill asks only for its own keys and the bar's
+(`tests/langkeys_test.py`). The text is looked up in the language's file, then in the pill's
+`en.json` (the English, where every text starts), else the key itself shows and the log says so.
+Which language: your config's `"language"`, else the system's (`LANG`), else English; the bar passes
+its own to what it opens (⚙ → Set up).
+
+```jsonc
+// pills/mail/languages/sv.json
+{
+    "text": {
+        "card.title": "E-post",
+        "notification.reply_placeholder": "Svara {name}…",       // {name}: filled in by the code
+        "card.unread": { "one": "{count} oläst", "other": "{count} olästa" }   // a number's forms
+    },
+    "from": { "card.title": "3fa2b1c4", … }     // written by devtools/lang-check.py --confirm
+}
+```
+
+Keys are short and grouped by where the text shows: `card.…`, `notification.…`, `settings.…`,
+`setup.…`. Values go in by name, `{name}`, never pieced together, so each language orders the words
+its own way. A key put together in the code (`L.t("weather.condition." + code)`) is fine: every key
+with that start counts as used.
+
+> **Moving to keys:** older text is still written as its English (`L.t("Today")`) and translated in
+> these files' `"strings"`; pill by pill it moves to keys. Both work meanwhile; a key is told apart by
+> its shape (`word.word`, no spaces).
 
 > **Not reviewed yet:** every language here except Swedish (and English, the code's own) was
 > translated without a native speaker checking it. They're complete, but expect odd wording. A
 > fix is an edit to the file: change the right-hand side of the entry.
 
+## A language's file here
+
 ```jsonc
 {
     "name": "Svenska",          // how the settings card shows it
     "locale": "sv_SE",          // dates, month and day names (a Qt locale name)
-    "decimal": ",",             // the decimal mark, 2,4 (Python pills' pill.n; the bar takes it from the locale)
+    "decimal": ",",             // the decimal mark, 2,4 (the Python side; the bar takes it from the locale)
     "packages": [],             // optional: what the language needs, e.g. ["noto-fonts-cjk"] (a font), an input method
-    "strings": {
+    "text": { "cancel": "Avbryt" },     // the bar's own words by key: L.t("bar.cancel")
+    "strings": {                        // (before the keys) the English text in the code → its translation
         "Today": "Idag",
         "closes in %1 s": "stängs om %1 s"     // %1, %2 …: filled in by the code
     }
@@ -30,23 +63,23 @@ translations along. No script reads these files by itself (`tests/lang_test.py`)
 `"packages"` is for a script the theme's fonts don't cover (Japanese: `noto-fonts-cjk`): the
 install helper offers them when the language is yours.
 
-`en.json` has no strings: English is the code's own language, the file only names it.
 Anything a file doesn't translate (missing, or `""`) shows in English.
 
 ## Numbers: plural forms
 
-A text with a number in it isn't written once per number ("1 minute", "2 minutes" …): the code gives its
-English forms, `L.n({ one: "in %1 minute", other: "in %1 minutes" }, n)`, and a language file translates
-it under the `other` text with the forms its language uses (the names are CLDR's):
+A text with a number in it isn't written once per number ("1 minute", "2 minutes" …): its entry has
+the forms its language uses (the names are CLDR's), and the code gives the number as `count`:
 
 ```jsonc
-"in %1 minutes": { "one": "om %1 minut", "other": "om %1 minuter" },              // most languages
-"in %1 minutes": { "one": "za %1 minutę", "few": "za %1 minuty", "many": "za %1 minut" },   // Polish
-"in %1 minutes": { "other": "%1分後" }                                              // Japanese
+"departure.in": { "one": "om {count} minut", "other": "om {count} minuter" },                // most languages
+"departure.in": { "one": "za {count} minutę", "few": "za {count} minuty", "many": "za {count} minut" },  // Polish
+"departure.in": { "other": "{count}分後" }                                                     // Japanese
 ```
 
 Which form a number takes is `pluralOf` in `elements/L.qml` (Romanian one/few/other, French 0 and 1 as
 "one", Icelandic 21, 31 … as "one"). `devtools/lang-check.py` says when a language lacks a form it needs.
+(Before the keys: `L.n({ one: "in %1 minute", other: "in %1 minutes" }, n)`, translated under the
+`other` text.)
 
 ## Choosing one
 
@@ -57,24 +90,26 @@ Which form a number takes is `pluralOf` in `elements/L.qml` (Romanian one/few/ot
 
 ## Adding a language
 
-1. Copy `sv.json` to `<code>.json`, e.g. `de.json`: a copy of a complete file has every entry.
+1. Copy `sv.json` to `<code>.json`, e.g. `de.json`, here and in each pill's `languages/`: a copy of
+   a complete file has every entry.
 2. Set `"name"` (in the language itself: "Deutsch") and `"locale"` (`de_DE`). A script the Linux
    text console has no font for (Japanese, Chinese, Korean …): `"console": false`, so the installer
    is in English there (and in your language in a terminal on the desktop).
-3. Translate the right-hand side of each entry. Keep `%1`, `%2` … where they fit in the
-   sentence; their order may change. An entry you can't translate yet: leave it as it is, or `""`.
+3. Translate the right-hand side of each entry. Keep `{name}` (and, in `"strings"`, `%1`, `%2` …)
+   where they fit in the sentence; their order may change. An entry you can't translate yet: `""`.
    `"[Y/n]"` and `"[y/N]"` take your language's letters for yes and no (`"[J/n]"`, `"[S/n]"`): the
    installer then takes those letters as answers too (y and n always work).
-4. It shows up in the settings card straight away. Edits to the file show live too.
-5. `devtools/lang-check.py de` lists what's still missing, empty, or no longer used.
+4. It shows up in the settings card straight away. Edits to the files show live too.
+5. `devtools/lang-check.py de` lists what's still missing, empty, or no longer used; then
+   `devtools/lang-check.py de --confirm` notes which English each translation was made from.
 
 ## When the code changes
 
-New text in the code is English until the files catch up. `devtools/lang-check.py` (all languages)
-prints each missing entry as a line ready to paste into `"strings"`, and lists entries whose
-English is gone from the code (reworded text: update the key, or remove the entry). It exits
-with status 1 while anything is missing.
+- **New text:** a key in the pill's code, its English in the pill's `en.json`, its translation in
+  the pill's other files. `devtools/lang-check.py` lists a key the code asks for that `en.json`
+  lacks, an entry no code asks for, and what each language is missing.
+- **Changed English:** each translation was made from an English text (its hash in `"from"`).
+  When that English changes, `lang-check` lists the entry as "needs a look": check the translation,
+  fix it if it no longer fits, then `devtools/lang-check.py --confirm`.
 
-Text in a new pill: write it as `L.t("…")` in English and add it to the files here, like any
-other. Use `%1` for values instead of building sentences from pieces, so other languages can
-order the words their own way.
+It exits with status 1 while anything is missing or needs a look (`tests/run.sh` runs it).
