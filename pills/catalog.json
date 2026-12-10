@@ -456,7 +456,7 @@
   "kB": 10
  },
  "updates": {
-  "description": "Pending package updates (repositories and AUR), only when there are some.",
+  "description": "Pending package updates (repositories and AUR), only when there are some, or ⚠ when a check failed.",
   "about": "pending package updates (repos + AUR) as a count; hover: the list; ↻ checks again, Update opens a terminal that runs the update.",
   "dependencies": [
    "python",
@@ -464,6 +464,7 @@
    "libnotify"
   ],
   "settings": [
+   "checkEvery",
    "helper",
    "terminal"
   ],

@@ -12,8 +12,10 @@ CardPill {
     // ── settings: defaults in UpdatesConfig.json, your own in config.json ──
     property string helper: "auto"
     property string terminal: ""
+    property real checkEvery: 6         // (Updates.qml reads it: Config.settingsOf)
 
-    shown: Updates.count > 0
+    // (a check that failed shows too: ⚠, its error on the card; else you'd never hear of it)
+    shown: Updates.count > 0 || Updates.errors.length > 0
 
     readonly property int rowHeight: Theme.px(20)
     readonly property var rows: {           // headings and packages, for the list
@@ -37,6 +39,7 @@ CardPill {
             icon: true
         }
         Glyph {
+            visible: Updates.count > 0
             anchors.verticalCenter: parent.verticalCenter
             text: Updates.count
             color: Theme.text

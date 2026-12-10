@@ -1,11 +1,12 @@
 # updates
 
-Pending package updates (repositories and AUR), only when there are some.
+Pending package updates (repositories and AUR), only when there are some, or ⚠ when a check failed.
 
 ## Using it
 
 - **Hover**: the list. **↻** checks now; **Update** opens a terminal that runs the update.
-- It checks a minute after login, then at most once an hour, and tells you about new ones.
+- It checks a minute after login, then every 6 hours (`checkEvery`), never twice within an hour,
+  and tells you about new ones. A check asks your mirror for its package lists and the AUR once.
 
 ## Settings
 
@@ -14,6 +15,7 @@ Pending package updates (repositories and AUR), only when there are some.
 |---|---|---|
 | `helper` | `"auto"` | the AUR helper: auto (the first of yay, paru, pikaur), one of them, or none |
 | `terminal` | `""` | runs the update; "": the bar's terminal ($TERMINAL, else the first one installed) |
+| `checkEvery` | `6` | hours between checks while the bar runs (at least 1); 0: only at login and when you press ↻ |
 
 In your `config.json`: `{ "updates": { "<setting>": … } }`.
 <!-- /generated -->

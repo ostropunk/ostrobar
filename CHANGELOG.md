@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Updates are checked every 6 hours while the bar runs** (setting `checkEvery`; 0: only at login
+  and ↻): it checked once a login, so a bar left running never heard of new ones. A check that
+  failed shows the pill with ⚠ and its error, instead of nothing.
 - **A stop search typed on, a trip replanned or a phone thread opened while another loads** no longer
   shows the older answer first and waits for it: the older one is stopped, its answer dropped
   (the phone's "loading" went off with the older answer). Questions where only the newest counts go

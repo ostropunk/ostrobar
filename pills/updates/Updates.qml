@@ -6,8 +6,10 @@ import qs.elements
 
 // Pending package updates: scripts/updates.py checks (repos with checkupdates, the AUR with the
 // helper) and writes ~/.cache/ostrobar/updates.json; this reads it and follows it. The bar checks
-// once a minute after it starts (at login), unless the last check is under an hour old, so a
-// restart or a reload doesn't check again. A check can also come from the card (↻) or ipc.
+// a minute after it starts (at login), then every `checkEvery` hours (6), each time unless the last
+// check is under an hour old, so a restart, a reload or a ↻ just before doesn't check again. A check
+// asks your mirror for the package lists and the AUR once: a few times a day is what they expect.
+// A check can also come from the card (↻) or ipc.
 // Nothing here installs anything: update() opens a terminal that runs the update.
 //
 //   qs -p ~/.config/quickshell/ostrobar ipc call updates check | update | count
@@ -17,6 +19,8 @@ Singleton {
     readonly property var settings: Config.settingsOf("updates")     // (read here, not handed over by the pill)
     readonly property string helper: settings.helper || "auto"      // auto, yay, paru, pikaur, none
     readonly property string terminal: settings.terminal ?? ""      // "": the bar's, $TERMINAL
+    // hours between checks (at least 1; 0: only at login and when asked)
+    readonly property real every: { const h = Number(settings.checkEvery ?? 6); return h > 0 ? Math.max(1, h) : 0 }
 
     readonly property string script: Quickshell.shellPath("pills/updates/scripts/updates.py")
     readonly property string statePath: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/ostrobar/updates.json"
@@ -57,6 +61,8 @@ Singleton {
     }
     // at start (the bar starts at login): a minute later, when the network is surely up
     Timer { interval: 60000; running: true; onTriggered: root.check(false) }
+    // then now and then while it runs (it was once a login: a bar left running never checked again)
+    Timer { interval: root.every * 3600000; running: root.every > 0; repeat: true; onTriggered: root.check(false) }
 
     // a terminal that updates everything (the helper's -Syu, else pacman's), checks again and
     // waits for Enter

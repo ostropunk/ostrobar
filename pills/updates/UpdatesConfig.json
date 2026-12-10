@@ -1,11 +1,13 @@
 // UpdatesPill: pending package updates (repos + AUR) as a count; hover: the list; ↻ checks
-// again, Update opens a terminal that runs the update. Hidden while there's nothing to update.
+// again, Update opens a terminal that runs the update. Hidden while there's nothing to update and
+// the last check went well.
 // What it needs besides Quickshell, and its settings with their defaults. Change a setting in
 // config.json, not here: { "updates": { "helper": "paru" } }.
 {
     "dependencies": ["python", "pacman-contrib", "libnotify"],
     "settings": {
         "helper": "auto",       // the AUR helper: auto (the first of yay, paru, pikaur), one of them, or none
-        "terminal": ""          // runs the update; "": the bar's terminal ($TERMINAL, else the first one installed)
+        "terminal": "",         // runs the update; "": the bar's terminal ($TERMINAL, else the first one installed)
+        "checkEvery": 6         // hours between checks while the bar runs (at least 1); 0: only at login and when you press ↻
     }
 }
