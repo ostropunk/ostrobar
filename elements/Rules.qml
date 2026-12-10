@@ -464,8 +464,8 @@ Singleton {
     }
     property bool stateRead: false
 
-    // `ipc call rules now`: what the rules say now ("dark until 15:02 (rule 2) · …"), "no rule now",
-    // "off" ("rulesAuto": false) or "no rules"
+    // `ipc call rules now`: what the rules say now ("dark until 15:02 (rule 2) · …") or "no rule now",
+    // then the season and weather the rules see ("(winter, snow)"); "off" ("rulesAuto": false) or "no rules"
     IpcHandler {
         target: "rules"
         function now(): string {
@@ -478,8 +478,8 @@ Singleton {
                            say(root.nightRule, r => `night light ${root.kelvin(r.nightLight) || "off"}` + (root.nightPause ? ` paused (${root.nightPause})` : "")),
                            ...Object.keys(root.setRules).map(t => say(root.setRules[t], r => `${t} ${r.set[t]}`)),
                            say(root.wallRule, r => `wallpaper ${r.wallpaper}`)].filter(s => s);
-            parts.push(`(${root.season(new Date())}${root.weatherNow ? ", " + root.weatherNow : ""})`);
-            return parts.length ? parts.join(" · ") : "no rule now";
+            const context = `(${root.season(new Date())}${root.weatherNow ? ", " + root.weatherNow : ""})`;
+            return `${parts.length ? parts.join(" · ") : "no rule now"} ${context}`;
         }
         // the night light to normal colours until it's called again or its rule's time ends
         // (a keybind for colour work the window list doesn't know); "paused" / "back" / "no night light now"

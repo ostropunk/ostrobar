@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **`ipc call rules now` says "no rule now"** when no rule's time is now, with the season and
+  weather after it as before ("no rule now (winter)"); it said only "(winter)".
 - **A process in the system card takes the warning colour at 50 % CPU, whatever the scale**: the line was
   measured against a screen size, so with a smaller or larger look it turned at another percentage.
 - **Mail gives up on a mail process that keeps dying**: after 40 quick tries (20 s) it shows the
