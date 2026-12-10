@@ -8,6 +8,8 @@
      row on a top or bottom bar and stacks them on a side bar, so the pill reads upright there.
   2. Nothing is placed beside a box's tabs by hand (box.headerLeft / headerRight): CardHeading (a
      card's title) and CardHeaderRow (its buttons, or its own tabs) put it in one place on every card.
+  4. A theme size (Theme.px, Theme.space, Theme.fs) is compared only with a size (a width, height,
+     x, y …): a percentage or a count against one changes its meaning with the look's scale.
 
     python3 tests/layout_test.py      (exit 1 on a failure, listing each with file:line)
 
@@ -55,6 +57,12 @@ for path in files:
     if rel not in HEADER_OK:
         for m in re.finditer(r"header(Left|Right)", src):
             bad.append(f"{rel}:{line_of(src, m.start())}: placed beside the box's tabs by hand: use CardHeading / CardHeaderRow")
+    # 4. a theme size (Theme.px/space/fs, which grow with the look's scale) compared only with a size:
+    #    a CPU % against Theme.px(50) turned yellow at another percentage on every other scale
+    for m in re.finditer(r"([\w.?]+)\s*[<>]=?\s*Theme\.(?:px|space|fs)\(|Theme\.(?:px|space|fs)\([^)]*\)\s*[<>]=?\s*([\w.?]+)", src):
+        other = m.group(1) or m.group(2)
+        if not re.search(r"width|height|(?<![a-z])[xy]$|size|margin|room|dist|^d[xy]$", other, re.I):
+            bad.append(f"{rel}:{line_of(src, m.start())}: {other} compared with a theme size (it moves with the scale): compare it with a plain number")
 
 for b in bad:
     print("FAIL", b)

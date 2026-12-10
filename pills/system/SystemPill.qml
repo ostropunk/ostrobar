@@ -212,7 +212,7 @@ CardPill {
                         + (modelData.mem >= 1024 ? Language.t("system.gigabytes", { mem: (modelData.mem / 1024).toFixed(1) }) : Language.t("system.megabytes", { value: Math.round(modelData.mem) }))
                     width: body.width; height: Theme.px(16)
                     Small { text: modelData.name; color: Theme.text; width: parent.width * 0.55; elide: Text.ElideRight }
-                    Small { x: parent.width * 0.58; text: modelData.cpu.toFixed(1) + "%"; color: modelData.cpu >= Theme.px(50) ? Theme.warning : Theme.textSoft }
+                    Small { x: parent.width * 0.58; text: modelData.cpu.toFixed(1) + "%"; color: modelData.cpu >= 50 ? Theme.warning : Theme.textSoft }
                     Small { anchors.right: parent.right; text: modelData.mem >= 1024 ? (modelData.mem / 1024).toFixed(1) + " GiB" : Math.round(modelData.mem) + " MiB" }
                 }
             }

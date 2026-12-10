@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **A process in the system card takes the warning colour at 50 % CPU, whatever the scale**: the line was
+  measured against a screen size, so with a smaller or larger look it turned at another percentage.
 - **Mail gives up on a mail process that keeps dying**: after 40 quick tries (20 s) it shows the
   error and tries again after 1, 2, 4, 8 minutes, then every 10; opening the card tries at once.
   It tried every 0.5 s and started a new one every 4 s for as long as the bar ran.
