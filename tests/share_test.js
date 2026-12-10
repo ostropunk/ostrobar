@@ -18,17 +18,17 @@ for (const name of wanted) {
         ? start + line.length : src.indexOf("\n    }\n", start) + 6;
     code += src.slice(start, end) + "\n";
 }
-// L.t("bar.key", { count, … }) with the bar's English (languages/en.json "text"), as L.qml fills it
+// Language.t("bar.key", { count, … }) with the bar's English (languages/en.json "text"), as Language.qml fills it
 const enText = JSON.parse(require("child_process").execFileSync("python3", ["-I", "-c",
     "import json, sys; sys.path.insert(0, sys.argv[1] + '/elements/scripts'); import needs; "
     + "print(json.dumps(needs.loads(open(sys.argv[1] + '/languages/en.json').read())['text']))",
     path.join(__dirname, "..")], { encoding: "utf8" }));          // (comments in it: the bar's reader)
-const L = { t: (key, vars = {}) => {
+const Language = { t: (key, vars = {}) => {
     let e = enText[key.replace(/^bar\./, "")] ?? key;
     if (typeof e === "object") e = vars.count === 1 ? e.one : e.other;
     return e.replace(/\{(\w+)\}/g, (m, k) => k in vars ? String(vars[k]) : m);
 } };
-const fns = new Function("L", "const maxData = 65536;\n" + code + `return { ${wanted.join(", ")} };`)(L);
+const fns = new Function("Language", "const maxData = 65536;\n" + code + `return { ${wanted.join(", ")} };`)(Language);
 
 let bad = 0;
 function check(name, ok, detail) {

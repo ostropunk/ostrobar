@@ -26,8 +26,8 @@ Singleton {
     function drop(name) { if (name in keepers) { delete keepers[name]; changes++ } }
 
     readonly property var list: {
-        changes; L.lang;
-        return [{ name: "bar", what: L.t("bar.your_places_config_json_s_older") }]
+        changes; Language.lang;
+        return [{ name: "bar", what: Language.t("bar.your_places_config_json_s_older") }]
             .concat(Object.keys(keepers).sort().map(k => ({ name: k, what: keepers[k].what() })));
     }
 
@@ -49,8 +49,8 @@ Singleton {
             Config.lastGoodText = "";           // (the copy in memory too: "restore" would bring your places back)
             Share.asked = ({});                 // (the questions asked, with their places: leave-by)
             Location.forget();
-            Quickshell.execDetached(["notify-send", "-a", "ostrobar", L.t("bar.forgotten"),
-                                     L.t("bar.what_the_bar_kept_about_you")]);
+            Quickshell.execDetached(["notify-send", "-a", "ostrobar", Language.t("bar.forgotten"),
+                                     Language.t("bar.what_the_bar_kept_about_you")]);
         }
     }
 }

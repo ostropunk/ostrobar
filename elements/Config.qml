@@ -80,17 +80,17 @@ Singleton {
     property bool stale: false      // your file is broken now: what was read before it still holds
     // what the bar runs on (the ⚠ card, the notification). A function, not a property: as a binding
     // it was the first to touch L, which was then made (and read its files) inside it: a binding loop
-    function runningOn() { return stale ? L.t("bar.the_bar_keeps_your_config_as")
-        : ownFrom === "yours" ? L.t("bar.the_bar_uses_your_config_over")
-        : ownFrom === "last good" ? L.t("bar.the_bar_runs_on_the_last")
-        : L.t("bar.the_bar_runs_on_its_defaults") }
+    function runningOn() { return stale ? Language.t("bar.the_bar_keeps_your_config_as")
+        : ownFrom === "yours" ? Language.t("bar.the_bar_uses_your_config_over")
+        : ownFrom === "last good" ? Language.t("bar.the_bar_runs_on_the_last")
+        : Language.t("bar.the_bar_runs_on_its_defaults") }
     // a problem: its text's key, the values for it ({ name: "x" }; a value { key: "bar.kind.list" } is
     // a word, said in the language when shown), the file and line (0: none)
     function problem(key, vars, file, line) { return { text: key, vars: vars, file: file, line: line } }
     function problemText(p) {
         const vars = {};
-        for (const k of Object.keys(p.vars ?? {})) vars[k] = p.vars[k]?.key ? L.t(p.vars[k].key) : p.vars[k];
-        return L.t(p.text, vars);
+        for (const k of Object.keys(p.vars ?? {})) vars[k] = p.vars[k]?.key ? Language.t(p.vars[k].key) : p.vars[k];
+        return Language.t(p.text, vars);
     }
     function lineOf(src, at) { return at >= 0 ? src.slice(0, at).split("\n").length : 0 }
     function lineOfKey(key) { return key in own ? lineOf(userText, topLevelValue(userText, key).start) : 0 }
@@ -185,16 +185,16 @@ Singleton {
         interval: 1500      // a start or a save reads the files a few times: once they've settled
         onTriggered: {
             // the line, unless the text already says it (a file that can't be read)
-            const show = p => root.problemText(p) + (p.line && !p.lineInText ? " · " + L.t("bar.line", { line: p.line }) : "");
+            const show = p => root.problemText(p) + (p.line && !p.lineInText ? " · " + Language.t("bar.line", { line: p.line }) : "");
             const key = JSON.stringify(root.problems.map(show));
             if (!root.problems.length) { root.notified = ""; return }
             if (key === root.notified) return;
             root.notified = key;
             const lines = root.problems.slice(0, 3).map(show);
-            if (root.problems.length > 3) lines.push(L.t("bar.and_more", { count: root.problems.length - 3 }));
+            if (root.problems.length > 3) lines.push(Language.t("bar.and_more", { count: root.problems.length - 3 }));
             if (root.ownFrom !== "yours" || root.stale) lines.push(root.runningOn());
             Quickshell.execDetached(["notify-send", "-a", "ostrobar", "-i", "dialog-warning",
-                                     L.t("bar.ostrobar_the_config_has_a_problem"), lines.join("\n")]);
+                                     Language.t("bar.ostrobar_the_config_has_a_problem"), lines.join("\n")]);
         }
     }
 
@@ -278,7 +278,7 @@ Singleton {
                     ownFrom = lg.error ? "none" : "last good";
                 }   // broken while running: what was read last stays
                 const line = p.error ? p.error.line : 1;
-                const why = p.error?.comma ? L.t("bar.a_comma_missing_at_the_end", { line: line }) : L.t("bar.line", { line: line });
+                const why = p.error?.comma ? Language.t("bar.a_comma_missing_at_the_end", { line: line }) : Language.t("bar.line", { line: line });
                 found.push(Object.assign(problem("bar.problem.config_unreadable", { why: why }, userPath, line), { lineInText: true }));
                 broken = true;
             }

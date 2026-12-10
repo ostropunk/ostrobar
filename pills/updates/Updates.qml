@@ -50,7 +50,7 @@ Singleton {
 
     function check(force) {
         if (proc.running) return;
-        proc.command = ["python3", "-I", script, "check", "--helper", helper, "--lang", L.lang]
+        proc.command = ["python3", "-I", script, "check", "--helper", helper, "--lang", Language.lang]
                        .concat(force ? [] : ["--if-older", "3600"]);
         proc.running = true;
     }
@@ -71,7 +71,7 @@ Singleton {
                  + 'python3 -I "$1" check --helper "$2" --lang "$3"; printf "\\n%s " "$4"; read _';
         Quickshell.execDetached(["env"].concat(terminal ? ["TERMINAL=" + terminal] : [],
                                 [Quickshell.shellPath("elements/scripts/terminal.sh"), "--class", "ostrobar-updates",
-                                 "--title", L.t("updates.name"), "--", "sh", "-c", sh, "sh", script, helper, L.lang, L.t("updates.terminal.done")]));
+                                 "--title", Language.t("updates.name"), "--", "sh", "-c", sh, "sh", script, helper, Language.lang, Language.t("updates.terminal.done")]));
     }
 
     IpcHandler {

@@ -83,7 +83,7 @@ Scope {
             if (lines.length === 0) return;        // a step back, another branch, nothing for users
             saved.from = from;
             told.command = ["notify-send", "-a", "ostrobar", "-p", "-i", "system-software-update",
-                            "-A", "news=" + L.t("bar.what_s_new"), L.t("bar.ostrobar_was_updated"), root.bullets(lines)];
+                            "-A", "news=" + Language.t("bar.what_s_new"), Language.t("bar.ostrobar_was_updated"), root.bullets(lines)];
             told.running = true;
         }
     }
@@ -103,7 +103,7 @@ Scope {
     property string newsText: ""
     property bool newsOffer: false
     LazyLoader { id: window; active: root.newsShown; source: Quickshell.shellPath("elements/WhatsNew.qml") }
-    Binding { when: window.item !== null; target: window.item; property: "title"; value: L.t("bar.what_s_new_in_ostrobar") }
+    Binding { when: window.item !== null; target: window.item; property: "title"; value: Language.t("bar.what_s_new_in_ostrobar") }
     Binding { when: window.item !== null; target: window.item; property: "text"; value: root.newsText }
     Binding { when: window.item !== null; target: window.item; property: "offerUpdate"; value: root.newsOffer }
     Connections {
@@ -123,7 +123,7 @@ Scope {
         property bool offer: false
         stdout: StdioCollector {
             onStreamFinished: {
-                root.newsText = text.trim() || L.t("bar.nothing_new_in_the_changelog_the");
+                root.newsText = text.trim() || Language.t("bar.nothing_new_in_the_changelog_the");
                 root.newsOffer = full.offer;
                 root.newsShown = true;
             }
@@ -154,7 +154,7 @@ Scope {
     }
 
     function tell() {
-        const title = L.t("bar.ostrobar_has_an_update");
+        const title = Language.t("bar.ostrobar_has_an_update");
         if (state === "behind" || state === "changed") {
             // each new version once a run of the bar, unless asked: told before this run (the bar started
             // or reloaded since), the notification shown has lost its buttons (they were the old run's
@@ -168,15 +168,15 @@ Scope {
             const own = state === "changed";
             ask.command = ["notify-send", "-a", "ostrobar", "-p", "-i", "system-software-update"]
                 .concat(root.notice > 0 ? ["-r", String(root.notice)] : [])
-                .concat(own ? [] : ["-A", "update=" + L.t("bar.update")])
-                .concat(["-A", "news=" + L.t("bar.what_s_new"), title,
-                         own ? what + "\n\n" + L.t("bar.ostrobar_s_folder_has_changes_of", { shell_dir: Quickshell.shellDir }) : what]);
+                .concat(own ? [] : ["-A", "update=" + Language.t("bar.update")])
+                .concat(["-A", "news=" + Language.t("bar.what_s_new"), title,
+                         own ? what + "\n\n" + Language.t("bar.ostrobar_s_folder_has_changes_of", { shell_dir: Quickshell.shellDir }) : what]);
             ask.running = false;            // (one still waiting: this one takes its place)
             ask.running = true;
         } else if (loud) {
-            note(state === "current" ? L.t("bar.ostrobar_is_up_to_date")
-                 : state === "none" ? L.t("bar.ostrobar_isn_t_updated_through_git")
-                 : L.t("bar.couldn_t_check_for_an_update"),
+            note(state === "current" ? Language.t("bar.ostrobar_is_up_to_date")
+                 : state === "none" ? Language.t("bar.ostrobar_isn_t_updated_through_git")
+                 : Language.t("bar.couldn_t_check_for_an_update"),
                  state === "failed" ? message : "");
         }
     }
@@ -195,7 +195,7 @@ Scope {
     }
     // detached: the new files restart the bar, and a restart ends what the bar started (restart.sh)
     function update() {
-        Quickshell.execDetached(["sh", script, "pull", "--restart", "--failed", L.t("bar.ostrobar_s_update_didn_t_go")]);
+        Quickshell.execDetached(["sh", script, "pull", "--restart", "--failed", Language.t("bar.ostrobar_s_update_didn_t_go")]);
     }
 
     IpcHandler {

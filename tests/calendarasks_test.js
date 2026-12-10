@@ -28,7 +28,7 @@ function world() {
     const runs = [];
     const env = {
         eventAsks: [], askRead: null,
-        L: { pad: n => String(n).padStart(2, "0") },
+        Language: { pad: n => String(n).padStart(2, "0") },
         Quickshell: { shellPath: p => p },
         askProc: { running: false, command: [] },
     };

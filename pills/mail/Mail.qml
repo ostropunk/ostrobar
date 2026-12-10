@@ -40,7 +40,7 @@ Singleton {
     property int nextId: 1
     property var pending: ({})
     function request(cmd, args, cb) {
-        if (!sock.connected) { cb?.(false, root.hasAccount ? L.t("mail.the_mail_process_isn_t_running") : L.t("mail.mail_isn_t_set_up_yet", { py: "python3 ~/.config/quickshell/ostrobar/pills/mail/scripts/setup.py" })); return }
+        if (!sock.connected) { cb?.(false, root.hasAccount ? Language.t("mail.the_mail_process_isn_t_running") : Language.t("mail.mail_isn_t_set_up_yet", { py: "python3 ~/.config/quickshell/ostrobar/pills/mail/scripts/setup.py" })); return }
         const id = nextId++;
         if (cb) pending[id] = cb;
         send(Object.assign({ id: id, cmd: cmd }, args ?? {}));
@@ -109,7 +109,7 @@ Singleton {
                                                                         : Quickshell.statePath("mail.sock")
     function startDaemon() {
         Quickshell.execDetached(["python3", "-I", Quickshell.shellPath("pills/mail/scripts/mail.py"), "--socket", sockPath,
-                                 "--lang", L.lang, "--state", Quickshell.statePath("")]);
+                                 "--lang", Language.lang, "--state", Quickshell.statePath("")]);
     }
     Socket {
         id: sock
@@ -119,7 +119,7 @@ Singleton {
             if (connected) {
                 root.tries = 0;
                 root.send({ cmd: "_hello" });             // answers with the current status
-                root.send({ cmd: "_lang", lang: L.lang });
+                root.send({ cmd: "_lang", lang: Language.lang });
             } else {
                 root.pending = ({});
                 if (root.state === "ready") root.state = "starting";
@@ -152,15 +152,15 @@ Singleton {
         onTriggered: {
             if (sock.connected || !root.hasAccount) return;
             if (root.tries % 8 === 0) root.startDaemon();   // exits by itself if one already runs
-            if (++root.tries > 40) { root.state = "error"; root.error = L.t("mail.the_mail_process_stopped", { socket: "socket" }) }
+            if (++root.tries > 40) { root.state = "error"; root.error = Language.t("mail.the_mail_process_stopped", { socket: "socket" }) }
             sock.connected = false;
             sock.connected = true;
         }
     }
     Component.onCompleted: if (hasAccount) sock.connected = true; else state = "unset"
     Connections {
-        target: L
-        function onLangChanged() { if (sock.connected) root.send({ cmd: "_lang", lang: L.lang }) }
+        target: Language
+        function onLangChanged() { if (sock.connected) root.send({ cmd: "_lang", lang: Language.lang }) }
     }
 
     // ── small helpers shared by the widgets ──
@@ -170,9 +170,9 @@ Singleton {
         const d = new Date(ms), now = new Date();
         if (d.toDateString() === now.toDateString()) return DateTime.time(d.getTime());
         const days = (now - d) / 86400000;
-        if (days < 6 && !long) return L.locale.toString(d, "ddd " + DateTime.timeFormat());
-        if (d.getFullYear() === now.getFullYear()) return L.locale.toString(d, long ? "d MMM " + DateTime.timeFormat() : "d MMM");
-        return L.locale.toString(d, long ? "d MMM yyyy " + DateTime.timeFormat() : DateTime.dateFormat());
+        if (days < 6 && !long) return Language.locale.toString(d, "ddd " + DateTime.timeFormat());
+        if (d.getFullYear() === now.getFullYear()) return Language.locale.toString(d, long ? "d MMM " + DateTime.timeFormat() : "d MMM");
+        return Language.locale.toString(d, long ? "d MMM yyyy " + DateTime.timeFormat() : DateTime.dateFormat());
     }
     function size(b) { return b < 1024 ? b + " B" : b < 1048576 ? Math.round(b / 1024) + " kB" : (b / 1048576).toFixed(1) + " MB" }
     function folderIcon(role) {
@@ -207,7 +207,7 @@ Singleton {
         if (open && !link) { open.activate(); return }
         Quickshell.execDetached(client === "aerc"
             ? (link && open ? ["aerc", link]        // (a running aerc takes the link and opens it itself)
-                            : [Quickshell.shellPath("elements/scripts/terminal.sh"), "--class", "ostrobar-mail", "--title", L.t("mail.mail"), "--", "aerc"].concat(link ? [link] : []))
+                            : [Quickshell.shellPath("elements/scripts/terminal.sh"), "--class", "ostrobar-mail", "--title", Language.t("mail.mail"), "--", "aerc"].concat(link ? [link] : []))
             : client.split(/\s+/).concat(link ? [link] : []));
     }
 
@@ -221,12 +221,12 @@ Singleton {
     // what it keeps about you, forgotten with ⚙ → Privacy → Forget everything (elements/Privacy.qml)
     // its own new-mail notifications (mail.py's, desktop entry "ostrobar-mail"): the envelope shows them,
     // so the bell leaves them out while it's on a bar (an extra: config "extras": { "mail.notices": true })
-    QtObject { Component.onCompleted: Share.accept("mail.notices", { types: [], label: () => L.t("mail.mail"), icon: "mail", view: true,
+    QtObject { Component.onCompleted: Share.accept("mail.notices", { types: [], label: () => Language.t("mail.mail"), icon: "mail", view: true,
                                                                      claims: note => note.entry === "ostrobar-mail" }) }
     // "Send to → Mail": a new mail with it (a place, a link, text, an event) as its text; in the envelope's
     // own mail while it's on a bar, else in the client (an extra: config "extras": { "mail.compose": true })
-    QtObject { Component.onCompleted: Share.accept("mail.compose", { types: ["geo", "text/plain", "text/uri-list", "text/calendar"], label: () => L.t("mail.mail"), icon: "mail",
+    QtObject { Component.onCompleted: Share.accept("mail.compose", { types: ["geo", "text/plain", "text/uri-list", "text/calendar"], label: () => Language.t("mail.mail"), icon: "mail",
                                                                      receive: p => { const t = Share.asText(p); if (!t) return null; root.compose({ subject: t.title, body: t.text }); return "" } }) }
-    QtObject { Component.onCompleted: Privacy.keeps("mail", () => L.t("mail.the_addresses_learned_from_your_mail"), () => { root.request("forget", {}, () => root.loadContacts()); root.contacts = [] }) }
+    QtObject { Component.onCompleted: Privacy.keeps("mail", () => Language.t("mail.the_addresses_learned_from_your_mail"), () => { root.request("forget", {}, () => root.loadContacts()); root.contacts = [] }) }
 
 }

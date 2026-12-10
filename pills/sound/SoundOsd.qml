@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Services.Pipewire
 import qs.elements
 
-// The sound's on-screen indicator (elements/Osd.qml): where the bar can't be seen (a fullscreen
+// The sound's on-screen indicator (elements/OnScreenIndicator.qml): where the bar can't be seen (a fullscreen
 // window, a monitor without one, a mode with "bar": false), a change of the volume or a mute shows
 // for a moment, only the one that changed: the output's, or the microphone's. Kept apart from the
 // pill: made with the first sound pill, it goes on when the pills go (a mode without a bar).
@@ -33,7 +33,7 @@ Singleton {
         if (!on || !ready) return;
         const v = mic ? micVol : vol, off = mic ? micMuted : muted;
         const icon = mic ? Theme.icon(off ? "micOff" : "mic") : volIcon(v, off);
-        Osd.show(icon, v, off ? L.t("sound.muted") : Math.round(v * 100) + " %", off);
+        OnScreenIndicator.show(icon, v, off ? Language.t("sound.muted") : Math.round(v * 100) + " %", off);
     }
     onVolChanged: flash(false)
     onMutedChanged: flash(false)

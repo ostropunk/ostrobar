@@ -17,9 +17,9 @@ Item {
     property string accessibleName: ""     // what it sets ("Volume"), for screen readers
     Accessible.role: Accessible.Slider
     Accessible.ignored: !visible      // hidden (or in a hidden card): out of the screen reader's tree
-    readonly property bool a11ySpeaks: true   // A11y.spoken finds it from its inner mouse area
+    readonly property bool a11ySpeaks: true   // Accessibility.spoken finds it from its inner mouse area
     property string accessibleValue: ""     // its value in words or as shown ("85%"), else the number
-    Accessible.name: A11y.label(accessibleName, accessibleValue || String(Math.round(value)))
+    Accessible.name: Accessibility.label(accessibleName, accessibleValue || String(Math.round(value)))
     // ←/→ with the keyboard (Bar.qml): a step, as if dragged and let go
     function navAdjust(d) { moved(snap(value + d * stepSize)); released() }
 

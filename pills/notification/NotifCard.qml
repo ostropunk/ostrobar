@@ -28,8 +28,8 @@ Rectangle {
         opacity = 1;
         // no bell to say it (the pill on no bar; NotificationPill.qml says it otherwise): the popup does
         if (!Notifs.announce || Notifs.bellThere || !n) return;
-        const body = A11y.clean(String(n.body ?? "").replace(/<[^>]*>/g, ""));
-        Accessible.announce(L.t("notification.notification_from", { clean: A11y.clean(n.appName) || "?", clean2: A11y.clean(n.summary) }) + (body ? ". " + body : ""),
+        const body = Accessibility.clean(String(n.body ?? "").replace(/<[^>]*>/g, ""));
+        Accessible.announce(Language.t("notification.notification_from", { clean: Accessibility.clean(n.appName) || "?", clean2: Accessibility.clean(n.summary) }) + (body ? ". " + body : ""),
                             critical ? Accessible.Assertive : Accessible.Polite);
     }
     Behavior on opacity { enabled: nc.floating; NumberAnimation { duration: Theme.ms(160) } }
@@ -112,7 +112,7 @@ Rectangle {
         elide: Text.ElideRight
         // and the apps whose same news was folded into it (Notifs.qml "shown elsewhere, or twice")
         readonly property var also: nc.n ? (Notifs.alsoFrom[nc.n.id] ?? []) : []
-        text: (nc.n?.appName || "?") + (also.length ? "  ·  " + L.t("notification.also_from", { also: also.join(", ") }) : "")
+        text: (nc.n?.appName || "?") + (also.length ? "  ·  " + Language.t("notification.also_from", { also: also.join(", ") }) : "")
         color: Theme.textDim
         font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
     }
@@ -175,13 +175,13 @@ Rectangle {
         spacing: Theme.space(1.5)
         ActionButton {   // quick reply (native inline reply, or pasted into the app)
             visible: nc.canReply
-            label: Theme.icon("reply") + "  " + L.t("notification.reply")
+            label: Theme.icon("reply") + "  " + Language.t("notification.reply")
             accent: true
             onClicked: { nc.replyStarted(); Notifs.replying = nc.n }
         }
         ActionButton {   // open the app on the conversation
             visible: nc.canReply
-            label: Theme.icon("openExternal") + "  " + L.t("notification.open")
+            label: Theme.icon("openExternal") + "  " + Language.t("notification.open")
             onClicked: Notifs.activate(nc.n)
         }
         Repeater {
@@ -205,7 +205,7 @@ Rectangle {
         border.color: replyInput.activeFocus ? Theme.accent : Theme.border
         TextInput {
             id: replyInput
-            Accessible.name: nc.n?.inlineReplyPlaceholder || L.t("notification.reply_to", { n: nc.n?.summary ?? "" })
+            Accessible.name: nc.n?.inlineReplyPlaceholder || Language.t("notification.reply_to", { n: nc.n?.summary ?? "" })
             Accessible.ignored: !visible
             x: Theme.px(10)
             width: parent.width - Theme.px(20) - sendHint.width
@@ -221,7 +221,7 @@ Rectangle {
             x: Theme.px(10)
             anchors.verticalCenter: parent.verticalCenter
             visible: replyInput.text === "" && !replyInput.preeditText
-            text: nc.n?.inlineReplyPlaceholder || L.t("notification.reply_to", { n: nc.n?.summary ?? "" })
+            text: nc.n?.inlineReplyPlaceholder || Language.t("notification.reply_to", { n: nc.n?.summary ?? "" })
             width: replyInput.width; elide: Text.ElideRight
             color: Theme.textFaint
             font.family: Theme.font; font.pixelSize: Theme.fs("body")

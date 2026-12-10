@@ -49,18 +49,18 @@ Singleton {
     property var nightRule: null
     // for the ⚙ card: what the rules say now ("dark until 07:12 · do not disturb until 07:00"), or ""
     readonly property string status: [
-        current ? `${current.rule.variant ? variantWord(current.rule.variant) : current.rule.theme} ${L.t("bar.until", { time: DateTime.time(current.end) })}` : "",
-        dndRule && dndRule.rule.dnd ? `${L.t("bar.do_not_disturb")} ${L.t("bar.until", { time: DateTime.time(dndRule.end) })}` : "",
+        current ? `${current.rule.variant ? variantWord(current.rule.variant) : current.rule.theme} ${Language.t("bar.until", { time: DateTime.time(current.end) })}` : "",
+        dndRule && dndRule.rule.dnd ? `${Language.t("bar.do_not_disturb")} ${Language.t("bar.until", { time: DateTime.time(dndRule.end) })}` : "",
         nightRule && kelvin(nightRule.rule.nightLight)
-            ? `${L.t("bar.night_light")} ${nightPause ? L.t("bar.paused", { reason: nightPause === "by hand" ? L.t("bar.by_hand") : nightPause }) : L.t("bar.until", { time: DateTime.time(nightRule.end) })}` : ""
+            ? `${Language.t("bar.night_light")} ${nightPause ? Language.t("bar.paused", { reason: nightPause === "by hand" ? Language.t("bar.by_hand") : nightPause }) : Language.t("bar.until", { time: DateTime.time(nightRule.end) })}` : ""
     ].concat(Object.keys(setRules).filter(t => setRules[t]).map(t =>      // "set": "brightness 40 % until 07:00"
-        `${setWords(t, setRules[t].rule.set[t])} ${L.t("bar.until", { time: DateTime.time(setRules[t].end) })}`))
+        `${setWords(t, setRules[t].rule.set[t])} ${Language.t("bar.until", { time: DateTime.time(setRules[t].end) })}`))
      .filter(s => s !== "").join(" · ")
     // "light" / "dark" in the bar's language (bar.variant.*); anything else as it's written
-    function variantWord(v) { return v === "light" ? L.t("bar.variant.light") : v === "dark" ? L.t("bar.variant.dark") : v }
+    function variantWord(v) { return v === "light" ? Language.t("bar.variant.light") : v === "dark" ? Language.t("bar.variant.dark") : v }
     function setWords(type, v) {
-        if (type === "brightness") return L.t("bar.brightness", { percent: v });
-        if (type === "map-scheme") return L.t("bar.the_map", { scheme: v === "auto" ? L.t("bar.auto") : variantWord(String(v)) });
+        if (type === "brightness") return Language.t("bar.brightness", { percent: v });
+        if (type === "map-scheme") return Language.t("bar.the_map", { scheme: v === "auto" ? Language.t("bar.auto") : variantWord(String(v)) });
         return `${type} ${v}`;
     }
 
@@ -279,7 +279,7 @@ Singleton {
         const to = Share.targets("do-not-disturb");
         if (!to.length) return;
         const want = dndRule ? dndRule.rule.dnd === true : false;
-        for (const t of to) Share.send({ type: "do-not-disturb", data: want ? "on" : "off", label: L.t("bar.do_not_disturb"), from: "rules" }, t.id);
+        for (const t of to) Share.send({ type: "do-not-disturb", data: want ? "on" : "off", label: Language.t("bar.do_not_disturb"), from: "rules" }, t.id);
         console.log(`rules: do not disturb ${want ? "on" : "off"}`);
         state.dndStamp = stamp;
     }
@@ -317,7 +317,7 @@ Singleton {
             if (was && was !== "-")
                 for (const t of to) Share.withdraw({ to: t.id, id: Share.idOf("rules", setKey(type, was)) }, "rules");
             if (c)
-                for (const t of to) Share.send({ type: type, data: String(c.rule.set[type]), label: L.t("bar.rules"),
+                for (const t of to) Share.send({ type: type, data: String(c.rule.set[type]), label: Language.t("bar.rules"),
                                                  from: "rules", key: setKey(type, stamp) }, t.id);
             setStamp(type, stamp);
             console.log(`rules: ${type} ${c ? c.rule.set[type] : "back"}`);

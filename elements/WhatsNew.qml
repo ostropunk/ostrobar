@@ -104,11 +104,11 @@ PanelWindow {
             id: buttons
             anchors { right: parent.right; bottom: parent.bottom; margins: box.pad }
             spacing: Theme.space(2)
-            ActionButton { label: L.t("bar.close"); onClicked: root.close() }
+            ActionButton { label: Language.t("bar.close"); onClicked: root.close() }
             ActionButton {
                 visible: root.offerUpdate
                 accent: true
-                label: L.t("bar.update")
+                label: Language.t("bar.update")
                 onClicked: { root.update(); root.close() }
             }
         }

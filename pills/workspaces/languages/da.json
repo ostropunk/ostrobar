@@ -1,4 +1,4 @@
-// The workspaces pill's text in Dansk. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+// The workspaces pill's text in Dansk. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
         "workspace": "Arbejdsområde {short_name}",

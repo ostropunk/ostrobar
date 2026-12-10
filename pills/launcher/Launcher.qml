@@ -149,7 +149,7 @@ Singleton {
     Process {
         id: symProc
         property bool ready: false     // up (it was asked before: symPending)
-        command: ["python3", "-I", Quickshell.shellPath("pills/launcher/scripts/symbols.py"), "serve", "--lang", L.lang]
+        command: ["python3", "-I", Quickshell.shellPath("pills/launcher/scripts/symbols.py"), "serve", "--lang", Language.lang]
         stdinEnabled: true
         onStarted: { ready = true; if (root.symPending) { write(root.symPending); root.symPending = "" } }
         onRunningChanged: if (!running) { ready = false; root.symbolsLoaded = false; root.symResults = [] }
@@ -257,6 +257,6 @@ Singleton {
         function search(text: string): void { root.searchRequested(text) }
     }
     // what it keeps about you, forgotten with ⚙ → Privacy → Forget everything (elements/Privacy.qml)
-    QtObject { Component.onCompleted: Privacy.keeps("launcher", () => L.t("launcher.which_apps_you_start_how_often"), () => { cfg.launches = {}; cfg.recent = [] }) }
+    QtObject { Component.onCompleted: Privacy.keeps("launcher", () => Language.t("launcher.which_apps_you_start_how_often"), () => { cfg.launches = {}; cfg.recent = [] }) }
 
 }

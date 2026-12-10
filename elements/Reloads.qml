@@ -58,7 +58,7 @@ Scope {
             // Quickshell try twice: the same error again within 10 s isn't told again)
             if (String(error) === lastFail && Date.now() - lastFailAt < 10000) return;
             lastFail = String(error); lastFailAt = Date.now();
-            Quickshell.execDetached(["notify-send", "-a", "ostrobar", "-u", "critical", L.t("bar.the_bar_s_change_didn_t"),
+            Quickshell.execDetached(["notify-send", "-a", "ostrobar", "-u", "critical", Language.t("bar.the_bar_s_change_didn_t"),
                                      String(error).split("\n").slice(0, 6).join("\n")]);
         }
     }

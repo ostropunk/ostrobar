@@ -1,7 +1,7 @@
 """What a screen reader (Orca) gets of the bar: its AT-SPI tree, role and name, read from the
 accessibility bus.
 
-    python3 tests/a11y_tree.py [app] [depth]      app: a part of its name (default quickshell)
+    python3 tests/accessibility_tree.py [app] [depth]      app: a part of its name (default quickshell)
 
 Qt only shows its tree while a screen reader runs; without one, start the bar with
 QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1 for the test (tests/README.md, "Screen readers").

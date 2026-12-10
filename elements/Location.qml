@@ -69,9 +69,9 @@ Singleton {
             Config.setValue(key, v);
             if (warned[key]) return;
             warned = Object.assign({}, warned, { [key]: true });
-            Quickshell.execDetached(["notify-send", "-a", "ostrobar", L.t("bar.your_place_is_kept_as_plain"), code === 3
-                ? L.t("bar.the_keyring_wasn_t_unlocked_it")
-                : L.t("bar.there_s_no_keyring_to_keep")]);
+            Quickshell.execDetached(["notify-send", "-a", "ostrobar", Language.t("bar.your_place_is_kept_as_plain"), code === 3
+                ? Language.t("bar.the_keyring_wasn_t_unlocked_it")
+                : Language.t("bar.there_s_no_keyring_to_keep")]);
         });
     }
     property var warned: ({})

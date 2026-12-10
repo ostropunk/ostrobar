@@ -24,7 +24,7 @@ check() { if [ "$2" = 0 ]; then echo "ok   $1"; else echo "FAIL $1"; bad=1; fi; 
 
 # the card's stop search: its field, by the keyboard
 nav_off; ipc bar navTo departures >/dev/null; ipc bar navKey enter >/dev/null; sleep 1
-find=$(python3 -I "$SHELL_DIR/elements/scripts/lang.py" say departures.find_a_stop)     # (its button, in the bar's language)
+find=$(python3 -I "$SHELL_DIR/elements/scripts/language.py" say departures.find_a_stop)     # (its button, in the bar's language)
 for _ in $(seq 1 12); do [[ "$(ipc bar navKey tab)" == *"$find"* ]] && break; done
 ipc bar navKey enter >/dev/null; sleep 1
 for _ in $(seq 1 6); do [[ "$(ipc bar navKey none)" == *field=* ]] && break; ipc bar navKey tab >/dev/null; done

@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import qs.elements
-import "elements/CardNav.js" as CardNav
+import "elements/CardNavigation.js" as CardNavigation
 
 PanelWindow {
     id: win
@@ -78,7 +78,7 @@ PanelWindow {
     // It comes up under the bar, over the windows (no room reserved), each box in its own section.
     property var moreBoxes: []              // the moved boxes, in the rows' order (set by applyGiveWay)
     property string moreSide: "left"        // where ⋯ shows: the row of the first box that moved
-    readonly property string moreNames: moreBoxes.map(b => b.boxPills.map(p => A11y.clean(p.accessibleName || p.objectName)).filter(s => s).join(", ")).join(", ")
+    readonly property string moreNames: moreBoxes.map(b => b.boxPills.map(p => Accessibility.clean(p.accessibleName || p.objectName)).filter(s => s).join(", ")).join(", ")
     property bool morePinned: false         // clicked open
     property bool moreHeld: false           // hovered open (⋯ or the row), until a moment after leaving
     property bool moreButtonHovered: false
@@ -695,7 +695,7 @@ PanelWindow {
     // (only a safety net: should the compositor never take the keyboard back, the click still comes)
     Timer { id: navPressSafety; interval: 1000; onTriggered: win.navPressNow() }
     function startNav() {
-        A11y.checkReader();
+        Accessibility.checkReader();
         const list = navList();
         if (!list.length) return;
         // a card or panel pinned open (by a click, a keybind): the keyboard goes into it, as it's
@@ -860,10 +860,10 @@ PanelWindow {
         if (t) navKeys.Accessible.announce(t, Accessible.Assertive);
     }
     function navSpoken() {   // what a screen reader hears for where the keyboard is (and ipc bar navKey says)
-        const t = A11y.spoken(navItem ?? navPill);
+        const t = Accessibility.spoken(navItem ?? navPill);
         // a list's row (CardList): its place in it too, "3 of 8"
-        const at = navItem && navPill?.view ? CardNav.position(navItem, navElements(), navPill.view) : null;
-        return t && at ? t + ", " + L.t("bar.of", { index: at.index, count: at.count }) : t;
+        const at = navItem && navPill?.view ? CardNavigation.position(navItem, navElements(), navPill.view) : null;
+        return t && at ? t + ", " + Language.t("bar.of", { index: at.index, count: at.count }) : t;
     }
     onNavPillChanged: Qt.callLater(navSay)
     onNavItemChanged: {   // scroll a list so the focused row is in view (and say it)
@@ -900,7 +900,7 @@ PanelWindow {
         return out.map(it => ({ it: it, p: at(it) }))
                   // (one inside another, a trip's reminder button in the trip, a theme's variant chips in its
                   // row: after it; "inside" counts from the element a screen reader names, the row, not its mouse area)
-                  .sort((a, b) => CardNav.compare(a.it, b.it, view) ?? (isInside(a.it, speaker(b.it)) && !isInside(b.it, speaker(a.it)) ? 1
+                  .sort((a, b) => CardNavigation.compare(a.it, b.it, view) ?? (isInside(a.it, speaker(b.it)) && !isInside(b.it, speaker(a.it)) ? 1
                                 : isInside(b.it, speaker(a.it)) && !isInside(a.it, speaker(b.it)) ? -1
                                 : Math.abs(a.p.y - b.p.y) > 6 ? a.p.y - b.p.y : a.p.x - b.p.x))
                   .map(e => e.it);
@@ -918,7 +918,7 @@ PanelWindow {
         }
         const list = navElements();
         if (!list.length) {   // nothing to step to (weather, system): a screen reader hears what it shows
-            const t = navPill.accessibleSummary || A11y.textOf(navPill.view);
+            const t = navPill.accessibleSummary || Accessibility.textOf(navPill.view);
             if (t) navKeys.Accessible.announce(t, Accessible.Assertive);
             return;
         }
@@ -966,10 +966,10 @@ PanelWindow {
         if (!list.length) return navBackToBar();
         if (!list.includes(navItem)) { navItem = list[0]; return }
         const c = it => it.mapToItem(null, it.width / 2, it.height / 2);
-        // built from the card layout elements: by their structure (elements/CardNav.js); out of the
+        // built from the card layout elements: by their structure (elements/CardNavigation.js); out of the
         // outermost one, or not in one, by where things are (below)
         const where = it => { const o = it.mapToItem(null, 0, 0); return { x: o.x + it.width / 2, y: o.y + it.height / 2, left: o.x, w: it.width } };
-        const byStructure = CardNav.move(navItem, dir, list, navPill.view, where);
+        const byStructure = CardNavigation.move(navItem, dir, list, navPill.view, where);
         if (byStructure && byStructure !== "out") { navItem = navRep(byStructure, list); return }
         const here = c(navItem);
         // in a scrolling list: its own rows first (scrolled in as they're reached), then out of it to
@@ -1107,7 +1107,7 @@ PanelWindow {
         navItem.forceActiveFocus();
         // with an input method the field only takes the keyboard: a letter put in here would pass it
         // by (a Latin "k" before Japanese). From the next key on, the input method has them
-        if (!A11y.inputMethod) navItem.insert(navItem.cursorPosition, text);
+        if (!Accessibility.inputMethod) navItem.insert(navItem.cursorPosition, text);
         return true;
     }
     onNavPeekChanged: if (navActive && navPill && navPill.peek !== undefined && !navPill.pinned && navLevel === "bar") navPill.hoverOpen = navPeek && navPill.hasPeek
@@ -1175,7 +1175,7 @@ PanelWindow {
     // the arrows by the bar's edge: along it (← → on a top or bottom bar, ↑ ↓ on a side bar), and the one
     // pointing away from it (into a card) and back (out of one)
     // (with a screen reader listening, a side bar takes a top bar's keys: the same keys on every bar)
-    readonly property bool sideKeys: vertical && !A11y.reader
+    readonly property bool sideKeys: vertical && !Accessibility.reader
     readonly property int keyBack: sideKeys ? Qt.Key_Up : Qt.Key_Left
     readonly property int keyOn: sideKeys ? Qt.Key_Down : Qt.Key_Right
     readonly property int keyInto: edge === "bottom" ? Qt.Key_Up : !sideKeys ? Qt.Key_Down : edge === "left" ? Qt.Key_Right : Qt.Key_Left
@@ -1214,13 +1214,13 @@ PanelWindow {
     HyprlandFocusGrab {   // a click outside the bar leaves
         windows: win.windows
         // (none with an input method: the grab stops it composing; losing the keyboard ends it, below)
-        active: win.navActive && !win.navClaiming && !A11y.inputMethod
+        active: win.navActive && !win.navClaiming && !Accessibility.inputMethod
         onCleared: win.stopNav()
     }
     readonly property bool navHasKeyboard: navKeys.Window.active
     onNavHasKeyboardChanged: {
         if (!navHasKeyboard && navPressing) navPressNow();
-        if (A11y.inputMethod && navActive && !navHasKeyboard) navLost.restart();
+        if (Accessibility.inputMethod && navActive && !navHasKeyboard) navLost.restart();
     }
     Timer {   // (a moment: going exclusive and back flickers)
         id: navLost; interval: 200

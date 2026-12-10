@@ -53,7 +53,7 @@ Singleton {
         if (!item) return start ? (textOf(start) || textOf(start.parent)) : "";
         const a = item.Accessible;
         const parts = [a.name];
-        if (a.checkable) parts.push(a.checked ? L.t("bar.on") : L.t("bar.off"));
+        if (a.checkable) parts.push(a.checked ? Language.t("bar.on") : Language.t("bar.off"));
         if (a.description) parts.push(a.description);
         return parts.filter(s => s).join(", ");
     }

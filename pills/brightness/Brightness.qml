@@ -18,7 +18,7 @@ Singleton {
     readonly property bool any: screen !== null || keyboard !== null
 
     // a key changed one of them: "screen" or "keyboard" (the pill on the focused monitor shows it,
-    // unless osdShown: the bar couldn't be seen, so it showed on the screen: elements/Osd.qml)
+    // unless osdShown: the bar couldn't be seen, so it showed on the screen: elements/OnScreenIndicator.qml)
     signal stepped(string which)
     property bool osdShown: false
     // the on-screen indicator: here, not in the pill, so it goes on when the pills go (a mode without
@@ -32,7 +32,7 @@ Singleton {
     function showOsd(which) {
         if (!osd) return false;
         const pct = (which === "keyboard" ? keyboard?.pct : screen?.pct) ?? 0;
-        return Osd.show(which === "keyboard" ? Theme.icon("keyboardLight") : sunIcon(pct), pct / 100, pct + " %");
+        return OnScreenIndicator.show(which === "keyboard" ? Theme.icon("keyboardLight") : sunIcon(pct), pct / 100, pct + " %");
     }
 
     function refresh() { if (!list.running) list.running = true }
@@ -96,7 +96,7 @@ Singleton {
     function offer() {
         if (offered) return;
         offered = true;
-        Share.accept("brightness.screen", { types: ["brightness"], label: () => L.t("brightness.brightness"), icon: "monitor",
+        Share.accept("brightness.screen", { types: ["brightness"], label: () => Language.t("brightness.brightness"), icon: "monitor",
             receive: p => {
                 const pct = parseInt(p.data);
                 if (!(pct >= 1 && pct <= 100)) return null;

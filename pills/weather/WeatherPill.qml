@@ -10,7 +10,7 @@ import qs.pills.weather
 //   click  : pins it open; click outside / Esc closes
 CardPill {
     id: root
-    accessibleName: L.t("weather.weather")      // for screen readers
+    accessibleName: Language.t("weather.weather")      // for screen readers
 
     onOpenChanged: {
         if (open && Date.now() - Weather.fetched > 10 * 60000) Weather.refresh();
@@ -31,18 +31,18 @@ CardPill {
 
 
     function dayName(iso, i) {
-        if (i === 0) return L.t("weather.today");
-        if (i === 1) return L.t("weather.tomorrow");
+        if (i === 0) return Language.t("weather.today");
+        if (i === 1) return Language.t("weather.tomorrow");
         const p = iso.split("-").map(Number);
-        return L.cap(L.locale.toString(new Date(p[0], p[1] - 1, p[2]), "ddd d"));
+        return Language.cap(Language.locale.toString(new Date(p[0], p[1] - 1, p[2]), "ddd d"));
     }
 
     // for screen readers: every part of the card is a stop of its own, said in words (the icons and
     // "mm", "m/s" say nothing aloud): mm and m/s as words, the wind's direction in full
     // the keyboard on the hours: one stop, ←/→ along it (starts at the first hour each time the card opens)
     property int hourAt: 0
-    function mmSpoken(v) { return L.t("weather.millimetres", { count: v }) }
-    function msSpoken(v) { return L.t("weather.metres_per_second", { count: v }) }
+    function mmSpoken(v) { return Language.t("weather.millimetres", { count: v }) }
+    function msSpoken(v) { return Language.t("weather.metres_per_second", { count: v }) }
 
     // ───────── the pill (CardPill in a PillBox) ─────────
     tabInset: Theme.px(10)
@@ -68,7 +68,7 @@ CardPill {
 
     peekView: Component { Item {
         width: root.cardWidth; height: root.cardHeight
-        // the keyboard (elements/CardNav.js): the place, now (and its details), the hours, the days
+        // the keyboard (elements/CardNavigation.js): the place, now (and its details), the hours, the days
         readonly property string cardLayout: "list"
         // place + source
         CardHeading {   // place · source (· offline when showing the last saved forecast), beside the box's tabs
@@ -79,7 +79,7 @@ CardPill {
             Accessible.role: Accessible.StaticText
             Accessible.name: text.replace(/\s+·\s+/g, ", ")
             Accessible.ignored: !visible
-            text: Weather.place + "  ·  " + (Weather.providerName || "…") + (Weather.stale ? "  ·  " + L.t("weather.offline") : "")
+            text: Weather.place + "  ·  " + (Weather.providerName || "…") + (Weather.stale ? "  ·  " + Language.t("weather.offline") : "")
             color: Weather.stale ? Theme.error : Theme.textDim
             font.family: Theme.font; font.pixelSize: Theme.fs("body"); font.bold: true
         }
@@ -89,8 +89,8 @@ CardPill {
             x: Theme.px(16); y: Theme.px(46)
             width: parent.width - Theme.px(32)
             wrapMode: Text.WordWrap
-            text: Weather.outside ? L.t("weather.has_no_forecast_for_choose_another", { provider_name: Weather.providerName, place: Weather.place })
-                : Weather.error ? L.t("weather.can_t_be_reached", { provider_name: Weather.providerName || "SMHI" }) : L.t("weather.loading")
+            text: Weather.outside ? Language.t("weather.has_no_forecast_for_choose_another", { provider_name: Weather.providerName, place: Weather.place })
+                : Weather.error ? Language.t("weather.can_t_be_reached", { provider_name: Weather.providerName || "SMHI" }) : Language.t("weather.loading")
             color: Theme.textFaint
             font.family: Theme.font; font.pixelSize: Theme.fs("medium")
         }
@@ -103,7 +103,7 @@ CardPill {
             readonly property bool a11ySpeaks: true
             Accessible.role: Accessible.StaticText
             Accessible.name: !root.now ? "" : [Units.temp(root.now.temp, root.units), Weather.describe(root.now.symbol),
-                                              L.t("weather.feels_like", { temp: Units.temp(root.now.feels, root.units) })].join(", ")
+                                              Language.t("weather.feels_like", { temp: Units.temp(root.now.feels, root.units) })].join(", ")
             Accessible.ignored: !visible
             x: Theme.px(16); y: Theme.px(32)
             width: parent.width - Theme.px(32); height: Theme.px(72)
@@ -131,7 +131,7 @@ CardPill {
             }
             Text {
                 x: bigTemp.x; y: Theme.px(56)
-                text: root.now ? L.t("weather.feels_like", { temp: Units.temp(root.now.feels, root.units) }) : ""
+                text: root.now ? Language.t("weather.feels_like", { temp: Units.temp(root.now.feels, root.units) }) : ""
                 color: Theme.textDim
                 font.family: Theme.font; font.pixelSize: Theme.fs("small")
             }
@@ -143,7 +143,7 @@ CardPill {
                 readonly property bool navStop: true
                 readonly property bool a11ySpeaks: true
                 Accessible.role: Accessible.StaticText
-                Accessible.name: L.cap(L.t("weather.sunrise_sunset", { sunrise: DateTime.time(Weather.sun.rise, root.dateTime), sunset: DateTime.time(Weather.sun.set, root.dateTime) }))
+                Accessible.name: Language.cap(Language.t("weather.sunrise_sunset", { sunrise: DateTime.time(Weather.sun.rise, root.dateTime), sunset: DateTime.time(Weather.sun.set, root.dateTime) }))
                 Accessible.ignored: !visible
                 Text { text: Theme.icon("sunrise"); color: Theme.textDim; font.family: Theme.font; font.pixelSize: Theme.fs("body"); anchors.verticalCenter: parent.verticalCenter }
                 Text { text: DateTime.time(Weather.sun.rise, root.dateTime); color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small"); anchors.verticalCenter: parent.verticalCenter }
@@ -159,19 +159,19 @@ CardPill {
                     // [icon, what it shows, what a screen reader says]
                     model: root.now ? [
                         [Theme.icon("wind"), root.now.wind.toFixed(1) + " m/s " + Weather.compass(root.now.windDir)
-                                      + (root.now.gust > root.now.wind + 2 ? "  ·  " + L.t("weather.gusts", { gust: root.now.gust.toFixed(0) }) : ""),
-                         L.t("weather.wind") + ": " + root.msSpoken(Math.round(root.now.wind * 10) / 10) + " " + Weather.compassSpoken(root.now.windDir)
-                                      + (root.now.gust > root.now.wind + 2 ? ", " + L.t("weather.gusts", { gust: root.msSpoken(Math.round(root.now.gust)) }) : "")],
+                                      + (root.now.gust > root.now.wind + 2 ? "  ·  " + Language.t("weather.gusts", { gust: root.now.gust.toFixed(0) }) : ""),
+                         Language.t("weather.wind") + ": " + root.msSpoken(Math.round(root.now.wind * 10) / 10) + " " + Weather.compassSpoken(root.now.windDir)
+                                      + (root.now.gust > root.now.wind + 2 ? ", " + Language.t("weather.gusts", { gust: root.msSpoken(Math.round(root.now.gust)) }) : "")],
                         [Theme.icon("precipitation"), Math.round(root.now.precipProb) + " %  ·  " + root.now.precip.toFixed(1) + " mm",
-                         L.t("weather.rain") + ": " + Math.round(root.now.precipProb) + " %, " + root.mmSpoken(Math.round(root.now.precip * 10) / 10)],
-                        [Theme.icon("humidity"), Math.round(root.now.humidity) + " %", L.t("weather.humidity", { humidity: Math.round(root.now.humidity) })]
+                         Language.t("weather.rain") + ": " + Math.round(root.now.precipProb) + " %, " + root.mmSpoken(Math.round(root.now.precip * 10) / 10)],
+                        [Theme.icon("humidity"), Math.round(root.now.humidity) + " %", Language.t("weather.humidity", { humidity: Math.round(root.now.humidity) })]
                     ] : []
                     delegate: Row {
                         required property var modelData
                         readonly property bool navStop: true
                         readonly property bool a11ySpeaks: true
                         Accessible.role: Accessible.StaticText
-                        Accessible.name: L.cap(modelData[2])
+                        Accessible.name: Language.cap(modelData[2])
                         Accessible.ignored: !visible
                         anchors.right: parent.right
                         spacing: Theme.space(1.5)
@@ -210,7 +210,7 @@ CardPill {
                     Accessible.name: [DateTime.time(hcol.modelData.t, root.dateTime), Units.temp(hcol.modelData.temp, root.units),
                                       Weather.describe(hcol.modelData.symbol),
                                       hcol.modelData.precip > 0.05 ? root.mmSpoken(Math.round(hcol.modelData.precip * 10) / 10) : "",
-                                      hcol.modelData.precipProb >= 20 ? L.t("weather.rain") + " " + Math.round(hcol.modelData.precipProb) + " %" : ""].filter(x => x).join(", ")
+                                      hcol.modelData.precipProb >= 20 ? Language.t("weather.rain") + " " + Math.round(hcol.modelData.precipProb) + " %" : ""].filter(x => x).join(", ")
                     Accessible.ignored: !visible
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -276,7 +276,7 @@ CardPill {
                     Accessible.role: Accessible.StaticText
                     Accessible.name: root.dayName(drow.modelData.date, drow.index) + ": " + [Weather.describe(drow.modelData.symbol),
                                      Units.temp(drow.modelData.min, root.units) === Units.temp(drow.modelData.max, root.units) ? Units.temp(drow.modelData.max, root.units)
-                                     : L.t("weather.to", { low: Units.temp(drow.modelData.min, root.units), high: Units.temp(drow.modelData.max, root.units) }),
+                                     : Language.t("weather.to", { low: Units.temp(drow.modelData.min, root.units), high: Units.temp(drow.modelData.max, root.units) }),
                                      drow.modelData.precip >= 0.1 ? root.mmSpoken(Math.round(drow.modelData.precip * 10) / 10) : ""].filter(x => x).join(", ")
                     Accessible.ignored: !visible
                     Text {

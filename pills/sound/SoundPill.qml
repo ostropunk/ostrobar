@@ -13,7 +13,7 @@ import qs.pills.sound
 //   click  : pins it open; click outside / Esc closes
 CardPill {
     id: root
-    accessibleName: L.t("sound.sound") + (recorders.length ? ", " + L.t("sound.microphone_in_use") : "")      // for screen readers
+    accessibleName: Language.t("sound.sound") + (recorders.length ? ", " + Language.t("sound.microphone_in_use") : "")      // for screen readers
 
     // ── nodes ──
     readonly property var sink: Pipewire.defaultAudioSink
@@ -67,7 +67,7 @@ CardPill {
         property string what                 // for screen readers: whose volume ("L6max")
         readonly property bool a11ySpeaks: true
         Accessible.role: Accessible.Slider
-        Accessible.name: `${sl.what}, ${L.t("sound.volume")} ${sl.off ? L.t("sound.off") : Math.round(sl.v * 100) + " %"}`
+        Accessible.name: `${sl.what}, ${Language.t("sound.volume")} ${sl.off ? Language.t("sound.off") : Math.round(sl.v * 100) + " %"}`
         Accessible.ignored: !visible
         readonly property real v: node?.audio?.volume ?? 0
         readonly property bool off: node?.audio?.muted ?? false
@@ -111,7 +111,7 @@ CardPill {
         property string title
         property string subtitle
         property var monitor: null           // PwNodePeakMonitor for a level meter
-        readonly property string cardLayout: "row"   // the keyboard: mute, then the slider (elements/CardNav.js)
+        readonly property string cardLayout: "row"   // the keyboard: mute, then the slider (elements/CardNavigation.js)
         readonly property bool off: node?.audio?.muted ?? false
         implicitHeight: subtitle ? Theme.px(44) : Theme.px(34)
         Rectangle {
@@ -121,7 +121,7 @@ CardPill {
             color: vim.containsMouse ? Theme.bgHigh : "transparent"
             readonly property bool a11ySpeaks: true
             Accessible.role: Accessible.Button
-            Accessible.name: L.t("sound.mute") + ": " + vr.title
+            Accessible.name: Language.t("sound.mute") + ": " + vr.title
             Accessible.checkable: true
             Accessible.checked: vr.off
             Accessible.ignored: !visible
@@ -168,7 +168,7 @@ CardPill {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             width: Theme.px(40); horizontalAlignment: Text.AlignRight
-            text: vr.off ? L.t("sound.off") : Math.round((vr.node?.audio?.volume ?? 0) * 100) + " %"
+            text: vr.off ? Language.t("sound.off") : Math.round((vr.node?.audio?.volume ?? 0) * 100) + " %"
             color: vr.off ? Theme.error : (vr.node?.audio?.volume ?? 0) > 1 ? Theme.orange : Theme.textSoft
             font.family: Theme.font; font.pixelSize: Theme.fs("small")
         }
@@ -247,7 +247,7 @@ CardPill {
         readonly property real contentHeight: scroller.height     // (the pill's size from it)
         width: root.cardWidth; height: root.cardHeight
         // output: its heading in the card's top row, beside the box's tabs
-        CardHeading { pill: root; text: L.t("sound.output") }   // beside the box's tabs
+        CardHeading { pill: root; text: Language.t("sound.output") }   // beside the box's tabs
         // taller than a small screen (many apps playing): the list scrolls (the wheel; the keyboard keeps its row in view)
         Flickable {
             id: scroller
@@ -258,7 +258,7 @@ CardPill {
             interactive: contentHeight > height
             clip: interactive
             boundsBehavior: Flickable.StopAtBounds
-            CardList {   // output, input, apps, ↑/↓ (elements/CardNav.js)
+            CardList {   // output, input, apps, ↑/↓ (elements/CardNavigation.js)
                 id: content
                 width: scroller.width
                 spacing: Theme.space(1.5)
@@ -290,11 +290,11 @@ CardPill {
                 Rectangle { width: parent.width; height: Theme.px(1); color: Theme.bgHigh }
 
                 // input
-                Heading { text: L.t("sound.input") }
+                Heading { text: Language.t("sound.input") }
                 Text {      // who's using the microphone now
                     visible: root.recorders.length > 0
                     width: parent.width; wrapMode: Text.Wrap
-                    text: Theme.icon("mic") + "  " + L.t("sound.microphone_in_use_2", { recorder_names: root.recorderNames })
+                    text: Theme.icon("mic") + "  " + Language.t("sound.microphone_in_use_2", { recorder_names: root.recorderNames })
                     color: Theme.error
                     font.family: Theme.font; font.pixelSize: Theme.fs("small")
                 }
@@ -327,10 +327,10 @@ CardPill {
                 Rectangle { width: parent.width; height: Theme.px(1); color: Theme.bgHigh }
 
                 // apps
-                Heading { text: L.t("sound.apps") }
+                Heading { text: Language.t("sound.apps") }
                 Text {
                     visible: root.apps.length === 0
-                    text: L.t("sound.no_apps_are_playing_sound")
+                    text: Language.t("sound.no_apps_are_playing_sound")
                     color: Theme.textFaint
                     font.family: Theme.font; font.pixelSize: Theme.fs("small")
                 }

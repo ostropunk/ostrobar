@@ -1,4 +1,4 @@
-// The calendar pill's text in Suomi. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+// The calendar pill's text in Suomi. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
         "calendar": "Kalenteri",

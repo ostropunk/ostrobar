@@ -26,7 +26,7 @@ import sys
 
 BAR = pathlib.Path(os.environ.get("OSTROBAR_DIR") or pathlib.Path(__file__).resolve().parents[3])
 sys.path.insert(0, str(BAR / "elements" / "scripts"))
-from lang import ask, tr  # noqa: E402  (the bar's language, elements/scripts/lang.py)
+from language import ask, tr  # noqa: E402  (the bar's language, elements/scripts/language.py)
 
 APPS = pathlib.Path(os.environ.get("XDG_DATA_HOME") or pathlib.Path.home() / ".local/share") / "applications"
 DESKTOP = APPS / "ostrobar-atlas.desktop"

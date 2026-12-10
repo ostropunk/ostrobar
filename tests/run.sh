@@ -33,7 +33,7 @@ quick() {
     for t in structure links names layout rowarea compositor files secret_fields qmljs fstring privacy departures_when mapstyle; do
         [ -f "tests/$t.py" ] && check python3 "tests/$t.py" || check python3 "tests/${t}_test.py"
     done
-    for t in configtext contrast imports install plural lang langkeys secretservice apply barupdate services calendarsync; do
+    for t in configtext contrast imports install plural language languagekeys secretservice apply barupdate services calendarsync; do
         check python3 "tests/${t}_test.py"
     done
     if command -v node >/dev/null; then
@@ -48,7 +48,7 @@ quick() {
     fi
     check python3 devtools/docs.py --check
     check python3 devtools/catalog.py --check
-    check python3 devtools/lang-check.py
+    check python3 devtools/language-check.py
 }
 
 vm() {
@@ -60,7 +60,7 @@ vm() {
     check bash tests/hotreload_test.sh
     [ -n "$update" ] && check bash tests/hotreload_test.sh --update "$update"
     check bash tests/autorestart_test.sh
-    check bash tests/langstart_test.sh
+    check bash tests/languagestart_test.sh
     check bash tests/glyphs.sh
     check bash tests/still_test.sh
     check bash tests/beside_test.sh

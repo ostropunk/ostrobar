@@ -20,7 +20,7 @@ import qs.pills.atlas
 // Backend: Atlas.qml → scripts/atlas.py. Settings: AtlasConfig.json.
 CardPill {
     id: root
-    accessibleName: L.t("atlas.map")
+    accessibleName: Language.t("atlas.map")
     // the keyboard after a result is chosen (the list gone): on the place's name
     property Item placeItem: null
     readonly property var navFocusHint: placeItem
@@ -159,11 +159,11 @@ CardPill {
     peekView: Component { Item {
         width: root.peekWidth; height: root.peekHeight
         readonly property Item searchInput: peekSearch.input
-        CardHeading { pill: root; text: Atlas.place ? Atlas.place.name : (Atlas.you.name || L.t("atlas.map")) }
+        CardHeading { pill: root; text: Atlas.place ? Atlas.place.name : (Atlas.you.name || Language.t("atlas.map")) }
         TextBox {   // typing here: the map opens, searching (the card's field takes the text over)
             id: peekSearch
             x: Theme.px(10); y: Theme.px(36); width: parent.width - Theme.px(20)
-            placeholder: Theme.icon("search") + "  " + L.t("atlas.search_a_place")
+            placeholder: Theme.icon("search") + "  " + Language.t("atlas.search_a_place")
             onTextChanged: if (text !== "") { root.typed = text; root.searchFirst = true; root.pin() }
         }
         MapPane {
@@ -179,7 +179,7 @@ CardPill {
             x: Theme.px(12); y: parent.height - Theme.px(24)
             width: parent.width - Theme.px(24); elide: Text.ElideRight
             text: Atlas.route ? Atlas.duration(Atlas.route.duration) + (Atlas.route.distance ? "  ·  " + Atlas.distance(Atlas.route.distance) : "")
-                : L.t("atlas.click_for_the_map")
+                : Language.t("atlas.click_for_the_map")
             color: Atlas.route ? Theme.accent : Theme.textFaint
             font.family: Theme.font; font.pixelSize: Theme.fs("small")
         }
@@ -193,23 +193,23 @@ CardPill {
         readonly property string cardLayout: "list"
         readonly property int sideW: Theme.px(360)
 
-        CardHeading { pill: root; text: Atlas.place ? Atlas.place.name : L.t("atlas.map") }
+        CardHeading { pill: root; text: Atlas.place ? Atlas.place.name : Language.t("atlas.map") }
         CardHeaderRow {
             pill: root
             Text {
                 visible: text !== ""
                 anchors.verticalCenter: parent.verticalCenter
-                text: Atlas.locating ? L.t("atlas.finding_where_you_are") : Atlas.locateNote
+                text: Atlas.locating ? Language.t("atlas.finding_where_you_are") : Atlas.locateNote
                 color: Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fs("small")
             }
             IconButton {   // start over: no place or route, the map on you (geoclue, else your home, else the bar's place)
                 icon: Theme.icon("myLocation")
-                hint: L.t("atlas.start_over_where_you_are")
+                hint: Language.t("atlas.start_over_where_you_are")
                 onClicked: { full.searchItem.text = ""; Atlas.reset() }
             }
             IconButton {
                 icon: root.fullscreen ? Theme.icon("fullscreenExit") : Theme.icon("fullscreen")
-                hint: L.t("atlas.full_screen")
+                hint: Language.t("atlas.full_screen")
                 toggleable: true
                 toggled: root.fullscreen
                 onClicked: root.fullscreen = !root.fullscreen
@@ -226,7 +226,7 @@ CardPill {
             TextBox {
                 id: search
                 width: parent.width
-                placeholder: Theme.icon("search") + "  " + L.t("atlas.search_a_place")
+                placeholder: Theme.icon("search") + "  " + Language.t("atlas.search_a_place")
                 // typed in the peek: that text, the cursor after it (the card may be made already, or just now)
                 function takeTyped() { if (root.typed) { text = root.typed; root.typed = ""; input.cursorPosition = text.length } }
                 Component.onCompleted: takeTyped()
@@ -238,7 +238,7 @@ CardPill {
             Text {
                 visible: Atlas.searchError !== "" || (Atlas.query.length >= 3 && !Atlas.searching && !Atlas.results.length)
                 width: parent.width; wrapMode: Text.Wrap
-                text: Atlas.searchError || L.t("atlas.nothing_found")
+                text: Atlas.searchError || Language.t("atlas.nothing_found")
                 color: Atlas.searchError ? Theme.error : Theme.textFaint
                 font.family: Theme.font; font.pixelSize: Theme.fs("small")
             }
@@ -301,7 +301,7 @@ CardPill {
                         readonly property bool isHome: !!Atlas.place && Atlas.isHome(Atlas.place.lat, Atlas.place.lon)
                         toggled: isHome
                         fg: isHome ? Theme.accent : Theme.textDim
-                        hint: isHome ? L.t("atlas.your_home") : L.t("atlas.make_this_your_home")
+                        hint: isHome ? Language.t("atlas.your_home") : Language.t("atlas.make_this_your_home")
                         onClicked: if (!isHome) Atlas.setHome(Atlas.place.name, Atlas.place.lat, Atlas.place.lon)
                     }
                 }
@@ -322,7 +322,7 @@ CardPill {
                         id: startText
                         width: parent.width - (clearStart.visible ? clearStart.width + Theme.px(6) : 0); wrapMode: Text.Wrap
                         anchors.verticalCenter: parent.verticalCenter
-                        text: L.t("atlas.route_here_from", { place: (Atlas.from ?? Atlas.you).name || L.t("atlas.your_place") })
+                        text: Language.t("atlas.route_here_from", { place: (Atlas.from ?? Atlas.you).name || Language.t("atlas.your_place") })
                         color: Theme.textDim; font.family: Theme.font; font.pixelSize: Theme.fs("small")
                     }
                     Chip {
@@ -331,14 +331,14 @@ CardPill {
                         anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                         height: Theme.px(22); toggles: false
                         text: "✕"
-                        accessibleName: L.t("atlas.start_from_your_place_again")
+                        accessibleName: Language.t("atlas.start_from_your_place_again")
                         onClicked: Atlas.setStart(null)
                     }
                 }
                 CardRow {
                     spacing: Theme.space(1)
                     Repeater {
-                        model: [["car", "car", L.t("atlas.by_car")], ["bike", "bike", L.t("atlas.by_bike")], ["walk", "walk", L.t("atlas.on_foot")], ["transit", "bus", L.t("atlas.public_transport")]]
+                        model: [["car", "car", Language.t("atlas.by_car")], ["bike", "bike", Language.t("atlas.by_bike")], ["walk", "walk", Language.t("atlas.on_foot")], ["transit", "bus", Language.t("atlas.public_transport")]]
                         Chip {
                             required property var modelData
                             height: Theme.px(24)
@@ -353,8 +353,8 @@ CardPill {
                 Chip {     // this place as the start of the next route (then choose where to)
                     visible: !!Atlas.place && !(Atlas.from && Atlas.from.lat === Atlas.place.lat && Atlas.from.lon === Atlas.place.lon)
                     height: Theme.px(24); toggles: false
-                    text: Theme.icon("route") + "  " + L.t("atlas.start_here")
-                    accessibleName: L.t("atlas.start_the_route_here")
+                    text: Theme.icon("route") + "  " + Language.t("atlas.start_here")
+                    accessibleName: Language.t("atlas.start_the_route_here")
                     onClicked: Atlas.setStart(Atlas.place)
                 }
                 SendTo { from: "atlas"; width: parent.width; parcel: Atlas.place ? Share.geo(Atlas.place.lat, Atlas.place.lon, Atlas.place.name) : null; except: "atlas.show" }
@@ -363,7 +363,7 @@ CardPill {
             Text {
                 visible: Atlas.routing || Atlas.routeError !== ""
                 width: parent.width; wrapMode: Text.Wrap
-                text: Atlas.routing ? L.t("atlas.finding_a_route") : Atlas.routeError
+                text: Atlas.routing ? Language.t("atlas.finding_a_route") : Atlas.routeError
                 color: Atlas.routeError ? Theme.error : Theme.textFaint
                 font.family: Theme.font; font.pixelSize: Theme.fs("small")
             }
@@ -396,9 +396,9 @@ CardPill {
                         Accessible.name: text
                         text: modelData.text !== undefined
                             ? modelData.text + (modelData.distance ? "  (" + Atlas.distance(modelData.distance) + ")" : "")
-                            : (modelData.mode === "WALK" ? Theme.icon("walk") + "  " + L.t("atlas.walk_to", { to: modelData.to || Atlas.place?.name || L.t("atlas.the_place") })
+                            : (modelData.mode === "WALK" ? Theme.icon("walk") + "  " + Language.t("atlas.walk_to", { to: modelData.to || Atlas.place?.name || Language.t("atlas.the_place") })
                                : Theme.icon("bus") + "  " + (modelData.line ? modelData.line + " " : "") + (modelData.headsign ? "→ " + modelData.headsign + ": " : "")
-                                 + (modelData.from || L.t("atlas.the_start")) + " → " + (modelData.to || Atlas.place?.name || L.t("atlas.the_place")))
+                                 + (modelData.from || Language.t("atlas.the_start")) + " → " + (modelData.to || Atlas.place?.name || Language.t("atlas.the_place")))
                               + "  " + (modelData.start ? Qt.formatTime(new Date(modelData.start), "hh:mm") : "")
                         color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small")
                     }
@@ -425,7 +425,7 @@ CardPill {
                     required property var modelData
                     height: Theme.px(24)
                     text: Theme.icon(modelData.icon) + "  " + modelData.name
-                    accessibleName: L.t("atlas.map_layer", { name: modelData.name })
+                    accessibleName: Language.t("atlas.map_layer", { name: modelData.name })
                     selected: Atlas.layer === modelData.id
                     accent: Theme.accent
                     onClicked: Atlas.layer = modelData.id
@@ -435,15 +435,15 @@ CardPill {
             // light or dark, or as the theme (Atlas.scheme: kept while the bar runs)
             Repeater {
                 model: [
-                    { id: "auto", name: L.t("atlas.auto"), icon: (b => Array.isArray(b) ? b[1] : b)(Theme.icon("brightness")) },
-                    { id: "light", name: L.t("atlas.light"), icon: Theme.icon("weatherClear") },
-                    { id: "dark", name: L.t("atlas.dark"), icon: Theme.icon("weatherClearNight") }
+                    { id: "auto", name: Language.t("atlas.auto"), icon: (b => Array.isArray(b) ? b[1] : b)(Theme.icon("brightness")) },
+                    { id: "light", name: Language.t("atlas.light"), icon: Theme.icon("weatherClear") },
+                    { id: "dark", name: Language.t("atlas.dark"), icon: Theme.icon("weatherClearNight") }
                 ]
                 Chip {
                     required property var modelData
                     height: Theme.px(24)
                     text: modelData.icon + "  " + modelData.name
-                    accessibleName: L.t("atlas.map_colours", { name: modelData.name })
+                    accessibleName: Language.t("atlas.map_colours", { name: modelData.name })
                     selected: root.schemeNow === modelData.id
                     accent: Theme.accent
                     onClicked: Atlas.scheme = modelData.id

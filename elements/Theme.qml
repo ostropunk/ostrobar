@@ -289,7 +289,7 @@ Singleton {
             applier.command = ["python3", Quickshell.shellPath("theming/apply.py"),
                                JSON.stringify({ theme: root.name, light: root.light, colors, desktop,
                                                barFont: root.font, apps: Config.themeApps, wallpaperConf: Config.wallpaper,
-                                               wallpaperRule: root.ruleWallpaper, lang: L.lang, loginScreen: Config.data.loginScreen ?? {}, cursorColor: root.cursorColor, cursorOutline: root.cursorOutline,
+                                               wallpaperRule: root.ruleWallpaper, lang: Language.lang, loginScreen: Config.data.loginScreen ?? {}, cursorColor: root.cursorColor, cursorOutline: root.cursorOutline,
                                                look: { radius: root.radius, cardRadius: root.cardRadius, opacity: root.opacity } })];
             applier.running = true;
         }

@@ -12,27 +12,27 @@ CardList {
     CardFlow {      // (wraps in a narrow card)
         width: root.width
         spacing: Theme.space(1.5)
-        Chip { height: root.chipHeight; text: L.t("bar.no_bar_in_captures"); selected: !Captures.bar; accent: Theme.accent
+        Chip { height: root.chipHeight; text: Language.t("bar.no_bar_in_captures"); selected: !Captures.bar; accent: Theme.accent
                onClicked: Captures.setNoBar(!selected) }
-        Chip { height: root.chipHeight; text: L.t("bar.no_notifications_in_captures"); selected: !Config.captureNotifications; accent: Theme.accent
+        Chip { height: root.chipHeight; text: Language.t("bar.no_notifications_in_captures"); selected: !Config.captureNotifications; accent: Theme.accent
                onClicked: Captures.setNoNotifications(!selected) }
     }
     Info {
         visible: Captures.leavesOut
-        text: L.t("bar.screen_recordings_then_go_through_the")
+        text: Language.t("bar.screen_recordings_then_go_through_the")
     }
     Info {
         visible: Captures.plugin === "loaded"
-        text: "✓ " + L.t("bar.the_capture_plugin_is_loaded_what")
+        text: "✓ " + Language.t("bar.the_capture_plugin_is_loaded_what")
     }
     Info {
         visible: Captures.plugin !== "loaded" && Captures.plugin !== ""
         color: Captures.leavesOut ? Theme.warning : Theme.textFaint
-        text: L.t("bar.without_the_capture_plugin_what_s")
+        text: Language.t("bar.without_the_capture_plugin_what_s")
     }
     CardRow {
         visible: Captures.plugin !== "loaded" && Captures.plugin !== ""
-        Chip { toggles: false; height: root.chipHeight; text: L.t("bar.install_the_capture_plugin")
+        Chip { toggles: false; height: root.chipHeight; text: Language.t("bar.install_the_capture_plugin")
                onClicked: Installs.setUpCapture() }
     }
 

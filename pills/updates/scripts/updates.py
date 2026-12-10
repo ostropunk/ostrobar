@@ -29,7 +29,7 @@ HELPERS = ["yay", "paru", "pikaur"]          # AUR helpers that know -Qua and -S
 LINE = re.compile(r"^(\S+)\s+(\S+)\s+->\s+(\S+)")
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[2] / "elements" / "scripts"))
-import lang  # noqa: E402  (the notification's words: elements/scripts/lang.py, the pill's own first)
+import language  # noqa: E402  (the notification's words: elements/scripts/language.py, the pill's own first)
 
 
 def arg(name, default=None):
@@ -94,11 +94,11 @@ def check():
         before = {p["name"] for p in old.get("repo", []) + old.get("aur", [])}
         fresh = [p["name"] for p in repo + aur if p["name"] not in before]
         if fresh and shutil.which("notify-send"):
-            lang.use(arg("--lang", "") or lang.current())
+            language.use(arg("--lang", "") or language.current())
             count = len(repo) + len(aur)
             names = ", ".join(fresh[:6]) + (" …" if len(fresh) > 6 else "")
             subprocess.run(["notify-send", "-a", "ostrobar", "-i", "system-software-update",
-                            lang.tr("updates.notification.count", count=count), names],
+                            language.tr("updates.notification.count", count=count), names],
                            capture_output=True)
     return 0
 

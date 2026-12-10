@@ -1,4 +1,4 @@
-// The launcher pill's text in Suomi. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+// The launcher pill's text in Suomi. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
         "which_apps_you_start_how_often": "mitä sovelluksia käynnistät ja kuinka usein, kopioimasi merkit",

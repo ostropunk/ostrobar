@@ -87,7 +87,7 @@ Add a `peekView` inside `CardPill { … }`, after the `tab` (a Component: the ca
         }
         Text {
             x: 16; y: 62
-            text: L.locale.toString(root.target, "dddd d MMMM yyyy")
+            text: Language.locale.toString(root.target, "dddd d MMMM yyyy")
                   + " · " + Math.floor(root.days / 7) + " w " + root.days % 7 + " d"
             color: Theme.textSoft
             font.family: Theme.font; font.pixelSize: 12
@@ -131,6 +131,6 @@ bar like any other, in every theme. From here:
 - [Make a pill](../how-to/make-a-pill.md): buttons, panels, keys, a bigger view on click, the
   checklist before sharing one.
 - [The framework](../reference/framework.md): everything a `CardPill` can set.
-- Text the user reads goes through `L.t("…")`, so it can be translated: [add a language](../how-to/add-a-language.md).
+- Text the user reads goes through `Language.t("…")`, so it can be translated: [add a language](../how-to/add-a-language.md).
 
 To take it off the bar, remove it from the row; delete the folder to remove it altogether.

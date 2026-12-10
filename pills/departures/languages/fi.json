@@ -1,4 +1,4 @@
-// The departures pill's text in Suomi. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+// The departures pill's text in Suomi. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
         "the_place": "paikka",

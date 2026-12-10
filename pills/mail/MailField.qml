@@ -29,7 +29,7 @@ Rectangle {
     }
     TextInput {
         id: fin
-        Accessible.name: A11y.clean(fld.label || fld.placeholder)
+        Accessible.name: Accessibility.clean(fld.label || fld.placeholder)
         Accessible.ignored: !visible
         x: Theme.px(10) + flab.width
         width: parent.width - x - Theme.px(10)

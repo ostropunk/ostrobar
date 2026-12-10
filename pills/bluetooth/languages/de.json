@@ -1,4 +1,4 @@
-// The bluetooth pill's text in Deutsch. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+// The bluetooth pill's text in Deutsch. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
         "bluetooth": "Bluetooth",

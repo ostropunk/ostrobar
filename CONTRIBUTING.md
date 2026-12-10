@@ -19,8 +19,8 @@ you send one:
 
 - **It stands alone**: everything in `pills/<name>/`, nothing from another pill's folder
   ([Before you're done](docs/how-to/make-a-pill.md#before-youre-done) has the rules).
-- **Its text** goes through `L.t("…")`, in English, with the Swedish added to `languages/sv.json`
-  (or left out: `python3 devtools/lang-check.py` lists what's missing, and someone can fill it in).
+- **Its text** goes through `Language.t("…")`, in English, with the Swedish added to `languages/sv.json`
+  (or left out: `python3 devtools/language-check.py` lists what's missing, and someone can fill it in).
 - **What it needs** is in its `<Name>Config.json` `"dependencies"` (Arch package names);
   `python3 commands/check.py --all` checks them.
 - **No secrets** in files or on command lines: a password or key goes to the keyring (the Secret

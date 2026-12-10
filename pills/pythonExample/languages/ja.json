@@ -1,4 +1,4 @@
-// The pythonExample pill's text in 日本語. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+// The pythonExample pill's text in 日本語. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
         "disks": "ディスク",

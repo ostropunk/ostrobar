@@ -107,10 +107,10 @@ Singleton {
     // when it came, in words: "now", "5 min", "14:02", "3 Dec 14:02"
     function ago(n) {
         const t = timeOf(n), mins = Math.floor((clock.date.getTime() - t) / 60000);
-        if (mins < 1) return L.t("notification.now");
-        if (mins < 60) return L.t("notification.min", { mins: mins });
+        if (mins < 1) return Language.t("notification.now");
+        if (mins < 60) return Language.t("notification.min", { mins: mins });
         const d = new Date(t);
-        return L.locale.toString(d, new Date().toDateString() === d.toDateString() ? DateTime.timeFormat() : "d MMM " + DateTime.timeFormat());
+        return Language.locale.toString(d, new Date().toDateString() === d.toDateString() ? DateTime.timeFormat() : "d MMM " + DateTime.timeFormat());
     }
 
     // ── the notification pill's settings (NotificationConfig.json) ──
@@ -189,11 +189,11 @@ Singleton {
     Component.onCompleted: {
         restoreHistory();
         // do not disturb from whoever sends it (the rules, by the clock: elements/Rules.qml)
-        Share.accept("notification.dnd", { types: ["do-not-disturb"], label: () => L.t("notification.notifications"), icon: "bell",
+        Share.accept("notification.dnd", { types: ["do-not-disturb"], label: () => Language.t("notification.notifications"), icon: "bell",
             receive: p => {
                 if (p.data !== "on" && p.data !== "off") return null;
                 root.setDnd(p.data === "on");
-                return p.data === "on" ? L.t("notification.do_not_disturb_2") : "";
+                return p.data === "on" ? Language.t("notification.do_not_disturb_2") : "";
             } });
     }
     function restoreHistory() {
@@ -486,6 +486,6 @@ Singleton {
         }
     }
     // what it keeps about you, forgotten with ⚙ → Privacy → Forget everything (elements/Privacy.qml)
-    QtObject { Component.onCompleted: Privacy.keeps("notification", () => L.t("notification.the_notifications_kept_in_the_bell"), () => { root.clearAll() }) }
+    QtObject { Component.onCompleted: Privacy.keeps("notification", () => Language.t("notification.the_notifications_kept_in_the_bell"), () => { root.clearAll() }) }
 
 }

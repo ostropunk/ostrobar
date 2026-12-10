@@ -12,7 +12,7 @@ import Quickshell
 //   DateTime.date(d, root.dateTime)         "2026-11-25", "25/11/2026" …
 //   DateTime.weekStartOf(d, o), weekNumber(d, o), weekNumbers(o), weekStart(o)
 //
-// Only for what people read: a time handed to another program (khal's event times) stays L.hhmm.
+// Only for what people read: a time handed to another program (khal's event times) stays Language.hhmm.
 Singleton {
     id: root
     readonly property var cfg: Config.data.dateTime && typeof Config.data.dateTime === "object" ? Config.data.dateTime : ({})
@@ -28,12 +28,12 @@ Singleton {
         const c = opt(o, "clock");
         if (c === "12h") return true;
         if (c === "24h") return false;
-        return /a/i.test(L.locale.timeFormat(Locale.ShortFormat));     // the language's own
+        return /a/i.test(Language.locale.timeFormat(Locale.ShortFormat));     // the language's own
     }
     function timeFormat(o, seconds) {
         return (twelveHour(o) ? "h:mm" : "HH:mm") + (seconds ? ":ss" : "") + (twelveHour(o) ? " AP" : "");
     }
-    function time(ms, o, seconds) { return L.locale.toString(new Date(ms), timeFormat(o, seconds)) }
+    function time(ms, o, seconds) { return Language.locale.toString(new Date(ms), timeFormat(o, seconds)) }
 
     // ── dates ──
     readonly property var presets: ({
@@ -48,14 +48,14 @@ Singleton {
     function dateFormat(o) {
         const d = opt(o, "date");
         if (!d) return presets.iso;
-        if (d === "language") return L.locale.dateFormat(Locale.ShortFormat);
+        if (d === "language") return Language.locale.dateFormat(Locale.ShortFormat);
         return presets[d] ?? d;
     }
     // the same without the year (a narrow bar's short form)
     function shortDateFormat(o) {
         return dateFormat(o).replace(/^y+[^dMy]*/, "").replace(/[^dMy]*y+$/, "").replace(/y+/, "");
     }
-    function date(d, o, short) { return L.locale.toString(d, short ? shortDateFormat(o) : dateFormat(o)) }
+    function date(d, o, short) { return Language.locale.toString(d, short ? shortDateFormat(o) : dateFormat(o)) }
 
     // ── weeks ──
     // the first day: 0 Sunday … 6 Saturday (as Date.getDay())
@@ -63,7 +63,7 @@ Singleton {
     function weekStart(o) {
         const w = opt(o, "weekStart");
         if (w !== undefined && w in dayNames) return dayNames[w];
-        return L.locale.firstDayOfWeek % 7;          // Qt: Sunday 0 or 7, Monday 1 …
+        return Language.locale.firstDayOfWeek % 7;          // Qt: Sunday 0 or 7, Monday 1 …
     }
     function weekNumbers(o) { const w = opt(o, "weekNumbers"); return w === undefined ? true : w === true }
     function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n) }

@@ -57,7 +57,7 @@ def main():
         for n, line in enumerate(src.split("\n"), 1):
             if n in skip:
                 continue
-            if re.search(r"\b(?:tr|L\.t|L\.n|pill\.t)\(", line):
+            if re.search(r"\b(?:tr|Language\.t|Language\.n|pill\.t)\(", line):
                 continue            # text telling you what to run: for you, not code
             for m in PATH.finditer(code(path, line)):
                 if m.group(0) not in ALLOWED:

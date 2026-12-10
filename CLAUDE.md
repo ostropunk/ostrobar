@@ -12,7 +12,7 @@ The ones most often missed:
 
 - A pill stands alone: never another pill's files, state or backend; shared code goes to `elements/`.
 - Nothing visible is a bare number or a fixed colour: `Theme.space()`, `Theme.fs()`, colour roles.
-- Every text through `L.t("<pill>.<key>")` / `tr()`, by key; the words in each pill's `languages/`.
+- Every text through `Language.t("<pill>.<key>")` / `tr()`, by key; the words in each pill's `languages/`.
 - A fix goes where every pill gets it, with a check in `tests/` that fails if it comes back.
 - Never `sed -i` a file of a running bar: it stops the reload. Edit in place.
 - The docs change with the code, each kind in its place (Diátaxis); generated parts with

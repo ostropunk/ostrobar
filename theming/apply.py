@@ -948,10 +948,10 @@ def sddm(args):
             old.unlink()
         return write(conf, "")
     sys.path.insert(0, str(HERE.parent / "elements" / "scripts"))
-    import lang                                     # elements/scripts/lang.py: the bar's words
-    lang.use(args.get("lang") or lang.current())
+    import language                                     # elements/scripts/language.py: the bar's words
+    language.use(args.get("lang") or language.current())
     try:
-        locale = lang.needs.parse(HERE.parent / "languages" / f"{lang.current()}.json").get("locale", "")
+        locale = language.needs.parse(HERE.parent / "languages" / f"{language.current()}.json").get("locale", "")
     except (OSError, ValueError):
         locale = ""
     # the wallpaper: a copy of the one in use (the same name while it's the same picture)
@@ -972,9 +972,9 @@ def sddm(args):
     lines += [f"font={args.get('barFont') or desktop(args)['font']}", f"radius={look.get('radius', 5)}",
               f"cardRadius={look.get('cardRadius', 12)}", f"opacity={look.get('opacity', 1)}",
               f"background={background}", f"locale={locale}",
-              f"textPassword={lang.tr('bar.password')}", f"textLogin={lang.tr('bar.log_in')}",
-              f"textFailed={lang.tr('bar.wrong_password')}", f"textCaps={lang.tr('bar.caps_lock_is_on')}",
-              f"textSuspend={lang.tr('bar.suspend')}", f"textReboot={lang.tr('bar.restart')}", f"textShutdown={lang.tr('bar.shut_down')}"]
+              f"textPassword={language.tr('bar.password')}", f"textLogin={language.tr('bar.log_in')}",
+              f"textFailed={language.tr('bar.wrong_password')}", f"textCaps={language.tr('bar.caps_lock_is_on')}",
+              f"textSuspend={language.tr('bar.suspend')}", f"textReboot={language.tr('bar.restart')}", f"textShutdown={language.tr('bar.shut_down')}"]
     # the keyboard layout the login screen types with (the system's X11 one; SDDM's own reading of it
     # can say "us" when it isn't)
     x11 = re.search(r"X11 Layout:\s*(\S+)", subprocess.run(["localectl", "status"], capture_output=True, text=True).stdout
@@ -982,7 +982,7 @@ def sddm(args):
     lines += [f"layout={x11[1] if x11 and x11[1] != '(unset)' else ''}"]
     # config.json "loginScreen": { "welcome": … }: left out, the default in the bar's language; "" none
     welcome = (args.get("loginScreen") or {}).get("welcome")
-    lines += [f"welcome={lang.tr('bar.welcome_buddy') if welcome is None else str(welcome).replace(chr(10), ' ')}"]
+    lines += [f"welcome={language.tr('bar.welcome_buddy') if welcome is None else str(welcome).replace(chr(10), ' ')}"]
     return write(conf, "\n".join(lines) + "\n")
 
 

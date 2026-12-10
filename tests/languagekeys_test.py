@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Text by key (L.t("mail.card.title") in QML, tr("mail.card.title") in Python): a pill uses only its
-own keys and the bar's ("bar."), the framework only the bar's; and both engines (elements/L.qml byKey,
-elements/scripts/lang.py by_key) find a text the same way: the language's file, then the pill's
+"""Text by key (Language.t("mail.card.title") in QML, tr("mail.card.title") in Python): a pill uses only its
+own keys and the bar's ("bar."), the framework only the bar's; and both engines (elements/Language.qml byKey,
+elements/scripts/language.py by_key) find a text the same way: the language's file, then the pill's
 en.json, else the key; {name} filled in, plurals by "count", the decimal mark as the language writes it.
 
-    python3 tests/langkeys_test.py      (exit 1 on a failure; needs node for the QML side)
+    python3 tests/languagekeys_test.py      (exit 1 on a failure; needs node for the QML side)
 """
 import json
 import os
@@ -26,8 +26,8 @@ def check(name, ok, detail=""):
 
 
 # ── whose keys: a pill's code asks only for its own and the bar's; the framework only the bar's ──
-CALL = re.compile(r"""\b(?:L\.t|tr|self\.t|pill\.t|t)\(\s*["'`]([a-z][A-Za-z0-9]*)\.[A-Za-z0-9_.]*["'`$]""")
-ENGINES = {"elements/L.qml", "elements/scripts/lang.py"}
+CALL = re.compile(r"""\b(?:Language\.t|tr|self\.t|pill\.t|t)\(\s*["'`]([a-z][A-Za-z0-9]*)\.[A-Za-z0-9_.]*["'`$]""")
+ENGINES = {"elements/Language.qml", "elements/scripts/language.py"}
 wrong = []
 for path in sorted(list(HERE.glob("**/*.qml")) + list(HERE.glob("**/*.py"))):
     rel = path.relative_to(HERE).as_posix()
@@ -64,7 +64,7 @@ CASES = [  # (language, key, values, expected)
 ]
 DEC = {"sv": ",", "pl": ",", "de": ",", "fr": ",", "en": "."}
 
-# Python: a bar folder of its own (lang.py finds files from where it is)
+# Python: a bar folder of its own (language.py finds files from where it is)
 with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
     shutil.copytree(HERE / "elements/scripts", root / "elements/scripts")
@@ -82,10 +82,10 @@ with tempfile.TemporaryDirectory() as tmp:
     script.write_text(
         "import json, sys\n"
         f"sys.path.insert(0, {str(root / 'elements/scripts')!r})\n"
-        "import lang\n"
+        "import language\n"
         "out = []\n"
         "for code, key, values in json.load(sys.stdin):\n"
-        "    lang.use(code); out.append(lang.tr(key, **(values or {})))\n"
+        "    language.use(code); out.append(language.tr(key, **(values or {})))\n"
         "print(json.dumps(out))\n")
     r = subprocess.run(["python3", "-I", str(script)], input=json.dumps([c[:3] for c in CASES]), capture_output=True,
                        text=True, env={"HOME": tmp, "PATH": "/usr/bin:/bin"})
@@ -94,8 +94,8 @@ with tempfile.TemporaryDirectory() as tmp:
         check(f"Python {code} {key} {values or ''}", g == want, f"{g!r}, not {want!r}" + (r.stderr[-200:] if not got else ""))
     check("Python: one warning for a key in no file", r.stderr.count("mail.nothing.here") == 1, r.stderr[-300:])
 
-# QML: byKey, fill and pluralOf out of L.qml as they are, with the same files
-src = (HERE / "elements/L.qml").read_text()
+# QML: byKey, fill and pluralOf out of Language.qml as they are, with the same files
+src = (HERE / "elements/Language.qml").read_text()
 
 
 def fn(name):

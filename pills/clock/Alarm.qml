@@ -55,7 +55,7 @@ Singleton {
     readonly property var ledger: Share.ledger("clock-share.json")
     readonly property bool ringElsewhere: Config.settingsOf("clock").ringElsewhere !== false    // the clock's setting (read here: the same without the pill)
     function offerShare() {
-        Share.accept("clock.alarm", { types: ["text/calendar"], label: () => L.t("clock.alarm"), icon: "alarmClock",
+        Share.accept("clock.alarm", { types: ["text/calendar"], label: () => Language.t("clock.alarm"), icon: "alarmClock",
             receive: p => root.receiveEvent(p), state: id => root.shareState(id), withdraw: id => root.shareWithdraw(id) });
         dropPassed();
         listRead = true;
@@ -67,7 +67,7 @@ Singleton {
 
     // ───────── helpers ─────────
     // "HH:MM": the alarm's key (ipc alarm remove), whatever the clock format
-    function timeText(a) { return L.pad(a.hour) + ":" + L.pad(a.minute) }
+    function timeText(a) { return Language.pad(a.hour) + ":" + Language.pad(a.minute) }
     // as people read it: config.json's "dateTime" clock, or a pill's own (`o`)
     function shownTime(a, o) { return DateTime.time(new Date(2000, 0, 1, a.hour, a.minute).getTime(), o) }
     function nextOccurrence(h, m) {
@@ -89,17 +89,17 @@ Singleton {
     }
     function untilText(ms) {
         ms -= now;
-        if (ms <= 0) return L.t("clock.now");
+        if (ms <= 0) return Language.t("clock.now");
         const mins = Math.ceil(ms / 60000), h = Math.floor(mins / 60), m = mins % 60;
         return h > 0 ? `${h} h ${m} min` : `${m} min`;
     }
     // "every day", "tomorrow", "today", "snoozed until 07:35", "off"
     function describe(a) {
-        if (a.snoozeUntil > 0) return L.t("clock.snoozed_until", { time: DateTime.time(a.snoozeUntil) });
-        if (!a.enabled) return a.daily ? L.t("clock.every_day_off") : L.t("clock.off");
+        if (a.snoozeUntil > 0) return Language.t("clock.snoozed_until", { time: DateTime.time(a.snoozeUntil) });
+        if (!a.enabled) return a.daily ? Language.t("clock.every_day_off") : Language.t("clock.off");
         const when = new Date(a.ringAt), today = new Date();
-        const day = when.toDateString() === today.toDateString() ? L.t("clock.today") : L.t("clock.tomorrow");
-        return (a.daily ? L.t("clock.every_day") : day) + " · " + L.t("clock.in", { until_text: untilText(a.ringAt) });
+        const day = when.toDateString() === today.toDateString() ? Language.t("clock.today") : Language.t("clock.tomorrow");
+        return (a.daily ? Language.t("clock.every_day") : day) + " · " + Language.t("clock.in", { until_text: untilText(a.ringAt) });
     }
 
     function save(list) {
@@ -146,19 +146,19 @@ Singleton {
         const e = Share.readEvent(p.data);
         const at = e && !e.allDay ? e.start - Math.max(0, e.alarm ?? 0) * 60000 : 0;
         if (at <= Date.now()) {
-            Quickshell.execDetached(["notify-send", "-a", "ostrobar", "-i", "alarm-symbolic", L.t("clock.no_alarm_set"),
-                Share.plain(!e ? L.t("clock.this_isn_t_an_event")
-                            : e.allDay ? L.t("clock.a_whole_day_has_no_time", { title: e.title })
-                            : L.t("clock.that_time_has_passed", { title: e.title }))]);
+            Quickshell.execDetached(["notify-send", "-a", "ostrobar", "-i", "alarm-symbolic", Language.t("clock.no_alarm_set"),
+                Share.plain(!e ? Language.t("clock.this_isn_t_an_event")
+                            : e.allDay ? Language.t("clock.a_whole_day_has_no_time", { title: e.title })
+                            : Language.t("clock.that_time_has_passed", { title: e.title }))]);
             return null;
         }
-        const d = new Date(at), label = e.title || L.t("clock.alarm");
+        const d = new Date(at), label = e.title || Language.t("clock.alarm");
         // the same id again (sent twice, or the thing moved): that alarm moves, no second one
         const mine = alarms.find(x => x.id === ledger.find(p.id));
         if (mine) update(mine.id, a => { a.hour = d.getHours(); a.minute = d.getMinutes(); a.daily = false; a.label = label;
                                           a.enabled = true; a.ringAt = at; a.snoozeUntil = 0; return a });
         else ledger.remember(p.id, add(d.getHours(), d.getMinutes(), false, label, at));
-        return L.t("clock.alarm_2", { time: DateTime.time(at) });
+        return Language.t("clock.alarm_2", { time: DateTime.time(at) });
     }
     function remove(id) {
         if (ringingAlarm && ringingAlarm.id === id) stop();
@@ -189,8 +189,8 @@ Singleton {
             return x;
         }));
         rangFile.setText("");
-        Quickshell.execDetached(["notify-send", "-a", "ostrobar", "-i", "alarm-symbolic", L.t("clock.missed_alarm"),
-                                 passed.map(a => shownTime(a) + (a.label ? " · " + a.label : "")).join(", ") + " " + L.t("clock.the_computer_was_off")]);
+        Quickshell.execDetached(["notify-send", "-a", "ostrobar", "-i", "alarm-symbolic", Language.t("clock.missed_alarm"),
+                                 passed.map(a => shownTime(a) + (a.label ? " · " + a.label : "")).join(", ") + " " + Language.t("clock.the_computer_was_off")]);
     }
 
     // ───────── going off ─────────
@@ -211,7 +211,7 @@ Singleton {
         if (rangAlready) return;
         if (late < 10 * 60000) ring(a);
         else Quickshell.execDetached(["notify-send", "-a", "ostrobar", "-i", "alarm-symbolic",
-                                      L.t("clock.missed_alarm"), shownTime(a) + (a.label ? " · " + a.label : "") + " " + L.t("clock.the_computer_was_asleep")]);
+                                      Language.t("clock.missed_alarm"), shownTime(a) + (a.label ? " · " + a.label : "") + " " + Language.t("clock.the_computer_was_asleep")]);
     }
     // from the timer; a stale one (moved, removed) or one while another rings is left to the check below
     function fire(id, due) {
@@ -261,7 +261,7 @@ Singleton {
             let args = ["sh", Quickshell.shellPath("pills/clock/scripts/alarm-timers.sh"), Quickshell.shellDir, rangFile.path];
             for (const a of root.alarms)
                 if (root.dueOf(a) > 0)
-                    args = args.concat([a.id, String(root.dueS(a)), L.t("clock.alarm_2", { time: root.shownTime(a) }) + (a.label ? " · " + a.label : "")]);
+                    args = args.concat([a.id, String(root.dueS(a)), Language.t("clock.alarm_2", { time: root.shownTime(a) }) + (a.label ? " · " + a.label : "")]);
             timers.command = args;
             timers.running = true;
         }
@@ -277,14 +277,14 @@ Singleton {
         ringingAlarm = a;
         notifId = "";
         notif.command = ["notify-send", "-p", "-u", "critical", "-a", "ostrobar", "-i", "alarm-symbolic",
-                         "-A", "snooze=" + L.t("clock.snooze_5_min"), "-A", "stop=" + L.t("clock.stop"), L.t("clock.alarm_2", { time: shownTime(a) }), a.label || timeText(a)];
+                         "-A", "snooze=" + Language.t("clock.snooze_5_min"), "-A", "stop=" + Language.t("clock.stop"), Language.t("clock.alarm_2", { time: shownTime(a) }), a.label || timeText(a)];
         sound.running = true;
         notif.running = true;
         // and elsewhere: whoever takes a notification (the phone pill); none on the bar: nothing
         if (ringElsewhere) {
-            const text = "\u23f0 " + L.t("clock.alarm_2", { time: shownTime(a) }) + (a.label ? " · " + a.label : "");
+            const text = "\u23f0 " + Language.t("clock.alarm_2", { time: shownTime(a) }) + (a.label ? " · " + a.label : "");
             for (const t of Share.targets("notification"))
-                Share.send({ type: "notification", data: text, label: L.t("clock.alarm_2", { time: shownTime(a) }), from: "clock", key: a.id + "@" + a.ringAt }, t.id);
+                Share.send({ type: "notification", data: text, label: Language.t("clock.alarm_2", { time: shownTime(a) }), from: "clock", key: a.id + "@" + a.ringAt }, t.id);
         }
         Ringer.start("alarm");      // pauses music, opens the panel, 60 s timeout
     }

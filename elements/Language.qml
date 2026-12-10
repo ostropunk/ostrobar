@@ -3,9 +3,9 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// L = Language (short: it's on every line of text). The language for the whole bar. Text is asked for by key and looked up in the language's file:
-//   L.t("bar.close")                                → "Stäng"            (when the language is Swedish)
-//   L.t("clock.closes_in_s", { seconds_left: 42 })  → "stängs om 42 s"
+// The language for the whole bar. Text is asked for by key and looked up in the language's file:
+//   Language.t("bar.close")                                → "Stäng"            (when the language is Swedish)
+//   Language.t("clock.closes_in_s", { seconds_left: 42 })  → "stängs om 42 s"
 // Anything missing from the file (or "") is shown in English (en.json). How, below ("text by key");
 // adding a language: languages/README.md.
 // Which language: config.json's "language" (a file name in languages/, "sv", "en", …), also chosen
@@ -69,12 +69,12 @@ Singleton {
     readonly property var locale: Qt.locale(pack.locale ?? "en_GB")
 
     // ── text by key: a pill's own words, in pills/<name>/languages/<code>.json ──
-    //   L.t("mail.notification.reply_placeholder", { name: "Ann" })   "Reply to {name}…" → "Svara Ann…"
-    //   L.t("updates.count", { count: 3 })     a plural entry: the form the number takes ({count} in it)
+    //   Language.t("mail.notification.reply_placeholder", { name: "Ann" })   "Reply to {name}…" → "Svara Ann…"
+    //   Language.t("updates.count", { count: 3 })     a plural entry: the form the number takes ({count} in it)
     // The key's first part is the pill (its folder's name), or "bar" for the bar's own words
     // (languages/<code>.json "text": OK, Cancel …); the rest names the text in that file's "text".
     // Looked up in the language's file, then the pill's en.json (the source), else the key is shown
-    // and the log says so. A pill uses only its own keys and the bar's (tests/langkeys_test.py).
+    // and the log says so. A pill uses only its own keys and the bar's (tests/languagekeys_test.py).
     // How the files look and how to add a language: languages/README.md.
     readonly property var keyShape: /^([a-z][A-Za-z0-9]*)\.([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)$/
     // every pill folder there (pillset/Imports.qml, written before the bar loads). Read at once when

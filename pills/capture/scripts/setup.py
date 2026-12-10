@@ -24,7 +24,7 @@ from urllib.parse import urlparse
 sys.path.insert(0, str(Path(os.environ.get("OSTROBAR_DIR") or Path(__file__).resolve().parents[3]) / "elements" / "scripts"))
 import needs  # noqa: E402  (what's there: secret_service)
 import secretservice  # noqa: E402  (the keyring: elements/scripts/secretservice.py)
-from lang import answer, ask, tr  # noqa: E402  (the bar's language, elements/scripts/lang.py)
+from language import answer, ask, tr  # noqa: E402  (the bar's language, elements/scripts/language.py)
 
 SECRET = ["service", "ostrobar-stream", "account", "default"]
 # where to find the address and key, for the services most people stream to

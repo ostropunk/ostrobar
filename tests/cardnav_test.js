@@ -1,4 +1,4 @@
-// Tests for elements/CardNav.js, the keyboard's way through cards built from the card layout
+// Tests for elements/CardNavigation.js, the keyboard's way through cards built from the card layout
 // elements (CardList, CardRow, CardColumns, CardGrid), on made-up items:
 //   node tests/cardnav_test.js      (exit 1 on a failure)
 // - reading order follows the structure (not where things are), a row before the chips in it
@@ -13,7 +13,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const src = fs.readFileSync(path.join(__dirname, "../elements/CardNav.js"), "utf8").replace(".pragma library", "");
+const src = fs.readFileSync(path.join(__dirname, "../elements/CardNavigation.js"), "utf8").replace(".pragma library", "");
 const N = new Function(src + "return { compare, move, position, pathOf, cells };")();
 
 let bad = 0;

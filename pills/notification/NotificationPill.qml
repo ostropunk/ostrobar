@@ -16,9 +16,9 @@ import qs.pills.notification
 //                      right/middle click or × = dismiss, buttons = the app's own actions
 CardPill {
     id: root
-    accessibleName: L.t("notification.notifications")      // for screen readers
+    accessibleName: Language.t("notification.notifications")      // for screen readers
     // its count, and those a mode holds back (the dot)
-    accessibleValue: String(root.count) + (Notifs.heldCount > 0 ? ", " + L.t("notification.notifications_held_until_the_mode_ends", { count: Notifs.heldCount }) : "")
+    accessibleValue: String(root.count) + (Notifs.heldCount > 0 ? ", " + Language.t("notification.notifications_held_until_the_mode_ends", { count: Notifs.heldCount }) : "")
 
     // ── settings: defaults in NotificationConfig.json, your own in config.json ──
     property real popupSeconds: 6
@@ -39,8 +39,8 @@ CardPill {
         target: Notifs
         function onArrived(n) {
             if (!Notifs.announce || root.window?.screen?.name !== Notifs.popupScreen) return;
-            const body = A11y.clean(String(n.body ?? "").replace(/<[^>]*>/g, ""));
-            const t = L.t("notification.notification_from", { clean: A11y.clean(n.appName) || "?", clean2: A11y.clean(n.summary) }) + (body ? ". " + body : "");
+            const body = Accessibility.clean(String(n.body ?? "").replace(/<[^>]*>/g, ""));
+            const t = Language.t("notification.notification_from", { clean: Accessibility.clean(n.appName) || "?", clean2: Accessibility.clean(n.summary) }) + (body ? ". " + body : "");
             root.Accessible.announce(t, n.urgency === NotificationUrgency.Critical ? Accessible.Assertive : Accessible.Polite);
         }
     }
@@ -49,7 +49,7 @@ CardPill {
         target: Notifs
         function onReleased(count, mode) {
             if (!Notifs.announce || !root.here) return;
-            root.Accessible.announce(L.t("notification.notifications_came_during", { count: count, mode: mode }), Accessible.Polite);
+            root.Accessible.announce(Language.t("notification.notifications_came_during", { count: count, mode: mode }), Accessible.Polite);
         }
     }
     // the click on Reply came while the bar didn't have the keyboard: take it, so typing goes in at once
@@ -122,24 +122,24 @@ CardPill {
     peekView: Component { Item {
         readonly property real listHeight: list.contentHeight     // (the pill's size from it)
         width: root.cardWidth; height: root.cardHeight
-        // the keyboard (elements/CardNav.js): placed by hand: the header's buttons, then the notifications
+        // the keyboard (elements/CardNavigation.js): placed by hand: the header's buttons, then the notifications
         readonly property string cardLayout: "list"
         // the heading and the buttons in the card's top row, beside the box's tabs (as Updates)
         CardHeading {   // beside the box's tabs, centred on them
             pill: root
-            text: L.t("notification.notifications")
+            text: Language.t("notification.notifications")
         }
         CardHeaderRow {
             id: headerButtons
             pill: root
             spacing: Theme.space(0.5)
-            IconButton { hint: L.t("notification.do_not_disturb"); toggleable: true; isOn: Notifs.dnd
+            IconButton { hint: Language.t("notification.do_not_disturb"); toggleable: true; isOn: Notifs.dnd
                 anchors.verticalCenter: parent.verticalCenter
                 icon: Notifs.dnd ? Theme.icon("bellOff") : Theme.icon("bell"); size: Theme.px(22); iconSize: Theme.px(12)
                 fg: Notifs.dnd ? Theme.warning : Theme.textDim
                 onClicked: Notifs.toggleDnd()
             }
-            IconButton { hint: L.t("notification.clear_all")
+            IconButton { hint: Language.t("notification.clear_all")
                 visible: root.count > 0
                 anchors.verticalCenter: parent.verticalCenter
                 icon: Theme.icon("trash"); size: Theme.px(22); iconSize: Theme.px(12); fg: Theme.textDim
@@ -157,7 +157,7 @@ CardPill {
                 y: Theme.px(12)
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
-                text: L.t("notification.no_notifications")
+                text: Language.t("notification.no_notifications")
                 color: Theme.textFaint
                 font.family: Theme.font; font.pixelSize: Theme.fs("small")
             }
@@ -252,7 +252,7 @@ CardPill {
         }
         readonly property bool a11ySpeaks: true
         Accessible.role: Accessible.Button
-        Accessible.name: L.t("notification.more_notifications", { count: Notifs.more })
+        Accessible.name: Language.t("notification.more_notifications", { count: Notifs.more })
         Accessible.ignored: !visible
         Accessible.onPressAction: root.pin()
     }

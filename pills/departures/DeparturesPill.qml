@@ -11,41 +11,41 @@ import qs.pills.departures
 //   click  : pins it open (needed for typing); click outside / Esc closes
 CardPill {
     id: root
-    accessibleName: L.t("departures.departures")      // for screen readers
+    accessibleName: Language.t("departures.departures")      // for screen readers
     // … the next one in words ("40 mot Tumba, om 6 minuter, gå om 1 minut"), not "40 Tumba 6 min 1m"
     accessibleValue: next ? depSpoken(next, false) : ""
     // in whole words for screen readers: "om 6 minuter" / "om 1 minut" / "nu"
     function inSpoken(ms) {
         const m = Math.floor((ms - Departures.now) / 60000);
-        return m < 1 ? L.t("departures.now_2") : m >= 60 ? DateTime.time(ms, root.dateTime) : L.t("departures.in_minutes", { count: m });
+        return m < 1 ? Language.t("departures.now_2") : m >= 60 ? DateTime.time(ms, root.dateTime) : Language.t("departures.in_minutes", { count: m });
     }
     function leaveSpoken(ms) {
         const m = Math.floor((Departures.leaveAt(ms) - Departures.now) / 60000);
-        return m < 1 ? L.t("departures.go_now") : L.t("departures.leave_in_minutes", { count: m });
+        return m < 1 ? Language.t("departures.go_now") : Language.t("departures.leave_in_minutes", { count: m });
     }
-    function changesText(n) { return n === 0 ? L.t("departures.direct") : L.t("departures.changes", { count: n }) }
+    function changesText(n) { return n === 0 ? Language.t("departures.direct") : Language.t("departures.changes", { count: n }) }
     // a trip as a screen reader says it: when, how long, the changes, the lines, when to leave
     function tripSpoken(j) {
-        const legs = j.legs.filter(l => !l.walk || l.dep !== l.arr).map(l => l.walk ? L.t("departures.walk") : l.line).filter(x => x);
+        const legs = j.legs.filter(l => !l.walk || l.dep !== l.arr).map(l => l.walk ? Language.t("departures.walk") : l.line).filter(x => x);
         const leave = Math.floor((Departures.leaveAt(j.dep) - Departures.now) / 60000);
-        return [L.t("departures.to", { departs: DateTime.time(j.dep, root.dateTime), arrives: DateTime.time(j.arr, root.dateTime) }),
-                L.t("departures.minutes", { count: j.duration }), changesText(j.changes),
-                legs.join(", "), j.best ? L.t("departures.best") : "",
-                leave < -1 ? L.t("departures.won_t_make_it") : leave < 1 ? L.t("departures.go_now")
-                : leave > 60 ? L.t("departures.leave", { time: DateTime.time(Departures.leaveAt(j.dep), root.dateTime) })
-                : L.t("departures.leave_in_minutes", { count: leave })].filter(x => x).join(", ");
+        return [Language.t("departures.to", { departs: DateTime.time(j.dep, root.dateTime), arrives: DateTime.time(j.arr, root.dateTime) }),
+                Language.t("departures.minutes", { count: j.duration }), changesText(j.changes),
+                legs.join(", "), j.best ? Language.t("departures.best") : "",
+                leave < -1 ? Language.t("departures.won_t_make_it") : leave < 1 ? Language.t("departures.go_now")
+                : leave > 60 ? Language.t("departures.leave", { time: DateTime.time(Departures.leaveAt(j.dep), root.dateTime) })
+                : Language.t("departures.leave_in_minutes", { count: leave })].filter(x => x).join(", ");
     }
     // a departure as a screen reader says it; full: with its time, delay, platform and disruptions
     function depSpoken(d, full) {
         if (!d) return "";
-        const parts = [L.t("departures.towards", { line: d.line, destination: d.destination })];
-        if (d.cancelled) parts.push(L.t("departures.cancelled"));
+        const parts = [Language.t("departures.towards", { line: d.line, destination: d.destination })];
+        if (d.cancelled) parts.push(Language.t("departures.cancelled"));
         else {
             parts.push(inSpoken(d.expected));
             if (full) parts.push(DateTime.time(d.scheduled, root.dateTime));
-            if (full && d.delay > 0) parts.push(L.t("departures.minutes_late", { count: d.delay }));
+            if (full && d.delay > 0) parts.push(Language.t("departures.minutes_late", { count: d.delay }));
             if (full && d.platform) parts.push(root.platformText(d));
-            if (Departures.walk > 0) parts.push(d.expected - Departures.now >= Departures.walk * 60000 - 30000 ? leaveSpoken(d.expected) : L.t("departures.won_t_make_it"));
+            if (Departures.walk > 0) parts.push(d.expected - Departures.now >= Departures.walk * 60000 - 30000 ? leaveSpoken(d.expected) : Language.t("departures.won_t_make_it"));
             if (full && d.deviations.length) parts.push(d.deviations.join(". "));
         }
         return parts.join(", ");
@@ -81,7 +81,7 @@ CardPill {
     // where it leaves from, when the provider says: "track 4" for rail, "stand F" for buses and boats
     function platformText(d) {
         if (!d?.platform) return "";
-        return ["TRAIN", "METRO", "TRAM"].includes(d.mode) ? L.t("departures.track", { platform: d.platform }) : L.t("departures.stand", { platform: d.platform });
+        return ["TRAIN", "METRO", "TRAM"].includes(d.mode) ? Language.t("departures.track", { platform: d.platform }) : Language.t("departures.stand", { platform: d.platform });
     }
     // the number on it: the provider's text colour with its own colour, else dark or light by the fill
     function lineInk(it, fill) {
@@ -210,7 +210,7 @@ CardPill {
         signal clicked
         readonly property bool a11ySpeaks: true
         Accessible.role: Accessible.Button
-        Accessible.name: A11y.clean(text)
+        Accessible.name: Accessibility.clean(text)
         Accessible.checkable: toggles
         Accessible.checked: selected
         Accessible.ignored: !visible
@@ -326,7 +326,7 @@ CardPill {
             toggles: false      // an action: a screen reader doesn't say on/off
             visible: rb.choosing
             selected: rb.chooseIndex === 0
-            text: Theme.icon("notify") + " " + L.t("departures.notify")
+            text: Theme.icon("notify") + " " + Language.t("departures.notify")
             onClicked: { Departures.addReminder(rb.key, rb.depart, rb.label); rb.choosing = false }
         }
         Repeater {
@@ -346,7 +346,7 @@ CardPill {
             visible: !rb.choosing
             active: rb.active
             icon: rb.current?.type === "sent" ? Theme.icon(Departures.sentIcon(rb.current) || "notify") : rb.active ? Theme.icon("notify") : Theme.icon("notifyOff")
-            hint: (rb.active ? L.t("departures.remove_the_reminder") : L.t("departures.remind_me")) + ": " + rb.label + ", " + DateTime.time(rb.depart, root.dateTime)   // which one
+            hint: (rb.active ? Language.t("departures.remove_the_reminder") : Language.t("departures.remind_me")) + ": " + rb.label + ", " + DateTime.time(rb.depart, root.dateTime)   // which one
             onClicked: {
                 if (rb.active) Departures.removeReminder(rb.key);
                 else { rb.choosing = true; chooseTimeout.restart() }
@@ -366,14 +366,14 @@ CardPill {
             id: btr
             anchors.centerIn: parent
             Text {
-                text: L.pad(Math.floor(bt2.minutes / 60))
+                text: Language.pad(Math.floor(bt2.minutes / 60))
                 color: bhW.containsMouse ? Theme.accent : root.accent
                 font.family: Theme.font; font.pixelSize: Theme.fs("medium"); font.bold: true
                 WheelArea { id: bhW; anchors.fill: parent; hoverEnabled: true; onStep: dir => bt2.nudged(dir * 60) }
             }
             Text { text: ":"; color: root.accent; font.family: Theme.font; font.pixelSize: Theme.fs("medium"); font.bold: true }
             Text {
-                text: L.pad(bt2.minutes % 60)
+                text: Language.pad(bt2.minutes % 60)
                 color: bmW.containsMouse ? Theme.accent : root.accent
                 font.family: Theme.font; font.pixelSize: Theme.fs("medium"); font.bold: true
                 WheelArea { id: bmW; anchors.fill: parent; hoverEnabled: true; onStep: dir => bt2.nudged(dir * 5) }
@@ -402,9 +402,9 @@ CardPill {
             visible: !root.compact || root.next === null
             anchors.verticalCenter: parent.verticalCenter
             text: root.next ? root.next.destination
-                : !Departures.hasStop ? L.t("departures.choose_a_stop")
+                : !Departures.hasStop ? Language.t("departures.choose_a_stop")
                 : Departures.error && !Departures.fetched ? Departures.providerName + " –"
-                : Departures.fetched ? L.t("departures.no_more_departures") : Departures.providerName + " …"
+                : Departures.fetched ? Language.t("departures.no_more_departures") : Departures.providerName + " …"
             color: root.next ? root.amber : root.amberDim
             font.family: Theme.font; font.pixelSize: Theme.fontSize; font.bold: true
         }
@@ -420,7 +420,7 @@ CardPill {
             visible: root.next !== null && Departures.walk > 0
             anchors.verticalCenter: parent.verticalCenter
             readonly property real leaveIn: root.next ? (Departures.leaveAt(root.next.expected) - Departures.now) / 60000 : 99
-            text: Theme.icon("walk") + " " + (leaveIn < 1 ? L.t("departures.go") : Math.floor(leaveIn) + "m")
+            text: Theme.icon("walk") + " " + (leaveIn < 1 ? Language.t("departures.go") : Math.floor(leaveIn) + "m")
             color: leaveIn < 1 ? root.alert : leaveIn < 3 ? root.accent : root.amberDim
             font.family: Theme.font; font.pixelSize: Theme.fontSize; font.bold: leaveIn < 1
         }
@@ -440,14 +440,14 @@ CardPill {
         readonly property Item destResultsItem: destResults     // (the pill reaches it)
         readonly property Item stopResultsItem: stopResults     // (the pill reaches it)
         width: root.cardWidth; height: root.cardHeight
-        // the keyboard (elements/CardNav.js): placed by hand, top to bottom: the tabs, the stop and its
+        // the keyboard (elements/CardNavigation.js): placed by hand, top to bottom: the tabs, the stop and its
         // buttons, the page (departures, a trip, or the stop search), whose data it is
         readonly property string cardLayout: "list"
         // Departures | Trip, beside the box's tabs
         CardHeaderRow {
             pill: root; atStart: true
-            BoardChip { text: L.t("departures.departures"); selected: root.page === 0; onClicked: root.page = 0 }
-            BoardChip { text: L.t("departures.trip"); selected: root.page === 1; onClicked: { root.page = 1; root.pin() } }
+            BoardChip { text: Language.t("departures.departures"); selected: root.page === 0; onClicked: root.page = 0 }
+            BoardChip { text: Language.t("departures.trip"); selected: root.page === 1; onClicked: { root.page = 1; root.pin() } }
         }
 
         Item {   // the stop: its name, then its buttons (placed by hand: the wrapper changes nothing on screen)
@@ -459,12 +459,12 @@ CardPill {
                 readonly property bool navStop: true     // the stop, for the keyboard and screen readers
                 readonly property bool a11ySpeaks: true
                 Accessible.role: Accessible.StaticText
-                Accessible.name: Departures.hasStop ? L.t("departures.stop", { stop_name: Departures.stopName }) : L.t("departures.choose_a_stop")
+                Accessible.name: Departures.hasStop ? Language.t("departures.stop", { stop_name: Departures.stopName }) : Language.t("departures.choose_a_stop")
                 Accessible.ignored: !visible
                 x: Theme.px(16); y: Theme.px(40)
                 width: Math.min(implicitWidth, Theme.px(260))
                 elide: Text.ElideRight
-                text: Departures.stopName || L.t("departures.choose_a_stop")
+                text: Departures.stopName || Language.t("departures.choose_a_stop")
                 color: Departures.hasStop ? root.amber : root.amberDim
                 font.family: Theme.font; font.pixelSize: Theme.px(19); font.bold: true
             }
@@ -474,7 +474,7 @@ CardPill {
                 visible: Departures.hasStop
                 icon: Theme.icon("home")
                 active: Departures.atHome
-                hint: Departures.atHome ? L.t("departures.your_home_stop") : L.t("departures.make_this_your_home_stop")
+                hint: Departures.atHome ? Language.t("departures.your_home_stop") : Language.t("departures.make_this_your_home_stop")
                 onClicked: if (!Departures.atHome) Departures.setHome()
             }
             BoardButton {
@@ -482,7 +482,7 @@ CardPill {
                 x: (homeButton.visible ? homeButton.x + homeButton.width : stopTitle.x + stopTitle.width) + Theme.px(6); y: Theme.px(41)
                 icon: Theme.icon("find")
                 active: root.stopSearch
-                hint: L.t("departures.find_a_stop"); toggleable: true
+                hint: Language.t("departures.find_a_stop"); toggleable: true
                 onClicked: { root.pin(); root.stopSearch = !root.stopSearch; if (root.stopSearch) { stopField.text = ""; Departures.results = []; stopField.input.forceActiveFocus() } }
             }
             BoardButton {   // the lines, directions and walk time: shown or folded away (more room for the departures)
@@ -492,14 +492,14 @@ CardPill {
                 icon: Theme.icon("filter")
                 active: !Departures.optionsHidden       // lit while they show (as the music pill's queue)
                 toggleable: true
-                hint: L.t("departures.lines_and_walk_time")
+                hint: Language.t("departures.lines_and_walk_time")
                 onClicked: Departures.setOptionsHidden(!Departures.optionsHidden)
             }
             BoardButton {   // ↻: the board now (else it's fetched only when needed: Departures.qml)
                 x: updatedText.x - width - Theme.px(4); y: Theme.px(41)
                 visible: updatedText.visible && root.page === 0 && !root.stopSearch
                 icon: Theme.icon("refresh")
-                hint: L.t("departures.fetch_now")
+                hint: Language.t("departures.fetch_now")
                 onClicked: Departures.refresh()
             }
             Text {
@@ -507,8 +507,8 @@ CardPill {
                 anchors.right: parent.right; anchors.rightMargin: Theme.space(4)
                 y: Theme.px(46)
                 visible: Departures.hasStop && !Departures.needsContact
-                text: Departures.error && Departures.fetched ? L.t("departures.offline", { time: DateTime.time(Departures.fetched, root.dateTime) })
-                    : Departures.fetched ? L.t("departures.updated", { time: DateTime.time(Departures.fetched, root.dateTime) }) : Departures.error ? L.t("departures.no_connection") : "…"
+                text: Departures.error && Departures.fetched ? Language.t("departures.offline", { time: DateTime.time(Departures.fetched, root.dateTime) })
+                    : Departures.fetched ? Language.t("departures.updated", { time: DateTime.time(Departures.fetched, root.dateTime) }) : Departures.error ? Language.t("departures.no_connection") : "…"
                 color: Departures.error || Departures.stale ? root.alert : root.amberDim
                 font.family: Theme.font; font.pixelSize: Theme.fs("small")
             }
@@ -531,7 +531,7 @@ CardPill {
                     x: Theme.px(14)
                     width: parent.width - Theme.px(28) - walkRow.width - Theme.px(10)
                     spacing: Theme.space(1)
-                    BoardChip { text: L.t("departures.all"); selected: Departures.line === ""; onClicked: { Departures.setLine(""); root.depIndex = 0 } }
+                    BoardChip { text: Language.t("departures.all"); selected: Departures.line === ""; onClicked: { Departures.setLine(""); root.depIndex = 0 } }
                     Repeater {
                         model: Departures.lines
                         delegate: BoardChip {
@@ -554,7 +554,7 @@ CardPill {
                     id: walkRow
                     anchors.right: parent.right; anchors.rightMargin: Theme.space(3)
                     spacing: Theme.space(0.5)
-                    BoardButton { icon: Theme.icon("minus"); hint: L.t("departures.walk_to_the_stop_minutes", { count: Departures.walk }) + ", " + L.t("departures.less"); onClicked: Departures.setWalk(Departures.walk - 1) }
+                    BoardButton { icon: Theme.icon("minus"); hint: Language.t("departures.walk_to_the_stop_minutes", { count: Departures.walk }) + ", " + Language.t("departures.less"); onClicked: Departures.setWalk(Departures.walk - 1) }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: Theme.icon("walk") + " " + Departures.walk + " min"
@@ -562,7 +562,7 @@ CardPill {
                         font.family: Theme.font; font.pixelSize: Theme.fs("body")
                         WheelArea { anchors.fill: parent; onStep: dir => Departures.setWalk(Departures.walk + dir) }
                     }
-                    BoardButton { icon: Theme.icon("plus"); hint: L.t("departures.walk_to_the_stop_minutes", { count: Departures.walk }) + ", " + L.t("departures.more"); onClicked: Departures.setWalk(Departures.walk + 1) }
+                    BoardButton { icon: Theme.icon("plus"); hint: Language.t("departures.walk_to_the_stop_minutes", { count: Departures.walk }) + ", " + Language.t("departures.more"); onClicked: Departures.setWalk(Departures.walk + 1) }
                 }
             }
             CardRow {
@@ -571,7 +571,7 @@ CardPill {
                 visible: !Departures.optionsHidden && Departures.line !== "" && dirs.length > 1
                 x: Theme.px(14); y: lineFlow.y + lineFlow.height + Theme.px(6)
                 spacing: Theme.space(1)
-                BoardChip { text: "↔ " + L.t("departures.both"); selected: Departures.direction === 0; onClicked: Departures.setDirection(0) }
+                BoardChip { text: "↔ " + Language.t("departures.both"); selected: Departures.direction === 0; onClicked: Departures.setDirection(0) }
                 Repeater {
                     model: dirRow.dirs
                     delegate: BoardChip {
@@ -657,7 +657,7 @@ CardPill {
                     }
                     Text {   // scheduled time, delay / cancelled
                         x: root.rowTextX; y: Theme.px(25)
-                        text: drow.dep.cancelled ? L.t("departures.cancelled")
+                        text: drow.dep.cancelled ? Language.t("departures.cancelled")
                             : DateTime.time(drow.dep.scheduled, root.dateTime) + (drow.dep.delay > 0 ? "  +" + drow.dep.delay + " min" : drow.dep.delay < 0 ? "  " + drow.dep.delay + " min" : "")
                               + (drow.dep.platform ? "  ·  " + root.platformText(drow.dep) : "")
                         color: drow.dep.cancelled || drow.dep.delay > 1 ? root.alert : root.amberDim
@@ -687,7 +687,7 @@ CardPill {
                         visible: drow.makeable || active
                         key: drow.key
                         depart: drow.dep.expected
-                        label: L.t("departures.towards", { line: drow.dep.line, destination: drow.dep.destination })
+                        label: Language.t("departures.towards", { line: drow.dep.line, destination: drow.dep.destination })
                     }
                 }
                 Text {
@@ -696,10 +696,10 @@ CardPill {
                     width: parent.width - Theme.px(60)
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WordWrap
-                    text: Departures.needsContact ? L.t("departures.is_off_it_asks_every_app", { provider_name: Departures.providerName })
-                        : !Departures.hasStop ? L.t("departures.choose_a_stop")
-                        : Departures.error && !Departures.fetched ? L.t("departures.no_contact_with", { provider_name: Departures.providerName })
-                        : Departures.fetched ? L.t("departures.no_more_departures_2") : L.t("departures.loading")
+                    text: Departures.needsContact ? Language.t("departures.is_off_it_asks_every_app", { provider_name: Departures.providerName })
+                        : !Departures.hasStop ? Language.t("departures.choose_a_stop")
+                        : Departures.error && !Departures.fetched ? Language.t("departures.no_contact_with", { provider_name: Departures.providerName })
+                        : Departures.fetched ? Language.t("departures.no_more_departures_2") : Language.t("departures.loading")
                     color: root.amberDim
                     font.family: Theme.font; font.pixelSize: Theme.fs("medium")
                 }
@@ -715,7 +715,7 @@ CardPill {
             BoardField {
                 id: destField
                 x: Theme.px(14); width: parent.width - Theme.px(28)
-                placeholder: L.t("departures.to_search_stop")
+                placeholder: Language.t("departures.to_search_stop")
                 onEdited: Departures.search(text)
                 onAccepted: {
                     if (text !== "" && Departures.results.length) {
@@ -784,14 +784,14 @@ CardPill {
                 visible: destField.text === ""
                 x: Theme.px(14); y: recentRow.y + recentRow.height + (Departures.recent.length ? Theme.px(10) : 0)
                 spacing: Theme.space(1.5)
-                BoardChip { text: L.t("departures.now"); selected: Departures.tripMode === "now"; onClicked: Departures.setTripMode("now") }
-                BoardChip { text: L.t("departures.leave_2"); selected: Departures.tripMode === "dep"; onClicked: Departures.setTripMode("dep") }
-                BoardChip { text: L.t("departures.arrive"); selected: Departures.tripMode === "arr"; onClicked: Departures.setTripMode("arr") }
+                BoardChip { text: Language.t("departures.now"); selected: Departures.tripMode === "now"; onClicked: Departures.setTripMode("now") }
+                BoardChip { text: Language.t("departures.leave_2"); selected: Departures.tripMode === "dep"; onClicked: Departures.setTripMode("dep") }
+                BoardChip { text: Language.t("departures.arrive"); selected: Departures.tripMode === "arr"; onClicked: Departures.setTripMode("arr") }
                 Item { width: Theme.px(6); height: Theme.px(1); visible: Departures.tripMode !== "now" }
                 BoardChip {
                     toggles: false      // an action: a screen reader doesn't say on/off
                     visible: Departures.tripMode !== "now"
-                    text: Departures.tripDay === 0 ? L.t("departures.today") : L.t("departures.tomorrow")
+                    text: Departures.tripDay === 0 ? Language.t("departures.today") : Language.t("departures.tomorrow")
                     selected: true
                     onClicked: Departures.setTripDay(1 - Departures.tripDay)
                 }
@@ -809,8 +809,8 @@ CardPill {
                 width: parent.width - Theme.px(32)
                 elide: Text.ElideRight
                 text: Departures.stopName + "  →  " + (Departures.tripDest?.name ?? "")
-                      + (Departures.tripMode === "now" ? "" : "  ·  " + L.t(Departures.tripMode === "dep" ? "departures.leave_at" : "departures.arrive_by", { time: DateTime.time(Departures.tripTarget, root.dateTime) })
-                         + (Departures.tripDay ? " " + L.t("departures.tomorrow") : ""))
+                      + (Departures.tripMode === "now" ? "" : "  ·  " + Language.t(Departures.tripMode === "dep" ? "departures.leave_at" : "departures.arrive_by", { time: DateTime.time(Departures.tripTarget, root.dateTime) })
+                         + (Departures.tripDay ? " " + Language.t("departures.tomorrow") : ""))
                 color: root.amberDim
                 font.family: Theme.font; font.pixelSize: Theme.fs("body")
             }
@@ -856,7 +856,7 @@ CardPill {
                         anchors.right: jmap.visible ? jmap.left : jbell.left; anchors.rightMargin: Theme.space(2)
                         y: Theme.px(9)
                         visible: !jbell.choosing      // make room for the notis/alarm picker
-                        text: (jrow.j.best ? Theme.icon("best") + " " + L.t("departures.best") + "  ·  " : "") + jrow.j.duration + " min · " + root.changesText(jrow.j.changes)
+                        text: (jrow.j.best ? Theme.icon("best") + " " + Language.t("departures.best") + "  ·  " : "") + jrow.j.duration + " min · " + root.changesText(jrow.j.changes)
                         color: jrow.j.best ? root.accent : root.amberDim
                         font.family: Theme.font; font.pixelSize: Theme.fs("body")
                     }
@@ -888,9 +888,9 @@ CardPill {
                     Text {
                         anchors.right: parent.right; anchors.rightMargin: Theme.space(2)
                         y: Theme.px(38)
-                        text: jrow.leaveIn < -1 ? L.t("departures.won_t_make_it") : jrow.leaveIn < 1 ? L.t("departures.go_now")
-                            : jrow.leaveIn > 60 ? L.t("departures.leave", { time: DateTime.time(Departures.leaveAt(jrow.j.dep), root.dateTime) })
-                            : L.t("departures.leave_in_min", { leave_in: Math.floor(jrow.leaveIn) })
+                        text: jrow.leaveIn < -1 ? Language.t("departures.won_t_make_it") : jrow.leaveIn < 1 ? Language.t("departures.go_now")
+                            : jrow.leaveIn > 60 ? Language.t("departures.leave", { time: DateTime.time(Departures.leaveAt(jrow.j.dep), root.dateTime) })
+                            : Language.t("departures.leave_in_min", { leave_in: Math.floor(jrow.leaveIn) })
                         color: jrow.leaveIn < -1 ? root.amberDim : jrow.leaveIn < 1 ? root.alert : root.amberDim
                         font.family: Theme.font; font.pixelSize: Theme.fs("small")
                     }
@@ -900,7 +900,7 @@ CardPill {
                         y: Theme.px(4)
                         visible: !jbell.choosing && Share.showers("application/gpx+xml").length > 0 && jrow.j.legs.some(l => (l.shape ?? []).length > 1)
                         icon: Theme.icon("map")
-                        hint: L.t("departures.show_the_trip_on_the_map")
+                        hint: Language.t("departures.show_the_trip_on_the_map")
                         onClicked: Share.show(Departures.tripParcel(jrow.j))
                     }
                     ReminderButton {
@@ -909,15 +909,15 @@ CardPill {
                         y: Theme.px(4)
                         key: jrow.key
                         depart: jrow.j.dep
-                        label: L.t("departures.trip_to", { trip_dest: Departures.tripDest?.name ?? "" })
+                        label: Language.t("departures.trip_to", { trip_dest: Departures.tripDest?.name ?? "" })
                     }
                 }
                 Text {
                     visible: journeyList.count === 0
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: Theme.px(20)
-                    text: Departures.tripLoading ? L.t("departures.searching_trips") : Departures.tripError ? Departures.tripError
-                        : Departures.tripDest ? "" : L.t("departures.search_for_a_stop_to_travel")
+                    text: Departures.tripLoading ? Language.t("departures.searching_trips") : Departures.tripError ? Departures.tripError
+                        : Departures.tripDest ? "" : Language.t("departures.search_for_a_stop_to_travel")
                     color: root.amberDim
                     font.family: Theme.font; font.pixelSize: Theme.fs("medium")
                 }
@@ -937,7 +937,7 @@ CardPill {
             BoardField {
                 id: stopField
                 x: Theme.px(14); width: parent.width - Theme.px(28)
-                placeholder: L.t("departures.change_stop_search")
+                placeholder: Language.t("departures.change_stop_search")
                 onEdited: Departures.search(text)
                 onAccepted: {
                     const list = stopPanel.stopChoices;
@@ -965,7 +965,7 @@ CardPill {
                     Text {
                         anchors.right: parent.right; anchors.rightMargin: Theme.space(2)
                         anchors.verticalCenter: parent.verticalCenter
-                        text: modelData.home ? L.t("departures.your_home_stop_2") : modelData.locality + "  " + modelData.modes.map(m => root.modeIcon(m)).join(" ")
+                        text: modelData.home ? Language.t("departures.your_home_stop_2") : modelData.locality + "  " + modelData.modes.map(m => root.modeIcon(m)).join(" ")
                         color: root.amberDim
                         font.family: Theme.font; font.pixelSize: Theme.fs("small")
                     }
@@ -977,7 +977,7 @@ CardPill {
                 Text {
                     visible: stopResults.count === 0
                     x: Theme.px(4); y: Theme.px(8)
-                    text: Departures.searching ? L.t("departures.searching") : stopField.text.length >= 2 ? L.t("departures.no_matches") : L.t("departures.type_at_least_two_letters")
+                    text: Departures.searching ? Language.t("departures.searching") : stopField.text.length >= 2 ? Language.t("departures.no_matches") : Language.t("departures.type_at_least_two_letters")
                     color: root.amberDim
                     font.family: Theme.font; font.pixelSize: Theme.fs("body")
                 }

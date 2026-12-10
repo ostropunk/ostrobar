@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""The bar's Python scripts all take their text from elements/scripts/lang.py: the pill's own
+"""The bar's Python scripts all take their text from elements/scripts/language.py: the pill's own
 languages/<code>.json first, then the bar's, English for the rest; no script reads the language
 files on its own.
 
-    python3 tests/lang_test.py      (exit 1 on a failure)
+    python3 tests/language_test.py      (exit 1 on a failure)
 """
 import json
 import os
@@ -54,7 +54,7 @@ with tempfile.TemporaryDirectory() as tmp:
                                             ' "in_min": { "one": "om {count} minut", "other": "om {count} minuter" } }\n}\n')
     (pill / "pill.py").write_text(
         f"import sys; sys.path.insert(0, {str(HERE / 'elements/scripts')!r})\n"
-        "from lang import tr\n"
+        "from language import tr\n"
         "for x in (tr('mypill.mail'), tr('mypill.only_en'), tr('bar.close'), tr('mypill.in_min', count=2.5),"
         " tr('mypill.in_min', count=1), tr('kitty'), tr('mypill.nope')): print(x)\n")
     got = run(["python3", "-I", str(pill / "pill.py")], dict(base, OSTROBAR_LANG="sv")).stdout.splitlines()
@@ -69,10 +69,10 @@ with tempfile.TemporaryDirectory() as tmp:
         f"import sys; sys.path.insert(0, {str(HERE / 'elements/scripts')!r})\n"
         "import ostrobar\np = ostrobar.Pill()\nprint(p.t('mypill.mail')); print(p.t('mypill.in_min', count=1))\n")
     got = run(["python3", "-I", str(pill / "p2.py")], dict(base, OSTROBAR_LANG="sv")).stdout.splitlines()
-    check("Pill.t through lang.py", got == ["Brev", "om 1 minut"], got)
+    check("Pill.t through language.py", got == ["Brev", "om 1 minut"], got)
 
     # the text console can't show every script: a language with "console": false says English there
-    code = f"import sys; sys.path.insert(0, {str(HERE / 'elements/scripts')!r})\nimport lang; print(lang.tr('bar.close'))"
+    code = f"import sys; sys.path.insert(0, {str(HERE / 'elements/scripts')!r})\nimport language; print(language.tr('bar.close'))"
     got = [run(["python3", "-I", "-c", code], dict(base, OSTROBAR_LANG="ja", TERM=t)).stdout.strip() for t in ("linux", "xterm")]
     check("the text console: English for a language it can't show", got[0] == "Close" and got[1] not in ("", "Close"), got)
 
@@ -80,15 +80,15 @@ with tempfile.TemporaryDirectory() as tmp:
     (tmp / "config/ostrobar").mkdir(parents=True)
     (tmp / "config/ostrobar/config.json").write_text(json.dumps({"language": "de"}))
     got = run(["python3", "-I", "-c", f"import sys; sys.path.insert(0, {str(HERE / 'elements/scripts')!r})\n"
-               "import lang; print(lang.current()); lang.use('../x'); print(lang.current())"], base).stdout.split()
+               "import language; print(language.current()); language.use('../x'); print(language.current())"], base).stdout.split()
     check("the config's language; a bad name → English", got == ["de", "en"], got)
 
-# a shell script's text: lang.py say KEY [name=value] (pills/lockKey/install.sh), numbers as numbers
+# a shell script's text: language.py say KEY [name=value] (pills/lockKey/install.sh), numbers as numbers
 env = {"HOME": "/nonexistent", "PATH": "/usr/bin:/bin", "OSTROBAR_LANG": "sv"}
-got = run(["python3", "-I", str(HERE / "elements/scripts/lang.py"), "say", "updates.notification.count", "count=3"], env).stdout.strip()
-check("lang.py say: a pill's key, with a number", got == "3 uppdateringar", got)
-got = run(["python3", "-I", str(HERE / "elements/scripts/lang.py"), "say", "lockKey.install.need_sudo"], env).stdout.strip()
-check("lang.py say: lockKey's install text", got == "kör det med sudo", got)
+got = run(["python3", "-I", str(HERE / "elements/scripts/language.py"), "say", "updates.notification.count", "count=3"], env).stdout.strip()
+check("language.py say: a pill's key, with a number", got == "3 uppdateringar", got)
+got = run(["python3", "-I", str(HERE / "elements/scripts/language.py"), "say", "lockKey.install.need_sudo"], env).stdout.strip()
+check("language.py say: lockKey's install text", got == "kör det med sudo", got)
 
 # install.sh's own reader (bash, before python is there): its read_words, use_language and T as they are
 sh = (HERE / "install.sh").read_text()
@@ -102,7 +102,7 @@ script = (f'HERE={str(HERE)!r}; lang=sv; TERM=xterm\n{part}\n'
           'use_language sv; [ "${WORDS[an_aur_helper]}" = "${WORDS[an_aur_helper]#[0-9a-f][0-9a-f][0-9a-f][0-9a-f]}" ] && echo nohash\n')
 got = run(["bash", "-c", script], env).stdout.splitlines()
 sys.path.insert(0, str(HERE / "elements/scripts"))
-import lang as langpy  # noqa: E402
+import language as langpy  # noqa: E402
 sv = langpy.texts("bar", "sv")
 check("install.sh's T: the language, English, else the key; no \"from\" mark as text",
       got == [sv["unknown_option_try_help"].replace("{option}", "--x"), sv["an_aur_helper"], "An AUR helper",
@@ -110,7 +110,7 @@ check("install.sh's T: the language, English, else the key; no \"from\" mark as 
 
 # a pill's Config.json words (its service's "gives"): its languages/<code>.json config.*, else the English
 code = (f"import sys; sys.path.insert(0, {str(HERE / 'elements/scripts')!r})\n"
-        "import lang; print(lang.pill_config_text('clock', 'gives', 'X')); print(lang.pill_config_text('clock', 'extra.none', 'English'))")
+        "import language; print(language.pill_config_text('clock', 'gives', 'X')); print(language.pill_config_text('clock', 'extra.none', 'English'))")
 got = run(["python3", "-I", "-c", code], env).stdout.splitlines()
 check("a pill's Config.json words in the language, else as given", got[:1] and got[0].startswith("Larm:") and got[1:] == ["English"], got)
 
@@ -138,14 +138,14 @@ check("no pill writes out its own words (they'd stay English)", not written, wri
 # no script reads the language files' text by itself, and no old two-language t("en", "sv") calls
 own = []
 for p in list(HERE.glob("pills/**/*.py")) + list(HERE.glob("elements/scripts/*.py")) + list(HERE.glob("commands/*.py")):
-    if p.name == "lang.py":
+    if p.name == "language.py":
         continue
     s = p.read_text(encoding="utf-8")
     if re.search(r"""(\.get\(|\[)\s*["']strings["']""", s):
         own.append(str(p.relative_to(HERE)))
     if re.search(r"""\bt\(\s*"[^"%]*",\s*"[^"%]*"\s*\)""", s):
         own.append(f"{p.relative_to(HERE)} (t with two texts)")
-check("every script's text through lang.py", not own, ", ".join(own))
+check("every script's text through language.py", not own, ", ".join(own))
 
 print(f"\n{'all passed' if not bad else f'{bad} failed'}")
 sys.exit(1 if bad else 0)

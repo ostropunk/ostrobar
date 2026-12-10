@@ -9,7 +9,7 @@ import qs.elements
 //           (a hover card is easy to click by accident)
 CardPill {
     id: root
-    accessibleName: L.t("power.power")      // for screen readers
+    accessibleName: Language.t("power.power")      // for screen readers
     readonly property var items: [
         { icon: Theme.icon("locked"), label: "lock", cmd: ["sh", "-c", "pidof hyprlock || hyprlock"], color: Theme.aqua, confirm: false },
         { icon: Theme.icon("suspend"), label: "suspend",   cmd: ["systemctl", "suspend"],   color: Theme.blue,   confirm: false },
@@ -39,8 +39,8 @@ CardPill {
 
     peekView: Component { Item {
         width: root.peekWidth; height: root.peekHeight
-        CardHeading { pill: root; text: L.t("power.power") }   // beside the box's tabs
-        CardList {   // the actions, ↑/↓ (elements/CardNav.js)
+        CardHeading { pill: root; text: Language.t("power.power") }   // beside the box's tabs
+        CardList {   // the actions, ↑/↓ (elements/CardNavigation.js)
             x: Theme.px(8); y: Theme.px(34)
             width: parent.width - Theme.px(16)
             spacing: 0
@@ -67,8 +67,8 @@ CardPill {
                     }
                     Text {
                         x: Theme.px(46); anchors.verticalCenter: parent.verticalCenter
-                        text: prow.armed ? L.t("power.click_again", { action: L.cap(L.t("power.action." + prow.modelData.label)) })
-                                         : L.cap(L.t("power.action." + prow.modelData.label))
+                        text: prow.armed ? Language.t("power.click_again", { action: Language.cap(Language.t("power.action." + prow.modelData.label)) })
+                                         : Language.cap(Language.t("power.action." + prow.modelData.label))
                         color: prow.armed ? prow.modelData.color : Theme.text
                         font.family: Theme.font; font.pixelSize: Theme.fs("body"); font.bold: prow.armed
                     }

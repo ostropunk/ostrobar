@@ -14,7 +14,7 @@ Flow {
     property var parcel: null
     readonly property var sending: parcel ? Object.assign({ from: from }, parcel) : null   // (the parcel's own from wins)
     property string except: ""             // the pill's own receiver (not offered to itself)
-    property string label: L.t("bar.send_to")
+    property string label: Language.t("bar.send_to")
     signal sent(var receipt, string to)
     readonly property var targets: sending ? Share.targets(sending.type, except, sending.from) : []
     readonly property bool one: targets.length === 1
@@ -33,8 +33,8 @@ Flow {
             required property var modelData
             height: Theme.px(22)
             toggles: false
-            text: (modelData.icon ? Theme.icon(modelData.icon) + "  " : "") + (st.one ? L.t("bar.send_to_target", { action: st.label, target: modelData.label }) : modelData.label)
-            accessibleName: L.t("bar.send_to_2", { parcel: st.parcel?.label ?? "", label: modelData.label })
+            text: (modelData.icon ? Theme.icon(modelData.icon) + "  " : "") + (st.one ? Language.t("bar.send_to_target", { action: st.label, target: modelData.label }) : modelData.label)
+            accessibleName: Language.t("bar.send_to_2", { parcel: st.parcel?.label ?? "", label: modelData.label })
             onClicked: { const to = modelData.id; st.sent(Share.send(st.sending, to), to) }
         }
     }

@@ -18,8 +18,8 @@ Rectangle {
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
     Accessible.ignored: !visible      // hidden (or in a hidden card): out of the screen reader's tree
-    readonly property bool a11ySpeaks: true   // A11y.spoken finds it from its inner mouse area
-    Accessible.name: A11y.clean(accessibleName || text)
+    readonly property bool a11ySpeaks: true   // Accessibility.spoken finds it from its inner mouse area
+    Accessible.name: Accessibility.clean(accessibleName || text)
     Accessible.checkable: toggles
     Accessible.checked: selected
     Accessible.onPressAction: chip.clicked()

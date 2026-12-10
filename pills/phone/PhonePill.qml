@@ -11,7 +11,7 @@ import qs.pills.phone
 CardPill {
     id: root
     SeenBy { key: "phone"; on: root.seen }     // (its backend polls while one is seen)
-    accessibleName: L.t("phone.phone")      // for screen readers
+    accessibleName: Language.t("phone.phone")      // for screen readers
 
     // ── settings: defaults in PhoneConfig.json, your own in config.json ──
     property string device: ""              // a KDE Connect device id; "" = the first paired phone
@@ -45,7 +45,7 @@ CardPill {
     // files: the desktop's file chooser (elements/scripts/pickfiles.py, shared with the mail pill)
     Process {
         id: picker
-        command: ["python3", "-I", Quickshell.shellPath("elements/scripts/pickfiles.py"), "--title", L.t("phone.send_to_the_phone")]
+        command: ["python3", "-I", Quickshell.shellPath("elements/scripts/pickfiles.py"), "--title", Language.t("phone.send_to_the_phone")]
         stdout: SplitParser { onRead: line => { try { picker.paths.push(JSON.parse(line).path) } catch (e) {} } }
         property var paths: []
         onStarted: paths = []
@@ -112,13 +112,13 @@ CardPill {
     peekView: Component { Item {
         id: card
         width: root.peekWidth; height: root.peekHeight
-        // the keyboard (elements/CardNav.js): placed by hand, top to bottom: KDE Connect, the actions and the
+        // the keyboard (elements/CardNavigation.js): placed by hand, top to bottom: KDE Connect, the actions and the
         // SMS heading, then the conversations, one conversation and its reply, or a new message
         readonly property string cardLayout: "list"
-        CardHeading { pill: root; text: Phone.name || L.t("phone.phone") }
+        CardHeading { pill: root; text: Phone.name || Language.t("phone.phone") }
         CardHeaderRow {
             pill: root
-            IconButton { hint: L.t("phone.open_kde_connect");   // the KDE Connect app: pairing, its plugins, everything else
+            IconButton { hint: Language.t("phone.open_kde_connect");   // the KDE Connect app: pairing, its plugins, everything else
                 icon: Theme.icon("openExternal"); size: Theme.px(22); iconSize: Theme.px(12); fg: Theme.textDim
                 onClicked: { root.dismiss(); Quickshell.execDetached(["kdeconnect-app"]) }
             }
@@ -132,26 +132,26 @@ CardPill {
             Small {
                 visible: !Phone.reachable
                 width: parent.width; wrapMode: Text.WordWrap
-                text: !Phone.device ? L.t("phone.no_phone_paired_with_kde_connect")
-                    : Phone.searching ? L.t("phone.looking_for_the_phone")
-                    : L.t("phone.the_phone_isn_t_reachable_from")
+                text: !Phone.device ? Language.t("phone.no_phone_paired_with_kde_connect")
+                    : Phone.searching ? Language.t("phone.looking_for_the_phone")
+                    : Language.t("phone.the_phone_isn_t_reachable_from")
             }
             ActionButton {
                 visible: !Phone.reachable && Phone.device !== "" && !Phone.searching
-                label: Theme.icon("refresh") + "  " + L.t("phone.search_again")
+                label: Theme.icon("refresh") + "  " + Language.t("phone.search_again")
                 onClicked: Phone.search()
             }
             CardRow {
                 visible: Phone.reachable
-                ActionButton { label: Theme.icon("bell") + "  " + L.t("phone.ring"); onClicked: Phone.ring() }
-                ActionButton { label: Theme.icon("attachment") + "  " + L.t("phone.send_files"); onClicked: { root.dismiss(); picker.running = true } }
-                ActionButton { label: Theme.icon("clipboard") + "  " + L.t("phone.send_clipboard"); onClicked: Phone.sendClipboard() }
+                ActionButton { label: Theme.icon("bell") + "  " + Language.t("phone.ring"); onClicked: Phone.ring() }
+                ActionButton { label: Theme.icon("attachment") + "  " + Language.t("phone.send_files"); onClicked: { root.dismiss(); picker.running = true } }
+                ActionButton { label: Theme.icon("clipboard") + "  " + Language.t("phone.send_clipboard"); onClicked: Phone.sendClipboard() }
             }
             Item {   // the SMS heading: back (in a thread) · title · new
                 readonly property string cardLayout: "row"
                 visible: Phone.reachable
                 width: parent.width; height: Theme.px(24)
-                IconButton { hint: L.t("phone.back");
+                IconButton { hint: Language.t("phone.back");
                     id: back
                     visible: Phone.thread !== null || root.newMode
                     anchors.verticalCenter: parent.verticalCenter
@@ -162,12 +162,12 @@ CardPill {
                     x: back.visible ? back.width + Theme.px(6) : 0
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - x - Theme.px(80); elide: Text.ElideRight
-                    text: Phone.thread ? root.who(Phone.thread) : root.newMode ? L.t("phone.new_message") : "SMS"
+                    text: Phone.thread ? root.who(Phone.thread) : root.newMode ? Language.t("phone.new_message") : "SMS"
                 }
                 ActionButton {
                     visible: Phone.thread === null && !root.newMode
                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                    label: Theme.icon("compose") + "  " + L.t("phone.new")
+                    label: Theme.icon("compose") + "  " + Language.t("phone.new")
                     onClicked: { root.newMode = true; root.pinForInput() }
                 }
             }
@@ -203,7 +203,7 @@ CardPill {
                 Small { anchors.right: parent.right; anchors.rightMargin: Theme.space(2); y: Theme.px(6); text: root.when(trow.modelData.date); color: Theme.textFaint }
                 Small {
                     x: Theme.px(14); y: Theme.px(23); width: parent.width - x - Theme.px(8); elide: Text.ElideRight
-                    text: (trow.modelData.sent ? L.t("phone.you") : "") + trow.modelData.body.replace(/\s+/g, " ")
+                    text: (trow.modelData.sent ? Language.t("phone.you") : "") + trow.modelData.body.replace(/\s+/g, " ")
                     color: Theme.textDim
                 }
                 RowArea { id: tma; onClicked: { root.pin(); Phone.openThread(trow.modelData) } }
@@ -211,7 +211,7 @@ CardPill {
             Small {
                 anchors.centerIn: parent
                 visible: Phone.threads.length === 0
-                text: Phone.threadsLoading ? L.t("phone.loading") : Phone.smsError || L.t("phone.no_messages")
+                text: Phone.threadsLoading ? Language.t("phone.loading") : Phone.smsError || Language.t("phone.no_messages")
                 color: Theme.textFaint
             }
         }
@@ -256,7 +256,7 @@ CardPill {
             Small {
                 anchors.centerIn: parent
                 visible: Phone.threadLoading && messages.count === 0
-                text: L.t("phone.loading"); color: Theme.textFaint
+                text: Language.t("phone.loading"); color: Theme.textFaint
             }
         }
         Field {
@@ -264,7 +264,7 @@ CardPill {
             visible: Phone.reachable && Phone.thread !== null
             x: Theme.px(12); width: parent.width - Theme.px(24)
             anchors.bottom: parent.bottom; anchors.bottomMargin: Theme.space(3)
-            placeholder: L.t("phone.reply_enter_sends")
+            placeholder: Language.t("phone.reply_enter_sends")
             onAccepted: { Phone.reply(input.text); input.text = "" }
         }
 
@@ -274,10 +274,10 @@ CardPill {
             x: Theme.px(12); y: top.y + top.height + Theme.px(10)
             width: parent.width - Theme.px(24)
             spacing: Theme.space(2)
-            Field { id: numberField; width: parent.width; placeholder: L.t("phone.number_e_g_46_70_123") }
+            Field { id: numberField; width: parent.width; placeholder: Language.t("phone.number_e_g_46_70_123") }
             Field {
                 id: textField
-                width: parent.width; placeholder: L.t("phone.message_enter_sends")
+                width: parent.width; placeholder: Language.t("phone.message_enter_sends")
                 onAccepted: {
                     Phone.send(numberField.input.text, input.text);
                     input.text = ""; numberField.input.text = ""; root.newMode = false;

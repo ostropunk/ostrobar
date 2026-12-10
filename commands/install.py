@@ -65,7 +65,7 @@ import needs  # noqa: E402
 import configtext
 from needs import HERE, parse, pill_config, pill_names, names_in
 from configtext import STATE, inline, set_key
-from lang import current as current_language, pill_config_text, reply, texts, tr, use as use_language
+from language import current as current_language, pill_config_text, reply, texts, tr, use as use_language
 
 TARGET = Path.home() / ".config/quickshell/ostrobar"
 TTY = sys.stdout.isatty()
@@ -242,7 +242,7 @@ def layout_for(bar, chosen):
 # ───────────────────────── the steps ─────────────────────────
 def describe(name, translate=True):
     """The first line of the pill's <Name>Config.json comment: 'MailPill: unread count; …', in the
-    bar's language (translate=False: the English, for devtools/lang-check.py)."""
+    bar's language (translate=False: the English, for devtools/language-check.py)."""
     files = list((HERE / "pills" / name).glob("*Config.json"))
     if files:
         lines = files[0].read_text().splitlines()

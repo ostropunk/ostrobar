@@ -27,7 +27,7 @@ import Quickshell.Io
 // receiver sees parcel.id, the sender can make it again any time (Share.idOf) and needn't keep it.
 //
 // Receive (usually in a backend's Component.onCompleted):
-//   Share.accept("clock.alarm", { types: ["text/calendar"], label: () => L.t("bar.alarm"), icon: "alarmClock",
+//   Share.accept("clock.alarm", { types: ["text/calendar"], label: () => Language.t("bar.alarm"), icon: "alarmClock",
 //                receive: parcel => …, state: id => …, withdraw: id => …, answers: { … }, shows: false })
 //     receive  takes it: gives back what the sender may want to know ("" or a text: the receipt's info,
 //              "Alarm 07:40"), or null when it can't take this one (it says why itself)
@@ -319,7 +319,7 @@ Singleton {
             asking.parcel = parcel;
             asking.command = ["notify-send", "-a", "ostrobar", "-i", "document-send"]
                 .concat([].concat(...all.slice(0, 6).map(t => ["-A", t.id + "=" + t.label])))
-                .concat([L.t("bar.where_should_this_go"), plain(parcel.label || "")]);
+                .concat([Language.t("bar.where_should_this_go"), plain(parcel.label || "")]);
             asking.running = true;
         }
         return null;
@@ -335,13 +335,13 @@ Singleton {
         const shows = all.filter(t => receivers[t.id].shows);
         if (shows.length === 1) { send(parcel, shows[0].id); return }
         if (!all.length) {
-            Quickshell.execDetached(["notify-send", "-a", "ostrobar", L.t("bar.nothing_on_the_bar_takes_this"), plain(parcel.label || parcel.data)]);
+            Quickshell.execDetached(["notify-send", "-a", "ostrobar", Language.t("bar.nothing_on_the_bar_takes_this"), plain(parcel.label || parcel.data)]);
             return;
         }
         asking.parcel = parcel;
         asking.command = ["notify-send", "-a", "ostrobar", "-i", "document-send"]
             .concat([].concat(...all.slice(0, 6).map(t => ["-A", t.id + "=" + t.label])))
-            .concat([L.t("bar.where_should_this_go"), plain(parcel.label ? parcel.label + "\n" + parcel.data : parcel.data)]);
+            .concat([Language.t("bar.where_should_this_go"), plain(parcel.label ? parcel.label + "\n" + parcel.data : parcel.data)]);
         asking.running = true;
     }
     Process {
@@ -364,7 +364,7 @@ Singleton {
     function picture(paths, label) {
         const all = [].concat(paths).map(String);
         return { type: "picture", data: all.map(p => "file://" + p.split("/").map(encodeURIComponent).join("/")).join("\n"),
-                 label: label ?? (all.length === 1 ? all[0].split("/").pop() : L.t("bar.pictures", { count: all.length })) };
+                 label: label ?? (all.length === 1 ? all[0].split("/").pop() : Language.t("bar.pictures", { count: all.length })) };
     }
     function pictureFiles(text) {
         const lines = String(text ?? "").split(/\r?\n/).map(l => l.trim()).filter(l => l);
@@ -435,7 +435,7 @@ Singleton {
         case "text/calendar": {
             const e = readEvent(data);
             if (!e) return null;
-            const day = d => L.locale.toString(d, "dddd d MMMM yyyy");
+            const day = d => Language.locale.toString(d, "dddd d MMMM yyyy");
             const s = new Date(e.start), en = new Date(e.end);
             const when = e.allDay ? day(s)
                 : s.toDateString() === en.toDateString() ? day(s) + " " + DateTime.time(e.start) + (e.end > e.start ? "–" + DateTime.time(e.end) : "")
@@ -555,7 +555,7 @@ Singleton {
 
     // ── the bar's own receivers: the clipboard, and the browser (a place as an OpenStreetMap link) ──
     Component.onCompleted: {
-        accept("bar.clipboard", { types: ["geo", "text/plain", "text/uri-list", "picture"], label: () => L.t("bar.copy"), icon: "clipboard", builtIn: true,
+        accept("bar.clipboard", { types: ["geo", "text/plain", "text/uri-list", "picture"], label: () => Language.t("bar.copy"), icon: "clipboard", builtIn: true,
             receive: p => {
                 if (p.type === "picture") {
                     // one picture: the picture itself (pasted into a chat or an editor); several: the files (a file manager)
@@ -569,7 +569,7 @@ Singleton {
                 Quickshell.execDetached(["wl-copy", "--", p.type === "geo" ? (place(p.data) ? osmLink(place(p.data)) : p.data) : p.data]);
                 return "";
             } });
-        accept("bar.browser", { types: ["geo", "text/uri-list"], label: () => L.t("bar.open_in_the_browser"), icon: "web", builtIn: true,
+        accept("bar.browser", { types: ["geo", "text/uri-list"], label: () => Language.t("bar.open_in_the_browser"), icon: "web", builtIn: true,
             receive: p => {
                 const url = p.type === "geo" ? (place(p.data) ? osmLink(place(p.data)) : "") : String(p.data).split("\n")[0].trim();
                 if (!/^https?:\/\/[^\s]+$/i.test(url)) return null;     // (one web link: not file:, not a command)
@@ -586,7 +586,7 @@ Singleton {
         command: ["sh", "-c", "command -v snaps"]
         onExited: code => {
             if (code !== 0) return;
-            root.accept("bar.snaps", { types: ["picture"], label: () => L.t("bar.snaps_album"), icon: "image", builtIn: true, app: "snaps",
+            root.accept("bar.snaps", { types: ["picture"], label: () => Language.t("bar.snaps_album"), icon: "image", builtIn: true, app: "snaps",
                 receive: p => {
                     const files = root.pictureFiles(p.data);
                     if (!files.length) return null;

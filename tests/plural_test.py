@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""The plural rules are written twice: the bar's (elements/L.qml pluralOf, JavaScript) and the Python
-scripts' (elements/scripts/lang.py plural_of). This runs both for every language file and the
+"""The plural rules are written twice: the bar's (elements/Language.qml pluralOf, JavaScript) and the Python
+scripts' (elements/scripts/language.py plural_of). This runs both for every language file and the
 numbers 0 to 200, and checks they agree; and that a plural key gives the forms and decimal mark asked for.
 
     python3 tests/plural_test.py      (exit 1 on a failure; needs node for the bar's side)
@@ -15,7 +15,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE / "elements/scripts"))
-import lang as langpy  # noqa: E402
+import language as langpy  # noqa: E402
 import ostrobar  # noqa: E402
 
 langs = sorted(p.stem for p in (HERE / "languages").glob("*.json"))
@@ -28,8 +28,8 @@ def check(name, ok, detail=""):
     bad += not ok
 
 
-# the bar's pluralOf, out of L.qml as it is, given the language
-src = (HERE / "elements/L.qml").read_text()
+# the bar's pluralOf, out of Language.qml as it is, given the language
+src = (HERE / "elements/Language.qml").read_text()
 start = src.index("    function pluralOf(count, language) {")
 end = src.index("\n    }", start) + 6
 fn = "const root = { lang: \"en\" };\n" + src[start:end]

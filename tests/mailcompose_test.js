@@ -23,7 +23,7 @@ function pick(file, names) {
 }
 const env = `
 const maxData = 65536;
-const L = { locale: { toString: (d, f) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") } };
+const Language = { locale: { toString: (d, f) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") } };
 const DateTime = { time: ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0") } };
 `;
 const S = new Function(env + pick("elements/Share.qml", ["decode", "place", "check", "osmLink", "readEvent", "asText"]) + pick("pills/mail/Mail.qml", ["mailto"])

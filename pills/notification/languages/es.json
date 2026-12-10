@@ -1,4 +1,4 @@
-// The notification pill's text in Español. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+// The notification pill's text in Español. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
         "notification_from": "Notificación de {clean}: {clean2}",

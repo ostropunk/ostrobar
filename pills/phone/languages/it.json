@@ -1,4 +1,4 @@
-// The phone pill's text in Italiano. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+// The phone pill's text in Italiano. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
         "phone": "Telefono",

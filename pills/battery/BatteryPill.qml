@@ -12,7 +12,7 @@ import qs.pills.battery
 // Low (warnAt % or less, on battery): a notification, once each time it gets there (Battery.qml).
 CardPill {
     id: root
-    accessibleName: L.t("battery.battery")
+    accessibleName: Language.t("battery.battery")
     accessibleValue: Battery.known ? Battery.pct + " %, " + Battery.stateText : ""
     shown: Battery.present
 
@@ -30,9 +30,9 @@ CardPill {
     // (PowerProfiles is touched only once the daemon is known to run: Quickshell starts its service on
     // the first use, with a warning in the log on every computer without power-profiles-daemon)
     readonly property var profiles: !Battery.profilesRun ? [] : [
-        { p: PowerProfile.PowerSaver, name: L.t("battery.power_saver"), icon: Theme.icon("powerSaver") },
-        { p: PowerProfile.Balanced, name: L.t("battery.balanced"), icon: Theme.icon("powerBalanced") },
-        { p: PowerProfile.Performance, name: L.t("battery.performance"), icon: Theme.icon("powerPerformance") }
+        { p: PowerProfile.PowerSaver, name: Language.t("battery.power_saver"), icon: Theme.icon("powerSaver") },
+        { p: PowerProfile.Balanced, name: Language.t("battery.balanced"), icon: Theme.icon("powerBalanced") },
+        { p: PowerProfile.Performance, name: Language.t("battery.performance"), icon: Theme.icon("powerPerformance") }
     ].filter(x => x.p !== PowerProfile.Performance || PowerProfiles.hasPerformanceProfile)
 
     // ───────── the pill ─────────
@@ -64,7 +64,7 @@ CardPill {
     peekView: Component { Item {
         readonly property real contentHeight: content.implicitHeight
         width: root.cardWidth; height: root.cardHeight
-        CardHeading { pill: root; text: L.t("battery.battery") }
+        CardHeading { pill: root; text: Language.t("battery.battery") }
         CardList {
             id: content
             x: Theme.px(16); y: Theme.px(34)
@@ -87,7 +87,7 @@ CardPill {
                         font.family: Theme.font; font.pixelSize: Theme.fs("title"); font.bold: true
                     }
                     Text {
-                        text: L.cap(Battery.stateText) + (Battery.timeText ? " · " + Battery.timeText : "")
+                        text: Language.cap(Battery.stateText) + (Battery.timeText ? " · " + Battery.timeText : "")
                         color: Theme.textSoft
                         font.family: Theme.font; font.pixelSize: Theme.fs("small")
                     }
@@ -100,14 +100,14 @@ CardPill {
                 visible: text !== ""
                 text: [
                     (Battery.dev?.changeRate ?? 0) > 0.05
-                        ? L.t("battery.watts", { count: Math.round(Battery.dev.changeRate * 10) / 10 }) : "",
+                        ? Language.t("battery.watts", { count: Math.round(Battery.dev.changeRate * 10) / 10 }) : "",
                     Battery.healthText
                 ].filter(s => s).join(" · ")
                 color: Theme.textFaint
                 font.family: Theme.font; font.pixelSize: Theme.fs("small")
             }
 
-            Heading { visible: Battery.profilesRun; text: L.t("battery.power_profile") }
+            Heading { visible: Battery.profilesRun; text: Language.t("battery.power_profile") }
             Row {
                 visible: Battery.profilesRun
                 spacing: Theme.space(1.5)

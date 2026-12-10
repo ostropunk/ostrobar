@@ -58,11 +58,11 @@ Scope {
         update(i, { screen: screenChoices[(at + 1) % screenChoices.length], onBar: false });
     }
     function cornerWord(c) {
-        return c === "top-left" ? L.t("bar.top_left") : c === "bottom-left" ? L.t("bar.bottom_left") : c === "bottom-right" ? L.t("bar.bottom_right") : L.t("bar.top_right");
+        return c === "top-left" ? Language.t("bar.top_left") : c === "bottom-left" ? Language.t("bar.bottom_left") : c === "bottom-right" ? Language.t("bar.bottom_right") : Language.t("bar.top_right");
     }
     function spoken(d) {
-        return d.onBar ? L.t("bar.on_the_bar", { name: d.name })
-                       : L.t("bar.from_the_side_from_the_edge", { name: d.name, corner_word: cornerWord(d.corner), x: Math.round(d.x), y: Math.round(d.y) });
+        return d.onBar ? Language.t("bar.on_the_bar", { name: d.name })
+                       : Language.t("bar.from_the_side_from_the_edge", { name: d.name, corner_word: cornerWord(d.corner), x: Math.round(d.x), y: Math.round(d.y) });
     }
 
     Variants {
@@ -83,7 +83,7 @@ Scope {
                 width: Math.min(parent.width - Theme.px(40), Theme.px(560))
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
-                text: L.t("bar.drag_each_card_where_it_should")
+                text: Language.t("bar.drag_each_card_where_it_should")
                 color: Theme.text
                 font.family: Theme.font; font.pixelSize: Theme.fs("body")
             }
@@ -140,7 +140,7 @@ Scope {
                         spacing: Theme.space(0.5)
                         Text { text: card.d.name ?? ""; color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.fs("body"); font.bold: true }
                         Text {
-                            text: (card.d.onBar ? L.t("bar.on_the_bar_2") : root.cornerWord(card.d.corner)) + "  ·  " + (card.d.screen === "focused" ? L.t("bar.the_focused_screen") : card.d.screen)
+                            text: (card.d.onBar ? Language.t("bar.on_the_bar_2") : root.cornerWord(card.d.corner)) + "  ·  " + (card.d.screen === "focused" ? Language.t("bar.the_focused_screen") : card.d.screen)
                             color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small")
                         }
                     }

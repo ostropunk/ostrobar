@@ -28,7 +28,7 @@
 #   3. the base: Python, Quickshell, an AUR helper (yay or paru)
 #   4. commands/install.py
 #
-# Its text is in the bar's language (languages/<code>.json, like elements/scripts/lang.py): your config's
+# Its text is in the bar's language (languages/<code>.json, like elements/scripts/language.py): your config's
 # "language", else the system's (LANG), else English. Read here with bash alone: Python may not be
 # installed yet.
 set -u
@@ -144,7 +144,7 @@ if [ -z "$lang" ]; then
 fi
 declare -A WORDS=() EN=()
 # read_words FILE ARRAY: the bar's words in a language file, by key (lines like   "key": "text",   with
-# \" and \\ and \n unescaped), its "from" block left out (devtools/lang-check.py's marks, no text)
+# \" and \\ and \n unescaped), its "from" block left out (devtools/language-check.py's marks, no text)
 read_words() {
     local -n into="$2"
     local line k v from=0
@@ -175,7 +175,7 @@ use_language() {
 }
 use_language "$lang"
 # T bar.key name=value …: the words in the language (else English, else the key), {name} filled in
-# (as L.t and lang.py's tr: languages/README.md)
+# (as Language.t and language.py's tr: languages/README.md)
 T() {
     local k="${1#bar.}" r a n
     r="${WORDS["$k"]:-${EN["$k"]:-$1}}"

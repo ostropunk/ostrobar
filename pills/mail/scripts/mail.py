@@ -48,7 +48,7 @@ ATTACH_LIMIT = 25 * 1024 * 1024    # Gmail's limit for a mail's attachments
 BAR_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")
 sys.path.insert(0, os.path.join(BAR_DIR, "elements", "scripts"))
 import secretservice  # noqa: E402  (the keyring: elements/scripts/secretservice.py)
-from lang import tr, use as use_language  # noqa: E402  (the text: elements/scripts/lang.py, the pill's own first)
+from language import tr, use as use_language  # noqa: E402  (the text: elements/scripts/language.py, the pill's own first)
 
 
 POLICY = email.policy.default
@@ -548,7 +548,7 @@ class Mail:
         self.contacts_dirty = False
 
     def t(self, s, **values):
-        """text for the bar, in its language (elements/scripts/lang.py): a key and its {name} values"""
+        """text for the bar, in its language (elements/scripts/language.py): a key and its {name} values"""
         return tr(s, **values)
 
     # ── folders ──

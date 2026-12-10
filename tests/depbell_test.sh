@@ -7,7 +7,7 @@
 set -u
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 grep -q '"departures"' <<<"$(ipc bar pills 2>/dev/null)" || { echo "skip: the departures pill isn't on the bar"; exit 0; }
-say() { python3 -I "$SHELL_DIR/elements/scripts/lang.py" say "$1"; }
+say() { python3 -I "$SHELL_DIR/elements/scripts/language.py" say "$1"; }
 remind=$(say departures.remind_me); remove=$(say departures.remove_the_reminder); notify=$(say departures.notify)
 nav_off() { [ "$(ipc bar nav)" = off ] || ipc bar nav >/dev/null; }    # (it toggles)
 pinned() { ipc bar pills | python3 -I -c "import json,sys; sys.exit(0 if any(p['type']=='departures' and p.get('pinned') for p in json.load(sys.stdin)) else 1)"; }

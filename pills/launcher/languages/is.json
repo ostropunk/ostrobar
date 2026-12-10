@@ -1,4 +1,4 @@
-// The launcher pill's text in Íslenska. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+// The launcher pill's text in Íslenska. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
         "which_apps_you_start_how_often": "hvaða forrit þú ræsir og hversu oft, stafirnir sem þú afritaðir",

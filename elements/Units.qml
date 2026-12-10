@@ -23,7 +23,7 @@ Singleton {
         const t = opt(o, "temperature");
         if (t === "fahrenheit") return true;
         if (t === "celsius") return false;
-        return L.locale.measurementSystem === Locale.ImperialUSSystem;
+        return Language.locale.measurementSystem === Locale.ImperialUSSystem;
     }
     // a temperature in °C as shown: rounded, "°", and with `unit` its letter
     function temp(c, o, unit) {

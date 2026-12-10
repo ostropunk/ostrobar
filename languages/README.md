@@ -6,19 +6,19 @@ bar's own (shared words: OK, Cancel, the days of the week) are here, in `languag
 These files here also name each language, its locale and its decimal mark.
 
 ```qml
-L.t("mail.notification.reply_placeholder", { name: sender })     // QML (L: the bar's language, elements/L.qml)
+Language.t("mail.notification.reply_placeholder", { name: sender })     // QML (elements/Language.qml)
 ```
 ```python
-tr("updates.notification.count", count=3)                       # Python (elements/scripts/lang.py)
+tr("updates.notification.count", count=3)                       # Python (elements/scripts/language.py)
 ```
 ```sh
-python3 -I elements/scripts/lang.py say lockKey.install.done   # a shell script (under sudo: the
+python3 -I elements/scripts/language.py say lockKey.install.done   # a shell script (under sudo: the
                                                                 # language of whoever ran sudo)
 ```
 
 The key's first part is the pill (its folder's name), or `bar` for the words here; the rest names
 the text in that file's `"text"`. A pill asks only for its own keys and the bar's
-(`tests/langkeys_test.py`). The text is looked up in the language's file, then in the pill's
+(`tests/languagekeys_test.py`). The text is looked up in the language's file, then in the pill's
 `en.json` (the English, where every text starts), else the key itself shows and the log says so.
 Which language: your config's `"language"`, else the system's (`LANG`), else English; the bar passes
 its own to what it opens (⚙ → Set up).
@@ -31,18 +31,18 @@ its own to what it opens (⚙ → Set up).
         "notification.reply_placeholder": "Svara {name}…",       // {name}: filled in by the code
         "card.unread": { "one": "{count} oläst", "other": "{count} olästa" }   // a number's forms
     },
-    "from": { "card.title": "3fa2b1c4", … }     // written by devtools/lang-check.py --confirm
+    "from": { "card.title": "3fa2b1c4", … }     // written by devtools/language-check.py --confirm
 }
 ```
 
 Keys are short and grouped by where the text shows: `card.…`, `notification.…`, `settings.…`,
 `setup.…`. Values go in by name, `{name}`, never pieced together, so each language orders the words
-its own way. A key put together in the code (`L.t("weather.condition." + code)`) is fine: every key
+its own way. A key put together in the code (`Language.t("weather.condition." + code)`) is fine: every key
 with that start counts as used.
 
-A text given to `L.t` or `tr` that isn't a key (a program's name, a word from a file) shows as it
-is. A pill of your own written with its English in the calls (`L.t("Refresh")`): give each text a
-key in its `languages/en.json` and call `L.t` with the key; `devtools/lang-check.py` names the calls
+A text given to `Language.t` or `tr` that isn't a key (a program's name, a word from a file) shows as it
+is. A pill of your own written with its English in the calls (`Language.t("Refresh")`): give each text a
+key in its `languages/en.json` and call `Language.t` with the key; `devtools/language-check.py` names the calls
 left.
 
 > **Not reviewed yet:** every language here except Swedish (and English, the code's own) was
@@ -57,8 +57,8 @@ left.
     "locale": "sv_SE",          // dates, month and day names (a Qt locale name)
     "decimal": ",",             // the decimal mark, 2,4 (the Python side; the bar takes it from the locale)
     "packages": [],             // optional: what the language needs, e.g. ["noto-fonts-cjk"] (a font), an input method
-    "text": { "close": "Stäng" },       // the bar's own words by key: L.t("bar.close")
-    "from": { "close": "5b1c0d2e" }     // written by devtools/lang-check.py --confirm
+    "text": { "close": "Stäng" },       // the bar's own words by key: Language.t("bar.close")
+    "from": { "close": "5b1c0d2e" }     // written by devtools/language-check.py --confirm
 }
 ```
 
@@ -78,8 +78,8 @@ the forms its language uses (the names are CLDR's), and the code gives the numbe
 "departure.in": { "other": "{count}分後" }                                                     // Japanese
 ```
 
-Which form a number takes is `pluralOf` in `elements/L.qml` (Romanian one/few/other, French 0 and 1 as
-"one", Icelandic 21, 31 … as "one"). `devtools/lang-check.py` says when a language lacks a form it needs.
+Which form a number takes is `pluralOf` in `elements/Language.qml` (Romanian one/few/other, French 0 and 1 as
+"one", Icelandic 21, 31 … as "one"). `devtools/language-check.py` says when a language lacks a form it needs.
 
 ## Choosing one
 
@@ -100,16 +100,16 @@ Which form a number takes is `pluralOf` in `elements/L.qml` (Romanian one/few/ot
    `hint_yes` (`"[Y/n]"`) and `hint_no` (`"[y/N]"`) take your language's letters for yes and no (`"[J/n]"`, `"[S/n]"`): the
    installer then takes those letters as answers too (y and n always work).
 4. It shows up in the settings card straight away. Edits to the files show live too.
-5. `devtools/lang-check.py de` lists what's still missing or empty, and what no code asks for; then
-   `devtools/lang-check.py de --confirm` notes which English each translation was made from.
+5. `devtools/language-check.py de` lists what's still missing or empty, and what no code asks for; then
+   `devtools/language-check.py de --confirm` notes which English each translation was made from.
 
 ## When the code changes
 
 - **New text:** a key in the pill's code, its English in the pill's `en.json`, its translation in
-  the pill's other files. `devtools/lang-check.py` lists a key the code asks for that `en.json`
+  the pill's other files. `devtools/language-check.py` lists a key the code asks for that `en.json`
   lacks, an entry no code asks for, and what each language is missing.
 - **Changed English:** each translation was made from an English text (its hash in `"from"`).
-  When that English changes, `lang-check` lists the entry as "needs a look": check the translation,
-  fix it if it no longer fits, then `devtools/lang-check.py --confirm`.
+  When that English changes, `language-check` lists the entry as "needs a look": check the translation,
+  fix it if it no longer fits, then `devtools/language-check.py --confirm`.
 
 It exits with status 1 while anything is missing or needs a look (`tests/run.sh` runs it).

@@ -72,7 +72,7 @@ Singleton {
     Component.onCompleted: {
         if (seen) refreshLater.restart();
         // ── what it gives the bar and other pills (Share: the rules by the weather) ──
-        Share.accept("weather.now", { types: [], label: () => L.t("weather.weather"), icon: "weatherPartlyCloudy",
+        Share.accept("weather.now", { types: [], label: () => Language.t("weather.weather"), icon: "weatherPartlyCloudy",
             answers: { "weather": (q, reply) => root.whenFresh(() => reply(root.now ? { condition: root.condition(root.now.symbol), temp: root.now.temp ?? null,
                                                                                        place: root.place,
                                                                                        hours: root.hours.map(h => ({ at: h.t, condition: root.condition(h.symbol) })),
@@ -126,7 +126,7 @@ Singleton {
     }
 
     // ───────── SMHI's 27 weather symbols (Wsymb2) ─────────
-    function describe(sym) { return sym >= 1 && sym <= 27 ? L.t("weather.symbol." + sym) : "" }     // weather.symbol.1 … 27
+    function describe(sym) { return sym >= 1 && sym <= 27 ? Language.t("weather.symbol." + sym) : "" }     // weather.symbol.1 … 27
 
     function icon(sym, night) {
         const i = n => Theme.icon("weather" + n);
@@ -155,14 +155,14 @@ Singleton {
     // wind direction (where it blows from) as a compass point
     function compass(deg) {
         const pts = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
-        return L.t("weather.compass." + pts[Math.round(((deg % 360) + 360) % 360 / 45) % 8]);
+        return Language.t("weather.compass." + pts[Math.round(((deg % 360) + 360) % 360 / 45) % 8]);
     }
     // … in words, for screen readers ("from the north")
     function compassSpoken(deg) {
         const pts = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
-        return L.t("weather.compass_spoken." + pts[Math.round(((deg % 360) + 360) % 360 / 45) % 8]);
+        return Language.t("weather.compass_spoken." + pts[Math.round(((deg % 360) + 360) % 360 / 45) % 8]);
     }
     // what it keeps about you, forgotten with ⚙ → Privacy → Forget everything (elements/Privacy.qml)
-    QtObject { Component.onCompleted: Privacy.keeps("weather", () => L.t("weather.the_forecasts_kept_for_a_while"), () => { root.forget() }) }
+    QtObject { Component.onCompleted: Privacy.keeps("weather", () => Language.t("weather.the_forecasts_kept_for_a_while"), () => { root.forget() }) }
 
 }

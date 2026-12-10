@@ -43,14 +43,14 @@ setting, command and building block: [the reference](reference/).
   in the High contrast theme. Colour can come on top.
 - **Every animation's length through `Theme.ms()`** (or `Theme.anim`), and anything that moves by
   itself stops with `Theme.reduceMotion`: config.json's `"reduceMotion"` turns them all off.
-- **A screen reader can tell what everything is**: a pill sets `accessibleName` (`L.t("weather.weather")`; it's
-  read with what the tab shows), an icon-only `IconButton` a `hint` (`L.t("music.next")`, `toggleable`
+- **A screen reader can tell what everything is**: a pill sets `accessibleName` (`Language.t("weather.weather")`; it's
+  read with what the tab shows), an icon-only `IconButton` a `hint` (`Language.t("music.next")`, `toggleable`
   for on/off ones), a `Slider` an `accessibleName`, a text field `Accessible.name` (its label or
   placeholder) and `Accessible.ignored: !visible`; a name that reads badly aloud gets its own
   (`accessibleValue` "torsdag 26 november", not "2026-11-26"; a Chip `accessibleName` for "+", `toggles: false`
   for an action). A pill's own row is read by the text it shows; an icon-only button of its own needs `a11ySpeaks`
   + `Accessible.name`; a card with nothing to step to an `accessibleSummary` (weather). Check with `ipc call bar navAudit` (Qt keeps hidden items in the tree: a closed
-  card's buttons would be read out). `elements/A11y.qml` puts it together; `tests/a11y_tree.py` shows the result.
+  card's buttons would be read out). `elements/Accessibility.qml` puts it together; `tests/accessibility_tree.py` shows the result.
   This holds for the bar and the pills that come with it. Someone else's pill is never refused for
   it: most of it comes free from the elements, and the tools (`devtools/check-pill.py`, `navAudit`)
   report, they don't block.
@@ -62,9 +62,9 @@ setting, command and building block: [the reference](reference/).
   Qt's "password text" role, so screen readers neither say nor log what's typed, and nothing on the
   accessibility bus gets its text. An accessible name never carries a secret. `tests/secret_fields.py`
   checks it.
-- **Every text through `L.t()`** (`tr()` in Python), by key: `L.t("<pill>.<key>", { name })`, the
+- **Every text through `Language.t()`** (`tr()` in Python), by key: `Language.t("<pill>.<key>", { name })`, the
   English in the pill's `languages/en.json`, the translations beside it; the bar's own words as `bar.*`
-  in `languages/` (`devtools/lang-check.py` finds what's missing). A text with a number is one plural
+  in `languages/` (`devtools/language-check.py` finds what's missing). A text with a number is one plural
   entry, its forms chosen by `count`, never one string per number ("in 1 minute")
   ([languages/README.md](../languages/README.md)).
   What a screen reader says is in whole words: "minuter", not "min" (read as the word "min").
@@ -100,7 +100,7 @@ setting, command and building block: [the reference](reference/).
   `scripts/ostrobar.py`), and below them `Popover.qml`, `MorphCard.qml`, `BridgeCard.qml`,
   `Bridge.qml` (see [the framework](reference/framework.md#the-building-blocks)); buttons and small parts (`IconButton`, `ActionButton`,
   `Chip`, `Heading`, `MarqueeText`, `WheelArea`, `PauseBars`); `StateFile.qml` (saved state across restarts); `Theme.qml` (colours, icons and sizes from the
-  theme), `L.qml` (text in the chosen language, from `languages/`), `Config.qml` (reads the defaults and the user's `config.json` over them, keeps the last good one,
+  theme), `Language.qml` (text in the chosen language, from `languages/`), `Config.qml` (reads the defaults and the user's `config.json` over them, keeps the last good one,
   and checks them: `Config.problems`, shown by `pills/configCheck`, which `layoutFor` puts first in
   the right row while there are any; `ConfigBox` reports pills it can't make with `reportPill`),
   `Location.qml` (the bar's place), `Catalog.qml` (the themes and languages), `Rules.qml` (the theme, do not disturb and the night light by the clock or the sun), `Installs.qml` (your config following what's installed: watches `/var/log/pacman.log` without reading it, asks `commands/install.py --apps --status --tidy`, which takes removed apps out of `themeApps` and keeps `~/.local/state/ostrobar/apps.json`; notifications with actions for new apps and for pills whose packages are gone, and ⚙'s dot)
@@ -115,11 +115,11 @@ setting, command and building block: [the reference](reference/).
 - `theming/`: kitty, Hyprland, GTK, Qt, Firefox (and its forks), Zen, Thunderbird, qutebrowser, Chromium, yazi, mpv, swayimg, Snaps, starship, cava, nvim, hyprlock and the wallpaper in the bar's theme: a template per app and `apply.py`, which
   `Theme.qml` runs when the theme changes ([architecture](explanation/architecture.md#the-apps-in-the-theme))
 - `elements/scripts/`: the shared code the bar and the pills run or import: `needs.py` (what's
-  needed and missing, reading the config), `lang.py` (the one way for Python scripts to say something in the bar's language),
+  needed and missing, reading the config), `language.py` (the one way for Python scripts to say something in the bar's language),
   `configtext.py` (changing config.json in place), `ostrobar.py` (the Python pills' helper), …
 - `commands/`: what you run yourself: `install.py` (the install helper; `install.sh` starts it),
   `check.py` (what's missing), `report.py` (a bug report), `restart.sh`
-- `devtools/`: for working on ostrobar: `docs.py` (the generated docs), `lang-check.py`, `contrast.py`,
+- `devtools/`: for working on ostrobar: `docs.py` (the generated docs), `language-check.py`, `contrast.py`,
   `check-pill.py`, `demo/` (the demo video)
 - `tests/`: checks that pass or fail, run before committing, and the screenshot tools ([tests/README.md](../tests/README.md))
 - `docs/`: `tutorials/` (learning by doing), `how-to/` (tasks), `reference/` (facts, partly generated by
@@ -144,7 +144,7 @@ setting, command and building block: [the reference](reference/).
   a debounce (an announcement while ↑ is held), an animation's order, a safety net with a comment.
 - **Input methods (fcitx5, IBus) and Hyprland's focus grab don't mix**: while a `HyprlandFocusGrab`
   is on, the input method doesn't compose, a field focused under one never connects to it, and fcitx5
-  can stay stuck for every app until it's restarted. So with `A11y.inputMethod` (the bar started with
+  can stay stuck for every app until it's restarted. So with `Accessibility.inputMethod` (the bar started with
   `QT_IM_MODULE(S)`), `Popover.grabHeld` keeps the grab off; a card closes on the bar losing the
   keyboard instead, and takes the keyboard itself when it opens (`claimKeyboard()`). Hyprland gives the
   keyboard to the window under the pointer when the bar lets go of it (follow_mouse), so a card opened
@@ -236,7 +236,7 @@ setting, command and building block: [the reference](reference/).
 - `tests/`: screenshots of the bar and every card before and after a change, compared pixel
   by pixel, with real pointer motion for hover, and where every pill is (`ipc call bar pills`).
   How to use it, and what fools a test: [tests/README.md](../tests/README.md).
-- `devtools/lang-check.py [code …]`: what each language file is missing, has left empty, or no longer
+- `devtools/language-check.py [code …]`: what each language file is missing, has left empty, or no longer
   needs, compared with the text in the code.
 - `commands/check.py` (`--all`: every pill, not just the ones on the bar): the dependencies.
 - `devtools/contrast.py [theme]`: how readable each theme is: its text colours on the surfaces they're

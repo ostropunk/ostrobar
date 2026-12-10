@@ -75,10 +75,10 @@ Bar.qml                   one per monitor: three rows of boxes from config.json
 ```
 
 They're in `elements/`, with the small shared parts, and a pill uses them with
-`import qs.elements`. Text goes through `L.t("<pill>.<key>")` (`L` = the bar's **L**anguage, the
-`elements/L.qml` singleton; short because it's on every line of text), from the pill's own `languages/` ([languages](../../languages/README.md));
+`import qs.elements`. Text goes through `Language.t("<pill>.<key>")` (the
+`elements/Language.qml` singleton), from the pill's own `languages/` ([languages](../../languages/README.md));
 another pill's `<Name>Config.json` words (its installer line, `"gives"`, extras) through
-`L.pillConfig(pill, "gives", english)`;
+`Language.pillConfig(pill, "gives", english)`;
 colours, icons and sizes come from `Theme`.
 
 ## Boxes: `PillBox`
@@ -358,12 +358,12 @@ peek: Item {
     width: root.peekWidth; height: root.peekHeight
     CardList {                              // the card: its sections
         x: Theme.space(4); y: Theme.space(10)
-        CardRow { Chip { text: L.t("bar.set_up") } Chip { text: L.t("bar.leave_it_out") } }
+        CardRow { Chip { text: Language.t("bar.set_up") } Chip { text: Language.t("bar.leave_it_out") } }
         CardList {                          // the themes: a list of like things
             announcePosition: true          // "Everforest, 3 of 8"
             Repeater { model: themes; CardRow { ThemeName {} Chip { text: "Dark" } Chip { text: "Light" } } }
         }
-        Chip { text: L.t("settings.all_settings") }
+        Chip { text: Language.t("settings.all_settings") }
     }
 }
 ```
@@ -394,7 +394,7 @@ peek: Item {
   back out of its first part comes back to it.
 - `announcePosition: true` on a `CardList` of like things: a screen reader hears a row's place
   ("3 of 8") on its first stop.
-- The logic is `elements/CardNav.js`, tested by `tests/cardnav_test.js`.
+- The logic is `elements/CardNavigation.js`, tested by `tests/cardnav_test.js`.
 
 ## The keyboard
 
@@ -446,7 +446,7 @@ long as it follows a few conventions:
   card covers itself (a key list). Keys the navigation doesn't use reach the card's `keyPressed`.
 - **A card with no stops** (weather, system): ↓ reads it out, the pill's `accessibleSummary` or else
   the text it shows.
-- **Screen readers**: each move is announced (`Accessible.announce`), as `A11y.spoken()` puts it:
+- **Screen readers**: each move is announced (`Accessible.announce`), as `Accessibility.spoken()` puts it:
   the element's `Accessible.name`, on/off for a checkable one, its description. The element is the
   nearest item up from the focused one with `a11ySpeaks: true` (the building blocks have it), or a
   text field; with none, the text the element (or its row) shows.
@@ -560,7 +560,7 @@ A pill that keeps something about you (a history, what it learned, a cache with 
 says so, and forgets it when you choose ⚙ → Privacy → Forget everything (`elements/Privacy.qml`):
 
 ```qml
-QtObject { Component.onCompleted: Privacy.keeps("launcher", () => L.t("launcher.which_apps_you_start_how_often"),
+QtObject { Component.onCompleted: Privacy.keeps("launcher", () => Language.t("launcher.which_apps_you_start_how_often"),
                                                 () => { cfg.launches = {}; cfg.recent = [] }) }
 ```
 
@@ -612,7 +612,7 @@ take back only its own (the id starts with its name). Parcels from outside get `
 ```qml
 // take something (a backend's Component.onCompleted); receive gives back "" or a text the sender may
 // show ("Alarm 07:40"), or null when it can't take this one (it says why itself)
-Share.accept("clock.alarm", { types: ["text/calendar"], label: () => L.t("clock.alarm"), icon: "alarmClock",
+Share.accept("clock.alarm", { types: ["text/calendar"], label: () => Language.t("clock.alarm"), icon: "alarmClock",
     receive: p => …,                 // p: { type, data, label, from, id }
     state: id => …,                  // "active", "done" (rung, used, past), "gone"; undefined: can't say
     withdraw: id => … })             // state and withdraw: optional
@@ -628,7 +628,7 @@ Share.asText(p)
 
 // offer something, in a card (onSent gives the receipt { to, id, ok, info })
 SendTo { from: "calendar"; parcel: Object.assign(Share.geo(lat, lon, name), { key: ev.uid }); except: "map.show" }
-//   (two rows in one card: label: L.t("<pill>.place_to") says what each sends; default "Send to")
+//   (two rows in one card: label: Language.t("<pill>.place_to") says what each sends; default "Send to")
 //   where the pill (the parcel's from) sent that type last comes first; only one taker: one button,
 //   "Event to Alarm". Share.targets(type, except, from) gives the same order
 // a pill's own "show it" button (departures' map button): the one pill that shows that type
@@ -715,9 +715,9 @@ the bar draws it (`elements/PythonPill.qml`).
   `config.json`'s values over them (`{ "<name>": { "every": 30 } }`). `pill.lang` is the bar's
   language.
 - **Its text in the bar's language**: `pill.t("disks.card.free", size=n)`: a key from the pill's
-  own `languages/<code>.json` `"text"`, else its `en.json`, as the bar's `L.t` ([languages](../../languages/README.md));
+  own `languages/<code>.json` `"text"`, else its `en.json`, as the bar's `Language.t` ([languages](../../languages/README.md));
   `{size}` filled in, a number's forms by `count`, the language's decimal mark. Switching the bar's
-  language starts it again. `devtools/lang-check.py` checks the files against the calls.
+  language starts it again. `devtools/language-check.py` checks the files against the calls.
 - **Keyboard and screen readers**: every item is a stop, read as it shows (a toggle with on / off, a
   slider with what it sets). `spoken="…"` on any item (and `button`) is what a screen reader says
   instead; `pill.show(name="…")` the pill's name (else the card's title, else the folder's).

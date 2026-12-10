@@ -21,7 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(os.environ.get("OSTROBAR_DIR") or Path(__file__).resolve().parents[3]) / "elements" / "scripts"))
 import configtext  # noqa: E402
-from lang import answer, ask, tr  # noqa: E402
+from language import answer, ask, tr  # noqa: E402
 
 BUS = "org.kde.kdeconnect"
 DEVICE = "org.kde.kdeconnect.device"

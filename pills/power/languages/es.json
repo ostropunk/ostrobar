@@ -1,4 +1,4 @@
-// The power pill's text in Español. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+// The power pill's text in Español. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
         "power": "Energía",

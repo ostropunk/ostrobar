@@ -68,7 +68,7 @@ CardPill {
 
     tab: Glyph {     // text and icons, sized by what they draw: as much room on both sides
         y: Math.round((parent.height - implicitHeight) / 2)
-        text: L.t("week.tab", { week: root.isoWeek(clock.date) })
+        text: Language.t("week.tab", { week: root.isoWeek(clock.date) })
         color: root.tabHovered || root.open ? Theme.aqua : Theme.text
     }
 
@@ -78,7 +78,7 @@ CardPill {
         width: root.peekWidth; height: root.peekHeight
         Text {   // the heading, beside the box's tabs
             x: (root.box ? root.box.headerLeft : 0) + Theme.space(3); y: Theme.space(1.5)
-            text: L.cap(L.locale.toString(root.monday, "MMMM yyyy"))
+            text: Language.cap(Language.locale.toString(root.monday, "MMMM yyyy"))
             color: Theme.textDim
             font.family: Theme.font; font.pixelSize: Theme.fs("small"); font.bold: true
         }
@@ -90,7 +90,7 @@ CardPill {
                     required property int index
                     readonly property var day: new Date(root.monday.getFullYear(), root.monday.getMonth(), root.monday.getDate() + index)
                     height: Theme.control
-                    text: L.cap(L.locale.toString(day, "dddd d MMMM"))
+                    text: Language.cap(Language.locale.toString(day, "dddd d MMMM"))
                     color: day.toDateString() === clock.date.toDateString() ? Theme.green : Theme.text
                     font.family: Theme.font; font.pixelSize: Theme.fs("body")
                 }
@@ -138,9 +138,9 @@ Variations:
 - **Names that are taken.** Some property names belong to the framework: [the list](../reference/framework.md#names-a-pill-cant-use).
 - **Hiding.** Set `shown` (or `away`), never `visible`. The pill shrinks away and grows back by itself
   (`reveal`); `present` stays true until it has gone. Don't declare a `shown` of your own.
-- **Text.** By key, `L.t("<name>.card.title")` (`L.t("<name>.card.free", { size: gb })` for
+- **Text.** By key, `Language.t("<name>.card.title")` (`Language.t("<name>.card.free", { size: gb })` for
   values), with its English in the pill's `languages/en.json` and the translations beside it
-  ([languages](../../languages/README.md)); `devtools/lang-check.py` lists what's missing.
+  ([languages](../../languages/README.md)); `devtools/language-check.py` lists what's missing.
 - **What it needs.** `python3 commands/check.py --all` checks every pill's `"dependencies"`, yours too.
 - **Colours and sizes.** From `Theme`, so it matches everything else: a role (`accent`, `error` …)
   for a meaning, a hue for telling things apart; a look of its own in
@@ -161,8 +161,8 @@ Variations:
 - The installer's line (the first sentence of `<Name>Config.json`'s comment), `"gives"` and each extra
   are in English there; the same words go in the pill's `languages/en.json` as `config.about`,
   `config.gives` and `config.extra.<name>`, translated in the other languages' files.
-  `devtools/lang-check.py` says when en.json and Config.json differ; the installer and ⚙ show them
-  through `L.pillConfig` / `lang.pill_config_text`.
+  `devtools/language-check.py` says when en.json and Config.json differ; the installer and ⚙ show them
+  through `Language.pillConfig` / `language.pill_config_text`.
 
 ## Keyboard and screen readers
 
@@ -181,7 +181,7 @@ with the keyboard (Super+B) and heard with a screen reader without anything more
 
 **What only you can say**:
 
-- An icon or a sign has no words: an `IconButton`'s `hint: L.t("<name>.refresh")`, a `Chip`'s
+- An icon or a sign has no words: an `IconButton`'s `hint: Language.t("<name>.refresh")`, a `Chip`'s
   `accessibleName` ("+" → "New event").
 - Something clickable of your own (a `MouseArea` on a row): `cursorShape: Qt.PointingHandCursor`
   (that's how the keyboard finds it) and, on the row, `readonly property bool a11ySpeaks: true`

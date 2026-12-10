@@ -1,4 +1,4 @@
-// The lockKey pill's text in Norsk bokmål. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+// The lockKey pill's text in Norsk bokmål. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
         "name.caps": "Caps Lock",

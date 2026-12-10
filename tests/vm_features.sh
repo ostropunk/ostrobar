@@ -46,7 +46,7 @@ if command -v node >/dev/null; then ok "Config.qml: one entry at a time" "node '
 else echo "skip Config.qml (no node)"; fi
 ok "apply.py: browsers and qutebrowser" "python3 '$HERE/tests/apply_test.py' >/dev/null"
 ok "install.py: following what's installed" "python3 '$HERE/tests/install_test.py' >/dev/null"
-ok "Swedish: nothing missing" "python3 '$HERE/devtools/lang-check.py' sv >/dev/null"
+ok "Swedish: nothing missing" "python3 '$HERE/devtools/language-check.py' sv >/dev/null"
 ok "card navigation" "node '$HERE/tests/cardnav_test.js' >/dev/null"
 
 echo "── 2. ipc theme apply"

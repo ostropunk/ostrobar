@@ -12,7 +12,7 @@ Rectangle {
     signal clicked
     Accessible.role: Accessible.Button
     Accessible.ignored: !visible      // hidden (or in a hidden card): out of the screen reader's tree
-    readonly property bool a11ySpeaks: true   // A11y.spoken finds it from its inner mouse area
+    readonly property bool a11ySpeaks: true   // Accessibility.spoken finds it from its inner mouse area
     Accessible.name: hint
     property bool toggleable: false     // shuffle, repeat: it's on or off (screen readers say which)
     property bool isOn: toggled         // …which, when that isn't `toggled` (its colour shows it otherwise)

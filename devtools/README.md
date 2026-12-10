@@ -4,7 +4,7 @@ For working on ostrobar, not for using it ([docs/developing.md](../docs/developi
 
 - `docs.py`: the generated parts of the docs (`--check`: what's out of date)
 - `catalog.py`: `pills/catalog.json`, every pill there is, for installs that hold only the ones they use; run it after adding or changing a pill (`--check`: out of date?)
-- `lang-check.py`: what each language file is missing
+- `language-check.py`: what each language file is missing
 - `contrast.py`: how readable each theme is
 - `logo.py`: the logo, `docs/images/logo/` (an SVG for every theme) and the text `commands/fetch.py`
   prints on its pill; run it after adding or changing a theme (`--check`: out of date?)

@@ -1,4 +1,4 @@
-// The tray pill's text in Suomi. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+// The tray pill's text in Suomi. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
         "config.about": "ilmoitusalue, painike kullekin kuvakkeelle."

@@ -24,7 +24,7 @@ import configtext  # noqa: E402
 import privateplace
 import secretservice  # noqa: E402
 from identity import user_agent  # noqa: E402
-from lang import answer, ask, tr  # noqa: E402
+from language import answer, ask, tr  # noqa: E402
 
 SCRIPT = Path(__file__).resolve().parent / "weather.py"
 GEOCODER = "https://geocoding-api.open-meteo.com/v1/search"

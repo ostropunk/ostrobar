@@ -127,10 +127,10 @@ ShellRoot {
         function navAudit(): string {
             for (const b of bars.instances) {
                 if (!b.navActive || !b.navPill?.open) continue;
-                if (!b.navElements().length) return "(no stops: ↓ reads it) " + (b.navPill.accessibleSummary || A11y.textOf(b.navPill.view));
+                if (!b.navElements().length) return "(no stops: ↓ reads it) " + (b.navPill.accessibleSummary || Accessibility.textOf(b.navPill.view));
                 const groups = [];
                 return b.navElements().map(e => {
-                    const t = A11y.spoken(e);
+                    const t = Accessibility.spoken(e);
                     // (a group's members, the calendar's days: "{group N}", one Tab stop together)
                     const g = e.navGroup !== undefined && e.navGroup !== null ? ` {group ${groups.indexOf(e.navGroup) < 0 ? groups.push(e.navGroup) - 1 : groups.indexOf(e.navGroup)}}` : "";
                     return (t || "(silent)") + `   [${String(e).replace(/\(0x[0-9a-f]+\)/, "")} in ${String(e.parent).replace(/\(0x[0-9a-f]+\)/, "")}]` + g;

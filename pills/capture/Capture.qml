@@ -56,7 +56,7 @@ Singleton {
     Timer { interval: 1000; repeat: true; running: root.recording; onTriggered: { root.now = Date.now(); alive.running = true } }
     readonly property string elapsed: {
         const s = Math.max(0, Math.floor((now - recStarted) / 1000));
-        return L.pad(Math.floor(s / 60)) + ":" + L.pad(s % 60);
+        return Language.pad(Math.floor(s / 60)) + ":" + Language.pad(s % 60);
     }
     FileView {
         id: recState
@@ -87,7 +87,7 @@ Singleton {
     readonly property string streamElapsed: {
         now;
         const s = Math.max(0, Math.floor((Date.now() - streamStarted) / 1000)), h = Math.floor(s / 3600);
-        return (h ? h + ":" : "") + L.pad(Math.floor(s / 60) % 60) + ":" + L.pad(s % 60);
+        return (h ? h + ":" : "") + Language.pad(Math.floor(s / 60) % 60) + ":" + Language.pad(s % 60);
     }
     Timer { interval: 1000; repeat: true; running: root.streaming && !root.recording; onTriggered: root.now = Date.now() }
     FileView {
@@ -120,8 +120,8 @@ Singleton {
         command: ["sh", "-c", 'for u in replay stream; do systemctl --user is-active --quiet ostrobar-$u || rm -f "$1/ostrobar-$u.json"; done', "sh", root.runtime]
     }
     Timer { interval: 5000; repeat: true; running: root.replaying || root.streaming; onTriggered: if (!units.running) units.running = true }
-    onReplayingChanged: sayHere(replaying ? L.t("capture.replay_buffer_on") : L.t("capture.replay_buffer_off"))
-    onStreamingChanged: sayHere(streaming ? L.t("capture.live") : L.t("capture.stream_ended"))
+    onReplayingChanged: sayHere(replaying ? Language.t("capture.replay_buffer_on") : Language.t("capture.replay_buffer_off"))
+    onStreamingChanged: sayHere(streaming ? Language.t("capture.live") : Language.t("capture.stream_ended"))
 
     function replayToggle() {
         // (through the screen picker while captures leave something out, as a stream: the folder then always
@@ -140,17 +140,17 @@ Singleton {
 
     // ── doing ──
     function words() {
-        return ["env", "OB_SAVED=" + L.t("capture.screenshot_saved"), "OB_EDIT=" + L.t("capture.edit"), "OB_FOLDER=" + L.t("capture.open_folder"),
-                "OB_OPEN=" + L.t("capture.open"), "OB_RECORDED=" + L.t("capture.recording_saved"), "OB_REC_FAILED=" + L.t("capture.the_recording_failed"),
-                "OB_SHOT_FAILED=" + L.t("capture.the_screenshot_failed"),
-                "OB_NO_SAVE=" + L.t("capture.cant_save_in", { folder: "%1", setting: "%2" }),     // (capture.sh fills %1 %2)
-                "OB_REPLAY_SAVED=" + L.t("capture.replay_saved"), "OB_REPLAY_FAILED=" + L.t("capture.the_replay_couldn_t_be_saved"),
-                "OB_REPLAY_OFF=" + L.t("capture.the_replay_buffer_isn_t_on"), "OB_STREAM_FAILED=" + L.t("capture.the_stream_couldn_t_start"),
-                "OB_STREAM_UNSET=" + L.t("capture.no_address_to_stream_to_yet", { py: "python3 ~/.config/quickshell/ostrobar/pills/capture/scripts/setup.py" }),
+        return ["env", "OB_SAVED=" + Language.t("capture.screenshot_saved"), "OB_EDIT=" + Language.t("capture.edit"), "OB_FOLDER=" + Language.t("capture.open_folder"),
+                "OB_OPEN=" + Language.t("capture.open"), "OB_RECORDED=" + Language.t("capture.recording_saved"), "OB_REC_FAILED=" + Language.t("capture.the_recording_failed"),
+                "OB_SHOT_FAILED=" + Language.t("capture.the_screenshot_failed"),
+                "OB_NO_SAVE=" + Language.t("capture.cant_save_in", { folder: "%1", setting: "%2" }),     // (capture.sh fills %1 %2)
+                "OB_REPLAY_SAVED=" + Language.t("capture.replay_saved"), "OB_REPLAY_FAILED=" + Language.t("capture.the_replay_couldn_t_be_saved"),
+                "OB_REPLAY_OFF=" + Language.t("capture.the_replay_buffer_isn_t_on"), "OB_STREAM_FAILED=" + Language.t("capture.the_stream_couldn_t_start"),
+                "OB_STREAM_UNSET=" + Language.t("capture.no_address_to_stream_to_yet", { py: "python3 ~/.config/quickshell/ostrobar/pills/capture/scripts/setup.py" }),
                 "OB_COUNT_IN=" + Captures.countIn];
     }
     function shot(mode) {
-        const folder = home(shotFolder) || (picturesDir ? picturesDir + "/" + L.t("capture.screenshots") : "");
+        const folder = home(shotFolder) || (picturesDir ? picturesDir + "/" + Language.t("capture.screenshots") : "");
         Quickshell.execDetached(words().concat(["sh", script, "shot", mode]).concat(folder ? [folder] : []));
     }
     function record(mode, audio) {
@@ -180,8 +180,8 @@ Singleton {
     signal say(string text, string screen)
     signal toggleRequested()
     function sayHere(text) { say(text, counting ? countScreen : (Hyprland.focusedMonitor?.name ?? "")) }
-    function startsIn(n) { return L.t("capture.recording_starts_in_seconds", { count: n }) }
-    onRecordingChanged: if (recording) sayHere(L.t("capture.recording_started"))
+    function startsIn(n) { return Language.t("capture.recording_starts_in_seconds", { count: n }) }
+    onRecordingChanged: if (recording) sayHere(Language.t("capture.recording_started"))
     FileView {
         path: root.runtime + "/ostrobar-recording-count.json"
         watchChanges: true
@@ -215,7 +215,7 @@ Singleton {
     // to the waiting script (a fifo: given up on after a moment if nobody reads it)
     function answer(word) {
         countTick.stop();
-        if (word !== "go") { if (remaining > 0) sayHere(L.t("capture.count_in_cancelled")); remaining = 0 }
+        if (word !== "go") { if (remaining > 0) sayHere(Language.t("capture.count_in_cancelled")); remaining = 0 }
         Quickshell.execDetached(["sh", "-c", '[ -p "$1" ] && timeout 2 sh -c \'echo "$2" > "$1"\' sh "$1" "$2"', "sh",
                                  runtime + "/ostrobar-recording-go", word]);
     }
@@ -322,6 +322,6 @@ Singleton {
         function stream(): void { root.streamToggle() }        // live / ended
     }
     // what it keeps about you, forgotten with ⚙ → Privacy → Forget everything (elements/Privacy.qml)
-    QtObject { Component.onCompleted: Privacy.keeps("capture", () => L.t("capture.the_last_capture_shown_in_its"), () => { root.forget() }) }
+    QtObject { Component.onCompleted: Privacy.keeps("capture", () => Language.t("capture.the_last_capture_shown_in_its"), () => { root.forget() }) }
 
 }

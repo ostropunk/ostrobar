@@ -8,7 +8,7 @@ import qs.pills.cava
 // (theming/cava). The audio is Cava.qml (one cava for every monitor).
 ButtonPill {
     id: root
-    accessibleName: L.t("cava.audio_bars")      // for screen readers
+    accessibleName: Language.t("cava.audio_bars")      // for screen readers
 
     // ── settings: defaults in CavaConfig.json, your own in config.json ──
     property int bars: 12

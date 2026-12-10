@@ -69,19 +69,19 @@ class Pill:
     def __init__(self):
         self.settings = json.loads(os.environ.get("OSTROBAR_SETTINGS") or "{}")
         self.lang = os.environ.get("OSTROBAR_LANG", "en")
-        import lang                      # (here, not at the top: needs.py, which lang uses, imports this)
-        lang.use(self.lang)
+        import language                      # (here, not at the top: needs.py, which language.py uses, imports this)
+        language.use(self.lang)
         self._handlers = {}
         self._timers = []                # [seconds, function, next time]
         self._events = queue.Queue()
 
-    # the text: elements/scripts/lang.py, the one way for every Python script of the bar (the pill's
+    # the text: elements/scripts/language.py, the one way for every Python script of the bar (the pill's
     # own languages/<code>.json, the bar's words as bar.*)
     def t(self, s, **values):
         """s in the bar's language: a key of the pill's ("disks.card.title"; count=3, name="sda" fill
         {count}, {name}) from its languages/<lang>.json "text"."""
-        import lang
-        return lang.tr(s, **values)
+        import language
+        return language.tr(s, **values)
 
     def show(self, text="", icon="", color="", hidden=False, card=None, name=""):
         """What the bar shows: text and an icon (a Nerd Font glyph, or an icon name of the theme's),
@@ -150,11 +150,11 @@ class Pill:
 
 
 # ── the card's items ──
-# which form a number takes in a language (kept for pills that call it; the rules are lang.py's)
+# which form a number takes in a language (kept for pills that call it; the rules are language.py's)
 def plural_of(lang_code, count):
-    """which form a whole number takes in a language (elements/scripts/lang.py's, as the bar's L.n)"""
-    import lang
-    return lang.plural_of(lang_code, count)
+    """which form a whole number takes in a language (elements/scripts/language.py's, as the bar's Language.pluralOf)"""
+    import language
+    return language.plural_of(lang_code, count)
 
 
 def _spoken(d, spoken):

@@ -6,7 +6,7 @@ import qs.elements
 // editor. Hidden while nothing's wrong. Made by the bar (Config.layoutFor), see ConfigCheckConfig.json.
 CardPill {
     id: root
-    accessibleName: L.t("configCheck.config_problems")      // for screen readers
+    accessibleName: Language.t("configCheck.config_problems")      // for screen readers
 
     shown: Config.problems.length > 0
 
@@ -14,7 +14,7 @@ CardPill {
     function whereOf(p) {
         const home = Config.home + "/";
         const file = p.file.startsWith(home) ? "~/" + p.file.slice(home.length) : p.file;
-        return p.line ? L.t("configCheck.line", { file: file, line: p.line }) : file;
+        return p.line ? Language.t("configCheck.line", { file: file, line: p.line }) : file;
     }
 
     tabInset: Theme.px(10)
@@ -43,15 +43,15 @@ CardPill {
         width: root.peekWidth; height: root.peekHeight
         CardHeading {   // beside the box's tabs, centred on them
             pill: root
-            text: L.t("configCheck.config")
+            text: Language.t("configCheck.config")
         }
-        // the keyboard (elements/CardNav.js): placed by hand: the button in the box's top row, the
+        // the keyboard (elements/CardNavigation.js): placed by hand: the button in the box's top row, the
         // problems, the buttons that put it right
         readonly property string cardLayout: "list"
         CardHeaderRow {
             pill: root
             ActionButton {
-            label: L.t("configCheck.open_your_config")
+            label: Language.t("configCheck.open_your_config")
             accent: true
             onClicked: { root.dismiss(); Config.openConfig() }
             }
@@ -101,11 +101,11 @@ CardPill {
             spacing: Theme.space(2)
             ActionButton {
                 visible: Config.canRestore
-                label: L.t("configCheck.restore_the_last_version_that_worked")
+                label: Language.t("configCheck.restore_the_last_version_that_worked")
                 onClicked: Config.restore()
             }
             ActionButton {
-                label: root.sure ? L.t("configCheck.sure_click_again") : L.t("configCheck.reset_to_defaults")
+                label: root.sure ? Language.t("configCheck.sure_click_again") : Language.t("configCheck.reset_to_defaults")
                 onClicked: {
                     if (!root.sure) { root.sure = true; unsure.restart(); return }
                     root.sure = false; Config.reset();

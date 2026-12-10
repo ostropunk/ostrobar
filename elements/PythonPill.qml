@@ -75,7 +75,7 @@ CardPill {
         command: ["python3", root.script]
         environment: ({
             OSTROBAR_SETTINGS: JSON.stringify(root.settings),
-            OSTROBAR_LANG: L.lang,
+            OSTROBAR_LANG: Language.lang,
             PYTHONPATH: Quickshell.shellPath("elements/scripts"),
             PYTHONDONTWRITEBYTECODE: "1"
         })
@@ -112,7 +112,7 @@ CardPill {
         printErrors: false
         onFileChanged: root.restart()
     }
-    Connections { target: L; function onLangChanged() { root.restart() } }
+    Connections { target: Language; function onLangChanged() { root.restart() } }
 
     // ── in the bar ──
     tab: TabRow {
@@ -143,9 +143,9 @@ CardPill {
         width: root.peekWidth; height: root.peekHeight
         CardHeading {   // beside the box's tabs, centred on them
             pill: root
-            text: root.failed ? L.t("bar.stopped", { type: root.type }) : (root.card?.title ?? root.type)
+            text: root.failed ? Language.t("bar.stopped", { type: root.type }) : (root.card?.title ?? root.type)
         }
-        CardList {   // the items top to bottom (the keyboard: elements/CardNav.js)
+        CardList {   // the items top to bottom (the keyboard: elements/CardNavigation.js)
             id: items
             x: Theme.px(16); y: Theme.px(38)
             width: parent.width - Theme.px(32)
@@ -177,7 +177,7 @@ CardPill {
             readonly property bool navStop: visible && text !== ""
             readonly property bool a11ySpeaks: true
             Accessible.role: Accessible.StaticText
-            Accessible.name: root.spokenOf(d, A11y.clean(text))
+            Accessible.name: root.spokenOf(d, Accessibility.clean(text))
             Accessible.ignored: !visible
             wrapMode: Text.Wrap
             color: root.colorOf(d.color, d.style === "dim" ? Theme.textDim : d.style === "soft" ? Theme.textSoft : Theme.text)
@@ -192,7 +192,7 @@ CardPill {
             readonly property bool navStop: visible
             readonly property bool a11ySpeaks: true
             Accessible.role: Accessible.Heading
-            Accessible.name: root.spokenOf(d, A11y.clean(text))
+            Accessible.name: root.spokenOf(d, Accessibility.clean(text))
             Accessible.ignored: !visible
         }
     }
@@ -206,7 +206,7 @@ CardPill {
             readonly property bool navStop: visible && !d.action
             readonly property bool a11ySpeaks: true
             Accessible.role: d.action ? Accessible.Button : Accessible.StaticText
-            Accessible.name: root.spokenOf(d, [A11y.clean(String(d.label ?? "")), A11y.clean(String(d.value ?? ""))].filter(x => x).join(", "))
+            Accessible.name: root.spokenOf(d, [Accessibility.clean(String(d.label ?? "")), Accessibility.clean(String(d.value ?? ""))].filter(x => x).join(", "))
             Accessible.ignored: !visible
             Rectangle {     // a clickable row: hovered
                 visible: !!row.d.action && rowArea.containsMouse
@@ -260,7 +260,7 @@ CardPill {
             readonly property bool navStop: visible
             readonly property bool a11ySpeaks: true
             Accessible.role: Accessible.ProgressBar
-            Accessible.name: root.spokenOf(d, A11y.label(String(d.label ?? ""), String(d.text ?? Math.round((d.value ?? 0) * 100) + " %")))
+            Accessible.name: root.spokenOf(d, Accessibility.label(String(d.label ?? ""), String(d.text ?? Math.round((d.value ?? 0) * 100) + " %")))
             Accessible.ignored: !visible
             spacing: Theme.space(0.5)
             Item {
@@ -321,7 +321,7 @@ CardPill {
             width: parent ? parent.width : 0; height: Theme.px(22)
             readonly property bool a11ySpeaks: true      // "its label, on / off"
             Accessible.role: Accessible.Button
-            Accessible.name: root.spokenOf(d, A11y.clean(String(d.label ?? "")))
+            Accessible.name: root.spokenOf(d, Accessibility.clean(String(d.label ?? "")))
             Accessible.checkable: true
             Accessible.checked: tog.on
             Accessible.ignored: !visible
@@ -394,7 +394,7 @@ CardPill {
                 width: parent.width
                 from: Number(sl.d.min ?? 0); to: Number(sl.d.max ?? 100); stepSize: Number(sl.d.step ?? 1) || 1
                 value: sl.now
-                accessibleName: root.spokenOf(sl.d, A11y.clean(String(sl.d.label ?? "")))   // what it sets, then its value
+                accessibleName: root.spokenOf(sl.d, Accessibility.clean(String(sl.d.label ?? "")))   // what it sets, then its value
                 accessibleValue: sl.moving === null && sl.d.text !== undefined ? String(sl.d.text) : ""
                 accent: root.colorOf(sl.d.color, Theme.accent)
                 onPressedChanged: if (pressed) root.pinForInput()

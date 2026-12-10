@@ -1,4 +1,4 @@
-// The mail pill's text in Română. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+// The mail pill's text in Română. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
         "the_mail_process_isn_t_running": "procesul de e-mail nu rulează",

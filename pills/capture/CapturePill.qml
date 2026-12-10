@@ -9,12 +9,12 @@ import qs.pills.capture
 // Super+Shift+R recording on/off. The work is Capture.qml and scripts/capture.sh.
 CardPill {
     id: root
-    accessibleName: L.t("capture.screen_capture") + (Capture.shared && !Capture.recording ? ", " + L.t("capture.the_screen_is_being_recorded_or") : "")      // for screen readers
+    accessibleName: Language.t("capture.screen_capture") + (Capture.shared && !Capture.recording ? ", " + Language.t("capture.the_screen_is_being_recorded_or") : "")      // for screen readers
     // what it's doing, said with its name: the count-in, the recording and its time
     accessibleValue: [Capture.counting ? Capture.startsIn(Capture.remaining)
-                      : Capture.recording ? L.t("capture.recording") + ", " + Capture.elapsed : "",
-                      Capture.streaming ? L.t("capture.live") + ", " + Capture.streamElapsed : "",
-                      Capture.replaying ? L.t("capture.replay_buffer_on") : ""].filter(x => x).join(", ")
+                      : Capture.recording ? Language.t("capture.recording") + ", " + Capture.elapsed : "",
+                      Capture.streaming ? Language.t("capture.live") + ", " + Capture.streamElapsed : "",
+                      Capture.replaying ? Language.t("capture.replay_buffer_on") : ""].filter(x => x).join(", ")
     // the count-in and the recording's start, said once: by the pill on the monitor it's on
     Connections {
         target: Capture
@@ -71,7 +71,7 @@ CardPill {
         Glyph {     // live: a word, not colour alone, and how long
             visible: Capture.streaming
             anchors.verticalCenter: parent.verticalCenter
-            text: L.t("capture.live_2") + " " + Capture.streamElapsed
+            text: Language.t("capture.live_2") + " " + Capture.streamElapsed
             color: Theme.error
         }
         Glyph {     // the replay buffer keeps the last seconds
@@ -94,7 +94,7 @@ CardPill {
         signal clicked
         readonly property bool a11ySpeaks: true
         Accessible.role: Accessible.Button
-        Accessible.name: A11y.clean((tile.section ? tile.section + ": " : "") + tile.label)
+        Accessible.name: Accessibility.clean((tile.section ? tile.section + ": " : "") + tile.label)
         Accessible.description: tile.keys
         Accessible.ignored: !visible
         Accessible.onPressAction: tile.clicked()
@@ -131,7 +131,7 @@ CardPill {
         width: root.peekWidth; height: root.peekHeight
         CardHeading {   // beside the box's tabs, centred on them
             pill: root
-            text: L.t("capture.capture")
+            text: Language.t("capture.capture")
         }
         // taller than a small screen: the body scrolls (the wheel; the keyboard keeps its button in view)
         Flickable {
@@ -143,7 +143,7 @@ CardPill {
             interactive: contentHeight > height
             clip: interactive
             boundsBehavior: Flickable.StopAtBounds
-            CardList {   // the sections, ↑/↓; the tiles and chips of a row ←/→ (elements/CardNav.js)
+            CardList {   // the sections, ↑/↓; the tiles and chips of a row ←/→ (elements/CardNavigation.js)
                 id: body
                 width: scroller.width
                 spacing: Theme.space(2)
@@ -151,26 +151,26 @@ CardPill {
                 Text {      // another app has the screen
                     visible: Capture.shared && !Capture.recording
                     width: parent.width; wrapMode: Text.Wrap
-                    text: Theme.icon("record") + "  " + L.t("capture.the_screen_is_being_recorded_or_2")
+                    text: Theme.icon("record") + "  " + Language.t("capture.the_screen_is_being_recorded_or_2")
                     color: Theme.warning
                     font.family: Theme.font; font.pixelSize: Theme.fs("small")
                 }
-                Heading { text: L.t("capture.screenshot"); height: Theme.px(16) }
+                Heading { text: Language.t("capture.screenshot"); height: Theme.px(16) }
                 CardRow {
                     spacing: Theme.space(2)
-                    Tile { section: L.t("capture.screenshot"); icon: Theme.icon("area"); label: L.t("capture.area"); keys: "Print"; onClicked: root.shoot("area") }
-                    Tile { section: L.t("capture.screenshot"); icon: Theme.icon("window"); label: L.t("capture.window"); keys: "Shift+Print"; onClicked: root.shoot("window") }
-                    Tile { section: L.t("capture.screenshot"); icon: Theme.icon("monitor"); label: L.t("capture.screen"); keys: "Ctrl+Print"; onClicked: root.shoot("screen") }
+                    Tile { section: Language.t("capture.screenshot"); icon: Theme.icon("area"); label: Language.t("capture.area"); keys: "Print"; onClicked: root.shoot("area") }
+                    Tile { section: Language.t("capture.screenshot"); icon: Theme.icon("window"); label: Language.t("capture.window"); keys: "Shift+Print"; onClicked: root.shoot("window") }
+                    Tile { section: Language.t("capture.screenshot"); icon: Theme.icon("monitor"); label: Language.t("capture.screen"); keys: "Ctrl+Print"; onClicked: root.shoot("screen") }
                 }
                 Hint { text: "Print · Shift+Print · Ctrl+Print" }
 
                 Item { width: Theme.px(1); height: Theme.px(2) }
-                Heading { text: L.t("capture.recording"); height: Theme.px(16) }
+                Heading { text: Language.t("capture.recording"); height: Theme.px(16) }
                 CardRow {
                     visible: !Capture.recording
                     spacing: Theme.space(2)
-                    Tile { section: L.t("capture.recording"); icon: Theme.icon("area"); label: L.t("capture.area"); keys: Capture.recMode === "area" ? "Super+Shift+R" : ""; onClicked: root.record("area") }
-                    Tile { section: L.t("capture.recording"); icon: Theme.icon("monitor"); label: L.t("capture.screen"); keys: Capture.recMode === "screen" ? "Super+Shift+R" : ""; onClicked: root.record("screen") }
+                    Tile { section: Language.t("capture.recording"); icon: Theme.icon("area"); label: Language.t("capture.area"); keys: Capture.recMode === "area" ? "Super+Shift+R" : ""; onClicked: root.record("area") }
+                    Tile { section: Language.t("capture.recording"); icon: Theme.icon("monitor"); label: Language.t("capture.screen"); keys: Capture.recMode === "screen" ? "Super+Shift+R" : ""; onClicked: root.record("screen") }
                 }
                 Tile {
                     visible: Capture.recording
@@ -178,13 +178,13 @@ CardPill {
                     danger: true
                     icon: Theme.icon("stop")
                     keys: "Super+Shift+R"
-                    label: L.t("capture.stop") + "  ·  " + Capture.elapsed
+                    label: Language.t("capture.stop") + "  ·  " + Capture.elapsed
                     onClicked: Capture.stop()
                 }
                 CardRow {   // the sound for the next recording (kept)
                     visible: !Capture.recording
                     Repeater {
-                        model: [["none", L.t("capture.no_sound")], ["desktop", L.t("capture.desktop_sound")], ["both", L.t("capture.microphone")]]
+                        model: [["none", Language.t("capture.no_sound")], ["desktop", Language.t("capture.desktop_sound")], ["both", Language.t("capture.microphone")]]
                         Chip {
                             required property var modelData
                             height: Theme.px(22)
@@ -196,51 +196,51 @@ CardPill {
                     }
                 }
                 CountInChips { visible: !Capture.recording }     // a count-in before it starts (config "captures")
-                Hint { text: "Super+Shift+R · " + L.t("capture.a_click_on_the_pill_stops") }
+                Hint { text: "Super+Shift+R · " + Language.t("capture.a_click_on_the_pill_stops") }
 
                 Item { width: Theme.px(1); height: Theme.px(2) }
-                Heading { text: L.t("capture.replay"); height: Theme.px(16) }
+                Heading { text: Language.t("capture.replay"); height: Theme.px(16) }
                 CardRow {   // the last seconds kept in memory all the time, saved when something happened
                     spacing: Theme.space(2)
                     Tile {
-                        section: L.t("capture.replay")
+                        section: Language.t("capture.replay")
                         icon: Theme.icon("replay")
-                        label: Capture.replaying ? L.t("capture.turn_off") : L.t("capture.turn_on")
+                        label: Capture.replaying ? Language.t("capture.turn_off") : Language.t("capture.turn_on")
                         keys: "Super+Alt+R"
                         onClicked: Capture.replayToggle()
                     }
                     Tile {
                         visible: Capture.replaying
-                        section: L.t("capture.replay")
+                        section: Language.t("capture.replay")
                         icon: Theme.icon("download")
-                        label: L.t("capture.save_s", { replay_seconds: Capture.replaySeconds })
+                        label: Language.t("capture.save_s", { replay_seconds: Capture.replaySeconds })
                         keys: "Super+Alt+S"
                         onClicked: { root.dismiss(); Capture.replaySave() }
                     }
                 }
-                Hint { width: body.width; wrapMode: Text.Wrap; text: "Super+Alt+R · Super+Alt+S · " + L.t("capture.the_last_seconds_of_the_screen", { replay_seconds: Capture.replaySeconds }) }
+                Hint { width: body.width; wrapMode: Text.Wrap; text: "Super+Alt+R · Super+Alt+S · " + Language.t("capture.the_last_seconds_of_the_screen", { replay_seconds: Capture.replaySeconds }) }
 
                 Item { width: Theme.px(1); height: Theme.px(2) }
-                Heading { text: L.t("capture.live"); height: Theme.px(16) }
+                Heading { text: Language.t("capture.live"); height: Theme.px(16) }
                 Tile {
                     visible: Capture.streamReady || Capture.streaming
                     width: body.width
                     danger: Capture.streaming
-                    section: L.t("capture.live")
+                    section: Language.t("capture.live")
                     icon: Capture.streaming ? Theme.icon("stop") : Theme.icon("record")
-                    label: Capture.streaming ? L.t("capture.end_the_stream") + "  ·  " + Capture.streamElapsed : L.t("capture.go_live")
+                    label: Capture.streaming ? Language.t("capture.end_the_stream") + "  ·  " + Capture.streamElapsed : Language.t("capture.go_live")
                     keys: "Super+Alt+L"
                     onClicked: Capture.streamToggle()
                 }
                 Hint {
                     visible: !Capture.streamReady && !Capture.streaming
                     width: body.width; wrapMode: Text.Wrap
-                    text: L.t("capture.not_set_up_where_to_stream", { py: "python3 ~/.config/quickshell/ostrobar/pills/capture/scripts/setup.py" })
+                    text: Language.t("capture.not_set_up_where_to_stream", { py: "python3 ~/.config/quickshell/ostrobar/pills/capture/scripts/setup.py" })
                 }
-                Hint { visible: Capture.streamReady || Capture.streaming; width: body.width; wrapMode: Text.Wrap; text: "Super+Alt+L · " + L.t("capture.the_screen_and_the_sound_chosen") }
+                Hint { visible: Capture.streamReady || Capture.streaming; width: body.width; wrapMode: Text.Wrap; text: "Super+Alt+L · " + Language.t("capture.the_screen_and_the_sound_chosen") }
 
                 Item { width: Theme.px(1); height: Theme.px(2) }
-                Heading { text: L.t("capture.captures"); height: Theme.px(16) }
+                Heading { text: Language.t("capture.captures"); height: Theme.px(16) }
                 CaptureChoices { width: body.width; chipHeight: Theme.px(22) }
 
                 // the last screenshot: a click opens it
@@ -260,7 +260,7 @@ CardPill {
                     }
                     readonly property bool a11ySpeaks: true
                     Accessible.role: Accessible.Button
-                    Accessible.name: L.t("capture.open_the_last_screenshot")
+                    Accessible.name: Language.t("capture.open_the_last_screenshot")
                     Accessible.ignored: !visible
                     MouseArea {
                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor

@@ -1,4 +1,4 @@
-// English: the source. "text" holds the bar's words by key (L.t("bar.<key>"), tr("bar.<key>")),
+// English: the source. "text" holds the bar's words by key (Language.t("bar.<key>"), tr("bar.<key>")),
 // the ones every other language translates. How to add a language: languages/README.md.
 {
     "name": "English",

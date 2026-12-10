@@ -20,7 +20,7 @@ import os
 from pathlib import Path
 
 from needs import DEFAULT_CONFIG, loads, merge, user_config_path
-from lang import tr
+from language import tr
 
 STATE = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "ostrobar"
 NEW_FILE = """// Your ostrobar settings: only what you change; everything else comes from the bar's defaults

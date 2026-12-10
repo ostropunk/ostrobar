@@ -9,8 +9,8 @@ Rectangle {
     signal clicked
     Accessible.role: Accessible.Button
     Accessible.ignored: !visible      // hidden (or in a hidden card): out of the screen reader's tree
-    readonly property bool a11ySpeaks: true   // A11y.spoken finds it from its inner mouse area
-    Accessible.name: accessibleName || A11y.clean(label)
+    readonly property bool a11ySpeaks: true   // Accessibility.spoken finds it from its inner mouse area
+    Accessible.name: accessibleName || Accessibility.clean(label)
     Accessible.onPressAction: ab.clicked()
     width: abText.implicitWidth + Theme.px(20); height: Theme.px(24); radius: Theme.px(6)
     color: abm.containsMouse ? (accent ? Theme.accent : Theme.bgSelect) : (accent ? Theme.bgSelect : Theme.border)

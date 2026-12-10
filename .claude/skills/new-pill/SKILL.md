@@ -16,11 +16,11 @@ reach its step instead of relying on memory.
    if it needs one, imported as `qs.pills.<name>`.
 3. **Build it from the elements** (`elements/`, [framework.md](../../../docs/reference/framework.md)): Chip,
    IconButton, CardList/CardRow… give keyboard and screen reader for free. Sizes, colours and icons
-   from `Theme`, text through `L.t()` / `L.n()`. A card works as a card and as a panel.
+   from `Theme`, text through `Language.t()` (a plural: a key with `count`). A card works as a card and as a panel.
 4. **What it needs**: packages in `"dependencies"`, settings with defaults in `<Name>Config.json`; a
    setup script if it needs an account or a password (secrets to the keyring only).
 5. **Generated parts and translations**: `python3 devtools/catalog.py`, `python3 devtools/docs.py`,
-   Swedish in `languages/sv.json` (`python3 devtools/lang-check.py`).
+   Swedish in `languages/sv.json` (`python3 devtools/language-check.py`).
 6. **Its README** in the folder: what it does, how to set it up; requirements are generated.
 7. **Check it**: go through [Before you're done](../../../docs/how-to/make-a-pill.md#before-youre-done),
    then `tests/run.sh`; with the bar running in the test VM: `devtools/check-pill.py <name>`,

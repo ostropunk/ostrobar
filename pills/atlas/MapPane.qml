@@ -81,8 +81,8 @@ Item {
     property bool navStop: interactive
     readonly property bool a11ySpeaks: true
     Accessible.role: Accessible.Graphic
-    Accessible.name: L.t("atlas.map_zoom", { zoom: Math.round(mapArea.map?.zoomLevel ?? 0) })
-    Accessible.description: L.t("atlas.arrows_move_it_page_up_and")
+    Accessible.name: Language.t("atlas.map_zoom", { zoom: Math.round(mapArea.map?.zoomLevel ?? 0) })
+    Accessible.description: Language.t("atlas.arrows_move_it_page_up_and")
     function navOwnKey(k) {
         if (!map) return false;
         const m = mapArea.map, dx = width / 4, dy = height / 4;

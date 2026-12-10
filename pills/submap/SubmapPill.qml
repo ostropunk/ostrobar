@@ -4,7 +4,7 @@ import qs.pills.submap
 
 // hyprland/submap: the active submap's name, as a pill for any PillBox; gone when there's none.
 ButtonPill {
-    accessibleName: L.t("submap.keybind_mode")      // for screen readers
+    accessibleName: Language.t("submap.keybind_mode")      // for screen readers
     text: Submap.name
     shown: !away && Submap.name !== ""
     padding: Theme.space(2)

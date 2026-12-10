@@ -13,10 +13,10 @@
 #     on your keyboards: about what /dev/uinput allows where it's open to you.)
 # Without it the pills only show the state.
 set -eu
-# its text in the bar's language (the pill's languages/, through elements/scripts/lang.py: under sudo
+# its text in the bar's language (the pill's languages/, through elements/scripts/language.py: under sudo
 # it reads the language from the config of whoever ran sudo); English when python isn't there
 here=$(dirname "$(readlink -f "$0")")
-say() { python3 -I "$here/../../elements/scripts/lang.py" say "lockKey.install.$1" 2>/dev/null || printf '%s\n' "$2"; }
+say() { python3 -I "$here/../../elements/scripts/language.py" say "lockKey.install.$1" 2>/dev/null || printf '%s\n' "$2"; }
 [ "$(id -u)" = 0 ] || { say need_sudo "run it with sudo" >&2; exit 1; }
 group=ostrobar-keys
 rule=/etc/udev/rules.d/70-ostrobar-keys.rules

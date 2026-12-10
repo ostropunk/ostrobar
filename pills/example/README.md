@@ -35,7 +35,7 @@ and hot-reloads, folders that something imports). More: docs/how-to/make-a-pill.
   `languages/`), never another pill's files, state or backend; other pills only through hooks,
   and it works without them.
 - **Use the shared parts** in `elements/` (`ButtonPill`, `CardPill`, `IconButton`, `Chip`,
-  `Heading`, `Theme`, `L`, `Location`…) with `import qs.elements`, rather than writing your own.
+  `Heading`, `Theme`, `Language`, `Location`…) with `import qs.elements`, rather than writing your own.
   A CardPill knows `here` (on the focused monitor) for its IPC handlers.
 - **A backend singleton** (`Foo.qml` with `pragma Singleton`) is used through its folder's module,
   also from inside the folder: `import qs.pills.<name>`. Without that import, a file in the same

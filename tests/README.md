@@ -81,18 +81,18 @@ the red overlay to see whether anything else did. Hands off the mouse while `sho
 | `updatesfail_test.sh` | (where the bar runs, the updates pill on it) a failed check with nothing pending shows the pill; one that went well hides it |
 | `depfetch_test.sh` | (where the bar runs with ydotoold, departures with a stop on it) with a fresh board and no reminder, a minute passes without a fetch, and opening the card fetches nothing |
 | `depbell_test.sh` | (where the bar runs, departures on it) a reminder by the keyboard: Enter on 🔔 lands on its choice, Enter there sets it and lands back on 🔔, Enter takes it away |
-| `langstart_test.sh` | (where the bar runs: the VM) a pill's words are there as the bar starts: after a restart, the log names no key the bar couldn't find (`elements/L.qml` reads the pills' language files when it's made) |
+| `languagestart_test.sh` | (where the bar runs: the VM) a pill's words are there as the bar starts: after a restart, the log names no key the bar couldn't find (`elements/Language.qml` reads the pills' language files when it's made) |
 | `still_test.sh` | (where the bar runs, hands off the mouse) nothing in the bar moves while a card is open: hovers every card pill and checks, during the opening animation too, that every pill (its own tabs included) stays put (± 1 px) and that the card opens under its own pill (`ipc call bar pills` gives an open card's `open: {x, width}`). Shows best on a wide screen, where a card would have room to push its row aside |
 | `hotreload_test.sh [pill …]` / `--update <old-dir>` | (where the bar runs: the VM) every pill survives a hot reload, the way an update reaches a running bar: a comment added to each pill's QML files in place, then no load error and the pill still on the bar; the files put back. `--update`: the bar started on an older version of its folder (`git archive <rev> \| tar -x -C <old-dir>`, copied to the VM), then the new files written in place, as a merge does: every pill must still be there. Only `--update` catches a component that's new in the update (the map's `MapPane`, as an inline component, was fine after a restart and gone after a merge). It stops (exit 2) when the bar's IPC sticks at "Not ready to accept queries yet": the bar's state, not the code |
 | `glide.py [--click] X Y [X Y …]` | moves the real pointer there in small steps (a temporary uinput mouse); `--click` then left-clicks at the last point; `--drag` presses at the first point and releases at the last |
 | `burst.sh <dir> "x,y wxh" <ms> <command…>` | screenshots of one region as fast as grim goes (~22 ms a frame) while the command runs, then `<dir>/sheet.png` with every frame labelled by its time since the command: for timing animations (`… ipc call music toggle`) |
 | `presskey.py <code> [times]` | presses a key on a temporary uinput keyboard (`58` = Caps Lock) |
-| `a11y_tree.py [app]` | what a screen reader gets: the bar's accessibility tree, each element's role and name (start the bar with `QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1` when no screen reader runs). A `text:` or `push button:` with nothing after it has no name yet |
+| `accessibility_tree.py [app]` | what a screen reader gets: the bar's accessibility tree, each element's role and name (start the bar with `QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1` when no screen reader runs). A `text:` or `push button:` with nothing after it has no name yet |
 | `orca_heard.py -- <command>` | what Orca really says while the command runs (e.g. `ipc call bar navKey …` steps): Orca restarted with its debug output into a pipe, only what it says about the bar kept (never other apps or typed keys: its debug output has passwords), then restarted plain. Don't type while it runs |
-| `langkeys_test.py` | text by key (`L.t("mail.card.title")`, `tr(…)`): a pill asks only for its own keys and the bar's; the QML and Python engines find the same text (the language's file, the pill's `en.json`, else the key), fill `{name}`, pick plural forms by `count` |
-| `lang_test.py` | Python and shell text (`elements/scripts/lang.py`, install.sh's `T`): a key in the language, else English, else the key; a text that's no key as it is; English on the text console for a language it can't show; `pill.t` and the updates and mail scripts go through it; no pill writes its own words out in its code; no script reads the language files itself |
-| `plural_test.py` | the plural rules: the bar's (`L.qml`) and the Python pills' (`ostrobar.py`) agree for every language, and a plural key gives the right form through `pill.t` |
-| `node cardnav_test.js` | the keyboard's way through the card layout elements (`elements/CardNav.js`) on made-up cards: reading order, a list's rows, a row's cells, panes, a grid, a scrolling list, landing, "3 of 8" |
+| `languagekeys_test.py` | text by key (`Language.t("mail.card.title")`, `tr(…)`): a pill asks only for its own keys and the bar's; the QML and Python engines find the same text (the language's file, the pill's `en.json`, else the key), fill `{name}`, pick plural forms by `count` |
+| `language_test.py` | Python and shell text (`elements/scripts/language.py`, install.sh's `T`): a key in the language, else English, else the key; a text that's no key as it is; English on the text console for a language it can't show; `pill.t` and the updates and mail scripts go through it; no pill writes its own words out in its code; no script reads the language files itself |
+| `plural_test.py` | the plural rules: the bar's (`Language.qml`) and the Python pills' (`ostrobar.py`) agree for every language, and a plural key gives the right form through `pill.t` |
+| `node cardnav_test.js` | the keyboard's way through the card layout elements (`elements/CardNavigation.js`) on made-up cards: reading order, a list's rows, a row's cells, panes, a grid, a scrolling list, landing, "3 of 8" |
 | `node clipsecret_test.js` | which clipboard entries the launcher hides as password-like (29 cases) |
 | `qmljs_test.py` | no JavaScript the bar's QML engine lacks (`String.matchAll`: it runs in node's tests and throws in the bar), no function named like a property's change signal (the file wouldn't load), and no bar `Location` where an unqualified `import QtPositioning` hides it |
 | `fstring_test.py` | no f-string with its own quote inside its `{ }` (`f"{tr("x.y")}"`): Python reads it only from 3.12 on |
@@ -110,7 +110,7 @@ the red overlay to see whether anything else did. Hands off the mouse while `sho
 | `ipc …` | `qs -p … ipc call …` |
 | `loads`, `wait_reload <n>` | count the reloads so far; wait for the next one after a change |
 | `log_lines`, `warnings_since <n>` | the log's warnings since a point (the always-present noise filtered out) |
-| `restart [VAR=value …]` | stop Quickshell and start it again, with these set too (`QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1` for `a11y_tree.py`) (SIGKILL: `qs kill` can crash it, and its crash handler then restarts it as the default config, a second bar) |
+| `restart [VAR=value …]` | stop Quickshell and start it again, with these set too (`QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1` for `accessibility_tree.py`) (SIGKILL: `qs kill` can crash it, and its crash handler then restarts it as the default config, a second bar) |
 | `warp X Y`, `glide …`, `rest`, `pointer` | move the pointer, rest it in the middle of the main screen, where it is |
 | `main_screen`, `screen_geom <name>` | the monitor at 0,0; a monitor's `x y w h` |
 | `bar_edge <screen>` | where that monitor's bar is: `top` or `bottom` (`hover` and `shots.sh` follow it) |
@@ -125,7 +125,7 @@ depend on where a pill happens to sit.
   it, not about moves inside it. Hover between pills needs `glide.py`; `hover` does that.
 - **`sed -i` stops the reload.** It replaces the file, and the reload watcher loses it. Write
   files in place (an editor, `cp` over it, Python). `touch` another QML file to recover.
-- **A `.js` library** (`elements/CardNav.js`, `.pragma library`) is kept across reloads: a change
+- **A `.js` library** (`elements/CardNavigation.js`, `.pragma library`) is kept across reloads: a change
   to it needs `restart`, a reload keeps running the old copy.
 - **Renaming a singleton's properties** (`Theme.qml`, `Config.qml`, a backend) needs `restart`:
   a hot reload can leave parts of the bar on the old copy ("Unable to assign [undefined]").

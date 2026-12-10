@@ -91,7 +91,7 @@ Privacy: the bar's password field (the login screen's) is in password mode, so O
 log what you type there; hidden cards are out of the tree, so other programs can't read them either.
 Without a screen reader running, Qt doesn't offer the tree at all.
 
-What's known: the tree has been checked with `tests/a11y_tree.py` (what Orca gets): the pills, plus what's in the open card;
+What's known: the tree has been checked with `tests/accessibility_tree.py` (what Orca gets): the pills, plus what's in the open card;
 what's hidden is left out. With the keyboard (Super+B) Orca says each pill and element, checked in every card with
 `tests/orca_heard.py` (what Orca said, from its own log), and listened to with Orca on Hyprland.
 

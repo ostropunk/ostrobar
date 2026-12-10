@@ -67,7 +67,7 @@ Repeater {
                                       : modelData.active ? Theme.icon("workspaceShown")
                                       : Theme.icon("workspace." + shortName, Theme.icon("workspace"))   // a named one's own
         readonly property var windows: root.windowsOn(modelData)
-        accessibleName: L.t("workspaces.workspace", { short_name: shortName }) + (modelData.urgent ? ", " + L.t("workspaces.needs_attention") : modelData.active ? ", " + L.t("workspaces.shown") : "")
+        accessibleName: Language.t("workspaces.workspace", { short_name: shortName }) + (modelData.urgent ? ", " + Language.t("workspaces.needs_attention") : modelData.active ? ", " + Language.t("workspaces.shown") : "")
         tabInset: Theme.space(1)
         tabColor: modelData.urgent ? Theme.urgent : modelData.focused ? Theme.focused : "transparent"
         // (one on a screen is in view already; an empty one has nothing to show)
@@ -166,7 +166,7 @@ Repeater {
         }
         peekView: Component { Item {
             width: ws.peekWidth; height: ws.peekHeight
-            CardHeading { pill: ws; text: L.t("workspaces.workspace", { short_name: ws.shortName }) }   // beside the box's tabs
+            CardHeading { pill: ws; text: Language.t("workspaces.workspace", { short_name: ws.shortName }) }   // beside the box's tabs
             // more windows than a small screen holds: the rows scroll (the wheel; the keyboard keeps its row in view)
             Flickable {
                 id: scroller
@@ -177,7 +177,7 @@ Repeater {
                 interactive: contentHeight > height
                 clip: interactive
                 boundsBehavior: Flickable.StopAtBounds
-                CardList {   // its windows, ↑/↓ (elements/CardNav.js)
+                CardList {   // its windows, ↑/↓ (elements/CardNavigation.js)
                     id: rows
                     width: scroller.width
                     spacing: 0
@@ -189,7 +189,7 @@ Repeater {
         fullView: root.thumbnails ? thumbView : null
         Component { id: thumbView; Item {
             width: ws.fullWidth; height: ws.fullHeight
-            CardHeading { pill: ws; text: L.t("workspaces.workspace", { short_name: ws.shortName }) }
+            CardHeading { pill: ws; text: Language.t("workspaces.workspace", { short_name: ws.shortName }) }
             // taller than a small screen: the tiles and rows scroll (the wheel; the keyboard keeps its stop in view)
             Flickable {
                 id: scroller
@@ -200,7 +200,7 @@ Repeater {
                 interactive: contentHeight > height
                 clip: interactive
                 boundsBehavior: Flickable.StopAtBounds
-                CardList {   // the tiles (arrows), then the rows (↑/↓) (elements/CardNav.js)
+                CardList {   // the tiles (arrows), then the rows (↑/↓) (elements/CardNavigation.js)
                     id: tiles
                     width: scroller.width
                     spacing: 0

@@ -24,7 +24,7 @@ restart() {
     done
     sleep 1
     # through Hyprland, so it has Hyprland's environment (QT_QPA_PLATFORMTHEME …), as at login
-    # restart VAR=value …: with these set too (QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1 for a11y_tree.py)
+    # restart VAR=value …: with these set too (QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1 for accessibility_tree.py)
     hyprctl eval "hl.exec_cmd(\"${*:+env $* }qs -p $SHELL_DIR\")" >/dev/null; sleep 4
 }
 

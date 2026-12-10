@@ -12,8 +12,8 @@ CardRow {
         Chip {
             required property int modelData
             height: root.chipHeight
-            text: modelData ? L.t("bar.s", { model_data: modelData }) : L.t("bar.no_count_in")
-            accessibleName: modelData ? L.t("bar.s_count_in", { model_data: modelData }) : ""
+            text: modelData ? Language.t("bar.s", { model_data: modelData }) : Language.t("bar.no_count_in")
+            accessibleName: modelData ? Language.t("bar.s_count_in", { model_data: modelData }) : ""
             selected: Captures.countIn === modelData
             accent: Theme.accent
             onClicked: Captures.setCountIn(modelData)

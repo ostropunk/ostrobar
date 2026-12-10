@@ -1,4 +1,4 @@
-// The network pill's text in Français. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+// The network pill's text in Français. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
         "name": "Réseau",

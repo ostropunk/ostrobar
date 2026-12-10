@@ -4,6 +4,10 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Names spelled out**: `L` is `Language` (`Language.t("<pill>.<key>")`), `A11y` is
+  `Accessibility`, `Osd` is `OnScreenIndicator`, `CardNav.js` is `CardNavigation.js`; the Python
+  side `elements/scripts/language.py` (`from language import tr`) and `devtools/language-check.py`.
+  A pill of your own that uses `L.t` needs `Language.t` now. The bar restarts with this update.
 - **No binding loop in the log at start** (`Config.runningOn`, since the language work): the line
   the ⚠ card shows about your config is now worked out where it's shown.
 - **Deleting the last rule keeps it deleted**: with a config from before the rename (its

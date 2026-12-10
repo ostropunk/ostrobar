@@ -2,17 +2,17 @@
 """Check the translations against the code: the bar's (languages/<code>.json "text", keys bar.*)
 and each pill's (pills/<name>/languages/<code>.json "text", keys <name>.*).
 
-    devtools/lang-check.py [code …] [--confirm]     every language, or only these (e.g. sv)
+    devtools/language-check.py [code …] [--confirm]     every language, or only these (e.g. sv)
 
 It reports, as faults:
-  a call with no key   L.t / tr / self.t / pill.t / T given a text of its own: it would stay English
+  a call with no key   Language.t / tr / self.t / pill.t / T given a text of its own: it would stay English
   lacks                a key the code asks for that en.json (the source) doesn't have
   missing              a key a language doesn't translate yet (or "": shown in English)
   needs a look         a translation made from an English that has changed since ("from": its hash);
                        after a look, --confirm writes the new hashes
   not in en.json       a translation of a key that's gone
 and, not as a fault, what en.json has that no code asks for (unused).
-A key put together in the code (L.t("weather.symbol." + n)) counts every key with that start.
+A key put together in the code (Language.t("weather.symbol." + n)) counts every key with that start.
 Exit status 1 on a fault (for a check before a commit).
 """
 import json
@@ -30,10 +30,10 @@ STRING = r'"((?:[^"\\\n]|\\.)*)"'
 CALLS = [re.compile(r"\bL\.t\(\s*" + STRING),                          # QML
          re.compile(r"\b(?:self|mail|pill)\.t\(\s*" + STRING),          # Python (pill.t: a Python pill), double quotes
          re.compile(r"\b(?:self|mail|pill)\.t\(\s*'((?:[^'\\\n]|\\.)*)'"),  # Python, single quotes
-         re.compile(r"\btr\(\s*" + STRING),                            # the install helper, the setups (elements/scripts/lang.py)
+         re.compile(r"\btr\(\s*" + STRING),                            # the install helper, the setups (elements/scripts/language.py)
          re.compile(r"\btr\(\s*'((?:[^'\\\n]|\\.)*)'"),
          re.compile(r"(?:^|[\s(])T\s+" + STRING, re.M)]                # install.sh's T function
-# the plural forms each language's rule uses (elements/L.qml pluralOf); a plural entry needs all of them
+# the plural forms each language's rule uses (elements/Language.qml pluralOf); a plural entry needs all of them
 FORMS = {"ja": {"other"}, "pl": {"one", "few", "many"}, "ro": {"one", "few", "other"}}
 
 
@@ -73,10 +73,10 @@ def main():
 KEY = r"([a-z][A-Za-z0-9]*\.[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)"
 KEY_CALLS = [re.compile(r"\bL\.t\(\s*[\"']" + KEY + r"[\"']"),                     # QML
              re.compile(r"\b(?:tr|self\.t|pill\.t|t)\(\s*[\"']" + KEY + r"[\"']")]    # Python
-# a key put together in the code (L.t("weather.condition." + code), L.t(`weather.condition.${code}`)):
+# a key put together in the code (Language.t("weather.condition." + code), Language.t(`weather.condition.${code}`)):
 # every key with that start counts as used
-KEY_STARTS = [re.compile(r"\b(?:L\.t|tr|self\.t|pill\.t)\(\s*[\"']([a-z][A-Za-z0-9]*\.[A-Za-z0-9_.]*\.)[\"']\s*\+"),
-              re.compile(r"\b(?:L\.t|tr|self\.t|pill\.t)\(\s*`([a-z][A-Za-z0-9]*\.[A-Za-z0-9_.]*\.)\$\{"),
+KEY_STARTS = [re.compile(r"\b(?:Language\.t|tr|self\.t|pill\.t)\(\s*[\"']([a-z][A-Za-z0-9]*\.[A-Za-z0-9_.]*\.)[\"']\s*\+"),
+              re.compile(r"\b(?:Language\.t|tr|self\.t|pill\.t)\(\s*`([a-z][A-Za-z0-9]*\.[A-Za-z0-9_.]*\.)\$\{"),
               re.compile(r"\"([a-z][A-Za-z0-9]*\.[A-Za-z0-9_.]*\.)\$")]        # a shell script's "lockKey.install.$1"
 KEY_STARTS.append(re.compile(r"""["']([a-z][A-Za-z0-9]*\.[A-Za-z0-9_.]*\.)["']\s*\+"""))     # held: "bar.kind." + want
 KEY_NAMED = re.compile(r"""["']([a-z][A-Za-z0-9]*\.[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)["']""")      # a key held, asked for later
@@ -106,9 +106,9 @@ def key_uses():
     """every key the code asks for, the starts of the keys it puts together, and the keys it only
     names (a quoted "pill.key" held for later: a ternary, a property, a table), by pill ("bar" too)"""
     used, starts, named = {}, {}, {}
-    engines = {os.path.join(ROOT, p) for p in ("elements/L.qml", "elements/scripts/lang.py", "devtools/lang-check.py")}
+    engines = {os.path.join(ROOT, p) for p in ("elements/Language.qml", "elements/scripts/language.py", "devtools/language-check.py")}
     for path in code_files():
-        if path in engines:                 # (their L.t(…) / tr(…) are examples)
+        if path in engines:                 # (their Language.t(…) / tr(…) are examples)
             continue
         src = open(path, encoding="utf-8").read()
         for rx in KEY_CALLS:
@@ -129,7 +129,7 @@ def key_uses():
 
 def config_texts(pill):
     """a pill's words in its <Name>Config.json, as config.* keys: "about" (its comment's first sentence,
-    the installer's line), "gives" (its service), "extra.<name>" (its extras). L.pillConfig reads them."""
+    the installer's line), "gives" (its service), "extra.<name>" (its extras). Language.pillConfig reads them."""
     sys.path.insert(0, os.path.join(ROOT, "commands"))
     import install
     out = {}

@@ -7,7 +7,7 @@ import qs.elements
 // workspace `workspace` (closing whatever the box has open), or, while nothing's on it, start
 // `command` straight onto it; highlighted while that workspace is shown here.
 ButtonPill {
-    accessibleName: L.t("musicClient.music_player")      // for screen readers
+    accessibleName: Language.t("musicClient.music_player")      // for screen readers
     // ── settings: defaults in MusicClientConfig.json, your own in config.json ──
     property string workspace: "music"
     property string command: "kitty --title rmpc rmpc"

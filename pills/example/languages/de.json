@@ -1,4 +1,4 @@
-// The example pill's text in Deutsch. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+// The example pill's text in Deutsch. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
         "example": "Beispiel",

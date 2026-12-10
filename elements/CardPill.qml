@@ -124,7 +124,7 @@ Item {
     // to the window under the pointer (Hyprland's follow_mouse), which closes the card: opened by a
     // keybind with the pointer over a window, it keeps the keyboard until the pointer comes onto it
     // (Esc and the keybind close it meanwhile; a click outside counts once the pointer has been on it)
-    function endReclaim() { if (!(A11y.inputMethod && pinned && !pop.hovered)) reclaimingKeyboard = false }
+    function endReclaim() { if (!(Accessibility.inputMethod && pinned && !pop.hovered)) reclaimingKeyboard = false }
     Connections {
         target: pop
         function onHoveredChanged() { if (pop.hovered && pill.reclaimingKeyboard && !reclaimTimer.running) pill.reclaimingKeyboard = false }
@@ -141,8 +141,8 @@ Item {
     // A click elsewhere then shows as the bar losing the keyboard: a pinned card closes on that
     readonly property bool barActive: pill.Window.active
     // … and the grab is what gave the bar the keyboard when it opened from a keybind: take it instead
-    onPinnedChanged: if (A11y.inputMethod && pinned) claimKeyboard()
-    onBarActiveChanged: if (A11y.inputMethod && !barActive && pinned) lostKeyboard.restart()
+    onPinnedChanged: if (Accessibility.inputMethod && pinned) claimKeyboard()
+    onBarActiveChanged: if (Accessibility.inputMethod && !barActive && pinned) lostKeyboard.restart()
     Timer {   // (a moment: the keyboard going exclusive and back flickers)
         id: lostKeyboard; interval: 200
         onTriggered: if (!pill.barActive && pill.pinned && !pill.grabPaused && !pill.reclaimingKeyboard) pill.close()
@@ -187,9 +187,9 @@ Item {
     property string accessibleSummary: ""
     Accessible.role: Accessible.Button
     Accessible.ignored: !visible      // hidden (or in a hidden card): out of the screen reader's tree
-    readonly property bool a11ySpeaks: true   // A11y.spoken finds it from its inner mouse area
-    Accessible.name: A11y.label(accessibleName || objectName, accessibleValue || A11y.textOf(tabSlot))
-    Accessible.description: L.t("bar.opens_a_card")
+    readonly property bool a11ySpeaks: true   // Accessibility.spoken finds it from its inner mouse area
+    Accessible.name: Accessibility.label(accessibleName || objectName, accessibleValue || Accessibility.textOf(tabSlot))
+    Accessible.description: Language.t("bar.opens_a_card")
     Accessible.onPressAction: togglePin()
     signal clicked(var mouse)
     signal cardClicked(var mouse)           // on the open card's background (left pins/unpins unless accepted)
@@ -230,7 +230,7 @@ Item {
         onGrabCleared: pill.grabCleared()
         // (and while the bar is driven by the keyboard: its own grab stands for all, Bar.qml)
         grabPaused: pill.grabPaused || pill.reclaimingKeyboard || (pill.window?.navActive ?? false)
-        grabHeld: A11y.inputMethod
+        grabHeld: Accessibility.inputMethod
     }
     // hovered: the tab, or (while open) whatever it opened
     readonly property bool pointerIn: tabHovered

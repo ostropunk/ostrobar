@@ -1,20 +1,20 @@
 """Text in the bar's language for every Python script of the bar: the install helper, the setups,
 the pills' scripts and Python pills (ostrobar.py's Pill.t hands over to this). The same files and
-keys as the bar's L.t: "<pill>.<key>" from pills/<pill>/languages/<code>.json "text", "bar.<key>"
+keys as the bar's Language.t: "<pill>.<key>" from pills/<pill>/languages/<code>.json "text", "bar.<key>"
 from the bar's languages/<code>.json; what a language lacks (missing or "") in English, from en.json.
 
-    from lang import tr
+    from language import tr
     print(tr("bar.nothing_missing"))             # "Inget saknas." with "language": "sv"
     tr("bar.stop_now", name="dunst")             # {name} filled in
     tr("disks.count", count=3)                   # a plural entry: the form the language uses for 3
 
-A script behind a pill rather hands data to the pill and lets it say it (L.t); this is for text a
+A script behind a pill rather hands data to the pill and lets it say it (Language.t); this is for text a
 script shows itself (a terminal, a notification it sends, a setup's questions).
 
 Which language: OSTROBAR_LANG if it's set (the bar passes its own to what it starts), else your
 config's "language", else the system's (LANG=sv_SE.UTF-8 → sv, when languages/ has it), else English.
 use(code) switches, e.g. once the installer's language question is answered.
-devtools/lang-check.py finds every call of tr and lists what a language lacks.
+devtools/language-check.py finds every call of tr and lists what a language lacks.
 """
 import os
 import re
@@ -59,7 +59,7 @@ def sudo_user_config():
 
 def pill_config_text(pill, part, english):
     """a pill's words from its <Name>Config.json (part: "about", "gives", "extra.weather.now") in the
-    bar's language: its languages/<code>.json "config.<part>", else the English given (as L.pillConfig)"""
+    bar's language: its languages/<code>.json "config.<part>", else the English given (as Language.pillConfig)"""
     t = texts(pill, current()).get("config." + part)
     return t if isinstance(t, str) and t else english
 
@@ -129,7 +129,7 @@ def texts(ns, code):
 
 
 def by_key(s, vars):
-    """a text by its key ("mail.notification.reply_placeholder"), as the bar's L.t: the language's
+    """a text by its key ("mail.notification.reply_placeholder"), as the bar's Language.t: the language's
     file, then the pill's en.json, else the key (and a warning on stderr, once)"""
     ns, key = KEY.match(s).groups()
     code = current()
@@ -171,7 +171,7 @@ def tr(s, **vars):
 
 def plural_of(lang, count):
     """which form a whole number takes in a language (CLDR's rules): the same as the bar's
-    elements/L.qml pluralOf (tests/plural_test.py keeps the two the same)"""
+    elements/Language.qml pluralOf (tests/plural_test.py keeps the two the same)"""
     i, lang = int(abs(count)), (lang or "en").split("_")[0].split("-")[0]
     if lang == "ja":
         return "other"
@@ -214,7 +214,7 @@ def ask(question, default=True):
 
 
 if __name__ == "__main__":
-    # for a shell script: python3 -I elements/scripts/lang.py say KEY [name=value …]
+    # for a shell script: python3 -I elements/scripts/language.py say KEY [name=value …]
     # prints the text (as tr: the language's file, the pill's en.json, else the key)
     if len(sys.argv) >= 3 and sys.argv[1] == "say":
         def value(v):
@@ -227,5 +227,5 @@ if __name__ == "__main__":
                     return v
         print(tr(sys.argv[2], **{k: value(v) for k, v in (a.split("=", 1) for a in sys.argv[3:] if "=" in a)}))
     else:
-        print("lang.py say KEY [name=value …]", file=sys.stderr)
+        print("language.py say KEY [name=value …]", file=sys.stderr)
         sys.exit(2)

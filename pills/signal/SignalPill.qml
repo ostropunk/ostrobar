@@ -8,7 +8,7 @@ import qs.elements
 // with the unread count from Signal's window title.
 ButtonPill {
     id: root
-    accessibleName: L.t("signal.signal")      // for screen readers
+    accessibleName: Language.t("signal.signal")      // for screen readers
     readonly property var signalWin: Hyprland.toplevels.values.find(t => (t.wayland?.appId ?? t.lastIpcObject?.class ?? "") === "signal") ?? null
     readonly property int unread: parseInt(((signalWin?.title ?? "").match(/\((\d+)\)/) ?? [])[1] ?? "0")
     // (not "shown": that's the framework's "in the box at all")
@@ -22,7 +22,7 @@ ButtonPill {
     // is on a bar (an extra: config "extras": { "signal.notices": true }). Signal Desktop's: desktop entry
     // or app name "signal"; and the phone's Signal through KDE Connect (its title "Signal", the sender in
     // the text): the same messages reach Signal Desktop, a linked device, and its count
-    Component.onCompleted: Share.accept("signal.notices", { types: [], label: () => L.t("signal.signal"), icon: "signal", view: true,
+    Component.onCompleted: Share.accept("signal.notices", { types: [], label: () => Language.t("signal.signal"), icon: "signal", view: true,
                                                             claims: note => /^signal(-desktop)?$/i.test(note.entry) || /^signal$/i.test(note.app)
                                                                             || (/kdeconnect/i.test(note.entry) && /^signal$/i.test(note.summary)) })
     onClicked: {

@@ -19,7 +19,7 @@ import qs.pills.launcher
 // Keys: ↑↓ (and ←→ in the grids) move · Enter take · Tab / Shift+Tab switch tab · Esc close
 CardPill {
     id: root
-    accessibleName: L.t("launcher.launcher")      // for screen readers
+    accessibleName: Language.t("launcher.launcher")      // for screen readers
 
     // ───────── state: hover = the small field, click / typing = the full view (CardPill) ─────────
     peekStyle: "panel"; fullStyle: "panel"     // one view: the field, growing into the full launcher
@@ -47,7 +47,7 @@ CardPill {
 
     property string category: "apps"    // apps · emoji · symbols · kaomoji · clipboard
     readonly property var categories: ["apps", "emoji", "symbols", "kaomoji", "clipboard"]
-    function categoryLabel(c) { return L.t("launcher.category." + c) }     // launcher.category.apps …
+    function categoryLabel(c) { return Language.t("launcher.category." + c) }     // launcher.category.apps …
     readonly property bool symbolTab: category === "emoji" || category === "symbols" || category === "kaomoji"
     property int sel: 0
     // in a grid tab (emoji, symbols): the keys are in the grid (↓ from the text) or in the text, where
@@ -203,7 +203,7 @@ CardPill {
         height: parent ? parent.height : 0
         // everything below the field fades out in the small (hover) view
         property real more: root.searchOnly ? 0 : 1
-        // the keyboard (elements/CardNav.js), pinned: the field, the tabs, the results
+        // the keyboard (elements/CardNavigation.js), pinned: the field, the tabs, the results
         readonly property string cardLayout: "list"
         Behavior on more { enabled: pane.visible; NumberAnimation { duration: Theme.ms(root.searchOnly ? 80 : 200) } }
         MouseArea { anchors.fill: parent; onClicked: input.forceActiveFocus() }
@@ -231,7 +231,7 @@ CardPill {
                 Component.onCompleted: text = root.query
                 onTextChanged: if (text !== root.query) root.query = text
                 Connections { target: root; function onQueryChanged() { if (input.text !== root.query) input.text = root.query } }
-                Accessible.name: root.category === "apps" ? L.t("launcher.apps_maths_or_a_website") : L.t("launcher.search", { category: root.categoryLabel(root.category).toLowerCase() })
+                Accessible.name: root.category === "apps" ? Language.t("launcher.apps_maths_or_a_website") : Language.t("launcher.search", { category: root.categoryLabel(root.category).toLowerCase() })
                 Accessible.ignored: !visible
                 x: Theme.px(38)
                 width: parent.width - x - Theme.px(12)
@@ -269,8 +269,8 @@ CardPill {
             Text {
                 x: input.x; anchors.verticalCenter: parent.verticalCenter
                 visible: input.text === "" && !input.preeditText   // (and nothing being composed: an input method)
-                text: root.category === "apps" ? L.t("launcher.apps_maths_or_a_website")
-                    : root.category === "kaomoji" ? L.t("launcher.search_kaomoji") : L.t("launcher.search", { category: root.categoryLabel(root.category).toLowerCase() })
+                text: root.category === "apps" ? Language.t("launcher.apps_maths_or_a_website")
+                    : root.category === "kaomoji" ? Language.t("launcher.search_kaomoji") : Language.t("launcher.search", { category: root.categoryLabel(root.category).toLowerCase() })
                 color: Theme.textFaint
                 font.family: Theme.font; font.pixelSize: Theme.fs("medium")
             }
@@ -296,7 +296,7 @@ CardPill {
             opacity: pane.more; visible: opacity > 0
             anchors.right: parent.right; anchors.rightMargin: Theme.space(4)
             anchors.verticalCenter: tabRow.verticalCenter
-            text: root.symbolTab && !Launcher.symbolsLoaded || root.category === "clipboard" && !Launcher.clipsLoaded ? L.t("launcher.loading") : L.t("launcher.hits", { count: root.count })
+            text: root.symbolTab && !Launcher.symbolsLoaded || root.category === "clipboard" && !Launcher.clipsLoaded ? Language.t("launcher.loading") : Language.t("launcher.hits", { count: root.count })
             color: Theme.textFaint
             font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
         }
@@ -313,7 +313,7 @@ CardPill {
             Text {
                 visible: root.count === 0
                 anchors.centerIn: parent
-                text: root.category !== "apps" && !Launcher.symbolsLoaded ? L.t("launcher.loading") : L.t("launcher.no_matches")
+                text: root.category !== "apps" && !Launcher.symbolsLoaded ? Language.t("launcher.loading") : Language.t("launcher.no_matches")
                 color: Theme.textFaint
                 font.family: Theme.font; font.pixelSize: Theme.fs("body")
             }
@@ -362,8 +362,8 @@ CardPill {
                         x: Theme.px(48); y: row.modelData.kind === "calc" ? Theme.px(4) : Theme.px(6)
                         width: parent.width - x - Theme.px(12); elide: Text.ElideRight
                         text: row.modelData.kind === "calc" ? "= " + root.answer
-                            : row.modelData.kind === "url" ? L.t("launcher.open_in_the_browser")
-                            : row.modelData.kind === "web" ? L.t("launcher.search_the_web")
+                            : row.modelData.kind === "url" ? Language.t("launcher.open_in_the_browser")
+                            : row.modelData.kind === "web" ? Language.t("launcher.search_the_web")
                             : row.e?.name ?? ""
                         color: row.modelData.kind === "calc" ? Theme.aqua : Theme.text
                         opacity: row.modelData.kind === "calc" && root.calcStale ? 0.5 : 1
@@ -373,7 +373,7 @@ CardPill {
                     Text {
                         x: Theme.px(48); y: Theme.px(25)
                         width: parent.width - x - Theme.px(12); elide: Text.ElideRight
-                        text: row.modelData.kind === "calc" ? L.t("launcher.enter_copies", { calc_expr: root.calcExpr })
+                        text: row.modelData.kind === "calc" ? Language.t("launcher.enter_copies", { calc_expr: root.calcExpr })
                             : row.modelData.kind === "url" ? root.url
                             : row.modelData.kind === "web" ? root.query.trim()
                             : row.e?.genericName || row.e?.comment || ""
@@ -467,7 +467,7 @@ CardPill {
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - x - Theme.px(12); elide: Text.ElideRight
                         maximumLineCount: 1
-                        text: clipRow.modelData.secret ? "••••••••  " + L.t("launcher.hidden_looks_like_a_password_characters", { count: clipRow.modelData.text.length })
+                        text: clipRow.modelData.secret ? "••••••••  " + Language.t("launcher.hidden_looks_like_a_password_characters", { count: clipRow.modelData.text.length })
                             : clipRow.modelData.text.replace(/\s*\n\s*/g, "  ⏎  ")
                         color: clipRow.modelData.image ? Theme.textDim : Theme.text
                         font.family: Theme.font; font.pixelSize: Theme.fs("medium")
@@ -481,7 +481,7 @@ CardPill {
             Text {
                 visible: root.category === "clipboard" && Launcher.clipsLoaded && root.count === 0
                 anchors.centerIn: parent
-                text: Launcher.clips.length ? L.t("launcher.nothing_matches") : L.t("launcher.nothing_copied_yet")
+                text: Launcher.clips.length ? Language.t("launcher.nothing_matches") : Language.t("launcher.nothing_copied_yet")
                 color: Theme.textFaint
                 font.family: Theme.font; font.pixelSize: Theme.fs("body")
             }
@@ -549,11 +549,11 @@ CardPill {
                 id: keys
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                text: (root.category === "clipboard" ? L.t("launcher.enter_copies_2") + " · " + L.t("launcher.shift_del_removes")
-                       : root.category !== "apps" || root.current?.kind === "calc" ? L.t("launcher.enter_copies_2")
-                       : root.current?.kind === "url" ? L.t("launcher.enter_opens_in_the_browser")
-                       : root.current?.kind === "web" ? L.t("launcher.enter_searches") : L.t("launcher.enter_starts"))
-                      + " · " + L.t("launcher.tab_switches") + " · " + L.t("launcher.esc_closes")
+                text: (root.category === "clipboard" ? Language.t("launcher.enter_copies_2") + " · " + Language.t("launcher.shift_del_removes")
+                       : root.category !== "apps" || root.current?.kind === "calc" ? Language.t("launcher.enter_copies_2")
+                       : root.current?.kind === "url" ? Language.t("launcher.enter_opens_in_the_browser")
+                       : root.current?.kind === "web" ? Language.t("launcher.enter_searches") : Language.t("launcher.enter_starts"))
+                      + " · " + Language.t("launcher.tab_switches") + " · " + Language.t("launcher.esc_closes")
                 color: Theme.textFaint
                 font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
             }

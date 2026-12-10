@@ -1,4 +1,4 @@
-// The battery pill's text in Svenska. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+// The battery pill's text in Svenska. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
         "full": "fullt",

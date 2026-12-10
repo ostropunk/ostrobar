@@ -7,7 +7,7 @@ Code the bar and the pills share, run or imported (nothing here is for running b
 - `identity.py`: who ostrobar is to outside services (`../identity.json`: a fork puts its own name and page there)
 - `routes.py`: routes between two points, by car, bike, on foot (Valhalla) or public transport (Transitous), optionally there by a time: the map's routes, the calendar's leave in time
 - `places.py`: places by name and what's at a point (Photon, Nominatim; cached a day): the map's search, an event's place
-- `lang.py`: text in the bar's language, for Python (the installer, the setups)
+- `language.py`: text in the bar's language, for Python (the installer, the setups)
 - `configtext.py`: changing single values in config.json, keeping its comments and layout
 - `ostrobar.py`: the helper for Python pills ([docs/how-to/python-pill.md](../../docs/how-to/python-pill.md))
 - `pillset.py`: lists the pill folders that are there for the bar (`pillset/Imports.qml`) and links your own (`~/.config/ostrobar/pills/`) in

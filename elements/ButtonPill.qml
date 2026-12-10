@@ -50,12 +50,12 @@ Rectangle {
     readonly property bool seen: visible         // on a bar (its backend keeps polling for it: Seen.qml)
     property bool wheelEnabled: false
     readonly property alias hovered: ma.containsMouse
-    // for screen readers: what it is ("Workspace 2"); they hear it with what it shows (A11y.qml)
+    // for screen readers: what it is ("Workspace 2"); they hear it with what it shows (Accessibility.qml)
     property string accessibleName: ""
     Accessible.role: Accessible.Button
     Accessible.ignored: !visible      // hidden (or in a hidden card): out of the screen reader's tree
-    readonly property bool a11ySpeaks: true   // A11y.spoken finds it from its inner mouse area
-    Accessible.name: A11y.label(accessibleName || objectName, [text, count > 0 ? count : ""].join(" "))
+    readonly property bool a11ySpeaks: true   // Accessibility.spoken finds it from its inner mouse area
+    Accessible.name: Accessibility.label(accessibleName || objectName, [text, count > 0 ? count : ""].join(" "))
     Accessible.onPressAction: if (clickable) clicked({ button: Qt.LeftButton, accepted: false, x: 0, y: 0 })
     signal clicked(var mouse)
     signal scrolled(int dir)                // with wheelEnabled: +1 up, -1 down

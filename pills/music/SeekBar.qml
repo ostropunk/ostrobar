@@ -11,7 +11,7 @@ Item {
     // for screen readers: "Position 1:23 of 5:43" (←/→ say the new one)
     readonly property bool a11ySpeaks: true
     Accessible.role: Accessible.Slider
-    Accessible.name: L.t("music.position_of", { position: Music.fmt(Music.position), length: Music.fmt(Music.length) })
+    Accessible.name: Language.t("music.position_of", { position: Music.fmt(Music.position), length: Music.fmt(Music.length) })
     Accessible.ignored: !visible
     function navAdjust(d) { if (Music.length > 0) Music.seek(Math.max(0, Math.min(1, (Music.position + d * 5) / Music.length))) }
 

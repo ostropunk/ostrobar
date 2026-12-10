@@ -1,4 +1,4 @@
-// The cava pill's text in Español. Missing or "": the English (en.json). "from": devtools/lang-check.py.
+// The cava pill's text in Español. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
         "audio_bars": "Barras de audio",
