@@ -4,6 +4,17 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **⚙ Rules and Wallpaper buttons by keyboard and screen reader**: a rule's ↑, ↓ and ✕ were signs
+  only the pointer reached, and the wallpaper's ✕ was read out as "✕". They are buttons now that Tab
+  reaches, and say what they do: "Move rule 2 up", "Remove the picture for dark themes".
+- **Sunrise and sunset in your language in ⚙ Rules**: a rule's from / to showed and took only the
+  English words. The card shows them in the bar's language ("solnedgång-30m") and takes either;
+  config.json keeps "sunrise" / "sunset", so a config reads the same in every language.
+- **The lock screen's password field in your language**: hyprlock's field said "Input password..."
+  in every language. The bar's theme file now sets `$ob_password` ("Lösenord"), and the hyprlock.conf
+  the installer puts in uses it. A hyprlock.conf you have from before: change its `placeholder_text`
+  to `$ob_password`. The login screen's words (sddm) and the lock screen's now follow a change of
+  language at once, not only the next theme change.
 - **Times in the right zone on a computer set to another one**: SL's departures (Stockholm time,
   no zone written) were read as the computer's own time, an hour off in Helsinki; a calendar event
   made where no zone was found was written in Stockholm's. The calendar now follows `$TZ` too, and

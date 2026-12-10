@@ -272,6 +272,8 @@ Singleton {
         function onWallpaperChanged() { applyLater.restart() }
         function onFontsChanged() { applyLater.restart() }
     }
+    // the apps' words in the bar's language too (the login and lock screens' "Password")
+    Connections { target: Language; function onLangChanged() { applyLater.restart() } }
     Timer {
         id: applyLater
         interval: 300       // a theme loads in two steps (its file, then what it inherits)

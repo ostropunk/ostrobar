@@ -1950,6 +1950,21 @@ CardPill {
                 save(l);
             }
             function remove(i) { const l = JSON.parse(JSON.stringify(rules)); l.splice(i, 1); save(l) }
+            // "from" / "to": the config keeps "sunrise" / "sunset" (any language's config reads the same);
+            // the card shows and takes them in the bar's language ("solnedgång-30m"), the English too
+            readonly property var sunWords: ({ sunrise: Language.t("settings.sunrise"), sunset: Language.t("settings.sunset") })
+            function timeShown(spec) {
+                const m = /^\s*(sunrise|sunset)(.*)$/.exec(spec ?? "");
+                return m ? sunWords[m[1]] + m[2] : (spec ?? "");
+            }
+            function timeStored(text) {
+                const t = text.trim(), low = t.toLocaleLowerCase();
+                for (const k of ["sunrise", "sunset"]) {
+                    const w = sunWords[k].toLocaleLowerCase();
+                    if (low.startsWith(w)) return k + t.slice(w.length);
+                }
+                return t;
+            }
             function add() { save(JSON.parse(JSON.stringify(rules)).concat([{ from: "sunset", to: "sunrise", variant: "dark" }])) }
             // a word or a list in a rule → a list
             function listOf(v) { return v === undefined ? [] : [].concat(v) }
@@ -1996,15 +2011,16 @@ CardPill {
                                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                                 spacing: Theme.space(3)
                                 Repeater {
-                                    model: [["↑", -1], ["↓", 1], ["✕", 0]]
-                                    Text {
+                                    // signs on screen; a screen reader says what each does, to which rule
+                                    model: [["↑", -1, "settings.move_rule_up"], ["↓", 1, "settings.move_rule_down"], ["✕", 0, "settings.remove_rule"]]
+                                    Chip {
                                         required property var modelData
                                         visible: modelData[1] === 0 || (card.index + modelData[1] >= 0 && card.index + modelData[1] < rp.rules.length)
                                         text: modelData[0]
-                                        color: bm.containsMouse ? (modelData[1] === 0 ? Theme.error : Theme.accent) : Theme.textDim
-                                        font.family: Theme.font; font.pixelSize: Theme.fs("medium")
-                                        MouseArea { id: bm; anchors.fill: parent; anchors.margins: -Theme.space(1); hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                                    onClicked: parent.modelData[1] === 0 ? rp.remove(card.index) : rp.move(card.index, parent.modelData[1]) }
+                                        accessibleName: Language.t(modelData[2], { index: card.index + 1 })
+                                        toggles: false
+                                        implicitHeight: Theme.px(22); padding: Theme.space(1.5)
+                                        onClicked: modelData[1] === 0 ? rp.remove(card.index) : rp.move(card.index, modelData[1])
                                     }
                                 }
                             }
@@ -2013,9 +2029,9 @@ CardPill {
                         CardFlow {
                             width: parent.width; spacing: Theme.space(1.5)
                             Text { height: Theme.px(24); width: Theme.px(70); verticalAlignment: Text.AlignVCenter; text: Language.t("settings.when"); color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
-                            Field { value: card.r.from ?? ""; placeholder: Language.t("settings.from"); width: Theme.px(100); onPicked: t => rp.change(card.index, "from", t) }
+                            Field { value: rp.timeShown(card.r.from); placeholder: Language.t("settings.from"); width: Theme.px(100); onPicked: t => rp.change(card.index, "from", rp.timeStored(t)) }
                             Text { height: Theme.px(24); verticalAlignment: Text.AlignVCenter; text: "–"; color: Theme.textSoft; font.family: Theme.font }
-                            Field { value: card.r.to ?? ""; placeholder: Language.t("settings.to"); width: Theme.px(100); onPicked: t => rp.change(card.index, "to", t) }
+                            Field { value: rp.timeShown(card.r.to); placeholder: Language.t("settings.to"); width: Theme.px(100); onPicked: t => rp.change(card.index, "to", rp.timeStored(t)) }
                             Text {
                                 height: Theme.px(24); verticalAlignment: Text.AlignVCenter
                                 visible: (card.r.from === undefined) !== (card.r.to === undefined)
@@ -2188,13 +2204,13 @@ CardPill {
                             color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("title")
                         }
                     }
-                    Text {
+                    Chip {
                         anchors.right: parent.right; anchors.rightMargin: Theme.space(1.5); anchors.verticalCenter: parent.verticalCenter
                         text: "✕"
-                        color: xm.containsMouse ? Theme.error : Theme.textDim
-                        font.family: Theme.font; font.pixelSize: Theme.fs("medium")
-                        MouseArea { id: xm; anchors.fill: parent; anchors.margins: -Theme.space(1); hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                    onClicked: wp.setPic(prow.modelData, "") }
+                        accessibleName: Language.t("settings.remove_the_picture_for", { name: wp.label(prow.modelData) })
+                        toggles: false
+                        implicitHeight: Theme.px(22); padding: Theme.space(1.5)
+                        onClicked: wp.setPic(prow.modelData, "")
                     }
                 }
             }

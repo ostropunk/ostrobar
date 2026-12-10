@@ -457,13 +457,16 @@ def reload_nvim(args):
 
 
 # ── hyprlock: hyprlock.conf sets its own $ob_* values, then sources hyprlock.conf here, which sets
-# them in the theme. Read at every lock: nothing to reload. Off: the file stays, without values
+# them in the theme, and the password field's words ($ob_password) in the bar's language. Read at every lock: nothing to reload. Off: the file stays, without values
 # (hyprlang would complain about a source that isn't there).
 
 def hyprlock(args):
     if args is None:
         return write(OUT / "hyprlock.conf", "# hyprlock: not in the bar's theme (config.json themeApps)\n")
-    return write(OUT / "hyprlock.conf", fill("hyprlock.conf", args))
+    sys.path.insert(0, str(HERE.parent / "elements" / "scripts"))
+    import language                                     # the field's "Password", in the bar's language
+    language.use(args.get("lang") or language.current())
+    return write(OUT / "hyprlock.conf", fill("hyprlock.conf", args, password=language.tr("bar.password")))
 
 
 def reload_hyprlock(args):

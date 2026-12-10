@@ -14,6 +14,7 @@ own are never touched):  python3 tests/apply_test.py   (exit 1 on a failure).
 - The cursor: a made-up black-and-white cursor theme recoloured (black → accent or cursorColor,
   white → text, red → the theme's red, alpha kept), links kept; ostrobar-cursor inherits it; a new theme replaces it;
   off takes both out; no source theme: nothing.
+- hyprlock: the password field's words in the bar's language.
 """
 import json
 import os
@@ -32,7 +33,7 @@ RUNNER = r'''
 import json, sys
 sys.path.insert(0, sys.argv[1])
 import apply
-apply.desktop = lambda a: {"font": "Sans", "monoFont": "Mono", "fontSize": "11"}
+apply.desktop = lambda a: {"font": "Sans", "monoFont": "Mono", "fontSize": "11", "barFont": a.get("barFont") or "Sans"}
 args = json.loads(sys.argv[2])
 out = {}
 for app in json.loads(sys.argv[3]):
@@ -149,6 +150,22 @@ def throwaway_home_test():
         reloads = [c for c in said if not c.startswith(("hyprctl hyprpaper listactive", "hyprctl -j"))]   # (reading is fine)
         check("a throwaway home: its files written there", made, r.stderr)
         check("a throwaway home: nothing on the live desktop told to reload", not reloads, "; ".join(reloads))
+
+
+def hyprlock_test():
+    """hyprlock: the theme's file sets the password field's words in the bar's language, and the
+    installer's hyprlock.conf uses them (its own English first, the theme's file over it)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        home = Path(tmp)
+        conf = home / ".local/state/ostrobar/theme/hyprlock.conf"
+        words = {}
+        for lang in ("sv", "en", "ja"):
+            run(home, {"theme": "test/dark", "light": False, "colors": COLORS, "lang": lang}, ["hyprlock"])
+            words[lang] = re.findall(r"^\$ob_password = (.*)$", conf.read_text(), re.M)
+        check("hyprlock: the password field's words in the bar's language", words == {"sv": ["Lösenord"], "en": ["Password"], "ja": ["パスワード"]}, words)
+        mine = (HERE / "theming/apps/hyprlock/hyprlock.conf").read_text()
+        check("hyprlock.conf (the installer's): its field says $ob_password, set before the theme's file",
+              "placeholder_text = $ob_password" in mine and mine.index("$ob_password =") < mine.index("source ="))
 
 
 def profile(base, name="t.default"):
@@ -270,6 +287,7 @@ def main():
 
     cursor_test()
     throwaway_home_test()
+    hyprlock_test()
     print(f"\n{'all passed' if not bad else f'{bad} failed'}")
     return 1 if bad else 0
 
