@@ -43,6 +43,7 @@ In your `config.json`: `{ "atlas": { "<setting>": … } }`.
 |---|---|
 | `atlas open "geo:59.33,18.07"` | the map on a place (a geo: link, or a link from a map site) |
 | `atlas toggle` | the map open, or closed |
+| `atlas place` | the place chosen: its name, a tab, its latitude and longitude (nothing when none is) |
 
 ## Requirements
 

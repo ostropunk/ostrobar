@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **The map's answers belong to what was asked**: a place's looked-up name or a route that came back
+  after another place was chosen went to the new one (place B with A's name, A's route). An older
+  search, name or route is dropped now. `ostrobar atlas place` says the place chosen.
 - **The weather follows a move made while it's fetching**: the old place's forecast showed under the
   new name (most often at start, with a place kept in the keyring). A forecast fetched for another
   place or provider is dropped and fetched again.

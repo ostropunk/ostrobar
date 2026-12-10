@@ -129,26 +129,43 @@ Singleton {
     property bool searching: false
     function search(q, near) {
         query = q;
-        if (q.trim().length < 3) { results = []; searchError = ""; return }
+        if (q.trim().length < 3) { results = []; searchError = ""; searching = false; typing.stop(); stop("search"); return }
         // (a place { lat, lon } or the map's centre, a QtPositioning coordinate: latitude, longitude)
         typing.near = near ? { lat: near.lat ?? near.latitude, lon: near.lon ?? near.longitude } : null;
         typing.restart();
     }
-    Timer { id: typing; property var near: null; interval: 350; onTriggered: root.run("search", ["--q", root.query].concat(near ? ["--near", root.out(near)] : [])) }
-    function choose(p) { place = p; route = null; routeError = "" }
+    Timer { id: typing; property var near: null; interval: 350; onTriggered: root.find() }
+    function find() {
+        searching = true;
+        run("search", ["--q", query].concat(typing.near ? ["--near", out(typing.near)] : []), text => {
+            searching = false;
+            const d = JSON.parse(text);
+            results = d.ok ? d.places : []; searchError = d.ok ? "" : d.error;
+        }, e => { searching = false; searchError = String(e) });
+    }
+    function choose(p) { place = p; dropRoute() }
     // forget it all (⚙ → Privacy): nothing chosen, found or remembered; the map's caches emptied
     function forget() {
-        place = null; from = null; route = null; routeError = ""; here = null; view = null; locateNote = ""
+        place = null; from = null; dropRoute(); here = null; view = null; locateNote = ""
         query = ""; results = [];
         Quickshell.execDetached(["sh", "-c", 'rm -rf "$1"/atlas "$1"/map', "forget", (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/ostrobar"]);
     }
     // start over (the card's ⌖): no place, no route, the map back on you
-    function reset() { place = null; from = null; route = null; routeError = ""; view = null; locate() }
+    function reset() { place = null; from = null; dropRoute(); view = null; locate() }
 
     // ── what's here (a right click on the map) ──
     function whatsHere(lat, lon) {
         choose({ lat: lat, lon: lon, name: L.t("atlas.here"), detail: "" });
-        run("reverse", ["--at", out({ lat: lat, lon: lon })]);
+        nameIt(place);
+    }
+    // the name of the place chosen, looked up (a place clicked or sent without one): only while that
+    // place is still the one chosen
+    function nameIt(p) {
+        run("reverse", ["--at", out(p)], text => {
+            const d = JSON.parse(text);
+            if (d.ok && d.places.length && place && place.lat === p.lat && place.lon === p.lon)
+                place = Object.assign({}, d.places[0], { lat: p.lat, lon: p.lon });
+        });
     }
 
     // ── a route: from (the bar's place unless chosen) to the place, by car | bike | walk | transit ──
@@ -163,52 +180,54 @@ Singleton {
         const a = from ?? you;
         route = null; routeError = "";
         routing = true;
-        run("route", ["--from", out(a), "--to", out(place), "--mode", mode]);
+        run("route", ["--from", out(a), "--to", out(place), "--mode", mode], text => {
+            routing = false;
+            const d = JSON.parse(text);
+            if (!d.ok) routeError = d.error;
+            else if (!d.route.shape.length) routeError = L.t("atlas.no_route_found");
+            else route = d.route;
+        }, e => { routing = false; routeError = String(e) });
     }
-    function clearRoute() { route = null; routeError = ""; from = null }
+    // no route, and the one being planned (for another place, start or way) not taken when it comes
+    function dropRoute() { route = null; routeError = ""; routing = false; stop("route") }
+    function clearRoute() { dropRoute(); from = null }
     // the start of routes: a place (the route there from the place chosen next), or null: you (`you`)
-    function setStart(p) { from = p ? { lat: p.lat, lon: p.lon, name: p.name } : null; route = null; routeError = "" }
+    function setStart(p) { from = p ? { lat: p.lat, lon: p.lon, name: p.name } : null; dropRoute() }
 
     // a place as a service is told it: "lat,lon", your home only to ~200 m with config "roundHome"
     // (Location.outward; docs/reference/privacy.md)
     function out(p) { const o = Location.outward(p.lat, p.lon); return o.lat + "," + o.lon }
 
-    // ── the script (one at a time per kind: a newer search wins) ──
-    function run(cmd, args) {
-        const proc = cmd === "route" ? routeProc : cmd === "reverse" ? reverseProc : searchProc;
-        if (cmd === "search") searching = true;
+    // ── the script: one run at a time per kind (search, reverse, route); a newer one stops the older,
+    // whose answer is dropped. `apply(text)` takes the answer; `failed(e)` when it isn't JSON ──
+    property var current: ({})
+    function run(cmd, args, apply, failed) {
+        stop(cmd);
+        const proc = askProc.createObject(root, { kind: cmd, apply: apply, failed: failed ?? (() => {}) });
+        current[cmd] = proc;
         proc.command = ["python3", "-I", script, cmd].concat(args, ["--lang", L.lang]);
-        proc.running = false;
         proc.running = true;
     }
-    Process {
-        id: searchProc
-        stdout: StdioCollector { onStreamFinished: {
-            root.searching = false;
-            try { const d = JSON.parse(text); root.results = d.ok ? d.places : []; root.searchError = d.ok ? "" : d.error }
-            catch (e) { root.searchError = String(e) }
-        } }
+    function stop(cmd) {
+        const old = current[cmd];
+        current[cmd] = null;
+        if (old) old.running = false;       // (its answer is dropped: it isn't current; it goes when it's ended)
     }
-    Process {
-        id: reverseProc
-        stdout: StdioCollector { onStreamFinished: {
-            try {
-                const d = JSON.parse(text);
-                if (d.ok && d.places.length && root.place) root.place = Object.assign({}, d.places[0], { lat: root.place.lat, lon: root.place.lon });
-            } catch (e) {}
-        } }
-    }
-    Process {
-        id: routeProc
-        stdout: StdioCollector { onStreamFinished: {
-            root.routing = false;
-            try {
-                const d = JSON.parse(text);
-                if (!d.ok) { root.routeError = d.error; return }
-                if (!d.route.shape.length) { root.routeError = L.t("atlas.no_route_found"); return }
-                root.route = d.route;
-            } catch (e) { root.routeError = String(e) }
-        } }
+    Component {
+        id: askProc
+        Process {
+            property string kind
+            property var apply
+            property var failed
+            stdout: StdioCollector { id: askOut }
+            onExited: {
+                if (root.current[kind] === this) {
+                    root.current[kind] = null;
+                    try { apply(askOut.text) } catch (e) { failed(e) }
+                }
+                destroy();
+            }
+        }
     }
 
     // ── "leave-by" (Share.ask; the calendar's leave in time): when to leave `from` (home) to be at `to` by
@@ -258,7 +277,7 @@ Singleton {
         const p = Share.place(text);
         if (!p) return false;
         choose({ lat: p.lat, lon: p.lon, name: p.label || label || L.t("atlas.shared_place"), detail: "" });
-        if (!p.label && !label) run("reverse", ["--at", out(p)]);
+        if (!p.label && !label) nameIt(place);
         showRequested();
         return true;
     }
@@ -325,6 +344,8 @@ Singleton {
         target: "atlas"
         function open(place: string): void { root.show(place, "") }     // a geo: link or a map link
         function toggle(): void { root.toggleRequested() }
+        // the place chosen: "<name>\t<lat> <lon>", or "" (for scripts and tests)
+        function place(): string { return root.place ? `${root.place.name ?? ""}\t${root.place.lat} ${root.place.lon}` : "" }
         // the map light or dark: "auto" (as the theme), "light", "dark", "" (the setting's) → the choice
         function scheme(want: string): string {
             if (!["", "auto", "light", "dark"].includes(want)) return `"${want}": auto, light or dark`;
