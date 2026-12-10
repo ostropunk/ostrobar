@@ -452,9 +452,20 @@ Singleton {
         if (n.hasInlineReply) n.sendInlineReply(text);
         else {
             defaultAction(n)?.invoke();
-            Quickshell.execDetached(["python3", "-I", helper, "reply", appKey(n), text].concat(senderPids(n)));
+            replier.createObject(root, { command: ["python3", "-I", helper, "reply", appKey(n)].concat(senderPids(n)), text: text }).running = true;
         }
         done(n);
+    }
+
+    // notif-helper.py reply, the text on its stdin (a command line anyone on the computer can read)
+    Component {
+        id: replier
+        Process {
+            property string text
+            stdinEnabled: true
+            onStarted: { write(text); stdinEnabled = false }      // (closed: the script reads to the end)
+            onExited: destroy()
+        }
     }
 
     // the notification's own picture (avatar, cover…) — a themed-icon "image" that doesn't

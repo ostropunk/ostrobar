@@ -4,11 +4,12 @@ Notifs.qml and notif-watch.awk; these get those pids.
 
   focus <class> [pid…]      focus the window owned by the first of those pids (or their parents);
                             falls back to the first window whose class matches
-  reply <class> <text> [pid…]
-                            quick reply for apps without a native inline reply (Signal): the bar has
-                            already run the notification's default action, which opens the conversation;
-                            this focuses the window, pastes the text, presses Enter, then puts focus,
-                            the special workspace and the clipboard back the way they were
+  reply <class> [pid…]      (the reply's text on stdin, never on a command line, which anyone on the
+                            computer can read) quick reply for apps without a native inline reply
+                            (Signal): the bar has already run the notification's default action, which
+                            opens the conversation; this focuses the window, pastes the text, presses
+                            Enter, then puts focus, the special workspace and the clipboard back the
+                            way they were (a picture as a picture, copied files as files)
 """
 import json
 import subprocess
@@ -50,6 +51,25 @@ def focus(win):
     dispatch(f'hl.dsp.focus({{ window = "address:{win["address"]}" }})')
 
 
+def clipboard_now():
+    """What's on the clipboard, to put back afterwards: (type, its bytes, secret), or None when it's
+    empty. One type is kept, the one that says most: a picture, else copied files, else text."""
+    try:
+        types = subprocess.run(["wl-paste", "--list-types"], capture_output=True, timeout=1).stdout.decode(errors="replace").split()
+        if not types:
+            return None
+        kind = (next((t for t in types if t.startswith("image/")), None)
+                or ("text/uri-list" if "text/uri-list" in types else None)
+                or next((t for t in types if t in ("text/plain;charset=utf-8", "UTF8_STRING", "text/plain")), None)
+                or types[0])
+        data = subprocess.run(["wl-paste", "-n", "-t", kind], capture_output=True, timeout=2).stdout
+    except subprocess.TimeoutExpired:
+        return None
+    # a password manager marks what it copies as secret (KeePassXC: x-kde-passwordManagerHint);
+    # put back without the mark, cliphist would keep the password in the history
+    return (kind, data, "x-kde-passwordManagerHint" in types) if data else None
+
+
 def reply(cls, text, pids):
     win = find_window(cls, pids)
     if not win or not text:
@@ -57,13 +77,7 @@ def reply(cls, text, pids):
     active = json.loads(hypr("activewindow", "-j") or "{}")
     mons = json.loads(hypr("monitors", "-j") or "[]")
     shown = next((m["specialWorkspace"]["name"] for m in mons if m.get("focused")), "")
-    try:
-        old = subprocess.run(["wl-paste", "-n", "-t", "text"], capture_output=True, timeout=1).stdout
-        # a password manager marks what it copies as secret (KeePassXC: x-kde-passwordManagerHint);
-        # put back without the mark, cliphist would keep the password in the history
-        secret = b"x-kde-passwordManagerHint" in subprocess.run(["wl-paste", "--list-types"], capture_output=True, timeout=1).stdout
-    except subprocess.TimeoutExpired:
-        old, secret = b"", False
+    old = clipboard_now()
 
     time.sleep(0.6)                      # the default action is opening the conversation
     focus(win)
@@ -82,7 +96,8 @@ def reply(cls, text, pids):
     if active.get("address") and active["address"] != addr:
         focus(active)
     if old:
-        subprocess.run(["wl-copy", *(["--sensitive"] if secret else [])], input=old)
+        kind, data, secret = old
+        subprocess.run(["wl-copy", "--type", kind, *(["--sensitive"] if secret else [])], input=data)
     else:
         subprocess.run(["wl-copy", "--clear"])
     return 0
@@ -94,8 +109,8 @@ def main(argv):
         if not win:
             return 1
         focus(win)
-    elif argv[:1] == ["reply"] and len(argv) >= 3:
-        return reply(argv[1], argv[2], [int(p) for p in argv[3:] if p.isdigit()])
+    elif argv[:1] == ["reply"] and len(argv) >= 2:
+        return reply(argv[1], sys.stdin.read(), [int(p) for p in argv[2:] if p.isdigit()])
     else:
         print(__doc__, file=sys.stderr)
         return 2

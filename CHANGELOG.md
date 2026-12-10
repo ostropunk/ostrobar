@@ -4,6 +4,10 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **A quick reply to Signal keeps what you'd copied**: a copied picture was wiped (it was read back
+  as text, found none, and the clipboard was cleared); copied files came back as plain text. Now
+  the clipboard comes back in its own type. The reply's text goes to the helper on stdin, not on its
+  command line, which anyone on the computer can read.
 - **The package lists name what the bar runs**: the bar's own `libnotify`, `wl-clipboard`, `jq`,
   `git` and `xdg-utils`, and the clock's `sound-theme-freedesktop` (without it an alarm rang
   silently). The install helper and `commands/check.py` now see them; tests/dependencies_test.py
