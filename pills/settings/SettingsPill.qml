@@ -1273,14 +1273,16 @@ CardPill {
             CardRow {
                 leftPadding: Theme.space(1.5)
                 spacing: Theme.space(1.5)
-                Chip {
+                Chip {      // (the keyboard goes on to the question's answer, and back here from "keep it")
+                    id: forgetChip
                     visible: !pv.asking
                     text: Theme.icon("trash") + "  " + Language.t("settings.forget_everything")
                     accessibleName: Language.t("settings.forget_everything_the_bar_keeps_about")
                     toggles: false
-                    onClicked: pv.asking = true
+                    onClicked: { pv.asking = true; root.navBackTo(yesChip, "privacy-yes") }
                 }
                 Chip {
+                    id: yesChip
                     visible: pv.asking
                     text: Theme.icon("trash") + "  " + Language.t("settings.yes_forget_it")
                     accessibleName: Language.t("settings.yes_forget_everything_it_can_t")
@@ -1293,7 +1295,7 @@ CardPill {
                     visible: pv.asking
                     text: Language.t("settings.keep_it")
                     toggles: false
-                    onClicked: pv.asking = false
+                    onClicked: { pv.asking = false; root.navBackTo(forgetChip, "privacy-forget") }
                 }
             }
             Note { visible: pv.asking; text: Language.t("settings.it_can_t_be_undone") }

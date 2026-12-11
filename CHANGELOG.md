@@ -4,6 +4,10 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Forget everything forgets more**: notifications held by a mode, folded or kept by a pill (and a
+  resident one's text in the saved history), mail's learned addresses and pictures even while the
+  mail is locked or not running, and the map's tile caches. The keyboard goes straight to its
+  "Yes" (and back from "Keep it").
 - **IPC calls that turn something over answer, and can be set**: `timer toggle`, `music playPause`,
   `capture replay` / `stream` and `automations pause` say the new state, with `setRunning`,
   `setPlaying`, `setReplay`, `setStream`, `setPause` (true / false) and a `…State` to read it, as

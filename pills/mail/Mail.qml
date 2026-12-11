@@ -238,6 +238,13 @@ Singleton {
     // own mail while it's on a bar, else in the client (an extra: config "extras": { "mail.compose": true })
     QtObject { Component.onCompleted: Share.accept("mail.compose", { types: ["geo", "text/plain", "text/uri-list", "text/calendar"], label: () => Language.t("mail.mail"), icon: "mail",
                                                                      receive: p => { const t = Share.asText(p); if (!t) return null; root.compose({ subject: t.title, body: t.text }); return "" } }) }
-    QtObject { Component.onCompleted: Privacy.keeps("mail", () => Language.t("mail.the_addresses_learned_from_your_mail"), () => { root.request("forget", {}, () => root.loadContacts()); root.contacts = [] }) }
+    // forgotten by mail.py while it runs (what it holds in memory too), and the files by the bar either way:
+    // the addresses it learned and the pictures it kept (mail.py's contacts_path, IMG_CACHE)
+    QtObject { Component.onCompleted: Privacy.keeps("mail", () => Language.t("mail.the_addresses_learned_from_your_mail"), () => {
+        root.request("forget", {}, () => root.loadContacts());
+        root.contacts = [];
+        const cache = (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/ostrobar-mail";
+        Quickshell.execDetached(["sh", "-c", 'rm -f "$1"; rm -rf "$2"', "forget", Quickshell.statePath("mail-contacts.json"), cache]);
+    }) }
 
 }

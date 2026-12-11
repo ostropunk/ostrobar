@@ -1131,6 +1131,8 @@ def main():
                 continue
             if cmd == "unlock":
                 data = {"ok": unlock(prompt=True)}
+            elif cmd == "forget":           # (no password needed: locked, what it learned goes too)
+                data = mail.cmd_forget(req)
             elif acct.password is None:
                 raise RuntimeError(tr("mail.locked"))
             elif cmd == "_notify":

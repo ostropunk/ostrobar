@@ -223,7 +223,7 @@ Singleton {
     }
     readonly property int historyMax: 100
     // (not those folded into another: the same news once)
-    function saveHistory() { historyFile.setText(JSON.stringify(all.filter(n => !foldedInto[n.id]).slice(0, historyMax).map(snapshot), null, 1)) }
+    function saveHistory() { historyFile.setText(JSON.stringify(all.filter(n => !foldedInto[n.id] && !forgotten[n.id]).slice(0, historyMax).map(snapshot), null, 1)) }
     Timer { id: saveSoon; interval: 500; onTriggered: root.saveHistory() }
     onListChanged: saveSoon.restart()
 
@@ -435,6 +435,21 @@ Singleton {
         else n.dismiss();
     }
     function clearAll() { popups = []; queue = []; extra = 0; list.slice().forEach(n => { if (!n.resident) dismiss(n) }) }
+    // ⚙ → Privacy → Forget everything: every one kept, not only the bell's (held by a mode, folded, a
+    // pill's own, the restored); a resident one stays on screen (its app owns it) but out of the saved
+    // history from now on, and the history file is written at once, not after the list settles
+    property var forgotten: ({})            // live ids kept out of notif-history.json
+    function forgetAll() {
+        const keep = {};
+        for (const n of all.slice()) {
+            if (n.resident && !n.restored) keep[n.id] = true;
+            else if (n.restored) restored = restored.filter(r => r !== n);
+            else { unpop(n); n.dismiss() }
+        }
+        held = []; missed = []; popups = []; queue = []; extra = 0;
+        forgotten = keep;
+        saveHistory();
+    }
     // click on a card / "Open": the app's default action (Signal opens the conversation)
     // and focus on the sending window (Hyprland shows its special workspace by itself)
     function activate(n) {
@@ -501,6 +516,6 @@ Singleton {
         }
     }
     // what it keeps about you, forgotten with ⚙ → Privacy → Forget everything (elements/Privacy.qml)
-    QtObject { Component.onCompleted: Privacy.keeps("notification", () => Language.t("notification.the_notifications_kept_in_the_bell"), () => { root.clearAll() }) }
+    QtObject { Component.onCompleted: Privacy.keeps("notification", () => Language.t("notification.the_notifications_kept_in_the_bell"), () => { root.forgetAll() }) }
 
 }
