@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **⚙'s names no longer wrap**: each page's column of names is as wide as its widest name.
+- **⚙ → Skärmfångst: "No bar" and "No notifications" are rows, on or off** (the capture card keeps
+  them as chips).
 - **Automations can turn on a bar mode**: `"mode": "work"` while the automation holds; a mode's
   windows win over it, and one set by hand holds until the next start or end.
 - **Automations: an app, and starting one**: an automation can hold while an app's window is open

@@ -31,8 +31,8 @@ setting, command and building block: [the reference](reference/).
 - **Settings forms: only what applies, one setting a row.** A drop-down for one choice of several,
   chips for several at once; a choice shows the inputs it needs and hides the rest; an action you
   can leave out gets its own row with an on / off. ⚙ → Automations is the model
-  ([decisions](explanation/decisions.md#how-its-built)); in a page, `FormRow` (its name on the left)
-  and `OnOff` in `pills/settings/` make the rows.
+  ([decisions](explanation/decisions.md#how-its-built)); in a page, `FormRow` (its name on the left,
+  the column as wide as the page's widest name) and `OnOff` in `pills/settings/` make the rows.
 - **The user's `config.json` is theirs.** It sits in `~/.config/ostrobar/` and holds only what they
   change; `config.default.json` here holds the defaults and is never written. The code never assumes
   what's in the user's file; the ⚙ card changes single values in it (`Config.setValue`) and keeps

@@ -325,6 +325,14 @@ CardPill {
         Language.cap(Language.t("settings.last_day")), Language.t("settings.weather"), Language.t("settings.temperature"), Language.t("settings.theme"), Language.t("settings.variant"),
         Language.cap(Language.t("settings.night_light")), Language.t("settings.wallpaper"), Language.t("settings.app"),
         Language.t("settings.launch"), Language.t("settings.bar_mode")].map(w => autoLabels.advanceWidth(w))) + Theme.space(4)
+    property real formLabelWidth: Theme.px(126)       // the open page's (its Loader sets it)
+    // the widest `labelWant` under `it` (its rows' names; a binding on it follows rows that come and go)
+    function widestLabel(it) {
+        if (!it) return 0;
+        let w = typeof it.labelWant === "number" ? it.labelWant : 0;
+        for (const c of it.children) w = Math.max(w, widestLabel(c));
+        return w;
+    }
     function navBackTo(item, id) { navBack = item; navBackId = id; navBackGone.restart() }
     // one setting of a pill: on/off chips, or a field (a text, a number, a list as "a, b");
     // an object (a stop …) is shown, set elsewhere (its card, its setup)
@@ -759,16 +767,18 @@ CardPill {
                     readonly property bool own: typeof Config.look[key] === "number"   // set in config.json
                     width: parent.width; height: root.rowHeight
                     onCurrentChanged: if (!field.activeFocus) field.text = current
+                    readonly property real labelWant: lname.implicitWidth + Theme.px(4)
 
                     Text {
-                        x: Theme.px(8); width: Theme.px(126); anchors.verticalCenter: parent.verticalCenter
+                        id: lname
+                        x: Theme.px(8); width: root.formLabelWidth; anchors.verticalCenter: parent.verticalCenter
                         elide: Text.ElideRight
                         text: Language.t(lrow.modelData.label)
                         color: lrow.own ? Theme.text : Theme.textSoft
                         font.family: Theme.font; font.pixelSize: Theme.fs("small")
                     }
                     Slider {
-                        x: Theme.px(138); width: parent.width - x - Theme.px(98)
+                        x: Theme.px(12) + root.formLabelWidth; width: parent.width - x - Theme.px(98)
                         anchors.verticalCenter: parent.verticalCenter
                         from: lrow.from; to: lrow.to; stepSize: lrow.modelData.step
                         value: lrow.current
@@ -874,8 +884,10 @@ CardPill {
                         width: parent.width
                         Item {
                             width: parent.width; height: root.rowHeight
+                            readonly property real labelWant: fname.implicitWidth + Theme.px(4)
                             Text {
-                                x: Theme.px(8); width: Theme.px(126); anchors.verticalCenter: parent.verticalCenter
+                                id: fname
+                                x: Theme.px(8); width: root.formLabelWidth; anchors.verticalCenter: parent.verticalCenter
                                 elide: Text.ElideRight
                                 text: Language.t(frow.modelData.label)
                                 color: frow.own ? Theme.text : Theme.textSoft
@@ -883,7 +895,7 @@ CardPill {
                             }
                             Rectangle {   // the font in use, in itself: a click opens the list
                                 id: fontButton
-                                x: Theme.px(138); width: parent.width - x - Theme.px(28); height: Theme.px(22); radius: Theme.px(6)
+                                x: Theme.px(12) + root.formLabelWidth; width: parent.width - x - Theme.px(28); height: Theme.px(22); radius: Theme.px(6)
                                 anchors.verticalCenter: parent.verticalCenter
                                 color: fbm.containsMouse || frow.picking ? Theme.bgHigh : Theme.bgRaised
                                 Text {
@@ -936,7 +948,7 @@ CardPill {
                                 return q ? all.filter(f => f.toLowerCase().includes(q)) : all;
                             }
                             Rectangle {
-                                x: Theme.px(138); width: parent.width - x - Theme.px(28); height: Theme.px(22); radius: Theme.px(6)
+                                x: Theme.px(12) + root.formLabelWidth; width: parent.width - x - Theme.px(28); height: Theme.px(22); radius: Theme.px(6)
                                 color: Theme.bgRaised
                                 border.width: Theme.px(1); border.color: search.activeFocus ? Theme.accent : "transparent"
                                 TextInput {
@@ -964,7 +976,7 @@ CardPill {
                             }
                             ListView {
                                 id: list
-                                x: Theme.px(138); y: Theme.px(26); width: parent.width - x - Theme.px(28)
+                                x: Theme.px(12) + root.formLabelWidth; y: Theme.px(26); width: parent.width - x - Theme.px(28)
                                 height: Math.min(8, Math.max(1, count)) * Theme.px(22)
                                 clip: true
                                 model: parent.matches
@@ -990,7 +1002,7 @@ CardPill {
                             Text {
                                 id: note
                                 visible: frow.key === "bar"
-                                x: Theme.px(138); y: list.y + list.height + Theme.px(4); width: parent.width - x - Theme.px(28)
+                                x: Theme.px(12) + root.formLabelWidth; y: list.y + list.height + Theme.px(4); width: parent.width - x - Theme.px(28)
                                 wrapMode: Text.WordWrap
                                 text: Language.t("settings.only_fonts_with_the_bar_s")
                                 color: Theme.textFaint
@@ -1848,7 +1860,16 @@ CardPill {
             width: parent ? parent.width : 0
             Note { text: Language.t("settings.what_screenshots_recordings_and_screen_sharing") }
             Gap {}
-            CaptureChoices { x: Theme.px(6); width: cpp.width - Theme.px(12) }
+            // one setting a row, on or off (the capture card has them as chips)
+            FormRow {
+                label: Language.t("bar.no_bar_in_captures")
+                OnOff { name: Language.t("bar.no_bar_in_captures"); on: !Captures.bar; onTurned: v => Captures.setNoBar(v) }
+            }
+            FormRow {
+                label: Language.t("bar.no_notifications_in_captures")
+                OnOff { name: Language.t("bar.no_notifications_in_captures"); on: !Config.captureNotifications; onTurned: v => Captures.setNoNotifications(v) }
+            }
+            CaptureChoices { x: Theme.px(6); width: cpp.width - Theme.px(12); chips: false }
             Gap {}
             Note { text: Language.t("settings.a_count_in_before_a_screen") }
             FormRow {      // (the capture card has the same as chips: CountInChips)
@@ -2607,9 +2628,14 @@ CardPill {
                     font.family: Theme.font; font.pixelSize: Theme.fs("title"); font.bold: true
                 }
                 Loader {
+                    id: pageLoader
                     width: parent.width
                     active: root.fullShown
                     sourceComponent: root.currentSection.page
+                    // the names' column of the page's rows (FormRow, Utseende's sliders and fonts): as wide
+                    // as its widest name, at least 126 px, at most 40 % of the page (wider ones wrap)
+                    readonly property real formLabelWidth: Math.round(Math.min(width * 0.4, Math.max(Theme.px(126), root.widestLabel(item))))
+                    Binding { target: root; property: "formLabelWidth"; value: pageLoader.formLabelWidth }
                 }
             }
         }

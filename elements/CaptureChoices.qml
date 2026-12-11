@@ -8,8 +8,10 @@ CardList {
     id: root
     spacing: Theme.space(1)
     property int chipHeight: Theme.px(24)
+    property bool chips: true       // the two as chips (the capture card); ⚙ has them as rows of its own
 
     CardFlow {      // (wraps in a narrow card)
+        visible: root.chips
         width: root.width
         spacing: Theme.space(1.5)
         Chip { height: root.chipHeight; text: Language.t("bar.no_bar_in_captures"); selected: !Captures.bar; accent: Theme.accent
