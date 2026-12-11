@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **The map no longer grows with each theme switch**: the themed map kept every style's map engine
+  while the bar ran; now the newest two.
 - **Streaming set up in a terminal shows at once**: the capture card offered setup until the bar
   restarted; it looks again each time it opens.
 - **The phone's status when KDE Connect can't give one detail**: a name it couldn't read made

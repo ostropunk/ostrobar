@@ -126,10 +126,23 @@ CardPill {
     readonly property bool vectorNow: vectorStyle !== "" && Atlas.layer === "osm"
     Binding { target: Atlas; property: "vector"; value: root.vectorNow }
     readonly property var tilesPlugin: vectorNow ? vectorFor(vectorStyle) : pluginFor(Atlas.currentLayer)
-    // one plugin a style (a theme): made once, kept while the bar runs (a map may still hold the last one)
+    // one plugin a style (a theme): the newest two kept (a map may still hold the one before), older
+    // ones destroyed: each theme switch made one more, kept while the bar ran
+    // (changed in place, as `plugins`: this runs inside tilesPlugin's binding, and a new list would
+    // tell that binding to run again: a binding loop)
+    property var vectorKeys: []
     function vectorFor(file) {
         const key = "vector|" + file;
-        if (!plugins[key]) plugins[key] = vectorComp.createObject(root, { style: "file://" + file });
+        if (!plugins[key]) {
+            plugins[key] = vectorComp.createObject(root, { style: "file://" + file });
+            vectorKeys.push(key);
+            while (vectorKeys.length > 2) {
+                const old = vectorKeys.shift();
+                const p = plugins[old];
+                delete plugins[old];
+                if (p) Qt.callLater(() => p.destroy());
+            }
+        }
         return plugins[key];
     }
     Component {
