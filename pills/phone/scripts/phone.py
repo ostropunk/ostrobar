@@ -3,8 +3,8 @@
 
     phone.py threads DEVICE                 the conversations, newest first: one line of JSON
     phone.py thread DEVICE ID [COUNT]       the last COUNT (30) messages of one, oldest first
-    phone.py reply DEVICE ID TEXT           answer in a conversation
-    phone.py send DEVICE NUMBER TEXT        a new message to a number
+    phone.py reply DEVICE ID [TEXT]         answer in a conversation (TEXT, else stdin: the bar's way)
+    phone.py send DEVICE NUMBER [TEXT]      a new message to a number (the same)
     phone.py event DEVICE ICS               an event (iCalendar text) to the phone as a .ics file: its
                                             calendar app offers to add it (the file: the runtime dir)
 
@@ -123,15 +123,20 @@ def main():
         msgs = sorted(got.values(), key=lambda m: m["date"])[-count:]
         out({"ok": True, "thread": thread, "messages": msgs})
 
+    # the message's text on stdin (a command line anyone on the computer can read); as the last
+    # argument still works, for a script of your own
+    def text():
+        return sys.argv[4] if len(sys.argv) > 4 else sys.stdin.read()
+
     if what == "reply":
-        call("replyToConversation", "xsav", int(sys.argv[3]), sys.argv[4], [])
+        call("replyToConversation", "xsav", int(sys.argv[3]), text(), [])
         out({"ok": True})
 
     if what == "send":
         number = re.sub(r"[^\d+]", "", sys.argv[3])
         if not number:
             out({"ok": False, "error": "no number"})
-        call("sendWithoutConversation", "avsav", [("(s)", (number,))], sys.argv[4], [])
+        call("sendWithoutConversation", "avsav", [("(s)", (number,))], text(), [])
         out({"ok": True})
 
     if what == "event":

@@ -160,13 +160,23 @@ Singleton {
     // an answer, or a new message to a number; the thread is read again a little later
     function reply(text) {
         if (!thread || !text.trim()) return;
-        Quickshell.execDetached(["python3", "-I", script, "reply", device, String(thread.id), text]);
+        sender.createObject(root, { command: ["python3", "-I", script, "reply", device, String(thread.id)], text: text }).running = true;
         afterSend.restart();
     }
     function send(number, text) {
         if (!number.trim() || !text.trim()) return;
-        Quickshell.execDetached(["python3", "-I", script, "send", device, number, text]);
+        sender.createObject(root, { command: ["python3", "-I", script, "send", device, number], text: text }).running = true;
         afterSend.restart();
+    }
+    // phone.py reply / send, the text on its stdin (a command line anyone on the computer can read)
+    Component {
+        id: sender
+        Process {
+            property string text
+            stdinEnabled: true
+            onStarted: { write(text); stdinEnabled = false }      // (closed: the script reads to the end)
+            onExited: destroy()
+        }
     }
     Timer {
         id: afterSend

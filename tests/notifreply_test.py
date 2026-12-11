@@ -4,7 +4,7 @@ the clipboard back as it was: a copied picture as that picture (it was read as t
 cleared the clipboard), copied files as files, text as text, a password manager's copy marked
 secret again, an empty one empty. And the reply's text is read from stdin: the bar doesn't start it with
 the text as an argument, nor does it start anything that way (anyone on the computer can read a
-command line).
+command line). The phone card's text messages the same way (Phone.qml → phone.py reply / send).
 
 Against stand-ins for wl-paste, wl-copy and hyprctl (a folder put first on PATH), which record
 every call. No display needed.
@@ -109,6 +109,15 @@ qml = (ROOT / "pills" / "notification" / "Notifs.qml").read_text()
 start = [l for l in qml.splitlines() if 'helper, "reply"' in l]
 check("Notifs.qml starts the reply without its text in the command", len(start) == 1 and "text]" not in start[0]
       and ", text" not in start[0].split("command:")[-1].split("]")[0], start)
+
+# the phone's text messages: started without the text, phone.py reads it from stdin
+phone = (ROOT / "pills" / "phone" / "Phone.qml").read_text()
+for verb in ("reply", "send"):
+    start = [l for l in phone.splitlines() if f'script, "{verb}"' in l]
+    check(f"Phone.qml starts {verb} without its text in the command", len(start) == 1
+          and "text]" not in start[0] and "execDetached" not in start[0], start)
+helper = (ROOT / "pills" / "phone" / "scripts" / "phone.py").read_text()
+check("phone.py reads the message from stdin", "sys.stdin.read()" in helper and helper.count("text(), [])") == 2)
 
 print("\n" + ("all passed" if not bad else f"{bad} failed"))
 sys.exit(1 if bad else 0)

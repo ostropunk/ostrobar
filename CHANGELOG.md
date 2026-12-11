@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **A text message to your phone no longer shows on a command line**: the phone card passes it to its
+  helper on stdin, as a notification's reply already does.
 - **"contrast": "readable" reaches a pill's own colours**: a pill theme naming a text role or hue
   (departures' secondary text) kept the theme's raw colour, unreadable on Catppuccin Latte.
 - **`ostrobar fetch` shows the theme the bar shows**: one switched in ⚙ (or by `ipc`), and your own
