@@ -64,7 +64,11 @@
         "config_json_names_it_with_only": "（config.json で指定されています。ペアリングしたスマホが 1 台だけなら不要ですが、害はありません。）",
         "config.about": "KDE Connect 経由のスマホ：バッテリー、鳴らす、ファイルやクリップボードの送信、SMS。",
         "config.gives": "スマホに送るもの（送る先 → スマホ）と、そこで鳴るアラーム。",
-        "config.extra.phone.send": "場所、リンク、テキスト、予定をスマホに送れ（送る先 → スマホ）、アラームをそちらでも鳴らせます。"
+        "config.extra.phone.send": "場所、リンク、テキスト、予定をスマホに送れ（送る先 → スマホ）、アラームをそちらでも鳴らせます。",
+        "pill_name": "スマートフォン",
+        "description": "KDE Connect 経由のスマートフォンとそのバッテリー。",
+        "setting.device": "デバイス",
+        "setting.device.note": "kdeconnect-cli -l で表示されるデバイス ID。空欄：最初にペアリングしたスマートフォン。"
     },
     "from": {
         "phone": "36e20458",
@@ -130,6 +134,10 @@
         "config_json_names_it_with_only": "4b5e5fe5",
         "config.about": "da518a57",
         "config.gives": "b03fdc8d",
-        "config.extra.phone.send": "a9f2e9b7"
+        "config.extra.phone.send": "a9f2e9b7",
+        "pill_name": "36e20458",
+        "description": "de1a2237",
+        "setting.device": "3d7cd1d8",
+        "setting.device.note": "593171d0"
     }
 }

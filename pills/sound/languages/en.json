@@ -13,6 +13,12 @@
         "apps": "Apps",
         "no_apps_are_playing_sound": "No apps are playing sound",
         "config.about": "volume, outputs, inputs and apps.",
-        "config.gives": "The volume shown on the screen when it changes."
+        "config.gives": "The volume shown on the screen when it changes.",
+        "pill_name": "Sound",
+        "description": "The volume, with a red microphone beside its icon while an app records from the microphone (who: in the card).",
+        "setting.osd": "Show changes",
+        "setting.osd.note": "Where the bar can't be seen (a fullscreen window), a change of the volume or a mute shows on the screen for a moment.",
+        "setting.level": "Show the %",
+        "setting.level.note": "The % beside the icon; off: the icon alone."
     }
 }

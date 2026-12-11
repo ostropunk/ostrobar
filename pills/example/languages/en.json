@@ -2,6 +2,10 @@
 {
     "text": {
         "example": "Example",
-        "a_template_for_a_new_pill": "A template for a new pill"
+        "a_template_for_a_new_pill": "A template for a new pill",
+        "pill_name": "Example",
+        "description": "A template for a new pill. Put \"example\" in a row of config.json to see it on the bar.",
+        "setting.text": "Text",
+        "setting.text.note": "What the pill shows."
     }
 }

@@ -2,10 +2,18 @@
 {
     "text": {
         "example": "例",
-        "a_template_for_a_new_pill": "新しいピルのテンプレート"
+        "a_template_for_a_new_pill": "新しいピルのテンプレート",
+        "pill_name": "サンプル",
+        "description": "新しいピルのひな形。config.json の行に \"example\" を入れるとバーに表示されます。",
+        "setting.text": "テキスト",
+        "setting.text.note": "ピルに表示する文字。"
     },
     "from": {
         "example": "602e5e68",
-        "a_template_for_a_new_pill": "039e8f82"
+        "a_template_for_a_new_pill": "039e8f82",
+        "pill_name": "602e5e68",
+        "description": "ef7aab07",
+        "setting.text": "659358f0",
+        "setting.text.note": "3cfb5ef8"
     }
 }

@@ -4,12 +4,28 @@
         "workspace": "Arbeitsfläche {short_name}",
         "needs_attention": "braucht Aufmerksamkeit",
         "shown": "angezeigt",
-        "config.about": "Hyprlands Arbeitsbereiche, je ein Knopf."
+        "config.about": "Hyprlands Arbeitsbereiche, je ein Knopf.",
+        "pill_name": "Arbeitsbereiche",
+        "description": "Ein Knopf pro Arbeitsbereich mit seinem Symbol: ein Klick geht hin, Scrollen geht sie durch. Überfahren eines nicht sichtbaren zeigt seine Fenster; ein Rechtsklick hält es offen mit Bildern davon.",
+        "setting.hidden": "Versteckt",
+        "setting.hidden.note": "Ausgelassene Arbeitsbereiche, nach Name (special:music und special:signal haben eigene Pillen).",
+        "setting.preview": "Vorschau beim Überfahren",
+        "setting.preview.note": "Überfahren eines Arbeitsbereichs, der auf keinem Bildschirm ist, zeigt seine Fenster (ein Klick geht zu einem).",
+        "setting.thumbnails": "Bilder",
+        "setting.thumbnails.note": "Ein Rechtsklick hält die Karte offen, mit den ersten sechs Fenstern als Standbild ihrer selbst."
     },
     "from": {
         "workspace": "6b392be4",
         "needs_attention": "49acc06e",
         "shown": "1f0abee8",
-        "config.about": "92f0b128"
+        "config.about": "92f0b128",
+        "pill_name": "1a00ac9c",
+        "description": "f0b3f0b5",
+        "setting.hidden": "985da7f3",
+        "setting.hidden.note": "f55ae1da",
+        "setting.preview": "13a36a88",
+        "setting.preview.note": "095d7331",
+        "setting.thumbnails": "63b96a12",
+        "setting.thumbnails.note": "dea1d945"
     }
 }

@@ -2,10 +2,18 @@
 {
     "text": {
         "example": "Ejemplo",
-        "a_template_for_a_new_pill": "Una plantilla para una píldora nueva"
+        "a_template_for_a_new_pill": "Una plantilla para una píldora nueva",
+        "pill_name": "Ejemplo",
+        "description": "Una plantilla para una píldora nueva. Pon \"example\" en una fila de config.json para verla en la barra.",
+        "setting.text": "Texto",
+        "setting.text.note": "Lo que muestra la píldora."
     },
     "from": {
         "example": "602e5e68",
-        "a_template_for_a_new_pill": "039e8f82"
+        "a_template_for_a_new_pill": "039e8f82",
+        "pill_name": "602e5e68",
+        "description": "ef7aab07",
+        "setting.text": "659358f0",
+        "setting.text.note": "3cfb5ef8"
     }
 }

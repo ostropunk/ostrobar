@@ -8,7 +8,9 @@
         "restore_the_last_version_that_worked": "Restaurar a última versão que funcionou",
         "sure_click_again": "Tem a certeza? Clique outra vez",
         "reset_to_defaults": "Repor as predefinições",
-        "config.about": "a caixa ⚠ da verificação de carregamento."
+        "config.about": "a caixa ⚠ da verificação de carregamento.",
+        "pill_name": "Verificação da configuração",
+        "description": "A caixa ⚠: aparece primeiro na fila da direita enquanto algo na configuração está errado, desaparece quando está certo."
     },
     "from": {
         "config_problems": "4cb6fcca",
@@ -18,6 +20,8 @@
         "restore_the_last_version_that_worked": "cdd2454f",
         "sure_click_again": "163a02cf",
         "reset_to_defaults": "558e1a03",
-        "config.about": "307286fb"
+        "config.about": "307286fb",
+        "pill_name": "b14f764e",
+        "description": "2644c16d"
     }
 }

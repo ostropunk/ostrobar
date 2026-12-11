@@ -4,12 +4,28 @@
         "workspace": "Arbeidsområde {short_name}",
         "needs_attention": "trenger oppmerksomhet",
         "shown": "vises",
-        "config.about": "Hyprlands arbeidsområder, én knapp hver."
+        "config.about": "Hyprlands arbeidsområder, én knapp hver.",
+        "pill_name": "Arbeidsområder",
+        "description": "En knapp per arbeidsområde, med ikonet: et klikk går dit, rulling går gjennom dem. Sveving over et som ikke er på en skjerm viser vinduene; et høyreklikk holder det åpent med bilder av dem.",
+        "setting.hidden": "Skjulte",
+        "setting.hidden.note": "Arbeidsområder som utelates, etter navn (special:music og special:signal har egne piller).",
+        "setting.preview": "Forhåndsvisning ved sveving",
+        "setting.preview.note": "Sveving over et arbeidsområde som ikke er på en skjerm viser vinduene (et klikk går til et).",
+        "setting.thumbnails": "Bilder",
+        "setting.thumbnails.note": "Et høyreklikk holder kortet åpent med de første seks vinduene som et stillbilde av seg selv."
     },
     "from": {
         "workspace": "6b392be4",
         "needs_attention": "49acc06e",
         "shown": "1f0abee8",
-        "config.about": "92f0b128"
+        "config.about": "92f0b128",
+        "pill_name": "1a00ac9c",
+        "description": "f0b3f0b5",
+        "setting.hidden": "985da7f3",
+        "setting.hidden.note": "f55ae1da",
+        "setting.preview": "13a36a88",
+        "setting.preview.note": "095d7331",
+        "setting.thumbnails": "63b96a12",
+        "setting.thumbnails.note": "dea1d945"
     }
 }

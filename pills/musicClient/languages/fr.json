@@ -2,10 +2,22 @@
 {
     "text": {
         "music_player": "Lecteur de musique",
-        "config.about": "un bouton qui montre votre client musical (rmpc) sur son propre espace de travail spécial."
+        "config.about": "un bouton qui montre votre client musical (rmpc) sur son propre espace de travail spécial.",
+        "pill_name": "Client musical",
+        "description": "Montre ou cache votre client musical sur un espace de travail spécial à lui ; quand il n'y a rien, un clic l'y lance.",
+        "setting.workspace": "Espace de travail",
+        "setting.workspace.note": "L'espace spécial où il vit (special:music) ; cachez-le aussi dans la pilule des espaces de travail.",
+        "setting.command": "Commande",
+        "setting.command.note": "Comment il est lancé quand cet espace est vide : directement dessus, sans règle de fenêtre."
     },
     "from": {
         "music_player": "4bff83e4",
-        "config.about": "976ab774"
+        "config.about": "976ab774",
+        "pill_name": "6c011f69",
+        "description": "c54f26ab",
+        "setting.workspace": "8e78c080",
+        "setting.workspace.note": "635441c3",
+        "setting.command": "5a448d3f",
+        "setting.command.note": "83db02d0"
     }
 }

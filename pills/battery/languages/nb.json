@@ -28,7 +28,11 @@
         },
         "power_profile": "Strømprofil",
         "config.about": "den bærbares batteri, vises bare på en datamaskin som har et.",
-        "config.gives": "Et varsel når batteriet holder på å gå tomt."
+        "config.gives": "Et varsel når batteriet holder på å gå tomt.",
+        "pill_name": "Batteri",
+        "description": "Den bærbare datamaskinens batteri; på en datamaskin uten batteri vises den ikke.",
+        "setting.warnAt": "Varsle ved (%)",
+        "setting.warnAt.note": "Et varsel når batteriet er så lavt, på batteri; 0: ingen."
     },
     "from": {
         "full": "56d5bffb",
@@ -49,6 +53,10 @@
         "watts": "12252036",
         "power_profile": "9b967f5a",
         "config.about": "0d4176a9",
-        "config.gives": "470fe976"
+        "config.gives": "470fe976",
+        "pill_name": "a6f4c0f2",
+        "description": "d1dc85dd",
+        "setting.warnAt": "ec8e7623",
+        "setting.warnAt.note": "592b1eae"
     }
 }

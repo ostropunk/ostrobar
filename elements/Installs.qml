@@ -88,7 +88,7 @@ Singleton {
     }
 
     function names(list) { return list.map(a => a.title).join(", ") }
-    function pillNames(list) { return list.map(p => p.pill).join(", ") }
+    function pillNames(list) { return list.map(p => Language.pillName(p.pill)).join(", ") }   // as people read them
     function packages(list) {   // (no flatMap in Qt's JavaScript)
         return [...new Set(list.reduce((all, p) => all.concat(p.packages), []))].join(", ");
     }

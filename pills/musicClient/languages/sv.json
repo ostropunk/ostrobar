@@ -2,10 +2,22 @@
 {
     "text": {
         "music_player": "Musikspelare",
-        "config.about": "en knapp som visar ditt musikprogram (rmpc) på en egen särskild arbetsyta."
+        "config.about": "en knapp som visar ditt musikprogram (rmpc) på en egen särskild arbetsyta.",
+        "pill_name": "Musikprogram",
+        "description": "Visar eller döljer ditt musikprogram på en egen specialarbetsyta; när inget finns där startar ett klick det där.",
+        "setting.workspace": "Arbetsyta",
+        "setting.workspace.note": "Specialarbetsytan det bor på (special:music); dölj den i arbetsytepillret också.",
+        "setting.command": "Kommando",
+        "setting.command.note": "Hur det startas när arbetsytan är tom: direkt på den, ingen fönsterregel behövs."
     },
     "from": {
         "music_player": "4bff83e4",
-        "config.about": "976ab774"
+        "config.about": "976ab774",
+        "pill_name": "6c011f69",
+        "description": "c54f26ab",
+        "setting.workspace": "8e78c080",
+        "setting.workspace.note": "635441c3",
+        "setting.command": "5a448d3f",
+        "setting.command.note": "83db02d0"
     }
 }

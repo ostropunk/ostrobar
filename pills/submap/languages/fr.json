@@ -2,10 +2,14 @@
 {
     "text": {
         "keybind_mode": "Mode de raccourcis",
-        "config.about": "le nom du submap Hyprland actif ; masqué quand il n’y en a pas."
+        "config.about": "le nom du submap Hyprland actif ; masqué quand il n’y en a pas.",
+        "pill_name": "Sous-mappe",
+        "description": "La sous-mappe Hyprland active, seulement quand il y en a une."
     },
     "from": {
         "keybind_mode": "15f49152",
-        "config.about": "fc907eff"
+        "config.about": "fc907eff",
+        "pill_name": "4880e15b",
+        "description": "18611144"
     }
 }

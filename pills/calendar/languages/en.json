@@ -159,6 +159,14 @@
         "ends_at": "Ends {time}",
         "config.about": "the date; hover: the month, click: calendar and agenda (khal).",
         "config.gives": "Events sent to it (Send to → Calendar) go into your calendar, and the automations can hold during your events.",
-        "config.extra.calendar.add": "Events from other pills can go into your calendar (Send to → Calendar), and the automations can follow your events."
+        "config.extra.calendar.add": "Events from other pills can go into your calendar (Send to → Calendar), and the automations can follow your events.",
+        "pill_name": "Calendar",
+        "description": "The date. Its card is a calendar with an agenda, where you add, open, change and delete events.",
+        "setting.defaultCalendar": "Calendar for new events",
+        "setting.defaultCalendar.note": "The calendar a new event goes in, as khal names it; empty: the first one you can write to.",
+        "setting.alarmBefore": "Alarm before (min)",
+        "setting.alarmBefore.note": "An event sent on (to the clock's alarm, the phone) rings this many minutes before it starts.",
+        "setting.travelBy": "Travel by",
+        "setting.travelBy.note": "Leave in time (an event with a place, your home set): how you go there: transit (public transport), walk, bike or car. The map and departures answer it."
     }
 }

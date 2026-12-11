@@ -2,10 +2,22 @@
 {
     "text": {
         "music_player": "音楽プレーヤー",
-        "config.about": "専用の特殊ワークスペースに音楽クライアント（rmpc）を表示するボタン。"
+        "config.about": "専用の特殊ワークスペースに音楽クライアント（rmpc）を表示するボタン。",
+        "pill_name": "音楽クライアント",
+        "description": "音楽クライアントを専用の特殊ワークスペースで表示・非表示。何もなければクリックでそこに起動します。",
+        "setting.workspace": "ワークスペース",
+        "setting.workspace.note": "住んでいる特殊ワークスペース（special:music）。ワークスペースのピルでも隠してください。",
+        "setting.command": "コマンド",
+        "setting.command.note": "そのワークスペースが空のときの起動方法：直接そこに起動、ウィンドウルール不要。"
     },
     "from": {
         "music_player": "4bff83e4",
-        "config.about": "976ab774"
+        "config.about": "976ab774",
+        "pill_name": "6c011f69",
+        "description": "c54f26ab",
+        "setting.workspace": "8e78c080",
+        "setting.workspace.note": "635441c3",
+        "setting.command": "5a448d3f",
+        "setting.command.note": "83db02d0"
     }
 }

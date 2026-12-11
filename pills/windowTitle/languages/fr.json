@@ -2,10 +2,14 @@
 {
     "text": {
         "window_title": "Titre de la fenêtre",
-        "config.about": "le titre de la fenêtre active."
+        "config.about": "le titre de la fenêtre active.",
+        "pill_name": "Titre de la fenêtre",
+        "description": "Le titre de la fenêtre active, pour une fenêtre de l'espace de travail affiché."
     },
     "from": {
         "window_title": "2152ebeb",
-        "config.about": "fac17d5f"
+        "config.about": "fac17d5f",
+        "pill_name": "2152ebeb",
+        "description": "e41e22ac"
     }
 }

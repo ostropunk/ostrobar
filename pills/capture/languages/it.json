@@ -77,7 +77,17 @@
         "kept_the_capture_pill_streams_to": "Salvato. La pillola di cattura trasmette a {server} (Super+Alt+L, o Vai in diretta nella sua scheda).",
         "cant_save_in": "Impossibile salvare in {folder}: dai alla pillola di cattura un altro {setting} in config.json",
         "config.about": "screenshot (un’area, una finestra, lo schermo) e registrazioni dello schermo.",
-        "config.gives": "Screenshot, registrazioni e replay con un tasto (ipc call capture …)."
+        "config.gives": "Screenshot, registrazioni e replay con un tasto (ipc call capture …).",
+        "pill_name": "Cattura dello schermo",
+        "description": "Schermate, registrazioni dello schermo, un buffer di replay e la diretta, con lo stato nella barra (un punto rosso mentre registra, LIVE in diretta, un punto ambra quando un'altra app registra lo schermo).",
+        "setting.shotFolder": "Cartella delle schermate",
+        "setting.shotFolder.note": "Dove vanno le schermate; vuoto: Schermate nella tua cartella Immagini.",
+        "setting.videoFolder": "Cartella dei video",
+        "setting.videoFolder.note": "Dove vanno le registrazioni; vuoto: la tua cartella Video.",
+        "setting.replaySeconds": "Durata del replay (s)",
+        "setting.replaySeconds.note": "Quanti secondi tiene il buffer di replay (Super+Alt+R lo accende, Super+Alt+S salva).",
+        "setting.streamBitrate": "Bitrate della diretta (kbit/s)",
+        "setting.streamBitrate.note": "Diretta (Super+Alt+L): il suo bitrate. Twitch accetta fino a 6000, YouTube di più."
     },
     "from": {
         "replay_buffer_on": "fd7a3eea",
@@ -153,6 +163,16 @@
         "kept_the_capture_pill_streams_to": "1dc7d708",
         "cant_save_in": "3502c664",
         "config.about": "ffca3c46",
-        "config.gives": "f1b7ad10"
+        "config.gives": "f1b7ad10",
+        "pill_name": "3de0de34",
+        "description": "2ba14e7a",
+        "setting.shotFolder": "7438ce46",
+        "setting.shotFolder.note": "3706a7d0",
+        "setting.videoFolder": "a2548ad3",
+        "setting.videoFolder.note": "0745319d",
+        "setting.replaySeconds": "f8a8489a",
+        "setting.replaySeconds.note": "763f804a",
+        "setting.streamBitrate": "12e4c12e",
+        "setting.streamBitrate.note": "e50cadc3"
     }
 }

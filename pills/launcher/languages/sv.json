@@ -27,7 +27,13 @@
         "category.symbols": "Symboler",
         "category.kaomoji": "Kaomoji",
         "category.clipboard": "Urklipp",
-        "config.about": "appar, matte, webbplatser, webbsökning, emoji och symboler, urklippshistoriken."
+        "config.about": "appar, matte, webbplatser, webbsökning, emoji och symboler, urklippshistoriken.",
+        "pill_name": "Startare",
+        "description": "Appar, räkning, webbplatser, webbsökning, emoji och symboler, och urklippshistoriken.",
+        "setting.browser": "Webbläsare",
+        "setting.browser.note": "Webbläsaren som webbplatser öppnas i, som ett kommando (firefox, zen-browser); tom: din standardwebbläsare.",
+        "setting.search": "Webbsökning",
+        "setting.search.note": "Var en webbsökning går: en adress, %s för orden; tom: webbläsarens egen sökmotor (Firefox-baserade webbläsare; kräver att Webbläsare är satt)."
     },
     "from": {
         "apps_maths_or_a_website": "fd18b6c6",
@@ -56,6 +62,12 @@
         "shift_del_removes": "32958782",
         "tab_switches": "a6b94546",
         "which_apps_you_start_how_often": "2ed93f17",
-        "config.about": "df81bee6"
+        "config.about": "df81bee6",
+        "pill_name": "9ab11094",
+        "description": "9b3a2562",
+        "setting.browser": "79b00c4c",
+        "setting.browser.note": "f37809d4",
+        "setting.search": "c3e67f44",
+        "setting.search.note": "82236005"
     }
 }

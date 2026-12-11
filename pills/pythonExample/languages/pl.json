@@ -8,7 +8,15 @@
         "free_space_in_the_bar": "Wolne miejsce na pasku",
         "too_full_at": "Za pełny od",
         "checked": "sprawdzono {time}",
-        "check_again": "Sprawdź ponownie"
+        "check_again": "Sprawdź ponownie",
+        "pill_name": "Przykład w Pythonie",
+        "description": "Pigułka napisana w Pythonie jako szablon: jak pełny jest najpełniejszy dysk, z jednym elementem każdego rodzaju po najechaniu. Jak działa: docs/how-to/python-pill.md.",
+        "setting.mounts": "Dyski",
+        "setting.mounts.note": "Pokazywane dyski, wskazane folderem na każdym.",
+        "setting.warnAt": "Ostrzegaj przy",
+        "setting.warnAt.note": "Tak pełny (0–1): ikona w kolorze ostrzeżenia.",
+        "setting.every": "Sprawdzaj co (s)",
+        "setting.every.note": "Sekundy między sprawdzeniami."
     },
     "from": {
         "check_again": "78ce0466",
@@ -18,6 +26,14 @@
         "gb_free": "e7e928c1",
         "not_there": "0efd1453",
         "open": "f5e5c4e5",
-        "too_full_at": "e74f6590"
+        "too_full_at": "e74f6590",
+        "pill_name": "79def2f2",
+        "description": "2d46af2a",
+        "setting.mounts": "c945c0d3",
+        "setting.mounts.note": "90310e71",
+        "setting.warnAt": "f67accc9",
+        "setting.warnAt.note": "56178c41",
+        "setting.every": "33caca55",
+        "setting.every.note": "259f1c11"
     }
 }

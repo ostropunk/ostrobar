@@ -284,7 +284,9 @@
         "in_config_json": "În config.json: {key}",
         "opens_as": "Se deschide ca",
         "opens_as_card": "card",
-        "opens_as_panel": "panou"
+        "opens_as_panel": "panou",
+        "pill_name": "Setări",
+        "description": "⚙: tema, limba, poziția barei, mărimi, fonturi și tastatura într-un card, și totul în Toate setările, un panou mare; scrise în config.json."
     },
     "from": {
         "settings": "1dfb6701",
@@ -570,6 +572,8 @@
         "in_config_json": "7fa1ab6f",
         "opens_as": "c23f59e3",
         "opens_as_card": "bde76307",
-        "opens_as_panel": "c33b3497"
+        "opens_as_panel": "c33b3497",
+        "pill_name": "1dfb6701",
+        "description": "b55883ed"
     }
 }

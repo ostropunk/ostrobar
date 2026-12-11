@@ -49,7 +49,11 @@
         "shift.less": "meno",
         "config.about": "l’ora; clic: timer e sveglie.",
         "config.gives": "Sveglie: un evento mandato a Sveglia, o ipc call alarm add 07:30; suonano con una notifica.",
-        "config.extra.clock.alarm": "Gli eventi di altre pillole possono avere una sveglia (Invia a → Sveglia)."
+        "config.extra.clock.alarm": "Gli eventi di altre pillole possono avere una sveglia (Invia a → Sveglia).",
+        "pill_name": "Orologio",
+        "description": "L'ora, un timer in corso e la prossima sveglia. La sua scheda contiene il timer e le sveglie.",
+        "setting.ringElsewhere": "Suona anche altrove",
+        "setting.ringElsewhere.note": "Una sveglia che suona va anche a ciò che sulla barra accetta una notifica (la pillola del telefono: un avviso sul telefono); spento: suona solo sul computer."
     },
     "from": {
         "1_alarm": "b697655c",
@@ -100,6 +104,10 @@
         "wake_up": "952cc9d0",
         "config.about": "e16577d1",
         "config.gives": "0f74dc59",
-        "config.extra.clock.alarm": "e77574a8"
+        "config.extra.clock.alarm": "e77574a8",
+        "pill_name": "f0be2182",
+        "description": "1f18a9d1",
+        "setting.ringElsewhere": "6f2c7618",
+        "setting.ringElsewhere.note": "adf8c5d8"
     }
 }

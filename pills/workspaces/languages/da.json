@@ -4,12 +4,28 @@
         "workspace": "Arbejdsområde {short_name}",
         "needs_attention": "kræver opmærksomhed",
         "shown": "vises",
-        "config.about": "Hyprlands arbejdsområder, én knap hver."
+        "config.about": "Hyprlands arbejdsområder, én knap hver.",
+        "pill_name": "Arbejdsområder",
+        "description": "En knap pr. arbejdsområde, med dets ikon: et klik går derhen, rulning går igennem dem. Hover over et, der ikke er på en skærm, viser dets vinduer; et højreklik holder det åbent med billeder af dem.",
+        "setting.hidden": "Skjulte",
+        "setting.hidden.note": "Arbejdsområder der udelades, efter navn (special:music og special:signal har egne piller).",
+        "setting.preview": "Forhåndsvisning ved hover",
+        "setting.preview.note": "Hover over et arbejdsområde, der ikke er på en skærm, viser dets vinduer (et klik går til et).",
+        "setting.thumbnails": "Billeder",
+        "setting.thumbnails.note": "Et højreklik holder kortet åbent med de første seks vinduer som et stillbillede af sig selv."
     },
     "from": {
         "workspace": "6b392be4",
         "needs_attention": "49acc06e",
         "shown": "1f0abee8",
-        "config.about": "92f0b128"
+        "config.about": "92f0b128",
+        "pill_name": "1a00ac9c",
+        "description": "f0b3f0b5",
+        "setting.hidden": "985da7f3",
+        "setting.hidden.note": "f55ae1da",
+        "setting.preview": "13a36a88",
+        "setting.preview.note": "095d7331",
+        "setting.thumbnails": "63b96a12",
+        "setting.thumbnails.note": "dea1d945"
     }
 }

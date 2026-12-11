@@ -7,7 +7,9 @@
         "state.limited": "制限あり",
         "state.offline": "オフライン",
         "state.checking": "確認中…",
-        "config.about": "オンラインかどうか（NetworkManager の接続チェック）。"
+        "config.about": "オンラインかどうか（NetworkManager の接続チェック）。",
+        "pill_name": "ネットワーク",
+        "description": "オンラインかどうか：接続中は通常の色の地球、制限付き（ログインページ）は黄色、オフラインは赤。"
     },
     "from": {
         "name": "5f351960",
@@ -16,6 +18,8 @@
         "state.limited": "cd2e2238",
         "state.offline": "09e097b4",
         "state.checking": "c5c40adc",
-        "config.about": "c1accd8e"
+        "config.about": "c1accd8e",
+        "pill_name": "5f351960",
+        "description": "74b346e6"
     }
 }

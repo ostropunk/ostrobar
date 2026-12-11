@@ -8,6 +8,14 @@
         "free_space_in_the_bar": "Free space in the bar",
         "too_full_at": "Too full at",
         "checked": "checked {time}",
-        "check_again": "Check again"
+        "check_again": "Check again",
+        "pill_name": "Python example",
+        "description": "A pill written in Python, as a template: how full the fullest disk is, with one of each kind of item on hover. How it works: docs/how-to/python-pill.md.",
+        "setting.mounts": "Disks",
+        "setting.mounts.note": "The disks to show, by a folder on each.",
+        "setting.warnAt": "Warn at",
+        "setting.warnAt.note": "This full (0–1): the icon in the warning colour.",
+        "setting.every": "Check every (s)",
+        "setting.every.note": "Seconds between checks."
     }
 }

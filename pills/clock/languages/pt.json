@@ -49,7 +49,11 @@
         "shift.less": "menos",
         "config.about": "a hora; clique: temporizador e alarmes.",
         "config.gives": "Alarmes: um evento enviado para Alarme, ou ipc call alarm add 07:30; tocam com uma notificação.",
-        "config.extra.clock.alarm": "Os eventos de outras pílulas podem ter um alarme (Enviar para → Alarme)."
+        "config.extra.clock.alarm": "Os eventos de outras pílulas podem ter um alarme (Enviar para → Alarme).",
+        "pill_name": "Relógio",
+        "description": "A hora, um temporizador a correr e o próximo alarme. O seu cartão tem o temporizador e os alarmes.",
+        "setting.ringElsewhere": "Tocar também noutro lado",
+        "setting.ringElsewhere.note": "Um alarme a tocar também é enviado ao que na barra aceita uma notificação (a pílula do telemóvel: um aviso no telemóvel); desligado: toca só no computador."
     },
     "from": {
         "1_alarm": "b697655c",
@@ -100,6 +104,10 @@
         "wake_up": "952cc9d0",
         "config.about": "e16577d1",
         "config.gives": "0f74dc59",
-        "config.extra.clock.alarm": "e77574a8"
+        "config.extra.clock.alarm": "e77574a8",
+        "pill_name": "f0be2182",
+        "description": "1f18a9d1",
+        "setting.ringElsewhere": "6f2c7618",
+        "setting.ringElsewhere.note": "adf8c5d8"
     }
 }

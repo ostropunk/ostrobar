@@ -10,7 +10,11 @@
         "install.need_sudo_user": "eseguilo con sudo come te stesso (SUDO_USER è chi può commutarli)",
         "install.setfacl_missing": "manca setfacl (pacchetto acl)",
         "install.done": "fatto: dal prossimo accesso un clic su una pillola di blocco la commuta",
-        "config.about": "Bloc Num o Bloc Maiusc."
+        "config.about": "Bloc Num o Bloc Maiusc.",
+        "pill_name": "Tasto di blocco",
+        "description": "Bloc Num o Bloc Maiusc, come un quadratino che prende il colore del focus quando è attivo. Per entrambi, mettine due in un riquadro.",
+        "setting.key": "Tasto",
+        "setting.key.note": "num (Bloc Num) o caps (Bloc Maiusc)."
     },
     "from": {
         "install.done": "8969d0fd",
@@ -22,6 +26,10 @@
         "name.num": "67c2e552",
         "spoken.off": "383f08b3",
         "spoken.on": "cc29591a",
-        "config.about": "afe9b0a5"
+        "config.about": "afe9b0a5",
+        "pill_name": "f0a16127",
+        "description": "dd0586b1",
+        "setting.key": "e133b699",
+        "setting.key.note": "ca8cd22a"
     }
 }

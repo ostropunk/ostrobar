@@ -6,7 +6,11 @@
         "keyboard": "Klawiatura",
         "config.about": "jasność ekranu i podświetlenie klawiatury, widoczne tylko tam, gdzie są (laptop).",
         "config.gives": "Jasność ekranu klawiszem, jej poziom pokazany na ekranie.",
-        "config.extra.brightness.screen": "Automatyzacje mogą przyciemnić lub rozjaśnić ekran."
+        "config.extra.brightness.screen": "Automatyzacje mogą przyciemnić lub rozjaśnić ekran.",
+        "pill_name": "Jasność",
+        "description": "Jasność ekranu i podświetlenie klawiatury w laptopie; na komputerze bez nich się nie pokazuje.",
+        "setting.osd": "Pokazuj zmiany",
+        "setting.osd.note": "Gdy paska nie widać (okno pełnoekranowe), zmiana klawiszem jasności pokazuje się na chwilę na ekranie."
     },
     "from": {
         "brightness": "86a985df",
@@ -14,6 +18,10 @@
         "keyboard": "721156df",
         "config.about": "7c8903e3",
         "config.gives": "5312d070",
-        "config.extra.brightness.screen": "cb0da080"
+        "config.extra.brightness.screen": "cb0da080",
+        "pill_name": "86a985df",
+        "description": "4fbb4b91",
+        "setting.osd": "e88bdd6f",
+        "setting.osd.note": "e76afc53"
     }
 }

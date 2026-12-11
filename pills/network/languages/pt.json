@@ -7,7 +7,9 @@
         "state.limited": "limitada",
         "state.offline": "offline",
         "state.checking": "a verificar…",
-        "config.about": "online ou não (a verificação de conectividade do NetworkManager)."
+        "config.about": "online ou não (a verificação de conectividade do NetworkManager).",
+        "pill_name": "Rede",
+        "description": "Se está ligado: o globo na cor normal quando está, amarelo quando a rede é limitada (uma página de início de sessão), vermelho quando está desligado."
     },
     "from": {
         "name": "5f351960",
@@ -16,6 +18,8 @@
         "state.limited": "cd2e2238",
         "state.offline": "09e097b4",
         "state.checking": "c5c40adc",
-        "config.about": "c1accd8e"
+        "config.about": "c1accd8e",
+        "pill_name": "5f351960",
+        "description": "74b346e6"
     }
 }

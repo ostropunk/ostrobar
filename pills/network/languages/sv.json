@@ -7,7 +7,9 @@
         "state.limited": "begränsad",
         "state.offline": "ingen anslutning",
         "state.checking": "kontrollerar…",
-        "config.about": "uppkopplad eller inte (NetworkManagers anslutningskontroll)."
+        "config.about": "uppkopplad eller inte (NetworkManagers anslutningskontroll).",
+        "pill_name": "Nätverk",
+        "description": "Om du är uppkopplad: jordgloben i vanlig färg när du är det, gul när nätet är begränsat (en inloggningssida), röd när du är frånkopplad."
     },
     "from": {
         "name": "5f351960",
@@ -16,6 +18,8 @@
         "state.limited": "cd2e2238",
         "state.offline": "09e097b4",
         "state.checking": "c5c40adc",
-        "config.about": "c1accd8e"
+        "config.about": "c1accd8e",
+        "pill_name": "5f351960",
+        "description": "74b346e6"
     }
 }

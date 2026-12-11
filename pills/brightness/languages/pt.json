@@ -6,7 +6,11 @@
         "keyboard": "Teclado",
         "config.about": "o brilho do ecrã e a luz do teclado, só onde existem (um portátil).",
         "config.gives": "O brilho do ecrã por tecla, o nível mostrado no ecrã.",
-        "config.extra.brightness.screen": "As automações podem baixar ou subir o brilho do ecrã."
+        "config.extra.brightness.screen": "As automações podem baixar ou subir o brilho do ecrã.",
+        "pill_name": "Brilho",
+        "description": "O brilho do ecrã e a luz do teclado, num portátil; num computador sem eles não aparece.",
+        "setting.osd": "Mostrar alterações",
+        "setting.osd.note": "Onde a barra não se vê (uma janela em ecrã inteiro), a alteração de uma tecla de brilho aparece por um momento no ecrã."
     },
     "from": {
         "brightness": "86a985df",
@@ -14,6 +18,10 @@
         "keyboard": "721156df",
         "config.about": "7c8903e3",
         "config.gives": "5312d070",
-        "config.extra.brightness.screen": "cb0da080"
+        "config.extra.brightness.screen": "cb0da080",
+        "pill_name": "86a985df",
+        "description": "4fbb4b91",
+        "setting.osd": "e88bdd6f",
+        "setting.osd.note": "e76afc53"
     }
 }

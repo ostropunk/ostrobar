@@ -6,7 +6,11 @@
         "keyboard": "Tastatur",
         "config.about": "skærmens lysstyrke og tastaturets lys, vises kun hvor der er et (en bærbar).",
         "config.gives": "Skærmens lysstyrke med tast, niveauet vist på skærmen.",
-        "config.extra.brightness.screen": "Automatiseringerne kan dæmpe eller skrue op for skærmens lys."
+        "config.extra.brightness.screen": "Automatiseringerne kan dæmpe eller skrue op for skærmens lys.",
+        "pill_name": "Lysstyrke",
+        "description": "Skærmens lysstyrke og tastaturets lys på en bærbar; på en computer uden dem vises den ikke.",
+        "setting.osd": "Vis ændringer",
+        "setting.osd.note": "Hvor bjælken ikke kan ses (et fuldskærmsvindue), vises en lysstyrketasts ændring på skærmen et øjeblik."
     },
     "from": {
         "brightness": "86a985df",
@@ -14,6 +18,10 @@
         "keyboard": "721156df",
         "config.about": "7c8903e3",
         "config.gives": "5312d070",
-        "config.extra.brightness.screen": "cb0da080"
+        "config.extra.brightness.screen": "cb0da080",
+        "pill_name": "86a985df",
+        "description": "4fbb4b91",
+        "setting.osd": "e88bdd6f",
+        "setting.osd.note": "e76afc53"
     }
 }

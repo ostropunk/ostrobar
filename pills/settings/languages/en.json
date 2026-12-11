@@ -284,6 +284,8 @@
         "in_config_json": "In config.json: {key}",
         "opens_as": "Opens as",
         "opens_as_card": "card",
-        "opens_as_panel": "panel"
+        "opens_as_panel": "panel",
+        "pill_name": "Settings",
+        "description": "⚙: the theme, the language, the bar's position, sizes, fonts and the keyboard in a card, and everything in All settings, a big panel; written into your config.json."
     }
 }

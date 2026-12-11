@@ -2,10 +2,14 @@
 {
     "text": {
         "keybind_mode": "Tastetilstand",
-        "config.about": "navnet på det aktive Hyprland-submap; skjult, når der ikke er noget."
+        "config.about": "navnet på det aktive Hyprland-submap; skjult, når der ikke er noget.",
+        "pill_name": "Underkort",
+        "description": "Det aktive Hyprland-underkort, kun mens der er et."
     },
     "from": {
         "keybind_mode": "15f49152",
-        "config.about": "fc907eff"
+        "config.about": "fc907eff",
+        "pill_name": "4880e15b",
+        "description": "18611144"
     }
 }

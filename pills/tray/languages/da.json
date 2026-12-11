@@ -1,9 +1,17 @@
 // The tray pill's text in Dansk. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
-        "config.about": "systembakken, én knap per ikon."
+        "config.about": "systembakken, én knap per ikon.",
+        "pill_name": "Statusfelt",
+        "description": "Apps' ikoner i statusfeltet. Venstreklik: appens handling; midterste: dens anden handling; højre: dens menu.",
+        "setting.hiddenIds": "Skjulte ikoner",
+        "setting.hiddenIds.note": "Ikoner der udelades, efter deres id (bjælken har sine egne netværks- og Bluetooth-piller)."
     },
     "from": {
-        "config.about": "0989c9f1"
+        "config.about": "0989c9f1",
+        "pill_name": "461d53c5",
+        "description": "abe5525d",
+        "setting.hiddenIds": "1c66d97b",
+        "setting.hiddenIds.note": "be632d00"
     }
 }

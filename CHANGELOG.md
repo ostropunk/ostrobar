@@ -6,8 +6,8 @@ What changed from one version to the next. The newest is first.
 
 - ⚙ → Pills speaks each pill's own language: its name, its settings' names and what they do, the
   values to pick from and More pills' description come from the pill's `languages/` (`pill_name`,
-  `description`, `setting.<key>…`; languages/README.md). The notification pill first; the others
-  follow pill by pill. "Opens as" is worded for every card pill.
+  `description`, `setting.<key>…`; languages/README.md). Every pill, in all 14 languages;
+  `devtools/language-check.py` faults a pill missing one. "Opens as" is worded for every card pill.
 - **⚙'s drop-downs are real drop-down lists**: the choices open in a list under the button, over
   the page, instead of folding out beside it; a click outside, Esc or scrolling closes it, and the
   keyboard stays in the list while it's open (new `navModal` on a card). Esc in a ⚙ section goes

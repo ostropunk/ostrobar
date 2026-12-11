@@ -116,7 +116,11 @@
         "waiting_for_keepassxc": "warte auf KeePassXC",
         "no_folder": "kein Ordner {role}",
         "no_such_attachment": "kein solcher Anhang",
-        "locked": "gesperrt"
+        "locked": "gesperrt",
+        "pill_name": "E-Mail",
+        "description": "Die Zahl ungelesener Mails und ein vollständiges Mailprogramm für ein Konto.",
+        "setting.client": "Mailprogramm",
+        "setting.client.note": "Benutzt, solange der Umschlag in keiner Leiste ist (ein Hintergrunddienst): aerc (im Terminal), thunderbird oder ein Befehl, der einen mailto:-Link als letztes Argument nimmt."
     },
     "from": {
         "a_name_for_the_account": "6e3e2472",
@@ -234,6 +238,10 @@
         "with_attachments": "c227d7bc",
         "your_email_address": "88992ba5",
         "your_message": "b8af4774",
-        "your_name_as_others_see_it": "c47d5cbc"
+        "your_name_as_others_see_it": "c47d5cbc",
+        "pill_name": "8445b613",
+        "description": "7fe32f95",
+        "setting.client": "c3bfceb1",
+        "setting.client.note": "c4d6a997"
     }
 }

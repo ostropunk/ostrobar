@@ -10,7 +10,11 @@
         "install.need_sudo_user": "ejecútalo con sudo como tú mismo (SUDO_USER es quien puede cambiarlas)",
         "install.setfacl_missing": "falta setfacl (paquete acl)",
         "install.done": "hecho: desde tu próximo inicio de sesión, un clic en una píldora de tecla de bloqueo la cambia",
-        "config.about": "Bloq Num o Bloq Mayús."
+        "config.about": "Bloq Num o Bloq Mayús.",
+        "pill_name": "Tecla de bloqueo",
+        "description": "Bloq Num o Bloq Mayús, como un cuadrito que toma el color de foco mientras está activo. Para ambos, pon dos en una caja.",
+        "setting.key": "Tecla",
+        "setting.key.note": "num (Bloq Num) o caps (Bloq Mayús)."
     },
     "from": {
         "install.done": "8969d0fd",
@@ -22,6 +26,10 @@
         "name.num": "67c2e552",
         "spoken.off": "383f08b3",
         "spoken.on": "cc29591a",
-        "config.about": "afe9b0a5"
+        "config.about": "afe9b0a5",
+        "pill_name": "f0a16127",
+        "description": "dd0586b1",
+        "setting.key": "e133b699",
+        "setting.key.note": "ca8cd22a"
     }
 }

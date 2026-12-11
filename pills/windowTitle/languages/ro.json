@@ -2,10 +2,14 @@
 {
     "text": {
         "window_title": "Titlul ferestrei",
-        "config.about": "titlul ferestrei active."
+        "config.about": "titlul ferestrei active.",
+        "pill_name": "Titlul ferestrei",
+        "description": "Titlul ferestrei focalizate, pentru o fereastră de pe spațiul de lucru afișat."
     },
     "from": {
         "window_title": "2152ebeb",
-        "config.about": "fac17d5f"
+        "config.about": "fac17d5f",
+        "pill_name": "2152ebeb",
+        "description": "e41e22ac"
     }
 }

@@ -13,7 +13,15 @@
             "one": "{count} uppfærsla",
             "other": "{count} uppfærslur"
         },
-        "config.about": "uppfærslur pakka í bið (pakkasöfn + AUR) sem tala; bendill yfir: listinn; ↻ athugar aftur, Uppfæra opnar skipanaglugga sem keyrir uppfærsluna."
+        "config.about": "uppfærslur pakka í bið (pakkasöfn + AUR) sem tala; bendill yfir: listinn; ↻ athugar aftur, Uppfæra opnar skipanaglugga sem keyrir uppfærsluna.",
+        "pill_name": "Uppfærslur",
+        "description": "Bíðandi pakkauppfærslur (hugbúnaðarsöfn og AUR), aðeins þegar einhverjar eru, eða ⚠ þegar athugun mistókst.",
+        "setting.helper": "AUR-hjálpari",
+        "setting.helper.note": "auto (sá fyrsti af yay, paru, pikaur), einn þeirra, eða none (enginn).",
+        "setting.terminal": "Útstöð",
+        "setting.terminal.note": "Keyrir uppfærsluna; tómt: útstöð stikunnar ($TERMINAL, annars sú fyrsta uppsetta).",
+        "setting.checkEvery": "Athuga á (klst) fresti",
+        "setting.checkEvery.note": "Klukkustundir milli athugana meðan stikan keyrir (minnst 1); 0: aðeins við innskráningu og þegar þú ýtir á ↻."
     },
     "from": {
         "name": "0082e0ec",
@@ -25,6 +33,14 @@
         "card.checked": "d4d024a9",
         "terminal.done": "734761a5",
         "notification.count": "9bbc0969",
-        "config.about": "70d1fbab"
+        "config.about": "70d1fbab",
+        "pill_name": "0082e0ec",
+        "description": "eca7d8bd",
+        "setting.helper": "11471cda",
+        "setting.helper.note": "fe3136a9",
+        "setting.terminal": "1be19e24",
+        "setting.terminal.note": "d513858a",
+        "setting.checkEvery": "588e5bbe",
+        "setting.checkEvery.note": "f74ffc02"
     }
 }

@@ -28,7 +28,11 @@
         },
         "power_profile": "Virtaprofiili",
         "config.about": "kannettavan akku, näkyy vain tietokoneessa, jossa sellainen on.",
-        "config.gives": "Ilmoitus, kun akku on loppumassa."
+        "config.gives": "Ilmoitus, kun akku on loppumassa.",
+        "pill_name": "Akku",
+        "description": "Kannettavan akku; tietokoneessa, jossa ei ole akkua, se ei näy.",
+        "setting.warnAt": "Varoita (%)",
+        "setting.warnAt.note": "Ilmoitus, kun akku on näin vähissä akkukäytöllä; 0: ei ilmoitusta."
     },
     "from": {
         "full": "56d5bffb",
@@ -49,6 +53,10 @@
         "watts": "12252036",
         "power_profile": "9b967f5a",
         "config.about": "0d4176a9",
-        "config.gives": "470fe976"
+        "config.gives": "470fe976",
+        "pill_name": "a6f4c0f2",
+        "description": "d1dc85dd",
+        "setting.warnAt": "ec8e7623",
+        "setting.warnAt.note": "592b1eae"
     }
 }

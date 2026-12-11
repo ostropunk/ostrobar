@@ -9,7 +9,13 @@
         "megabytes": "{value} メガバイト",
         "reading": "読み込み中…",
         "this_bar_ram_cpu": "このバー：RAM {value} · CPU {bar_cpu}",
-        "config.about": "バーに CPU と RAM。ホバー：グラフ、コアごとの使用率、温度、GPU、重いプロセス、バー自身の使用量。"
+        "config.about": "バーに CPU と RAM。ホバー：グラフ、コアごとの使用率、温度、GPU、重いプロセス、バー自身の使用量。",
+        "pill_name": "システム",
+        "description": "CPU とメモリの使用率。CPU が忙しいか熱いと黄色か赤。",
+        "setting.show": "表示",
+        "setting.show.note": "バーに表示：cpu、ram、temp から任意、この順で。",
+        "setting.interval": "間隔（秒）",
+        "setting.interval.note": "読み取りの間隔（秒）。"
     },
     "from": {
         "system": "e2038e83",
@@ -20,6 +26,12 @@
         "megabytes": "41b3b255",
         "reading": "53b1c03b",
         "this_bar_ram_cpu": "77431f97",
-        "config.about": "e7f93324"
+        "config.about": "e7f93324",
+        "pill_name": "e2038e83",
+        "description": "1dbba14d",
+        "setting.show": "89e609cb",
+        "setting.show.note": "6ae153cd",
+        "setting.interval": "61878e8b",
+        "setting.interval.note": "3ea22be3"
     }
 }

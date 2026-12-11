@@ -6,7 +6,11 @@
         "keyboard": "Lyklaborð",
         "config.about": "birta skjásins og ljós lyklaborðsins, sést aðeins þar sem það er (fartölva).",
         "config.gives": "Birta skjásins með lykli, stigið sýnt á skjánum.",
-        "config.extra.brightness.screen": "Sjálfvirku aðgerðirnar geta dempað eða aukið birtu skjásins."
+        "config.extra.brightness.screen": "Sjálfvirku aðgerðirnar geta dempað eða aukið birtu skjásins.",
+        "pill_name": "Birta",
+        "description": "Birta skjásins og ljós lyklaborðsins á fartölvu; á tölvu án þeirra birtist hún ekki.",
+        "setting.osd": "Sýna breytingar",
+        "setting.osd.note": "Þar sem stikan sést ekki (gluggi á öllum skjánum) birtist breyting birtuhnapps á skjánum augnablik."
     },
     "from": {
         "brightness": "86a985df",
@@ -14,6 +18,10 @@
         "keyboard": "721156df",
         "config.about": "7c8903e3",
         "config.gives": "5312d070",
-        "config.extra.brightness.screen": "cb0da080"
+        "config.extra.brightness.screen": "cb0da080",
+        "pill_name": "86a985df",
+        "description": "4fbb4b91",
+        "setting.osd": "e88bdd6f",
+        "setting.osd.note": "e76afc53"
     }
 }

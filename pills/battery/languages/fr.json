@@ -28,7 +28,11 @@
         },
         "power_profile": "Profil d'énergie",
         "config.about": "la batterie du portable, affichée seulement sur un ordinateur qui en a une.",
-        "config.gives": "Une notification quand la batterie est presque vide."
+        "config.gives": "Une notification quand la batterie est presque vide.",
+        "pill_name": "Batterie",
+        "description": "La batterie du portable ; sur un ordinateur sans batterie, elle ne s'affiche pas.",
+        "setting.warnAt": "Avertir à (%)",
+        "setting.warnAt.note": "Une notification quand la batterie est aussi basse, sur batterie ; 0 : aucune."
     },
     "from": {
         "full": "56d5bffb",
@@ -49,6 +53,10 @@
         "watts": "12252036",
         "power_profile": "9b967f5a",
         "config.about": "0d4176a9",
-        "config.gives": "470fe976"
+        "config.gives": "470fe976",
+        "pill_name": "a6f4c0f2",
+        "description": "d1dc85dd",
+        "setting.warnAt": "ec8e7623",
+        "setting.warnAt.note": "592b1eae"
     }
 }

@@ -2,10 +2,14 @@
 {
     "text": {
         "keybind_mode": "Modo de atalhos",
-        "config.about": "o nome do submap ativo do Hyprland; oculto quando não há nenhum."
+        "config.about": "o nome do submap ativo do Hyprland; oculto quando não há nenhum.",
+        "pill_name": "Submapa",
+        "description": "O submapa ativo do Hyprland, só enquanto existir um."
     },
     "from": {
         "keybind_mode": "15f49152",
-        "config.about": "fc907eff"
+        "config.about": "fc907eff",
+        "pill_name": "4880e15b",
+        "description": "18611144"
     }
 }

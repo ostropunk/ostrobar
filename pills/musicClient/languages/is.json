@@ -2,10 +2,22 @@
 {
     "text": {
         "music_player": "Tónlistarspilari",
-        "config.about": "hnappur sem sýnir tónlistarforritið þitt (rmpc) á eigin sérstöku vinnusvæði."
+        "config.about": "hnappur sem sýnir tónlistarforritið þitt (rmpc) á eigin sérstöku vinnusvæði.",
+        "pill_name": "Tónlistarforrit",
+        "description": "Sýnir eða felur tónlistarforritið þitt á eigin sérstöku vinnusvæði; þegar ekkert er þar ræsir smellur það þar.",
+        "setting.workspace": "Vinnusvæði",
+        "setting.workspace.note": "Sérstaka vinnusvæðið sem það býr á (special:music); feldu það líka í vinnusvæðapillunni.",
+        "setting.command": "Skipun",
+        "setting.command.note": "Hvernig það er ræst þegar vinnusvæðið er tómt: beint á það, engin gluggaregla þörf."
     },
     "from": {
         "music_player": "4bff83e4",
-        "config.about": "976ab774"
+        "config.about": "976ab774",
+        "pill_name": "6c011f69",
+        "description": "c54f26ab",
+        "setting.workspace": "8e78c080",
+        "setting.workspace.note": "635441c3",
+        "setting.command": "5a448d3f",
+        "setting.command.note": "83db02d0"
     }
 }

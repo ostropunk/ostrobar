@@ -8,7 +8,9 @@
         "action.hibernate": "hibernează",
         "action.reboot": "repornește",
         "action.shutdown": "oprește",
-        "config.about": "blocare (hyprlock), suspendare, hibernare, repornire, oprire."
+        "config.about": "blocare (hyprlock), suspendare, hibernare, repornire, oprire.",
+        "pill_name": "Alimentare",
+        "description": "Blochează, suspendă, hibernează, repornește, oprește. Hibernarea, repornirea și oprirea cer un al doilea clic."
     },
     "from": {
         "action.hibernate": "7726a305",
@@ -18,6 +20,8 @@
         "action.suspend": "60659b4e",
         "click_again": "594f27f0",
         "power": "9d1f98be",
-        "config.about": "b7be8fbd"
+        "config.about": "b7be8fbd",
+        "pill_name": "9d1f98be",
+        "description": "002ac183"
     }
 }

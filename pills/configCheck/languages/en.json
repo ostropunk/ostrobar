@@ -8,6 +8,8 @@
         "restore_the_last_version_that_worked": "Restore the last version that worked",
         "sure_click_again": "Sure? Click again",
         "reset_to_defaults": "Reset to defaults",
-        "config.about": "the load check's ⚠ box."
+        "config.about": "the load check's ⚠ box.",
+        "pill_name": "Config check",
+        "description": "The ⚠ box: shown first in the right row while something in your config is wrong, gone once it's right."
     }
 }

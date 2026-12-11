@@ -28,7 +28,11 @@
         },
         "power_profile": "Perfil de energia",
         "config.about": "a bateria do portátil, só aparece num computador que a tem.",
-        "config.gives": "Uma notificação quando a bateria está a acabar."
+        "config.gives": "Uma notificação quando a bateria está a acabar.",
+        "pill_name": "Bateria",
+        "description": "A bateria do portátil; num computador sem bateria não aparece.",
+        "setting.warnAt": "Avisar aos (%)",
+        "setting.warnAt.note": "Uma notificação quando a bateria está assim tão baixa, a bateria; 0: nenhuma."
     },
     "from": {
         "full": "56d5bffb",
@@ -49,6 +53,10 @@
         "watts": "12252036",
         "power_profile": "9b967f5a",
         "config.about": "0d4176a9",
-        "config.gives": "470fe976"
+        "config.gives": "470fe976",
+        "pill_name": "a6f4c0f2",
+        "description": "d1dc85dd",
+        "setting.warnAt": "ec8e7623",
+        "setting.warnAt.note": "592b1eae"
     }
 }

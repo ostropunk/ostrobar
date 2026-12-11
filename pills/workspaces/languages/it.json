@@ -4,12 +4,28 @@
         "workspace": "Area di lavoro {short_name}",
         "needs_attention": "richiede attenzione",
         "shown": "visibile",
-        "config.about": "Gli spazi di lavoro di Hyprland, un pulsante ciascuno."
+        "config.about": "Gli spazi di lavoro di Hyprland, un pulsante ciascuno.",
+        "pill_name": "Spazi di lavoro",
+        "description": "Un pulsante per spazio di lavoro, con la sua icona: un clic ci va, lo scorrimento li passa in rassegna. Passare su uno che non è su uno schermo mostra le sue finestre; un clic destro lo tiene aperto con le loro immagini.",
+        "setting.hidden": "Nascosti",
+        "setting.hidden.note": "Spazi esclusi, per nome (special:music e special:signal hanno le loro pillole).",
+        "setting.preview": "Anteprima al passaggio",
+        "setting.preview.note": "Passare su uno spazio che non è su uno schermo mostra le sue finestre (un clic va a una).",
+        "setting.thumbnails": "Immagini",
+        "setting.thumbnails.note": "Un clic destro tiene aperta la scheda con le prime sei finestre come immagine fissa di sé."
     },
     "from": {
         "workspace": "6b392be4",
         "needs_attention": "49acc06e",
         "shown": "1f0abee8",
-        "config.about": "92f0b128"
+        "config.about": "92f0b128",
+        "pill_name": "1a00ac9c",
+        "description": "f0b3f0b5",
+        "setting.hidden": "985da7f3",
+        "setting.hidden.note": "f55ae1da",
+        "setting.preview": "13a36a88",
+        "setting.preview.note": "095d7331",
+        "setting.thumbnails": "63b96a12",
+        "setting.thumbnails.note": "dea1d945"
     }
 }

@@ -9,7 +9,13 @@
         "megabytes": "{value} megabyte",
         "reading": "leser…",
         "this_bar_ram_cpu": "denne baren: {value} RAM · {bar_cpu} CPU",
-        "config.about": "CPU og RAM i baren; hold over: grafer, bruk per kjerne, temperaturer, GPU-en, de tyngste prosessene, barens eget forbruk."
+        "config.about": "CPU og RAM i baren; hold over: grafer, bruk per kjerne, temperaturer, GPU-en, de tyngste prosessene, barens eget forbruk.",
+        "pill_name": "System",
+        "description": "CPU- og RAM-bruk; gul eller rød når CPU-en er travel eller varm.",
+        "setting.show": "Viser",
+        "setting.show.note": "I linjen: hvilke som helst av cpu, ram, temp, i den rekkefølgen.",
+        "setting.interval": "Hvert (s)",
+        "setting.interval.note": "Sekunder mellom avlesningene."
     },
     "from": {
         "system": "e2038e83",
@@ -20,6 +26,12 @@
         "megabytes": "41b3b255",
         "reading": "53b1c03b",
         "this_bar_ram_cpu": "77431f97",
-        "config.about": "e7f93324"
+        "config.about": "e7f93324",
+        "pill_name": "e2038e83",
+        "description": "1dbba14d",
+        "setting.show": "89e609cb",
+        "setting.show.note": "6ae153cd",
+        "setting.interval": "61878e8b",
+        "setting.interval.note": "3ea22be3"
     }
 }

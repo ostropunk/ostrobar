@@ -4,12 +4,28 @@
         "workspace": "ワークスペース {short_name}",
         "needs_attention": "注意が必要",
         "shown": "表示中",
-        "config.about": "Hyprland のワークスペース、1 つにつき 1 ボタン。"
+        "config.about": "Hyprland のワークスペース、1 つにつき 1 ボタン。",
+        "pill_name": "ワークスペース",
+        "description": "ワークスペースごとのボタンとアイコン：クリックで移動、スクロールで順に切り替え。画面にないものにホバーするとウィンドウを表示し、右クリックで画像つきのまま開いておけます。",
+        "setting.hidden": "隠す",
+        "setting.hidden.note": "表示しないワークスペースの名前（special:music と special:signal には専用のピルがあります）。",
+        "setting.preview": "ホバーでプレビュー",
+        "setting.preview.note": "画面にないワークスペースにホバーするとウィンドウを表示（クリックで移動）。",
+        "setting.thumbnails": "画像",
+        "setting.thumbnails.note": "右クリックでカードを開いたままにし、最初の 6 つのウィンドウを静止画で表示。"
     },
     "from": {
         "workspace": "6b392be4",
         "needs_attention": "49acc06e",
         "shown": "1f0abee8",
-        "config.about": "92f0b128"
+        "config.about": "92f0b128",
+        "pill_name": "1a00ac9c",
+        "description": "f0b3f0b5",
+        "setting.hidden": "985da7f3",
+        "setting.hidden.note": "f55ae1da",
+        "setting.preview": "13a36a88",
+        "setting.preview.note": "095d7331",
+        "setting.thumbnails": "63b96a12",
+        "setting.thumbnails.note": "dea1d945"
     }
 }

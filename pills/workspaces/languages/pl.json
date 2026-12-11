@@ -4,12 +4,28 @@
         "workspace": "Obszar roboczy {short_name}",
         "needs_attention": "wymaga uwagi",
         "shown": "widoczny",
-        "config.about": "Obszary robocze Hyprlanda, po jednym przycisku."
+        "config.about": "Obszary robocze Hyprlanda, po jednym przycisku.",
+        "pill_name": "Obszary robocze",
+        "description": "Przycisk na każdy obszar, z jego ikoną: kliknięcie przenosi tam, przewijanie przechodzi po nich. Najechanie na obszar, którego nie ma na ekranie, pokazuje jego okna; prawy klik trzyma go otwartym z ich obrazami.",
+        "setting.hidden": "Ukryte",
+        "setting.hidden.note": "Pomijane obszary, według nazwy (special:music i special:signal mają własne pigułki).",
+        "setting.preview": "Podgląd po najechaniu",
+        "setting.preview.note": "Najechanie na obszar, którego nie ma na ekranie, pokazuje jego okna (kliknięcie przenosi do jednego).",
+        "setting.thumbnails": "Obrazy",
+        "setting.thumbnails.note": "Prawy klik trzyma kartę otwartą z pierwszymi sześcioma oknami jako ich nieruchomy obraz."
     },
     "from": {
         "workspace": "6b392be4",
         "needs_attention": "49acc06e",
         "shown": "1f0abee8",
-        "config.about": "92f0b128"
+        "config.about": "92f0b128",
+        "pill_name": "1a00ac9c",
+        "description": "f0b3f0b5",
+        "setting.hidden": "985da7f3",
+        "setting.hidden.note": "f55ae1da",
+        "setting.preview": "13a36a88",
+        "setting.preview.note": "095d7331",
+        "setting.thumbnails": "63b96a12",
+        "setting.thumbnails.note": "dea1d945"
     }
 }

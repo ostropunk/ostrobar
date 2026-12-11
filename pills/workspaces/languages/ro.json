@@ -4,12 +4,28 @@
         "workspace": "Spațiul de lucru {short_name}",
         "needs_attention": "cere atenție",
         "shown": "afișat",
-        "config.about": "Spațiile de lucru Hyprland, câte un buton fiecare."
+        "config.about": "Spațiile de lucru Hyprland, câte un buton fiecare.",
+        "pill_name": "Spații de lucru",
+        "description": "Un buton pentru fiecare spațiu de lucru, cu pictograma lui: un clic merge acolo, derularea le parcurge. Trecerea peste unul care nu e pe ecran îi arată ferestrele; un clic dreapta îl ține deschis cu imagini ale lor.",
+        "setting.hidden": "Ascunse",
+        "setting.hidden.note": "Spații omise, după nume (special:music și special:signal au propriile pastile).",
+        "setting.preview": "Previzualizare la trecere",
+        "setting.preview.note": "Trecerea peste un spațiu care nu e pe ecran îi arată ferestrele (un clic duce la una).",
+        "setting.thumbnails": "Imagini",
+        "setting.thumbnails.note": "Un clic dreapta ține cardul deschis cu primele șase ferestre ca imagine statică a lor."
     },
     "from": {
         "workspace": "6b392be4",
         "needs_attention": "49acc06e",
         "shown": "1f0abee8",
-        "config.about": "92f0b128"
+        "config.about": "92f0b128",
+        "pill_name": "1a00ac9c",
+        "description": "f0b3f0b5",
+        "setting.hidden": "985da7f3",
+        "setting.hidden.note": "f55ae1da",
+        "setting.preview": "13a36a88",
+        "setting.preview.note": "095d7331",
+        "setting.thumbnails": "63b96a12",
+        "setting.thumbnails.note": "dea1d945"
     }
 }

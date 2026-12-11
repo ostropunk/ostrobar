@@ -27,7 +27,13 @@
         "category.symbols": "Símbolos",
         "category.kaomoji": "Kaomoji",
         "category.clipboard": "Área de transferência",
-        "config.about": "apps, contas, sites, pesquisa na Web, emoji e símbolos, o histórico da área de transferência."
+        "config.about": "apps, contas, sites, pesquisa na Web, emoji e símbolos, o histórico da área de transferência.",
+        "pill_name": "Lançador",
+        "description": "Apps, contas, sites, pesquisa na web, emoji e símbolos, e o histórico da área de transferência.",
+        "setting.browser": "Navegador",
+        "setting.browser.note": "O navegador onde os sites abrem, como comando (firefox, zen-browser); vazio: o seu navegador predefinido.",
+        "setting.search": "Pesquisa na web",
+        "setting.search.note": "Para onde vai uma pesquisa na web: um endereço, %s para as palavras; vazio: o motor do próprio navegador (navegadores baseados no Firefox; requer Navegador definido)."
     },
     "from": {
         "apps_maths_or_a_website": "fd18b6c6",
@@ -56,6 +62,12 @@
         "shift_del_removes": "32958782",
         "tab_switches": "a6b94546",
         "which_apps_you_start_how_often": "2ed93f17",
-        "config.about": "df81bee6"
+        "config.about": "df81bee6",
+        "pill_name": "9ab11094",
+        "description": "9b3a2562",
+        "setting.browser": "79b00c4c",
+        "setting.browser.note": "f37809d4",
+        "setting.search": "c3e67f44",
+        "setting.search.note": "82236005"
     }
 }

@@ -1,9 +1,17 @@
 // The tray pill's text in 日本語. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
-        "config.about": "システムトレイ、アイコンごとに 1 ボタン。"
+        "config.about": "システムトレイ、アイコンごとに 1 ボタン。",
+        "pill_name": "トレイ",
+        "description": "アプリのトレイアイコン。左クリック：アプリの操作、中クリック：2 番目の操作、右クリック：メニュー。",
+        "setting.hiddenIds": "隠すアイコン",
+        "setting.hiddenIds.note": "表示しないトレイアイコンの ID（バーには専用のネットワークと Bluetooth のピルがあります）。"
     },
     "from": {
-        "config.about": "0989c9f1"
+        "config.about": "0989c9f1",
+        "pill_name": "461d53c5",
+        "description": "abe5525d",
+        "setting.hiddenIds": "1c66d97b",
+        "setting.hiddenIds.note": "be632d00"
     }
 }

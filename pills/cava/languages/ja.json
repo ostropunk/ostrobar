@@ -2,10 +2,30 @@
 {
     "text": {
         "audio_bars": "オーディオバー",
-        "config.about": "何か再生中にテーマの色で表示するオーディオバー（それ以外は非表示）。"
+        "config.about": "何か再生中にテーマの色で表示するオーディオバー（それ以外は非表示）。",
+        "pill_name": "オーディオバー",
+        "description": "テーマの色のオーディオバー。何か再生中のときだけ表示。",
+        "setting.bars": "バーの数",
+        "setting.bars.note": "バーの数、2〜64。",
+        "setting.framerate": "フレームレート",
+        "setting.framerate.note": "1 秒あたりのフレーム数、10〜60。",
+        "setting.direction": "向き",
+        "setting.direction.note": "ピル内のバーの向き：up（上）、down（下）、center（中央から外へ）。",
+        "setting.optional": "譲る",
+        "setting.optional.note": "狭い画面では最初に場所を譲り、全部入る余裕ができると戻ります。"
     },
     "from": {
         "audio_bars": "5c93d009",
-        "config.about": "833901e1"
+        "config.about": "833901e1",
+        "pill_name": "5c93d009",
+        "description": "f2ef09c8",
+        "setting.bars": "7aab4cc1",
+        "setting.bars.note": "7fc2488d",
+        "setting.framerate": "de46480b",
+        "setting.framerate.note": "ef801773",
+        "setting.direction": "2028a2e0",
+        "setting.direction.note": "822b6e38",
+        "setting.optional": "493cf31e",
+        "setting.optional.note": "6987be50"
     }
 }

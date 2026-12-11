@@ -1,9 +1,17 @@
 // The tray pill's text in Română. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
-        "config.about": "zona de notificare, un buton pe pictogramă."
+        "config.about": "zona de notificare, un buton pe pictogramă.",
+        "pill_name": "Zona de notificare",
+        "description": "Pictogramele aplicațiilor din zona de notificare. Clic stânga: acțiunea aplicației; mijloc: a doua acțiune; dreapta: meniul ei.",
+        "setting.hiddenIds": "Pictograme ascunse",
+        "setting.hiddenIds.note": "Pictograme omise, după id (bara are propriile pastile de rețea și Bluetooth)."
     },
     "from": {
-        "config.about": "0989c9f1"
+        "config.about": "0989c9f1",
+        "pill_name": "461d53c5",
+        "description": "abe5525d",
+        "setting.hiddenIds": "1c66d97b",
+        "setting.hiddenIds.note": "be632d00"
     }
 }

@@ -284,7 +284,9 @@
         "in_config_json": "config.jsonissa: {key}",
         "opens_as": "Avautuu",
         "opens_as_card": "korttina",
-        "opens_as_panel": "paneelina"
+        "opens_as_panel": "paneelina",
+        "pill_name": "Asetukset",
+        "description": "⚙: teema, kieli, palkin paikka, koot, fontit ja näppäimistö kortissa, ja kaikki Kaikissa asetuksissa, isossa paneelissa; kirjoitetaan config.jsoniisi."
     },
     "from": {
         "settings": "1dfb6701",
@@ -570,6 +572,8 @@
         "in_config_json": "7fa1ab6f",
         "opens_as": "c23f59e3",
         "opens_as_card": "bde76307",
-        "opens_as_panel": "c33b3497"
+        "opens_as_panel": "c33b3497",
+        "pill_name": "1dfb6701",
+        "description": "b55883ed"
     }
 }

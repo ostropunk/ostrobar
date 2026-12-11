@@ -13,6 +13,8 @@
         "not_connected": "not connected",
         "disconnect": "disconnect",
         "connect": "connect",
-        "config.about": "Bluetooth devices."
+        "config.about": "Bluetooth devices.",
+        "pill_name": "Bluetooth",
+        "description": "Bluetooth, with a connected device's battery."
     }
 }

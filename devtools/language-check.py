@@ -210,13 +210,13 @@ def check_keys(only, confirm):
         put_together = starts.get(ns, set())
         lacking = sorted(asked - set(en))
         config = config_texts(ns) if ns != "bar" else {}
-        # its settings in its own words (⚙ Pills): once it has one, it has them all
+        # its settings in its own words (⚙ Pills)
         wordable = setting_texts(ns) if ns != "bar" else {}
         worded = {k for keys in wordable.values() for k in keys}
-        if any(k.startswith("setting.") for k in en):
+        if ns != "bar":     # every pill: its name, description and settings in its own words
             short = sorted(k for k in worded | {"pill_name", "description"} if en.get(k) in (None, ""))
             if short:
-                print(f"{where}/en.json: its settings are worded, but not: " + ", ".join(short))
+                print(f"{where}/en.json: ⚙ needs its words for: " + ", ".join(short))
                 fault = True
         unused = sorted(k for k in en if k not in asked and k not in named.get(ns, set()) and k not in config
                         and k not in worded and k not in ("pill_name", "description")

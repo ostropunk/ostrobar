@@ -159,7 +159,15 @@
         "ends_at": "Finit à {time}",
         "config.about": "la date ; au survol : le mois, au clic : agenda et liste des événements (khal).",
         "config.gives": "Les événements envoyés ici (Envoyer à → Agenda) vont dans votre agenda, et les automatisations peuvent s'appliquer pendant vos événements.",
-        "config.extra.calendar.add": "Les événements d'autres pilules peuvent aller dans votre agenda (Envoyer à → Agenda), et les automatisations peuvent suivre vos événements."
+        "config.extra.calendar.add": "Les événements d'autres pilules peuvent aller dans votre agenda (Envoyer à → Agenda), et les automatisations peuvent suivre vos événements.",
+        "pill_name": "Calendrier",
+        "description": "La date. Sa carte est un calendrier avec un agenda, où vous ajoutez, ouvrez, modifiez et supprimez des événements.",
+        "setting.defaultCalendar": "Calendrier des nouveaux événements",
+        "setting.defaultCalendar.note": "Le calendrier où va un nouvel événement, tel que khal le nomme ; vide : le premier où vous pouvez écrire.",
+        "setting.alarmBefore": "Alarme avant (min)",
+        "setting.alarmBefore.note": "Un événement envoyé (à l'alarme de l'horloge, au téléphone) sonne ce nombre de minutes avant son début.",
+        "setting.travelBy": "Se déplacer en",
+        "setting.travelBy.note": "Partir à temps (un événement avec un lieu, votre domicile défini) : comment vous y allez : transit (transports en commun), walk (à pied), bike (vélo) ou car (voiture). La carte et les départs répondent."
     },
     "from": {
         "a_calendar_folder_khal_and_the": "e3ffc291",
@@ -317,6 +325,14 @@
         "your_user_name_often_your_email": "206d12a9",
         "config.about": "4edafb39",
         "config.gives": "6ab11971",
-        "config.extra.calendar.add": "d3bfec52"
+        "config.extra.calendar.add": "d3bfec52",
+        "pill_name": "24108aa7",
+        "description": "d564396f",
+        "setting.defaultCalendar": "bc7774d0",
+        "setting.defaultCalendar.note": "aed813f6",
+        "setting.alarmBefore": "05b390ca",
+        "setting.alarmBefore.note": "1a6ff403",
+        "setting.travelBy": "072e43df",
+        "setting.travelBy.note": "93959b22"
     }
 }

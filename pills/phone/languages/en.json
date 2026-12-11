@@ -64,6 +64,10 @@
         "config_json_names_it_with_only": "(config.json names it; with only one paired phone that's not needed, but does no harm.)",
         "config.about": "the phone through KDE Connect: battery, ring it, send it files or the clipboard, its SMS.",
         "config.gives": "Things sent to your phone (Send to → Phone), and a ringing alarm on it.",
-        "config.extra.phone.send": "Places, links, text and events can be sent to your phone (Send to → Phone), and alarms can ring there too."
+        "config.extra.phone.send": "Places, links, text and events can be sent to your phone (Send to → Phone), and alarms can ring there too.",
+        "pill_name": "Phone",
+        "description": "Your phone through KDE Connect, with its battery.",
+        "setting.device": "Device",
+        "setting.device.note": "A device id from kdeconnect-cli -l; empty: the first paired phone."
     }
 }

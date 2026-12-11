@@ -2,10 +2,18 @@
 {
     "text": {
         "example": "Exemplo",
-        "a_template_for_a_new_pill": "Um modelo para uma nova pílula"
+        "a_template_for_a_new_pill": "Um modelo para uma nova pílula",
+        "pill_name": "Exemplo",
+        "description": "Um modelo para uma pílula nova. Ponha \"example\" numa fila do config.json para a ver na barra.",
+        "setting.text": "Texto",
+        "setting.text.note": "O que a pílula mostra."
     },
     "from": {
         "example": "602e5e68",
-        "a_template_for_a_new_pill": "039e8f82"
+        "a_template_for_a_new_pill": "039e8f82",
+        "pill_name": "602e5e68",
+        "description": "ef7aab07",
+        "setting.text": "659358f0",
+        "setting.text.note": "3cfb5ef8"
     }
 }

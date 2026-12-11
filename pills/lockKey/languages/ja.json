@@ -10,7 +10,11 @@
         "install.need_sudo_user": "自分のユーザーで sudo を使って実行してください(切り替えられるのは SUDO_USER です)",
         "install.setfacl_missing": "setfacl がありません(パッケージ acl)",
         "install.done": "完了: 次回ログインから、ロックキーのピルをクリックすると切り替わります",
-        "config.about": "Num Lock か Caps Lock。"
+        "config.about": "Num Lock か Caps Lock。",
+        "pill_name": "ロックキー",
+        "description": "Num Lock か Caps Lock を小さな四角で表示し、オンのときはフォーカス色になります。両方なら 1 つのボックスに 2 つ入れます。",
+        "setting.key": "キー",
+        "setting.key.note": "num（Num Lock）または caps（Caps Lock）。"
     },
     "from": {
         "install.done": "8969d0fd",
@@ -22,6 +26,10 @@
         "name.num": "67c2e552",
         "spoken.off": "383f08b3",
         "spoken.on": "cc29591a",
-        "config.about": "afe9b0a5"
+        "config.about": "afe9b0a5",
+        "pill_name": "f0a16127",
+        "description": "dd0586b1",
+        "setting.key": "e133b699",
+        "setting.key.note": "ca8cd22a"
     }
 }

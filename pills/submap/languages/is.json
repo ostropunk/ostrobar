@@ -2,10 +2,14 @@
 {
     "text": {
         "keybind_mode": "Flýtilyklahamur",
-        "config.about": "nafn virka Hyprland-submap; falið þegar ekkert er."
+        "config.about": "nafn virka Hyprland-submap; falið þegar ekkert er.",
+        "pill_name": "Undirkort",
+        "description": "Virka Hyprland-undirkortið, aðeins meðan það er til."
     },
     "from": {
         "keybind_mode": "15f49152",
-        "config.about": "fc907eff"
+        "config.about": "fc907eff",
+        "pill_name": "4880e15b",
+        "description": "18611144"
     }
 }

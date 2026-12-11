@@ -2,10 +2,30 @@
 {
     "text": {
         "audio_bars": "Audiobalken",
-        "config.about": "Audio-Balken in den Farben des Themas, während etwas spielt (sonst versteckt)."
+        "config.about": "Audio-Balken in den Farben des Themas, während etwas spielt (sonst versteckt).",
+        "pill_name": "Audiobalken",
+        "description": "Audiobalken in den Farben des Themas, nur während etwas spielt.",
+        "setting.bars": "Balken",
+        "setting.bars.note": "Wie viele Balken, 2–64.",
+        "setting.framerate": "Bildrate",
+        "setting.framerate.note": "Bilder pro Sekunde, 10–60.",
+        "setting.direction": "Richtung",
+        "setting.direction.note": "Die Balken in der Pille: up (nach oben), down (nach unten) oder center (aus der Mitte).",
+        "setting.optional": "Weicht aus",
+        "setting.optional.note": "Auf einem schmalen Bildschirm weicht sie zuerst aus und kommt zurück, wenn alles Platz hat."
     },
     "from": {
         "audio_bars": "5c93d009",
-        "config.about": "833901e1"
+        "config.about": "833901e1",
+        "pill_name": "5c93d009",
+        "description": "f2ef09c8",
+        "setting.bars": "7aab4cc1",
+        "setting.bars.note": "7fc2488d",
+        "setting.framerate": "de46480b",
+        "setting.framerate.note": "ef801773",
+        "setting.direction": "2028a2e0",
+        "setting.direction.note": "822b6e38",
+        "setting.optional": "493cf31e",
+        "setting.optional.note": "6987be50"
     }
 }

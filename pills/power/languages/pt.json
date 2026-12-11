@@ -8,7 +8,9 @@
         "action.hibernate": "hibernar",
         "action.reboot": "reiniciar",
         "action.shutdown": "encerrar",
-        "config.about": "bloquear (hyprlock), suspender, hibernar, reiniciar, encerrar."
+        "config.about": "bloquear (hyprlock), suspender, hibernar, reiniciar, encerrar.",
+        "pill_name": "Energia",
+        "description": "Bloquear, suspender, hibernar, reiniciar, desligar. Hibernar, reiniciar e desligar pedem um segundo clique."
     },
     "from": {
         "action.hibernate": "7726a305",
@@ -18,6 +20,8 @@
         "action.suspend": "60659b4e",
         "click_again": "594f27f0",
         "power": "9d1f98be",
-        "config.about": "b7be8fbd"
+        "config.about": "b7be8fbd",
+        "pill_name": "9d1f98be",
+        "description": "002ac183"
     }
 }

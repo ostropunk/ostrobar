@@ -27,7 +27,13 @@
         "category.symbols": "Tákn",
         "category.kaomoji": "Kaomoji",
         "category.clipboard": "Klippiborð",
-        "config.about": "forrit, reikningur, vefsíður, vefleit, emoji og tákn, saga klippiborðsins."
+        "config.about": "forrit, reikningur, vefsíður, vefleit, emoji og tákn, saga klippiborðsins.",
+        "pill_name": "Ræsir",
+        "description": "Forrit, reikningur, vefsíður, vefleit, tjáningartákn og tákn, og saga klippiborðsins.",
+        "setting.browser": "Vafri",
+        "setting.browser.note": "Vafrinn sem vefsíður opnast í, sem skipun (firefox, zen-browser); tómt: sjálfgefni vafrinn þinn.",
+        "setting.search": "Vefleit",
+        "setting.search.note": "Hvert vefleit fer: slóð, %s fyrir orðin; tómt: eigin leitarvél vafrans (vafrar byggðir á Firefox; Vafri þarf að vera stilltur)."
     },
     "from": {
         "apps_maths_or_a_website": "fd18b6c6",
@@ -56,6 +62,12 @@
         "shift_del_removes": "32958782",
         "tab_switches": "a6b94546",
         "which_apps_you_start_how_often": "2ed93f17",
-        "config.about": "df81bee6"
+        "config.about": "df81bee6",
+        "pill_name": "9ab11094",
+        "description": "9b3a2562",
+        "setting.browser": "79b00c4c",
+        "setting.browser.note": "f37809d4",
+        "setting.search": "c3e67f44",
+        "setting.search.note": "82236005"
     }
 }

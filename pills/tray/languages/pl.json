@@ -1,9 +1,17 @@
 // The tray pill's text in Polski. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
-        "config.about": "zasobnik systemowy, przycisk na ikonę."
+        "config.about": "zasobnik systemowy, przycisk na ikonę.",
+        "pill_name": "Zasobnik",
+        "description": "Ikony aplikacji w zasobniku. Lewy klik: akcja aplikacji; środkowy: jej druga akcja; prawy: jej menu.",
+        "setting.hiddenIds": "Ukryte ikony",
+        "setting.hiddenIds.note": "Pomijane ikony, według identyfikatora (pasek ma własne pigułki sieci i Bluetooth)."
     },
     "from": {
-        "config.about": "0989c9f1"
+        "config.about": "0989c9f1",
+        "pill_name": "461d53c5",
+        "description": "abe5525d",
+        "setting.hiddenIds": "1c66d97b",
+        "setting.hiddenIds.note": "be632d00"
     }
 }

@@ -10,7 +10,11 @@
         "install.need_sudo_user": "lancez-le avec sudo en tant que vous-même (SUDO_USER est celui qui peut les basculer)",
         "install.setfacl_missing": "setfacl manque (paquet acl)",
         "install.done": "terminé : à partir de votre prochaine connexion, un clic sur une pastille de verrouillage la bascule",
-        "config.about": "Verr. Num ou Verr. Maj."
+        "config.about": "Verr. Num ou Verr. Maj.",
+        "pill_name": "Touche de verrouillage",
+        "description": "Verr. Num ou Verr. Maj, en petit carré qui prend la couleur de focus quand elle est active. Pour les deux, mettez-en deux dans une boîte.",
+        "setting.key": "Touche",
+        "setting.key.note": "num (Verr. Num) ou caps (Verr. Maj)."
     },
     "from": {
         "install.done": "8969d0fd",
@@ -22,6 +26,10 @@
         "name.num": "67c2e552",
         "spoken.off": "383f08b3",
         "spoken.on": "cc29591a",
-        "config.about": "afe9b0a5"
+        "config.about": "afe9b0a5",
+        "pill_name": "f0a16127",
+        "description": "dd0586b1",
+        "setting.key": "e133b699",
+        "setting.key.note": "ca8cd22a"
     }
 }

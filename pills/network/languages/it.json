@@ -7,7 +7,9 @@
         "state.limited": "limitata",
         "state.offline": "offline",
         "state.checking": "controllo…",
-        "config.about": "online o no (il controllo di connettività di NetworkManager)."
+        "config.about": "online o no (il controllo di connettività di NetworkManager).",
+        "pill_name": "Rete",
+        "description": "Se sei in linea: il globo nel colore normale se sì, giallo se la rete è limitata (una pagina di accesso), rosso se sei offline."
     },
     "from": {
         "name": "5f351960",
@@ -16,6 +18,8 @@
         "state.limited": "cd2e2238",
         "state.offline": "09e097b4",
         "state.checking": "c5c40adc",
-        "config.about": "c1accd8e"
+        "config.about": "c1accd8e",
+        "pill_name": "5f351960",
+        "description": "74b346e6"
     }
 }

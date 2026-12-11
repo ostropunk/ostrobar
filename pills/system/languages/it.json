@@ -9,7 +9,13 @@
         "megabytes": "{value} megabyte",
         "reading": "lettura…",
         "this_bar_ram_cpu": "questa barra: {value} RAM · {bar_cpu} CPU",
-        "config.about": "CPU e RAM nella barra; al passaggio: grafici, uso per core, temperature, la GPU, i processi più pesanti, il consumo della barra stessa."
+        "config.about": "CPU e RAM nella barra; al passaggio: grafici, uso per core, temperature, la GPU, i processi più pesanti, il consumo della barra stessa.",
+        "pill_name": "Sistema",
+        "description": "Uso di CPU e RAM; giallo o rosso quando la CPU è impegnata o calda.",
+        "setting.show": "Mostra",
+        "setting.show.note": "Nella barra: uno qualsiasi tra cpu, ram, temp, in quest'ordine.",
+        "setting.interval": "Ogni (s)",
+        "setting.interval.note": "Secondi tra una lettura e l'altra."
     },
     "from": {
         "system": "e2038e83",
@@ -20,6 +26,12 @@
         "megabytes": "41b3b255",
         "reading": "53b1c03b",
         "this_bar_ram_cpu": "77431f97",
-        "config.about": "e7f93324"
+        "config.about": "e7f93324",
+        "pill_name": "e2038e83",
+        "description": "1dbba14d",
+        "setting.show": "89e609cb",
+        "setting.show.note": "6ae153cd",
+        "setting.interval": "61878e8b",
+        "setting.interval.note": "3ea22be3"
     }
 }

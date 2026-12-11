@@ -4,12 +4,28 @@
         "workspace": "Työtila {short_name}",
         "needs_attention": "vaatii huomiota",
         "shown": "näkyvissä",
-        "config.about": "Hyprlandin työtilat, painike kullekin."
+        "config.about": "Hyprlandin työtilat, painike kullekin.",
+        "pill_name": "Työtilat",
+        "description": "Painike kullekin työtilalle kuvakkeineen: napsautus vie sinne, vieritys käy ne läpi. Osoittaminen työtilaa, joka ei ole näytöllä, näyttää sen ikkunat; oikea napsautus pitää sen auki kuvien kera.",
+        "setting.hidden": "Piilotetut",
+        "setting.hidden.note": "Pois jätettävät työtilat nimen mukaan (special:musicilla ja special:signalilla on omat pillerit).",
+        "setting.preview": "Esikatselu osoitettaessa",
+        "setting.preview.note": "Työtilan osoittaminen, kun se ei ole näytöllä, näyttää sen ikkunat (napsautus vie yhteen).",
+        "setting.thumbnails": "Kuvat",
+        "setting.thumbnails.note": "Oikea napsautus pitää kortin auki kuuden ensimmäisen ikkunan pysäytyskuvien kera."
     },
     "from": {
         "workspace": "6b392be4",
         "needs_attention": "49acc06e",
         "shown": "1f0abee8",
-        "config.about": "92f0b128"
+        "config.about": "92f0b128",
+        "pill_name": "1a00ac9c",
+        "description": "f0b3f0b5",
+        "setting.hidden": "985da7f3",
+        "setting.hidden.note": "f55ae1da",
+        "setting.preview": "13a36a88",
+        "setting.preview.note": "095d7331",
+        "setting.thumbnails": "63b96a12",
+        "setting.thumbnails.note": "dea1d945"
     }
 }

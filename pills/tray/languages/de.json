@@ -1,9 +1,17 @@
 // The tray pill's text in Deutsch. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
-        "config.about": "der Systembereich, ein Knopf pro Symbol."
+        "config.about": "der Systembereich, ein Knopf pro Symbol.",
+        "pill_name": "Infobereich",
+        "description": "Die Symbole der Apps im Infobereich. Linksklick: die Aktion der App; Mitte: ihre zweite Aktion; rechts: ihr Menü.",
+        "setting.hiddenIds": "Versteckte Symbole",
+        "setting.hiddenIds.note": "Ausgelassene Symbole, nach ihrer ID (die Leiste hat eigene Netzwerk- und Bluetooth-Pillen)."
     },
     "from": {
-        "config.about": "0989c9f1"
+        "config.about": "0989c9f1",
+        "pill_name": "461d53c5",
+        "description": "abe5525d",
+        "setting.hiddenIds": "1c66d97b",
+        "setting.hiddenIds.note": "be632d00"
     }
 }

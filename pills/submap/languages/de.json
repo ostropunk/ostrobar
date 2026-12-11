@@ -2,10 +2,14 @@
 {
     "text": {
         "keybind_mode": "Tastenmodus",
-        "config.about": "der Name der aktiven Hyprland-Submap; versteckt, wenn es keine gibt."
+        "config.about": "der Name der aktiven Hyprland-Submap; versteckt, wenn es keine gibt.",
+        "pill_name": "Submap",
+        "description": "Die aktive Hyprland-Submap, nur solange es eine gibt."
     },
     "from": {
         "keybind_mode": "15f49152",
-        "config.about": "fc907eff"
+        "config.about": "fc907eff",
+        "pill_name": "4880e15b",
+        "description": "18611144"
     }
 }

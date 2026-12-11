@@ -116,7 +116,11 @@
         "waiting_for_keepassxc": "odotetaan KeePassXC:tä",
         "no_folder": "ei {role}-kansiota",
         "no_such_attachment": "liitettä ei ole",
-        "locked": "lukittu"
+        "locked": "lukittu",
+        "pill_name": "Sähköposti",
+        "description": "Lukemattomien viestien määrä ja täysi sähköpostiohjelma yhdelle tilille.",
+        "setting.client": "Sähköpostiohjelma",
+        "setting.client.note": "Käytössä, kun kirjekuori ei ole palkissa (taustapalvelu): aerc (päätteessä), thunderbird tai komento, joka ottaa mailto:-linkin viimeiseksi argumentiksi."
     },
     "from": {
         "a_name_for_the_account": "6e3e2472",
@@ -234,6 +238,10 @@
         "with_attachments": "c227d7bc",
         "your_email_address": "88992ba5",
         "your_message": "b8af4774",
-        "your_name_as_others_see_it": "c47d5cbc"
+        "your_name_as_others_see_it": "c47d5cbc",
+        "pill_name": "8445b613",
+        "description": "7fe32f95",
+        "setting.client": "c3bfceb1",
+        "setting.client.note": "c4d6a997"
     }
 }

@@ -6,6 +6,10 @@
         "keyboard": "Keyboard",
         "config.about": "the screen's brightness and the keyboard's light, shown only where there's one (a laptop).",
         "config.gives": "The screen's brightness by key, its level shown on the screen.",
-        "config.extra.brightness.screen": "The automations can dim or brighten the screen."
+        "config.extra.brightness.screen": "The automations can dim or brighten the screen.",
+        "pill_name": "Brightness",
+        "description": "The screen's brightness and the keyboard's light, on a laptop; on a computer without them it doesn't show.",
+        "setting.osd": "Show changes",
+        "setting.osd.note": "Where the bar can't be seen (a fullscreen window), a brightness key's change shows on the screen for a moment."
     }
 }

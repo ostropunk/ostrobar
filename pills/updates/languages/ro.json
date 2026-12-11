@@ -14,7 +14,15 @@
             "few": "{count} actualizări",
             "other": "{count} de actualizări"
         },
-        "config.about": "actualizări de pachete în așteptare (depozite + AUR) ca număr; la trecerea cursorului: lista; ↻ verifică din nou, Actualizează deschide un terminal care rulează actualizarea."
+        "config.about": "actualizări de pachete în așteptare (depozite + AUR) ca număr; la trecerea cursorului: lista; ↻ verifică din nou, Actualizează deschide un terminal care rulează actualizarea.",
+        "pill_name": "Actualizări",
+        "description": "Actualizări de pachete în așteptare (depozite și AUR), doar când există, sau ⚠ când o verificare a eșuat.",
+        "setting.helper": "Asistent AUR",
+        "setting.helper.note": "auto (primul dintre yay, paru, pikaur), unul dintre ele sau none (niciunul).",
+        "setting.terminal": "Terminal",
+        "setting.terminal.note": "Rulează actualizarea; gol: terminalul barei ($TERMINAL, altfel primul instalat).",
+        "setting.checkEvery": "Verifică la fiecare (h)",
+        "setting.checkEvery.note": "Ore între verificări cât rulează bara (cel puțin 1); 0: doar la autentificare și când apeși ↻."
     },
     "from": {
         "name": "0082e0ec",
@@ -26,6 +34,14 @@
         "card.checked": "d4d024a9",
         "terminal.done": "734761a5",
         "notification.count": "9bbc0969",
-        "config.about": "70d1fbab"
+        "config.about": "70d1fbab",
+        "pill_name": "0082e0ec",
+        "description": "eca7d8bd",
+        "setting.helper": "11471cda",
+        "setting.helper.note": "fe3136a9",
+        "setting.terminal": "1be19e24",
+        "setting.terminal.note": "d513858a",
+        "setting.checkEvery": "588e5bbe",
+        "setting.checkEvery.note": "f74ffc02"
     }
 }

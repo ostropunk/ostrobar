@@ -13,7 +13,15 @@
             "one": "{count} uppdatering",
             "other": "{count} uppdateringar"
         },
-        "config.about": "väntande paketuppdateringar (förråd + AUR) som ett antal; hovra: listan; ↻ kollar igen, Uppdatera öppnar en terminal som kör uppdateringen."
+        "config.about": "väntande paketuppdateringar (förråd + AUR) som ett antal; hovra: listan; ↻ kollar igen, Uppdatera öppnar en terminal som kör uppdateringen.",
+        "pill_name": "Uppdateringar",
+        "description": "Väntande paketuppdateringar (förråd och AUR), bara när det finns några, eller ⚠ när en kontroll misslyckades.",
+        "setting.helper": "AUR-hjälpare",
+        "setting.helper.note": "auto (den första av yay, paru, pikaur), en av dem, eller none (ingen).",
+        "setting.terminal": "Terminal",
+        "setting.terminal.note": "Kör uppdateringen; tom: barens terminal ($TERMINAL, annars den första installerade).",
+        "setting.checkEvery": "Kontrollera var (h)",
+        "setting.checkEvery.note": "Timmar mellan kontrollerna medan baren kör (minst 1); 0: bara vid inloggning och när du trycker ↻."
     },
     "from": {
         "name": "0082e0ec",
@@ -25,6 +33,14 @@
         "card.checked": "d4d024a9",
         "terminal.done": "734761a5",
         "notification.count": "9bbc0969",
-        "config.about": "70d1fbab"
+        "config.about": "70d1fbab",
+        "pill_name": "0082e0ec",
+        "description": "eca7d8bd",
+        "setting.helper": "11471cda",
+        "setting.helper.note": "fe3136a9",
+        "setting.terminal": "1be19e24",
+        "setting.terminal.note": "d513858a",
+        "setting.checkEvery": "588e5bbe",
+        "setting.checkEvery.note": "f74ffc02"
     }
 }

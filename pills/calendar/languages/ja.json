@@ -158,7 +158,15 @@
         "ends_at": "終了 {time}",
         "config.about": "日付。ホバー：月、クリック：カレンダーと予定一覧（khal）。",
         "config.gives": "ここに送った予定（送る先 → カレンダー）はカレンダーに入ります。オートメーションを予定の間だけ働かせることもできます。",
-        "config.extra.calendar.add": "ほかのピルの予定をカレンダーに入れられ（送る先 → カレンダー）、オートメーションが予定に合わせて働けます。"
+        "config.extra.calendar.add": "ほかのピルの予定をカレンダーに入れられ（送る先 → カレンダー）、オートメーションが予定に合わせて働けます。",
+        "pill_name": "カレンダー",
+        "description": "日付。カードは予定表つきのカレンダーで、予定の追加・表示・変更・削除ができます。",
+        "setting.defaultCalendar": "新しい予定のカレンダー",
+        "setting.defaultCalendar.note": "新しい予定を入れるカレンダー（khal での名前）。空欄：書き込める最初のもの。",
+        "setting.alarmBefore": "事前アラーム（分）",
+        "setting.alarmBefore.note": "転送した予定（時計のアラーム、スマートフォンへ）が、開始のこの分数前に鳴ります。",
+        "setting.travelBy": "移動手段",
+        "setting.travelBy.note": "間に合うように出発（場所つきの予定、自宅を設定済み）：移動手段は transit（公共交通）、walk（徒歩）、bike（自転車）、car（車）。地図と発車案内が答えます。"
     },
     "from": {
         "a_calendar_folder_khal_and_the": "e3ffc291",
@@ -316,6 +324,14 @@
         "your_user_name_often_your_email": "206d12a9",
         "config.about": "4edafb39",
         "config.gives": "6ab11971",
-        "config.extra.calendar.add": "d3bfec52"
+        "config.extra.calendar.add": "d3bfec52",
+        "pill_name": "24108aa7",
+        "description": "d564396f",
+        "setting.defaultCalendar": "bc7774d0",
+        "setting.defaultCalendar.note": "aed813f6",
+        "setting.alarmBefore": "05b390ca",
+        "setting.alarmBefore.note": "1a6ff403",
+        "setting.travelBy": "072e43df",
+        "setting.travelBy.note": "93959b22"
     }
 }

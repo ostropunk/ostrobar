@@ -116,6 +116,10 @@
         "waiting_for_keepassxc": "waiting for KeePassXC",
         "no_folder": "no {role} folder",
         "no_such_attachment": "no such attachment",
-        "locked": "locked"
+        "locked": "locked",
+        "pill_name": "Mail",
+        "description": "The number of unread mails, and a full mail client for one account.",
+        "setting.client": "Mail client",
+        "setting.client.note": "Used while the envelope isn't on a bar (a background service): aerc (in a terminal), thunderbird, or a command that takes a mailto: link as its last argument."
     }
 }

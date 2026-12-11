@@ -10,7 +10,11 @@
         "install.need_sudo_user": "kør det med sudo som dig selv (SUDO_USER er den, der må skifte dem)",
         "install.setfacl_missing": "setfacl mangler (pakken acl)",
         "install.done": "færdig: fra næste login skifter et klik på en låsetast-pille den",
-        "config.about": "Num Lock eller Caps Lock."
+        "config.about": "Num Lock eller Caps Lock.",
+        "pill_name": "Låsetast",
+        "description": "Num Lock eller Caps Lock, som en lille firkant, der får fokusfarven, mens den er tændt. Til begge: to i én boks.",
+        "setting.key": "Tast",
+        "setting.key.note": "num (Num Lock) eller caps (Caps Lock)."
     },
     "from": {
         "install.done": "8969d0fd",
@@ -22,6 +26,10 @@
         "name.num": "67c2e552",
         "spoken.off": "383f08b3",
         "spoken.on": "cc29591a",
-        "config.about": "afe9b0a5"
+        "config.about": "afe9b0a5",
+        "pill_name": "f0a16127",
+        "description": "dd0586b1",
+        "setting.key": "e133b699",
+        "setting.key.note": "ca8cd22a"
     }
 }

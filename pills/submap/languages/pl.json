@@ -2,10 +2,14 @@
 {
     "text": {
         "keybind_mode": "Tryb skrótów",
-        "config.about": "nazwa aktywnego submapu Hyprlanda; ukryta, gdy go nie ma."
+        "config.about": "nazwa aktywnego submapu Hyprlanda; ukryta, gdy go nie ma.",
+        "pill_name": "Podmapa",
+        "description": "Aktywna podmapa Hyprland, tylko gdy jakaś jest."
     },
     "from": {
         "keybind_mode": "15f49152",
-        "config.about": "fc907eff"
+        "config.about": "fc907eff",
+        "pill_name": "4880e15b",
+        "description": "18611144"
     }
 }

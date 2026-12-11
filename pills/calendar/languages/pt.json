@@ -159,7 +159,15 @@
         "ends_at": "Termina às {time}",
         "config.about": "a data; ao passar: o mês, clique: calendário e agenda (khal).",
         "config.gives": "Os eventos enviados para aqui (Enviar para → Calendário) vão para o teu calendário, e as automações podem valer durante os seus eventos.",
-        "config.extra.calendar.add": "Os eventos de outras pílulas podem ir para o seu calendário (Enviar para → Calendário), e as automações podem seguir os seus eventos."
+        "config.extra.calendar.add": "Os eventos de outras pílulas podem ir para o seu calendário (Enviar para → Calendário), e as automações podem seguir os seus eventos.",
+        "pill_name": "Calendário",
+        "description": "A data. O seu cartão é um calendário com agenda, onde adiciona, abre, altera e apaga eventos.",
+        "setting.defaultCalendar": "Calendário para novos eventos",
+        "setting.defaultCalendar.note": "O calendário para onde vai um evento novo, como o khal o chama; vazio: o primeiro onde pode escrever.",
+        "setting.alarmBefore": "Alarme antes (min)",
+        "setting.alarmBefore.note": "Um evento enviado (para o alarme do relógio, o telemóvel) toca estes minutos antes de começar.",
+        "setting.travelBy": "Viajar de",
+        "setting.travelBy.note": "Sair a tempo (um evento com local, a sua casa definida): como vai até lá: transit (transportes públicos), walk (a pé), bike (bicicleta) ou car (carro). Respondem o mapa e as partidas."
     },
     "from": {
         "a_calendar_folder_khal_and_the": "e3ffc291",
@@ -317,6 +325,14 @@
         "your_user_name_often_your_email": "206d12a9",
         "config.about": "4edafb39",
         "config.gives": "6ab11971",
-        "config.extra.calendar.add": "d3bfec52"
+        "config.extra.calendar.add": "d3bfec52",
+        "pill_name": "24108aa7",
+        "description": "d564396f",
+        "setting.defaultCalendar": "bc7774d0",
+        "setting.defaultCalendar.note": "aed813f6",
+        "setting.alarmBefore": "05b390ca",
+        "setting.alarmBefore.note": "1a6ff403",
+        "setting.travelBy": "072e43df",
+        "setting.travelBy.note": "93959b22"
     }
 }

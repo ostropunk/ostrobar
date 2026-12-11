@@ -28,7 +28,11 @@
         },
         "power_profile": "Energieprofil",
         "config.about": "der Akku des Laptops, nur auf einem Rechner zu sehen, der einen hat.",
-        "config.gives": "Eine Benachrichtigung, wenn der Akku fast leer ist."
+        "config.gives": "Eine Benachrichtigung, wenn der Akku fast leer ist.",
+        "pill_name": "Akku",
+        "description": "Der Akku des Laptops; auf einem Rechner ohne Akku erscheint sie nicht.",
+        "setting.warnAt": "Warnen bei (%)",
+        "setting.warnAt.note": "Eine Benachrichtigung, wenn der Akku so leer ist, im Akkubetrieb; 0: keine."
     },
     "from": {
         "full": "56d5bffb",
@@ -49,6 +53,10 @@
         "watts": "12252036",
         "power_profile": "9b967f5a",
         "config.about": "0d4176a9",
-        "config.gives": "470fe976"
+        "config.gives": "470fe976",
+        "pill_name": "a6f4c0f2",
+        "description": "d1dc85dd",
+        "setting.warnAt": "ec8e7623",
+        "setting.warnAt.note": "592b1eae"
     }
 }

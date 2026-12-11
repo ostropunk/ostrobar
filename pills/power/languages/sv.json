@@ -8,7 +8,9 @@
         "action.hibernate": "viloläge",
         "action.reboot": "starta om",
         "action.shutdown": "stäng av",
-        "config.about": "lås (hyprlock), vänteläge, viloläge, starta om, stäng av."
+        "config.about": "lås (hyprlock), vänteläge, viloläge, starta om, stäng av.",
+        "pill_name": "Ström",
+        "description": "Lås, vänteläge, viloläge, starta om, stäng av. Viloläge, omstart och avstängning kräver ett andra klick."
     },
     "from": {
         "action.hibernate": "7726a305",
@@ -18,6 +20,8 @@
         "action.suspend": "60659b4e",
         "click_again": "594f27f0",
         "power": "9d1f98be",
-        "config.about": "b7be8fbd"
+        "config.about": "b7be8fbd",
+        "pill_name": "9d1f98be",
+        "description": "002ac183"
     }
 }

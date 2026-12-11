@@ -8,7 +8,9 @@
         "restore_the_last_version_that_worked": "Palauta viimeisin toiminut versio",
         "sure_click_again": "Varmasti? Napsauta uudelleen",
         "reset_to_defaults": "Palauta oletukset",
-        "config.about": "lataustarkistuksen ⚠-laatikko."
+        "config.about": "lataustarkistuksen ⚠-laatikko.",
+        "pill_name": "Asetusten tarkistus",
+        "description": "⚠-laatikko: näkyy ensimmäisenä oikeassa rivissä, kun asetuksissasi on jotain vialla, ja katoaa, kun kaikki on kunnossa."
     },
     "from": {
         "config_problems": "4cb6fcca",
@@ -18,6 +20,8 @@
         "restore_the_last_version_that_worked": "cdd2454f",
         "sure_click_again": "163a02cf",
         "reset_to_defaults": "558e1a03",
-        "config.about": "307286fb"
+        "config.about": "307286fb",
+        "pill_name": "b14f764e",
+        "description": "2644c16d"
     }
 }

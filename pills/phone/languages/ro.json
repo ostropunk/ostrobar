@@ -64,7 +64,11 @@
         "config_json_names_it_with_only": "(config.json îl numește; cu un singur telefon asociat nu e nevoie, dar nu strică.)",
         "config.about": "telefonul prin KDE Connect: baterie, să-l faci să sune, să-i trimiți fișiere sau clipboardul, SMS-urile lui.",
         "config.gives": "Ce trimiți pe telefon (Trimite la → Telefon), și o alarmă care sună pe el.",
-        "config.extra.phone.send": "Locuri, linkuri, text și evenimente pot fi trimise pe telefon (Trimite la → Telefon), iar alarmele pot suna și acolo."
+        "config.extra.phone.send": "Locuri, linkuri, text și evenimente pot fi trimise pe telefon (Trimite la → Telefon), iar alarmele pot suna și acolo.",
+        "pill_name": "Telefon",
+        "description": "Telefonul tău prin KDE Connect, cu bateria lui.",
+        "setting.device": "Dispozitiv",
+        "setting.device.note": "Un id de dispozitiv din kdeconnect-cli -l; gol: primul telefon asociat."
     },
     "from": {
         "phone": "36e20458",
@@ -130,6 +134,10 @@
         "config_json_names_it_with_only": "4b5e5fe5",
         "config.about": "da518a57",
         "config.gives": "b03fdc8d",
-        "config.extra.phone.send": "a9f2e9b7"
+        "config.extra.phone.send": "a9f2e9b7",
+        "pill_name": "36e20458",
+        "description": "de1a2237",
+        "setting.device": "3d7cd1d8",
+        "setting.device.note": "593171d0"
     }
 }

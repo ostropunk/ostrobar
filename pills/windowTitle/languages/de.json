@@ -2,10 +2,14 @@
 {
     "text": {
         "window_title": "Fenstertitel",
-        "config.about": "der Titel des aktiven Fensters."
+        "config.about": "der Titel des aktiven Fensters.",
+        "pill_name": "Fenstertitel",
+        "description": "Der Titel des fokussierten Fensters, für ein Fenster auf dem gezeigten Arbeitsbereich."
     },
     "from": {
         "window_title": "2152ebeb",
-        "config.about": "fac17d5f"
+        "config.about": "fac17d5f",
+        "pill_name": "2152ebeb",
+        "description": "e41e22ac"
     }
 }

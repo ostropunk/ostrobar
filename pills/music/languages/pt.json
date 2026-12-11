@@ -19,7 +19,9 @@
         "position_of": "Posição {position} de {length}",
         "tab.queue": "Fila",
         "tab.playlists": "Listas de reprodução",
-        "config.about": "a faixa a tocar (MPRIS); ao passar: um cartão, clique: o leitor completo."
+        "config.about": "a faixa a tocar (MPRIS); ao passar: um cartão, clique: o leitor completo.",
+        "pill_name": "Música",
+        "description": "A faixa a tocar, de qualquer leitor (rmpc/MPD, Spotify, um navegador), com a capa, um botão de reprodução e o progresso. O cartão cresce da pílula."
     },
     "from": {
         "from": "8d6a3b9a",
@@ -40,6 +42,8 @@
         "tab.queue": "c9dedaae",
         "track": "cc8a7247",
         "tracks": "06627ac4",
-        "config.about": "62c68c5b"
+        "config.about": "62c68c5b",
+        "pill_name": "287de171",
+        "description": "72dc8caf"
     }
 }

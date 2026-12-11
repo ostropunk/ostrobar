@@ -49,7 +49,11 @@
         "shift.less": "moins",
         "config.about": "l’heure ; au clic : minuteur et alarmes.",
         "config.gives": "Alarmes : un événement envoyé à Alarme, ou ipc call alarm add 07:30 ; elles sonnent avec une notification.",
-        "config.extra.clock.alarm": "Les événements d'autres pilules peuvent avoir une alarme (Envoyer à → Alarme)."
+        "config.extra.clock.alarm": "Les événements d'autres pilules peuvent avoir une alarme (Envoyer à → Alarme).",
+        "pill_name": "Horloge",
+        "description": "L'heure, un minuteur en cours et la prochaine alarme. Sa carte contient le minuteur et les alarmes.",
+        "setting.ringElsewhere": "Sonner aussi ailleurs",
+        "setting.ringElsewhere.note": "Une alarme qui sonne est aussi envoyée à ce qui, sur la barre, accepte une notification (la pilule du téléphone : un signal sur le téléphone) ; désactivé : elle ne sonne que sur l'ordinateur."
     },
     "from": {
         "1_alarm": "b697655c",
@@ -100,6 +104,10 @@
         "wake_up": "952cc9d0",
         "config.about": "e16577d1",
         "config.gives": "0f74dc59",
-        "config.extra.clock.alarm": "e77574a8"
+        "config.extra.clock.alarm": "e77574a8",
+        "pill_name": "f0be2182",
+        "description": "1f18a9d1",
+        "setting.ringElsewhere": "6f2c7618",
+        "setting.ringElsewhere.note": "adf8c5d8"
     }
 }

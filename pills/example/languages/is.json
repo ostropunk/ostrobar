@@ -2,10 +2,18 @@
 {
     "text": {
         "example": "Dæmi",
-        "a_template_for_a_new_pill": "Sniðmát fyrir nýja pillu"
+        "a_template_for_a_new_pill": "Sniðmát fyrir nýja pillu",
+        "pill_name": "Dæmi",
+        "description": "Sniðmát fyrir nýja pillu. Settu \"example\" í röð í config.json til að sjá hana á stikunni.",
+        "setting.text": "Texti",
+        "setting.text.note": "Það sem pillan sýnir."
     },
     "from": {
         "example": "602e5e68",
-        "a_template_for_a_new_pill": "039e8f82"
+        "a_template_for_a_new_pill": "039e8f82",
+        "pill_name": "602e5e68",
+        "description": "ef7aab07",
+        "setting.text": "659358f0",
+        "setting.text.note": "3cfb5ef8"
     }
 }

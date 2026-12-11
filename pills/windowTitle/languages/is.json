@@ -2,10 +2,14 @@
 {
     "text": {
         "window_title": "Gluggatitill",
-        "config.about": "titill virka gluggans."
+        "config.about": "titill virka gluggans.",
+        "pill_name": "Gluggaheiti",
+        "description": "Heiti gluggans sem er í fókus, fyrir glugga á sýnda vinnusvæðinu."
     },
     "from": {
         "window_title": "2152ebeb",
-        "config.about": "fac17d5f"
+        "config.about": "fac17d5f",
+        "pill_name": "2152ebeb",
+        "description": "e41e22ac"
     }
 }

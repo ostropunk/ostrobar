@@ -284,7 +284,9 @@
         "in_config_json": "In config.json: {key}",
         "opens_as": "Öffnet als",
         "opens_as_card": "Karte",
-        "opens_as_panel": "Panel"
+        "opens_as_panel": "Panel",
+        "pill_name": "Einstellungen",
+        "description": "⚙: das Thema, die Sprache, die Lage der Leiste, Größen, Schriften und die Tastatur in einer Karte, und alles in Alle Einstellungen, einem großen Panel; in deine config.json geschrieben."
     },
     "from": {
         "settings": "1dfb6701",
@@ -570,6 +572,8 @@
         "in_config_json": "7fa1ab6f",
         "opens_as": "c23f59e3",
         "opens_as_card": "bde76307",
-        "opens_as_panel": "c33b3497"
+        "opens_as_panel": "c33b3497",
+        "pill_name": "1dfb6701",
+        "description": "b55883ed"
     }
 }

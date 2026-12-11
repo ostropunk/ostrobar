@@ -2,10 +2,22 @@
 {
     "text": {
         "music_player": "Odtwarzacz muzyki",
-        "config.about": "przycisk pokazujący twój klient muzyki (rmpc) na jego własnym specjalnym obszarze roboczym."
+        "config.about": "przycisk pokazujący twój klient muzyki (rmpc) na jego własnym specjalnym obszarze roboczym.",
+        "pill_name": "Klient muzyczny",
+        "description": "Pokazuje lub ukrywa klienta muzycznego na jego własnym specjalnym obszarze roboczym; gdy nic tam nie ma, kliknięcie go tam uruchamia.",
+        "setting.workspace": "Obszar roboczy",
+        "setting.workspace.note": "Specjalny obszar, na którym mieszka (special:music); ukryj go też w pigułce obszarów roboczych.",
+        "setting.command": "Polecenie",
+        "setting.command.note": "Jak jest uruchamiany, gdy obszar jest pusty: od razu na nim, bez reguły okna."
     },
     "from": {
         "music_player": "4bff83e4",
-        "config.about": "976ab774"
+        "config.about": "976ab774",
+        "pill_name": "6c011f69",
+        "description": "c54f26ab",
+        "setting.workspace": "8e78c080",
+        "setting.workspace.note": "635441c3",
+        "setting.command": "5a448d3f",
+        "setting.command.note": "83db02d0"
     }
 }

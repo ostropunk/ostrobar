@@ -19,7 +19,9 @@
         "position_of": "Position {position} sur {length}",
         "tab.queue": "File d’attente",
         "tab.playlists": "Listes de lecture",
-        "config.about": "la piste en cours (MPRIS) ; au survol : une carte, au clic : le lecteur complet."
+        "config.about": "la piste en cours (MPRIS) ; au survol : une carte, au clic : le lecteur complet.",
+        "pill_name": "Musique",
+        "description": "Le morceau en cours, de n'importe quel lecteur (rmpc/MPD, Spotify, un navigateur), avec la pochette, un bouton de lecture et la progression. Sa carte sort de la pilule."
     },
     "from": {
         "from": "8d6a3b9a",
@@ -40,6 +42,8 @@
         "tab.queue": "c9dedaae",
         "track": "cc8a7247",
         "tracks": "06627ac4",
-        "config.about": "62c68c5b"
+        "config.about": "62c68c5b",
+        "pill_name": "287de171",
+        "description": "72dc8caf"
     }
 }

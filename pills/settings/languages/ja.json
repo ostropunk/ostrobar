@@ -284,7 +284,9 @@
         "in_config_json": "config.json では: {key}",
         "opens_as": "開き方",
         "opens_as_card": "カード",
-        "opens_as_panel": "パネル"
+        "opens_as_panel": "パネル",
+        "pill_name": "設定",
+        "description": "⚙：テーマ、言語、バーの位置、サイズ、フォント、キーボードをカードで。すべては大きなパネル「すべての設定」で。config.json に書き込まれます。"
     },
     "from": {
         "settings": "1dfb6701",
@@ -570,6 +572,8 @@
         "in_config_json": "7fa1ab6f",
         "opens_as": "c23f59e3",
         "opens_as_card": "bde76307",
-        "opens_as_panel": "c33b3497"
+        "opens_as_panel": "c33b3497",
+        "pill_name": "1dfb6701",
+        "description": "b55883ed"
     }
 }

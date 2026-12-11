@@ -10,7 +10,11 @@
         "install.need_sudo_user": "execute com sudo como você mesmo (SUDO_USER é quem pode alterná-las)",
         "install.setfacl_missing": "falta o setfacl (pacote acl)",
         "install.done": "pronto: a partir do próximo início de sessão, um clique numa pílula de tecla de bloqueio alterna-a",
-        "config.about": "Num Lock ou Caps Lock."
+        "config.about": "Num Lock ou Caps Lock.",
+        "pill_name": "Tecla de bloqueio",
+        "description": "Num Lock ou Caps Lock, como um pequeno quadrado que fica com a cor de foco enquanto está ligado. Para ambos, ponha dois numa caixa.",
+        "setting.key": "Tecla",
+        "setting.key.note": "num (Num Lock) ou caps (Caps Lock)."
     },
     "from": {
         "install.done": "8969d0fd",
@@ -22,6 +26,10 @@
         "name.num": "67c2e552",
         "spoken.off": "383f08b3",
         "spoken.on": "cc29591a",
-        "config.about": "afe9b0a5"
+        "config.about": "afe9b0a5",
+        "pill_name": "f0a16127",
+        "description": "dd0586b1",
+        "setting.key": "e133b699",
+        "setting.key.note": "ca8cd22a"
     }
 }

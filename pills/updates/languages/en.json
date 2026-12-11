@@ -13,6 +13,14 @@
             "one": "{count} update",
             "other": "{count} updates"
         },
-        "config.about": "pending package updates (repos + AUR) as a count; hover: the list; ↻ checks again, Update opens a terminal that runs the update."
+        "config.about": "pending package updates (repos + AUR) as a count; hover: the list; ↻ checks again, Update opens a terminal that runs the update.",
+        "pill_name": "Updates",
+        "description": "Pending package updates (repositories and AUR), only when there are some, or ⚠ when a check failed.",
+        "setting.helper": "AUR helper",
+        "setting.helper.note": "auto (the first of yay, paru, pikaur), one of them, or none.",
+        "setting.terminal": "Terminal",
+        "setting.terminal.note": "Runs the update; empty: the bar's terminal ($TERMINAL, else the first one installed).",
+        "setting.checkEvery": "Check every (h)",
+        "setting.checkEvery.note": "Hours between checks while the bar runs (at least 1); 0: only at login and when you press ↻."
     }
 }

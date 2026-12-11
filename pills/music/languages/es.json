@@ -19,7 +19,9 @@
         "position_of": "Posición {position} de {length}",
         "tab.queue": "Cola",
         "tab.playlists": "Listas de reproducción",
-        "config.about": "la pista que suena (MPRIS); al pasar el ratón: una tarjeta, clic: el reproductor completo."
+        "config.about": "la pista que suena (MPRIS); al pasar el ratón: una tarjeta, clic: el reproductor completo.",
+        "pill_name": "Música",
+        "description": "La pista que suena, de cualquier reproductor (rmpc/MPD, Spotify, un navegador), con la portada, un botón de reproducción y el avance. Su tarjeta sale de la píldora."
     },
     "from": {
         "from": "8d6a3b9a",
@@ -40,6 +42,8 @@
         "tab.queue": "c9dedaae",
         "track": "cc8a7247",
         "tracks": "06627ac4",
-        "config.about": "62c68c5b"
+        "config.about": "62c68c5b",
+        "pill_name": "287de171",
+        "description": "72dc8caf"
     }
 }

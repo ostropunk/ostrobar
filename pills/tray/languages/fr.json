@@ -1,9 +1,17 @@
 // The tray pill's text in Français. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
-        "config.about": "la zone de notification, un bouton par icône."
+        "config.about": "la zone de notification, un bouton par icône.",
+        "pill_name": "Zone de notification",
+        "description": "Les icônes des applis dans la zone de notification. Clic gauche : l'action de l'appli ; milieu : sa seconde action ; droit : son menu.",
+        "setting.hiddenIds": "Icônes cachées",
+        "setting.hiddenIds.note": "Icônes laissées de côté, par leur id (la barre a ses propres pilules réseau et Bluetooth)."
     },
     "from": {
-        "config.about": "0989c9f1"
+        "config.about": "0989c9f1",
+        "pill_name": "461d53c5",
+        "description": "abe5525d",
+        "setting.hiddenIds": "1c66d97b",
+        "setting.hiddenIds.note": "be632d00"
     }
 }

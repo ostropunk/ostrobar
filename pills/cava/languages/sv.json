@@ -2,10 +2,30 @@
 {
     "text": {
         "audio_bars": "Ljudstaplar",
-        "config.about": "ljudstaplar i temats färger medan något spelas (dolda annars)."
+        "config.about": "ljudstaplar i temats färger medan något spelas (dolda annars).",
+        "pill_name": "Ljudstaplar",
+        "description": "Ljudstaplar i temats färger, bara medan något spelas.",
+        "setting.bars": "Staplar",
+        "setting.bars.note": "Hur många staplar, 2–64.",
+        "setting.framerate": "Bildfrekvens",
+        "setting.framerate.note": "Bilder per sekund, 10–60.",
+        "setting.direction": "Riktning",
+        "setting.direction.note": "Staplarna i pillret: up (uppåt), down (nedåt) eller center (ut från mitten).",
+        "setting.optional": "Viker undan",
+        "setting.optional.note": "På en smal skärm viker den undan först, och kommer tillbaka när allt får plats."
     },
     "from": {
         "audio_bars": "5c93d009",
-        "config.about": "833901e1"
+        "config.about": "833901e1",
+        "pill_name": "5c93d009",
+        "description": "f2ef09c8",
+        "setting.bars": "7aab4cc1",
+        "setting.bars.note": "7fc2488d",
+        "setting.framerate": "de46480b",
+        "setting.framerate.note": "ef801773",
+        "setting.direction": "2028a2e0",
+        "setting.direction.note": "822b6e38",
+        "setting.optional": "493cf31e",
+        "setting.optional.note": "6987be50"
     }
 }

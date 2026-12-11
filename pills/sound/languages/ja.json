@@ -13,7 +13,13 @@
         "apps": "アプリ",
         "no_apps_are_playing_sound": "音を出しているアプリはありません",
         "config.about": "音量、出力、入力、アプリ。",
-        "config.gives": "音量が変わったときに画面に表示。"
+        "config.gives": "音量が変わったときに画面に表示。",
+        "pill_name": "サウンド",
+        "description": "音量。アプリがマイクで録音中はアイコンの横に赤いマイク（どのアプリか：カードで）。",
+        "setting.osd": "変更を表示",
+        "setting.osd.note": "バーが見えないとき（全画面ウィンドウ）、音量の変更やミュートを画面に少しの間表示します。",
+        "setting.level": "% を表示",
+        "setting.level.note": "アイコンの横に %。オフ：アイコンのみ。"
     },
     "from": {
         "muted": "c49fac38",
@@ -28,6 +34,12 @@
         "apps": "bc2cc2da",
         "no_apps_are_playing_sound": "0646fc40",
         "config.about": "6ca96d59",
-        "config.gives": "99517a87"
+        "config.gives": "99517a87",
+        "pill_name": "f9d60db4",
+        "description": "a452980e",
+        "setting.osd": "e88bdd6f",
+        "setting.osd.note": "11604983",
+        "setting.level": "5ff2618f",
+        "setting.level.note": "960d699b"
     }
 }

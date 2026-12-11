@@ -19,7 +19,9 @@
         "position_of": "Staða {position} af {length}",
         "tab.queue": "Biðröð",
         "tab.playlists": "Lagalistar",
-        "config.about": "lagið í spilun (MPRIS); bendill yfir: spjald, smellur: allur spilarinn."
+        "config.about": "lagið í spilun (MPRIS); bendill yfir: spjald, smellur: allur spilarinn.",
+        "pill_name": "Tónlist",
+        "description": "Lagið sem spilar, úr hvaða spilara sem er (rmpc/MPD, Spotify, vafri), með umslaginu, spilunarhnappi og framvindu. Spjaldið vex út úr pillunni."
     },
     "from": {
         "from": "8d6a3b9a",
@@ -40,6 +42,8 @@
         "tab.queue": "c9dedaae",
         "track": "cc8a7247",
         "tracks": "06627ac4",
-        "config.about": "62c68c5b"
+        "config.about": "62c68c5b",
+        "pill_name": "287de171",
+        "description": "72dc8caf"
     }
 }

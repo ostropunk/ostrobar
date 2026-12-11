@@ -2,10 +2,14 @@
 {
     "text": {
         "window_title": "ウィンドウのタイトル",
-        "config.about": "アクティブなウィンドウのタイトル。"
+        "config.about": "アクティブなウィンドウのタイトル。",
+        "pill_name": "ウィンドウのタイトル",
+        "description": "表示中のワークスペースにある、フォーカス中のウィンドウのタイトル。"
     },
     "from": {
         "window_title": "2152ebeb",
-        "config.about": "fac17d5f"
+        "config.about": "fac17d5f",
+        "pill_name": "2152ebeb",
+        "description": "e41e22ac"
     }
 }

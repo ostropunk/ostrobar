@@ -2,10 +2,14 @@
 {
     "text": {
         "keybind_mode": "キーバインドモード",
-        "config.about": "アクティブな Hyprland サブマップの名前。ないときは非表示。"
+        "config.about": "アクティブな Hyprland サブマップの名前。ないときは非表示。",
+        "pill_name": "サブマップ",
+        "description": "有効な Hyprland のサブマップ。あるときだけ表示。"
     },
     "from": {
         "keybind_mode": "15f49152",
-        "config.about": "fc907eff"
+        "config.about": "fc907eff",
+        "pill_name": "4880e15b",
+        "description": "18611144"
     }
 }

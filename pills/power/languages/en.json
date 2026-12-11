@@ -8,6 +8,8 @@
         "action.hibernate": "hibernate",
         "action.reboot": "reboot",
         "action.shutdown": "shutdown",
-        "config.about": "lock (hyprlock), suspend, hibernate, reboot, shut down."
+        "config.about": "lock (hyprlock), suspend, hibernate, reboot, shut down.",
+        "pill_name": "Power",
+        "description": "Lock, suspend, hibernate, reboot, shut down. Hibernate, reboot and shut down ask for a second click."
     }
 }

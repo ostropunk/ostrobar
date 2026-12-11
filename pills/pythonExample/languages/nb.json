@@ -8,7 +8,15 @@
         "free_space_in_the_bar": "Ledig plass i baren",
         "too_full_at": "For full ved",
         "checked": "sjekket {time}",
-        "check_again": "Sjekk igjen"
+        "check_again": "Sjekk igjen",
+        "pill_name": "Python-eksempel",
+        "description": "En pille skrevet i Python, som mal: hvor full den fulleste disken er, med ett av hvert slags element ved sveving. Slik virker det: docs/how-to/python-pill.md.",
+        "setting.mounts": "Disker",
+        "setting.mounts.note": "Diskene som vises, ved en mappe på hver.",
+        "setting.warnAt": "Varsle ved",
+        "setting.warnAt.note": "Så full (0–1): ikonet i varselfargen.",
+        "setting.every": "Sjekk hvert (s)",
+        "setting.every.note": "Sekunder mellom sjekkene."
     },
     "from": {
         "check_again": "78ce0466",
@@ -18,6 +26,14 @@
         "gb_free": "e7e928c1",
         "not_there": "0efd1453",
         "open": "f5e5c4e5",
-        "too_full_at": "e74f6590"
+        "too_full_at": "e74f6590",
+        "pill_name": "79def2f2",
+        "description": "2d46af2a",
+        "setting.mounts": "c945c0d3",
+        "setting.mounts.note": "90310e71",
+        "setting.warnAt": "f67accc9",
+        "setting.warnAt.note": "56178c41",
+        "setting.every": "33caca55",
+        "setting.every.note": "259f1c11"
     }
 }

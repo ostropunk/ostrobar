@@ -3,11 +3,15 @@
     "text": {
         "signal": "Signal",
         "config.about": "painike, joka näyttää Signalin työtilassa special:signal.",
-        "config.extra.signal.notices": "Signalin viestit jätetään pois ilmoitusluettelosta, kun Signal-pilleri on palkissa; ponnahdukset näkyvät silti."
+        "config.extra.signal.notices": "Signalin viestit jätetään pois ilmoitusluettelosta, kun Signal-pilleri on palkissa; ponnahdukset näkyvät silti.",
+        "pill_name": "Signal",
+        "description": "Näyttää tai piilottaa Signalin omalla erikoistyötilallaan (käynnistää tarvittaessa) lukemattomien määrän kera."
     },
     "from": {
         "signal": "dea47454",
         "config.about": "17131a8c",
-        "config.extra.signal.notices": "e6371cd5"
+        "config.extra.signal.notices": "e6371cd5",
+        "pill_name": "dea47454",
+        "description": "6d5d6365"
     }
 }

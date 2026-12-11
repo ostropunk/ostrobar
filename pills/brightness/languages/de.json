@@ -6,7 +6,11 @@
         "keyboard": "Tastatur",
         "config.about": "die Helligkeit des Bildschirms und das Licht der Tastatur, nur wo es sie gibt (ein Laptop).",
         "config.gives": "Die Helligkeit des Bildschirms per Taste, ihre Stufe auf dem Bildschirm.",
-        "config.extra.brightness.screen": "Die Automatisierungen können den Bildschirm dunkler oder heller machen."
+        "config.extra.brightness.screen": "Die Automatisierungen können den Bildschirm dunkler oder heller machen.",
+        "pill_name": "Helligkeit",
+        "description": "Die Helligkeit des Bildschirms und das Licht der Tastatur, am Laptop; auf einem Rechner ohne sie erscheint sie nicht.",
+        "setting.osd": "Änderungen zeigen",
+        "setting.osd.note": "Wo die Leiste nicht zu sehen ist (ein Vollbildfenster), erscheint die Änderung einer Helligkeitstaste kurz auf dem Bildschirm."
     },
     "from": {
         "brightness": "86a985df",
@@ -14,6 +18,10 @@
         "keyboard": "721156df",
         "config.about": "7c8903e3",
         "config.gives": "5312d070",
-        "config.extra.brightness.screen": "cb0da080"
+        "config.extra.brightness.screen": "cb0da080",
+        "pill_name": "86a985df",
+        "description": "4fbb4b91",
+        "setting.osd": "e88bdd6f",
+        "setting.osd.note": "e76afc53"
     }
 }

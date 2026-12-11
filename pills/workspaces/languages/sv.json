@@ -4,12 +4,28 @@
         "workspace": "Arbetsyta {short_name}",
         "needs_attention": "behöver uppmärksamhet",
         "shown": "visas",
-        "config.about": "Hyprlands arbetsytor, en knapp var."
+        "config.about": "Hyprlands arbetsytor, en knapp var.",
+        "pill_name": "Arbetsytor",
+        "description": "En knapp per arbetsyta, med dess ikon: ett klick går dit, rullning stegar genom dem. Hovring över en som inte syns visar dess fönster; ett högerklick håller den öppen med bilder av dem.",
+        "setting.hidden": "Dolda",
+        "setting.hidden.note": "Arbetsytor som utelämnas, efter namn (special:music och special:signal har egna piller).",
+        "setting.preview": "Förhandsvisning vid hovring",
+        "setting.preview.note": "Hovring över en arbetsyta som inte syns visar dess fönster (ett klick går till ett).",
+        "setting.thumbnails": "Bilder",
+        "setting.thumbnails.note": "Ett högerklick håller kortet öppet med de första sex fönstren som en stillbild av sig själva."
     },
     "from": {
         "workspace": "6b392be4",
         "needs_attention": "49acc06e",
         "shown": "1f0abee8",
-        "config.about": "92f0b128"
+        "config.about": "92f0b128",
+        "pill_name": "1a00ac9c",
+        "description": "f0b3f0b5",
+        "setting.hidden": "985da7f3",
+        "setting.hidden.note": "f55ae1da",
+        "setting.preview": "13a36a88",
+        "setting.preview.note": "095d7331",
+        "setting.thumbnails": "63b96a12",
+        "setting.thumbnails.note": "dea1d945"
     }
 }

@@ -8,7 +8,15 @@
         "free_space_in_the_bar": "Freier Platz in der Leiste",
         "too_full_at": "Zu voll ab",
         "checked": "geprüft {time}",
-        "check_again": "Nochmal prüfen"
+        "check_again": "Nochmal prüfen",
+        "pill_name": "Python-Beispiel",
+        "description": "Eine in Python geschriebene Pille als Vorlage: wie voll die vollste Platte ist, mit je einem Element jeder Art beim Überfahren. So geht's: docs/how-to/python-pill.md.",
+        "setting.mounts": "Platten",
+        "setting.mounts.note": "Die gezeigten Platten, je durch einen Ordner darauf.",
+        "setting.warnAt": "Warnen bei",
+        "setting.warnAt.note": "So voll (0–1): das Symbol in der Warnfarbe.",
+        "setting.every": "Prüfen alle (s)",
+        "setting.every.note": "Sekunden zwischen den Prüfungen."
     },
     "from": {
         "check_again": "78ce0466",
@@ -18,6 +26,14 @@
         "gb_free": "e7e928c1",
         "not_there": "0efd1453",
         "open": "f5e5c4e5",
-        "too_full_at": "e74f6590"
+        "too_full_at": "e74f6590",
+        "pill_name": "79def2f2",
+        "description": "2d46af2a",
+        "setting.mounts": "c945c0d3",
+        "setting.mounts.note": "90310e71",
+        "setting.warnAt": "f67accc9",
+        "setting.warnAt.note": "56178c41",
+        "setting.every": "33caca55",
+        "setting.every.note": "259f1c11"
     }
 }

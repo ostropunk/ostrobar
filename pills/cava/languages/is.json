@@ -2,10 +2,30 @@
 {
     "text": {
         "audio_bars": "Hljóðsúlur",
-        "config.about": "hljóðsúlur í litum þemans meðan eitthvað spilar (falið annars)."
+        "config.about": "hljóðsúlur í litum þemans meðan eitthvað spilar (falið annars).",
+        "pill_name": "Hljóðsúlur",
+        "description": "Hljóðsúlur í litum þemans, aðeins meðan eitthvað spilar.",
+        "setting.bars": "Súlur",
+        "setting.bars.note": "Hve margar súlur, 2–64.",
+        "setting.framerate": "Rammatíðni",
+        "setting.framerate.note": "Rammar á sekúndu, 10–60.",
+        "setting.direction": "Stefna",
+        "setting.direction.note": "Súlurnar í pillunni: up (upp), down (niður) eða center (út frá miðju).",
+        "setting.optional": "Víkur",
+        "setting.optional.note": "Á mjóum skjá víkur hún fyrst og kemur aftur þegar allt kemst fyrir."
     },
     "from": {
         "audio_bars": "5c93d009",
-        "config.about": "833901e1"
+        "config.about": "833901e1",
+        "pill_name": "5c93d009",
+        "description": "f2ef09c8",
+        "setting.bars": "7aab4cc1",
+        "setting.bars.note": "7fc2488d",
+        "setting.framerate": "de46480b",
+        "setting.framerate.note": "ef801773",
+        "setting.direction": "2028a2e0",
+        "setting.direction.note": "822b6e38",
+        "setting.optional": "493cf31e",
+        "setting.optional.note": "6987be50"
     }
 }

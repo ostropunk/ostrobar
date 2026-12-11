@@ -19,7 +19,9 @@
         "position_of": "Position {position} av {length}",
         "tab.queue": "Kö",
         "tab.playlists": "Spellistor",
-        "config.about": "spåret som spelas (MPRIS); hovra: ett kort, klicka: hela spelaren."
+        "config.about": "spåret som spelas (MPRIS); hovra: ett kort, klicka: hela spelaren.",
+        "pill_name": "Musik",
+        "description": "Spåret som spelas, från vilken spelare som helst (rmpc/MPD, Spotify, en webbläsare), med omslaget, en spelknapp och förloppet. Kortet växer ut ur pillret."
     },
     "from": {
         "from": "8d6a3b9a",
@@ -40,6 +42,8 @@
         "tab.queue": "c9dedaae",
         "track": "cc8a7247",
         "tracks": "06627ac4",
-        "config.about": "62c68c5b"
+        "config.about": "62c68c5b",
+        "pill_name": "287de171",
+        "description": "72dc8caf"
     }
 }

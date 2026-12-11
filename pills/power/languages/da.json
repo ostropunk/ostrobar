@@ -8,7 +8,9 @@
         "action.hibernate": "dyb dvale",
         "action.reboot": "genstart",
         "action.shutdown": "sluk",
-        "config.about": "lås (hyprlock), dvale, dyb dvale, genstart, sluk."
+        "config.about": "lås (hyprlock), dvale, dyb dvale, genstart, sluk.",
+        "pill_name": "Strøm",
+        "description": "Lås, hvile, dvale, genstart, sluk. Dvale, genstart og sluk beder om et ekstra klik."
     },
     "from": {
         "action.hibernate": "7726a305",
@@ -18,6 +20,8 @@
         "action.suspend": "60659b4e",
         "click_again": "594f27f0",
         "power": "9d1f98be",
-        "config.about": "b7be8fbd"
+        "config.about": "b7be8fbd",
+        "pill_name": "9d1f98be",
+        "description": "002ac183"
     }
 }

@@ -7,7 +7,9 @@
         "state.limited": "begrenset",
         "state.offline": "frakoblet",
         "state.checking": "sjekker…",
-        "config.about": "tilkoblet eller ikke (NetworkManagers tilkoblingssjekk)."
+        "config.about": "tilkoblet eller ikke (NetworkManagers tilkoblingssjekk).",
+        "pill_name": "Nettverk",
+        "description": "Om du er tilkoblet: globusen i vanlig farge når du er det, gul når nettet er begrenset (en innloggingsside), rød når du er frakoblet."
     },
     "from": {
         "name": "5f351960",
@@ -16,6 +18,8 @@
         "state.limited": "cd2e2238",
         "state.offline": "09e097b4",
         "state.checking": "c5c40adc",
-        "config.about": "c1accd8e"
+        "config.about": "c1accd8e",
+        "pill_name": "5f351960",
+        "description": "74b346e6"
     }
 }

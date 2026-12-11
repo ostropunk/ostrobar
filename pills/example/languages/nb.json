@@ -2,10 +2,18 @@
 {
     "text": {
         "example": "Eksempel",
-        "a_template_for_a_new_pill": "En mal for en ny pille"
+        "a_template_for_a_new_pill": "En mal for en ny pille",
+        "pill_name": "Eksempel",
+        "description": "En mal for en ny pille. Legg \"example\" i en rad i config.json for å se den på linjen.",
+        "setting.text": "Tekst",
+        "setting.text.note": "Hva pillen viser."
     },
     "from": {
         "example": "602e5e68",
-        "a_template_for_a_new_pill": "039e8f82"
+        "a_template_for_a_new_pill": "039e8f82",
+        "pill_name": "602e5e68",
+        "description": "ef7aab07",
+        "setting.text": "659358f0",
+        "setting.text.note": "3cfb5ef8"
     }
 }

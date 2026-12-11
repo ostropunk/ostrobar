@@ -1,6 +1,10 @@
 // The tray pill's text in English: where every text starts (keys: languages/README.md).
 {
     "text": {
-        "config.about": "the system tray, one button per icon."
+        "config.about": "the system tray, one button per icon.",
+        "pill_name": "Tray",
+        "description": "The apps' tray icons. Left click: the app's action; middle: its second action; right: its menu.",
+        "setting.hiddenIds": "Hidden icons",
+        "setting.hiddenIds.note": "Tray icons left out, by their id (the bar has its own network and Bluetooth pills)."
     }
 }

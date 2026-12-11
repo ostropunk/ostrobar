@@ -76,7 +76,17 @@
         "kept_the_capture_pill_streams_to": "保存しました。キャプチャピルは {server} に配信します（Super+Alt+L、またはカードの「ライブ配信」）。",
         "cant_save_in": "{folder} に保存できません: config.json でキャプチャピルの {setting} を別のフォルダーにしてください",
         "config.about": "スクリーンショット（範囲、ウィンドウ、画面）と画面録画。",
-        "config.gives": "キーでスクリーンショット、録画、リプレイ（ipc call capture …）。"
+        "config.gives": "キーでスクリーンショット、録画、リプレイ（ipc call capture …）。",
+        "pill_name": "画面キャプチャ",
+        "description": "スクリーンショット、画面録画、リプレイバッファ、ライブ配信。状態はバーに表示（録画中は赤い点、配信中は LIVE、別のアプリが画面を録画中は琥珀色の点）。",
+        "setting.shotFolder": "スクリーンショットのフォルダー",
+        "setting.shotFolder.note": "スクリーンショットの保存先。空欄：ピクチャフォルダーのスクリーンショット。",
+        "setting.videoFolder": "動画のフォルダー",
+        "setting.videoFolder.note": "録画の保存先。空欄：ビデオフォルダー。",
+        "setting.replaySeconds": "リプレイの長さ（秒）",
+        "setting.replaySeconds.note": "リプレイバッファが保持する秒数（Super+Alt+R でオン、Super+Alt+S で保存）。",
+        "setting.streamBitrate": "配信のビットレート（kbit/s）",
+        "setting.streamBitrate.note": "ライブ配信（Super+Alt+L）のビットレート。Twitch は 6000 まで、YouTube はそれ以上。"
     },
     "from": {
         "replay_buffer_on": "fd7a3eea",
@@ -152,6 +162,16 @@
         "kept_the_capture_pill_streams_to": "1dc7d708",
         "cant_save_in": "3502c664",
         "config.about": "ffca3c46",
-        "config.gives": "f1b7ad10"
+        "config.gives": "f1b7ad10",
+        "pill_name": "3de0de34",
+        "description": "2ba14e7a",
+        "setting.shotFolder": "7438ce46",
+        "setting.shotFolder.note": "3706a7d0",
+        "setting.videoFolder": "a2548ad3",
+        "setting.videoFolder.note": "0745319d",
+        "setting.replaySeconds": "f8a8489a",
+        "setting.replaySeconds.note": "763f804a",
+        "setting.streamBitrate": "12e4c12e",
+        "setting.streamBitrate.note": "e50cadc3"
     }
 }

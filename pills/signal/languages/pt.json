@@ -3,11 +3,15 @@
     "text": {
         "signal": "Signal",
         "config.about": "um botão que mostra o Signal em special:signal.",
-        "config.extra.signal.notices": "As mensagens do Signal ficam fora da lista de notificações enquanto a pílula do Signal está na barra; os avisos continuam a aparecer."
+        "config.extra.signal.notices": "As mensagens do Signal ficam fora da lista de notificações enquanto a pílula do Signal está na barra; os avisos continuam a aparecer.",
+        "pill_name": "Signal",
+        "description": "Mostra ou esconde o Signal na sua própria área especial (inicia-o se preciso), com o número de não lidas."
     },
     "from": {
         "signal": "dea47454",
         "config.about": "17131a8c",
-        "config.extra.signal.notices": "e6371cd5"
+        "config.extra.signal.notices": "e6371cd5",
+        "pill_name": "dea47454",
+        "description": "6d5d6365"
     }
 }

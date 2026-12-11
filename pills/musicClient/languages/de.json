@@ -2,10 +2,22 @@
 {
     "text": {
         "music_player": "Musikplayer",
-        "config.about": "ein Knopf, der deinen Musik-Client (rmpc) auf einem eigenen speziellen Arbeitsbereich zeigt."
+        "config.about": "ein Knopf, der deinen Musik-Client (rmpc) auf einem eigenen speziellen Arbeitsbereich zeigt.",
+        "pill_name": "Musikprogramm",
+        "description": "Zeigt oder versteckt dein Musikprogramm auf einem eigenen Spezial-Arbeitsbereich; ist dort nichts, startet ein Klick es dort.",
+        "setting.workspace": "Arbeitsbereich",
+        "setting.workspace.note": "Der Spezial-Arbeitsbereich, auf dem es lebt (special:music); verstecke ihn auch in der Arbeitsbereich-Pille.",
+        "setting.command": "Befehl",
+        "setting.command.note": "Wie es gestartet wird, wenn der Arbeitsbereich leer ist: direkt darauf, keine Fensterregel nötig."
     },
     "from": {
         "music_player": "4bff83e4",
-        "config.about": "976ab774"
+        "config.about": "976ab774",
+        "pill_name": "6c011f69",
+        "description": "c54f26ab",
+        "setting.workspace": "8e78c080",
+        "setting.workspace.note": "635441c3",
+        "setting.command": "5a448d3f",
+        "setting.command.note": "83db02d0"
     }
 }

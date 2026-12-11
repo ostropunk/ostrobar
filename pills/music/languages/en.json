@@ -19,6 +19,8 @@
         "position_of": "Position {position} of {length}",
         "tab.queue": "Queue",
         "tab.playlists": "Playlists",
-        "config.about": "the playing track (MPRIS); hover: a card, click: the full player."
+        "config.about": "the playing track (MPRIS); hover: a card, click: the full player.",
+        "pill_name": "Music",
+        "description": "The playing track, from any player (rmpc/MPD, Spotify, a browser), with the cover, a play button and the progress. Its card grows out of the pill."
     }
 }

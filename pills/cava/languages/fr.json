@@ -2,10 +2,30 @@
 {
     "text": {
         "audio_bars": "Barres audio",
-        "config.about": "des barres audio aux couleurs du thème pendant une lecture (masquées sinon)."
+        "config.about": "des barres audio aux couleurs du thème pendant une lecture (masquées sinon).",
+        "pill_name": "Barres audio",
+        "description": "Des barres audio aux couleurs du thème, seulement quand quelque chose joue.",
+        "setting.bars": "Barres",
+        "setting.bars.note": "Combien de barres, 2–64.",
+        "setting.framerate": "Images par seconde",
+        "setting.framerate.note": "Images par seconde, 10–60.",
+        "setting.direction": "Direction",
+        "setting.direction.note": "Les barres dans la pilule : up (vers le haut), down (vers le bas) ou center (depuis le milieu).",
+        "setting.optional": "Cède la place",
+        "setting.optional.note": "Sur un écran étroit, elle cède la place en premier et revient quand tout tient."
     },
     "from": {
         "audio_bars": "5c93d009",
-        "config.about": "833901e1"
+        "config.about": "833901e1",
+        "pill_name": "5c93d009",
+        "description": "f2ef09c8",
+        "setting.bars": "7aab4cc1",
+        "setting.bars.note": "7fc2488d",
+        "setting.framerate": "de46480b",
+        "setting.framerate.note": "ef801773",
+        "setting.direction": "2028a2e0",
+        "setting.direction.note": "822b6e38",
+        "setting.optional": "493cf31e",
+        "setting.optional.note": "6987be50"
     }
 }

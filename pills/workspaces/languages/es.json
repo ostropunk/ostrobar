@@ -4,12 +4,28 @@
         "workspace": "Espacio de trabajo {short_name}",
         "needs_attention": "requiere atención",
         "shown": "visible",
-        "config.about": "Los espacios de trabajo de Hyprland, un botón cada uno."
+        "config.about": "Los espacios de trabajo de Hyprland, un botón cada uno.",
+        "pill_name": "Espacios de trabajo",
+        "description": "Un botón por espacio de trabajo, con su icono: un clic va allí, el desplazamiento los recorre. Pasar el ratón por uno que no está en pantalla muestra sus ventanas; un clic derecho lo mantiene abierto con imágenes de ellas.",
+        "setting.hidden": "Ocultos",
+        "setting.hidden.note": "Espacios que se omiten, por nombre (special:music y special:signal tienen sus propias píldoras).",
+        "setting.preview": "Vista previa al pasar",
+        "setting.preview.note": "Pasar sobre un espacio que no está en pantalla muestra sus ventanas (un clic va a una).",
+        "setting.thumbnails": "Imágenes",
+        "setting.thumbnails.note": "Un clic derecho mantiene la tarjeta abierta con las seis primeras ventanas como imagen fija de sí mismas."
     },
     "from": {
         "workspace": "6b392be4",
         "needs_attention": "49acc06e",
         "shown": "1f0abee8",
-        "config.about": "92f0b128"
+        "config.about": "92f0b128",
+        "pill_name": "1a00ac9c",
+        "description": "f0b3f0b5",
+        "setting.hidden": "985da7f3",
+        "setting.hidden.note": "f55ae1da",
+        "setting.preview": "13a36a88",
+        "setting.preview.note": "095d7331",
+        "setting.thumbnails": "63b96a12",
+        "setting.thumbnails.note": "dea1d945"
     }
 }

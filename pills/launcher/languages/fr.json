@@ -27,7 +27,13 @@
         "category.symbols": "Symboles",
         "category.kaomoji": "Kaomoji",
         "category.clipboard": "Presse-papiers",
-        "config.about": "applis, calculs, sites, recherche Web, émojis et symboles, l’historique du presse-papiers."
+        "config.about": "applis, calculs, sites, recherche Web, émojis et symboles, l’historique du presse-papiers.",
+        "pill_name": "Lanceur",
+        "description": "Applis, calculs, sites web, recherche web, emoji et symboles, et l'historique du presse-papiers.",
+        "setting.browser": "Navigateur",
+        "setting.browser.note": "Le navigateur où s'ouvrent les sites, sous forme de commande (firefox, zen-browser) ; vide : votre navigateur par défaut.",
+        "setting.search": "Recherche web",
+        "setting.search.note": "Où va une recherche web : une adresse, %s pour les mots ; vide : le moteur du navigateur lui-même (navigateurs basés sur Firefox ; Navigateur doit être défini)."
     },
     "from": {
         "apps_maths_or_a_website": "fd18b6c6",
@@ -56,6 +62,12 @@
         "shift_del_removes": "32958782",
         "tab_switches": "a6b94546",
         "which_apps_you_start_how_often": "2ed93f17",
-        "config.about": "df81bee6"
+        "config.about": "df81bee6",
+        "pill_name": "9ab11094",
+        "description": "9b3a2562",
+        "setting.browser": "79b00c4c",
+        "setting.browser.note": "f37809d4",
+        "setting.search": "c3e67f44",
+        "setting.search.note": "82236005"
     }
 }

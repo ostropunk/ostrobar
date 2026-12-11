@@ -13,7 +13,13 @@
         "apps": "Aplicații",
         "no_apps_are_playing_sound": "Nicio aplicație nu redă sunet",
         "config.about": "volum, ieșiri, intrări și aplicații.",
-        "config.gives": "Volumul arătat pe ecran când se schimbă."
+        "config.gives": "Volumul arătat pe ecran când se schimbă.",
+        "pill_name": "Sunet",
+        "description": "Volumul, cu un microfon roșu lângă pictogramă cât o aplicație înregistrează de la microfon (cine: în card).",
+        "setting.osd": "Arată schimbările",
+        "setting.osd.note": "Unde bara nu se vede (o fereastră pe tot ecranul), o schimbare a volumului sau o oprire a sunetului apare o clipă pe ecran.",
+        "setting.level": "Arată %",
+        "setting.level.note": "% lângă pictogramă; oprit: doar pictograma."
     },
     "from": {
         "muted": "c49fac38",
@@ -28,6 +34,12 @@
         "apps": "bc2cc2da",
         "no_apps_are_playing_sound": "0646fc40",
         "config.about": "6ca96d59",
-        "config.gives": "99517a87"
+        "config.gives": "99517a87",
+        "pill_name": "f9d60db4",
+        "description": "a452980e",
+        "setting.osd": "e88bdd6f",
+        "setting.osd.note": "11604983",
+        "setting.level": "5ff2618f",
+        "setting.level.note": "960d699b"
     }
 }

@@ -2,10 +2,14 @@
 {
     "text": {
         "keybind_mode": "Tangentläge",
-        "config.about": "namnet på Hyprlands aktiva submap; dolt när det inte finns någon."
+        "config.about": "namnet på Hyprlands aktiva submap; dolt när det inte finns någon.",
+        "pill_name": "Undermappning",
+        "description": "Den aktiva Hyprland-undermappningen, bara medan det finns en."
     },
     "from": {
         "keybind_mode": "15f49152",
-        "config.about": "fc907eff"
+        "config.about": "fc907eff",
+        "pill_name": "4880e15b",
+        "description": "18611144"
     }
 }

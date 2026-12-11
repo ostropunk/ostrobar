@@ -6,7 +6,11 @@
         "keyboard": "キーボード",
         "config.about": "画面の明るさとキーボードのライト。それがある所(ノートパソコン)でのみ表示。",
         "config.gives": "キーで画面の明るさ、そのレベルを画面に表示。",
-        "config.extra.brightness.screen": "オートメーションで画面を暗くしたり明るくしたりできます。"
+        "config.extra.brightness.screen": "オートメーションで画面を暗くしたり明るくしたりできます。",
+        "pill_name": "明るさ",
+        "description": "ノートパソコンの画面の明るさとキーボードのライト。ないコンピューターでは表示されません。",
+        "setting.osd": "変更を表示",
+        "setting.osd.note": "バーが見えないとき（全画面ウィンドウ）、明るさキーでの変更を画面に少しの間表示します。"
     },
     "from": {
         "brightness": "86a985df",
@@ -14,6 +18,10 @@
         "keyboard": "721156df",
         "config.about": "7c8903e3",
         "config.gives": "5312d070",
-        "config.extra.brightness.screen": "cb0da080"
+        "config.extra.brightness.screen": "cb0da080",
+        "pill_name": "86a985df",
+        "description": "4fbb4b91",
+        "setting.osd": "e88bdd6f",
+        "setting.osd.note": "e76afc53"
     }
 }

@@ -6,7 +6,11 @@
         "keyboard": "Clavier",
         "config.about": "la luminosité de l'écran et l'éclairage du clavier, affichés seulement là où il y en a (un portable).",
         "config.gives": "La luminosité de l'écran par touche, son niveau affiché à l'écran.",
-        "config.extra.brightness.screen": "Les automatisations peuvent baisser ou monter la luminosité de l'écran."
+        "config.extra.brightness.screen": "Les automatisations peuvent baisser ou monter la luminosité de l'écran.",
+        "pill_name": "Luminosité",
+        "description": "La luminosité de l'écran et l'éclairage du clavier, sur un portable ; sur un ordinateur qui n'en a pas, elle ne s'affiche pas.",
+        "setting.osd": "Montrer les changements",
+        "setting.osd.note": "Là où la barre ne se voit pas (une fenêtre en plein écran), le changement d'une touche de luminosité s'affiche un instant à l'écran."
     },
     "from": {
         "brightness": "86a985df",
@@ -14,6 +18,10 @@
         "keyboard": "721156df",
         "config.about": "7c8903e3",
         "config.gives": "5312d070",
-        "config.extra.brightness.screen": "cb0da080"
+        "config.extra.brightness.screen": "cb0da080",
+        "pill_name": "86a985df",
+        "description": "4fbb4b91",
+        "setting.osd": "e88bdd6f",
+        "setting.osd.note": "e76afc53"
     }
 }

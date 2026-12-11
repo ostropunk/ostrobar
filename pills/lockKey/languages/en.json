@@ -10,6 +10,10 @@
         "install.need_sudo_user": "run it with sudo as yourself (SUDO_USER is the one who may switch them)",
         "install.setfacl_missing": "setfacl is missing (package acl)",
         "install.done": "done: from your next login a click on a lock-key pill switches it",
-        "config.about": "Num Lock or Caps Lock."
+        "config.about": "Num Lock or Caps Lock.",
+        "pill_name": "Lock key",
+        "description": "Num Lock or Caps Lock, as a small square that takes the focused colour while it's on. For both, put two in one box.",
+        "setting.key": "Key",
+        "setting.key.note": "num (Num Lock) or caps (Caps Lock)."
     }
 }

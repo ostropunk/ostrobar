@@ -64,7 +64,11 @@
         "config_json_names_it_with_only": "(config.json namnger den; med bara en parkopplad telefon behövs det inte, men det skadar inte.)",
         "config.about": "telefonen via KDE Connect: batteri, ring den, skicka filer eller urklipp till den, dess SMS.",
         "config.gives": "Det som skickas till din telefon (Skicka till → Telefon), och ett larm som ringer där.",
-        "config.extra.phone.send": "Platser, länkar, text och händelser kan skickas till din telefon (Skicka till → Telefon), och larm kan ringa där också."
+        "config.extra.phone.send": "Platser, länkar, text och händelser kan skickas till din telefon (Skicka till → Telefon), och larm kan ringa där också.",
+        "pill_name": "Telefon",
+        "description": "Din telefon genom KDE Connect, med dess batteri.",
+        "setting.device": "Enhet",
+        "setting.device.note": "Ett enhets-id från kdeconnect-cli -l; tom: den första parkopplade telefonen."
     },
     "from": {
         "phone": "36e20458",
@@ -130,6 +134,10 @@
         "config_json_names_it_with_only": "4b5e5fe5",
         "config.about": "da518a57",
         "config.gives": "b03fdc8d",
-        "config.extra.phone.send": "a9f2e9b7"
+        "config.extra.phone.send": "a9f2e9b7",
+        "pill_name": "36e20458",
+        "description": "de1a2237",
+        "setting.device": "3d7cd1d8",
+        "setting.device.note": "593171d0"
     }
 }

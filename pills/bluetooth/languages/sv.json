@@ -13,7 +13,9 @@
         "not_connected": "inte ansluten",
         "disconnect": "koppla från",
         "connect": "anslut",
-        "config.about": "Bluetooth-enheter."
+        "config.about": "Bluetooth-enheter.",
+        "pill_name": "Bluetooth",
+        "description": "Bluetooth, med en ansluten enhets batteri."
     },
     "from": {
         "bluetooth": "58bdc07c",
@@ -28,6 +30,8 @@
         "not_connected": "4202d26c",
         "disconnect": "df96e053",
         "connect": "fe907aa1",
-        "config.about": "95ba299f"
+        "config.about": "95ba299f",
+        "pill_name": "58bdc07c",
+        "description": "ef99d5a8"
     }
 }

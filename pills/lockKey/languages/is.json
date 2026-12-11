@@ -10,7 +10,11 @@
         "install.need_sudo_user": "keyrðu það með sudo sem þú sjálf(ur) (SUDO_USER má skipta þeim)",
         "install.setfacl_missing": "setfacl vantar (pakkinn acl)",
         "install.done": "lokið: frá næstu innskráningu skiptir smellur á lástakkapillu henni",
-        "config.about": "Num Lock eða Caps Lock."
+        "config.about": "Num Lock eða Caps Lock.",
+        "pill_name": "Læsingarlykill",
+        "description": "Num Lock eða Caps Lock, sem lítill ferningur sem fær áherslulitinn meðan kveikt er. Fyrir báða: tvo í einn kassa.",
+        "setting.key": "Lykill",
+        "setting.key.note": "num (Num Lock) eða caps (Caps Lock)."
     },
     "from": {
         "install.done": "8969d0fd",
@@ -22,6 +26,10 @@
         "name.num": "67c2e552",
         "spoken.off": "383f08b3",
         "spoken.on": "cc29591a",
-        "config.about": "afe9b0a5"
+        "config.about": "afe9b0a5",
+        "pill_name": "f0a16127",
+        "description": "dd0586b1",
+        "setting.key": "e133b699",
+        "setting.key.note": "ca8cd22a"
     }
 }

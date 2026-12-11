@@ -58,9 +58,9 @@ left.
 | `setting.<key>.option.<value>` | the name of a value its Config.json comment lists (`"smhi"  SMHI, Sweden`); `""` is `empty`, other signs than letters, digits and `_` become `_` |
 | `setting.<key>.option.<value>.note` | what that value does (optional) |
 
-A pill with none of these shows its keys and its Config.json comments, in English. Once it has one,
-`devtools/language-check.py` asks for all of them: every setting named and explained, every listed
-value named, a name and a description.
+`devtools/language-check.py` asks every pill for all of them: every setting named and explained,
+every listed value named, a name and a description. (One missing: ⚙ shows the setting's key and its
+Config.json comment, in English.)
 
 > **Not reviewed yet:** every language here except Swedish (and English, the code's own) was
 > translated without a native speaker checking it. They're complete, but expect odd wording. A

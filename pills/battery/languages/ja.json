@@ -25,7 +25,11 @@
         },
         "power_profile": "電源プロファイル",
         "config.about": "ノートパソコンのバッテリー。バッテリーのあるコンピューターでのみ表示。",
-        "config.gives": "バッテリーが少なくなったときの通知。"
+        "config.gives": "バッテリーが少なくなったときの通知。",
+        "pill_name": "バッテリー",
+        "description": "ノートパソコンのバッテリー。バッテリーのないコンピューターでは表示されません。",
+        "setting.warnAt": "警告する残量（%）",
+        "setting.warnAt.note": "バッテリー駆動中、この残量になると通知します。0：通知しない。"
     },
     "from": {
         "full": "56d5bffb",
@@ -46,6 +50,10 @@
         "watts": "12252036",
         "power_profile": "9b967f5a",
         "config.about": "0d4176a9",
-        "config.gives": "470fe976"
+        "config.gives": "470fe976",
+        "pill_name": "a6f4c0f2",
+        "description": "d1dc85dd",
+        "setting.warnAt": "ec8e7623",
+        "setting.warnAt.note": "592b1eae"
     }
 }

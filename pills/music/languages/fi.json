@@ -19,7 +19,9 @@
         "position_of": "Kohta {position} / {length}",
         "tab.queue": "Jono",
         "tab.playlists": "Soittolistat",
-        "config.about": "soiva kappale (MPRIS); osoitin päällä: kortti, napsautus: koko soitin."
+        "config.about": "soiva kappale (MPRIS); osoitin päällä: kortti, napsautus: koko soitin.",
+        "pill_name": "Musiikki",
+        "description": "Soiva kappale mistä tahansa soittimesta (rmpc/MPD, Spotify, selain) kansikuvan, toistopainikkeen ja edistymisen kera. Kortti kasvaa pilleristä."
     },
     "from": {
         "from": "8d6a3b9a",
@@ -40,6 +42,8 @@
         "tab.queue": "c9dedaae",
         "track": "cc8a7247",
         "tracks": "06627ac4",
-        "config.about": "62c68c5b"
+        "config.about": "62c68c5b",
+        "pill_name": "287de171",
+        "description": "72dc8caf"
     }
 }

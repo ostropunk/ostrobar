@@ -8,7 +8,15 @@
         "free_space_in_the_bar": "Spațiu liber în bară",
         "too_full_at": "Prea plin de la",
         "checked": "verificat {time}",
-        "check_again": "Verifică din nou"
+        "check_again": "Verifică din nou",
+        "pill_name": "Exemplu în Python",
+        "description": "O pastilă scrisă în Python, ca șablon: cât de plin e discul cel mai plin, cu câte un element de fiecare fel la trecerea mouse-ului. Cum funcționează: docs/how-to/python-pill.md.",
+        "setting.mounts": "Discuri",
+        "setting.mounts.note": "Discurile de arătat, printr-un dosar de pe fiecare.",
+        "setting.warnAt": "Avertizează la",
+        "setting.warnAt.note": "Atât de plin (0–1): pictograma în culoarea de avertizare.",
+        "setting.every": "Verifică la fiecare (s)",
+        "setting.every.note": "Secunde între verificări."
     },
     "from": {
         "check_again": "78ce0466",
@@ -18,6 +26,14 @@
         "gb_free": "e7e928c1",
         "not_there": "0efd1453",
         "open": "f5e5c4e5",
-        "too_full_at": "e74f6590"
+        "too_full_at": "e74f6590",
+        "pill_name": "79def2f2",
+        "description": "2d46af2a",
+        "setting.mounts": "c945c0d3",
+        "setting.mounts.note": "90310e71",
+        "setting.warnAt": "f67accc9",
+        "setting.warnAt.note": "56178c41",
+        "setting.every": "33caca55",
+        "setting.every.note": "259f1c11"
     }
 }

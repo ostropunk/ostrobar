@@ -3,11 +3,15 @@
     "text": {
         "signal": "Signal",
         "config.about": "przycisk pokazujący Signal na special:signal.",
-        "config.extra.signal.notices": "Wiadomości z Signal nie trafiają na listę powiadomień, gdy pigułka Signal jest na pasku; wyskakujące okienka nadal się pokazują."
+        "config.extra.signal.notices": "Wiadomości z Signal nie trafiają na listę powiadomień, gdy pigułka Signal jest na pasku; wyskakujące okienka nadal się pokazują.",
+        "pill_name": "Signal",
+        "description": "Pokazuje lub ukrywa Signal na jego własnym specjalnym obszarze (uruchamia w razie potrzeby), z liczbą nieprzeczytanych."
     },
     "from": {
         "signal": "dea47454",
         "config.about": "17131a8c",
-        "config.extra.signal.notices": "e6371cd5"
+        "config.extra.signal.notices": "e6371cd5",
+        "pill_name": "dea47454",
+        "description": "6d5d6365"
     }
 }

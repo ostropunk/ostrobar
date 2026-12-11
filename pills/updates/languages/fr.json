@@ -13,7 +13,15 @@
             "one": "{count} mise à jour",
             "other": "{count} mises à jour"
         },
-        "config.about": "les mises à jour de paquets en attente (dépôts + AUR) en nombre ; au survol : la liste ; ↻ vérifie à nouveau, Mettre à jour ouvre un terminal qui lance la mise à jour."
+        "config.about": "les mises à jour de paquets en attente (dépôts + AUR) en nombre ; au survol : la liste ; ↻ vérifie à nouveau, Mettre à jour ouvre un terminal qui lance la mise à jour.",
+        "pill_name": "Mises à jour",
+        "description": "Les mises à jour de paquets en attente (dépôts et AUR), seulement quand il y en a, ou ⚠ quand une vérification a échoué.",
+        "setting.helper": "Assistant AUR",
+        "setting.helper.note": "auto (le premier de yay, paru, pikaur), l'un d'eux, ou none (aucun).",
+        "setting.terminal": "Terminal",
+        "setting.terminal.note": "Lance la mise à jour ; vide : le terminal de la barre ($TERMINAL, sinon le premier installé).",
+        "setting.checkEvery": "Vérifier toutes les (h)",
+        "setting.checkEvery.note": "Heures entre les vérifications pendant que la barre tourne (au moins 1) ; 0 : seulement à la connexion et quand vous appuyez sur ↻."
     },
     "from": {
         "name": "0082e0ec",
@@ -25,6 +33,14 @@
         "card.checked": "d4d024a9",
         "terminal.done": "734761a5",
         "notification.count": "9bbc0969",
-        "config.about": "70d1fbab"
+        "config.about": "70d1fbab",
+        "pill_name": "0082e0ec",
+        "description": "eca7d8bd",
+        "setting.helper": "11471cda",
+        "setting.helper.note": "fe3136a9",
+        "setting.terminal": "1be19e24",
+        "setting.terminal.note": "d513858a",
+        "setting.checkEvery": "588e5bbe",
+        "setting.checkEvery.note": "f74ffc02"
     }
 }

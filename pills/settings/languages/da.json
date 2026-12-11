@@ -284,7 +284,9 @@
         "in_config_json": "I config.json: {key}",
         "opens_as": "Åbner som",
         "opens_as_card": "kort",
-        "opens_as_panel": "panel"
+        "opens_as_panel": "panel",
+        "pill_name": "Indstillinger",
+        "description": "⚙: temaet, sproget, bjælkens placering, størrelser, skrifttyper og tastaturet i et kort, og alt i Alle indstillinger, et stort panel; skrives ind i din config.json."
     },
     "from": {
         "settings": "1dfb6701",
@@ -570,6 +572,8 @@
         "in_config_json": "7fa1ab6f",
         "opens_as": "c23f59e3",
         "opens_as_card": "bde76307",
-        "opens_as_panel": "c33b3497"
+        "opens_as_panel": "c33b3497",
+        "pill_name": "1dfb6701",
+        "description": "b55883ed"
     }
 }

@@ -7,7 +7,9 @@
         "state.limited": "eingeschränkt",
         "state.offline": "offline",
         "state.checking": "prüft…",
-        "config.about": "online oder nicht (die Verbindungsprüfung von NetworkManager)."
+        "config.about": "online oder nicht (die Verbindungsprüfung von NetworkManager).",
+        "pill_name": "Netzwerk",
+        "description": "Ob du online bist: der Globus in der normalen Farbe, wenn ja, gelb, wenn das Netz eingeschränkt ist (eine Anmeldeseite), rot, wenn du offline bist."
     },
     "from": {
         "name": "5f351960",
@@ -16,6 +18,8 @@
         "state.limited": "cd2e2238",
         "state.offline": "09e097b4",
         "state.checking": "c5c40adc",
-        "config.about": "c1accd8e"
+        "config.about": "c1accd8e",
+        "pill_name": "5f351960",
+        "description": "74b346e6"
     }
 }

@@ -19,7 +19,9 @@
         "position_of": "Posizione {position} di {length}",
         "tab.queue": "Coda",
         "tab.playlists": "Playlist",
-        "config.about": "il brano in riproduzione (MPRIS); al passaggio: una scheda, clic: il lettore completo."
+        "config.about": "il brano in riproduzione (MPRIS); al passaggio: una scheda, clic: il lettore completo.",
+        "pill_name": "Musica",
+        "description": "Il brano in riproduzione, da qualsiasi lettore (rmpc/MPD, Spotify, un browser), con la copertina, un pulsante play e l'avanzamento. La scheda nasce dalla pillola."
     },
     "from": {
         "from": "8d6a3b9a",
@@ -40,6 +42,8 @@
         "tab.queue": "c9dedaae",
         "track": "cc8a7247",
         "tracks": "06627ac4",
-        "config.about": "62c68c5b"
+        "config.about": "62c68c5b",
+        "pill_name": "287de171",
+        "description": "72dc8caf"
     }
 }

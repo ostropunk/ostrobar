@@ -19,7 +19,9 @@
         "position_of": "Position {position} von {length}",
         "tab.queue": "Warteschlange",
         "tab.playlists": "Playlists",
-        "config.about": "der laufende Titel (MPRIS); Hover: eine Karte, Klick: der ganze Player."
+        "config.about": "der laufende Titel (MPRIS); Hover: eine Karte, Klick: der ganze Player.",
+        "pill_name": "Musik",
+        "description": "Der laufende Titel aus jedem Player (rmpc/MPD, Spotify, ein Browser), mit Cover, Wiedergabeknopf und Fortschritt. Die Karte wächst aus der Pille."
     },
     "from": {
         "from": "8d6a3b9a",
@@ -40,6 +42,8 @@
         "tab.queue": "c9dedaae",
         "track": "cc8a7247",
         "tracks": "06627ac4",
-        "config.about": "62c68c5b"
+        "config.about": "62c68c5b",
+        "pill_name": "287de171",
+        "description": "72dc8caf"
     }
 }

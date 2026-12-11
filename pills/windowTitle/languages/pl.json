@@ -2,10 +2,14 @@
 {
     "text": {
         "window_title": "Tytuł okna",
-        "config.about": "tytuł aktywnego okna."
+        "config.about": "tytuł aktywnego okna.",
+        "pill_name": "Tytuł okna",
+        "description": "Tytuł aktywnego okna, dla okna na widocznym obszarze roboczym."
     },
     "from": {
         "window_title": "2152ebeb",
-        "config.about": "fac17d5f"
+        "config.about": "fac17d5f",
+        "pill_name": "2152ebeb",
+        "description": "e41e22ac"
     }
 }

@@ -4,12 +4,28 @@
         "workspace": "Área de trabalho {short_name}",
         "needs_attention": "precisa de atenção",
         "shown": "visível",
-        "config.about": "As áreas de trabalho do Hyprland, um botão cada."
+        "config.about": "As áreas de trabalho do Hyprland, um botão cada.",
+        "pill_name": "Áreas de trabalho",
+        "description": "Um botão por área de trabalho, com o seu ícone: um clique vai lá, deslizar percorre-as. Passar o rato por uma que não está num ecrã mostra as suas janelas; um clique direito mantém-na aberta com imagens delas.",
+        "setting.hidden": "Ocultas",
+        "setting.hidden.note": "Áreas deixadas de fora, pelo nome (special:music e special:signal têm as suas próprias pílulas).",
+        "setting.preview": "Pré-visualização ao passar",
+        "setting.preview.note": "Passar sobre uma área que não está num ecrã mostra as suas janelas (um clique vai a uma).",
+        "setting.thumbnails": "Imagens",
+        "setting.thumbnails.note": "Um clique direito mantém o cartão aberto com as primeiras seis janelas como imagem fixa de si mesmas."
     },
     "from": {
         "workspace": "6b392be4",
         "needs_attention": "49acc06e",
         "shown": "1f0abee8",
-        "config.about": "92f0b128"
+        "config.about": "92f0b128",
+        "pill_name": "1a00ac9c",
+        "description": "f0b3f0b5",
+        "setting.hidden": "985da7f3",
+        "setting.hidden.note": "f55ae1da",
+        "setting.preview": "13a36a88",
+        "setting.preview.note": "095d7331",
+        "setting.thumbnails": "63b96a12",
+        "setting.thumbnails.note": "dea1d945"
     }
 }

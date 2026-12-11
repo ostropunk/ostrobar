@@ -3,11 +3,15 @@
     "text": {
         "signal": "Signal",
         "config.about": "en knapp som viser Signal på special:signal.",
-        "config.extra.signal.notices": "Signal-meldinger holdes utenfor varsellisten mens Signal-pillen er i baren; popupene vises fortsatt."
+        "config.extra.signal.notices": "Signal-meldinger holdes utenfor varsellisten mens Signal-pillen er i baren; popupene vises fortsatt.",
+        "pill_name": "Signal",
+        "description": "Viser eller skjuler Signal på et eget spesialarbeidsområde (starter det ved behov), med antallet uleste."
     },
     "from": {
         "signal": "dea47454",
         "config.about": "17131a8c",
-        "config.extra.signal.notices": "e6371cd5"
+        "config.extra.signal.notices": "e6371cd5",
+        "pill_name": "dea47454",
+        "description": "6d5d6365"
     }
 }

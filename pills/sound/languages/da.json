@@ -13,7 +13,13 @@
         "apps": "Apps",
         "no_apps_are_playing_sound": "Ingen apps afspiller lyd",
         "config.about": "lydstyrke, udgange, indgange og apps.",
-        "config.gives": "Lydstyrken vist på skærmen, når den ændres."
+        "config.gives": "Lydstyrken vist på skærmen, når den ændres.",
+        "pill_name": "Lyd",
+        "description": "Lydstyrken, med en rød mikrofon ved ikonet, mens en app optager fra mikrofonen (hvem: i kortet).",
+        "setting.osd": "Vis ændringer",
+        "setting.osd.note": "Hvor bjælken ikke kan ses (et fuldskærmsvindue), vises en ændring af lydstyrken eller en slukning af lyden på skærmen et øjeblik.",
+        "setting.level": "Vis %",
+        "setting.level.note": "Procenten ved ikonet; fra: kun ikonet."
     },
     "from": {
         "muted": "c49fac38",
@@ -28,6 +34,12 @@
         "apps": "bc2cc2da",
         "no_apps_are_playing_sound": "0646fc40",
         "config.about": "6ca96d59",
-        "config.gives": "99517a87"
+        "config.gives": "99517a87",
+        "pill_name": "f9d60db4",
+        "description": "a452980e",
+        "setting.osd": "e88bdd6f",
+        "setting.osd.note": "11604983",
+        "setting.level": "5ff2618f",
+        "setting.level.note": "960d699b"
     }
 }

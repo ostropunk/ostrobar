@@ -2,10 +2,14 @@
 {
     "text": {
         "window_title": "Vindustittel",
-        "config.about": "tittelen på det aktive vinduet."
+        "config.about": "tittelen på det aktive vinduet.",
+        "pill_name": "Vindustittel",
+        "description": "Tittelen på vinduet i fokus, for et vindu på det viste arbeidsområdet."
     },
     "from": {
         "window_title": "2152ebeb",
-        "config.about": "fac17d5f"
+        "config.about": "fac17d5f",
+        "pill_name": "2152ebeb",
+        "description": "e41e22ac"
     }
 }

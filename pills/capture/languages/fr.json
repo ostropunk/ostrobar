@@ -77,7 +77,17 @@
         "kept_the_capture_pill_streams_to": "Gardée. La pilule de capture diffuse vers {server} (Super+Alt+L, ou Passer en direct dans sa carte).",
         "cant_save_in": "Impossible d’enregistrer dans {folder} : donnez une autre valeur à {setting} de la pilule de capture dans config.json",
         "config.about": "captures d’écran (une zone, une fenêtre, l’écran) et enregistrements d’écran.",
-        "config.gives": "Captures, enregistrements et rediffusions par touche (ipc call capture …)."
+        "config.gives": "Captures, enregistrements et rediffusions par touche (ipc call capture …).",
+        "pill_name": "Capture d'écran",
+        "description": "Captures, enregistrements d'écran, un tampon de relecture et la diffusion en direct, avec l'état dans la barre (un point rouge pendant l'enregistrement, LIVE en direct, un point ambre quand une autre appli enregistre l'écran).",
+        "setting.shotFolder": "Dossier des captures",
+        "setting.shotFolder.note": "Où vont les captures ; vide : Captures dans votre dossier Images.",
+        "setting.videoFolder": "Dossier des vidéos",
+        "setting.videoFolder.note": "Où vont les enregistrements ; vide : votre dossier Vidéos.",
+        "setting.replaySeconds": "Durée de la relecture (s)",
+        "setting.replaySeconds.note": "Combien de secondes garde le tampon de relecture (Super+Alt+R l'active, Super+Alt+S enregistre).",
+        "setting.streamBitrate": "Débit du direct (kbit/s)",
+        "setting.streamBitrate.note": "Diffusion en direct (Super+Alt+L) : son débit. Twitch accepte jusqu'à 6000, YouTube plus."
     },
     "from": {
         "replay_buffer_on": "fd7a3eea",
@@ -153,6 +163,16 @@
         "kept_the_capture_pill_streams_to": "1dc7d708",
         "cant_save_in": "3502c664",
         "config.about": "ffca3c46",
-        "config.gives": "f1b7ad10"
+        "config.gives": "f1b7ad10",
+        "pill_name": "3de0de34",
+        "description": "2ba14e7a",
+        "setting.shotFolder": "7438ce46",
+        "setting.shotFolder.note": "3706a7d0",
+        "setting.videoFolder": "a2548ad3",
+        "setting.videoFolder.note": "0745319d",
+        "setting.replaySeconds": "f8a8489a",
+        "setting.replaySeconds.note": "763f804a",
+        "setting.streamBitrate": "12e4c12e",
+        "setting.streamBitrate.note": "e50cadc3"
     }
 }

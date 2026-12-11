@@ -6,7 +6,11 @@
         "keyboard": "Tastatură",
         "config.about": "luminozitatea ecranului și lumina tastaturii, apar doar unde există (un laptop).",
         "config.gives": "Luminozitatea ecranului cu o tastă, nivelul arătat pe ecran.",
-        "config.extra.brightness.screen": "Automatizările pot reduce sau mări luminozitatea ecranului."
+        "config.extra.brightness.screen": "Automatizările pot reduce sau mări luminozitatea ecranului.",
+        "pill_name": "Luminozitate",
+        "description": "Luminozitatea ecranului și lumina tastaturii, pe laptop; pe un calculator fără ele nu apare.",
+        "setting.osd": "Arată schimbările",
+        "setting.osd.note": "Unde bara nu se vede (o fereastră pe tot ecranul), schimbarea de la o tastă de luminozitate apare o clipă pe ecran."
     },
     "from": {
         "brightness": "86a985df",
@@ -14,6 +18,10 @@
         "keyboard": "721156df",
         "config.about": "7c8903e3",
         "config.gives": "5312d070",
-        "config.extra.brightness.screen": "cb0da080"
+        "config.extra.brightness.screen": "cb0da080",
+        "pill_name": "86a985df",
+        "description": "4fbb4b91",
+        "setting.osd": "e88bdd6f",
+        "setting.osd.note": "e76afc53"
     }
 }

@@ -2,6 +2,8 @@
 {
     "text": {
         "keybind_mode": "Keybind mode",
-        "config.about": "the active Hyprland submap's name; hidden when there's none."
+        "config.about": "the active Hyprland submap's name; hidden when there's none.",
+        "pill_name": "Submap",
+        "description": "The active Hyprland submap, only while there is one."
     }
 }

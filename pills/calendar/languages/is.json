@@ -159,7 +159,15 @@
         "ends_at": "Lýkur {time}",
         "config.about": "dagsetningin; bendill yfir: mánuðurinn, smellur: dagatal og dagskrá (khal).",
         "config.gives": "Atburðir sendir hingað (Senda til → Dagatal) fara í dagatalið þitt, og sjálfvirku aðgerðirnar geta gilt á meðan viðburðir þínir standa.",
-        "config.extra.calendar.add": "Viðburðir frá öðrum pillum geta farið í dagatalið þitt (Senda til → Dagatal), og sjálfvirku aðgerðirnar geta fylgt viðburðunum þínum."
+        "config.extra.calendar.add": "Viðburðir frá öðrum pillum geta farið í dagatalið þitt (Senda til → Dagatal), og sjálfvirku aðgerðirnar geta fylgt viðburðunum þínum.",
+        "pill_name": "Dagatal",
+        "description": "Dagsetningin. Spjaldið er dagatal með dagskrá þar sem þú bætir við, opnar, breytir og eyðir viðburðum.",
+        "setting.defaultCalendar": "Dagatal fyrir nýja viðburði",
+        "setting.defaultCalendar.note": "Dagatalið sem nýr viðburður fer í, eins og khal nefnir það; tómt: það fyrsta sem þú getur skrifað í.",
+        "setting.alarmBefore": "Vekjari fyrir (mín)",
+        "setting.alarmBefore.note": "Viðburður sendur áfram (í vekjara klukkunnar, símann) hringir svona mörgum mínútum áður en hann byrjar.",
+        "setting.travelBy": "Ferðast með",
+        "setting.travelBy.note": "Farðu í tæka tíð (viðburður með stað, heimilið stillt): hvernig þú ferð þangað: transit (almenningssamgöngur), walk (gangandi), bike (hjól) eða car (bíll). Kortið og brottfarirnar svara."
     },
     "from": {
         "a_calendar_folder_khal_and_the": "e3ffc291",
@@ -317,6 +325,14 @@
         "your_user_name_often_your_email": "206d12a9",
         "config.about": "4edafb39",
         "config.gives": "6ab11971",
-        "config.extra.calendar.add": "d3bfec52"
+        "config.extra.calendar.add": "d3bfec52",
+        "pill_name": "24108aa7",
+        "description": "d564396f",
+        "setting.defaultCalendar": "bc7774d0",
+        "setting.defaultCalendar.note": "aed813f6",
+        "setting.alarmBefore": "05b390ca",
+        "setting.alarmBefore.note": "1a6ff403",
+        "setting.travelBy": "072e43df",
+        "setting.travelBy.note": "93959b22"
     }
 }

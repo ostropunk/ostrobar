@@ -2,6 +2,8 @@
 {
     "text": {
         "window_title": "Window title",
-        "config.about": "the active window's title."
+        "config.about": "the active window's title.",
+        "pill_name": "Window title",
+        "description": "The focused window's title, for a window on the shown workspace."
     }
 }

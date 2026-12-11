@@ -28,6 +28,10 @@
         },
         "power_profile": "Power profile",
         "config.about": "the laptop's battery, shown only on a computer that has one.",
-        "config.gives": "A notification when the battery runs low."
+        "config.gives": "A notification when the battery runs low.",
+        "pill_name": "Battery",
+        "description": "The laptop's battery; on a computer without one it doesn't show.",
+        "setting.warnAt": "Warn at (%)",
+        "setting.warnAt.note": "A notification when the battery is this low, on battery; 0: none."
     }
 }

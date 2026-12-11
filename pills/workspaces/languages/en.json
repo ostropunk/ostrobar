@@ -4,6 +4,14 @@
         "workspace": "Workspace {short_name}",
         "needs_attention": "needs attention",
         "shown": "shown",
-        "config.about": "Hyprland's workspaces, one button each."
+        "config.about": "Hyprland's workspaces, one button each.",
+        "pill_name": "Workspaces",
+        "description": "A button per workspace, with its icon: a click goes there, scrolling steps through them. Hovering one that isn't on a screen shows its windows; a right click keeps it open with pictures of them.",
+        "setting.hidden": "Hidden",
+        "setting.hidden.note": "Workspaces left out, by name (special:music and special:signal have pills of their own).",
+        "setting.preview": "Preview on hover",
+        "setting.preview.note": "Hovering a workspace that isn't on a screen shows its windows (a click goes to one).",
+        "setting.thumbnails": "Pictures",
+        "setting.thumbnails.note": "A right click keeps that card open with the first six windows as a still picture of themselves."
     }
 }

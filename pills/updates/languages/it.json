@@ -13,7 +13,15 @@
             "one": "{count} aggiornamento",
             "other": "{count} aggiornamenti"
         },
-        "config.about": "aggiornamenti dei pacchetti in sospeso (repository + AUR) come numero; al passaggio: la lista; ↻ ricontrolla, Aggiorna apre un terminale che esegue l’aggiornamento."
+        "config.about": "aggiornamenti dei pacchetti in sospeso (repository + AUR) come numero; al passaggio: la lista; ↻ ricontrolla, Aggiorna apre un terminale che esegue l’aggiornamento.",
+        "pill_name": "Aggiornamenti",
+        "description": "Aggiornamenti dei pacchetti in attesa (repository e AUR), solo quando ce ne sono, o ⚠ quando un controllo è fallito.",
+        "setting.helper": "Helper AUR",
+        "setting.helper.note": "auto (il primo tra yay, paru, pikaur), uno di essi, o none (nessuno).",
+        "setting.terminal": "Terminale",
+        "setting.terminal.note": "Esegue l'aggiornamento; vuoto: il terminale della barra ($TERMINAL, altrimenti il primo installato).",
+        "setting.checkEvery": "Controlla ogni (h)",
+        "setting.checkEvery.note": "Ore tra un controllo e l'altro mentre la barra è attiva (almeno 1); 0: solo all'accesso e quando premi ↻."
     },
     "from": {
         "name": "0082e0ec",
@@ -25,6 +33,14 @@
         "card.checked": "d4d024a9",
         "terminal.done": "734761a5",
         "notification.count": "9bbc0969",
-        "config.about": "70d1fbab"
+        "config.about": "70d1fbab",
+        "pill_name": "0082e0ec",
+        "description": "eca7d8bd",
+        "setting.helper": "11471cda",
+        "setting.helper.note": "fe3136a9",
+        "setting.terminal": "1be19e24",
+        "setting.terminal.note": "d513858a",
+        "setting.checkEvery": "588e5bbe",
+        "setting.checkEvery.note": "f74ffc02"
     }
 }

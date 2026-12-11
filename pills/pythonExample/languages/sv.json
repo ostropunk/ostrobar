@@ -8,7 +8,15 @@
         "free_space_in_the_bar": "Ledigt utrymme i baren",
         "too_full_at": "För full vid",
         "checked": "kollad {time}",
-        "check_again": "Kolla igen"
+        "check_again": "Kolla igen",
+        "pill_name": "Python-exempel",
+        "description": "Ett piller skrivet i Python, som mall: hur full den fullaste disken är, med ett av varje slags element vid hovring. Så fungerar det: docs/how-to/python-pill.md.",
+        "setting.mounts": "Diskar",
+        "setting.mounts.note": "Diskarna som visas, genom en mapp på var och en.",
+        "setting.warnAt": "Varna vid",
+        "setting.warnAt.note": "Så här full (0–1): ikonen i varningsfärgen.",
+        "setting.every": "Kontrollera var (s)",
+        "setting.every.note": "Sekunder mellan kontrollerna."
     },
     "from": {
         "check_again": "78ce0466",
@@ -18,6 +26,14 @@
         "gb_free": "e7e928c1",
         "not_there": "0efd1453",
         "open": "f5e5c4e5",
-        "too_full_at": "e74f6590"
+        "too_full_at": "e74f6590",
+        "pill_name": "79def2f2",
+        "description": "2d46af2a",
+        "setting.mounts": "c945c0d3",
+        "setting.mounts.note": "90310e71",
+        "setting.warnAt": "f67accc9",
+        "setting.warnAt.note": "56178c41",
+        "setting.every": "33caca55",
+        "setting.every.note": "259f1c11"
     }
 }

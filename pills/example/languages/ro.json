@@ -2,10 +2,18 @@
 {
     "text": {
         "example": "Exemplu",
-        "a_template_for_a_new_pill": "Un șablon pentru o pastilă nouă"
+        "a_template_for_a_new_pill": "Un șablon pentru o pastilă nouă",
+        "pill_name": "Exemplu",
+        "description": "Un șablon pentru o pastilă nouă. Pune \"example\" într-un rând din config.json ca s-o vezi în bară.",
+        "setting.text": "Text",
+        "setting.text.note": "Ce arată pastila."
     },
     "from": {
         "example": "602e5e68",
-        "a_template_for_a_new_pill": "039e8f82"
+        "a_template_for_a_new_pill": "039e8f82",
+        "pill_name": "602e5e68",
+        "description": "ef7aab07",
+        "setting.text": "659358f0",
+        "setting.text.note": "3cfb5ef8"
     }
 }

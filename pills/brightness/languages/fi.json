@@ -6,7 +6,11 @@
         "keyboard": "Näppäimistö",
         "config.about": "näytön kirkkaus ja näppäimistön valo, näkyy vain missä sellainen on (kannettava).",
         "config.gives": "Näytön kirkkaus näppäimellä, taso näytöllä.",
-        "config.extra.brightness.screen": "Automaatiot voivat himmentää tai kirkastaa näyttöä."
+        "config.extra.brightness.screen": "Automaatiot voivat himmentää tai kirkastaa näyttöä.",
+        "pill_name": "Kirkkaus",
+        "description": "Näytön kirkkaus ja näppäimistön valo kannettavassa; tietokoneessa ilman niitä se ei näy.",
+        "setting.osd": "Näytä muutokset",
+        "setting.osd.note": "Kun palkkia ei näy (koko näytön ikkuna), kirkkausnäppäimen muutos näkyy hetken näytöllä."
     },
     "from": {
         "brightness": "86a985df",
@@ -14,6 +18,10 @@
         "keyboard": "721156df",
         "config.about": "7c8903e3",
         "config.gives": "5312d070",
-        "config.extra.brightness.screen": "cb0da080"
+        "config.extra.brightness.screen": "cb0da080",
+        "pill_name": "86a985df",
+        "description": "4fbb4b91",
+        "setting.osd": "e88bdd6f",
+        "setting.osd.note": "e76afc53"
     }
 }

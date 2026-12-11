@@ -116,7 +116,11 @@
         "waiting_for_keepassxc": "czekam na KeePassXC",
         "no_folder": "brak folderu {role}",
         "no_such_attachment": "nie ma takiego załącznika",
-        "locked": "zablokowane"
+        "locked": "zablokowane",
+        "pill_name": "Poczta",
+        "description": "Liczba nieprzeczytanych wiadomości i pełny klient poczty dla jednego konta.",
+        "setting.client": "Klient poczty",
+        "setting.client.note": "Używany, gdy koperty nie ma na pasku (usługa w tle): aerc (w terminalu), thunderbird lub polecenie przyjmujące link mailto: jako ostatni argument."
     },
     "from": {
         "a_name_for_the_account": "6e3e2472",
@@ -234,6 +238,10 @@
         "with_attachments": "c227d7bc",
         "your_email_address": "88992ba5",
         "your_message": "b8af4774",
-        "your_name_as_others_see_it": "c47d5cbc"
+        "your_name_as_others_see_it": "c47d5cbc",
+        "pill_name": "8445b613",
+        "description": "7fe32f95",
+        "setting.client": "c3bfceb1",
+        "setting.client.note": "c4d6a997"
     }
 }

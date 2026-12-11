@@ -7,7 +7,9 @@
         "state.limited": "limitată",
         "state.offline": "offline",
         "state.checking": "se verifică…",
-        "config.about": "online sau nu (verificarea de conectivitate a NetworkManager)."
+        "config.about": "online sau nu (verificarea de conectivitate a NetworkManager).",
+        "pill_name": "Rețea",
+        "description": "Dacă ești online: globul în culoarea obișnuită când ești, galben când rețeaua e limitată (o pagină de autentificare), roșu când ești offline."
     },
     "from": {
         "name": "5f351960",
@@ -16,6 +18,8 @@
         "state.limited": "cd2e2238",
         "state.offline": "09e097b4",
         "state.checking": "c5c40adc",
-        "config.about": "c1accd8e"
+        "config.about": "c1accd8e",
+        "pill_name": "5f351960",
+        "description": "74b346e6"
     }
 }

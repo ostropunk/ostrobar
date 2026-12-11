@@ -49,6 +49,10 @@
         "shift.less": "less",
         "config.about": "the time; click: countdown timer and alarms.",
         "config.gives": "Alarms: an event sent to Alarm, or ipc call alarm add 07:30; they ring with a notification.",
-        "config.extra.clock.alarm": "Events from other pills can get an alarm (Send to → Alarm)."
+        "config.extra.clock.alarm": "Events from other pills can get an alarm (Send to → Alarm).",
+        "pill_name": "Clock",
+        "description": "The time, a running timer and the next alarm. Its card holds the timer and the alarms.",
+        "setting.ringElsewhere": "Ring elsewhere too",
+        "setting.ringElsewhere.note": "A ringing alarm is also sent to what on the bar takes a notification (the phone pill: a ping on your phone); off: it rings on the computer only."
     }
 }

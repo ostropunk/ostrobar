@@ -7,7 +7,9 @@
         "state.limited": "rajoitettu",
         "state.offline": "ei verkkoa",
         "state.checking": "tarkistetaan…",
-        "config.about": "verkossa vai ei (NetworkManagerin yhteystarkistus)."
+        "config.about": "verkossa vai ei (NetworkManagerin yhteystarkistus).",
+        "pill_name": "Verkko",
+        "description": "Oletko verkossa: maapallo tavallisessa värissä, kun olet, keltainen, kun verkko on rajoitettu (kirjautumissivu), punainen, kun et ole."
     },
     "from": {
         "name": "5f351960",
@@ -16,6 +18,8 @@
         "state.limited": "cd2e2238",
         "state.offline": "09e097b4",
         "state.checking": "c5c40adc",
-        "config.about": "c1accd8e"
+        "config.about": "c1accd8e",
+        "pill_name": "5f351960",
+        "description": "74b346e6"
     }
 }

@@ -2,10 +2,22 @@
 {
     "text": {
         "music_player": "Musikafspiller",
-        "config.about": "en knap, der viser din musikklient (rmpc) på sit eget særlige arbejdsområde."
+        "config.about": "en knap, der viser din musikklient (rmpc) på sit eget særlige arbejdsområde.",
+        "pill_name": "Musikprogram",
+        "description": "Viser eller skjuler dit musikprogram på et særligt arbejdsområde for sig selv; når der intet er, starter et klik det der.",
+        "setting.workspace": "Arbejdsområde",
+        "setting.workspace.note": "Det særlige arbejdsområde, det bor på (special:music); skjul det også i arbejdsområde-pillen.",
+        "setting.command": "Kommando",
+        "setting.command.note": "Hvordan det startes, når arbejdsområdet er tomt: direkte på det, ingen vinduesregel nødvendig."
     },
     "from": {
         "music_player": "4bff83e4",
-        "config.about": "976ab774"
+        "config.about": "976ab774",
+        "pill_name": "6c011f69",
+        "description": "c54f26ab",
+        "setting.workspace": "8e78c080",
+        "setting.workspace.note": "635441c3",
+        "setting.command": "5a448d3f",
+        "setting.command.note": "83db02d0"
     }
 }

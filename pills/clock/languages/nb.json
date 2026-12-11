@@ -49,7 +49,11 @@
         "shift.less": "mindre",
         "config.about": "klokkeslettet; klikk: nedtelling og alarmer.",
         "config.gives": "Alarmer: en hendelse sendt til Alarm, eller ipc call alarm add 07:30; de ringer med et varsel.",
-        "config.extra.clock.alarm": "Hendelser fra andre piller kan få en alarm (Send til → Alarm)."
+        "config.extra.clock.alarm": "Hendelser fra andre piller kan få en alarm (Send til → Alarm).",
+        "pill_name": "Klokke",
+        "description": "Tiden, en kjørende tidtaker og neste alarm. Kortet har tidtakeren og alarmene.",
+        "setting.ringElsewhere": "Ring også andre steder",
+        "setting.ringElsewhere.note": "En ringende alarm sendes også til det på linjen som tar imot et varsel (telefonpillen: et pling på telefonen); av: den ringer bare på datamaskinen."
     },
     "from": {
         "1_alarm": "b697655c",
@@ -100,6 +104,10 @@
         "wake_up": "952cc9d0",
         "config.about": "e16577d1",
         "config.gives": "0f74dc59",
-        "config.extra.clock.alarm": "e77574a8"
+        "config.extra.clock.alarm": "e77574a8",
+        "pill_name": "f0be2182",
+        "description": "1f18a9d1",
+        "setting.ringElsewhere": "6f2c7618",
+        "setting.ringElsewhere.note": "adf8c5d8"
     }
 }

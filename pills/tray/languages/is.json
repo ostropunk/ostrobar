@@ -1,9 +1,17 @@
 // The tray pill's text in Íslenska. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
-        "config.about": "kerfisbakkinn, einn hnappur á hvert tákn."
+        "config.about": "kerfisbakkinn, einn hnappur á hvert tákn.",
+        "pill_name": "Kerfisbakki",
+        "description": "Kerfisbakkatákn forritanna. Vinstri smellur: aðgerð forritsins; mið: önnur aðgerð þess; hægri: valmynd þess.",
+        "setting.hiddenIds": "Falin tákn",
+        "setting.hiddenIds.note": "Tákn sem sleppt er, eftir auðkenni (stikan hefur eigin net- og Bluetooth-pillur)."
     },
     "from": {
-        "config.about": "0989c9f1"
+        "config.about": "0989c9f1",
+        "pill_name": "461d53c5",
+        "description": "abe5525d",
+        "setting.hiddenIds": "1c66d97b",
+        "setting.hiddenIds.note": "be632d00"
     }
 }

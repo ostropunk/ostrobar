@@ -8,7 +8,9 @@
         "action.hibernate": "iberna",
         "action.reboot": "riavvia",
         "action.shutdown": "spegni",
-        "config.about": "blocca (hyprlock), sospendi, iberna, riavvia, spegni."
+        "config.about": "blocca (hyprlock), sospendi, iberna, riavvia, spegni.",
+        "pill_name": "Alimentazione",
+        "description": "Blocca, sospendi, iberna, riavvia, spegni. Iberna, riavvia e spegni chiedono un secondo clic."
     },
     "from": {
         "action.hibernate": "7726a305",
@@ -18,6 +20,8 @@
         "action.suspend": "60659b4e",
         "click_again": "594f27f0",
         "power": "9d1f98be",
-        "config.about": "b7be8fbd"
+        "config.about": "b7be8fbd",
+        "pill_name": "9d1f98be",
+        "description": "002ac183"
     }
 }

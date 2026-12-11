@@ -8,7 +8,9 @@
         "action.hibernate": "hibernuj",
         "action.reboot": "uruchom ponownie",
         "action.shutdown": "wyłącz",
-        "config.about": "blokada (hyprlock), uśpienie, hibernacja, ponowne uruchomienie, wyłączenie."
+        "config.about": "blokada (hyprlock), uśpienie, hibernacja, ponowne uruchomienie, wyłączenie.",
+        "pill_name": "Zasilanie",
+        "description": "Zablokuj, uśpij, hibernuj, uruchom ponownie, wyłącz. Hibernacja, restart i wyłączenie proszą o drugie kliknięcie."
     },
     "from": {
         "action.hibernate": "7726a305",
@@ -18,6 +20,8 @@
         "action.suspend": "60659b4e",
         "click_again": "594f27f0",
         "power": "9d1f98be",
-        "config.about": "b7be8fbd"
+        "config.about": "b7be8fbd",
+        "pill_name": "9d1f98be",
+        "description": "002ac183"
     }
 }

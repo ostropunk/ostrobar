@@ -116,7 +116,11 @@
         "waiting_for_keepassxc": "väntar på KeePassXC",
         "no_folder": "ingen {role}-mapp",
         "no_such_attachment": "ingen sådan bilaga",
-        "locked": "låst"
+        "locked": "låst",
+        "pill_name": "E-post",
+        "description": "Antalet olästa mejl, och ett fullständigt e-postprogram för ett konto.",
+        "setting.client": "E-postprogram",
+        "setting.client.note": "Används när kuvertet inte är på en bar (en bakgrundstjänst): aerc (i en terminal), thunderbird, eller ett kommando som tar en mailto:-länk som sista argument."
     },
     "from": {
         "a_name_for_the_account": "6e3e2472",
@@ -234,6 +238,10 @@
         "with_attachments": "c227d7bc",
         "your_email_address": "88992ba5",
         "your_message": "b8af4774",
-        "your_name_as_others_see_it": "c47d5cbc"
+        "your_name_as_others_see_it": "c47d5cbc",
+        "pill_name": "8445b613",
+        "description": "7fe32f95",
+        "setting.client": "c3bfceb1",
+        "setting.client.note": "c4d6a997"
     }
 }

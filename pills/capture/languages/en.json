@@ -77,6 +77,16 @@
         "kept_the_capture_pill_streams_to": "Kept. The capture pill streams to {server} (Super+Alt+L, or Go live in its card).",
         "cant_save_in": "Can't save in {folder}: give the capture pill another {setting} in config.json",
         "config.about": "screenshots (an area, a window, the screen) and screen recordings.",
-        "config.gives": "Screenshots, recordings and replays by key (ipc call capture …)."
+        "config.gives": "Screenshots, recordings and replays by key (ipc call capture …).",
+        "pill_name": "Screen capture",
+        "description": "Screenshots, screen recordings, a replay buffer and live streaming, with what's going on shown in the bar (a red dot while recording, LIVE while streaming, an amber dot while another app records the screen).",
+        "setting.shotFolder": "Screenshot folder",
+        "setting.shotFolder.note": "Where screenshots go; empty: Screenshots in your Pictures folder.",
+        "setting.videoFolder": "Video folder",
+        "setting.videoFolder.note": "Where recordings go; empty: your Videos folder.",
+        "setting.replaySeconds": "Replay length (s)",
+        "setting.replaySeconds.note": "How many seconds the replay buffer keeps (Super+Alt+R turns it on, Super+Alt+S saves).",
+        "setting.streamBitrate": "Stream bitrate (kbit/s)",
+        "setting.streamBitrate.note": "Live streaming (Super+Alt+L): its bitrate. Twitch takes up to 6000, YouTube more."
     }
 }

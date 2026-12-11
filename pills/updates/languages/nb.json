@@ -13,7 +13,15 @@
             "one": "{count} oppdatering",
             "other": "{count} oppdateringer"
         },
-        "config.about": "ventende pakkeoppdateringer (pakkebrønner + AUR) som et tall; hold over: listen; ↻ sjekker igjen, Oppdater åpner en terminal som kjører oppdateringen."
+        "config.about": "ventende pakkeoppdateringer (pakkebrønner + AUR) som et tall; hold over: listen; ↻ sjekker igjen, Oppdater åpner en terminal som kjører oppdateringen.",
+        "pill_name": "Oppdateringer",
+        "description": "Ventende pakkeoppdateringer (pakkebrønner og AUR), bare når det finnes noen, eller ⚠ når en sjekk feilet.",
+        "setting.helper": "AUR-hjelper",
+        "setting.helper.note": "auto (den første av yay, paru, pikaur), en av dem, eller none (ingen).",
+        "setting.terminal": "Terminal",
+        "setting.terminal.note": "Kjører oppdateringen; tom: linjens terminal ($TERMINAL, ellers den første installerte).",
+        "setting.checkEvery": "Sjekk hver (t)",
+        "setting.checkEvery.note": "Timer mellom sjekkene mens linjen kjører (minst 1); 0: bare ved innlogging og når du trykker ↻."
     },
     "from": {
         "name": "0082e0ec",
@@ -25,6 +33,14 @@
         "card.checked": "d4d024a9",
         "terminal.done": "734761a5",
         "notification.count": "9bbc0969",
-        "config.about": "70d1fbab"
+        "config.about": "70d1fbab",
+        "pill_name": "0082e0ec",
+        "description": "eca7d8bd",
+        "setting.helper": "11471cda",
+        "setting.helper.note": "fe3136a9",
+        "setting.terminal": "1be19e24",
+        "setting.terminal.note": "d513858a",
+        "setting.checkEvery": "588e5bbe",
+        "setting.checkEvery.note": "f74ffc02"
     }
 }

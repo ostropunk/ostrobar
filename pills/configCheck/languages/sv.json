@@ -8,7 +8,9 @@
         "restore_the_last_version_that_worked": "Återställ den senaste som fungerade",
         "sure_click_again": "Säker? Klicka igen",
         "reset_to_defaults": "Återställ till standard",
-        "config.about": "laddningskontrollens ⚠-ruta."
+        "config.about": "laddningskontrollens ⚠-ruta.",
+        "pill_name": "Konfigkontroll",
+        "description": "⚠-rutan: visas först i högra raden när något i din konfiguration är fel, borta när det är rätt."
     },
     "from": {
         "config_problems": "4cb6fcca",
@@ -18,6 +20,8 @@
         "restore_the_last_version_that_worked": "cdd2454f",
         "sure_click_again": "163a02cf",
         "reset_to_defaults": "558e1a03",
-        "config.about": "307286fb"
+        "config.about": "307286fb",
+        "pill_name": "b14f764e",
+        "description": "2644c16d"
     }
 }

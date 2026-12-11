@@ -77,7 +77,17 @@
         "kept_the_capture_pill_streams_to": "Lagret. Opptakspillen strømmer til {server} (Super+Alt+L, eller Gå live i kortet).",
         "cant_save_in": "Kan ikke lagre i {folder}: gi opptakspillen en annen {setting} i config.json",
         "config.about": "skjermbilder (et område, et vindu, skjermen) og skjermopptak.",
-        "config.gives": "Skjermbilder, opptak og reprise med tast (ipc call capture …)."
+        "config.gives": "Skjermbilder, opptak og reprise med tast (ipc call capture …).",
+        "pill_name": "Skjermopptak",
+        "description": "Skjermbilder, skjermopptak, en reprisebuffer og direktesending, med hva som skjer vist i linjen (en rød prikk under opptak, LIVE under sending, en ravgul prikk når en annen app tar opp skjermen).",
+        "setting.shotFolder": "Mappe for skjermbilder",
+        "setting.shotFolder.note": "Hvor skjermbilder havner; tom: Skjermbilder i bildemappen din.",
+        "setting.videoFolder": "Mappe for videoer",
+        "setting.videoFolder.note": "Hvor opptak havner; tom: videomappen din.",
+        "setting.replaySeconds": "Reprisens lengde (s)",
+        "setting.replaySeconds.note": "Hvor mange sekunder reprisebufferen tar vare på (Super+Alt+R slår på, Super+Alt+S lagrer).",
+        "setting.streamBitrate": "Bithastighet for sending (kbit/s)",
+        "setting.streamBitrate.note": "Direktesending (Super+Alt+L): bithastigheten. Twitch tar opptil 6000, YouTube mer."
     },
     "from": {
         "replay_buffer_on": "fd7a3eea",
@@ -153,6 +163,16 @@
         "kept_the_capture_pill_streams_to": "1dc7d708",
         "cant_save_in": "3502c664",
         "config.about": "ffca3c46",
-        "config.gives": "f1b7ad10"
+        "config.gives": "f1b7ad10",
+        "pill_name": "3de0de34",
+        "description": "2ba14e7a",
+        "setting.shotFolder": "7438ce46",
+        "setting.shotFolder.note": "3706a7d0",
+        "setting.videoFolder": "a2548ad3",
+        "setting.videoFolder.note": "0745319d",
+        "setting.replaySeconds": "f8a8489a",
+        "setting.replaySeconds.note": "763f804a",
+        "setting.streamBitrate": "12e4c12e",
+        "setting.streamBitrate.note": "e50cadc3"
     }
 }

@@ -116,7 +116,11 @@
         "waiting_for_keepassxc": "se așteaptă KeePassXC",
         "no_folder": "niciun dosar {role}",
         "no_such_attachment": "nu există un astfel de atașament",
-        "locked": "blocat"
+        "locked": "blocat",
+        "pill_name": "E-mail",
+        "description": "Numărul de e-mailuri necitite și un client de e-mail complet pentru un cont.",
+        "setting.client": "Client de e-mail",
+        "setting.client.note": "Folosit cât plicul nu e într-o bară (un serviciu în fundal): aerc (într-un terminal), thunderbird sau o comandă care ia un link mailto: ca ultim argument."
     },
     "from": {
         "a_name_for_the_account": "6e3e2472",
@@ -234,6 +238,10 @@
         "with_attachments": "c227d7bc",
         "your_email_address": "88992ba5",
         "your_message": "b8af4774",
-        "your_name_as_others_see_it": "c47d5cbc"
+        "your_name_as_others_see_it": "c47d5cbc",
+        "pill_name": "8445b613",
+        "description": "7fe32f95",
+        "setting.client": "c3bfceb1",
+        "setting.client.note": "c4d6a997"
     }
 }

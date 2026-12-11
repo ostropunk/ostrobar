@@ -2,10 +2,18 @@
 {
     "text": {
         "example": "Esimerkki",
-        "a_template_for_a_new_pill": "Malli uudelle pillerille"
+        "a_template_for_a_new_pill": "Malli uudelle pillerille",
+        "pill_name": "Esimerkki",
+        "description": "Malli uudelle pillerille. Lisää \"example\" config.jsonin riviin nähdäksesi sen palkissa.",
+        "setting.text": "Teksti",
+        "setting.text.note": "Mitä pilleri näyttää."
     },
     "from": {
         "example": "602e5e68",
-        "a_template_for_a_new_pill": "039e8f82"
+        "a_template_for_a_new_pill": "039e8f82",
+        "pill_name": "602e5e68",
+        "description": "ef7aab07",
+        "setting.text": "659358f0",
+        "setting.text.note": "3cfb5ef8"
     }
 }

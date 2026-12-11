@@ -159,7 +159,15 @@
         "ends_at": "Endet {time}",
         "config.about": "das Datum; Hover: der Monat, Klick: Kalender und Agenda (khal).",
         "config.gives": "Hierher geschickte Termine (Senden an → Kalender) kommen in deinen Kalender, und die Automatisierungen können während deiner Termine gelten.",
-        "config.extra.calendar.add": "Termine aus anderen Pillen können in deinen Kalender (Senden an → Kalender), und die Automatisierungen können deinen Terminen folgen."
+        "config.extra.calendar.add": "Termine aus anderen Pillen können in deinen Kalender (Senden an → Kalender), und die Automatisierungen können deinen Terminen folgen.",
+        "pill_name": "Kalender",
+        "description": "Das Datum. Die Karte ist ein Kalender mit Terminliste, in dem du Termine anlegst, öffnest, änderst und löschst.",
+        "setting.defaultCalendar": "Kalender für neue Termine",
+        "setting.defaultCalendar.note": "Der Kalender, in den ein neuer Termin kommt, wie khal ihn nennt; leer: der erste, in den du schreiben kannst.",
+        "setting.alarmBefore": "Wecker vorher (Min.)",
+        "setting.alarmBefore.note": "Ein weitergeschickter Termin (an den Wecker der Uhr, das Telefon) klingelt so viele Minuten vor Beginn.",
+        "setting.travelBy": "Unterwegs mit",
+        "setting.travelBy.note": "Rechtzeitig los (ein Termin mit Ort, dein Zuhause gesetzt): wie du hinkommst: transit (öffentlich), walk (zu Fuß), bike (Rad) oder car (Auto). Die Karte und die Abfahrten antworten."
     },
     "from": {
         "a_calendar_folder_khal_and_the": "e3ffc291",
@@ -317,6 +325,14 @@
         "your_user_name_often_your_email": "206d12a9",
         "config.about": "4edafb39",
         "config.gives": "6ab11971",
-        "config.extra.calendar.add": "d3bfec52"
+        "config.extra.calendar.add": "d3bfec52",
+        "pill_name": "24108aa7",
+        "description": "d564396f",
+        "setting.defaultCalendar": "bc7774d0",
+        "setting.defaultCalendar.note": "aed813f6",
+        "setting.alarmBefore": "05b390ca",
+        "setting.alarmBefore.note": "1a6ff403",
+        "setting.travelBy": "072e43df",
+        "setting.travelBy.note": "93959b22"
     }
 }

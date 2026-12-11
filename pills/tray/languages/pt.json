@@ -1,9 +1,17 @@
 // The tray pill's text in Português. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
-        "config.about": "a área de notificação, um botão por ícone."
+        "config.about": "a área de notificação, um botão por ícone.",
+        "pill_name": "Tabuleiro",
+        "description": "Os ícones das apps no tabuleiro. Clique esquerdo: a ação da app; do meio: a segunda ação; direito: o seu menu.",
+        "setting.hiddenIds": "Ícones ocultos",
+        "setting.hiddenIds.note": "Ícones deixados de fora, pelo seu id (a barra tem as suas próprias pílulas de rede e Bluetooth)."
     },
     "from": {
-        "config.about": "0989c9f1"
+        "config.about": "0989c9f1",
+        "pill_name": "461d53c5",
+        "description": "abe5525d",
+        "setting.hiddenIds": "1c66d97b",
+        "setting.hiddenIds.note": "be632d00"
     }
 }

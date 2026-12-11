@@ -6,7 +6,11 @@
         "keyboard": "Tangentbord",
         "config.about": "skärmens ljusstyrka och tangentbordets belysning, visas bara där det finns (en laptop).",
         "config.gives": "Skärmens ljusstyrka med tangent, nivån visad på skärmen.",
-        "config.extra.brightness.screen": "Automationerna kan dämpa eller skruva upp skärmens ljus."
+        "config.extra.brightness.screen": "Automationerna kan dämpa eller skruva upp skärmens ljus.",
+        "pill_name": "Ljusstyrka",
+        "description": "Skärmens ljusstyrka och tangentbordets belysning på en bärbar dator; på en dator utan dem syns det inte.",
+        "setting.osd": "Visa ändringar",
+        "setting.osd.note": "Där baren inte syns (ett helskärmsfönster) visas en ljusstyrketangents ändring på skärmen en stund."
     },
     "from": {
         "brightness": "86a985df",
@@ -14,6 +18,10 @@
         "keyboard": "721156df",
         "config.about": "7c8903e3",
         "config.gives": "5312d070",
-        "config.extra.brightness.screen": "cb0da080"
+        "config.extra.brightness.screen": "cb0da080",
+        "pill_name": "86a985df",
+        "description": "4fbb4b91",
+        "setting.osd": "e88bdd6f",
+        "setting.osd.note": "e76afc53"
     }
 }

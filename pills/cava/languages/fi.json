@@ -2,10 +2,30 @@
 {
     "text": {
         "audio_bars": "Äänipalkit",
-        "config.about": "äänipalkit teeman väreissä, kun jokin soi (muuten piilossa)."
+        "config.about": "äänipalkit teeman väreissä, kun jokin soi (muuten piilossa).",
+        "pill_name": "Äänipalkit",
+        "description": "Äänipalkit teeman väreissä, vain kun jotain soi.",
+        "setting.bars": "Palkit",
+        "setting.bars.note": "Kuinka monta palkkia, 2–64.",
+        "setting.framerate": "Kuvataajuus",
+        "setting.framerate.note": "Kuvaa sekunnissa, 10–60.",
+        "setting.direction": "Suunta",
+        "setting.direction.note": "Pillerin palkit: up (ylös), down (alas) tai center (keskeltä ulos).",
+        "setting.optional": "Väistää",
+        "setting.optional.note": "Kapealla näytöllä se väistää ensimmäisenä ja palaa, kun kaikki mahtuvat."
     },
     "from": {
         "audio_bars": "5c93d009",
-        "config.about": "833901e1"
+        "config.about": "833901e1",
+        "pill_name": "5c93d009",
+        "description": "f2ef09c8",
+        "setting.bars": "7aab4cc1",
+        "setting.bars.note": "7fc2488d",
+        "setting.framerate": "de46480b",
+        "setting.framerate.note": "ef801773",
+        "setting.direction": "2028a2e0",
+        "setting.direction.note": "822b6e38",
+        "setting.optional": "493cf31e",
+        "setting.optional.note": "6987be50"
     }
 }

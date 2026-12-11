@@ -1,9 +1,17 @@
 // The tray pill's text in Suomi. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
-        "config.about": "ilmoitusalue, painike kullekin kuvakkeelle."
+        "config.about": "ilmoitusalue, painike kullekin kuvakkeelle.",
+        "pill_name": "Ilmoitusalue",
+        "description": "Sovellusten ilmoitusaluekuvakkeet. Vasen napsautus: sovelluksen toiminto; keski: sen toinen toiminto; oikea: sen valikko.",
+        "setting.hiddenIds": "Piilotetut kuvakkeet",
+        "setting.hiddenIds.note": "Pois jätettävät kuvakkeet tunnuksen mukaan (palkissa on omat verkko- ja Bluetooth-pillerit)."
     },
     "from": {
-        "config.about": "0989c9f1"
+        "config.about": "0989c9f1",
+        "pill_name": "461d53c5",
+        "description": "abe5525d",
+        "setting.hiddenIds": "1c66d97b",
+        "setting.hiddenIds.note": "be632d00"
     }
 }

@@ -3,6 +3,8 @@
     "text": {
         "signal": "Signal",
         "config.about": "a button that shows Signal on special:signal.",
-        "config.extra.signal.notices": "Signal's messages are left out of the notification list while the Signal pill is on the bar; their popups still show."
+        "config.extra.signal.notices": "Signal's messages are left out of the notification list while the Signal pill is on the bar; their popups still show.",
+        "pill_name": "Signal",
+        "description": "Shows or hides Signal on its own special workspace (starts it if needed), with the unread count."
     }
 }

@@ -13,7 +13,9 @@
         "not_connected": "neconectat",
         "disconnect": "deconectează",
         "connect": "conectează",
-        "config.about": "Dispozitive Bluetooth."
+        "config.about": "Dispozitive Bluetooth.",
+        "pill_name": "Bluetooth",
+        "description": "Bluetooth, cu bateria unui dispozitiv conectat."
     },
     "from": {
         "bluetooth": "58bdc07c",
@@ -28,6 +30,8 @@
         "not_connected": "4202d26c",
         "disconnect": "df96e053",
         "connect": "fe907aa1",
-        "config.about": "95ba299f"
+        "config.about": "95ba299f",
+        "pill_name": "58bdc07c",
+        "description": "ef99d5a8"
     }
 }

@@ -27,6 +27,12 @@
         "category.symbols": "Symbols",
         "category.kaomoji": "Kaomoji",
         "category.clipboard": "Clipboard",
-        "config.about": "apps, maths, websites, web search, emoji and symbols, the clipboard history."
+        "config.about": "apps, maths, websites, web search, emoji and symbols, the clipboard history.",
+        "pill_name": "Launcher",
+        "description": "Apps, maths, websites, web search, emoji and symbols, and the clipboard history.",
+        "setting.browser": "Browser",
+        "setting.browser.note": "The browser websites open in, as a command (firefox, zen-browser); empty: your default browser.",
+        "setting.search": "Web search",
+        "setting.search.note": "Where a web search goes: an address, %s for the words; empty: the browser's own search engine (Firefox-based browsers; needs Browser set)."
     }
 }

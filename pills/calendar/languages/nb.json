@@ -159,7 +159,15 @@
         "ends_at": "Slutter {time}",
         "config.about": "datoen; hold over: måneden, klikk: kalender og agenda (khal).",
         "config.gives": "Hendelser sendt hit (Send til → Kalender) havner i kalenderen din, og automatiseringene kan gjelde under hendelsene dine.",
-        "config.extra.calendar.add": "Hendelser fra andre piller kan legges i kalenderen din (Send til → Kalender), og automatiseringene kan følge hendelsene dine."
+        "config.extra.calendar.add": "Hendelser fra andre piller kan legges i kalenderen din (Send til → Kalender), og automatiseringene kan følge hendelsene dine.",
+        "pill_name": "Kalender",
+        "description": "Datoen. Kortet er en kalender med agenda, der du legger til, åpner, endrer og sletter hendelser.",
+        "setting.defaultCalendar": "Kalender for nye hendelser",
+        "setting.defaultCalendar.note": "Kalenderen en ny hendelse havner i, slik khal kaller den; tom: den første du kan skrive til.",
+        "setting.alarmBefore": "Alarm før (min)",
+        "setting.alarmBefore.note": "En hendelse sendt videre (til klokkens alarm, telefonen) ringer så mange minutter før den starter.",
+        "setting.travelBy": "Reis med",
+        "setting.travelBy.note": "Gå i tide (en hendelse med sted, hjemmet ditt satt): hvordan du kommer dit: transit (kollektivt), walk (gå), bike (sykkel) eller car (bil). Kartet og avgangene svarer."
     },
     "from": {
         "a_calendar_folder_khal_and_the": "e3ffc291",
@@ -317,6 +325,14 @@
         "your_user_name_often_your_email": "206d12a9",
         "config.about": "4edafb39",
         "config.gives": "6ab11971",
-        "config.extra.calendar.add": "d3bfec52"
+        "config.extra.calendar.add": "d3bfec52",
+        "pill_name": "24108aa7",
+        "description": "d564396f",
+        "setting.defaultCalendar": "bc7774d0",
+        "setting.defaultCalendar.note": "aed813f6",
+        "setting.alarmBefore": "05b390ca",
+        "setting.alarmBefore.note": "1a6ff403",
+        "setting.travelBy": "072e43df",
+        "setting.travelBy.note": "93959b22"
     }
 }

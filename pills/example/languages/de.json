@@ -2,10 +2,18 @@
 {
     "text": {
         "example": "Beispiel",
-        "a_template_for_a_new_pill": "Eine Vorlage für eine neue Pille"
+        "a_template_for_a_new_pill": "Eine Vorlage für eine neue Pille",
+        "pill_name": "Beispiel",
+        "description": "Eine Vorlage für eine neue Pille. Setze \"example\" in eine Reihe von config.json, um sie in der Leiste zu sehen.",
+        "setting.text": "Text",
+        "setting.text.note": "Was die Pille zeigt."
     },
     "from": {
         "example": "602e5e68",
-        "a_template_for_a_new_pill": "039e8f82"
+        "a_template_for_a_new_pill": "039e8f82",
+        "pill_name": "602e5e68",
+        "description": "ef7aab07",
+        "setting.text": "659358f0",
+        "setting.text.note": "3cfb5ef8"
     }
 }

@@ -98,7 +98,65 @@
   "settings": [
    "warnAt"
   ],
-  "kB": 40,
+  "kB": 50,
+  "words": {
+   "da": {
+    "name": "Batteri",
+    "description": "Den bærbare computers batteri; på en computer uden batteri vises den ikke."
+   },
+   "de": {
+    "name": "Akku",
+    "description": "Der Akku des Laptops; auf einem Rechner ohne Akku erscheint sie nicht."
+   },
+   "en": {
+    "name": "Battery",
+    "description": "The laptop's battery; on a computer without one it doesn't show."
+   },
+   "es": {
+    "name": "Batería",
+    "description": "La batería del portátil; en un ordenador sin batería no aparece."
+   },
+   "fi": {
+    "name": "Akku",
+    "description": "Kannettavan akku; tietokoneessa, jossa ei ole akkua, se ei näy."
+   },
+   "fr": {
+    "name": "Batterie",
+    "description": "La batterie du portable ; sur un ordinateur sans batterie, elle ne s'affiche pas."
+   },
+   "is": {
+    "name": "Rafhlaða",
+    "description": "Rafhlaða fartölvunnar; á tölvu án rafhlöðu birtist hún ekki."
+   },
+   "it": {
+    "name": "Batteria",
+    "description": "La batteria del portatile; su un computer senza batteria non compare."
+   },
+   "ja": {
+    "name": "バッテリー",
+    "description": "ノートパソコンのバッテリー。バッテリーのないコンピューターでは表示されません。"
+   },
+   "nb": {
+    "name": "Batteri",
+    "description": "Den bærbare datamaskinens batteri; på en datamaskin uten batteri vises den ikke."
+   },
+   "pl": {
+    "name": "Bateria",
+    "description": "Bateria laptopa; na komputerze bez baterii się nie pokazuje."
+   },
+   "pt": {
+    "name": "Bateria",
+    "description": "A bateria do portátil; num computador sem bateria não aparece."
+   },
+   "ro": {
+    "name": "Baterie",
+    "description": "Bateria laptopului; pe un calculator fără baterie nu apare."
+   },
+   "sv": {
+    "name": "Batteri",
+    "description": "Den bärbara datorns batteri; på en dator utan batteri syns det inte."
+   }
+  },
   "service": {
    "backends": [
     "Battery"
@@ -114,7 +172,65 @@
    "blueman"
   ],
   "settings": [],
-  "kB": 30
+  "kB": 30,
+  "words": {
+   "da": {
+    "name": "Bluetooth",
+    "description": "Bluetooth, med en tilsluttet enheds batteri."
+   },
+   "de": {
+    "name": "Bluetooth",
+    "description": "Bluetooth, mit dem Akku eines verbundenen Geräts."
+   },
+   "en": {
+    "name": "Bluetooth",
+    "description": "Bluetooth, with a connected device's battery."
+   },
+   "es": {
+    "name": "Bluetooth",
+    "description": "Bluetooth, con la batería de un dispositivo conectado."
+   },
+   "fi": {
+    "name": "Bluetooth",
+    "description": "Bluetooth ja yhdistetyn laitteen akku."
+   },
+   "fr": {
+    "name": "Bluetooth",
+    "description": "Le Bluetooth, avec la batterie d'un appareil connecté."
+   },
+   "is": {
+    "name": "Bluetooth",
+    "description": "Bluetooth, með rafhlöðu tengds tækis."
+   },
+   "it": {
+    "name": "Bluetooth",
+    "description": "Il Bluetooth, con la batteria di un dispositivo collegato."
+   },
+   "ja": {
+    "name": "Bluetooth",
+    "description": "Bluetooth と、接続中のデバイスのバッテリー。"
+   },
+   "nb": {
+    "name": "Bluetooth",
+    "description": "Bluetooth, med batteriet til en tilkoblet enhet."
+   },
+   "pl": {
+    "name": "Bluetooth",
+    "description": "Bluetooth, z baterią połączonego urządzenia."
+   },
+   "pt": {
+    "name": "Bluetooth",
+    "description": "Bluetooth, com a bateria de um dispositivo ligado."
+   },
+   "ro": {
+    "name": "Bluetooth",
+    "description": "Bluetooth, cu bateria unui dispozitiv conectat."
+   },
+   "sv": {
+    "name": "Bluetooth",
+    "description": "Bluetooth, med en ansluten enhets batteri."
+   }
+  }
  },
  "brightness": {
   "description": "The screen's brightness and the keyboard's light, on a laptop; on a computer without them it doesn't show. (An external monitor's own brightness, over DDC, isn't in it.)",
@@ -125,7 +241,65 @@
   "settings": [
    "osd"
   ],
-  "kB": 30,
+  "kB": 40,
+  "words": {
+   "da": {
+    "name": "Lysstyrke",
+    "description": "Skærmens lysstyrke og tastaturets lys på en bærbar; på en computer uden dem vises den ikke."
+   },
+   "de": {
+    "name": "Helligkeit",
+    "description": "Die Helligkeit des Bildschirms und das Licht der Tastatur, am Laptop; auf einem Rechner ohne sie erscheint sie nicht."
+   },
+   "en": {
+    "name": "Brightness",
+    "description": "The screen's brightness and the keyboard's light, on a laptop; on a computer without them it doesn't show."
+   },
+   "es": {
+    "name": "Brillo",
+    "description": "El brillo de la pantalla y la luz del teclado, en un portátil; en un ordenador sin ellos no aparece."
+   },
+   "fi": {
+    "name": "Kirkkaus",
+    "description": "Näytön kirkkaus ja näppäimistön valo kannettavassa; tietokoneessa ilman niitä se ei näy."
+   },
+   "fr": {
+    "name": "Luminosité",
+    "description": "La luminosité de l'écran et l'éclairage du clavier, sur un portable ; sur un ordinateur qui n'en a pas, elle ne s'affiche pas."
+   },
+   "is": {
+    "name": "Birta",
+    "description": "Birta skjásins og ljós lyklaborðsins á fartölvu; á tölvu án þeirra birtist hún ekki."
+   },
+   "it": {
+    "name": "Luminosità",
+    "description": "La luminosità dello schermo e la luce della tastiera, su un portatile; su un computer senza non compare."
+   },
+   "ja": {
+    "name": "明るさ",
+    "description": "ノートパソコンの画面の明るさとキーボードのライト。ないコンピューターでは表示されません。"
+   },
+   "nb": {
+    "name": "Lysstyrke",
+    "description": "Skjermens lysstyrke og tastaturets lys på en bærbar; på en datamaskin uten dem vises den ikke."
+   },
+   "pl": {
+    "name": "Jasność",
+    "description": "Jasność ekranu i podświetlenie klawiatury w laptopie; na komputerze bez nich się nie pokazuje."
+   },
+   "pt": {
+    "name": "Brilho",
+    "description": "O brilho do ecrã e a luz do teclado, num portátil; num computador sem eles não aparece."
+   },
+   "ro": {
+    "name": "Luminozitate",
+    "description": "Luminozitatea ecranului și lumina tastaturii, pe laptop; pe un calculator fără ele nu apare."
+   },
+   "sv": {
+    "name": "Ljusstyrka",
+    "description": "Skärmens ljusstyrka och tangentbordets belysning på en bärbar dator; på en dator utan dem syns det inte."
+   }
+  },
   "service": {
    "backends": [
     "Brightness"
@@ -150,7 +324,65 @@
    "defaultCalendar",
    "travelBy"
   ],
-  "kB": 380,
+  "kB": 400,
+  "words": {
+   "da": {
+    "name": "Kalender",
+    "description": "Datoen. Kortet er en kalender med dagsorden, hvor du tilføjer, åbner, ændrer og sletter begivenheder."
+   },
+   "de": {
+    "name": "Kalender",
+    "description": "Das Datum. Die Karte ist ein Kalender mit Terminliste, in dem du Termine anlegst, öffnest, änderst und löschst."
+   },
+   "en": {
+    "name": "Calendar",
+    "description": "The date. Its card is a calendar with an agenda, where you add, open, change and delete events."
+   },
+   "es": {
+    "name": "Calendario",
+    "description": "La fecha. Su tarjeta es un calendario con agenda, donde añades, abres, cambias y borras eventos."
+   },
+   "fi": {
+    "name": "Kalenteri",
+    "description": "Päivämäärä. Kortti on kalenteri ja asialista, jossa lisäät, avaat, muutat ja poistat tapahtumia."
+   },
+   "fr": {
+    "name": "Calendrier",
+    "description": "La date. Sa carte est un calendrier avec un agenda, où vous ajoutez, ouvrez, modifiez et supprimez des événements."
+   },
+   "is": {
+    "name": "Dagatal",
+    "description": "Dagsetningin. Spjaldið er dagatal með dagskrá þar sem þú bætir við, opnar, breytir og eyðir viðburðum."
+   },
+   "it": {
+    "name": "Calendario",
+    "description": "La data. La sua scheda è un calendario con agenda, dove aggiungi, apri, modifichi ed elimini eventi."
+   },
+   "ja": {
+    "name": "カレンダー",
+    "description": "日付。カードは予定表つきのカレンダーで、予定の追加・表示・変更・削除ができます。"
+   },
+   "nb": {
+    "name": "Kalender",
+    "description": "Datoen. Kortet er en kalender med agenda, der du legger til, åpner, endrer og sletter hendelser."
+   },
+   "pl": {
+    "name": "Kalendarz",
+    "description": "Data. Karta to kalendarz z planem, w którym dodajesz, otwierasz, zmieniasz i usuwasz wydarzenia."
+   },
+   "pt": {
+    "name": "Calendário",
+    "description": "A data. O seu cartão é um calendário com agenda, onde adiciona, abre, altera e apaga eventos."
+   },
+   "ro": {
+    "name": "Calendar",
+    "description": "Data. Cardul e un calendar cu agendă, unde adaugi, deschizi, schimbi și ștergi evenimente."
+   },
+   "sv": {
+    "name": "Kalender",
+    "description": "Datumet. Kortet är en kalender med agenda, där du lägger till, öppnar, ändrar och tar bort händelser."
+   }
+  },
   "setup": "scripts/setup.py",
   "service": {
    "backends": [
@@ -183,7 +415,65 @@
    "streamBitrate",
    "videoFolder"
   ],
-  "kB": 180,
+  "kB": 200,
+  "words": {
+   "da": {
+    "name": "Skærmoptagelse",
+    "description": "Skærmbilleder, skærmoptagelser, en replay-buffer og livestreaming, med hvad der sker vist i bjælken (en rød prik under optagelse, LIVE under streaming, en ravgul prik når en anden app optager skærmen)."
+   },
+   "de": {
+    "name": "Bildschirmaufnahme",
+    "description": "Bildschirmfotos, Bildschirmaufnahmen, ein Wiederholungspuffer und Livestreaming, mit dem Stand in der Leiste (ein roter Punkt bei Aufnahme, LIVE beim Streamen, ein bernsteinfarbener Punkt, wenn eine andere App den Bildschirm aufnimmt)."
+   },
+   "en": {
+    "name": "Screen capture",
+    "description": "Screenshots, screen recordings, a replay buffer and live streaming, with what's going on shown in the bar (a red dot while recording, LIVE while streaming, an amber dot while another app records the screen)."
+   },
+   "es": {
+    "name": "Captura de pantalla",
+    "description": "Capturas, grabaciones de pantalla, un búfer de repetición y emisión en directo, con lo que pasa en la barra (un punto rojo al grabar, LIVE al emitir, un punto ámbar cuando otra app graba la pantalla)."
+   },
+   "fi": {
+    "name": "Näytön kaappaus",
+    "description": "Kuvakaappaukset, näytön tallennukset, uusintapuskuri ja suoratoisto, tila näkyy palkissa (punainen piste tallennettaessa, LIVE lähetettäessä, meripihkan värinen piste, kun toinen sovellus tallentaa näyttöä)."
+   },
+   "fr": {
+    "name": "Capture d'écran",
+    "description": "Captures, enregistrements d'écran, un tampon de relecture et la diffusion en direct, avec l'état dans la barre (un point rouge pendant l'enregistrement, LIVE en direct, un point ambre quand une autre appli enregistre l'écran)."
+   },
+   "is": {
+    "name": "Skjáupptaka",
+    "description": "Skjámyndir, skjáupptökur, endurspilunarbiðminni og bein útsending, með stöðuna í stikunni (rauður punktur við upptöku, LIVE í útsendingu, gulbrúnn punktur þegar annað forrit tekur upp skjáinn)."
+   },
+   "it": {
+    "name": "Cattura dello schermo",
+    "description": "Schermate, registrazioni dello schermo, un buffer di replay e la diretta, con lo stato nella barra (un punto rosso mentre registra, LIVE in diretta, un punto ambra quando un'altra app registra lo schermo)."
+   },
+   "ja": {
+    "name": "画面キャプチャ",
+    "description": "スクリーンショット、画面録画、リプレイバッファ、ライブ配信。状態はバーに表示（録画中は赤い点、配信中は LIVE、別のアプリが画面を録画中は琥珀色の点）。"
+   },
+   "nb": {
+    "name": "Skjermopptak",
+    "description": "Skjermbilder, skjermopptak, en reprisebuffer og direktesending, med hva som skjer vist i linjen (en rød prikk under opptak, LIVE under sending, en ravgul prikk når en annen app tar opp skjermen)."
+   },
+   "pl": {
+    "name": "Przechwytywanie ekranu",
+    "description": "Zrzuty ekranu, nagrania ekranu, bufor powtórek i transmisja na żywo, ze stanem na pasku (czerwona kropka przy nagrywaniu, LIVE przy transmisji, bursztynowa kropka, gdy inna aplikacja nagrywa ekran)."
+   },
+   "pt": {
+    "name": "Captura de ecrã",
+    "description": "Capturas, gravações do ecrã, um buffer de repetição e transmissão em direto, com o estado na barra (um ponto vermelho a gravar, LIVE em direto, um ponto âmbar quando outra app grava o ecrã)."
+   },
+   "ro": {
+    "name": "Captură de ecran",
+    "description": "Capturi de ecran, înregistrări, un buffer de reluare și transmisie live, cu starea în bară (un punct roșu la înregistrare, LIVE la transmisie, un punct chihlimbariu când altă aplicație înregistrează ecranul)."
+   },
+   "sv": {
+    "name": "Skärmfångst",
+    "description": "Skärmbilder, skärminspelningar, en replay-buffert och livesändning, med vad som pågår i baren (en röd prick medan den spelar in, LIVE vid sändning, en bärnstensfärgad prick när en annan app spelar in skärmen)."
+   }
+  },
   "setup": "scripts/setup.py",
   "service": {
    "backends": [
@@ -205,7 +495,65 @@
    "framerate",
    "optional"
   ],
-  "kB": 20
+  "kB": 40,
+  "words": {
+   "da": {
+    "name": "Lydsøjler",
+    "description": "Lydsøjler i temaets farver, kun mens noget spiller."
+   },
+   "de": {
+    "name": "Audiobalken",
+    "description": "Audiobalken in den Farben des Themas, nur während etwas spielt."
+   },
+   "en": {
+    "name": "Audio bars",
+    "description": "Audio bars in the theme's colours, only while something plays."
+   },
+   "es": {
+    "name": "Barras de audio",
+    "description": "Barras de audio con los colores del tema, solo mientras algo suena."
+   },
+   "fi": {
+    "name": "Äänipalkit",
+    "description": "Äänipalkit teeman väreissä, vain kun jotain soi."
+   },
+   "fr": {
+    "name": "Barres audio",
+    "description": "Des barres audio aux couleurs du thème, seulement quand quelque chose joue."
+   },
+   "is": {
+    "name": "Hljóðsúlur",
+    "description": "Hljóðsúlur í litum þemans, aðeins meðan eitthvað spilar."
+   },
+   "it": {
+    "name": "Barre audio",
+    "description": "Barre audio nei colori del tema, solo mentre qualcosa suona."
+   },
+   "ja": {
+    "name": "オーディオバー",
+    "description": "テーマの色のオーディオバー。何か再生中のときだけ表示。"
+   },
+   "nb": {
+    "name": "Lydsøyler",
+    "description": "Lydsøyler i temaets farger, bare mens noe spilles."
+   },
+   "pl": {
+    "name": "Słupki dźwięku",
+    "description": "Słupki dźwięku w kolorach motywu, tylko gdy coś gra."
+   },
+   "pt": {
+    "name": "Barras de áudio",
+    "description": "Barras de áudio nas cores do tema, só enquanto algo toca."
+   },
+   "ro": {
+    "name": "Bare audio",
+    "description": "Bare audio în culorile temei, doar cât cântă ceva."
+   },
+   "sv": {
+    "name": "Ljudstaplar",
+    "description": "Ljudstaplar i temats färger, bara medan något spelas."
+   }
+  }
  },
  "clock": {
   "description": "The time, a running timer and the next alarm. Its card holds the timer and the alarms.",
@@ -220,7 +568,65 @@
   "settings": [
    "ringElsewhere"
   ],
-  "kB": 120,
+  "kB": 130,
+  "words": {
+   "da": {
+    "name": "Ur",
+    "description": "Tiden, en kørende timer og næste alarm. Kortet rummer timeren og alarmerne."
+   },
+   "de": {
+    "name": "Uhr",
+    "description": "Die Uhrzeit, ein laufender Timer und der nächste Wecker. Die Karte enthält Timer und Wecker."
+   },
+   "en": {
+    "name": "Clock",
+    "description": "The time, a running timer and the next alarm. Its card holds the timer and the alarms."
+   },
+   "es": {
+    "name": "Reloj",
+    "description": "La hora, un temporizador en marcha y la próxima alarma. Su tarjeta tiene el temporizador y las alarmas."
+   },
+   "fi": {
+    "name": "Kello",
+    "description": "Kellonaika, käynnissä oleva ajastin ja seuraava hälytys. Kortissa ovat ajastin ja hälytykset."
+   },
+   "fr": {
+    "name": "Horloge",
+    "description": "L'heure, un minuteur en cours et la prochaine alarme. Sa carte contient le minuteur et les alarmes."
+   },
+   "is": {
+    "name": "Klukka",
+    "description": "Tíminn, tímamælir í gangi og næsti vekjari. Spjaldið geymir tímamælinn og vekjarana."
+   },
+   "it": {
+    "name": "Orologio",
+    "description": "L'ora, un timer in corso e la prossima sveglia. La sua scheda contiene il timer e le sveglie."
+   },
+   "ja": {
+    "name": "時計",
+    "description": "時刻、動作中のタイマー、次のアラーム。カードにタイマーとアラームがあります。"
+   },
+   "nb": {
+    "name": "Klokke",
+    "description": "Tiden, en kjørende tidtaker og neste alarm. Kortet har tidtakeren og alarmene."
+   },
+   "pl": {
+    "name": "Zegar",
+    "description": "Godzina, działający minutnik i następny alarm. Karta zawiera minutnik i alarmy."
+   },
+   "pt": {
+    "name": "Relógio",
+    "description": "A hora, um temporizador a correr e o próximo alarme. O seu cartão tem o temporizador e os alarmes."
+   },
+   "ro": {
+    "name": "Ceas",
+    "description": "Ora, un cronometru pornit și următoarea alarmă. Cardul are cronometrul și alarmele."
+   },
+   "sv": {
+    "name": "Klocka",
+    "description": "Tiden, en pågående timer och nästa larm. Kortet har timern och larmen."
+   }
+  },
   "service": {
    "backends": [
     "Alarm"
@@ -238,7 +644,65 @@
    "libnotify"
   ],
   "settings": [],
-  "kB": 20,
+  "kB": 30,
+  "words": {
+   "da": {
+    "name": "Konfigurationstjek",
+    "description": "⚠-boksen: vises først i højre række, mens noget i din konfiguration er forkert, væk når det er rigtigt."
+   },
+   "de": {
+    "name": "Konfigurationsprüfung",
+    "description": "Die ⚠-Box: zuerst in der rechten Reihe, solange in deiner Konfiguration etwas falsch ist, weg, sobald es stimmt."
+   },
+   "en": {
+    "name": "Config check",
+    "description": "The ⚠ box: shown first in the right row while something in your config is wrong, gone once it's right."
+   },
+   "es": {
+    "name": "Comprobación de la configuración",
+    "description": "La caja ⚠: aparece la primera en la fila derecha mientras algo de tu configuración está mal, y se va cuando está bien."
+   },
+   "fi": {
+    "name": "Asetusten tarkistus",
+    "description": "⚠-laatikko: näkyy ensimmäisenä oikeassa rivissä, kun asetuksissasi on jotain vialla, ja katoaa, kun kaikki on kunnossa."
+   },
+   "fr": {
+    "name": "Vérification de la configuration",
+    "description": "La boîte ⚠ : affichée en premier dans la rangée de droite tant que quelque chose cloche dans votre configuration, partie une fois corrigé."
+   },
+   "is": {
+    "name": "Stillingaprófun",
+    "description": "⚠-kassinn: birtist fremst í hægri röðinni meðan eitthvað í stillingunum er rangt, horfinn þegar það er rétt."
+   },
+   "it": {
+    "name": "Controllo della configurazione",
+    "description": "Il riquadro ⚠: compare per primo nella fila a destra mentre qualcosa nella configurazione è sbagliato, sparisce quando è giusto."
+   },
+   "ja": {
+    "name": "設定チェック",
+    "description": "⚠ ボックス：設定に誤りがある間、右の列の先頭に表示され、直ると消えます。"
+   },
+   "nb": {
+    "name": "Konfigsjekk",
+    "description": "⚠-boksen: vises først i høyre rad når noe i konfigurasjonen er feil, borte når det er riktig."
+   },
+   "pl": {
+    "name": "Sprawdzanie konfiguracji",
+    "description": "Pole ⚠: pokazuje się pierwsze w prawym rzędzie, gdy coś w konfiguracji jest źle, znika, gdy jest dobrze."
+   },
+   "pt": {
+    "name": "Verificação da configuração",
+    "description": "A caixa ⚠: aparece primeiro na fila da direita enquanto algo na configuração está errado, desaparece quando está certo."
+   },
+   "ro": {
+    "name": "Verificarea configurației",
+    "description": "Caseta ⚠: apare prima în rândul din dreapta cât ceva din configurație e greșit, dispare când e corect."
+   },
+   "sv": {
+    "name": "Konfigkontroll",
+    "description": "⚠-rutan: visas först i högra raden när något i din konfiguration är fel, borta när det är rätt."
+   }
+  },
   "byTheBar": true,
   "core": true
  },
@@ -336,6 +800,64 @@
    "text"
   ],
   "kB": 20,
+  "words": {
+   "da": {
+    "name": "Eksempel",
+    "description": "En skabelon til en ny pille. Sæt \"example\" i en række i config.json for at se den på bjælken."
+   },
+   "de": {
+    "name": "Beispiel",
+    "description": "Eine Vorlage für eine neue Pille. Setze \"example\" in eine Reihe von config.json, um sie in der Leiste zu sehen."
+   },
+   "en": {
+    "name": "Example",
+    "description": "A template for a new pill. Put \"example\" in a row of config.json to see it on the bar."
+   },
+   "es": {
+    "name": "Ejemplo",
+    "description": "Una plantilla para una píldora nueva. Pon \"example\" en una fila de config.json para verla en la barra."
+   },
+   "fi": {
+    "name": "Esimerkki",
+    "description": "Malli uudelle pillerille. Lisää \"example\" config.jsonin riviin nähdäksesi sen palkissa."
+   },
+   "fr": {
+    "name": "Exemple",
+    "description": "Un modèle pour une nouvelle pilule. Mettez \"example\" dans une rangée de config.json pour la voir dans la barre."
+   },
+   "is": {
+    "name": "Dæmi",
+    "description": "Sniðmát fyrir nýja pillu. Settu \"example\" í röð í config.json til að sjá hana á stikunni."
+   },
+   "it": {
+    "name": "Esempio",
+    "description": "Un modello per una nuova pillola. Metti \"example\" in una fila di config.json per vederla sulla barra."
+   },
+   "ja": {
+    "name": "サンプル",
+    "description": "新しいピルのひな形。config.json の行に \"example\" を入れるとバーに表示されます。"
+   },
+   "nb": {
+    "name": "Eksempel",
+    "description": "En mal for en ny pille. Legg \"example\" i en rad i config.json for å se den på linjen."
+   },
+   "pl": {
+    "name": "Przykład",
+    "description": "Szablon nowej pigułki. Wpisz \"example\" w rząd config.json, by zobaczyć ją na pasku."
+   },
+   "pt": {
+    "name": "Exemplo",
+    "description": "Um modelo para uma pílula nova. Ponha \"example\" numa fila do config.json para a ver na barra."
+   },
+   "ro": {
+    "name": "Exemplu",
+    "description": "Un șablon pentru o pastilă nouă. Pune \"example\" într-un rând din config.json ca s-o vezi în bară."
+   },
+   "sv": {
+    "name": "Exempel",
+    "description": "En mall för ett nytt piller. Lägg \"example\" i en rad i config.json för att se det på baren."
+   }
+  },
   "template": true
  },
  "launcher": {
@@ -356,7 +878,65 @@
    "browser",
    "search"
   ],
-  "kB": 100
+  "kB": 110,
+  "words": {
+   "da": {
+    "name": "Starter",
+    "description": "Apps, regning, hjemmesider, websøgning, emoji og symboler, og udklipsholderens historik."
+   },
+   "de": {
+    "name": "Starter",
+    "description": "Apps, Rechnen, Webseiten, Websuche, Emoji und Symbole und der Verlauf der Zwischenablage."
+   },
+   "en": {
+    "name": "Launcher",
+    "description": "Apps, maths, websites, web search, emoji and symbols, and the clipboard history."
+   },
+   "es": {
+    "name": "Lanzador",
+    "description": "Apps, cálculos, webs, búsqueda web, emoji y símbolos, y el historial del portapapeles."
+   },
+   "fi": {
+    "name": "Käynnistin",
+    "description": "Sovellukset, laskut, verkkosivut, verkkohaku, emojit ja symbolit sekä leikepöydän historia."
+   },
+   "fr": {
+    "name": "Lanceur",
+    "description": "Applis, calculs, sites web, recherche web, emoji et symboles, et l'historique du presse-papiers."
+   },
+   "is": {
+    "name": "Ræsir",
+    "description": "Forrit, reikningur, vefsíður, vefleit, tjáningartákn og tákn, og saga klippiborðsins."
+   },
+   "it": {
+    "name": "Avviatore",
+    "description": "App, calcoli, siti web, ricerca web, emoji e simboli, e la cronologia degli appunti."
+   },
+   "ja": {
+    "name": "ランチャー",
+    "description": "アプリ、計算、ウェブサイト、ウェブ検索、絵文字と記号、クリップボードの履歴。"
+   },
+   "nb": {
+    "name": "Starter",
+    "description": "Apper, regning, nettsteder, nettsøk, emoji og symboler, og utklippshistorikken."
+   },
+   "pl": {
+    "name": "Program uruchamiający",
+    "description": "Aplikacje, obliczenia, strony, wyszukiwanie w sieci, emoji i symbole oraz historia schowka."
+   },
+   "pt": {
+    "name": "Lançador",
+    "description": "Apps, contas, sites, pesquisa na web, emoji e símbolos, e o histórico da área de transferência."
+   },
+   "ro": {
+    "name": "Lansator",
+    "description": "Aplicații, calcule, site-uri, căutare pe web, emoji și simboluri, și istoricul clipboardului."
+   },
+   "sv": {
+    "name": "Startare",
+    "description": "Appar, räkning, webbplatser, webbsökning, emoji och symboler, och urklippshistoriken."
+   }
+  }
  },
  "lockKey": {
   "description": "Num Lock or Caps Lock, as a small square: \"1\" for Num Lock, \"a\" / \"A\" for Caps Lock; while on it takes the focused colour with a tiny lock in its corner. For both, use two in one box: `{ \"lockKeys\": [{ \"lockKey\": { \"key\": \"num\" } }, { \"lockKey\": { \"key\": \"caps\" } }] }`.",
@@ -365,7 +945,65 @@
   "settings": [
    "key"
   ],
-  "kB": 40
+  "kB": 40,
+  "words": {
+   "da": {
+    "name": "Låsetast",
+    "description": "Num Lock eller Caps Lock, som en lille firkant, der får fokusfarven, mens den er tændt. Til begge: to i én boks."
+   },
+   "de": {
+    "name": "Feststelltaste",
+    "description": "Num Lock oder Caps Lock, als kleines Quadrat, das eingeschaltet die Fokusfarbe annimmt. Für beide: zwei in einer Box."
+   },
+   "en": {
+    "name": "Lock key",
+    "description": "Num Lock or Caps Lock, as a small square that takes the focused colour while it's on. For both, put two in one box."
+   },
+   "es": {
+    "name": "Tecla de bloqueo",
+    "description": "Bloq Num o Bloq Mayús, como un cuadrito que toma el color de foco mientras está activo. Para ambos, pon dos en una caja."
+   },
+   "fi": {
+    "name": "Lukitusnäppäin",
+    "description": "Num Lock tai Caps Lock pienenä neliönä, joka saa kohdistusvärin, kun se on päällä. Molemmille: kaksi samaan laatikkoon."
+   },
+   "fr": {
+    "name": "Touche de verrouillage",
+    "description": "Verr. Num ou Verr. Maj, en petit carré qui prend la couleur de focus quand elle est active. Pour les deux, mettez-en deux dans une boîte."
+   },
+   "is": {
+    "name": "Læsingarlykill",
+    "description": "Num Lock eða Caps Lock, sem lítill ferningur sem fær áherslulitinn meðan kveikt er. Fyrir báða: tvo í einn kassa."
+   },
+   "it": {
+    "name": "Tasto di blocco",
+    "description": "Bloc Num o Bloc Maiusc, come un quadratino che prende il colore del focus quando è attivo. Per entrambi, mettine due in un riquadro."
+   },
+   "ja": {
+    "name": "ロックキー",
+    "description": "Num Lock か Caps Lock を小さな四角で表示し、オンのときはフォーカス色になります。両方なら 1 つのボックスに 2 つ入れます。"
+   },
+   "nb": {
+    "name": "Låsetast",
+    "description": "Num Lock eller Caps Lock, som en liten firkant som får fokusfargen mens den er på. For begge: to i én boks."
+   },
+   "pl": {
+    "name": "Klawisz blokady",
+    "description": "Num Lock lub Caps Lock jako mały kwadrat, który po włączeniu przyjmuje kolor fokusu. Dla obu: dwa w jednym polu."
+   },
+   "pt": {
+    "name": "Tecla de bloqueio",
+    "description": "Num Lock ou Caps Lock, como um pequeno quadrado que fica com a cor de foco enquanto está ligado. Para ambos, ponha dois numa caixa."
+   },
+   "ro": {
+    "name": "Tastă de blocare",
+    "description": "Num Lock sau Caps Lock, ca un pătrățel care ia culoarea de focalizare cât e pornit. Pentru ambele, pune două într-o casetă."
+   },
+   "sv": {
+    "name": "Låstangent",
+    "description": "Num Lock eller Caps Lock, som en liten ruta som får fokusfärgen när den är på. För båda, lägg två i en ruta."
+   }
+  }
  },
  "mail": {
   "description": "The number of unread mails, and a full mail client for one account.",
@@ -383,7 +1021,65 @@
   "settings": [
    "client"
   ],
-  "kB": 310,
+  "kB": 320,
+  "words": {
+   "da": {
+    "name": "E-mail",
+    "description": "Antallet ulæste mails, og et fuldt mailprogram til én konto."
+   },
+   "de": {
+    "name": "E-Mail",
+    "description": "Die Zahl ungelesener Mails und ein vollständiges Mailprogramm für ein Konto."
+   },
+   "en": {
+    "name": "Mail",
+    "description": "The number of unread mails, and a full mail client for one account."
+   },
+   "es": {
+    "name": "Correo",
+    "description": "El número de correos sin leer, y un cliente de correo completo para una cuenta."
+   },
+   "fi": {
+    "name": "Sähköposti",
+    "description": "Lukemattomien viestien määrä ja täysi sähköpostiohjelma yhdelle tilille."
+   },
+   "fr": {
+    "name": "Courrier",
+    "description": "Le nombre de courriels non lus, et un client de messagerie complet pour un compte."
+   },
+   "is": {
+    "name": "Tölvupóstur",
+    "description": "Fjöldi ólesinna pósta og fullbúið póstforrit fyrir einn aðgang."
+   },
+   "it": {
+    "name": "Posta",
+    "description": "Il numero di mail non lette, e un client di posta completo per un account."
+   },
+   "ja": {
+    "name": "メール",
+    "description": "未読メールの数と、1 アカウント用の本格的なメールクライアント。"
+   },
+   "nb": {
+    "name": "E-post",
+    "description": "Antallet uleste e-poster, og et fullt e-postprogram for én konto."
+   },
+   "pl": {
+    "name": "Poczta",
+    "description": "Liczba nieprzeczytanych wiadomości i pełny klient poczty dla jednego konta."
+   },
+   "pt": {
+    "name": "Correio",
+    "description": "O número de mensagens por ler, e um cliente de correio completo para uma conta."
+   },
+   "ro": {
+    "name": "E-mail",
+    "description": "Numărul de e-mailuri necitite și un client de e-mail complet pentru un cont."
+   },
+   "sv": {
+    "name": "E-post",
+    "description": "Antalet olästa mejl, och ett fullständigt e-postprogram för ett konto."
+   }
+  },
   "setup": "scripts/setup.py",
   "service": {
    "backends": [
@@ -405,7 +1101,65 @@
    "mpd-mpris"
   ],
   "settings": [],
-  "kB": 70
+  "kB": 70,
+  "words": {
+   "da": {
+    "name": "Musik",
+    "description": "Nummeret der spiller, fra enhver afspiller (rmpc/MPD, Spotify, en browser), med omslaget, en afspilningsknap og forløbet. Kortet vokser ud af pillen."
+   },
+   "de": {
+    "name": "Musik",
+    "description": "Der laufende Titel aus jedem Player (rmpc/MPD, Spotify, ein Browser), mit Cover, Wiedergabeknopf und Fortschritt. Die Karte wächst aus der Pille."
+   },
+   "en": {
+    "name": "Music",
+    "description": "The playing track, from any player (rmpc/MPD, Spotify, a browser), with the cover, a play button and the progress. Its card grows out of the pill."
+   },
+   "es": {
+    "name": "Música",
+    "description": "La pista que suena, de cualquier reproductor (rmpc/MPD, Spotify, un navegador), con la portada, un botón de reproducción y el avance. Su tarjeta sale de la píldora."
+   },
+   "fi": {
+    "name": "Musiikki",
+    "description": "Soiva kappale mistä tahansa soittimesta (rmpc/MPD, Spotify, selain) kansikuvan, toistopainikkeen ja edistymisen kera. Kortti kasvaa pilleristä."
+   },
+   "fr": {
+    "name": "Musique",
+    "description": "Le morceau en cours, de n'importe quel lecteur (rmpc/MPD, Spotify, un navigateur), avec la pochette, un bouton de lecture et la progression. Sa carte sort de la pilule."
+   },
+   "is": {
+    "name": "Tónlist",
+    "description": "Lagið sem spilar, úr hvaða spilara sem er (rmpc/MPD, Spotify, vafri), með umslaginu, spilunarhnappi og framvindu. Spjaldið vex út úr pillunni."
+   },
+   "it": {
+    "name": "Musica",
+    "description": "Il brano in riproduzione, da qualsiasi lettore (rmpc/MPD, Spotify, un browser), con la copertina, un pulsante play e l'avanzamento. La scheda nasce dalla pillola."
+   },
+   "ja": {
+    "name": "音楽",
+    "description": "再生中の曲。どのプレーヤーからでも（rmpc/MPD、Spotify、ブラウザー）、ジャケット、再生ボタン、進行状況つき。カードはピルから広がります。"
+   },
+   "nb": {
+    "name": "Musikk",
+    "description": "Sporet som spilles, fra hvilken som helst spiller (rmpc/MPD, Spotify, en nettleser), med omslaget, en spilleknapp og fremdriften. Kortet vokser ut av pillen."
+   },
+   "pl": {
+    "name": "Muzyka",
+    "description": "Odtwarzany utwór z dowolnego odtwarzacza (rmpc/MPD, Spotify, przeglądarka), z okładką, przyciskiem odtwarzania i postępem. Karta wyrasta z pigułki."
+   },
+   "pt": {
+    "name": "Música",
+    "description": "A faixa a tocar, de qualquer leitor (rmpc/MPD, Spotify, um navegador), com a capa, um botão de reprodução e o progresso. O cartão cresce da pílula."
+   },
+   "ro": {
+    "name": "Muzică",
+    "description": "Piesa care cântă, din orice player (rmpc/MPD, Spotify, un browser), cu coperta, un buton de redare și progresul. Cardul crește din pastilă."
+   },
+   "sv": {
+    "name": "Musik",
+    "description": "Spåret som spelas, från vilken spelare som helst (rmpc/MPD, Spotify, en webbläsare), med omslaget, en spelknapp och förloppet. Kortet växer ut ur pillret."
+   }
+  }
  },
  "musicClient": {
   "description": "Shows or hides your music client on a special workspace of its own. While nothing's there, a click starts it there (no window rule needed). Hide the workspace in the workspaces pill too (`hidden`).",
@@ -419,7 +1173,65 @@
    "command",
    "workspace"
   ],
-  "kB": 10
+  "kB": 20,
+  "words": {
+   "da": {
+    "name": "Musikprogram",
+    "description": "Viser eller skjuler dit musikprogram på et særligt arbejdsområde for sig selv; når der intet er, starter et klik det der."
+   },
+   "de": {
+    "name": "Musikprogramm",
+    "description": "Zeigt oder versteckt dein Musikprogramm auf einem eigenen Spezial-Arbeitsbereich; ist dort nichts, startet ein Klick es dort."
+   },
+   "en": {
+    "name": "Music client",
+    "description": "Shows or hides your music client on a special workspace of its own; while nothing's there, a click starts it there."
+   },
+   "es": {
+    "name": "Cliente de música",
+    "description": "Muestra u oculta tu cliente de música en un espacio de trabajo especial propio; si no hay nada, un clic lo inicia allí."
+   },
+   "fi": {
+    "name": "Musiikkiohjelma",
+    "description": "Näyttää tai piilottaa musiikkiohjelmasi omalla erikoistyötilallaan; kun siellä ei ole mitään, napsautus käynnistää sen sinne."
+   },
+   "fr": {
+    "name": "Client musical",
+    "description": "Montre ou cache votre client musical sur un espace de travail spécial à lui ; quand il n'y a rien, un clic l'y lance."
+   },
+   "is": {
+    "name": "Tónlistarforrit",
+    "description": "Sýnir eða felur tónlistarforritið þitt á eigin sérstöku vinnusvæði; þegar ekkert er þar ræsir smellur það þar."
+   },
+   "it": {
+    "name": "Client musicale",
+    "description": "Mostra o nasconde il tuo client musicale su uno spazio di lavoro speciale tutto suo; se lì non c'è nulla, un clic lo avvia."
+   },
+   "ja": {
+    "name": "音楽クライアント",
+    "description": "音楽クライアントを専用の特殊ワークスペースで表示・非表示。何もなければクリックでそこに起動します。"
+   },
+   "nb": {
+    "name": "Musikkprogram",
+    "description": "Viser eller skjuler musikkprogrammet ditt på et eget spesialarbeidsområde; når ingenting er der, starter et klikk det der."
+   },
+   "pl": {
+    "name": "Klient muzyczny",
+    "description": "Pokazuje lub ukrywa klienta muzycznego na jego własnym specjalnym obszarze roboczym; gdy nic tam nie ma, kliknięcie go tam uruchamia."
+   },
+   "pt": {
+    "name": "Cliente de música",
+    "description": "Mostra ou esconde o seu cliente de música numa área de trabalho especial própria; quando lá não há nada, um clique inicia-o lá."
+   },
+   "ro": {
+    "name": "Client de muzică",
+    "description": "Arată sau ascunde clientul de muzică pe un spațiu de lucru special al lui; când nu e nimic acolo, un clic îl pornește acolo."
+   },
+   "sv": {
+    "name": "Musikprogram",
+    "description": "Visar eller döljer ditt musikprogram på en egen specialarbetsyta; när inget finns där startar ett klick det där."
+   }
+  }
  },
  "network": {
   "description": "Whether you're online: the globe in the normal colour when you are, yellow when the network is limited (a login page), red when you're offline.",
@@ -428,7 +1240,65 @@
    "networkmanager"
   ],
   "settings": [],
-  "kB": 20
+  "kB": 20,
+  "words": {
+   "da": {
+    "name": "Netværk",
+    "description": "Om du er online: globussen i normal farve, når du er, gul når netværket er begrænset (en loginside), rød når du er offline."
+   },
+   "de": {
+    "name": "Netzwerk",
+    "description": "Ob du online bist: der Globus in der normalen Farbe, wenn ja, gelb, wenn das Netz eingeschränkt ist (eine Anmeldeseite), rot, wenn du offline bist."
+   },
+   "en": {
+    "name": "Network",
+    "description": "Whether you're online: the globe in the normal colour when you are, yellow when the network is limited (a login page), red when you're offline."
+   },
+   "es": {
+    "name": "Red",
+    "description": "Si tienes conexión: el globo en el color normal si la tienes, amarillo si la red es limitada (una página de acceso), rojo si no hay conexión."
+   },
+   "fi": {
+    "name": "Verkko",
+    "description": "Oletko verkossa: maapallo tavallisessa värissä, kun olet, keltainen, kun verkko on rajoitettu (kirjautumissivu), punainen, kun et ole."
+   },
+   "fr": {
+    "name": "Réseau",
+    "description": "Si vous êtes en ligne : le globe dans la couleur normale si oui, jaune si le réseau est limité (une page de connexion), rouge hors ligne."
+   },
+   "is": {
+    "name": "Netkerfi",
+    "description": "Hvort þú ert tengd(ur): hnötturinn í venjulegum lit þegar svo er, gulur þegar netið er takmarkað (innskráningarsíða), rauður þegar þú ert ótengd(ur)."
+   },
+   "it": {
+    "name": "Rete",
+    "description": "Se sei in linea: il globo nel colore normale se sì, giallo se la rete è limitata (una pagina di accesso), rosso se sei offline."
+   },
+   "ja": {
+    "name": "ネットワーク",
+    "description": "オンラインかどうか：接続中は通常の色の地球、制限付き（ログインページ）は黄色、オフラインは赤。"
+   },
+   "nb": {
+    "name": "Nettverk",
+    "description": "Om du er tilkoblet: globusen i vanlig farge når du er det, gul når nettet er begrenset (en innloggingsside), rød når du er frakoblet."
+   },
+   "pl": {
+    "name": "Sieć",
+    "description": "Czy jesteś online: globus w zwykłym kolorze, gdy tak, żółty, gdy sieć jest ograniczona (strona logowania), czerwony, gdy jesteś offline."
+   },
+   "pt": {
+    "name": "Rede",
+    "description": "Se está ligado: o globo na cor normal quando está, amarelo quando a rede é limitada (uma página de início de sessão), vermelho quando está desligado."
+   },
+   "ro": {
+    "name": "Rețea",
+    "description": "Dacă ești online: globul în culoarea obișnuită când ești, galben când rețeaua e limitată (o pagină de autentificare), roșu când ești offline."
+   },
+   "sv": {
+    "name": "Nätverk",
+    "description": "Om du är uppkopplad: jordgloben i vanlig färg när du är det, gul när nätet är begränsat (en inloggningssida), röd när du är frånkopplad."
+   }
+  }
  },
  "notification": {
   "description": "The notification daemon: the bell with the count, every notification in its card, and popups for new ones.",
@@ -529,7 +1399,65 @@
   "settings": [
    "device"
   ],
-  "kB": 160,
+  "kB": 170,
+  "words": {
+   "da": {
+    "name": "Telefon",
+    "description": "Din telefon gennem KDE Connect, med dens batteri."
+   },
+   "de": {
+    "name": "Telefon",
+    "description": "Dein Telefon über KDE Connect, mit seinem Akku."
+   },
+   "en": {
+    "name": "Phone",
+    "description": "Your phone through KDE Connect, with its battery."
+   },
+   "es": {
+    "name": "Teléfono",
+    "description": "Tu teléfono a través de KDE Connect, con su batería."
+   },
+   "fi": {
+    "name": "Puhelin",
+    "description": "Puhelimesi KDE Connectin kautta, akun kera."
+   },
+   "fr": {
+    "name": "Téléphone",
+    "description": "Votre téléphone via KDE Connect, avec sa batterie."
+   },
+   "is": {
+    "name": "Sími",
+    "description": "Síminn þinn í gegnum KDE Connect, með rafhlöðunni."
+   },
+   "it": {
+    "name": "Telefono",
+    "description": "Il tuo telefono tramite KDE Connect, con la sua batteria."
+   },
+   "ja": {
+    "name": "スマートフォン",
+    "description": "KDE Connect 経由のスマートフォンとそのバッテリー。"
+   },
+   "nb": {
+    "name": "Telefon",
+    "description": "Telefonen din gjennom KDE Connect, med batteriet."
+   },
+   "pl": {
+    "name": "Telefon",
+    "description": "Twój telefon przez KDE Connect, z jego baterią."
+   },
+   "pt": {
+    "name": "Telemóvel",
+    "description": "O seu telemóvel através do KDE Connect, com a bateria."
+   },
+   "ro": {
+    "name": "Telefon",
+    "description": "Telefonul tău prin KDE Connect, cu bateria lui."
+   },
+   "sv": {
+    "name": "Telefon",
+    "description": "Din telefon genom KDE Connect, med dess batteri."
+   }
+  },
   "setup": "scripts/setup.py",
   "service": {
    "backends": [
@@ -549,7 +1477,65 @@
    "hyprlock"
   ],
   "settings": [],
-  "kB": 20
+  "kB": 20,
+  "words": {
+   "da": {
+    "name": "Strøm",
+    "description": "Lås, hvile, dvale, genstart, sluk. Dvale, genstart og sluk beder om et ekstra klik."
+   },
+   "de": {
+    "name": "Energie",
+    "description": "Sperren, Bereitschaft, Ruhezustand, Neustart, Herunterfahren. Ruhezustand, Neustart und Herunterfahren wollen einen zweiten Klick."
+   },
+   "en": {
+    "name": "Power",
+    "description": "Lock, suspend, hibernate, reboot, shut down. Hibernate, reboot and shut down ask for a second click."
+   },
+   "es": {
+    "name": "Energía",
+    "description": "Bloquear, suspender, hibernar, reiniciar, apagar. Hibernar, reiniciar y apagar piden un segundo clic."
+   },
+   "fi": {
+    "name": "Virta",
+    "description": "Lukitse, valmiustila, horrostila, käynnistä uudelleen, sammuta. Horros, uudelleenkäynnistys ja sammutus pyytävät toisen napsautuksen."
+   },
+   "fr": {
+    "name": "Alimentation",
+    "description": "Verrouiller, mettre en veille, hiberner, redémarrer, éteindre. Hiberner, redémarrer et éteindre demandent un second clic."
+   },
+   "is": {
+    "name": "Afl",
+    "description": "Læsa, svæfa, leggja í dvala, endurræsa, slökkva. Dvali, endurræsing og slökkvun biðja um annan smell."
+   },
+   "it": {
+    "name": "Alimentazione",
+    "description": "Blocca, sospendi, iberna, riavvia, spegni. Iberna, riavvia e spegni chiedono un secondo clic."
+   },
+   "ja": {
+    "name": "電源",
+    "description": "ロック、スリープ、休止状態、再起動、シャットダウン。休止状態・再起動・シャットダウンは 2 回目のクリックで実行。"
+   },
+   "nb": {
+    "name": "Strøm",
+    "description": "Lås, hvilemodus, dvalemodus, start på nytt, slå av. Dvale, omstart og avslåing ber om et klikk til."
+   },
+   "pl": {
+    "name": "Zasilanie",
+    "description": "Zablokuj, uśpij, hibernuj, uruchom ponownie, wyłącz. Hibernacja, restart i wyłączenie proszą o drugie kliknięcie."
+   },
+   "pt": {
+    "name": "Energia",
+    "description": "Bloquear, suspender, hibernar, reiniciar, desligar. Hibernar, reiniciar e desligar pedem um segundo clique."
+   },
+   "ro": {
+    "name": "Alimentare",
+    "description": "Blochează, suspendă, hibernează, repornește, oprește. Hibernarea, repornirea și oprirea cer un al doilea clic."
+   },
+   "sv": {
+    "name": "Ström",
+    "description": "Lås, vänteläge, viloläge, starta om, stäng av. Viloläge, omstart och avstängning kräver ett andra klick."
+   }
+  }
  },
  "pythonExample": {
   "description": "A pill written in Python, as a template: `pill.py` shows how full the fullest disk is, and on hover each disk as a meter, a list of them to click (opens one), a toggle (the bar shows the free space instead), a slider (how full is too full) and a button to check again: one of each kind of item. Put `\"pythonExample\"` in a row of `config.json` to see it. How it works: docs/how-to/python-pill.md.",
@@ -560,7 +1546,65 @@
    "mounts",
    "warnAt"
   ],
-  "kB": 20,
+  "kB": 30,
+  "words": {
+   "da": {
+    "name": "Python-eksempel",
+    "description": "En pille skrevet i Python, som skabelon: hvor fuld den fyldteste disk er, med ét af hver slags element ved hover. Sådan virker det: docs/how-to/python-pill.md."
+   },
+   "de": {
+    "name": "Python-Beispiel",
+    "description": "Eine in Python geschriebene Pille als Vorlage: wie voll die vollste Platte ist, mit je einem Element jeder Art beim Überfahren. So geht's: docs/how-to/python-pill.md."
+   },
+   "en": {
+    "name": "Python example",
+    "description": "A pill written in Python, as a template: how full the fullest disk is, with one of each kind of item on hover. How it works: docs/how-to/python-pill.md."
+   },
+   "es": {
+    "name": "Ejemplo en Python",
+    "description": "Una píldora escrita en Python, como plantilla: lo lleno que está el disco más lleno, con un elemento de cada tipo al pasar el ratón. Cómo funciona: docs/how-to/python-pill.md."
+   },
+   "fi": {
+    "name": "Python-esimerkki",
+    "description": "Pythonilla kirjoitettu pilleri mallina: kuinka täynnä täysin levy on, ja osoitettaessa yksi kutakin elementtilajia. Näin se toimii: docs/how-to/python-pill.md."
+   },
+   "fr": {
+    "name": "Exemple en Python",
+    "description": "Une pilule écrite en Python, comme modèle : le remplissage du disque le plus plein, avec un élément de chaque sorte au survol. Comment ça marche : docs/how-to/python-pill.md."
+   },
+   "is": {
+    "name": "Python-dæmi",
+    "description": "Pilla skrifuð í Python, sem sniðmát: hve fullur fyllsti diskurinn er, með eitt af hverri gerð atriða við sveimun. Hvernig það virkar: docs/how-to/python-pill.md."
+   },
+   "it": {
+    "name": "Esempio in Python",
+    "description": "Una pillola scritta in Python, come modello: quanto è pieno il disco più pieno, con un elemento di ogni tipo al passaggio del mouse. Come funziona: docs/how-to/python-pill.md."
+   },
+   "ja": {
+    "name": "Python のサンプル",
+    "description": "Python で書いたピルのひな形：最も使用量の多いディスクの使用率。ホバーで各種の要素をひとつずつ表示。仕組み：docs/how-to/python-pill.md。"
+   },
+   "nb": {
+    "name": "Python-eksempel",
+    "description": "En pille skrevet i Python, som mal: hvor full den fulleste disken er, med ett av hvert slags element ved sveving. Slik virker det: docs/how-to/python-pill.md."
+   },
+   "pl": {
+    "name": "Przykład w Pythonie",
+    "description": "Pigułka napisana w Pythonie jako szablon: jak pełny jest najpełniejszy dysk, z jednym elementem każdego rodzaju po najechaniu. Jak działa: docs/how-to/python-pill.md."
+   },
+   "pt": {
+    "name": "Exemplo em Python",
+    "description": "Uma pílula escrita em Python, como modelo: quão cheio está o disco mais cheio, com um elemento de cada tipo ao passar o rato. Como funciona: docs/how-to/python-pill.md."
+   },
+   "ro": {
+    "name": "Exemplu în Python",
+    "description": "O pastilă scrisă în Python, ca șablon: cât de plin e discul cel mai plin, cu câte un element de fiecare fel la trecerea mouse-ului. Cum funcționează: docs/how-to/python-pill.md."
+   },
+   "sv": {
+    "name": "Python-exempel",
+    "description": "Ett piller skrivet i Python, som mall: hur full den fullaste disken är, med ett av varje slags element vid hovring. Så fungerar det: docs/how-to/python-pill.md."
+   }
+  },
   "python": true,
   "template": true
  },
@@ -569,7 +1613,65 @@
   "about": "the bar's theme and language, chosen from a card; written into config.json.",
   "dependencies": [],
   "settings": [],
-  "kB": 560,
+  "kB": 570,
+  "words": {
+   "da": {
+    "name": "Indstillinger",
+    "description": "⚙: temaet, sproget, bjælkens placering, størrelser, skrifttyper og tastaturet i et kort, og alt i Alle indstillinger, et stort panel; skrives ind i din config.json."
+   },
+   "de": {
+    "name": "Einstellungen",
+    "description": "⚙: das Thema, die Sprache, die Lage der Leiste, Größen, Schriften und die Tastatur in einer Karte, und alles in Alle Einstellungen, einem großen Panel; in deine config.json geschrieben."
+   },
+   "en": {
+    "name": "Settings",
+    "description": "⚙: the theme, the language, the bar's position, sizes, fonts and the keyboard in a card, and everything in All settings, a big panel; written into your config.json."
+   },
+   "es": {
+    "name": "Ajustes",
+    "description": "⚙: el tema, el idioma, la posición de la barra, tamaños, fuentes y el teclado en una tarjeta, y todo en Todos los ajustes, un panel grande; se escribe en tu config.json."
+   },
+   "fi": {
+    "name": "Asetukset",
+    "description": "⚙: teema, kieli, palkin paikka, koot, fontit ja näppäimistö kortissa, ja kaikki Kaikissa asetuksissa, isossa paneelissa; kirjoitetaan config.jsoniisi."
+   },
+   "fr": {
+    "name": "Réglages",
+    "description": "⚙ : le thème, la langue, la position de la barre, les tailles, les polices et le clavier dans une carte, et tout dans Tous les réglages, un grand panneau ; écrit dans votre config.json."
+   },
+   "is": {
+    "name": "Stillingar",
+    "description": "⚙: þemað, tungumálið, staðsetning stikunnar, stærðir, letur og lyklaborðið í spjaldi, og allt í Allar stillingar, stóru borði; skrifað í config.json."
+   },
+   "it": {
+    "name": "Impostazioni",
+    "description": "⚙: il tema, la lingua, la posizione della barra, le dimensioni, i caratteri e la tastiera in una scheda, e tutto in Tutte le impostazioni, un grande pannello; scritto nel tuo config.json."
+   },
+   "ja": {
+    "name": "設定",
+    "description": "⚙：テーマ、言語、バーの位置、サイズ、フォント、キーボードをカードで。すべては大きなパネル「すべての設定」で。config.json に書き込まれます。"
+   },
+   "nb": {
+    "name": "Innstillinger",
+    "description": "⚙: temaet, språket, linjens plassering, størrelser, skrifter og tastaturet i et kort, og alt i Alle innstillinger, et stort panel; skrives inn i config.json."
+   },
+   "pl": {
+    "name": "Ustawienia",
+    "description": "⚙: motyw, język, położenie paska, rozmiary, czcionki i klawiatura na karcie, a wszystko we Wszystkich ustawieniach, dużym panelu; zapisywane w config.json."
+   },
+   "pt": {
+    "name": "Definições",
+    "description": "⚙: o tema, o idioma, a posição da barra, tamanhos, tipos de letra e o teclado num cartão, e tudo em Todas as definições, um painel grande; escrito no seu config.json."
+   },
+   "ro": {
+    "name": "Setări",
+    "description": "⚙: tema, limba, poziția barei, mărimi, fonturi și tastatura într-un card, și totul în Toate setările, un panou mare; scrise în config.json."
+   },
+   "sv": {
+    "name": "Inställningar",
+    "description": "⚙: temat, språket, barens placering, storlekar, typsnitt och tangentbordet i ett kort, och allt i Alla inställningar, en stor panel; skrivs in i din config.json."
+   }
+  },
   "core": true
  },
  "signal": {
@@ -581,6 +1683,64 @@
   ],
   "settings": [],
   "kB": 20,
+  "words": {
+   "da": {
+    "name": "Signal",
+    "description": "Viser eller skjuler Signal på sit eget særlige arbejdsområde (starter det om nødvendigt), med antallet ulæste."
+   },
+   "de": {
+    "name": "Signal",
+    "description": "Zeigt oder versteckt Signal auf einem eigenen Spezial-Arbeitsbereich (startet es bei Bedarf), mit der Zahl ungelesener."
+   },
+   "en": {
+    "name": "Signal",
+    "description": "Shows or hides Signal on its own special workspace (starts it if needed), with the unread count."
+   },
+   "es": {
+    "name": "Signal",
+    "description": "Muestra u oculta Signal en su propio espacio especial (lo inicia si hace falta), con los no leídos."
+   },
+   "fi": {
+    "name": "Signal",
+    "description": "Näyttää tai piilottaa Signalin omalla erikoistyötilallaan (käynnistää tarvittaessa) lukemattomien määrän kera."
+   },
+   "fr": {
+    "name": "Signal",
+    "description": "Montre ou cache Signal sur son propre espace spécial (le lance si besoin), avec le nombre de non-lus."
+   },
+   "is": {
+    "name": "Signal",
+    "description": "Sýnir eða felur Signal á eigin sérstöku vinnusvæði (ræsir það ef þarf), með fjölda ólesinna."
+   },
+   "it": {
+    "name": "Signal",
+    "description": "Mostra o nasconde Signal sul suo spazio speciale (lo avvia se serve), con il numero di non letti."
+   },
+   "ja": {
+    "name": "Signal",
+    "description": "Signal を専用の特殊ワークスペースで表示・非表示（必要なら起動）、未読数つき。"
+   },
+   "nb": {
+    "name": "Signal",
+    "description": "Viser eller skjuler Signal på et eget spesialarbeidsområde (starter det ved behov), med antallet uleste."
+   },
+   "pl": {
+    "name": "Signal",
+    "description": "Pokazuje lub ukrywa Signal na jego własnym specjalnym obszarze (uruchamia w razie potrzeby), z liczbą nieprzeczytanych."
+   },
+   "pt": {
+    "name": "Signal",
+    "description": "Mostra ou esconde o Signal na sua própria área especial (inicia-o se preciso), com o número de não lidas."
+   },
+   "ro": {
+    "name": "Signal",
+    "description": "Arată sau ascunde Signal pe spațiul lui special (îl pornește la nevoie), cu numărul de necitite."
+   },
+   "sv": {
+    "name": "Signal",
+    "description": "Visar eller döljer Signal på en egen specialarbetsyta (startar det vid behov), med antalet olästa."
+   }
+  },
   "extras": {
    "signal.notices": "Signal's messages are left out of the notification list while the Signal pill is on the bar; their popups still show."
   }
@@ -596,7 +1756,65 @@
    "level",
    "osd"
   ],
-  "kB": 40,
+  "kB": 50,
+  "words": {
+   "da": {
+    "name": "Lyd",
+    "description": "Lydstyrken, med en rød mikrofon ved ikonet, mens en app optager fra mikrofonen (hvem: i kortet)."
+   },
+   "de": {
+    "name": "Ton",
+    "description": "Die Lautstärke, mit einem roten Mikrofon neben dem Symbol, solange eine App vom Mikrofon aufnimmt (wer: in der Karte)."
+   },
+   "en": {
+    "name": "Sound",
+    "description": "The volume, with a red microphone beside its icon while an app records from the microphone (who: in the card)."
+   },
+   "es": {
+    "name": "Sonido",
+    "description": "El volumen, con un micrófono rojo junto al icono mientras una app graba del micrófono (quién: en la tarjeta)."
+   },
+   "fi": {
+    "name": "Ääni",
+    "description": "Äänenvoimakkuus ja punainen mikrofoni kuvakkeen vieressä, kun sovellus tallentaa mikrofonista (kuka: kortissa)."
+   },
+   "fr": {
+    "name": "Son",
+    "description": "Le volume, avec un micro rouge à côté de l'icône quand une appli enregistre depuis le micro (qui : dans la carte)."
+   },
+   "is": {
+    "name": "Hljóð",
+    "description": "Hljóðstyrkurinn, með rauðum hljóðnema við táknið meðan forrit tekur upp úr hljóðnemanum (hver: í spjaldinu)."
+   },
+   "it": {
+    "name": "Audio",
+    "description": "Il volume, con un microfono rosso accanto all'icona mentre un'app registra dal microfono (chi: nella scheda)."
+   },
+   "ja": {
+    "name": "サウンド",
+    "description": "音量。アプリがマイクで録音中はアイコンの横に赤いマイク（どのアプリか：カードで）。"
+   },
+   "nb": {
+    "name": "Lyd",
+    "description": "Volumet, med en rød mikrofon ved ikonet mens en app tar opp fra mikrofonen (hvem: i kortet)."
+   },
+   "pl": {
+    "name": "Dźwięk",
+    "description": "Głośność, z czerwonym mikrofonem przy ikonie, gdy aplikacja nagrywa z mikrofonu (kto: na karcie)."
+   },
+   "pt": {
+    "name": "Som",
+    "description": "O volume, com um microfone vermelho ao lado do ícone enquanto uma app grava do microfone (quem: no cartão)."
+   },
+   "ro": {
+    "name": "Sunet",
+    "description": "Volumul, cu un microfon roșu lângă pictogramă cât o aplicație înregistrează de la microfon (cine: în card)."
+   },
+   "sv": {
+    "name": "Ljud",
+    "description": "Volymen, med en röd mikrofon bredvid ikonen medan en app spelar in från mikrofonen (vem: i kortet)."
+   }
+  },
   "service": {
    "backends": [
     "SoundOsd"
@@ -611,7 +1829,65 @@
    "hyprland"
   ],
   "settings": [],
-  "kB": 10
+  "kB": 10,
+  "words": {
+   "da": {
+    "name": "Underkort",
+    "description": "Det aktive Hyprland-underkort, kun mens der er et."
+   },
+   "de": {
+    "name": "Submap",
+    "description": "Die aktive Hyprland-Submap, nur solange es eine gibt."
+   },
+   "en": {
+    "name": "Submap",
+    "description": "The active Hyprland submap, only while there is one."
+   },
+   "es": {
+    "name": "Submapa",
+    "description": "El submapa activo de Hyprland, solo mientras haya uno."
+   },
+   "fi": {
+    "name": "Alikartta",
+    "description": "Aktiivinen Hyprland-alikartta, vain kun sellainen on."
+   },
+   "fr": {
+    "name": "Sous-mappe",
+    "description": "La sous-mappe Hyprland active, seulement quand il y en a une."
+   },
+   "is": {
+    "name": "Undirkort",
+    "description": "Virka Hyprland-undirkortið, aðeins meðan það er til."
+   },
+   "it": {
+    "name": "Submap",
+    "description": "La submap attiva di Hyprland, solo mentre ce n'è una."
+   },
+   "ja": {
+    "name": "サブマップ",
+    "description": "有効な Hyprland のサブマップ。あるときだけ表示。"
+   },
+   "nb": {
+    "name": "Underkart",
+    "description": "Det aktive Hyprland-underkartet, bare mens det finnes et."
+   },
+   "pl": {
+    "name": "Podmapa",
+    "description": "Aktywna podmapa Hyprland, tylko gdy jakaś jest."
+   },
+   "pt": {
+    "name": "Submapa",
+    "description": "O submapa ativo do Hyprland, só enquanto existir um."
+   },
+   "ro": {
+    "name": "Submapă",
+    "description": "Submapa Hyprland activă, doar cât există una."
+   },
+   "sv": {
+    "name": "Undermappning",
+    "description": "Den aktiva Hyprland-undermappningen, bara medan det finns en."
+   }
+  }
  },
  "system": {
   "description": "CPU and RAM use; yellow or red when the CPU is busy or hot.",
@@ -623,7 +1899,65 @@
    "interval",
    "show"
   ],
-  "kB": 40
+  "kB": 50,
+  "words": {
+   "da": {
+    "name": "System",
+    "description": "CPU- og RAM-forbrug; gul eller rød, når CPU'en er travl eller varm."
+   },
+   "de": {
+    "name": "System",
+    "description": "CPU- und RAM-Nutzung; gelb oder rot, wenn die CPU ausgelastet oder heiß ist."
+   },
+   "en": {
+    "name": "System",
+    "description": "CPU and RAM use; yellow or red when the CPU is busy or hot."
+   },
+   "es": {
+    "name": "Sistema",
+    "description": "Uso de CPU y RAM; amarillo o rojo cuando la CPU está ocupada o caliente."
+   },
+   "fi": {
+    "name": "Järjestelmä",
+    "description": "Suorittimen ja muistin käyttö; keltainen tai punainen, kun suoritin on kiireinen tai kuuma."
+   },
+   "fr": {
+    "name": "Système",
+    "description": "L'usage du processeur et de la mémoire ; jaune ou rouge quand le processeur est occupé ou chaud."
+   },
+   "is": {
+    "name": "Kerfi",
+    "description": "Notkun örgjörva og vinnsluminnis; gult eða rautt þegar örgjörvinn er upptekinn eða heitur."
+   },
+   "it": {
+    "name": "Sistema",
+    "description": "Uso di CPU e RAM; giallo o rosso quando la CPU è impegnata o calda."
+   },
+   "ja": {
+    "name": "システム",
+    "description": "CPU とメモリの使用率。CPU が忙しいか熱いと黄色か赤。"
+   },
+   "nb": {
+    "name": "System",
+    "description": "CPU- og RAM-bruk; gul eller rød når CPU-en er travel eller varm."
+   },
+   "pl": {
+    "name": "System",
+    "description": "Użycie procesora i pamięci; żółte lub czerwone, gdy procesor jest zajęty lub gorący."
+   },
+   "pt": {
+    "name": "Sistema",
+    "description": "Uso de CPU e RAM; amarelo ou vermelho quando a CPU está ocupada ou quente."
+   },
+   "ro": {
+    "name": "Sistem",
+    "description": "Utilizarea procesorului și a memoriei; galben sau roșu când procesorul e ocupat sau fierbinte."
+   },
+   "sv": {
+    "name": "System",
+    "description": "Processor- och minnesanvändning; gul eller röd när processorn är upptagen eller varm."
+   }
+  }
  },
  "tray": {
   "description": "The apps' tray icons. Left click: the app's action; middle: its second action; right: its menu.",
@@ -632,7 +1966,65 @@
   "settings": [
    "hiddenIds"
   ],
-  "kB": 10
+  "kB": 20,
+  "words": {
+   "da": {
+    "name": "Statusfelt",
+    "description": "Apps' ikoner i statusfeltet. Venstreklik: appens handling; midterste: dens anden handling; højre: dens menu."
+   },
+   "de": {
+    "name": "Infobereich",
+    "description": "Die Symbole der Apps im Infobereich. Linksklick: die Aktion der App; Mitte: ihre zweite Aktion; rechts: ihr Menü."
+   },
+   "en": {
+    "name": "Tray",
+    "description": "The apps' tray icons. Left click: the app's action; middle: its second action; right: its menu."
+   },
+   "es": {
+    "name": "Bandeja",
+    "description": "Los iconos de bandeja de las apps. Clic izquierdo: la acción de la app; central: su segunda acción; derecho: su menú."
+   },
+   "fi": {
+    "name": "Ilmoitusalue",
+    "description": "Sovellusten ilmoitusaluekuvakkeet. Vasen napsautus: sovelluksen toiminto; keski: sen toinen toiminto; oikea: sen valikko."
+   },
+   "fr": {
+    "name": "Zone de notification",
+    "description": "Les icônes des applis dans la zone de notification. Clic gauche : l'action de l'appli ; milieu : sa seconde action ; droit : son menu."
+   },
+   "is": {
+    "name": "Kerfisbakki",
+    "description": "Kerfisbakkatákn forritanna. Vinstri smellur: aðgerð forritsins; mið: önnur aðgerð þess; hægri: valmynd þess."
+   },
+   "it": {
+    "name": "Area di notifica",
+    "description": "Le icone delle app nell'area di notifica. Clic sinistro: l'azione dell'app; centrale: la sua seconda azione; destro: il suo menu."
+   },
+   "ja": {
+    "name": "トレイ",
+    "description": "アプリのトレイアイコン。左クリック：アプリの操作、中クリック：2 番目の操作、右クリック：メニュー。"
+   },
+   "nb": {
+    "name": "Systemstatusfelt",
+    "description": "Appenes ikoner i systemstatusfeltet. Venstreklikk: appens handling; midten: dens andre handling; høyre: menyen."
+   },
+   "pl": {
+    "name": "Zasobnik",
+    "description": "Ikony aplikacji w zasobniku. Lewy klik: akcja aplikacji; środkowy: jej druga akcja; prawy: jej menu."
+   },
+   "pt": {
+    "name": "Tabuleiro",
+    "description": "Os ícones das apps no tabuleiro. Clique esquerdo: a ação da app; do meio: a segunda ação; direito: o seu menu."
+   },
+   "ro": {
+    "name": "Zona de notificare",
+    "description": "Pictogramele aplicațiilor din zona de notificare. Clic stânga: acțiunea aplicației; mijloc: a doua acțiune; dreapta: meniul ei."
+   },
+   "sv": {
+    "name": "Systemfält",
+    "description": "Apparnas ikoner i systemfältet. Vänsterklick: appens åtgärd; mitten: dess andra åtgärd; höger: dess meny."
+   }
+  }
  },
  "updates": {
   "description": "Pending package updates (repositories and AUR), only when there are some, or ⚠ when a check failed.",
@@ -647,7 +2039,65 @@
    "helper",
    "terminal"
   ],
-  "kB": 40
+  "kB": 50,
+  "words": {
+   "da": {
+    "name": "Opdateringer",
+    "description": "Ventende pakkeopdateringer (arkiver og AUR), kun når der er nogen, eller ⚠ når et tjek mislykkedes."
+   },
+   "de": {
+    "name": "Aktualisierungen",
+    "description": "Ausstehende Paketaktualisierungen (Paketquellen und AUR), nur wenn es welche gibt, oder ⚠, wenn eine Prüfung fehlschlug."
+   },
+   "en": {
+    "name": "Updates",
+    "description": "Pending package updates (repositories and AUR), only when there are some, or ⚠ when a check failed."
+   },
+   "es": {
+    "name": "Actualizaciones",
+    "description": "Actualizaciones de paquetes pendientes (repositorios y AUR), solo cuando las hay, o ⚠ cuando falló una comprobación."
+   },
+   "fi": {
+    "name": "Päivitykset",
+    "description": "Odottavat pakettipäivitykset (ohjelmalähteet ja AUR), vain kun niitä on, tai ⚠, kun tarkistus epäonnistui."
+   },
+   "fr": {
+    "name": "Mises à jour",
+    "description": "Les mises à jour de paquets en attente (dépôts et AUR), seulement quand il y en a, ou ⚠ quand une vérification a échoué."
+   },
+   "is": {
+    "name": "Uppfærslur",
+    "description": "Bíðandi pakkauppfærslur (hugbúnaðarsöfn og AUR), aðeins þegar einhverjar eru, eða ⚠ þegar athugun mistókst."
+   },
+   "it": {
+    "name": "Aggiornamenti",
+    "description": "Aggiornamenti dei pacchetti in attesa (repository e AUR), solo quando ce ne sono, o ⚠ quando un controllo è fallito."
+   },
+   "ja": {
+    "name": "アップデート",
+    "description": "保留中のパッケージ更新（リポジトリと AUR）。あるときだけ表示、確認に失敗したら ⚠。"
+   },
+   "nb": {
+    "name": "Oppdateringer",
+    "description": "Ventende pakkeoppdateringer (pakkebrønner og AUR), bare når det finnes noen, eller ⚠ når en sjekk feilet."
+   },
+   "pl": {
+    "name": "Aktualizacje",
+    "description": "Oczekujące aktualizacje pakietów (repozytoria i AUR), tylko gdy jakieś są, lub ⚠, gdy sprawdzenie się nie udało."
+   },
+   "pt": {
+    "name": "Atualizações",
+    "description": "Atualizações de pacotes pendentes (repositórios e AUR), só quando as há, ou ⚠ quando uma verificação falhou."
+   },
+   "ro": {
+    "name": "Actualizări",
+    "description": "Actualizări de pachete în așteptare (depozite și AUR), doar când există, sau ⚠ când o verificare a eșuat."
+   },
+   "sv": {
+    "name": "Uppdateringar",
+    "description": "Väntande paketuppdateringar (förråd och AUR), bara när det finns några, eller ⚠ när en kontroll misslyckades."
+   }
+  }
  },
  "weather": {
   "description": "The weather now, the next 12 hours and 7 days, from a service that needs no account or key.",
@@ -737,7 +2187,65 @@
    "hyprland"
   ],
   "settings": [],
-  "kB": 10
+  "kB": 10,
+  "words": {
+   "da": {
+    "name": "Vinduestitel",
+    "description": "Det fokuserede vindues titel, for et vindue på det viste arbejdsområde."
+   },
+   "de": {
+    "name": "Fenstertitel",
+    "description": "Der Titel des fokussierten Fensters, für ein Fenster auf dem gezeigten Arbeitsbereich."
+   },
+   "en": {
+    "name": "Window title",
+    "description": "The focused window's title, for a window on the shown workspace."
+   },
+   "es": {
+    "name": "Título de la ventana",
+    "description": "El título de la ventana enfocada, para una ventana del espacio de trabajo visible."
+   },
+   "fi": {
+    "name": "Ikkunan otsikko",
+    "description": "Kohdistetun ikkunan otsikko näkyvän työtilan ikkunalle."
+   },
+   "fr": {
+    "name": "Titre de la fenêtre",
+    "description": "Le titre de la fenêtre active, pour une fenêtre de l'espace de travail affiché."
+   },
+   "is": {
+    "name": "Gluggaheiti",
+    "description": "Heiti gluggans sem er í fókus, fyrir glugga á sýnda vinnusvæðinu."
+   },
+   "it": {
+    "name": "Titolo della finestra",
+    "description": "Il titolo della finestra attiva, per una finestra dello spazio di lavoro mostrato."
+   },
+   "ja": {
+    "name": "ウィンドウのタイトル",
+    "description": "表示中のワークスペースにある、フォーカス中のウィンドウのタイトル。"
+   },
+   "nb": {
+    "name": "Vindustittel",
+    "description": "Tittelen på vinduet i fokus, for et vindu på det viste arbeidsområdet."
+   },
+   "pl": {
+    "name": "Tytuł okna",
+    "description": "Tytuł aktywnego okna, dla okna na widocznym obszarze roboczym."
+   },
+   "pt": {
+    "name": "Título da janela",
+    "description": "O título da janela em foco, para uma janela da área de trabalho mostrada."
+   },
+   "ro": {
+    "name": "Titlul ferestrei",
+    "description": "Titlul ferestrei focalizate, pentru o fereastră de pe spațiul de lucru afișat."
+   },
+   "sv": {
+    "name": "Fönstertitel",
+    "description": "Det fokuserade fönstrets titel, för ett fönster på den visade arbetsytan."
+   }
+  }
  },
  "workspaces": {
   "description": "A button per workspace, with its icon. Click goes there; scroll steps through them. The focused one is highlighted, an urgent one marked. Hovering one that isn't on a screen shows what's open there: each window's app icon and title; a click on one goes to it (↑/↓ with the keyboard). While a card is open its workspace's tab is in the accent colour. A right click keeps it open with each window as a still picture of itself (the first six; taken as it opens, gone when it closes), the rest as rows. `\"thumbnails\": false`: the rows only.",
@@ -750,6 +2258,64 @@
    "preview",
    "thumbnails"
   ],
-  "kB": 30
+  "kB": 40,
+  "words": {
+   "da": {
+    "name": "Arbejdsområder",
+    "description": "En knap pr. arbejdsområde, med dets ikon: et klik går derhen, rulning går igennem dem. Hover over et, der ikke er på en skærm, viser dets vinduer; et højreklik holder det åbent med billeder af dem."
+   },
+   "de": {
+    "name": "Arbeitsbereiche",
+    "description": "Ein Knopf pro Arbeitsbereich mit seinem Symbol: ein Klick geht hin, Scrollen geht sie durch. Überfahren eines nicht sichtbaren zeigt seine Fenster; ein Rechtsklick hält es offen mit Bildern davon."
+   },
+   "en": {
+    "name": "Workspaces",
+    "description": "A button per workspace, with its icon: a click goes there, scrolling steps through them. Hovering one that isn't on a screen shows its windows; a right click keeps it open with pictures of them."
+   },
+   "es": {
+    "name": "Espacios de trabajo",
+    "description": "Un botón por espacio de trabajo, con su icono: un clic va allí, el desplazamiento los recorre. Pasar el ratón por uno que no está en pantalla muestra sus ventanas; un clic derecho lo mantiene abierto con imágenes de ellas."
+   },
+   "fi": {
+    "name": "Työtilat",
+    "description": "Painike kullekin työtilalle kuvakkeineen: napsautus vie sinne, vieritys käy ne läpi. Osoittaminen työtilaa, joka ei ole näytöllä, näyttää sen ikkunat; oikea napsautus pitää sen auki kuvien kera."
+   },
+   "fr": {
+    "name": "Espaces de travail",
+    "description": "Un bouton par espace de travail, avec son icône : un clic y va, le défilement les parcourt. Survoler un espace qui n'est sur aucun écran montre ses fenêtres ; un clic droit le garde ouvert avec leurs images."
+   },
+   "is": {
+    "name": "Vinnusvæði",
+    "description": "Hnappur fyrir hvert vinnusvæði, með tákni þess: smellur fer þangað, skrun fer í gegnum þau. Sveimun yfir eitt sem er ekki á skjá sýnir glugga þess; hægri smellur heldur því opnu með myndum af þeim."
+   },
+   "it": {
+    "name": "Spazi di lavoro",
+    "description": "Un pulsante per spazio di lavoro, con la sua icona: un clic ci va, lo scorrimento li passa in rassegna. Passare su uno che non è su uno schermo mostra le sue finestre; un clic destro lo tiene aperto con le loro immagini."
+   },
+   "ja": {
+    "name": "ワークスペース",
+    "description": "ワークスペースごとのボタンとアイコン：クリックで移動、スクロールで順に切り替え。画面にないものにホバーするとウィンドウを表示し、右クリックで画像つきのまま開いておけます。"
+   },
+   "nb": {
+    "name": "Arbeidsområder",
+    "description": "En knapp per arbeidsområde, med ikonet: et klikk går dit, rulling går gjennom dem. Sveving over et som ikke er på en skjerm viser vinduene; et høyreklikk holder det åpent med bilder av dem."
+   },
+   "pl": {
+    "name": "Obszary robocze",
+    "description": "Przycisk na każdy obszar, z jego ikoną: kliknięcie przenosi tam, przewijanie przechodzi po nich. Najechanie na obszar, którego nie ma na ekranie, pokazuje jego okna; prawy klik trzyma go otwartym z ich obrazami."
+   },
+   "pt": {
+    "name": "Áreas de trabalho",
+    "description": "Um botão por área de trabalho, com o seu ícone: um clique vai lá, deslizar percorre-as. Passar o rato por uma que não está num ecrã mostra as suas janelas; um clique direito mantém-na aberta com imagens delas."
+   },
+   "ro": {
+    "name": "Spații de lucru",
+    "description": "Un buton pentru fiecare spațiu de lucru, cu pictograma lui: un clic merge acolo, derularea le parcurge. Trecerea peste unul care nu e pe ecran îi arată ferestrele; un clic dreapta îl ține deschis cu imagini ale lor."
+   },
+   "sv": {
+    "name": "Arbetsytor",
+    "description": "En knapp per arbetsyta, med dess ikon: ett klick går dit, rullning stegar genom dem. Hovring över en som inte syns visar dess fönster; ett högerklick håller den öppen med bilder av dem."
+   }
+  }
  }
 }

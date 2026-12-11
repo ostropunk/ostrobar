@@ -9,7 +9,13 @@
         "megabytes": "{value} megaocteți",
         "reading": "se citește…",
         "this_bar_ram_cpu": "această bară: {value} RAM · {bar_cpu} CPU",
-        "config.about": "CPU și RAM în bară; la trecerea cursorului: grafice, utilizare pe nucleu, temperaturi, GPU-ul, procesele cele mai grele, consumul barei înseși."
+        "config.about": "CPU și RAM în bară; la trecerea cursorului: grafice, utilizare pe nucleu, temperaturi, GPU-ul, procesele cele mai grele, consumul barei înseși.",
+        "pill_name": "Sistem",
+        "description": "Utilizarea procesorului și a memoriei; galben sau roșu când procesorul e ocupat sau fierbinte.",
+        "setting.show": "Arată",
+        "setting.show.note": "În bară: oricare dintre cpu, ram, temp, în această ordine.",
+        "setting.interval": "La fiecare (s)",
+        "setting.interval.note": "Secunde între citiri."
     },
     "from": {
         "system": "e2038e83",
@@ -20,6 +26,12 @@
         "megabytes": "41b3b255",
         "reading": "53b1c03b",
         "this_bar_ram_cpu": "77431f97",
-        "config.about": "e7f93324"
+        "config.about": "e7f93324",
+        "pill_name": "e2038e83",
+        "description": "1dbba14d",
+        "setting.show": "89e609cb",
+        "setting.show.note": "6ae153cd",
+        "setting.interval": "61878e8b",
+        "setting.interval.note": "3ea22be3"
     }
 }

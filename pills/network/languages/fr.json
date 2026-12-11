@@ -7,7 +7,9 @@
         "state.limited": "limitée",
         "state.offline": "hors ligne",
         "state.checking": "vérification…",
-        "config.about": "en ligne ou non (la vérification de connectivité de NetworkManager)."
+        "config.about": "en ligne ou non (la vérification de connectivité de NetworkManager).",
+        "pill_name": "Réseau",
+        "description": "Si vous êtes en ligne : le globe dans la couleur normale si oui, jaune si le réseau est limité (une page de connexion), rouge hors ligne."
     },
     "from": {
         "name": "5f351960",
@@ -16,6 +18,8 @@
         "state.limited": "cd2e2238",
         "state.offline": "09e097b4",
         "state.checking": "c5c40adc",
-        "config.about": "c1accd8e"
+        "config.about": "c1accd8e",
+        "pill_name": "5f351960",
+        "description": "74b346e6"
     }
 }

@@ -2,10 +2,18 @@
 {
     "text": {
         "example": "Przykład",
-        "a_template_for_a_new_pill": "Szablon nowej pigułki"
+        "a_template_for_a_new_pill": "Szablon nowej pigułki",
+        "pill_name": "Przykład",
+        "description": "Szablon nowej pigułki. Wpisz \"example\" w rząd config.json, by zobaczyć ją na pasku.",
+        "setting.text": "Tekst",
+        "setting.text.note": "Co pokazuje pigułka."
     },
     "from": {
         "example": "602e5e68",
-        "a_template_for_a_new_pill": "039e8f82"
+        "a_template_for_a_new_pill": "039e8f82",
+        "pill_name": "602e5e68",
+        "description": "ef7aab07",
+        "setting.text": "659358f0",
+        "setting.text.note": "3cfb5ef8"
     }
 }

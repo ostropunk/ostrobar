@@ -284,7 +284,9 @@
         "in_config_json": "Dans config.json : {key}",
         "opens_as": "S'ouvre en",
         "opens_as_card": "carte",
-        "opens_as_panel": "panneau"
+        "opens_as_panel": "panneau",
+        "pill_name": "Réglages",
+        "description": "⚙ : le thème, la langue, la position de la barre, les tailles, les polices et le clavier dans une carte, et tout dans Tous les réglages, un grand panneau ; écrit dans votre config.json."
     },
     "from": {
         "settings": "1dfb6701",
@@ -570,6 +572,8 @@
         "in_config_json": "7fa1ab6f",
         "opens_as": "c23f59e3",
         "opens_as_card": "bde76307",
-        "opens_as_panel": "c33b3497"
+        "opens_as_panel": "c33b3497",
+        "pill_name": "1dfb6701",
+        "description": "b55883ed"
     }
 }

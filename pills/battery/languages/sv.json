@@ -28,7 +28,11 @@
         },
         "power_profile": "Energiprofil",
         "config.about": "laptopens batteri, visas bara på en dator som har ett.",
-        "config.gives": "En avisering när batteriet håller på att ta slut."
+        "config.gives": "En avisering när batteriet håller på att ta slut.",
+        "pill_name": "Batteri",
+        "description": "Den bärbara datorns batteri; på en dator utan batteri syns det inte.",
+        "setting.warnAt": "Varna vid (%)",
+        "setting.warnAt.note": "En avisering när batteriet är så här lågt, på batteri; 0: ingen."
     },
     "from": {
         "full": "56d5bffb",
@@ -49,6 +53,10 @@
         "watts": "12252036",
         "power_profile": "9b967f5a",
         "config.about": "0d4176a9",
-        "config.gives": "470fe976"
+        "config.gives": "470fe976",
+        "pill_name": "a6f4c0f2",
+        "description": "d1dc85dd",
+        "setting.warnAt": "ec8e7623",
+        "setting.warnAt.note": "592b1eae"
     }
 }
