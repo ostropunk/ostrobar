@@ -5,7 +5,9 @@
     hides the framework's, which then never hears the bar (SignalPill's own `shown`, the launcher's
     `compact`: giveWay couldn't set it);
   - an `id` with the name of a property of the same file's root: inside the file the name means the
-    item, not the property (CavaPill's Row `bars`: its bar count became an item, then 0 bars).
+    item, not the property (CavaPill's Row `bars`: its bar count became an item, then 0 bars);
+  - an `id` with the name of a function of the root: `name(…)` there is the item, and fails
+    ("Property 'clock' of object is not a function": the calendar's SystemClock `clock`).
 
 Fails on either; give the new one another name.
     python3 tests/names_test.py
@@ -18,6 +20,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # a declaration on the file's root object (4 spaces in)
 ROOT_DECL = re.compile(r"^    (?:readonly |required |default )*property\s+\S+\s+(\w+)|^    signal\s+(\w+)", re.M)
 ID = re.compile(r"^\s*id:\s*(\w+)\s*(?:;|$)", re.M)
+ROOT_FUNC = re.compile(r"^    function\s+(\w+)\s*\(", re.M)
 ROOT_TYPE = re.compile(r"^(\w+)\s*\{", re.M)
 
 
@@ -58,6 +61,8 @@ def main():
         aliased = set(re.findall(r"property\s+alias\s+(\w+)\s*:\s*\1\s*$", src, re.M))
         for name in sorted((set(ID.findall(src)) & mine) - aliased):
             problems.append(f"{rel}: an id `{name}` and a property `{name}`: in this file the name means the item")
+        for name in sorted(set(ID.findall(src)) & set(ROOT_FUNC.findall(src))):
+            problems.append(f"{rel}: an id `{name}` and a function `{name}()`: in this file `{name}(…)` calls the item, not the function")
     for p in problems:
         print("FAIL", p)
     print(f"{len(problems)} problem(s)" if problems else "ok   no shadowed names")

@@ -77,8 +77,8 @@ CardPill {
             spoken.push(Language.t("calendar.to", { condition: skyWords[w.condition] ?? "", low: t(w.min), high: t(w.max) }));
         }
         if (isFinite(sun.rise) && isFinite(sun.set)) {
-            parts.push(`${Theme.icon("sunrise")} ${DateTime.time(sun.rise)}  ${Theme.icon("sunset")} ${DateTime.time(sun.set)}`);
-            spoken.push(Language.t("calendar.sunrise_sunset", { sunrise: DateTime.time(sun.rise), sunset: DateTime.time(sun.set) }));
+            parts.push(`${Theme.icon("sunrise")} ${DateTime.time(sun.rise, dateTime)}  ${Theme.icon("sunset")} ${DateTime.time(sun.set, dateTime)}`);
+            spoken.push(Language.t("calendar.sunrise_sunset", { sunrise: DateTime.time(sun.rise, dateTime), sunset: DateTime.time(sun.set, dateTime) }));
         }
         return { text: parts.join("  ·  "), spoken: spoken.join(", ") };
     }
@@ -106,6 +106,8 @@ CardPill {
                              { from: "calendar", key: uid + (part ? "|" + part : "") });
     }
     function timeOf(d, t) { const x = dateOf(d); const [h, m] = String(t).split(":").map(Number); x.setHours(h, m, 0, 0); return x.getTime() }
+    // an event's "HH:MM" (khal's) as the clock shows times (⚙ → Date and time: 24 or 12 hours)
+    function eventTime(d, t) { return t ? DateTime.time(timeOf(d, t), dateTime) : "" }
     function startOf(ev) { return ev && !ev.allDay && ev.startTime ? timeOf(ev.startDate, ev.startTime) : 0 }
     // leave in time: how you go from home to an event's place ("transit", "walk", "bike", "car"): asked
     // of whoever answers "leave-by" (Share.ask: the map, departures)
@@ -180,7 +182,7 @@ CardPill {
         if (!ev) return "";
         const k = ev.startDate;
         const when = Language.cap(loc.toString(dateOf(k), "dddd d MMMM")) + ", "
-                   + (ev.allDay ? Language.t("calendar.all_day") : ev.startTime + "–" + ev.endTime);
+                   + (ev.allDay ? Language.t("calendar.all_day") : eventTime(ev.startDate, ev.startTime) + "–" + eventTime(ev.endDate, ev.endTime));
         return [ev.title, when, ev.location, ev.cal, ev.repeats ? Language.t("calendar.repeats") : "", plain(ev.description).slice(0, 400)]
                .filter(t => t).join(". ");
     }
@@ -275,7 +277,7 @@ CardPill {
         if (Agenda.sameDay(d, clock.date)) parts.push(Language.t("calendar.today"));
         if (!evs.length) parts.push(Language.t("calendar.nothing_planned"));
         for (const e of evs)
-            parts.push(e.holiday ? e.title : `${e.allDay ? Language.t("calendar.all_day") : e.startDate === k ? e.startTime : "…"} ${e.title}`);
+            parts.push(e.holiday ? e.title : `${e.allDay ? Language.t("calendar.all_day") : e.startDate === k ? eventTime(e.startDate, e.startTime) : "…"} ${e.title}`);
         return parts.join(", ");
     }
     function loadRange(force) {
@@ -747,7 +749,7 @@ CardPill {
                                     width: parent.width
                                     wrapMode: Text.WordWrap
                                     text: !eventView.ev ? "" : Language.cap(root.loc.toString(root.dateOf(eventView.ev.startDate), "dddd d MMMM yyyy"))
-                                          + "  ·  " + (eventView.ev.allDay ? Language.t("calendar.all_day") : eventView.ev.startTime + "–" + eventView.ev.endTime)
+                                          + "  ·  " + (eventView.ev.allDay ? Language.t("calendar.all_day") : root.eventTime(eventView.ev.startDate, eventView.ev.startTime) + "–" + root.eventTime(eventView.ev.endDate, eventView.ev.endTime))
                                           + (eventView.ev.repeats ? "  ·  " + Theme.icon("repeat") + " " + Language.t("calendar.repeats") : "")
                                     color: Theme.textSoft
                                     font.family: Theme.font; font.pixelSize: Theme.fs("body")
@@ -775,7 +777,7 @@ CardPill {
                                         width: evCol.width
                                         wrapMode: Text.WordWrap
                                         text: Theme.icon(root.travelIcons[modelData.mode] ?? "walk") + "  "
-                                              + Language.t("calendar.leave_home_at", { time: DateTime.time(modelData.leave), minutes: Language.t("calendar.minutes", { count: Math.max(1, Math.round(modelData.duration / 60)) }), mode: root.travelWords[modelData.mode] ?? "" })
+                                              + Language.t("calendar.leave_home_at", { time: DateTime.time(modelData.leave, root.dateTime), minutes: Language.t("calendar.minutes", { count: Math.max(1, Math.round(modelData.duration / 60)) }), mode: root.travelWords[modelData.mode] ?? "" })
                                               + (modelData.label ? ", " + modelData.label : "")
                                         color: Theme.textSoft
                                         font.family: Theme.font; font.pixelSize: Theme.fs("body")
@@ -1232,8 +1234,8 @@ CardPill {
                                         const e = item.ev;
                                         if (!e) return "";
                                         if (e.allDay) return Language.t("calendar.all_day");
-                                        const s = e.startDate === item.dayKey ? e.startTime : "…";
-                                        const t = e.endDate === item.dayKey ? e.endTime : "…";
+                                        const s = e.startDate === item.dayKey ? root.eventTime(e.startDate, e.startTime) : "…";
+                                        const t = e.endDate === item.dayKey ? root.eventTime(e.endDate, e.endTime) : "…";
                                         return s + "–" + t;
                                     }
                                     color: Theme.textSoft

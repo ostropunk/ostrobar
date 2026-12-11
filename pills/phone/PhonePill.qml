@@ -152,14 +152,14 @@ CardPill {
                 visible: Phone.reachable
                 width: parent.width; height: Theme.px(24)
                 IconButton { hint: Language.t("phone.back");
-                    id: back
+                    id: backButton
                     visible: Phone.thread !== null || root.newMode
                     anchors.verticalCenter: parent.verticalCenter
                     icon: Theme.icon("chevronLeft"); size: Theme.px(22); iconSize: Theme.px(11); fg: Theme.textDim
                     onClicked: root.back()
                 }
                 Heading {
-                    x: back.visible ? back.width + Theme.px(6) : 0
+                    x: backButton.visible ? backButton.width + Theme.px(6) : 0
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - x - Theme.px(80); elide: Text.ElideRight
                     text: Phone.thread ? root.who(Phone.thread) : root.newMode ? Language.t("phone.new_message") : "SMS"

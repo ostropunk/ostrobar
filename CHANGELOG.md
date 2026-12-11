@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **The calendar's times follow the clock setting**: an event's times, the sunrise and sunset and
+  "leave at" show 12-hour times when ⚙ → Date and time (or the calendar's own `dateTime`) says so.
 - **Old copies of your config and old place searches are tidied away**: the ten newest copies of
   config.json are kept (they can hold your places), and place-search answers older than a day are
   deleted.
