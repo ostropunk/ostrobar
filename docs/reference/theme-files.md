@@ -20,6 +20,7 @@ Making one step by step: [the how-to guides](../how-to/).
 - `icons`: every icon the bar shows, by name: a Nerd Font glyph, an emoji or any text
 - `font` (`family`, `size`), `animation` (`duration`)
 - `desktop`: the apps' font and icon theme ([below](#the-apps-font-and-icons))
+- `wallpaper`, `cursor`: the theme's own picture and pointer ([below](#its-wallpaper-and-pointer))
 - `sizes` (below)
 
 Everything a theme leaves out comes from `themes/base.json`: the icons, the font, the sizes and
@@ -122,6 +123,19 @@ A few work differently:
 `font` (`family`, `monospace`, `size`) for GTK, Qt and kitty, `icons` (`dark`, `light`: an icon
 theme for each) for GTK and Qt, and `nvim`: the theme's nvim colour scheme
 (`"desktop": { "nvim": "catppuccin-latte" }`).
+
+## Its wallpaper and pointer
+
+Both optional, both only for the apps in the theme that follow it (themeApps `wallpaper`, `cursor`), and
+yours (config.json, ⚙ → Theme) go before them.
+
+- `wallpaper`: `{ "url": "https://…", "licence": "Public domain", "credit": "Tom Thomson, The Jack Pine" }`.
+  A picture you may share: name its licence and whose it is. It's downloaded the first time the
+  theme is used and kept as `~/.local/share/ostrobar/wallpapers/<scheme>-<variant>.<ext>`; another
+  `url` downloads it again. Without one (or offline before it's there): a gradient in the theme's colours.
+- `cursor`: `{ "color": "orange", "outline": "bg" }`, the bar's own cursor in these colours of the
+  theme (else the accent and the text colour), or `{ "theme": "Bibata-Modern-Ice" }`, an installed
+  cursor theme as it is (not installed: the coloured one).
 
 ## A pill's own look
 

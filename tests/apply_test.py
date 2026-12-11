@@ -14,6 +14,12 @@ own are never touched):  python3 tests/apply_test.py   (exit 1 on a failure).
 - The cursor: a made-up black-and-white cursor theme recoloured (black → accent or cursorColor,
   white → text, red → the theme's red, alpha kept), links kept; ostrobar-cursor inherits it; a new theme replaces it;
   off takes both out; no source theme: nothing.
+- The cursor named (config "cursorTheme", else the theme's "cursor": { "theme" }): ostrobar-cursor
+  inherits it as it is, nothing coloured; one not installed: the coloured one, and it's said;
+  `apply.py cursors` lists the installed ones, not ours.
+- The theme's wallpaper (its "wallpaper" url, downloads made up): downloaded once under the
+  theme's name, not again; yours first; another url downloads again; a web page or an http://
+  address is no picture.
 - hyprlock: the password field's words in the bar's language.
 - A throwaway home (a test's): nothing on the live desktop reloads, the login screen's files untouched.
 """
@@ -123,9 +129,77 @@ def cursor_test():
         again = sorted(icons.glob("ostrobar-cursor-*"))
         check("cursor: another theme: a new one, the old one gone", done["cursor"] and len(again) == 1 and again != made
               and pixels_of(again[0] / "cursors/left_ptr")[0] == 0xff8da101)
+        (icons / "Phinger/cursors").mkdir(parents=True)
+        done, _ = run(home, {**dark, "cursorTheme": "Phinger"}, ["cursor"], **env)
+        check("cursor: cursorTheme: ostrobar-cursor inherits it as it is, none coloured", done["cursor"]
+              and "Inherits=Phinger\n" in stable.read_text() and not list(icons.glob("ostrobar-cursor-*")))
+        done, _ = run(home, {**dark, "themeCursor": {"theme": "Phinger"}}, ["cursor"], **env)
+        check("cursor: the theme's cursor theme: the same, nothing to change", done["cursor"] is False
+              and "Inherits=Phinger\n" in stable.read_text())
+        done, said = run(home, {**dark, "cursorTheme": "Nope", "themeCursor": {"theme": "Phinger"}}, ["cursor"], **env)
+        check("cursor: one not installed: the coloured one, and it's said", done["cursor"]
+              and len(list(icons.glob("ostrobar-cursor-*"))) == 1 and "'Nope'" in said)
+        listed = subprocess.run([sys.executable, str(HERE / "theming/apply.py"), "cursors"], capture_output=True, text=True,
+                                env={**os.environ, "HOME": str(home), **env}).stdout
+        check("cursor: `apply.py cursors` lists the installed ones, not ours", json.loads(listed or "[]") == ["Bibata-Modern-Classic", "Phinger"], listed)
         run(home, None, ["cursor"], **env)
         check("cursor off: both gone, the source left",
               not list(icons.glob("ostrobar-cursor*")) and (src / "left_ptr").exists())
+
+
+WALL_RUNNER = r'''
+import io, json, sys
+sys.path.insert(0, sys.argv[1])
+import urllib.request
+import apply
+calls = []
+def fake(req, timeout=None):
+    url = req.full_url
+    calls.append(url)
+    body = b"<html>not found</html>" if "html" in url else b"\x89PNG\r\n\x1a\n" + url.encode() + b"\0" * 64
+    return io.BytesIO(body)
+urllib.request.urlopen = fake
+apply.wall_screen = lambda: (64, 40)
+args, conf = json.loads(sys.argv[2]), json.loads(sys.argv[3])
+pic = apply.wall_make(args, conf)
+print(json.dumps({"pic": str(pic) if pic else "", "calls": calls}))
+'''
+
+
+def wallpaper_test():
+    dark = {"theme": "everforest/dark", "light": False, "colors": COLORS}
+    with tempfile.TemporaryDirectory() as tmp:
+        home = Path(tmp) / "home"
+        kept = home / ".local/share/ostrobar/wallpapers"
+        env = {**os.environ, "HOME": str(home), "XDG_DATA_HOME": str(home / ".local/share"),
+               "XDG_CACHE_HOME": str(home / ".cache"), "XDG_STATE_HOME": str(home / ".local/state")}
+
+        def wall(args, conf=None):
+            r = subprocess.run([sys.executable, "-c", WALL_RUNNER, str(HERE / "theming"), json.dumps(args), json.dumps(conf or {})],
+                               capture_output=True, text=True, env=env)
+            if r.returncode:
+                raise SystemExit(f"wall_make failed:\n{r.stderr}")
+            return json.loads(r.stdout), r.stderr
+        url = "https://example.org/pictures/jack-pine.png"
+        got, _ = wall({**dark, "themeWallpaper": {"url": url, "licence": "Public domain"}})
+        mine = kept / "everforest-dark.png"
+        check("wallpaper: the theme's picture downloaded, kept under the theme's name", got["pic"] == str(mine)
+              and got["calls"] == [url] and mine.read_bytes().startswith(b"\x89PNG"), json.dumps(got))
+        got, _ = wall({**dark, "themeWallpaper": {"url": url}})
+        check("wallpaper: the theme's picture again: the kept one, nothing downloaded", got["pic"] == str(mine) and got["calls"] == [])
+        own = Path(tmp) / "mine.jpg"
+        own.write_bytes(b"\xff\xd8\xff")
+        got, _ = wall({**dark, "themeWallpaper": {"url": url}}, {"pictures": {"default": str(own)}})
+        check("wallpaper: yours goes first, nothing downloaded", got["pic"] == str(own) and got["calls"] == [])
+        other = "https://example.org/pictures/autumn.png"
+        got, _ = wall({**dark, "themeWallpaper": {"url": other}})
+        check("wallpaper: the theme names another picture: downloaded again", got["calls"] == [other]
+              and other.encode() in mine.read_bytes())
+        got, said = wall({**dark, "theme": "nord/dark", "themeWallpaper": {"url": "https://example.org/html/page.png"}})
+        check("wallpaper: a web page is no picture: not kept, said", not (kept / "nord-dark.png").exists()
+              and not list(kept.glob("*.part")) and "not a picture" in said and got["pic"] != str(kept / "nord-dark.png"))
+        got, said = wall({**dark, "theme": "nord/light", "themeWallpaper": "http://example.org/a.png"})
+        check("wallpaper: an http:// address: not asked", got["calls"] == [] and "https://" in said)
 
 
 def throwaway_home_test():
@@ -326,6 +400,7 @@ def main():
         check("snaps: a style.css of your own left alone", not style.is_symlink() and style.read_text() == "/* mine */")
 
     cursor_test()
+    wallpaper_test()
     throwaway_home_test()
     one_app_fails_test()
     hyprlock_test()

@@ -66,10 +66,14 @@
     // the login screen in the bar's look (themeApps "sddm"): "welcome" over its card. Left out: "Welcome,
     // buddy!" in the bar's language; "": none; any other text: that one.
     "loginScreen": {},
-    // the cursor's colour (themeApps "cursor"): a colour of the theme ("accent", "orange", "red" …) or
-    // "#rrggbb"; cursorOutline: its outline, the same kinds ("bg" a dark one in a dark theme)
-    "cursorColor": "accent",
-    "cursorOutline": "text",
+    // the cursor (themeApps "cursor"): the theme's, in its colours (its file's "cursor", else the accent
+    // with a text-coloured outline). cursorColor: its body in another colour of the theme ("orange",
+    // "red" …) or "#rrggbb"; cursorOutline: its outline, the same kinds ("bg" a dark one in a dark theme);
+    // "": the theme's. cursorTheme: an installed cursor theme instead, used as it is ("Bibata-Modern-Ice";
+    // ⚙ → Theme lists them); "": the theme's.
+    "cursorColor": "",
+    "cursorOutline": "",
+    "cursorTheme": "",
     // true: h / j / k / l move as ← / ↓ / ↑ / → too, on the bar and in the cards (not while typing in a
     // field). Also in the ⚙ settings card.
     "keyboardVim": false,
@@ -132,7 +136,8 @@
     // The wallpaper per theme (hyprpaper; themeApps "wallpaper"). An automation's "wallpaper" (below) first,
     // then "pictures": your own, as they are: a theme ("everforest/dark"), a scheme ("everforest"),
     // "light" / "dark", or "default" → a file, or a folder (one of its pictures per theme);
-    // none that fits: a gradient in the theme's colours (made into ~/.cache/ostrobar/wallpapers).
+    // then the theme's own picture, if its file names one (downloaded once, kept in
+    // ~/.local/share/ostrobar/wallpapers); else a gradient in the theme's colours (~/.cache/ostrobar/wallpapers).
     // Off: "default". E.g. "pictures": { "default": "~/Pictures/wallpapers/", "nord": "~/Pictures/nord.png" }
     "wallpaper": {
         "pictures": {}

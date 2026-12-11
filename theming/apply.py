@@ -476,6 +476,9 @@ def reload_hyprlock(args):
 # ── wallpaper: hyprpaper. config.json's "wallpaper" (Theme.qml passes it as args["wallpaperConf"]):
 #   "pictures": { "everforest/dark" | "everforest" | "light" | "dark" | "default": a file or a folder }
 #       your own pictures, used as they are (a folder: one of its pictures, the same one per theme);
+#   then the theme's own: its file's "wallpaper" (args["themeWallpaper"]), { "url": "https://…",
+#       "licence": …, "credit": … }, downloaded on first use and kept as
+#       ~/.local/share/ostrobar/wallpapers/<scheme>-<variant>.<ext> (again only when its url changes);
 #   none that fits: a gradient in the theme's colours, made into ~/.cache/ostrobar/wallpapers.
 # An automation's "wallpaper" (config.json "automations", args["wallpaperAutomation"]) goes before all of these.
 # OUT/wallpaper links to the one in use; hyprpaper.conf points there, so the right one shows from
@@ -483,6 +486,50 @@ def reload_hyprlock(args):
 
 CACHE = Path(os.environ.get("XDG_CACHE_HOME") or HOME / ".cache") / "ostrobar/wallpapers"
 PICTURES = (".png", ".jpg", ".jpeg", ".webp", ".jxl", ".bmp")
+WALL_THEMES = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share") / "ostrobar/wallpapers"
+WALL_MAX = 60 * 1024 * 1024         # (a picture bigger than this isn't one a theme should name)
+# what a picture's first bytes are: a download that's a web page (an error, a login) is no picture
+WALL_MAGIC = (b"\x89PNG", b"\xff\xd8\xff", b"RIFF", b"\xff\x0a", b"\x00\x00\x00\x0cJXL", b"BM")
+
+
+def wall_theme(args):
+    """The theme's own picture (its file's "wallpaper"): downloaded the first time, then the kept one."""
+    w = args.get("themeWallpaper")
+    url = (w.get("url") if isinstance(w, dict) else w if isinstance(w, str) else "") or ""
+    if not url:
+        return None
+    if not url.startswith("https://"):
+        print(f"wallpaper: the theme's {url!r} isn't an https:// address", file=sys.stderr)
+        return None
+    import urllib.parse
+    ext = Path(urllib.parse.urlparse(url).path).suffix.lower()
+    dest = WALL_THEMES / (args["theme"].replace("/", "-") + (ext if ext in PICTURES else ".jpg"))
+    source = dest.with_name(dest.name + ".url")         # where it came from: another url → downloaded again
+    if dest.is_file() and source.is_file() and source.read_text().strip() == url:
+        return dest
+    try:
+        import urllib.request
+        sys.path.insert(0, str(HERE.parent / "elements" / "scripts"))
+        from identity import user_agent
+        WALL_THEMES.mkdir(parents=True, exist_ok=True)
+        part = dest.with_name(dest.name + ".part")
+        req = urllib.request.Request(url, headers={"User-Agent": user_agent("theme")})
+        with urllib.request.urlopen(req, timeout=30) as r, open(part, "wb") as f:
+            size = 0
+            while chunk := r.read(1 << 16):
+                size += len(chunk)
+                if size > WALL_MAX:
+                    raise ValueError(f"over {WALL_MAX // 1048576} MiB")
+                f.write(chunk)
+        if not part.read_bytes()[:12].startswith(WALL_MAGIC):
+            raise ValueError("not a picture")
+        part.replace(dest)
+        source.write_text(url + "\n")
+        return dest
+    except Exception as e:      # (offline, gone, not a picture: the one kept before, else the next in line)
+        dest.with_name(dest.name + ".part").unlink(missing_ok=True)
+        print(f"wallpaper: the theme's picture: {type(e).__name__}: {e}"[:300], file=sys.stderr)
+        return dest if dest.is_file() else None
 
 
 def wall_pick(path, key):
@@ -523,6 +570,9 @@ def wall_make(args, conf):
             if pic:
                 return pic
             print(f"wallpaper: {pictures[k]} ({k}): no picture there", file=sys.stderr)
+    pic = wall_theme(args)
+    if pic:
+        return pic
     CACHE.mkdir(parents=True, exist_ok=True)
     # a gradient: the theme's raised background into its darkest, a soft glow of the accent
     w, h = wall_screen()
@@ -788,7 +838,10 @@ def reload_snaps(args):
 # ── the cursor: an installed black-and-white cursor theme (Bibata-Modern-Classic, else Adwaita)
 # recoloured, its body in config.json's "cursorColor" (a colour of the theme, the accent unless set,
 # or #rrggbb) and its outline in "cursorOutline" (the same kinds, the text colour unless set); a coloured part (Bibata's spinner) in the
-# theme's nearest hue. Made into icons/ostrobar-cursor-<colours> (one a theme, the
+# theme's nearest hue. The theme's file can give both ("cursor": { "color", "outline" }; Theme.qml
+# passes yours over them) or name an installed cursor theme ("cursor": { "theme": "Bibata-Modern-Ice" },
+# args["themeCursor"]); config.json's "cursorTheme" (args["cursorTheme"]) goes before it. A named
+# one is used as it is: icons/ostrobar-cursor inherits it, nothing is coloured. Made into icons/ostrobar-cursor-<colours> (one a theme, the
 # old ones tidied away), and icons/ostrobar-cursor, which inherits it: hyprland.lua's
 # XCURSOR_THEME names that one, so the cursor is right from login. A switch tells Hyprland
 # (hyprctl setcursor) and GTK (its cursor-theme) the new name: at once. The cursor before ours is
@@ -803,14 +856,33 @@ CURSOR_SET = Path(os.environ.get("XDG_RUNTIME_DIR") or "/tmp") / "ostrobar-curso
 HUES = {"red": 0, "orange": 30, "yellow": 55, "green": 120, "aqua": 165, "blue": 210, "purple": 285}
 
 
-def cursor_source():
-    dirs = [ICONS, HOME / ".icons"] + [Path(d) / "icons" for d in
+def cursor_dirs():
+    return [ICONS, HOME / ".icons"] + [Path(d) / "icons" for d in
                                        (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":") if d]
-    for name in CURSOR_SOURCES:
-        for d in dirs:
-            if (d / name / "cursors").is_dir():
-                return d / name
+
+
+def cursor_find(name):
+    """An installed cursor theme's folder by its name, or None."""
+    for d in cursor_dirs():
+        if name and "/" not in name and (d / name / "cursors").is_dir():
+            return d / name
     return None
+
+
+def cursor_source():
+    for name in CURSOR_SOURCES:
+        if (found := cursor_find(name)):
+            return found
+    return None
+
+
+def cursor_themes():
+    """The installed cursor themes' names (not ours), sorted: what ⚙ offers."""
+    names = set()
+    for d in cursor_dirs():
+        if d.is_dir():
+            names |= {t.name for t in d.iterdir() if (t / "cursors").is_dir() and not t.name.startswith(CURSOR)}
+    return sorted(names, key=str.lower)
 
 
 def cursor_recolour(fill, line, hues):
@@ -887,6 +959,16 @@ def cursor(args):
         for d in ICONS.glob(CURSOR + "*"):
             shutil.rmtree(d, ignore_errors=True)
         return gone
+    # a cursor theme named (yours, else the theme's): as it is
+    named = args.get("cursorTheme") or (args.get("themeCursor") or {}).get("theme") or ""
+    if named and not cursor_find(named):
+        print(f"cursor: no cursor theme {named!r} installed: the theme's colours instead", file=sys.stderr)
+        named = ""
+    if named:
+        changed = write(stable / "index.theme", f"[Icon Theme]\nName={CURSOR}\nComment=ostrobar's cursor: the one chosen\nInherits={named}\n")
+        for old in ICONS.glob(CURSOR + "-*"):
+            shutil.rmtree(old, ignore_errors=True)
+        return cursor_settle(named, changed)
     source = cursor_source()
     if source is None:
         return False                        # no cursor theme to colour
@@ -906,11 +988,16 @@ def cursor(args):
             shutil.rmtree(old, ignore_errors=True)
     stable.mkdir(parents=True, exist_ok=True)
     changed |= write(stable / "index.theme", f"[Icon Theme]\nName={CURSOR}\nComment=ostrobar's cursor: the one made for the theme in use\nInherits={made.name}\n")
+    return cursor_settle(made.name, changed)
+
+
+def cursor_settle(name, changed):
+    """Changed too when Hyprland runs another cursor than this one; the cursor before ours kept once."""
     # Hyprland started with another cursor (hyprland.lua without the line, or before it): set ours
     # at the bar's start too, not only at a switch
     # (CURSOR_SET, in the runtime folder: emptied at logout, so once a login)
-    if live() and os.environ.get("XCURSOR_THEME") not in (CURSOR, made.name) and \
-            not (CURSOR_SET.exists() and CURSOR_SET.read_text() == made.name):
+    if live() and os.environ.get("XCURSOR_THEME") not in (CURSOR, name) and \
+            not (CURSOR_SET.exists() and CURSOR_SET.read_text() == name):
         changed = True
     if not CURSOR_BEFORE.exists():
         before = gsettings_get("cursor-theme") if live() else ""     # (a test's home: not the desktop's)
@@ -1034,6 +1121,9 @@ APPS = {
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
+    if sys.argv[1] == "cursors":            # (⚙: the cursor themes you can choose)
+        print(json.dumps(cursor_themes()))
+        return
     args = json.loads(sys.argv[1])
     CURRENT.update(args)
     args.setdefault("light", False)

@@ -260,12 +260,16 @@ Singleton {
     // a wallpaper the automations (Automations.qml) choose now, over the theme's own; "" = none
     property string automationWallpaper: ""
     onAutomationWallpaperChanged: applyLater.restart()
-    // config.json "cursorColor": the cursor's body (themeApps "cursor", theming/apply.py)
-    readonly property string cursorColor: Config.data.cursorColor ?? "accent"
-    // config.json "cursorOutline": its outline, the same kinds (the text colour unless set)
-    readonly property string cursorOutline: Config.data.cursorOutline ?? "text"
+    // config.json "cursorColor": the cursor's body (themeApps "cursor", theming/apply.py), else the
+    // theme's ("cursor": { "color" }), else its accent
+    readonly property string cursorColor: Config.data.cursorColor || theme.cursor?.color || "accent"
+    // config.json "cursorOutline": its outline, the same kinds (else the theme's "outline", its text colour)
+    readonly property string cursorOutline: Config.data.cursorOutline || theme.cursor?.outline || "text"
+    // config.json "cursorTheme": an installed cursor theme, as it is, over the theme's ("cursor": { "theme" })
+    readonly property string cursorTheme: Config.data.cursorTheme || ""
     onCursorColorChanged: applyLater.restart()
     onCursorOutlineChanged: applyLater.restart()
+    onCursorThemeChanged: applyLater.restart()
     Connections {
         target: Config
         function onThemeAppsChanged() { applyLater.restart() }
@@ -292,12 +296,15 @@ Singleton {
                                JSON.stringify({ theme: root.name, light: root.light, colors, desktop,
                                                barFont: root.font, apps: Config.themeApps, wallpaperConf: Config.wallpaper,
                                                wallpaperAutomation: root.automationWallpaper, lang: Language.lang, loginScreen: Config.data.loginScreen ?? {}, cursorColor: root.cursorColor, cursorOutline: root.cursorOutline,
+                                               cursorTheme: root.cursorTheme, themeCursor: root.theme.cursor ?? {}, themeWallpaper: root.theme.wallpaper ?? null,
                                                look: { radius: root.radius, cardRadius: root.cardRadius, opacity: root.opacity } })];
             applier.running = true;
         }
     }
+    property int applied: 0         // counts the runs of it done (⚙'s wallpaper preview reads the new one)
     Process {
         id: applier
+        onExited: root.applied++
         stdout: SplitParser { onRead: line => console.log(`theme → ${line}`) }
         stderr: SplitParser { onRead: line => console.warn(`theme → ${line}`) }
     }

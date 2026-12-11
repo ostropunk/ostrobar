@@ -7,8 +7,8 @@ import qs.elements
 // Settings for the whole bar, as a pill for any PillBox:
 //   tab   : ⚙
 //   hover : a card with the themes (a row per scheme, a chip per variant, in its own colours) and the
-//           automations switch; click pins it. "All settings →": a big panel with every section (look, bar,
-//           dates, units, pills, apps, automations, wallpaper; Settings.qml for its commands)
+//           automations switch; click pins it. "All settings →": a big panel with every section (the theme
+//           with its wallpaper and pointer, look, bar, dates, units, pills, apps, automations; Settings.qml for its commands)
 // A choice is written into config.json (Config.setValue, setMembers: only that entry), so the file always says what's on, and
 // the bar follows it like after any edit of the file. Sizes go into its "look", over the theme's;
 // while a slider moves, the bar shows it at once (Theme.lookPreview) and the file is written when
@@ -127,7 +127,7 @@ CardPill {
     property bool allSettings: false
     property string section: "theme"
     readonly property var sections: [
-        { key: "theme",    label: Language.t("settings.theme"),    icon: "moon",        page: themePage },
+        { key: "theme",    label: Language.t("settings.theme"),    icon: "moon",        page: themeFullPage },
         { key: "look",     label: Language.t("settings.look"),     icon: "monitor",     page: lookPage },
         { key: "access",   label: Language.t("settings.accessibility"), icon: "accessibility", page: accessPage },
         { key: "captures", label: Language.t("settings.captures"), icon: "record",      page: capturesPage },
@@ -138,8 +138,7 @@ CardPill {
         { key: "pills",    label: Language.t("settings.pills"),    icon: "app",         page: pillsPage },
         { key: "apps",     label: Language.t("settings.apps_in_the_theme"), icon: "star", page: appsPage },
         { key: "automations", label: Language.t("settings.automations"), icon: "clock",    page: automationsPage },
-        { key: "privacy",  label: Language.t("settings.privacy"),  icon: "locked",      page: privacyPage },
-        { key: "wallpaper", label: Language.t("settings.wallpaper"), icon: "image",     page: wallpaperPage }
+        { key: "privacy",  label: Language.t("settings.privacy"),  icon: "locked",      page: privacyPage }
     ]
     onSectionChanged: { if (full) full.sectionViewItem.contentY = 0; sayLater.restart() }
     // for screen readers: the section ("Utseende, avsnitt 2 av 9"), when it changes and when the panel opens
@@ -167,6 +166,7 @@ CardPill {
     fullWidth: Theme.card("XL")
     fullHeight: Math.min(Theme.px(720), (window?.screen?.height ?? 900) - Theme.barHeight - Theme.panelGap - Theme.panelMargin)
     function openAll(key) {
+        if (key === "wallpaper") key = "theme";         // (its own section once: now the theme's)
         if (key && sections.some(s => s.key === key)) section = key;
         if (mode === 2 && allSettings) return;
         if (mode === 0) { allSettings = true; pin(); return }
@@ -2485,98 +2485,136 @@ CardPill {
         }
     }
 
-    // Wallpaper: your own pictures per theme (config.json "wallpaper": { "pictures": { … } }); only
-    // while the wallpaper follows the theme (themeApps "wallpaper")
+    // Theme in All settings: the themes (the card's page), then the wallpaper and the pointer of the
+    // theme on now: yours (config.json) over the theme's own (its file's "wallpaper", "cursor"), and
+    // "Restore default" while yours is there. Each only while it follows the theme (themeApps).
     Component {
-        id: wallpaperPage
+        id: themeFullPage
         CardList {
-            id: wp
+            id: tf
             width: parent ? parent.width : 0
-            spacing: Theme.space(1.5)
-            readonly property bool on: Config.themeApps.wallpaper !== false
-            readonly property var pics: Config.wallpaper.pictures && typeof Config.wallpaper.pictures === "object" ? Config.wallpaper.pictures : ({})
-            property string adding: ""          // a key whose row is new, waiting for its picture
-            readonly property string scheme: Theme.name.split("/")[0]
-            function label(k) {
-                return k === "default" ? Language.t("settings.every_theme") : k === "light" ? Language.t("settings.light_themes") : k === "dark" ? Language.t("settings.dark_themes") : k;
-            }
-            function setPic(k, path) {
-                const p = JSON.parse(JSON.stringify(pics));
-                if (path) p[k] = path; else delete p[k];
-                Config.setMembers("wallpaper", { pictures: Object.keys(p).length ? p : null });
-                adding = "";
-            }
-            readonly property var keys: Object.keys(pics).concat(adding && !(adding in pics) ? [adding] : [])
-            // most exact first, as the bar picks them: a theme, its scheme, light / dark, every theme
-            readonly property var free: [Theme.name, scheme, Theme.light ? "light" : "dark", "default"].filter(k => !(k in pics) && k !== adding)
+            spacing: 0
+            Loader { width: parent.width; sourceComponent: themePage }
+            Gap {}
 
-            Note {
-                text: wp.on ? Language.t("settings.your_own_pictures_per_theme_the")
-                            : Language.t("settings.the_wallpaper_doesn_t_follow_the")
+            // ── the wallpaper: an automation's, yours (config.json "wallpaper" "pictures"), the theme's, a gradient ──
+            readonly property bool wallOn: Config.themeApps.wallpaper !== false
+            readonly property var pics: Config.wallpaper.pictures && typeof Config.wallpaper.pictures === "object" ? Config.wallpaper.pictures : ({})
+            readonly property string scheme: Theme.name.split("/")[0]
+            // yours that this theme takes, the most exact first (as theming/apply.py picks): its key, or ""
+            readonly property string ownKey: [Theme.name, scheme, Theme.light ? "light" : "dark", "default"]
+                .find(k => typeof pics[k] === "string" && pics[k] !== "") ?? ""
+            readonly property var themeWall: Theme.theme.wallpaper ?? null
+            function setPic(path) {
+                const p = JSON.parse(JSON.stringify(pics));
+                if (path) p[ownKey || Theme.name] = path; else delete p[ownKey];
+                Config.setMembers("wallpaper", { pictures: Object.keys(p).length ? p : null });
             }
-            Gap { visible: wp.on }
-            Repeater {
-                model: wp.on ? wp.keys : []
-                delegate: Item {
-                    id: prow
-                    required property string modelData
-                    readonly property string path: wp.pics[modelData] ?? ""
-                    readonly property string full: path.replace(/^~(?=\/|$)/, Quickshell.env("HOME"))
-                    readonly property bool isFile: /\.(png|jpe?g|webp|bmp|gif)$/i.test(path)
-                    width: wp.width; height: Theme.px(50)
-                    Text {
-                        x: Theme.px(8); width: Theme.px(150); anchors.verticalCenter: parent.verticalCenter
-                        elide: Text.ElideRight
-                        text: wp.label(prow.modelData)
-                        color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.fs("body")
+            function wallSource() {
+                if (Theme.automationWallpaper) return Language.t("settings.wall_from_automation", { path: Theme.automationWallpaper });
+                if (ownKey) return Language.t({ default: "settings.wall_yours_every", light: "settings.wall_yours_light", dark: "settings.wall_yours_dark" }[ownKey]
+                                              ?? (ownKey === scheme ? "settings.wall_yours_scheme" : "settings.wall_yours_theme"),
+                                              { path: pics[ownKey], scheme: Theme.theme.name ?? scheme });
+                // the theme's only once it's there (not downloaded yet, or offline: the gradient shows)
+                if (themeWall?.url && wallShown.startsWith(themePictures)) return Language.t("settings.wall_the_theme_s", { credit: themeWall.credit ?? "", licence: themeWall.licence ?? "" });
+                return Language.t("settings.wall_gradient");
+            }
+            // the one shown now (theming/apply.py's link) and where it points: read again after each run of it
+            readonly property string wallLink: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/ostrobar/theme/wallpaper"
+            readonly property string themePictures: (Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share") + "/ostrobar/wallpapers/"
+            property string wallShown: ""
+            Process {
+                id: wallRead
+                running: tf.wallOn
+                command: ["readlink", "-f", tf.wallLink]
+                stdout: StdioCollector { onStreamFinished: tf.wallShown = text.trim() }
+            }
+            readonly property int applied: Theme.applied
+            onAppliedChanged: {
+                wallImage.source = ""; wallImage.source = Qt.binding(() => tf.wallOn ? "file://" + tf.wallLink : "");
+                if (wallOn) wallRead.running = true      // (it's done by then: a quick one)
+            }
+
+            FormRow {
+                label: Language.t("settings.wallpaper")
+                Note {
+                    visible: !tf.wallOn
+                    x: 0; width: parent.width
+                    text: Language.t("settings.the_wallpaper_doesn_t_follow_the")
+                }
+                Rectangle {     // what it looks like now
+                    visible: tf.wallOn
+                    width: Theme.px(120); height: Theme.px(68); radius: Theme.px(6)
+                    color: Theme.bgRaised; clip: true
+                    Image {
+                        id: wallImage
+                        anchors.fill: parent
+                        source: tf.wallOn ? "file://" + tf.wallLink : ""
+                        sourceSize.width: Theme.px(240)
+                        asynchronous: true; cache: false
+                        fillMode: Image.PreserveAspectCrop
                     }
+                }
+                Column {
+                    visible: tf.wallOn
+                    width: Math.max(Theme.px(160), parent.width - Theme.px(120) - Theme.space(1.5))
+                    spacing: Theme.space(1)
+                    Note { x: 0; width: parent.width; text: tf.wallSource() }
                     Field {
-                        x: Theme.px(164); width: parent.width - x - Theme.px(110); anchors.verticalCenter: parent.verticalCenter
-                        value: prow.path
+                        width: parent.width
+                        value: tf.ownKey ? tf.pics[tf.ownKey] : ""
                         placeholder: Language.t("settings.a_picture_or_a_folder_of")
-                        onPicked: t => wp.setPic(prow.modelData, t)
-                        Component.onCompleted: if (!prow.path) children[0].forceActiveFocus()
-                    }
-                    Rectangle {     // what it looks like (a folder: its icon)
-                        x: parent.width - Theme.px(98); width: Theme.px(72); height: Theme.px(42); radius: Theme.px(6)
-                        anchors.verticalCenter: parent.verticalCenter
-                        color: Theme.bgRaised; clip: true
-                        Image {
-                            anchors.fill: parent
-                            visible: prow.isFile
-                            source: prow.isFile ? "file://" + prow.full : ""
-                            sourceSize.width: Theme.px(144)
-                            asynchronous: true; cache: false
-                            fillMode: Image.PreserveAspectCrop
-                        }
-                        Text {
-                            anchors.centerIn: parent
-                            visible: !prow.isFile && prow.path !== ""
-                            text: Theme.icon("folder")
-                            color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("title")
-                        }
+                        accessibleName: Language.t("settings.wallpaper")
+                        onPicked: t => tf.setPic(t.trim())
                     }
                     Chip {
-                        anchors.right: parent.right; anchors.rightMargin: Theme.space(1.5); anchors.verticalCenter: parent.verticalCenter
-                        text: "✕"
-                        accessibleName: Language.t("settings.remove_the_picture_for", { name: wp.label(prow.modelData) })
-                        toggles: false
-                        implicitHeight: Theme.px(22); padding: Theme.space(1.5)
-                        onClicked: wp.setPic(prow.modelData, "")
+                        visible: tf.ownKey !== ""
+                        toggles: false      // an action: a screen reader doesn't say on/off
+                        text: Language.t("settings.restore_default")
+                        accessibleName: Language.t("settings.wallpaper") + ": " + text
+                        onClicked: tf.setPic("")
                     }
                 }
             }
-            CardFlow {
-                visible: wp.on && wp.free.length > 0
-                x: Theme.px(6); width: wp.width - Theme.px(12); spacing: Theme.space(1.5)
-                Repeater {
-                    model: wp.free
-                    Chip {
-                        toggles: false      // an action: a screen reader doesn't say on/off
-                        required property string modelData
-                        text: "+ " + wp.label(modelData)
-                        onClicked: wp.adding = modelData
-                    }
+
+            // ── the pointer: yours (config.json "cursorTheme", "cursorColor", "cursorOutline") over the theme's ──
+            readonly property bool cursorOn: Config.themeApps.cursor === true
+            readonly property string ownCursor: Config.data.cursorTheme || ""
+            readonly property bool ownColours: !!(Config.data.cursorColor || Config.data.cursorOutline)
+            property var cursorThemes: []       // the installed ones (theming/apply.py cursors)
+            Process {
+                running: tf.cursorOn
+                command: ["python3", "-I", Quickshell.shellPath("theming/apply.py"), "cursors"]
+                stdout: StdioCollector { onStreamFinished: { try { tf.cursorThemes = JSON.parse(text) } catch (e) { tf.cursorThemes = [] } } }
+            }
+            FormRow {
+                label: Language.t("settings.pointer")
+                Note {
+                    visible: !tf.cursorOn
+                    x: 0; width: parent.width
+                    text: Language.t("settings.the_pointer_doesn_t_follow_the")
+                }
+                DropDown {
+                    visible: tf.cursorOn
+                    host: root; label: Language.t("settings.pointer"); navId: "pointer"
+                    options: [["", Language.t("settings.pointer_the_theme_s")]]
+                        .concat(tf.cursorThemes.map(n => [n, n]))
+                        .concat(tf.ownCursor && !tf.cursorThemes.includes(tf.ownCursor) ? [[tf.ownCursor, Language.t("settings.pointer_not_installed", { name: tf.ownCursor })]] : [])
+                    value: tf.ownCursor
+                    onChosen: v => Config.setValue("cursorTheme", v || null)
+                }
+                Text {      // your colours for the theme's pointer
+                    visible: tf.cursorOn && !tf.ownCursor && tf.ownColours
+                    height: Theme.control; verticalAlignment: Text.AlignVCenter
+                    text: Language.t("settings.pointer_your_colours", { color: Config.data.cursorColor || "accent", outline: Config.data.cursorOutline || "text" })
+                    color: Theme.textDim; font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                }
+                Chip {
+                    visible: tf.cursorOn && (tf.ownCursor !== "" || tf.ownColours)
+                    toggles: false      // an action: a screen reader doesn't say on/off
+                    text: Language.t("settings.restore_default")
+                    accessibleName: Language.t("settings.pointer") + ": " + text
+                    onClicked: { Config.setValue("cursorTheme", null); Config.setValue("cursorColor", null); Config.setValue("cursorOutline", null) }
                 }
             }
         }

@@ -68,7 +68,7 @@ Each pill's README has its own, with more on each.
 | `music` | `toggle` · `peek` · `playPause` · `next` · `previous` | [music](../../pills/music/README.md) |
 | `notifs` | `toggle` · `dnd` · `clear` · `open` · `reply` | [notification](../../pills/notification/README.md) |
 | `phone` | `ring` · `status` | [phone](../../pills/phone/README.md) |
-| `settings` | `open` · `toggle` · `close` · `section theme\|look\|bar\|dateTime\|units\|pills\|apps\|automations\|wallpaper` | [settings](../../pills/settings/README.md) |
+| `settings` | `open` · `toggle` · `close` · `section theme\|look\|bar\|dateTime\|units\|pills\|apps\|automations` (`wallpaper`: theme) | [settings](../../pills/settings/README.md) |
 | `system` | `get` | [system](../../pills/system/README.md) |
 | `updates` | `check` · `update` · `count` | [updates](../../pills/updates/README.md) |
 | `weather` | `refresh` · `setLocation "<name>" <lat> <lon>` | [weather](../../pills/weather/README.md) |

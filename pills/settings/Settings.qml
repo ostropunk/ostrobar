@@ -6,7 +6,7 @@ import Quickshell.Io
 // The settings pill's commands: the big settings view (All settings) on the focused monitor's ⚙.
 //
 //   qs -p ~/.config/quickshell/ostrobar ipc call settings open | toggle | close
-//   qs -p ~/.config/quickshell/ostrobar ipc call settings section <section>    (theme, look, access, bar, dateTime, units, pills, apps, automations, wallpaper)
+//   qs -p ~/.config/quickshell/ostrobar ipc call settings section <section>    (theme, look, access, bar, dateTime, units, pills, apps, automations; wallpaper: the theme's)
 Singleton {
     id: root
     signal openRequested(string section)   // "" = where it was last

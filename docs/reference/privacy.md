@@ -28,6 +28,7 @@ change or delete it. It describes what the software does; it isn't legal advice.
 | MET Norway contact | the keyring (service `ostrobar-weather`), else in `config.json` | the contact you gave the weather setup | the weather setup (an empty contact) |
 | The bar's state | `~/.local/state/quickshell/…/ostrobar` and `~/.local/state/ostrobar/` | alarms, automations applied, notification history, the departures you sent on, recent trips | delete the folder |
 | Caches | `~/.cache/ostrobar/`, `~/.cache/ostrobar-mail` | places looked up, update checks, wallpapers, mail headers | any time: the bar fetches them again |
+| Themes' pictures | `~/.local/share/ostrobar/wallpapers/` | the wallpapers themes name, downloaded once | any time: downloaded again when the theme is used |
 | The restart log | `~/.local/state/ostrobar/restarts.log` | when the bar restarted and why (only with config `"logRestarts"`) | delete it |
 
 The keyring is unlocked when you log in with your password. With automatic login it stays locked:
@@ -79,6 +80,12 @@ The provider you chose receives the stops you look at and the trips you plan, wi
 SL (transport.integration.sl.se, journeyplanner.integration.sl.se; credit to www.trafiklab.se),
 Entur (api.entur.io; its licence on data.norge.no), Swiss public transport (transport.opendata.ch,
 opentransportdata.swiss) or Transitous (api.transitous.org).
+
+### Themes
+
+A theme can name its own wallpaper (its file's `"wallpaper"`: an `https://` address). The first time the
+theme is used, the site that address points to receives a request for that picture; it's kept after
+that, and asked for again only if the theme names another picture.
 
 ### Your own accounts
 

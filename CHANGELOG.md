@@ -4,6 +4,18 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **A theme can have its own wallpaper and pointer, and ⚙ → Theme shows both**: a theme's file may
+  name a picture (`"wallpaper": { "url", "licence", "credit" }`, downloaded the first time the theme is
+  used and kept as `~/.local/share/ostrobar/wallpapers/<scheme>-<variant>.<ext>`) and a pointer
+  (`"cursor"`: its colours, or an installed cursor theme). Yours go first, as before. The Wallpaper
+  section is gone: ⚙ → Theme shows, under the themes, the wallpaper in use, where it comes from
+  (yours, the theme's, an automation's, a gradient), a field for your own and **Restore default**;
+  then the pointer: the theme's coloured one or any installed cursor theme (new config
+  `cursorTheme`, used as it is), with Restore default. `cursorColor` / `cursorOutline` default to
+  `""` now (the theme's). No theme names a picture yet. `ipc call settings section wallpaper` opens
+  Theme.
+- **No test asks a real service any more**: the map's place names and the weather run on stand-ins
+  (`tests/standin.py`, `standin` in tests/lib.sh) instead of a slowed network; no tc or sudo needed.
 - ⚙ → Pills speaks each pill's own language: its name, its settings' names and what they do, the
   values to pick from and More pills' description come from the pill's `languages/` (`pill_name`,
   `description`, `setting.<key>…`; languages/README.md). Every pill, in all 14 languages;
