@@ -4,6 +4,10 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **⚙ → Bar and Look as forms, one setting a row**: the bar's position, its width (only for a side
+  bar), how cards open, what Super+B shows and where it starts, the language, motion and contrast
+  are each a row with a drop-down; Vim keys an on / off. The same rule as Automations: only what
+  applies is shown.
 - **⚙ → Automations shows only what applies, one setting a row**: When is all day, while it's
   light, while it's dark (before or after sunrise / sunset by hh:mm) or clock times; Repeats, the
   interval and the dates each their own row; the theme (the same one or one of the themes) and its

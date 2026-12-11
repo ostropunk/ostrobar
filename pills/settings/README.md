@@ -8,7 +8,7 @@
 chip to see its colours), and with automations a **Follow the automations** switch. **All settings →** opens the rest.
 
 **All settings**: a big panel centred under the bar, on its own. The sections are down the left; ↑/↓
-move between them, Tab goes into one (there ↑/↓, Tab and Shift+Tab go through its chips and fields,
+move between them, Tab goes into one (there ↑/↓, Tab and Shift+Tab go through its drop-downs, chips and fields,
 Space or Enter chooses), PgUp/PgDn scroll, Esc or a click outside closes it.
 
 - **Theme**: as in the card.

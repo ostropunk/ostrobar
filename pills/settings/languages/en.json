@@ -52,6 +52,7 @@
         "search_fonts": "search {count} fonts",
         "only_fonts_with_the_bar_s": "Only fonts with the bar's icons (Nerd Fonts). For more, install one: pacman -Ss nerd-fonts",
         "bar_position": "Bar position",
+        "bar_width": "Width",
         "top": "Top",
         "bottom": "Bottom",
         "left": "Left",

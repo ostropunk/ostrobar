@@ -843,23 +843,23 @@ CardPill {
                 }
             }
 
-            Item { width: Theme.px(1); height: Theme.px(14) }
-            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: Language.t("settings.motion") }
-            CardRow {   // config.json "reduceMotion": no animation, nothing that moves by itself
-                x: Theme.px(6); spacing: Theme.space(1.5)
-                Chip { text: Language.t("settings.animated"); selected: !Theme.reduceMotion; accent: Theme.accent
-                       onClicked: if (!selected) Config.setValue("reduceMotion", null) }
-                Chip { text: Language.t("settings.reduced_nothing_moves"); selected: Theme.reduceMotion; accent: Theme.accent
-                       onClicked: if (!selected) Config.setValue("reduceMotion", true) }
+            FormRow {   // config.json "reduceMotion": no animation, nothing that moves by itself
+                label: Language.t("settings.motion")
+                DropDown {
+                    host: root; label: Language.t("settings.motion"); navId: "look-motion"
+                    options: [[false, Language.cap(Language.t("settings.animated"))], [true, Language.cap(Language.t("settings.reduced_nothing_moves"))]]
+                    value: Theme.reduceMotion
+                    onChosen: v => Config.setValue("reduceMotion", v ? true : null)
+                }
             }
-            Item { width: Theme.px(1); height: Theme.px(14) }
-            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: Language.t("settings.contrast") }
-            CardRow {   // config.json "contrast": the theme's own colours, or every text colour readable (WCAG AA)
-                x: Theme.px(6); spacing: Theme.space(1.5)
-                Chip { text: Language.t("settings.the_theme_s"); selected: Theme.readable === false; accent: Theme.accent
-                       onClicked: if (!selected) Config.setValue("contrast", null) }
-                Chip { text: Language.t("settings.readable_wcag_aa"); selected: Theme.readable; accent: Theme.accent
-                       onClicked: if (!selected) Config.setValue("contrast", "readable") }
+            FormRow {   // config.json "contrast": the theme's own colours, or every text colour readable (WCAG AA)
+                label: Language.t("settings.contrast")
+                DropDown {
+                    host: root; label: Language.t("settings.contrast"); navId: "look-contrast"
+                    options: [[false, Language.cap(Language.t("settings.the_theme_s"))], [true, Language.cap(Language.t("settings.readable_wcag_aa"))]]
+                    value: Theme.readable === true
+                    onChosen: v => Config.setValue("contrast", v ? "readable" : null)
+                }
             }
             Item { width: Theme.px(1); height: Theme.px(14) }
             Label { leftPadding: Theme.space(2); height: Theme.px(22); text: Language.t("settings.fonts") }
@@ -1014,145 +1014,100 @@ CardPill {
         CardList {
             spacing: 0
             width: parent ? parent.width : 0
-            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: Language.t("settings.bar_position") }
-            CardRow {   // where the bar's rows go (config.json "barEdge"); an edge's own rows stay where they are
-                id: edgeRow
-                leftPadding: Theme.space(1.5)
-                spacing: Theme.space(1.5)
-                Repeater {
-                    model: [["top", Language.t("settings.top")], ["bottom", Language.t("settings.bottom")], ["left", Language.t("settings.left")], ["right", Language.t("settings.right")]]
-                    Chip {
-                        required property var modelData
-                        text: modelData[1]
-                        selected: Config.barEdge === modelData[0]
-                        accent: Theme.accent
-                        onClicked: if (!selected) Config.setValue("barEdge", modelData[0])
-                    }
+            // one setting a row (FormRow): a drop-down for one choice of several, OnOff for one you can leave out
+            FormRow {   // where the bar's rows go (config.json "barEdge"); an edge's own rows stay where they are
+                label: Language.t("settings.bar_position")
+                DropDown {
+                    host: root; label: Language.t("settings.bar_position"); navId: "bar-edge"
+                    options: [["top", Language.t("settings.top")], ["bottom", Language.t("settings.bottom")], ["left", Language.t("settings.left")], ["right", Language.t("settings.right")]]
+                    value: Config.barEdge
+                    onChosen: v => Config.setValue("barEdge", v)
                 }
             }
-            CardRow {   // a side bar's width (config.json "barWidth")
+            FormRow {   // a side bar's width (config.json "barWidth"): only for a side bar
+                id: widthRow
                 visible: Config.barEdge === "left" || Config.barEdge === "right"
-                leftPadding: Theme.space(1.5)
-                spacing: Theme.space(1.5)
-                Repeater {
-                    model: [["compact", Language.t("settings.compact"), Language.t("settings.a_glyph_or_two_characters_a")], ["wide", Language.t("settings.wide"), Language.t("settings.a_glyph_and_two_characters_or")]]
-                    Chip {
-                        required property var modelData
-                        text: modelData[1]
-                        accessibleName: modelData[1] + ": " + modelData[2]
-                        selected: (Config.data.barWidth === "wide" ? "wide" : "compact") === modelData[0]
-                        accent: Theme.accent
-                        onClicked: if (!selected) Config.setValue("barWidth", modelData[0])
-                    }
+                readonly property string now: Config.data.barWidth === "wide" ? "wide" : "compact"
+                label: Language.t("settings.bar_width")
+                DropDown {
+                    host: root; label: Language.t("settings.bar_width"); navId: "bar-width"
+                    options: [["compact", Language.t("settings.compact")], ["wide", Language.t("settings.wide")]]
+                    value: widthRow.now
+                    onChosen: v => Config.setValue("barWidth", v)
                 }
-            }
-
-            Item { width: Theme.px(1); height: Theme.px(14) }
-            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: Language.t("settings.cards_open") }
-            CardRow {   // config.json "hoverPeek": resting on a pill opens its card, or only a click does
-                id: hoverRow
-                leftPadding: Theme.space(1.5)
-                spacing: Theme.space(1.5)
-                Chip {
-                    text: Language.t("settings.on_hover")
-                    selected: Config.hoverPeek
-                    accent: Theme.accent
-                    onClicked: if (!selected) Config.setValue("hoverPeek", true)
-                }
-                Chip {
-                    text: Language.t("settings.on_click_only")
-                    selected: !Config.hoverPeek
-                    accent: Theme.accent
-                    onClicked: if (!selected) Config.setValue("hoverPeek", false)
-                }
-            }
-
-            Item { width: Theme.px(1); height: Theme.px(14) }
-            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: Language.t("settings.keyboard_super_b") }
-            CardRow {   // what moving between the pills with the keyboard shows (config.json "keyboardPeek")
-                id: keyboardRow
-                leftPadding: Theme.space(1.5)
-                spacing: Theme.space(1.5)
-                Chip {
-                    text: Language.t("settings.focus_ring")
-                    selected: !Config.keyboardPeek
-                    accent: Theme.accent
-                    onClicked: if (!selected) Config.setValue("keyboardPeek", false)
-                }
-                Chip {
-                    text: Language.t("settings.peek_at_the_card")
-                    selected: Config.keyboardPeek
-                    accent: Theme.accent
-                    onClicked: if (!selected) Config.setValue("keyboardPeek", true)
-                }
-                Chip {   // config.json "keyboardVim": h / j / k / l as the arrows
-                    text: Language.t("settings.vim_keys_hjkl")
-                    selected: Config.keyboardVim
-                    accent: Theme.accent
-                    onClicked: Config.setValue("keyboardVim", !selected)
-                }
-            }
-            CardFlow {   // where it starts (config.json "keyboardStart"; a pill's name there shows none chosen)
-                x: Theme.px(6); width: parent.width - Theme.px(12)
-                topPadding: Theme.space(1.5)
-                spacing: Theme.space(1.5)
-                Text {
+                Text {     // what that width holds
                     height: Theme.control; verticalAlignment: Text.AlignVCenter
-                    text: Language.t("settings.starts_at")
-                    color: Theme.textDim
-                    font.family: Theme.font; font.pixelSize: Theme.fs("small")
-                }
-                Repeater {
-                    model: [["last", "settings.start.last"], ["left", "settings.start.left"], ["center", "settings.start.center"], ["right", "settings.start.right"]]
-                    delegate: Chip {
-                        required property var modelData
-                        text: Language.t(modelData[1])
-                        selected: Config.keyboardStart === modelData[0]
-                        accent: Theme.accent
-                        // the default's value removes the entry (the config reflects what's changed)
-                        onClicked: if (!selected) Config.setValue("keyboardStart", modelData[0] === "last" ? null : modelData[0])
-                    }
+                    text: widthRow.now === "wide" ? Language.t("settings.a_glyph_and_two_characters_or") : Language.t("settings.a_glyph_or_two_characters_a")
+                    color: Theme.textDim; font.family: Theme.font; font.pixelSize: Theme.fs("small")
                 }
             }
-            Item { width: Theme.px(1); height: Theme.px(14) }
-            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: Language.t("settings.language") }
-            CardFlow {
-                id: languageFlow
-                x: Theme.px(6); width: parent.width - Theme.px(12)
-                spacing: Theme.space(1.5)
-                Repeater {
+            FormRow {   // config.json "hoverPeek": resting on a pill opens its card, or only a click does
+                label: Language.t("settings.cards_open")
+                DropDown {
+                    host: root; label: Language.t("settings.cards_open"); navId: "bar-hover"
+                    options: [[true, Language.cap(Language.t("settings.on_hover"))], [false, Language.cap(Language.t("settings.on_click_only"))]]
+                    value: Config.hoverPeek
+                    onChosen: v => Config.setValue("hoverPeek", v)
+                }
+            }
+            FormRow {   // what moving between the pills with the keyboard shows (config.json "keyboardPeek")
+                label: Language.t("settings.keyboard_super_b")
+                DropDown {
+                    host: root; label: Language.t("settings.keyboard_super_b"); navId: "bar-keyboard"
+                    options: [[false, Language.cap(Language.t("settings.focus_ring"))], [true, Language.cap(Language.t("settings.peek_at_the_card"))]]
+                    value: Config.keyboardPeek
+                    onChosen: v => Config.setValue("keyboardPeek", v)
+                }
+            }
+            FormRow {   // where it starts (config.json "keyboardStart"; the default's value takes the entry out)
+                label: Language.t("settings.starts_at")
+                DropDown {
+                    host: root; label: Language.t("settings.starts_at"); navId: "bar-start"
+                    options: [["last", Language.cap(Language.t("settings.start.last"))], ["left", Language.cap(Language.t("settings.start.left"))], ["center", Language.cap(Language.t("settings.start.center"))], ["right", Language.cap(Language.t("settings.start.right"))]]
+                    value: Config.keyboardStart
+                    onChosen: v => Config.setValue("keyboardStart", v === "last" ? null : v)
+                }
+            }
+            FormRow {   // config.json "keyboardVim": h / j / k / l as the arrows
+                label: Language.t("settings.vim_keys_hjkl")
+                OnOff { name: Language.t("settings.vim_keys_hjkl"); on: Config.keyboardVim; onTurned: v => Config.setValue("keyboardVim", v) }
+            }
+            FormRow {   // the bar's language: each by its own name ("Svenska"), from its file
+                id: languageRow
+                property var names: ({})
+                Instantiator {
                     model: Catalog.languages
-                    delegate: Chip {
-                        id: lchip
+                    delegate: BarFile {
                         required property string modelData
-                        readonly property string fileBaseName: modelData
-                        property var spec: ({})     // its file, for its own name ("Svenska")
-                        BarFile {
-                            path: Quickshell.shellPath(`languages/${lchip.fileBaseName}.json`)
-                            blockLoading: false
-                            onLoaded: lchip.spec = Config.parse(text(), lchip.spec, `languages/${lchip.fileBaseName}.json`, this)
+                        path: Quickshell.shellPath(`languages/${modelData}.json`)
+                        blockLoading: false
+                        onLoaded: {
+                            const spec = Config.parse(text(), {}, `languages/${modelData}.json`, this);
+                            languageRow.names = Object.assign({}, languageRow.names, { [modelData]: spec.name ?? modelData });
                         }
-                        text: spec.name ?? fileBaseName
-                        selected: Language.lang === fileBaseName
-                        accent: Theme.accent
-                        onClicked: if (!selected) Config.setValue("language", fileBaseName)
                     }
                 }
+                label: Language.t("settings.language")
+                DropDown {
+                    host: root; label: Language.t("settings.language"); navId: "bar-language"
+                    options: Catalog.languages.map(c => [c, languageRow.names[c] ?? c])
+                    value: Language.lang
+                    onChosen: v => Config.setValue("language", v)
+                }
             }
-            Item { width: Theme.px(1); height: Theme.px(14) }
-            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: Language.t("settings.your_config") }
-            CardRow {   // the config file: open it, or start over from the defaults (it's backed up first)
+            FormRow {   // the config file: open it, or start over from the defaults (it's backed up first)
                 id: configRow
-                leftPadding: Theme.space(1.5)
-                spacing: Theme.space(1.5)
+                label: Language.t("settings.your_config")
                 Chip {
                     toggles: false      // an action: a screen reader doesn't say on/off
                     text: Language.t("settings.open")
+                    accessibleName: Language.t("settings.your_config") + ": " + text
                     onClicked: { root.dismiss(); Config.openConfig() }
                 }
                 Chip {
                     toggles: false      // an action: a screen reader doesn't say on/off
                     text: root.sureReset ? Language.t("settings.sure_click_again") : Language.t("settings.reset_to_defaults")
+                    accessibleName: Language.t("settings.your_config") + ": " + text
                     accent: Theme.warning
                     selected: root.sureReset
                     onClicked: {
