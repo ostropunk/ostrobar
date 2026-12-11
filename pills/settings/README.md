@@ -35,7 +35,7 @@ Space or Enter chooses), PgUp/PgDn scroll, Esc or a click outside closes it.
   while it's light, while it's dark (its start and end before or after sunrise / sunset by hh:mm), or
   clock times; repeats: every day / week / month / year, a week's days, the interval, from / until (a
   year: from one day to another); the weather; the temperature below and above (+/− and °C). Then:
-  the theme (light, dark or a theme), the night light in kelvin, a wallpaper, do not disturb, each
+  the theme (the same one, or one of the themes) and its variant, the night light in kelvin, a wallpaper, do not disturb, each
   its own row with an on / off, ↑/↓ to move, ✕ to take out, **+ Add an automation**;
   the **Follow the automations** switch, and the night light's exceptions with an automation that uses it.
 - **Wallpaper**: your own pictures per theme (every theme, light/dark, a scheme, a theme), each

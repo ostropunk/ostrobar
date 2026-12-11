@@ -6,8 +6,8 @@ What changed from one version to the next. The newest is first.
 
 - **⚙ → Automations shows only what applies, one setting a row**: When is all day, while it's
   light, while it's dark (before or after sunrise / sunset by hh:mm) or clock times; Repeats, the
-  interval and the dates each their own row; the theme, night light, wallpaper and do not disturb
-  each a row with its own on / off.
+  interval and the dates each their own row; the theme (the same one or one of the themes) and its
+  variant, the night light, wallpaper and do not disturb each a row, with its own on / off.
 - **"season" is gone**: every winter is `"repeat": { "every": "year", "between": ["12-01", "02-28"] }`
   now. An automation still asking for a season never holds, and the log says what to write instead.
 - **Automations by the temperature**: `"temperature": { "below": 0 }` (°C; `"above"`, or both for

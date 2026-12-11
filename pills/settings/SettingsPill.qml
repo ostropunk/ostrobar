@@ -324,7 +324,7 @@ CardPill {
     FontMetrics { id: autoLabels; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
     readonly property real autoLabelWidth: Math.max(Theme.px(70), ...[Language.t("settings.when"), Language.t("settings.starts"), Language.t("settings.ends"),
         Language.t("settings.repeats"), Language.cap(Language.t("settings.interval")), Language.cap(Language.t("settings.first_day")),
-        Language.cap(Language.t("settings.last_day")), Language.t("settings.weather"), Language.t("settings.temperature"), Language.t("settings.theme"),
+        Language.cap(Language.t("settings.last_day")), Language.t("settings.weather"), Language.t("settings.temperature"), Language.t("settings.theme"), Language.t("settings.variant"),
         Language.cap(Language.t("settings.night_light")), Language.t("settings.wallpaper")].map(w => autoLabels.advanceWidth(w))) + Theme.space(4)
     function navBackTo(item, id) { navBack = item; navBackId = id; navBackGone.restart() }
     // one setting of a pill: on/off chips, or a field (a text, a number, a list as "a, b");
@@ -2248,29 +2248,52 @@ CardPill {
                         }
                         // ── then: a row for each thing it sets, its on / off on the left, its input while on ──
                         Text { height: Theme.px(24); verticalAlignment: Text.AlignVCenter; text: Language.t("settings.then"); color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
-                        CardFlow {     // the theme: the scheme's light / dark, or a whole theme
+                        // the theme: which (the same as now: only its light / dark changes, "variant"; or one of
+                        // the themes, "theme": "nord/dark"), then its variant: a row each
+                        Column {
+                            id: themeRows
+                            readonly property bool on: !!(card.r.variant || card.r.theme)
+                            readonly property string scheme: card.r.theme ? String(card.r.theme).split("/")[0] : ""
+                            readonly property string variant: card.r.theme ? String(card.r.theme).split("/").slice(1).join("/") : (card.r.variant ?? "")
+                            // the variant of `scheme` nearest a light / dark one (its first if none matches)
+                            function variantFor(scheme, light) {
+                                const vs = Catalog.variantsOf(scheme);
+                                return (vs.find(v => (v.spec.light === true) === light) ?? vs[0])?.variant ?? "dark";
+                            }
+                            readonly property bool light: card.r.theme ? (Catalog.specs[card.r.theme]?.light === true) : card.r.variant === "light"
                             width: parent.width; spacing: Theme.space(1)
-                            Item {
-                                width: root.autoLabelWidth; height: Theme.control
-                                Chip {
-                                    text: Language.t("settings.theme"); implicitHeight: Theme.control; pixelSize: Theme.fs("small"); padding: Theme.space(1.5)
-                                    selected: !!(card.r.variant || card.r.theme); accent: Theme.accent
-                                    onClicked: rp.setLook(card.index, selected ? null : "dark", null)
+                            CardFlow {
+                                width: parent.width; spacing: Theme.space(1)
+                                Item {
+                                    width: root.autoLabelWidth; height: Theme.control
+                                    Chip {
+                                        text: Language.t("settings.theme"); implicitHeight: Theme.control; pixelSize: Theme.fs("small"); padding: Theme.space(1.5)
+                                        selected: themeRows.on; accent: Theme.accent
+                                        onClicked: rp.setLook(card.index, selected ? null : "dark", null)
+                                    }
+                                }
+                                DropDown {
+                                    visible: themeRows.on
+                                    host: root
+                                    label: Language.t("settings.theme"); navId: card.index + "-scheme"
+                                    options: [["", Language.t("settings.same_theme")]].concat(Catalog.schemes.map(sc => [sc, Catalog.variantsOf(sc)[0]?.spec.name ?? sc]))
+                                    value: themeRows.scheme
+                                    onChosen: v => v === "" ? rp.setLook(card.index, themeRows.light ? "light" : "dark", null)
+                                                            : rp.setLook(card.index, null, v + "/" + themeRows.variantFor(v, themeRows.light))
                                 }
                             }
-                            DropDown {
-                                visible: !!(card.r.variant || card.r.theme)
-                                host: root
-                                label: Language.t("settings.theme"); navId: card.index + "-look"
-                                options: [["light", Language.cap(Language.t("settings.mode.light"))], ["dark", Language.cap(Language.t("settings.mode.dark"))], ["theme", Language.t("settings.a_theme")]]
-                                value: card.r.theme ? "theme" : card.r.variant ?? ""
-                                onChosen: v => rp.setLook(card.index, v === "theme" ? null : v, v === "theme" ? (card.r.theme || Theme.name) : null)
-                            }
-                            Field {     // which theme ("nord/dark")
-                                visible: !!card.r.theme
-                                value: card.r.theme ?? ""; placeholder: "nord/dark"; width: Theme.px(150)
-                                accessibleName: Language.t("settings.a_theme")
-                                onPicked: t => rp.change(card.index, "theme", t)
+                            CardFlow {
+                                visible: themeRows.on
+                                width: parent.width; spacing: Theme.space(1)
+                                Text { height: Theme.px(24); width: root.autoLabelWidth; verticalAlignment: Text.AlignVCenter; text: Language.t("settings.variant"); color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
+                                DropDown {
+                                    host: root
+                                    label: Language.t("settings.variant"); navId: card.index + "-variant"
+                                    options: themeRows.scheme === "" ? [["light", Language.cap(Language.t("settings.mode.light"))], ["dark", Language.cap(Language.t("settings.mode.dark"))]]
+                                                                    : Catalog.variantsOf(themeRows.scheme).map(v => [v.variant, v.spec.variant ?? v.variant])
+                                    value: themeRows.variant
+                                    onChosen: v => themeRows.scheme === "" ? rp.setLook(card.index, v, null) : rp.setLook(card.index, null, themeRows.scheme + "/" + v)
+                                }
                             }
                         }
                         CardFlow {     // the night light, in kelvin
