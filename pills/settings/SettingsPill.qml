@@ -63,7 +63,7 @@ CardPill {
     // mid-drag) and take the keyboard with it. Only then: once pinned, the card's click-outside
     // grab is up, and claiming would pause it, which hands the keyboard back to the last window.
     function pinForInput() { if (!pinned) { pin(); claimKeyboard() } }
-    onOpenChanged: if (!open) { commit(); fontPicking = "" } else { Catalog.refresh(); if (!fontList.running) fontList.running = true }
+    onOpenChanged: if (!open) { commit(); fontPicking = ""; if (openDrop) openDrop.close() } else { Catalog.refresh(); if (!fontList.running) fontList.running = true }
 
     // ── fonts (config.json "fonts"): the installed families, read when the card opens ──
     property var families: []           // every family (fc-list : family)
@@ -155,6 +155,7 @@ CardPill {
     // Esc in a section (on a chip or a field): back to the list of sections; Esc there closes.
     // With the bar's keyboard navigation: back to the list, on the section you were in
     function navBack() {
+        if (openDrop?.open) { const b = openDrop.button; openDrop.close(); return b }
         if (!allSettings || !window?.navItem || !inSection(window.navItem)) return false;
         return full?.sectionListItem ?? false;
     }
@@ -319,10 +320,16 @@ CardPill {
     // a small text field: Enter or leaving it hands over what's typed (`done`), Esc puts it back
     component Field: SettingsField { onEscaped: root.focusCard() }
     // the drop-down that was picked from (DropDown.qml): the keyboard goes back to it
-    property Item navBack: null
+    // (not `navBack`: that's the Esc function above, which a property of the same name hid: Esc went to the bar)
+    property Item navBackItem: null
     property string navBackId: ""
-    readonly property var navFocusHint: navBack && navBack.visible ? navBack : null
-    Timer { id: navBackGone; interval: 600; onTriggered: { root.navBack = null; root.navBackId = "" } }     // (only for the pick itself)
+    // a drop-down's list open (DropDown.qml): over the page in dropLayer (the open view's top layer);
+    // the keyboard stays in it (navModal, Bar.qml) and lands on its current choice; Esc closes it
+    property Item openDrop: null
+    readonly property Item dropLayer: view?.dropLayerItem ?? null
+    readonly property Item navModal: openDrop?.open ? openDrop.listItem : null
+    readonly property var navFocusHint: openDrop?.open ? openDrop.focusItem : navBackItem && navBackItem.visible ? navBackItem : null
+    Timer { id: navBackGone; interval: 600; onTriggered: { root.navBackItem = null; root.navBackId = "" } }     // (only for the pick itself)
     // the automations card's left column: as wide as its longest label in the bar's language
     FontMetrics { id: autoLabels; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
     readonly property real autoLabelWidth: Math.max(Theme.px(70), ...[Language.t("settings.when"), Language.t("settings.starts"), Language.t("settings.ends"),
@@ -338,7 +345,7 @@ CardPill {
         for (const c of it.children) w = Math.max(w, widestLabel(c));
         return w;
     }
-    function navBackTo(item, id) { navBack = item; navBackId = id; navBackGone.restart() }
+    function navBackTo(item, id) { navBackItem = item; navBackId = id; navBackGone.restart() }
     // one setting of a pill: on/off chips, or a field (a text, a number, a list as "a, b");
     // an object (a stop …) is shown, set elsewhere (its card, its setup)
     component PillSetting: Column {
@@ -604,6 +611,8 @@ CardPill {
                 }
             }
         }
+        readonly property Item dropLayerItem: peekDropLayer
+        Item { id: peekDropLayer; anchors.fill: parent; z: 100 }   // a drop-down's list, over the card (DropDown.qml)
     } }
 
     // ───────── the pages of All settings (the first is the card's too) ─────────
@@ -2664,5 +2673,7 @@ CardPill {
                 }
             }
         }
+        readonly property Item dropLayerItem: fullDropLayer
+        Item { id: fullDropLayer; anchors.fill: parent; z: 100 }   // a drop-down's list, over the panel (DropDown.qml)
     } }
 }

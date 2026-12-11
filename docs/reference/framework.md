@@ -442,7 +442,8 @@ long as it follows a few conventions:
   the bar), true, or an item to go into (the calendar's event view → its agenda row).
   `navFocusHint` (an item or a group) is where the keyboard lands entering the card (the full
   calendar: on the day) and when what it was on went away by the card's own doing (a key of its own
-  closed a view). `navRingHidden: true` hides the ring while the
+  closed a view). `navModal` (an item, while visible) holds the keyboard: the navigation walks only it, Tab going round in it and the arrows
+  stopping at its edge (⚙'s open drop-down list; Esc then closes it through `navBack()`). `navRingHidden: true` hides the ring while the
   card covers itself (a key list). Keys the navigation doesn't use reach the card's `keyPressed`.
 - **A card with no stops** (weather, system): ↓ reads it out, the pill's `accessibleSummary` or else
   the text it shows.

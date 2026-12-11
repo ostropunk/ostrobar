@@ -887,7 +887,9 @@ PanelWindow {
             if (((isClickable(it) && it.enabled) || it.navStop === true) && onShow(it, view)) out.push(it);
             for (const c of it.children) walk(c);
         };
-        walk(view);
+        // a part of the card that holds the keyboard while it's there (a drop-down's open list): only it
+        const modal = navPill.navModal ?? null;
+        walk(modal && modal.visible ? modal : view);
         // where it is; in a scrolling list where it is in the list (rows scrolled away above stay in order)
         const at = it => {
             const f = flickableOf(it);
@@ -946,6 +948,7 @@ PanelWindow {
         if (navOpened && navOpened.pinned) navOpened.close();   // → back to moving (Connections below)
         navKeys.forceActiveFocus();
     }
+    function navModalOn() { return navLevel !== "bar" && !!navPill?.navModal?.visible }
     function navStep(d) {   // the previous / next one in reading order (Tab, ←/→ at a row's end)
         const all = navElements();
         if (!all.length) return navBackToBar();
@@ -955,6 +958,8 @@ PanelWindow {
         const list = all.filter(it => !grouped(it) || all.find(x => x.navGroup === it.navGroup) === it).map(it => navRep(it, all));
         const i = list.indexOf(navRep(navItem, all));
         if (i < 0) { navItem = list[0]; return }
+        // a part holding the keyboard (navModal: a drop-down's open list): round and round in it
+        if (navModalOn()) { navItem = list[(i + d + list.length) % list.length]; return }
         if (i + d < 0) return navBackToBar();
         navItem = list[Math.min(list.length - 1, i + d)];
     }
@@ -984,7 +989,7 @@ PanelWindow {
             const sign = dir === "down" ? 1 : -1;
             let ahead = others.filter(o => (o.p.y - here.y) * sign > row);
             if (!ahead.length) ahead = outside.filter(o => (o.p.y - here.y) * sign > row);
-            if (!ahead.length) return dir === win.dirToBar ? navBackToBar() : undefined;   // towards the bar
+            if (!ahead.length) return dir === win.dirToBar && !navModalOn() ? navBackToBar() : undefined;   // towards the bar
             // the nearest below / above, sideways counting double: in a card with columns (the
             // calendar's month beside its agenda) ↓ stays in its column rather than jumping across
             // to a row there that's a little nearer. Sideways is the gap between the two (0 where they
@@ -1009,7 +1014,7 @@ PanelWindow {
         } else {
             const sign = dir === "right" ? 1 : -1;
             const same = others.concat(outside).filter(o => Math.abs(o.p.y - here.y) <= row && (o.p.x - here.x) * sign > 0);
-            if (!same.length) return dir === win.dirToBar ? navBackToBar() : navStep(sign);    // (a side bar: towards it)
+            if (!same.length) return dir === win.dirToBar && !navModalOn() ? navBackToBar() : navStep(sign);    // (a side bar: towards it)
             same.sort((a, b) => Math.abs(a.p.x - here.x) - Math.abs(b.p.x - here.x));
             navItem = navRep(same[0].it, list);
         }

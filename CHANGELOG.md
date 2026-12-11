@@ -4,6 +4,11 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **⚙'s drop-downs are real drop-down lists**: the choices open in a list under the button, over
+  the page, instead of folding out beside it; a click outside, Esc or scrolling closes it, and the
+  keyboard stays in the list while it's open (new `navModal` on a card). Esc in a ⚙ section goes
+  back to the section list again (a property named `navBack` hid the function; names_test catches
+  that now).
 - **Departures: the 🔔 choice no longer closes by itself**: the board's rows were made anew every
   second (the countdown's clock), which closed an open notis/alarm choice and threw the keyboard
   to the card's top. The trip list had the same. A board fetched meanwhile keeps the choice open too.

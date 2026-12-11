@@ -10,7 +10,9 @@
     the file's one hides Qt's, and Qt's machinery (states, children) works on the wrong thing
     (PythonPill's `state`, NetworkPill's `state`);
   - an `id` with the name of a function of the root: `name(…)` there is the item, and fails
-    ("Property 'clock' of object is not a function": the calendar's SystemClock `clock`).
+    ("Property 'clock' of object is not a function": the calendar's SystemClock `clock`);
+  - a root property and a root function of the same name: one hides the other (SettingsPill's
+    `property Item navBack` hid its `navBack()`: the bar's Esc saw no function and left the card).
 
 Fails on either; give the new one another name.
     python3 tests/names_test.py
@@ -83,6 +85,8 @@ def main():
         aliased = set(re.findall(r"property\s+alias\s+(\w+)\s*:\s*\1\s*$", src, re.M))
         for name in sorted((set(ID.findall(src)) & mine) - aliased):
             problems.append(f"{rel}: an id `{name}` and a property `{name}`: in this file the name means the item")
+        for name in sorted(mine & set(ROOT_FUNC.findall(src))):
+            problems.append(f"{rel}: a property `{name}` and a function `{name}()`: one hides the other")
         for name in sorted(set(ID.findall(src)) & set(ROOT_FUNC.findall(src))):
             problems.append(f"{rel}: an id `{name}` and a function `{name}()`: in this file `{name}(…)` calls the item, not the function")
     for p in problems:
