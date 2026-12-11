@@ -31,10 +31,12 @@ Space or Enter chooses), PgUp/PgDn scroll, Esc or a click outside closes it.
   a terminal (as `./install.sh --apps` does). The login screen (SDDM) is on with ostrobar's SDDM
   theme installed; on installs it (sudo, in a terminal), off takes it out and the theme before
   comes back.
-- **Automations**: a card per automation (when: all day or part of the day, its start and end from
-  drop-downs: a time, or sunrise / sunset before or after by hh:mm; repeats: every day / week / month /
-  year, an interval, a week's days, from / until; seasons, weather; then: light/dark or a theme, do not
-  disturb, the night light in kelvin, a wallpaper), ↑/↓ to move, ✕ to take out, **+ Add an automation**;
+- **Automations**: a card per automation, one setting a row, showing only what applies. When: all day,
+  while it's light, while it's dark (its start and end before or after sunrise / sunset by hh:mm), or
+  clock times; repeats: every day / week / month / year, a week's days, the interval, from / until (a
+  year: from one day to another); the weather; the temperature below and above (+/− and °C). Then:
+  the theme (light, dark or a theme), the night light in kelvin, a wallpaper, do not disturb, each
+  its own row with an on / off, ↑/↓ to move, ✕ to take out, **+ Add an automation**;
   the **Follow the automations** switch, and the night light's exceptions with an automation that uses it.
 - **Wallpaper**: your own pictures per theme (every theme, light/dark, a scheme, a theme), each
   with a thumbnail, while the wallpaper follows the theme.

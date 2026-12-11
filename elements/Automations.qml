@@ -15,12 +15,12 @@ import Quickshell.Hyprland
 //   { "from": "22:00", "to": "07:00", "set": { "brightness": 30, "map-scheme": "dark" } }
 //        sent through Share to whoever takes it (the brightness pill, the map; Share.settable lists
 //        the types), taken back when its time ends
-// Besides its time, an automation can ask for a "season" (spring, summer, autumn, winter: by the month
-// at the bar's place, flipped south of the equator) and the "weather" (clear, partly, cloudy, fog, rain,
+// Besides its time and its days ("repeat"), an automation can ask for the "weather" (clear, partly, cloudy, fog, rain,
 // sleet, snow, thunder: Share's "weather" question, which the weather pill answers, on the bar or kept
 // for its services (config.json "services"); without it a weather automation never holds),
 // each a word or a list, a "forecast" (the same words: now, or the forecast says it within the next
-// "within" hours, 1–12, default 3: { "forecast": "rain", "within": 2 }), and an "event": true while an
+// "within" hours, 1–12, default 3: { "forecast": "rain", "within": 2 }), a "temperature" in °C
+// ({ "below": 0 }, { "above": 25 }, or both: between; the same answer's "temp", tempHolds), and an "event": true while an
 // event is on in the calendar, or words found in the event's title or its calendar's name ("meeting",
 // ["standup", "Work"]; Share's "events" question). An automation without "from" / "to" holds all day
 // while its conditions do (with "event": while the event is on).
@@ -28,6 +28,8 @@ import Quickshell.Hyprland
 //   { "every": "week", "days": ["mon", "fri"] }       Mondays and Fridays
 //   { "every": "day", "interval": 2, "start": "2026-12-01" }    every other day from then
 //   { "every": "month" } / "year": on the day of "start" ("days": [1, 15] for a month's dates)
+//   { "every": "year", "between": ["12-01", "02-28"] }   every winter: from one day of the year to
+//        another, both counted, over the new year when the second comes first (no "season": this)
 //   "start" / "until": "YYYY-MM-DD", the first and the last day (until: inclusive)
 // A time over midnight belongs to the day it starts.
 // "from" / "to": "HH:MM", "sunrise" or "sunset" (at the bar's place, Location.qml, worked out here, no
@@ -163,8 +165,18 @@ Singleton {
             const dates = days ? days.map(Number) : [from.getDate()];
             return dates.includes(d.getDate()) && everyNth((d.getFullYear() - from.getFullYear()) * 12 + d.getMonth() - from.getMonth());
         }
-        default:        // year
+        default: {      // year: the day of "start", or "between" two days of the year
+            if (rep.between !== undefined) {
+                const md = x => { const m = /^\s*(\d{1,2})-(\d{1,2})\s*$/.exec(String(x ?? "")); return m && +m[1] >= 1 && +m[1] <= 12 && +m[2] >= 1 && +m[2] <= 31 ? +m[1] * 100 + +m[2] : null };
+                const b = Array.isArray(rep.between) && rep.between.length === 2 ? rep.between.map(md) : [null];
+                if (b.includes(null)) { warnOnce(`"between" is two days of the year: ["12-01", "02-28"] (MM-DD)`); return false }
+                const now = (d.getMonth() + 1) * 100 + d.getDate();
+                const over = b[0] > b[1];       // (over the new year: the range started the year before)
+                if (over ? now < b[0] && now > b[1] : now < b[0] || now > b[1]) return false;
+                return everyNth((over && now <= b[1] ? d.getFullYear() - 1 : d.getFullYear()) - from.getFullYear());
+            }
             return d.getMonth() === from.getMonth() && d.getDate() === from.getDate() && everyNth(d.getFullYear() - from.getFullYear());
+        }
         }
     }
     // the first automation that sets something `sets` says yes to and whose time it is at `now` (ms):
@@ -205,30 +217,33 @@ Singleton {
     function stampOf(c) { return c ? `${c.index}@${Math.round(c.start / 60000)}${c.cond ? ":" + c.cond : ""}` : "-" }
 
     // ── conditions besides the time ──
-    // meteorological seasons: spring March–May … winter December–February (south: the other way round)
-    function season(day) {
-        const names = ["winter", "spring", "summer", "autumn"];
-        const s = Math.floor(((day.getMonth() + 1) % 12) / 3);
-        return names[lat < 0 ? (s + 2) % 4 : s];
-    }
-    readonly property var seasons: ["spring", "summer", "autumn", "winter"]
     readonly property var weathers: ["clear", "partly", "cloudy", "fog", "rain", "sleet", "snow", "thunder"]
     // the weather now: Share's "weather" question (the weather pill answers it, on the bar or kept for its
     // services: config.json "services"), asked only while an automation asks for the weather; asked again once
     // Share's answer is 15 min old. What's known stays while a new answer is coming.
     property string weatherNow: ""
     property var weatherHours: []       // the forecast: [{ at: ms, condition }]
+    property real tempNow: NaN          // °C now (the same answer's "temp"), NaN: not known
     property string weatherQ: ""
     function weatherRead() {
-        if (!automations.some(r => r.weather !== undefined || r.forecast !== undefined)) { weatherQ = ""; weatherNow = ""; weatherHours = []; return }
+        if (!automations.some(r => r.weather !== undefined || r.forecast !== undefined || r.temperature !== undefined)) { weatherQ = ""; weatherNow = ""; weatherHours = []; tempNow = NaN; return }
         weatherQ = Share.ask("weather", {});
         weatherHeard();
     }
     function weatherHeard() {
         if (!weatherQ) return;
         const a = Share.answers(weatherQ).find(x => x.answer?.condition);
-        if (a) { weatherNow = a.answer.condition; weatherHours = Array.isArray(a.answer.hours) ? a.answer.hours : [] }
-        else if (!Share.waiting(weatherQ)) { weatherNow = ""; weatherHours = [] }     // nobody answers: no weather
+        if (a) { weatherNow = a.answer.condition; weatherHours = Array.isArray(a.answer.hours) ? a.answer.hours : []; tempNow = typeof a.answer.temp === "number" ? a.answer.temp : NaN }
+        else if (!Share.waiting(weatherQ)) { weatherNow = ""; weatherHours = []; tempNow = NaN }     // nobody answers: no weather
+    }
+    // an automation's "temperature" ({ below, above } in °C, either or both) at `temp` °C: holds?
+    // (not known: no)
+    function tempHolds(t, temp) {
+        if (!t || typeof t !== "object" || Array.isArray(t) || typeof t.below !== "number" && typeof t.above !== "number") {
+            warnOnce(`"temperature" is { "below": 0 } or { "above": 25 } (°C), or both`); return false;
+        }
+        if (!isFinite(temp)) return false;
+        return (typeof t.below !== "number" || temp < t.below) && (typeof t.above !== "number" || temp > t.above);
     }
     // an automation's "forecast" (words, as "weather"): now or within its "within" hours (1–12, default 3): the
     // first of them the weather says in that time, or "" (none, or no forecast)
@@ -271,8 +286,8 @@ Singleton {
         }
         return best;
     }
-    // an automation's "season" / "weather": "" when it asks for neither, what holds ("winter|snow") when they
-    // hold, null when they don't
+    // an automation's conditions besides its time and days: "" when it asks for none, what holds
+    // ("snow|temperature") when they hold, null when they don't
     function conditions(r, day) {
         const list = (v, known, what) => {
             const l = (Array.isArray(v) ? v : [v]).map(x => String(x).toLowerCase());
@@ -280,14 +295,17 @@ Singleton {
             return l;
         };
         const parts = [];
-        if (r.season !== undefined) {
-            const s = season(day);
-            if (!list(r.season, seasons, "season").includes(s)) return null;
-            parts.push(s);
+        if (r.season !== undefined) {          // (gone: a year's days instead)
+            warnOnce(`"season" is gone: "repeat": { "every": "year", "between": ["12-01", "02-28"] } (an automation with it never holds)`);
+            return null;
         }
         if (r.weather !== undefined) {
             if (!list(r.weather, weathers, "weather").includes(weatherNow)) return null;
             parts.push(weatherNow);
+        }
+        if (r.temperature !== undefined) {
+            if (!tempHolds(r.temperature, tempNow)) return null;
+            parts.push("temperature");          // (not the degrees: a degree more isn't a new start)
         }
         if (r.forecast !== undefined) {
             const f = forecastFor(r, day.getTime(), list(r.forecast, weathers, "weather"));
@@ -550,7 +568,7 @@ Singleton {
     property bool stateRead: false
 
     // `ipc call automations now`: what the automations say now ("dark until 15:02 (automation 2) · …") or
-    // "no automation now", then the season and weather they see ("(winter, snow)"); "off"
+    // "no automation now", then the weather they see ("(snow, -2 °C)"), if any; "off"
     // ("automationsOn": false) or "no automations".
     IpcHandler {
         target: "automations"
@@ -564,8 +582,8 @@ Singleton {
                            say(root.nightAutomation, r => `night light ${root.kelvin(r.nightLight) || "off"}` + (root.nightPause ? ` paused (${root.nightPause})` : "")),
                            ...Object.keys(root.setAutomations).map(t => say(root.setAutomations[t], r => `${t} ${r.set[t]}`)),
                            say(root.wallAutomation, r => `wallpaper ${r.wallpaper}`)].filter(s => s);
-            const context = `(${root.season(new Date())}${root.weatherNow ? ", " + root.weatherNow : ""})`;
-            return `${parts.length ? parts.join(" · ") : "no automation now"} ${context}`;
+            const context = [root.weatherNow, isFinite(root.tempNow) ? root.tempNow + " °C" : ""].filter(s => s).join(", ");
+            return `${parts.length ? parts.join(" · ") : "no automation now"}${context ? ` (${context})` : ""}`;
         }
         // the night light to normal colours until it's called again or its automation's time ends
         // (a keybind for colour work the window list doesn't know); "paused" / "back" / "no night light now"

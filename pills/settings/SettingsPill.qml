@@ -320,6 +320,12 @@ CardPill {
     property string navBackId: ""
     readonly property var navFocusHint: navBack && navBack.visible ? navBack : null
     Timer { id: navBackGone; interval: 600; onTriggered: { root.navBack = null; root.navBackId = "" } }     // (only for the pick itself)
+    // the automations card's left column: as wide as its longest label in the bar's language
+    FontMetrics { id: autoLabels; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
+    readonly property real autoLabelWidth: Math.max(Theme.px(70), ...[Language.t("settings.when"), Language.t("settings.starts"), Language.t("settings.ends"),
+        Language.t("settings.repeats"), Language.cap(Language.t("settings.interval")), Language.cap(Language.t("settings.first_day")),
+        Language.cap(Language.t("settings.last_day")), Language.t("settings.weather"), Language.t("settings.temperature"), Language.t("settings.theme"),
+        Language.cap(Language.t("settings.night_light")), Language.t("settings.wallpaper")].map(w => autoLabels.advanceWidth(w))) + Theme.space(4)
     function navBackTo(item, id) { navBack = item; navBackId = id; navBackGone.restart() }
     // one setting of a pill: on/off chips, or a field (a text, a number, a list as "a, b");
     // an object (a stop …) is shown, set elsewhere (its card, its setup)
@@ -1895,7 +1901,8 @@ CardPill {
         }
     }
 
-    // Automations: things by themselves, by the clock, the sun, the season and the weather
+    // Automations: things by themselves, by the clock, the sun, the days and the weather (a form: only
+    // what applies, one setting a row: docs/explanation/decisions.md)
     // (Automations.qml); the whole list is written into config.json's "automations" at each change,
     // one per line
     Component {
@@ -1936,12 +1943,14 @@ CardPill {
                 const l = JSON.parse(JSON.stringify(automations));
                 const was = l[i].repeat && typeof l[i].repeat === "object" ? l[i].repeat : {};
                 const r = Object.assign({}, was, patch);
-                if (patch.every !== undefined && patch.every !== (was.every ?? "day")) delete r.days;
+                if (patch.every !== undefined && patch.every !== (was.every ?? "day")) { delete r.days; delete r.between }
                 for (const k of Object.keys(r))
                     if (r[k] === null || r[k] === undefined || r[k] === "" || Array.isArray(r[k]) && !r[k].length) delete r[k];
                 if (r.interval !== undefined && !(r.interval > 1)) delete r.interval;
                 const today = new Date();
-                if (!r.start && (r.every === "month" || r.every === "year" || r.interval)) r.start = Automations.dateText(today);
+                const md = Automations.dateText(today).slice(5);
+                if (r.every === "year" && !r.between && !r.start) r.between = [md, md];
+                if (!r.start && (r.every === "month" || r.interval)) r.start = Automations.dateText(today);
                 if (r.every === "week" && !r.days && !r.start) r.days = [Automations.weekdayOf(today)];
                 if (r.every === "week" && Array.isArray(r.days))      // (Monday first, as written by hand)
                     r.days.sort((x, y) => Automations.weekdays.indexOf(x) - Automations.weekdays.indexOf(y));
@@ -1959,12 +1968,18 @@ CardPill {
                 }
                 return out;
             }
+            // "variant" and "theme" together, in one write (null: taken out)
+            function setLook(i, variant, theme) {
+                const l = JSON.parse(JSON.stringify(automations));
+                if (variant) l[i].variant = variant; else delete l[i].variant;
+                if (theme) l[i].theme = theme; else delete l[i].theme;
+                save(l);
+            }
             function add() { save(JSON.parse(JSON.stringify(automations)).concat([{ from: "sunset", to: "sunrise", variant: "dark" }])) }
             // a word or a list in an automation → a list
             function listOf(v) { return v === undefined ? [] : [].concat(v) }
             function toggled(v, x) { const l = listOf(v); return l.includes(x) ? l.filter(y => y !== x) : l.concat([x]) }
             function one(l) { return l.length === 1 ? l[0] : l }
-            readonly property var seasonWords: ({ spring: Language.t("settings.spring"), summer: Language.t("settings.summer"), autumn: Language.t("settings.autumn"), winter: Language.t("settings.winter") })
             readonly property var weatherWords: ({ clear: Language.t("settings.clear_sky"), partly: Language.t("settings.partly_cloudy"), cloudy: Language.t("settings.cloudy"), fog: Language.t("settings.fog"),
                                                   rain: Language.t("settings.rain"), sleet: Language.t("settings.sleet"), snow: Language.t("settings.snow"), thunder: Language.t("settings.thunder") })
 
@@ -2019,123 +2034,149 @@ CardPill {
                                 }
                             }
                         }
-                        // ── when: all day, or from a start to an end ──
+                        // ── when: all day, while it's light / dark (sunrise and sunset, ± hh:mm), clock times;
+                        // "mixed": a hand-written mix (sunset to 07:00), each end its own choice then ──
                         CardFlow {
+                            id: whenRow
+                            readonly property string mode: {
+                                const r = card.r;
+                                if (r.from === undefined && r.to === undefined) return "all";
+                                const f = Automations.timeParts(r.from), t = Automations.timeParts(r.to);
+                                if (f && t && f.at === "sunrise" && t.at === "sunset") return "light";
+                                if (f && t && f.at === "sunset" && t.at === "sunrise") return "dark";
+                                if (f && t && f.at === "time" && t.at === "time") return "time";
+                                return "mixed";
+                            }
                             width: parent.width; spacing: Theme.space(1)
-                            Text { height: Theme.px(24); width: Theme.px(70); verticalAlignment: Text.AlignVCenter; text: Language.t("settings.when"); color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
+                            Text { height: Theme.px(24); width: root.autoLabelWidth; verticalAlignment: Text.AlignVCenter; text: Language.t("settings.when"); color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
                             DropDown {
                                 host: root
                                 label: Language.t("settings.when"); navId: card.index + "-when"
-                                options: [[true, Language.t("settings.all_day")], [false, Language.t("settings.part_of_the_day")]]
-                                value: card.r.from === undefined && card.r.to === undefined
-                                onChosen: v => rp.setTimes(card.index, v ? null : { from: "sunset", to: "sunrise" })
+                                options: [["all", Language.t("settings.all_day")], ["light", Language.t("settings.when_light")], ["dark", Language.t("settings.when_dark")],
+                                          ["time", Language.t("settings.time")]].concat(whenRow.mode === "mixed" ? [["mixed", Language.t("settings.mixed")]] : [])
+                                value: whenRow.mode
+                                onChosen: v => rp.setTimes(card.index, v === "light" ? { from: "sunrise", to: "sunset" } : v === "dark" ? { from: "sunset", to: "sunrise" }
+                                                                      : v === "time" ? { from: "22:00", to: "07:00" } : null)
                             }
                         }
                         TimePick {
-                            visible: card.r.from !== undefined || card.r.to !== undefined
+                            visible: whenRow.mode !== "all"
+                            fixed: whenRow.mode !== "mixed"
                             host: root; onEscaped: root.focusCard()
                             label: Language.t("settings.starts"); spec: card.r.from ?? ""; fallback: "18:00"; navId: card.index + "-from"
                             onPicked: v => rp.change(card.index, "from", v)
                         }
                         TimePick {
-                            visible: card.r.from !== undefined || card.r.to !== undefined
+                            visible: whenRow.mode !== "all"
+                            fixed: whenRow.mode !== "mixed"
                             host: root; onEscaped: root.focusCard()
                             label: Language.t("settings.ends"); spec: card.r.to ?? ""; fallback: "07:00"; navId: card.index + "-to"
                             onPicked: v => rp.change(card.index, "to", v)
                         }
-                        // ── repeat: every day / week / month / year, an interval, weekdays, from / until ──
-                        CardFlow {
+                        // ── repeat: one row each: every day / week / month / year; a week's days; the interval;
+                        // from / until (a year: two days of it, every year; else the series' first and last day) ──
+                        Column {
                             id: repeatRow
                             readonly property var rep: card.r.repeat && typeof card.r.repeat === "object" ? card.r.repeat : ({})
                             readonly property string every: rep.every ?? "day"
                             readonly property var startDay: Automations.dateOf(rep.start)
+                            // "between" as a plain list (card.r comes through a model: its lists aren't
+                            // JS arrays there, Array.isArray says no), or null
+                            readonly property var between: rep.between && rep.between.length === 2 ? [String(rep.between[0]), String(rep.between[1])] : null
+                            // the series' dates: only once it repeats other than every day (or they're set)
+                            readonly property bool datesShown: every !== "day" || rep.start !== undefined || rep.until !== undefined || rep.interval > 1
                             property bool bad: false
                             function date(t, key) {
                                 if (t !== "" && !Automations.dateOf(t)) { bad = true; return }
                                 bad = false;
                                 rp.setRepeat(card.index, { [key]: t === "" ? null : Automations.dateText(Automations.dateOf(t)) });
                             }
+                            function yearDay(t, k) {        // "MM-DD" into "between" (the other end too, if it has none)
+                                const m = /^\s*(\d{1,2})-(\d{1,2})\s*$/.exec(t);
+                                if (!m || +m[1] < 1 || +m[1] > 12 || +m[2] < 1 || +m[2] > 31) { bad = true; return }
+                                bad = false;
+                                const b = between ? between.slice() : ["", ""];
+                                b[k] = String(+m[1]).padStart(2, "0") + "-" + String(+m[2]).padStart(2, "0");
+                                if (!b[1 - k]) b[1 - k] = b[k];
+                                rp.setRepeat(card.index, { between: b });
+                            }
                             width: parent.width; spacing: Theme.space(1)
-                            Text { height: Theme.px(24); width: Theme.px(70); verticalAlignment: Text.AlignVCenter; text: Language.t("settings.repeats"); color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
-                            DropDown {
-                                host: root
-                                label: Language.t("settings.repeats"); navId: card.index + "-every"
-                                options: [["day", Language.t("settings.every_day")], ["week", Language.t("settings.every_week")], ["month", Language.t("settings.every_month")], ["year", Language.t("settings.every_year")]]
-                                value: repeatRow.every
-                                onChosen: v => rp.setRepeat(card.index, { every: v })
+                            CardFlow {
+                                width: parent.width; spacing: Theme.space(1)
+                                Text { height: Theme.px(24); width: root.autoLabelWidth; verticalAlignment: Text.AlignVCenter; text: Language.t("settings.repeats"); color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
+                                DropDown {
+                                    host: root
+                                    label: Language.t("settings.repeats"); navId: card.index + "-every"
+                                    options: [["day", Language.t("settings.every_day")], ["week", Language.t("settings.every_week")], ["month", Language.t("settings.every_month")], ["year", Language.t("settings.every_year")]]
+                                    value: repeatRow.every
+                                    onChosen: v => rp.setRepeat(card.index, { every: v })
+                                }
+                                Text {     // which day of the month / year: the start's
+                                    height: Theme.px(24); verticalAlignment: Text.AlignVCenter
+                                    visible: (repeatRow.every === "month" && repeatRow.rep.days === undefined || repeatRow.every === "year" && repeatRow.rep.between === undefined) && repeatRow.startDay !== null
+                                    text: !repeatRow.startDay ? "" : repeatRow.every === "year" ? Language.locale.toString(repeatRow.startDay, "d MMMM")
+                                                                    : Language.t("settings.day_n", { n: repeatRow.startDay.getDate() })
+                                    color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                                }
                             }
-                            Text {     // which day of the month / year: the start's
-                                height: Theme.px(24); verticalAlignment: Text.AlignVCenter
-                                visible: (repeatRow.every === "month" && repeatRow.rep.days === undefined || repeatRow.every === "year") && repeatRow.startDay !== null
-                                text: !repeatRow.startDay ? "" : repeatRow.every === "year" ? Language.locale.toString(repeatRow.startDay, "d MMMM")
-                                                                : Language.t("settings.day_n", { n: repeatRow.startDay.getDate() })
-                                color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                            CardFlow {     // a week's days (several: chips)
+                                visible: repeatRow.every === "week"
+                                width: parent.width; spacing: Theme.space(1)
+                                Item { width: root.autoLabelWidth; height: Theme.px(22) }
+                                Repeater {
+                                    model: rp.weekdayChips
+                                    Chip {
+                                        required property var modelData
+                                        text: modelData[1]; accessibleName: modelData[2]
+                                        implicitHeight: Theme.control; pixelSize: Theme.fs("small"); padding: Theme.space(1.5)
+                                        selected: rp.listOf(repeatRow.rep.days).map(x => String(x).toLowerCase().slice(0, 3)).includes(modelData[0])
+                                                  || repeatRow.rep.days === undefined && repeatRow.startDay !== null && Automations.weekdayOf(repeatRow.startDay) === modelData[0]
+                                        accent: Theme.accent
+                                        onClicked: rp.setRepeat(card.index, { days: rp.toggled(repeatRow.rep.days === undefined && repeatRow.startDay ? [Automations.weekdayOf(repeatRow.startDay)] : repeatRow.rep.days, modelData[0]) })
+                                    }
+                                }
                             }
-                            Text { height: Theme.px(24); verticalAlignment: Text.AlignVCenter; text: Language.t("settings.interval"); color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
-                            Field {
-                                width: Theme.px(36)
-                                value: repeatRow.rep.interval > 1 ? String(repeatRow.rep.interval) : ""
-                                placeholder: "1"
-                                accessibleName: Language.t("settings.interval_spoken")
-                                onPicked: t => { if (/^\d{0,3}$/.test(t)) rp.setRepeat(card.index, { interval: t === "" ? null : parseInt(t) }) }
+                            CardFlow {     // the interval
+                                width: parent.width; spacing: Theme.space(1)
+                                Text { height: Theme.px(24); width: root.autoLabelWidth; verticalAlignment: Text.AlignVCenter; text: Language.cap(Language.t("settings.interval")); color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
+                                Field {
+                                    width: Theme.px(36)
+                                    value: repeatRow.rep.interval > 1 ? String(repeatRow.rep.interval) : ""
+                                    placeholder: "1"
+                                    accessibleName: Language.t("settings.interval_spoken")
+                                    onPicked: t => { if (/^\d{0,3}$/.test(t)) rp.setRepeat(card.index, { interval: t === "" ? null : parseInt(t) }) }
+                                }
                             }
-                            Text { height: Theme.px(24); verticalAlignment: Text.AlignVCenter; text: Language.t("settings.first_day"); color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
-                            Field {
-                                width: Theme.px(96)
-                                value: repeatRow.rep.start ?? ""
-                                placeholder: Language.t("settings.yyyy_mm_dd")
-                                accessibleName: Language.t("settings.choice_in", { label: Language.t("settings.repeats"), choice: Language.t("settings.first_day") })
-                                onPicked: t => repeatRow.date(t, "start")
-                            }
-                            Text { height: Theme.px(24); verticalAlignment: Text.AlignVCenter; text: Language.t("settings.last_day"); color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
-                            Field {
-                                width: Theme.px(96)
-                                value: repeatRow.rep.until ?? ""
-                                placeholder: Language.t("settings.yyyy_mm_dd")
-                                accessibleName: Language.t("settings.choice_in", { label: Language.t("settings.repeats"), choice: Language.t("settings.last_day") })
-                                onPicked: t => repeatRow.date(t, "until")
-                            }
-                            Text {
-                                height: Theme.px(24); verticalAlignment: Text.AlignVCenter
-                                visible: repeatRow.bad
-                                text: Language.t("settings.not_a_date")
-                                color: Theme.error; font.family: Theme.font; font.pixelSize: Theme.fs("small")
-                            }
-                        }
-                        CardFlow {     // a week's days (several: chips)
-                            visible: repeatRow.every === "week"
-                            width: parent.width; spacing: Theme.space(1)
-                            Item { width: Theme.px(70); height: Theme.px(22) }
-                            Repeater {
-                                model: rp.weekdayChips
-                                Chip {
-                                    required property var modelData
-                                    text: modelData[1]; accessibleName: modelData[2]
-                                    implicitHeight: Theme.control; pixelSize: Theme.fs("small"); padding: Theme.space(1.5)
-                                    selected: rp.listOf(repeatRow.rep.days).map(x => String(x).toLowerCase().slice(0, 3)).includes(modelData[0])
-                                              || repeatRow.rep.days === undefined && repeatRow.startDay !== null && Automations.weekdayOf(repeatRow.startDay) === modelData[0]
-                                    accent: Theme.accent
-                                    onClicked: rp.setRepeat(card.index, { days: rp.toggled(repeatRow.rep.days === undefined && repeatRow.startDay ? [Automations.weekdayOf(repeatRow.startDay)] : repeatRow.rep.days, modelData[0]) })
+                            Repeater {     // from / until
+                                model: [0, 1]
+                                CardFlow {
+                                    id: dateRow
+                                    required property int modelData
+                                    readonly property string word: Language.cap(Language.t(modelData === 0 ? "settings.first_day" : "settings.last_day"))
+                                    readonly property bool year: repeatRow.every === "year"
+                                    visible: year || repeatRow.datesShown
+                                    width: parent.width; spacing: Theme.space(1)
+                                    Text { height: Theme.px(24); width: root.autoLabelWidth; verticalAlignment: Text.AlignVCenter; text: dateRow.word; color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
+                                    Field {
+                                        width: dateRow.year ? Theme.px(60) : Theme.px(96)
+                                        value: dateRow.year ? (repeatRow.between ? repeatRow.between[dateRow.modelData] : "")
+                                                            : (dateRow.modelData === 0 ? repeatRow.rep.start : repeatRow.rep.until) ?? ""
+                                        placeholder: dateRow.year ? Language.t("settings.mm_dd") : Language.t("settings.yyyy_mm_dd")
+                                        accessibleName: Language.t("settings.choice_in", { label: Language.t("settings.repeats"), choice: dateRow.word })
+                                        onPicked: t => dateRow.year ? repeatRow.yearDay(t, dateRow.modelData) : repeatRow.date(t, dateRow.modelData === 0 ? "start" : "until")
+                                    }
+                                    Text {
+                                        height: Theme.px(24); verticalAlignment: Text.AlignVCenter
+                                        visible: repeatRow.bad && dateRow.modelData === 1
+                                        text: Language.t("settings.not_a_date")
+                                        color: Theme.error; font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                                    }
                                 }
                             }
                         }
-                        CardFlow {
+                        CardFlow {     // the weather (several: chips)
                             width: parent.width; spacing: Theme.space(1)
-                            Item { width: Theme.px(70); height: Theme.px(22) }
-                            Repeater {
-                                model: Automations.seasons
-                                Chip {
-                                    required property string modelData
-                                    text: rp.seasonWords[modelData] ?? modelData
-                                    implicitHeight: Theme.control; pixelSize: Theme.fs("small"); padding: Theme.space(1.5)
-                                    selected: rp.listOf(card.r.season).includes(modelData); accent: Theme.accent
-                                    onClicked: rp.change(card.index, "season", rp.one(rp.toggled(card.r.season, modelData)))
-                                }
-                            }
-                        }
-                        CardFlow {
-                            width: parent.width; spacing: Theme.space(1)
-                            Item { width: Theme.px(70); height: Theme.px(22) }
+                            Text { height: Theme.px(24); width: root.autoLabelWidth; verticalAlignment: Text.AlignVCenter; text: Language.t("settings.weather"); color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
                             Repeater {
                                 model: Automations.weathers
                                 Chip {
@@ -2147,37 +2188,135 @@ CardPill {
                                 }
                             }
                         }
-                        // ── then ──
-                        CardFlow {
-                            width: parent.width; spacing: Theme.space(1.5)
-                            Text { height: Theme.px(24); width: Theme.px(70); verticalAlignment: Text.AlignVCenter; text: Language.t("settings.then"); color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
+                        // ── temperature: a row for below, one for above: + / − (a drop-down) and its degrees (°C) ──
+                        Column {
+                            id: tempRow
+                            readonly property var t: card.r.temperature && typeof card.r.temperature === "object" ? card.r.temperature : ({})
+                            property bool bad: false
+                            // one side set to `n` °C (null: taken out)
+                            function put(key, n) {
+                                const o = Object.assign({}, t);
+                                if (n === null) delete o[key]; else o[key] = n;
+                                rp.change(card.index, "temperature", Object.keys(o).length ? o : null);
+                            }
+                            width: parent.width; spacing: Theme.space(1)
                             Repeater {
-                                model: ["light", "dark"]       // settings.mode.light / dark
-                                Chip {
+                                model: ["below", "above"]
+                                CardFlow {
+                                    id: bound
                                     required property string modelData
-                                    text: Language.t("settings.mode." + modelData); implicitHeight: Theme.control; pixelSize: Theme.fs("small")
-                                    selected: card.r.variant === modelData && !card.r.theme; accent: Theme.accent
-                                    onClicked: { if (card.r.theme) rp.change(card.index, "theme", null); rp.change(card.index, "variant", selected ? null : modelData) }
+                                    required property int index
+                                    readonly property string word: modelData === "below" ? Language.t("settings.below") : Language.t("settings.above")
+                                    readonly property var n: typeof tempRow.t[modelData] === "number" ? tempRow.t[modelData] : null
+                                    property bool minus: n !== null && n < 0       // (kept while there's no number yet)
+                                    onNChanged: if (n !== null && n !== 0) minus = n < 0
+                                    width: parent.width; spacing: Theme.space(1)
+                                    Text { height: Theme.px(24); width: root.autoLabelWidth; verticalAlignment: Text.AlignVCenter; text: bound.index === 0 ? Language.t("settings.temperature") : ""; color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
+                                    Text { height: Theme.px(24); verticalAlignment: Text.AlignVCenter; text: bound.word; color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
+                                    DropDown {
+                                        host: root
+                                        label: Language.t("settings.choice_in", { label: Language.t("settings.temperature"), choice: bound.word })
+                                        navId: card.index + "-temp-" + bound.modelData
+                                        options: [[false, "+"], [true, "−"]]
+                                        value: bound.minus
+                                        onChosen: v => { bound.minus = v; if (bound.n) tempRow.put(bound.modelData, (v ? -1 : 1) * Math.abs(bound.n)) }
+                                    }
+                                    Field {
+                                        width: Theme.px(44)
+                                        value: bound.n !== null ? String(Math.abs(bound.n)) : ""
+                                        placeholder: "°C"
+                                        accessibleName: Language.t("settings.choice_in", { label: Language.t("settings.temperature"), choice: bound.word }) + " °C"
+                                        onPicked: text => {
+                                            // (a sign typed too wins over the drop-down's: "-3", "−3", "+3")
+                                            const m = /^([-+−]?)\s*(\d+(?:[.,]\d+)?)$/.exec(text.trim());
+                                            if (text.trim() !== "" && !m) { tempRow.bad = true; return }
+                                            tempRow.bad = false;
+                                            if (!m) { tempRow.put(bound.modelData, null); return }
+                                            const minus = m[1] ? m[1] !== "+" : bound.minus;
+                                            tempRow.put(bound.modelData, (minus ? -1 : 1) * parseFloat(m[2].replace(",", ".")));
+                                        }
+                                    }
+                                    Text { height: Theme.px(24); verticalAlignment: Text.AlignVCenter; text: "°C"; color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
+                                    Text {
+                                        height: Theme.px(24); verticalAlignment: Text.AlignVCenter
+                                        visible: tempRow.bad && bound.index === 1
+                                        text: Language.t("settings.not_a_number")
+                                        color: Theme.error; font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                                    }
                                 }
                             }
-                            Field {     // a whole theme instead of the scheme's light / dark
-                                value: card.r.theme ?? ""; placeholder: Language.t("settings.or_a_theme_nord_dark"); width: Theme.px(150)
+                        }
+                        // ── then: a row for each thing it sets, its on / off on the left, its input while on ──
+                        Text { height: Theme.px(24); verticalAlignment: Text.AlignVCenter; text: Language.t("settings.then"); color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
+                        CardFlow {     // the theme: the scheme's light / dark, or a whole theme
+                            width: parent.width; spacing: Theme.space(1)
+                            Item {
+                                width: root.autoLabelWidth; height: Theme.control
+                                Chip {
+                                    text: Language.t("settings.theme"); implicitHeight: Theme.control; pixelSize: Theme.fs("small"); padding: Theme.space(1.5)
+                                    selected: !!(card.r.variant || card.r.theme); accent: Theme.accent
+                                    onClicked: rp.setLook(card.index, selected ? null : "dark", null)
+                                }
+                            }
+                            DropDown {
+                                visible: !!(card.r.variant || card.r.theme)
+                                host: root
+                                label: Language.t("settings.theme"); navId: card.index + "-look"
+                                options: [["light", Language.cap(Language.t("settings.mode.light"))], ["dark", Language.cap(Language.t("settings.mode.dark"))], ["theme", Language.t("settings.a_theme")]]
+                                value: card.r.theme ? "theme" : card.r.variant ?? ""
+                                onChosen: v => rp.setLook(card.index, v === "theme" ? null : v, v === "theme" ? (card.r.theme || Theme.name) : null)
+                            }
+                            Field {     // which theme ("nord/dark")
+                                visible: !!card.r.theme
+                                value: card.r.theme ?? ""; placeholder: "nord/dark"; width: Theme.px(150)
+                                accessibleName: Language.t("settings.a_theme")
                                 onPicked: t => rp.change(card.index, "theme", t)
                             }
+                        }
+                        CardFlow {     // the night light, in kelvin
+                            width: parent.width; spacing: Theme.space(1)
+                            Item {
+                                width: root.autoLabelWidth; height: Theme.control
+                                Chip {
+                                    text: Language.cap(Language.t("settings.night_light")); implicitHeight: Theme.control; pixelSize: Theme.fs("small"); padding: Theme.space(1.5)
+                                    selected: !!card.r.nightLight; accent: Theme.accent
+                                    onClicked: rp.change(card.index, "nightLight", selected ? null : 3500)
+                                }
+                            }
+                            Field {
+                                visible: !!card.r.nightLight
+                                value: card.r.nightLight === true ? "4000" : card.r.nightLight ? String(card.r.nightLight) : ""
+                                placeholder: "3500"; width: Theme.px(60)
+                                accessibleName: Language.cap(Language.t("settings.night_light")) + " (K)"
+                                onPicked: t => { if (/^\d+$/.test(t)) rp.change(card.index, "nightLight", parseInt(t)) }
+                            }
+                            Text { visible: !!card.r.nightLight; height: Theme.px(24); verticalAlignment: Text.AlignVCenter; text: "K"; color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
+                        }
+                        CardFlow {     // the wallpaper: a picture or a folder (on while its field is still empty)
+                            id: wallRow
+                            property bool on: !!card.r.wallpaper
+                            width: parent.width; spacing: Theme.space(1)
+                            Item {
+                                width: root.autoLabelWidth; height: Theme.control
+                                Chip {
+                                    text: Language.t("settings.wallpaper"); implicitHeight: Theme.control; pixelSize: Theme.fs("small"); padding: Theme.space(1.5)
+                                    selected: wallRow.on || !!card.r.wallpaper; accent: Theme.accent
+                                    onClicked: { if (selected) { wallRow.on = false; rp.change(card.index, "wallpaper", null) } else wallRow.on = true }
+                                }
+                            }
+                            Field {
+                                visible: wallRow.on || !!card.r.wallpaper
+                                value: card.r.wallpaper ?? ""; placeholder: Language.t("settings.wallpaper_a_picture_or_folder"); width: Theme.px(300)
+                                accessibleName: Language.t("settings.wallpaper")
+                                onPicked: t => rp.change(card.index, "wallpaper", t)
+                            }
+                        }
+                        CardFlow {     // do not disturb
+                            width: parent.width; spacing: Theme.space(1)
                             Chip {
-                                text: Language.t("settings.do_not_disturb"); implicitHeight: Theme.control; pixelSize: Theme.fs("small")
+                                text: Language.cap(Language.t("settings.do_not_disturb")); implicitHeight: Theme.control; pixelSize: Theme.fs("small"); padding: Theme.space(1.5)
                                 selected: card.r.dnd === true; accent: Theme.accent
                                 onClicked: rp.change(card.index, "dnd", selected ? null : true)
-                            }
-                            Field {
-                                value: card.r.nightLight === true ? "4000" : card.r.nightLight ? String(card.r.nightLight) : ""
-                                placeholder: Language.t("settings.night_light"); width: Theme.px(90)
-                                onPicked: t => rp.change(card.index, "nightLight", /^\d+$/.test(t) ? parseInt(t) : null)
-                            }
-                            Text { height: Theme.px(24); verticalAlignment: Text.AlignVCenter; text: "K"; color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
-                            Field {
-                                value: card.r.wallpaper ?? ""; placeholder: Language.t("settings.wallpaper_a_picture_or_folder"); width: Theme.px(230)
-                                onPicked: t => rp.change(card.index, "wallpaper", t)
                             }
                         }
                     }

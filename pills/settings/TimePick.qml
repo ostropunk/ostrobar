@@ -10,6 +10,8 @@ CardFlow {
     property string fallback: "07:00"   // the time when "Time" is picked from the sun
     property string navId: ""           // (its drop-downs': DropDown navId)
     property var host                   // SettingsPill (for its drop-downs: DropDown.host)
+    property bool fixed: false          // what it counts from is chosen elsewhere (När: light, dark,
+                                        // clock times): no choice of it here; the sun named after the offset
     signal picked(string spec)
     signal escaped()                    // Esc in a field
     // (null: not set, or not a time: nothing chosen, a hand-written "from" without its "to")
@@ -29,9 +31,10 @@ CardFlow {
     }
     function hhmm(n) { return String(Math.floor(n / 60)).padStart(2, "0") + ":" + String(n % 60).padStart(2, "0") }
     width: parent.width; spacing: Theme.space(1)
-    Text { height: Theme.px(24); width: Theme.px(70); verticalAlignment: Text.AlignVCenter; text: tp.label; color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
+    Text { height: Theme.px(24); width: tp.host ? tp.host.autoLabelWidth : Theme.px(70); verticalAlignment: Text.AlignVCenter; text: tp.label; color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
     DropDown {
         host: tp.host
+        visible: !tp.fixed
         label: tp.label; navId: tp.navId + "-at"
         options: [["time", Language.t("settings.time")], ["sunrise", Language.cap(Language.t("settings.sunrise"))], ["sunset", Language.cap(Language.t("settings.sunset"))]]
         value: tp.atNow
@@ -70,6 +73,12 @@ CardFlow {
             if (n < 0 || n > 720) { tp.bad = true; return }
             tp.send({ at: tp.atNow, time: "", offset: tp.before ? -n : n });
         }
+    }
+    Text {      // "… 00:30 sunset"
+        height: Theme.px(24); verticalAlignment: Text.AlignVCenter
+        visible: tp.fixed && (tp.atNow === "sunrise" || tp.atNow === "sunset")
+        text: tp.atNow === "sunrise" ? Language.t("settings.sunrise") : Language.t("settings.sunset")
+        color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small")
     }
     Text {
         height: Theme.px(24); verticalAlignment: Text.AlignVCenter

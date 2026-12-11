@@ -39,6 +39,11 @@ lasting decision gets a line here when it's made; the rules that follow from the
 - **Fix it for every pill, with a test** (2026-11-27): one fix in the framework instead of one per
   pill, and a check that fails if it comes back. Text too: fallback fonts and any script.
 - **Panel or card is a setting, not the pill's code** (2026-11-27): every card pill works both ways.
+- **A settings form shows only what applies** (2026-12-11): one setting per row, its name on the
+  left; one choice of several is a drop-down, several at once are chips; a choice shows the inputs
+  it needs and hides the rest (When "when it's dark" shows how long before or after sunset, not a
+  clock time); an action you can leave out is a row with its own on / off, its input shown while on.
+  Each row reads on its own: no codes to type where a choice will do.
 - **Wait for the event, not for a while** (2026-11-26): timers only for what's about time; a guessed
   delay works on one machine only.
 - **Alarms and timers are systemd timers** (2026-11-21): they fire even with the bar stopped, and

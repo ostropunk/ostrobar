@@ -25,6 +25,10 @@ setting, command and building block: [the reference](reference/).
 - **What the bar needs of the compositor goes through `elements/Compositor.qml`**: the bar says what
   it needs there, an adapter per compositor does it (`elements/compositor/`, its README says how to
   add one, e.g. for niri). New compositor-specific code goes there, not straight to `hyprctl`.
+- **Settings forms: only what applies, one setting a row.** A drop-down for one choice of several,
+  chips for several at once; a choice shows the inputs it needs and hides the rest; an action you
+  can leave out gets its own row with an on / off. ⚙ → Automations is the model
+  ([decisions](explanation/decisions.md#how-its-built)).
 - **The user's `config.json` is theirs.** It sits in `~/.config/ostrobar/` and holds only what they
   change; `config.default.json` here holds the defaults and is never written. The code never assumes
   what's in the user's file; the ⚙ card changes single values in it (`Config.setValue`) and keeps

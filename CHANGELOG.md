@@ -4,6 +4,15 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **⚙ → Automations shows only what applies, one setting a row**: When is all day, while it's
+  light, while it's dark (before or after sunrise / sunset by hh:mm) or clock times; Repeats, the
+  interval and the dates each their own row; the theme, night light, wallpaper and do not disturb
+  each a row with its own on / off.
+- **"season" is gone**: every winter is `"repeat": { "every": "year", "between": ["12-01", "02-28"] }`
+  now. An automation still asking for a season never holds, and the log says what to write instead.
+- **Automations by the temperature**: `"temperature": { "below": 0 }` (°C; `"above"`, or both for
+  a range), from the weather pill's answer. ⚙ → Automations: a Temperature row, below / above, each
+  a +/− drop-down and its degrees. Light / dark / a theme is a drop-down too now.
 - **Automations repeat like calendar events**: `"repeat": { "every": "week", "days": ["mon", "fri"] }`,
   every day, week, month or year, with an interval (2: every other), from and until a date. ⚙ →
   Automations has a Repeats row: a drop-down, the interval, the dates, and a week's days as chips.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # `ipc call automations now` says "no automation now" when no automation's time is now, and names it
-# when one's is; the season and weather follow in both. A do-not-disturb automation two hours ahead,
+# when one's is; the weather follows in both when it's known. A do-not-disturb automation two hours ahead,
 # then one around now, written into the config (put back after).
 # Where the bar runs (the VM): it changes the config.
 #     tests/automationsnow_test.sh
@@ -29,8 +29,8 @@ EOF
 }
 
 later=$(automations 2 3); echo "     two hours ahead: $later"
-[[ "$later" == "no automation now ("*")" ]]; check "no automation's time: \"no automation now\", then the season" $?
+[[ "$later" == "no automation now"* ]]; check "no automation's time: \"no automation now\"" $?
 around=$(automations -1 1); echo "     around now: $around"
-[[ "$around" == "dnd on until "*" (automation 1) ("*")" ]]; check "an automation's time: it, then the season" $?
+[[ "$around" == "dnd on until "*" (automation 1)"* ]]; check "an automation's time: it, and until when" $?
 cp "$keep" "$C"; sleep 3
 exit $bad

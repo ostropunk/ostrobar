@@ -395,7 +395,7 @@
   "about": "the bar's theme and language, chosen from a card; written into config.json.",
   "dependencies": [],
   "settings": [],
-  "kB": 510,
+  "kB": 520,
   "core": true
  },
  "signal": {

@@ -92,10 +92,28 @@ for (const [what, rep, day, want] of [
     ["year: the day", { every: "year", start: "2020-12-24" }, D(2026, 12, 24), true],
     ["year: not the day", { every: "year", start: "2020-12-24" }, D(2026, 12, 25), false],
     ["not a repeat word", { every: "fortnight" }, D(2026, 12, 11), false],
+    ["year between Dec and Feb: December", { every: "year", between: ["12-01", "02-28"] }, D(2026, 12, 11), true],
+    ["year between Dec and Feb: January", { every: "year", between: ["12-01", "02-28"] }, D(2027, 1, 20), true],
+    ["year between Dec and Feb: the last day", { every: "year", between: ["12-01", "02-28"] }, D(2027, 2, 28), true],
+    ["year between Dec and Feb: March", { every: "year", between: ["12-01", "02-28"] }, D(2027, 3, 1), false],
+    ["year between Jun and Aug: July", { every: "year", between: ["06-01", "08-31"] }, D(2026, 7, 4), true],
+    ["year between Jun and Aug: May", { every: "year", between: ["06-01", "08-31"] }, D(2026, 5, 31), false],
+    ["every other winter: this one", { every: "year", interval: 2, start: "2026-12-01", between: ["12-01", "02-28"] }, D(2027, 1, 10), true],
+    ["every other winter: the next", { every: "year", interval: 2, start: "2026-12-01", between: ["12-01", "02-28"] }, D(2028, 1, 10), false],
+    ["between: not days", { every: "year", between: ["winter"] }, D(2026, 12, 11), false],
     ["not a date", { every: "day", start: "2026-02-30" }, D(2026, 12, 11), false]])
     check(`repeat: ${what}`, R.repeatsOn(rep, day) === want, R.repeatsOn(rep, day));
 check("dateOf: a date", R.dateOf("2026-12-11")?.getDate() === 11);
 check("dateOf: not one", R.dateOf("2026-13-01") === null && R.dateOf("") === null);
+
+// "temperature" (tempHolds)
+const H = new Function("warnOnce", fn("tempHolds") + "return tempHolds;")(() => {});
+for (const [t, temp, want] of [
+    [{ below: 0 }, -3, true], [{ below: 0 }, 0, false], [{ below: 0 }, 2.5, false],
+    [{ above: 25 }, 26, true], [{ above: 25 }, 25, false],
+    [{ above: -5, below: 5 }, 0, true], [{ above: -5, below: 5 }, 7, false], [{ above: -5, below: 5 }, -8, false],
+    [{ below: 0 }, NaN, false], [{ below: "0" }, -3, false], [3, -3, false], [{}, -3, false]])
+    check(`temperature ${JSON.stringify(t)} at ${temp}`, H(t, temp) === want, H(t, temp));
 
 console.log(bad ? `${bad} failed` : "automations_conditions: ok");
 process.exit(bad ? 1 : 0);

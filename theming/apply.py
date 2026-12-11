@@ -509,7 +509,7 @@ def wall_make(args, conf):
     """The wallpaper for this theme: an automation's, your own, or a gradient made into the cache."""
     theme, colors = args["theme"], args["colors"]
     key = theme.replace("/", "-")
-    # an automation's picture (config.json "automations": by the time, the season, the weather) comes first
+    # an automation's picture (config.json "automations": by the time, the days, the weather) comes first
     if args.get("wallpaperAutomation"):
         pic = wall_pick(args["wallpaperAutomation"], theme)
         if pic:

@@ -147,9 +147,11 @@
     //   "wallpaper":   a picture or a folder, over the theme's own (above) while the automation holds
     //   "set": { "brightness": 30, "map-scheme": "dark" }   the screen's brightness, the map light or dark
     //                  (to whichever pill takes it; back to what it was at the end)
-    // Besides "from" / "to" an automation can ask for a "season" ("spring" … "winter") and the "weather"
+    // Besides "from" / "to" an automation can ask for days ("repeat": { "every": "week", "days": ["mon"] },
+    // { "every": "year", "between": ["12-01", "02-28"] } is every winter), the "weather"
     // ("clear", "partly", "cloudy", "fog", "rain", "sleet", "snow", "thunder"; from the weather pill),
     // a word or a list, a "forecast" (the same words, now or within the next "within" hours, default 3),
+    // a "temperature" in °C ({ "below": 0 }, { "above": 25 }),
     // and an "event": true while an event is on in your calendar, or words found in
     // its title or naming its calendar ("meeting"); without "from" / "to" it holds while they do.
     // Each of them takes the first automation that sets it and whose time it is. A change by hand (the
@@ -166,11 +168,11 @@
     //     { "from": "23:00", "to": "07:00", "dnd": true }
     // ],
     //
-    // wallpapers by the weather, the time and the season (the first that holds):
+    // wallpapers by the weather, the time and the time of year (the first that holds):
     // "automations": [
     //     { "weather": ["snow", "sleet"], "wallpaper": "~/Pictures/wallpapers/snow/" },
     //     { "from": "sunset", "to": "sunrise", "wallpaper": "~/Pictures/wallpapers/night/" },
-    //     { "season": "winter", "wallpaper": "~/Pictures/wallpapers/winter/" }
+    //     { "repeat": { "every": "year", "between": ["12-01", "02-28"] }, "wallpaper": "~/Pictures/wallpapers/winter/" }
     // ],
     //
     // by the clock, with a theme of its own late at night:

@@ -83,7 +83,7 @@ repainting the weather.
 The theme also reaches the rest of the desktop: the terminal, GTK and Qt apps, browsers, the lock
 screen, the wallpaper. Each app reads a file the bar writes for it, through a line in its own config;
 take the line out, or switch it off, and the app has its own look again. **Automations** can switch the
-theme, a night light and do not disturb by themselves: by the time, the sun, the season or the
+theme, a night light and do not disturb by themselves: by the time, the sun, the days or the
 weather.
 
 How these work inside: [the architecture](architecture.md).
