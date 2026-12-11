@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **A picture deleted from the clipboard history goes from the launcher's thumbnails too**: they
+  stayed in memory until you logged out.
 - **A pinned card whose pill leaves the bar is let go**: the bar kept it among the open cards, and a
   card going fullscreen later tried to close it.
 - **The brightness slider no longer jumps back**: a reading taken just before a change landed put the

@@ -214,11 +214,15 @@ Singleton {
                 }
                 root.clips = out;
                 root.clipsLoaded = true;
-                // thumbnails for the newest pictures that don't have one yet
+                // thumbnails for the newest pictures that don't have one yet; any other file there goes (a
+                // picture deleted from the history, or past the newest: they were kept until logout).
+                // (only in a folder ending in /clips: never anything else, whatever it's given)
                 const want = out.filter(c => c.image).slice(0, 24).map(c => c.id + " " + c.image);
-                if (want.length && !thumbs.running) {
-                    thumbs.command = ["sh", "-c", 'mkdir -p "$1"; chmod 700 "$1"; shift; while [ $# -gt 1 ]; do [ -s "$2" ] || cliphist decode "$1" > "$2"; [ -s "$2" ] && echo "$2"; shift 2; done',
-                                      "sh", root.clipCache].concat(want.join(" ").split(" "));
+                if (!thumbs.running) {
+                    thumbs.command = ["sh", "-c", 'd=$1; shift; case "$d" in */ostrobar/clips) ;; *) exit 1 ;; esac; mkdir -p "$d"; chmod 700 "$d"; keep=" "; '
+                                      + 'while [ $# -gt 1 ]; do keep="$keep$2 "; [ -s "$2" ] || cliphist decode "$1" > "$2"; [ -s "$2" ] && echo "$2"; shift 2; done; '
+                                      + 'for f in "$d"/*; do [ -f "$f" ] || continue; case "$keep" in *" $f "*) ;; *) rm -f -- "$f" ;; esac; done',
+                                      "sh", root.clipCache].concat(want.length ? want.join(" ").split(" ") : []);
                     thumbs.running = true;
                 }
             }
