@@ -155,7 +155,7 @@ PanelWindow {
             // on the bar's edge: a top or bottom bar's as wide as the screen, as far down as the lowest
             // popup reaches; a side bar's as the bar's own window (the popups placed as there: PillBox)
             anchors { top: win.edge !== "bottom"; bottom: win.edge !== "top"; left: win.edge !== "right"; right: win.edge !== "left" }
-            implicitHeight: win.vertical ? 0 : Math.max(win.barThick, ...win.boxes.map(g => Math.ceil(g.windowY + g.popupTop + g.popups.height) + 10))
+            implicitHeight: win.vertical ? 0 : Math.max(win.barThick, ...win.boxes.map(g => Math.ceil(g.windowY + g.popupTop + g.popups.height) + Theme.px(10)))
             implicitWidth: win.vertical ? win.width : 0
             exclusionMode: ExclusionMode.Ignore     // from the screen's edge, as the bar's window
             color: "transparent"
