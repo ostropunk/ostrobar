@@ -167,6 +167,31 @@ def throwaway_home_test():
               and (state / "background-1.png").exists(), r.stdout + r.stderr)
 
 
+def one_app_fails_test():
+    """apply.main: an app whose theming fails, turned on or off, in its files or its reload, leaves
+    the others to theirs (stand-ins for APPS; a scratch home)."""
+    code = r'''
+import json, sys
+sys.path.insert(0, sys.argv[1])
+import apply
+done = []
+def boom(a): raise OSError("broken")
+def ok(name): return (lambda a: done.append((name, a is not None)) or True), (lambda a: None)
+apply.APPS = {"badoff": (boom, lambda a: None), "badreload": (lambda a: True, boom),
+              "goodon": ok("goodon"), "goodoff": ok("goodoff")}
+sys.argv = ["apply.py", json.dumps({"theme": "t/dark", "colors": {}, "apps": {"badoff": False, "goodoff": False}})]
+apply.main()
+print("DONE", json.dumps(sorted(done)))
+'''
+    with tempfile.TemporaryDirectory() as tmp:
+        env = {**os.environ, "HOME": tmp, "XDG_CONFIG_HOME": tmp + "/.config", "XDG_STATE_HOME": tmp + "/.local/state"}
+        env["OSTROBAR_LIVE"] = "1"         # (the reloads too: every app here is a stand-in)
+        r = subprocess.run([sys.executable, "-c", code, str(HERE / "theming")], capture_output=True, text=True, env=env)
+        got = json.loads(r.stdout.split("DONE ", 1)[1]) if "DONE " in r.stdout else None
+        check("one app failing (off, or its reload) leaves the others to theirs",
+              got == [["goodoff", False], ["goodon", True]], r.stdout + r.stderr)
+
+
 def hyprlock_test():
     """hyprlock: the theme's file sets the password field's words in the bar's language, and the
     installer's hyprlock.conf uses them (its own English first, the theme's file over it)."""
@@ -302,6 +327,7 @@ def main():
 
     cursor_test()
     throwaway_home_test()
+    one_app_fails_test()
     hyprlock_test()
     print(f"\n{'all passed' if not bad else f'{bad} failed'}")
     return 1 if bad else 0

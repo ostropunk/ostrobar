@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **One app's theming failing no longer stops the rest**: an error while turning an app's theme off,
+  or while reloading it, kept every app after it from its new colours.
 - **Departures' minutes in your language**: "5 min", the delay, the walk and a trip's length were
   English words in every language ("5 分" in Japanese now).
 - **The calendar's times follow the clock setting**: an event's times, the sunrise and sunset and

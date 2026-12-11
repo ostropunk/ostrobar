@@ -1052,23 +1052,21 @@ def main():
         reload_all = {app: (files, lambda a: None) for app, (files, _) in APPS.items()}
     else:
         reload_all = APPS
+    # one app's trouble (on or off, writing or reloading) doesn't keep the others from theirs
     for app, (files, reload) in reload_all.items():
-        if app not in wanted:
-            if files(None):
-                reload(None)
-                print(f"{app}: back to its own colours")
-            continue
         try:
-            changed = files(args)
+            if app not in wanted:
+                if files(None):
+                    reload(None)
+                    print(f"{app}: back to its own colours")
+                continue
+            if files(args):
+                reload(args)
+                print(f"{app}: {args['theme']}")
         except KeyError as e:
             print(f"{app}: {e.args[0]}", file=sys.stderr)
-            continue
-        except Exception as e:                  # one app's trouble doesn't keep the others from their theme
+        except Exception as e:
             print(f"{app}: {type(e).__name__}: {e}", file=sys.stderr)
-            continue
-        if changed:
-            reload(args)
-            print(f"{app}: {args['theme']}")
 
 
 if __name__ == "__main__":
