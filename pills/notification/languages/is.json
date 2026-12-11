@@ -31,7 +31,15 @@
         "config.extra.notification.dnd": "Sjálfvirku aðgerðirnar geta kveikt og slökkt á Ekki trufla.",
         "the_bell_gets_none": "Bjallan fær engar tilkynningar",
         "other_daemon": "{name} tekur við tilkynningunum núna, svo bjallan fær engar: aðeins eitt forrit getur haft þær. Fjarlægðu {name} með pakkastjóranum þínum (að stöðva það dugar þar til það ræsist aftur): bjallan tekur sjálf við. Eða haltu {name} og taktu þessa pillu af stikunni.",
-        "take_the_pill_off": "Taka pilluna af stikunni"
+        "take_the_pill_off": "Taka pilluna af stikunni",
+        "setting.popupSeconds": "Tími sprettiglugga (sekúndur)",
+        "setting.popupSeconds.note": "Hve lengi sprettigluggi helst; á meðan bendillinn er á honum helst hann. Mest 4 í einu, sá næsti bíður.",
+        "setting.announce": "Lesa upphátt",
+        "setting.announce.note": "Skjálesari les hvern nýjan sprettiglugga (listi bjöllunnar er lesinn hvort sem er).",
+        "setting.streams": "Straumar",
+        "setting.streams.note": "Hópar sprettiglugga, hver á sínum stað, sýnilegir í skjáupptökum eða ekki (README: Streams).",
+        "pill_name": "Tilkynningar",
+        "description": "Tilkynningaþjónustan: bjallan með fjöldanum, hver tilkynning í spjaldi hennar og sprettigluggar fyrir nýjar."
     },
     "from": {
         "notification_from": "139f79d7",
@@ -55,6 +63,14 @@
         "config.extra.notification.dnd": "2ad9c62f",
         "the_bell_gets_none": "1ee1964e",
         "other_daemon": "e2f1c9e3",
-        "take_the_pill_off": "cda4c8e6"
+        "take_the_pill_off": "cda4c8e6",
+        "setting.popupSeconds": "be170676",
+        "setting.popupSeconds.note": "7d9ca180",
+        "setting.announce": "411411da",
+        "setting.announce.note": "5479c6b1",
+        "setting.streams": "570dc6b9",
+        "setting.streams.note": "f72165ad",
+        "pill_name": "8e06250b",
+        "description": "4c6fcdb5"
     }
 }

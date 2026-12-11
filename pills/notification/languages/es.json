@@ -31,7 +31,15 @@
         "config.extra.notification.dnd": "Las automatizaciones pueden activar y desactivar No molestar.",
         "the_bell_gets_none": "La campana no recibe notificaciones",
         "other_daemon": "{name} recibe ahora las notificaciones, así que la campana no recibe ninguna: solo un programa puede tenerlas. Desinstala {name} con tu gestor de paquetes (detenerlo basta hasta que vuelva a arrancar): la campana se encarga sola. O conserva {name} y quita esta píldora de la barra.",
-        "take_the_pill_off": "Quitar la píldora de la barra"
+        "take_the_pill_off": "Quitar la píldora de la barra",
+        "setting.popupSeconds": "Tiempo de la ventana emergente (segundos)",
+        "setting.popupSeconds.note": "Cuánto dura una ventana emergente; mientras el puntero está encima, se queda. Se muestran 4 como máximo, la siguiente espera.",
+        "setting.announce": "Leer en voz alta",
+        "setting.announce.note": "Un lector de pantalla anuncia cada ventana emergente nueva (la lista de la campana se lee de todos modos).",
+        "setting.streams": "Flujos",
+        "setting.streams.note": "Grupos de ventanas emergentes, cada uno en su sitio, visibles o no en las capturas de pantalla (README: Streams).",
+        "pill_name": "Notificaciones",
+        "description": "El servicio de notificaciones: la campana con el número, cada notificación en su tarjeta y ventanas emergentes para las nuevas."
     },
     "from": {
         "notification_from": "139f79d7",
@@ -55,6 +63,14 @@
         "config.extra.notification.dnd": "2ad9c62f",
         "the_bell_gets_none": "1ee1964e",
         "other_daemon": "e2f1c9e3",
-        "take_the_pill_off": "cda4c8e6"
+        "take_the_pill_off": "cda4c8e6",
+        "setting.popupSeconds": "be170676",
+        "setting.popupSeconds.note": "7d9ca180",
+        "setting.announce": "411411da",
+        "setting.announce.note": "5479c6b1",
+        "setting.streams": "570dc6b9",
+        "setting.streams.note": "f72165ad",
+        "pill_name": "8e06250b",
+        "description": "4c6fcdb5"
     }
 }

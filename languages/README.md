@@ -45,6 +45,23 @@ is. A pill of your own written with its English in the calls (`Language.t("Refre
 key in its `languages/en.json` and call `Language.t` with the key; `devtools/language-check.py` names the calls
 left.
 
+### A pill's name, description and settings
+
+⚙ shows a pill by these keys in its own files (no code asks for them by name):
+
+| Key | What it is |
+|---|---|
+| `pill_name` | its name (⚙'s headings, More pills); else its folder's name |
+| `description` | what it is, in a sentence or two (More pills, through `pills/catalog.json`: a pill this install doesn't hold too) |
+| `setting.<key>` | a setting's name (`<key>` as in its `<Name>Config.json` `"settings"`) |
+| `setting.<key>.note` | what the setting does; ⚙ adds where it is in config.json |
+| `setting.<key>.option.<value>` | the name of a value its Config.json comment lists (`"smhi"  SMHI, Sweden`); `""` is `empty`, other signs than letters, digits and `_` become `_` |
+| `setting.<key>.option.<value>.note` | what that value does (optional) |
+
+A pill with none of these shows its keys and its Config.json comments, in English. Once it has one,
+`devtools/language-check.py` asks for all of them: every setting named and explained, every listed
+value named, a name and a description.
+
 > **Not reviewed yet:** every language here except Swedish (and English, the code's own) was
 > translated without a native speaker checking it. They're complete, but expect odd wording. A
 > fix is an edit to the file: change the right-hand side of the entry.

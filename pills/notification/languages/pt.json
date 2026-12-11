@@ -31,7 +31,15 @@
         "config.extra.notification.dnd": "As automações podem ligar e desligar o Não incomodar.",
         "the_bell_gets_none": "O sino não recebe notificações",
         "other_daemon": "{name} recebe agora as notificações, por isso o sino não recebe nenhuma: só um programa as pode ter. Desinstala {name} com o teu gestor de pacotes (pará-lo basta até voltar a arrancar): o sino assume sozinho. Ou mantém {name} e tira esta pílula da barra.",
-        "take_the_pill_off": "Tirar a pílula da barra"
+        "take_the_pill_off": "Tirar a pílula da barra",
+        "setting.popupSeconds": "Tempo do pop-up (segundos)",
+        "setting.popupSeconds.note": "Quanto tempo um pop-up fica; enquanto o ponteiro estiver em cima, ele fica. No máximo 4 de cada vez, o próximo espera.",
+        "setting.announce": "Ler em voz alta",
+        "setting.announce.note": "Um leitor de ecrã anuncia cada novo pop-up (a lista do sino é lida de qualquer forma).",
+        "setting.streams": "Fluxos",
+        "setting.streams.note": "Grupos de pop-ups, cada um no seu lugar, visíveis ou não nas capturas de ecrã (README: Streams).",
+        "pill_name": "Notificações",
+        "description": "O serviço de notificações: o sino com o número, cada notificação no seu cartão e pop-ups para as novas."
     },
     "from": {
         "notification_from": "139f79d7",
@@ -55,6 +63,14 @@
         "config.extra.notification.dnd": "2ad9c62f",
         "the_bell_gets_none": "1ee1964e",
         "other_daemon": "e2f1c9e3",
-        "take_the_pill_off": "cda4c8e6"
+        "take_the_pill_off": "cda4c8e6",
+        "setting.popupSeconds": "be170676",
+        "setting.popupSeconds.note": "7d9ca180",
+        "setting.announce": "411411da",
+        "setting.announce.note": "5479c6b1",
+        "setting.streams": "570dc6b9",
+        "setting.streams.note": "f72165ad",
+        "pill_name": "8e06250b",
+        "description": "4c6fcdb5"
     }
 }

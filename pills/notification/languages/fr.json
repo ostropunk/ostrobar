@@ -31,7 +31,15 @@
         "config.extra.notification.dnd": "Les automatisations peuvent activer et désactiver Ne pas déranger.",
         "the_bell_gets_none": "La cloche ne reçoit aucune notification",
         "other_daemon": "{name} reçoit maintenant les notifications, la cloche n'en reçoit donc aucune : un seul programme peut les avoir. Désinstalle {name} avec ton gestionnaire de paquets (l'arrêter suffit jusqu'à ce qu'il redémarre) : la cloche prend le relais d'elle-même. Ou garde {name} et retire cette pilule de la barre.",
-        "take_the_pill_off": "Retirer la pilule de la barre"
+        "take_the_pill_off": "Retirer la pilule de la barre",
+        "setting.popupSeconds": "Durée des fenêtres contextuelles (secondes)",
+        "setting.popupSeconds.note": "Combien de temps une fenêtre contextuelle reste ; tant que le pointeur est dessus, elle reste. 4 au plus à la fois, la suivante attend.",
+        "setting.announce": "Lire à voix haute",
+        "setting.announce.note": "Un lecteur d'écran annonce chaque nouvelle fenêtre contextuelle (la liste de la cloche est lue de toute façon).",
+        "setting.streams": "Flux",
+        "setting.streams.note": "Groupes de fenêtres contextuelles, chacun à sa place, visibles ou non dans les captures d'écran (README : Streams).",
+        "pill_name": "Notifications",
+        "description": "Le service de notifications : la cloche avec le nombre, chaque notification dans sa carte et des fenêtres contextuelles pour les nouvelles."
     },
     "from": {
         "notification_from": "139f79d7",
@@ -55,6 +63,14 @@
         "config.extra.notification.dnd": "2ad9c62f",
         "the_bell_gets_none": "1ee1964e",
         "other_daemon": "e2f1c9e3",
-        "take_the_pill_off": "cda4c8e6"
+        "take_the_pill_off": "cda4c8e6",
+        "setting.popupSeconds": "be170676",
+        "setting.popupSeconds.note": "7d9ca180",
+        "setting.announce": "411411da",
+        "setting.announce.note": "5479c6b1",
+        "setting.streams": "570dc6b9",
+        "setting.streams.note": "f72165ad",
+        "pill_name": "8e06250b",
+        "description": "4c6fcdb5"
     }
 }

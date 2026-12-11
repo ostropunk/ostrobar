@@ -146,6 +146,45 @@ def config_texts(pill):
     return out
 
 
+def setting_texts(pill):
+    """the keys a pill's settings can be worded by (Language.pillSetting): setting.<key> (its name),
+    setting.<key>.note (what it does), setting.<key>.option.<value> (a value its Config.json comment
+    lists, as `"value"  what it is`: two or more). {key: [the keys it needs]}"""
+    found = sorted(Path(ROOT, "pills", pill).glob("*Config.json"))
+    if not found:
+        return {}
+    path = found[0]
+    text = path.read_text(encoding="utf-8")
+    settings = needs.loads(text).get("settings") or {}
+    out, above, depth, inside = {}, [], 0, False
+    for line in text.splitlines():
+        s = line.strip()
+        if not inside:
+            inside = bool(re.match(r'"settings"\s*:\s*\{', s))
+            depth = 1 if inside else 0
+            continue
+        if s.startswith("//"):
+            above.append(s[2:].strip())
+            continue
+        m = re.match(r'"([^"]+)"\s*:', s) if depth == 1 else None
+        if m and m.group(1) in settings:
+            tail = re.search(r'(?<!:)//(.*)$', s)
+            lines = above + ([tail.group(1).strip()] if tail else [])
+            opts = [x.group(1) for x in (re.match(r'^"([^"]*)"\s{2,}', l) for l in lines) if x]
+            key = m.group(1)
+            out[key] = [f"setting.{key}", f"setting.{key}.note"] + (
+                [f"setting.{key}.option.{option_key(v)}" for v in opts] if len(opts) >= 2 else [])
+        above = []
+        depth += s.count("{") + s.count("[") - s.count("}") - s.count("]")
+        if depth <= 0:
+            break
+    return out
+
+
+def option_key(v):     # as Language.optionKey
+    return "empty" if v == "" else re.sub(r"[^A-Za-z0-9_]", "_", v)
+
+
 def check_keys(only, confirm):
     """The keyed text of each pill and the bar: what the code asks for is in en.json, what en.json
     has is asked for, every language has it all, and was translated from the English there now
@@ -171,8 +210,17 @@ def check_keys(only, confirm):
         put_together = starts.get(ns, set())
         lacking = sorted(asked - set(en))
         config = config_texts(ns) if ns != "bar" else {}
+        # its settings in its own words (⚙ Pills): once it has one, it has them all
+        wordable = setting_texts(ns) if ns != "bar" else {}
+        worded = {k for keys in wordable.values() for k in keys}
+        if any(k.startswith("setting.") for k in en):
+            short = sorted(k for k in worded | {"pill_name", "description"} if en.get(k) in (None, ""))
+            if short:
+                print(f"{where}/en.json: its settings are worded, but not: " + ", ".join(short))
+                fault = True
         unused = sorted(k for k in en if k not in asked and k not in named.get(ns, set()) and k not in config
-                        and not any(k.startswith(s) for s in put_together))
+                        and k not in worded and k not in ("pill_name", "description")
+                        and not re.match(r"setting\.\w+\.option\.\w+\.note$", k) and not any(k.startswith(s) for s in put_together))
         for k, english in config.items():       # the <Name>Config.json words: en.json says them as they are
             if en.get(k) != english:
                 print(f"{where}/en.json: {k} isn't as in its Config.json: {json.dumps(english, ensure_ascii=False)[:90]}")

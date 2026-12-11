@@ -31,7 +31,15 @@
         "config.extra.notification.dnd": "Die Automatisierungen können Nicht stören ein- und ausschalten.",
         "the_bell_gets_none": "Die Glocke bekommt keine Benachrichtigungen",
         "other_daemon": "{name} empfängt jetzt die Benachrichtigungen, die Glocke daher keine: nur ein Programm kann sie haben. Deinstalliere {name} mit deiner Paketverwaltung (Beenden reicht, bis es wieder startet): die Glocke übernimmt von selbst. Oder behalte {name} und nimm diese Pille aus der Leiste.",
-        "take_the_pill_off": "Pille aus der Leiste nehmen"
+        "take_the_pill_off": "Pille aus der Leiste nehmen",
+        "setting.popupSeconds": "Popup-Dauer (Sekunden)",
+        "setting.popupSeconds.note": "Wie lange ein Popup bleibt; solange der Zeiger darauf ist, bleibt es. Höchstens 4 gleichzeitig, das nächste wartet.",
+        "setting.announce": "Vorlesen",
+        "setting.announce.note": "Ein Bildschirmleser sagt jedes neue Popup an (die Liste der Glocke wird ohnehin gelesen).",
+        "setting.streams": "Ströme",
+        "setting.streams.note": "Gruppen von Popups, jede an ihrem Platz, in Bildschirmaufnahmen sichtbar oder nicht (README: Streams).",
+        "pill_name": "Benachrichtigungen",
+        "description": "Der Benachrichtigungsdienst: die Glocke mit der Anzahl, jede Benachrichtigung in ihrer Karte und Popups für neue."
     },
     "from": {
         "notification_from": "139f79d7",
@@ -55,6 +63,14 @@
         "config.extra.notification.dnd": "2ad9c62f",
         "the_bell_gets_none": "1ee1964e",
         "other_daemon": "e2f1c9e3",
-        "take_the_pill_off": "cda4c8e6"
+        "take_the_pill_off": "cda4c8e6",
+        "setting.popupSeconds": "be170676",
+        "setting.popupSeconds.note": "7d9ca180",
+        "setting.announce": "411411da",
+        "setting.announce.note": "5479c6b1",
+        "setting.streams": "570dc6b9",
+        "setting.streams.note": "f72165ad",
+        "pill_name": "8e06250b",
+        "description": "4c6fcdb5"
     }
 }

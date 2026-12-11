@@ -34,7 +34,15 @@
         "config.extra.notification.dnd": "Automatizările pot porni și opri Nu deranja.",
         "the_bell_gets_none": "Clopoțelul nu primește notificări",
         "other_daemon": "{name} primește acum notificările, așa că clopoțelul nu primește niciuna: doar un program le poate avea. Dezinstalează {name} cu managerul de pachete (oprirea lui ajunge până pornește din nou): clopoțelul preia singur. Sau păstrează {name} și scoate această pastilă din bară.",
-        "take_the_pill_off": "Scoate pastila din bară"
+        "take_the_pill_off": "Scoate pastila din bară",
+        "setting.popupSeconds": "Durata ferestrei pop-up (secunde)",
+        "setting.popupSeconds.note": "Cât timp rămâne o fereastră pop-up; cât timp indicatorul e pe ea, rămâne. Cel mult 4 deodată, următoarea așteaptă.",
+        "setting.announce": "Citește cu voce tare",
+        "setting.announce.note": "Un cititor de ecran anunță fiecare fereastră pop-up nouă (lista clopoțelului e citită oricum).",
+        "setting.streams": "Fluxuri",
+        "setting.streams.note": "Grupuri de ferestre pop-up, fiecare la locul ei, vizibile sau nu în capturile de ecran (README: Streams).",
+        "pill_name": "Notificări",
+        "description": "Serviciul de notificări: clopoțelul cu numărul, fiecare notificare în cardul lui și ferestre pop-up pentru cele noi."
     },
     "from": {
         "notification_from": "139f79d7",
@@ -58,6 +66,14 @@
         "config.extra.notification.dnd": "2ad9c62f",
         "the_bell_gets_none": "1ee1964e",
         "other_daemon": "e2f1c9e3",
-        "take_the_pill_off": "cda4c8e6"
+        "take_the_pill_off": "cda4c8e6",
+        "setting.popupSeconds": "be170676",
+        "setting.popupSeconds.note": "7d9ca180",
+        "setting.announce": "411411da",
+        "setting.announce.note": "5479c6b1",
+        "setting.streams": "570dc6b9",
+        "setting.streams.note": "f72165ad",
+        "pill_name": "8e06250b",
+        "description": "4c6fcdb5"
     }
 }

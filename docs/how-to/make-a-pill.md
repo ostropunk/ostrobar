@@ -163,6 +163,10 @@ Variations:
   `config.gives` and `config.extra.<name>`, translated in the other languages' files.
   `devtools/language-check.py` says when en.json and Config.json differ; the installer and ⚙ show them
   through `Language.pillConfig` / `language.pill_config_text`.
+- Its name, description and each setting's name and explanation for ⚙ go in its languages too
+  (`pill_name`, `description`, `setting.<key>`, `setting.<key>.note`, `setting.<key>.option.<value>`:
+  [languages/README.md](../../languages/README.md#a-pills-name-description-and-settings)); then
+  `python3 devtools/catalog.py`.
 
 ## Keyboard and screen readers
 

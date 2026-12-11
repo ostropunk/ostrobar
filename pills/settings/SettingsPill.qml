@@ -359,6 +359,16 @@ CardPill {
         property var options: []            // [[value, what]] the comments list: chips instead of a field
         property var unusedWith: v => []    // the settings a value leaves without use (taken out with it)
         property var place: null            // places on the screen ("placeable"): { width, height, onBar }
+        // its words from the pill's languages/ (Language.pillSetting); a pill not there yet: the key
+        // and its Config.json comment, the listed values as they are
+        // (label, labelNote: a setting the bar gives every pill, worded by the settings pill: opensAs)
+        property string label: ""
+        property string labelNote: ""
+        readonly property string name: label || Language.pillSetting(pillType, key, "") || key
+        readonly property string said: labelNote || Language.pillSetting(pillType, key, "note")
+        readonly property bool worded: said !== ""
+        function optionName(o) { return Language.pillSetting(pillType, key, "option." + Language.optionKey(o[0])) || o[2] || o[0] || Language.t("settings.empty") }
+        function optionNote(o) { return Language.pillSetting(pillType, key, "option." + Language.optionKey(o[0]) + ".note") || (label ? o[1] : "") }
         readonly property bool isSet: own !== undefined
         readonly property var value: isSet ? own : fallback
         // (a list of objects, as the notification streams: shown by their names, set in config.json)
@@ -393,22 +403,22 @@ CardPill {
             Text {
                 x: Theme.px(8); width: Theme.px(150); anchors.verticalCenter: parent.verticalCenter
                 elide: Text.ElideRight
-                text: ps.key
+                text: ps.name
                 color: ps.isSet ? Theme.text : Theme.textSoft
                 font.family: Theme.font; font.pixelSize: Theme.fs("small")
             }
             DropDown {      // one of the listed values (a label of its own: opensAs' "its own")
                 x: Theme.px(164); anchors.verticalCenter: parent.verticalCenter
                 visible: ps.kind === "text" && ps.options.length > 0
-                host: root; label: ps.key; navId: "pill-" + ps.pillType + "-" + ps.key
-                options: ps.options.map(o => [o[0], o[2] ?? (o[0] || Language.t("settings.empty"))])
+                host: root; label: ps.name; navId: "pill-" + ps.pillType + "-" + ps.key
+                options: ps.options.map(o => [o[0], ps.optionName(o)])
                 value: ps.value
                 onChosen: v => ps.write(v)
             }
             OnOff {
                 x: Theme.px(164); anchors.verticalCenter: parent.verticalCenter
                 visible: ps.kind === "bool"
-                name: ps.key
+                name: ps.name
                 on: ps.value === true
                 onTurned: v => ps.write(v)
             }
@@ -420,7 +430,7 @@ CardPill {
                 border.width: Theme.px(1); border.color: field.activeFocus ? Theme.accent : "transparent"
                 TextInput {
                     id: field
-                    Accessible.name: ps.key
+                    Accessible.name: ps.name
                     Accessible.ignored: !visible
                     anchors.fill: parent; anchors.leftMargin: Theme.space(2); anchors.rightMargin: Theme.space(2)
                     verticalAlignment: TextInput.AlignVCenter
@@ -465,11 +475,13 @@ CardPill {
             }
         }
         Text {
-            visible: ps.note !== "" || ps.kind === "object" || ps.options.length > 0
+            visible: ps.note !== "" || ps.worded || ps.kind === "object" || ps.options.length > 0
             x: Theme.px(164); width: ps.width - x - Theme.px(28)
             wrapMode: Text.WordWrap
-            // the listed values with what each is, then the rest of the help
-            text: ps.options.map(o => `${o[2] ?? (o[0] || Language.t("settings.empty"))}: ${o[1]}`).concat(ps.note ? [ps.note] : [])
+            // worded: what it does (its values have names of their own), and its key in config.json;
+            // else the listed values with what each is, then the rest of the comment
+            text: (ps.worded ? [ps.said].concat(ps.options.filter(o => ps.optionNote(o)).map(o => `${ps.optionName(o)}: ${ps.optionNote(o)}`), [Language.t("settings.in_config_json", { key: ps.key })])
+                             : ps.options.map(o => `${ps.optionName(o)}: ${o[1]}`).concat(ps.note ? [ps.note] : []))
                   .concat(ps.records ? [ps.place ? Language.t("settings.place_them_on_the_screen_below") : Language.t("settings.set_in_config_json_the_pill")] : ps.kind === "object" ? [Language.t("settings.set_in_its_card_or_its")] : []).join("\n")
             color: Theme.textFaint
             font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
@@ -1363,8 +1375,8 @@ CardPill {
             }
             // how a card pill opens: the framework's setting (CardPill.opensAs), offered for each
             readonly property var opensAsOptions: [["", Language.t("settings.as_the_pill_does_it_some"), Language.t("settings.its_own")],
-                                                   ["card", Language.t("settings.a_card_grown_out_of_its")],
-                                                   ["panel", Language.t("settings.a_panel_below_the_bar")]]
+                                                   ["card", Language.t("settings.a_card_grown_out_of_its"), Language.t("settings.opens_as_card")],
+                                                   ["panel", Language.t("settings.a_panel_below_the_bar"), Language.t("settings.opens_as_panel")]]
             // [{ type, props, defaults, notes, card, service, onBar }], the pills that have settings (a card pill:
             // opensAs at least) or services to keep without them (config.json "services"): the bar's, then
             // the ones kept for their services alone
@@ -1390,7 +1402,7 @@ CardPill {
                     spacing: Theme.space(0.5)
                     Text {
                         x: Theme.px(8); height: Theme.px(26); verticalAlignment: Text.AlignVCenter
-                        text: pblock.modelData.type + (pblock.modelData.onBar ? "" : "  ·  " + Language.t("settings.background_services_only_not_on_the"))
+                        text: Language.pillName(pblock.modelData.type) + (pblock.modelData.onBar ? "" : "  ·  " + Language.t("settings.background_services_only_not_on_the"))
                         color: Theme.accent
                         font.family: Theme.font; font.pixelSize: Theme.fs("medium"); font.bold: true
                     }
@@ -1413,10 +1425,10 @@ CardPill {
                                 x: Theme.px(164); anchors.verticalCenter: parent.verticalCenter
                                 spacing: Theme.space(1.5)
                                 Chip { text: Language.t("settings.kept_without_it"); selected: svc.kept; accent: Theme.accent
-                                       accessibleName: Language.t("settings.add_only_the_background_services_of", { type: pblock.modelData.type })
+                                       accessibleName: Language.t("settings.add_only_the_background_services_of", { type: Language.pillName(pblock.modelData.type) })
                                        onClicked: Config.setService(pblock.modelData.type, true) }
                                 Chip { text: pblock.modelData.onBar ? Language.t("settings.only_with_it_on_the_bar") : Language.t("settings.not_kept"); selected: !svc.kept; accent: Theme.accent
-                                       accessibleName: Language.t("settings.background_services_of", { type: pblock.modelData.type, value: text })
+                                       accessibleName: Language.t("settings.background_services_of", { type: Language.pillName(pblock.modelData.type), value: text })
                                        onClicked: Config.setService(pblock.modelData.type, false) }
                             }
                         }
@@ -1475,9 +1487,10 @@ CardPill {
                         width: pblock.width
                         pillType: pblock.modelData.type
                         key: "opensAs"
+                        label: Language.t("settings.opens_as")
+                        labelNote: Language.t("settings.how_it_opens_on_hover_and")
                         fallback: ""
                         own: pblock.modelData.props.opensAs
-                        note: Language.t("settings.how_it_opens_on_hover_and")
                         options: pp.opensAsOptions
                     }
                     Repeater {
@@ -1572,8 +1585,11 @@ CardPill {
                     readonly property bool navStop: true
                     readonly property bool a11ySpeaks: true
                     Accessible.role: Accessible.ListItem
-                    Accessible.name: modelData.name + ", " + state
-                    Accessible.description: modelData.info.description + (needs ? ". " + Language.t("settings.needs", { needs: needs }) : "")
+                    // its name and description in the bar's language (catalog.json "words", from the pill's languages/)
+                    readonly property string shownName: modelData.info.words?.[Language.lang]?.name || modelData.info.words?.en?.name || modelData.name
+                    readonly property string shownDescription: modelData.info.words?.[Language.lang]?.description || modelData.info.words?.en?.description || modelData.info.description
+                    Accessible.name: shownName + ", " + state
+                    Accessible.description: shownDescription + (needs ? ". " + Language.t("settings.needs", { needs: needs }) : "")
                     Accessible.ignored: !visible
                     Column {
                         id: ocol
@@ -1583,7 +1599,7 @@ CardPill {
                             width: parent.width; height: oname.implicitHeight
                             Text {
                                 id: oname
-                                text: orow.modelData.name
+                                text: orow.shownName
                                 color: Theme.text
                                 font.family: Theme.font; font.pixelSize: Theme.fs("body"); font.bold: true
                             }
@@ -1596,7 +1612,7 @@ CardPill {
                         }
                         Text {
                             width: parent.width; wrapMode: Text.WordWrap
-                            text: orow.modelData.info.description
+                            text: orow.shownDescription
                             color: Theme.textSoft
                             font.family: Theme.font; font.pixelSize: Theme.fs("small")
                         }
@@ -1623,14 +1639,14 @@ CardPill {
                             Chip { toggles: false
                                 visible: !orow.choosing
                                 text: Language.t("settings.add")
-                                accessibleName: Language.t("settings.add_2", { name: orow.modelData.name })
+                                accessibleName: Language.t("settings.add_2", { name: orow.shownName })
                                 onClicked: orow.start()
                             }
                             // or only what it gives the bar (config.json "services"): a terminal, as for Add
                             Chip { toggles: false
                                 visible: !orow.choosing && !!orow.modelData.info.service?.gives
                                 text: Language.t("settings.add_only_background_services")
-                                accessibleName: Language.t("settings.add_only_the_background_services_of", { type: orow.modelData.name })
+                                accessibleName: Language.t("settings.add_only_the_background_services_of", { type: orow.shownName })
                                 onClicked: { root.close(); Installs.addService(orow.modelData.name) }
                             }
                             // more than one bar (edges, side bars, monitors, modes): which one first
@@ -1640,7 +1656,7 @@ CardPill {
                                 delegate: Chip { toggles: false
                                     required property var modelData
                                     text: orow.placeLabel(modelData)
-                                    accessibleName: Language.t("settings.add_3", { name: orow.modelData.name, place_label: orow.placeLabel(modelData) })
+                                    accessibleName: Language.t("settings.add_3", { name: orow.shownName, place_label: orow.placeLabel(modelData) })
                                     onClicked: orow.place = modelData
                                 }
                             }
@@ -1653,7 +1669,7 @@ CardPill {
                                 delegate: Chip { toggles: false
                                     required property string modelData
                                     text: orow.rowLabel(modelData)
-                                    accessibleName: Language.t("settings.add_3", { name: orow.modelData.name, place_label: (orow.places.length > 1 ? orow.placeLabel(orow.place) + ", " : "") + orow.rowLabel(modelData) })
+                                    accessibleName: Language.t("settings.add_3", { name: orow.shownName, place_label: (orow.places.length > 1 ? orow.placeLabel(orow.place) + ", " : "") + orow.rowLabel(modelData) })
                                     onClicked: orow.add(modelData)
                                 }
                             }

@@ -31,7 +31,15 @@
         "config.extra.notification.dnd": "Le automazioni possono attivare e disattivare Non disturbare.",
         "the_bell_gets_none": "La campanella non riceve notifiche",
         "other_daemon": "{name} riceve ora le notifiche, quindi la campanella non ne riceve: solo un programma può averle. Disinstalla {name} con il tuo gestore di pacchetti (fermarlo basta finché non riparte): la campanella subentra da sola. Oppure tieni {name} e togli questa pillola dalla barra.",
-        "take_the_pill_off": "Togli la pillola dalla barra"
+        "take_the_pill_off": "Togli la pillola dalla barra",
+        "setting.popupSeconds": "Durata dei popup (secondi)",
+        "setting.popupSeconds.note": "Quanto resta un popup; finché il puntatore è sopra, resta. Al massimo 4 alla volta, il successivo aspetta.",
+        "setting.announce": "Leggi ad alta voce",
+        "setting.announce.note": "Un lettore di schermo annuncia ogni nuovo popup (l'elenco della campanella viene letto comunque).",
+        "setting.streams": "Flussi",
+        "setting.streams.note": "Gruppi di popup, ciascuno al suo posto, visibili o no nelle registrazioni dello schermo (README: Streams).",
+        "pill_name": "Notifiche",
+        "description": "Il servizio delle notifiche: la campanella con il numero, ogni notifica nella sua scheda e popup per le nuove."
     },
     "from": {
         "notification_from": "139f79d7",
@@ -55,6 +63,14 @@
         "config.extra.notification.dnd": "2ad9c62f",
         "the_bell_gets_none": "1ee1964e",
         "other_daemon": "e2f1c9e3",
-        "take_the_pill_off": "cda4c8e6"
+        "take_the_pill_off": "cda4c8e6",
+        "setting.popupSeconds": "be170676",
+        "setting.popupSeconds.note": "7d9ca180",
+        "setting.announce": "411411da",
+        "setting.announce.note": "5479c6b1",
+        "setting.streams": "570dc6b9",
+        "setting.streams.note": "f72165ad",
+        "pill_name": "8e06250b",
+        "description": "4c6fcdb5"
     }
 }

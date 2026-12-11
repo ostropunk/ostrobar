@@ -329,7 +329,65 @@
    "popupSeconds",
    "streams"
   ],
-  "kB": 120,
+  "kB": 140,
+  "words": {
+   "da": {
+    "name": "Notifikationer",
+    "description": "Notifikationstjenesten: klokken med antallet, hver notifikation i dens kort og pop op-beskeder for nye."
+   },
+   "de": {
+    "name": "Benachrichtigungen",
+    "description": "Der Benachrichtigungsdienst: die Glocke mit der Anzahl, jede Benachrichtigung in ihrer Karte und Popups für neue."
+   },
+   "en": {
+    "name": "Notifications",
+    "description": "The notification daemon: the bell with the count, every notification in its card, and popups for new ones."
+   },
+   "es": {
+    "name": "Notificaciones",
+    "description": "El servicio de notificaciones: la campana con el número, cada notificación en su tarjeta y ventanas emergentes para las nuevas."
+   },
+   "fi": {
+    "name": "Ilmoitukset",
+    "description": "Ilmoituspalvelu: kello ja määrä, jokainen ilmoitus sen kortissa ja ponnahdusikkunat uusille."
+   },
+   "fr": {
+    "name": "Notifications",
+    "description": "Le service de notifications : la cloche avec le nombre, chaque notification dans sa carte et des fenêtres contextuelles pour les nouvelles."
+   },
+   "is": {
+    "name": "Tilkynningar",
+    "description": "Tilkynningaþjónustan: bjallan með fjöldanum, hver tilkynning í spjaldi hennar og sprettigluggar fyrir nýjar."
+   },
+   "it": {
+    "name": "Notifiche",
+    "description": "Il servizio delle notifiche: la campanella con il numero, ogni notifica nella sua scheda e popup per le nuove."
+   },
+   "ja": {
+    "name": "通知",
+    "description": "通知サービス：件数つきのベル、カードにすべての通知、新しい通知のポップアップ。"
+   },
+   "nb": {
+    "name": "Varsler",
+    "description": "Varslingstjenesten: bjellen med antallet, hvert varsel i kortet og hurtigmeldinger for nye."
+   },
+   "pl": {
+    "name": "Powiadomienia",
+    "description": "Usługa powiadomień: dzwonek z liczbą, każde powiadomienie na jego karcie i wyskakujące okienka dla nowych."
+   },
+   "pt": {
+    "name": "Notificações",
+    "description": "O serviço de notificações: o sino com o número, cada notificação no seu cartão e pop-ups para as novas."
+   },
+   "ro": {
+    "name": "Notificări",
+    "description": "Serviciul de notificări: clopoțelul cu numărul, fiecare notificare în cardul lui și ferestre pop-up pentru cele noi."
+   },
+   "sv": {
+    "name": "Aviseringar",
+    "description": "Aviseringstjänsten: klockan med antalet, varje avisering i dess kort och popup-rutor för nya."
+   }
+  },
   "service": {
    "backends": [
     "Notifs"

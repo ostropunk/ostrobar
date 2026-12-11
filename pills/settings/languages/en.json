@@ -280,6 +280,10 @@
         "start.right": "the right end",
         "mode.light": "light",
         "mode.dark": "dark",
-        "config.about": "the bar's theme and language, chosen from a card; written into config.json."
+        "config.about": "the bar's theme and language, chosen from a card; written into config.json.",
+        "in_config_json": "In config.json: {key}",
+        "opens_as": "Opens as",
+        "opens_as_card": "card",
+        "opens_as_panel": "panel"
     }
 }

@@ -64,6 +64,19 @@ def about(conf):
     return text[:text.index(". ") + 1] if ". " in text else text.strip()
 
 
+def words(pill):
+    """Its name and description in each language its languages/ has them ("pill_name", "description"):
+    ⚙ → More pills shows them for a pill this install doesn't hold too. {code: {name, description}}"""
+    out = {}
+    for f in sorted((pill / "languages").glob("*.json")):
+        text = parse(f).get("text") or {}
+        mine = {k: text[w] for k, w in (("name", "pill_name"), ("description", "description"))
+                if isinstance(text.get(w), str) and text[w]}
+        if mine:
+            out[f.stem] = mine
+    return out
+
+
 def size_kb(pill):
     """The pill's tracked files (what a download fetches), in kB rounded up to 10."""
     r = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z", "--", f"pills/{pill.name}"],
@@ -86,6 +99,8 @@ def entry(pill):
         "settings": sorted(c.get("settings", {})),
         "kB": size_kb(pill),
     }
+    if words(pill):
+        out["words"] = words(pill)
     if c.get("setup"):
         out["setup"] = c["setup"]
     if c.get("service"):

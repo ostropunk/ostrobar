@@ -31,7 +31,15 @@
         "config.extra.notification.dnd": "Automatiseringene kan slå ikke forstyrr på og av.",
         "the_bell_gets_none": "Klokka får ingen varsler",
         "other_daemon": "{name} tar imot varslene nå, så klokka får ingen: bare ett program kan ha dem. Avinstaller {name} med pakkebehandleren din (å stoppe det holder til det starter igjen): klokka tar over av seg selv. Eller behold {name} og fjern denne pillen fra baren.",
-        "take_the_pill_off": "Fjern pillen fra baren"
+        "take_the_pill_off": "Fjern pillen fra baren",
+        "setting.popupSeconds": "Hurtigmeldingstid (sekunder)",
+        "setting.popupSeconds.note": "Hvor lenge en hurtigmelding blir; mens pekeren er på den, blir den. Høyst 4 vises samtidig, den neste venter.",
+        "setting.announce": "Les opp",
+        "setting.announce.note": "En skjermleser sier hver ny hurtigmelding (bjellens liste leses uansett).",
+        "setting.streams": "Strømmer",
+        "setting.streams.note": "Grupper av hurtigmeldinger, hver på sin plass, synlige i skjermopptak eller ikke (README: Streams).",
+        "pill_name": "Varsler",
+        "description": "Varslingstjenesten: bjellen med antallet, hvert varsel i kortet og hurtigmeldinger for nye."
     },
     "from": {
         "notification_from": "139f79d7",
@@ -55,6 +63,14 @@
         "config.extra.notification.dnd": "2ad9c62f",
         "the_bell_gets_none": "1ee1964e",
         "other_daemon": "e2f1c9e3",
-        "take_the_pill_off": "cda4c8e6"
+        "take_the_pill_off": "cda4c8e6",
+        "setting.popupSeconds": "be170676",
+        "setting.popupSeconds.note": "7d9ca180",
+        "setting.announce": "411411da",
+        "setting.announce.note": "5479c6b1",
+        "setting.streams": "570dc6b9",
+        "setting.streams.note": "f72165ad",
+        "pill_name": "8e06250b",
+        "description": "4c6fcdb5"
     }
 }

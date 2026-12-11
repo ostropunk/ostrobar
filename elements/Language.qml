@@ -135,6 +135,22 @@ Singleton {
     property var warned: ({})               // keys already said to be missing (once each)
     // a pill's words from its <Name>Config.json (part: "about", "gives", "extra.weather.now"), in the
     // bar's language: its languages/<code>.json "config.<part>", else the English given (the file's)
+    // a pill's words for one of its settings, in its languages/<code>.json (else en.json):
+    // "setting.<key>" its name, "setting.<key>.note" what it does, "setting.<key>.option.<value>" a
+    // listed value's name (optionKey: "" → "empty", other than letters, digits and _ → _),
+    // "setting.<key>.option.<value>.note" what that value does (optional).
+    // "": the pill has none yet (⚙ then shows the key and its Config.json comment)
+    function pillSetting(pill, key, part) {
+        const k = "setting." + key + (part ? "." + part : "");
+        const here = pillText[pill]?.here?.[k], en = pillText[pill]?.en?.[k];
+        return typeof here === "string" && here !== "" ? here : typeof en === "string" ? en : "";
+    }
+    // a pill's name as people read it: its languages' "pill_name", else its folder's name
+    function pillName(pill) {
+        const here = pillText[pill]?.here?.pill_name, en = pillText[pill]?.en?.pill_name;
+        return typeof here === "string" && here !== "" ? here : typeof en === "string" && en !== "" ? en : pill;
+    }
+    function optionKey(v) { return String(v) === "" ? "empty" : String(v).replace(/[^A-Za-z0-9_]/g, "_") }
     function pillConfig(pill, part, english) {
         const t = pillText[pill]?.here?.["config." + part];
         return typeof t === "string" && t !== "" ? t : (english ?? "");

@@ -34,7 +34,15 @@
         "config.extra.notification.dnd": "Automatyzacje mogą włączać i wyłączać Nie przeszkadzać.",
         "the_bell_gets_none": "Dzwonek nie dostaje powiadomień",
         "other_daemon": "{name} odbiera teraz powiadomienia, więc dzwonek nie dostaje żadnych: tylko jeden program może je mieć. Odinstaluj {name} menedżerem pakietów (zatrzymanie wystarczy, dopóki nie uruchomi się ponownie): dzwonek przejmie je sam. Albo zostaw {name} i usuń tę pigułkę z paska.",
-        "take_the_pill_off": "Usuń pigułkę z paska"
+        "take_the_pill_off": "Usuń pigułkę z paska",
+        "setting.popupSeconds": "Czas wyskakującego okienka (sekundy)",
+        "setting.popupSeconds.note": "Jak długo okienko zostaje; dopóki wskaźnik jest na nim, zostaje. Najwyżej 4 naraz, następne czeka.",
+        "setting.announce": "Czytaj na głos",
+        "setting.announce.note": "Czytnik ekranu ogłasza każde nowe okienko (lista dzwonka jest czytana tak czy inaczej).",
+        "setting.streams": "Strumienie",
+        "setting.streams.note": "Grupy okienek, każda na swoim miejscu, widoczne w nagraniach ekranu lub nie (README: Streams).",
+        "pill_name": "Powiadomienia",
+        "description": "Usługa powiadomień: dzwonek z liczbą, każde powiadomienie na jego karcie i wyskakujące okienka dla nowych."
     },
     "from": {
         "notification_from": "139f79d7",
@@ -58,6 +66,14 @@
         "config.extra.notification.dnd": "2ad9c62f",
         "the_bell_gets_none": "1ee1964e",
         "other_daemon": "e2f1c9e3",
-        "take_the_pill_off": "cda4c8e6"
+        "take_the_pill_off": "cda4c8e6",
+        "setting.popupSeconds": "be170676",
+        "setting.popupSeconds.note": "7d9ca180",
+        "setting.announce": "411411da",
+        "setting.announce.note": "5479c6b1",
+        "setting.streams": "570dc6b9",
+        "setting.streams.note": "f72165ad",
+        "pill_name": "8e06250b",
+        "description": "4c6fcdb5"
     }
 }

@@ -31,7 +31,15 @@
         "config.extra.notification.dnd": "Automaatiot voivat kytkeä Älä häiritse -tilan päälle ja pois.",
         "the_bell_gets_none": "Kello ei saa ilmoituksia",
         "other_daemon": "{name} vastaanottaa nyt ilmoitukset, joten kello ei saa yhtään: vain yksi ohjelma voi saada ne. Poista {name} paketinhallinnalla (pysäyttäminen riittää, kunnes se käynnistyy uudelleen): kello ottaa ne itse. Tai pidä {name} ja poista tämä pilleri palkista.",
-        "take_the_pill_off": "Poista pilleri palkista"
+        "take_the_pill_off": "Poista pilleri palkista",
+        "setting.popupSeconds": "Ponnahdusikkunan aika (sekuntia)",
+        "setting.popupSeconds.note": "Kuinka kauan ponnahdusikkuna pysyy; se pysyy, kun osoitin on sen päällä. Enintään 4 näkyy kerralla, seuraava odottaa.",
+        "setting.announce": "Lue ääneen",
+        "setting.announce.note": "Ruudunlukija sanoo jokaisen uuden ponnahdusikkunan (kellon lista luetaan joka tapauksessa).",
+        "setting.streams": "Virrat",
+        "setting.streams.note": "Ponnahdusikkunoiden ryhmät, kukin omalla paikallaan, näkyvissä näytön tallennuksissa tai ei (README: Streams).",
+        "pill_name": "Ilmoitukset",
+        "description": "Ilmoituspalvelu: kello ja määrä, jokainen ilmoitus sen kortissa ja ponnahdusikkunat uusille."
     },
     "from": {
         "notification_from": "139f79d7",
@@ -55,6 +63,14 @@
         "config.extra.notification.dnd": "2ad9c62f",
         "the_bell_gets_none": "1ee1964e",
         "other_daemon": "e2f1c9e3",
-        "take_the_pill_off": "cda4c8e6"
+        "take_the_pill_off": "cda4c8e6",
+        "setting.popupSeconds": "be170676",
+        "setting.popupSeconds.note": "7d9ca180",
+        "setting.announce": "411411da",
+        "setting.announce.note": "5479c6b1",
+        "setting.streams": "570dc6b9",
+        "setting.streams.note": "f72165ad",
+        "pill_name": "8e06250b",
+        "description": "4c6fcdb5"
     }
 }

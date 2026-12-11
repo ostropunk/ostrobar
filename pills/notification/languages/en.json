@@ -31,6 +31,14 @@
         "config.extra.notification.dnd": "The automations can turn do not disturb on and off.",
         "the_bell_gets_none": "The bell gets no notifications",
         "other_daemon": "{name} gets the notifications now, so the bell gets none: only one program can have them. Uninstall {name} with your package manager (stopping it is enough until it starts again): the bell takes over by itself. Or keep {name} and take this pill off the bar.",
-        "take_the_pill_off": "Take the pill off the bar"
+        "take_the_pill_off": "Take the pill off the bar",
+        "setting.popupSeconds": "Popup time (seconds)",
+        "setting.popupSeconds.note": "How long a popup stays; while the pointer is on it, it stays. At most 4 show at once, the next waits.",
+        "setting.announce": "Read aloud",
+        "setting.announce.note": "A screen reader says each new popup (the bell's list is read either way).",
+        "setting.streams": "Streams",
+        "setting.streams.note": "Groups of popups, each in its own place, seen by screen captures or not (README: Streams).",
+        "pill_name": "Notifications",
+        "description": "The notification daemon: the bell with the count, every notification in its card, and popups for new ones."
     }
 }

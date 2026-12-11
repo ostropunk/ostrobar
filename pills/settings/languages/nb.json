@@ -280,7 +280,11 @@
         "start.right": "høyre ende",
         "mode.light": "lys",
         "mode.dark": "mørk",
-        "config.about": "barens tema og språk, valgt fra et kort; skrevet inn i config.json."
+        "config.about": "barens tema og språk, valgt fra et kort; skrevet inn i config.json.",
+        "in_config_json": "I config.json: {key}",
+        "opens_as": "Åpnes som",
+        "opens_as_card": "kort",
+        "opens_as_panel": "panel"
     },
     "from": {
         "settings": "1dfb6701",
@@ -562,6 +566,10 @@
         "close_when_it_ends": "14deb5a0",
         "bar_mode": "60361f49",
         "app_needs_a_line": "65945892",
-        "login_screen_needs_sudo": "d285da35"
+        "login_screen_needs_sudo": "d285da35",
+        "in_config_json": "7fa1ab6f",
+        "opens_as": "c23f59e3",
+        "opens_as_card": "bde76307",
+        "opens_as_panel": "c33b3497"
     }
 }
