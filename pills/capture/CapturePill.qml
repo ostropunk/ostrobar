@@ -29,7 +29,8 @@ CardPill {
         }
     }
     // the last screenshot: shown only while its file is there (moved or deleted since: not shown)
-    onOpenChanged: if (open) Capture.checkLastShot()
+    // (whether a stream address is kept, again: set up in a terminal meanwhile, the card offered setup until a restart)
+    onOpenChanged: if (open) { Capture.checkLastShot(); Capture.checkStream() }
 
     // ── settings: defaults in CaptureConfig.json, your own in config.json (Capture reads them itself) ──
     property string shotFolder: ""
