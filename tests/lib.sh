@@ -17,16 +17,18 @@ log_lines() { log | wc -l; }
 # Not `qs kill`: Quickshell 0.3.2 can crash while exiting, and its crash handler then starts it again
 # *without* the config path, as the default ~/.config/quickshell/shell.qml (a second bar). SIGKILL
 # skips the handler; the instance's children (notification helper, rmpc…) go with it.
-restart() {
+restart() { stop_bar; start_bar "$@"; }
+# (apart: what a stopped bar would write, its state files, can be put back in between)
+stop_bar() {
     local pid
     for pid in $(qs list --all 2>/dev/null | awk -v want="$SHELL_DIR/shell.qml" '/Process ID/ { p = $3 } /Config path/ { if ($3 == want) print p }'); do
         pkill -9 -P "$pid" 2>/dev/null; kill -9 "$pid" 2>/dev/null
     done
     sleep 1
-    # through Hyprland, so it has Hyprland's environment (QT_QPA_PLATFORMTHEME …), as at login
-    # restart VAR=value …: with these set too (QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1 for accessibility_tree.py)
-    hyprctl eval "hl.exec_cmd(\"${*:+env $* }qs -p $SHELL_DIR\")" >/dev/null; sleep 4
 }
+# through Hyprland, so it has Hyprland's environment (QT_QPA_PLATFORMTHEME …), as at login
+# start_bar VAR=value …: with these set too (QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1 for accessibility_tree.py)
+start_bar() { hyprctl eval "hl.exec_cmd(\"${*:+env $* }qs -p $SHELL_DIR\")" >/dev/null; sleep 4; }
 
 # the pointer: warp (only enter/leave reach the bar) and glide (real motion, for hover inside it)
 warp() { hyprctl dispatch "hl.dsp.cursor.move({x = $1, y = $2})" >/dev/null; }
@@ -65,3 +67,42 @@ screen_geom() { hyprctl -j monitors | python3 -I -c 'import json,sys; m=[x for x
 
 # somewhere to rest the pointer so cards close: the middle of the main screen
 rest() { read -r x y w h < <(screen_geom "$(main_screen)"); warp $(( x + w / 2 )) $(( y + h / 2 )); }
+
+# dummy_departures on | off: the departures pill on a made-up board (tests/departures_dummy.py, as the
+# provider "dummy"), never a real provider's service: their rates are limited, and a test round makes
+# many calls (SL answered "429 Too Many Requests"). on: the provider's file put in, the pill set to it
+# with its stop (config.json and the pill's state file copied first: the stop is kept there); off: the
+# bar stopped, both put back, the file taken out, the bar started again.
+dummy_departures() {
+    local prov="$SHELL_DIR/pills/departures/scripts/providers/dummy.py"
+    local cfg="${XDG_CONFIG_HOME:-$HOME/.config}/ostrobar/config.json" keep=/tmp/ostrobar-dummy-departures
+    local state
+    state=$(ls -t "${XDG_STATE_HOME:-$HOME/.local/state}"/quickshell/by-shell/*/departures.json 2>/dev/null | head -1)
+    if [ "$1" = on ]; then
+        # a bar just started is still settling (its notices at 5 s): a card opened then closed under a test
+        local up
+        for _ in $(seq 1 15); do
+            up=$(ps -o etimes= -p "$(pgrep -n -f "^qs -p $SHELL_DIR")" 2>/dev/null | tr -d ' ')
+            [ "${up:-0}" -ge 10 ] && break; sleep 1
+        done
+        [ -d "$keep" ] || { mkdir -p "$keep"; cp "$cfg" "$keep/config.json"; [ -n "$state" ] && cp "$state" "$keep/state.json"; echo "$state" > "$keep/state-path"; }
+        cp "$TOOLS/departures_dummy.py" "$prov"
+        python3 -I - "$SHELL_DIR/elements/scripts" "$cfg" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[1])
+import configtext
+p = sys.argv[2]
+text = open(p).read()
+open(p, "w").write(configtext.set_pill(text, "departures", {"provider": "dummy",
+    "stop": {"provider": "dummy", "id": "1", "tripId": "1", "name": "Teststopp"}}))
+PY
+        sleep 4
+    elif [ -d "$keep" ]; then
+        stop_bar
+        cat "$keep/config.json" > "$cfg"
+        state=$(cat "$keep/state-path")
+        [ -f "$keep/state.json" ] && [ -n "$state" ] && cat "$keep/state.json" > "$state"
+        rm -f "$prov"; rm -rf "${keep:?}"
+        start_bar
+    fi
+}

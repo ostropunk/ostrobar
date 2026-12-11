@@ -4,6 +4,15 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Departures: the 🔔 choice no longer closes by itself**: the board's rows were made anew every
+  second (the countdown's clock), which closed an open notis/alarm choice and threw the keyboard
+  to the card's top. The trip list had the same. A board fetched meanwhile keeps the choice open too.
+  New `ipc call departures refresh`. Opened by the keyboard or a screen reader the choice has no
+  timeout (Enter picks, Esc closes it); by the mouse it closes after 6 s by the clock (Qt's timers
+  can stall and catch up, which closed it after 2 s).
+- **Tests no longer ask a real departures provider**: they use a made-up board
+  (`tests/departures_dummy.py`, `dummy_departures` in tests/lib.sh); departures.py finds its providers
+  by their files.
 - **The bell says when another program gets the notifications**: with dunst, mako or swaync
   holding them the bell got nothing and said nothing. Now it turns into a warning sign, its card
   names the program and offers to take the pill off the bar; uninstall the other one and the bell

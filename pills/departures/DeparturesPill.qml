@@ -103,6 +103,7 @@ CardPill {
         Departures.watchers += open ? 1 : -1;
         // (a board fetched a moment ago is shown as it is: Departures.qml, when the board is fetched)
         if (open) { Departures.fetchIfOlder(Departures.openAfter); if (page === 1) Departures.refreshTrip() }
+        else if (openChoice) openChoice.choosing = false     // a 🔔 choice doesn't wait for the next opening
     }
     onPageChanged: if (page === 1) Departures.refreshTrip()
     Component.onDestruction: if (open) Departures.watchers -= 1
@@ -111,6 +112,16 @@ CardPill {
     // where the keyboard lands when what it was on went away by the card's doing (a 🔔 opening its
     // choice, the choice closing): ReminderButton sets it; gone with its row (an Item: null then)
     property Item navHint: null
+    // the departure (its key) whose 🔔 choice is open: a row made anew (a fetched board) opens it again
+    property string choosingKey: ""
+    property Item openChoice: null
+    property bool choosingByKeys: false
+    // Esc (the keyboard on the bar's navigation): an open 🔔 choice closes first, back on its 🔔
+    function navBack() {
+        if (!openChoice?.choosing) return false;
+        openChoice.choosing = false;
+        return true;
+    }
     readonly property var navFocusHint: navHint && navHint.visible ? navHint : null
 
     // ───────── keyboard ─────────
@@ -235,14 +246,14 @@ CardPill {
         property int size: Theme.px(24)
         property string hint                 // what it does, in words (screen readers: the icon says nothing)
         property bool toggleable: false      // on/off: a screen reader says which (`active`)
-        signal clicked
+        signal clicked(var mouse)            // mouse: null from the keyboard (Bar's navUse) or a screen reader
         readonly property bool a11ySpeaks: true
         Accessible.role: Accessible.Button
         Accessible.name: bb.hint
         Accessible.checkable: bb.toggleable
         Accessible.checked: bb.active
         Accessible.ignored: !visible
-        Accessible.onPressAction: bb.clicked()
+        Accessible.onPressAction: bb.clicked(null)
         width: size; height: size; radius: Theme.px(4)
         color: bbm.containsMouse ? root.amberFaint : "transparent"
         Text {
@@ -251,7 +262,7 @@ CardPill {
             color: bb.active ? root.accent : bbm.containsMouse ? root.amber : root.amberDim
             font.family: Theme.font; font.pixelSize: Theme.fs("medium")
         }
-        MouseArea { id: bbm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bb.clicked() }
+        MouseArea { id: bbm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: m => bb.clicked(m ?? null) }
     }
     component BoardField: Rectangle {
         id: bf
@@ -303,7 +314,29 @@ CardPill {
         property int chooseIndex: 0          // keyboard: 0 notify, then the receivers
         // the keyboard (Super+B): Enter on 🔔 hides it for the choice, Enter on a choice closes the
         // choice: it lands on the first choice, then back on 🔔 (navFocusHint), not the card's top
-        onChoosingChanged: root.navHint = choosing ? notifyChip : bellButton
+        onChoosingChanged: {
+            root.navHint = choosing ? notifyChip : bellButton;
+            if (choosing) { root.choosingKey = key; root.openChoice = rb }
+            else {
+                if (root.choosingKey === key) root.choosingKey = "";
+                if (root.openChoice === rb) root.openChoice = null;
+                chooseTimeout.stop();
+            }
+        }
+        // made anew while its choice was open (the board fetched): open again, the keyboard on it
+        Component.onCompleted: if (key !== "" && root.choosingKey === key) { byKeys = root.choosingByKeys; choosing = true; hold() }
+        // opened by the keyboard or a screen reader: open until Enter or Esc (no one should be timed);
+        // by the mouse: 6 s by the clock (Qt's Timer can stall and then catch up in a burst: a 6 s one
+        // fired after 2 s; the time left is checked against Date.now)
+        property bool byKeys: false
+        onByKeysChanged: if (choosing) root.choosingByKeys = byKeys
+        property real chooseSince: 0
+        function hold() {
+            chooseSince = Date.now();
+            root.choosingByKeys = byKeys;
+            if (byKeys) chooseTimeout.stop();
+            else { chooseTimeout.interval = 6000; chooseTimeout.restart() }
+        }
         readonly property var targets: Share.targets("text/calendar", "departures.trip", "departures")
         readonly property var current: { Departures.reminders; return Departures.reminderFor(key) }
         readonly property bool active: current !== null
@@ -311,16 +344,16 @@ CardPill {
         function send(to) {
             const parcel = Departures.reminderEvent(key, depart, label);
             Departures.addSent(key, depart, label, parcel, Share.send(parcel, to));
-            chooseTimeout.restart();
+            hold();
         }
         // keyboard: Enter = open the picker / take the highlighted choice / remove a set reminder
         function keyActivate() {
             if (choosing && chooseIndex === 0) { Departures.addReminder(key, depart, label); choosing = false }
             else if (choosing) send(targets[chooseIndex - 1].id);
             else if (active) Departures.removeReminder(key);
-            else { choosing = true; chooseIndex = 0; chooseTimeout.restart() }
+            else { byKeys = true; choosing = true; chooseIndex = 0; hold() }
         }
-        function keyMove(d) { chooseIndex = Math.max(0, Math.min(targets.length, chooseIndex + d)); chooseTimeout.restart() }
+        function keyMove(d) { chooseIndex = Math.max(0, Math.min(targets.length, chooseIndex + d)); hold() }
         spacing: Theme.space(1)
         BoardChip {
             id: notifyChip
@@ -348,12 +381,19 @@ CardPill {
             active: rb.active
             icon: rb.current?.type === "sent" ? Theme.icon(Departures.sentIcon(rb.current) || "notify") : rb.active ? Theme.icon("notify") : Theme.icon("notifyOff")
             hint: (rb.active ? Language.t("departures.remove_the_reminder") : Language.t("departures.remind_me")) + ": " + rb.label + ", " + DateTime.time(rb.depart, root.dateTime)   // which one
-            onClicked: {
+            onClicked: m => {
                 if (rb.active) Departures.removeReminder(rb.key);
-                else { rb.choosing = true; chooseTimeout.restart() }
+                else { rb.byKeys = !m; rb.choosing = true; rb.hold() }
             }
         }
-        Timer { id: chooseTimeout; interval: 6000; onTriggered: rb.choosing = false }
+        Timer {
+            id: chooseTimeout
+            interval: 6000
+            onTriggered: {
+                const left = 6000 - (Date.now() - rb.chooseSince);
+                if (left > 50) { interval = left; restart() } else rb.choosing = false;
+            }
+        }
     }
     // HH:MM you scroll: hours ±1 h, minutes ±5 min
     component BoardTime: Rectangle {
@@ -626,7 +666,10 @@ CardPill {
                 height: parent.height - y - Theme.px(10)
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
-                model: Departures.mainDepartures
+                // a ScriptModel keeps the rows that stay: a plain list is a new model at every tick of
+                // Departures.now (its filter), and each row was made anew: an open 🔔 choice closed and
+                // the keyboard fell to the card's top (tests/depbell_test.sh)
+                model: ScriptModel { values: Departures.mainDepartures }
                 delegate: Item {
                     id: drow
                     required property var modelData
@@ -825,7 +868,7 @@ CardPill {
                 width: parent.width - Theme.px(16)
                 height: parent.height - y - Theme.px(10)
                 clip: true
-                model: Departures.journeys.filter(j => j.dep > Departures.now - 30000)
+                model: ScriptModel { values: Departures.journeys.filter(j => j.dep > Departures.now - 30000) }   // (as the board's)
                 currentIndex: root.journeyIndex
                 onCountChanged: root.journeyIndex = root.clamp(root.journeyIndex, 0, Math.max(0, count - 1))
                 highlightMoveDuration: 120

@@ -209,10 +209,12 @@ Singleton {
     }
 
     // keybind: qs -p ~/.config/quickshell/ostrobar ipc call departures toggle  (opens the card, keyboard ready)
+    //         qs -p ~/.config/quickshell/ostrobar ipc call departures refresh (the board now, as ↻)
     signal toggleRequested()
     IpcHandler {
         target: "departures"
         function toggle(): void { root.toggleRequested() }
+        function refresh(): void { root.refresh() }
     }
 
     // scripts/departures.py with this provider: ["python3", …, provider, cmd, args…]

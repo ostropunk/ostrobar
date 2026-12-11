@@ -130,6 +130,8 @@ the red overlay to see whether anything else did. Hands off the mouse while `sho
 | `ipc …` | `qs -p … ipc call …` |
 | `loads`, `wait_reload <n>` | count the reloads so far; wait for the next one after a change |
 | `log_lines`, `warnings_since <n>` | the log's warnings since a point (the always-present noise filtered out) |
+| `stop_bar`, `start_bar [VAR=value …]` | the two halves of `restart`, for putting a state file back in between |
+| `dummy_departures on\|off` | the departures pill on a made-up board (`departures_dummy.py`, provider `dummy`): no real provider is asked. `off` puts the config and the pill's state file back (the bar restarts) |
 | `restart [VAR=value …]` | stop Quickshell and start it again, with these set too (`QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1` for `accessibility_tree.py`) (SIGKILL: `qs kill` can crash it, and its crash handler then restarts it as the default config, a second bar) |
 | `warp X Y`, `glide …`, `rest`, `pointer` | move the pointer, rest it in the middle of the main screen, where it is |
 | `main_screen`, `screen_geom <name>` | the monitor at 0,0; a monitor's `x y w h` |
@@ -141,6 +143,11 @@ depend on where a pill happens to sit.
 
 ## Things that fool a test
 
+- **A real service is no test's business.** Providers limit their rates (SL answered "429 Too Many
+  Requests" after a day of test runs), and a test that depends on one fails when the service does.
+  Tests use stand-ins (`dummy_departures`); a real service is only confirmed by hand, once.
+- **A bar just started is still settling** (its first notices at 5 s): a card opened then can be
+  closed under the test. Wait until the bar has run ~10 s (`dummy_departures on` does).
 - **Warps don't hover.** `hyprctl`'s cursor move tells the bar only about entering and leaving
   it, not about moves inside it. Hover between pills needs `glide.py`; `hover` does that.
 - **`sed -i` stops the reload.** It replaces the file, and the reload watcher loses it. Write

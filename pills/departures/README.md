@@ -43,6 +43,7 @@ In your `config.json`: `{ "departures": { "<setting>": … } }`.
 | Command | |
 |---|---|
 | `departures toggle` | the board |
+| `departures refresh` | the board fetched now (as ↻) |
 
 ## Requirements
 

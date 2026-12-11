@@ -36,8 +36,9 @@ import sys
 import urllib.parse
 import urllib.request
 
-PROVIDERS = ("entur", "sl", "swiss", "transitous")
 HERE = pathlib.Path(__file__).resolve().parent
+# the providers there are (one file each; a test puts a stand-in "dummy" there: tests/lib.sh)
+PROVIDERS = tuple(sorted(p.stem for p in (HERE / "providers").glob("*.py")))
 
 
 def _identity():
