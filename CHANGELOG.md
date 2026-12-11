@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **The phone's status when KDE Connect can't give one detail**: a name it couldn't read made
+  "reachable" and the battery read the wrong lines.
 - **Asking whether mail is set up no longer raises the keyring's unlock prompt**: it checks the
   password is there without reading it.
 - **The notification pill no longer grows for as long as the bar runs**: what it kept about each

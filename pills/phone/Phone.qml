@@ -24,6 +24,16 @@ Singleton {
 
     // ── status: which phone, reachable, battery (one small shell, every minute and on demand) ──
     function refresh() { if (!status.running) status.running = true }
+    // the status script's lines ("dev ID", "name s \"Pixel\"", "isReachable b true", "charge i 80",
+    // "isCharging b false"), by their names: tests/phonestatus_test.js
+    function parseStatus(text) {
+        const kv = {};
+        for (const l of text.split("\n")) { const i = l.indexOf(" "); if (i > 0) kv[l.slice(0, i)] = l.slice(i + 1) }
+        const reachable = kv.isReachable === "b true";
+        const charge = /^i (-?\d+)$/.exec(kv.charge ?? "");
+        return { device: kv.dev ?? "", name: /^s "(.*)"$/.exec(kv.name ?? "")?.[1] ?? "", reachable: reachable,
+                 battery: reachable && charge ? parseInt(charge[1]) : -1, charging: reachable && kv.isCharging === "b true" };
+    }
     Process {
         id: status
         command: ["sh", "-c", `
@@ -37,19 +47,19 @@ Singleton {
             [ -n "$dev" ] || exit 0
             p=/modules/kdeconnect/devices/$dev
             echo "dev $dev"
-            busctl --user get-property org.kde.kdeconnect $p org.kde.kdeconnect.device name isReachable 2>/dev/null | sed 's/^/dev /'
-            busctl --user get-property org.kde.kdeconnect $p/battery org.kde.kdeconnect.device.battery charge isCharging 2>/dev/null | sed 's/^/bat /'`,
+            # one property a call, each line named: a property that fails is left out, not the next read as it
+            for q in name isReachable; do
+                v=$(busctl --user get-property org.kde.kdeconnect $p org.kde.kdeconnect.device $q 2>/dev/null) && echo "$q $v"
+            done
+            for q in charge isCharging; do
+                v=$(busctl --user get-property org.kde.kdeconnect $p/battery org.kde.kdeconnect.device.battery $q 2>/dev/null) && echo "$q $v"
+            done`,
             "sh", root.deviceSetting]
         stdout: StdioCollector {
             onStreamFinished: {
-                const lines = text.split("\n").filter(l => l);
-                const dev = lines.filter(l => l.startsWith("dev "));
-                const bat = lines.filter(l => l.startsWith("bat "));
-                root.device = dev.length ? dev[0].slice(4) : "";
-                root.name = dev[1] ? (/^dev s "(.*)"$/.exec(dev[1])?.[1] ?? "") : "";
-                root.reachable = dev[2] === "dev b true";
-                root.battery = root.reachable && bat[0] ? parseInt(bat[0].replace(/^bat i /, "")) : -1;
-                root.charging = root.reachable && bat[1] === "bat b true";
+                const s = root.parseStatus(text);
+                root.device = s.device; root.name = s.name; root.reachable = s.reachable;
+                root.battery = s.battery; root.charging = s.charging;
             }
         }
     }
