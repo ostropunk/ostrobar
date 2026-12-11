@@ -30,6 +30,7 @@
         },
         "walk": "walk",
         "to": "{departs} to {arrives}",
+        "min_short": "{count} min",
         "minutes": {
             "one": "{count} minute",
             "other": "{count} minutes"

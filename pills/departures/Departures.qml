@@ -243,7 +243,7 @@ Singleton {
         const s = (ms - now) / 1000;
         if (s < 60) return Language.t("departures.now");
         const m = Math.floor(s / 60);
-        return m >= 60 ? DateTime.time(ms) : m + " min";
+        return m >= 60 ? DateTime.time(ms) : Language.t("departures.min_short", { count: m });
     }
     function leaveAt(ms) { return ms - walk * 60000 }
 

@@ -200,7 +200,7 @@
    "provider",
    "stop"
   ],
-  "kB": 270,
+  "kB": 280,
   "setup": "scripts/setup.py",
   "service": {
    "backends": [

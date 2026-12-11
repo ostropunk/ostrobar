@@ -421,7 +421,7 @@ CardPill {
             visible: root.next !== null && Departures.walk > 0
             anchors.verticalCenter: parent.verticalCenter
             readonly property real leaveIn: root.next ? (Departures.leaveAt(root.next.expected) - Departures.now) / 60000 : 99
-            text: Theme.icon("walk") + " " + (leaveIn < 1 ? Language.t("departures.go") : Math.floor(leaveIn) + "m")
+            text: Theme.icon("walk") + " " + (leaveIn < 1 ? Language.t("departures.go") : Language.t("departures.min_short", { count: Math.floor(leaveIn) }))
             color: leaveIn < 1 ? root.alert : leaveIn < 3 ? root.accent : root.amberDim
             font.family: Theme.font; font.pixelSize: Theme.fontSize; font.bold: leaveIn < 1
         }
@@ -558,7 +558,7 @@ CardPill {
                     BoardButton { icon: Theme.icon("minus"); hint: Language.t("departures.walk_to_the_stop_minutes", { count: Departures.walk }) + ", " + Language.t("departures.less"); onClicked: Departures.setWalk(Departures.walk - 1) }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: Theme.icon("walk") + " " + Departures.walk + " min"
+                        text: Theme.icon("walk") + " " + Language.t("departures.min_short", { count: Departures.walk })
                         color: root.amber
                         font.family: Theme.font; font.pixelSize: Theme.fs("body")
                         WheelArea { anchors.fill: parent; onStep: dir => Departures.setWalk(Departures.walk + dir) }
@@ -659,7 +659,7 @@ CardPill {
                     Text {   // scheduled time, delay / cancelled
                         x: root.rowTextX; y: Theme.px(25)
                         text: drow.dep.cancelled ? Language.t("departures.cancelled")
-                            : DateTime.time(drow.dep.scheduled, root.dateTime) + (drow.dep.delay > 0 ? "  +" + drow.dep.delay + " min" : drow.dep.delay < 0 ? "  " + drow.dep.delay + " min" : "")
+                            : DateTime.time(drow.dep.scheduled, root.dateTime) + (drow.dep.delay > 0 ? "  +" + Language.t("departures.min_short", { count: drow.dep.delay }) : drow.dep.delay < 0 ? "  " + Language.t("departures.min_short", { count: drow.dep.delay }) : "")
                               + (drow.dep.platform ? "  ·  " + root.platformText(drow.dep) : "")
                         color: drow.dep.cancelled || drow.dep.delay > 1 ? root.alert : root.amberDim
                         font.family: Theme.font; font.pixelSize: Theme.fs("small")
@@ -857,7 +857,7 @@ CardPill {
                         anchors.right: jmap.visible ? jmap.left : jbell.left; anchors.rightMargin: Theme.space(2)
                         y: Theme.px(9)
                         visible: !jbell.choosing      // make room for the notis/alarm picker
-                        text: (jrow.j.best ? Theme.icon("best") + " " + Language.t("departures.best") + "  ·  " : "") + jrow.j.duration + " min · " + root.changesText(jrow.j.changes)
+                        text: (jrow.j.best ? Theme.icon("best") + " " + Language.t("departures.best") + "  ·  " : "") + Language.t("departures.min_short", { count: jrow.j.duration }) + " · " + root.changesText(jrow.j.changes)
                         color: jrow.j.best ? root.accent : root.amberDim
                         font.family: Theme.font; font.pixelSize: Theme.fs("body")
                     }

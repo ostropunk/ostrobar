@@ -27,6 +27,7 @@
         },
         "walk": "徒歩",
         "to": "{departs}〜{arrives}",
+        "min_short": "{count}分",
         "minutes": {
             "other": "{count}分"
         },
@@ -150,6 +151,7 @@
         "make_this_your_home_stop": "a1f25d4e",
         "many_countries": "edee6c1d",
         "metro": "8bc3e42f",
+        "min_short": "47b24949",
         "minutes": "f45c2936",
         "minutes_late": "47ceab5f",
         "more": "a262e034",

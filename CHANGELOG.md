@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Departures' minutes in your language**: "5 min", the delay, the walk and a trip's length were
+  English words in every language ("5 分" in Japanese now).
 - **The calendar's times follow the clock setting**: an event's times, the sunrise and sunset and
   "leave at" show 12-hour times when ⚙ → Date and time (or the calendar's own `dateTime`) says so.
 - **Old copies of your config and old place searches are tidied away**: the ten newest copies of
