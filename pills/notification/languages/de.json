@@ -28,7 +28,10 @@
         "the_notifications_kept_in_the_bell": "die Benachrichtigungen in der Glockenkarte (ihr Verlauf)",
         "config.about": "der Benachrichtigungsdienst: die Glocke, der Verlauf und die Popups.",
         "config.gives": "Benachrichtigungen erscheinen in der Bildschirmecke (oder jeder Stream an seinem Platz); Nicht stören hält sie still. Die Liste der früheren braucht die Glocke.",
-        "config.extra.notification.dnd": "Die Automatisierungen können Nicht stören ein- und ausschalten."
+        "config.extra.notification.dnd": "Die Automatisierungen können Nicht stören ein- und ausschalten.",
+        "the_bell_gets_none": "Die Glocke bekommt keine Benachrichtigungen",
+        "other_daemon": "{name} empfängt jetzt die Benachrichtigungen, die Glocke daher keine: nur ein Programm kann sie haben. Deinstalliere {name} mit deiner Paketverwaltung (Beenden reicht, bis es wieder startet): die Glocke übernimmt von selbst. Oder behalte {name} und nimm diese Pille aus der Leiste.",
+        "take_the_pill_off": "Pille aus der Leiste nehmen"
     },
     "from": {
         "notification_from": "139f79d7",
@@ -49,6 +52,9 @@
         "the_notifications_kept_in_the_bell": "0402adc6",
         "config.about": "4b384cc0",
         "config.gives": "24464e34",
-        "config.extra.notification.dnd": "2ad9c62f"
+        "config.extra.notification.dnd": "2ad9c62f",
+        "the_bell_gets_none": "1ee1964e",
+        "other_daemon": "e2f1c9e3",
+        "take_the_pill_off": "cda4c8e6"
     }
 }

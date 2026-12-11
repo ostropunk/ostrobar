@@ -4,6 +4,10 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **The bell says when another program gets the notifications**: with dunst, mako or swaync
+  holding them the bell got nothing and said nothing. Now it turns into a warning sign, its card
+  names the program and offers to take the pill off the bar; uninstall the other one and the bell
+  takes over by itself. New `--pills-remove`: pills off the bar and out of the background services.
 - **⚙ → Apps in the theme asks before setting one up**: switching on an app that isn't set up
   says what the installer will do (which file gets a line; the login screen: sudo), with Set up and
   Cancel; it ran the installer at once before.

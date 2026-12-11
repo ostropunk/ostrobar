@@ -7,6 +7,7 @@ with made-up programs on PATH and a stand-in pacman (yours are never touched):
   appears is a new app; one that goes is taken out of themeApps; --apps-off turns one off and it's
   asked about no more; a pill whose package goes is asked about, --pills-keep quiets it until the
   package is back, --pills-off takes it off the bar, comments and all else as they were
+- --pills-remove takes a pill off the bar and out of the background services, whatever the reason
 - theming/apps/autoconfig/put-in.sh leaves a browser with an autoconfig of its own (LibreWolf) alone
 - the accessibility step: Hyprland's config (Orca at login and on Super+Alt+S, $TERMINAL, zoom keys,
   a large cursor, no animations, squeekboard), the terminal on Super+Return, the GNOME settings (a
@@ -141,6 +142,15 @@ def main():
         out = install("--pills-off", "music")
         check("--pills-off for a pill with its packages: nothing done", "Nothing to take off" in out
               and '"musicClient", "music"' in cfg.read_text(), out)
+        # --pills-remove (the bell's "Take the pill off the bar": another notification daemon kept):
+        # whatever the reason, off the bar and out of the background services
+        text = cfg.read_text().replace('"right": ["power"]', '"right": ["notification", "power"]')
+        cfg.write_text(text.replace('"theme"', '"services": ["notification", "clock"],\n    "theme"'))
+        install("--pills-remove", "notification")
+        text = cfg.read_text()
+        check("--pills-remove: off the bar and out of the services, the rest as it was",
+              '"right": ["power"]' in text and '"notification"' not in text and '"clock"' in text
+              and "// cava's bars" in text, text)
 
         # ── put-in.sh: one autoconfig per browser ──
         root = home / "browsers"

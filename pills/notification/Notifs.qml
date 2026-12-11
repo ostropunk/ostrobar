@@ -279,6 +279,44 @@ Singleton {
         }
     }
 
+    // ── another notification daemon (dunst, mako, swaync …) ──
+    // Only one program gets the notifications. Another one that had them when the bar started (or that
+    // D-Bus started in the moment the bar restarted: dunst and mako start when a notification comes
+    // and nobody takes it) gets them all, the bell none, for as long as it runs. The bell says
+    // so, and a notification once (it goes to that program): uninstall it, or take this pill off.
+    // Checked at the start, then every 30 s while another has them. The bar waits in D-Bus's queue
+    // for the name: when the other one goes, it has them at once (seen in the VM), and the warning
+    // goes at the next check.
+    property string otherDaemon: ""     // its program name; "": the bar has them
+    Process {
+        id: ownerCheck
+        command: ["sh", "-c", 'o=$(busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus '
+                  + 'GetConnectionUnixProcessID s org.freedesktop.Notifications 2>/dev/null | cut -d" " -f2); '
+                  + '[ -z "$o" ] || [ "$o" = "$1" ] && exit; cat /proc/$o/comm 2>/dev/null || echo "?"',
+                  "sh", String(Quickshell.processId)]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const name = text.trim();
+                if (name && !root.otherDaemon) {
+                    console.warn(`notifications: ${name} gets them, the bell none (only one program can)`);
+                    told.command = ["notify-send", "-a", "ostrobar", "-p", "-i", "dialog-warning",
+                        "-A", "off=" + Language.t("notification.take_the_pill_off"),
+                        Language.t("notification.the_bell_gets_none"), Language.t("notification.other_daemon", { name: name })];
+                    told.running = true;
+                }
+                root.otherDaemon = name;
+            }
+        }
+    }
+    Timer { running: true; interval: 5000; onTriggered: ownerCheck.running = true }
+    Timer { running: root.otherDaemon !== ""; interval: 30000; repeat: true; onTriggered: ownerCheck.running = true }
+    Process {
+        id: told
+        stdout: SplitParser { onRead: line => { if (line.trim() === "off") root.takePillOff() } }
+    }
+    // keep the other program: this pill off the bar and out of the background services
+    function takePillOff() { Installs.change(["--pills-remove", "notification"]) }
+
     // ── shown elsewhere, or twice ──
     // A pill on the bar that shows some notifications itself (the mail pill its new mail: a Share
     // receiver's "claims", an extra such as "mail.notices") takes them out of the bell's list; their

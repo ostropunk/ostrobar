@@ -28,7 +28,10 @@
         "the_notifications_kept_in_the_bell": "aviseringarna som sparas i klockkortet (deras historik)",
         "config.about": "aviseringstjänsten: klockan, historiken och popup-rutorna.",
         "config.gives": "Aviseringar dyker upp i skärmens hörn (eller varje ström på sin plats); stör ej håller dem tysta. Listan över tidigare behöver klockan.",
-        "config.extra.notification.dnd": "Automationerna kan slå på och av stör ej."
+        "config.extra.notification.dnd": "Automationerna kan slå på och av stör ej.",
+        "the_bell_gets_none": "Klockan får inga aviseringar",
+        "other_daemon": "{name} tar emot aviseringarna nu, så klockan får inga: bara ett program kan ha dem. Avinstallera {name} med din pakethanterare (att stoppa det räcker tills det startar igen): klockan tar över av sig själv. Eller behåll {name} och ta bort det här pillret från baren.",
+        "take_the_pill_off": "Ta bort pillret från baren"
     },
     "from": {
         "notification_from": "139f79d7",
@@ -49,6 +52,9 @@
         "the_notifications_kept_in_the_bell": "0402adc6",
         "config.about": "4b384cc0",
         "config.gives": "24464e34",
-        "config.extra.notification.dnd": "2ad9c62f"
+        "config.extra.notification.dnd": "2ad9c62f",
+        "the_bell_gets_none": "1ee1964e",
+        "other_daemon": "e2f1c9e3",
+        "take_the_pill_off": "cda4c8e6"
     }
 }

@@ -22,7 +22,8 @@ that row, offers its packages and runs its set-up. From a terminal: `ostrobar --
 right`, with `--bar top|bottom|side-left|side-right`, `--monitor <name>` or `--mode <name>` for another
 bar (`ostrobar --places` lists them).
 
-Taking one off is only the config: on an install that holds only the pills it uses, its folder goes the
+Taking one off is only the config (from a terminal: `ostrobar --pills-remove <name>`, which also
+takes it out of the background services): on an install that holds only the pills it uses, its folder goes the
 next time the bar starts (not while it runs, so a quick undo keeps it), and once a notification asks
 whether to remove the packages the installer put there only for it (default: keep them; a package you
 had before is never offered). A full checkout keeps every folder.

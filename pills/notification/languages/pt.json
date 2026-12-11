@@ -28,7 +28,10 @@
         "the_notifications_kept_in_the_bell": "as notificações guardadas no cartão do sino (o seu histórico)",
         "config.about": "o daemon de notificações: o sino, o histórico e os popups.",
         "config.gives": "As notificações aparecem no canto do ecrã (ou cada fluxo no seu lugar); Não incomodar silencia-as. A lista das anteriores precisa do sino.",
-        "config.extra.notification.dnd": "As automações podem ligar e desligar o Não incomodar."
+        "config.extra.notification.dnd": "As automações podem ligar e desligar o Não incomodar.",
+        "the_bell_gets_none": "O sino não recebe notificações",
+        "other_daemon": "{name} recebe agora as notificações, por isso o sino não recebe nenhuma: só um programa as pode ter. Desinstala {name} com o teu gestor de pacotes (pará-lo basta até voltar a arrancar): o sino assume sozinho. Ou mantém {name} e tira esta pílula da barra.",
+        "take_the_pill_off": "Tirar a pílula da barra"
     },
     "from": {
         "notification_from": "139f79d7",
@@ -49,6 +52,9 @@
         "the_notifications_kept_in_the_bell": "0402adc6",
         "config.about": "4b384cc0",
         "config.gives": "24464e34",
-        "config.extra.notification.dnd": "2ad9c62f"
+        "config.extra.notification.dnd": "2ad9c62f",
+        "the_bell_gets_none": "1ee1964e",
+        "other_daemon": "e2f1c9e3",
+        "take_the_pill_off": "cda4c8e6"
     }
 }

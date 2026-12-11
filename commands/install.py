@@ -759,7 +759,7 @@ def step_done(config, chosen, dry, own, access):
     input_method(dry)
     accessibility(access, dry)
     mozilla_apps(config, dry)
-    other_notifier(dry)
+    other_notifier(config, dry)
     other_bars(dry)
     lock_keys(config, dry)
     capture_plugin(config, dry)
@@ -2278,8 +2278,11 @@ def mozilla_apps(config, dry, only=None):
         print("  " + tr("bar.later", script=f"sudo {script}"))
 
 
-def other_notifier(dry):
-    """The bar is the notification daemon: another one (mako, dunst, swaync …) can't share that."""
+def other_notifier(config, dry):
+    """The bar is the notification daemon: another one (mako, dunst, swaync …) can't share that.
+    Without the notification pill (on a bar or as a background service) the other one is yours: fine."""
+    if "notification" not in needs.used_pills(config):
+        return
     bus = ["busctl", "--user", "call", "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus"]
     if not shutil.which("busctl"):
         return
@@ -2568,15 +2571,35 @@ def apps_off(names, dry):
     return 0
 
 
-def pills_off(names, dry):
-    """--pills-off: these pills off the bar (a package they need is gone). Your config is copied first."""
+def pills_remove(names, dry):
+    """--pills-remove: these pills off the bar ("bar" and "monitors") and out of the background
+    services, whatever the reason (the bell's "take the pill off": another notification daemon kept)."""
+    text = own_config_ok(configtext.read(), dry)
+    if text is None:
+        return 1
+    config = configtext.merged(text)
+    on_bar = needs.names_in([config.get("bar"), config.get("monitors")], set(names))
+    if on_bar:
+        if pills_off(sorted(on_bar), dry, missing_only=False):
+            return 1
+    if set(names) & set(needs.service_pills(config)):
+        return services_off(names, dry)
+    if not on_bar:
+        print(tr("bar.nothing_to_change"))
+    return 0
+
+
+def pills_off(names, dry, missing_only=True):
+    """--pills-off: these pills off the bar (a package they need is gone). Your config is copied first.
+    missing_only False: these whatever the reason (pills_remove)."""
     text = own_config_ok(configtext.read(), dry)
     if text is None:
         return 1
     PILLS.update(pill_names())
     config = configtext.merged(text)
     # only the ones still missing a package (an old notification's button may come late)
-    names = [n for n in names if n in pills_missing(config)]
+    if missing_only:
+        names = [n for n in names if n in pills_missing(config)]
     if not names:
         print(tr("bar.nothing_to_take_off_their_packages"))
         return 0
@@ -2862,7 +2885,8 @@ def main():
     ap.add_argument("--capture", action="store_true",
                     help="only the capture plugin: what the bar leaves out of captures isn't painted black")
     ap.add_argument("--apps-off", nargs="+", metavar="APP", help="these apps keep their own colours")
-    ap.add_argument("--pills-off", nargs="+", metavar="PILL", help="these pills off the bar")
+    ap.add_argument("--pills-off", nargs="+", metavar="PILL", help="these pills off the bar (a package they need is gone)")
+    ap.add_argument("--pills-remove", nargs="+", metavar="PILL", help="these pills off the bar and out of the background services")
     ap.add_argument("--pills-add", nargs="+", metavar="PILL",
                     help="these pills onto the bar (fetched first if this install doesn't hold them), with their packages")
     ap.add_argument("--services-add", nargs="+", metavar="PILL",
@@ -2913,6 +2937,8 @@ def main():
         return apps_off(args.apps_off, dry)
     if args.pills_off:
         return pills_off(args.pills_off, dry)
+    if args.pills_remove:
+        return pills_remove(args.pills_remove, dry)
     if args.pills_keep:
         return pills_keep(args.pills_keep)
     if args.packages_remove:

@@ -28,7 +28,10 @@
         "the_notifications_kept_in_the_bell": "le notifiche conservate nella scheda della campanella (la loro cronologia)",
         "config.about": "il demone delle notifiche: la campanella, la cronologia e i popup.",
         "config.gives": "Le notifiche compaiono nell'angolo dello schermo (o ogni flusso al suo posto); Non disturbare le zittisce. L'elenco delle precedenti richiede la campanella.",
-        "config.extra.notification.dnd": "Le automazioni possono attivare e disattivare Non disturbare."
+        "config.extra.notification.dnd": "Le automazioni possono attivare e disattivare Non disturbare.",
+        "the_bell_gets_none": "La campanella non riceve notifiche",
+        "other_daemon": "{name} riceve ora le notifiche, quindi la campanella non ne riceve: solo un programma può averle. Disinstalla {name} con il tuo gestore di pacchetti (fermarlo basta finché non riparte): la campanella subentra da sola. Oppure tieni {name} e togli questa pillola dalla barra.",
+        "take_the_pill_off": "Togli la pillola dalla barra"
     },
     "from": {
         "notification_from": "139f79d7",
@@ -49,6 +52,9 @@
         "the_notifications_kept_in_the_bell": "0402adc6",
         "config.about": "4b384cc0",
         "config.gives": "24464e34",
-        "config.extra.notification.dnd": "2ad9c62f"
+        "config.extra.notification.dnd": "2ad9c62f",
+        "the_bell_gets_none": "1ee1964e",
+        "other_daemon": "e2f1c9e3",
+        "take_the_pill_off": "cda4c8e6"
     }
 }

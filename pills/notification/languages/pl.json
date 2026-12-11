@@ -31,7 +31,10 @@
         "the_notifications_kept_in_the_bell": "powiadomienia przechowywane w karcie dzwonka (ich historia)",
         "config.about": "demon powiadomień: dzwonek, historia i dymki.",
         "config.gives": "Powiadomienia pojawiają się w rogu ekranu (lub każdy strumień w swoim miejscu); Nie przeszkadzać je wycisza. Lista wcześniejszych wymaga dzwonka.",
-        "config.extra.notification.dnd": "Automatyzacje mogą włączać i wyłączać Nie przeszkadzać."
+        "config.extra.notification.dnd": "Automatyzacje mogą włączać i wyłączać Nie przeszkadzać.",
+        "the_bell_gets_none": "Dzwonek nie dostaje powiadomień",
+        "other_daemon": "{name} odbiera teraz powiadomienia, więc dzwonek nie dostaje żadnych: tylko jeden program może je mieć. Odinstaluj {name} menedżerem pakietów (zatrzymanie wystarczy, dopóki nie uruchomi się ponownie): dzwonek przejmie je sam. Albo zostaw {name} i usuń tę pigułkę z paska.",
+        "take_the_pill_off": "Usuń pigułkę z paska"
     },
     "from": {
         "notification_from": "139f79d7",
@@ -52,6 +55,9 @@
         "the_notifications_kept_in_the_bell": "0402adc6",
         "config.about": "4b384cc0",
         "config.gives": "24464e34",
-        "config.extra.notification.dnd": "2ad9c62f"
+        "config.extra.notification.dnd": "2ad9c62f",
+        "the_bell_gets_none": "1ee1964e",
+        "other_daemon": "e2f1c9e3",
+        "take_the_pill_off": "cda4c8e6"
     }
 }

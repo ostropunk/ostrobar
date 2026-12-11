@@ -25,7 +25,10 @@
         "the_notifications_kept_in_the_bell": "ベルのカードに保存された通知（その履歴）",
         "config.about": "通知デーモン：ベル、履歴、ポップアップ。",
         "config.gives": "通知は画面の隅に表示されます（ストリームごとにその場所に）。おやすみモードで静かになります。過去の一覧にはベルが必要です。",
-        "config.extra.notification.dnd": "オートメーションで おやすみモード をオン・オフできます。"
+        "config.extra.notification.dnd": "オートメーションで おやすみモード をオン・オフできます。",
+        "the_bell_gets_none": "ベルに通知が届きません",
+        "other_daemon": "今は {name} が通知を受け取っているため、ベルには届きません（受け取れるのは一つのプログラムだけです）。パッケージマネージャーで {name} をアンインストールしてください（止めるだけでも、再び起動するまでは有効です）。ベルが自動で引き継ぎます。または {name} を残して、このピルをバーから外してください。",
+        "take_the_pill_off": "ピルをバーから外す"
     },
     "from": {
         "notification_from": "139f79d7",
@@ -46,6 +49,9 @@
         "the_notifications_kept_in_the_bell": "0402adc6",
         "config.about": "4b384cc0",
         "config.gives": "24464e34",
-        "config.extra.notification.dnd": "2ad9c62f"
+        "config.extra.notification.dnd": "2ad9c62f",
+        "the_bell_gets_none": "1ee1964e",
+        "other_daemon": "e2f1c9e3",
+        "take_the_pill_off": "cda4c8e6"
     }
 }

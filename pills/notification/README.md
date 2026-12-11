@@ -85,7 +85,12 @@ Packages (Arch): `python`, `wl-clipboard`, `hyprland`, `gawk`, `dbus`.
 `python3 commands/check.py` says what's missing.
 <!-- /generated -->
 
-No other notification daemon running (mako, dunst, swaync): the install helper says how to stop one.
+No other notification daemon running (mako, dunst, swaync): only one program can get the
+notifications. The install helper says how to stop one. One that has them anyway (it was running
+when the bar started, or D-Bus started it while the bar restarted) turns the bell into a warning
+sign; its card says which program and what to do: uninstall that program (the bell takes over by
+itself once it's gone), or keep it and **Take the pill off the bar** (`ostrobar --pills-remove
+notification`). The bar says so in a notification once too, which that program shows.
 
 ## How it works
 

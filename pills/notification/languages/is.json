@@ -28,7 +28,10 @@
         "the_notifications_kept_in_the_bell": "tilkynningarnar sem geymdar eru í bjöllukortinu (saga þeirra)",
         "config.about": "tilkynningapúkinn: bjallan, sagan og sprettigluggarnir.",
         "config.gives": "Tilkynningar birtast í horni skjásins (eða hver straumur á sínum stað); Ekki trufla heldur þeim hljóðum. Listi yfir eldri þarf bjölluna.",
-        "config.extra.notification.dnd": "Sjálfvirku aðgerðirnar geta kveikt og slökkt á Ekki trufla."
+        "config.extra.notification.dnd": "Sjálfvirku aðgerðirnar geta kveikt og slökkt á Ekki trufla.",
+        "the_bell_gets_none": "Bjallan fær engar tilkynningar",
+        "other_daemon": "{name} tekur við tilkynningunum núna, svo bjallan fær engar: aðeins eitt forrit getur haft þær. Fjarlægðu {name} með pakkastjóranum þínum (að stöðva það dugar þar til það ræsist aftur): bjallan tekur sjálf við. Eða haltu {name} og taktu þessa pillu af stikunni.",
+        "take_the_pill_off": "Taka pilluna af stikunni"
     },
     "from": {
         "notification_from": "139f79d7",
@@ -49,6 +52,9 @@
         "the_notifications_kept_in_the_bell": "0402adc6",
         "config.about": "4b384cc0",
         "config.gives": "24464e34",
-        "config.extra.notification.dnd": "2ad9c62f"
+        "config.extra.notification.dnd": "2ad9c62f",
+        "the_bell_gets_none": "1ee1964e",
+        "other_daemon": "e2f1c9e3",
+        "take_the_pill_off": "cda4c8e6"
     }
 }

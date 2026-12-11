@@ -28,7 +28,10 @@
         "the_notifications_kept_in_the_bell": "les notifications gardées dans la carte de la cloche (leur historique)",
         "config.about": "le démon de notifications : la cloche, l’historique et les bulles.",
         "config.gives": "Les notifications apparaissent dans le coin de l'écran (ou chaque flux à sa place) ; Ne pas déranger les fait taire. La liste des précédentes a besoin de la cloche.",
-        "config.extra.notification.dnd": "Les automatisations peuvent activer et désactiver Ne pas déranger."
+        "config.extra.notification.dnd": "Les automatisations peuvent activer et désactiver Ne pas déranger.",
+        "the_bell_gets_none": "La cloche ne reçoit aucune notification",
+        "other_daemon": "{name} reçoit maintenant les notifications, la cloche n'en reçoit donc aucune : un seul programme peut les avoir. Désinstalle {name} avec ton gestionnaire de paquets (l'arrêter suffit jusqu'à ce qu'il redémarre) : la cloche prend le relais d'elle-même. Ou garde {name} et retire cette pilule de la barre.",
+        "take_the_pill_off": "Retirer la pilule de la barre"
     },
     "from": {
         "notification_from": "139f79d7",
@@ -49,6 +52,9 @@
         "the_notifications_kept_in_the_bell": "0402adc6",
         "config.about": "4b384cc0",
         "config.gives": "24464e34",
-        "config.extra.notification.dnd": "2ad9c62f"
+        "config.extra.notification.dnd": "2ad9c62f",
+        "the_bell_gets_none": "1ee1964e",
+        "other_daemon": "e2f1c9e3",
+        "take_the_pill_off": "cda4c8e6"
     }
 }

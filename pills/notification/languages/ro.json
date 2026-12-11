@@ -31,7 +31,10 @@
         "the_notifications_kept_in_the_bell": "notificările păstrate în cardul clopoțelului (istoricul lor)",
         "config.about": "demonul de notificări: clopoțelul, istoricul și ferestrele pop-up.",
         "config.gives": "Notificările apar în colțul ecranului (sau fiecare flux la locul lui); Nu deranja le ține liniștite. Lista celor anterioare are nevoie de clopoțel.",
-        "config.extra.notification.dnd": "Automatizările pot porni și opri Nu deranja."
+        "config.extra.notification.dnd": "Automatizările pot porni și opri Nu deranja.",
+        "the_bell_gets_none": "Clopoțelul nu primește notificări",
+        "other_daemon": "{name} primește acum notificările, așa că clopoțelul nu primește niciuna: doar un program le poate avea. Dezinstalează {name} cu managerul de pachete (oprirea lui ajunge până pornește din nou): clopoțelul preia singur. Sau păstrează {name} și scoate această pastilă din bară.",
+        "take_the_pill_off": "Scoate pastila din bară"
     },
     "from": {
         "notification_from": "139f79d7",
@@ -52,6 +55,9 @@
         "the_notifications_kept_in_the_bell": "0402adc6",
         "config.about": "4b384cc0",
         "config.gives": "24464e34",
-        "config.extra.notification.dnd": "2ad9c62f"
+        "config.extra.notification.dnd": "2ad9c62f",
+        "the_bell_gets_none": "1ee1964e",
+        "other_daemon": "e2f1c9e3",
+        "take_the_pill_off": "cda4c8e6"
     }
 }

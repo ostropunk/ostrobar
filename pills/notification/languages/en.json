@@ -28,6 +28,9 @@
         "the_notifications_kept_in_the_bell": "the notifications kept in the bell card (their history)",
         "config.about": "the notification daemon: the bell, the history and the popups.",
         "config.gives": "Notifications pop up in the corner of the screen (or each stream in its place); do not disturb keeps them quiet. The list of past ones needs the bell.",
-        "config.extra.notification.dnd": "The automations can turn do not disturb on and off."
+        "config.extra.notification.dnd": "The automations can turn do not disturb on and off.",
+        "the_bell_gets_none": "The bell gets no notifications",
+        "other_daemon": "{name} gets the notifications now, so the bell gets none: only one program can have them. Uninstall {name} with your package manager (stopping it is enough until it starts again): the bell takes over by itself. Or keep {name} and take this pill off the bar.",
+        "take_the_pill_off": "Take the pill off the bar"
     }
 }

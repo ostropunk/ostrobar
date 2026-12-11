@@ -28,7 +28,10 @@
         "the_notifications_kept_in_the_bell": "varslene som lagres i klokkekortet (historikken deres)",
         "config.about": "varseltjenesten: bjellen, historikken og popup-ene.",
         "config.gives": "Varsler dukker opp i skjermens hjørne (eller hver strøm på sin plass); ikke forstyrr holder dem stille. Listen over tidligere trenger klokken.",
-        "config.extra.notification.dnd": "Automatiseringene kan slå ikke forstyrr på og av."
+        "config.extra.notification.dnd": "Automatiseringene kan slå ikke forstyrr på og av.",
+        "the_bell_gets_none": "Klokka får ingen varsler",
+        "other_daemon": "{name} tar imot varslene nå, så klokka får ingen: bare ett program kan ha dem. Avinstaller {name} med pakkebehandleren din (å stoppe det holder til det starter igjen): klokka tar over av seg selv. Eller behold {name} og fjern denne pillen fra baren.",
+        "take_the_pill_off": "Fjern pillen fra baren"
     },
     "from": {
         "notification_from": "139f79d7",
@@ -49,6 +52,9 @@
         "the_notifications_kept_in_the_bell": "0402adc6",
         "config.about": "4b384cc0",
         "config.gives": "24464e34",
-        "config.extra.notification.dnd": "2ad9c62f"
+        "config.extra.notification.dnd": "2ad9c62f",
+        "the_bell_gets_none": "1ee1964e",
+        "other_daemon": "e2f1c9e3",
+        "take_the_pill_off": "cda4c8e6"
     }
 }

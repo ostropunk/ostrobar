@@ -329,7 +329,7 @@
    "popupSeconds",
    "streams"
   ],
-  "kB": 110,
+  "kB": 120,
   "service": {
    "backends": [
     "Notifs"

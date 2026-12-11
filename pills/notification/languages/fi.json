@@ -28,7 +28,10 @@
         "the_notifications_kept_in_the_bell": "kellokortissa säilytetyt ilmoitukset (niiden historia)",
         "config.about": "ilmoituspalvelu: kello, historia ja ponnahdukset.",
         "config.gives": "Ilmoitukset ponnahtavat näytön kulmaan (tai kukin virta paikalleen); Älä häiritse pitää ne hiljaa. Aiempien luettelo tarvitsee kellon.",
-        "config.extra.notification.dnd": "Automaatiot voivat kytkeä Älä häiritse -tilan päälle ja pois."
+        "config.extra.notification.dnd": "Automaatiot voivat kytkeä Älä häiritse -tilan päälle ja pois.",
+        "the_bell_gets_none": "Kello ei saa ilmoituksia",
+        "other_daemon": "{name} vastaanottaa nyt ilmoitukset, joten kello ei saa yhtään: vain yksi ohjelma voi saada ne. Poista {name} paketinhallinnalla (pysäyttäminen riittää, kunnes se käynnistyy uudelleen): kello ottaa ne itse. Tai pidä {name} ja poista tämä pilleri palkista.",
+        "take_the_pill_off": "Poista pilleri palkista"
     },
     "from": {
         "notification_from": "139f79d7",
@@ -49,6 +52,9 @@
         "the_notifications_kept_in_the_bell": "0402adc6",
         "config.about": "4b384cc0",
         "config.gives": "24464e34",
-        "config.extra.notification.dnd": "2ad9c62f"
+        "config.extra.notification.dnd": "2ad9c62f",
+        "the_bell_gets_none": "1ee1964e",
+        "other_daemon": "e2f1c9e3",
+        "take_the_pill_off": "cda4c8e6"
     }
 }

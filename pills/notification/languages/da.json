@@ -28,7 +28,10 @@
         "the_notifications_kept_in_the_bell": "notifikationerne, der gemmes i klokkekortet (deres historik)",
         "config.about": "notifikationsdæmonen: klokken, historikken og popups.",
         "config.gives": "Notifikationer dukker op i skærmens hjørne (eller hver strøm på sin plads); forstyr ikke holder dem stille. Listen over tidligere kræver klokken.",
-        "config.extra.notification.dnd": "Automatiseringerne kan slå forstyr ikke til og fra."
+        "config.extra.notification.dnd": "Automatiseringerne kan slå forstyr ikke til og fra.",
+        "the_bell_gets_none": "Klokken får ingen notifikationer",
+        "other_daemon": "{name} modtager notifikationerne nu, så klokken får ingen: kun ét program kan have dem. Afinstallér {name} med din pakkehåndtering (at stoppe det er nok, til det starter igen): klokken tager over af sig selv. Eller behold {name} og fjern denne pille fra baren.",
+        "take_the_pill_off": "Fjern pillen fra baren"
     },
     "from": {
         "notification_from": "139f79d7",
@@ -49,6 +52,9 @@
         "the_notifications_kept_in_the_bell": "0402adc6",
         "config.about": "4b384cc0",
         "config.gives": "24464e34",
-        "config.extra.notification.dnd": "2ad9c62f"
+        "config.extra.notification.dnd": "2ad9c62f",
+        "the_bell_gets_none": "1ee1964e",
+        "other_daemon": "e2f1c9e3",
+        "take_the_pill_off": "cda4c8e6"
     }
 }

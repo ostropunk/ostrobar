@@ -18,7 +18,8 @@ CardPill {
     id: root
     accessibleName: Language.t("notification.notifications")      // for screen readers
     // its count, and those a mode holds back (the dot)
-    accessibleValue: String(root.count) + (Notifs.heldCount > 0 ? ", " + Language.t("notification.notifications_held_until_the_mode_ends", { count: Notifs.heldCount }) : "")
+    accessibleValue: (Notifs.otherDaemon ? Language.t("notification.the_bell_gets_none") + ", " : "")
+                     + String(root.count) + (Notifs.heldCount > 0 ? ", " + Language.t("notification.notifications_held_until_the_mode_ends", { count: Notifs.heldCount }) : "")
 
     // ── settings: defaults in NotificationConfig.json, your own in config.json ──
     property real popupSeconds: 6
@@ -77,6 +78,7 @@ CardPill {
     readonly property int cardWidth: Theme.card("S")
     readonly property int listMax: Theme.px(600)
     readonly property int cardHeight: Theme.px(36) + Math.min(listMax, Math.max(Theme.px(40), peek ? peek.listHeight : 0)) + Theme.px(12)
+                                      + (peek ? peek.noteHeight : 0)
 
     component TextButton: Rectangle {
         id: tb
@@ -100,8 +102,9 @@ CardPill {
         Glyph {
             id: bell
             anchors.verticalCenter: parent.verticalCenter
-            text: Notifs.dnd ? Theme.icon("bellOff") : root.count > 0 ? Theme.icon("bell") : Theme.icon("bellNone")
-            color: Notifs.dnd ? Theme.text : root.count > 0 ? Theme.warning : Theme.text
+            // another program gets the notifications (Notifs.otherDaemon): a warning, the card says why
+            text: Notifs.otherDaemon ? Theme.icon("warning") : Notifs.dnd ? Theme.icon("bellOff") : root.count > 0 ? Theme.icon("bell") : Theme.icon("bellNone")
+            color: Notifs.otherDaemon ? Theme.warning : Notifs.dnd ? Theme.text : root.count > 0 ? Theme.warning : Theme.text
             icon: true
             Rectangle {     // a mode holds notifications back: a dot on the bell (they come when it ends)
                 visible: Notifs.heldCount > 0
@@ -121,6 +124,7 @@ CardPill {
 
     peekView: Component { Item {
         readonly property real listHeight: list.contentHeight     // (the pill's size from it)
+        readonly property real noteHeight: otherNote.visible ? otherNote.height + Theme.space(1.5) : 0
         width: root.cardWidth; height: root.cardHeight
         // the keyboard (elements/CardNavigation.js): placed by hand: the header's buttons, then the notifications
         readonly property string cardLayout: "list"
@@ -152,8 +156,36 @@ CardPill {
             width: root.cardWidth - Theme.px(24)
             height: root.cardHeight - y - Theme.px(12)
 
+            // another program gets the notifications: what to do (uninstall it, or this pill off)
+            Column {
+                id: otherNote
+                visible: Notifs.otherDaemon !== ""
+                width: parent.width
+                spacing: Theme.space(1)
+                Text {      // a stop of its own, so it's read too
+                    readonly property bool navStop: visible
+                    readonly property bool a11ySpeaks: true
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: text
+                    Accessible.ignored: !visible
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    text: Language.t("notification.other_daemon", { name: Notifs.otherDaemon })
+                    color: Theme.text
+                    font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                }
+                TextButton {
+                    text: Language.t("notification.take_the_pill_off")
+                    fg: Theme.warning
+                    onClicked: { root.close(); Notifs.takePillOff() }
+                    readonly property bool a11ySpeaks: true
+                    Accessible.role: Accessible.Button
+                    Accessible.name: text
+                    Accessible.onPressAction: clicked()
+                }
+            }
             Text {
-                visible: root.count === 0
+                visible: root.count === 0 && !otherNote.visible
                 y: Theme.px(12)
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
@@ -163,10 +195,11 @@ CardPill {
             }
             ListView {
                 id: list
+                y: otherNote.visible ? otherNote.height + Theme.space(1.5) : 0
+                height: Math.min(root.listMax, contentHeight)
                 readonly property string cardLayout: "list"     // each notification a row
                 readonly property bool announcePosition: true
                 width: parent.width
-                height: Math.min(root.listMax, contentHeight)
                 clip: true
                 spacing: Theme.space(1.5)
                 boundsBehavior: Flickable.StopAtBounds
