@@ -395,11 +395,11 @@ CardPill {
                 id: symGrid
                 visible: root.grid
                 anchors.fill: parent
-                readonly property int cols: Math.max(1, Math.floor(width / 48))
+                readonly property int cols: Math.max(1, Math.floor(width / Theme.px(48)))
                 readonly property string cardLayout: "grid"     // ↑/↓ keep the column
                 readonly property int columns: cols
                 cellWidth: Math.floor(width / cols)
-                cellHeight: 48
+                cellHeight: Theme.px(48)
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 model: root.grid ? root.symRows : []

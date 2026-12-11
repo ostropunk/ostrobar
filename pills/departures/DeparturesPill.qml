@@ -182,7 +182,8 @@ CardPill {
         font.family: Theme.font; font.pixelSize: Theme.fs("body"); font.bold: true
         text: Departures.mainDepartures.reduce((w, d) => d.line.length > w.length ? d.line : w, "")
     }
-    readonly property int rowTextX: Math.max(40, 6 + Math.max(22, Math.ceil(lineMetrics.width) + 8) + 10)
+    // (the badge's x and width, as Badge has them, then a gap)
+    readonly property int rowTextX: Math.max(Theme.px(40), Theme.px(6) + Math.max(Theme.px(22), Math.ceil(lineMetrics.width) + Theme.px(8)) + Theme.px(10))
 
     // ── small building blocks ──
     component Badge: Rectangle {

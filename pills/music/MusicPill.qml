@@ -34,7 +34,7 @@ CardPill {
     readonly property bool fromBottom: morphing && flipped
     tabInset: morphShown ? Theme.px(28) : Theme.tabInset
     // (28: the cover and the room on its left; the same room after what's written: 6)
-    tabWidth: Math.min(380, 28 + Math.ceil(collapsedText.implicitWidth) + Theme.px(6))
+    tabWidth: Math.min(Theme.px(380), Theme.px(28) + Math.ceil(collapsedText.implicitWidth) + Theme.px(6))
     peekWidth: Theme.card("S")
     // opened as a plain card (not at its box's end, so no morph: PillBox says why), the box's tabs take
     // the card's top row: everything sits below it (topFor)

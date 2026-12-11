@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Departures, music, launcher and mail sizes grow with the look**: a few were fixed pixels (the
+  departure text overlapped its line badge on a bigger look).
 - **A Mac's top row can be undone**: the installer keeps a copy of `/etc/modprobe.d/hid_apple.conf`
   before it writes it, and `./install.sh --undo` puts it back (or takes the installer's out).
 - **The bar gives way at the right width on a bigger look**: its room was counted with fixed

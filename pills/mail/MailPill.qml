@@ -738,7 +738,7 @@ CardPill {
                             model: root.message?.attachments ?? []
                             delegate: Rectangle {
                                 required property var modelData
-                                width: Math.min(240, at.implicitWidth + Theme.px(18)); height: Theme.px(24); radius: Theme.px(6)
+                                width: Math.min(Theme.px(240), at.implicitWidth + Theme.px(18)); height: Theme.px(24); radius: Theme.px(6)
                                 color: atm.containsMouse ? Theme.border : Theme.bgRaised
                                 Text {
                                     id: at
@@ -819,7 +819,7 @@ CardPill {
                             selectByMouse: true
                             wrapMode: TextEdit.Wrap
                             textFormat: TextEdit.RichText
-                            text: root.richBody(root.message?.body ?? "", root.message?.images, Math.max(100, reader.width - 16), root.showRemote, root.message?.links)
+                            text: root.richBody(root.message?.body ?? "", root.message?.images, Math.max(Theme.px(100), reader.width - Theme.px(16)), root.showRemote, root.message?.links)
                             color: Theme.text
                             selectionColor: Theme.bgSelect
                             font.family: Theme.font; font.pixelSize: Theme.fs("body")
@@ -956,7 +956,7 @@ CardPill {
                         model: root.attachments
                         delegate: Rectangle {
                             required property var modelData
-                            width: Math.min(260, an.implicitWidth + Theme.px(18) + Theme.px(22)); height: Theme.px(24); radius: Theme.px(6)
+                            width: Math.min(Theme.px(260), an.implicitWidth + Theme.px(18) + Theme.px(22)); height: Theme.px(24); radius: Theme.px(6)
                             color: Theme.bgRaised
                             Text {
                                 id: an
