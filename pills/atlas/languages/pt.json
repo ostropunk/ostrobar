@@ -65,7 +65,23 @@
         "config.gives": "Quando sair para chegar a tempo a um evento a pé, de bicicleta ou de carro.",
         "config.extra.atlas.show": "Os locais de outras pílulas abrem-se no mapa (Enviar para → Mapa), e o calendário sabe quando sair de casa para um evento.",
         "config.extra.atlas.route": "As viagens planeadas nas partidas podem ser desenhadas no mapa.",
-        "config.extra.atlas.scheme": "As automações podem pôr o mapa claro ou escuro."
+        "config.extra.atlas.scheme": "As automações podem pôr o mapa claro ou escuro.",
+        "pill_name": "Mapa",
+        "description": "Um mapa do OpenStreetMap, num cartão ou em ecrã inteiro: locais pesquisados enquanto escreve, percursos de carro, bicicleta, a pé e de transportes públicos, e locais enviados para o telemóvel, o navegador ou outras pílulas, ou mostrados quando são partilhados consigo.",
+        "setting.tiles": "Mosaicos do mapa",
+        "setting.tiles.note": "O endereço a que se seguem os números dos mosaicos (z/x/y.png). Os do OpenStreetMap por omissão: bom para o uso de uma pessoa; as suas regras pedem nenhum uso intenso e o crédito mostrado, o que o mapa faz.",
+        "setting.darken": "Escurecer se escuro",
+        "setting.darken.note": "Um tema escuro escurece os mosaicos; desligado: sempre as cores próprias dos mosaicos.",
+        "setting.zoom": "Zoom inicial",
+        "setting.zoom.note": "Quão perto o mapa começa: 1 o mundo inteiro, 19 uma casa.",
+        "setting.locate": "A sua posição",
+        "setting.locate.note": "Onde está (⌖, e onde começam os percursos). auto: pergunta ao computador (geoclue), senão a sua casa, senão o local da barra; home: sempre a sua casa, sem perguntar ao geoclue.",
+        "setting.layers": "Camadas",
+        "setting.layers.note": "As camadas oferecidas acima do mapa como botões (uma ou nenhuma: sem botões): osm padrão, topo relevo (OpenTopoMap), cycle ciclismo (CyclOSM), transit transportes públicos (ÖPNVKarte), hot humanitária (HOT). Cada uma é o servidor gratuito dos seus criadores, para uso leve, com o crédito no mapa.",
+        "setting.themed": "Cores do tema",
+        "setting.themed.note": "A camada padrão nas cores do tema (mosaicos vetoriais do OpenFreeMap, desenhados pelo MapLibre: o pacote maplibre-native-qt). Desligado, ou sem MapLibre: os mosaicos próprios do OpenStreetMap.",
+        "setting.scheme": "Claro ou escuro",
+        "setting.scheme.note": "auto como o tema, light (claro) ou dark (escuro); os botões acima do mapa mudam-no enquanto a barra corre. As cores do outro tipo são a variante própria do tema, senão feitas a partir das suas; as camadas de imagem são escurecidas para escuro."
     },
     "from": {
         "add_it": "afd53dbe",
@@ -132,6 +148,22 @@
         "config.gives": "e83eb9b4",
         "config.extra.atlas.show": "3ca90057",
         "config.extra.atlas.route": "19e2fadd",
-        "config.extra.atlas.scheme": "1c70394b"
+        "config.extra.atlas.scheme": "1c70394b",
+        "pill_name": "c0a45cc7",
+        "description": "d63b8548",
+        "setting.tiles": "7527621e",
+        "setting.tiles.note": "0823e990",
+        "setting.darken": "4709ab9c",
+        "setting.darken.note": "ccb1e9c1",
+        "setting.zoom": "732f0201",
+        "setting.zoom.note": "3154e4e4",
+        "setting.locate": "6584039c",
+        "setting.locate.note": "d33b1a75",
+        "setting.layers": "b5628b84",
+        "setting.layers.note": "ff26f250",
+        "setting.themed": "553366e5",
+        "setting.themed.note": "eaacdee4",
+        "setting.scheme": "b6e92ae7",
+        "setting.scheme.note": "04c760e1"
     }
 }

@@ -65,7 +65,23 @@
         "config.gives": "Hvornår du skal gå for at nå en begivenhed til fods, på cykel eller i bil.",
         "config.extra.atlas.show": "Steder fra andre piller åbnes på kortet (Send til → Kort), og kalenderen får at vide, hvornår du skal hjemmefra til en begivenhed.",
         "config.extra.atlas.route": "Ture planlagt i afgange kan tegnes på kortet.",
-        "config.extra.atlas.scheme": "Automatiseringerne kan gøre kortet lyst eller mørkt."
+        "config.extra.atlas.scheme": "Automatiseringerne kan gøre kortet lyst eller mørkt.",
+        "pill_name": "Kort",
+        "description": "Et kort fra OpenStreetMap, i et kort eller over hele skærmen: steder søgt mens du skriver, ruter i bil, på cykel, til fods og med offentlig transport, og steder sendt videre til din telefon, browseren eller andre piller, eller vist når de deles med dig.",
+        "setting.tiles": "Kortfliser",
+        "setting.tiles.note": "Adressen fliseenes numre sættes efter (z/x/y.png). OpenStreetMaps egne som standard: fint til én persons brug; deres regler beder om ingen tung brug og at kilden vises, hvilket kortet gør.",
+        "setting.darken": "Mørkere når mørkt",
+        "setting.darken.note": "Et mørkt tema gør fliserne mørkere; fra: fliseenes egne farver altid.",
+        "setting.zoom": "Start-zoom",
+        "setting.zoom.note": "Hvor tæt kortet starter: 1 hele verden, 19 et hus.",
+        "setting.locate": "Din position",
+        "setting.locate.note": "Hvor du er (⌖, og hvor ruter starter). auto: spørger computeren (geoclue), ellers dit hjem, ellers bjælkens sted; home: altid dit hjem, geoclue spørges ikke.",
+        "setting.layers": "Lag",
+        "setting.layers.note": "Lagene der tilbydes over kortet som knapper (ét eller ingen: ingen knapper): osm standard, topo terræn (OpenTopoMap), cycle cykling (CyclOSM), transit offentlig transport (ÖPNVKarte), hot humanitær (HOT). Hver er dens skaberes gratis server, til let brug, med kilden på kortet.",
+        "setting.themed": "Temaets farver",
+        "setting.themed.note": "Standardlaget i temaets farver (OpenFreeMaps vektorfliser, tegnet af MapLibre: pakken maplibre-native-qt). Fra, eller uden MapLibre: OpenStreetMaps egne fliser.",
+        "setting.scheme": "Lys eller mørk",
+        "setting.scheme.note": "auto som temaet, light (lys) eller dark (mørk); knapperne over kortet ændrer det, mens bjælken kører. Den anden slags farver er temaets egen variant, ellers lavet af temaets; billedlagene gøres mørkere til mørk."
     },
     "from": {
         "add_it": "afd53dbe",
@@ -132,6 +148,22 @@
         "config.gives": "e83eb9b4",
         "config.extra.atlas.show": "3ca90057",
         "config.extra.atlas.route": "19e2fadd",
-        "config.extra.atlas.scheme": "1c70394b"
+        "config.extra.atlas.scheme": "1c70394b",
+        "pill_name": "c0a45cc7",
+        "description": "d63b8548",
+        "setting.tiles": "7527621e",
+        "setting.tiles.note": "0823e990",
+        "setting.darken": "4709ab9c",
+        "setting.darken.note": "ccb1e9c1",
+        "setting.zoom": "732f0201",
+        "setting.zoom.note": "3154e4e4",
+        "setting.locate": "6584039c",
+        "setting.locate.note": "d33b1a75",
+        "setting.layers": "b5628b84",
+        "setting.layers.note": "ff26f250",
+        "setting.themed": "553366e5",
+        "setting.themed.note": "eaacdee4",
+        "setting.scheme": "b6e92ae7",
+        "setting.scheme.note": "04c760e1"
     }
 }

@@ -117,7 +117,23 @@
         "arrive_by": "an bis {time}",
         "config.about": "eine Abfahrtstafel und ein Reiseplaner für deine Haltestelle, von einem Anbieter des öffentlichen Verkehrs.",
         "config.gives": "Wann du losmusst, um mit Bus und Bahn rechtzeitig zu einem Termin zu kommen.",
-        "config.extra.departures.trip": "Orte aus anderen Pillen lassen sich als Fahrt planen (Senden an → Fahrt planen), und der Kalender erfährt, wann du mit Bus und Bahn losmusst."
+        "config.extra.departures.trip": "Orte aus anderen Pillen lassen sich als Fahrt planen (Senden an → Fahrt planen), und der Kalender erfährt, wann du mit Bus und Bahn losmusst.",
+        "pill_name": "Abfahrten",
+        "description": "Eine Abfahrtstafel und Reiseplanung für deine Haltestelle: die nächste Abfahrt und wann du losmusst.",
+        "setting.provider": "Datenquelle",
+        "setting.provider.note": "Woher die Abfahrten kommen: sl (Stockholm, SL), swiss (Schweiz), entur (Norwegen) oder transitous (viele Länder). Entur und Transitous bleiben aus, bis ostrobar eine öffentliche Seite hat: ihre Bedingungen verlangen, dass jede App ihren Namen und einen Kontakt nennt.",
+        "setting.lineColors": "Linienfarben",
+        "setting.lineColors.note": "official: die eigene Farbe einer Linie, wenn der Anbieter eine schickt (Entur, Transitous), sonst nach Verkehrsmittel; theme: immer nach Verkehrsmittel, in den Farben des Themas.",
+        "setting.stop": "Heimhaltestelle",
+        "setting.stop.note": "Wo die Tafel beginnt und wohin sie zurückkehrt, wenn sich das ändert (eine in der Karte gewählte Haltestelle gilt bis dahin). Das ⌂ in der Karte setzt sie; die Einrichtung der Pille findet eine nach Namen.",
+        "setting.boardLow": "Volle Tafel (Min.)",
+        "setting.boardLow.note": "Die Tafel wird neu geholt, wenn weniger als die Hälfte der abgedeckten Zeit übrig ist, spätestens nach so vielen Minuten (die Tafel einer vollen Haltestelle deckt nur etwa 15). Jedes Holen ist eine Anfrage beim Anbieter.",
+        "setting.boardOld": "Alte Tafel (Min.)",
+        "setting.boardOld.note": "Die Tafel wird neu geholt, wenn sie so viele Minuten alt ist (nicht, solange die Sitzung ruht).",
+        "setting.openAfter": "Beim Öffnen (s)",
+        "setting.openAfter.note": "Beim Öffnen der Karte wird die Tafel neu geholt, wenn sie älter als so viele Sekunden ist.",
+        "setting.lineAfter": "Eine Linie (s)",
+        "setting.lineAfter.note": "Beim Wählen einer Linie wird ihre Fahrt neu geholt, wenn sie älter als so viele Sekunden ist. Mit einer Erinnerung gilt der Takt des Anbieters, bis es Zeit zum Losgehen ist."
     },
     "from": {
         "all": "9a9877c8",
@@ -218,6 +234,22 @@
         "your_home_stop_2": "edab5ce3",
         "your_home_stop_a_name_to": "b176e28b",
         "your_home_stop_a_name_to_2": "6312cc0b",
-        "your_home_stop_now": "7a734864"
+        "your_home_stop_now": "7a734864",
+        "pill_name": "3ef5302c",
+        "description": "59bfe150",
+        "setting.provider": "e4a45ff5",
+        "setting.provider.note": "d995015d",
+        "setting.lineColors": "16b95fc6",
+        "setting.lineColors.note": "87c76446",
+        "setting.stop": "71a39744",
+        "setting.stop.note": "83b5c20b",
+        "setting.boardLow": "0fb69b61",
+        "setting.boardLow.note": "a2edb7f9",
+        "setting.boardOld": "1c6ee39a",
+        "setting.boardOld.note": "a36591b0",
+        "setting.openAfter": "9a294087",
+        "setting.openAfter.note": "a395292c",
+        "setting.lineAfter": "98ac49e2",
+        "setting.lineAfter.note": "53d6ef6a"
     }
 }

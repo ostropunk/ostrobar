@@ -65,6 +65,22 @@
         "config.gives": "When to leave on foot, by bike or by car to be at an event in time.",
         "config.extra.atlas.show": "Places from other pills open on the map (Send to → Map), and the calendar learns when to leave home for an event.",
         "config.extra.atlas.route": "Trips planned in departures can be drawn on the map.",
-        "config.extra.atlas.scheme": "The automations can make the map light or dark."
+        "config.extra.atlas.scheme": "The automations can make the map light or dark.",
+        "pill_name": "Map",
+        "description": "A map of OpenStreetMap, in a card or over the whole screen: places searched as you type, routes by car, bike, on foot and by public transport, and places sent on to your phone, the browser or other pills, or shown when they're shared with you.",
+        "setting.tiles": "Map tiles",
+        "setting.tiles.note": "The address the tile numbers go after (z/x/y.png). OpenStreetMap's own by default: fine for one person's use; their policy asks for no heavy use and the credit shown, which the map does.",
+        "setting.darken": "Darken when dark",
+        "setting.darken.note": "A dark theme darkens the tiles; off: the tiles' own colours always.",
+        "setting.zoom": "Starting zoom",
+        "setting.zoom.note": "How close the map starts: 1 the whole world, 19 a house.",
+        "setting.locate": "Your position",
+        "setting.locate.note": "Where you are (⌖, and where routes start). auto: asks the computer (geoclue), else takes your home, else the bar's place; home: your home always, geoclue not asked.",
+        "setting.layers": "Layers",
+        "setting.layers.note": "The layers offered above the map as chips (one, or none: no chips): osm standard, topo terrain (OpenTopoMap), cycle cycling (CyclOSM), transit public transport (ÖPNVKarte), hot humanitarian (HOT). Each is its makers' free server, for light use, with its credit on the map.",
+        "setting.themed": "Theme colours",
+        "setting.themed.note": "The standard layer in the theme's colours (OpenFreeMap's vector tiles, drawn by MapLibre: the package maplibre-native-qt). Off, or MapLibre missing: OpenStreetMap's own tiles.",
+        "setting.scheme": "Light or dark",
+        "setting.scheme.note": "auto as the theme, light, or dark; the chips above the map change it while the bar runs. The other kind's colours are the theme's own variant, else made from the theme's; the image layers are darkened for dark."
     }
 }

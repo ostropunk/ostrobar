@@ -17,7 +17,65 @@
    "tiles",
    "zoom"
   ],
-  "kB": 180,
+  "kB": 220,
+  "words": {
+   "da": {
+    "name": "Kort",
+    "description": "Et kort fra OpenStreetMap, i et kort eller over hele skærmen: steder søgt mens du skriver, ruter i bil, på cykel, til fods og med offentlig transport, og steder sendt videre til din telefon, browseren eller andre piller, eller vist når de deles med dig."
+   },
+   "de": {
+    "name": "Karte",
+    "description": "Eine Karte von OpenStreetMap, als Karte oder über den ganzen Bildschirm: Orte, gesucht während du tippst, Routen mit Auto, Rad, zu Fuß und mit öffentlichen Verkehrsmitteln, und Orte, weitergeschickt an dein Telefon, den Browser oder andere Pillen, oder gezeigt, wenn sie mit dir geteilt werden."
+   },
+   "en": {
+    "name": "Map",
+    "description": "A map of OpenStreetMap, in a card or over the whole screen: places searched as you type, routes by car, bike, on foot and by public transport, and places sent on to your phone, the browser or other pills, or shown when they're shared with you."
+   },
+   "es": {
+    "name": "Mapa",
+    "description": "Un mapa de OpenStreetMap, en una tarjeta o en toda la pantalla: lugares buscados mientras escribes, rutas en coche, bici, a pie y en transporte público, y lugares enviados a tu teléfono, al navegador u otras píldoras, o mostrados cuando te los comparten."
+   },
+   "fi": {
+    "name": "Kartta",
+    "description": "OpenStreetMap-kartta kortissa tai koko näytöllä: paikat haetaan kirjoittaessasi, reitit autolla, pyörällä, kävellen ja joukkoliikenteellä, ja paikat lähetetään puhelimeesi, selaimeen tai muille pillereille, tai näytetään kun niitä jaetaan sinulle."
+   },
+   "fr": {
+    "name": "Carte",
+    "description": "Une carte d'OpenStreetMap, dans une carte ou sur tout l'écran : des lieux cherchés pendant la saisie, des itinéraires en voiture, à vélo, à pied et en transports en commun, et des lieux envoyés à votre téléphone, au navigateur ou à d'autres pilules, ou montrés quand on vous les partage."
+   },
+   "is": {
+    "name": "Kort",
+    "description": "Kort frá OpenStreetMap, í spjaldi eða yfir allan skjáinn: staðir leitaðir meðan þú skrifar, leiðir í bíl, á hjóli, gangandi og með almenningssamgöngum, og staðir sendir í símann, vafrann eða aðrar pillur, eða sýndir þegar þeim er deilt með þér."
+   },
+   "it": {
+    "name": "Mappa",
+    "description": "Una mappa di OpenStreetMap, in una scheda o a tutto schermo: luoghi cercati mentre scrivi, percorsi in auto, in bici, a piedi e con i mezzi pubblici, e luoghi inviati al telefono, al browser o ad altre pillole, o mostrati quando te li condividono."
+   },
+   "ja": {
+    "name": "地図",
+    "description": "OpenStreetMap の地図。カードでも全画面でも：入力しながら場所を検索、車・自転車・徒歩・公共交通の経路、場所をスマートフォン、ブラウザ、他のピルに送ったり、共有されたときに表示したりできます。"
+   },
+   "nb": {
+    "name": "Kart",
+    "description": "Et kart fra OpenStreetMap, i et kort eller over hele skjermen: steder som søkes mens du skriver, ruter med bil, sykkel, til fots og med kollektivtransport, og steder sendt videre til telefonen, nettleseren eller andre piller, eller vist når de deles med deg."
+   },
+   "pl": {
+    "name": "Mapa",
+    "description": "Mapa OpenStreetMap, na karcie lub na cały ekran: miejsca wyszukiwane podczas pisania, trasy samochodem, rowerem, pieszo i komunikacją publiczną, a miejsca wysyłane na telefon, do przeglądarki lub innych pigułek albo pokazywane, gdy ktoś ci je udostępni."
+   },
+   "pt": {
+    "name": "Mapa",
+    "description": "Um mapa do OpenStreetMap, num cartão ou em ecrã inteiro: locais pesquisados enquanto escreve, percursos de carro, bicicleta, a pé e de transportes públicos, e locais enviados para o telemóvel, o navegador ou outras pílulas, ou mostrados quando são partilhados consigo."
+   },
+   "ro": {
+    "name": "Hartă",
+    "description": "O hartă OpenStreetMap, într-un card sau pe tot ecranul: locuri căutate în timp ce scrii, trasee cu mașina, bicicleta, pe jos și cu transportul public, și locuri trimise la telefon, browser sau alte pastile, ori arătate când ți le partajează cineva."
+   },
+   "sv": {
+    "name": "Karta",
+    "description": "En karta från OpenStreetMap, i ett kort eller över hela skärmen: platser som söks medan du skriver, vägar med bil, cykel, till fots och med kollektivtrafik, och platser som skickas vidare till din telefon, webbläsaren eller andra piller, eller visas när de delas med dig."
+   }
+  },
   "setup": "scripts/setup.py",
   "service": {
    "backends": [
@@ -200,7 +258,65 @@
    "provider",
    "stop"
   ],
-  "kB": 280,
+  "kB": 310,
+  "words": {
+   "da": {
+    "name": "Afgange",
+    "description": "En afgangstavle og rejseplanlægger for dit stoppested: næste afgang, og hvornår du skal gå."
+   },
+   "de": {
+    "name": "Abfahrten",
+    "description": "Eine Abfahrtstafel und Reiseplanung für deine Haltestelle: die nächste Abfahrt und wann du losmusst."
+   },
+   "en": {
+    "name": "Departures",
+    "description": "A departure board and trip planner for your stop: the next departure, and when to leave."
+   },
+   "es": {
+    "name": "Salidas",
+    "description": "Un panel de salidas y planificador de viajes para tu parada: la próxima salida y cuándo salir."
+   },
+   "fi": {
+    "name": "Lähdöt",
+    "description": "Lähtötaulu ja reittisuunnittelija pysäkillesi: seuraava lähtö ja milloin lähteä."
+   },
+   "fr": {
+    "name": "Départs",
+    "description": "Un tableau des départs et un planificateur de trajets pour votre arrêt : le prochain départ, et quand partir."
+   },
+   "is": {
+    "name": "Brottfarir",
+    "description": "Brottfarartafla og ferðaskipuleggjandi fyrir stoppistöðina þína: næsta brottför og hvenær á að leggja af stað."
+   },
+   "it": {
+    "name": "Partenze",
+    "description": "Un tabellone delle partenze e un pianificatore di viaggi per la tua fermata: la prossima partenza e quando uscire."
+   },
+   "ja": {
+    "name": "発車案内",
+    "description": "あなたの停留所の発車案内と乗換案内：次の発車と、いつ出ればよいか。"
+   },
+   "nb": {
+    "name": "Avganger",
+    "description": "En avgangstavle og reiseplanlegger for holdeplassen din: neste avgang, og når du må gå."
+   },
+   "pl": {
+    "name": "Odjazdy",
+    "description": "Tablica odjazdów i planer podróży dla twojego przystanku: następny odjazd i kiedy wyjść."
+   },
+   "pt": {
+    "name": "Partidas",
+    "description": "Um quadro de partidas e planeador de viagens para a sua paragem: a próxima partida e quando sair."
+   },
+   "ro": {
+    "name": "Plecări",
+    "description": "Un panou de plecări și un planificator de călătorii pentru stația ta: următoarea plecare și când să pleci."
+   },
+   "sv": {
+    "name": "Avgångar",
+    "description": "En avgångstavla och reseplanerare för din hållplats: nästa avgång, och när du ska gå."
+   }
+  },
   "setup": "scripts/setup.py",
   "service": {
    "backends": [
@@ -544,7 +660,65 @@
    "model",
    "provider"
   ],
-  "kB": 180,
+  "kB": 220,
+  "words": {
+   "da": {
+    "name": "Vejr",
+    "description": "Vejret nu, de næste 12 timer og 7 dage, fra en tjeneste der ikke kræver konto eller nøgle."
+   },
+   "de": {
+    "name": "Wetter",
+    "description": "Das Wetter jetzt, die nächsten 12 Stunden und 7 Tage, von einem Dienst ohne Konto oder Schlüssel."
+   },
+   "en": {
+    "name": "Weather",
+    "description": "The weather now, the next 12 hours and 7 days, from a service that needs no account or key."
+   },
+   "es": {
+    "name": "Tiempo",
+    "description": "El tiempo ahora, las próximas 12 horas y 7 días, de un servicio que no pide cuenta ni clave."
+   },
+   "fi": {
+    "name": "Sää",
+    "description": "Sää nyt, seuraavat 12 tuntia ja 7 päivää palvelusta, joka ei vaadi tiliä eikä avainta."
+   },
+   "fr": {
+    "name": "Météo",
+    "description": "La météo maintenant, les 12 prochaines heures et 7 jours, d'un service sans compte ni clé."
+   },
+   "is": {
+    "name": "Veður",
+    "description": "Veðrið núna, næstu 12 klukkustundir og 7 dagar, frá þjónustu sem þarf hvorki aðgang né lykil."
+   },
+   "it": {
+    "name": "Meteo",
+    "description": "Il tempo ora, le prossime 12 ore e 7 giorni, da un servizio che non chiede account né chiave."
+   },
+   "ja": {
+    "name": "天気",
+    "description": "いまの天気、この先 12 時間と 7 日間。アカウントもキーも不要なサービスから。"
+   },
+   "nb": {
+    "name": "Vær",
+    "description": "Været nå, de neste 12 timene og 7 dager, fra en tjeneste som ikke trenger konto eller nøkkel."
+   },
+   "pl": {
+    "name": "Pogoda",
+    "description": "Pogoda teraz, na najbliższe 12 godzin i 7 dni, z usługi, która nie wymaga konta ani klucza."
+   },
+   "pt": {
+    "name": "Tempo",
+    "description": "O tempo agora, as próximas 12 horas e 7 dias, de um serviço que não pede conta nem chave."
+   },
+   "ro": {
+    "name": "Vreme",
+    "description": "Vremea acum, următoarele 12 ore și 7 zile, de la un serviciu care nu cere cont sau cheie."
+   },
+   "sv": {
+    "name": "Väder",
+    "description": "Vädret nu, de närmaste 12 timmarna och 7 dagar, från en tjänst som inte behöver konto eller nyckel."
+   }
+  },
   "setup": "scripts/setup.py",
   "service": {
    "backends": [

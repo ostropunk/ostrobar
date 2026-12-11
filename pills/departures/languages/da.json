@@ -117,7 +117,23 @@
         "arrive_by": "fremme senest {time}",
         "config.about": "en afgangstavle og rejseplanlægger for dit stoppested, fra en udbyder af offentlig transport.",
         "config.gives": "Hvornår du skal gå for at nå en begivenhed med offentlig transport.",
-        "config.extra.departures.trip": "Steder fra andre piller kan planlægges som en tur (Send til → Planlæg en tur), og kalenderen får at vide, hvornår du skal af sted med offentlig transport."
+        "config.extra.departures.trip": "Steder fra andre piller kan planlægges som en tur (Send til → Planlæg en tur), og kalenderen får at vide, hvornår du skal af sted med offentlig transport.",
+        "pill_name": "Afgange",
+        "description": "En afgangstavle og rejseplanlægger for dit stoppested: næste afgang, og hvornår du skal gå.",
+        "setting.provider": "Datakilde",
+        "setting.provider.note": "Hvor afgangene kommer fra: sl (Stockholm, SL), swiss (Schweiz), entur (Norge) eller transitous (mange lande). Entur og Transitous er slået fra, indtil ostrobar har en offentlig side: deres vilkår kræver, at hver app oplyser sit navn og en kontakt.",
+        "setting.lineColors": "Linjefarver",
+        "setting.lineColors.note": "official: linjens egen farve, når udbyderen sender en (Entur, Transitous), ellers efter transportform; theme: altid efter transportform, i temaets farver.",
+        "setting.stop": "Hjemmestoppested",
+        "setting.stop.note": "Hvor tavlen starter og vender tilbage til, når dette ændres (et stoppested valgt i kortet gælder indtil da). ⌂ i kortet sætter det; pillens opsætning finder et efter navn.",
+        "setting.boardLow": "Travl tavle (min)",
+        "setting.boardLow.note": "Tavlen hentes igen, når mindre end halvdelen af den tid, den dækker, er tilbage, og senest efter så mange minutter (et travlt stoppesteds tavle dækker kun omkring 15). Hver hentning er et kald til udbyderen.",
+        "setting.boardOld": "Gammel tavle (min)",
+        "setting.boardOld.note": "Tavlen hentes igen, når den er så mange minutter gammel (ikke mens sessionen er inaktiv).",
+        "setting.openAfter": "Ved åbning (s)",
+        "setting.openAfter.note": "Når kortet åbnes, hentes tavlen igen, hvis den er ældre end så mange sekunder.",
+        "setting.lineAfter": "En linje (s)",
+        "setting.lineAfter.note": "Når en linje vælges, hentes dens rejse igen, hvis den er ældre end så mange sekunder. Med en påmindelse gælder udbyderens egen takt, indtil det er tid til at gå."
     },
     "from": {
         "all": "9a9877c8",
@@ -218,6 +234,22 @@
         "your_home_stop_2": "edab5ce3",
         "your_home_stop_a_name_to": "b176e28b",
         "your_home_stop_a_name_to_2": "6312cc0b",
-        "your_home_stop_now": "7a734864"
+        "your_home_stop_now": "7a734864",
+        "pill_name": "3ef5302c",
+        "description": "59bfe150",
+        "setting.provider": "e4a45ff5",
+        "setting.provider.note": "d995015d",
+        "setting.lineColors": "16b95fc6",
+        "setting.lineColors.note": "87c76446",
+        "setting.stop": "71a39744",
+        "setting.stop.note": "83b5c20b",
+        "setting.boardLow": "0fb69b61",
+        "setting.boardLow.note": "a2edb7f9",
+        "setting.boardOld": "1c6ee39a",
+        "setting.boardOld.note": "a36591b0",
+        "setting.openAfter": "9a294087",
+        "setting.openAfter.note": "a395292c",
+        "setting.lineAfter": "98ac49e2",
+        "setting.lineAfter.note": "53d6ef6a"
     }
 }

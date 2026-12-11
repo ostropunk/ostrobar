@@ -117,7 +117,23 @@
         "arrive_by": "chegada até às {time}",
         "config.about": "um painel de partidas e planeador de viagens para a sua paragem, de um fornecedor de transportes públicos.",
         "config.gives": "Quando sair para chegar a tempo a um evento de transportes públicos.",
-        "config.extra.departures.trip": "Os locais de outras pílulas podem ser planeados como uma viagem (Enviar para → Planear uma viagem), e o calendário sabe quando sair de transportes públicos."
+        "config.extra.departures.trip": "Os locais de outras pílulas podem ser planeados como uma viagem (Enviar para → Planear uma viagem), e o calendário sabe quando sair de transportes públicos.",
+        "pill_name": "Partidas",
+        "description": "Um quadro de partidas e planeador de viagens para a sua paragem: a próxima partida e quando sair.",
+        "setting.provider": "Fonte dos dados",
+        "setting.provider.note": "De onde vêm as partidas: sl (Estocolmo, SL), swiss (Suíça), entur (Noruega) ou transitous (muitos países). Entur e Transitous ficam desligados até o ostrobar ter uma página pública: os seus termos pedem que cada app indique o seu nome e um contacto.",
+        "setting.lineColors": "Cores das linhas",
+        "setting.lineColors.note": "official: a cor própria de uma linha quando o fornecedor a envia (Entur, Transitous), senão pelo tipo de transporte; theme: sempre pelo tipo, nas cores do tema.",
+        "setting.stop": "Paragem de casa",
+        "setting.stop.note": "Onde o quadro começa, e para onde volta quando isto muda (uma paragem escolhida no cartão vale até lá). O ⌂ no cartão define-a; a configuração da pílula encontra uma pelo nome.",
+        "setting.boardLow": "Quadro movimentado (min)",
+        "setting.boardLow.note": "O quadro é pedido de novo quando resta menos de metade do tempo que cobre, e no máximo após estes minutos (o quadro de uma paragem movimentada cobre só uns 15). Cada pedido é uma chamada ao fornecedor.",
+        "setting.boardOld": "Quadro antigo (min)",
+        "setting.boardOld.note": "O quadro é pedido de novo quando tem estes minutos (não enquanto a sessão está inativa).",
+        "setting.openAfter": "Ao abrir (s)",
+        "setting.openAfter.note": "Abrir o cartão pede o quadro de novo se tiver mais destes segundos.",
+        "setting.lineAfter": "Uma linha (s)",
+        "setting.lineAfter.note": "Escolher uma linha pede a sua viagem de novo se tiver mais destes segundos. Com um lembrete, vale o ritmo do fornecedor até à hora de sair."
     },
     "from": {
         "all": "9a9877c8",
@@ -218,6 +234,22 @@
         "your_home_stop_2": "edab5ce3",
         "your_home_stop_a_name_to": "b176e28b",
         "your_home_stop_a_name_to_2": "6312cc0b",
-        "your_home_stop_now": "7a734864"
+        "your_home_stop_now": "7a734864",
+        "pill_name": "3ef5302c",
+        "description": "59bfe150",
+        "setting.provider": "e4a45ff5",
+        "setting.provider.note": "d995015d",
+        "setting.lineColors": "16b95fc6",
+        "setting.lineColors.note": "87c76446",
+        "setting.stop": "71a39744",
+        "setting.stop.note": "83b5c20b",
+        "setting.boardLow": "0fb69b61",
+        "setting.boardLow.note": "a2edb7f9",
+        "setting.boardOld": "1c6ee39a",
+        "setting.boardOld.note": "a36591b0",
+        "setting.openAfter": "9a294087",
+        "setting.openAfter.note": "a395292c",
+        "setting.lineAfter": "98ac49e2",
+        "setting.lineAfter.note": "53d6ef6a"
     }
 }

@@ -65,7 +65,23 @@
         "config.gives": "Wann du losmusst, um zu Fuß, mit dem Rad oder dem Auto rechtzeitig zu einem Termin zu kommen.",
         "config.extra.atlas.show": "Orte aus anderen Pillen öffnen sich auf der Karte (Senden an → Karte), und der Kalender erfährt, wann du für einen Termin von zu Hause losmusst.",
         "config.extra.atlas.route": "In Abfahrten geplante Fahrten lassen sich auf der Karte zeigen.",
-        "config.extra.atlas.scheme": "Die Automatisierungen können die Karte hell oder dunkel machen."
+        "config.extra.atlas.scheme": "Die Automatisierungen können die Karte hell oder dunkel machen.",
+        "pill_name": "Karte",
+        "description": "Eine Karte von OpenStreetMap, als Karte oder über den ganzen Bildschirm: Orte, gesucht während du tippst, Routen mit Auto, Rad, zu Fuß und mit öffentlichen Verkehrsmitteln, und Orte, weitergeschickt an dein Telefon, den Browser oder andere Pillen, oder gezeigt, wenn sie mit dir geteilt werden.",
+        "setting.tiles": "Kartenkacheln",
+        "setting.tiles.note": "Die Adresse, hinter die die Kachelnummern kommen (z/x/y.png). Standardmäßig die von OpenStreetMap: in Ordnung für eine Person; ihre Regeln verlangen keine starke Nutzung und die Quellenangabe, die die Karte zeigt.",
+        "setting.darken": "Dunkler bei dunkel",
+        "setting.darken.note": "Ein dunkles Thema dunkelt die Kacheln ab; aus: immer die eigenen Farben der Kacheln.",
+        "setting.zoom": "Start-Zoom",
+        "setting.zoom.note": "Wie nah die Karte beginnt: 1 die ganze Welt, 19 ein Haus.",
+        "setting.locate": "Dein Standort",
+        "setting.locate.note": "Wo du bist (⌖, und wo Routen beginnen). auto: fragt den Rechner (geoclue), sonst dein Zuhause, sonst den Ort der Leiste; home: immer dein Zuhause, geoclue wird nicht gefragt.",
+        "setting.layers": "Ebenen",
+        "setting.layers.note": "Die Ebenen, die über der Karte als Knöpfe angeboten werden (eine oder keine: keine Knöpfe): osm Standard, topo Gelände (OpenTopoMap), cycle Radfahren (CyclOSM), transit Nahverkehr (ÖPNVKarte), hot humanitär (HOT). Jede ist der freie Server ihrer Macher, für leichte Nutzung, mit Quellenangabe auf der Karte.",
+        "setting.themed": "Farben des Themas",
+        "setting.themed.note": "Die Standardebene in den Farben des Themas (Vektorkacheln von OpenFreeMap, gezeichnet von MapLibre: das Paket maplibre-native-qt). Aus, oder ohne MapLibre: die eigenen Kacheln von OpenStreetMap.",
+        "setting.scheme": "Hell oder dunkel",
+        "setting.scheme.note": "auto wie das Thema, light (hell) oder dark (dunkel); die Knöpfe über der Karte ändern es, solange die Leiste läuft. Die Farben der anderen Art sind die eigene Variante des Themas, sonst aus seinen gemacht; die Bildebenen werden für dunkel abgedunkelt."
     },
     "from": {
         "add_it": "afd53dbe",
@@ -132,6 +148,22 @@
         "config.gives": "e83eb9b4",
         "config.extra.atlas.show": "3ca90057",
         "config.extra.atlas.route": "19e2fadd",
-        "config.extra.atlas.scheme": "1c70394b"
+        "config.extra.atlas.scheme": "1c70394b",
+        "pill_name": "c0a45cc7",
+        "description": "d63b8548",
+        "setting.tiles": "7527621e",
+        "setting.tiles.note": "0823e990",
+        "setting.darken": "4709ab9c",
+        "setting.darken.note": "ccb1e9c1",
+        "setting.zoom": "732f0201",
+        "setting.zoom.note": "3154e4e4",
+        "setting.locate": "6584039c",
+        "setting.locate.note": "d33b1a75",
+        "setting.layers": "b5628b84",
+        "setting.layers.note": "ff26f250",
+        "setting.themed": "553366e5",
+        "setting.themed.note": "eaacdee4",
+        "setting.scheme": "b6e92ae7",
+        "setting.scheme.note": "04c760e1"
     }
 }

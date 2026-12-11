@@ -65,7 +65,23 @@
         "config.gives": "Hvenær á að leggja af stað til að ná atburði gangandi, á hjóli eða á bíl.",
         "config.extra.atlas.show": "Staðir frá öðrum pillum opnast á kortinu (Senda til → Kort), og dagatalið veit hvenær þú þarft að fara að heiman á viðburð.",
         "config.extra.atlas.route": "Ferðir skipulagðar í brottförum má teikna á kortið.",
-        "config.extra.atlas.scheme": "Sjálfvirku aðgerðirnar geta gert kortið ljóst eða dökkt."
+        "config.extra.atlas.scheme": "Sjálfvirku aðgerðirnar geta gert kortið ljóst eða dökkt.",
+        "pill_name": "Kort",
+        "description": "Kort frá OpenStreetMap, í spjaldi eða yfir allan skjáinn: staðir leitaðir meðan þú skrifar, leiðir í bíl, á hjóli, gangandi og með almenningssamgöngum, og staðir sendir í símann, vafrann eða aðrar pillur, eða sýndir þegar þeim er deilt með þér.",
+        "setting.tiles": "Kortatíglar",
+        "setting.tiles.note": "Slóðin sem númer tíglanna koma á eftir (z/x/y.png). Tíglar OpenStreetMap sjálfgefið: í lagi fyrir einn notanda; reglur þeirra biðja um enga mikla notkun og að heimildin sé sýnd, sem kortið gerir.",
+        "setting.darken": "Dekkra í dökku",
+        "setting.darken.note": "Dökkt þema dekkir tíglana; af: alltaf eigin litir tíglanna.",
+        "setting.zoom": "Upphafsaðdráttur",
+        "setting.zoom.note": "Hve nálægt kortið byrjar: 1 allur heimurinn, 19 hús.",
+        "setting.locate": "Staðsetning þín",
+        "setting.locate.note": "Hvar þú ert (⌖, og þar sem leiðir byrja). auto: spyr tölvuna (geoclue), annars heimilið þitt, annars stað stikunnar; home: alltaf heimilið þitt, geoclue ekki spurt.",
+        "setting.layers": "Lög",
+        "setting.layers.note": "Lögin sem boðin eru fyrir ofan kortið sem hnappar (eitt eða ekkert: engir hnappar): osm venjulegt, topo landslag (OpenTopoMap), cycle hjólreiðar (CyclOSM), transit almenningssamgöngur (ÖPNVKarte), hot mannúðar (HOT). Hvert er ókeypis þjónn höfunda sinna, fyrir létta notkun, með heimild á kortinu.",
+        "setting.themed": "Litir þemans",
+        "setting.themed.note": "Venjulega lagið í litum þemans (vigurtíglar OpenFreeMap, teiknaðir af MapLibre: pakkinn maplibre-native-qt). Af, eða án MapLibre: eigin tíglar OpenStreetMap.",
+        "setting.scheme": "Ljóst eða dökkt",
+        "setting.scheme.note": "auto eins og þemað, light (ljóst) eða dark (dökkt); hnapparnir fyrir ofan kortið breyta því meðan stikan keyrir. Litir hinnar gerðarinnar eru eigið afbrigði þemans, annars gerðir úr litum þess; myndlögin eru dekkt fyrir dökkt."
     },
     "from": {
         "add_it": "afd53dbe",
@@ -132,6 +148,22 @@
         "config.gives": "e83eb9b4",
         "config.extra.atlas.show": "3ca90057",
         "config.extra.atlas.route": "19e2fadd",
-        "config.extra.atlas.scheme": "1c70394b"
+        "config.extra.atlas.scheme": "1c70394b",
+        "pill_name": "c0a45cc7",
+        "description": "d63b8548",
+        "setting.tiles": "7527621e",
+        "setting.tiles.note": "0823e990",
+        "setting.darken": "4709ab9c",
+        "setting.darken.note": "ccb1e9c1",
+        "setting.zoom": "732f0201",
+        "setting.zoom.note": "3154e4e4",
+        "setting.locate": "6584039c",
+        "setting.locate.note": "d33b1a75",
+        "setting.layers": "b5628b84",
+        "setting.layers.note": "ff26f250",
+        "setting.themed": "553366e5",
+        "setting.themed.note": "eaacdee4",
+        "setting.scheme": "b6e92ae7",
+        "setting.scheme.note": "04c760e1"
     }
 }

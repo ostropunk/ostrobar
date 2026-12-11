@@ -65,7 +65,23 @@
         "config.gives": "Milloin lähteä ehtiäkseen tapahtumaan kävellen, pyörällä tai autolla.",
         "config.extra.atlas.show": "Muiden pillereiden paikat avautuvat kartalle (Lähetä → Kartta), ja kalenteri saa tietää, milloin lähteä kotoa tapahtumaan.",
         "config.extra.atlas.route": "Lähdöissä suunnitellut matkat voi piirtää kartalle.",
-        "config.extra.atlas.scheme": "Automaatiot voivat tehdä kartasta vaalean tai tumman."
+        "config.extra.atlas.scheme": "Automaatiot voivat tehdä kartasta vaalean tai tumman.",
+        "pill_name": "Kartta",
+        "description": "OpenStreetMap-kartta kortissa tai koko näytöllä: paikat haetaan kirjoittaessasi, reitit autolla, pyörällä, kävellen ja joukkoliikenteellä, ja paikat lähetetään puhelimeesi, selaimeen tai muille pillereille, tai näytetään kun niitä jaetaan sinulle.",
+        "setting.tiles": "Karttaruudut",
+        "setting.tiles.note": "Osoite, jonka perään ruutujen numerot tulevat (z/x/y.png). Oletuksena OpenStreetMapin omat: sopii yhden ihmisen käyttöön; niiden säännöt pyytävät välttämään raskasta käyttöä ja näyttämään lähteen, minkä kartta tekee.",
+        "setting.darken": "Tummempi tummalla",
+        "setting.darken.note": "Tumma teema tummentaa ruudut; pois: aina ruutujen omat värit.",
+        "setting.zoom": "Aloituszoomaus",
+        "setting.zoom.note": "Kuinka läheltä kartta alkaa: 1 koko maailma, 19 talo.",
+        "setting.locate": "Sijaintisi",
+        "setting.locate.note": "Missä olet (⌖, ja mistä reitit alkavat). auto: kysyy tietokoneelta (geoclue), muuten kotisi, muuten palkin paikka; home: aina kotisi, geocluelta ei kysytä.",
+        "setting.layers": "Tasot",
+        "setting.layers.note": "Kartan yläpuolella painikkeina tarjotut tasot (yksi tai ei yhtään: ei painikkeita): osm perus, topo maasto (OpenTopoMap), cycle pyöräily (CyclOSM), transit joukkoliikenne (ÖPNVKarte), hot humanitaarinen (HOT). Kukin on tekijöidensä ilmainen palvelin kevyeen käyttöön, lähde kartalla.",
+        "setting.themed": "Teeman värit",
+        "setting.themed.note": "Perustaso teeman väreissä (OpenFreeMapin vektoriruudut, piirtää MapLibre: paketti maplibre-native-qt). Pois, tai ilman MapLibreä: OpenStreetMapin omat ruudut.",
+        "setting.scheme": "Vaalea vai tumma",
+        "setting.scheme.note": "auto teeman mukaan, light (vaalea) tai dark (tumma); kartan yläpuolen painikkeet vaihtavat sen palkin ollessa käynnissä. Toisen lajin värit ovat teeman oma muunnelma, muuten tehty teeman väreistä; kuvatasot tummennetaan tummaan."
     },
     "from": {
         "add_it": "afd53dbe",
@@ -132,6 +148,22 @@
         "config.gives": "e83eb9b4",
         "config.extra.atlas.show": "3ca90057",
         "config.extra.atlas.route": "19e2fadd",
-        "config.extra.atlas.scheme": "1c70394b"
+        "config.extra.atlas.scheme": "1c70394b",
+        "pill_name": "c0a45cc7",
+        "description": "d63b8548",
+        "setting.tiles": "7527621e",
+        "setting.tiles.note": "0823e990",
+        "setting.darken": "4709ab9c",
+        "setting.darken.note": "ccb1e9c1",
+        "setting.zoom": "732f0201",
+        "setting.zoom.note": "3154e4e4",
+        "setting.locate": "6584039c",
+        "setting.locate.note": "d33b1a75",
+        "setting.layers": "b5628b84",
+        "setting.layers.note": "ff26f250",
+        "setting.themed": "553366e5",
+        "setting.themed.note": "eaacdee4",
+        "setting.scheme": "b6e92ae7",
+        "setting.scheme.note": "04c760e1"
     }
 }

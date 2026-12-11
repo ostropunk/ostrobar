@@ -117,7 +117,23 @@
         "arrive_by": "perillä viimeistään {time}",
         "config.about": "lähtötaulu ja reittisuunnittelija pysäkillesi joukkoliikenteen palvelusta.",
         "config.gives": "Milloin lähteä ehtiäkseen tapahtumaan joukkoliikenteellä.",
-        "config.extra.departures.trip": "Muiden pillereiden paikkoihin voi suunnitella matkan (Lähetä → Suunnittele matka), ja kalenteri saa tietää, milloin lähteä joukkoliikenteellä."
+        "config.extra.departures.trip": "Muiden pillereiden paikkoihin voi suunnitella matkan (Lähetä → Suunnittele matka), ja kalenteri saa tietää, milloin lähteä joukkoliikenteellä.",
+        "pill_name": "Lähdöt",
+        "description": "Lähtötaulu ja reittisuunnittelija pysäkillesi: seuraava lähtö ja milloin lähteä.",
+        "setting.provider": "Tietolähde",
+        "setting.provider.note": "Mistä lähdöt tulevat: sl (Tukholma, SL), swiss (Sveitsi), entur (Norja) tai transitous (monta maata). Entur ja Transitous ovat pois päältä, kunnes ostrobarilla on julkinen sivu: niiden ehdot pyytävät jokaista sovellusta kertomaan nimensä ja yhteystiedon.",
+        "setting.lineColors": "Linjojen värit",
+        "setting.lineColors.note": "official: linjan oma väri, kun palveluntarjoaja lähettää sen (Entur, Transitous), muuten kulkuvälineen mukaan; theme: aina kulkuvälineen mukaan, teeman väreissä.",
+        "setting.stop": "Kotipysäkki",
+        "setting.stop.note": "Mistä taulu alkaa ja mihin se palaa, kun tämä muuttuu (kortissa valittu pysäkki pätee siihen asti). Kortin ⌂ asettaa sen; pillerin asetus löytää pysäkin nimellä.",
+        "setting.boardLow": "Vilkas taulu (min)",
+        "setting.boardLow.note": "Taulu haetaan uudelleen, kun alle puolet sen kattamasta ajasta on jäljellä, ja viimeistään näin monen minuutin jälkeen (vilkkaan pysäkin taulu kattaa vain noin 15). Jokainen haku on kutsu palveluntarjoajalle.",
+        "setting.boardOld": "Vanha taulu (min)",
+        "setting.boardOld.note": "Taulu haetaan uudelleen, kun se on näin monta minuuttia vanha (ei istunnon ollessa toimeton).",
+        "setting.openAfter": "Avattaessa (s)",
+        "setting.openAfter.note": "Kortin avaaminen hakee taulun uudelleen, jos se on vanhempi kuin näin monta sekuntia.",
+        "setting.lineAfter": "Linja (s)",
+        "setting.lineAfter.note": "Linjan valinta hakee sen matkan uudelleen, jos se on vanhempi kuin näin monta sekuntia. Muistutuksen kanssa pätee palveluntarjoajan oma tahti lähtöaikaan asti."
     },
     "from": {
         "all": "9a9877c8",
@@ -218,6 +234,22 @@
         "your_home_stop_2": "edab5ce3",
         "your_home_stop_a_name_to": "b176e28b",
         "your_home_stop_a_name_to_2": "6312cc0b",
-        "your_home_stop_now": "7a734864"
+        "your_home_stop_now": "7a734864",
+        "pill_name": "3ef5302c",
+        "description": "59bfe150",
+        "setting.provider": "e4a45ff5",
+        "setting.provider.note": "d995015d",
+        "setting.lineColors": "16b95fc6",
+        "setting.lineColors.note": "87c76446",
+        "setting.stop": "71a39744",
+        "setting.stop.note": "83b5c20b",
+        "setting.boardLow": "0fb69b61",
+        "setting.boardLow.note": "a2edb7f9",
+        "setting.boardOld": "1c6ee39a",
+        "setting.boardOld.note": "a36591b0",
+        "setting.openAfter": "9a294087",
+        "setting.openAfter.note": "a395292c",
+        "setting.lineAfter": "98ac49e2",
+        "setting.lineAfter.note": "53d6ef6a"
     }
 }

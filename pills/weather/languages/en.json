@@ -94,6 +94,24 @@
         "compass_spoken.nw": "from the northwest",
         "config.about": "the forecast, from a service that needs no account or key (scripts/weather.py).",
         "config.gives": "The weather for the automations (one by rain or snow), fetched only when they ask.",
-        "config.extra.weather.now": "The automations can follow the weather and the forecast, and the calendar shows each day's weather."
+        "config.extra.weather.now": "The automations can follow the weather and the forecast, and the calendar shows each day's weather.",
+        "pill_name": "Weather",
+        "description": "The weather now, the next 12 hours and 7 days, from a service that needs no account or key.",
+        "setting.provider": "Weather service",
+        "setting.provider.note": "Where the forecast comes from.",
+        "setting.provider.option.smhi": "SMHI",
+        "setting.provider.option.smhi.note": "Sweden: the Nordics",
+        "setting.provider.option.openmeteo": "Open-Meteo",
+        "setting.provider.option.openmeteo.note": "the whole world (Model below picks a national weather service's model)",
+        "setting.provider.option.metno": "MET Norway (yr.no)",
+        "setting.provider.option.metno.note": "Norway: the whole world, best in the Nordics",
+        "setting.provider.option.brightsky": "Bright Sky (DWD)",
+        "setting.provider.option.brightsky.note": "Germany, and Europe from DWD's stations",
+        "setting.provider.option.fmi": "FMI",
+        "setting.provider.option.fmi.note": "Finland: Scandinavia, Finland and the Baltics",
+        "setting.model": "Model (Open-Meteo)",
+        "setting.model.note": "Only with Open-Meteo: empty for its best match, or a model such as icon_seamless (DWD), meteofrance_seamless, knmi_seamless, dmi_seamless, ukmo_seamless, metno_seamless.",
+        "setting.contact": "Contact for MET Norway",
+        "setting.contact.note": "MET Norway asks apps to name a contact: a website or an address of yours, if you like, sent only to the service you chose. Empty: the bar's name only. The setup keeps it in the keyring when there is one; the setting then says keyring."
     }
 }

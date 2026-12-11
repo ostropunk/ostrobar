@@ -65,7 +65,23 @@
         "config.gives": "Când să pleci ca să ajungi la timp la un eveniment pe jos, cu bicicleta sau cu mașina.",
         "config.extra.atlas.show": "Locurile din alte pastile se deschid pe hartă (Trimite la → Hartă), iar calendarul află când să pleci de acasă la un eveniment.",
         "config.extra.atlas.route": "Călătoriile planificate în plecări pot fi desenate pe hartă.",
-        "config.extra.atlas.scheme": "Automatizările pot face harta luminoasă sau întunecată."
+        "config.extra.atlas.scheme": "Automatizările pot face harta luminoasă sau întunecată.",
+        "pill_name": "Hartă",
+        "description": "O hartă OpenStreetMap, într-un card sau pe tot ecranul: locuri căutate în timp ce scrii, trasee cu mașina, bicicleta, pe jos și cu transportul public, și locuri trimise la telefon, browser sau alte pastile, ori arătate când ți le partajează cineva.",
+        "setting.tiles": "Plăcile hărții",
+        "setting.tiles.note": "Adresa după care vin numerele plăcilor (z/x/y.png). Implicit cele ale OpenStreetMap: bune pentru o singură persoană; regulile lor cer fără folosire intensă și sursa afișată, ceea ce harta face.",
+        "setting.darken": "Mai întunecat la întuneric",
+        "setting.darken.note": "O temă întunecată întunecă plăcile; oprit: mereu culorile proprii ale plăcilor.",
+        "setting.zoom": "Zoom de pornire",
+        "setting.zoom.note": "Cât de aproape pornește harta: 1 toată lumea, 19 o casă.",
+        "setting.locate": "Poziția ta",
+        "setting.locate.note": "Unde ești (⌖ și de unde pornesc traseele). auto: întreabă calculatorul (geoclue), altfel casa ta, altfel locul barei; home: mereu casa ta, fără a întreba geoclue.",
+        "setting.layers": "Straturi",
+        "setting.layers.note": "Straturile oferite deasupra hărții ca butoane (unul sau niciunul: fără butoane): osm standard, topo relief (OpenTopoMap), cycle ciclism (CyclOSM), transit transport public (ÖPNVKarte), hot umanitar (HOT). Fiecare e serverul gratuit al autorilor lui, pentru folosire ușoară, cu sursa pe hartă.",
+        "setting.themed": "Culorile temei",
+        "setting.themed.note": "Stratul standard în culorile temei (plăcile vectoriale OpenFreeMap, desenate de MapLibre: pachetul maplibre-native-qt). Oprit, sau fără MapLibre: plăcile proprii OpenStreetMap.",
+        "setting.scheme": "Luminos sau întunecat",
+        "setting.scheme.note": "auto ca tema, light (luminos) sau dark (întunecat); butoanele de deasupra hărții îl schimbă cât rulează bara. Culorile celuilalt fel sunt varianta proprie a temei, altfel făcute din culorile ei; straturile de imagine sunt întunecate pentru întunecat."
     },
     "from": {
         "add_it": "afd53dbe",
@@ -132,6 +148,22 @@
         "config.gives": "e83eb9b4",
         "config.extra.atlas.show": "3ca90057",
         "config.extra.atlas.route": "19e2fadd",
-        "config.extra.atlas.scheme": "1c70394b"
+        "config.extra.atlas.scheme": "1c70394b",
+        "pill_name": "c0a45cc7",
+        "description": "d63b8548",
+        "setting.tiles": "7527621e",
+        "setting.tiles.note": "0823e990",
+        "setting.darken": "4709ab9c",
+        "setting.darken.note": "ccb1e9c1",
+        "setting.zoom": "732f0201",
+        "setting.zoom.note": "3154e4e4",
+        "setting.locate": "6584039c",
+        "setting.locate.note": "d33b1a75",
+        "setting.layers": "b5628b84",
+        "setting.layers.note": "ff26f250",
+        "setting.themed": "553366e5",
+        "setting.themed.note": "eaacdee4",
+        "setting.scheme": "b6e92ae7",
+        "setting.scheme.note": "04c760e1"
     }
 }

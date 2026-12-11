@@ -117,7 +117,23 @@
         "arrive_by": "llegada antes de las {time}",
         "config.about": "un panel de salidas y planificador de viajes para tu parada, de un proveedor de transporte público.",
         "config.gives": "Cuándo salir para llegar a tiempo a un evento en transporte público.",
-        "config.extra.departures.trip": "Los lugares de otras píldoras se pueden planear como un viaje (Enviar a → Planear un viaje), y el calendario sabe cuándo salir en transporte público."
+        "config.extra.departures.trip": "Los lugares de otras píldoras se pueden planear como un viaje (Enviar a → Planear un viaje), y el calendario sabe cuándo salir en transporte público.",
+        "pill_name": "Salidas",
+        "description": "Un panel de salidas y planificador de viajes para tu parada: la próxima salida y cuándo salir.",
+        "setting.provider": "Fuente de datos",
+        "setting.provider.note": "De dónde vienen las salidas: sl (Estocolmo, SL), swiss (Suiza), entur (Noruega) o transitous (muchos países). Entur y Transitous están desactivados hasta que ostrobar tenga una página pública: sus condiciones piden que cada app dé su nombre y un contacto.",
+        "setting.lineColors": "Colores de línea",
+        "setting.lineColors.note": "official: el color propio de la línea cuando el proveedor lo envía (Entur, Transitous), si no, según el tipo de transporte; theme: siempre según el tipo, con los colores del tema.",
+        "setting.stop": "Parada de casa",
+        "setting.stop.note": "Donde empieza el panel, y a donde vuelve cuando esto cambia (una parada elegida en la tarjeta vale hasta entonces). El ⌂ de la tarjeta la fija; la configuración de la píldora busca una por nombre.",
+        "setting.boardLow": "Panel concurrido (min)",
+        "setting.boardLow.note": "El panel se vuelve a pedir cuando queda menos de la mitad del tiempo que cubre, y como mucho tras estos minutos (el panel de una parada concurrida cubre solo unos 15). Cada petición es una llamada al proveedor.",
+        "setting.boardOld": "Panel antiguo (min)",
+        "setting.boardOld.note": "El panel se vuelve a pedir cuando tiene estos minutos (no mientras la sesión está inactiva).",
+        "setting.openAfter": "Al abrir (s)",
+        "setting.openAfter.note": "Al abrir la tarjeta se vuelve a pedir el panel si tiene más de estos segundos.",
+        "setting.lineAfter": "Una línea (s)",
+        "setting.lineAfter.note": "Al elegir una línea se vuelve a pedir su trayecto si tiene más de estos segundos. Con un recordatorio, vale el ritmo del proveedor hasta la hora de salir."
     },
     "from": {
         "all": "9a9877c8",
@@ -218,6 +234,22 @@
         "your_home_stop_2": "edab5ce3",
         "your_home_stop_a_name_to": "b176e28b",
         "your_home_stop_a_name_to_2": "6312cc0b",
-        "your_home_stop_now": "7a734864"
+        "your_home_stop_now": "7a734864",
+        "pill_name": "3ef5302c",
+        "description": "59bfe150",
+        "setting.provider": "e4a45ff5",
+        "setting.provider.note": "d995015d",
+        "setting.lineColors": "16b95fc6",
+        "setting.lineColors.note": "87c76446",
+        "setting.stop": "71a39744",
+        "setting.stop.note": "83b5c20b",
+        "setting.boardLow": "0fb69b61",
+        "setting.boardLow.note": "a2edb7f9",
+        "setting.boardOld": "1c6ee39a",
+        "setting.boardOld.note": "a36591b0",
+        "setting.openAfter": "9a294087",
+        "setting.openAfter.note": "a395292c",
+        "setting.lineAfter": "98ac49e2",
+        "setting.lineAfter.note": "53d6ef6a"
     }
 }

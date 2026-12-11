@@ -117,6 +117,22 @@
         "arrive_by": "arrive by {time}",
         "config.about": "a departure board and trip planner for your stop, from a public-transport provider.",
         "config.gives": "When to leave by public transport to be at an event in time.",
-        "config.extra.departures.trip": "Places from other pills can be planned as a trip (Send to → Plan a trip), and the calendar learns when to leave by public transport."
+        "config.extra.departures.trip": "Places from other pills can be planned as a trip (Send to → Plan a trip), and the calendar learns when to leave by public transport.",
+        "pill_name": "Departures",
+        "description": "A departure board and trip planner for your stop: the next departure, and when to leave.",
+        "setting.provider": "Data source",
+        "setting.provider.note": "Where the departures come from: sl (Stockholm, SL), swiss (Switzerland), entur (Norway) or transitous (many countries). Entur and Transitous stay off until ostrobar has a public page: their terms ask every app to name itself and a contact.",
+        "setting.lineColors": "Line colours",
+        "setting.lineColors.note": "official: a line's own colour when the provider sends one (Entur, Transitous), else by kind of transport; theme: always by kind, in the theme's colours.",
+        "setting.stop": "Home stop",
+        "setting.stop.note": "Where the board starts, and goes back to when this changes (a stop picked in the card holds until then). The ⌂ in the card sets it; the pill's setup finds one by name.",
+        "setting.boardLow": "Busy board (min)",
+        "setting.boardLow.note": "The board is fetched again when less than half of the time it covers is left, and at the latest after this many minutes (a busy stop's board covers only some 15). Each fetch is a call to the provider.",
+        "setting.boardOld": "Old board (min)",
+        "setting.boardOld.note": "The board is fetched again once it is this many minutes old (not while the session is idle).",
+        "setting.openAfter": "On opening (s)",
+        "setting.openAfter.note": "Opening the card fetches the board again when it is older than this many seconds.",
+        "setting.lineAfter": "A line (s)",
+        "setting.lineAfter.note": "Picking a line fetches its journey again when it is older than this many seconds. With a reminder set, the provider's own rate holds until it's time to leave."
     }
 }

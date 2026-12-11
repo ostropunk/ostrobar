@@ -123,7 +123,23 @@
         "arrive_by": "sosire până la {time}",
         "config.about": "un panou de plecări și un planificator de călătorii pentru stația ta, de la un furnizor de transport public.",
         "config.gives": "Când să pleci ca să ajungi la timp la un eveniment cu transportul public.",
-        "config.extra.departures.trip": "Locurile din alte pastile pot fi planificate ca o călătorie (Trimite la → Planifică o călătorie), iar calendarul află când să pleci cu transportul public."
+        "config.extra.departures.trip": "Locurile din alte pastile pot fi planificate ca o călătorie (Trimite la → Planifică o călătorie), iar calendarul află când să pleci cu transportul public.",
+        "pill_name": "Plecări",
+        "description": "Un panou de plecări și un planificator de călătorii pentru stația ta: următoarea plecare și când să pleci.",
+        "setting.provider": "Sursa datelor",
+        "setting.provider.note": "De unde vin plecările: sl (Stockholm, SL), swiss (Elveția), entur (Norvegia) sau transitous (multe țări). Entur și Transitous rămân oprite până când ostrobar are o pagină publică: condițiile lor cer fiecărei aplicații să-și dea numele și un contact.",
+        "setting.lineColors": "Culorile liniilor",
+        "setting.lineColors.note": "official: culoarea proprie a liniei când furnizorul o trimite (Entur, Transitous), altfel după tipul de transport; theme: mereu după tip, în culorile temei.",
+        "setting.stop": "Stația de acasă",
+        "setting.stop.note": "Unde începe panoul și unde revine când aceasta se schimbă (o stație aleasă în card rămâne până atunci). ⌂ din card o setează; configurarea pastilei găsește una după nume.",
+        "setting.boardLow": "Panou aglomerat (min)",
+        "setting.boardLow.note": "Panoul e cerut din nou când rămâne mai puțin de jumătate din timpul pe care îl acoperă, și cel târziu după atâtea minute (panoul unei stații aglomerate acoperă doar vreo 15). Fiecare cerere e un apel la furnizor.",
+        "setting.boardOld": "Panou vechi (min)",
+        "setting.boardOld.note": "Panoul e cerut din nou când are atâtea minute (nu cât sesiunea e inactivă).",
+        "setting.openAfter": "La deschidere (s)",
+        "setting.openAfter.note": "Deschiderea cardului cere panoul din nou dacă e mai vechi de atâtea secunde.",
+        "setting.lineAfter": "O linie (s)",
+        "setting.lineAfter.note": "Alegerea unei linii îi cere din nou călătoria dacă e mai veche de atâtea secunde. Cu un memento, ritmul furnizorului rămâne până e timpul de plecare."
     },
     "from": {
         "all": "9a9877c8",
@@ -224,6 +240,22 @@
         "your_home_stop_2": "edab5ce3",
         "your_home_stop_a_name_to": "b176e28b",
         "your_home_stop_a_name_to_2": "6312cc0b",
-        "your_home_stop_now": "7a734864"
+        "your_home_stop_now": "7a734864",
+        "pill_name": "3ef5302c",
+        "description": "59bfe150",
+        "setting.provider": "e4a45ff5",
+        "setting.provider.note": "d995015d",
+        "setting.lineColors": "16b95fc6",
+        "setting.lineColors.note": "87c76446",
+        "setting.stop": "71a39744",
+        "setting.stop.note": "83b5c20b",
+        "setting.boardLow": "0fb69b61",
+        "setting.boardLow.note": "a2edb7f9",
+        "setting.boardOld": "1c6ee39a",
+        "setting.boardOld.note": "a36591b0",
+        "setting.openAfter": "9a294087",
+        "setting.openAfter.note": "a395292c",
+        "setting.lineAfter": "98ac49e2",
+        "setting.lineAfter.note": "53d6ef6a"
     }
 }

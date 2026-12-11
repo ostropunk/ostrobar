@@ -65,7 +65,23 @@
         "config.gives": "Cuándo salir para llegar a tiempo a un evento a pie, en bici o en coche.",
         "config.extra.atlas.show": "Los lugares de otras píldoras se abren en el mapa (Enviar a → Mapa), y el calendario sabe cuándo salir de casa para un evento.",
         "config.extra.atlas.route": "Los viajes planeados en salidas se pueden dibujar en el mapa.",
-        "config.extra.atlas.scheme": "Las automatizaciones pueden poner el mapa claro u oscuro."
+        "config.extra.atlas.scheme": "Las automatizaciones pueden poner el mapa claro u oscuro.",
+        "pill_name": "Mapa",
+        "description": "Un mapa de OpenStreetMap, en una tarjeta o en toda la pantalla: lugares buscados mientras escribes, rutas en coche, bici, a pie y en transporte público, y lugares enviados a tu teléfono, al navegador u otras píldoras, o mostrados cuando te los comparten.",
+        "setting.tiles": "Teselas del mapa",
+        "setting.tiles.note": "La dirección tras la que van los números de tesela (z/x/y.png). Las de OpenStreetMap por defecto: bien para el uso de una persona; sus normas piden no hacer un uso intenso y mostrar el crédito, que el mapa muestra.",
+        "setting.darken": "Oscurecer si es oscuro",
+        "setting.darken.note": "Un tema oscuro oscurece las teselas; desactivado: siempre los colores propios de las teselas.",
+        "setting.zoom": "Zoom inicial",
+        "setting.zoom.note": "Lo cerca que empieza el mapa: 1 el mundo entero, 19 una casa.",
+        "setting.locate": "Tu posición",
+        "setting.locate.note": "Dónde estás (⌖, y donde empiezan las rutas). auto: pregunta al ordenador (geoclue), si no tu casa, si no el lugar de la barra; home: siempre tu casa, sin preguntar a geoclue.",
+        "setting.layers": "Capas",
+        "setting.layers.note": "Las capas que se ofrecen sobre el mapa como botones (una o ninguna: sin botones): osm estándar, topo terreno (OpenTopoMap), cycle ciclismo (CyclOSM), transit transporte público (ÖPNVKarte), hot humanitaria (HOT). Cada una es el servidor gratuito de sus creadores, para un uso ligero, con su crédito en el mapa.",
+        "setting.themed": "Colores del tema",
+        "setting.themed.note": "La capa estándar con los colores del tema (teselas vectoriales de OpenFreeMap, dibujadas por MapLibre: el paquete maplibre-native-qt). Desactivado, o sin MapLibre: las teselas propias de OpenStreetMap.",
+        "setting.scheme": "Claro u oscuro",
+        "setting.scheme.note": "auto como el tema, light (claro) o dark (oscuro); los botones sobre el mapa lo cambian mientras la barra funciona. Los colores del otro tipo son la variante propia del tema, si no hechos a partir de los suyos; las capas de imagen se oscurecen para oscuro."
     },
     "from": {
         "add_it": "afd53dbe",
@@ -132,6 +148,22 @@
         "config.gives": "e83eb9b4",
         "config.extra.atlas.show": "3ca90057",
         "config.extra.atlas.route": "19e2fadd",
-        "config.extra.atlas.scheme": "1c70394b"
+        "config.extra.atlas.scheme": "1c70394b",
+        "pill_name": "c0a45cc7",
+        "description": "d63b8548",
+        "setting.tiles": "7527621e",
+        "setting.tiles.note": "0823e990",
+        "setting.darken": "4709ab9c",
+        "setting.darken.note": "ccb1e9c1",
+        "setting.zoom": "732f0201",
+        "setting.zoom.note": "3154e4e4",
+        "setting.locate": "6584039c",
+        "setting.locate.note": "d33b1a75",
+        "setting.layers": "b5628b84",
+        "setting.layers.note": "ff26f250",
+        "setting.themed": "553366e5",
+        "setting.themed.note": "eaacdee4",
+        "setting.scheme": "b6e92ae7",
+        "setting.scheme.note": "04c760e1"
     }
 }

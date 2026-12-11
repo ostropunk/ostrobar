@@ -117,7 +117,23 @@
         "arrive_by": "komin fyrir kl. {time}",
         "config.about": "brottfarartafla og ferðaskipuleggjandi fyrir stoppistöðina þína, frá almenningssamgönguþjónustu.",
         "config.gives": "Hvenær á að leggja af stað til að ná atburði með almenningssamgöngum.",
-        "config.extra.departures.trip": "Staði frá öðrum pillum má skipuleggja sem ferð (Senda til → Skipuleggja ferð), og dagatalið veit hvenær þú þarft að leggja af stað með almenningssamgöngum."
+        "config.extra.departures.trip": "Staði frá öðrum pillum má skipuleggja sem ferð (Senda til → Skipuleggja ferð), og dagatalið veit hvenær þú þarft að leggja af stað með almenningssamgöngum.",
+        "pill_name": "Brottfarir",
+        "description": "Brottfarartafla og ferðaskipuleggjandi fyrir stoppistöðina þína: næsta brottför og hvenær á að leggja af stað.",
+        "setting.provider": "Gagnagjafi",
+        "setting.provider.note": "Hvaðan brottfarirnar koma: sl (Stokkhólmur, SL), swiss (Sviss), entur (Noregur) eða transitous (mörg lönd). Slökkt er á Entur og Transitous þar til ostrobar hefur opinbera síðu: skilmálar þeirra krefjast þess að hvert forrit gefi upp nafn sitt og tengilið.",
+        "setting.lineColors": "Litir leiða",
+        "setting.lineColors.note": "official: eigin litur leiðar þegar veitan sendir hann (Entur, Transitous), annars eftir tegund farartækis; theme: alltaf eftir tegund, í litum þemans.",
+        "setting.stop": "Heimastöð",
+        "setting.stop.note": "Þar sem taflan byrjar og fer aftur til þegar þessu er breytt (stöð valin í spjaldinu gildir þangað til). ⌂ í spjaldinu stillir hana; uppsetning pillunnar finnur stöð eftir nafni.",
+        "setting.boardLow": "Annasöm tafla (mín)",
+        "setting.boardLow.note": "Taflan er sótt aftur þegar minna en helmingur tímans sem hún nær yfir er eftir, og í síðasta lagi eftir svona margar mínútur (tafla annasamrar stöðvar nær aðeins yfir um 15). Hver sókn er kall til veitunnar.",
+        "setting.boardOld": "Gömul tafla (mín)",
+        "setting.boardOld.note": "Taflan er sótt aftur þegar hún er svona margra mínútna gömul (ekki meðan setan er óvirk).",
+        "setting.openAfter": "Við opnun (s)",
+        "setting.openAfter.note": "Þegar spjaldið er opnað er taflan sótt aftur ef hún er eldri en svona margar sekúndur.",
+        "setting.lineAfter": "Leið (s)",
+        "setting.lineAfter.note": "Þegar leið er valin er ferð hennar sótt aftur ef hún er eldri en svona margar sekúndur. Með áminningu gildir hraði veitunnar þar til tími er kominn til að fara."
     },
     "from": {
         "all": "9a9877c8",
@@ -218,6 +234,22 @@
         "your_home_stop_2": "edab5ce3",
         "your_home_stop_a_name_to": "b176e28b",
         "your_home_stop_a_name_to_2": "6312cc0b",
-        "your_home_stop_now": "7a734864"
+        "your_home_stop_now": "7a734864",
+        "pill_name": "3ef5302c",
+        "description": "59bfe150",
+        "setting.provider": "e4a45ff5",
+        "setting.provider.note": "d995015d",
+        "setting.lineColors": "16b95fc6",
+        "setting.lineColors.note": "87c76446",
+        "setting.stop": "71a39744",
+        "setting.stop.note": "83b5c20b",
+        "setting.boardLow": "0fb69b61",
+        "setting.boardLow.note": "a2edb7f9",
+        "setting.boardOld": "1c6ee39a",
+        "setting.boardOld.note": "a36591b0",
+        "setting.openAfter": "9a294087",
+        "setting.openAfter.note": "a395292c",
+        "setting.lineAfter": "98ac49e2",
+        "setting.lineAfter.note": "53d6ef6a"
     }
 }

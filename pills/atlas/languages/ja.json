@@ -65,7 +65,23 @@
         "config.gives": "徒歩、自転車、車で予定に間に合うように出かける時刻。",
         "config.extra.atlas.show": "ほかのピルの場所が地図で開き（送る先 → 地図）、カレンダーは予定に間に合うよう家を出る時刻がわかります。",
         "config.extra.atlas.route": "発車案内で調べた経路を地図に描けます。",
-        "config.extra.atlas.scheme": "オートメーションで地図を明るくも暗くもできます。"
+        "config.extra.atlas.scheme": "オートメーションで地図を明るくも暗くもできます。",
+        "pill_name": "地図",
+        "description": "OpenStreetMap の地図。カードでも全画面でも：入力しながら場所を検索、車・自転車・徒歩・公共交通の経路、場所をスマートフォン、ブラウザ、他のピルに送ったり、共有されたときに表示したりできます。",
+        "setting.tiles": "地図タイル",
+        "setting.tiles.note": "タイル番号を後ろにつけるアドレス（z/x/y.png）。既定は OpenStreetMap のもの：個人での利用なら問題ありません。規約では大量の利用をしないことと、出典の表示（地図が表示します）を求めています。",
+        "setting.darken": "ダーク時に暗く",
+        "setting.darken.note": "ダークテーマのときタイルを暗くします。オフ：常にタイル本来の色。",
+        "setting.zoom": "最初のズーム",
+        "setting.zoom.note": "地図が始まる近さ：1 で全世界、19 で家ひとつ。",
+        "setting.locate": "現在地",
+        "setting.locate.note": "あなたのいる場所（⌖、経路の出発点）。auto：コンピューターに問い合わせ（geoclue）、なければ自宅、なければバーの場所。home：常に自宅、geoclue には問い合わせません。",
+        "setting.layers": "レイヤー",
+        "setting.layers.note": "地図の上にボタンとして出すレイヤー（ひとつ、またはなし：ボタンなし）：osm 標準、topo 地形（OpenTopoMap）、cycle 自転車（CyclOSM）、transit 公共交通（ÖPNVKarte）、hot 人道支援（HOT）。いずれも作者の無料サーバーで、軽い利用向け、出典は地図に表示されます。",
+        "setting.themed": "テーマの色",
+        "setting.themed.note": "標準レイヤーをテーマの色で（OpenFreeMap のベクタータイルを MapLibre で描画：パッケージ maplibre-native-qt）。オフ、または MapLibre がない場合：OpenStreetMap 本来のタイル。",
+        "setting.scheme": "ライトかダークか",
+        "setting.scheme.note": "auto はテーマに合わせ、light（ライト）、dark（ダーク）。バーの動作中は地図上のボタンで変えられます。もう一方の色はテーマ自身のバリアント、なければテーマの色から作ります。画像レイヤーはダークでは暗くします。"
     },
     "from": {
         "add_it": "afd53dbe",
@@ -132,6 +148,22 @@
         "config.gives": "e83eb9b4",
         "config.extra.atlas.show": "3ca90057",
         "config.extra.atlas.route": "19e2fadd",
-        "config.extra.atlas.scheme": "1c70394b"
+        "config.extra.atlas.scheme": "1c70394b",
+        "pill_name": "c0a45cc7",
+        "description": "d63b8548",
+        "setting.tiles": "7527621e",
+        "setting.tiles.note": "0823e990",
+        "setting.darken": "4709ab9c",
+        "setting.darken.note": "ccb1e9c1",
+        "setting.zoom": "732f0201",
+        "setting.zoom.note": "3154e4e4",
+        "setting.locate": "6584039c",
+        "setting.locate.note": "d33b1a75",
+        "setting.layers": "b5628b84",
+        "setting.layers.note": "ff26f250",
+        "setting.themed": "553366e5",
+        "setting.themed.note": "eaacdee4",
+        "setting.scheme": "b6e92ae7",
+        "setting.scheme.note": "04c760e1"
     }
 }

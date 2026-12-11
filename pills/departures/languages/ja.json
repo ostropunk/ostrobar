@@ -111,7 +111,23 @@
         "arrive_by": "{time} までに到着",
         "config.about": "公共交通の提供元による、いつもの停留所の発車案内と経路検索。",
         "config.gives": "公共交通機関で予定に間に合うように出かける時刻。",
-        "config.extra.departures.trip": "ほかのピルの場所への経路を調べられ（送る先 → 経路を調べる）、カレンダーは公共交通で出かける時刻がわかります。"
+        "config.extra.departures.trip": "ほかのピルの場所への経路を調べられ（送る先 → 経路を調べる）、カレンダーは公共交通で出かける時刻がわかります。",
+        "pill_name": "発車案内",
+        "description": "あなたの停留所の発車案内と乗換案内：次の発車と、いつ出ればよいか。",
+        "setting.provider": "データの提供元",
+        "setting.provider.note": "発車情報の提供元：sl（ストックホルム、SL）、swiss（スイス）、entur（ノルウェー）、transitous（多くの国）。Entur と Transitous は ostrobar に公開ページができるまで使えません：利用規約で各アプリに名前と連絡先を求めているためです。",
+        "setting.lineColors": "路線の色",
+        "setting.lineColors.note": "official：提供元が送る路線の色（Entur、Transitous）、なければ交通手段ごと。theme：常に交通手段ごと、テーマの色で。",
+        "setting.stop": "自宅の停留所",
+        "setting.stop.note": "発車案内が始まる停留所。これを変えると戻ります（カードで選んだ停留所はそれまで有効）。カードの ⌂ で設定、ピルのセットアップで名前から探せます。",
+        "setting.boardLow": "混雑時の案内（分）",
+        "setting.boardLow.note": "案内がカバーする時間の半分を切ったら再取得し、遅くともこの分数で再取得します（混雑した停留所の案内は約 15 分しかカバーしません）。取得のたびに提供元へ問い合わせます。",
+        "setting.boardOld": "古い案内（分）",
+        "setting.boardOld.note": "案内がこの分数たったら再取得します（セッションが待機中のときは除く）。",
+        "setting.openAfter": "開いたとき（秒）",
+        "setting.openAfter.note": "カードを開いたとき、案内がこの秒数より古ければ再取得します。",
+        "setting.lineAfter": "路線（秒）",
+        "setting.lineAfter.note": "路線を選んだとき、その経路がこの秒数より古ければ再取得します。リマインダーがあると、出発時刻まで提供元の間隔に従います。"
     },
     "from": {
         "all": "9a9877c8",
@@ -212,6 +228,22 @@
         "your_home_stop_2": "edab5ce3",
         "your_home_stop_a_name_to": "b176e28b",
         "your_home_stop_a_name_to_2": "6312cc0b",
-        "your_home_stop_now": "7a734864"
+        "your_home_stop_now": "7a734864",
+        "pill_name": "3ef5302c",
+        "description": "59bfe150",
+        "setting.provider": "e4a45ff5",
+        "setting.provider.note": "d995015d",
+        "setting.lineColors": "16b95fc6",
+        "setting.lineColors.note": "87c76446",
+        "setting.stop": "71a39744",
+        "setting.stop.note": "83b5c20b",
+        "setting.boardLow": "0fb69b61",
+        "setting.boardLow.note": "a2edb7f9",
+        "setting.boardOld": "1c6ee39a",
+        "setting.boardOld.note": "a36591b0",
+        "setting.openAfter": "9a294087",
+        "setting.openAfter.note": "a395292c",
+        "setting.lineAfter": "98ac49e2",
+        "setting.lineAfter.note": "53d6ef6a"
     }
 }

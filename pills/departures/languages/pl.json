@@ -123,7 +123,23 @@
         "arrive_by": "przyjazd do {time}",
         "config.about": "tablica odjazdów i planer podróży dla twojego przystanku, od dostawcy transportu publicznego.",
         "config.gives": "Kiedy wyjść, by zdążyć na wydarzenie komunikacją miejską.",
-        "config.extra.departures.trip": "Miejsca z innych pigułek można zaplanować jako podróż (Wyślij do → Zaplanuj podróż), a kalendarz wie, kiedy wyjść, by zdążyć komunikacją."
+        "config.extra.departures.trip": "Miejsca z innych pigułek można zaplanować jako podróż (Wyślij do → Zaplanuj podróż), a kalendarz wie, kiedy wyjść, by zdążyć komunikacją.",
+        "pill_name": "Odjazdy",
+        "description": "Tablica odjazdów i planer podróży dla twojego przystanku: następny odjazd i kiedy wyjść.",
+        "setting.provider": "Źródło danych",
+        "setting.provider.note": "Skąd pochodzą odjazdy: sl (Sztokholm, SL), swiss (Szwajcaria), entur (Norwegia) lub transitous (wiele krajów). Entur i Transitous są wyłączone, dopóki ostrobar nie ma publicznej strony: ich warunki wymagają, by każda aplikacja podała swoją nazwę i kontakt.",
+        "setting.lineColors": "Kolory linii",
+        "setting.lineColors.note": "official: własny kolor linii, gdy dostawca go wysyła (Entur, Transitous), w przeciwnym razie według rodzaju transportu; theme: zawsze według rodzaju, w kolorach motywu.",
+        "setting.stop": "Przystanek domowy",
+        "setting.stop.note": "Od niego zaczyna się tablica i do niego wraca, gdy to się zmieni (przystanek wybrany na karcie obowiązuje do tego czasu). ⌂ na karcie go ustawia; konfiguracja pigułki znajduje przystanek po nazwie.",
+        "setting.boardLow": "Zatłoczona tablica (min)",
+        "setting.boardLow.note": "Tablica jest pobierana ponownie, gdy zostaje mniej niż połowa czasu, który obejmuje, i najpóźniej po tylu minutach (tablica zatłoczonego przystanku obejmuje tylko około 15). Każde pobranie to zapytanie do dostawcy.",
+        "setting.boardOld": "Stara tablica (min)",
+        "setting.boardOld.note": "Tablica jest pobierana ponownie, gdy ma tyle minut (nie gdy sesja jest bezczynna).",
+        "setting.openAfter": "Przy otwarciu (s)",
+        "setting.openAfter.note": "Otwarcie karty pobiera tablicę ponownie, jeśli jest starsza niż tyle sekund.",
+        "setting.lineAfter": "Linia (s)",
+        "setting.lineAfter.note": "Wybranie linii pobiera jej kurs ponownie, jeśli jest starszy niż tyle sekund. Z przypomnieniem obowiązuje tempo dostawcy aż do czasu wyjścia."
     },
     "from": {
         "all": "9a9877c8",
@@ -224,6 +240,22 @@
         "your_home_stop_2": "edab5ce3",
         "your_home_stop_a_name_to": "b176e28b",
         "your_home_stop_a_name_to_2": "6312cc0b",
-        "your_home_stop_now": "7a734864"
+        "your_home_stop_now": "7a734864",
+        "pill_name": "3ef5302c",
+        "description": "59bfe150",
+        "setting.provider": "e4a45ff5",
+        "setting.provider.note": "d995015d",
+        "setting.lineColors": "16b95fc6",
+        "setting.lineColors.note": "87c76446",
+        "setting.stop": "71a39744",
+        "setting.stop.note": "83b5c20b",
+        "setting.boardLow": "0fb69b61",
+        "setting.boardLow.note": "a2edb7f9",
+        "setting.boardOld": "1c6ee39a",
+        "setting.boardOld.note": "a36591b0",
+        "setting.openAfter": "9a294087",
+        "setting.openAfter.note": "a395292c",
+        "setting.lineAfter": "98ac49e2",
+        "setting.lineAfter.note": "53d6ef6a"
     }
 }

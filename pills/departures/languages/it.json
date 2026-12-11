@@ -117,7 +117,23 @@
         "arrive_by": "arrivo entro le {time}",
         "config.about": "un tabellone delle partenze e un pianificatore di viaggi per la tua fermata, da un fornitore di trasporto pubblico.",
         "config.gives": "Quando partire per arrivare in tempo a un evento con i mezzi pubblici.",
-        "config.extra.departures.trip": "I luoghi di altre pillole si possono pianificare come viaggio (Invia a → Pianifica un viaggio), e il calendario sa quando partire con i mezzi pubblici."
+        "config.extra.departures.trip": "I luoghi di altre pillole si possono pianificare come viaggio (Invia a → Pianifica un viaggio), e il calendario sa quando partire con i mezzi pubblici.",
+        "pill_name": "Partenze",
+        "description": "Un tabellone delle partenze e un pianificatore di viaggi per la tua fermata: la prossima partenza e quando uscire.",
+        "setting.provider": "Fonte dei dati",
+        "setting.provider.note": "Da dove arrivano le partenze: sl (Stoccolma, SL), swiss (Svizzera), entur (Norvegia) o transitous (molti paesi). Entur e Transitous restano spenti finché ostrobar non ha una pagina pubblica: le loro condizioni chiedono a ogni app di dare il proprio nome e un contatto.",
+        "setting.lineColors": "Colori delle linee",
+        "setting.lineColors.note": "official: il colore proprio della linea quando il fornitore lo manda (Entur, Transitous), altrimenti per tipo di trasporto; theme: sempre per tipo, nei colori del tema.",
+        "setting.stop": "Fermata di casa",
+        "setting.stop.note": "Dove parte il tabellone, e dove torna quando questa cambia (una fermata scelta nella scheda vale fino ad allora). Il ⌂ nella scheda la imposta; la configurazione della pillola ne trova una per nome.",
+        "setting.boardLow": "Tabellone affollato (min)",
+        "setting.boardLow.note": "Il tabellone viene richiesto di nuovo quando resta meno della metà del tempo che copre, e al più tardi dopo questi minuti (il tabellone di una fermata affollata copre solo circa 15). Ogni richiesta è una chiamata al fornitore.",
+        "setting.boardOld": "Tabellone vecchio (min)",
+        "setting.boardOld.note": "Il tabellone viene richiesto di nuovo quando ha questi minuti (non mentre la sessione è inattiva).",
+        "setting.openAfter": "All'apertura (s)",
+        "setting.openAfter.note": "Aprire la scheda richiede di nuovo il tabellone se ha più di questi secondi.",
+        "setting.lineAfter": "Una linea (s)",
+        "setting.lineAfter.note": "Scegliere una linea richiede di nuovo il suo viaggio se ha più di questi secondi. Con un promemoria vale il ritmo del fornitore fino all'ora di uscire."
     },
     "from": {
         "all": "9a9877c8",
@@ -218,6 +234,22 @@
         "your_home_stop_2": "edab5ce3",
         "your_home_stop_a_name_to": "b176e28b",
         "your_home_stop_a_name_to_2": "6312cc0b",
-        "your_home_stop_now": "7a734864"
+        "your_home_stop_now": "7a734864",
+        "pill_name": "3ef5302c",
+        "description": "59bfe150",
+        "setting.provider": "e4a45ff5",
+        "setting.provider.note": "d995015d",
+        "setting.lineColors": "16b95fc6",
+        "setting.lineColors.note": "87c76446",
+        "setting.stop": "71a39744",
+        "setting.stop.note": "83b5c20b",
+        "setting.boardLow": "0fb69b61",
+        "setting.boardLow.note": "a2edb7f9",
+        "setting.boardOld": "1c6ee39a",
+        "setting.boardOld.note": "a36591b0",
+        "setting.openAfter": "9a294087",
+        "setting.openAfter.note": "a395292c",
+        "setting.lineAfter": "98ac49e2",
+        "setting.lineAfter.note": "53d6ef6a"
     }
 }

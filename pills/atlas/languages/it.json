@@ -65,7 +65,23 @@
         "config.gives": "Quando partire per arrivare in tempo a un evento a piedi, in bici o in auto.",
         "config.extra.atlas.show": "I luoghi di altre pillole si aprono sulla mappa (Invia a → Mappa), e il calendario sa quando uscire di casa per un evento.",
         "config.extra.atlas.route": "I viaggi pianificati nelle partenze si possono disegnare sulla mappa.",
-        "config.extra.atlas.scheme": "Le automazioni possono rendere la mappa chiara o scura."
+        "config.extra.atlas.scheme": "Le automazioni possono rendere la mappa chiara o scura.",
+        "pill_name": "Mappa",
+        "description": "Una mappa di OpenStreetMap, in una scheda o a tutto schermo: luoghi cercati mentre scrivi, percorsi in auto, in bici, a piedi e con i mezzi pubblici, e luoghi inviati al telefono, al browser o ad altre pillole, o mostrati quando te li condividono.",
+        "setting.tiles": "Tessere della mappa",
+        "setting.tiles.note": "L'indirizzo dopo cui vanno i numeri delle tessere (z/x/y.png). Quelle di OpenStreetMap di base: vanno bene per l'uso di una persona; le loro regole chiedono niente uso intenso e il credito mostrato, cosa che la mappa fa.",
+        "setting.darken": "Scurisci se scuro",
+        "setting.darken.note": "Un tema scuro scurisce le tessere; spento: sempre i colori propri delle tessere.",
+        "setting.zoom": "Zoom iniziale",
+        "setting.zoom.note": "Quanto vicino parte la mappa: 1 il mondo intero, 19 una casa.",
+        "setting.locate": "La tua posizione",
+        "setting.locate.note": "Dove sei (⌖, e da dove partono i percorsi). auto: chiede al computer (geoclue), altrimenti casa tua, altrimenti il luogo della barra; home: sempre casa tua, senza chiedere a geoclue.",
+        "setting.layers": "Livelli",
+        "setting.layers.note": "I livelli offerti sopra la mappa come pulsanti (uno o nessuno: niente pulsanti): osm standard, topo terreno (OpenTopoMap), cycle bici (CyclOSM), transit trasporto pubblico (ÖPNVKarte), hot umanitario (HOT). Ognuno è il server gratuito dei suoi autori, per un uso leggero, con il suo credito sulla mappa.",
+        "setting.themed": "Colori del tema",
+        "setting.themed.note": "Il livello standard nei colori del tema (tessere vettoriali di OpenFreeMap, disegnate da MapLibre: il pacchetto maplibre-native-qt). Spento, o senza MapLibre: le tessere proprie di OpenStreetMap.",
+        "setting.scheme": "Chiaro o scuro",
+        "setting.scheme.note": "auto come il tema, light (chiaro) o dark (scuro); i pulsanti sopra la mappa lo cambiano mentre la barra è attiva. I colori dell'altro tipo sono la variante propria del tema, altrimenti ricavati dai suoi; i livelli d'immagine sono scuriti per scuro."
     },
     "from": {
         "add_it": "afd53dbe",
@@ -132,6 +148,22 @@
         "config.gives": "e83eb9b4",
         "config.extra.atlas.show": "3ca90057",
         "config.extra.atlas.route": "19e2fadd",
-        "config.extra.atlas.scheme": "1c70394b"
+        "config.extra.atlas.scheme": "1c70394b",
+        "pill_name": "c0a45cc7",
+        "description": "d63b8548",
+        "setting.tiles": "7527621e",
+        "setting.tiles.note": "0823e990",
+        "setting.darken": "4709ab9c",
+        "setting.darken.note": "ccb1e9c1",
+        "setting.zoom": "732f0201",
+        "setting.zoom.note": "3154e4e4",
+        "setting.locate": "6584039c",
+        "setting.locate.note": "d33b1a75",
+        "setting.layers": "b5628b84",
+        "setting.layers.note": "ff26f250",
+        "setting.themed": "553366e5",
+        "setting.themed.note": "eaacdee4",
+        "setting.scheme": "b6e92ae7",
+        "setting.scheme.note": "04c760e1"
     }
 }

@@ -65,7 +65,23 @@
         "config.gives": "Kiedy wyjść, by zdążyć na wydarzenie pieszo, rowerem lub samochodem.",
         "config.extra.atlas.show": "Miejsca z innych pigułek otwierają się na mapie (Wyślij do → Mapa), a kalendarz wie, kiedy wyjść z domu na wydarzenie.",
         "config.extra.atlas.route": "Podróże zaplanowane w odjazdach można narysować na mapie.",
-        "config.extra.atlas.scheme": "Automatyzacje mogą ustawić mapę jasną lub ciemną."
+        "config.extra.atlas.scheme": "Automatyzacje mogą ustawić mapę jasną lub ciemną.",
+        "pill_name": "Mapa",
+        "description": "Mapa OpenStreetMap, na karcie lub na cały ekran: miejsca wyszukiwane podczas pisania, trasy samochodem, rowerem, pieszo i komunikacją publiczną, a miejsca wysyłane na telefon, do przeglądarki lub innych pigułek albo pokazywane, gdy ktoś ci je udostępni.",
+        "setting.tiles": "Kafelki mapy",
+        "setting.tiles.note": "Adres, po którym idą numery kafelków (z/x/y.png). Domyślnie kafelki OpenStreetMap: w porządku dla jednej osoby; ich zasady proszą o brak intensywnego użycia i pokazanie źródła, co mapa robi.",
+        "setting.darken": "Przyciemniaj w ciemnym",
+        "setting.darken.note": "Ciemny motyw przyciemnia kafelki; wyłączone: zawsze własne kolory kafelków.",
+        "setting.zoom": "Początkowe przybliżenie",
+        "setting.zoom.note": "Jak blisko zaczyna się mapa: 1 cały świat, 19 dom.",
+        "setting.locate": "Twoje położenie",
+        "setting.locate.note": "Gdzie jesteś (⌖ i początek tras). auto: pyta komputer (geoclue), w przeciwnym razie twój dom, w przeciwnym razie miejsce paska; home: zawsze twój dom, bez pytania geoclue.",
+        "setting.layers": "Warstwy",
+        "setting.layers.note": "Warstwy oferowane nad mapą jako przyciski (jedna lub żadna: bez przycisków): osm standardowa, topo teren (OpenTopoMap), cycle rowerowa (CyclOSM), transit komunikacja publiczna (ÖPNVKarte), hot humanitarna (HOT). Każda to darmowy serwer jej twórców, do lekkiego użycia, ze źródłem na mapie.",
+        "setting.themed": "Kolory motywu",
+        "setting.themed.note": "Warstwa standardowa w kolorach motywu (kafelki wektorowe OpenFreeMap, rysowane przez MapLibre: pakiet maplibre-native-qt). Wyłączone lub bez MapLibre: własne kafelki OpenStreetMap.",
+        "setting.scheme": "Jasna czy ciemna",
+        "setting.scheme.note": "auto jak motyw, light (jasna) lub dark (ciemna); przyciski nad mapą zmieniają to, gdy pasek działa. Kolory drugiego rodzaju to własny wariant motywu, w przeciwnym razie zrobione z jego kolorów; warstwy obrazów są przyciemniane dla ciemnej."
     },
     "from": {
         "add_it": "afd53dbe",
@@ -132,6 +148,22 @@
         "config.gives": "e83eb9b4",
         "config.extra.atlas.show": "3ca90057",
         "config.extra.atlas.route": "19e2fadd",
-        "config.extra.atlas.scheme": "1c70394b"
+        "config.extra.atlas.scheme": "1c70394b",
+        "pill_name": "c0a45cc7",
+        "description": "d63b8548",
+        "setting.tiles": "7527621e",
+        "setting.tiles.note": "0823e990",
+        "setting.darken": "4709ab9c",
+        "setting.darken.note": "ccb1e9c1",
+        "setting.zoom": "732f0201",
+        "setting.zoom.note": "3154e4e4",
+        "setting.locate": "6584039c",
+        "setting.locate.note": "d33b1a75",
+        "setting.layers": "b5628b84",
+        "setting.layers.note": "ff26f250",
+        "setting.themed": "553366e5",
+        "setting.themed.note": "eaacdee4",
+        "setting.scheme": "b6e92ae7",
+        "setting.scheme.note": "04c760e1"
     }
 }
