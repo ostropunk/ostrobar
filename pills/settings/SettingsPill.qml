@@ -285,32 +285,30 @@ CardPill {
     // [value, label] each. `language`: the value the language and place give when it's not set
     // (marked *, and on while nothing is set); choosing it, or the default's value, takes the
     // entry out of your file again, so it follows the language
-    component Choices: Flow {
+    // one of several for a member of a config group ("dateTime": "clock"), as a drop-down in a FormRow;
+    // the language's own choice marked "*" and kept out of the config. `ownKey`: a choice that writes
+    // nothing itself but shows a field for a value of your own (the row under it, while `ownShown`)
+    component Choices: DropDown {
         id: ch
-        readonly property string cardLayout: "flow"     // ←/→ along the chips, ↑/↓ line to line
         property string group
         property string key
-        property var options: []
+        property var choices: []
         property var language: undefined
-        property var sameAs: ({})          // a value without a chip of its own → the chip that looks the same
+        property var sameAs: ({})          // a value without a choice of its own → the choice that looks the same
+        property string ownKey: ""
+        property bool ownPicked: false
         readonly property var current: { const g = Config.data[group]; return g && typeof g === "object" ? g[key] ?? "" : "" }
-        function isOn(v) { return current === v || sameAs[current] === v || current === "" && v === language }
+        readonly property bool ownShown: ownKey !== "" && (ownPicked || current !== "" && sameAs[current] === undefined && !choices.some(c => c[0] === current))
         function choose(v) {
+            if (ownKey && v === ownKey) { ownPicked = true; return }
+            ownPicked = false;
             const d = Config.defaults[group]?.[key];
             Config.setMembers(group, { [key]: v === d || v === language ? null : v });
         }
-        x: Theme.px(6); width: parent ? parent.width - Theme.px(12) : 0
-        spacing: Theme.space(1.5)
-        Repeater {
-            model: ch.options
-            Chip {
-                required property var modelData
-                text: modelData[1] + (modelData[0] === ch.language ? " *" : "")
-                selected: ch.isOn(modelData[0])
-                accent: Theme.accent
-                onClicked: if (!selected) ch.choose(modelData[0])
-            }
-        }
+        host: root; navId: group + "-" + key
+        options: choices.map(c => [c[0], c[1] + (c[0] === language ? " *" : "")])
+        value: ownShown ? ownKey : current === "" && language !== undefined ? language : (sameAs[current] ?? current)
+        onChosen: v => choose(v)
     }
     component Gap: Item { width: Theme.px(1); height: Theme.px(14) }
     // a small text field: Enter or leaving it hands over what's typed (`done`), Esc puts it back
@@ -375,27 +373,20 @@ CardPill {
                 color: ps.isSet ? Theme.text : Theme.textSoft
                 font.family: Theme.font; font.pixelSize: Theme.fs("small")
             }
-            Row {
+            DropDown {      // one of the listed values (a label of its own: opensAs' "its own")
                 x: Theme.px(164); anchors.verticalCenter: parent.verticalCenter
                 visible: ps.kind === "text" && ps.options.length > 0
-                spacing: Theme.space(1.5)
-                Repeater {
-                    model: ps.options
-                    Chip {
-                        required property var modelData
-                        text: modelData[2] ?? (modelData[0] || Language.t("settings.empty"))     // (a label of its own: opensAs' "its own")
-                        selected: ps.value === modelData[0]
-                        accent: Theme.accent
-                        onClicked: ps.write(modelData[0])
-                    }
-                }
+                host: root; label: ps.key; navId: "pill-" + ps.pillType + "-" + ps.key
+                options: ps.options.map(o => [o[0], o[2] ?? (o[0] || Language.t("settings.empty"))])
+                value: ps.value
+                onChosen: v => ps.write(v)
             }
-            Row {
+            OnOff {
                 x: Theme.px(164); anchors.verticalCenter: parent.verticalCenter
                 visible: ps.kind === "bool"
-                spacing: Theme.space(1.5)
-                Chip { text: Language.t("settings.on"); selected: ps.value === true; accent: Theme.accent; onClicked: ps.write(true) }
-                Chip { text: Language.t("settings.off"); selected: ps.value === false; accent: Theme.accent; onClicked: ps.write(false) }
+                name: ps.key
+                on: ps.value === true
+                onTurned: v => ps.write(v)
             }
             Rectangle {
                 visible: ps.kind !== "bool" && !(ps.kind === "text" && ps.options.length > 0)
@@ -1133,37 +1124,36 @@ CardPill {
             function dateIn(v) { return DateTime.date(now, { date: v || "iso" }) }
             readonly property var presets: ["", "dmy", "mdy", "dots", "long", "language"]
 
-            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: Language.t("settings.clock") }
-            Choices {
-                group: "dateTime"; key: "clock"
-                language: /a/i.test(Language.locale.timeFormat(Locale.ShortFormat)) ? "12h" : "24h"
-                options: [["24h", Language.t("settings.24_hour", { time: DateTime.time(dtp.now, { clock: "24h" }) })],
-                          ["12h", Language.t("settings.12_hour", { time: DateTime.time(dtp.now, { clock: "12h" }) })]]
-            }
-            Gap {}
-            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: Language.t("settings.date") }
-            Choices {
-                id: dateChoices
-                group: "dateTime"; key: "date"
-                // "" is ISO; the language's own short date only when it looks like none of the others (else
-                // the one it looks like is on while it is)
-                options: dtp.presets.filter(v => v !== "language" || !dtp.presets.some(o => o !== v && dtp.dateIn(o) === dtp.dateIn(v)))
-                                    .map(v => [v, dtp.dateIn(v)])
-                sameAs: ({ "language": dtp.presets.find(o => o !== "language" && dtp.dateIn(o) === dtp.dateIn("language")) })
-            }
-            Item {      // a pattern of your own: Qt's letters (d, ddd, M, MMM, yyyy …)
-                width: parent.width; height: Theme.px(34)
-                Text {
-                    x: Theme.px(8); anchors.verticalCenter: parent.verticalCenter
-                    id: ownLabel
-                    text: Language.t("settings.your_own")
-                    color: dtp.presets.includes(dateChoices.current) ? Theme.textSoft : Theme.accent
-                    font.family: Theme.font; font.pixelSize: Theme.fs("small")
+            FormRow {
+                label: Language.t("settings.clock")
+                Choices {
+                    label: Language.t("settings.clock")
+                    group: "dateTime"; key: "clock"
+                    language: /a/i.test(Language.locale.timeFormat(Locale.ShortFormat)) ? "12h" : "24h"
+                    choices: [["24h", Language.t("settings.24_hour", { time: DateTime.time(dtp.now, { clock: "24h" }) })],
+                              ["12h", Language.t("settings.12_hour", { time: DateTime.time(dtp.now, { clock: "12h" }) })]]
                 }
+            }
+            FormRow {
+                label: Language.t("settings.date")
+                Choices {
+                    id: dateChoices
+                    label: Language.t("settings.date")
+                    group: "dateTime"; key: "date"
+                    // "" is ISO; the language's own short date only when it looks like none of the others (else
+                    // the one it looks like is on while it is); then a pattern of your own
+                    choices: dtp.presets.filter(v => v !== "language" || !dtp.presets.some(o => o !== v && dtp.dateIn(o) === dtp.dateIn(v)))
+                                        .map(v => [v, dtp.dateIn(v)]).concat([["own", Language.cap(Language.t("settings.your_own"))]])
+                    sameAs: ({ "language": dtp.presets.find(o => o !== "language" && dtp.dateIn(o) === dtp.dateIn("language")) })
+                    ownKey: "own"
+                }
+            }
+            FormRow {      // a pattern of your own: Qt's letters (d, ddd, M, MMM, yyyy …), only when it's chosen
+                visible: dateChoices.ownShown
+                label: Language.t("settings.your_own")
                 Rectangle {
                     id: patternBox
-                    x: ownLabel.x + ownLabel.width + Theme.px(10); width: Theme.px(170); height: Theme.px(24); radius: Theme.px(6)
-                    anchors.verticalCenter: parent.verticalCenter
+                    width: Theme.px(170); height: Theme.control; radius: Theme.px(6)
                     color: Theme.bgRaised
                     border.width: Theme.px(1); border.color: pattern.activeFocus ? Theme.accent : "transparent"
                     TextInput {
@@ -1186,7 +1176,7 @@ CardPill {
                             color: Theme.textFaint
                             font: pattern.font
                         }
-                        function apply() { if (text.trim() !== own) dateChoices.choose(text.trim() || "") }
+                        function apply() { if (text.trim() !== own && text.trim()) dateChoices.choose(text.trim()) }
                         Keys.onReturnPressed: e => { apply(); root.takeFocus(); e.accepted = true }
                         Keys.onEnterPressed: e => { apply(); root.takeFocus(); e.accepted = true }
                         Keys.onEscapePressed: e => { text = own; root.focusCard(); e.accepted = true }
@@ -1194,27 +1184,31 @@ CardPill {
                     }
                 }
                 Text {      // what it gives
-                    x: patternBox.x + patternBox.width + Theme.px(10); anchors.verticalCenter: parent.verticalCenter
+                    height: Theme.control; verticalAlignment: Text.AlignVCenter
                     visible: pattern.text.trim() !== ""
                     text: "→ " + Language.locale.toString(dtp.now, pattern.text.trim())
                     color: Theme.textSoft
                     font.family: Theme.font; font.pixelSize: Theme.fs("small")
                 }
             }
-            Gap {}
-            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: Language.t("settings.week_starts_on") }
-            Choices {
-                group: "dateTime"; key: "weekStart"
-                language: ["sunday", "monday", "", "", "", "", "saturday"][Language.locale.firstDayOfWeek % 7] || "monday"
-                options: [["monday", dtp.cap(Language.locale.dayName(1))],
-                          ["sunday", dtp.cap(Language.locale.dayName(0))],
-                          ["saturday", dtp.cap(Language.locale.dayName(6))]]
+            FormRow {
+                label: Language.t("settings.week_starts_on")
+                Choices {
+                    label: Language.t("settings.week_starts_on")
+                    group: "dateTime"; key: "weekStart"
+                    language: ["sunday", "monday", "", "", "", "", "saturday"][Language.locale.firstDayOfWeek % 7] || "monday"
+                    choices: [["monday", dtp.cap(Language.locale.dayName(1))],
+                              ["sunday", dtp.cap(Language.locale.dayName(0))],
+                              ["saturday", dtp.cap(Language.locale.dayName(6))]]
+                }
             }
-            Gap {}
-            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: Language.t("settings.week_numbers_in_the_calendar") }
-            Choices {
-                group: "dateTime"; key: "weekNumbers"
-                options: [[true, Language.t("settings.on")], [false, Language.t("settings.off")]]
+            FormRow {      // (the default's value takes the entry out)
+                label: Language.t("settings.week_numbers_in_the_calendar")
+                OnOff {
+                    name: Language.t("settings.week_numbers_in_the_calendar")
+                    on: DateTime.weekNumbers()
+                    onTurned: v => Config.setMembers("dateTime", { weekNumbers: v === (Config.defaults.dateTime?.weekNumbers ?? true) ? null : v })
+                }
             }
             Gap {}
             Note { text: "* " + Language.t("settings.the_default_for_the_chosen_language") }
@@ -1228,12 +1222,15 @@ CardPill {
         CardList {
             spacing: 0
             width: parent ? parent.width : 0
-            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: Language.t("settings.temperature") }
-            Choices {
-                group: "units"; key: "temperature"
-                language: Language.locale.measurementSystem === Locale.ImperialUSSystem ? "fahrenheit" : "celsius"
-                options: [["celsius", Language.t("settings.celsius_c")],
-                          ["fahrenheit", Language.t("settings.fahrenheit_f")]]
+            FormRow {
+                label: Language.t("settings.temperature")
+                Choices {
+                    label: Language.t("settings.temperature")
+                    group: "units"; key: "temperature"
+                    language: Language.locale.measurementSystem === Locale.ImperialUSSystem ? "fahrenheit" : "celsius"
+                    choices: [["celsius", Language.t("settings.celsius_c")],
+                              ["fahrenheit", Language.t("settings.fahrenheit_f")]]
+                }
             }
             Gap {}
             Note { text: "* " + Language.t("settings.the_default_for_the_chosen_language") }
@@ -1250,21 +1247,13 @@ CardPill {
             spacing: Theme.space(1)
             width: parent ? parent.width : 0
             property bool asking: false             // "Forget everything" clicked once: asks before it does
-            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: Language.t("settings.your_home_sent_to_a_service") }
-            CardRow {
-                leftPadding: Theme.space(1.5)
-                spacing: Theme.space(1.5)
-                Chip {
-                    text: Language.t("settings.exactly")
-                    selected: Config.data.roundHome !== true
-                    accent: Theme.accent
-                    onClicked: if (!selected) Config.setValue("roundHome", null)
-                }
-                Chip {
-                    text: Language.t("settings.to_about_200_m")
-                    selected: Config.data.roundHome === true
-                    accent: Theme.accent
-                    onClicked: if (!selected) Config.setValue("roundHome", true)
+            FormRow {
+                label: Language.t("settings.your_home_sent_to_a_service")
+                DropDown {
+                    host: root; label: Language.t("settings.your_home_sent_to_a_service"); navId: "privacy-home"
+                    options: [[false, Language.t("settings.exactly")], [true, Language.t("settings.to_about_200_m")]]
+                    value: Config.data.roundHome === true
+                    onChosen: v => Config.setValue("roundHome", v ? true : null)
                 }
             }
             Note { text: Language.t("settings.routes_and_place_searches_from_your") }
@@ -1666,11 +1655,11 @@ CardPill {
                         color: modelData.on ? Theme.text : Theme.textSoft
                         font.family: Theme.font; font.pixelSize: Theme.fs("body")
                     }
-                    CardRow {
+                    OnOff {
                         x: Theme.px(280); anchors.verticalCenter: parent.verticalCenter
-                        spacing: Theme.space(1.5)
-                        Chip { text: Language.t("settings.on"); selected: modelData.on; accent: Theme.accent; onClicked: if (!selected) root.setApp(modelData, true) }
-                        Chip { text: Language.t("settings.off"); selected: !modelData.on; accent: Theme.accent; onClicked: if (!selected) root.setApp(modelData, false) }
+                        name: root.appTitle(modelData)
+                        on: modelData.on
+                        onTurned: v => root.setApp(modelData, v)
                     }
                 }
             }
@@ -1852,7 +1841,16 @@ CardPill {
             CaptureChoices { x: Theme.px(6); width: cpp.width - Theme.px(12) }
             Gap {}
             Note { text: Language.t("settings.a_count_in_before_a_screen") }
-            CountInChips { x: Theme.px(6) }
+            FormRow {      // (the capture card has the same as chips: CountInChips)
+                label: Language.t("settings.count_in")
+                DropDown {
+                    host: root; label: Language.t("settings.count_in"); navId: "captures-countin"
+                    options: [0, 3, 5, 10].concat([0, 3, 5, 10].includes(Captures.countIn) ? [] : [Captures.countIn])
+                        .map(n => [n, n ? Language.t("bar.s", { model_data: n }) : Language.t("bar.no_count_in")])
+                    value: Captures.countIn
+                    onChosen: v => Captures.setCountIn(v)
+                }
+            }
         }
     }
 

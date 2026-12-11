@@ -79,6 +79,7 @@
         "12_hour": "12-hour ({time})",
         "date": "Date",
         "your_own": "Your own",
+        "count_in": "Count-in",
         "week_starts_on": "Week starts on",
         "week_numbers_in_the_calendar": "Week numbers in the calendar",
         "the_default_for_the_chosen_language": "the default for the chosen language and place",

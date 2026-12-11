@@ -8,6 +8,10 @@ What changed from one version to the next. The newest is first.
   bar), how cards open, what Super+B shows and where it starts, the language, motion and contrast
   are each a row with a drop-down; Vim keys an on / off. The same rule as Automations: only what
   applies is shown.
+- **The other ⚙ pages too**: Date and time (the clock, the date, a pattern of your own only when
+  "Your own" is chosen, the week's first day, week numbers), Units, Privacy's home and the
+  recording count-in are rows with drop-downs; Pills shows a listed value as a drop-down and an
+  on / off setting as one switch, as Apps in the theme does.
 - **⚙ → Automations shows only what applies, one setting a row**: When is all day, while it's
   light, while it's dark (before or after sunrise / sunset by hh:mm) or clock times; Repeats, the
   interval and the dates each their own row; the theme (the same one or one of the themes) and its
