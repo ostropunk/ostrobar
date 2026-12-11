@@ -322,6 +322,27 @@ Singleton {
 
     // newest first: the live ones and those restored from before a restart
     readonly property var all: server.trackedNotifications.values.concat(restored).sort((a, b) => timeOf(b) - timeOf(a))
+
+    // ── the maps by id (times, streamFor, senders, foldedInto, alsoFrom, forgotten) lose the ones
+    // that are gone: they only grew, each copied whole at every arrival ──
+    property int lastId: 0                  // the newest id seen: one above it hasn't come yet (its sender's pids can come first)
+    onAllChanged: Qt.callLater(trimMaps)
+    // map without the ids that are gone (not in `live`, and not newer than `last`); null: nothing to take out
+    function trimmed(map, live, last) {
+        const gone = Object.keys(map).filter(k => !live.has(String(k)) && Number(k) <= last);
+        if (!gone.length) return null;
+        const out = Object.assign({}, map);
+        for (const k of gone) delete out[k];
+        return out;
+    }
+    function trimMaps() {
+        const live = new Set(all.map(n => String(n.id)));
+        for (const n of server.trackedNotifications.values) if (n.id > lastId) lastId = n.id;
+        for (const name of ["times", "streamFor", "senders", "foldedInto", "alsoFrom", "forgotten"]) {
+            const t = trimmed(root[name], live, lastId);
+            if (t) root[name] = t;
+        }
+    }
     // what the bell shows: all but those a mode holds back
     // (not what a pill on the bar shows itself, nor the same news a second time)
     readonly property var list: all.filter(n => !held.includes(n) && !foldedInto[n.id] && !claimed(n))

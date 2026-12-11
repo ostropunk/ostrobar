@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **The notification pill no longer grows for as long as the bar runs**: what it kept about each
+  notification (arrival time, stream, sender, folding) goes with the notification.
 - **No phone paired, no asking every 20 s**: the phone pill, out of sight, looks for one every
   5 minutes.
 - **The map names the app as `elements/identity.json` says**: its tiles were asked for under a
