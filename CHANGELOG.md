@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **"contrast": "readable" reaches a pill's own colours**: a pill theme naming a text role or hue
+  (departures' secondary text) kept the theme's raw colour, unreadable on Catppuccin Latte.
 - **`ostrobar fetch` shows the theme the bar shows**: one switched in ⚙ (or by `ipc`), and your own
   themes from `~/.config/ostrobar/themes`, which it didn't find.
 - **A pill added by the installer goes where the default bar has it**: the installer kept its own

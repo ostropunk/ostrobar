@@ -61,9 +61,13 @@ QtObject {
         }
         return resolve(v);
     }
+    readonly property var readableRoles: ["text", "textSoft", "textDim", "textFaint", "red", "orange", "yellow", "green",
+        "aqua", "blue", "purple", "accent", "highlight", "success", "warning", "error"]
     // a theme colour or role ("accent"), a palette name, else a colour as it is
     function resolve(v) {
         const t = Theme.theme;
+        // a text role or hue the way the bar draws it (Theme.text …: moved to read with "contrast": "readable")
+        if (readableRoles.includes(v)) return Theme[v];
         if (t.colors?.[v] !== undefined) return Theme.pick(v);
         return t.palette?.[v] ?? v;
     }
