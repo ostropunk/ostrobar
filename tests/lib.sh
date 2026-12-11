@@ -68,6 +68,22 @@ screen_geom() { hyprctl -j monitors | python3 -I -c 'import json,sys; m=[x for x
 # somewhere to rest the pointer so cards close: the middle of the main screen
 rest() { read -r x y w h < <(screen_geom "$(main_screen)"); warp $(( x + w / 2 )) $(( y + h / 2 )); }
 
+# standin on | off SCRIPT: a pill's script (its path in the bar, e.g. pills/weather/scripts/weather.py) with
+# its network calls made up (tests/standin.py: which scripts, what they answer, 1.5 s each), never a
+# real service. on: the real one kept beside it as .<name>-real.py, the stand-in written over it (in
+# place: same name, so its processes look the same); off: the real one put back.
+standin() {
+    local f="$SHELL_DIR/$2"
+    local real
+    real="$(dirname "$f")/.$(basename "$f" .py)-real.py"
+    if [ "$1" = on ]; then
+        grep -q OSTROBAR-STANDIN "$f" || cp "$f" "$real"       # (on twice: the real one stays kept)
+        cat "$TOOLS/standin.py" > "$f"
+    elif [ -f "$real" ]; then
+        cat "$real" > "$f" && rm -f "$real" "$(dirname "$f")"/__pycache__/."$(basename "$f" .py)"-real.*.pyc
+    fi
+}
+
 # dummy_departures on | off: the departures pill on a made-up board (tests/departures_dummy.py, as the
 # provider "dummy"), never a real provider's service: their rates are limited, and a test round makes
 # many calls (SL answered "429 Too Many Requests"). on: the provider's file put in, the pill set to it

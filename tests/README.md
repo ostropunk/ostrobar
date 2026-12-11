@@ -87,8 +87,8 @@ the red overlay to see whether anything else did. Hands off the mouse while `sho
 | `imfocus_test.sh` | (where the bar runs with an input method, kitty installed) a card opened by a keybind with the pointer over a window stays open; Esc closes it |
 | `peektype_test.sh` | (where the bar runs with ydotoold, the launcher on it, keyboardVim off) a word starting with h or l typed while the keyboard is on the bar goes into the launcher's search, not to the next pill |
 | `imtype_test.sh` | (where the bar runs with fcitx5 and ydotoold) Japanese (mozc: "nihon" → 日本) and Chinese (pinyin: "zhongwen" → 中文) typed into the launcher's search, the pointer on the card and away; an engine not set up is skipped |
-| `weathermove_test.sh` | (where the bar runs with tc and sudo without a password: the VM; the weather pill on it) the bar's place moved while the weather is fetching (the network slowed with tc netem): the new place's forecast is fetched, not the old one kept under its name |
-| `atlasname_test.sh` | (where the bar runs with tc and sudo without a password: the VM; the atlas pill on it) a place's looked-up name that comes late (the network slowed) doesn't rename the place chosen after it |
+| `weathermove_test.sh` | (where the bar runs with the weather pill on it; made-up forecasts, 1.5 s each: `standin`) the bar's place moved while the weather is fetching: the new place's forecast is fetched, not the old one kept under its name |
+| `atlasname_test.sh` | (where the bar runs with the atlas pill on it; made-up names, 1.5 s late: `standin`) a place's looked-up name that comes late doesn't rename the place chosen after it |
 | `depsearch_test.sh` | (where the bar runs with ydotoold, departures on it; on the made-up board, each search slowed 1.5 s) a stop search typed on while the first is still coming: the first one's results never show, the newer one's do |
 | `updatesfail_test.sh` | (where the bar runs, the updates pill on it) a failed check with nothing pending shows the pill; one that went well hides it |
 | `depfetch_test.sh` | (where the bar runs with ydotoold, departures on it; on the made-up board) with a fresh board and no reminder, a minute passes without a fetch, and opening the card fetches nothing |
@@ -146,7 +146,8 @@ depend on where a pill happens to sit.
 
 - **A real service is no test's business.** Providers limit their rates (SL answered "429 Too Many
   Requests" after a day of test runs), and a test that depends on one fails when the service does.
-  Tests use stand-ins (`dummy_departures`); a real service is only confirmed by hand, once.
+  Tests use stand-ins (`dummy_departures`; `standin` for a pill's script, tests/standin.py); a real
+  service is only confirmed by hand, once.
 - **A bar just started is still settling** (its first notices at 5 s): a card opened then can be
   closed under the test. Wait until the bar has run ~10 s (`dummy_departures on` does).
 - **Warps don't hover.** `hyprctl`'s cursor move tells the bar only about entering and leaving
