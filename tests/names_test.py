@@ -6,6 +6,9 @@
     `compact`: giveWay couldn't set it);
   - an `id` with the name of a property of the same file's root: inside the file the name means the
     item, not the property (CavaPill's Row `bars`: its bar count became an item, then 0 bars);
+  - a root that is an Item declaring one of Item's own properties (`state`, `data`, `children`…):
+    the file's one hides Qt's, and Qt's machinery (states, children) works on the wrong thing
+    (PythonPill's `state`, NetworkPill's `state`);
   - an `id` with the name of a function of the root: `name(…)` there is the item, and fails
     ("Property 'clock' of object is not a function": the calendar's SystemClock `clock`).
 
@@ -22,6 +25,21 @@ ROOT_DECL = re.compile(r"^    (?:readonly |required |default )*property\s+\S+\s+
 ID = re.compile(r"^\s*id:\s*(\w+)\s*(?:;|$)", re.M)
 ROOT_FUNC = re.compile(r"^    function\s+(\w+)\s*\(", re.M)
 ROOT_TYPE = re.compile(r"^(\w+)\s*\{", re.M)
+
+
+# Qt's own Item properties (QtQuick Item + QtObject): a pill's own one hides them
+ITEM_PROPS = {
+    "activeFocus", "activeFocusOnTab", "anchors", "antialiasing", "baselineOffset", "children",
+    "childrenRect", "clip", "containmentMask", "data", "enabled", "focus", "focusPolicy", "height",
+    "implicitHeight", "implicitWidth", "layer", "objectName", "opacity", "palette", "parent",
+    "resources", "rotation", "scale", "smooth", "state", "states", "transform", "transformOrigin",
+    "transitions", "visible", "visibleChildren", "width", "x", "y", "z",
+}
+# roots that aren't Items: their names are free
+NOT_ITEMS = {"Singleton", "QtObject", "Scope", "Process", "FileView", "PanelWindow", "Variants",
+             "Timer", "PersistentProperties", "LazyLoader", "Connections"}
+# on purpose: CardPill hands what a pill puts in it to its holder
+ITEM_OK = {("elements/CardPill.qml", "data")}
 
 
 def declared(src):
@@ -57,6 +75,10 @@ def main():
         if base in fw and rel not in ("elements/ButtonPill.qml", "elements/CardPill.qml"):
             for name in sorted(mine & fw[base]):
                 problems.append(f"{rel}: declares `{name}`, which {base} has already: it hides the framework's")
+        if base not in NOT_ITEMS:
+            for name in sorted(mine & ITEM_PROPS):
+                if (rel, name) not in ITEM_OK:
+                    problems.append(f"{rel}: declares `{name}`, which Qt's Item has already: it hides Qt's")
         # (`property alias card: card` is the item under its own name, on purpose)
         aliased = set(re.findall(r"property\s+alias\s+(\w+)\s*:\s*\1\s*$", src, re.M))
         for name in sorted((set(ID.findall(src)) & mine) - aliased):

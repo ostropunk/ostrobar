@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Pills no longer hide Qt's own `state`**: a Python pill and the network pill each had a property
+  of that name, which shadowed Qt's states. tests/names_test.py now catches any of Item's own names.
 - **⚙ → Privacy's "Read the privacy page" opens it on a slim install too**: without the docs
   installed it did nothing; now it opens the page on the project's site.
 - **⚙: a typo in a list of numbers keeps what was set**, as a number field does (it saved an empty value).

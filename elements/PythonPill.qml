@@ -24,14 +24,14 @@ CardPill {
 
     required property string type           // the pill's folder name
     property var settings: ({})
-    property var state: ({})
+    property var output: ({})              // the script's last line (not `state`: that's Item's)
     property var errors: []                  // its last stderr lines
     property bool failed: false              // stopped with an error: waiting to start again
 
     readonly property string script: Quickshell.shellPath(`pills/${type}/pill.py`)
-    readonly property var card: state.card ?? null
+    readonly property var card: output.card ?? null
     // for screen readers: the script's "name" for the pill, else its card's title, else its folder
-    accessibleName: state.name || card?.title || type
+    accessibleName: output.name || card?.title || type
     // an item's own words for a screen reader ("spoken"), else what it shows
     function spokenOf(d, shown) { return d.spoken !== undefined ? String(d.spoken) : shown }
 
@@ -60,7 +60,7 @@ CardPill {
     property var cardKinds: []
     onCardItemsChanged: cardKinds = sameOr(cardKinds, kindsOf(cardItems, "text"))
 
-    shown: failed || (!state.hidden && (state.text || state.icon) ? true : false)
+    shown: failed || (!output.hidden && (output.text || output.icon) ? true : false)
     acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
     onClicked: m => {
         // left pins the card (CardPill); without a card, and for the other buttons, the script hears it
@@ -83,7 +83,7 @@ CardPill {
         running: true
         stdout: SplitParser {
             onRead: line => {
-                try { root.state = JSON.parse(line) ?? {}; root.failed = false }
+                try { root.output = JSON.parse(line) ?? {}; root.failed = false }
                 catch (e) { console.warn(`${root.type}: not JSON: ${line.slice(0, 200)}`) }
             }
         }
@@ -120,14 +120,14 @@ CardPill {
         Glyph {
             visible: text !== ""
             anchors.verticalCenter: parent.verticalCenter
-            text: root.failed ? Theme.icon("warning", "!") : root.iconOf(root.state.icon)
-            color: root.failed ? Theme.warning : root.colorOf(root.state.color, Theme.text)
+            text: root.failed ? Theme.icon("warning", "!") : root.iconOf(root.output.icon)
+            color: root.failed ? Theme.warning : root.colorOf(root.output.color, Theme.text)
             icon: true
         }
         Glyph {
             visible: text !== ""
             anchors.verticalCenter: parent.verticalCenter
-            text: root.failed ? "" : String(root.state.text ?? "")
+            text: root.failed ? "" : String(root.output.text ?? "")
             color: Theme.text
         }
     }
