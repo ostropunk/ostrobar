@@ -35,7 +35,14 @@ Singleton {
         return OnScreenIndicator.show(which === "keyboard" ? Theme.icon("keyboardLight") : sunIcon(pct), pct / 100, pct + " %");
     }
 
-    function refresh() { if (!list.running) list.running = true }
+    function refresh() { if (!list.running) { listAt = Date.now(); list.running = true } }
+    // a read that started before a set had landed (brightnessctl runs apart) gave the old value back:
+    // the slider jumped back. Such a read keeps what was set (the next one confirms it)
+    property real setAt: 0
+    property real listAt: 0
+    function fresher(read, shown, stale) {
+        return stale && read && shown && read.name === shown.name ? Object.assign({}, read, { pct: shown.pct }) : read;
+    }
     Process {
         id: list
         // (without brightnessctl: nothing, quietly; Quickshell warns when a program isn't there)
@@ -47,8 +54,9 @@ Singleton {
                 const rows = text.split("\n").map(l => l.split(",")).filter(c => c.length >= 5)
                     .map(c => ({ name: c[0], kind: c[1], pct: parseInt(c[3]) || 0, max: parseInt(c[4]) || 0 }));
                 const lights = rows.filter(r => r.kind === "backlight");
-                root.screen = lights.find(r => !r.name.startsWith("acpi_video")) ?? lights[0] ?? null;
-                root.keyboard = rows.find(r => r.kind === "leds" && r.name.includes("kbd_backlight")) ?? null;
+                const stale = root.listAt < root.setAt + 500;
+                root.screen = root.fresher(lights.find(r => !r.name.startsWith("acpi_video")) ?? lights[0] ?? null, root.screen, stale);
+                root.keyboard = root.fresher(rows.find(r => r.kind === "leds" && r.name.includes("kbd_backlight")) ?? null, root.keyboard, stale);
                 if (root.screen) root.offer();
                 if (root.screen && root.waiting) { const w = root.waiting; root.waiting = null; root.take(w.id, w.pct) }
             }
@@ -66,6 +74,7 @@ Singleton {
         const v = Math.max(which === "keyboard" ? 0 : 1, Math.min(100, Math.round(pct)));
         const now = Object.assign({}, d, { pct: v });     // shown at once; the next read confirms it
         if (which === "keyboard") keyboard = now; else screen = now;
+        setAt = Date.now();
         Quickshell.execDetached(["brightnessctl", "-q", "-d", d.name, "set", v + "%"]);
     }
     // a step up (dir 1) or down (-1): 5 % for the screen (1 % at the bottom, where it shows most),

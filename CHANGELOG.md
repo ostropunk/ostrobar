@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **The brightness slider no longer jumps back**: a reading taken just before a change landed put the
+  old value back for a moment.
 - **Departures rests out of sight**: its every-second clock runs only while the pill is seen or a
   reminder waits.
 - **The map no longer grows with each theme switch**: the themed map kept every style's map engine
