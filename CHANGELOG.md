@@ -4,6 +4,10 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **IPC calls that turn something over answer, and can be set**: `timer toggle`, `music playPause`,
+  `capture replay` / `stream` and `automations pause` say the new state, with `setRunning`,
+  `setPlaying`, `setReplay`, `setStream`, `setPause` (true / false) and a `…State` to read it, as
+  `notifs dnd` does.
 - **Departures, music, launcher and mail sizes grow with the look**: a few were fixed pixels (the
   departure text overlapped its line badge on a bigger look).
 - **A Mac's top row can be undone**: the installer keeps a copy of `/etc/modprobe.d/hid_apple.conf`

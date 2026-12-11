@@ -46,9 +46,13 @@ In your `config.json`: `{ "capture": { "<setting>": … } }`.
 | `capture shot area\|window\|screen` | a screenshot |
 | `capture record` | start a recording, or stop it |
 | `capture stop` | stop the recording |
-| `capture replay` | the replay buffer on, or off |
+| `capture replay` | the replay buffer on ⇄ off; answers `on` or `off` (what was asked: the recorder starts a moment later) |
+| `capture setReplay true` / `false` | the replay buffer on / off, whatever it was; answers `on` or `off` |
+| `capture replayState` | `on` or `off`, changing nothing |
 | `capture save` | save the replay buffer's last seconds |
-| `capture stream` | go live, or end the stream |
+| `capture stream` | go live ⇄ end the stream; answers `on` or `off` |
+| `capture setStream true` / `false` | live / ended, whatever it was; answers `on` or `off` |
+| `capture streamState` | `on` or `off`, changing nothing |
 
 The card shows the last screenshot while its file is there; moved or deleted, it isn't shown. Below it,
 **Send to** offers what takes a picture: *Copy* (the picture itself), the phone, and with Snaps (a

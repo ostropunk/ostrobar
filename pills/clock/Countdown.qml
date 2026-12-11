@@ -145,7 +145,10 @@ Singleton {
     IpcHandler {
         target: "timer"
         function start(minutes: int): void { root.reset(); root.setDuration(minutes * 60); root.start() }
-        function toggle(): void { root.toggle() }
+        // running ⇄ paused, as `notifs dnd`: over, set, or read; each answers "running", "paused" or "stopped"
+        function toggle(): string { root.toggle(); return state() }
+        function setRunning(on: bool): string { if (on !== root.running) root.toggle(); return state() }
+        function state(): string { return root.running ? "running" : root.paused ? "paused" : "stopped" }
         function reset(): void { root.reset() }
         // from the countdown's systemd timer (scripts/alarm-fire.sh)
         function fire(id: string, due: string): string { return root.fire(due) }

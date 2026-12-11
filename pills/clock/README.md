@@ -28,7 +28,10 @@ In your `config.json`: `{ "clock": { "<setting>": … } }`.
 |---|---|
 | `clock timer` | the timer |
 | `clock alarms` | the alarms |
-| `timer start <minutes>` · `timer toggle` · `timer reset` | the timer |
+| `timer start <minutes>` · `timer reset` | the timer |
+| `timer toggle` | running ⇄ paused; answers `running`, `paused` or `stopped` |
+| `timer setRunning true` / `false` | running / paused, whatever it was; answers as `toggle` |
+| `timer state` | `running`, `paused` or `stopped`, changing nothing |
 | `alarm add HH:MM` · `alarm remove HH:MM` · `alarm stop` · `alarm snooze` | the alarms |
 
 ## Requirements

@@ -25,6 +25,9 @@ setting, command and building block: [the reference](reference/).
 - **What the bar needs of the compositor goes through `elements/Compositor.qml`**: the bar says what
   it needs there, an adapter per compositor does it (`elements/compositor/`, its README says how to
   add one, e.g. for niri). New compositor-specific code goes there, not straight to `hyprctl`.
+- **An IPC call that turns something over** (on ⇄ off, playing ⇄ paused) answers the new state, and
+  comes with a `set…(bool)` that sets it whatever it was and a `…State` that only reads it:
+  `notifs dnd` / `setDnd` / `dndState` is the model. A card's `toggle` (open ⇄ closed) is not one.
 - **Settings forms: only what applies, one setting a row.** A drop-down for one choice of several,
   chips for several at once; a choice shows the inputs it needs and hides the rest; an action you
   can leave out gets its own row with an on / off. ⚙ → Automations is the model

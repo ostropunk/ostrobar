@@ -317,9 +317,15 @@ Singleton {
         function shot(mode: string): void { if (["area", "window", "screen"].includes(mode)) root.shot(mode) }
         function record(): void { root.record("", "") }
         function stop(): void { root.stop() }
-        function replay(): void { root.replayToggle() }        // the replay buffer on / off
+        // the replay buffer and the stream, as `notifs dnd`: over, set, or read; each answers "on" or "off" (what
+        // was asked: the recorder starts a moment later; …State reads what runs)
+        function replay(): string { return setReplay(!root.replaying) }
+        function setReplay(on: bool): string { if (on !== root.replaying) root.replayToggle(); return on ? "on" : "off" }
+        function replayState(): string { return root.replaying ? "on" : "off" }
         function save(): void { root.replaySave() }            // its last seconds into a file
-        function stream(): void { root.streamToggle() }        // live / ended
+        function stream(): string { return setStream(!root.streaming) }
+        function setStream(on: bool): string { if (on !== root.streaming) root.streamToggle(); return on ? "on" : "off" }
+        function streamState(): string { return root.streaming ? "on" : "off" }
     }
     // what it keeps about you, forgotten with ⚙ → Privacy → Forget everything (elements/Privacy.qml)
     QtObject { Component.onCompleted: Privacy.keeps("capture", () => Language.t("capture.the_last_capture_shown_in_its"), () => { root.forget() }) }

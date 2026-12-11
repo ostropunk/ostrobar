@@ -587,11 +587,14 @@ Singleton {
         }
         // the night light to normal colours until it's called again or its automation's time ends
         // (a keybind for colour work the window list doesn't know); "paused" / "back" / "no night light now"
-        function pause(): string {
+        function pause(): string { return setPause(!root.handPause) }
+        // as `notifs dnd`: set whatever it was, or read
+        function setPause(on: bool): string {
             if (!root.watching) return "no night light now";
-            root.handPause = root.handPause ? "" : root.stampOf(root.nightAutomation);
+            if (on !== !!root.handPause) root.handPause = on ? root.stampOf(root.nightAutomation) : "";
             return root.handPause ? "paused" : "back";
         }
+        function pauseState(): string { return !root.watching ? "no night light now" : root.handPause ? "paused" : "back" }
     }
     property var warned: ({})
     function warnOnce(text) { if (!warned[text]) { warned[text] = true; console.warn(`config.json automations: ${text}`) } }

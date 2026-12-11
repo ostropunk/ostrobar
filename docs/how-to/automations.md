@@ -24,4 +24,5 @@ Automations switch the theme, do not disturb, a night light and the wallpaper by
    `ipc call automations now` does too.
 
 A change by hand (⚙, the bell, a command) holds until the next automation starts or ends. Pause the
-night light: `ipc call automations pause`. Which windows pause it by themselves: `nightLightExceptions`.
+night light: `ipc call automations pause` (again: back; `setPause true` / `false` whatever it was,
+`pauseState` to read it). Which windows pause it by themselves: `nightLightExceptions`.

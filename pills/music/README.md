@@ -24,7 +24,9 @@ None.
 |---|---|
 | `music toggle` | the player |
 | `music peek` | the track card |
-| `music playPause` · `music next` · `music previous` | the same player the bar shows (good for the media keys) |
+| `music playPause` · `music next` · `music previous` | the same player the bar shows (good for the media keys); `playPause` answers `playing`, `paused` or `no player` |
+| `music setPlaying true` / `false` | play / pause, whatever it was; answers as `playPause` |
+| `music playState` | `playing`, `paused` or `no player`, changing nothing |
 
 ## Requirements
 

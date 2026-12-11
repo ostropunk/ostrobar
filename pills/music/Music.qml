@@ -180,7 +180,15 @@ Singleton {
         target: "music"
         function toggle(): void { root.toggleRequested() }
         function peek(): void { root.peekRequested() }
-        function playPause(): void { root.togglePlay() }
+        // playing ⇄ paused, as `notifs dnd`: over, set, or read; each answers "playing", "paused" (what was
+        // asked: the player says so a moment later) or "no player"
+        function playPause(): string { return setPlaying(!root.playing) }
+        function setPlaying(on: bool): string {
+            if (!root.player) return "no player";
+            if (on !== root.playing) root.togglePlay();
+            return on ? "playing" : "paused";
+        }
+        function playState(): string { return !root.player ? "no player" : root.playing ? "playing" : "paused" }
         function next(): void { root.next() }
         function previous(): void { root.previous() }
     }
