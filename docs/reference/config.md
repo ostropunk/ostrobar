@@ -172,6 +172,7 @@ Wind speeds stay in m/s.
 | Condition | |
 |---|---|
 | `from`, `to` | `"HH:MM"`, `"sunrise"` or `"sunset"`, with an offset in hours and minutes (`"sunset-00:30"`, `"sunrise+01:15"`; `"-30m"` / `"+1h"` read too); sun times at `location`. `to` before `from` runs over midnight. ⚙ picks them from drop-downs: All day or Part of the day, then Starts and Ends: a time, or sunrise / sunset, before or after by hh:mm |
+| `repeat` | which days, as a calendar's recurring event (without it: every day). `"every"`: `"day"`, `"week"`, `"month"` or `"year"`; `"interval"`: 2 is every other; `"days"`: a week's (`["mon", "fri"]`) or a month's dates (`[1, 15]`), else the start's; `"start"` / `"until"`: `"YYYY-MM-DD"`, the first and last day. A time over midnight belongs to the day it starts: `{ "from": "17:00", "to": "23:00", "repeat": { "every": "week", "days": ["fri"] }, "dnd": true }` |
 | `season` | `"spring"`, `"summer"`, `"autumn"`, `"winter"`, or a list (by the month; flipped south of the equator) |
 | `weather` | `"clear"`, `"partly"`, `"cloudy"`, `"fog"`, `"rain"`, `"sleet"`, `"snow"`, `"thunder"`, or a list (Share's `weather` question: the weather pill on the bar, or as a [background service](#background-services); without it, never) |
 | `forecast`, `within` | the same words as `weather`: it's that weather now, or the forecast says it within the next `within` hours (1–12, default 3): `{ "forecast": "rain", "within": 2, "wallpaper": "~/Pictures/rain/" }` |

@@ -1929,6 +1929,36 @@ CardPill {
                 if (t) { l[i].from = t.from; l[i].to = t.to } else { delete l[i].from; delete l[i].to }
                 save(l);
             }
+            // an automation's "repeat" changed by `patch` (a key null: taken out); every day with nothing
+            // else: no "repeat". A start is set (today) where the pattern needs one: a month's or a year's
+            // day, an interval; a week without days: today's weekday. Another "every": its days go.
+            function setRepeat(i, patch) {
+                const l = JSON.parse(JSON.stringify(automations));
+                const was = l[i].repeat && typeof l[i].repeat === "object" ? l[i].repeat : {};
+                const r = Object.assign({}, was, patch);
+                if (patch.every !== undefined && patch.every !== (was.every ?? "day")) delete r.days;
+                for (const k of Object.keys(r))
+                    if (r[k] === null || r[k] === undefined || r[k] === "" || Array.isArray(r[k]) && !r[k].length) delete r[k];
+                if (r.interval !== undefined && !(r.interval > 1)) delete r.interval;
+                const today = new Date();
+                if (!r.start && (r.every === "month" || r.every === "year" || r.interval)) r.start = Automations.dateText(today);
+                if (r.every === "week" && !r.days && !r.start) r.days = [Automations.weekdayOf(today)];
+                if (r.every === "week" && Array.isArray(r.days))      // (Monday first, as written by hand)
+                    r.days.sort((x, y) => Automations.weekdays.indexOf(x) - Automations.weekdays.indexOf(y));
+                if ((r.every ?? "day") === "day" && !r.interval && !r.start && !r.until) delete l[i].repeat;
+                else { if (!r.every) r.every = "day"; l[i].repeat = r }
+                save(l);
+            }
+            // the weekdays from the week's first day (DateTime.weekStart), each [key, short name, long name]
+            readonly property var weekdayChips: {
+                const first = (DateTime.weekStart() + 6) % 7;      // (Monday 0)
+                const out = [];
+                for (let k = 0; k < 7; k++) {
+                    const w = (first + k) % 7, q = (w + 1) % 7;     // (Qt's dayName: Sunday 0)
+                    out.push([Automations.weekdays[w], Language.locale.dayName(q, Locale.ShortFormat), Language.locale.dayName(q, Locale.LongFormat)]);
+                }
+                return out;
+            }
             function add() { save(JSON.parse(JSON.stringify(automations)).concat([{ from: "sunset", to: "sunrise", variant: "dark" }])) }
             // a word or a list in an automation → a list
             function listOf(v) { return v === undefined ? [] : [].concat(v) }
@@ -2012,6 +2042,82 @@ CardPill {
                             host: root; onEscaped: root.focusCard()
                             label: Language.t("settings.ends"); spec: card.r.to ?? ""; fallback: "07:00"; navId: card.index + "-to"
                             onPicked: v => rp.change(card.index, "to", v)
+                        }
+                        // ── repeat: every day / week / month / year, an interval, weekdays, from / until ──
+                        CardFlow {
+                            id: repeatRow
+                            readonly property var rep: card.r.repeat && typeof card.r.repeat === "object" ? card.r.repeat : ({})
+                            readonly property string every: rep.every ?? "day"
+                            readonly property var startDay: Automations.dateOf(rep.start)
+                            property bool bad: false
+                            function date(t, key) {
+                                if (t !== "" && !Automations.dateOf(t)) { bad = true; return }
+                                bad = false;
+                                rp.setRepeat(card.index, { [key]: t === "" ? null : Automations.dateText(Automations.dateOf(t)) });
+                            }
+                            width: parent.width; spacing: Theme.space(1)
+                            Text { height: Theme.px(24); width: Theme.px(70); verticalAlignment: Text.AlignVCenter; text: Language.t("settings.repeats"); color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
+                            DropDown {
+                                host: root
+                                label: Language.t("settings.repeats"); navId: card.index + "-every"
+                                options: [["day", Language.t("settings.every_day")], ["week", Language.t("settings.every_week")], ["month", Language.t("settings.every_month")], ["year", Language.t("settings.every_year")]]
+                                value: repeatRow.every
+                                onChosen: v => rp.setRepeat(card.index, { every: v })
+                            }
+                            Text {     // which day of the month / year: the start's
+                                height: Theme.px(24); verticalAlignment: Text.AlignVCenter
+                                visible: (repeatRow.every === "month" && repeatRow.rep.days === undefined || repeatRow.every === "year") && repeatRow.startDay !== null
+                                text: !repeatRow.startDay ? "" : repeatRow.every === "year" ? Language.locale.toString(repeatRow.startDay, "d MMMM")
+                                                                : Language.t("settings.day_n", { n: repeatRow.startDay.getDate() })
+                                color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                            }
+                            Text { height: Theme.px(24); verticalAlignment: Text.AlignVCenter; text: Language.t("settings.interval"); color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
+                            Field {
+                                width: Theme.px(36)
+                                value: repeatRow.rep.interval > 1 ? String(repeatRow.rep.interval) : ""
+                                placeholder: "1"
+                                accessibleName: Language.t("settings.interval_spoken")
+                                onPicked: t => { if (/^\d{0,3}$/.test(t)) rp.setRepeat(card.index, { interval: t === "" ? null : parseInt(t) }) }
+                            }
+                            Text { height: Theme.px(24); verticalAlignment: Text.AlignVCenter; text: Language.t("settings.first_day"); color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
+                            Field {
+                                width: Theme.px(96)
+                                value: repeatRow.rep.start ?? ""
+                                placeholder: Language.t("settings.yyyy_mm_dd")
+                                accessibleName: Language.t("settings.choice_in", { label: Language.t("settings.repeats"), choice: Language.t("settings.first_day") })
+                                onPicked: t => repeatRow.date(t, "start")
+                            }
+                            Text { height: Theme.px(24); verticalAlignment: Text.AlignVCenter; text: Language.t("settings.last_day"); color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
+                            Field {
+                                width: Theme.px(96)
+                                value: repeatRow.rep.until ?? ""
+                                placeholder: Language.t("settings.yyyy_mm_dd")
+                                accessibleName: Language.t("settings.choice_in", { label: Language.t("settings.repeats"), choice: Language.t("settings.last_day") })
+                                onPicked: t => repeatRow.date(t, "until")
+                            }
+                            Text {
+                                height: Theme.px(24); verticalAlignment: Text.AlignVCenter
+                                visible: repeatRow.bad
+                                text: Language.t("settings.not_a_date")
+                                color: Theme.error; font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                            }
+                        }
+                        CardFlow {     // a week's days (several: chips)
+                            visible: repeatRow.every === "week"
+                            width: parent.width; spacing: Theme.space(1)
+                            Item { width: Theme.px(70); height: Theme.px(22) }
+                            Repeater {
+                                model: rp.weekdayChips
+                                Chip {
+                                    required property var modelData
+                                    text: modelData[1]; accessibleName: modelData[2]
+                                    implicitHeight: Theme.control; pixelSize: Theme.fs("small"); padding: Theme.space(1.5)
+                                    selected: rp.listOf(repeatRow.rep.days).map(x => String(x).toLowerCase().slice(0, 3)).includes(modelData[0])
+                                              || repeatRow.rep.days === undefined && repeatRow.startDay !== null && Automations.weekdayOf(repeatRow.startDay) === modelData[0]
+                                    accent: Theme.accent
+                                    onClicked: rp.setRepeat(card.index, { days: rp.toggled(repeatRow.rep.days === undefined && repeatRow.startDay ? [Automations.weekdayOf(repeatRow.startDay)] : repeatRow.rep.days, modelData[0]) })
+                                }
+                            }
                         }
                         CardFlow {
                             width: parent.width; spacing: Theme.space(1)

@@ -32,7 +32,8 @@ Space or Enter chooses), PgUp/PgDn scroll, Esc or a click outside closes it.
   theme installed; on installs it (sudo, in a terminal), off takes it out and the theme before
   comes back.
 - **Automations**: a card per automation (when: all day or part of the day, its start and end from
-  drop-downs: a time, or sunrise / sunset before or after by hh:mm; seasons, weather; then: light/dark or a theme, do not
+  drop-downs: a time, or sunrise / sunset before or after by hh:mm; repeats: every day / week / month /
+  year, an interval, a week's days, from / until; seasons, weather; then: light/dark or a theme, do not
   disturb, the night light in kelvin, a wallpaper), ↑/↓ to move, ✕ to take out, **+ Add an automation**;
   the **Follow the automations** switch, and the night light's exceptions with an automation that uses it.
 - **Wallpaper**: your own pictures per theme (every theme, light/dark, a scheme, a theme), each

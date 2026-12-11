@@ -24,6 +24,12 @@ import Quickshell.Hyprland
 // event is on in the calendar, or words found in the event's title or its calendar's name ("meeting",
 // ["standup", "Work"]; Share's "events" question). An automation without "from" / "to" holds all day
 // while its conditions do (with "event": while the event is on).
+// "repeat": which days, as a calendar's recurring event (repeatsOn), else every day:
+//   { "every": "week", "days": ["mon", "fri"] }       Mondays and Fridays
+//   { "every": "day", "interval": 2, "start": "2026-12-01" }    every other day from then
+//   { "every": "month" } / "year": on the day of "start" ("days": [1, 15] for a month's dates)
+//   "start" / "until": "YYYY-MM-DD", the first and the last day (until: inclusive)
+// A time over midnight belongs to the day it starts.
 // "from" / "to": "HH:MM", "sunrise" or "sunset" (at the bar's place, Location.qml, worked out here, no
 // network), with an offset if you like: "sunset-00:30", "sunrise+01:00" (timeParts). An automation
 // whose "to" is before its "from" goes over midnight. Each setting takes the first automation that
@@ -115,6 +121,52 @@ Singleton {
         if (p.at === "time") return new Date(day.getFullYear(), day.getMonth(), day.getDate(), +p.time.slice(0, 2), +p.time.slice(3)).getTime();
         return sunTimes(day)[p.at === "sunrise" ? "rise" : "set"] + p.offset * 60000;
     }
+    // ── repeat ──
+    readonly property var weekdays: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+    readonly property var everies: ["day", "week", "month", "year"]
+    function weekdayOf(d) { return weekdays[(d.getDay() + 6) % 7] }
+    // "YYYY-MM-DD" → a Date at midnight, or null (not a date: "2026-02-30" too)
+    function dateOf(s) {
+        const m = /^\s*(\d{4})-(\d{1,2})-(\d{1,2})\s*$/.exec(String(s ?? ""));
+        if (!m) return null;
+        const d = new Date(+m[1], +m[2] - 1, +m[3]);
+        return d.getMonth() === +m[2] - 1 && d.getDate() === +m[3] ? d : null;
+    }
+    function dateText(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") }
+    // does an automation's "repeat" take this day? (none: every day)
+    function repeatsOn(rep, day) {
+        if (rep === undefined || rep === null) return true;
+        if (typeof rep !== "object" || Array.isArray(rep)) { warnOnce(`"repeat" is an object: { "every": "week", "days": ["mon"] }`); return false }
+        const every = String(rep.every ?? "day").toLowerCase();
+        if (!everies.includes(every)) { warnOnce(`"${rep.every}" isn't a repeat: ${everies.join(", ")}`); return false }
+        const n = Math.max(1, Math.round(Number(rep.interval) || 1));
+        const d = new Date(day.getFullYear(), day.getMonth(), day.getDate());
+        const start = dateOf(rep.start), until = dateOf(rep.until);
+        if (rep.start !== undefined && !start) { warnOnce(`"${rep.start}" isn't a date: "YYYY-MM-DD"`); return false }
+        if (rep.until !== undefined && !until) { warnOnce(`"${rep.until}" isn't a date: "YYYY-MM-DD"`); return false }
+        if (start && d < start) return false;
+        if (until && d > until) return false;
+        const from = start ?? new Date(2024, 0, 1);         // (without a start: counted from a Monday, the 1st)
+        const everyNth = k => ((k % n) + n) % n === 0;
+        const days = rep.days === undefined ? null : (Array.isArray(rep.days) ? rep.days : [rep.days]);
+        switch (every) {
+        case "day":
+            return everyNth(Math.round((d - from) / 86400000));     // (round: a day with a clock change)
+        case "week": {
+            const want = days ? days.map(x => String(x).toLowerCase().slice(0, 3)) : [start ? weekdayOf(start) : weekdayOf(d)];
+            for (const x of want) if (!weekdays.includes(x)) warnOnce(`"${x}" isn't a weekday: ${weekdays.join(", ")}`);
+            if (!want.includes(weekdayOf(d))) return false;
+            const monday = x => new Date(x.getFullYear(), x.getMonth(), x.getDate() - (x.getDay() + 6) % 7);
+            return everyNth(Math.round((monday(d) - monday(from)) / (7 * 86400000)));
+        }
+        case "month": {
+            const dates = days ? days.map(Number) : [from.getDate()];
+            return dates.includes(d.getDate()) && everyNth((d.getFullYear() - from.getFullYear()) * 12 + d.getMonth() - from.getMonth());
+        }
+        default:        // year
+            return d.getMonth() === from.getMonth() && d.getDate() === from.getDate() && everyNth(d.getFullYear() - from.getFullYear());
+        }
+    }
     // the first automation that sets something `sets` says yes to and whose time it is at `now` (ms):
     // { index, automation, start, end }, or null
     function find(now, sets) {
@@ -126,12 +178,14 @@ Singleton {
             const cond = conditions(r, today);
             if (cond === null) continue;
             if (r.from === undefined && r.to === undefined) {     // no time: all day, while the conditions hold
+                if (!repeatsOn(r.repeat, today)) continue;
                 const day = shift(today, 0), e = eventFor(r, now);
                 return { index: i, automation: r, start: e ? e.start : day.getTime(), end: e ? e.end : shift(day, 1).getTime(), cond };
             }
             // today's time, and yesterday's when it runs over midnight
             for (const d of [0, -1]) {
                 const day = shift(today, d);
+                if (!repeatsOn(r.repeat, day)) continue;           // (the day its time starts)
                 const start = at(r.from, day);
                 let end = at(r.to, day);
                 if (!isFinite(start) || !isFinite(end)) break;

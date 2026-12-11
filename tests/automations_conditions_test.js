@@ -66,5 +66,36 @@ for (const [parts, want] of [
     check(`timeSpec → ${want || "(nothing)"}`, T.timeSpec(parts) === want, T.timeSpec(parts));
 check("read and written: the same", ["sunset-00:30", "sunrise+02:05", "18:45", "sunset"].every(x => T.timeSpec(T.timeParts(x)) === x));
 
+// "repeat": which days (repeatsOn)
+const R = new Function("warnOnce", "weekdays", "everies", fn("weekdayOf").replace("function weekdayOf", "const weekdayOf = function") + fn("dateOf") + fn("repeatsOn") + "return { repeatsOn, dateOf };")(
+    () => {}, ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], ["day", "week", "month", "year"]);
+const D = (y, m, d) => new Date(y, m - 1, d);
+for (const [what, rep, day, want] of [
+    ["none: every day", undefined, D(2026, 12, 11), true],
+    ["week, mon+fri: a Friday", { every: "week", days: ["mon", "fri"] }, D(2026, 12, 11), true],
+    ["week, mon+fri: a Saturday", { every: "week", days: ["mon", "fri"] }, D(2026, 12, 12), false],
+    ["week, Monday (long name)", { every: "week", days: "Monday" }, D(2026, 12, 14), true],
+    ["every other week from a Friday: that one", { every: "week", interval: 2, start: "2026-12-11" }, D(2026, 12, 11), true],
+    ["every other week: the next Friday", { every: "week", interval: 2, start: "2026-12-11" }, D(2026, 12, 18), false],
+    ["every other week: two weeks on", { every: "week", interval: 2, start: "2026-12-11" }, D(2026, 12, 25), true],
+    ["every other day: start", { every: "day", interval: 2, start: "2026-12-01" }, D(2026, 12, 1), true],
+    ["every other day: next", { every: "day", interval: 2, start: "2026-12-01" }, D(2026, 12, 2), false],
+    ["every other day: over a clock change", { every: "day", interval: 2, start: "2026-03-27" }, D(2026, 3, 31), true],
+    ["before start", { every: "day", start: "2026-12-12" }, D(2026, 12, 11), false],
+    ["until: the last day counts", { every: "day", until: "2026-12-11" }, D(2026, 12, 11), true],
+    ["after until", { every: "day", until: "2026-12-10" }, D(2026, 12, 11), false],
+    ["month: start's date", { every: "month", start: "2026-01-11" }, D(2026, 12, 11), true],
+    ["month: another date", { every: "month", start: "2026-01-11" }, D(2026, 12, 12), false],
+    ["month: days 1 and 15", { every: "month", days: [1, 15] }, D(2026, 12, 15), true],
+    ["every 3rd month: not this one", { every: "month", interval: 3, start: "2026-01-11" }, D(2026, 12, 11), false],
+    ["every 3rd month: this one", { every: "month", interval: 3, start: "2026-01-11" }, D(2026, 10, 11), true],
+    ["year: the day", { every: "year", start: "2020-12-24" }, D(2026, 12, 24), true],
+    ["year: not the day", { every: "year", start: "2020-12-24" }, D(2026, 12, 25), false],
+    ["not a repeat word", { every: "fortnight" }, D(2026, 12, 11), false],
+    ["not a date", { every: "day", start: "2026-02-30" }, D(2026, 12, 11), false]])
+    check(`repeat: ${what}`, R.repeatsOn(rep, day) === want, R.repeatsOn(rep, day));
+check("dateOf: a date", R.dateOf("2026-12-11")?.getDate() === 11);
+check("dateOf: not one", R.dateOf("2026-13-01") === null && R.dateOf("") === null);
+
 console.log(bad ? `${bad} failed` : "automations_conditions: ok");
 process.exit(bad ? 1 : 0);

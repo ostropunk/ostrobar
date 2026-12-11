@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Automations repeat like calendar events**: `"repeat": { "every": "week", "days": ["mon", "fri"] }`,
+  every day, week, month or year, with an interval (2: every other), from and until a date. ⚙ →
+  Automations has a Repeats row: a drop-down, the interval, the dates, and a week's days as chips.
 - **An automation's start and end picked, not typed**: ⚙ → Automations has drop-downs: All day or
   Part of the day, then Starts and Ends: a time, or sunrise / sunset, before or after by hours and
   minutes. Offsets are written `"sunset-00:30"`, `"sunrise+01:15"` (the shorter `"-30m"` still

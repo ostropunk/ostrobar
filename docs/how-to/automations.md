@@ -5,7 +5,8 @@ Automations switch the theme, do not disturb, a night light and the wallpaper by
 
 1. In ⚙ All settings → Automations: **+ Add an automation**, then pick when (all day, or from a
    time, sunrise or sunset, before or after by hours:minutes), the seasons and weather, and what it
-   sets. Or copy one of the example sets in `config.default.json` (commented out under `"automations"`) into your
+   sets, and on which days (**Repeats**: every day, week, month or year, an interval, the weekdays,
+   from and until a date). Or copy one of the example sets in `config.default.json` (commented out under `"automations"`) into your
    config, or write your own:
    ```jsonc
    "automations": [
