@@ -183,6 +183,7 @@ def main():
     input_method_test()
     accessibility_test()
     bar_key_test()
+    default_bar_test()
     mac_keys_test()
     print(f"\n{'all passed' if not bad else f'{bad} failed'}")
     return 1 if bad else 0
@@ -361,6 +362,18 @@ def bar_key_test():
         hypr.write_text('local mainMod = "SUPER"\nhl.bind(mainMod .. " + B", hl.dsp.exec_cmd("firefox"))\n')
         step()
         check("bar key: a Super+B of your own is left alone", hypr.read_text().count("+ B") == 1)
+
+
+def default_bar_test():
+    """install.layout_for: every pill of the default bar chosen, nothing on the bar yet → exactly
+    config.default.json's bar (where a new pill goes is read from there: a copy once drifted)."""
+    sys.path.insert(0, str(HERE / "commands"))
+    import install
+    sys.path.insert(0, str(HERE / "elements" / "scripts"))
+    import needs
+    want = {r: v for r, v in needs.loads(needs.DEFAULT_CONFIG.read_text())["bar"].items() if r in ("left", "center", "right")}
+    got = install.layout_for(None, install.names_in(want, install.PILLS))
+    check("the default bar: every pill chosen gives config.default.json's bar", got == want, json.dumps(got))
 
 
 def mac_keys_test():

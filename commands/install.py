@@ -70,14 +70,10 @@ from language import current as current_language, pill_config_text, reply, texts
 TARGET = Path.home() / ".config/quickshell/ostrobar"
 TTY = sys.stdout.isatty()
 
-# Where a pill goes when it's put on the bar and isn't there yet: the default bar (README.md).
-DEFAULT_BAR = {
-    "left": ["workspaces", "submap", {"music": ["musicClient", "cava", "music"]}, {"windowTitle": {"yields": True}}],
-    "center": ["launcher", {"clock": ["calendar", "clock"]}, {"messages": ["signal", "phone", "mail", "notification"]}],
-    "right": ["departures", "weather", {"connections": ["sound", "bluetooth", "network"]}, "brightness", "tray",
-              "capture", "battery", "system", "updates",
-              {"session": [{"lockKey": {"key": "num"}}, {"lockKey": {"key": "caps"}}, "settings", "power"]}],
-}
+# Where a pill goes when it's put on the bar and isn't there yet: the default bar, config.default.json's
+# own (a copy here drifted from it)
+DEFAULT_BAR = {r: v for r, v in needs.loads(needs.DEFAULT_CONFIG.read_text())["bar"].items()
+               if r in ("left", "center", "right")}
 
 
 # ───────────────────────── asking ─────────────────────────
