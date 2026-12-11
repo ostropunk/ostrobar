@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **The map names the app as `elements/identity.json` says**: its tiles were asked for under a
+  name and page written into the atlas pill, which a fork couldn't change in one place.
 - **An alarm days ahead says its date**: one from a calendar event a week off said "tomorrow".
 - **The system card's "this bar" memory in MiB**, which it was counted in (it said MB).
 - **⚙ → Automations keeps the keyboard's place**: each edit made every automation's card anew, and

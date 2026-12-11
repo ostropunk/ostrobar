@@ -7,7 +7,8 @@ set -u
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 C=${XDG_CONFIG_HOME:-$HOME/.config}/ostrobar/config.json
 cp "$C" /tmp/automationtab-config.json
-put_back() { [ "$(ipc bar nav)" = off ] || ipc bar nav >/dev/null; ipc settings close >/dev/null; cp /tmp/automationtab-config.json "$C"; rm -f /tmp/automationtab-config.json; }
+was=$(ipc theme get)        # (the automations below may switch the variant while they're in)
+put_back() { [ "$(ipc bar nav)" = off ] || ipc bar nav >/dev/null; ipc settings close >/dev/null; cp /tmp/automationtab-config.json "$C"; rm -f /tmp/automationtab-config.json; sleep 2; ipc theme set "$was" >/dev/null; }
 trap put_back EXIT
 python3 -I - "$C" <<"PY"
 import re, sys

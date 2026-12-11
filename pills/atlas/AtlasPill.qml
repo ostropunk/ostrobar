@@ -140,6 +140,15 @@ CardPill {
             PluginParameter { name: "maplibre.map.styles"; value: style }
         }
     }
+    // who asks for the tiles: the name and page in elements/identity.json (a fork's own), as
+    // identity.py's user_agent("atlas") gives the Python helpers; read before the first map is made
+    BarFile { id: identityFile; path: Quickshell.shellPath("elements/identity.json") }
+    readonly property string userAgent: {
+        let d = {};
+        try { d = JSON.parse(identityFile.text()) } catch (e) {}
+        const page = Quickshell.env("OSTROBAR_CONTACT") || d.url || "";
+        return (d.name || "ostrobar") + "-atlas" + (page ? ` (+${page})` : "");
+    }
     Component {
         id: tilesComp
         Plugin {
@@ -147,7 +156,7 @@ CardPill {
             property string cache
             property int cacheSize
             name: "osm"
-            PluginParameter { name: "osm.useragent"; value: "ostrobar-atlas (+https://github.com/ostropunk/ostrobar)" }
+            PluginParameter { name: "osm.useragent"; value: root.userAgent }
             PluginParameter { name: "osm.mapping.custom.host"; value: host }
             PluginParameter { name: "osm.mapping.providersrepository.disabled"; value: true }
             PluginParameter { name: "osm.mapping.copyright"; value: "© OpenStreetMap contributors" }
