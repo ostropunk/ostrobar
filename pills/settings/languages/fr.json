@@ -243,6 +243,7 @@
         "launch": "Lancer",
         "launch_a_command": "une commande, comme dans un terminal",
         "close_when_it_ends": "La fermer à la fin de l'automatisation",
+        "bar_mode": "Mode de la barre",
         "fullscreen_windows": "fenêtres en plein écran",
         "every_theme": "tous les thèmes",
         "light_themes": "thèmes clairs",
@@ -556,6 +557,7 @@
         "app": "39988059",
         "launch": "d0d8ef2d",
         "launch_a_command": "d8d2a5a3",
-        "close_when_it_ends": "14deb5a0"
+        "close_when_it_ends": "14deb5a0",
+        "bar_mode": "60361f49"
     }
 }

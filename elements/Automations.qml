@@ -15,6 +15,8 @@ import Quickshell.Hyprland
 //   { "from": "22:00", "to": "07:00", "set": { "brightness": 30, "map-scheme": "dark" } }
 //        sent through Share to whoever takes it (the brightness pill, the map; Share.settable lists
 //        the types), taken back when its time ends
+//   { "from": "09:00", "to": "17:00", "mode": "work" }               a bar mode (config.json "modes") while it
+//        holds; a mode's own windows win over it, one set by hand holds until the next start or end
 //   { "app": "steam", "launch": "discord", "close": true }          starts a command when the automation
 //        does, each automation its own (not only the first's); "close": true stops it again when the
 //        automation ends (launchFor)
@@ -386,6 +388,7 @@ Singleton {
     function check() {
         if (!on) {
             current = null; dndAutomation = null; nightAutomation = null; wallAutomation = null; Theme.automationWallpaper = "";
+            modeAutomation = null; Modes.byAutomation = ""; modeStamp = "";
             nightBack();                // off: the screen back to normal
             if (stateRead) { setBack(); launchBack() }   // and what "set" set, taken back; what "launch" started with "close", stopped
             appsKeep({});
@@ -396,8 +399,8 @@ Singleton {
         eventsRead(now);
         appsRead();
         automations.forEach((r, i) => {
-            if (!r.variant && !r.theme && r.dnd === undefined && r.nightLight === undefined && r.wallpaper === undefined && !r.set && !r.launch)
-                warnOnce(`automation ${i + 1} sets none of "variant", "theme", "dnd", "nightLight", "wallpaper", "set", "launch"`);
+            if (!r.variant && !r.theme && r.dnd === undefined && r.nightLight === undefined && r.wallpaper === undefined && !r.set && !r.launch && !r.mode)
+                warnOnce(`automation ${i + 1} sets none of "variant", "theme", "dnd", "nightLight", "wallpaper", "set", "launch", "mode"`);
         });
         checkTheme(now);
         checkDnd(now);
@@ -405,6 +408,25 @@ Singleton {
         checkNight(now);
         checkWallpaper(now);
         checkLaunch(now);
+        checkMode(now);
+    }
+
+    // ── "mode": a bar mode (config.json "modes") while the automation holds: Modes.byAutomation. The
+    // mode's own windows win over it (a game during a work mode). A mode set by hand (its key, ipc)
+    // holds until the next automation with a mode starts or ends: then the hand's goes. ──
+    property var modeAutomation: null
+    property string modeStamp: ""       // in memory: at a start of the bar, nothing set by hand to undo
+    function checkMode(now) {
+        if (!automations.some(r => r.mode !== undefined)) { modeAutomation = null; Modes.byAutomation = ""; modeStamp = ""; return }
+        modeAutomation = find(now, r => typeof r.mode === "string" && r.mode !== "");
+        const name = modeAutomation ? modeAutomation.automation.mode : "";
+        if (name && !Modes.modes[name]) warnOnce(`"mode": "${name}" isn't one of config.json's "modes" (${Object.keys(Modes.modes).join(", ") || "none"})`);
+        Modes.byAutomation = name;
+        const stamp = stampOf(modeAutomation);
+        if (stamp === modeStamp) return;
+        if (modeStamp !== "" && Modes.forced !== "") { Modes.forced = ""; console.log("automations: the mode set by hand gives way") }
+        if (modeStamp !== "" || name) console.log(`automations: mode ${name || "none"}`);
+        modeStamp = stamp;
     }
 
     // ── "launch": a command (sh -c) started when the automation's time starts: once, not again at a
@@ -703,6 +725,7 @@ Singleton {
                            say(root.nightAutomation, r => `night light ${root.kelvin(r.nightLight) || "off"}` + (root.nightPause ? ` paused (${root.nightPause})` : "")),
                            ...Object.keys(root.setAutomations).map(t => say(root.setAutomations[t], r => `${t} ${r.set[t]}`)),
                            say(root.wallAutomation, r => `wallpaper ${r.wallpaper}`),
+                           say(root.modeAutomation, r => `mode ${r.mode}`),
                            ...root.automations.map((r, i) => typeof r.launch === "string" ? say(root.holding(i, Date.now()), r => `launched ${r.launch}`) : "")].filter(s => s);
             const context = [root.weatherNow, isFinite(root.tempNow) ? root.tempNow + " °C" : ""].filter(s => s).join(", ");
             return `${parts.length ? parts.join(" · ") : "no automation now"}${context ? ` (${context})` : ""}`;

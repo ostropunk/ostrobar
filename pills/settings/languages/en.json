@@ -243,6 +243,7 @@
         "launch": "Start",
         "launch_a_command": "a command, as in a terminal",
         "close_when_it_ends": "Close it when the automation ends",
+        "bar_mode": "Bar mode",
         "fullscreen_windows": "fullscreen windows",
         "every_theme": "every theme",
         "light_themes": "light themes",

@@ -6,7 +6,8 @@ import Quickshell.Hyprland
 
 // Bar modes: another bar while something's going on (config.json "modes"). A mode turns on while
 // one of its windows is on a screen (on a monitor's workspace, or its open special workspace), or
-// anywhere with "background": true, and off again when none is; or by hand (`ipc call mode set
+// anywhere with "background": true, and off again when none is; or while an automation with its
+// "mode" holds (Automations.qml; the windows win over it); or by hand (`ipc call mode set
 // game`, `… set off`, `… auto`). A key per mode: `ipc call mode toggle <name>` ("" for the first
 // with an "open"). Its mode on: off, until its windows are gone (then the windows decide again:
 // the next game turns it on). Not on: back to what the windows say, and to the mode's window (its
@@ -31,8 +32,11 @@ Singleton {
 
     readonly property var modes: { const m = Config.data.modes; return m && typeof m === "object" && !Array.isArray(m) ? m : {} }
     property string forced: ""              // set by hand: a mode's name, "off" (none), "" (by the windows)
-    // the mode on now ("" for none), and its settings
-    readonly property string active: forced === "off" ? "" : forced !== "" && modes[forced] ? forced : byWindows
+    // an automation's "mode" (Automations.qml): on while it holds, unless the windows ask for one
+    property string byAutomation: ""
+    // the mode on now ("" for none), and its settings: by hand, else by the windows, else by an automation
+    readonly property string active: forced === "off" ? "" : forced !== "" && modes[forced] ? forced
+                                   : byWindows || (modes[byAutomation] ? byAutomation : "")
     readonly property var mode: active ? modes[active] : null
     // its bar: rows ({ "left": … } or edges), false for none; null when no mode is on, or it leaves
     // the bar as it is (no "bar": a mode only for, say, notifications)

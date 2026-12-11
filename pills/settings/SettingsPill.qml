@@ -324,7 +324,7 @@ CardPill {
         Language.t("settings.repeats"), Language.cap(Language.t("settings.interval")), Language.cap(Language.t("settings.first_day")),
         Language.cap(Language.t("settings.last_day")), Language.t("settings.weather"), Language.t("settings.temperature"), Language.t("settings.theme"), Language.t("settings.variant"),
         Language.cap(Language.t("settings.night_light")), Language.t("settings.wallpaper"), Language.t("settings.app"),
-        Language.t("settings.launch")].map(w => autoLabels.advanceWidth(w))) + Theme.space(4)
+        Language.t("settings.launch"), Language.t("settings.bar_mode")].map(w => autoLabels.advanceWidth(w))) + Theme.space(4)
     function navBackTo(item, id) { navBack = item; navBackId = id; navBackGone.restart() }
     // one setting of a pill: on/off chips, or a field (a text, a number, a list as "a, b");
     // an object (a stop …) is shown, set elsewhere (its card, its setup)
@@ -2320,6 +2320,26 @@ CardPill {
                                 text: Language.cap(Language.t("settings.do_not_disturb")); implicitHeight: Theme.control; pixelSize: Theme.fs("small"); padding: Theme.space(1.5)
                                 selected: card.r.dnd === true; accent: Theme.accent
                                 onClicked: rp.change(card.index, "dnd", selected ? null : true)
+                            }
+                        }
+                        CardFlow {     // a bar mode (only with modes in config.json): which, from a drop-down
+                            visible: Object.keys(Modes.modes).length > 0 || !!card.r.mode
+                            width: parent.width; spacing: Theme.space(1)
+                            Item {
+                                width: root.autoLabelWidth; height: Theme.control
+                                Chip {
+                                    text: Language.t("settings.bar_mode"); implicitHeight: Theme.control; pixelSize: Theme.fs("small"); padding: Theme.space(1.5)
+                                    selected: !!card.r.mode; accent: Theme.accent
+                                    onClicked: rp.change(card.index, "mode", selected ? null : (Object.keys(Modes.modes)[0] ?? null))
+                                }
+                            }
+                            DropDown {
+                                visible: !!card.r.mode
+                                host: root
+                                label: Language.t("settings.bar_mode"); navId: card.index + "-mode"
+                                options: Object.keys(Modes.modes).concat(card.r.mode && !Modes.modes[card.r.mode] ? [card.r.mode] : []).map(m => [m, m])
+                                value: card.r.mode ?? ""
+                                onChosen: v => rp.change(card.index, "mode", v)
                             }
                         }
                         // a command started when it starts (on while its field is still empty), and on its own
