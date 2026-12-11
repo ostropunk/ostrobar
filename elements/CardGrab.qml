@@ -55,6 +55,14 @@ Singleton {
         holder = beside.length ? next : null;
         next.regrab();
     }
+    // p is going away (its pill taken off the bar): out of every list, as if it closed by itself (kept,
+    // a later alone() called unpin() on what was gone)
+    function forget(p) {
+        if (holder === p) holderClosed(p, false);
+        pinned = pinned.filter(x => x !== p);
+        beside = beside.filter(x => x !== p);
+        if (holder === p) holder = null;
+    }
     // p alone: every other card closes, p holds the grab (it went fullscreen: they'd be under it)
     function alone(p) {
         const rest = pinned.filter(x => x !== p);

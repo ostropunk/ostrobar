@@ -58,6 +58,7 @@ Scope {
     function regrab() { handedOff = false }
     function handOff() { handedOff = true }
     function alone() { CardGrab.alone(pop) }
+    Component.onDestruction: CardGrab.forget(pop)
 
     function hover(h) {
         hovered = h;

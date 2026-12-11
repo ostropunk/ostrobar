@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **A pinned card whose pill leaves the bar is let go**: the bar kept it among the open cards, and a
+  card going fullscreen later tried to close it.
 - **The brightness slider no longer jumps back**: a reading taken just before a change landed put the
   old value back for a moment.
 - **Departures rests out of sight**: its every-second clock runs only while the pill is seen or a
