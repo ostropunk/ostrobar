@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **`ostrobar fetch` shows the theme the bar shows**: one switched in ⚙ (or by `ipc`), and your own
+  themes from `~/.config/ostrobar/themes`, which it didn't find.
 - **A pill added by the installer goes where the default bar has it**: the installer kept its own
   copy of the default bar, which had drifted (capture, updates, brightness and battery landed elsewhere).
 - **`./install.sh --tidy`, `--row`, `--monitor` or `--mode` alone no longer run the whole installer**:

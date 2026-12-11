@@ -46,6 +46,17 @@ FPS = 30
 # --- the theme ------------------------------------------------------------------------------------
 
 def theme_name():
+    """the theme the bar shows now (⚙ and `ipc call theme set` switch it apart from config.json),
+    asked of the running bar; else config.json's, else the default's"""
+    if shutil.which("qs"):
+        try:
+            r = subprocess.run(["qs", "-p", str(HERE), "ipc", "call", "theme", "get"],
+                               capture_output=True, text=True, timeout=2)
+            name = r.stdout.strip()
+            if r.returncode == 0 and "/" in name and " " not in name:
+                return name
+        except (OSError, subprocess.SubprocessError):
+            pass
     for path in (CONFIG, HERE / "config.default.json"):
         try:
             name = configtext.loads(path.read_text()).get("theme")
@@ -57,7 +68,9 @@ def theme_name():
 
 
 def load(name):
-    path = HERE / "themes" / f"{name}.json"
+    # a theme of your own (~/.config/ostrobar/themes) before the bar's, as the bar has it (Catalog.themePath)
+    own_path = CONFIG.parent / "themes" / f"{name}.json"
+    path = own_path if own_path.is_file() else HERE / "themes" / f"{name}.json"
     own = configtext.loads(path.read_text())
     parent = load(own["inherits"]) if own.get("inherits") else {}
     out = dict(parent)
