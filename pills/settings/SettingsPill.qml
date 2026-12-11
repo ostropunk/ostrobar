@@ -1303,13 +1303,17 @@ CardPill {
             }
             Note { visible: pv.asking; text: Language.t("settings.it_can_t_be_undone") }
             Gap {}
+            Identity { id: identity }
             Note { text: Language.t("settings.what_the_bar_sends_and_to") }
             CardRow {
                 leftPadding: Theme.space(1.5)
                 Chip {
                     text: Language.t("settings.read_the_privacy_page")
                     toggles: false
-                    onClicked: Qt.openUrlExternally("file://" + Quickshell.shellPath("docs/reference/privacy.md"))
+                    // the page here, else (a slim install leaves docs/ out: nothing opened) on the project's site
+                    onClicked: Quickshell.execDetached(["sh", "-c", '[ -f "$1" ] && exec xdg-open "$1"; [ -n "$2" ] && exec xdg-open "$2"',
+                        "sh", Quickshell.shellPath("docs/reference/privacy.md"),
+                        identity.projectPage ? identity.projectPage + "/blob/main/docs/reference/privacy.md" : ""])
                 }
             }
         }

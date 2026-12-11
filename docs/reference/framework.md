@@ -520,6 +520,9 @@ In `elements/`, used by `PillBox`; useful on their own for something that isn't 
   outside; `moved(v)`, `released()`), `RowArea` (a row's click and hover area in a list with gaps
   between its rows: it reaches over them, so the pointer doesn't switch to the arrow between rows;
   `tests/rowarea_test.py` holds every spaced list to it).
+- **Who ostrobar is to the outside**: `Identity { id: ident }` reads `elements/identity.json` (a fork
+  puts its own name and page there): `ident.name`, `ident.page` (`OSTROBAR_CONTACT` first),
+  `ident.projectPage`, `ident.userAgent("part")` (as the Python helpers' `identity.user_agent`).
 - **Saved state** (across restarts): `StateFile { name: "mine.json"; JsonAdapter { … } }`, a file in the
   bar's state dir, written shortly after a change and at a first start. Options: `writeMissing`
   (true), `saveWhen` (true: false holds changes back, e.g. until read), `saveDelay` (0 ms), `save()`.

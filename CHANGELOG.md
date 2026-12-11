@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **⚙ → Privacy's "Read the privacy page" opens it on a slim install too**: without the docs
+  installed it did nothing; now it opens the page on the project's site.
 - **⚙: a typo in a list of numbers keeps what was set**, as a number field does (it saved an empty value).
 - **A picture deleted from the clipboard history goes from the launcher's thumbnails too**: they
   stayed in memory until you logged out.

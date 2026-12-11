@@ -155,13 +155,8 @@ CardPill {
     }
     // who asks for the tiles: the name and page in elements/identity.json (a fork's own), as
     // identity.py's user_agent("atlas") gives the Python helpers; read before the first map is made
-    BarFile { id: identityFile; path: Quickshell.shellPath("elements/identity.json") }
-    readonly property string userAgent: {
-        let d = {};
-        try { d = JSON.parse(identityFile.text()) } catch (e) {}
-        const page = Quickshell.env("OSTROBAR_CONTACT") || d.url || "";
-        return (d.name || "ostrobar") + "-atlas" + (page ? ` (+${page})` : "");
-    }
+    Identity { id: identity }
+    readonly property string userAgent: identity.userAgent("atlas")
     Component {
         id: tilesComp
         Plugin {
