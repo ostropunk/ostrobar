@@ -141,6 +141,9 @@ depend on where a pill happens to sit.
   a lost Esc there is the test, not the bar. `wtype` doesn't reach them at all.
 - **Lock keys.** `wtype` can't change Caps or Num Lock (its virtual keyboard has its own state).
   `presskey.py 58 2` can: twice on one device, so you end where you started.
+- **A password prompt left open** (the login keyring's after an autologin, a polkit agent's) holds
+  the keyboard: the bar's keyboard navigation ends half a second after it starts, and every test
+  that uses it fails. `run.sh vm` stops first when one is open: answer it.
 - **Screenshots shown scaled down.** Don't read positions off a wide screenshot. Use `pill`, or
   crop and zoom.
 - **After a restart**, the window title is empty until a window gets focus.

@@ -16,12 +16,13 @@ cd "$(dirname "$(readlink -f "$0")")/.." || exit 1
 
 fails=0
 check() {
-    local out rc
+    local out rc t0=$SECONDS
     out=$("$@" 2>&1); rc=$?
+    local took=$((SECONDS - t0)); [ $took -ge 5 ] && took="  (${took} s)" || took=""     # (where a round's minutes go)
     if [ $rc -eq 0 ]; then
-        printf 'ok    %s\n' "$*"
+        printf 'ok    %s%s\n' "$*" "$took"
     else
-        printf 'FAIL  %s\n' "$*"
+        printf 'FAIL  %s%s\n' "$*" "$took"
         # its FAIL lines first (a long test's may be further up than the tail), then its last lines
         printf '%s\n' "$out" | grep -E '^ *FAIL' | head -n 10 | sed 's/^/      /'
         printf '%s\n' "$out" | tail -n 15 | sed 's/^/      /'
@@ -55,6 +56,15 @@ vm() {
     if [ "${OSTROBAR_TEST_HERE:-}" != 1 ] && [ "$(systemd-detect-virt 2>/dev/null)" = none ]; then
         echo 'run.sh vm: this is not a virtual machine; these tests restart the bar and move the pointer.' >&2
         echo '           Run them in the test VM, or set OSTROBAR_TEST_HERE=1.' >&2
+        exit 2
+    fi
+    # a password prompt holds the keyboard (the login keyring's, left locked by an autologin): every
+    # test that uses the keyboard on the bar would fail, slowly, for that alone
+    local prompt
+    prompt=$(hyprctl clients -j 2>/dev/null | python3 -I -c 'import json,sys
+print(" ".join(c["class"] for c in json.load(sys.stdin) if any(w in c["class"].lower() for w in ("prompter", "polkit", "pinentry"))))' 2>/dev/null)
+    if [ -n "$prompt" ]; then
+        echo "run.sh vm: a password prompt holds the keyboard ($prompt): answer it first (the keyring: unlock it)." >&2
         exit 2
     fi
     check bash tests/hotreload_test.sh
