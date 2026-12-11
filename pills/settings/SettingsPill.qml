@@ -323,7 +323,8 @@ CardPill {
     readonly property real autoLabelWidth: Math.max(Theme.px(70), ...[Language.t("settings.when"), Language.t("settings.starts"), Language.t("settings.ends"),
         Language.t("settings.repeats"), Language.cap(Language.t("settings.interval")), Language.cap(Language.t("settings.first_day")),
         Language.cap(Language.t("settings.last_day")), Language.t("settings.weather"), Language.t("settings.temperature"), Language.t("settings.theme"), Language.t("settings.variant"),
-        Language.cap(Language.t("settings.night_light")), Language.t("settings.wallpaper")].map(w => autoLabels.advanceWidth(w))) + Theme.space(4)
+        Language.cap(Language.t("settings.night_light")), Language.t("settings.wallpaper"), Language.t("settings.app"),
+        Language.t("settings.launch")].map(w => autoLabels.advanceWidth(w))) + Theme.space(4)
     function navBackTo(item, id) { navBack = item; navBackId = id; navBackGone.restart() }
     // one setting of a pill: on/off chips, or a field (a text, a number, a list as "a, b");
     // an object (a stop …) is shown, set elsewhere (its card, its setup)
@@ -1879,10 +1880,15 @@ CardPill {
                 Config.setValue("automations", list.length ? list : null);
                 if (!list.length) Config.setValue("automationsOn", null);     // none: nothing to switch
             }
-            function change(i, k, v) {
+            function change(i, k, v) { const o = {}; o[k] = v; changes(i, o) }
+            // several keys at once (null: taken out)
+            function changes(i, o) {
                 const l = JSON.parse(JSON.stringify(automations));
-                if (v === undefined || v === null || v === "" || Array.isArray(v) && !v.length) delete l[i][k];
-                else l[i][k] = v;
+                for (const k of Object.keys(o)) {
+                    const v = o[k];
+                    if (v === undefined || v === null || v === "" || Array.isArray(v) && !v.length) delete l[i][k];
+                    else l[i][k] = v;
+                }
                 save(l);
             }
             function move(i, d) {
@@ -2209,6 +2215,17 @@ CardPill {
                                 }
                             }
                         }
+                        CardFlow {     // an app: while a window of it is open (window classes, comma between)
+                            width: parent.width; spacing: Theme.space(1)
+                            Text { height: Theme.px(24); width: root.autoLabelWidth; verticalAlignment: Text.AlignVCenter; text: Language.t("settings.app"); color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
+                            Field {
+                                width: Theme.px(220)
+                                value: rp.listOf(card.r.app).join(", ")
+                                placeholder: Language.t("settings.window_classes_comma_between")
+                                accessibleName: Language.t("settings.app")
+                                onPicked: t => rp.change(card.index, "app", rp.one(t.split(",").map(x => x.trim()).filter(x => x)))
+                            }
+                        }
                         // ── then: a row for each thing it sets, its on / off on the left, its input while on ──
                         Text { height: Theme.px(24); verticalAlignment: Text.AlignVCenter; text: Language.t("settings.then"); color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small") }
                         // the theme: which (the same as now: only its light / dark changes, "variant"; or one of
@@ -2303,6 +2320,45 @@ CardPill {
                                 text: Language.cap(Language.t("settings.do_not_disturb")); implicitHeight: Theme.control; pixelSize: Theme.fs("small"); padding: Theme.space(1.5)
                                 selected: card.r.dnd === true; accent: Theme.accent
                                 onClicked: rp.change(card.index, "dnd", selected ? null : true)
+                            }
+                        }
+                        // a command started when it starts (on while its field is still empty), and on its own
+                        // row: whether it's stopped again when the automation ends
+                        Column {
+                            id: launchRows
+                            property bool on: typeof card.r.launch === "string"
+                            readonly property bool shown: on || typeof card.r.launch === "string"
+                            width: parent.width; spacing: Theme.space(1)
+                            CardFlow {
+                                width: parent.width; spacing: Theme.space(1)
+                                Item {
+                                    width: root.autoLabelWidth; height: Theme.control
+                                    Chip {
+                                        text: Language.t("settings.launch"); implicitHeight: Theme.control; pixelSize: Theme.fs("small"); padding: Theme.space(1.5)
+                                        selected: launchRows.shown; accent: Theme.accent
+                                        onClicked: {
+                                            if (!selected) { launchRows.on = true; return }
+                                            launchRows.on = false;
+                                            rp.changes(card.index, { launch: null, close: null });
+                                        }
+                                    }
+                                }
+                                Field {
+                                    visible: launchRows.shown
+                                    value: card.r.launch ?? ""; placeholder: Language.t("settings.launch_a_command"); width: Theme.px(300)
+                                    accessibleName: Language.t("settings.launch")
+                                    onPicked: t => rp.change(card.index, "launch", t.trim() === "" ? null : t)
+                                }
+                            }
+                            CardFlow {
+                                visible: launchRows.shown
+                                width: parent.width; spacing: Theme.space(1)
+                                Item { width: root.autoLabelWidth; height: Theme.control }
+                                Chip {
+                                    text: Language.t("settings.close_when_it_ends"); implicitHeight: Theme.control; pixelSize: Theme.fs("small"); padding: Theme.space(1.5)
+                                    selected: card.r.close === true; accent: Theme.accent
+                                    onClicked: rp.change(card.index, "close", selected ? null : true)
+                                }
                             }
                         }
                     }

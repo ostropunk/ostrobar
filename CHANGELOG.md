@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Automations: an app, and starting one**: an automation can hold while an app's window is open
+  (`"app": "steam"`) and start a command when it starts (`"launch"`), closing it again when it ends
+  (`"close": true`); ⚙ has rows for both.
 - **Pills no longer hide Qt's own `state`**: a Python pill and the network pill each had a property
   of that name, which shadowed Qt's states. tests/names_test.py now catches any of Item's own names.
 - **⚙ → Privacy's "Read the privacy page" opens it on a slim install too**: without the docs

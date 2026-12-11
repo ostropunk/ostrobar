@@ -239,6 +239,10 @@
         "add_an_automation": "オートメーションを追加",
         "the_night_light_pauses_for": "夜間モードを一時停止するウィンドウ",
         "window_classes_comma_between": "ウィンドウクラス（カンマ区切り）",
+        "app": "アプリ",
+        "launch": "起動",
+        "launch_a_command": "コマンド（ターミナルと同じ）",
+        "close_when_it_ends": "オートメーション終了時に閉じる",
         "fullscreen_windows": "全画面のウィンドウ",
         "every_theme": "すべてのテーマ",
         "light_themes": "ライトテーマ",
@@ -548,6 +552,10 @@
         "start.right": "cea665f9",
         "mode.light": "8bec54ef",
         "mode.dark": "016608ab",
-        "config.about": "1c5c6aea"
+        "config.about": "1c5c6aea",
+        "app": "39988059",
+        "launch": "d0d8ef2d",
+        "launch_a_command": "d8d2a5a3",
+        "close_when_it_ends": "14deb5a0"
     }
 }

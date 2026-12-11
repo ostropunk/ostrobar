@@ -7,14 +7,16 @@ Automations switch the theme, do not disturb, a night light and the wallpaper by
    light, while it's dark, or clock times; light and dark start and end at sunrise and sunset, before
    or after by hours:minutes), on which days (**Repeats**: every day, week, month or year, an
    interval, the weekdays, from and until a date; a year from one day to another, every year), the
-   weather and temperature, and what it sets: each its own row, on or off. Or copy one of the example sets in `config.default.json` (commented out under `"automations"`) into your
+   weather and temperature, an app with a window open, and what it sets: each its own row, on or off
+   (**Start** runs a command when it starts; **Close it when the automation ends** stops it again). Or copy one of the example sets in `config.default.json` (commented out under `"automations"`) into your
    config, or write your own:
    ```jsonc
    "automations": [
        { "from": "sunrise", "to": "sunset-00:30", "variant": "light" },
        { "from": "sunset-00:30", "to": "sunrise", "variant": "dark", "nightLight": 3500 },
        { "from": "23:00", "to": "07:00", "dnd": true },
-       { "repeat": { "every": "year", "between": ["12-01", "02-28"] }, "weather": ["snow", "sleet"], "wallpaper": "~/Pictures/snow" }
+       { "repeat": { "every": "year", "between": ["12-01", "02-28"] }, "weather": ["snow", "sleet"], "wallpaper": "~/Pictures/snow" },
+       { "app": "steam", "launch": "discord", "close": true }
    ]
    ```
 2. Sun times are at the bar's place: [set it](set-your-place.md). Weather automations need the weather

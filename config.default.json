@@ -181,6 +181,11 @@
     //     { "from": "07:00", "to": "18:00", "variant": "light" },
     //     { "from": "18:00", "to": "07:00", "variant": "dark" }
     // ],
+    //
+    // an app started with another (a command, as in a terminal), and closed again when it closes:
+    // "automations": [
+    //     { "app": "steam", "launch": "discord", "close": true }
+    // ],
 
     // The night light pauses (normal colours) while one of these windows is on screen: window classes
     // (`hyprctl clients`) as case-insensitive patterns; "fullscreen": any fullscreen window too (a

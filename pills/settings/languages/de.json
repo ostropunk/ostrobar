@@ -239,6 +239,10 @@
         "add_an_automation": "Automatisierung hinzufügen",
         "the_night_light_pauses_for": "Das Nachtlicht pausiert bei",
         "window_classes_comma_between": "Fensterklassen, mit Kommas getrennt",
+        "app": "App",
+        "launch": "Starten",
+        "launch_a_command": "ein Befehl, wie im Terminal",
+        "close_when_it_ends": "Beim Ende der Automatisierung schließen",
         "fullscreen_windows": "Vollbildfenster",
         "every_theme": "jedes Thema",
         "light_themes": "helle Themen",
@@ -548,6 +552,10 @@
         "start.right": "cea665f9",
         "mode.light": "8bec54ef",
         "mode.dark": "016608ab",
-        "config.about": "1c5c6aea"
+        "config.about": "1c5c6aea",
+        "app": "39988059",
+        "launch": "d0d8ef2d",
+        "launch_a_command": "d8d2a5a3",
+        "close_when_it_ends": "14deb5a0"
     }
 }

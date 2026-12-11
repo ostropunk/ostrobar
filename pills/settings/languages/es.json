@@ -239,6 +239,10 @@
         "add_an_automation": "Añadir una automatización",
         "the_night_light_pauses_for": "La luz nocturna se pausa con",
         "window_classes_comma_between": "clases de ventana, separadas por comas",
+        "app": "App",
+        "launch": "Iniciar",
+        "launch_a_command": "un comando, como en una terminal",
+        "close_when_it_ends": "Cerrarla cuando termine la automatización",
         "fullscreen_windows": "ventanas a pantalla completa",
         "every_theme": "todos los temas",
         "light_themes": "temas claros",
@@ -548,6 +552,10 @@
         "start.right": "cea665f9",
         "mode.light": "8bec54ef",
         "mode.dark": "016608ab",
-        "config.about": "1c5c6aea"
+        "config.about": "1c5c6aea",
+        "app": "39988059",
+        "launch": "d0d8ef2d",
+        "launch_a_command": "d8d2a5a3",
+        "close_when_it_ends": "14deb5a0"
     }
 }

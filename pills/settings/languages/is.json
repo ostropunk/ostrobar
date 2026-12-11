@@ -239,6 +239,10 @@
         "add_an_automation": "Bæta við sjálfvirkri aðgerð",
         "the_night_light_pauses_for": "Næturljósið gerir hlé fyrir",
         "window_classes_comma_between": "gluggaflokkar, komma á milli",
+        "app": "Forrit",
+        "launch": "Ræsa",
+        "launch_a_command": "skipun, eins og í skjáhermi",
+        "close_when_it_ends": "Loka því þegar sjálfvirka aðgerðin endar",
         "fullscreen_windows": "gluggar á öllum skjánum",
         "every_theme": "öll þemu",
         "light_themes": "ljós þemu",
@@ -548,6 +552,10 @@
         "start.right": "cea665f9",
         "mode.light": "8bec54ef",
         "mode.dark": "016608ab",
-        "config.about": "1c5c6aea"
+        "config.about": "1c5c6aea",
+        "app": "39988059",
+        "launch": "d0d8ef2d",
+        "launch_a_command": "d8d2a5a3",
+        "close_when_it_ends": "14deb5a0"
     }
 }

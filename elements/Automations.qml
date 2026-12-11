@@ -15,6 +15,9 @@ import Quickshell.Hyprland
 //   { "from": "22:00", "to": "07:00", "set": { "brightness": 30, "map-scheme": "dark" } }
 //        sent through Share to whoever takes it (the brightness pill, the map; Share.settable lists
 //        the types), taken back when its time ends
+//   { "app": "steam", "launch": "discord", "close": true }          starts a command when the automation
+//        does, each automation its own (not only the first's); "close": true stops it again when the
+//        automation ends (launchFor)
 // Besides its time and its days ("repeat"), an automation can ask for the "weather" (clear, partly, cloudy, fog, rain,
 // sleet, snow, thunder: Share's "weather" question, which the weather pill answers, on the bar or kept
 // for its services (config.json "services"); without it a weather automation never holds),
@@ -22,7 +25,8 @@ import Quickshell.Hyprland
 // "within" hours, 1–12, default 3: { "forecast": "rain", "within": 2 }), a "temperature" in °C
 // ({ "below": 0 }, { "above": 25 }, or both: between; the same answer's "temp", tempHolds), and an "event": true while an
 // event is on in the calendar, or words found in the event's title or its calendar's name ("meeting",
-// ["standup", "Work"]; Share's "events" question). An automation without "from" / "to" holds all day
+// ["standup", "Work"]; Share's "events" question), and an "app": while a window of it is open, anywhere (window
+// classes as case-insensitive patterns, a word or a list, as a mode's "apps": "steam", "^steam_app_"). An automation without "from" / "to" holds all day
 // while its conditions do (with "event": while the event is on).
 // "repeat": which days, as a calendar's recurring event (repeatsOn), else every day:
 //   { "every": "week", "days": ["mon", "fri"] }       Mondays and Fridays
@@ -317,29 +321,144 @@ Singleton {
             if (!e) return null;
             parts.push("event@" + Math.round(e.start / 60000));     // (a new event: a new start, sent again)
         }
+        if (r.app !== undefined) {
+            const since = appsSince[appKey(r.app)];
+            if (!since) return null;
+            parts.push("app@" + Math.round(since / 60000));     // (opened again: a new start)
+        }
         if ((r.from === undefined) !== (r.to === undefined)) { warnOnce(`an automation has "${r.from === undefined ? "to" : "from"}" without "${r.from === undefined ? "from" : "to"}"`); return null }
         return parts.join("|");
+    }
+
+    // ── an automation's "app": window classes (patterns) one of whose windows is open ──
+    function appKey(v) { return JSON.stringify(Array.isArray(v) ? v.map(String) : [String(v)]) }
+    // does a window of `v` show among `classes` (the open windows' classes)?
+    function appHolds(v, classes) {
+        const list = (Array.isArray(v) ? v : [v]).map(String).filter(x => x);
+        if (!list.length) { warnOnce(`"app" is a window class, or a list of them: "steam", ["^steam_app_", "gamescope"]`); return false }
+        for (const p of list) {
+            let re;
+            try { re = new RegExp(p, "i") } catch (e) { warnOnce(`"app": "${p}" isn't a pattern`); continue }
+            if (classes.some(c => re.test(c))) return true;
+        }
+        return false;
+    }
+    // appKey → when its windows were first seen open (ms), while they are: kept in automations.json, so a
+    // restart of the bar isn't a new start (its "launch" not started again)
+    readonly property var appsSince: state.appsSince ?? ({})
+    readonly property bool wantsApps: on && automations.some(r => r.app !== undefined)
+    function appsKeep(o) { if (stateRead && JSON.stringify(o) !== JSON.stringify(appsSince)) state.appsSince = o }
+    // the open windows' classes, read with hyprctl (Hyprland.toplevels is empty for a moment after the bar
+    // starts: the app would seem closed, its "launch" stopped and started again)
+    function appsRead() {
+        if (!stateRead) return;
+        if (!wantsApps) { appsKeep({}); return }
+        if (!appWindows.running) appWindows.running = true;
+    }
+    Process {
+        id: appWindows
+        command: ["hyprctl", "-j", "clients"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (!root.wantsApps) return;
+                let classes;
+                try { classes = JSON.parse(text).map(c => c.class || c.initialClass || "").filter(c => c) }
+                catch (e) { console.warn("automations: reading the windows:", e); return }
+                const out = {}, now = Date.now();
+                for (const r of root.automations)
+                    if (r.app !== undefined) {
+                        const k = root.appKey(r.app);
+                        if (!(k in out) && root.appHolds(r.app, classes)) out[k] = root.appsSince[k] ?? now;
+                    }
+                if (JSON.stringify(out) === JSON.stringify(root.appsSince)) return;
+                root.appsKeep(out);
+                later.restart();
+            }
+        }
+    }
+    // windows come and go: look again (only while an automation asks for an app)
+    Connections {
+        target: Hyprland
+        enabled: root.wantsApps
+        function onRawEvent(event) { if (event.name === "openwindow" || event.name === "closewindow") later.restart() }
     }
 
     function check() {
         if (!on) {
             current = null; dndAutomation = null; nightAutomation = null; wallAutomation = null; Theme.automationWallpaper = "";
             nightBack();                // off: the screen back to normal
-            if (stateRead) setBack();   // and what "set" set, taken back
+            if (stateRead) { setBack(); launchBack() }   // and what "set" set, taken back; what "launch" started with "close", stopped
+            appsKeep({});
             return;
         }
         weatherRead();
         const now = Date.now();
         eventsRead(now);
+        appsRead();
         automations.forEach((r, i) => {
-            if (!r.variant && !r.theme && r.dnd === undefined && r.nightLight === undefined && r.wallpaper === undefined && !r.set)
-                warnOnce(`automation ${i + 1} sets none of "variant", "theme", "dnd", "nightLight", "wallpaper", "set"`);
+            if (!r.variant && !r.theme && r.dnd === undefined && r.nightLight === undefined && r.wallpaper === undefined && !r.set && !r.launch)
+                warnOnce(`automation ${i + 1} sets none of "variant", "theme", "dnd", "nightLight", "wallpaper", "set", "launch"`);
         });
         checkTheme(now);
         checkDnd(now);
         checkSet(now);
         checkNight(now);
         checkWallpaper(now);
+        checkLaunch(now);
+    }
+
+    // ── "launch": a command (sh -c) started when the automation's time starts: once, not again at a
+    // restart of the bar inside it. Every automation with one starts its own. It runs in a user systemd
+    // unit of its own (systemd-run), so "close": true can stop it, and what it started, when the
+    // automation ends or the automations are turned off, after a restart of the bar too. An app that hands
+    // its window to one already running (a browser) leaves nothing in the unit to stop. ──
+    // the automation's unit for a launch at `now` (ms): a name systemd takes, a new one each time (one
+    // left running without "close" doesn't stand in the way of the next)
+    function launchUnit(i, now) { return `ostrobar-automation-${i + 1}-${Math.round(now / 1000)}` }
+    // what to do for automation r (c: find's answer for it now, or null; its stamp) after what was launched
+    // last (was: { stamp, unit, close }, or undefined: never looked): { stop: a unit or "", start }, or
+    // null: nothing new
+    function launchFor(r, c, was, stamp) {
+        if (was === undefined && stamp === "-") return { stop: "", start: false };     // (first look, outside its time: nothing)
+        if (was && was.stamp === stamp) return null;
+        return { stop: was && was.close && was.unit ? was.unit : "",
+                 start: c !== null && typeof r?.launch === "string" && r.launch.trim() !== "" };
+    }
+    function holding(i, now) {          // find's answer for automation i alone
+        const c = find(now, r => r === automations[i]);
+        return c && c.index === i ? c : null;
+    }
+    function checkLaunch(now) {
+        if (!stateRead) return;
+        const kept = state.launches ?? {};
+        const keys = new Set(Object.keys(kept));
+        automations.forEach((r, i) => { if (r.launch !== undefined) keys.add(String(i)) });
+        const out = Object.assign({}, kept);
+        let changed = false;
+        for (const k of keys) {
+            const i = +k, r = automations[i];
+            const c = r && r.launch !== undefined ? holding(i, now) : null;
+            const stamp = stampOf(c), d = launchFor(r, c, kept[k], stamp);
+            if (!d) continue;
+            if (d.stop) { Quickshell.execDetached(["systemctl", "--user", "stop", d.stop]); console.log(`automations: stopped ${d.stop}`) }
+            if (d.start) {
+                const unit = launchUnit(i, now);
+                Quickshell.execDetached(["systemd-run", "--user", "--quiet", "--collect", `--unit=${unit}`, "--", "sh", "-c", r.launch]);
+                console.log(`automation ${i + 1}: launched ${unit}`);
+                out[k] = { stamp: stamp, unit: unit, close: r.close === true };
+            } else if (r && r.launch !== undefined) out[k] = { stamp: stamp, unit: "", close: false };
+            else delete out[k];
+            changed = true;
+        }
+        if (changed) state.launches = out;
+    }
+    // the automations turned off: what they started with "close" is stopped
+    function launchBack() {
+        const kept = state.launches ?? {};
+        if (!Object.keys(kept).length) return;
+        for (const k of Object.keys(kept))
+            if (kept[k]?.close && kept[k].unit) Quickshell.execDetached(["systemctl", "--user", "stop", kept[k].unit]);
+        state.launches = ({});
     }
 
     // ── the wallpaper: the automation's picture while its time and conditions hold, else the theme's own
@@ -563,6 +682,8 @@ Singleton {
             id: state
             property string dndStamp: ""
             property var setStamps: ({})        // "set": type → the stamp last applied
+            property var launches: ({})         // "launch": automation index → { stamp, unit, close } last started
+            property var appsSince: ({})        // "app": appKey → since when its windows are open (ms)
         }
     }
     property bool stateRead: false
@@ -581,7 +702,8 @@ Singleton {
                            say(root.dndAutomation, r => `dnd ${r.dnd === true ? "on" : "off"}`),
                            say(root.nightAutomation, r => `night light ${root.kelvin(r.nightLight) || "off"}` + (root.nightPause ? ` paused (${root.nightPause})` : "")),
                            ...Object.keys(root.setAutomations).map(t => say(root.setAutomations[t], r => `${t} ${r.set[t]}`)),
-                           say(root.wallAutomation, r => `wallpaper ${r.wallpaper}`)].filter(s => s);
+                           say(root.wallAutomation, r => `wallpaper ${r.wallpaper}`),
+                           ...root.automations.map((r, i) => typeof r.launch === "string" ? say(root.holding(i, Date.now()), r => `launched ${r.launch}`) : "")].filter(s => s);
             const context = [root.weatherNow, isFinite(root.tempNow) ? root.tempNow + " °C" : ""].filter(s => s).join(", ");
             return `${parts.length ? parts.join(" · ") : "no automation now"}${context ? ` (${context})` : ""}`;
         }

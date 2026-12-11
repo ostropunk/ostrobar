@@ -115,5 +115,28 @@ for (const [t, temp, want] of [
     [{ below: 0 }, NaN, false], [{ below: "0" }, -3, false], [3, -3, false], [{}, -3, false]])
     check(`temperature ${JSON.stringify(t)} at ${temp}`, H(t, temp) === want, H(t, temp));
 
+// "app": window classes as case-insensitive patterns, a word or a list
+const warned = [];
+const A = new Function("warnOnce", fn("appHolds") + "return appHolds;")(t => warned.push(t));
+const open = ["steam", "steam_app_1091500", "org.gnome.Nautilus"];
+for (const [v, want] of [["steam", true], ["STEAM", true], ["^steam_app_", true], [["nope", "nautilus"], true],
+                         ["discord", false], [[], false], ["", false], ["(", false]])
+    check(`app ${JSON.stringify(v)}`, A(v, open) === want, A(v, open));
+check("app: no windows", A("steam", []) === false);
+check("app: a bad pattern is warned about", warned.some(w => w.includes("isn't a pattern")), warned);
+
+// "launch": started once when its time starts, stopped at its end with "close"
+const L = new Function(fn("launchFor") + "return launchFor;")();
+const r = { launch: "discord", close: true }, c = { index: 0, start: 0 };
+const same2 = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+check("launch: first look inside its time starts it", same2(L(r, c, undefined, "0@1"), { stop: "", start: true }));
+check("launch: first look outside: nothing", same2(L(r, null, undefined, "-"), { stop: "", start: false }));
+check("launch: the same start again: nothing (a restart of the bar)", L(r, c, { stamp: "0@1", unit: "u", close: true }, "0@1") === null);
+check("launch: its end stops it with close", same2(L(r, null, { stamp: "0@1", unit: "u", close: true }, "-"), { stop: "u", start: false }));
+check("launch: its end without close leaves it", same2(L(r, null, { stamp: "0@1", unit: "u", close: false }, "-"), { stop: "", start: false }));
+check("launch: a new start (the next day) starts it again", same2(L(r, c, { stamp: "-", unit: "", close: false }, "0@2"), { stop: "", start: true }));
+check("launch: an automation gone stops what it started", same2(L(undefined, null, { stamp: "0@1", unit: "u", close: true }, "-"), { stop: "u", start: false }));
+check("launch: an empty command starts nothing", same2(L({ launch: " " }, c, undefined, "0@1"), { stop: "", start: false }));
+
 console.log(bad ? `${bad} failed` : "automations_conditions: ok");
 process.exit(bad ? 1 : 0);

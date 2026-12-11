@@ -177,6 +177,7 @@ Wind speeds stay in m/s.
 | `temperature` | in °C, now: `{ "below": 0 }`, `{ "above": 25 }`, or both (between); from the same `weather` answer, so without it never |
 | `forecast`, `within` | the same words as `weather`: it's that weather now, or the forecast says it within the next `within` hours (1–12, default 3): `{ "forecast": "rain", "within": 2, "wallpaper": "~/Pictures/rain/" }` |
 | `event` | `true`: while an event with a time is on in your calendar; or words, `"meeting"` or a list, found in an event's title or naming its calendar (`"Work"`): an all-day event counts too. The calendar pill answers, on the bar or as a background service; an event added counts within 15 minutes |
+| `app` | while a window of the app is open, on any workspace: its window class (`hyprctl clients`) as a case-insensitive pattern, or a list (`"steam"`, `["^steam_app_", "gamescope"]`). Opened again later: the automation starts again |
 
 Without `from` / `to`, an automation holds all day while its other conditions do; with `event`, while the
 event is on: `{ "event": "meeting", "dnd": true }` is do not disturb in your meetings.
@@ -188,13 +189,15 @@ event is on: `{ "event": "meeting", "dnd": true }` is do not disturb in your mee
 | `dnd` | `true`: do not disturb, off again when the automation ends |
 | `nightLight` | a warmer screen, in kelvin (`3500`; `true` = 4000); needs hyprsunset running |
 | `wallpaper` | a picture or a folder, before `wallpaper.pictures` |
+| `launch` | a command (as in a terminal, `sh -c`), started when the automation starts: once, not again when the bar restarts. Unlike the others, every automation that holds starts its own. It runs as a user systemd unit, `ostrobar-automation-<n>-…` |
+| `close` | with `launch`: `true` stops what it started when the automation ends, or the automations are turned off: `{ "app": "steam", "launch": "discord", "close": true }`. An app that hands its window to one already running (a browser) leaves nothing to stop |
 | `set` | what other pills take through Share, while the automation holds: `{ "brightness": 30, "map-scheme": "dark" }`. `brightness`: the screen's, 1–100 (the brightness pill); `map-scheme`: `"auto"`, `"light"` or `"dark"` (the map). Each goes back to what it was when the automation ends. Nothing happens while no pill takes it, on the bar or as a [background service](#background-services) |
 
-For each setting, the first automation that sets it and holds wins. A change by hand (⚙, the bell, a
+For each setting, the first automation that sets it and holds wins (`launch`: each its own). A change by hand (⚙, the bell, a
 command) holds until the next automation starts or ends.
 
 | Key | | Default |
 |---|---|---|
 | `automations` | the list above | `[]` (two example sets, commented out, in `config.default.json`) |
-| `rulesAuto` | `false`: the rules are off, kept. ⚙'s "By the rules" | `true` |
+| `automationsOn` | `false`: the automations are off, kept. ⚙'s "Follow the automations" | `true` |
 | `nightLightExceptions` | when the night light pauses: `{ "apps": [window classes, regular expressions], "fullscreen": true }` | image and video editors, players, games, full screen |

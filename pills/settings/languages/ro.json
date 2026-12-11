@@ -239,6 +239,10 @@
         "add_an_automation": "Adaugă o automatizare",
         "the_night_light_pauses_for": "Lumina de noapte face pauză pentru",
         "window_classes_comma_between": "clase de fereastră, separate prin virgulă",
+        "app": "Aplicație",
+        "launch": "Pornește",
+        "launch_a_command": "o comandă, ca în terminal",
+        "close_when_it_ends": "Închide-o când automatizarea se termină",
         "fullscreen_windows": "ferestre pe tot ecranul",
         "every_theme": "toate temele",
         "light_themes": "teme deschise",
@@ -548,6 +552,10 @@
         "start.right": "cea665f9",
         "mode.light": "8bec54ef",
         "mode.dark": "016608ab",
-        "config.about": "1c5c6aea"
+        "config.about": "1c5c6aea",
+        "app": "39988059",
+        "launch": "d0d8ef2d",
+        "launch_a_command": "d8d2a5a3",
+        "close_when_it_ends": "14deb5a0"
     }
 }
