@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Tests for elements/scripts/configtext.py's edits that change one thing and leave the rest of your config as
 it is (remove_pills, set_member, add_pill):  python3 tests/configtext_test.py   (exit 1 on a failure).
-Each case: the text before, the change, the text expected after, character for character."""
+Each case: the text before, the change, the text expected after, character for character.
+Also: the copies of config.json from before a change are trimmed to ten, and places.py's cache to a day."""
 import sys
 from pathlib import Path
 
@@ -143,7 +144,39 @@ def main():
     else:
         bad += 1
         print(f"FAIL themeApps cursor: off {off.get('cursor')}, on {on.get('cursor')}, gtk {off.get('gtk')}")
-    print(f"\n{len(CASES) + 2 - bad} of {len(CASES) + 2} passed")
+    # the copies from before a change: the newest ten kept (they can hold your places); other files left
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        d = Path(tmp)
+        names = [f"config-202612{day:02d}-120000.json" for day in range(1, 16)]
+        for n in names:
+            (d / n).write_text("{}")
+        (d / "config.last-good.json").write_text("{}")
+        ct.trim_backups(d)
+        left = sorted(p.name for p in d.iterdir())
+        if left == sorted(names[-10:] + ["config.last-good.json"]):
+            print("ok   config backups: the newest ten kept, the last good one too")
+        else:
+            bad += 1
+            print(f"FAIL config backups: {left}")
+    # places.py's answers: older than a day deleted, newer ones and the request stamps kept
+    import os, time
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "elements" / "scripts"))
+    import places
+    with tempfile.TemporaryDirectory() as tmp:
+        places.CACHE = Path(tmp)
+        old, new, stamp = Path(tmp) / "a.json", Path(tmp) / "b.json", Path(tmp) / "last-photon.komoot.io"
+        for p in (old, new, stamp):
+            p.write_text("{}")
+        os.utime(old, (time.time() - 2 * 86400,) * 2)
+        os.utime(stamp, (time.time() - 2 * 86400,) * 2)
+        places.tidy()
+        if not old.exists() and new.exists() and stamp.exists():
+            print("ok   places cache: answers older than a day deleted")
+        else:
+            bad += 1
+            print(f"FAIL places cache: old {old.exists()}, new {new.exists()}, stamp {stamp.exists()}")
+    print(f"\n{len(CASES) + 4 - bad} of {len(CASES) + 4} passed")
     return 1 if bad else 0
 
 

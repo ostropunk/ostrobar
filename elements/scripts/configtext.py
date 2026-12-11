@@ -558,6 +558,21 @@ def diff(old, new):
                                      lineterm="", n=1))
 
 
+
+KEEP_BACKUPS = 10
+
+
+def trim_backups(folder=None):
+    """The copies of config.json from before a change (config-<time>.json): the newest KEEP_BACKUPS
+    kept, the older ones deleted (they hold your places, if they were in it then)."""
+    folder = folder or STATE
+    olds = sorted(folder.glob("config-[0-9]*-[0-9]*.json"), key=lambda p: p.name, reverse=True)
+    for p in olds[KEEP_BACKUPS:]:
+        try:
+            p.unlink()
+        except OSError:
+            pass
+
 def write(old, new, dry, ask, show=print):
     """Shows what changes in your config and saves it when ask("Update your config?") says yes; a copy of
     the old file goes to ~/.local/state/ostrobar/. Returns the text your config has afterwards."""
@@ -579,6 +594,7 @@ def write(old, new, dry, ask, show=print):
         STATE.mkdir(parents=True, exist_ok=True)
         backup = STATE / f"config-{dt.datetime.now():%Y%m%d-%H%M%S}.json"
         backup.write_text(path.read_text())
+        trim_backups()
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w") as f:      # in place: the bar's file watcher keeps seeing it (and a link stays one)
         f.write(new)

@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Old copies of your config and old place searches are tidied away**: the ten newest copies of
+  config.json are kept (they can hold your places), and place-search answers older than a day are
+  deleted.
 - **Forget everything forgets more**: notifications held by a mode, folded or kept by a pill (and a
   resident one's text in the saved history), mail's learned addresses and pictures even while the
   mail is locked or not running, and the map's tile caches. The keyboard goes straight to its

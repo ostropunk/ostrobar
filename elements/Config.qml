@@ -149,6 +149,8 @@ Singleton {
         const path = `${stateDir}/config-${Qt.formatDateTime(new Date(), "yyyyMMdd-HHmmss")}.json`;
         backupFile.path = path;
         backupFile.setText(userText);
+        // the newest ten kept (configtext.py's KEEP_BACKUPS), older ones deleted: they hold your places
+        Quickshell.execDetached(["sh", "-c", 'ls -1 "$1"/config-[0-9]*-[0-9]*.json 2>/dev/null | sort -r | tail -n +11 | while read -r f; do rm -f "$f"; done', "trim", stateDir]);
         return path;
     }
     FileView { id: backupFile; printErrors: false; atomicWrites: false }

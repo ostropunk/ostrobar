@@ -43,6 +43,17 @@ def out(**o):
     sys.exit(0)
 
 
+def tidy():
+    """Answers older than a day: deleted (they'd never be used again, and they say what you searched)."""
+    now = time.time()
+    for p in CACHE.glob("*.json"):
+        try:
+            if now - p.stat().st_mtime > 86400:
+                p.unlink()
+        except OSError:
+            pass
+
+
 def get(url, params=None, cache=False, wait=0.0, agent=USER_AGENT):
     """GET → the JSON answer. cache: kept a day; wait: at least that long since the last request to
     this host (a service's rate limit)."""
@@ -69,6 +80,7 @@ def get(url, params=None, cache=False, wait=0.0, agent=USER_AGENT):
         data = json.loads(r.read().decode("utf-8"))
     if cache:
         CACHE.mkdir(parents=True, exist_ok=True)
+        tidy()
         key.write_text(json.dumps(data))
     return data
 
