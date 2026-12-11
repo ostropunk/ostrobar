@@ -4,6 +4,7 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **⚙: a typo in a list of numbers keeps what was set**, as a number field does (it saved an empty value).
 - **A picture deleted from the clipboard history goes from the launcher's thumbnails too**: they
   stayed in memory until you logged out.
 - **A pinned card whose pill leaves the bar is let go**: the bar kept it among the open cards, and a

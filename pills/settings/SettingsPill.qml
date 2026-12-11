@@ -360,7 +360,10 @@ CardPill {
             if (kind === "number") { const n = Number(t); return t === "" || isNaN(n) ? undefined : n }
             if (kind === "list") {
                 const items = t ? t.split(",").map(x => x.trim()).filter(x => x) : [];
-                return Array.from(fallback).some(x => typeof x === "number") ? items.map(Number) : items;
+                if (!Array.from(fallback).some(x => typeof x === "number")) return items;
+                // numbers: one that isn't (a typo) keeps what was set, as a number field does (it saved null)
+                const nums = items.map(Number);
+                return nums.some(isNaN) ? undefined : nums;
             }
             return t;
         }
