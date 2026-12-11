@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **No phone paired, no asking every 20 s**: the phone pill, out of sight, looks for one every
+  5 minutes.
 - **The map names the app as `elements/identity.json` says**: its tiles were asked for under a
   name and page written into the atlas pill, which a fork couldn't change in one place.
 - **An alarm days ahead says its date**: one from a calendar event a week off said "tomorrow".

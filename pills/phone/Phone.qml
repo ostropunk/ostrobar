@@ -53,8 +53,10 @@ Singleton {
             }
         }
     }
-    // while a phone pill is seen (Seen.qml), and once to find the phone (the phone.ping hook needs it)
-    Timer { interval: 20000; repeat: true; running: Seen.any("phone") || root.device === ""; triggeredOnStart: true; onTriggered: root.refresh() }
+    // every 20 s while a phone pill is seen (Seen.qml); unseen, only until a phone is found (Share
+    // offers it to other pills: "phone.send"), and then every 5 minutes: none paired kept a busctl
+    // going every 20 s for good
+    Timer { interval: Seen.any("phone") ? 20000 : 300000; repeat: true; running: Seen.any("phone") || root.device === ""; triggeredOnStart: true; onTriggered: root.refresh() }
     // not reachable: ask KDE Connect to look for it on the network again (a broadcast), then check
     property bool searching: false
     function search() {
