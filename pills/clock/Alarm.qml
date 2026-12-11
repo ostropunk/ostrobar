@@ -94,11 +94,18 @@ Singleton {
         return h > 0 ? `${h} h ${m} min` : `${m} min`;
     }
     // "every day", "tomorrow", "today", "snoozed until 07:35", "off"
+    // how many calendar days from now's day to ms's (0 today, 1 tomorrow), by the local dates
+    function daysAhead(ms, now) {
+        const d = new Date(ms), n = new Date(now);
+        return Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 86400000);
+    }
     function describe(a) {
         if (a.snoozeUntil > 0) return Language.t("clock.snoozed_until", { time: DateTime.time(a.snoozeUntil) });
         if (!a.enabled) return a.daily ? Language.t("clock.every_day_off") : Language.t("clock.off");
-        const when = new Date(a.ringAt), today = new Date();
-        const day = when.toDateString() === today.toDateString() ? Language.t("clock.today") : Language.t("clock.tomorrow");
+        const ahead = daysAhead(a.ringAt, Date.now());
+        // (an alarm from a calendar event can be days ahead: its date then, not "tomorrow")
+        const day = ahead === 0 ? Language.t("clock.today") : ahead === 1 ? Language.t("clock.tomorrow")
+                  : DateTime.date(new Date(a.ringAt), null, true);
         return (a.daily ? Language.t("clock.every_day") : day) + " · " + Language.t("clock.in", { until_text: untilText(a.ringAt) });
     }
 

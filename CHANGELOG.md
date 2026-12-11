@@ -4,6 +4,7 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **An alarm days ahead says its date**: one from a calendar event a week off said "tomorrow".
 - **The system card's "this bar" memory in MiB**, which it was counted in (it said MB).
 - **⚙ → Automations keeps the keyboard's place**: each edit made every automation's card anew, and
   Tab started again at the top of the page.
