@@ -235,8 +235,11 @@ Singleton {
     }
 
     // ───────── clock ─────────
+    // every second while a departures pill is seen (its countdowns) or a reminder waits; else still:
+    // nothing reads it then, and every binding on it ran each second (now again at once when seen)
     property real now: Date.now()
-    Timer { interval: 1000; running: true; repeat: true; onTriggered: { root.now = Date.now(); root.checkReminders() } }
+    Timer { interval: 1000; running: Seen.any("departures") || root.reminders.length > 0; repeat: true; triggeredOnStart: true
+            onTriggered: { root.now = Date.now(); root.checkReminders() } }
 
     // like the boards: "Nu", "7 min", or the clock time when it's far off
     function countdown(ms) {

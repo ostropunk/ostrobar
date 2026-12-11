@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Departures rests out of sight**: its every-second clock runs only while the pill is seen or a
+  reminder waits.
 - **The map no longer grows with each theme switch**: the themed map kept every style's map engine
   while the bar ran; now the newest two.
 - **Streaming set up in a terminal shows at once**: the capture card offered setup until the bar
