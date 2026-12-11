@@ -244,6 +244,8 @@
         "launch_a_command": "o comandă, ca în terminal",
         "close_when_it_ends": "Închide-o când automatizarea se termină",
         "bar_mode": "Modul barei",
+        "app_needs_a_line": "{app} preia culorile barei printr-o linie din propria configurație ({file}). Configurează deschide un terminal: instalatorul arată linia, apoi o adaugă.",
+        "login_screen_needs_sudo": "Ecranul de autentificare preia culorile barei din tema SDDM proprie a ostrobar. Configurează deschide un terminal: instalatorul arată fiecare modificare și îți cere parola (sudo). Dezactivat, revine tema proprie a ecranului de autentificare.",
         "fullscreen_windows": "ferestre pe tot ecranul",
         "every_theme": "toate temele",
         "light_themes": "teme deschise",
@@ -558,6 +560,8 @@
         "launch": "d0d8ef2d",
         "launch_a_command": "d8d2a5a3",
         "close_when_it_ends": "14deb5a0",
-        "bar_mode": "60361f49"
+        "bar_mode": "60361f49",
+        "app_needs_a_line": "65945892",
+        "login_screen_needs_sudo": "d285da35"
     }
 }

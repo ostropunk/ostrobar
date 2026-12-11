@@ -12,6 +12,10 @@ The apps that can follow the theme, and what each needs: [the themed apps](../re
 **An app installed later** is noticed by the bar, which asks in a notification: **Set up** does
 step 1 for you.
 
-**Turn one off**: `"themeApps": { "nvim": false }` in your config; it's back on its own colours.
+**In ⚙ All settings → Apps in the theme**, each installed one is on or off. Switching on one that
+isn't set up yet first says what will happen (the line, in which file; the login screen: sudo), and
+**Set up** then does step 1 for it in a terminal.
+
+**Turn one off**: there, or `"themeApps": { "nvim": false }` in your config; it's back on its own colours.
 
 `./install.sh --undo` takes the lines out again.

@@ -244,6 +244,8 @@
         "launch_a_command": "ein Befehl, wie im Terminal",
         "close_when_it_ends": "Beim Ende der Automatisierung schließen",
         "bar_mode": "Leistenmodus",
+        "app_needs_a_line": "{app} übernimmt die Farben der Leiste über eine Zeile in seiner eigenen Konfiguration ({file}). Einrichten öffnet ein Terminal: Das Installationsprogramm zeigt die Zeile und fügt sie dann hinzu.",
+        "login_screen_needs_sudo": "Der Anmeldebildschirm übernimmt die Farben der Leiste aus ostrobars eigenem SDDM-Theme. Einrichten öffnet ein Terminal: Das Installationsprogramm zeigt jede Änderung und fragt nach deinem Passwort (sudo). Ausgeschaltet kehrt das eigene Theme des Anmeldebildschirms zurück.",
         "fullscreen_windows": "Vollbildfenster",
         "every_theme": "jedes Thema",
         "light_themes": "helle Themen",
@@ -558,6 +560,8 @@
         "launch": "d0d8ef2d",
         "launch_a_command": "d8d2a5a3",
         "close_when_it_ends": "14deb5a0",
-        "bar_mode": "60361f49"
+        "bar_mode": "60361f49",
+        "app_needs_a_line": "65945892",
+        "login_screen_needs_sudo": "d285da35"
     }
 }

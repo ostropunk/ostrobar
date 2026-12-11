@@ -244,6 +244,8 @@
         "launch_a_command": "ett kommando, som i en terminal",
         "close_when_it_ends": "Stäng den när automationen slutar",
         "bar_mode": "Barläge",
+        "app_needs_a_line": "{app} tar barens färger genom en rad i sin egen konfiguration ({file}). Ställ in öppnar en terminal: installationshjälpen visar raden och lägger sedan till den.",
+        "login_screen_needs_sudo": "Inloggningsskärmen tar barens färger från ostrobars eget SDDM-tema. Ställ in öppnar en terminal: installationshjälpen visar varje ändring och frågar efter ditt lösenord (sudo). Avstängt kommer inloggningsskärmens eget tema tillbaka.",
         "fullscreen_windows": "helskärmsfönster",
         "every_theme": "alla teman",
         "light_themes": "ljusa teman",
@@ -558,6 +560,8 @@
         "launch": "d0d8ef2d",
         "launch_a_command": "d8d2a5a3",
         "close_when_it_ends": "14deb5a0",
-        "bar_mode": "60361f49"
+        "bar_mode": "60361f49",
+        "app_needs_a_line": "65945892",
+        "login_screen_needs_sudo": "d285da35"
     }
 }

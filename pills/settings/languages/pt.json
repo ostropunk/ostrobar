@@ -244,6 +244,8 @@
         "launch_a_command": "um comando, como num terminal",
         "close_when_it_ends": "Fechar quando a automação terminar",
         "bar_mode": "Modo da barra",
+        "app_needs_a_line": "{app} usa as cores da barra através de uma linha na sua própria configuração ({file}). Configurar abre um terminal: o instalador mostra a linha e depois adiciona-a.",
+        "login_screen_needs_sudo": "O ecrã de início de sessão usa as cores da barra do tema SDDM próprio do ostrobar. Configurar abre um terminal: o instalador mostra cada alteração e pede a tua palavra-passe (sudo). Desligado, volta o tema próprio do ecrã de início de sessão.",
         "fullscreen_windows": "janelas em ecrã inteiro",
         "every_theme": "todos os temas",
         "light_themes": "temas claros",
@@ -558,6 +560,8 @@
         "launch": "d0d8ef2d",
         "launch_a_command": "d8d2a5a3",
         "close_when_it_ends": "14deb5a0",
-        "bar_mode": "60361f49"
+        "bar_mode": "60361f49",
+        "app_needs_a_line": "65945892",
+        "login_screen_needs_sudo": "d285da35"
     }
 }

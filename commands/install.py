@@ -2821,8 +2821,8 @@ OTHER_TITLES = {"hyprland": "Hyprland", "qt": "bar.qt_apps_title", "hyprlock": "
 
 def apps_list():
     """The apps that can follow the theme and are installed (⚙ All settings → Apps), in
-    dependencies.json's order: [{ app, title, on, line, hooked }] (line: it reads the theme through a
-    line in its own config; hooked: that line is there)."""
+    dependencies.json's order: [{ app, title, on, line, hooked, file }] (line: it reads the theme through a
+    line in its own config; hooked: that line is there; file: that config, "~/…", "" for none)."""
     config = configtext.merged(configtext.read())
     deps = parse(HERE / "dependencies.json").get("themeApps", {})
     out = []
@@ -2839,7 +2839,8 @@ def apps_list():
             line, hooked = True, (SDDM_STATE_CONF.exists() and login_dm_ok())
         # on: on in themeApps and actually reached (an app without its line, or SDDM without the
         # theme, counts as off: turning it on sets it up)
-        out.append({"app": app, "title": tr(title), "on": theme_app_on(config, app) and hooked, "line": line, "hooked": hooked})
+        file = str(files[0]).replace(str(Path.home()), "~", 1) if files else ""
+        out.append({"app": app, "title": tr(title), "on": theme_app_on(config, app) and hooked, "line": line, "hooked": hooked, "file": file})
     return out
 
 

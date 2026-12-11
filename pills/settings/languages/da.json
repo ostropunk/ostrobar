@@ -244,6 +244,8 @@
         "launch_a_command": "en kommando, som i en terminal",
         "close_when_it_ends": "Luk den, når automatiseringen slutter",
         "bar_mode": "Bartilstand",
+        "app_needs_a_line": "{app} får bjælkens farver gennem en linje i sin egen konfiguration ({file}). Opsæt åbner en terminal: installationsprogrammet viser linjen og tilføjer den derefter.",
+        "login_screen_needs_sudo": "Login-skærmen får bjælkens farver fra ostrobars eget SDDM-tema. Opsæt åbner en terminal: installationsprogrammet viser hver ændring og beder om din adgangskode (sudo). Slået fra kommer login-skærmens eget tema tilbage.",
         "fullscreen_windows": "fuldskærmsvinduer",
         "every_theme": "alle temaer",
         "light_themes": "lyse temaer",
@@ -558,6 +560,8 @@
         "launch": "d0d8ef2d",
         "launch_a_command": "d8d2a5a3",
         "close_when_it_ends": "14deb5a0",
-        "bar_mode": "60361f49"
+        "bar_mode": "60361f49",
+        "app_needs_a_line": "65945892",
+        "login_screen_needs_sudo": "d285da35"
     }
 }

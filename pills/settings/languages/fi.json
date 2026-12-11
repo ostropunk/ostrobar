@@ -244,6 +244,8 @@
         "launch_a_command": "komento, kuten päätteessä",
         "close_when_it_ends": "Sulje, kun automaatio päättyy",
         "bar_mode": "Palkin tila",
+        "app_needs_a_line": "{app} saa palkin värit oman asetustiedostonsa rivin kautta ({file}). Ota käyttöön avaa päätteen: asennusohjelma näyttää rivin ja lisää sen sitten.",
+        "login_screen_needs_sudo": "Kirjautumisnäyttö saa palkin värit ostrobarin omasta SDDM-teemasta. Ota käyttöön avaa päätteen: asennusohjelma näyttää jokaisen muutoksen ja kysyy salasanaasi (sudo). Kun se poistetaan käytöstä, kirjautumisnäytön oma teema palaa.",
         "fullscreen_windows": "koko näytön ikkunat",
         "every_theme": "kaikki teemat",
         "light_themes": "vaaleat teemat",
@@ -558,6 +560,8 @@
         "launch": "d0d8ef2d",
         "launch_a_command": "d8d2a5a3",
         "close_when_it_ends": "14deb5a0",
-        "bar_mode": "60361f49"
+        "bar_mode": "60361f49",
+        "app_needs_a_line": "65945892",
+        "login_screen_needs_sudo": "d285da35"
     }
 }

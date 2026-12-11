@@ -244,6 +244,8 @@
         "launch_a_command": "コマンド（ターミナルと同じ）",
         "close_when_it_ends": "オートメーション終了時に閉じる",
         "bar_mode": "バーのモード",
+        "app_needs_a_line": "{app} は自身の設定ファイル ({file}) の1行を通じてバーの色を使います。「設定する」でターミナルが開き、インストーラーがその行を表示してから追加します。",
+        "login_screen_needs_sudo": "ログイン画面は ostrobar 独自の SDDM テーマからバーの色を使います。「設定する」でターミナルが開き、インストーラーが各変更を表示してパスワード (sudo) を尋ねます。オフにするとログイン画面の元のテーマに戻ります。",
         "fullscreen_windows": "全画面のウィンドウ",
         "every_theme": "すべてのテーマ",
         "light_themes": "ライトテーマ",
@@ -558,6 +560,8 @@
         "launch": "d0d8ef2d",
         "launch_a_command": "d8d2a5a3",
         "close_when_it_ends": "14deb5a0",
-        "bar_mode": "60361f49"
+        "bar_mode": "60361f49",
+        "app_needs_a_line": "65945892",
+        "login_screen_needs_sudo": "d285da35"
     }
 }

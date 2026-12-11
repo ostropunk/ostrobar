@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **⚙ → Apps in the theme asks before setting one up**: switching on an app that isn't set up
+  says what the installer will do (which file gets a line; the login screen: sudo), with Set up and
+  Cancel; it ran the installer at once before.
 - **⚙'s names no longer wrap**: each page's column of names is as wide as its widest name.
 - **⚙ → Skärmfångst: "No bar" and "No notifications" are rows, on or off** (the capture card keeps
   them as chips).

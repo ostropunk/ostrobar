@@ -196,8 +196,13 @@ CardPill {
     // colours again (the login screen: its theme taken out, the one before back)
     // (a terminal: the panel closes, so the terminal gets the keyboard; Hyprland gives a new window
     // focus only while no layer holds it)
+    // (one that needs setting up asks first, under its row: askApp; Set up then runs the installer)
+    property string askApp: ""
+    // (on: true / false, or "setup": Set up pressed under it)
     function setApp(a, on) {
-        if (on && a.line && !a.hooked) { root.close(); Installs.setUp([a.app]) }
+        if (on === true && a.line && !a.hooked) { askApp = a.app; return }
+        askApp = "";
+        if (on === "setup") { root.close(); Installs.setUp([a.app]) }
         else if (!on && a.app === "sddm" && a.hooked) { root.close(); Installs.removeLoginScreen() }
         else Config.setMembers("themeApps", { [a.app]: on });
     }
@@ -1667,21 +1672,41 @@ CardPill {
             Gap {}
             Repeater {
                 model: root.appList
-                delegate: Item {
+                delegate: Column {
+                    id: arow
                     required property var modelData
-                    width: ap.width; height: Theme.px(32)
-                    Text {
-                        x: Theme.px(8); width: Theme.px(260); anchors.verticalCenter: parent.verticalCenter
-                        elide: Text.ElideRight
-                        text: root.appTitle(modelData)
-                        color: modelData.on ? Theme.text : Theme.textSoft
-                        font.family: Theme.font; font.pixelSize: Theme.fs("body")
+                    readonly property bool asking: root.askApp === modelData.app
+                    width: ap.width
+                    Item {
+                        width: ap.width; height: Theme.px(32)
+                        Text {
+                            x: Theme.px(8); width: Theme.px(260); anchors.verticalCenter: parent.verticalCenter
+                            elide: Text.ElideRight
+                            text: root.appTitle(arow.modelData)
+                            color: arow.modelData.on ? Theme.text : Theme.textSoft
+                            font.family: Theme.font; font.pixelSize: Theme.fs("body")
+                        }
+                        OnOff {
+                            x: Theme.px(280); anchors.verticalCenter: parent.verticalCenter
+                            name: root.appTitle(arow.modelData)
+                            on: arow.modelData.on || arow.asking
+                            onTurned: v => root.setApp(arow.modelData, v)
+                        }
                     }
-                    OnOff {
-                        x: Theme.px(280); anchors.verticalCenter: parent.verticalCenter
-                        name: root.appTitle(modelData)
-                        on: modelData.on
-                        onTurned: v => root.setApp(modelData, v)
+                    // not set up yet: what the installer will do, and Set up / Cancel (nothing runs before)
+                    CardList {
+                        visible: arow.asking
+                        width: ap.width
+                        spacing: Theme.space(1); bottomPadding: Theme.space(2)
+                        Note {
+                            text: arow.modelData.app === "sddm" ? Language.t("settings.login_screen_needs_sudo")
+                                : Language.t("settings.app_needs_a_line", { app: root.appTitle(arow.modelData), file: arow.modelData.file || "?" })
+                        }
+                        CardRow {
+                            x: Theme.px(8); spacing: Theme.space(1.5)
+                            Chip { toggles: false; text: Language.t("settings.set_up"); accent: Theme.accent; onClicked: root.setApp(arow.modelData, "setup") }
+                            Chip { toggles: false; text: Language.t("settings.cancel"); onClicked: root.askApp = "" }
+                        }
                     }
                 }
             }

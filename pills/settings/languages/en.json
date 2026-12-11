@@ -244,6 +244,8 @@
         "launch_a_command": "a command, as in a terminal",
         "close_when_it_ends": "Close it when the automation ends",
         "bar_mode": "Bar mode",
+        "app_needs_a_line": "{app} takes the bar's colours through a line in its own config ({file}). Set up opens a terminal: the installer shows the line, then adds it.",
+        "login_screen_needs_sudo": "The login screen takes the bar's colours from ostrobar's own SDDM theme. Set up opens a terminal: the installer shows each change and asks for your password (sudo). Turned off, your login screen's own theme comes back.",
         "fullscreen_windows": "fullscreen windows",
         "every_theme": "every theme",
         "light_themes": "light themes",
