@@ -15,6 +15,7 @@ own are never touched):  python3 tests/apply_test.py   (exit 1 on a failure).
   white → text, red → the theme's red, alpha kept), links kept; ostrobar-cursor inherits it; a new theme replaces it;
   off takes both out; no source theme: nothing.
 - hyprlock: the password field's words in the bar's language.
+- A throwaway home (a test's): nothing on the live desktop reloads, the login screen's files untouched.
 """
 import json
 import os
@@ -150,6 +151,20 @@ def throwaway_home_test():
         reloads = [c for c in said if not c.startswith(("hyprctl hyprpaper listactive", "hyprctl -j"))]   # (reading is fine)
         check("a throwaway home: its files written there", made, r.stderr)
         check("a throwaway home: nothing on the live desktop told to reload", not reloads, "; ".join(reloads))
+    # the login screen's files (/var/lib/ostrobar-sddm, here a stand-in) aren't written from one either
+    with tempfile.TemporaryDirectory() as tmp:
+        home, state = Path(tmp) / "home", Path(tmp) / "sddm"
+        state.mkdir()
+        (state / "theme.conf.user").write_text("[General]\nkept=1\n")
+        (state / "background-1.png").write_bytes(b"png")
+        env = {**os.environ, "HOME": str(home)}
+        env.pop("OSTROBAR_LIVE", None)
+        code = ("import sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); import apply; "
+                "apply.SDDM_STATE = Path(sys.argv[2]); print(apply.sddm(None))")
+        r = subprocess.run([sys.executable, "-c", code, str(HERE / "theming"), str(state)], env=env, capture_output=True, text=True)
+        check("a throwaway home: the login screen's theme left alone",
+              r.stdout.strip() == "False" and (state / "theme.conf.user").read_text() == "[General]\nkept=1\n"
+              and (state / "background-1.png").exists(), r.stdout + r.stderr)
 
 
 def hyprlock_test():

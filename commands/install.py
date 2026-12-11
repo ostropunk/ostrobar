@@ -1799,17 +1799,21 @@ def mac_keyboard_pairs(text):
     return [[var[0], f'{var[1]}"mac", -- an Apple keyboard: the keys as printed on it\n']]
 
 
+HID_PARAM = Path("/sys/module/hid_apple/parameters/fnmode")
+HID_CONF = Path("/etc/modprobe.d/hid_apple.conf")
+
+
 def mac_fn_keys(dry):
     """An Apple keyboard's top row: the media keys first (as on macOS; F1–F12 with fn) or F1–F12 first
     (hid_apple's fnmode: 1 or 2), for now and from the next start (/etc/modprobe.d)."""
-    param = Path("/sys/module/hid_apple/parameters/fnmode")
+    param = HID_PARAM
     if not apple_keyboard() or not param.exists():
         return
     try:
         now = param.read_text().strip()
     except OSError:
         return
-    conf = Path("/etc/modprobe.d/hid_apple.conf")
+    conf = HID_CONF
     print("\n" + bold(tr("bar.the_mac_s_top_row")) + ": " + (
         tr("bar.f1_f12_first_brightness_sound_and") if now == "2"
         else tr("bar.brightness_sound_and_music_first_as")))
@@ -1824,11 +1828,19 @@ def mac_fn_keys(dry):
         return
     new = STATE / "hid_apple.conf"
     new.parent.mkdir(parents=True, exist_ok=True)
-    new.write_text("# an Apple keyboard's top row (ostrobar's installer): 1 = media keys first, 2 = F1-F12 first\n"
-                   f"options hid_apple fnmode={want}\n")
-    if run(["sudo", "install", "-m", "644", str(new), str(conf)], dry) \
-            and run(["sudo", "sh", "-c", f"echo {want} > {param}"], dry):
-        print("  " + tr("bar.done_now_and_after_a_restart"))
+    text = ("# an Apple keyboard's top row (ostrobar's installer): 1 = media keys first, 2 = F1-F12 first\n"
+            f"options hid_apple fnmode={want}\n")
+    new.write_text(text)
+    # a file of yours there: a copy first (--undo puts it back)
+    try:
+        old = conf.read_text() if conf.exists() else None
+    except OSError:
+        old = None
+    backup = _backup(conf, old) if old is not None else None
+    if run(["sudo", "install", "-m", "644", str(new), str(conf)], dry):
+        _record({"kind": "system", "what": tr("bar.the_mac_s_top_row"), "file": str(conf), "text": text, "backup": backup})
+        if run(["sudo", "sh", "-c", f"echo {want} > {param}"], dry):
+            print("  " + tr("bar.done_now_and_after_a_restart"))
 
 
 def special_pairs(text, config, chosen):
@@ -2099,7 +2111,8 @@ def undo():
         print(f"\n  {n}  {when:%Y-%m-%d %H:%M}")
         for e in json.loads((d / "changes.json").read_text()):
             verb = {"created": "bar.journal.made", "appended": "bar.journal.added_to", "replaced": "bar.journal.changed_in",
-                    "gsettings": "bar.journal.set", "linked": "bar.journal.linked"}[e["kind"]]
+                    "gsettings": "bar.journal.set", "linked": "bar.journal.linked",
+                    "system": "bar.journal.changed_in"}[e["kind"]]
             where = e["file"] if e["kind"] == "gsettings" else home_path(Path(e["file"]))
             print(f"       {said(e['what'])}: " + tr(verb, file=where))
     pick = answer("\n" + tr("bar.which_run_to_undo_a_number")) or "1"
@@ -2129,6 +2142,22 @@ def undo():
                 print(f"  {said(e['what'])}: " + tr("bar.removed", link=link))
             else:
                 print(f"  {said(e['what'])}: " + tr("bar.is_gone_already", link=link))
+            continue
+        if e["kind"] == "system":               # a system file (sudo): your copy back, or ours taken out, while it's ours
+            conf = Path(e["file"])
+            try:
+                text = conf.read_text() if conf.exists() else None
+            except OSError:
+                text = None
+            if text != e["text"]:
+                print(f"  {said(e['what'])}: " + tr("bar.has_changed_since_left_as_it", file=conf))
+                left += 1
+                continue
+            back = ["sudo", "install", "-m", "644", e["backup"], str(conf)] if e.get("backup") else ["sudo", "rm", "-f", str(conf)]
+            if subprocess.run(back).returncode == 0:
+                print(f"  {said(e['what'])}: " + (tr("bar.back_as_it_was_in", conf=conf) if e.get("backup") else tr("bar.removed", link=conf)))
+            else:
+                left += 1
             continue
         conf = Path(e["file"])
         text = conf.read_text() if conf.exists() else None

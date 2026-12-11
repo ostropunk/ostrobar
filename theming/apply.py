@@ -944,7 +944,8 @@ SDDM_STATE = Path("/var/lib/ostrobar-sddm")
 
 def sddm(args):
     conf = SDDM_STATE / "theme.conf.user"
-    if not conf.exists() or not os.access(conf, os.W_OK):
+    # (the login screen is the machine's, not a home's: a test's throwaway home leaves it alone)
+    if not live() or not conf.exists() or not os.access(conf, os.W_OK):
         return False
     if args is None:
         for old in SDDM_STATE.glob("background.*"):

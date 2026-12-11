@@ -13,6 +13,8 @@ with made-up programs on PATH and a stand-in pacman (yours are never touched):
   stand-in gsettings), Chromium's flag; a second run changes nothing; --undo takes it all back;
   the needs set up already are found again (--access --status too); the packages they take
 - Super+B for the keyboard on the bar: added once, a Super+B of your own left alone
+- a Mac's top row (/etc/modprobe.d/hid_apple.conf, stand-ins): a file of yours copied first, --undo
+  puts it back or takes ours out, one changed since is left alone
 - the clipboard history step: cliphist's watchers into hyprland.lua, the history in RAM (db-path in the
   runtime folder), an old history on disk moved there and its disk copy gone; a second run changes
   nothing; a db-path of your own elsewhere is left alone
@@ -23,6 +25,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 # Run from a git hook, git's own variables point every git command (the scratch clone's too) at the
@@ -179,6 +182,7 @@ def main():
     input_method_test()
     accessibility_test()
     bar_key_test()
+    mac_keys_test()
     print(f"\n{'all passed' if not bad else f'{bad} failed'}")
     return 1 if bad else 0
 
@@ -356,6 +360,47 @@ def bar_key_test():
         hypr.write_text('local mainMod = "SUPER"\nhl.bind(mainMod .. " + B", hl.dsp.exec_cmd("firefox"))\n')
         step()
         check("bar key: a Super+B of your own is left alone", hypr.read_text().count("+ B") == 1)
+
+
+def mac_keys_test():
+    """install.mac_fn_keys with stand-ins for /etc/modprobe.d/hid_apple.conf and hid_apple's fnmode, and
+    a sudo that runs the command as you: a file of yours there is copied first, --undo puts it back
+    (none there: --undo takes ours out); one changed since is left alone."""
+    for mine in ("options hid_apple swap_opt_cmd=1\n", None):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            conf, param, fake = home / "etc/hid_apple.conf", home / "sys/fnmode", home / "bin"
+            for d in (conf.parent, param.parent, fake):
+                d.mkdir(parents=True)
+            param.write_text("1\n")
+            if mine is not None:
+                conf.write_text(mine)
+            (fake / "sudo").write_text('#!/bin/sh\nexec "$@"\n')
+            (fake / "sudo").chmod(0o755)
+            env = {"HOME": str(home), "XDG_CONFIG_HOME": str(home / ".config"), "XDG_STATE_HOME": str(home / ".local/state"),
+                   "PATH": f"{fake}:/usr/bin:/bin"}
+            pre = ("import sys; from pathlib import Path; sys.path.insert(0, %r); import install; "
+                   "install.ask = lambda *a, **k: True; install.answer = lambda *a: ''; "
+                   "install.apple_keyboard = lambda: True; install.HID_CONF = Path(%r); install.HID_PARAM = Path(%r); "
+                   ) % (str(HERE / "commands"), str(conf), str(param))
+            what = "yours there" if mine else "none there"
+
+            def go(code):
+                r = subprocess.run([sys.executable, "-I", "-c", pre + code], capture_output=True, text=True, env=env)
+                if r.returncode:
+                    raise SystemExit(f"mac_fn_keys failed:\n{r.stdout}\n{r.stderr}")
+                return r.stdout
+
+            go("install.mac_fn_keys(False)")
+            check(f"mac keys ({what}): written", "fnmode=2" in conf.read_text() and param.read_text().strip() == "2", conf.read_text())
+            out = go("install.undo()")
+            check(f"mac keys ({what}): --undo puts it back", conf.read_text() == mine if mine else not conf.exists(), out)
+            if mine:
+                time.sleep(1.1)         # (a run's folder is named by its second)
+                go("install.mac_fn_keys(False)")
+                conf.write_text("options hid_apple fnmode=1\n")      # changed since
+                go("install.undo()")
+                check("mac keys: one changed since is left alone", conf.read_text() == "options hid_apple fnmode=1\n")
 
 
 def input_method_test():

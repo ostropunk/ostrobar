@@ -10,6 +10,7 @@
      card's title) and CardHeaderRow (its buttons, or its own tabs) put it in one place on every card.
   4. A theme size (Theme.px, Theme.space, Theme.fs) is compared only with a size (a width, height,
      x, y …): a percentage or a count against one changes its meaning with the look's scale.
+  5. The bar's room (Bar.qml's leftEnd, rightStart, need) is counted in theme sizes, no bare margin.
 
     python3 tests/layout_test.py      (exit 1 on a failure, listing each with file:line)
 
@@ -63,6 +64,15 @@ for path in files:
         other = m.group(1) or m.group(2)
         if not re.search(r"width|height|(?<![a-z])[xy]$|size|margin|room|dist|^d[xy]$", other, re.I):
             bad.append(f"{rel}:{line_of(src, m.start())}: {other} compared with a theme size (it moves with the scale): compare it with a plain number")
+
+# 5. the bar's room (Bar.qml: where the rows end, what they need) in theme sizes: a bare margin there
+#    (10, 20) was the real one only at scale 100, so giveWay's steps came late on a bigger look
+with open(os.path.join(ROOT, "Bar.qml")) as f:
+    bar = f.read()
+for m in re.finditer(r"readonly property real (leftEnd|rightStart|need):([^\n]*)", bar):
+    for n in re.finditer(r"(?<![\w.(*])[-+]?\s*\b(\d+(?:\.\d+)?)\b(?!\s*\*)", m.group(2)):
+        if float(n.group(1)) != 0:
+            bad.append(f"Bar.qml:{line_of(bar, m.start())}: {m.group(1)} adds a bare {n.group(1)}: use Theme.px / Theme.space (it moves with the scale)")
 
 for b in bad:
     print("FAIL", b)

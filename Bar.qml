@@ -264,7 +264,7 @@ PanelWindow {
         return w + Math.max(0, n - 1) * Theme.boxGap;
     }
     readonly property real leftEnd: leftSection.x + rowSpan(leftSection)              // where the left row ends
-    readonly property real rightStart: layoutWidth - 10 - rowSpan(rightSection)       // and the right one starts
+    readonly property real rightStart: layoutWidth - Theme.space(2) - rowSpan(rightSection)   // and the right one starts (its margin, as rightSection's)
 
     // ───────── a screen too narrow for the rows: config.json's "giveWay", one step at a time ─────────
     // First the optional pills give way (cava: `optional`, a setting): `yielded`, they shrink away and
@@ -273,7 +273,7 @@ PanelWindow {
     // second row (a box is a group you made: it stays together). While the rows (as pills, an open card
     // doesn't count) are wider than the bar, the next step is taken; a step comes back once the bar has
     // the room it saved (an optional pill: all of its width), plus a little, so nothing flickers.
-    readonly property real need: 20 + rowSpan(leftSection) + rowSpan(centerSection) + rowSpan(rightSection) + 2 * Theme.boxGap
+    readonly property real need: Theme.px(10) + Theme.space(2) + rowSpan(leftSection) + rowSpan(centerSection) + rowSpan(rightSection) + 2 * Theme.boxGap
     // the boxes from config.json with the section they belong in, in the rows' order (wherever they are now)
     function homeBoxes() {
         const out = [];

@@ -4,6 +4,12 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **A Mac's top row can be undone**: the installer keeps a copy of `/etc/modprobe.d/hid_apple.conf`
+  before it writes it, and `./install.sh --undo` puts it back (or takes the installer's out).
+- **The bar gives way at the right width on a bigger look**: its room was counted with fixed
+  margins, right only at 100 %.
+- **A test's theme run leaves the login screen alone**: theming/apply.py from a throwaway home no
+  longer writes the real login screen's theme.
 - **Your place set twice quickly is the one kept**: the keyring writes ran at once, and the one
   that finished last won, not the one set last.
 - **⚙ → Bar and Look as forms, one setting a row**: the bar's position, its width (only for a side
