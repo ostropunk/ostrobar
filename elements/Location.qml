@@ -56,10 +56,20 @@ Singleton {
             if (v && typeof v === "object" && isFinite(v.lat) && isFinite(v.lon)) keep(key, v);
         }
     }
-    // a place of yours: into the keyring, else into config.json
+    // a place of yours: into the keyring, else into config.json. One write a key at a time: a place set
+    // while one is being written waits, and only the newest waiting one is written next (two at once:
+    // the one that finished last was kept, not the one set last)
+    property var putting: ({})              // key → a write running
+    property var waiting: ({})              // key → the place to write after it
     function keep(key, p) {
         const v = { name: String(p.name ?? "").slice(0, 200), lat: +(+p.lat).toFixed(6), lon: +(+p.lon).toFixed(6) };
+        if (putting[key]) { waiting[key] = v; return }
+        putting[key] = true;
         run(["put", key], JSON.stringify(v), (ok, out, code) => {
+            putting[key] = false;
+            const next = waiting[key];
+            delete waiting[key];
+            if (next) { keep(key, next); return }       // (a newer one: this one's outcome doesn't count)
             if (ok) {
                 kept = Object.assign({}, kept, { [key]: v });
                 asked = Object.assign({}, asked, { [key]: true });

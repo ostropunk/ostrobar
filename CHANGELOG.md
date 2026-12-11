@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Your place set twice quickly is the one kept**: the keyring writes ran at once, and the one
+  that finished last won, not the one set last.
 - **⚙ → Bar and Look as forms, one setting a row**: the bar's position, its width (only for a side
   bar), how cards open, what Super+B shows and where it starts, the language, motion and contrast
   are each a row with a drop-down; Vim keys an on / off. The same rule as Automations: only what
