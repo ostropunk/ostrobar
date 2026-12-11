@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **A notification reply by pasting stays out of your clipboard history**: it's copied as sensitive,
+  which cliphist leaves out.
 - **A text message to your phone no longer shows on a command line**: the phone card passes it to its
   helper on stdin, as a notification's reply already does.
 - **"contrast": "readable" reaches a pill's own colours**: a pill theme naming a text role or hue

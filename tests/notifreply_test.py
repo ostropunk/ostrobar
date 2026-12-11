@@ -84,6 +84,8 @@ png = bytes([0x89]) + b"PNG\r\n\x1a\n" + bytes(range(256))
 code, calls, copies = run({"image/png": png})
 check("reply runs", code == 0, code)
 check("the reply pasted from stdin", any(c.partition(b"\n")[2] == REPLY.encode() for c in copies), copies)
+check("the reply marked sensitive: no clipboard history keeps it",
+      any(c.partition(b"\n")[2] == REPLY.encode() and b"--sensitive" in c.partition(b"\n")[0] for c in copies), copies)
 check("the reply's text on no command line", REPLY not in calls, calls)
 head, data = last(copies)
 check("a copied picture comes back as the picture", head == "--type image/png" and data == png, (head, data[:20]))

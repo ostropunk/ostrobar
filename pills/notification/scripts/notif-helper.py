@@ -82,7 +82,8 @@ def reply(cls, text, pids):
     time.sleep(0.6)                      # the default action is opening the conversation
     focus(win)
     time.sleep(0.25)
-    subprocess.run(["wl-copy"], input=text.encode())      # stdin: the reply isn't on a command line
+    # stdin: the reply isn't on a command line; --sensitive: a clipboard history (cliphist) leaves it out
+    subprocess.run(["wl-copy", "--sensitive"], input=text.encode())
     time.sleep(0.1)
     addr = win["address"]
     dispatch(f'hl.dsp.send_shortcut({{ mods = "CTRL", key = "V", window = "address:{addr}" }})')
