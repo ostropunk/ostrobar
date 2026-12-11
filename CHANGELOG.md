@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Asking whether mail is set up no longer raises the keyring's unlock prompt**: it checks the
+  password is there without reading it.
 - **The notification pill no longer grows for as long as the bar runs**: what it kept about each
   notification (arrival time, stream, sender, folding) goes with the notification.
 - **No phone paired, no asking every 20 s**: the phone pill, out of sight, looks for one every

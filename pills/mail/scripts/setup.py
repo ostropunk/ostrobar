@@ -110,7 +110,9 @@ def login_ok(acct, password):
 def status():
     """The account, when aerc has one and its password is in the Secret Service, or None."""
     acct = read_account()
-    if not acct or not shutil.which("secret-tool") or not stored(acct["user"]):
+    # (whether it's there, not the password: reading it asks to unlock a locked keyring, a prompt
+    # for a question that changes nothing)
+    if not acct or not shutil.which("secret-tool") or not secretservice.has(SERVICE, acct["user"]):
         return None
     return tr("mail.its_password_in_the_secret_service", account=acct['from'] or acct['user'])
 
