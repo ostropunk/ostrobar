@@ -1950,13 +1950,14 @@ CardPill {
                     color: Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fs("small")
                 }
             }
+            // by count, each card reading its automation: an edit (saved on leaving a field) changes
+            // the list, and a list as the model made every card anew: Tab lost its place
             Repeater {
-                model: rp.automations
+                model: rp.automations.length
                 delegate: Rectangle {
                     id: card
-                    required property var modelData
                     required property int index
-                    readonly property var r: modelData
+                    readonly property var r: rp.automations[index] ?? ({})
                     width: rp.width; height: body.height + Theme.px(20); radius: Theme.px(10)
                     color: "transparent"
                     border.width: Theme.px(1); border.color: Theme.border

@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **⚙ → Automations keeps the keyboard's place**: each edit made every automation's card anew, and
+  Tab started again at the top of the page.
 - **A notification reply by pasting stays out of your clipboard history**: it's copied as sensitive,
   which cliphist leaves out.
 - **A text message to your phone no longer shows on a command line**: the phone card passes it to its
