@@ -227,7 +227,7 @@ CardPill {
                 Accessible.role: Accessible.StaticText; Accessible.ignored: !visible
                 Accessible.name: Language.t("system.this_bar_ram_cpu", { value: Language.t("system.megabytes", { value: Math.round(System.barRam / 2 ** 20) }), bar_cpu: Language.t("system.percent", { value: System.barCpu.toFixed(1) }) }).replace(" · ", ", ")
                 color: Theme.textFaint
-                text: Language.t("system.this_bar_ram_cpu", { value: Math.round(System.barRam / 2 ** 20) + " MB", bar_cpu: System.barCpu.toFixed(1) + "%" })
+                text: Language.t("system.this_bar_ram_cpu", { value: Math.round(System.barRam / 2 ** 20) + " MiB", bar_cpu: System.barCpu.toFixed(1) + "%" })
             }
         }
     } }

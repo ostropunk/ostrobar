@@ -4,6 +4,7 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **The system card's "this bar" memory in MiB**, which it was counted in (it said MB).
 - **⚙ → Automations keeps the keyboard's place**: each edit made every automation's card anew, and
   Tab started again at the top of the page.
 - **A notification reply by pasting stays out of your clipboard history**: it's copied as sensitive,
