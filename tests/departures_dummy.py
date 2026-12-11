@@ -4,6 +4,8 @@ tests/lib.sh's dummy_departures copies it into the bar's pills/departures/script
 dummy.py while a test runs, and takes it out again. Loaded by ../departures.py like any provider.
 """
 import datetime as dt
+import pathlib
+import time
 
 INFO = {
     "name": "Test board",
@@ -12,6 +14,9 @@ INFO = {
 }
 
 STOP = {"id": "1", "tripId": "1", "name": "Teststopp"}
+NAMES = ["Teststopp", "Slussen", "Odenplan"]
+# a number of seconds in this file (put there by a test, inside dummy_departures' folder) slows every search
+SLOW = pathlib.Path("/tmp/ostrobar-dummy-departures/slow")
 LINES = [("1", "Norr", 1), ("2", "Söder", 2), ("3", "Väster", 1), ("4", "Öster", 2)]
 
 
@@ -30,7 +35,14 @@ def departures(stop):
 
 
 def search(query):
-    return [dict(STOP)]
+    """The made-up stops whose names are in the query (any case), else the one stop: a slow search shows
+    whose results came back."""
+    try:
+        time.sleep(float(SLOW.read_text()))
+    except (OSError, ValueError):
+        pass
+    found = [n for n in NAMES if n.lower() in query.lower()] or [STOP["name"]]
+    return [dict(STOP, id=str(NAMES.index(n) + 1), tripId=str(NAMES.index(n) + 1), name=n) for n in found]
 
 
 def trip(origin, dest, when, mode):

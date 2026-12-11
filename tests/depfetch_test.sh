@@ -3,7 +3,8 @@
 # a minute passes without a fetch, and opening the card on it fetches nothing (it asked
 # every 30 s – 3 min, and at every opening). Fetches are counted by watching for departures.py's
 # "departures" runs. A mouse move from ydotool first, so the session isn't idle (that would pass it
-# for the wrong reason). Needs the departures pill on the bar with a stop, and ydotoold (else: skipped).
+# for the wrong reason). On the made-up board (lib.sh dummy_departures): no real provider is asked.
+# Needs the departures pill on the bar and ydotoold (else: skipped).
 #     tests/depfetch_test.sh
 set -u
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -11,8 +12,9 @@ export YDOTOOL_SOCKET=${YDOTOOL_SOCKET:-/tmp/ydotool.sock}
 grep -q '"departures"' <<<"$(ipc bar pills 2>/dev/null)" || { echo "skip: the departures pill isn't on the bar"; exit 0; }
 command -v ydotool >/dev/null && [ -S "$YDOTOOL_SOCKET" ] || { echo "skip: no ydotoold"; exit 0; }
 pinned() { ipc bar pills | python3 -I -c "import json,sys; sys.exit(0 if any(p['type']=='departures' and p.get('pinned') for p in json.load(sys.stdin)) else 1)"; }
-put_back() { pinned && ipc departures toggle >/dev/null; rest; }
+put_back() { pinned && ipc departures toggle >/dev/null; dummy_departures off; rest; }
 trap put_back EXIT
+dummy_departures on
 bad=0
 check() { if [ "$2" = 0 ]; then echo "ok   $1"; else echo "FAIL $1"; bad=1; fi; }
 # the board fetches started within $1 seconds (each run's pid once)
