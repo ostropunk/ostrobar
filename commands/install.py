@@ -2901,6 +2901,14 @@ def main():
     if args.status and args.apps is None and not args.access:
         print(tr("bar.status_goes_with_apps_or_access"), file=sys.stderr)
         return 2
+    # (the same for what only goes with another: --tidy with --apps --status, a row with --pills-add)
+    if args.tidy and not (args.apps is not None and args.status):
+        print(tr("bar.goes_with", option="--tidy", **{"with": "--apps --status"}, example="./install.sh --apps --status --tidy"), file=sys.stderr)
+        return 2
+    for opt, given in (("--row", args.row), ("--monitor", args.monitor), ("--mode", args.mode)):
+        if given and not args.pills_add:
+            print(tr("bar.goes_with", option=opt, **{"with": "--pills-add"}, example=f"./install.sh --pills-add weather {opt} {given}"), file=sys.stderr)
+            return 2
     if args.undo:
         return undo()
     dry = args.dry_run

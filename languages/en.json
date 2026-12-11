@@ -502,6 +502,7 @@
         "journal.set": "set {file}",
         "journal.linked": "linked {file}",
         "list_goes_with_apps": "--list goes with --apps (./install.sh --apps --list): alone it changes nothing.",
+        "goes_with": "{option} goes with {with} ({example}): alone it changes nothing.",
         "status_goes_with_apps_or_access": "--status goes with --apps or --access (./install.sh --access --status): alone it changes nothing.",
         "unknown_option_try_help": "Unknown option: {option} (try --help)",
         "the_system_s_language": "The system's language",

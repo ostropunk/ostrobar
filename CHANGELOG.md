@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **`./install.sh --tidy`, `--row`, `--monitor` or `--mode` alone no longer run the whole installer**:
+  they say what they go with and change nothing, as `--list` and `--status` already did.
 - **One app's theming failing no longer stops the rest**: an error while turning an app's theme off,
   or while reloading it, kept every app after it from its new colours.
 - **Departures' minutes in your language**: "5 min", the delay, the walk and a trip's length were

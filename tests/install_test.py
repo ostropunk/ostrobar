@@ -160,9 +160,10 @@ def main():
         check("put-in.sh: not into LibreWolf (its own)", not (root / "lw/ostrobar.cfg").exists() and "left alone" in r.stderr)
 
         # a question alone (--list, --status without --apps / --access) changes nothing: it once fell
-        # through to a whole install run, with real changes
+        # through to a whole install run, with real changes; so does what only goes with another
+        # (--tidy, --row / --monitor / --mode without --pills-add)
         before = cfg.read_text()
-        for q in (["--list"], ["--status"]):
+        for q in (["--list"], ["--status"], ["--tidy"], ["--row", "right"], ["--monitor", "DP-1"], ["--mode", "game"]):
             env = {"HOME": str(home), "XDG_CONFIG_HOME": str(home / ".config"),
                    "XDG_STATE_HOME": str(home / ".local/state"), "PATH": str(fakebin)}
             r = subprocess.run([shutil.which("python3"), str(HERE / "commands/install.py"), *q],
