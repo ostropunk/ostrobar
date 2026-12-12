@@ -26,7 +26,7 @@ CardPill {
     readonly property var lookRows: [
         // (ranges: Theme.lookRanges, the same the bar holds config.json's values to)
         { key: "scale",      label: "settings.option.scale",         unit: "%",  step: 5, def: 100 },
-        { key: "animation",  label: "settings.option.animation",    unit: "ms", step: 10, def: 280 },
+        { key: "animation",  label: "settings.motion_duration",    unit: "ms", step: 10, def: 280, motion: true },
         { key: "radius",     label: "settings.option.radius",  unit: "px", step: 1, def: 5 },
         { key: "cardRadius", label: "settings.option.cardRadius", unit: "px", step: 1, def: 12 },
         { key: "boxGap",     label: "settings.option.boxGap",  unit: "px", step: 1, def: 4 },
@@ -769,9 +769,10 @@ CardPill {
             spacing: 0
             width: parent ? parent.width : 0
             Label { visible: !root.fullShown; leftPadding: Theme.space(2); height: visible ? Theme.px(22) : 0; text: Language.t("settings.look") }   // All settings has it as its title
-            Repeater {
-                model: root.lookRows
-                delegate: Item {
+            // a size: its slider, the exact number, back to the theme's (one row of root.lookRows)
+            Component {
+                id: lookRow
+                Item {
                     id: lrow
                     required property var modelData
                     readonly property string key: modelData.key
@@ -873,171 +874,21 @@ CardPill {
                     }
                 }
             }
+            Repeater { model: root.lookRows.filter(r => !r.motion); delegate: lookRow }
 
+            // motion, its own part: on or reduced, and how long a movement takes (only while it moves)
+            Item { width: Theme.px(1); height: Theme.px(14) }
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: Language.t("settings.motion") }
             FormRow {   // config.json "reduceMotion": no animation, nothing that moves by itself
-                label: Language.t("settings.motion")
+                label: Language.t("settings.motion_mode")
                 DropDown {
-                    host: root; label: Language.t("settings.motion"); navId: "look-motion"
+                    host: root; label: Language.t("settings.motion_mode"); navId: "look-motion"
                     options: [[false, Language.cap(Language.t("settings.animated"))], [true, Language.cap(Language.t("settings.reduced_nothing_moves"))]]
                     value: Theme.reduceMotion
                     onChosen: v => Config.setValue("reduceMotion", v ? true : null)
                 }
             }
-            FormRow {   // config.json "contrast": the theme's own colours, or every text colour readable (WCAG AA)
-                label: Language.t("settings.contrast")
-                DropDown {
-                    host: root; label: Language.t("settings.contrast"); navId: "look-contrast"
-                    options: [[false, Language.cap(Language.t("settings.the_theme_s"))], [true, Language.cap(Language.t("settings.readable_wcag_aa"))]]
-                    value: Theme.readable === true
-                    onChosen: v => Config.setValue("contrast", v ? "readable" : null)
-                }
-            }
-            Item { width: Theme.px(1); height: Theme.px(14) }
-            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: Language.t("settings.fonts") }
-            CardList {
-                spacing: 0
-                id: fontsBlock
-                width: parent.width
-                Repeater {
-                    model: root.fontRows
-                    delegate: Column {
-                        id: frow
-                        required property var modelData
-                        readonly property string key: modelData.key
-                        readonly property string own: Theme.ownFont(key)          // config.json's, "" = the theme's
-                        readonly property string shown: own || modelData.theme
-                        readonly property bool picking: root.fontPicking === key
-                        width: parent.width
-                        Item {
-                            width: parent.width; height: root.rowHeight
-                            readonly property real labelWant: fname.implicitWidth + Theme.px(4)
-                            Text {
-                                id: fname
-                                x: Theme.px(8); width: root.formLabelWidth; anchors.verticalCenter: parent.verticalCenter
-                                elide: Text.ElideRight
-                                text: Language.t(frow.modelData.label)
-                                color: frow.own ? Theme.text : Theme.textSoft
-                                font.family: Theme.font; font.pixelSize: Theme.fs("small")
-                            }
-                            Rectangle {   // the font in use, in itself: a click opens the list
-                                id: fontButton
-                                x: Theme.px(12) + root.formLabelWidth; width: parent.width - x - Theme.px(28); height: Theme.px(22); radius: Theme.px(6)
-                                anchors.verticalCenter: parent.verticalCenter
-                                color: fbm.containsMouse || frow.picking ? Theme.bgHigh : Theme.bgRaised
-                                Text {
-                                    anchors.left: parent.left; anchors.leftMargin: Theme.space(2)
-                                    anchors.right: themesLabel.visible ? themesLabel.left : parent.right; anchors.rightMargin: Theme.space(2)
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    elide: Text.ElideRight
-                                    text: frow.shown
-                                    color: Theme.text
-                                    font.family: frow.shown; font.pixelSize: Theme.fs("body")
-                                }
-                                Text {
-                                    id: themesLabel
-                                    visible: !frow.own
-                                    anchors.right: parent.right; anchors.rightMargin: Theme.space(2)
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: Language.t("settings.the_theme_s")
-                                    color: Theme.textFaint
-                                    font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
-                                }
-                                MouseArea {
-                                    id: fbm
-                                    anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        root.pinForInput();
-                                        root.fontPicking = frow.picking ? "" : frow.key;
-                                        if (root.fontPicking) { search.text = ""; search.forceActiveFocus() }
-                                    }
-                                }
-                            }
-                            Text {   // back to the theme's font
-                                anchors.right: parent.right; anchors.rightMargin: Theme.space(1.5)
-                                anchors.verticalCenter: parent.verticalCenter
-                                visible: frow.own !== ""
-                                text: "↺"
-                                color: frm.containsMouse ? Theme.accent : Theme.textDim
-                                font.family: Theme.font; font.pixelSize: Theme.fs("medium")
-                                MouseArea { id: frm; anchors.fill: parent; anchors.margins: -Theme.space(1); hoverEnabled: true
-            readonly property bool a11ySpeaks: true; Accessible.role: Accessible.Button; Accessible.name: Language.t("settings.reset"); Accessible.ignored: !visible
-                                            cursorShape: Qt.PointingHandCursor; onClicked: root.setFont(frow.key, "") }
-                            }
-                        }
-                        Item {   // the list: type to narrow it, ↑/↓ and Enter or a click to choose, Esc closes
-                            id: picker
-                            visible: frow.picking
-                            width: parent.width; height: visible ? Theme.px(26) + list.height + (note.visible ? note.height + Theme.px(4) : 0) + Theme.px(6) : 0
-                            readonly property var matches: {
-                                const q = search.text.trim().toLowerCase();
-                                const all = frow.key === "monospace" ? root.monoFamilies : frow.key === "bar" ? root.iconFamilies : root.families;
-                                return q ? all.filter(f => f.toLowerCase().includes(q)) : all;
-                            }
-                            Rectangle {
-                                x: Theme.px(12) + root.formLabelWidth; width: parent.width - x - Theme.px(28); height: Theme.px(22); radius: Theme.px(6)
-                                color: Theme.bgRaised
-                                border.width: Theme.px(1); border.color: search.activeFocus ? Theme.accent : "transparent"
-                                TextInput {
-                                    id: search
-                                    Accessible.name: Language.t("settings.search_fonts", { count: picker.matches.length })
-                                    Accessible.ignored: !visible
-                                    anchors.fill: parent; anchors.leftMargin: Theme.space(2); anchors.rightMargin: Theme.space(2)
-                                    verticalAlignment: TextInput.AlignVCenter
-                                    color: Theme.text; selectionColor: Theme.bgSelect
-                                    font.family: Theme.font; font.pixelSize: Theme.fs("small")
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        visible: !search.text && !search.preeditText
-                                        text: Language.t("settings.search_fonts", { count: picker.matches.length })
-                                        color: Theme.textFaint
-                                        font: search.font
-                                    }
-                                    onTextEdited: list.currentIndex = 0
-                                    Keys.onDownPressed: list.incrementCurrentIndex()
-                                    Keys.onUpPressed: list.decrementCurrentIndex()
-                                    Keys.onReturnPressed: { const f = list.model[list.currentIndex]; if (f) root.setFont(frow.key, f) }
-                                    Keys.onEnterPressed: { const f = list.model[list.currentIndex]; if (f) root.setFont(frow.key, f) }
-                                    Keys.onEscapePressed: { root.fontPicking = ""; root.focusCard() }
-                                }
-                            }
-                            ListView {
-                                id: list
-                                x: Theme.px(12) + root.formLabelWidth; y: Theme.px(26); width: parent.width - x - Theme.px(28)
-                                height: Math.min(8, Math.max(1, count)) * Theme.px(22)
-                                clip: true
-                                model: parent.matches
-                                boundsBehavior: Flickable.StopAtBounds
-                                highlightMoveDuration: 0
-                                delegate: Rectangle {
-                                    required property string modelData
-                                    required property int index
-                                    width: ListView.view.width; height: Theme.px(22); radius: Theme.px(4)
-                                    color: index === list.currentIndex || im.containsMouse ? Theme.bgHigh : "transparent"
-                                    Text {
-                                        anchors.fill: parent; anchors.leftMargin: Theme.space(2)
-                                        verticalAlignment: Text.AlignVCenter
-                                        elide: Text.ElideRight
-                                        text: modelData
-                                        color: modelData === frow.shown ? Theme.accent : Theme.text
-                                        font.family: modelData; font.pixelSize: Theme.fs("body")
-                                    }
-                                    MouseArea { id: im; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                                onClicked: root.setFont(frow.key, modelData) }
-                                }
-                            }
-                            Text {
-                                id: note
-                                visible: frow.key === "bar"
-                                x: Theme.px(12) + root.formLabelWidth; y: list.y + list.height + Theme.px(4); width: parent.width - x - Theme.px(28)
-                                wrapMode: Text.WordWrap
-                                text: Language.t("settings.only_fonts_with_the_bar_s")
-                                color: Theme.textFaint
-                                font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
-                            }
-                        }
-                    }
-                }
-            }
+            Repeater { model: Theme.reduceMotion ? [] : root.lookRows.filter(r => r.motion); delegate: lookRow }
         }
     }
 
@@ -2617,6 +2468,163 @@ CardPill {
                     onClicked: { Config.setValue("cursorTheme", null); Config.setValue("cursorColor", null); Config.setValue("cursorOutline", null) }
                 }
             }
+
+            FormRow {   // config.json "contrast": the theme's own colours, or every text colour readable (WCAG AA)
+                label: Language.t("settings.contrast")
+                DropDown {
+                    host: root; label: Language.t("settings.contrast"); navId: "theme-contrast"
+                    options: [[false, Language.cap(Language.t("settings.the_theme_s"))], [true, Language.cap(Language.t("settings.readable_wcag_aa"))]]
+                    value: Theme.readable === true
+                    onChosen: v => Config.setValue("contrast", v ? "readable" : null)
+                }
+            }
+            Item { width: Theme.px(1); height: Theme.px(14) }
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: Language.t("settings.fonts") }
+            CardList {
+                spacing: 0
+                id: fontsBlock
+                width: parent.width
+                Repeater {
+                    model: root.fontRows
+                    delegate: Column {
+                        id: frow
+                        required property var modelData
+                        readonly property string key: modelData.key
+                        readonly property string own: Theme.ownFont(key)          // config.json's, "" = the theme's
+                        readonly property string shown: own || modelData.theme
+                        readonly property bool picking: root.fontPicking === key
+                        width: parent.width
+                        Item {
+                            width: parent.width; height: root.rowHeight
+                            readonly property real labelWant: fname.implicitWidth + Theme.px(4)
+                            Text {
+                                id: fname
+                                x: Theme.px(8); width: root.formLabelWidth; anchors.verticalCenter: parent.verticalCenter
+                                elide: Text.ElideRight
+                                text: Language.t(frow.modelData.label)
+                                color: frow.own ? Theme.text : Theme.textSoft
+                                font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                            }
+                            Rectangle {   // the font in use, in itself: a click opens the list
+                                id: fontButton
+                                x: Theme.px(12) + root.formLabelWidth; width: parent.width - x - Theme.px(28); height: Theme.px(22); radius: Theme.px(6)
+                                anchors.verticalCenter: parent.verticalCenter
+                                color: fbm.containsMouse || frow.picking ? Theme.bgHigh : Theme.bgRaised
+                                Text {
+                                    anchors.left: parent.left; anchors.leftMargin: Theme.space(2)
+                                    anchors.right: themesLabel.visible ? themesLabel.left : parent.right; anchors.rightMargin: Theme.space(2)
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    elide: Text.ElideRight
+                                    text: frow.shown
+                                    color: Theme.text
+                                    font.family: frow.shown; font.pixelSize: Theme.fs("body")
+                                }
+                                Text {
+                                    id: themesLabel
+                                    visible: !frow.own
+                                    anchors.right: parent.right; anchors.rightMargin: Theme.space(2)
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: Language.t("settings.the_theme_s")
+                                    color: Theme.textFaint
+                                    font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
+                                }
+                                MouseArea {
+                                    id: fbm
+                                    anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        root.pinForInput();
+                                        root.fontPicking = frow.picking ? "" : frow.key;
+                                        if (root.fontPicking) { search.text = ""; search.forceActiveFocus() }
+                                    }
+                                }
+                            }
+                            Text {   // back to the theme's font
+                                anchors.right: parent.right; anchors.rightMargin: Theme.space(1.5)
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: frow.own !== ""
+                                text: "↺"
+                                color: frm.containsMouse ? Theme.accent : Theme.textDim
+                                font.family: Theme.font; font.pixelSize: Theme.fs("medium")
+                                MouseArea { id: frm; anchors.fill: parent; anchors.margins: -Theme.space(1); hoverEnabled: true
+            readonly property bool a11ySpeaks: true; Accessible.role: Accessible.Button; Accessible.name: Language.t("settings.reset"); Accessible.ignored: !visible
+                                            cursorShape: Qt.PointingHandCursor; onClicked: root.setFont(frow.key, "") }
+                            }
+                        }
+                        Item {   // the list: type to narrow it, ↑/↓ and Enter or a click to choose, Esc closes
+                            id: picker
+                            visible: frow.picking
+                            width: parent.width; height: visible ? Theme.px(26) + list.height + (note.visible ? note.height + Theme.px(4) : 0) + Theme.px(6) : 0
+                            readonly property var matches: {
+                                const q = search.text.trim().toLowerCase();
+                                const all = frow.key === "monospace" ? root.monoFamilies : frow.key === "bar" ? root.iconFamilies : root.families;
+                                return q ? all.filter(f => f.toLowerCase().includes(q)) : all;
+                            }
+                            Rectangle {
+                                x: Theme.px(12) + root.formLabelWidth; width: parent.width - x - Theme.px(28); height: Theme.px(22); radius: Theme.px(6)
+                                color: Theme.bgRaised
+                                border.width: Theme.px(1); border.color: search.activeFocus ? Theme.accent : "transparent"
+                                TextInput {
+                                    id: search
+                                    Accessible.name: Language.t("settings.search_fonts", { count: picker.matches.length })
+                                    Accessible.ignored: !visible
+                                    anchors.fill: parent; anchors.leftMargin: Theme.space(2); anchors.rightMargin: Theme.space(2)
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    color: Theme.text; selectionColor: Theme.bgSelect
+                                    font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        visible: !search.text && !search.preeditText
+                                        text: Language.t("settings.search_fonts", { count: picker.matches.length })
+                                        color: Theme.textFaint
+                                        font: search.font
+                                    }
+                                    onTextEdited: list.currentIndex = 0
+                                    Keys.onDownPressed: list.incrementCurrentIndex()
+                                    Keys.onUpPressed: list.decrementCurrentIndex()
+                                    Keys.onReturnPressed: { const f = list.model[list.currentIndex]; if (f) root.setFont(frow.key, f) }
+                                    Keys.onEnterPressed: { const f = list.model[list.currentIndex]; if (f) root.setFont(frow.key, f) }
+                                    Keys.onEscapePressed: { root.fontPicking = ""; root.focusCard() }
+                                }
+                            }
+                            ListView {
+                                id: list
+                                x: Theme.px(12) + root.formLabelWidth; y: Theme.px(26); width: parent.width - x - Theme.px(28)
+                                height: Math.min(8, Math.max(1, count)) * Theme.px(22)
+                                clip: true
+                                model: parent.matches
+                                boundsBehavior: Flickable.StopAtBounds
+                                highlightMoveDuration: 0
+                                delegate: Rectangle {
+                                    required property string modelData
+                                    required property int index
+                                    width: ListView.view.width; height: Theme.px(22); radius: Theme.px(4)
+                                    color: index === list.currentIndex || im.containsMouse ? Theme.bgHigh : "transparent"
+                                    Text {
+                                        anchors.fill: parent; anchors.leftMargin: Theme.space(2)
+                                        verticalAlignment: Text.AlignVCenter
+                                        elide: Text.ElideRight
+                                        text: modelData
+                                        color: modelData === frow.shown ? Theme.accent : Theme.text
+                                        font.family: modelData; font.pixelSize: Theme.fs("body")
+                                    }
+                                    MouseArea { id: im; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                                onClicked: root.setFont(frow.key, modelData) }
+                                }
+                            }
+                            Text {
+                                id: note
+                                visible: frow.key === "bar"
+                                x: Theme.px(12) + root.formLabelWidth; y: list.y + list.height + Theme.px(4); width: parent.width - x - Theme.px(28)
+                                wrapMode: Text.WordWrap
+                                text: Language.t("settings.only_fonts_with_the_bar_s")
+                                color: Theme.textFaint
+                                font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
+                            }
+                        }
+                    }
+                }
+            }
+            Item { width: Theme.px(1); height: Theme.px(14) }
 
             // ── a theme of your own from one colour (ThemeEditor.qml): open while you make it ──
             FormRow {

@@ -47,12 +47,12 @@ alacritty, wezterm, ghostty, GNOME Console, GNOME Terminal, xfce4-terminal, kons
 
 ## Bigger
 
-**Look → Size** (75–200 %): the whole bar at once, its text, icons, pills and cards
+**Layout → Size** (75–200 %): the whole bar at once, its text, icons, pills and cards
 (`"look": { "scale": 150 }`). A card never grows past the screen's edge.
 
 ## Easier to read
 
-- **Look → Contrast → readable** (`"contrast": "readable"`): every colour used for text that reads
+- **Theme → Contrast → readable** (`"contrast": "readable"`): every colour used for text that reads
   under WCAG AA (4.5:1) on the bar is made just dark or light enough, keeping its hue.
 - **Theme → High contrast**, dark or light: white on black or black on white, every text colour at
   least 7:1 (WCAG AAA).
@@ -62,7 +62,7 @@ alacritty, wezterm, ghostty, GNOME Console, GNOME Terminal, xfce4-terminal, kons
 
 ## Still
 
-**Look → Motion → reduced** (`"reduceMotion": true`): cards open and close at once, and nothing
+**Layout → Motion → Mode → reduced** (`"reduceMotion": true`): cards open and close at once, and nothing
 blinks, breathes, scrolls or moves by itself.
 
 ## With the keyboard

@@ -90,7 +90,7 @@ between them cut out.
 ![The bar in Catppuccin Latte](docs/images/themes/catppuccin-latte.png)
 
 **High contrast**, dark and light: every text colour at least 7:1 (WCAG AAA). Any other theme can
-be made readable too (WCAG AA): ⚙ → All settings → Look → Contrast.
+be made readable too (WCAG AA): ⚙ → All settings → Theme → Contrast.
 
 The ⚙ pill switches between them, and they can change by themselves: light by day and dark by night
 ([automations](docs/how-to/automations.md)).

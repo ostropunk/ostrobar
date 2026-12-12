@@ -4,6 +4,10 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- ⚙ All settings: **Contrast** and **Fonts** are on the **Theme** page now, with the colours; the page
+  that keeps the sizes, corners, gaps and opacity is called **Layout** (was Look), so its name no longer
+  sounds like the theme's. Its motion has a part of its own: **Mode** (animated or reduced) and
+  **Duration** (ms), the duration shown only while things move.
 - Fixed: with the theme editor's colour wheel open, scrolling ⚙'s page could keep the bar busy for
   good. The wheel worked out all its pixels again whenever Qt repainted it (every frame of a scroll);
   it keeps them now and only works them out again when the lightness or its size changes.
