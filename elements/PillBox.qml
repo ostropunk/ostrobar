@@ -337,7 +337,7 @@ Item {
         id: bc
         flipped: box.flipped
         boxRadius: mc.card.radius
-        open: box.panelShown
+        open: box.panelShown && !(box.current?.stepAside ?? false)
         window: box.window
         windowX: box.windowX
         readonly property var pill: box.panelPill

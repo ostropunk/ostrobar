@@ -114,6 +114,10 @@ Item {
     property alias closeDelay: pop.closeDelay
     property alias keepGrab: pop.keepGrab
     property bool grabPaused: false         // a dialog of its own is open (Popover.grabPaused)
+    // its panel out of the way for a moment, still open (what's in it kept): hidden and clicks going
+    // through, e.g. while a colour is picked from the screen under it (⚙'s theme editor). Set
+    // grabPaused with it: whatever takes the pointer meanwhile mustn't close the card
+    property bool stepAside: false
     // when that dialog closes, Hyprland hands the keyboard back to the last window, not to the
     // bar: the box takes it exclusively for a moment (PillBox.wantsExclusive), then back to normal.
     // The focus grab stays paused until then: going exclusive would clear it and close the card.

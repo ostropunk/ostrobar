@@ -274,6 +274,8 @@
         "editor_harmony_triadic": "Triadic",
         "editor_harmony_split": "Split complementary",
         "editor_harmony_monochrome": "One hue",
+        "editor_harmony_chord": "Maratta's chord",
+        "editor_harmony_chordMirror": "Maratta's chord, mirrored",
         "editor_dark": "Dark",
         "editor_light": "Light",
         "editor_colours": "Colours",

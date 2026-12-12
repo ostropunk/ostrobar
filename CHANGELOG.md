@@ -4,6 +4,13 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- Theme editor, **Pick from the screen**: ⚙'s panel steps aside while you pick (anything under it can be
+  picked) and comes back with the colour; picking no longer closes ⚙ and the editor with it. Cards get
+  `stepAside` for this (docs/reference/framework.md).
+- The theme editor's harmonies: **Maratta's chord** and its mirror, the triad H. G. Maratta suggested
+  to Robert Henri's circle (Denman Ross, The Painter's Palette, 1919): hues a fourth, a fifth and a
+  sixth apart, counted on Ross's painter's circle of 12 hues (uneven, as a painter's is: red opposite
+  green), a triad with a complementary balance.
 - The theme editor's harmonies: **One hue**, after Ostwald (Jacobson's Color Harmony Manual): the
   accent, the highlight and the hover all the base colour's hue, a paler tint or a deeper shade of
   it, told apart by lightness alone.

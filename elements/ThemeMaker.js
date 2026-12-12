@@ -10,7 +10,12 @@
 // (docs/reference/theme-files.md), as #rrggbb. tests/thememaker_test.js runs it on many colours.
 
 var APART = 0.1             // the least OKLab lightness between colours told apart by meaning
-var HARMONIES = ["complementary", "analogous", "triadic", "split", "monochrome"]
+var HARMONIES = ["complementary", "analogous", "triadic", "split", "monochrome", "chord", "chordMirror"]
+// "chord": H. G. Maratta's colour chord (Denman Ross, The Painter's Palette, 1919, p. viii): on a circle
+// of 12 hues, intervals counted as in music (both ends: a "fifth" is 4 steps, red to yellow), the hues
+// a fourth, a fifth and a sixth apart (3 + 4 + 5 steps, round to the start): from red, orange-yellow and
+// green-blue, a triad "with a complementary balance". "chordMirror" the other way round. Counted on
+// Ross's own circle (PAINTER), not on even steps of hue: its balance is that circle's.
 // "monochrome": one hue, after Ostwald's colour solid (Egbert Jacobson's Color Harmony Manual, 1942): the
 // accent, the highlight and the hover all the base's hue, told apart by how much white or black is in
 // them, i.e. by lightness (and the colourfulness that goes with it), never by hue
@@ -18,6 +23,28 @@ var HARMONIES = ["complementary", "analogous", "triadic", "split", "monochrome"]
 var HUES = { red: 25, orange: 55, yellow: 95, green: 145, aqua: 190, blue: 250, purple: 310 }
 
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)) }
+
+// Ross's painter's circle of 12 hues (The Painter's Palette): red, red-orange, orange, orange-yellow,
+// yellow, yellow-green, green, green-blue, blue, blue-violet, violet, violet-red, as OKLCH hue angles.
+// Uneven, as a painter's is: the warm hues close together, green to blue wide, red opposite green.
+// The six named ones are HUES above; the six between them are our own placing, halfway.
+var PAINTER = [25, 40, 55, 75, 95, 120, 145, 197.5, 250, 280, 310, 347.5]
+// a hue angle → its place on that circle (0 red … 12 red again, fractions between), and back
+function toPainter(h) {
+    h = ((h % 360) + 360) % 360;
+    for (var i = 0; i < 12; i++) {
+        var a = PAINTER[i], b = i < 11 ? PAINTER[i + 1] : PAINTER[0] + 360;
+        var x = h < a ? h + 360 : h;
+        if (x >= a && x < b) return i + (x - a) / (b - a);
+    }
+    return 0;
+}
+function fromPainter(p) {
+    p = ((p % 12) + 12) % 12;
+    var i = Math.floor(p), f = p - i;
+    var a = PAINTER[i], b = i < 11 ? PAINTER[i + 1] : PAINTER[0] + 360;
+    return (a + f * (b - a)) % 360;
+}
 
 // ── sRGB ⇄ OKLab ⇄ OKLCH (Björn Ottosson's OKLab) ──
 function toLinear(c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4) }
@@ -104,6 +131,8 @@ function harmonyHues(h, harmony) {
     case "triadic": return [h, turn(120), turn(240)];
     case "split": return [h, turn(150), turn(210)];
     case "monochrome": return [h, h, h];
+    case "chord": return [h, fromPainter(toPainter(h) + 3), fromPainter(toPainter(h) + 7)];        // a fourth, then a fifth
+    case "chordMirror": return [h, fromPainter(toPainter(h) - 3), fromPainter(toPainter(h) - 7)];
     default: return [h, turn(180), turn(180)];       // complementary
     }
 }

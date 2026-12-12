@@ -40,10 +40,14 @@ Column {
     function show() { if (changed && visible) Theme.preview = { light: light, colors: made.colors } }
     onMadeChanged: show()
     onChangedChanged: show()
-    // ⚙ closed with it open (Esc, a click outside): the theme as it was; opened again: the new colours again
+    // ⚙ closed with it open (Esc, a click outside), or stepped aside for a pick: the theme as it was
+    // (picked from the screen in its own colours); shown again: the new colours again
     onVisibleChanged: if (visible) show(); else Theme.preview = null
     Component.onCompleted: { setBase(hex(Theme.accent)); light = Theme.light }
-    Component.onDestruction: Theme.preview = null       // closed without saving: the theme as it was
+    Component.onDestruction: {      // closed without saving: the theme as it was
+        Theme.preview = null;
+        if (picker.running || picking) { ed.host.grabPaused = false; ed.host.stepAside = false }
+    }
 
     // "pick from the screen": hyprpicker, when it's installed
     property bool canPick: false
@@ -52,10 +56,36 @@ Column {
         command: ["sh", "-c", "command -v hyprpicker"]
         onExited: code => ed.canPick = code === 0
     }
+    // ⚙'s panel steps aside first (CardPill.stepAside: hidden, still open), so what's under it can be
+    // picked too; hyprpicker starts once a frame without it is on the screen (it copies the screen as
+    // it starts). grabPaused: its overlay takes the pointer and the keyboard, and ⚙ closing on that
+    // took the editor with it and stopped hyprpicker under you
+    property bool picking: false        // stepped aside, waiting for the frame without the panel
+    function pick() {
+        if (picker.running || picking) return;
+        ed.host.grabPaused = true;
+        ed.host.stepAside = true;
+        picking = true;
+    }
+    Connections {
+        target: ed.picking ? ed.Window.window : null
+        function onFrameSwapped() { if (!ed.visible && !settle.running) settle.start() }
+    }
+    // (the compositor shows that frame a little after Qt swaps it, and says nothing when it has:
+    // started at the swap, hyprpicker still copied the panel, faded halfway)
+    Timer {
+        id: settle; interval: 150
+        onTriggered: { ed.picking = false; picker.running = true }
+    }
     Process {
         id: picker
         command: ["hyprpicker", "-f", "hex"]
         stdout: StdioCollector { onStreamFinished: if (ed.setBase(text.trim())) ed.touch() }
+        onExited: {
+            ed.host.stepAside = false;
+            ed.host.grabPaused = false;
+            if (ed.host.pinned) ed.host.takeFocus();
+        }
     }
     Process {
         id: saver
@@ -95,7 +125,7 @@ Column {
             visible: ed.canPick
             toggles: false      // an action: a screen reader doesn't say on/off
             text: Language.t("settings.editor_pick_from_the_screen")
-            onClicked: picker.running = true
+            onClicked: ed.pick()
         }
     }
     component Row3: FormRow {       // a slider of the base colour, with its value beside it
@@ -141,7 +171,8 @@ Column {
             host: ed.host; label: Language.t("settings.editor_harmony"); navId: "editor-harmony"
             options: ThemeMaker.HARMONIES.map(h => [h, Language.t(({ complementary: "settings.editor_harmony_complementary",
                 analogous: "settings.editor_harmony_analogous", triadic: "settings.editor_harmony_triadic", split: "settings.editor_harmony_split",
-                monochrome: "settings.editor_harmony_monochrome" })[h])])
+                monochrome: "settings.editor_harmony_monochrome", chord: "settings.editor_harmony_chord",
+                chordMirror: "settings.editor_harmony_chordMirror" })[h])])
             value: ed.harmony
             onChosen: v => { ed.harmony = v; ed.touch() }
         }

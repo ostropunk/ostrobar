@@ -291,6 +291,7 @@ card's/panel's size as its parent: bind `width`/`height` to `parent`, or to
 | `needsKeyboard` | false | wants the keyboard even while closed (the bell's reply box) |
 | `keepGrab` | false | hold the click-outside grab while closed too (the reply box) |
 | `grabPaused` | false | a window of its own is up (mail's file picker): no click-outside grab and no keyboard, so the window gets both, but it stays pinned. Set back to false, the box takes the keyboard back for a moment (Hyprland would give it to the last window) |
+| `stepAside` | false | its panel out of the way for a moment, still open, what's in it kept: hidden, clicks go through (⚙'s theme editor while a colour is picked from the screen under it). Set `grabPaused` with it |
 
 **Signals**: `clicked(mouse)` (tab), `cardClicked(mouse)` (the open card's background; left
 pins/unpins unless accepted), `keyPressed(event)` (Esc closes unless accepted),

@@ -8,7 +8,7 @@
 const fs = require("fs");
 const path = require("path");
 const src = fs.readFileSync(path.join(__dirname, "../elements/ThemeMaker.js"), "utf8").replace(".pragma library", "");
-const M = new Function(src + "return { make, contrast, lightness, rgbToOklch, hexToRgb, oklch, APART, HARMONIES };")();
+const M = new Function(src + "return { make, contrast, lightness, rgbToOklch, hexToRgb, oklch, APART, HARMONIES, harmonyHues, toPainter, fromPainter, PAINTER };")();
 
 let bad = 0;
 function check(name, ok, detail) { console.log(`${ok ? "ok  " : "FAIL"} ${name}${ok || !detail ? "" : ": " + detail}`); if (!ok) bad++; }
@@ -27,6 +27,18 @@ const bases = [];
 for (let h = 0; h < 360; h += 15) for (const [l, c] of [[0.7, 0.15], [0.6, 0.05], [0.85, 0.08]]) bases.push(M.oklch(l, c, h));
 bases.push("#000000", "#ffffff", "#808080");
 const fails = {};
+// Maratta's chord on Ross's painter's circle: from red, orange-yellow and green-blue (his own example);
+// every hue there and back the same; from green, the mirror's first step yellow-ish (green − a fourth)
+{
+    const near = (a, b) => Math.abs(((a - b + 540) % 360) - 180) < 0.01;
+    const r = M.harmonyHues(25, "chord");
+    check("chord from red: orange-yellow and green-blue", near(r[1], M.PAINTER[3]) && near(r[2], M.PAINTER[7]), r.join(", "));
+    const m = M.harmonyHues(25, "chordMirror");
+    check("its mirror from red: blue-violet and yellow-green", near(m[1], M.PAINTER[9]) && near(m[2], M.PAINTER[5]), m.join(", "));
+    let round = true;
+    for (let h = 0; h < 360; h += 0.5) if (!near(M.fromPainter(M.toPainter(h)), h)) { round = false; check("painter's circle there and back", false, `${h}`); break }
+    if (round) check("painter's circle there and back (every half degree)", true);
+}
 function note(what, base, detail) { (fails[what] = fails[what] || []).push(`${base} ${detail}`) }
 let made = 0;
 for (const base of bases) for (const harmony of M.HARMONIES) for (const light of [false, true]) {
