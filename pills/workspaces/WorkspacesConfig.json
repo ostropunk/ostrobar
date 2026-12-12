@@ -2,6 +2,8 @@
 // What it needs besides Quickshell, and its settings with their defaults. Change a setting
 // in config.json, not here: { "workspaces": { "hidden": […] } }.
 {
+    // on a side bar: its text too, not its glyph alone (⚙ → Pills; config.json { "workspaces": { "sideText": false } })
+    "sideText": true,
     "dependencies": ["hyprland"],
     "settings": {
         // workspaces left out, by name (these two have pills of their own: musicClient's workspace, signal)

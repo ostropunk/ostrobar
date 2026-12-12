@@ -1228,15 +1228,17 @@ CardPill {
             readonly property var opensAsOptions: [["", Language.t("settings.as_the_pill_does_it_some"), Language.t("settings.its_own")],
                                                    ["card", Language.t("settings.a_card_grown_out_of_its"), Language.t("settings.opens_as_card")],
                                                    ["panel", Language.t("settings.a_panel_below_the_bar"), Language.t("settings.opens_as_panel")]]
+            // a bar on a side of some screen: every pill on the bar has "text on a side bar" (CardPill.sideText)
+            readonly property bool sideBars: { Config.revision; return Quickshell.screens.some(s => Config.edgesFor(s.name).some(e => Config.sides.includes(e))) }
             // [{ type, props, defaults, notes, card, service, onBar }], the pills that have settings (a card pill:
-            // opensAs at least) or services to keep without them (config.json "services"): the bar's, then
-            // the ones kept for their services alone
+            // opensAs at least; with a side bar, every pill on the bar) or services to keep without them
+            // (config.json "services"): the bar's, then the ones kept for their services alone
             readonly property var pills: { Config.revision; const bar = Config.pillsOnBar();
                 return bar.concat(Config.services.filter(s => !bar.some(p => p.type === s.type))).map(p => ({
                 type: p.type, props: p.props, defaults: Config.pillSettings(p.type), notes: Config.pillSettingNotes(p.type), place: Config.pillPlaceable(p.type),
-                when: Config.pillShownWhen(p.type), card: cardTypes.includes(p.type),
+                when: Config.pillShownWhen(p.type), card: cardTypes.includes(p.type), sideText: Config.pillSideText(p.type),
                 service: Config.pillService(p.type), onBar: bar.includes(p), extras: Config.pillExtras(p.type)
-            })).filter(p => Object.keys(p.defaults).length || p.card || p.service || Object.keys(p.extras).length) }
+            })).filter(p => Object.keys(p.defaults).length || p.card || p.service || Object.keys(p.extras).length || (pp.sideBars && p.onBar)) }
             // a setting applies: no "shownWhen", or the settings it names have one of their values
             function applies(p, key) {
                 const cond = p.when[key];
@@ -1343,6 +1345,16 @@ CardPill {
                         fallback: ""
                         own: pblock.modelData.props.opensAs
                         options: pp.opensAsOptions
+                    }
+                    PillSetting {   // its text on a side bar, or its glyph alone: every pill's, the user's choice
+                        visible: pp.sideBars && pblock.modelData.onBar
+                        width: pblock.width
+                        pillType: pblock.modelData.type
+                        key: "sideText"
+                        label: Language.t("settings.text_on_a_side_bar")
+                        labelNote: Language.t("settings.on_a_side_bar_its_text_too")
+                        fallback: pblock.modelData.sideText
+                        own: pblock.modelData.props.sideText
                     }
                     Repeater {
                         model: Object.keys(pblock.modelData.defaults).filter(k => pp.applies(pblock.modelData, k))

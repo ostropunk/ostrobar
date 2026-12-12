@@ -800,6 +800,13 @@ Singleton {
         console.log(`config: the extras are opt-in now; on for your pills: ${Object.keys(next).join(", ") || "none"}`);
         setValue("extras", next);
     }
+    // whether a pill keeps its text on a side bar (else its glyphs alone, Glyph): its <Name>Config.json
+    // "sideText" (false if it doesn't say); the user's own in its entry, { "clock": { "sideText": false } }
+    function pillSideText(type) {
+        pillSettings(type);
+        const text = pillFiles[type]?.text() ?? "";
+        return text ? parse(text, {}, `pills/${type}/${pillName(type)}Config.json`).sideText === true : false;
+    }
     function pillService(type) {
         pillSettings(type);
         const text = pillFiles[type]?.text() ?? "";

@@ -19,6 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MISSING = {
     r"\.matchAll\(": "String.matchAll (QML's JavaScript has none: a RegExp.exec loop)",
     r"Object\.fromEntries\(": "Object.fromEntries (QML's JavaScript has none: fill an object in a loop)",
+    r"\\[pP]\{": "a \\p{…} regex class (QML's JavaScript never matches one, without an error: tell letters by case)",
 }
 
 

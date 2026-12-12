@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell.Hyprland
+import "SideGlyph.js" as SideGlyph
 
 // A pill of a PillBox that opens something: an icon/count in the box (`tab`), a view while
 // hovered (`peek`) and one while pinned by a click (`full`; without one the peek stays, at the
@@ -58,6 +59,11 @@ Item {
     property var dateTime: null             // its own times and dates over config.json's (DateTime.qml)
     property var units: null                // its own units over config.json's (Units.qml)
     property bool compact: false            // the bar's "giveWay": its short form (see ButtonPill)
+    // on a side bar: its text too, in rows (Glyph), or its glyphs alone (the default). Its
+    // <Name>Config.json "sideText", the user's in config.json { "<pill>": { "sideText": true } } or
+    // ⚙ → Pills (ConfigBox sets it). glyphOnly: for a tab that draws text of its own (music's title)
+    property bool sideText: false
+    readonly property bool glyphOnly: turned && !sideText
     property bool optional: false           // first to give way on a narrow screen: then `yielded` (see ButtonPill)
     property bool yielded: false
     visible: present
@@ -251,7 +257,8 @@ Item {
     // (on a side bar: along it, the tab's upright content's height)
     readonly property bool turned: box?.turned ?? false
     // (its parts' own heights, not where they sit: a part centred on the tab's length made a loop)
-    readonly property real naturalWidth: turned ? Math.ceil(Math.max(0, ...[...tabSlot.children].filter(c => c.visible && !c.fillsTab).map(c => c.implicitHeight || c.height))) + 2 * tabInset
+    readonly property real tabLength: turned ? Math.ceil(Math.max(0, ...[...tabSlot.children].filter(c => c.visible && !c.fillsTab).map(c => c.implicitHeight || c.height))) : 0
+    readonly property real naturalWidth: turned ? (bare ? Math.ceil(letter.implicitHeight) : tabLength) + 2 * tabInset
                                        : tabWidth >= 0 ? tabWidth : Math.ceil(tabSpan) + 2 * tabInset
     // how far the tab's parts reach (as childrenRect, less a TabWheel: it covers the pill, its width)
     readonly property real tabSpan: {
@@ -259,6 +266,8 @@ Item {
         if (!kids.length) return 0;
         return Math.max(...kids.map(c => c.x + c.width)) - Math.min(...kids.map(c => c.x));
     }
+    // a side bar left it nothing (its text off or too long, no glyph): its name's first letter instead
+    readonly property bool bare: turned && tabLength === 0 && SideGlyph.lostIn(tabSlot)
     width: Math.round(naturalWidth * reveal)
     height: box?.pillThick ?? Theme.pillHeight
     // coming and going: grows in and shrinks away, as ButtonPill (`present`: still in the box meanwhile)
@@ -324,6 +333,7 @@ Item {
         // on a side bar: the tab's content upright (the bar's stage is on its side), as wide as the bar
         // and as long as it needs; its Glyphs and TabRows stack in rows of sideChars characters
         readonly property int sideChars: pill.turned ? (pill.window?.sideChars ?? 2) : 0
+        readonly property bool sideText: pill.sideText
         x: pill.turned ? 0 : pill.tabInset
         width: pill.turned ? parent.height : implicitWidth
         height: pill.turned ? parent.width : parent.height
@@ -348,6 +358,19 @@ Item {
                 PauseAnimation { duration: Theme.ms(tabFade.targetValue > 0 ? 190 : 0) }
                 NumberAnimation { duration: Theme.ms(tabFade.targetValue > 0 ? 140 : 100) }
             }
+        }
+    }
+    Item {      // (bare) the first letter, upright as the tab's content
+        readonly property int sideChars: tabSlot.sideChars
+        visible: pill.bare
+        width: tabSlot.width; height: tabSlot.height
+        transform: Matrix4x4 { matrix: pill.box ? pill.box.uprightMatrix(tabSlot.width) : Qt.matrix4x4() }
+        opacity: tabSlot.opacity
+        Glyph {
+            id: letter
+            icon: true
+            x: Math.round((parent.width - width) / 2); y: pill.tabInset
+            text: pill.bare ? SideGlyph.letterOf(Language.pillName(pill.objectName) || pill.accessibleName) : ""
         }
     }
     MouseArea {

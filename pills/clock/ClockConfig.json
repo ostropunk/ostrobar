@@ -2,6 +2,8 @@
 // What it needs besides Quickshell, and its settings with their defaults. Change a setting
 // in config.json, not here.
 {
+    // on a side bar: its text too, not its glyph alone (⚙ → Pills; config.json { "clock": { "sideText": false } })
+    "sideText": true,
     // what it gives other pills, the automations and you, each turned on in config.json "extras":
     // { "clock.alarm": true } (opt-in; ⚙ and the installer ask)
     "extras": {

@@ -72,7 +72,7 @@ CardPill {
         Item {
             id: collapsedText
             y: root.turned ? 0 : Math.round((Theme.pillHeight - height) / 2)
-            height: root.turned ? playIcon.height + (root.compact ? 0 : root.gap + pillMarquee.implicitHeight) : pillMarquee.implicitHeight
+            height: root.turned ? playIcon.height + (root.compact || root.glyphOnly ? 0 : root.gap + pillMarquee.implicitHeight) : pillMarquee.implicitHeight
             implicitWidth: root.turned ? parent.width : playIcon.width + (root.compact ? 0 : root.gap + pillMarquee.width)
             width: implicitWidth
             // ▶ and ⏸ have the same advance width, but the pause bars are drawn off-centre
@@ -105,8 +105,9 @@ CardPill {
                 id: pillMarquee
                 x: root.turned ? 0 : playIcon.width + root.gap
                 y: root.turned ? playIcon.height + root.gap : 0
-                width: root.compact ? 0 : root.turned ? collapsedText.width : Math.min(implicitWidth, Theme.px(320))     // compact (a narrow bar): ▶/⏸ alone
-                visible: !root.compact
+                // compact (a narrow bar), a side bar without its text: ▶/⏸ alone
+                width: root.compact || root.glyphOnly ? 0 : root.turned ? collapsedText.width : Math.min(implicitWidth, Theme.px(320))
+                visible: !root.compact && !root.glyphOnly
                 text: (Music.artist ? Music.artist + " - " : "") + Music.title
                 color: root.pillText
                 fadeColor: root.onPill ? look.color("pill") : Theme.bgRaised

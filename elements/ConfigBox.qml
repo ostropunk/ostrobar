@@ -33,8 +33,12 @@ PillBox {
             return null;
         }
         const settings = Object.assign({}, Config.pillSettings(s.type), s.props);
+        // (the framework's, not the pill's: set on the pill once it's made, if it has it)
+        const sideText = typeof settings.sideText === "boolean" ? settings.sideText : Config.pillSideText(s.type);
+        delete settings.sideText;
         const pill = addPill(c, py ? { type: s.type, settings: settings } : settings);
         if (!pill) { console.warn(`config.json: "${s.type}" couldn't be made`); Config.reportPill(s.type, "couldn't be made"); return null }
+        if ("sideText" in pill) pill.sideText = sideText;
         pill.objectName = s.type;     // which pill it is (ipc call bar pills)
         if (s.anchor && !anchorPill) anchorPill = pill;
         if (s.yields) {

@@ -485,9 +485,13 @@ In `elements/`, used by `PillBox`; useful on their own for something that isn't 
   command, apply, failed })`, with `property var asks: ({})` in the owner; `asks.<kind>?.drop()` stops
   one. `apply(text)` gets the output once it has ended, `failed(e)` when apply throws.
 - **A pill's tab on every edge**: `TabRow` instead of a `Row` (tests/layout_test.py checks): its parts
-  in a row on a top or bottom bar, stacked on a side bar, each centred. A `Glyph` on a side bar stands
-  its text in rows of the bar's characters (`sideChars`: 2 compact, 4 wide; times, dates, numbers in
-  pieces, words up to three rows) or scrolls it along one; a screen reader hears its text as given.
+  in a row on a top or bottom bar, stacked on a side bar, each centred. A `Glyph` on a side bar shows
+  its glyphs alone (the icon font's characters and Unicode's symbols; `keep: true` or `icon: true`: all of it, as a sign),
+  unless the pill keeps its text there (`sideText`, from its `<Name>Config.json` `"sideText": true`,
+  the user's in config.json or ⚙ → Pills; `glyphOnly` tells a tab that draws text of its own). Kept
+  text stands in rows of the bar's characters (`sideChars`: 2 compact, 4 wide; times, dates, numbers
+  in pieces, words up to three rows); text that doesn't fit leaves its glyphs. A pill left with
+  nothing shows its name's first letter. A screen reader hears its text as given.
   `CardPill` / `ButtonPill` turn the tab upright there (`PillBox.uprightMatrix(w)`: the one quarter
   turn, also for a card's body, the popups, and a pill's own square drawing like the lock key's
   keycap), its length the content's plus the pill's inset. `TabWheel { onStep: … }`: the mouse wheel

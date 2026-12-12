@@ -2,6 +2,8 @@
 // What it needs besides Quickshell, and its settings with their defaults. Change a setting in
 // config.json, not here: { "weather": { "provider": "openmeteo" } }.
 {
+    // on a side bar: its text too, not its glyph alone (⚙ → Pills; config.json { "weather": { "sideText": false } })
+    "sideText": true,
     // what it gives other pills, the automations and you, each turned on in config.json "extras":
     // { "weather.now": true } (opt-in; ⚙ and the installer ask)
     "extras": {

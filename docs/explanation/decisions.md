@@ -39,6 +39,13 @@ lasting decision gets a line here when it's made; the rules that follow from the
 - **Fix it for every pill, with a test** (2026-11-27): one fix in the framework instead of one per
   pill, and a check that fails if it comes back. Text too: fallback fonts and any script.
 - **Panel or card is a setting, not the pill's code** (2026-11-27): every card pill works both ways.
+- **A side bar shows glyphs, not text** (2026-12-10, built 2026-12-12): a bar a few characters wide
+  can't read text well, so at rest each pill there is its glyph alone (the icon font's characters and
+  Unicode's symbols, which every theme's icons are). Text stays where it's what you look
+  for, a setting per pill ("text on a side bar", `sideText`): on for the clock, weather, departures
+  and workspaces (else every workspace is the same ◯). Text that doesn't fit the rows leaves the glyph
+  instead of scrolling; a pill with no glyph shows its name's first letter. The whole pill comes by
+  folding it out sideways on hover (the next step); counts become badges on the glyph.
 - **A settings form shows only what applies** (2026-12-11): one setting per row, its name on the
   left; one choice of several is a drop-down, several at once are chips; a choice shows the inputs
   it needs and hides the rest (When "when it's dark" shows how long before or after sunset, not a

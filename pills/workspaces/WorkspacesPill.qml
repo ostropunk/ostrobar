@@ -18,6 +18,7 @@ Repeater {
     id: root
     property var hidden: ["special:music", "special:signal"]
     property bool preview: true
+    property bool sideText: true            // (the framework's: on a side bar each keeps its name, CardPill)
     property bool thumbnails: true
     readonly property int maxThumbnails: 6
     // the windows on a workspace, by its name (Hyprland's own order)
@@ -60,6 +61,7 @@ Repeater {
         id: ws
         objectName: "workspaces"
         required property var modelData
+        sideText: root.sideText
         readonly property string shortName: modelData.name.replace(/^special:/, "")
         // ⚠ something happened there (urgent window), ◉ shown on a monitor,
         // app icon for named workspaces, ◯ otherwise

@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Widgets
+import "SideGlyph.js" as SideGlyph
 
 // A button pill of a PillBox: something that does its own thing on click and opens nothing
 // (a workspace, a special workspace, a tray icon, a lock key, …). An icon (a glyph or an image),
@@ -43,6 +44,8 @@ Rectangle {
     property bool shown: !away
     // set by the bar when its rows don't fit the screen (config.json "giveWay"): its short form
     property bool compact: false
+    // on a side bar: its text too, in rows, or its glyphs alone (the default); see CardPill.sideText
+    property bool sideText: false
     // optional (a setting; cava's default): the first to give way on a narrow screen. The bar then sets
     // `yielded`: it shrinks away whatever `shown` says, and comes back once its row has room for all of it
     property bool optional: false
@@ -69,7 +72,10 @@ Rectangle {
     // (on a side bar: along it, its upright content's height)
     readonly property bool turned: box?.turned ?? false
     // (a pill drawing along the bar without text, cava's bars: its own length there too)
-    readonly property real naturalWidth: turned ? (fixedWidth > 0 && row.implicitHeight === 0 ? fixedWidth : Math.ceil(row.implicitHeight) + 2 * padding)
+    // (a side bar left it nothing, its text off or too long and no glyph: its name's first letter instead)
+    readonly property bool bare: turned && row.implicitHeight === 0 && SideGlyph.lostIn(row)
+    readonly property real naturalWidth: turned ? (bare ? Math.ceil(letter.implicitHeight) + 2 * padding
+                                                 : fixedWidth > 0 && row.implicitHeight === 0 ? fixedWidth : Math.ceil(row.implicitHeight) + 2 * padding)
                                        : fixedWidth > 0 ? fixedWidth : Math.ceil(row.implicitWidth) + 2 * padding
 
     z: 20
@@ -93,6 +99,7 @@ Rectangle {
     Item {
         id: upright
         readonly property int sideChars: pill.turned ? (pill.box?.window?.sideChars ?? 2) : 0
+        readonly property bool sideText: pill.sideText
         width: pill.turned ? pill.height : pill.width
         height: pill.turned ? pill.width : pill.height
         transform: Matrix4x4 { matrix: pill.box ? pill.box.uprightMatrix(upright.width) : Qt.matrix4x4() }
@@ -105,6 +112,7 @@ Rectangle {
             visible: pill.icon !== ""
             anchors.verticalCenter: parent.verticalCenter
             text: pill.icon
+            keep: true
             color: pill.hovered ? pill.hoverColor : pill.iconColor
         }
         IconImage {
@@ -131,6 +139,14 @@ Rectangle {
             text: pill.count
             color: Theme.text
         }
+    }
+    Glyph {     // (bare) the first letter
+        id: letter
+        visible: pill.bare
+        icon: true
+        x: Math.round((upright.width - width) / 2); y: pill.padding
+        text: pill.bare ? SideGlyph.letterOf(Language.pillName(pill.objectName) || pill.accessibleName) : ""
+        color: pill.hovered ? pill.hoverColor : pill.textColor
     }
     }
     MouseArea {

@@ -2,6 +2,8 @@
 // What it needs besides Quickshell, and its settings with their defaults. Change a setting in
 // config.json, not here: { "departures": { "provider": "sl" } }.
 {
+    // on a side bar: its text too, not its glyph alone (⚙ → Pills; config.json { "departures": { "sideText": false } })
+    "sideText": true,
     // what it gives other pills, the automations and you, each turned on in config.json "extras":
     // { "departures.trip": true } (opt-in; ⚙ and the installer ask)
     "extras": {

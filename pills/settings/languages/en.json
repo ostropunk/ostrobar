@@ -342,6 +342,8 @@
         "config.about": "the bar's theme and language, chosen from a card; written into config.json.",
         "in_config_json": "In config.json: {key}",
         "opens_as": "Opens as",
+        "text_on_a_side_bar": "Text on a side bar",
+        "on_a_side_bar_its_text_too": "On a side bar: its text too, in rows, or its glyph alone (with no glyph, its first letter). Text too long for the bar leaves the glyph.",
         "opens_as_card": "card",
         "opens_as_panel": "panel",
         "pill_name": "Settings",

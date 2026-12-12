@@ -4,6 +4,13 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- Side bars show each pill's glyph alone, so a narrow bar reads at a glance; the clock, weather,
+  departures and workspaces keep their text (in rows, as before). Each pill has the setting **Text on a
+  side bar** (⚙ All settings → Pills, shown while a bar is on a side; config.json
+  `{ "<pill>": { "sideText": true } }`). Text too long for the bar shows the glyph instead of
+  scrolling; a pill without a glyph shows its name's first letter. Fixed with it: the side bars' limit
+  of three rows of words never worked (`\p{L}` in Qt's JavaScript); `tests/qmljs_test.py` now refuses
+  `\p{`.
 - hyprlock: the date on the lock screen in the bar's language ("lördag 12 december 2026", was
   "Saturday, 12 December 2026"): the bar's long date, its language's own pattern, run in that
   language's locale (`$ob_date`; the locale must be generated, as `sv_SE.UTF-8` in /etc/locale.gen).

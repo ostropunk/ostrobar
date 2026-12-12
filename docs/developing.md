@@ -167,7 +167,7 @@ setting, command and building block: [the reference](reference/).
   `tests/imfocus_test.sh`, `tests/imtype_test.sh`.
 - **Qt's JavaScript has no `\p{…}` regex classes** (`/\p{Ll}/u` never matches, no error): node runs
   them, so a node test passes and the bar quietly does nothing. Tell letters apart by case
-  (`c !== c.toUpperCase()`) instead.
+  (`c !== c.toUpperCase()`) instead. `tests/qmljs_test.py` refuses one.
 - **No `FolderListModel`.** Qt's folder listing runs a thread of its own, and each cost about 5 MB
   of the bar's memory (the settings card had one per scheme, on every monitor: ~80 MB in all). The
   theme and language files are listed by `elements/Catalog.qml` (one short `find`, again on

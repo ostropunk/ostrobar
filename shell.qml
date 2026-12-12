@@ -149,7 +149,9 @@ ShellRoot {
                         out.push({ screen: b.screen?.name ?? "", type: s.objectName || "?", text: s.text ?? "",
                                    x: Math.round(at.x + Math.min(p.x, q.x)), y: Math.round(at.y + Math.min(p.y, q.y)),
                                    width: Math.round(Math.abs(q.x - p.x)), height: Math.round(Math.abs(q.y - p.y)),
-                                   card: s.peek !== undefined, peek: !!s.hasPeek, pinned: !!s.pinned });
+                                   card: s.peek !== undefined, peek: !!s.hasPeek, pinned: !!s.pinned,
+                                   // (a side bar: its text kept, or its name's first letter shown, Glyph)
+                                   sideText: s.sideText === true, bare: s.bare === true });
                         if (g.cardShown && g.current === s) {   // its open card, on the screen (still_test.sh)
                             const c = g.card.card, q = c.mapToItem(null, 0, 0);
                             out[out.length - 1].open = { x: Math.round((b.screen?.x ?? 0) + q.x), y: Math.round((b.screen?.y ?? 0) + q.y),
