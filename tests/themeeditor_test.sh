@@ -77,6 +77,7 @@ navon "$err" >/dev/null && ydotool type -d 40 "x00ff00" >/dev/null; ydotool key 
 w=$(navto "$wheelname" >/dev/null && navsays none)
 [[ "$w" == *00ff00* ]]; check "the colour wheel shows what's typed ($w)" $?
 navto "$err: $(say settings.editor_set)" && navsays enter >/dev/null; sleep 0.5
+after=$(navsays none); [ "$after" = "$wheelname" ]; check "…Set: the keyboard back on the colour's square, not the page's top ($after)" $?
 [ "$(ipc bar nav)" = off ] || ipc bar nav >/dev/null; ipc settings close >/dev/null; sleep 4
 python3 -c 'import json,re,sys; t=re.sub(r"^\s*//.*$","",open(sys.argv[1]).read(),flags=re.M); d=json.loads(t); sys.exit(0 if d["made"]["pins"].get("error")=="#00ff00" else 1)' "$own/current/dark.json"
 check "…Set: kept (made.pins error #00ff00)" $?

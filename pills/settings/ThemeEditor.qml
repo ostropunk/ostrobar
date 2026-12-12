@@ -96,7 +96,11 @@ Column {
         draft = h.toLowerCase(); changed = true;
     }
     function wheeled() { draft = ThemeMaker.oklch(dl, dr * ThemeMaker.maxChroma(dl, dh), dh); changed = true }
+    // the box closing under the keyboard (Set, Cancel, Worked out): back on the square it was opened
+    // from, not the page's top (SettingsPill.navBackTo: where the navigation lands when its stop goes)
+    function backToSquare() { if (host?.navBackTo) host.navBackTo(editing === "base" ? baseSquare : rowSquare, "") }
     function setBox() {             // Set: the draft becomes the colour (the base, or one set by hand)
+        backToSquare();
         const h = draft || current();
         draft = ""; wheelOpen = false;
         if (editing === "base") { if (setBase(h)) touch() }
@@ -104,6 +108,7 @@ Column {
     }
     function closeBox() {
         if (!wheelOpen) return;
+        backToSquare();
         draft = ""; wheelOpen = false;
         changed = changedBefore;
         if (!changed) Theme.preview = null;
@@ -232,6 +237,7 @@ Column {
     FormRow {
         label: Language.t("settings.editor_colour")
         Chip {      // the base colour: clicked, the colour box on it
+            id: baseSquare
             text: ""
             toggles: false
             accessibleName: Language.t("settings.editor_colour") + ": " + Language.t("settings.editor_wheel")
@@ -380,6 +386,7 @@ Column {
         visible: ed.editing !== "" && ed.editing !== "base"
         label: ed.colourName(ed.editing)
         Chip {      // its colour: clicked, the colour box with the wheel on it
+            id: rowSquare
             text: ""
             toggles: false
             accessibleName: ed.colourName(ed.editing) + ": " + Language.t("settings.editor_wheel")

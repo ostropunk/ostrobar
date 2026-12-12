@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- The theme editor's colour box: after **Set**, Cancel or Worked out the keyboard stays on the colour's
+  square it was opened from, instead of jumping to the top of the page.
 - Fixed: the **cava** pill's bars showed (moving to nothing) while YouTube played on your phone: KDE
   Connect mirrors another device's players on this computer, and they counted as playing here. They
   don't now (pills/cava/players.js, tests/cavaplayers_test.js).
