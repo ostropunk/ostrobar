@@ -5,9 +5,12 @@
 //   faintest text and the hues 3:1 (WCAG contrast, against bgRaised: rows and fields, the harder one);
 // - told apart by brightness, not only by hue (red-green colour blindness is common): error, success and
 //   warning differ in lightness by APART at least, and the accent from the highlight.
-// make({ base: "#83c092", harmony: "complementary", light: false, set: false }) → { colors: { bg, text, …, accent,
+// make({ base: "#83c092", harmony: "complementary", light: false, set: false, pins: { error: "#ff0000" } }) → { colors: { bg, text, …, accent,
 // error, … }, checks: { text, soft, faint, accent, apart, ok } }: every colour a theme's "colors" has
 // (docs/reference/theme-files.md), as #rrggbb. tests/thememaker_test.js runs it on many colours.
+// "pins": colours set by hand (the editor's dots): taken as they are, over what's worked out, and what
+// follows from them follows them (a red set by hand is the error colour too, unless that's set as well;
+// the text on the accent is the background). The checks then say how readable they came out.
 
 var APART = 0.1             // the least OKLab lightness between colours told apart by meaning
 var HARMONIES = ["complementary", "analogous", "triadic", "split", "monochrome", "chord", "chordMirror"]
@@ -96,6 +99,15 @@ function oklch(L, C, H) {
         if (inGamut(oklchToRgbRaw(L, mid, H))) lo = mid; else hi = mid;
     }
     return rgbToHex(oklchToRgbRaw(L, lo, H));
+}
+// the most chroma the screen can show at that lightness and hue (the colour wheel's rim: ColourWheel.qml)
+function maxChroma(L, H) {
+    var lo = 0, hi = 0.4;
+    for (var i = 0; i < 16; i++) {
+        var mid = (lo + hi) / 2;
+        if (inGamut(oklchToRgbRaw(L, mid, H))) lo = mid; else hi = mid;
+    }
+    return lo;
 }
 function lightness(hex) { return rgbToOklch(hexToRgb(hex)).l }
 
@@ -196,8 +208,14 @@ function make(opts) {
     c.focused = readable(light ? 0.85 : 0.45, 0.05, H, c.text, 4.5, !light);
     c.urgent = readable(light ? 0.85 : 0.50, mono ? 0.14 : 0.10, hues[1], c.text, 4.5, !light);  // (one hue: the most colourful)
     c.muted = readable(light ? 0.86 : 0.45, 0.06, hue("blue"), c.text, 4.5, !light);
+    var pins = opts.pins || {};
+    for (var k in pins) if (c[k] !== undefined && /^#[0-9a-f]{6}$/i.test(pins[k])) c[k] = pins[k].toLowerCase();
+    var follows = { error: "red", success: "green", warning: "yellow", textOnAccent: "bg", buttonText: "text" };
+    for (var f in follows) if (!pinned(pins, f) && pinned(pins, follows[f])) c[f] = c[follows[f]];
     return { colors: c, checks: checks(c) };
 }
+
+function pinned(pins, k) { return /^#[0-9a-f]{6}$/i.test(pins[k] || "") }
 
 // how readable and how far apart: what the editor shows under the colours
 function checks(c) {

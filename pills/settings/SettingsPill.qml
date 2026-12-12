@@ -2621,10 +2621,16 @@ CardPill {
             // ── a theme of your own from one colour (ThemeEditor.qml): open while you make it ──
             FormRow {
                 label: Language.t("settings.editor_your_own_theme")
-                Chip {
+                Chip {      // open: Done keeps what you made as your theme "Current"
                     toggles: false      // an action: a screen reader doesn't say on/off
-                    text: editorLoader.active ? Language.t("settings.cancel") : Language.t("settings.editor_make_one")
+                    text: editorLoader.active ? Language.t("settings.editor_done") : Language.t("settings.editor_make_one")
                     onClicked: editorLoader.active = !editorLoader.active
+                }
+                Chip {      // …Cancel puts back the theme you had
+                    visible: editorLoader.active
+                    toggles: false
+                    text: Language.t("settings.cancel")
+                    onClicked: { editorLoader.item?.cancel(); editorLoader.active = false }
                 }
             }
             Loader {

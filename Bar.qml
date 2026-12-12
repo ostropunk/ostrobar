@@ -802,7 +802,7 @@ PanelWindow {
     // the item that has this hook: the focused one, or up to the element it's part of (a Chip's
     // mouse area → the Chip, where a pill can add `navUseGoesTo` / `navOwnKey`)
     function navOwner(it, name) {
-        for (let a = it; a; a = a.parent) {
+        for (let a = it, n = 0; a && n < CardNavigation.MAX_DEPTH; a = a.parent, n++) {
             if (a[name] !== undefined) return a;
             if (a.a11ySpeaks === true) break;
         }
@@ -833,15 +833,15 @@ PanelWindow {
         return to ? navRep(to, list) : null;
     }
     // the element a navigation stop stands for (a theme row for its mouse area), else the stop itself
-    function speaker(it) { for (let a = it; a; a = a.parent) if (a.a11ySpeaks === true) return a; return it }
-    function isInside(it, outer) { for (let a = it; a; a = a.parent) if (a === outer) return true; return false }
-    function flickableOf(it) { for (let a = it.parent; a; a = a.parent) if (a.contentY !== undefined && a.contentItem !== undefined) return a; return null }
+    function speaker(it) { for (let a = it, n = 0; a && n < CardNavigation.MAX_DEPTH; a = a.parent, n++) if (a.a11ySpeaks === true) return a; return it }
+    function isInside(it, outer) { for (let a = it, n = 0; a && n < CardNavigation.MAX_DEPTH; a = a.parent, n++) if (a === outer) return true; return false }
+    function flickableOf(it) { for (let a = it.parent, n = 0; a && n < CardNavigation.MAX_DEPTH; a = a.parent, n++) if (a.contentY !== undefined && a.contentItem !== undefined) return a; return null }
     // on show: not faded out, and inside every clipping parent up to the view. In a scrolling list
     // (a Flickable) the rows scrolled away count too: focusing one scrolls it in (navItem below)
     function onShow(it, view, strict) {
         const inList = !strict && flickableOf(it) !== null;
         const c = it.mapToItem(null, it.width / 2, it.height / 2);
-        for (let a = it; a; a = a.parent) {
+        for (let a = it, n = 0; a && n < CardNavigation.MAX_DEPTH; a = a.parent, n++) {
             if (a.opacity < 0.05) return false;
             if (!inList && (a.clip || a === view)) {
                 const o = a.mapToItem(null, 0, 0);
@@ -899,10 +899,12 @@ PanelWindow {
         };
         // in the card layout elements (CardList, CardRow, CardColumns, CardGrid): their order first;
         // else top to bottom, left to right
-        return out.map(it => ({ it: it, p: at(it) }))
-                  // (one inside another, a trip's reminder button in the trip, a theme's variant chips in its
-                  // row: after it; "inside" counts from the element a screen reader names, the row, not its mouse area)
-                  .sort((a, b) => CardNavigation.compare(a.it, b.it, view) ?? (isInside(a.it, speaker(b.it)) && !isInside(b.it, speaker(a.it)) ? 1
+        // (one inside another, a trip's reminder button in the trip, a theme's variant chips in its
+        // row: after it; "inside" counts from the element a screen reader names, the row, not its mouse area)
+        // (CardNavigation.sorted, not .sort(): this comparison isn't quite consistent, and Qt's .sort() can
+        // then run for ever)
+        return CardNavigation.sorted(out.map(it => ({ it: it, p: at(it) })),
+                  (a, b) => CardNavigation.compare(a.it, b.it, view) ?? (isInside(a.it, speaker(b.it)) && !isInside(b.it, speaker(a.it)) ? 1
                                 : isInside(b.it, speaker(a.it)) && !isInside(a.it, speaker(b.it)) ? -1
                                 : Math.abs(a.p.y - b.p.y) > 6 ? a.p.y - b.p.y : a.p.x - b.p.x))
                   .map(e => e.it);
@@ -1008,9 +1010,9 @@ PanelWindow {
             // of buttons is entered at its first, as it's read)
             const holds = (a, b) => isInside(b.it, speaker(a.it)) && !isInside(a.it, speaker(b.it));
             const startGap = o => Math.abs(span(o.it)[0] - mine[0]);
-            ahead.sort((a, b) => Math.abs(cost(a) - cost(b)) > 4 ? cost(a) - cost(b)
+            const best = CardNavigation.sorted(ahead, (a, b) => Math.abs(cost(a) - cost(b)) > 4 ? cost(a) - cost(b)   // (sorted: as above)
                                : holds(a, b) ? -1 : holds(b, a) ? 1 : startGap(a) - startGap(b));
-            navItem = navRep(ahead[0].it, list);
+            navItem = navRep(best[0].it, list);
         } else {
             const sign = dir === "right" ? 1 : -1;
             const same = others.concat(outside).filter(o => Math.abs(o.p.y - here.y) <= row && (o.p.x - here.x) * sign > 0);

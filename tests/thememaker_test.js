@@ -9,7 +9,7 @@
 const fs = require("fs");
 const path = require("path");
 const src = fs.readFileSync(path.join(__dirname, "../elements/ThemeMaker.js"), "utf8").replace(".pragma library", "");
-const M = new Function(src + "return { make, contrast, lightness, rgbToOklch, hexToRgb, oklch, APART, HARMONIES, harmonyHues, toPainter, fromPainter, PAINTER, pulled, HUES };")();
+const M = new Function(src + "return { make, contrast, lightness, rgbToOklch, hexToRgb, oklch, APART, HARMONIES, harmonyHues, toPainter, fromPainter, PAINTER, pulled, HUES, maxChroma };")();
 
 let bad = 0;
 function check(name, ok, detail) { console.log(`${ok ? "ok  " : "FAIL"} ${name}${ok || !detail ? "" : ": " + detail}`); if (!ok) bad++; }
@@ -46,6 +46,21 @@ const fails = {};
     check("set: blue halfway to green on the painter's circle", near(M.pulled(250, [145, 145, 145], 0.5), M.PAINTER[7]), M.pulled(250, [145], 0.5));
     check("set: a hue on a harmony hue stays", near(M.pulled(95, [30, 95, 200], 0.5), 95));
     check("set: the nearest one wins, either way round", near(M.pulled(25, [347.5, 145, 250], 0.5), M.fromPainter(11.5)), M.pulled(25, [347.5, 145, 250], 0.5));
+}
+// the colour wheel's rim: the most chroma the screen shows (white and black none; sRGB red about 0.26)
+{
+    check("maxChroma: none at white; at black the rim is still black", M.maxChroma(1, 30) < 0.01 && M.oklch(0, M.maxChroma(0, 30), 30) === "#000000");
+    const red = M.rgbToOklch(M.hexToRgb("#ff0000"));
+    check("maxChroma: sRGB red is on the rim", Math.abs(M.maxChroma(red.l, red.h) - red.c) < 0.002, `${M.maxChroma(red.l, red.h)} vs ${red.c}`);
+}
+// colours set by hand: taken as they are; what follows from them follows; a bad one ignored
+{
+    const { colors: c } = M.make({ base: "#83c092", harmony: "triadic", pins: { red: "#FF0000", accent: "#123456", text: "nope" } });
+    check("pins: a colour set by hand is taken as it is", c.red === "#ff0000" && c.accent === "#123456", `${c.red} ${c.accent}`);
+    check("pins: the error colour follows the red set by hand", c.error === "#ff0000", c.error);
+    check("pins: a colour not #rrggbb is left out", c.text !== "nope" && /^#[0-9a-f]{6}$/.test(c.text), c.text);
+    const both = M.make({ base: "#83c092", pins: { red: "#ff0000", error: "#00ff00" } }).colors;
+    check("pins: an error set by hand stays, the red set too", both.error === "#00ff00" && both.red === "#ff0000");
 }
 function note(what, base, detail) { (fails[what] = fails[what] || []).push(`${base} ${detail}`) }
 let made = 0;

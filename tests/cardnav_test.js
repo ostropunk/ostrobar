@@ -14,7 +14,7 @@ const fs = require("fs");
 const path = require("path");
 
 const src = fs.readFileSync(path.join(__dirname, "../elements/CardNavigation.js"), "utf8").replace(".pragma library", "");
-const N = new Function(src + "return { compare, move, position, pathOf, cells };")();
+const N = new Function(src + "return { compare, move, position, pathOf, cells, sorted };")();
 
 let bad = 0;
 function check(name, ok, detail) {
@@ -225,4 +225,17 @@ check("no container: null (by where things are)", N.move(xs[0], "down", xs, loos
 check("no container: no order of its own", N.compare(xs[0], xs[1], loose) === null);
 
 console.log(`\n${bad ? bad + " failed" : "all passed"}`);
+// sorted: ends and keeps every element even when the comparison isn't consistent (rock, paper,
+// scissors: Qt's .sort() is std::sort, which can run for ever on that: the theme editor's Tab, 2026-12-12)
+{
+    const rps = ["rock", "paper", "scissors"], beats = { rock: "scissors", paper: "rock", scissors: "paper" };
+    const list = []; for (let i = 0; i < 300; i++) list.push(rps[(i * 7) % 3]);
+    const out = N.sorted(list, (a, b) => a === b ? 0 : beats[a] === b ? -1 : 1);
+    check("sorted: an inconsistent comparison still ends, every element kept", out.length === list.length
+        && rps.every(x => out.filter(y => y === x).length === list.filter(y => y === x).length));
+    const nums = [5, 3, 9, 1, 3, 7, 0, 8];
+    check("sorted: a consistent one sorts as .sort() does", N.sorted(nums, (a, b) => a - b).join() === nums.slice().sort((a, b) => a - b).join());
+    const pairs = [[1, "a"], [0, "b"], [1, "c"], [0, "d"]];
+    check("sorted: stable (equal ones keep their order)", N.sorted(pairs, (a, b) => a[0] - b[0]).map(p => p[1]).join("") === "bdac");
+}
 process.exit(bad ? 1 : 0);

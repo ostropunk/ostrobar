@@ -138,6 +138,11 @@ setting, command and building block: [the reference](reference/).
 - **Node isn't the bar's JavaScript**: `tests/*_test.js` run QML functions in node, which has more
   than Qt's engine. `String.matchAll` passed there and threw in the bar (Share's GPX reader); use a
   `RegExp.exec` loop. `tests/qmljs_test.py` lists what the engine lacks: add to it when you find more.
+- **`.sort()` needs a consistent comparison**: Qt's `Array.prototype.sort` is C++ `std::sort`, which can
+  run for ever when a < b, b < c and c < a can all be true, as with "by structure, else by position
+  give or take a few pixels". The keyboard navigation's did, and a Tab in ⚙'s theme editor hung the
+  whole bar. Sort such lists with `CardNavigation.sorted` (a merge sort: always ends, stable);
+  `tests/qmljs_test.py` refuses a `.sort()` whose comparison has slack (`Math.abs(…) > n ? …`).
 - **A Qt module's type hides a bar singleton**: `import QtPositioning` brings its own `Location`, so
   in that file `Location.home` is undefined and `Location.setHome` "not a function"; the map's
   routes "from your place" quietly started in Stockholm. Import such a module qualified

@@ -4,6 +4,21 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- The theme editor **changes your theme as you go**: the apps in the theme (terminal, GTK, Hyprland…)
+  follow a moment after you stop changing it, not only the bar. Nothing to save: closing ⚙ or **Done**
+  keeps it as your theme **Current**, and the editor goes on from there next time; **Cancel** puts
+  back the theme you had. **Save as a new theme** is still there for a copy by a name.
+- The theme editor: **each colour's dot has its name under it; click one to set it by hand** (its
+  #rrggbb or from the screen). It stays while you change the base colour, the harmony or the rest
+  (ringed), and what follows from it follows (a red set by hand is the error colour too); **Worked out**
+  gives it back. Kept in the theme as `made.pins`. The colour square in its row (and the base colour's)
+  opens a **colour wheel** (pills/settings/ColourWheel.qml): hue round it, colourfulness outwards (as
+  much as the screen can show), the lightness beside it; a #rrggbb typed shows on it; open until Set.
+  The editor's #rrggbb fields select their text when you reach them: type to replace it.
+- Fixed: **the whole bar could freeze on a Tab** in a card. The keyboard navigation sorted its stops
+  with a comparison that isn't quite consistent, and Qt's `.sort()` (C++ `std::sort`) can then run for
+  ever. It sorts with a merge sort now (`CardNavigation.sorted`), its walks up through `.parent` are
+  capped, and `tests/qmljs_test.py` refuses such a `.sort()`.
 - The theme editor's **Set palette** switch, after Robert Henri's set palettes (Ross, The Painter's
   Palette): the theme's other hues (red, orange, … purple, the muted state) are pulled halfway to the
   nearest of the harmony's hues on the painter's circle, so the whole theme keeps to its few hues;

@@ -12,6 +12,10 @@
 
 // kinds: "list" (↑/↓), "row" (←/→), "flow" (a row that wraps: ←/→ along, ↑/↓ line to line),
 // "columns" (panes side by side), "grid"
+// how far up a walk through `.parent` goes at most: an item caught mid-destruction (a card closing under
+// the keyboard) mustn't keep a walk going for ever
+var MAX_DEPTH = 500
+
 function kind(it) { return it && typeof it.cardLayout === "string" ? it.cardLayout : "" }
 
 function isRepeater(it) { return it.model !== undefined && it.delegate !== undefined && it.count !== undefined && it.contentItem === undefined }
@@ -29,7 +33,7 @@ function cells(c) {
 // the cell of c that holds it (it itself, or one of its parents), and its index
 function cellOf(c, it) {
     const cs = cells(c);
-    for (let a = it; a && a !== c; a = a.parent) {
+    for (let a = it, n = 0; a && a !== c && n < MAX_DEPTH; a = a.parent, n++) {
         const i = cs.indexOf(a);
         if (i >= 0) return { cell: a, i: i };
     }
@@ -40,7 +44,7 @@ function cellOf(c, it) {
 // (up to `root`, the card's view, when given)
 function pathOf(it, root) {
     const out = [];
-    for (let a = it ? it.parent : null; a; a = a.parent) {
+    for (let a = it ? it.parent : null, n = 0; a && n < MAX_DEPTH; a = a.parent, n++) {
         if (kind(a)) {
             const at = cellOf(a, it);
             if (at) out.unshift({ c: a, i: at.i, cell: at.cell });
@@ -65,7 +69,23 @@ function compare(a, b, root) {
     return null;
 }
 
-function isInside(it, outer) { for (let a = it; a; a = a.parent) if (a === outer) return true; return false }
+// a sort that always ends: a merge sort, in JavaScript. Array.prototype.sort in Qt's engine is C++
+// std::sort, which can run for ever (or past the array) when the comparison isn't consistent (a < b,
+// b < c, c < a), and the navigation's are not, quite: structure where there is some, else the screen
+// with a few pixels' slack. That hung the bar on a Tab in ⚙'s theme editor (2026-12-12). Stable;
+// the same order as .sort() for a consistent comparison. Returns a new array.
+function sorted(list, cmp) {
+    if (list.length < 2) return list.slice();
+    const mid = list.length >> 1, a = sorted(list.slice(0, mid), cmp), b = sorted(list.slice(mid), cmp);
+    const out = [];
+    let i = 0, j = 0;
+    while (i < a.length && j < b.length) out.push(cmp(b[j], a[i]) < 0 ? b[j++] : a[i++]);
+    while (i < a.length) out.push(a[i++]);
+    while (j < b.length) out.push(b[j++]);
+    return out;
+}
+
+function isInside(it, outer) { for (let a = it, n = 0; a && n < MAX_DEPTH; a = a.parent, n++) if (a === outer) return true; return false }
 
 // the grid's column count (a Grid's `columns`), else the cells in one row
 function columnsOf(c) { return Math.max(1, c.columns > 0 ? c.columns : cells(c).length) }

@@ -7,10 +7,20 @@ follows straight away, and so do the apps in the theme.
 
 **From one colour, in ⚙ → Theme → Your own theme**: pick a colour and a harmony, dark or light; the
 bar works out every other colour (text readable on its backgrounds, errors, warnings and successes
-told apart by brightness, not only by hue) and shows it at once. **Set palette** draws the other
-hues (red, blue, …) from the harmony's too, so the whole theme keeps to its few hues; errors, warnings
-and successes move only a little and stay apart by brightness. **Save as a new theme** writes
-`~/.config/ostrobar/themes/<name>/dark.json` (or `light.json`), which you can go on editing by hand.
+told apart by brightness, not only by hue) and shows it at once, the apps in the theme a moment
+later. **Set palette** draws the other hues (red, blue, …) from the harmony's too, so the whole theme
+keeps to its few hues; errors, warnings and successes move only a little and stay apart by brightness.
+Under Colours each dot has its name under it. **Click a dot** to set that colour by hand in the row
+that opens: type its #rrggbb or pick it from the screen. It stays as you set it while you change the
+rest (ringed), until **Worked out** gives it back. **Click the colour square** in that row (or the
+base colour's square) for a **colour wheel**: round it the hue, outwards how colourful, beside it the
+lightness; a #rrggbb you type shows on the wheel. It stays open until **Set** (or Cancel), and the bar
+shows the colour meanwhile.
+
+There's nothing to save: closing ⚙ or **Done** keeps it as your theme **Current**
+(`~/.config/ostrobar/themes/current/dark.json` or `light.json`); open the editor again and it goes on
+from there. **Cancel** puts back the theme you had. **Save as a new theme** keeps a copy by a name of
+its own, `~/.config/ostrobar/themes/<name>/…`, which you can go on editing by hand.
 
 **A new variant** of a scheme: copy one of its variants to `~/.config/ostrobar/themes/<scheme>/<variant>.json`,
 give it its own `variant` and `order` (and `"light": true` if it's light), and change the

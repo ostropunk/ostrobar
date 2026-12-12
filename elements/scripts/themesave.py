@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Save the theme editor's colours as a theme of yours (⚙ → Theme, pills/settings/ThemeEditor.qml):
-  themesave.py '{"name": "Moss", "light": false, "base": "#83c092", "harmony": "triadic", "set": true, "colors": {…}}'
+  themesave.py '{"name": "Moss", "light": false, "base": "#83c092", "harmony": "triadic", "set": true, "pins": {"error": "#e67e80"}, "colors": {…}}'
 writes ~/.config/ostrobar/themes/<scheme>/<dark|light>.json (the scheme: the name in lower case, letters,
 digits and "-"), a theme like any other (docs/reference/theme-files.md), and prints one JSON object:
 {"ok": true, "theme": "moss/dark"}, or {"ok": false, "why": "name" | "builtin" | "colors"}: no usable
 name, the name of one of the bar's own themes (yours would hide it), colours missing or not #rrggbb.
-Saving the same name again replaces that variant; the other variant stays.
+Saving the same name again replaces that variant; the other variant stays. The editor keeps what you
+make, unnamed, as "Current" (current/<variant>): the same, by that name.
 """
 import json
 import os
@@ -39,6 +40,11 @@ def save(spec, own_dir, bar_dir):
     made = {"base": str(spec.get("base", ""))[:7], "harmony": str(spec.get("harmony", ""))[:20]}
     if spec.get("set") is True:
         made["set"] = True
+    pins = spec.get("pins")
+    if isinstance(pins, dict):
+        pins = {k: v.lower() for k, v in pins.items() if k in KEYS and isinstance(v, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", v)}
+        if pins:
+            made["pins"] = pins
     lines = [f"// {name}: made with ⚙ → Theme's editor ({made['base']}, {made['harmony']}{', set palette' if made.get('set') else ''}, {date.today().isoformat()}).",
              "// Edit it as you like: docs/reference/theme-files.md.",
              "{",

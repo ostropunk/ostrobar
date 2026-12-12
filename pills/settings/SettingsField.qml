@@ -9,6 +9,7 @@ Rectangle {
     property string value                // what's set now
     property string placeholder
     property string accessibleName: ""   // what a screen reader calls it, when the placeholder doesn't say ("HH:MM")
+    property bool selectOnFocus: false   // its text selected when it gets the focus: typing replaces it (a #rrggbb)
     signal picked(string text)
     signal escaped()
     width: Theme.px(120); height: Theme.px(24); radius: Theme.px(6)
@@ -38,6 +39,6 @@ Rectangle {
         Keys.onReturnPressed: e => { hand(); fld.forceActiveFocus(); e.accepted = true }
         Keys.onEnterPressed: e => { hand(); fld.forceActiveFocus(); e.accepted = true }
         Keys.onEscapePressed: e => { text = fld.value; fld.escaped(); e.accepted = true }   // put back (and out: escaped)
-        onActiveFocusChanged: if (!activeFocus) hand()
+        onActiveFocusChanged: if (!activeFocus) hand(); else if (fld.selectOnFocus) selectAll()
     }
 }

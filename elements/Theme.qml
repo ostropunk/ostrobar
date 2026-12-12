@@ -118,8 +118,32 @@ Singleton {
     property var own: ({})
     property var inherited: ({})
     // the theme editor's colours over it while you edit (⚙ → Theme: { light, colors }): the bar shows
-    // them at once; the other apps follow only once it's saved as a theme (apply waits). null: none
+    // them at once, the other apps a moment after you stop changing them. null: none
     property var preview: null
+    // the editor's colours kept as your theme "Current" (current/<variant>, elements/scripts/themesave.py)
+    // and switched to; the preview stays over it until that file is read (no flash of the old colours)
+    function keepEdit(spec) {
+        keeper.command = ["python3", "-I", Quickshell.shellPath("elements/scripts/themesave.py"),
+                          JSON.stringify(Object.assign({}, spec, { name: "Current" }))];
+        keeper.running = true;
+    }
+    property string keeping: ""             // the theme being kept, until its file is read
+    Process {
+        id: keeper
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let r = {};
+                try { r = JSON.parse(text) } catch (e) {}
+                if (!r.ok) { console.warn(`theme editor: not kept (${r.why || text.trim()})`); root.preview = null; return }
+                root.keeping = r.theme;
+                keptFallback.restart();
+                Catalog.refresh();
+                if (root.name === r.theme) userFile.reload();
+                else { Config.setValue("theme", r.theme); root.setTheme(r.theme) }
+            }
+        }
+    }
+    Timer { id: keptFallback; interval: 3000; onTriggered: if (root.keeping) { root.keeping = ""; root.preview = null } }
     readonly property var theme: preview ? merge(merge(inherited, own), preview) : merge(inherited, own)
     // A theme's file: yours (~/.config/ostrobar/themes/<scheme>/<variant>.json) wins over the bar's
     // (themes/…), so a theme of the bar's can be changed without touching it. Both are read at once
@@ -139,7 +163,11 @@ Singleton {
     }
     function loadOwn() {
         const f = userFile.loaded ? userFile : file.loaded ? file : null;
-        if (f) { own = Config.parse(f.text(), own, `theme "${name}"`, f); lastGood = name; return }
+        if (f) {
+            own = Config.parse(f.text(), own, `theme "${name}"`, f); lastGood = name;
+            if (keeping === name && userFile.loaded) { keeping = ""; preview = null }
+            return;
+        }
         console.warn(`theme "${name}": no file for it, in ${Catalog.userThemesDir} or themes/${name.includes("/") ? "" : "; a theme is <scheme>/<variant>, e.g. gruvbox/light"}`);
         if (lastGood && lastGood !== name) cfg.theme = lastGood;
     }
@@ -283,10 +311,11 @@ Singleton {
     Connections { target: Language; function onLangChanged() { applyLater.restart() } }
     Timer {
         id: applyLater
-        interval: 300       // a theme loads in two steps (its file, then what it inherits)
+        // a theme loads in two steps (its file, then what it inherits); the editor's colours change
+        // as a slider moves: the apps once it rests
+        interval: root.preview ? 700 : 300
         onTriggered: {
             if (!root.theme.colors || (parentFile.path && !Object.keys(root.inherited).length)) return;
-            if (root.preview) return;       // (the editor's colours: the apps wait until they're a theme)
             if (applier.running) { restart(); return }
             const hex = c => "#" + [c.r, c.g, c.b].map(v => Math.round(v * 255).toString(16).padStart(2, "0")).join("");
             const colors = {};
