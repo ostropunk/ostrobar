@@ -48,7 +48,8 @@ lasting decision gets a line here when it's made; the rules that follow from the
   folding it out sideways over the screen on hover or with the keyboard on it, laid out as on a top
   bar, its place on the bar kept (2026-12-13). Resting on the tab only folds it out: the peek opens
   by moving onto the fold, away from the bar, or with the arrow into the screen, so passing along
-  the bar doesn't open a card at every pill. Counts become badges on the glyph (a later step).
+  the bar doesn't open a card at every pill. Counts become badges on the glyph's corner (`Badge`, an element: the
+  bell's dot is one too), as the lock key's lock sits on its keycap.
 - **A settings form shows only what applies** (2026-12-11): one setting per row, its name on the
   left; one choice of several is a drop-down, several at once are chips; a choice shows the inputs
   it needs and hides the rest (When "when it's dark" shows how long before or after sunset, not a

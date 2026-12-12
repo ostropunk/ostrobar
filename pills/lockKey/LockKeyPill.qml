@@ -43,15 +43,7 @@ ButtonPill {
             font.bold: root.locked
             color: root.glyphColor
         }
-    }
-    Glyph {     // the tiny lock while it's on
-        visible: root.locked
-        anchors.right: parent.right; anchors.top: parent.top
-        anchors.rightMargin: Theme.px(3); anchors.topMargin: Theme.px(2)
-        text: Theme.icon("locked")
-        font.pixelSize: Theme.px(7)
-        transform: Matrix4x4 { matrix: root.box ? root.box.uprightMatrix(width) : Qt.matrix4x4() }
-        color: Theme.buttonText
-        opacity: 0.8
+        // the tiny lock while it's on, on the keycap's corner
+        Badge { glyph: root.locked ? Theme.icon("locked") : ""; color: Theme.buttonText; opacity: 0.8 }
     }
 }

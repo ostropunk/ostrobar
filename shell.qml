@@ -52,6 +52,16 @@ ShellRoot {
     }
     // where a bar's window is on the desktop: from its screen's corner, at its edge (a side bar
     // between the top and bottom bars there, if any)
+    // (pills(): the badges on show in a pill, Badge: a side bar's counts, dots, the lock key's lock)
+    function badgesIn(item) {
+        let n = 0;
+        for (const c of item.children ?? []) {
+            if (c.visible === false) continue;
+            if (c.marking !== undefined && c.counting !== undefined) n++;
+            n += badgesIn(c);
+        }
+        return n;
+    }
     function barAt(b) {
         const sx = b.screen?.x ?? 0, sy = b.screen?.y ?? 0, sw = b.screen?.width ?? 0, sh = b.screen?.height ?? 0;
         const below = bars.instances.filter(o => o.screen === b.screen && o.edge === "bottom").reduce((m, o) => Math.max(m, o.barThick), 0);
@@ -151,7 +161,8 @@ ShellRoot {
                                    width: Math.round(Math.abs(q.x - p.x)), height: Math.round(Math.abs(q.y - p.y)),
                                    card: s.peek !== undefined, peek: !!s.hasPeek, pinned: !!s.pinned,
                                    // (a side bar: its text kept, or its name's first letter shown, Glyph)
-                                   sideText: s.sideText === true, bare: s.bare === true, folded: s.folded === true });
+                                   sideText: s.sideText === true, bare: s.bare === true, folded: s.folded === true,
+                                   badges: root.badgesIn(s) });
                         if (g.cardShown && g.current === s) {   // its open card, on the screen (still_test.sh)
                             const c = g.card.card, q = c.mapToItem(null, 0, 0);
                             out[out.length - 1].open = { x: Math.round((b.screen?.x ?? 0) + q.x), y: Math.round((b.screen?.y ?? 0) + q.y),

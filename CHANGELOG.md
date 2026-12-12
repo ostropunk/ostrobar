@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- Side bars: a count (unread mail, notifications, updates, Signal) shows as a small badge on the
+  pill's icon, where its number has no room. The lock key's lock is a badge on its keycap.
 - Side bars: hovering a pill folds it out sideways over the screen, its text included, laid out as
   on a top bar ("12-13", the window's title); its place on the bar stays as it is. Resting on it no
   longer opens its card: moving onto the folded-out part does, so the pointer can run along the bar

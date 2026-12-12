@@ -10,7 +10,8 @@ set -u
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 C="${XDG_CONFIG_HOME:-$HOME/.config}/ostrobar/config.json"; keep=$(mktemp); cp "$C" "$keep"
 win=""
-put_back() { [ -n "$win" ] && kill "$win" 2>/dev/null; [ -f "$keep" ] && { cat "$keep" > "$C"; rm -f "$keep"; }; }
+sig=""; capsed=0
+put_back() { [ -n "$sig" ] && kill "$sig" 2>/dev/null; [ "$capsed" = 1 ] && python3 -I "$SHELL_DIR/pills/lockKey/scripts/lockkeys.py" toggle caps >/dev/null 2>&1; [ -n "$win" ] && kill "$win" 2>/dev/null; [ -f "$keep" ] && { cat "$keep" > "$C"; rm -f "$keep"; }; }
 trap put_back EXIT
 pills=$(ipc bar pills 2>/dev/null)
 for t in clock calendar windowTitle; do
@@ -81,6 +82,23 @@ grim -g "$x,$y 120x400" /tmp/shots/sideglyph-letter.png
 check "the window title (text only): its name's first letter (bare)" "[ \"$(field windowTitle bare)\" = true ]"
 check "the lock key (its own keycap, no text): no letter over it" "[ \"\$(field lockKey bare)\" != true ]"
 check "⏻ (a symbol, not the icon font's): its glyph, not a letter" "[ \"$(field power bare)\" = false ] && [ $(along power) -gt 0 ]"
+# counts and marks: badges on the glyph (Badge). Signal's unread from a window titled as Signal's
+# (no Signal, nothing sent), the caps lock switched on and back
+set_cfg 'd["bar"] = {"left": [{"lockKey": {"key": "caps"}}, "signal", "power"]}'
+kitty --class signal --title "Signal (3)" sleep 120 >/dev/null 2>&1 & sig=$!
+python3 -I "$SHELL_DIR/pills/lockKey/scripts/lockkeys.py" toggle caps >/dev/null 2>&1 && capsed=1
+sleep 2
+check "Signal's 3 unread: a badge on its icon" "[ \"\$(field signal badges)\" = 1 ]"
+if [ "$capsed" = 1 ]; then
+    check "the caps lock on: its lock a badge on the keycap" "[ \"\$(field lockKey badges)\" = 1 ]"
+else echo "  skip the lock key's badge (the bar can't switch caps lock here)"; fi
+grim -g "$x,$y 120x300" /tmp/shots/sideglyph-badges.png
+set_cfg 'd["barEdge"] = "top"'
+sleep 1.5
+check "a top bar: Signal's count as text, no badge" "[ \"\$(field signal badges)\" = 0 ]"
+grim -g "$x,$y 400x60" /tmp/shots/sideglyph-badges-top.png
+set_cfg 'd["barEdge"] = "left"'
+
 # (music's morph on a side bar warns on main too: not this test's)
 new() { warnings_since "$lines" | grep -v "without the morph"; }
 check "no new warnings" "[ -z \"\$(new)\" ]"

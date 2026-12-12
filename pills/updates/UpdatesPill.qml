@@ -37,6 +37,7 @@ CardPill {
             text: Updates.errors.length ? Theme.icon("warning") : Theme.icon("updates")
             color: Updates.errors.length ? Theme.warning : Theme.text
             icon: true
+            Badge { count: Updates.count }
         }
         Glyph {
             visible: Updates.count > 0

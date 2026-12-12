@@ -106,13 +106,9 @@ CardPill {
             text: Notifs.otherDaemon ? Theme.icon("warning") : Notifs.dnd ? Theme.icon("bellOff") : root.count > 0 ? Theme.icon("bell") : Theme.icon("bellNone")
             color: Notifs.otherDaemon ? Theme.warning : Notifs.dnd ? Theme.text : root.count > 0 ? Theme.warning : Theme.text
             icon: true
-            Rectangle {     // a mode holds notifications back: a dot on the bell (they come when it ends)
-                visible: Notifs.heldCount > 0
-                width: Theme.px(6); height: width; radius: width / 2
-                x: parent.width - width / 2; y: (parent.height - parent.contentHeight) / 2 - height / 3
-                color: Theme.accent
-                border.width: 1; border.color: Theme.bgSolid
-            }
+            // a mode holds notifications back: a dot on the bell (they come when it ends); on a side bar
+            // the count instead
+            Badge { dot: Notifs.heldCount > 0 && !counting; count: root.count }
         }
         Glyph {
             visible: root.count > 0

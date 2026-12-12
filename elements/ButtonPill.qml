@@ -135,6 +135,7 @@ Rectangle {
             text: pill.icon
             keep: true
             color: pill.hovered ? pill.hoverColor : pill.iconColor
+            Badge { count: pill.count }
         }
         IconImage {
             visible: pill.image.toString() !== "" && !pill.imageMissing

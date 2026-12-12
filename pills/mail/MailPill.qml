@@ -382,6 +382,7 @@ CardPill {
                  : Mail.state === "error" ? Theme.error
                  : Mail.unread > 0 ? Theme.accent : Mail.ready ? Theme.text : Theme.textFaint
             icon: true
+            Badge { count: Mail.unread }
         }
         Glyph {
             visible: Mail.unread > 0

@@ -496,7 +496,10 @@ In `elements/`, used by `PillBox`; useful on their own for something that isn't 
   (`folded`; `upright` for a tab that lays itself out: a side bar, not folded out), its length on the
   bar kept; moving onto the fold opens its peek, → (into the screen) too. The pill asks
   (`foldWanted`), its `PillBox` holds the fold (`foldPill`) and sees the pointer and clicks on it
-  (`foldPointer`, the pill's `foldClicked(m)`).
+  (`foldPointer`, the pill's `foldClicked(m)`). A count on a tab: `Badge { count: … }` inside the
+  glyph it belongs to, its number on the glyph's corner where the count's own text goes (a side bar,
+  the text off; "99+" past 99); `Badge { dot: … }` a state's dot wherever it is (the bell's), `Badge { glyph: … }` a small
+  glyph (the lock key's lock).
   `CardPill` / `ButtonPill` turn the tab upright there (`PillBox.uprightMatrix(w)`: the one quarter
   turn, also for a card's body, the popups, and a pill's own square drawing like the lock key's
   keycap), its length the content's plus the pill's inset. `TabWheel { onStep: … }`: the mouse wheel
