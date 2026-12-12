@@ -4,6 +4,10 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- hyprlock: the date on the lock screen in the bar's language ("lördag 12 december 2026", was
+  "Saturday, 12 December 2026"): the bar's long date, its language's own pattern, run in that
+  language's locale (`$ob_date`; the locale must be generated, as `sv_SE.UTF-8` in /etc/locale.gen).
+  Your own hyprlock.conf: `text = cmd[update:60000] $ob_date` in its date label.
 - hyprlock: the keyboard layout under the password field is named in the bar's language ("Svenska", was
   "Swedish"): each layout of Hyprland's main keyboard by its language (iso-codes' translations), with
   what xkb's name adds in brackets ("Engelska (USA)"), as `$ob_layout` (`$LAYOUT[…]`). Your own

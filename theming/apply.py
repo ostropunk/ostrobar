@@ -466,8 +466,44 @@ def hyprlock(args):
     sys.path.insert(0, str(HERE.parent / "elements" / "scripts"))
     import language                                     # the field's "Password", in the bar's language
     language.use(args.get("lang") or language.current())
+    try:
+        locale = language.needs.parse(HERE.parent / "languages" / f"{language.current()}.json").get("locale", "")
+    except (OSError, ValueError):
+        locale = ""
     return write(OUT / "hyprlock.conf", fill("hyprlock.conf", args, password=language.tr("bar.password"),
-                                             layout=layout_label(language.current())))
+                                             layout=layout_label(language.current()),
+                                             date=lock_date(args.get("dateLong") or "", locale)))
+
+
+# The lock screen's date in the bar's language: the bar's long date (its language's, Qt's pattern
+# "dddd d MMMM yyyy") as date(1) writes it, in that language's locale: hyprlock runs the command
+# every minute. Without a pattern (an older bar): the installer's English "%A, %d %B %Y". A locale
+# the system hasn't got: date(1) falls back to English, as before. tests/apply_test.py.
+def qt_to_strftime(fmt):
+    """Qt's date pattern → strftime's: dddd %A, ddd %a, dd %d, d %-d, MMMM %B, MMM %b, MM %m, M %-m,
+    yyyy %Y, yy %y; text in single quotes as it is ('' a quote); % doubled."""
+    out, i = [], 0
+    codes = [("dddd", "%A"), ("ddd", "%a"), ("dd", "%d"), ("d", "%-d"), ("MMMM", "%B"), ("MMM", "%b"),
+             ("MM", "%m"), ("M", "%-m"), ("yyyy", "%Y"), ("yy", "%y")]
+    while i < len(fmt):
+        if fmt[i] == "'":
+            j = fmt.find("'", i + 1)
+            j = len(fmt) if j < 0 else j
+            out.append(fmt[i + 1:j].replace("%", "%%") or "'"); i = j + 1
+            continue
+        for qt, st in codes:
+            if fmt.startswith(qt, i):
+                out.append(st); i += len(qt); break
+        else:
+            out.append("%%" if fmt[i] == "%" else fmt[i]); i += 1
+    return "".join(out)
+
+
+def lock_date(qt_fmt, locale):
+    fmt = qt_to_strftime(qt_fmt) if qt_fmt else "%A, %d %B %Y"
+    fmt = fmt.replace('"', "").replace("#", "").replace("$", "")      # (inside date +"…", in hyprlang)
+    lc = f"LC_TIME={locale}.UTF-8 " if qt_fmt and re.fullmatch(r"[a-z]{2,3}_[A-Z]{2}", locale or "") else ""
+    return f'{lc}date +"{fmt}"'
 
 
 # The keyboard layouts' names in the bar's language, for hyprlock's label ($LAYOUT names them as

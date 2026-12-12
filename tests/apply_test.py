@@ -300,7 +300,15 @@ def hyprlock_test():
         if gettext.translation("iso_639-3", languages=["sv"], fallback=True).gettext("Swedish") == "Svenska":
             got = L("sv", [("se", "")])     # (iso-codes' Swedish there: the language's own name, not xkb's "Svensk")
             check("hyprlock: in Swedish the Swedish layout says Svenska", got == "$LAYOUT[Svenska]", got)
+        # the date: the bar's long date pattern (Qt's) as date(1)'s, in the language's locale
+        check("hyprlock: Qt's Swedish long date as date(1)'s", A.qt_to_strftime("dddd d MMMM yyyy") == "%A %-d %B %Y", A.qt_to_strftime("dddd d MMMM yyyy"))
+        check("hyprlock: German's dots, quoted text, short forms", A.qt_to_strftime("dddd, d. MMMM yyyy 'um' dd/MM/yy") == "%A, %-d. %B %Y um %d/%m/%y", A.qt_to_strftime("dddd, d. MMMM yyyy 'um' dd/MM/yy"))
+        check("hyprlock: the date command in the language's locale", A.lock_date("dddd d MMMM yyyy", "sv_SE") == 'LC_TIME=sv_SE.UTF-8 date +"%A %-d %B %Y"', A.lock_date("dddd d MMMM yyyy", "sv_SE"))
+        check("hyprlock: no pattern (an older bar) → the English one, no locale", A.lock_date("", "sv_SE") == 'date +"%A, %d %B %Y"')
+        check("hyprlock: a locale that isn't one → no LC_TIME", A.lock_date("d MMMM", "sv; rm -rf") == 'date +"%-d %B"')
         mine = (HERE / "theming/apps/hyprlock/hyprlock.conf").read_text()
+        check("hyprlock.conf (the installer's): the date label runs $ob_date, set before the theme's file",
+              "cmd[update:60000] $ob_date" in mine and mine.index("$ob_date =") < mine.index("source ="))
         check("hyprlock.conf (the installer's): the layout's label says $ob_layout, set before the theme's file",
               "text = $ob_layout" in mine and mine.index("$ob_layout =") < mine.index("source ="))
         check("hyprlock.conf (the installer's): its field says $ob_password, set before the theme's file",
