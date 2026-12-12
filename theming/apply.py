@@ -466,7 +466,89 @@ def hyprlock(args):
     sys.path.insert(0, str(HERE.parent / "elements" / "scripts"))
     import language                                     # the field's "Password", in the bar's language
     language.use(args.get("lang") or language.current())
-    return write(OUT / "hyprlock.conf", fill("hyprlock.conf", args, password=language.tr("bar.password")))
+    return write(OUT / "hyprlock.conf", fill("hyprlock.conf", args, password=language.tr("bar.password"),
+                                             layout=layout_label(language.current())))
+
+
+# The keyboard layouts' names in the bar's language, for hyprlock's label ($LAYOUT names them as
+# xkbcommon does, in English: "Swedish"). hyprlock takes its own names, $LAYOUT[first,second,…], one
+# per layout in order: the layouts Hyprland's main keyboard has (hyprctl devices), named by the
+# language xkb's rules (evdev.xml) give them, in the bar's language from iso-codes ("Svenska"), with
+# what xkb's own name adds in brackets, from xkeyboard-config's translations ("Engelska (USA)"). A
+# layout with no language: xkeyboard-config's name for it. Plain "$LAYOUT" when there's nothing to
+# go on. tests/apply_test.py.
+EVDEV = Path("/usr/share/X11/xkb/rules/evdev.xml")
+ISO639 = Path("/usr/share/iso-codes/json/iso_639-3.json")
+
+
+def main_keyboard_layouts():
+    """[(layout, variant), …] of Hyprland's main keyboard; [] when there's no Hyprland to ask (or
+    this isn't the live desktop: a test's home asks nothing of it)."""
+    if not live():
+        return []
+    try:
+        out = subprocess.run(["hyprctl", "devices", "-j"], capture_output=True, text=True, timeout=3).stdout
+        kb = next((k for k in json.loads(out).get("keyboards", []) if k.get("main")), None)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return []
+    if not kb or not kb.get("layout"):
+        return []
+    codes = kb["layout"].split(",")
+    variants = (kb.get("variant") or "").split(",")
+    return [(c.strip(), (variants[i] if i < len(variants) else "").strip()) for i, c in enumerate(codes)]
+
+
+def xkb_descriptions(rules=EVDEV):
+    """{(layout, variant): (description, ISO 639-3 code or "")} from xkb's rules, variant "" for the
+    layout itself (a variant without a language of its own: its layout's)."""
+    import xml.etree.ElementTree as ET
+    out = {}
+    try:
+        root = ET.parse(rules).getroot()
+    except (OSError, ET.ParseError):
+        return out
+    for lay in root.iter("layout"):
+        name, desc = lay.findtext("configItem/name"), lay.findtext("configItem/description")
+        if not name or not desc:
+            continue
+        lang = lay.findtext("configItem/languageList/iso639Id") or ""
+        out[(name, "")] = (desc, lang)
+        for var in lay.iter("variant"):
+            vn, vd = var.findtext("configItem/name"), var.findtext("configItem/description")
+            if vn and vd:
+                out[(name, vn)] = (vd, var.findtext("configItem/languageList/iso639Id") or lang)
+    return out
+
+
+def language_names(iso=ISO639):
+    """{ISO 639-3 code: its English name} from iso-codes ({} without it)."""
+    try:
+        return {e["alpha_3"]: e["name"] for e in json.loads(Path(iso).read_text()).get("639-3", []) if "alpha_3" in e}
+    except (OSError, ValueError):
+        return {}
+
+
+def layout_label(lang, layouts=None, rules=EVDEV, iso=ISO639):
+    import gettext
+    layouts = main_keyboard_layouts() if layouts is None else layouts
+    descs = xkb_descriptions(rules) if layouts else {}
+    langs = language_names(iso) if layouts else {}
+    xkb = gettext.translation("xkeyboard-config", languages=[lang], fallback=True)
+    iso_t = gettext.translation("iso_639-3", languages=[lang], fallback=True)
+    names = []
+    for code, variant in layouts:
+        desc, code639 = descs.get((code, variant)) or descs.get((code, "")) or ("", "")
+        if not desc:
+            return "$LAYOUT"
+        said = xkb.gettext(desc)
+        # the language's own name ("Svenska", not xkb's "Svensk"), with what xkb's name adds in brackets
+        if langs.get(code639):
+            extra = said[said.index("("):] if "(" in said else ""
+            name = iso_t.gettext(langs[code639])
+            said = (name[:1].upper() + name[1:] + (" " + extra if extra else "")).strip()
+        # (hyprlock splits the list at commas and ends it at "]"; "#" would start a comment in hyprlang)
+        names.append(said.replace(",", " ·").replace("]", ")").replace("[", "(").replace("#", ""))
+    return "$LAYOUT[" + ",".join(names) + "]" if names else "$LAYOUT"
 
 
 def reload_hyprlock(args):

@@ -4,6 +4,10 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- hyprlock: the keyboard layout under the password field is named in the bar's language ("Svenska", was
+  "Swedish"): each layout of Hyprland's main keyboard by its language (iso-codes' translations), with
+  what xkb's name adds in brackets ("Engelska (USA)"), as `$ob_layout` (`$LAYOUT[…]`). Your own
+  hyprlock.conf: `text = $ob_layout` in its layout label.
 - Fixed: while a "Where should this go?" notification was left unanswered, everything sent to the bar
   from outside afterwards was dropped without a word. A new parcel now takes that notification over
   (one notification, the newest asked about). tests/sharequeue_test.sh. Also: `tests/qmljs_test.py`

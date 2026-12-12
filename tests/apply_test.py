@@ -277,7 +277,32 @@ def hyprlock_test():
             run(home, {"theme": "test/dark", "light": False, "colors": COLORS, "lang": lang}, ["hyprlock"])
             words[lang] = re.findall(r"^\$ob_password = (.*)$", conf.read_text(), re.M)
         check("hyprlock: the password field's words in the bar's language", words == {"sv": ["Lösenord"], "en": ["Password"], "ja": ["パスワード"]}, words)
+        # the keyboard layout's name in the bar's language ($LAYOUT[…]: xkbcommon's is English)
+        sys.path.insert(0, str(HERE / "theming")); import apply as A
+        rules = home / "evdev.xml"
+        rules.write_text("<xkbConfigRegistry><layoutList>"
+                         "<layout><configItem><name>se</name><description>Swedish</description><languageList><iso639Id>swe</iso639Id></languageList></configItem>"
+                         "<variantList><variant><configItem><name>nodeadkeys</name><description>Swedish (no dead keys)</description></configItem></variant></variantList></layout>"
+                         "<layout><configItem><name>us</name><description>English (US, intl., with dead keys)</description><languageList><iso639Id>eng</iso639Id></languageList></configItem></layout>"
+                         "<layout><configItem><name>xx</name><description>Some layout</description></configItem></layout>"
+                         "</layoutList></xkbConfigRegistry>")
+        iso = home / "iso.json"
+        iso.write_text(json.dumps({"639-3": [{"alpha_3": "swe", "name": "Swedish"}, {"alpha_3": "eng", "name": "English"}]}))
+        L = lambda lang, lays: A.layout_label(lang, lays, rules, iso)
+        en = L("en", [("se", ""), ("us", "")])
+        check("hyprlock: the layouts named by their language, in order; xkb's brackets kept, commas out of hyprlock's list",
+              en == "$LAYOUT[Swedish,English (US · intl. · with dead keys)]", en)
+        check("hyprlock: a variant: its language and what the variant adds", L("en", [("se", "nodeadkeys")]) == "$LAYOUT[Swedish (no dead keys)]", L("en", [("se", "nodeadkeys")]))
+        check("hyprlock: a layout with no language: xkb's name for it", L("en", [("xx", "")]) == "$LAYOUT[Some layout]", L("en", [("xx", "")]))
+        check("hyprlock: a layout xkb doesn't know → $LAYOUT as it is", L("en", [("zz", "")]) == "$LAYOUT")
+        check("hyprlock: no layouts to ask about → $LAYOUT", L("sv", []) == "$LAYOUT")
+        import gettext
+        if gettext.translation("iso_639-3", languages=["sv"], fallback=True).gettext("Swedish") == "Svenska":
+            got = L("sv", [("se", "")])     # (iso-codes' Swedish there: the language's own name, not xkb's "Svensk")
+            check("hyprlock: in Swedish the Swedish layout says Svenska", got == "$LAYOUT[Svenska]", got)
         mine = (HERE / "theming/apps/hyprlock/hyprlock.conf").read_text()
+        check("hyprlock.conf (the installer's): the layout's label says $ob_layout, set before the theme's file",
+              "text = $ob_layout" in mine and mine.index("$ob_layout =") < mine.index("source ="))
         check("hyprlock.conf (the installer's): its field says $ob_password, set before the theme's file",
               "placeholder_text = $ob_password" in mine and mine.index("$ob_password =") < mine.index("source ="))
 
