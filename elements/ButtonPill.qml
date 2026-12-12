@@ -73,10 +73,24 @@ Rectangle {
     readonly property bool turned: box?.turned ?? false
     // (a pill drawing along the bar without text, cava's bars: its own length there too)
     // (a side bar left it nothing, its text off or too long and no glyph: its name's first letter instead)
-    readonly property bool bare: turned && row.implicitHeight === 0 && SideGlyph.lostIn(row)
-    readonly property real naturalWidth: turned ? (bare ? Math.ceil(letter.implicitHeight) + 2 * padding
-                                                 : fixedWidth > 0 && row.implicitHeight === 0 ? fixedWidth : Math.ceil(row.implicitHeight) + 2 * padding)
-                                       : fixedWidth > 0 ? fixedWidth : Math.ceil(row.implicitWidth) + 2 * padding
+    readonly property bool bare: upright && row.implicitHeight === 0 && SideGlyph.lostIn(row)
+    readonly property real laidWidth: turned ? (bare ? Math.ceil(letter.implicitHeight) + 2 * padding
+                                               : fixedWidth > 0 && row.implicitHeight === 0 ? fixedWidth : Math.ceil(row.implicitHeight) + 2 * padding)
+                                     : fixedWidth > 0 ? fixedWidth : Math.ceil(row.implicitWidth) + 2 * padding
+    // ── a side bar: hovered (or the keyboard on it), one with text folds out sideways over the screen,
+    // laid out as on a top bar (CardPill.folded); its place on the bar stays as it is ──
+    readonly property bool navOn: (box?.window?.navActive ?? false) && box.window.navPill === pill && box.window.navLevel === "bar"
+    readonly property bool foldWanted: turned && present && (text !== "" || count > 0) && (ma.containsMouse || navOn)
+    onFoldWantedChanged: if (foldWanted && box) box.foldStart(pill)
+    readonly property bool folded: turned && box !== null && box.foldPill === pill
+    function foldClicked(m) { pill.clicked(m) }     // a click on its fold (PillBox): the pill's
+    readonly property bool upright: turned && !folded
+    readonly property real foldLength: !folded ? height
+        : Math.min((box?.window?.screen?.width ?? 1280) / 2, Math.max(height, Math.ceil(row.implicitWidth) + 2 * padding))
+    property real keptWidth: 0
+    onLaidWidthChanged: if (!folded) keptWidth = laidWidth
+    Component.onCompleted: keptWidth = laidWidth
+    readonly property real naturalWidth: folded ? keptWidth : laidWidth
 
     z: 20
     visible: present
@@ -94,19 +108,26 @@ Rectangle {
          : hovered ? Theme.bgHigh : Theme.bgRaised
     Behavior on color { ColorAnimation { duration: Theme.ms(150) } }
 
+    Rectangle {   // (folded out) its own background, across the screen beside the bar
+        visible: pill.folded
+        width: pill.width; height: pill.foldLength
+        radius: Theme.radius
+        color: Theme.see(pill.box ? pill.box.color : Theme.bgSolid)
+        border.width: Math.max(1, Theme.px(1)); border.color: Theme.bgHigh
+    }
     // its content; on a side bar turned back upright (the bar's stage is on its side), across the bar,
     // stacked in rows of sideChars characters (TabRow, Glyph)
     Item {
-        id: upright
-        readonly property int sideChars: pill.turned ? (pill.box?.window?.sideChars ?? 2) : 0
+        id: content
+        readonly property int sideChars: pill.upright ? (pill.box?.window?.sideChars ?? 2) : 0
         readonly property bool sideText: pill.sideText
-        width: pill.turned ? pill.height : pill.width
+        width: pill.turned ? pill.foldLength : pill.width
         height: pill.turned ? pill.width : pill.height
-        transform: Matrix4x4 { matrix: pill.box ? pill.box.uprightMatrix(upright.width) : Qt.matrix4x4() }
+        transform: Matrix4x4 { matrix: pill.box ? pill.box.uprightMatrix(content.width) : Qt.matrix4x4() }
     TabRow {
         id: row
-        x: pill.turned ? Math.round((upright.width - width) / 2) : pill.fixedWidth > 0 ? Math.round((pill.width - implicitWidth) / 2) : pill.padding
-        y: pill.turned ? pill.padding : Math.round((upright.height - height) / 2)
+        x: pill.turned ? Math.round((content.width - width) / 2) : pill.fixedWidth > 0 ? Math.round((pill.width - implicitWidth) / 2) : pill.padding
+        y: pill.upright ? pill.padding : Math.round((content.height - height) / 2)
         spacing: Theme.space(1)
         Glyph {
             visible: pill.icon !== ""
@@ -142,9 +163,9 @@ Rectangle {
     }
     Glyph {     // (bare) the first letter
         id: letter
-        visible: pill.bare
+        visible: pill.bare && !pill.folded
         icon: true
-        x: Math.round((upright.width - width) / 2); y: pill.padding
+        x: Math.round((content.width - width) / 2); y: pill.padding
         text: pill.bare ? SideGlyph.letterOf(Language.pillName(pill.objectName) || pill.accessibleName) : ""
         color: pill.hovered ? pill.hoverColor : pill.textColor
     }

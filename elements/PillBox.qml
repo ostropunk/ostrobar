@@ -185,6 +185,26 @@ Item {
     property bool parked: false
     // its pills, in order (for the bar's "giveWay")
     readonly property var boxPills: { row.children; return [...row.children].filter(k => k.shown !== undefined) }
+    // ── a pill folded out over the screen beside a side bar (CardPill / ButtonPill `folded`) ──
+    // The pointer on the fold is seen here, not in the pill: Qt gives hover only to what's inside its
+    // parent's bounds, and the pill, its row and the card stay the strip's size (the box grows with the
+    // card's bounds, MorphCard.stripReach). The pill asks (foldWanted: its tab hovered, the keyboard on
+    // it); the box holds the fold while the pointer is on the tab or the fold, let go once neither has
+    // it after the move is delivered (the tab's leave comes before the fold's enter).
+    property Item foldPill: null
+    function foldStart(p) { foldPill = p }
+    readonly property bool foldKeep: foldPill !== null && (foldPill.foldWanted === true || foldHover.hovered)
+    onFoldKeepChanged: if (!foldKeep) Qt.callLater(() => { if (!foldKeep) foldPill = null })
+    // where it is in the box: along it, the pill's place; across, from the bar's edge to the fold's end
+    readonly property rect foldRect: {
+        const f = foldPill;
+        if (!f || !f.folded) return Qt.rect(0, 0, 0, 0);
+        f.x; f.width;
+        const p = f.mapToItem(box, 0, 0);
+        return Qt.rect(p.x, p.y, f.width, f.foldLength);
+    }
+    // the pointer on it: how far across from the bar's edge (-1: not on it); CardPill opens its peek past its tab
+    readonly property real foldPointer: foldHover.hovered ? foldHover.point.position.y : -1
 
     function closeAll() { for (const s of cardPills) s.close() }
     // add a pill made elsewhere (ConfigBox: from config.json): created in the row, then placed
@@ -289,6 +309,8 @@ Item {
         flipped: box.flipped
         bodyFlipped: box.flipped && !box.turned
         pillThick: box.pillThick
+        stripOverflows: box.foldRect.height > 0
+        stripReach: box.foldRect.y + box.foldRect.height
         lit: box.lit && box.cardShown   // its own frame; a panel is outlined below, with box and bridge
         // a morphing pill's card: only from the pill onwards
         litLeft: box.sideBefore
@@ -330,6 +352,19 @@ Item {
             // stage (x along, y away) ← view (x across the screen, y down it): the left bar's stage is
             // x↔y already (the view x↔y back), the right one's mirrored too
             transform: Matrix4x4 { matrix: box.uprightMatrix(cardBody.width) }
+        }
+    }
+    Item {      // the fold's catcher: the pointer on it (hover over the tab too), a click on the part past the tab
+        x: box.foldRect.x; y: box.foldRect.y; width: box.foldRect.width; height: box.foldRect.height
+        visible: box.foldRect.height > 0
+        z: 11
+        HoverHandler { id: foldHover }
+        MouseArea {
+            y: box.foldPill?.height ?? 0
+            width: parent.width; height: Math.max(0, parent.height - y)
+            acceptedButtons: box.foldPill?.acceptedButtons ?? Qt.LeftButton
+            cursorShape: Qt.PointingHandCursor
+            onClicked: m => box.foldPill?.foldClicked(m)
         }
     }
 

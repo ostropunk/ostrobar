@@ -4,6 +4,11 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- Side bars: hovering a pill folds it out sideways over the screen, its text included, laid out as
+  on a top bar ("12-13", the window's title); its place on the bar stays as it is. Resting on it no
+  longer opens its card: moving onto the folded-out part does, so the pointer can run along the bar
+  without opening a card at every pill. With the keyboard (Super+B) the pill you land on folds out,
+  and the arrow into the screen (→ on the left bar, ← on the right) opens its peek.
 - Side bars show each pill's glyph alone, so a narrow bar reads at a glance; the clock, weather,
   departures and workspaces keep their text (in rows, as before). Each pill has the setting **Text on a
   side bar** (⚙ All settings → Pills, shown while a bar is on a side; config.json

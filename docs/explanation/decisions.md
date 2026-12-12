@@ -45,7 +45,10 @@ lasting decision gets a line here when it's made; the rules that follow from the
   for, a setting per pill ("text on a side bar", `sideText`): on for the clock, weather, departures
   and workspaces (else every workspace is the same ◯). Text that doesn't fit the rows leaves the glyph
   instead of scrolling; a pill with no glyph shows its name's first letter. The whole pill comes by
-  folding it out sideways on hover (the next step); counts become badges on the glyph.
+  folding it out sideways over the screen on hover or with the keyboard on it, laid out as on a top
+  bar, its place on the bar kept (2026-12-13). Resting on the tab only folds it out: the peek opens
+  by moving onto the fold, away from the bar, or with the arrow into the screen, so passing along
+  the bar doesn't open a card at every pill. Counts become badges on the glyph (a later step).
 - **A settings form shows only what applies** (2026-12-11): one setting per row, its name on the
   left; one choice of several is a drop-down, several at once are chips; a choice shows the inputs
   it needs and hides the rest (When "when it's dark" shows how long before or after sunset, not a

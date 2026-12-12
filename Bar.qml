@@ -41,7 +41,7 @@ PanelWindow {
     // the bar. Otherwise the window is the strip alone (and what popups or a closing card still reach):
     // a window as tall as a card took ~7-8 MB more per bar on each monitor, all the time.
     readonly property bool roomWanted: navActive || moreOpen
-        || boxes.some(g => g.open || g.cardHovered || g.boxPills.some(p => p.tabHovered === true))
+        || boxes.some(g => g.open || g.cardHovered || g.boxPills.some(p => p.tabHovered === true || p.folded === true))
     // grown at once (before a card's first frame), shrunk a moment after everything closed (its
     // closing animation, a pointer passing from one pill to the next)
     property bool roomHeld: false
@@ -134,6 +134,11 @@ PanelWindow {
                                                       // (a side bar's popups stand upright: on its side in the stage)
                                                       gr.modelData.popupsOut ? 0 : win.vertical ? gr.modelData.popups.height : gr.modelData.popups.width,
                                                       win.vertical ? gr.modelData.popups.width : gr.modelData.popups.height)
+                x: r.x; y: r.y; width: r.width; height: r.height
+            }
+            Region {    // a pill folded out beside a side bar
+                readonly property rect r: win.mapRect(gr.modelData.windowX + gr.modelData.foldRect.x, gr.modelData.windowY + gr.modelData.foldRect.y,
+                                                      gr.modelData.foldRect.width, gr.modelData.foldRect.height)
                 x: r.x; y: r.y; width: r.width; height: r.height
             }
         }
@@ -646,7 +651,8 @@ PanelWindow {
     // and Esc ends it. ↑ from the first one, or Esc, comes back to the bar; Esc there (or Super+B,
     // or a click outside) leaves. A ring shows the focused pill while its card is closed; an open
     // card or panel is outlined itself (PillBox.lit). config.json "keyboardPeek": true opens each
-    // one's hover card while moving. While this is on, the pills' own click-outside grabs rest
+    // one's hover card while moving (on a side bar the pill folds out instead, and the arrow into the
+    // screen opens its peek; the next one goes into it). While this is on, the pills' own click-outside grabs rest
     // (CardPill) and this one stands for them.
     property bool navActive: false
     property var navPill: null          // the focused pill
@@ -759,7 +765,8 @@ PanelWindow {
         navLast = p;
         navLevel = "bar";
         navItem = null;
-        if (navPeek && p.hasPeek) p.hoverOpen = true;
+        // (a side bar: the pill folds out instead, CardPill.folded; the arrow into the screen opens the peek)
+        if (navPeek && p.hasPeek && !vertical) p.hoverOpen = true;
         Qt.callLater(() => navKeys.forceActiveFocus());   // a peek may have taken the focus
     }
     function navMove(d) {
@@ -913,6 +920,9 @@ PanelWindow {
     function navEnterCard(pin) {
         if (!navPill) return;
         if (navPill.peek === undefined) { if (pin) navPress(navPill); return }   // a button pill: no card
+        // a side bar, folded out: the arrow into the screen opens the peek first (keyboardPeek), as
+        // moving onto the folded-out part does; the next one goes into it
+        if (vertical && !pin && navPeek && navPill.hasPeek && !navPill.open) { navPill.hoverOpen = true; return }
         if (!navPill.open || (pin && !navPill.pinned)) {
             navOpened = navPill;
             navPill.pin();
@@ -1117,7 +1127,7 @@ PanelWindow {
         if (!Accessibility.inputMethod) navItem.insert(navItem.cursorPosition, text);
         return true;
     }
-    onNavPeekChanged: if (navActive && navPill && navPill.peek !== undefined && !navPill.pinned && navLevel === "bar") navPill.hoverOpen = navPeek && navPill.hasPeek
+    onNavPeekChanged: if (navActive && navPill && navPill.peek !== undefined && !navPill.pinned && navLevel === "bar") navPill.hoverOpen = navPeek && navPill.hasPeek && !vertical
     Connections {   // its card closed (Esc, a click on the tab): back to moving
         target: win.navOpened
         function onPinnedChanged() {

@@ -64,16 +64,17 @@ CardPill {
     // between ▶/⏸ and the title: beside it on a top bar, under it on a side bar
     readonly property int gap: Theme.px(6)
     tab: Item {
-        // (on a side bar: ▶/⏸ on top, the title scrolling under it across the bar, the progress below)
-        height: root.turned ? implicitHeight : parent.height
-        implicitHeight: root.turned ? collapsedText.height + root.gap : 0
-        width: root.turned ? parent.width : implicitWidth
+        // (on a side bar, upright: ▶/⏸ on top, the title scrolling under it across the bar, the progress
+        // below; folded out over the screen: as on a top bar)
+        height: root.upright ? implicitHeight : parent.height
+        implicitHeight: root.upright ? collapsedText.height + root.gap : 0
+        width: root.upright ? parent.width : implicitWidth
         implicitWidth: collapsedText.width
         Item {
             id: collapsedText
-            y: root.turned ? 0 : Math.round((Theme.pillHeight - height) / 2)
-            height: root.turned ? playIcon.height + (root.compact || root.glyphOnly ? 0 : root.gap + pillMarquee.implicitHeight) : pillMarquee.implicitHeight
-            implicitWidth: root.turned ? parent.width : playIcon.width + (root.compact ? 0 : root.gap + pillMarquee.width)
+            y: root.upright ? 0 : Math.round((Theme.pillHeight - height) / 2)
+            height: root.upright ? playIcon.height + (root.compact || root.glyphOnly ? 0 : root.gap + pillMarquee.implicitHeight) : pillMarquee.implicitHeight
+            implicitWidth: root.upright ? parent.width : playIcon.width + (root.compact ? 0 : root.gap + pillMarquee.width)
             width: implicitWidth
             // ▶ and ⏸ have the same advance width, but the pause bars are drawn off-centre
             // inside it. Centre each glyph on its actual ink (tight bounds) in one fixed box.
@@ -81,7 +82,7 @@ CardPill {
             TextMetrics { id: pauseMetrics; font: glyph.font; text: Theme.icon("pause") }
             Item {
                 id: playIcon
-                x: root.turned ? Math.round((collapsedText.width - width) / 2) : 0
+                x: root.upright ? Math.round((collapsedText.width - width) / 2) : 0
                 readonly property var ink: Music.playing ? playMetrics.tightBoundingRect : pauseMetrics.tightBoundingRect
                 width: Math.ceil(Math.max(playMetrics.tightBoundingRect.width, pauseMetrics.tightBoundingRect.width)) + 2
                 height: glyph.implicitHeight
@@ -103,10 +104,10 @@ CardPill {
             }
             MarqueeText {
                 id: pillMarquee
-                x: root.turned ? 0 : playIcon.width + root.gap
-                y: root.turned ? playIcon.height + root.gap : 0
+                x: root.upright ? 0 : playIcon.width + root.gap
+                y: root.upright ? playIcon.height + root.gap : 0
                 // compact (a narrow bar), a side bar without its text: ▶/⏸ alone
-                width: root.compact || root.glyphOnly ? 0 : root.turned ? collapsedText.width : Math.min(implicitWidth, Theme.px(320))
+                width: root.compact || root.glyphOnly ? 0 : root.upright ? collapsedText.width : Math.min(implicitWidth, Theme.px(320))
                 visible: !root.compact && !root.glyphOnly
                 text: (Music.artist ? Music.artist + " - " : "") + Music.title
                 color: root.pillText
@@ -115,7 +116,7 @@ CardPill {
             }
         }
         Rectangle {   // thin progress line along the bottom of the pill (inset from the rounded corners)
-            visible: root.onPill
+            visible: root.onPill && !root.folded      // (folded out: the line under the tab would be off)
             x: root.turned ? Theme.px(4) : Theme.px(4) - root.tabInset
             y: root.turned ? parent.height - 2 : Theme.pillHeight - 2
             height: Theme.px(2); radius: Theme.px(1)

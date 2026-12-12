@@ -63,7 +63,21 @@ Item {
     // <Name>Config.json "sideText", the user's in config.json { "<pill>": { "sideText": true } } or
     // ⚙ → Pills (ConfigBox sets it). glyphOnly: for a tab that draws text of its own (music's title)
     property bool sideText: false
-    readonly property bool glyphOnly: turned && !sideText
+    readonly property bool glyphOnly: upright && !sideText
+    // ── a side bar: hovered (or the keyboard on it), the whole pill folds out sideways over the screen,
+    // laid out as on a top bar, its text included; its place on the bar stays as it is. Moving onto the
+    // folded-out part opens its peek (as resting on it does on a top bar), so does the arrow into the
+    // screen; a click pins it, as on the tab ──
+    readonly property bool navOn: (window?.navActive ?? false) && window.navPill === pill && window.navLevel === "bar"
+    // (it asks; its box holds the fold while the pointer is on the tab or the fold: PillBox.foldPill)
+    readonly property bool foldWanted: turned && mode === 0 && present && (tabHovered || navOn)
+    onFoldWantedChanged: if (foldWanted && box) box.foldStart(pill)
+    readonly property bool folded: turned && mode === 0 && box !== null && box.foldPill === pill
+    // its tab upright in rows (a side bar, not folded out): for a tab that lays itself out (music's)
+    readonly property bool upright: turned && !folded
+    // how far it folds out, across the screen: its content's width, at least the bar's thickness
+    readonly property real foldLength: !folded ? height
+        : Math.min((window?.screen?.width ?? 1280) / 2, Math.max(height, Math.ceil(Math.max(0, ...[...tabSlot.children].filter(c => c.visible && !c.fillsTab).map(c => c.implicitWidth || c.width))) + 2 * tabInset))
     property bool optional: false           // first to give way on a narrow screen: then `yielded` (see ButtonPill)
     property bool yielded: false
     visible: present
@@ -224,6 +238,12 @@ Item {
     property bool reopening: false
     function focusCard() { if (box) box.focusCard(pill) }   // the keyboard off a field / chip, back on the card
     function close() { pop.unpin() }
+    // a click on its fold (PillBox): as one on the tab
+    function foldClicked(m) {
+        m.accepted = false;
+        pill.clicked(m);
+        if (!m.accepted && m.button === Qt.LeftButton) pill.togglePin();
+    }
     // out of the way for what it starts (an app, a screenshot): closed, hover too
     function dismiss() { pop.pinned = false; pop.hoverOpen = false }
 
@@ -243,7 +263,8 @@ Item {
         grabHeld: Accessibility.inputMethod
     }
     // hovered: the tab, or (while open) whatever it opened
-    readonly property bool pointerIn: tabHovered
+    // (a side bar: the folded-out part, not the tab itself, opens it: the tab only folds it out)
+    readonly property bool pointerIn: (turned ? folded && box.foldPointer >= height : tabHovered)
         || (mode !== 0 && box !== null && (styleFor(mode) === "card" ? box.cardHovered : box.panelHovered))
     onPointerInChanged: pop.hover(pointerIn)
     onModeChanged: {
@@ -258,8 +279,13 @@ Item {
     readonly property bool turned: box?.turned ?? false
     // (its parts' own heights, not where they sit: a part centred on the tab's length made a loop)
     readonly property real tabLength: turned ? Math.ceil(Math.max(0, ...[...tabSlot.children].filter(c => c.visible && !c.fillsTab).map(c => c.implicitHeight || c.height))) : 0
-    readonly property real naturalWidth: turned ? (bare ? Math.ceil(letter.implicitHeight) : tabLength) + 2 * tabInset
-                                       : tabWidth >= 0 ? tabWidth : Math.ceil(tabSpan) + 2 * tabInset
+    readonly property real laidWidth: turned ? (bare ? Math.ceil(letter.implicitHeight) : tabLength) + 2 * tabInset
+                                     : tabWidth >= 0 ? tabWidth : Math.ceil(tabSpan) + 2 * tabInset
+    // (folded out: the length it had on the bar, so nothing there moves)
+    property real keptWidth: 0
+    onLaidWidthChanged: if (!folded) keptWidth = laidWidth
+    Component.onCompleted: keptWidth = laidWidth
+    readonly property real naturalWidth: folded ? keptWidth : laidWidth
     // how far the tab's parts reach (as childrenRect, less a TabWheel: it covers the pill, its width)
     readonly property real tabSpan: {
         const kids = [...tabSlot.children].filter(c => !c.fillsTab);
@@ -267,7 +293,7 @@ Item {
         return Math.max(...kids.map(c => c.x + c.width)) - Math.min(...kids.map(c => c.x));
     }
     // a side bar left it nothing (its text off or too long, no glyph): its name's first letter instead
-    readonly property bool bare: turned && tabLength === 0 && SideGlyph.lostIn(tabSlot)
+    readonly property bool bare: upright && tabLength === 0 && SideGlyph.lostIn(tabSlot)
     width: Math.round(naturalWidth * reveal)
     height: box?.pillThick ?? Theme.pillHeight
     // coming and going: grows in and shrinks away, as ButtonPill (`present`: still in the box meanwhile)
@@ -328,14 +354,22 @@ Item {
             }
         }
     }
+    Rectangle {   // (folded out) the pill's own background, across the screen beside the bar
+        visible: pill.folded
+        width: pill.width; height: pill.foldLength
+        radius: Theme.radius
+        color: Theme.see(pill.box ? pill.box.color : Theme.bgSolid)
+        border.width: Math.max(1, Theme.px(1)); border.color: Theme.bgHigh
+    }
     Item {
         id: tabSlot
         // on a side bar: the tab's content upright (the bar's stage is on its side), as wide as the bar
         // and as long as it needs; its Glyphs and TabRows stack in rows of sideChars characters
-        readonly property int sideChars: pill.turned ? (pill.window?.sideChars ?? 2) : 0
+        readonly property int sideChars: pill.upright ? (pill.window?.sideChars ?? 2) : 0
         readonly property bool sideText: pill.sideText
         x: pill.turned ? 0 : pill.tabInset
-        width: pill.turned ? parent.height : implicitWidth
+        // (folded out: as long across the screen as its content, the pill itself as thick as the bar)
+        width: pill.turned ? pill.foldLength : implicitWidth
         height: pill.turned ? parent.width : parent.height
         transform: Matrix4x4 { matrix: pill.box ? pill.box.uprightMatrix(tabSlot.width) : Qt.matrix4x4() }
         // its content centred across the bar, from the top (its own placing: a row's y is let go)
@@ -346,7 +380,7 @@ Item {
                 if (c.fillsTab) continue;       // (a TabWheel covers the tab itself)
                 if (c.anchors) { c.anchors.verticalCenter = undefined; c.anchors.centerIn = undefined }
                 c.x = Qt.binding(() => Math.round((tabSlot.width - c.width) / 2));
-                c.y = pill.tabInset;
+                c.y = Qt.binding(() => pill.folded ? Math.round((tabSlot.height - c.height) / 2) : pill.tabInset);
             }
         }
         // morphing: gone while its card is open, back once the card has shrunk
@@ -362,7 +396,7 @@ Item {
     }
     Item {      // (bare) the first letter, upright as the tab's content
         readonly property int sideChars: tabSlot.sideChars
-        visible: pill.bare
+        visible: pill.bare && !pill.folded
         width: tabSlot.width; height: tabSlot.height
         transform: Matrix4x4 { matrix: pill.box ? pill.box.uprightMatrix(tabSlot.width) : Qt.matrix4x4() }
         opacity: tabSlot.opacity

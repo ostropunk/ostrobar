@@ -491,7 +491,12 @@ In `elements/`, used by `PillBox`; useful on their own for something that isn't 
   the user's in config.json or ⚙ → Pills; `glyphOnly` tells a tab that draws text of its own). Kept
   text stands in rows of the bar's characters (`sideChars`: 2 compact, 4 wide; times, dates, numbers
   in pieces, words up to three rows); text that doesn't fit leaves its glyphs. A pill left with
-  nothing shows its name's first letter. A screen reader hears its text as given.
+  nothing shows its name's first letter. A screen reader hears its text as given. Hovered (or the
+  keyboard on it), a side bar's pill folds out sideways over the screen, laid out as on a top bar
+  (`folded`; `upright` for a tab that lays itself out: a side bar, not folded out), its length on the
+  bar kept; moving onto the fold opens its peek, → (into the screen) too. The pill asks
+  (`foldWanted`), its `PillBox` holds the fold (`foldPill`) and sees the pointer and clicks on it
+  (`foldPointer`, the pill's `foldClicked(m)`).
   `CardPill` / `ButtonPill` turn the tab upright there (`PillBox.uprightMatrix(w)`: the one quarter
   turn, also for a card's body, the popups, and a pill's own square drawing like the lock key's
   keycap), its length the content's plus the pill's inset. `TabWheel { onStep: … }`: the mouse wheel

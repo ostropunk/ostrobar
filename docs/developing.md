@@ -165,6 +165,11 @@ setting, command and building block: [the reference](reference/).
   leaves a card for a window still takes the keyboard, and the card closes. Placeholders hide
   while something is being composed (`preeditText`). Tested in the VM (fcitx5 + mozc, pinyin):
   `tests/imfocus_test.sh`, `tests/imtype_test.sh`.
+- **Hover reaches only what's inside its parent's bounds**: a mouse area or HoverHandler drawn
+  outside its parent (a side bar's fold, a card ahead of its opening animation) never sees the
+  pointer, without an error. Size the parents to take it in (`MorphCard`'s bounds follow the open
+  card and a fold), or watch the pointer higher up (`PillBox` sees a pill's fold).
+  `QT_LOGGING_RULES=qt.quick.hover.trace=true` shows how far down Qt goes.
 - **Qt's JavaScript has no `\p{…}` regex classes** (`/\p{Ll}/u` never matches, no error): node runs
   them, so a node test passes and the bar quietly does nothing. Tell letters apart by case
   (`c !== c.toUpperCase()`) instead. `tests/qmljs_test.py` refuses one.

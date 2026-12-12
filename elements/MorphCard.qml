@@ -48,6 +48,11 @@ Item {
     // on a bottom bar (drawn upside down, Bar.qml): what has to read the right way up is turned back
     property bool flipped: false
     property int pillThick: Theme.pillHeight    // its strip's thickness (a side bar's pills are thicker)
+    // closed, a pill of the strip reaching out of it (folded out beside a side bar, CardPill.folded):
+    // not clipped to the strip then, and its bounds that far too (hover reaches only what's inside
+    // them, see above: else the pointer moving onto the fold leaves the pill)
+    property bool stripOverflows: false
+    property real stripReach: 0
     // the content's own flip: as the strip's, except on a side bar, where the owner turns it upright
     // itself (PillBox: its view keeps its own width and height there)
     property bool bodyFlipped: flipped
@@ -67,7 +72,7 @@ Item {
     default property alias content: body.data
 
     width: open ? cardWidth : boxWidth
-    height: open ? cardHeight : mc.pillThick
+    height: open ? cardHeight : Math.max(mc.pillThick, stripOverflows ? stripReach : 0)
     HoverHandler { id: hover }
 
     Rectangle {
@@ -81,7 +86,7 @@ Item {
         color: mc.color
         border.width: mc.open ? 1 : 0
         border.color: Theme.border
-        clip: true
+        clip: mc.open || !mc.stripOverflows
         Behavior on width  { NumberAnimation { duration: Theme.anim; easing.type: Easing.OutCubic } }
         Behavior on height { NumberAnimation { duration: Theme.anim; easing.type: Easing.OutCubic } }
         Behavior on radius { NumberAnimation { duration: Theme.anim } }
