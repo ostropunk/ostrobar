@@ -2,7 +2,38 @@
 SHELL_DIR="$HOME/.config/quickshell/ostrobar"
 TOOLS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-ipc() { qs -p "$SHELL_DIR" ipc call "$@"; }
+# every IPC call bounded (IPC_LIMIT seconds, default 20): a bar that doesn't answer fails the call in
+# seconds, with a FAIL line, instead of a test that waits for ever (2026-12-12: a stuck bar held a
+# test for 10 minutes before anything showed)
+IPC_LIMIT=${IPC_LIMIT:-20}
+ipc() {
+    timeout "$IPC_LIMIT" qs -p "$SHELL_DIR" ipc call "$@"; local r=$?
+    [ $r = 124 ] && echo "FAIL the bar didn't answer in ${IPC_LIMIT} s: ipc $*" >&2
+    return $r
+}
+
+# The bar's keyboard navigation as a test drives it (ipc bar navKey; keys: tab backtab up down left
+# right enter esc space …). One copy for every test; each stops at once when the bar doesn't answer.
+# navsays [KEY]: press KEY (default none: stay) → what a screen reader hears where it is now
+navsays() { local o; o=$(ipc bar navKey "${1:-none}") || return 1; o="${o##* says }"; o="${o#\"}"; echo "${o%\"}"; }
+# navto TEXT [KEY] [TRIES]: press KEY (default tab) until the stop's words start with TEXT
+navto() {
+    local o
+    for _ in $(seq 1 "${3:-60}"); do
+        o=$(navsays "${2:-tab}") || { echo "  no stop \"$1\" (the bar didn't answer)"; return 1; }
+        [[ "$o" == "$1"* ]] && return 0
+    done
+    echo "  no stop \"$1\""; return 1
+}
+# navon TEXT [KEY] [TRIES]: the same, a stop that says exactly TEXT
+navon() {
+    local o
+    for _ in $(seq 1 "${3:-60}"); do
+        o=$(navsays "${2:-tab}") || { echo "  no stop \"$1\" (the bar didn't answer)"; return 1; }
+        [ "$o" = "$1" ] && return 0
+    done
+    echo "  no stop \"$1\""; return 1
+}
 log() { qs log -p "$SHELL_DIR" 2>&1; }
 
 # how many times the config has loaded so far; wait_reload <count before> waits for a new one

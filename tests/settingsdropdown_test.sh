@@ -17,25 +17,24 @@ put_back() { [ "$(ipc bar nav)" = off ] || ipc bar nav >/dev/null; ipc settings 
 trap put_back EXIT
 bad=0
 check() { if [ "$2" = 0 ]; then echo "ok   $1"; else echo "FAIL $1"; bad=1; fi; }
-said() { local o; o=$(ipc bar navKey "${1:-none}"); o="${o##* says }"; o="${o#\"}"; echo "${o%\"}"; }
 open_sec() { [ "$(ipc bar nav)" = off ] || ipc bar nav >/dev/null; ipc settings section units >/dev/null; sleep 1.5; ipc bar nav >/dev/null; sleep 0.4; }
-to_button() { for _ in $(seq 1 30); do [[ "$(said tab)" == "$temp: "* ]] && return 0; done; echo "  no $temp drop-down"; return 1; }
-stops() { for _ in $(seq 1 12); do said tab; done | awk '!seen[$0]++' | tr '\n' '|'; }
+to_button() { for _ in $(seq 1 30); do [[ "$(navsays tab)" == "$temp: "* ]] && return 0; done; echo "  no $temp drop-down"; return 1; }
+stops() { for _ in $(seq 1 12); do navsays tab; done | awk '!seen[$0]++' | tr '\n' '|'; }
 
 open_sec; to_button || exit 1
-btn=$(said); page=$(stops); open_sec; to_button
-said enter >/dev/null; sleep 0.4; now=$(said)
+btn=$(navsays); page=$(stops); open_sec; to_button
+navsays enter >/dev/null; sleep 0.4; now=$(navsays)
 [[ "$now" == "$celsius"* ]]; check "Enter: on the current choice ($now)" $?
 # (Tab and Shift+Tab from there: every stop is one of its rows)
-s="$(stops)$(for _ in 1 2 3; do said backtab; done | tr '\n' '|')"
+s="$(stops)$(for _ in 1 2 3; do navsays backtab; done | tr '\n' '|')"
 ! tr '|' '\n' <<<"$s" | grep . | grep -qv "^$celsius\|^$fahrenheit"; check "…the keyboard only in the list ($s)" $?
-said esc >/dev/null; sleep 0.5; now=$(said)
+navsays esc >/dev/null; sleep 0.5; now=$(navsays)
 [ "$now" = "$btn" ]; check "Esc: closed, back on the button ($now)" $?
 [ "$(stops)" = "$page" ]; check "…the page's stops back" $?
 
-open_sec; to_button; said enter >/dev/null; sleep 0.4
-for _ in $(seq 1 4); do [[ "$(said)" == "$fahrenheit"* ]] && break; said tab >/dev/null; done
-said enter >/dev/null; sleep 1; now=$(said)
+open_sec; to_button; navsays enter >/dev/null; sleep 0.4
+for _ in $(seq 1 4); do [[ "$(navsays)" == "$fahrenheit"* ]] && break; navsays tab >/dev/null; done
+navsays enter >/dev/null; sleep 1; now=$(navsays)
 [[ "$now" == "$temp: $fahrenheit"* ]]; check "a pick: back on the button ($now)" $?
 grep -q '"temperature": *"fahrenheit"' "$C"; check "…written in config.json" $?
 cat "$keep" > "$C"; sleep 2

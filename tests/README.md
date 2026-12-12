@@ -132,7 +132,8 @@ the red overlay to see whether anything else did. Hands off the mouse while `sho
 |---|---|
 | `pill <name> [screen] [n]` | where a pill is: `x y` of its middle (`pill weather`) |
 | `hover <name> [screen]` | glide onto a pill from just below it (above it on a bottom bar), so it opens |
-| `ipc …` | `qs -p … ipc call …` |
+| `ipc …` | `qs -p … ipc call …`, bounded: a bar that doesn't answer in `IPC_LIMIT` seconds (default 20) fails the call with a `FAIL the bar didn't answer` line instead of holding the test |
+| `navsays [KEY]`, `navto TEXT [KEY] [TRIES]`, `navon TEXT [KEY] [TRIES]` | the keyboard navigation (`ipc bar navKey`): press KEY (default none) and print what's said there; press KEY (default tab) until a stop's words start with TEXT / are exactly TEXT ("  no stop …" else). Use these, don't copy them into a test |
 | `loads`, `wait_reload <n>` | count the reloads so far; wait for the next one after a change |
 | `log_lines`, `warnings_since <n>` | the log's warnings since a point (the always-present noise filtered out) |
 | `stop_bar`, `start_bar [VAR=value …]` | the two halves of `restart`, for putting a state file back in between |

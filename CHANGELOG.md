@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- Tests: every `ipc` call in tests/lib.sh is bounded (`IPC_LIMIT`, 20 s): a bar that stops answering
+  fails a test in seconds instead of holding it for minutes. The keyboard-navigation helpers
+  (`navsays`, `navto`, `navon`) are shared in tests/lib.sh instead of a copy in each test.
 - The theme editor **changes your theme as you go**: the apps in the theme (terminal, GTK, Hyprland…)
   follow a moment after you stop changing it, not only the bar. Nothing to save: closing ⚙ or **Done**
   keeps it as your theme **Current**, and the editor goes on from there next time; **Cancel** puts

@@ -18,10 +18,8 @@ put_back() { [ "$(ipc bar nav)" = off ] || ipc bar nav >/dev/null; ipc settings 
 trap put_back EXIT
 bad=0
 check() { if [ "$2" = 0 ]; then echo "ok   $1"; else echo "FAIL $1"; bad=1; fi; }
-said() { local o; o=$(ipc bar navKey "${1:-none}"); o="${o##* says }"; o="${o#\"}"; echo "${o%\"}"; }
 open_sec() { [ "$(ipc bar nav)" = off ] || ipc bar nav >/dev/null; ipc settings section theme >/dev/null; sleep 1.5; ipc bar nav >/dev/null; sleep 0.4; }
-stops() { for _ in $(seq 1 40); do said tab; done | awk '!seen[$0]++'; }
-to() { for _ in $(seq 1 40); do [[ "$(said tab)" == "$1"* ]] && return 0; done; echo "  no stop \"$1\""; return 1; }
+stops() { for _ in $(seq 1 40); do navsays tab; done | awk '!seen[$0]++'; }
 member() { python3 -I - "$SHELL_DIR/elements/scripts" "$C" "$@" <<'PY'
 import json, sys
 sys.path.insert(0, sys.argv[1])
@@ -44,20 +42,20 @@ open_sec
 s=$(stops)
 grep -qF "$(say settings.wall_yours_theme path="$mine")" <<<"$s"; check "yours for this theme: the page says so" $?
 [ "$(readlink -f "$link")" = "$mine" ]; check "…and it's the one shown" $?
-open_sec; to "$(say settings.wallpaper): $restore" && { said enter >/dev/null; sleep 3; }
+open_sec; navto "$(say settings.wallpaper): $restore" && { navsays enter >/dev/null; sleep 3; }
 ! grep -q "$mine" "$C"; check "Restore default: yours taken out of config.json" $?
 [ "$(readlink -f "$link")" != "$mine" ]; check "…and the wallpaper is the theme's again ($(readlink -f "$link"))" $?
 
 # ── the pointer ──
 member themeApps cursor true; sleep 4
 open_sec
-to "$pointer: " || exit 1
-said enter >/dev/null; sleep 0.5
-for _ in $(seq 1 10); do [[ "$(said)" == Adwaita* ]] && break; said tab >/dev/null; done
-said enter >/dev/null; sleep 3
+navto "$pointer: " || exit 1
+navsays enter >/dev/null; sleep 0.5
+for _ in $(seq 1 10); do [[ "$(navsays)" == Adwaita* ]] && break; navsays tab >/dev/null; done
+navsays enter >/dev/null; sleep 3
 grep -q '"cursorTheme": *"Adwaita"' "$C"; check "a cursor theme picked: written (cursorTheme)" $?
 grep -q "^Inherits=Adwaita$" "$stable"; check "…and ostrobar-cursor inherits it as it is" $?
-open_sec; to "$pointer: $restore" && { said enter >/dev/null; sleep 4; }
+open_sec; navto "$pointer: $restore" && { navsays enter >/dev/null; sleep 4; }
 ! grep -q '"cursorTheme"' "$C"; check "Restore default: cursorTheme taken out" $?
 grep -q "^Inherits=ostrobar-cursor-" "$stable"; check "…and the coloured one is back" $?
 exit $bad

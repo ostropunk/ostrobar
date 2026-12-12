@@ -28,27 +28,20 @@ put_back() {
 trap put_back EXIT
 bad=0
 check() { if [ "$2" = 0 ]; then echo "ok   $1"; else echo "FAIL $1"; bad=1; fi; }
-# (a bar that doesn't answer in 10 s: the test stops there, not waits for ever)
-said() { local o; o=$(timeout 10 qs -p "$SHELL_DIR" ipc call bar navKey "${1:-none}") || { echo "FAIL the bar stopped answering"; kill -INT $$; }
-         o="${o##* says }"; o="${o#\"}"; echo "${o%\"}"; }
 open_sec() { [ "$(ipc bar nav)" = off ] || ipc bar nav >/dev/null; ipc settings section theme >/dev/null; sleep 1.5; ipc bar nav >/dev/null; sleep 0.4; }
-# to the stop that says $1, by Tab (forward; it stops at the section's end) or by ${2:-tab} (up: back)
-to() { for _ in $(seq 1 60); do [[ "$(said "${2:-tab}")" == "$1"* ]] && return 0; done; echo "  no stop \"$1\""; return 1; }
-# the same, to the stop that says just $1
-is() { for _ in $(seq 1 60); do [ "$(said "${2:-tab}")" = "$1" ] && return 0; done; echo "  no stop \"$1\""; return 1; }
 # a patch of the panel's own background, beside the sections: its colour
 patch() { grim -g "$(hyprctl -j monitors | python3 -c 'import json,sys; m=json.load(sys.stdin)[0]; print(f"{m["x"]+m["width"]//2+430},{m["y"]+m["height"]//2+200} 4x4")')" "$shots/$1.png"
           python3 -c "from PIL import Image; import sys; print('%02x%02x%02x' % Image.open(sys.argv[1]).convert('RGB').getpixel((1, 1)))" "$shots/$1.png"; }
 make=$(say settings.editor_make_one); hue=$(say settings.editor_hue)
 
 open_sec; before=$(patch before); kitty_before=$(md5sum < "$kitty")
-to "$make" || exit 1; said enter >/dev/null; sleep 1.5
-to "$hue" || exit 1
+navto "$make" || exit 1; navsays enter >/dev/null; sleep 1.5
+navto "$hue" || exit 1
 for _ in $(seq 1 60); do ipc bar navKey right >/dev/null; done; sleep 1.5
 during=$(patch during)
 [ "$during" != "$before" ]; check "the hue moved: the bar shows the new colours ($before → $during)" $?
 [ "$(md5sum < "$kitty")" != "$kitty_before" ]; check "…the apps follow (kitty's theme file changed)" $?
-to "$(say settings.editor_done)" up && to "$(say settings.cancel)" || exit 1; said enter >/dev/null; sleep 2.5
+navto "$(say settings.editor_done)" backtab && navto "$(say settings.cancel)" || exit 1; navsays enter >/dev/null; sleep 2.5
 after=$(patch after)
 [ "$after" = "$before" ]; check "Cancel: the colours as they were ($after)" $?
 [ "$(md5sum < "$kitty")" = "$kitty_before" ]; check "…the apps too" $?
@@ -56,8 +49,8 @@ after=$(patch after)
 # ⚙ closed meanwhile (Esc, a click outside): kept as "Current", the colours stay (a pill's background, left of its text)
 pillpx() { read -r x y h < <(ipc bar pills | python3 -c 'import json,sys; p=[q for q in json.load(sys.stdin) if q["type"]=="clock"][0]; print(int(p["x"])+2, int(p["y"]), int(p["height"]))')
            grim -g "$x,$((y + h / 2)) 1x1" "$shots/p.png"; python3 -c "from PIL import Image; import sys; print('%02x%02x%02x' % Image.open(sys.argv[1]).convert('RGB').getpixel((0, 0)))" "$shots/p.png"; }
-open_sec; to "$make" && said enter >/dev/null; sleep 1.5
-to "$hue"; for _ in $(seq 1 60); do ipc bar navKey right >/dev/null; done; sleep 1.5
+open_sec; navto "$make" && navsays enter >/dev/null; sleep 1.5
+navto "$hue"; for _ in $(seq 1 60); do ipc bar navKey right >/dev/null; done; sleep 1.5
 pill_during=$(pillpx)
 [ "$(ipc bar nav)" = off ] || ipc bar nav >/dev/null; ipc settings close >/dev/null; sleep 4
 pill_closed=$(pillpx)
@@ -67,23 +60,23 @@ check "…kept as your theme Current (current/dark, how it was made)" $?
 [ "$(ipc theme get)" = current/dark ]; check "…and the bar on it" $?
 
 # a colour's dot clicked → its row below; a colour typed for it → set by hand, ringed, kept with the theme
-open_sec; to "$make" && said enter >/dev/null; sleep 1.5
-to "$(say settings.editor_c_error)" || exit 1; said enter >/dev/null; sleep 0.5
-said tab >/dev/null; is "$(say settings.editor_c_error)" >/dev/null       # (past the other dots, to its field: its text selected)
+open_sec; navto "$make" && navsays enter >/dev/null; sleep 1.5
+navto "$(say settings.editor_c_error)" || exit 1; navsays enter >/dev/null; sleep 0.5
+navsays tab >/dev/null; navon "$(say settings.editor_c_error)" >/dev/null       # (past the other dots, to its field: its text selected)
 ydotool type -d 40 "xff00ff" >/dev/null; ydotool key 28:1 28:0 >/dev/null; sleep 0.5
-to "$(say settings.editor_c_error): $(say settings.editor_worked_out)" >/dev/null; check "…set by hand: \"Worked out\" offered" $?
+navto "$(say settings.editor_c_error): $(say settings.editor_worked_out)" >/dev/null; check "…set by hand: \"Worked out\" offered" $?
 [ "$(ipc bar nav)" = off ] || ipc bar nav >/dev/null; ipc settings close >/dev/null; sleep 4
 python3 -c 'import json,re,sys; t=re.sub(r"^\s*//.*$","",open(sys.argv[1]).read(),flags=re.M); d=json.loads(t); sys.exit(0 if d["made"].get("pins",{}).get("error")=="#ff00ff" and d["colors"]["error"]=="#ff00ff" else 1)' "$own/current/dark.json"
 check "a colour set by hand: kept in Current (made.pins, colors.error #ff00ff)" $?
 # its colour square → the wheel; a colour typed → on the wheel, not kept until Set
-open_sec; to "$make" && said enter >/dev/null; sleep 1.5
+open_sec; navto "$make" && navsays enter >/dev/null; sleep 1.5
 err=$(say settings.editor_c_error); wheelname="$err: $(say settings.editor_wheel)"
-to "$err" && said enter >/dev/null; sleep 0.5
-to "$wheelname" && said enter >/dev/null; sleep 0.8
-is "$err" >/dev/null && ydotool type -d 40 "x00ff00" >/dev/null; ydotool key 28:1 28:0 >/dev/null; sleep 0.5
-w=$(to "$wheelname" >/dev/null && said none)
+navto "$err" && navsays enter >/dev/null; sleep 0.5
+navto "$wheelname" && navsays enter >/dev/null; sleep 0.8
+navon "$err" >/dev/null && ydotool type -d 40 "x00ff00" >/dev/null; ydotool key 28:1 28:0 >/dev/null; sleep 0.5
+w=$(navto "$wheelname" >/dev/null && navsays none)
 [[ "$w" == *00ff00* ]]; check "the colour wheel shows what's typed ($w)" $?
-to "$err: $(say settings.editor_set)" && said enter >/dev/null; sleep 0.5
+navto "$err: $(say settings.editor_set)" && navsays enter >/dev/null; sleep 0.5
 [ "$(ipc bar nav)" = off ] || ipc bar nav >/dev/null; ipc settings close >/dev/null; sleep 4
 python3 -c 'import json,re,sys; t=re.sub(r"^\s*//.*$","",open(sys.argv[1]).read(),flags=re.M); d=json.loads(t); sys.exit(0 if d["made"]["pins"].get("error")=="#00ff00" else 1)' "$own/current/dark.json"
 check "…Set: kept (made.pins error #00ff00)" $?
@@ -93,8 +86,8 @@ check "…Set: kept (made.pins error #00ff00)" $?
 # the editor still in it (⚙ closing took the editor and hyprpicker with it)
 if command -v hyprpicker >/dev/null; then
     desk=$(patch desk)
-    open_sec; to "$make" && said enter >/dev/null; sleep 1.5
-    to "$(say settings.editor_pick_from_the_screen)"
+    open_sec; navto "$make" && navsays enter >/dev/null; sleep 1.5
+    navto "$(say settings.editor_pick_from_the_screen)"
     read -r cx cy cw ch < <(ipc bar navKey none | grep -o '@[0-9]*,[0-9]* [0-9]*x[0-9]*' | head -1 | tr '@,x' '   ')
     ipc bar nav >/dev/null; sleep 0.5         # (the navigation off; ⚙ stays, pinned)
     glide --click $((cx + cw / 2)) $((cy + ch / 2)); sleep 2
@@ -102,15 +95,15 @@ if command -v hyprpicker >/dev/null; then
     [ "$(patch picking)" = "$desk" ]; check "…⚙'s panel stepped aside: the desktop under it shows" $?
     glide --click 20 400; sleep 1.5
     ! pgrep -x hyprpicker >/dev/null && [ "$(patch picked)" != "$desk" ]; check "…a click picks, ⚙'s panel back" $?
-    ipc bar nav >/dev/null; sleep 0.4; to "$(say settings.editor_pick_from_the_screen)" >/dev/null; check "…the editor still in it" $?
+    ipc bar nav >/dev/null; sleep 0.4; navto "$(say settings.editor_pick_from_the_screen)" >/dev/null; check "…the editor still in it" $?
     pkill -x hyprpicker; [ "$(ipc bar nav)" = off ] || ipc bar nav >/dev/null; ipc settings close >/dev/null; sleep 1
 else echo "skip: picking (no hyprpicker)"; fi
-open_sec; to "$make" && said enter >/dev/null; sleep 1.5
-to "$hue"; for _ in $(seq 1 60); do ipc bar navKey right >/dev/null; done; sleep 0.5
-to "$(say settings.editor_set_palette)" && said enter >/dev/null; sleep 0.5
-to "$(say settings.editor_name)" || exit 1
+open_sec; navto "$make" && navsays enter >/dev/null; sleep 1.5
+navto "$hue"; for _ in $(seq 1 60); do ipc bar navKey right >/dev/null; done; sleep 0.5
+navto "$(say settings.editor_set_palette)" && navsays enter >/dev/null; sleep 0.5
+navto "$(say settings.editor_name)" || exit 1
 ydotool type -d 40 "xTesttema" >/dev/null; sleep 0.3; ydotool key 28:1 28:0 >/dev/null; sleep 0.5    # (Enter keeps it)
-to "$(say settings.editor_save)" && { said enter >/dev/null; sleep 4; }
+navto "$(say settings.editor_save)" && { navsays enter >/dev/null; sleep 4; }
 theme=$(grep -o '"theme": *"[^"]*"' "$C" | cut -d'"' -f4)
 [[ "$theme" == *testtema/dark ]]; check "saved: config.json's theme is the new one ($theme)" $?
 [ -f "$own/$theme.json" ] && grep -q '"made"' "$own/$theme.json"; check "…its file in your themes, with how it was made" $?
