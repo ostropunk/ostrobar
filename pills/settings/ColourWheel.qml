@@ -35,11 +35,19 @@ Item {
         Timer { id: redraw; interval: 40; onTriggered: disc.requestPaint() }
         Connections { target: wheel; function onLightnessChanged() { redraw.restart() } }
         onWidthChanged: redraw.restart()
+        // The pixels are worked out once per lightness and size and kept: Qt calls onPaint again by
+        // itself whenever the part of the canvas on screen changes, every frame while ⚙'s page scrolls,
+        // and working out ~23 000 pixels each time kept the bar busy for good (2026-12-12, found by
+        // the VM test runner's stack). A repaint now only puts the kept picture back.
+        property var kept: null
+        property real keptL: -1
+        property int keptN: 0
         onPaint: {
             const ctx = getContext("2d");
             const n = Math.floor(width);
             if (n < 4) return;
             ctx.clearRect(0, 0, width, height);
+            if (kept && keptL === wheel.lightness && keptN === n) { ctx.putImageData(kept, 0, 0); return }
             const img = ctx.createImageData(n, n);
             const L = wheel.lightness, R = n / 2;
             const rims = [];
@@ -56,6 +64,7 @@ Item {
                 img.data[i + 3] = Math.round(255 * Math.max(0, Math.min(1, (1 - d) * R + 1)));   // a soft edge
             }
             ctx.putImageData(img, 0, 0);
+            kept = img; keptL = L; keptN = n;
         }
     }
     // where the colour is: a ring, dark on a light colour and light on a dark one

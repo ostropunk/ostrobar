@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- Fixed: with the theme editor's colour wheel open, scrolling ⚙'s page could keep the bar busy for
+  good. The wheel worked out all its pixels again whenever Qt repainted it (every frame of a scroll);
+  it keeps them now and only works them out again when the lightness or its size changes.
 - Tests: every `ipc` call in tests/lib.sh is bounded (`IPC_LIMIT`, 20 s): a bar that stops answering
   fails a test in seconds instead of holding it for minutes. The keyboard-navigation helpers
   (`navsays`, `navto`, `navon`) are shared in tests/lib.sh instead of a copy in each test.
