@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- The theme editor's harmonies: **One hue**, after Ostwald (Jacobson's Color Harmony Manual): the
+  accent, the highlight and the hover all the base colour's hue, a paler tint or a deeper shade of
+  it, told apart by lightness alone.
 - **Make a theme from one colour**: ⚙ → Theme → Your own theme. Pick a colour (sliders for hue,
   colourfulness and lightness, its #rrggbb, or from the screen with hyprpicker), a harmony
   (complementary, analogous, triadic, split complementary) and dark or light: every other colour is

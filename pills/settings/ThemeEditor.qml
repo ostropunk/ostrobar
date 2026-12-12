@@ -140,7 +140,8 @@ Column {
         DropDown {
             host: ed.host; label: Language.t("settings.editor_harmony"); navId: "editor-harmony"
             options: ThemeMaker.HARMONIES.map(h => [h, Language.t(({ complementary: "settings.editor_harmony_complementary",
-                analogous: "settings.editor_harmony_analogous", triadic: "settings.editor_harmony_triadic", split: "settings.editor_harmony_split" })[h])])
+                analogous: "settings.editor_harmony_analogous", triadic: "settings.editor_harmony_triadic", split: "settings.editor_harmony_split",
+                monochrome: "settings.editor_harmony_monochrome" })[h])])
             value: ed.harmony
             onChosen: v => { ed.harmony = v; ed.touch() }
         }

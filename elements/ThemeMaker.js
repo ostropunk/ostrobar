@@ -10,7 +10,10 @@
 // (docs/reference/theme-files.md), as #rrggbb. tests/thememaker_test.js runs it on many colours.
 
 var APART = 0.1             // the least OKLab lightness between colours told apart by meaning
-var HARMONIES = ["complementary", "analogous", "triadic", "split"]
+var HARMONIES = ["complementary", "analogous", "triadic", "split", "monochrome"]
+// "monochrome": one hue, after Ostwald's colour solid (Egbert Jacobson's Color Harmony Manual, 1942): the
+// accent, the highlight and the hover all the base's hue, told apart by how much white or black is in
+// them, i.e. by lightness (and the colourfulness that goes with it), never by hue
 // the named hues, by their OKLCH hue angle
 var HUES = { red: 25, orange: 55, yellow: 95, green: 145, aqua: 190, blue: 250, purple: 310 }
 
@@ -100,6 +103,7 @@ function harmonyHues(h, harmony) {
     case "analogous": return [h, turn(30), turn(-30)];
     case "triadic": return [h, turn(120), turn(240)];
     case "split": return [h, turn(150), turn(210)];
+    case "monochrome": return [h, h, h];
     default: return [h, turn(180), turn(180)];       // complementary
     }
 }
@@ -132,14 +136,19 @@ function make(opts) {
     c.error = c.red; c.success = c.green; c.warning = c.yellow;
     // the accent: the base's own hue; the highlight: the harmony's next, apart from the accent
     c.accent = readable(light ? 0.50 : 0.76, chroma, hues[0], against, 4.5, light);
-    c.highlight = apart(readable(light ? 0.50 : 0.76, chroma, hues[1], against, 3, light), [c.accent], light);
+    var mono = opts.harmony === "monochrome";
+    // (one hue: the highlight a tint of the accent on a dark theme, paler, more white in it; a shade on a
+    // light one, deeper, more black: colourfulness falls with it, as in Ostwald's series)
+    c.highlight = mono ? apart(readable(light ? 0.38 : 0.88, chroma * 0.6, H, against, 3, light), [c.accent], light)
+                       : apart(readable(light ? 0.50 : 0.76, chroma, hues[1], against, 3, light), [c.accent], light);
     c.textOnAccent = c.bg;
     // the workspaces and states: focused / urgent / muted as backgrounds under the text
     c.buttonText = c.text;
-    c.buttonHover = readable(light ? 0.50 : 0.80, chroma, hues[2], against, 3, light);
+    c.buttonHover = mono ? apart(readable(light ? 0.44 : 0.82, chroma * 0.8, H, against, 3, light), [c.accent], light)
+                         : readable(light ? 0.50 : 0.80, chroma, hues[2], against, 3, light);
     // (each moved away from the text until it reads 4.5:1 on it: darker on a dark theme, paler on a light one)
     c.focused = readable(light ? 0.85 : 0.45, 0.05, H, c.text, 4.5, !light);
-    c.urgent = readable(light ? 0.85 : 0.50, 0.10, hues[1], c.text, 4.5, !light);
+    c.urgent = readable(light ? 0.85 : 0.50, mono ? 0.14 : 0.10, hues[1], c.text, 4.5, !light);  // (one hue: the most colourful)
     c.muted = readable(light ? 0.86 : 0.45, 0.06, HUES.blue, c.text, 4.5, !light);
     return { colors: c, checks: checks(c) };
 }

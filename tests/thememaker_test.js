@@ -1,9 +1,9 @@
 // Tests for elements/ThemeMaker.js, the theme editor's colours from one colour:
 //   node tests/thememaker_test.js      (exit 1 on a failure)
 // - OKLCH round trips (a colour in, the same colour out) and contrast as WCAG counts it;
-// - for 72 base colours (every 15° of hue, muted and bright, near black and near white) × 4 harmonies ×
+// - for 72 base colours (every 15° of hue, muted and bright, near black and near white) × every harmony ×
 //   light and dark: every colour a theme needs, each #rrggbb; text 7:1, the softer texts and the accent
-//   4.5:1, the faintest text and every hue 3:1 against bgRaised, text 4.5:1 on focused, urgent and muted; error, success and warning apart in
+//   4.5:1, the faintest text and every hue 3:1 against bgRaised, text 4.5:1 on focused, urgent and muted; one hue: accent, highlight and hover the same hue, apart in lightness; error, success and warning apart in
 //   brightness (red-green colour blindness), the highlight apart from the accent; light themes light.
 const fs = require("fs");
 const path = require("path");
@@ -44,14 +44,20 @@ for (const base of bases) for (const harmony of M.HARMONIES) for (const light of
     const L = k => M.lightness(c[k]);
     for (const [a, b] of [["error", "success"], ["success", "warning"], ["error", "warning"], ["accent", "highlight"]])
         if (Math.abs(L(a) - L(b)) < M.APART - 0.005) note(`${a} and ${b} apart in brightness`, base, `${tag} ${L(a).toFixed(2)} ${L(b).toFixed(2)}`);
+    if (harmony === "monochrome") {     // one hue: accent, highlight and hover on the base's (a grey base: no hue to keep)
+        const hue = k => M.rgbToOklch(M.hexToRgb(c[k])).h, chr = k => M.rgbToOklch(M.hexToRgb(c[k])).c;
+        const off = k => Math.min(Math.abs(hue(k) - hue("accent")), 360 - Math.abs(hue(k) - hue("accent")));
+        for (const k of ["highlight", "buttonHover"]) if (chr("accent") > 0.03 && chr(k) > 0.02 && off(k) > 12) note("one hue: accent, highlight, hover", base, `${tag} ${k} ${off(k).toFixed(0)}°`);
+        if (Math.abs(L("accent") - L("buttonHover")) < M.APART - 0.005) note("one hue: hover apart from accent", base, `${tag}`);
+    }
     if (light !== (L("bg") > 0.6)) note("a light theme has a light background, a dark one a dark", base, tag);
     if (!checks.ok) note("its own checks say ok", base, `${tag} ${JSON.stringify(checks)}`);
 }
 for (const what of ["every colour there, as #rrggbb", "text 7:1", "textSoft 4.5:1", "textDim 4.5:1", "accent 4.5:1",
     "textFaint 3:1", "red 3:1", "orange 3:1", "yellow 3:1", "green 3:1", "aqua 3:1", "blue 3:1", "purple 3:1", "highlight 3:1", "text on focused 4.5:1", "text on urgent 4.5:1", "text on muted 4.5:1",
     "error and success apart in brightness", "success and warning apart in brightness", "error and warning apart in brightness",
-    "accent and highlight apart in brightness", "a light theme has a light background, a dark one a dark", "its own checks say ok"])
+    "accent and highlight apart in brightness", "one hue: accent, highlight, hover", "one hue: hover apart from accent", "a light theme has a light background, a dark one a dark", "its own checks say ok"])
     check(`${what} (${made} themes)`, !fails[what], (fails[what] || []).slice(0, 4).join("; "));
-const odd = Object.keys(fails).filter(k => !k.includes(":") && !k.includes("apart") && !k.includes("there") && !k.includes("light") && !k.includes("checks"));
+const odd = Object.keys(fails).filter(k => !k.includes(":") && !k.includes("apart") && !k.includes("there") && !k.includes("light") && !k.includes("checks") && !k.startsWith("one hue"));
 check("nothing else failed", odd.length === 0, odd.join(", "));
 process.exit(bad ? 1 : 0);

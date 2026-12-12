@@ -15,7 +15,8 @@ Space or Enter chooses), PgUp/PgDn scroll, Esc or a click outside closes it.
   from, your own picture or folder, Restore default) and **pointer** (the theme's coloured one or an
   installed cursor theme, Restore default), and **Your own theme**: a whole theme from one colour.
   Pick the colour (sliders, its #rrggbb, or from the screen with hyprpicker), a harmony
-  (complementary, analogous, triadic, split complementary) and dark or light; the bar shows it at
+  (complementary, analogous, triadic, split complementary, or one hue: accent and highlight
+  the same hue, told apart by lightness) and dark or light; the bar shows it at
   once, with how readable it is. **Save as a new theme** under a name puts it in your themes and
   switches to it; closing the editor without saving puts the theme back.
 - **Look**: sliders with an exact number (animation, corners, spacing, panel gap, background
