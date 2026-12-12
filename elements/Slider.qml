@@ -22,6 +22,9 @@ Item {
     Accessible.name: Accessibility.label(accessibleName, accessibleValue || String(Math.round(value)))
     // ←/→ with the keyboard (Bar.qml): a step, as if dragged and let go
     function navAdjust(d) { moved(snap(value + d * stepSize)); released() }
+    // the keyboard's ring goes round the handle (not an empty box round the whole track), a circle
+    readonly property Item navRingTarget: handle
+    readonly property real navRingRadius: handle.width / 2 + 3
 
     implicitWidth: Theme.px(120)
     implicitHeight: Theme.px(18)

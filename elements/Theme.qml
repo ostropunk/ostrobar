@@ -117,7 +117,10 @@ Singleton {
     // the theme as written, and the one it inherits ("inherits": "base"); theme = both merged
     property var own: ({})
     property var inherited: ({})
-    readonly property var theme: merge(inherited, own)
+    // the theme editor's colours over it while you edit (⚙ → Theme: { light, colors }): the bar shows
+    // them at once; the other apps follow only once it's saved as a theme (apply waits). null: none
+    property var preview: null
+    readonly property var theme: preview ? merge(merge(inherited, own), preview) : merge(inherited, own)
     // A theme's file: yours (~/.config/ostrobar/themes/<scheme>/<variant>.json) wins over the bar's
     // (themes/…), so a theme of the bar's can be changed without touching it. Both are read at once
     // (blockLoading: themed from the first frame), before Catalog has listed anything.
@@ -283,6 +286,7 @@ Singleton {
         interval: 300       // a theme loads in two steps (its file, then what it inherits)
         onTriggered: {
             if (!root.theme.colors || (parentFile.path && !Object.keys(root.inherited).length)) return;
+            if (root.preview) return;       // (the editor's colours: the apps wait until they're a theme)
             if (applier.running) { restart(); return }
             const hex = c => "#" + [c.r, c.g, c.b].map(v => Math.round(v * 255).toString(16).padStart(2, "0")).join("");
             const colors = {};

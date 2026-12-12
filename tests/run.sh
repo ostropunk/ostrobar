@@ -34,11 +34,11 @@ quick() {
     for t in structure links names layout rowarea compositor files secret_fields qmljs fstring privacy departures_when mapstyle dependencies; do
         [ -f "tests/$t.py" ] && check python3 "tests/$t.py" || check python3 "tests/${t}_test.py"
     done
-    for t in configtext contrast imports install plural language languagekeys secretservice apply barupdate services calendarsync notifreply calendarzone fetch mailstatus; do
+    for t in configtext contrast imports install plural language languagekeys secretservice apply themesave barupdate services calendarsync notifreply calendarzone fetch mailstatus; do
         check python3 "tests/${t}_test.py"
     done
     if command -v node >/dev/null; then
-        for t in alarm ringer lockkeys calendarasks cardnav clipsecret configqml share shareids automations_conditions notifstreams notifmaps phonestatus atlasplugins brightness cardgrab clipthumbs settingslist mailcompose; do check node "tests/${t}_test.js"; done
+        for t in alarm ringer lockkeys calendarasks cardnav clipsecret configqml share shareids automations_conditions notifstreams notifmaps phonestatus atlasplugins brightness cardgrab clipthumbs settingslist mailcompose thememaker; do check node "tests/${t}_test.js"; done
     else
         echo 'skip  node tests (node not installed)'
     fi
@@ -88,6 +88,7 @@ print(" ".join(c["class"] for c in json.load(sys.stdin) if any(w in c["class"].l
     check bash tests/depfetch_test.sh
     check bash tests/depbell_test.sh
     check bash tests/themelook_test.sh
+    check bash tests/themeeditor_test.sh
     check bash tests/mailretry_test.sh
     check bash tests/automationsnow_test.sh
     check bash tests/clipempty_test.sh

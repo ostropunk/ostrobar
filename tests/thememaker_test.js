@@ -1,0 +1,57 @@
+// Tests for elements/ThemeMaker.js, the theme editor's colours from one colour:
+//   node tests/thememaker_test.js      (exit 1 on a failure)
+// - OKLCH round trips (a colour in, the same colour out) and contrast as WCAG counts it;
+// - for 72 base colours (every 15° of hue, muted and bright, near black and near white) × 4 harmonies ×
+//   light and dark: every colour a theme needs, each #rrggbb; text 7:1, the softer texts and the accent
+//   4.5:1, the faintest text and every hue 3:1 against bgRaised, text 4.5:1 on focused, urgent and muted; error, success and warning apart in
+//   brightness (red-green colour blindness), the highlight apart from the accent; light themes light.
+const fs = require("fs");
+const path = require("path");
+const src = fs.readFileSync(path.join(__dirname, "../elements/ThemeMaker.js"), "utf8").replace(".pragma library", "");
+const M = new Function(src + "return { make, contrast, lightness, rgbToOklch, hexToRgb, oklch, APART, HARMONIES };")();
+
+let bad = 0;
+function check(name, ok, detail) { console.log(`${ok ? "ok  " : "FAIL"} ${name}${ok || !detail ? "" : ": " + detail}`); if (!ok) bad++; }
+
+for (const hex of ["#83c092", "#e67e80", "#7fbbb3", "#ffb000", "#2d353b", "#fdf6e3"]) {
+    const o = M.rgbToOklch(M.hexToRgb(hex));
+    check(`${hex} round trip through OKLCH`, M.oklch(o.l, o.c, o.h) === hex, M.oklch(o.l, o.c, o.h));
+}
+check("contrast: black on white is 21:1", Math.abs(M.contrast("#000000", "#ffffff") - 21) < 0.01);
+check("contrast: the same colour is 1:1", M.contrast("#83c092", "#83c092") === 1);
+
+const KEYS = ["bg", "bgRaised", "bgHigh", "border", "bgSelect", "text", "textSoft", "textDim", "textFaint",
+    "red", "orange", "yellow", "green", "aqua", "blue", "purple", "accent", "highlight", "success", "warning",
+    "error", "textOnAccent", "buttonText", "buttonHover", "focused", "urgent", "muted"];
+const bases = [];
+for (let h = 0; h < 360; h += 15) for (const [l, c] of [[0.7, 0.15], [0.6, 0.05], [0.85, 0.08]]) bases.push(M.oklch(l, c, h));
+bases.push("#000000", "#ffffff", "#808080");
+const fails = {};
+function note(what, base, detail) { (fails[what] = fails[what] || []).push(`${base} ${detail}`) }
+let made = 0;
+for (const base of bases) for (const harmony of M.HARMONIES) for (const light of [false, true]) {
+    const { colors: c, checks } = M.make({ base, harmony, light });
+    const tag = `${harmony}/${light ? "light" : "dark"}`;
+    made++;
+    const missing = KEYS.filter(k => !/^#[0-9a-f]{6}$/.test(c[k] || ""));
+    if (missing.length) note("every colour there, as #rrggbb", base, `${tag} ${missing}`);
+    const r = k => M.contrast(c[k], c.bgRaised);
+    if (r("text") < 7) note("text 7:1", base, `${tag} ${r("text").toFixed(2)}`);
+    for (const k of ["textSoft", "textDim", "accent"]) if (r(k) < 4.5) note(`${k} 4.5:1`, base, `${tag} ${r(k).toFixed(2)}`);
+    for (const k of ["textFaint", "red", "orange", "yellow", "green", "aqua", "blue", "purple", "highlight"])
+        if (r(k) < 3) note(`${k} 3:1`, base, `${tag} ${r(k).toFixed(2)}`);
+    for (const k of ["focused", "urgent", "muted"]) if (M.contrast(c.text, c[k]) < 4.5) note(`text on ${k} 4.5:1`, base, `${tag} ${M.contrast(c.text, c[k]).toFixed(2)}`);
+    const L = k => M.lightness(c[k]);
+    for (const [a, b] of [["error", "success"], ["success", "warning"], ["error", "warning"], ["accent", "highlight"]])
+        if (Math.abs(L(a) - L(b)) < M.APART - 0.005) note(`${a} and ${b} apart in brightness`, base, `${tag} ${L(a).toFixed(2)} ${L(b).toFixed(2)}`);
+    if (light !== (L("bg") > 0.6)) note("a light theme has a light background, a dark one a dark", base, tag);
+    if (!checks.ok) note("its own checks say ok", base, `${tag} ${JSON.stringify(checks)}`);
+}
+for (const what of ["every colour there, as #rrggbb", "text 7:1", "textSoft 4.5:1", "textDim 4.5:1", "accent 4.5:1",
+    "textFaint 3:1", "red 3:1", "orange 3:1", "yellow 3:1", "green 3:1", "aqua 3:1", "blue 3:1", "purple 3:1", "highlight 3:1", "text on focused 4.5:1", "text on urgent 4.5:1", "text on muted 4.5:1",
+    "error and success apart in brightness", "success and warning apart in brightness", "error and warning apart in brightness",
+    "accent and highlight apart in brightness", "a light theme has a light background, a dark one a dark", "its own checks say ok"])
+    check(`${what} (${made} themes)`, !fails[what], (fails[what] || []).slice(0, 4).join("; "));
+const odd = Object.keys(fails).filter(k => !k.includes(":") && !k.includes("apart") && !k.includes("there") && !k.includes("light") && !k.includes("checks"));
+check("nothing else failed", odd.length === 0, odd.join(", "));
+process.exit(bad ? 1 : 0);

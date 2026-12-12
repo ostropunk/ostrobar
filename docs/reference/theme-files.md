@@ -21,6 +21,7 @@ Making one step by step: [the how-to guides](../how-to/).
 - `font` (`family`, `size`), `animation` (`duration`)
 - `desktop`: the apps' font and icon theme ([below](#the-apps-font-and-icons))
 - `wallpaper`, `cursor`: the theme's own picture and pointer ([below](#its-wallpaper-and-pointer))
+- `made`: `{ "base", "harmony" }`, written by ⚙'s theme editor: the colour and harmony it was made from
 - `sizes` (below)
 
 Everything a theme leaves out comes from `themes/base.json`: the icons, the font, the sizes and

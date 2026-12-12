@@ -1611,9 +1611,11 @@
  "settings": {
   "description": "⚙: the theme, the language, the bar's position, sizes, fonts and the keyboard in a card, and everything (dates, times and units too) in **All settings**, a big panel; written into your `config.json` (only the entry you change).",
   "about": "the bar's theme and language, chosen from a card; written into config.json.",
-  "dependencies": [],
+  "dependencies": [
+   "hyprpicker"
+  ],
   "settings": [],
-  "kB": 580,
+  "kB": 620,
   "words": {
    "da": {
     "name": "Indstillinger",

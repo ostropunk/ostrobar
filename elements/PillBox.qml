@@ -363,7 +363,7 @@ Item {
     // 1 px in from every edge, where the borders are.
     Shape {
         id: litOutline
-        visible: box.lit && box.panelShown
+        visible: box.lit && box.panelShown && bc.joined
         opacity: bc.panel.opacity
         z: 50
         preferredRendererType: Shape.CurveRenderer
@@ -440,6 +440,27 @@ Item {
             PathLine { x: litOutline.bx + litOutline.d; y: litOutline.br }
             PathArc { x: litOutline.bx + litOutline.br; y: litOutline.d; radiusX: litOutline.br - litOutline.d; radiusY: litOutline.br - litOutline.d }
         }
+    }
+
+    // …a panel of its own (not joined: "screen", ⚙'s All settings): the box and the panel each outlined
+    // apart (one path would draw a neck to a panel that has none, ending on its corner)
+    Rectangle {     // (written out twice, not an inline component: a new one isn't found by a reload in place)
+        visible: box.lit && box.panelShown && !bc.joined
+        opacity: bc.panel.opacity
+        z: 50
+        x: mc.card.x + 1; y: 1; width: mc.card.width - 2; height: Theme.pillHeight - 2
+        radius: Math.max(1, mc.card.radius - 1)
+        color: "transparent"
+        border.width: 2; border.color: Theme.accent
+    }
+    Rectangle {
+        visible: box.lit && box.panelShown && !bc.joined
+        opacity: bc.panel.opacity
+        z: 50
+        x: bc.panel.x + 1; y: bc.panel.y + 1; width: bc.panel.width - 2; height: bc.panel.height - 2
+        radius: Math.max(1, bc.panel.radius - 1)
+        color: "transparent"
+        border.width: 2; border.color: Theme.accent
     }
 
     // popups under the tabs (outside the card, which clips); sized to what's in it for the input mask

@@ -1280,12 +1280,12 @@ PanelWindow {
         visible: win.navActive && win.navPill !== null && !win.navPill.open
         radius: Theme.radius
     }
-    NavRing {   // the focused element in the card
-        target: win.navItem
+    NavRing {   // the focused element in the card (or the part it names: a slider's handle, navRingTarget)
+        target: win.navItem?.navRingTarget ?? win.navItem
         inset: -3
         // (not while the card covers itself: navRingHidden, the calendar's key list)
         visible: win.navActive && win.navLevel !== "bar" && win.navItem !== null && !(win.navPill?.navRingHidden ?? false)
-        radius: Theme.px(6)
+        radius: win.navItem?.navRingRadius ?? Theme.px(6)
         onLost: {   // (a form saved and closed): where the card says, else its first
             // (on the way somewhere that isn't there yet, a message loading: wait for it, nothing said)
             if (win.navGoing) { win.navItem = null; win.navGoingFrom = null; return }

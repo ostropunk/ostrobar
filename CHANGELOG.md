@@ -4,6 +4,16 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Make a theme from one colour**: ⚙ → Theme → Your own theme. Pick a colour (sliders for hue,
+  colourfulness and lightness, its #rrggbb, or from the screen with hyprpicker), a harmony
+  (complementary, analogous, triadic, split complementary) and dark or light: every other colour is
+  worked out (elements/ThemeMaker.js, in OKLCH) and the whole bar shows it while you edit. Text is
+  kept readable (7:1, the softer texts and the accent 4.5:1, hues 3:1) and errors, warnings and
+  successes differ in brightness, not only in hue, for colour-blind eyes. **Save as a new theme**
+  writes it to your themes and switches to it. The settings pill now needs `hyprpicker`.
+- Keyboard: a slider's ring goes round its handle, not an empty box round the whole track; the
+  outline of a panel of its own (⚙'s All settings) no longer draws a neck from the pill onto its corner:
+  the pill and the panel are outlined apart.
 - **A theme can have its own wallpaper and pointer, and ⚙ → Theme shows both**: a theme's file may
   name a picture (`"wallpaper": { "url", "licence", "credit" }`, downloaded the first time the theme is
   used and kept as `~/.local/share/ostrobar/wallpapers/<scheme>-<variant>.<ext>`) and a pointer

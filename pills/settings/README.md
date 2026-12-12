@@ -11,7 +11,13 @@ chip to see its colours), and with automations a **Follow the automations** swit
 move between them, Tab goes into one (there ↑/↓, Tab and Shift+Tab go through its drop-downs, chips and fields,
 Space or Enter chooses), PgUp/PgDn scroll, Esc or a click outside closes it.
 
-- **Theme**: as in the card.
+- **Theme**: as in the card, then for the theme on now its **wallpaper** (a preview, where it comes
+  from, your own picture or folder, Restore default) and **pointer** (the theme's coloured one or an
+  installed cursor theme, Restore default), and **Your own theme**: a whole theme from one colour.
+  Pick the colour (sliders, its #rrggbb, or from the screen with hyprpicker), a harmony
+  (complementary, analogous, triadic, split complementary) and dark or light; the bar shows it at
+  once, with how readable it is. **Save as a new theme** under a name puts it in your themes and
+  switches to it; closing the editor without saving puts the theme back.
 - **Look**: sliders with an exact number (animation, corners, spacing, panel gap, background
   opacity) and **Fonts** (the bar's, the apps', monospace).
 - **Accessibility**: which of the installer's aids are set up (screen reader, zoom, large text, high
@@ -38,8 +44,6 @@ Space or Enter chooses), PgUp/PgDn scroll, Esc or a click outside closes it.
   the theme (the same one, or one of the themes) and its variant, the night light in kelvin, a wallpaper, do not disturb, each
   its own row with an on / off, ↑/↓ to move, ✕ to take out, **+ Add an automation**;
   the **Follow the automations** switch, and the night light's exceptions with an automation that uses it.
-- **Wallpaper**: your own pictures per theme (every theme, light/dark, a scheme, a theme), each
-  with a thumbnail, while the wallpaper follows the theme.
 
 Also `ipc call settings open` (or `section dateTime`, …: [commands](../../docs/reference/commands.md)).
 
@@ -55,7 +59,7 @@ None.
 ## Requirements
 
 <!-- generated: requirements -->
-Packages (Arch): none besides the bar's own.
+Packages (Arch): `hyprpicker`.
 
 `python3 commands/check.py` says what's missing.
 <!-- /generated -->

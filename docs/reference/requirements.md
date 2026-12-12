@@ -44,7 +44,7 @@ Only the pills on your bar need theirs.
 | [`phone`](../../pills/phone/README.md) | `kdeconnect`, `python`, `python-gobject`, `python-jeepney`, `systemd`, `xdg-desktop-portal`, `xdg-desktop-portal-gtk` | `pills/phone/scripts/setup.py` |
 | [`power`](../../pills/power/README.md) | `systemd`, `hyprlock` |  |
 | [`pythonExample`](../../pills/pythonExample/README.md) | – |  |
-| [`settings`](../../pills/settings/README.md) | – |  |
+| [`settings`](../../pills/settings/README.md) | `hyprpicker` |  |
 | [`signal`](../../pills/signal/README.md) | `signal-desktop`, `hyprland` |  |
 | [`sound`](../../pills/sound/README.md) | `pipewire`, `wireplumber` |  |
 | [`submap`](../../pills/submap/README.md) | `hyprland` |  |

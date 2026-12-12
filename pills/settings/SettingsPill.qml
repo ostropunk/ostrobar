@@ -2617,6 +2617,22 @@ CardPill {
                     onClicked: { Config.setValue("cursorTheme", null); Config.setValue("cursorColor", null); Config.setValue("cursorOutline", null) }
                 }
             }
+
+            // ── a theme of your own from one colour (ThemeEditor.qml): open while you make it ──
+            FormRow {
+                label: Language.t("settings.editor_your_own_theme")
+                Chip {
+                    toggles: false      // an action: a screen reader doesn't say on/off
+                    text: editorLoader.active ? Language.t("settings.cancel") : Language.t("settings.editor_make_one")
+                    onClicked: editorLoader.active = !editorLoader.active
+                }
+            }
+            Loader {
+                id: editorLoader
+                width: parent.width
+                active: false
+                sourceComponent: Component { ThemeEditor { host: root; width: editorLoader.width; onDone: editorLoader.active = false } }
+            }
         }
     }
 
