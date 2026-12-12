@@ -7,7 +7,9 @@ follows straight away, and so do the apps in the theme.
 
 **From one colour, in ⚙ → Theme → Your own theme**: pick a colour and a harmony, dark or light; the
 bar works out every other colour (text readable on its backgrounds, errors, warnings and successes
-told apart by brightness, not only by hue) and shows it at once. **Save as a new theme** writes
+told apart by brightness, not only by hue) and shows it at once. **Set palette** draws the other
+hues (red, blue, …) from the harmony's too, so the whole theme keeps to its few hues; errors, warnings
+and successes move only a little and stay apart by brightness. **Save as a new theme** writes
 `~/.config/ostrobar/themes/<name>/dark.json` (or `light.json`), which you can go on editing by hand.
 
 **A new variant** of a scheme: copy one of its variants to `~/.config/ostrobar/themes/<scheme>/<variant>.json`,

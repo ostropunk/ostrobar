@@ -4,6 +4,10 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- The theme editor's **Set palette** switch, after Robert Henri's set palettes (Ross, The Painter's
+  Palette): the theme's other hues (red, orange, … purple, the muted state) are pulled halfway to the
+  nearest of the harmony's hues on the painter's circle, so the whole theme keeps to its few hues;
+  errors, warnings and successes only a quarter of the way, still told apart by brightness.
 - Theme editor, **Pick from the screen**: ⚙'s panel steps aside while you pick (anything under it can be
   picked) and comes back with the colour; picking no longer closes ⚙ and the editor with it. Cards get
   `stepAside` for this (docs/reference/framework.md).

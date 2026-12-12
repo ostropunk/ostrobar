@@ -276,6 +276,8 @@
         "editor_harmony_monochrome": "One hue",
         "editor_harmony_chord": "Maratta's chord",
         "editor_harmony_chordMirror": "Maratta's chord, mirrored",
+        "editor_set_palette": "Set palette",
+        "editor_set_palette_note": "Every colour drawn from the harmony's hues, as painters set out a palette; errors, warnings and successes keep their own, told apart by brightness.",
         "editor_dark": "Dark",
         "editor_light": "Light",
         "editor_colours": "Colours",

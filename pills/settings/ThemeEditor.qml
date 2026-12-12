@@ -21,11 +21,12 @@ Column {
     property real lightness: 0.7
     property string harmony: "complementary"
     property bool light: false
+    property bool set: false                // a set palette: the fixed hues pulled into the harmony's
     property bool changed: false            // nothing previewed until you change something
     property string name: ""
     property string why: ""                 // why the last save was refused ("name", "builtin", "colors")
     readonly property string base: ThemeMaker.oklch(lightness, chroma, hue)
-    readonly property var made: ThemeMaker.make({ base: base, harmony: harmony, light: light })
+    readonly property var made: ThemeMaker.make({ base: base, harmony: harmony, light: light, set: set })
     readonly property var checks: made.checks
 
     function hex(c) { return "#" + [c.r, c.g, c.b].map(v => Math.round(v * 255).toString(16).padStart(2, "0")).join("") }
@@ -103,7 +104,7 @@ Column {
     }
     function save() {
         saver.command = ["python3", "-I", Quickshell.shellPath("elements/scripts/themesave.py"),
-                         JSON.stringify({ name: name, light: light, base: base, harmony: harmony, colors: made.colors })];
+                         JSON.stringify({ name: name, light: light, base: base, harmony: harmony, set: set, colors: made.colors })];
         saver.running = true;
     }
 
@@ -181,6 +182,17 @@ Column {
             options: [[false, Language.t("settings.editor_dark")], [true, Language.t("settings.editor_light")]]
             value: ed.light
             onChosen: v => { ed.light = v; ed.touch() }
+        }
+    }
+    FormRow {     // Henri's set palette: every hue from the harmony's, not only the accents
+        label: Language.t("settings.editor_set_palette")
+        OnOff { name: Language.t("settings.editor_set_palette"); on: ed.set; onTurned: v => { ed.set = v; ed.touch() } }
+        Text {
+            width: parent.width
+            wrapMode: Text.WordWrap
+            text: Language.t("settings.editor_set_palette_note")
+            color: Theme.textDim
+            font.family: Theme.font; font.pixelSize: Theme.fs("small")
         }
     }
     FormRow {     // what it makes: the colours that carry meaning, and how readable it is

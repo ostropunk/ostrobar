@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Save the theme editor's colours as a theme of yours (⚙ → Theme, pills/settings/ThemeEditor.qml):
-  themesave.py '{"name": "Moss", "light": false, "base": "#83c092", "harmony": "triadic", "colors": {…}}'
+  themesave.py '{"name": "Moss", "light": false, "base": "#83c092", "harmony": "triadic", "set": true, "colors": {…}}'
 writes ~/.config/ostrobar/themes/<scheme>/<dark|light>.json (the scheme: the name in lower case, letters,
 digits and "-"), a theme like any other (docs/reference/theme-files.md), and prints one JSON object:
 {"ok": true, "theme": "moss/dark"}, or {"ok": false, "why": "name" | "builtin" | "colors"}: no usable
@@ -37,7 +37,9 @@ def save(spec, own_dir, bar_dir):
     light = spec.get("light") is True
     variant = "light" if light else "dark"
     made = {"base": str(spec.get("base", ""))[:7], "harmony": str(spec.get("harmony", ""))[:20]}
-    lines = [f"// {name}: made with ⚙ → Theme's editor ({made['base']}, {made['harmony']}, {date.today().isoformat()}).",
+    if spec.get("set") is True:
+        made["set"] = True
+    lines = [f"// {name}: made with ⚙ → Theme's editor ({made['base']}, {made['harmony']}{', set palette' if made.get('set') else ''}, {date.today().isoformat()}).",
              "// Edit it as you like: docs/reference/theme-files.md.",
              "{",
              f"    \"name\": {json.dumps(name, ensure_ascii=False)}, \"variant\": {json.dumps(variant.title())}, \"order\": {2 if light else 1},",

@@ -4,11 +4,12 @@
 // - for 72 base colours (every 15° of hue, muted and bright, near black and near white) × every harmony ×
 //   light and dark: every colour a theme needs, each #rrggbb; text 7:1, the softer texts and the accent
 //   4.5:1, the faintest text and every hue 3:1 against bgRaised, text 4.5:1 on focused, urgent and muted; one hue: accent, highlight and hover the same hue, apart in lightness; error, success and warning apart in
-//   brightness (red-green colour blindness), the highlight apart from the accent; light themes light.
+//   brightness (red-green colour blindness), the highlight apart from the accent; light themes light;
+//   each of these with the set palette too (every hue pulled to the harmony's, error still near red).
 const fs = require("fs");
 const path = require("path");
 const src = fs.readFileSync(path.join(__dirname, "../elements/ThemeMaker.js"), "utf8").replace(".pragma library", "");
-const M = new Function(src + "return { make, contrast, lightness, rgbToOklch, hexToRgb, oklch, APART, HARMONIES, harmonyHues, toPainter, fromPainter, PAINTER };")();
+const M = new Function(src + "return { make, contrast, lightness, rgbToOklch, hexToRgb, oklch, APART, HARMONIES, harmonyHues, toPainter, fromPainter, PAINTER, pulled, HUES };")();
 
 let bad = 0;
 function check(name, ok, detail) { console.log(`${ok ? "ok  " : "FAIL"} ${name}${ok || !detail ? "" : ": " + detail}`); if (!ok) bad++; }
@@ -39,11 +40,18 @@ const fails = {};
     for (let h = 0; h < 360; h += 0.5) if (!near(M.fromPainter(M.toPainter(h)), h)) { round = false; check("painter's circle there and back", false, `${h}`); break }
     if (round) check("painter's circle there and back (every half degree)", true);
 }
+// the set palette: a hue pulled halfway to the nearest harmony hue; one already on it stays
+{
+    const near = (a, b) => Math.abs(((a - b + 540) % 360) - 180) < 0.01;
+    check("set: blue halfway to green on the painter's circle", near(M.pulled(250, [145, 145, 145], 0.5), M.PAINTER[7]), M.pulled(250, [145], 0.5));
+    check("set: a hue on a harmony hue stays", near(M.pulled(95, [30, 95, 200], 0.5), 95));
+    check("set: the nearest one wins, either way round", near(M.pulled(25, [347.5, 145, 250], 0.5), M.fromPainter(11.5)), M.pulled(25, [347.5, 145, 250], 0.5));
+}
 function note(what, base, detail) { (fails[what] = fails[what] || []).push(`${base} ${detail}`) }
 let made = 0;
-for (const base of bases) for (const harmony of M.HARMONIES) for (const light of [false, true]) {
-    const { colors: c, checks } = M.make({ base, harmony, light });
-    const tag = `${harmony}/${light ? "light" : "dark"}`;
+for (const base of bases) for (const harmony of M.HARMONIES) for (const light of [false, true]) for (const set of [false, true]) {
+    const { colors: c, checks } = M.make({ base, harmony, light, set });
+    const tag = `${harmony}/${light ? "light" : "dark"}${set ? "/set" : ""}`;
     made++;
     const missing = KEYS.filter(k => !/^#[0-9a-f]{6}$/.test(c[k] || ""));
     if (missing.length) note("every colour there, as #rrggbb", base, `${tag} ${missing}`);
@@ -62,14 +70,19 @@ for (const base of bases) for (const harmony of M.HARMONIES) for (const light of
         for (const k of ["highlight", "buttonHover"]) if (chr("accent") > 0.03 && chr(k) > 0.02 && off(k) > 12) note("one hue: accent, highlight, hover", base, `${tag} ${k} ${off(k).toFixed(0)}°`);
         if (Math.abs(L("accent") - L("buttonHover")) < M.APART - 0.005) note("one hue: hover apart from accent", base, `${tag}`);
     }
+    if (set) {      // error still reads as red: at most a painter's step and a half from it
+        const o = M.rgbToOklch(M.hexToRgb(c.error));
+        const d = Math.abs(((M.toPainter(o.h) - M.toPainter(M.HUES.red) + 18) % 12) - 6);
+        if (o.c > 0.03 && d > 1.5) note("set: error near red", base, `${tag} ${d.toFixed(2)} steps`);
+    }
     if (light !== (L("bg") > 0.6)) note("a light theme has a light background, a dark one a dark", base, tag);
     if (!checks.ok) note("its own checks say ok", base, `${tag} ${JSON.stringify(checks)}`);
 }
 for (const what of ["every colour there, as #rrggbb", "text 7:1", "textSoft 4.5:1", "textDim 4.5:1", "accent 4.5:1",
     "textFaint 3:1", "red 3:1", "orange 3:1", "yellow 3:1", "green 3:1", "aqua 3:1", "blue 3:1", "purple 3:1", "highlight 3:1", "text on focused 4.5:1", "text on urgent 4.5:1", "text on muted 4.5:1",
     "error and success apart in brightness", "success and warning apart in brightness", "error and warning apart in brightness",
-    "accent and highlight apart in brightness", "one hue: accent, highlight, hover", "one hue: hover apart from accent", "a light theme has a light background, a dark one a dark", "its own checks say ok"])
+    "accent and highlight apart in brightness", "one hue: accent, highlight, hover", "one hue: hover apart from accent", "set: error near red", "a light theme has a light background, a dark one a dark", "its own checks say ok"])
     check(`${what} (${made} themes)`, !fails[what], (fails[what] || []).slice(0, 4).join("; "));
-const odd = Object.keys(fails).filter(k => !k.includes(":") && !k.includes("apart") && !k.includes("there") && !k.includes("light") && !k.includes("checks") && !k.startsWith("one hue"));
+const odd = Object.keys(fails).filter(k => !k.includes(":") && !k.includes("apart") && !k.includes("there") && !k.includes("light") && !k.includes("checks") && !k.startsWith("one hue") && !k.startsWith("set:"));
 check("nothing else failed", odd.length === 0, odd.join(", "));
 process.exit(bad ? 1 : 0);

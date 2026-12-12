@@ -5,7 +5,7 @@
 //   faintest text and the hues 3:1 (WCAG contrast, against bgRaised: rows and fields, the harder one);
 // - told apart by brightness, not only by hue (red-green colour blindness is common): error, success and
 //   warning differ in lightness by APART at least, and the accent from the highlight.
-// make({ base: "#83c092", harmony: "complementary", light: false }) → { colors: { bg, text, …, accent,
+// make({ base: "#83c092", harmony: "complementary", light: false, set: false }) → { colors: { bg, text, …, accent,
 // error, … }, checks: { text, soft, faint, accent, apart, ok } }: every colour a theme's "colors" has
 // (docs/reference/theme-files.md), as #rrggbb. tests/thememaker_test.js runs it on many colours.
 
@@ -19,6 +19,12 @@ var HARMONIES = ["complementary", "analogous", "triadic", "split", "monochrome",
 // "monochrome": one hue, after Ostwald's colour solid (Egbert Jacobson's Color Harmony Manual, 1942): the
 // accent, the highlight and the hover all the base's hue, told apart by how much white or black is in
 // them, i.e. by lightness (and the colourfulness that goes with it), never by hue
+// "set" (a set palette, as Robert Henri's students laid theirs out after Maratta, Ross's book again): the
+// named hues no longer where they are on every theme but pulled into the theme's own: each moved
+// SET_PULL of the way to the nearest of the harmony's three hues, counted on the painter's circle;
+// error, success and warning only SET_KEEP of it, so red still reads as red. They stay apart by
+// lightness as before: that, not the hue, is what tells them apart.
+var SET_PULL = 0.5, SET_KEEP = 0.25
 // the named hues, by their OKLCH hue angle
 var HUES = { red: 25, orange: 55, yellow: 95, green: 145, aqua: 190, blue: 250, purple: 310 }
 
@@ -137,6 +143,16 @@ function harmonyHues(h, harmony) {
     }
 }
 
+// hue h moved `part` of the way to the nearest of `hues`, on the painter's circle
+function pulled(h, hues, part) {
+    var p = toPainter(h), best = 0;
+    hues.forEach(function (x, i) {
+        var d = ((toPainter(x) - p + 18) % 12) - 6;
+        if (i === 0 || Math.abs(d) < Math.abs(best)) best = d;
+    });
+    return fromPainter(p + best * part);
+}
+
 function make(opts) {
     var rgb = hexToRgb(opts.base) || hexToRgb("#83c092");
     var light = !!opts.light;
@@ -144,6 +160,7 @@ function make(opts) {
     var H = base.h, hues = harmonyHues(H, HARMONIES.indexOf(opts.harmony) >= 0 ? opts.harmony : "complementary");
     var chroma = clamp(base.c, 0.04, 0.16);              // how colourful: the base's, within reason
     var tint = clamp(0.01 + base.c * 0.12, 0.01, 0.03);   // backgrounds and texts: a breath of the base
+    var hue = function (name, keep) { return opts.set ? pulled(HUES[name], hues, keep ? SET_KEEP : SET_PULL) : HUES[name] };
     var c = {};
     // backgrounds: dark ones lighter as they rise, light ones darker
     var bgs = light ? [0.97, 0.935, 0.90, 0.86, 0.82] : [0.28, 0.31, 0.35, 0.39, 0.43];     // (Everforest's bg: 0.31)
@@ -155,13 +172,13 @@ function make(opts) {
     ["text", "textSoft", "textDim", "textFaint"].forEach(function (k, i) { c[k] = readable(texts[i], tint, H, against, mins[i], light) });
     // the named hues, as colourful as the base
     var hueL = light ? 0.52 : 0.74;
-    for (var name in HUES) c[name] = readable(hueL, Math.min(chroma, 0.15), HUES[name], against, 3, light);
+    for (var name in HUES) c[name] = readable(hueL, Math.min(chroma, 0.15), hue(name), against, 3, light);
     // error, success and warning apart by brightness: on a dark theme red darkest, yellow lightest;
     // on a light one the other way round
     var order = light ? { red: 0.60, green: 0.48, yellow: 0.38 } : { red: 0.64, green: 0.76, yellow: 0.88 };
-    c.red = readable(order.red, Math.min(chroma + 0.03, 0.17), HUES.red, against, 3, light);
-    c.green = apart(readable(order.green, Math.min(chroma, 0.15), HUES.green, against, 3, light), [c.red], light);
-    c.yellow = apart(readable(order.yellow, Math.min(chroma, 0.15), HUES.yellow, against, 3, light), [c.red, c.green], light);
+    c.red = readable(order.red, Math.min(chroma + 0.03, 0.17), hue("red", true), against, 3, light);
+    c.green = apart(readable(order.green, Math.min(chroma, 0.15), hue("green", true), against, 3, light), [c.red], light);
+    c.yellow = apart(readable(order.yellow, Math.min(chroma, 0.15), hue("yellow", true), against, 3, light), [c.red, c.green], light);
     c.error = c.red; c.success = c.green; c.warning = c.yellow;
     // the accent: the base's own hue; the highlight: the harmony's next, apart from the accent
     c.accent = readable(light ? 0.50 : 0.76, chroma, hues[0], against, 4.5, light);
@@ -178,7 +195,7 @@ function make(opts) {
     // (each moved away from the text until it reads 4.5:1 on it: darker on a dark theme, paler on a light one)
     c.focused = readable(light ? 0.85 : 0.45, 0.05, H, c.text, 4.5, !light);
     c.urgent = readable(light ? 0.85 : 0.50, mono ? 0.14 : 0.10, hues[1], c.text, 4.5, !light);  // (one hue: the most colourful)
-    c.muted = readable(light ? 0.86 : 0.45, 0.06, HUES.blue, c.text, 4.5, !light);
+    c.muted = readable(light ? 0.86 : 0.45, 0.06, hue("blue"), c.text, 4.5, !light);
     return { colors: c, checks: checks(c) };
 }
 
