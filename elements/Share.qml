@@ -315,19 +315,12 @@ Singleton {
     function show(parcel) {
         const all = showers(parcel?.type);
         if (all.length === 1) return send(parcel, all[0].id);
-        if (all.length > 1 && !asking.running) {
-            asking.parcel = parcel;
-            asking.command = ["notify-send", "-a", "ostrobar", "-i", "document-send"]
-                .concat([].concat(...all.slice(0, 6).map(t => ["-A", t.id + "=" + t.label])))
-                .concat([Language.t("bar.where_should_this_go"), plain(parcel.label || "")]);
-            asking.running = true;
-        }
+        if (all.length > 1) askWhere(parcel, all, plain(parcel.label || ""));
         return null;
     }
     function incoming(parcel) {
         if (!parcel || !/^[a-z][\w.+-]*(\/[\w.+-]+)?$/i.test(String(parcel.type ?? "")) || !parcel.data) return;
         if (String(parcel.data).length > maxData || String(parcel.label ?? "").length > 500) return;
-        if (asking.running) return;             // (one question at a time: a flood isn't a pile of notifications)
         const app = /^[a-z][\w-]*$/i.test(String(parcel.app ?? "")) ? parcel.app : "";
         parcel = { type: parcel.type, data: parcel.data, label: parcel.label, id: newId("outside") };
         // an app's own receiver isn't offered what that app sent (Snaps' pictures don't go back to Snaps)
@@ -338,16 +331,38 @@ Singleton {
             Quickshell.execDetached(["notify-send", "-a", "ostrobar", Language.t("bar.nothing_on_the_bar_takes_this"), plain(parcel.label || parcel.data)]);
             return;
         }
-        asking.parcel = parcel;
-        asking.command = ["notify-send", "-a", "ostrobar", "-i", "document-send"]
-            .concat([].concat(...all.slice(0, 6).map(t => ["-A", t.id + "=" + t.label])))
-            .concat([Language.t("bar.where_should_this_go"), plain(parcel.label ? parcel.label + "\n" + parcel.data : parcel.data)]);
-        asking.running = true;
+        askWhere(parcel, all, plain(parcel.label ? parcel.label + "\n" + parcel.data : parcel.data));
+    }
+    // "Where should this go?": one question at a time, in ONE notification (a flood isn't a pile of
+    // them). A parcel that comes while a question is still open takes that notification over (its
+    // id, notify-send -r): the newest is asked about, the unanswered one goes. Before, the later ones
+    // were dropped without a word for as long as the first question stayed unanswered (review 2026-12-09).
+    function askWhere(parcel, takers, body) {
+        // (busy: a question open, or one already waiting to take it over: the newest wins)
+        const busy = asking.running || asking.next !== null;
+        const cmd = ["notify-send", "-a", "ostrobar", "-i", "document-send", "-p"]
+            .concat(busy && asking.nid > 0 ? ["-r", String(asking.nid)] : [])
+            .concat([].concat(...takers.slice(0, 6).map(t => ["-A", t.id + "=" + t.label])))
+            .concat([Language.t("bar.where_should_this_go"), body]);
+        if (busy) { asking.next = { parcel: parcel, command: cmd }; if (asking.running) asking.running = false; return }
+        asking.parcel = parcel; asking.nid = 0; asking.command = cmd; asking.running = true;
     }
     Process {
         id: asking
         property var parcel: null
-        stdout: SplitParser { onRead: line => { const t = line.trim(); if (root.receivers[t]) root.send(asking.parcel, t) } }
+        property int nid: 0                 // the notification's id (notify-send -p prints it first)
+        property var next: null             // the question taking over, once this one has stopped
+        stdout: SplitParser {
+            onRead: line => {
+                const t = line.trim();
+                if (/^\d+$/.test(t) && asking.nid === 0) asking.nid = Number(t);
+                else if (root.receivers[t]) root.send(asking.parcel, t);
+            }
+        }
+        onRunningChanged: if (!running && next) {
+            const n = next; next = null;
+            parcel = n.parcel; nid = 0; command = n.command; running = true;
+        }
     }
 
     // text for a notification: its markup characters escaped (the bar's notifications show styled text:

@@ -67,6 +67,14 @@ def main():
                     line = src.splitlines()[n - 1]
                     if not re.match(r"\s*//", line):
                         bad.append(f"{os.path.relpath(path, ROOT)}:{n}: Location under an unqualified `import QtPositioning` is QtPositioning's, not the bar's (import it `as Pos`)")
+            # two functions of the same name at a file's top level ("Duplicate method name"): the file
+            # doesn't load, nor anything that uses it (Share.ask and a new ask(), 2026-12-12: the bar)
+            seen = {}
+            for m in re.finditer(r"^\s{4}function\s+(\w+)\s*\(", src, re.M):
+                n = src.count("\n", 0, m.start()) + 1
+                if m.group(1) in seen:
+                    bad.append(f"{os.path.relpath(path, ROOT)}:{n}: function {m.group(1)} twice (also line {seen[m.group(1)]}): \"Duplicate method name\", the file doesn't load")
+                seen.setdefault(m.group(1), n)
             props = set(re.findall(r"^\s{4}(?:readonly\s+|required\s+|default\s+)*property\s+\S+\s+(\w+)", src, re.M))
             for m in re.finditer(r"^\s{4}function\s+(\w+)Changed\s*\(", src, re.M):
                 if m.group(1) in props:

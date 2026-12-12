@@ -4,6 +4,10 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- Fixed: while a "Where should this go?" notification was left unanswered, everything sent to the bar
+  from outside afterwards was dropped without a word. A new parcel now takes that notification over
+  (one notification, the newest asked about). tests/sharequeue_test.sh. Also: `tests/qmljs_test.py`
+  refuses two functions of the same name in a QML file ("Duplicate method name" stops it loading).
 - The theme editor's colour box: after **Set**, Cancel or Worked out the keyboard stays on the colour's
   square it was opened from, instead of jumping to the top of the page.
 - Fixed: the **cava** pill's bars showed (moving to nothing) while YouTube played on your phone: KDE
