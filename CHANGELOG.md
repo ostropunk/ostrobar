@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- Fixed: the **cava** pill's bars showed (moving to nothing) while YouTube played on your phone: KDE
+  Connect mirrors another device's players on this computer, and they counted as playing here. They
+  don't now (pills/cava/players.js, tests/cavaplayers_test.js).
 - ⚙ All settings: **Contrast** and **Fonts** are on the **Theme** page now, with the colours; the page
   that keeps the sizes, corners, gaps and opacity is called **Layout** (was Look), so its name no longer
   sounds like the theme's. Its motion has a part of its own: **Mode** (animated or reduced) and

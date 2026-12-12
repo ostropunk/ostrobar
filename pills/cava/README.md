@@ -1,6 +1,7 @@
 # cava
 
-Audio bars in the theme's colours, only while something plays.
+Audio bars in the theme's colours, only while something plays on this computer (not while another
+device plays: KDE Connect's mirrors of your phone's players don't count).
 
 Beside a card that grew out of a neighbouring pill (the music player, when it's at its box's end),
 cava uses the room its box offers there (`PillBox.sideRoomOf`), whoever's card it is: beside a peek
@@ -33,4 +34,4 @@ Packages (Arch): `cava`, `pipewire`.
 
 ## How it works
 
-`Cava.qml` runs one cava for every monitor, with its own config in the bar's state folder (`~/.config/cava` is left alone): raw output, 0–100 per bar. It runs only while an MPRIS player plays and a pill shows it.
+`Cava.qml` runs one cava for every monitor, with its own config in the bar's state folder (`~/.config/cava` is left alone): raw output, 0–100 per bar. It runs only while an MPRIS player on this computer plays and a pill shows it (`players.js`: which players count; KDE Connect's `kdeconnect.mpris_*` mirrors don't).

@@ -4,10 +4,12 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
 import qs.elements
+import "players.js" as Players
 
 // Audio bars for the cava pill: one cava (for every monitor), with a config of its own written to
 // the state folder (your ~/.config/cava is left alone), printing numbers instead of drawing:
-// `bars` values 0–100 per frame. It runs only while a player (MPRIS) is playing and a pill wants it.
+// `bars` values 0–100 per frame. It runs only while a player (MPRIS) on this computer is playing and a
+// pill wants it (players.js: another device's players mirrored by KDE Connect don't count).
 Singleton {
     id: root
 
@@ -15,7 +17,7 @@ Singleton {
     property int framerate: 30
     property int users: 0                   // pills showing it (each adds 1)
 
-    readonly property bool playing: Mpris.players.values.some(p => p.isPlaying)
+    readonly property bool playing: Mpris.players.values.some(p => p.isPlaying && Players.playsHere(p.dbusName))
     readonly property bool running: playing && users > 0
     property var values: []                 // 0–1 per bar
 
