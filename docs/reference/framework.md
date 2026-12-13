@@ -37,6 +37,7 @@ settings table, `devtools/docs.py`).
 | `byTheBar` | `true`: the bar places it itself (configCheck); not offered as a choice |
 | `extras` | optional: its Share receivers, each with a sentence of what you get with it on: `{ "weather.now": "The automations can follow the weather …" }`. Opt-in: one not `true` in config.json's `"extras"` is neither sent to nor asked ([extras.md](extras.md)) |
 | `service` | optional: what it gives as a [background service](#background-services), without the pill on the bar: `{ "backends": ["Weather"], "gives": "The weather for the automations …" }` (its singletons, and one line the install helper and ⚙ show) |
+| `keys` | optional: its card's own keys, each action (named `<pill>.<what>`) with its keys as the [keys file](keys.md#your-keys-file) writes them: `{ "mail.reply": ["r"], "mail.replyAll": ["Shift+r"] }`. Your keys file takes them while the pill is on the bar; the pill asks `KeyMap.is(e, "mail.reply")` in its `onKeyPressed`. Moving in a list or grid (arrows, PgUp/PgDn, Tab) stays the card's own, not here |
 | `renamedFrom` | `["oldName"]`: the names it had before. A config that still names one gets "The pill … is called … now" in the ⚠, and a slim install fetches the new one at its next start. Run `devtools/catalog.py` after adding it |
 
 **A setup script** talks to the user in the terminal; a secret goes straight to the keyring,
@@ -551,7 +552,7 @@ In `elements/`, used by `PillBox`; useful on their own for something that isn't 
 - **Shared state**: `Units` (what config.json's `"units"` says, a pill's own over it: `temp(celsius, o, unit)` → "12°" / "54°F", `fahrenheit(o)`; values stay metric inside), `DateTime` (times and dates as config.json's `"dateTime"` says, a pill's own over it: `time(ms, o)`, `date(d, o, short)`, `timeFormat(o)`, `dateFormat(o)`, `twelveHour(o)`, `weekStart(o)`, `weekStartOf(d, o)`, `weekNumber(d, o)`, `weekNumbers(o)`), `Theme`, `L` (the bar's language: `t` for text by key, `lang`, `locale`, `cap`, `pad`, `hhmm`: 24 h for other programs), `Config` (config.json and the
   pills' settings), `Location` (the bar's place: `name`, `lat`, `lon`, `set()`; `ipc call location
   set <name> <lat> <lon>`; and your home, config `"home"`: `home` (null: none), `setHome()`, `clearHome()`,
-  `isHome(lat, lon)`; `ipc call location setHome|home|clearHome`), `Catalog` (the themes and languages there are), `KeyMap` (your keys file, keys.json: `action("bar", event)` → the action a key press is, or ""; `keysOf(part, action)`; [keys](keys.md#your-keys-file)), `Rules`,
+  `isHome(lat, lon)`; `ipc call location setHome|home|clearHome`), `Catalog` (the themes and languages there are), `KeyMap` (your keys file, keys.json: `action("bar", event)` → the action a key press is, or ""; `keysOf(part, action)`; `is(e, "mail.reply")` for a pill's card key; [keys](keys.md#your-keys-file)), `Rules`,
   `SpecialWorkspaces` (which special workspace each monitor shows), `Services` (the background
   services, below).
 

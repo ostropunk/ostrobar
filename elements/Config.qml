@@ -735,6 +735,15 @@ Singleton {
         const own = parse(text, {},`pills/${type}/${pillName(type)}Config.json`);
         return own.settings ?? {};
     }
+    // a pill's own card keys, its <Name>Config.json "keys" ({ "mail.reply": ["r"] }): the defaults your
+    // keys file (KeyMap) takes the first time
+    function pillKeys(type) {
+        pillSettings(type);                 // (its file read)
+        const text = pillFiles[type]?.text() ?? "";
+        if (!text) return {};
+        const k = parse(text, {}, `pills/${type}/${pillName(type)}Config.json`).keys;
+        return k && typeof k === "object" && !Array.isArray(k) ? k : {};
+    }
     // which settings apply only with another's value: { "model": { "provider": "openmeteo" } } (a
     // value or a list of them); the pill's <Name>Config.json "shownWhen"
     function pillShownWhen(type) {

@@ -250,11 +250,14 @@ CardPill {
     }
     function plain(s) { return String(s ?? "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").trim() }
     // the keys, for ? (shown, and said)
+    // (the letters as your keys file has them: keys.json "calendar")
+    function keysSaid(...actions) { return actions.map(a => KeyMap.keysOf("calendar", a).join(" ")).join("  ") }
     readonly property var keyList: [
         ["← →", Language.t("calendar.a_day")], ["↑ ↓", Language.t("calendar.a_week")], ["Home End", Language.t("calendar.the_week_s_first_last_day")],
-        ["PgUp PgDn  p n", Language.t("calendar.a_month_in_week_view_a")], ["t", Language.t("calendar.today")], ["d  w", Language.t("calendar.day_week_view")],
-        ["c", Language.t("calendar.new_event")], ["Enter", Language.t("calendar.open_the_event")], ["e", Language.t("calendar.edit_the_event")],
-        ["Delete", Language.t("calendar.delete_the_event")], ["Esc", Language.t("calendar.back")], ["?", Language.t("calendar.these_keys")]]
+        ["PgUp PgDn  " + keysSaid("calendar.previous", "calendar.next"), Language.t("calendar.a_month_in_week_view_a")],
+        [keysSaid("calendar.today"), Language.t("calendar.today")], [keysSaid("calendar.dayView", "calendar.weekView"), Language.t("calendar.day_week_view")],
+        [keysSaid("calendar.new"), Language.t("calendar.new_event")], ["Enter", Language.t("calendar.open_the_event")], [keysSaid("calendar.edit"), Language.t("calendar.edit_the_event")],
+        [keysSaid("calendar.delete"), Language.t("calendar.delete_the_event")], ["Esc", Language.t("calendar.back")], [keysSaid("calendar.keys"), Language.t("calendar.these_keys")]]
     // the keyboard navigation (Bar.qml): Esc steps back inside the card first
     function navBack() {
         if (showKeys) { showKeys = false; return true }
@@ -374,24 +377,25 @@ CardPill {
         const nav = root.window?.navActive ?? false;
         if (e.key === Qt.Key_Escape) { if (root.navBack()) e.accepted = true; return }   // (else Esc closes the card)
         if (root.addingEvent || root.mode !== 2 || (e.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) return;
-        const t = e.text, ev = root.eventAtHand();
+        const ev = root.eventAtHand();
         if (!root.openEvent && root.window?.navItem?.calEvent) root.lastEventRow = root.window.navItem;   // (Esc comes back to it)
         const month = () => Language.cap(root.loc.standaloneMonthName(root.viewMonth, Locale.LongFormat)) + " " + root.viewYear;
-        if (t === "?") {
+        // (the letters: yours in keys.json "calendar", its defaults in CalendarConfig.json "keys")
+        if (KeyMap.is(e, "calendar.keys")) {
             root.showKeys = !root.showKeys;
             if (root.showKeys) root.say(Language.t("calendar.keyboard_shortcuts") + ". " + root.keyList.map(p => p[0] + ": " + p[1]).join(". "));
         }
-        else if (t === "c") { if (Agenda.writableCalendars.length) { root.closeDetails(); root.openEventForm() } }
-        else if (t === "e") { if (ev) root.editEvent(ev) }
-        else if (e.key === Qt.Key_Delete || e.key === Qt.Key_Backspace) { if (ev) root.askDelete(ev) }
-        else if (t === "d") { root.weekView = false; root.say(Language.t("calendar.day")) }
-        else if (t === "w") { root.selectWeek(root.weekOf(root.selected)); root.say(Language.t("calendar.week")) }
-        else if (t === "n" || t === "p") {
-            const s = t === "n" ? 1 : -1;
+        else if (KeyMap.is(e, "calendar.new")) { if (Agenda.writableCalendars.length) { root.closeDetails(); root.openEventForm() } }
+        else if (KeyMap.is(e, "calendar.edit")) { if (ev) root.editEvent(ev) }
+        else if (KeyMap.is(e, "calendar.delete")) { if (ev) root.askDelete(ev) }
+        else if (KeyMap.is(e, "calendar.dayView")) { root.weekView = false; root.say(Language.t("calendar.day")) }
+        else if (KeyMap.is(e, "calendar.weekView")) { root.selectWeek(root.weekOf(root.selected)); root.say(Language.t("calendar.week")) }
+        else if (KeyMap.is(e, "calendar.next") || KeyMap.is(e, "calendar.previous")) {
+            const s = KeyMap.is(e, "calendar.next") ? 1 : -1;
             if (root.weekView) { root.selectDay(Agenda.addDays(root.weekOf(root.selected), 7 * s)); root.selectWeek(root.selected); root.say(root.daySpoken(root.selected)) }
             else { root.shiftMonth(s); root.say(month() + ". " + root.daySpoken(root.selected)) }
         }
-        else if (t === "t") { root.goToday(); root.say(root.daySpoken(root.selected)) }
+        else if (KeyMap.is(e, "calendar.today")) { root.goToday(); root.say(root.daySpoken(root.selected)) }
         else if (!nav && root.dayKey(e.key)) root.say(root.daySpoken(root.selected))   // (the navigation says its own)
         else return;
         e.accepted = true;

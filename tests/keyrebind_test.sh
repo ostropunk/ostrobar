@@ -2,7 +2,7 @@
 # Your keys file (keys.json, elements/KeyMap.qml): the bar made it at its start; a key moved in it holds
 # at once. bar.right from → to n: with the keyboard on the bar (a top or bottom bar), a real → (ydotool)
 # no longer moves, n does; put back, → moves again. vim on (keys.py): l moves; off: it doesn't. A card's own key that's no action (Home / End in
-# the calendar) still reaches it. A key in two actions shows the ⚠ (Config.problems:
+# the calendar) still reaches it; a card's own key moved in keys.json (calendar.next n → m) holds. A key in two actions shows the ⚠ (Config.problems:
 # keys.py check), gone once it's put right. Where the bar runs with ydotoold (else: skipped). keys.json
 # put back after.
 #     tests/keyrebind_test.sh
@@ -20,14 +20,14 @@ keep=$(mktemp); cp "$K" "$keep"
 nav_off() { [ "$(ipc bar nav)" = off ] || ipc bar nav >/dev/null; }    # (it toggles)
 put_back() { nav_off; cat "$keep" > "$K"; rm -f "$keep"; sleep 1.5; }
 trap put_back EXIT
-# a key of keys.json's "bar" set to these keys (as text: the comments stay)
+# an action's keys in keys.json (its part: the action's first word; as text: the comments stay)
 set_keys() {
     python3 -I - "$SHELL_DIR/elements/scripts" "$K" "$1" "$2" <<'PY'
 import json, sys
 sys.path.insert(0, sys.argv[1])
 import configtext
 p = sys.argv[2]
-new = configtext.set_member(open(p).read(), "bar", sys.argv[3], json.loads(sys.argv[4]))     # (read before opening it to write)
+new = configtext.set_member(open(p).read(), sys.argv[3].split(".")[0], sys.argv[3], json.loads(sys.argv[4]))     # (read before opening it to write)
 open(p, "w").write(new)
 PY
     sleep 1.5
@@ -73,6 +73,17 @@ if grep -q '"calendar"' <<<"$(ipc bar pills)"; then
     rest; nav_off; ipc bar navTo calendar >/dev/null; sleep 0.8; press 28; sleep 1     # (Enter: into its card)
     press 102; h=$(here); press 107; e=$(here)
     [[ "$h" == calendar* && "$e" == calendar* && "$h" != "$e" ]]; check "in the calendar's card: Home and End move to different days ($h | $e)" $?
+    # its own keys, from keys.json "calendar" (added there at the start: it's on the bar): n is the next
+    # month; set to m, n does nothing and m moves
+    python3 -I -c 'import json,sys; sys.path.insert(0, sys.argv[1]); import needs; sys.exit(0 if "calendar.next" in needs.loads(open(sys.argv[2]).read()).get("calendar", {}) else 1)' "$SHELL_DIR/elements/scripts" "$K"
+    check "keys.json has the calendar's part (it's on the bar)" $?
+    press 102; a=$(here); press 49; b=$(here)
+    [ "$a" != "$b" ]; check "in the calendar's card: n, the next month ($b)" $?
+    press 25; press 102; a=$(here)          # (p: back, Home: the week's first day again)
+    set_keys calendar.next '["m"]'
+    press 49; b=$(here); press 50; c=$(here)
+    [ "$a" = "$b" ] && [ "$b" != "$c" ]; check "calendar.next set to m: n does nothing, m moves ($b | $c)" $?
+    set_keys calendar.next '["n"]'
     nav_off; sleep 0.5
 fi
 

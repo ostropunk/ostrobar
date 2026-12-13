@@ -73,13 +73,22 @@ digit as it is (`h`, `5`), with modifiers before it (`Shift+Tab`, `Ctrl+r`; `Sup
 field, as before). An update that brings a new action adds it to your file with its preset keys;
 nothing else in it is touched.
 
+A card's own keys are in it too, a part for each pill on the bar that has some (mail, calendar,
+the map, the launcher): added when you put the pill on the bar, taken out when you take it off.
+They're its commands (`"mail.reply": ["r"]`, `"calendar.today": ["t"]`, `"atlas.fullscreen": ["F11", "z"]`,
+`"launcher.removeClip": ["Shift+Delete"]`); moving in a card's list or grid (the arrows, PgUp / PgDn,
+Tab) is the card's own and isn't. A key as typed counts for a character (`/`, `#`, `?`): Shift isn't
+written with it, whatever the keyboard layout needs for it.
+
 What's wrong in it shows with the config's problems (the ⚠ at the start of the bar), and
-`ostrobar keys check` says it too: a key in two actions (the first one gets it), a key or an action
-the bar doesn't know, and a key Hyprland binds as well (Hyprland gets it before the bar does).
-`ostrobar keys vim on` / `off` adds or takes out h / j / k / l. Cards' own keys (the table below)
-aren't in it yet.
+`ostrobar keys check` says it too: a key in two actions of one part (the first one gets it), a key or
+an action the bar doesn't know, a card's key that's one of the bar's (in a card the navigation takes
+it first: with vim's keys, j or k), and a key Hyprland binds as well (Hyprland gets it before the bar
+does). `ostrobar keys vim on` / `off` adds or takes out h / j / k / l.
 
 ## In a card
+
+The defaults: the letters and other command keys are yours to change in [your keys file](#your-keys-file).
 
 | Pill | Keys |
 |---|---|

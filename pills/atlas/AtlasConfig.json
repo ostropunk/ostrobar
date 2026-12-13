@@ -14,6 +14,9 @@
     // the map for geo: links (a place opened anywhere, or shared from the phone) and geoclue (where am I)
     "setup": "scripts/setup.py",
     "dependencies": ["python", "qt6-location", "maplibre-native-qt"],
+    // its card's keys (the full map): your own in ~/.config/ostrobar/keys.json "atlas", which takes
+    // these the first time (docs/reference/keys.md)
+    "keys": { "atlas.fullscreen": ["F11", "z"], "atlas.search": ["/"] },
     "settings": {
         // the map's tiles: an address the tile numbers go after (z/x/y.png); OpenStreetMap's own by default
         // (fine for one person's use; their policy: no heavy use, the credit shown, which the map does)

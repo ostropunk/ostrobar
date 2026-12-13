@@ -261,7 +261,7 @@ CardPill {
                     else if (root.grid && root.inGrid && e.key === Qt.Key_Right) root.sel = Math.min(root.count - 1, root.sel + 1);
                     else if (root.grid && root.inGrid && e.key === Qt.Key_Left) root.sel = Math.max(0, root.sel - 1);
                     else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) root.activate(root.sel);
-                    else if (root.category === "clipboard" && e.key === Qt.Key_Delete && (e.modifiers & Qt.ShiftModifier) && root.current) {
+                    else if (root.category === "clipboard" && KeyMap.is(e, "launcher.removeClip") && root.current) {    // (keys.json "launcher")
                         Launcher.deleteClip(root.current); root.sel = Math.min(root.sel, root.count - 2);   // Shift+Del: out of the history
                     }
                     else return;

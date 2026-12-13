@@ -398,24 +398,24 @@ CardPill {
     // the client's keys (when no text field has focus)
     onKeyPressed: e => {
         if (root.mode !== 2) return;
-        const ctrl = e.modifiers & Qt.ControlModifier, shift = e.modifiers & Qt.ShiftModifier;
         if (e.key === Qt.Key_Escape) { if (root.composing) root.cancelDraft(); else root.pinned = false }
         else if (root.composing) return;
         else if (e.key === Qt.Key_Down || e.key === Qt.Key_J) root.step(1);
         else if (e.key === Qt.Key_Up || e.key === Qt.Key_K) root.step(-1);
         else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) root.openMessage(root.messages[Math.max(0, root.selIndex)]);
-        else if (e.key === Qt.Key_R && shift) root.startDraft("replyall");
-        else if (e.key === Qt.Key_R) root.startDraft("reply");
-        else if (e.key === Qt.Key_F && !ctrl) root.startDraft("forward");
-        else if (e.key === Qt.Key_C || e.key === Qt.Key_N) root.startDraft("new");
-        else if (e.key === Qt.Key_A || e.key === Qt.Key_E) root.move("archive");
-        else if (e.key === Qt.Key_Delete || e.key === Qt.Key_NumberSign) root.move("trash");
-        else if (e.key === Qt.Key_U && shift) root.setFilter(root.filter === "unread" ? "all" : "unread")
-        else if (e.key === Qt.Key_U) root.toggle("seen");
-        else if (e.key === Qt.Key_S) root.toggle("flagged");
-        else if ((e.key === Qt.Key_Slash || (ctrl && e.key === Qt.Key_F)) && full) full.searchFieldItem.input.forceActiveFocus();
-        else if (e.key === Qt.Key_F5) { Mail.refreshFolders(); root.loadList(true, true) }
-        else if (e.key === Qt.Key_F11 || e.key === Qt.Key_Z) root.fullscreen = !root.fullscreen;
+        // (the rest: yours in keys.json "mail", its defaults in MailConfig.json "keys")
+        else if (KeyMap.is(e, "mail.replyAll")) root.startDraft("replyall");
+        else if (KeyMap.is(e, "mail.reply")) root.startDraft("reply");
+        else if (KeyMap.is(e, "mail.forward")) root.startDraft("forward");
+        else if (KeyMap.is(e, "mail.compose")) root.startDraft("new");
+        else if (KeyMap.is(e, "mail.archive")) root.move("archive");
+        else if (KeyMap.is(e, "mail.delete")) root.move("trash");
+        else if (KeyMap.is(e, "mail.unreadOnly")) root.setFilter(root.filter === "unread" ? "all" : "unread")
+        else if (KeyMap.is(e, "mail.read")) root.toggle("seen");
+        else if (KeyMap.is(e, "mail.star")) root.toggle("flagged");
+        else if (KeyMap.is(e, "mail.search") && full) full.searchFieldItem.input.forceActiveFocus();
+        else if (KeyMap.is(e, "mail.refresh")) { Mail.refreshFolders(); root.loadList(true, true) }
+        else if (KeyMap.is(e, "mail.fullscreen")) root.fullscreen = !root.fullscreen;
         else return;
         e.accepted = true;
     }

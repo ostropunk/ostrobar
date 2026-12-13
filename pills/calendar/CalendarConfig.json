@@ -12,6 +12,13 @@
     // your calendars: khal, and where they come from (commands/install.py runs it; it runs by itself too)
     "setup": "scripts/setup.py",
     "dependencies": ["python", "khal", "vdirsyncer", "python-icalendar"],
+    // its card's keys (the full calendar): your own in ~/.config/ostrobar/keys.json "calendar", which
+    // takes these the first time (docs/reference/keys.md)
+    "keys": {
+        "calendar.keys": ["?"], "calendar.new": ["c"], "calendar.edit": ["e"], "calendar.delete": ["Delete", "Backspace"],
+        "calendar.dayView": ["d"], "calendar.weekView": ["w"], "calendar.next": ["n"], "calendar.previous": ["p"],
+        "calendar.today": ["t"]
+    },
     "settings": {
         // the calendar a new event goes in (as khal names it); "": the first one you can write to
         "defaultCalendar": "",

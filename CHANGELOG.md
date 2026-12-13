@@ -4,6 +4,10 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- Keys you can rebind, part 2: cards' own keys are in `keys.json` too, a part for each pill on the bar
+  that has some (mail, calendar, map, launcher: their commands; moving in a list stays the card's), from
+  its `<Name>Config.json` `"keys"`; added when a pill goes on the bar, taken out when it comes off. The
+  calendar's ? list shows yours. The check adds a card key the bar's navigation takes first.
 - Keys you can rebind, part 1: the bar's navigation (Super+B) reads its keys from
   `~/.config/ostrobar/keys.json`, made from a preset the first time (`keys/arrows.json`, or
   `keys/vim.json` with `keyboardVim`); a change holds at once, an update adds only new actions. A key in

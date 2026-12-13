@@ -10,6 +10,7 @@ import Quickshell.Io
 // a key press is ("bar.left"…), or "" when it's none. Until the file is there (the first start), and
 // while it can't be read, the preset's keys (or the last good ones) hold.
 //     KeyMap.action("bar", e)        KeyMap.keysOf("bar", "bar.left") → ["Left", "h"]
+//     KeyMap.is(e, "mail.reply")     a pill's card key (its defaults: <Name>Config.json "keys")
 //     KeyMap.setVim(true)            h / j / k / l as the arrows, written into your file (⚙)
 Singleton {
     id: root
@@ -18,23 +19,32 @@ Singleton {
     readonly property string preset: Config.keyboardVim ? "vim" : "arrows"
     property var data: ({})             // your file: part → action → [keys]
     property var problems: []           // keys.py check: [{ text, vars, line }]
-    // part → { "Shift+tab": action } (a key's one spelling: canon)
-    readonly property var lookup: {
-        const src = Object.keys(data).length ? data : presetData, out = {};
-        for (const part in src) {
-            out[part] = {};
-            for (const action in src[part])
-                for (const k of [].concat(src[part][action] ?? [])) {
-                    const c = canonText(String(k));
-                    if (c && !(c in out[part])) out[part][c] = action;   // (twice: the first, as keys.py says)
-                }
-        }
+    // a part's keys: yours, else its defaults (the bar's: the preset's; a pill's: its <Name>Config.json "keys",
+    // there before keys.py has added them to your file)
+    function keysFor(part) {
+        const own = data[part];
+        if (own && typeof own === "object" && !Array.isArray(own)) return own;
+        return part === "bar" ? (presetData.bar ?? {}) : Config.pillKeys(part);
+    }
+    // part → { "shift+tab": action } (a key's one spelling: canon), made when first asked
+    readonly property var lookup: { data; presetData; return ({}) }
+    function lookupOf(part) {
+        if (lookup[part]) return lookup[part];
+        const keys = keysFor(part), out = {};
+        for (const action in keys)
+            for (const k of [].concat(keys[action] ?? [])) {
+                const c = canonText(String(k));
+                if (c && !(c in out)) out[c] = action;       // (twice: the first, as keys.py says)
+            }
+        lookup[part] = out;
         return out;
     }
     property var presetData: ({})
 
-    function action(part, e) { return lookup[part]?.[canonEvent(e)] ?? "" }
-    function keysOf(part, action) { return [].concat((Object.keys(data).length ? data : presetData)[part]?.[action] ?? []) }
+    function action(part, e) { return lookupOf(part)[canonEvent(e)] ?? "" }
+    // whether the key press is this action ("mail.reply"): its part is the action's first word
+    function is(e, action) { return action !== "" && root.action(action.split(".")[0], e) === action }
+    function keysOf(part, action) { return [].concat(keysFor(part)[action] ?? []) }
     function setVim(on) { vimRun.command = ["python3", "-I", Quickshell.shellPath("elements/scripts/keys.py"), "vim", on ? "on" : "off"]; vimRun.running = true }
 
     // ── a key's one spelling: the modifiers in order (Super, Ctrl, Alt, Shift), then the key in lower
@@ -96,4 +106,7 @@ Singleton {
         onExited: userFile.reload()
     }
     Process { id: vimRun; onExited: userFile.reload() }
+    // a pill put on the bar or taken off: its part added to your file or taken out (keys.py sync)
+    Connections { target: Config; function onDataChanged() { resync.restart() } }
+    Timer { id: resync; interval: 1500; onTriggered: { sync.running = false; sync.running = true } }
 }

@@ -3,6 +3,9 @@
 // in config.json, not here: { "launcher": { "browser": "zen-browser", "search": "" } }.
 {
     "dependencies": ["python", "libqalculate", "rofimoji", "noto-fonts-emoji", "noto-fonts-extra", "wl-clipboard", "cliphist", "kitty", "xdg-utils"],
+    // its card's keys: your own in ~/.config/ostrobar/keys.json "launcher", which takes these the
+    // first time (docs/reference/keys.md)
+    "keys": { "launcher.removeClip": ["Shift+Delete"] },
     "settings": {
         // the browser websites open in, as a command ("firefox", "zen-browser"); "" = your default
         // browser (xdg-open; xdg-settings set default-web-browser firefox.desktop changes it)

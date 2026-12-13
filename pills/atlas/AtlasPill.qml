@@ -80,8 +80,8 @@ CardPill {
     onKeyPressed: e => {
         if (root.mode !== 2) return;
         if (e.key === Qt.Key_Escape) root.pinned = false;
-        else if (e.key === Qt.Key_F11 || e.key === Qt.Key_Z) root.fullscreen = !root.fullscreen;
-        else if (e.key === Qt.Key_Slash && full) full.searchItem.input.forceActiveFocus();
+        else if (KeyMap.is(e, "atlas.fullscreen")) root.fullscreen = !root.fullscreen;      // (keys.json "atlas")
+        else if (KeyMap.is(e, "atlas.search") && full) full.searchItem.input.forceActiveFocus();
         else return;
         e.accepted = true;
     }

@@ -24,7 +24,7 @@ sys.path.insert(0, str(HERE))
 import configtext  # noqa: E402
 import keybinds  # noqa: E402
 from language import tr  # noqa: E402
-from needs import loads  # noqa: E402
+from needs import layouts, loads, names_in, pill_config, pill_names  # noqa: E402
 
 PRESETS = HERE.parents[1] / "keys"
 MODS = ["Super", "Ctrl", "Alt", "Shift"]
@@ -48,6 +48,31 @@ def preset_name():
 
 def preset(name):
     return (PRESETS / f"{name}.json").read_text()
+
+
+def pill_keys():
+    """Each pill's own keys, from its <Name>Config.json "keys": { pill: { action: [keys] } }."""
+    out = {}
+    for name in pill_names():
+        k = pill_config(name).get("keys")
+        if isinstance(k, dict) and k:
+            out[name] = k
+    return out
+
+
+def known():
+    """Every part and its actions: the bar's (the presets'), each pill's."""
+    return {"bar": loads(preset("arrows"))["bar"], **pill_keys()}
+
+
+def on_bar(config=None):
+    """The pills on the bar now (a card of their own: "bar", "monitors", the modes' bars)."""
+    if config is None:
+        try:
+            config = configtext.merged(configtext.read())
+        except Exception:
+            return set()
+    return names_in(layouts(config), set(pill_names()))
 
 
 def parse_key(k):
@@ -97,18 +122,25 @@ def problems(text, binds=None):
     except Exception as e:
         m = re.search(r"line (\d+)", str(e))
         return [{"text": "bar.problem.keys_unreadable", "vars": {}, "line": int(m.group(1)) if m else 0}]
-    known = loads(preset("arrows"))
+    known_ = known()
     out = []
     binds = hyprland_binds() if binds is None else binds
+    # the bar's keys: in a card they're the navigation's first (a card key that's one of them never gets there)
+    nav = {}
+    for action, ks in (data.get("bar") if isinstance(data.get("bar"), dict) else known_["bar"]).items():
+        for k in ks if isinstance(ks, list) else [ks]:
+            p = parse_key(k)
+            if p:
+                nav.setdefault(canon(*p), action)
     for part, actions in data.items():
-        if part not in known or not isinstance(actions, dict):
+        if part not in known_ or not isinstance(actions, dict):
             out.append({"text": "bar.problem.keys_unknown_part", "vars": {"part": part}, "line": line_of(text, json.dumps(part))})
             continue
         at = text.find(json.dumps(part))
         seen = {}
         for action, keys in actions.items():
             line = line_of(text, json.dumps(action), at)
-            if action not in known[part]:
+            if action not in known_[part]:
                 out.append({"text": "bar.problem.keys_unknown_action", "vars": {"action": action}, "line": line})
                 continue
             for k in keys if isinstance(keys, list) else [keys]:
@@ -120,21 +152,48 @@ def problems(text, binds=None):
                 if c in seen and seen[c] != action:
                     out.append({"text": "bar.problem.keys_twice", "vars": {"key": k, "action": action, "other": seen[c]}, "line": line})
                 seen.setdefault(c, action)
+                if part != "bar" and c in nav:
+                    out.append({"text": "bar.problem.keys_hidden", "vars": {"key": k, "action": action, "other": nav[c]}, "line": line})
                 if c in binds:
                     out.append({"text": "bar.problem.keys_hyprland", "vars": {"key": k, "action": action, "bind": binds[c]}, "line": line})
     return out
 
 
-def synced(text, name=None):
-    """The file's text with the actions it lacks added from the preset (its keys as the preset has them)."""
+def appended(text, part, actions):
+    """The text with a pill's part added last, under a line saying whose it is."""
+    body = ",\n".join(f"        {json.dumps(a)}: {json.dumps(k)}" for a, k in actions.items())
+    block = f"    // ── {part}'s card ──\n    {json.dumps(part)}: {{\n{body}\n    }}"
+    root = configtext.skip_gap(text, 0)
+    items = configtext.entries(text, root)
+    if not items:
+        return text[:root + 1] + "\n" + block + "\n" + text[root + 1:].lstrip("\n")
+    last = len(text[:items[-1]["end"]].rstrip())
+    return text[:last] + ",\n" + block + text[last:]
+
+
+def synced(text, name=None, pills=None):
+    """The file's text with the actions it lacks added: the bar's from the preset, and those of each pill
+    on the bar (pills: their names; None: the bar's now) from its <Name>Config.json; the part of a pill
+    that's no longer on the bar taken out. Nothing else changes."""
     if not text.strip():
-        return preset(name or preset_name())
-    have = loads(text)
-    want = loads(preset(name or preset_name()))
+        text = preset(name or preset_name())
+    pills = on_bar() if pills is None else set(pills)
+    want = {"bar": loads(preset(name or preset_name()))["bar"]}
+    own = pill_keys()
+    want.update({p: k for p, k in own.items() if p in pills})
     for part, actions in want.items():
+        have = loads(text).get(part)
+        if not isinstance(have, dict):
+            if part in loads(text):         # (not an object: left as it is, check says so)
+                continue
+            text = appended(text, part, actions)
+            continue
         for action, keys in actions.items():
-            if action not in (have.get(part) or {}):
+            if action not in have:
                 text = configtext.set_member(text, part, action, keys)
+    for part in own:
+        if part not in pills and part in loads(text):
+            text = configtext.without_key(text, part)
     return text
 
 
