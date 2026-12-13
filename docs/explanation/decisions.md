@@ -51,7 +51,10 @@ lasting decision gets a line here when it's made; the rules that follow from the
   the bar doesn't open a card at every pill. Counts become badges on the glyph's corner (`Badge`, an element: the
   bell's dot is one too), as the lock key's lock sits on its keycap. The calendar's glyph is a page
   with the day of the month on it (the day is what it's looked at for); folded out, the full date and
-  the next event.
+  the next event. A card opens beside the bar at its own pill, not round the box: its top at the
+  pill's top (growing down) in the first and middle sections, its bottom at the pill's bottom
+  (growing up) in the last, so it starts where you looked; near the screen's end it rests against
+  it at its own size (2026-12-13).
 - **A settings form shows only what applies** (2026-12-11): one setting per row, its name on the
   left; one choice of several is a drop-down, several at once are chips; a choice shows the inputs
   it needs and hides the rest (When "when it's dark" shows how long before or after sunset, not a

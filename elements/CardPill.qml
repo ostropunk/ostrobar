@@ -39,7 +39,8 @@ Item {
     // left); elsewhere it opens as a normal card, with a warning.
     property bool morph: false
     readonly property bool morphing: morph && box !== null && box.canMorph(pill)
-    readonly property bool misplaced: morph && box !== null && box.tabs.length > 0 && !box.canMorph(pill)
+    // (a side bar never morphs: its card is beside the bar, PillBox.beside; nothing misplaced there)
+    readonly property bool misplaced: morph && box !== null && !box.turned && box.tabs.length > 0 && !box.canMorph(pill)
     onMisplacedChanged: if (misplaced) misplacedTimer.restart()   // once the box has settled (pills arrive one by one)
     Timer { id: misplacedTimer; interval: 1000; onTriggered: if (pill.misplaced) console.warn(`${box.grow === "center" ? "in a centred box" : "put it " + (box.grow === "left" ? "first" : "last") + " in its box"}: its card grows over the other pills, so it opens as a normal card, without the morph`) }
     // the pill drawn by the framework is up (closed, or its own card is open), not a plain tab
@@ -181,7 +182,8 @@ Item {
     property bool fullOn: true
     // the room the box's tabs take along the top of this pill's view in mode m (1 peek, 2 full): a plain
     // card has them over its top row; a panel, and a card grown out of its pill (morph), don't
-    function topFor(m) { return styleFor(m) === "card" && !morphing ? Theme.pillHeight : 0 }
+    // (beside a side bar the card is beside the box, the tabs aren't on it: PillBox.beside)
+    function topFor(m) { return styleFor(m) === "card" && !morphing && !(box?.beside ?? false) ? Theme.pillHeight : 0 }
     // (on a side bar always a card, beside it: a panel's bridge and its place under the bar are a top
     // or bottom bar's)
     function styleFor(m) { return box?.turned ? "card" : opensAs === "card" || opensAs === "panel" ? opensAs : m === 2 && fullOn ? fullStyle : peekStyle }
@@ -312,8 +314,8 @@ Item {
         bottomLeftRadius: pill.box ? pill.box.tabRadius(pill, "bl") : 0
         bottomRightRadius: pill.box ? pill.box.tabRadius(pill, "br") : 0
         color: !pill.box || pill.morphShown ? "transparent"
-             : pill.box.cardShown ? (pill.box.current === pill ? "transparent" : pill.tabHovered ? Theme.bgHigh : Theme.bgRaised)
-             : pill.open && pill.styleFor(pill.mode) === "panel" ? Theme.bg   // its panel is open: lift it off a tinted box
+             : pill.box.cardShown && !pill.box.beside ? (pill.box.current === pill ? "transparent" : pill.tabHovered ? Theme.bgHigh : Theme.bgRaised)
+             : pill.open && (pill.styleFor(pill.mode) === "panel" || pill.box.beside) ? Theme.bg   // its panel (or card beside a side bar) is open: lift it off a tinted box
              : Theme.see(pill.tabColor)
         Behavior on color { ColorAnimation { duration: Theme.ms(150) } }
     }

@@ -56,6 +56,23 @@ Item {
     // the content's own flip: as the strip's, except on a side bar, where the owner turns it upright
     // itself (PillBox: its view keeps its own width and height there)
     property bool bodyFlipped: flipped
+    // ── beside a side bar (PillBox, turned): the strip stays the bar's own box, closed, and the card is a
+    // frame of its own beside it, `besideGap` away: along the strip from `besideAt` (its pill's place,
+    // kept on the screen), `cardWidth` long. It grows out of its pill (`besideFrom`, `besidePill` long).
+    // The item's bounds take in strip and frame both (hover and the bar's input reach only that far) ──
+    property bool beside: false
+    property real besideAt: 0
+    property real besideFrom: 0
+    property real besidePill: 0
+    property real besideGap: 0
+    property color frameColor: color
+    // where the strip starts in this item: past what the frame reaches before it (the owner puts this
+    // item that much before the strip: x = -stripAt)
+    // (kept while the frame shrinks back, so nothing jumps as it closes)
+    readonly property bool besideShown: beside && (open || besideFrame.height > 0.5)
+    readonly property real stripAt: besideShown ? Math.max(0, -Math.min(besideAt, besideFrom)) : 0
+    // the card's frame on show: the beside one, else the card itself
+    readonly property Item frame: beside ? besideFrame : card
     // keys while the card has focus; Esc closes unless the widget accepts it first
     signal keyPressed(var event)
     // a click on the card's empty space; left pins/unpins unless the widget handles it
@@ -71,22 +88,26 @@ Item {
     property alias strip: stripSlot.data
     default property alias content: body.data
 
-    width: open ? cardWidth : boxWidth
-    height: open ? cardHeight : Math.max(mc.pillThick, stripOverflows ? stripReach : 0)
+    width: beside ? (besideShown ? Math.max(stripAt + boxWidth, stripAt + besideAt + cardWidth) : boxWidth)
+         : open ? cardWidth : boxWidth
+    height: besideShown ? pillThick + besideGap + Math.max(besideFrame.height, open ? cardHeight : 0)
+          : open && !beside ? cardHeight : Math.max(mc.pillThick, stripOverflows ? stripReach : 0)
     HoverHandler { id: hover }
 
     Rectangle {
         id: card
-        width: mc.open ? mc.cardWidth : mc.boxWidth
-        height: mc.open ? mc.cardHeight : mc.pillThick
-        x: mc.slid ? Math.round(mc.tabsAt * (1 - mc.grown)) : mc.place(mc.width, width)
-        radius: mc.open ? Theme.cardRadius : Theme.radius
+        // (beside: the strip alone, as closed)
+        readonly property bool opened: mc.open && !mc.beside
+        width: opened ? mc.cardWidth : mc.boxWidth
+        height: opened ? mc.cardHeight : mc.pillThick
+        x: mc.beside ? mc.stripAt : mc.slid ? Math.round(mc.tabsAt * (1 - mc.grown)) : mc.place(mc.width, width)
+        radius: opened ? Theme.cardRadius : Theme.radius
         bottomLeftRadius: mc.squareBottomLeft ? 0 : radius
         bottomRightRadius: mc.squareBottomRight ? 0 : radius
         color: mc.color
-        border.width: mc.open ? 1 : 0
+        border.width: opened ? 1 : 0
         border.color: Theme.border
-        clip: mc.open || !mc.stripOverflows
+        clip: opened || !mc.stripOverflows
         Behavior on width  { NumberAnimation { duration: Theme.anim; easing.type: Easing.OutCubic } }
         Behavior on height { NumberAnimation { duration: Theme.anim; easing.type: Easing.OutCubic } }
         Behavior on radius { NumberAnimation { duration: Theme.anim } }
@@ -145,7 +166,7 @@ Item {
         // the pills, at the edge that stays put (or in the middle)
         Item {
             id: stripSlot
-            x: mc.slid ? mc.tabsAt - card.x : mc.place(card.width, mc.boxWidth)
+            x: mc.beside ? 0 : mc.slid ? mc.tabsAt - card.x : mc.place(card.width, mc.boxWidth)
             width: mc.boxWidth
             height: mc.pillThick
             transform: Scale { origin.y: stripSlot.height / 2; yScale: mc.flipped ? -1 : 1 }
@@ -154,7 +175,8 @@ Item {
         // the card's content, fading in as it opens
         Item {
             id: body
-            x: mc.slid ? -card.x : mc.place(card.width, mc.cardWidth)
+            parent: mc.beside ? besideFrame : card
+            x: mc.beside ? 0 : mc.slid ? -card.x : mc.place(card.width, mc.cardWidth)
             width: mc.cardWidth
             height: mc.cardHeight
             transform: Scale { origin.y: body.height / 2; yScale: mc.bodyFlipped ? -1 : 1 }
@@ -163,14 +185,40 @@ Item {
             Behavior on opacity { NumberAnimation { duration: Theme.ms(mc.open ? 200 : 80) } }
         }
     }
+    Rectangle {     // (beside) the card's frame, beside the strip; closed, it shrinks back into its pill
+        id: besideFrame
+        visible: mc.beside && height > 0.5
+        x: mc.stripAt + (mc.open ? mc.besideAt : mc.besideFrom)
+        y: mc.pillThick + mc.besideGap
+        width: mc.open ? mc.cardWidth : mc.besidePill
+        height: mc.open ? mc.cardHeight : 0
+        radius: Theme.cardRadius
+        color: mc.frameColor
+        border.width: 1; border.color: Theme.border
+        clip: true
+        Behavior on x { enabled: mc.beside; NumberAnimation { duration: Theme.anim; easing.type: Easing.OutCubic } }
+        Behavior on width { enabled: mc.beside; NumberAnimation { duration: Theme.anim; easing.type: Easing.OutCubic } }
+        Behavior on height { enabled: mc.beside; NumberAnimation { duration: Theme.anim; easing.type: Easing.OutCubic } }
+        MouseArea {     // (its empty space: as the card's)
+            anchors.fill: parent
+            acceptedButtons: mc.acceptedButtons
+            cursorShape: Qt.PointingHandCursor
+            onClicked: m => {
+                m.accepted = false;
+                mc.clicked(m);
+                if (m.accepted || m.button !== Qt.LeftButton) return;
+                mc.toggleRequested();
+            }
+        }
+    }
     // keyboard navigation is here (lit): an outline drawn over the card, since its own border lies
     // under the tabs; where a panel's bridge joins the box, the bridge covers it
     Rectangle {
         visible: mc.lit
-        x: card.x + mc.litLeft; y: card.y; width: card.width - mc.litLeft - mc.litRight; height: card.height
-        topLeftRadius: mc.litLeft > 0 ? 0 : card.radius; topRightRadius: mc.litRight > 0 ? 0 : card.radius
-        bottomLeftRadius: mc.litLeft > 0 ? card.radius : card.bottomLeftRadius
-        bottomRightRadius: mc.litRight > 0 ? card.radius : card.bottomRightRadius
+        x: mc.frame.x + mc.litLeft; y: mc.frame.y; width: mc.frame.width - mc.litLeft - mc.litRight; height: mc.frame.height
+        topLeftRadius: mc.litLeft > 0 ? 0 : mc.frame.radius; topRightRadius: mc.litRight > 0 ? 0 : mc.frame.radius
+        bottomLeftRadius: mc.litLeft > 0 ? mc.frame.radius : mc.frame.bottomLeftRadius
+        bottomRightRadius: mc.litRight > 0 ? mc.frame.radius : mc.frame.bottomRightRadius
         color: "transparent"
         border.width: Theme.px(2); border.color: Theme.accent
     }

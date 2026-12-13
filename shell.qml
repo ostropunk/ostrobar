@@ -164,9 +164,10 @@ ShellRoot {
                                    sideText: s.sideText === true, bare: s.bare === true, folded: s.folded === true,
                                    badges: root.badgesIn(s) });
                         if (g.cardShown && g.current === s) {   // its open card, on the screen (still_test.sh)
-                            const c = g.card.card, q = c.mapToItem(null, 0, 0);
-                            out[out.length - 1].open = { x: Math.round((b.screen?.x ?? 0) + q.x), y: Math.round((b.screen?.y ?? 0) + q.y),
-                                                          width: Math.round(c.width), height: Math.round(c.height) };
+                            // (beside a side bar: its own frame; both corners, as a side bar's stage is turned)
+                            const c = g.card.frame, q = c.mapToItem(null, 0, 0), e = c.mapToItem(null, c.width, c.height);
+                            out[out.length - 1].open = { x: Math.round(at.x + Math.min(q.x, e.x)), y: Math.round(at.y + Math.min(q.y, e.y)),
+                                                          width: Math.round(Math.abs(e.x - q.x)), height: Math.round(Math.abs(e.y - q.y)) };
                         }
                     }
             return JSON.stringify(out);

@@ -4,6 +4,11 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- Side bars: a card opens beside the bar at its own pill. In the top and middle sections its top
+  lines up with the pill's top and it grows down; in the bottom section its bottom lines up with
+  the pill's bottom and it grows up. A card too tall for that rests against the screen's edge at its
+  own size. It used to start at its box's top (or centre on it), often well above the pill. Fixed
+  with it: on a side bar the music pill warned "put it last in its box" for nothing.
 - Tray: the icons are evenly spaced, also when an app's icon is missing (it took more room on a side
   bar). An app's menu opens beside a side bar, down from its icon (up from it in the bar's last
   section), and stays on the screen at its own size. Known issue: on a right or bottom bar the menu
