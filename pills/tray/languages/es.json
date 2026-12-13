@@ -2,15 +2,17 @@
 {
     "text": {
         "config.about": "la bandeja del sistema, un botón por icono.",
+        "back": "Atrás",
         "pill_name": "Bandeja",
         "description": "Los iconos de bandeja de las apps. Clic izquierdo: la acción de la app; central: su segunda acción; derecho: su menú.",
         "setting.hiddenIds": "Iconos ocultos",
         "setting.hiddenIds.note": "Iconos que se omiten, por su id (la barra tiene sus propias píldoras de red y Bluetooth)."
     },
     "from": {
+        "back": "357885fe",
         "config.about": "0989c9f1",
-        "pill_name": "461d53c5",
         "description": "abe5525d",
+        "pill_name": "461d53c5",
         "setting.hiddenIds": "1c66d97b",
         "setting.hiddenIds.note": "be632d00"
     }

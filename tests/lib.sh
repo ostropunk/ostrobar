@@ -109,7 +109,8 @@ main_screen() { hyprctl -j monitors | python3 -I -c 'import json,sys; m=json.loa
 screen_geom() { hyprctl -j monitors | python3 -I -c 'import json,sys; m=[x for x in json.load(sys.stdin) if x["name"]==sys.argv[1]][0]; print(m["x"], m["y"], int(m["width"]/m["scale"]), int(m["height"]/m["scale"]))' "$1"; }
 
 # somewhere to rest the pointer so cards close: the middle of the main screen
-rest() { read -r x y w h < <(screen_geom "$(main_screen)"); warp $(( x + w / 2 )) $(( y + h / 2 )); }
+# (its own x y w h: a test's own x and y stay as they were)
+rest() { local x y w h; read -r x y w h < <(screen_geom "$(main_screen)"); warp $(( x + w / 2 )) $(( y + h / 2 )); }
 
 # standin on | off SCRIPT: a pill's script (its path in the bar, e.g. pills/weather/scripts/weather.py) with
 # its network calls made up (tests/standin.py: which scripts, what they answer, 1.5 s each), never a

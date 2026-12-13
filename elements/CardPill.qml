@@ -71,7 +71,12 @@ Item {
     // screen; a click pins it, as on the tab ──
     readonly property bool navOn: (window?.navActive ?? false) && window.navPill === pill && window.navLevel === "bar"
     // (it asks; its box holds the fold while the pointer is on the tab or the fold: PillBox.foldPill)
-    readonly property bool foldWanted: turned && mode === 0 && present && (tabHovered || navOn)
+    // clickStop: with no card to show (no peek, no full view), still a keyboard stop, Enter a click
+    // (a tray app without a menu: its action)
+    property bool clickStop: false
+    // folds: false for a pill whose tab says it all (a tray icon): it doesn't fold out
+    property bool folds: true
+    readonly property bool foldWanted: turned && folds && mode === 0 && present && (tabHovered || navOn)
     onFoldWantedChanged: if (foldWanted && box) box.foldStart(pill)
     readonly property bool folded: turned && mode === 0 && box !== null && box.foldPill === pill
     // its tab upright in rows (a side bar, not folded out): for a tab that lays itself out (music's)

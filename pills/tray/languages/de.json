@@ -2,15 +2,17 @@
 {
     "text": {
         "config.about": "der Systembereich, ein Knopf pro Symbol.",
+        "back": "Zurück",
         "pill_name": "Infobereich",
         "description": "Die Symbole der Apps im Infobereich. Linksklick: die Aktion der App; Mitte: ihre zweite Aktion; rechts: ihr Menü.",
         "setting.hiddenIds": "Versteckte Symbole",
         "setting.hiddenIds.note": "Ausgelassene Symbole, nach ihrer ID (die Leiste hat eigene Netzwerk- und Bluetooth-Pillen)."
     },
     "from": {
+        "back": "357885fe",
         "config.about": "0989c9f1",
-        "pill_name": "461d53c5",
         "description": "abe5525d",
+        "pill_name": "461d53c5",
         "setting.hiddenIds": "1c66d97b",
         "setting.hiddenIds.note": "be632d00"
     }

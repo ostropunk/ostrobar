@@ -285,6 +285,8 @@ card's/panel's size as its parent: bind `width`/`height` to `parent`, or to
 | Option | Default | |
 |---|---|---|
 | `openDelay` / `closeDelay` | 180 / 400 ms | hover intent |
+| `clickStop` | false | true: with no card to show (no peek, no full view) still a keyboard stop, Enter a left click (a tray app without a menu) |
+| `folds` | true | false: on a side bar it doesn't fold out on hover (a tray icon: its tab says it all) |
 | `canOpen` | true | false: hovering doesn't open (the play button in the music pill); without a `peek`, hovering never does |
 | `peekKeyboard` | false | the peek takes the keyboard (exclusive, no grab: leaving it is still noticed) |
 | `focusItem` | null | what gets the keyboard when it opens (else the card/panel itself) |

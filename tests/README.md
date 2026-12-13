@@ -83,6 +83,7 @@ the red overlay to see whether anything else did. Hands off the mouse while `sho
 | `vm_features.sh` | **for the test VM only** (it installs and removes packages, uses sudo): all of the above, then the real thing with the running bar: qutebrowser installed → seen → hooked up; removed → out of `themeApps`; cava's package gone → asked, kept, forgotten; Firefox themed, its autoconfig installed; the setups' `--status`; every pill hot-reloaded (and an update from `OLD=<dir>`). "By hand" below is the rest |
 | `sidefold_test.sh` | (where the bar runs) a side bar's pill folds out on hover, its place kept; resting doesn't open its peek, moving onto the fold does (left and right bar); the keyboard folds it out and → opens the peek; the window title folds out; screenshots in /tmp/shots |
 | `sidecard_test.sh` | (where the bar runs) a card beside a side bar is at its own pill: its top at the pill's top in the first section, its bottom at the pill's bottom in the last; a tall one stays on the screen; beside the bar, not over it (left and right bar); screenshots in /tmp/shots |
+| `traymenu_test.sh` | (where the bar runs) a tray app's menu in the bar's card: a stand-in tray app (`tray_dummy.py`); with the keyboard its entries (mnemonics gone), a submenu with Back, Esc back out, an entry reaching the app; a left click the app's action, a right click the card (top and right bar); screenshots in /tmp/shots |
 | `sideglyph_test.sh` | (where the bar runs) the bar on the left: the clock keeps its time in rows, the calendar its glyph alone until `"sideText": true`, the window title its first letter; screenshots in /tmp/shots |
 | `beside_test.sh` | (where the bar runs) a card opened from another card keeps it open: departures open, a trip sent to the map opens it beside; departures closed leaves the map open |
 | `lastshot_test.sh` | (where the bar runs) the capture card's last screenshot: loaded while its file is there; deleted, the card doesn't ask for it (no "Cannot open") |
@@ -107,6 +108,7 @@ the red overlay to see whether anything else did. Hands off the mouse while `sho
 | `themeeditor_test.sh` | (where the bar runs with grim, python-pillow and ydotoold: the VM) ⚙ → Theme's editor by the keyboard: the hue moved shows on the bar at once and the apps follow; Cancel brings the colours back; ⚙ closed while editing keeps it as your theme Current; a colour set by hand in a dot's row, and on the colour wheel (shown there when typed, kept on Set); Pick from the screen: ⚙'s panel steps aside, a click picks, the panel and the editor come back (with hyprpicker); a name and Save → a theme file of yours; all put back |
 | `cavaremote_test.sh` | (the VM; python-gobject) the cava pill shows only while a player on this computer plays: a stand-in player (`mpris_dummy.py`) named like KDE Connect's mirror of a phone's player keeps it hidden, one named like a local player shows it; cava's `optional` off for the run (a crowded bar gives it way first); config put back |
 | `sharequeue_test.sh` | (the VM; dbus-monitor) Share, parcels from outside while "Where should this go?" is still open: A, then B and C → all three asked about, in one notification (B and C replace A's question), none dropped |
+| `tray_dummy.py [TITLE]` | a stand-in tray app: one icon with a menu (Open, a line, Options ▸ Notify ✓, _Quit); prints what it's asked (`activate`, `clicked <label>`) |
 | `mpris_dummy.py NAME [status]` | a stand-in media player (MPRIS) on the session bus, for tests: it "presses play" a second after it starts; no real player asked |
 | `settingsdropdown_test.sh` | (where the bar runs: the VM) ⚙'s drop-downs are lists over the page: Enter opens one on its current choice, the keyboard stays in it, Esc closes it back on the button, a pick is written; a click opens it, a click outside closes it picking nothing (screenshots compared; needs grim and python-pillow); its config put back |
 | `streamready_test.sh` | (where the bar runs, keyring unlocked: the VM) the capture card sees a stream address stored while the bar runs: "Go live" when it opens again (it was checked once, at the start); one kept before is put back |
@@ -152,7 +154,7 @@ the red overlay to see whether anything else did. Hands off the mouse while `sho
 | `bar_edge <screen>` | where that monitor's bar is: `top` or `bottom` (`hover` and `shots.sh` follow it) |
 
 Positions come from the bar itself: `qs -p ~/.config/quickshell/ostrobar ipc call bar pills`
-lists every pill as JSON (monitor, name as `type`, x, y, size, whether it opens a card). Tests never
+lists every pill as JSON (monitor, its kind as `type`, what it says as `name` (a tray icon: its app), x, y, size, whether it opens a card). Tests never
 depend on where a pill happens to sit.
 
 ## Things that fool a test

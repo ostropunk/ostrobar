@@ -2,10 +2,12 @@
 
 The apps' tray icons. Left click: the app's action; middle: its second action; right: its menu.
 
-The menu opens under the icon on a top bar and beside the bar on a side bar: down from the icon, or
-up from it in the bar's last section. It stays on the screen at its own size. On a side bar the icons
-stand one under the other, evenly spaced, also when an app's icon is missing (the app glyph stands in).
-Known issue: on a right or bottom bar the menu doesn't show yet.
+The app's menu opens in a card of the bar's own, as ⏻'s does: the bar's look, the arrows and Enter
+to move and choose, a screen reader hearing each entry. A submenu opens in the same card, with
+**Back** (or ← / Esc) to the menu above; a check mark shows what's on. The card opens where the bar's
+cards do: under the bar on a top bar, beside a side bar at the icon. With the keyboard (Super+B):
+Enter on an icon opens its menu. Hovering an icon opens nothing, and on a side bar it doesn't fold
+out. The icons stand evenly spaced, also when an app's icon is missing (the app glyph stands in).
 
 ## Settings
 

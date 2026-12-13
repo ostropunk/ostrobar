@@ -2,15 +2,17 @@
 {
     "text": {
         "config.about": "systemstatusfeltet, én knapp per ikon.",
+        "back": "Tilbake",
         "pill_name": "Systemstatusfelt",
         "description": "Appenes ikoner i systemstatusfeltet. Venstreklikk: appens handling; midten: dens andre handling; høyre: menyen.",
         "setting.hiddenIds": "Skjulte ikoner",
         "setting.hiddenIds.note": "Ikoner som utelates, etter id-en deres (linjen har egne piller for nettverk og Bluetooth)."
     },
     "from": {
+        "back": "357885fe",
         "config.about": "0989c9f1",
-        "pill_name": "461d53c5",
         "description": "abe5525d",
+        "pill_name": "461d53c5",
         "setting.hiddenIds": "1c66d97b",
         "setting.hiddenIds.note": "be632d00"
     }

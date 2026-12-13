@@ -156,7 +156,7 @@ ShellRoot {
                         // its rectangle in the window (both corners: a side bar's is turned), then on the desktop
                         const p = s.mapToItem(null, 0, 0), q = s.mapToItem(null, s.width, s.height);
                         const at = root.barAt(b);
-                        out.push({ screen: b.screen?.name ?? "", type: s.objectName || "?", text: s.text ?? "",
+                        out.push({ screen: b.screen?.name ?? "", type: s.objectName || "?", text: s.text ?? "", name: s.accessibleName ?? "",
                                    x: Math.round(at.x + Math.min(p.x, q.x)), y: Math.round(at.y + Math.min(p.y, q.y)),
                                    width: Math.round(Math.abs(q.x - p.x)), height: Math.round(Math.abs(q.y - p.y)),
                                    card: s.peek !== undefined, peek: !!s.hasPeek, pinned: !!s.pinned,

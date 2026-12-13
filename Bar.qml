@@ -682,7 +682,7 @@ PanelWindow {
         const list = [];
         const walk = it => {
             if (!it || it.visible === false || it.width <= 0) return;
-            if (it.peek !== undefined) { if (it.hasPeek || it.hasFull) list.push(it); return }
+            if (it.peek !== undefined) { if (it.hasPeek || it.hasFull || it.clickStop) list.push(it); return }
             if (isButtonPill(it)) { list.push(it); return }
             for (const c of it.children ?? []) walk(c);
         };
@@ -929,7 +929,8 @@ PanelWindow {
     // ↓ (pin: Enter / Space) on the bar: into its card, opened pinned first unless it's peeking
     function navEnterCard(pin) {
         if (!navPill) return;
-        if (navPill.peek === undefined) { if (pin) navPress(navPill); return }   // a button pill: no card
+        // a button pill, or a card pill with nothing to show now (a tray app without a menu): a click
+        if (navPill.peek === undefined || (!navPill.hasPeek && !navPill.hasFull)) { if (pin) navPress(navPill); return }
         // a side bar, folded out: the arrow into the screen opens the peek first (keyboardPeek), as
         // moving onto the folded-out part does; the next one goes into it
         if (vertical && !pin && navPeek && navPill.hasPeek && !navPill.open) { navPill.hoverOpen = true; return }
