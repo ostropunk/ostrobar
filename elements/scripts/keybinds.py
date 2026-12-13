@@ -158,12 +158,35 @@ def from_lua():
     return found
 
 
+def bar_file():
+    """The bar's own binds file (keys.json "hyprland", written by keys.py): each bind's keys → { action,
+    does: the bar's command }."""
+    f = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "ostrobar", "keys", "hyprland.lua")
+    try:
+        src = open(f, encoding="utf-8").read()
+    except OSError:
+        return {}
+    found = {}
+    for m in re.finditer(r'^hl\.bind\("([^"]+)",\s*hl\.dsp\.exec_cmd\(bar \.\. "([^"]+)".*--\s*([\w.]+)\s*$', src, re.M):
+        parts = [p.strip() for p in m.group(1).split("+")]
+        mods = 0
+        for p in parts[:-1]:
+            mods |= {"SUPER": 64, "CTRL": 4, "ALT": 8, "SHIFT": 1}.get(p.upper(), 0)
+        found[combo(mods, parts[-1])] = {"action": m.group(3), "does": m.group(2)}
+    return found
+
+
 def main():
     lua = from_lua()
+    mine = bar_file()
     out = []
     for b in from_hyprland():
         keys = combo(b.get("modmask", 0), b.get("key", ""))
         kind = re.sub(r"^HL\.Dispatcher\((.*)\)$", r"\1", str(b.get("dispatcher", "")))
+        if keys in mine:        # the bar's own file's (⚙ shows these from keys.json)
+            out.append({"keys": list(keys), "does": mine[keys]["does"], "kind": kind, "bar": True,
+                        "action": mine[keys]["action"], "description": "", "line": 0, "submap": b.get("submap", "")})
+            continue
         src = lua.get(keys, {})
         does = src.get("does") or kind
         bar = src.get("bar", False) or bool(re.search(r"ipc call|capture\.sh|ostrobar", does))

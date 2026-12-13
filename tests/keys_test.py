@@ -140,6 +140,25 @@ check("…and loading them", keys.loaded())
 keys.write_binds(with_music)
 check("binds file written where binds_path() says", keys.binds_path().is_relative_to(HOME / "state")
       and "SUPER + B" in keys.binds_path().read_text() and "XF86AudioPlay" not in keys.binds_path().read_text())
+# ⚙'s rebinding: one action's keys set; only actions and keys the bar knows
+set1 = keys.with_keys(base, "bar", "bar.right", ["Right", "n"])
+check("set: an action's keys changed, the rest as it was", loads(set1)["bar"]["bar.right"] == ["Right", "n"]
+      and set1.replace('"bar.right": ["Right", "n"]', '"bar.right": ["Right"]') == base)
+check("set: a Hyprland bind's keys", loads(keys.with_keys(base, "hyprland", "bar.nav", ["Super+n"]))["hyprland"]["bar.nav"] == ["Super+n"])
+for bad_args in [("bar", "bar.nosuch", ["n"]), ("bar", "bar.right", ["Leftt"]), ("nopart", "bar.right", ["n"])]:
+    try:
+        keys.with_keys(base, *bad_args)
+        check(f"set {bad_args}: refused", False)
+    except ValueError:
+        check(f"set {bad_args}: refused", True)
+# every action has the words ⚙ calls it by, in its owner's English
+def en_text(owner):
+    f = ROOT / ("languages" if owner == "bar" else f"pills/{owner}/languages") / "en.json"
+    return loads(f.read_text()).get("text", {})
+everything = {**{a: None for part in keys.known().values() for a in part}, "mode.game": None}
+missing = [a for a in everything if keys.label_key(a).split(".", 1)[1] not in en_text(keys.label_key(a).split(".")[0])]
+check("every action has its words (<owner>.key_<what> in en.json)", missing == [], missing)
+check("label key: mail.replyAll → mail.key_reply_all", keys.label_key("mail.replyAll") == "mail.key_reply_all")
 hid = keys.problems(keys.synced(keys.preset("vim"), "vim", {"mail"}).replace('"mail.star": ["s"]', '"mail.star": ["j"]'), {})
 check("a card key the bar's navigation takes first (vim's j)", [p["vars"].get("other") for p in hid if p["text"].endswith("keys_hidden")] == ["bar.down"], hid)
 check("an unreadable file", keys.problems('{ "bar": { "bar.left": ["Left" }', {})[0]["text"] == "bar.problem.keys_unreadable")

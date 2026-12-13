@@ -11,6 +11,8 @@ runs it (sync) at start, whenever the file changes, a pill comes or goes and Hyp
                                         first (it gets the key before the bar does). Exit 1 if anything is
     python3 keys.py vim on|off          vim's h / j / k / l as the arrows, added or taken out
     python3 keys.py hyprland            the bar's binds file for Hyprland (keys.json "hyprland"), its path
+    python3 keys.py set PART ACTION KEYS  an action's keys (KEYS: a JSON list, ["Super+b"]), written into
+                                        the file (⚙ → Keyboard shortcuts); exit 2 if the bar doesn't know it
     python3 keys.py path                where the file is
 
 The part "hyprland" holds the bar's Hyprland binds (Super+B …): keys/hyprland.json's and those of the
@@ -402,6 +404,27 @@ def synced(text, name=None, pills=None, theirs=None):
     return text
 
 
+def with_keys(text, part, action, keys):
+    """The text with one action's keys set (⚙'s rebinding): only actions the bar knows, only keys it
+    can read (else ValueError, said in words)."""
+    if action not in known().get(part, {}):
+        raise ValueError(f"no action {action!r} in {part!r}")
+    if not isinstance(keys, list) or any(parse_key(k) is None for k in keys):
+        raise ValueError(f"not keys the bar reads: {keys!r}")
+    if loads(text).get(part) is None:
+        return appended(text, part, {action: keys})
+    return configtext.set_member(text, part, action, keys) if action in loads(text)[part] else added(text, part, action, keys)
+
+
+def label_key(action):
+    """The text an action is called by in ⚙ (Language.t): the owner's "<owner>.key_<what>"; a mode's
+    is the bar's (bar.key_mode, with {mode})."""
+    owner, what = action.split(".", 1)
+    if owner == "mode":
+        return "bar.key_mode"
+    return f"{owner}.key_" + re.sub(r"(?<!^)([A-Z])", r"_\1", what).lower()
+
+
 def with_vim(text, on):
     data = loads(text) if text.strip() else {}
     for action, key in VIM.items():
@@ -451,6 +474,14 @@ def main(argv):
         return report(problems(path().read_text() if path().exists() else preset(preset_name())), as_json)
     if cmd == "hyprland":
         print(binds_path())
+        return 0
+    if cmd == "set" and len(argv) == 4:
+        try:
+            write(with_keys(path().read_text() if path().exists() else synced(""), argv[1], argv[2], json.loads(argv[3])))
+        except (ValueError, json.JSONDecodeError) as e:
+            print(f"keys.py set: {e}", file=sys.stderr)
+            return 2
+        write_binds(path().read_text())
         return 0
     if cmd == "vim" and len(argv) > 1 and argv[1] in ("on", "off"):
         text = path().read_text() if path().exists() else ""

@@ -4,6 +4,10 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- ⚙ → Keyboard shortcuts changes your keys: every action of keys.json in words (the bar's Hyprland
+  binds, its navigation, each card's), its keys as chips: Enter takes one off, + then a key adds it.
+  The bar's own binds no longer show as a bare `exec_cmd` in Hyprland's list. `keys.py set` does the
+  same from a shell.
 - keys.json stays one action to a line: an action an update or a pill brings is added on a line of
   its own (they were strung on after the last one).
 - The bar's Hyprland binds take in the capture keys (Print, Shift+Print, Ctrl+Print, recording, the

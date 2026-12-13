@@ -1,6 +1,10 @@
 // The music pill's text in English: where every text starts (keys: languages/README.md).
 {
     "text": {
+        "key_previous": "Previous track",
+        "key_next": "Next track",
+        "key_play_pause": "Play or pause",
+        "key_toggle": "The music card",
         "nothing_playing": "Nothing playing",
         "music": "Music",
         "previous": "Previous",

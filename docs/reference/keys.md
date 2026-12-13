@@ -18,7 +18,7 @@ While a card is pinned, hovering the others opens nothing. Only one card is open
 `ipc call bar nav` (Super+B, one of [the bar's Hyprland binds](#hyprland-the-bars-binds)) moves the keyboard to the bar on the focused
 monitor (its first bar, when it has more); again, or Esc, gives it back. With a screen reader listening,
 a side bar takes a top bar's keys (← / → along it, ↓ in, ↑ out): the same keys on every bar. All
-settings → Keyboard shortcuts lists these and every Hyprland shortcut.
+settings → Keyboard shortcuts lists these and every Hyprland shortcut, and changes them: see [your keys file](#your-keys-file).
 
 A card opened with the mouse needs no Super+B: Tab, Shift+Tab or an arrow that the card doesn't use itself
 starts the keyboard there, on its first stop (`elements/PillBox.qml` `keyToNav`, every card).
@@ -72,6 +72,13 @@ digit as it is (`h`, `5`), with modifiers before it (`Shift+Tab`, `Ctrl+r`; `Sup
 `Shift`). A key that's in no action does nothing on the bar (a letter types into a card's search
 field, as before). An update that brings a new action adds it to your file with its preset keys;
 nothing else in it is touched.
+
+Or in ⚙ → **Keyboard shortcuts**: each part of the file (the bar's Hyprland binds, the bar's own keys,
+each card's), every action in words with its keys. Enter (or a click) on a key takes it off; **+** and
+then the key adds it (Esc: no change). The only key of one of the bar's own actions stays, or the bar
+couldn't be driven. A key Hyprland already binds never reaches the bar, so it can't be pressed there:
+write that one in the file. Below them, Hyprland's other binds, as they are (`ostrobar keys set PART
+ACTION '["Super+n"]'`, through `elements/scripts/keys.py set`, is the same from a shell).
 
 A card's own keys are in it too, a part for each pill on the bar that has some (mail, calendar,
 the map, the launcher): added when you put the pill on the bar, taken out when you take it off.

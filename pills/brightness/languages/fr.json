@@ -1,6 +1,10 @@
 // The brightness pill's text in Français. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "key_keyboard_down": "Rétroéclairage du clavier plus faible",
+        "key_keyboard_up": "Rétroéclairage du clavier plus fort",
+        "key_down": "Moins lumineux",
+        "key_up": "Plus lumineux",
         "brightness": "Luminosité",
         "screen": "Écran",
         "keyboard": "Clavier",
@@ -14,13 +18,17 @@
     },
     "from": {
         "brightness": "86a985df",
-        "screen": "5d8af054",
-        "keyboard": "721156df",
         "config.about": "7c8903e3",
-        "config.gives": "5312d070",
         "config.extra.brightness.screen": "cb0da080",
-        "pill_name": "86a985df",
+        "config.gives": "5312d070",
         "description": "4fbb4b91",
+        "key_down": "baa3073b",
+        "key_keyboard_down": "4091cbeb",
+        "key_keyboard_up": "99967091",
+        "key_up": "c5870e24",
+        "keyboard": "721156df",
+        "pill_name": "86a985df",
+        "screen": "5d8af054",
         "setting.osd": "e88bdd6f",
         "setting.osd.note": "e76afc53"
     }

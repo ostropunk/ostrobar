@@ -1,6 +1,10 @@
 // The brightness pill's text in English: where every text starts (keys: languages/README.md).
 {
     "text": {
+        "key_keyboard_down": "Keyboard light dimmer",
+        "key_keyboard_up": "Keyboard light brighter",
+        "key_down": "Dimmer",
+        "key_up": "Brighter",
         "brightness": "Brightness",
         "screen": "Screen",
         "keyboard": "Keyboard",

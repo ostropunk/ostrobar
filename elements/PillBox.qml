@@ -355,7 +355,7 @@ Item {
         // a panel's bridge meeting the box's edge: square that corner
         onToggleRequested: if (box.current) box.current.togglePin()
         onDismissRequested: if (box.current) box.current.close()
-        onKeyPressed: e => { if (box.current) { box.current.keyPressed(e); box.keyToNav(e) } }
+        onKeyPressed: e => { if (!KeyMap.grab(e) && box.current) { box.current.keyPressed(e); box.keyToNav(e) } }   // (grab: ⚙'s rebinding)
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
         onClicked: m => {
             box.clicked(m);
@@ -403,7 +403,7 @@ Item {
         panelHeight: pill ? pill.viewHeight : 0
         align: pill ? pill.panelAlign : "center"
         onKeyPressed: e => {
-            if (!box.current) return;
+            if (KeyMap.grab(e) || !box.current) return;     // (grab: ⚙'s rebinding)
             box.current.keyPressed(e);
             if (!e.accepted && e.key === Qt.Key_Escape) { box.current.close(); e.accepted = true }
             box.keyToNav(e);

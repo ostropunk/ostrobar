@@ -1,6 +1,8 @@
 // The atlas pill's text in English: where every text starts (keys: languages/README.md).
 {
     "text": {
+        "key_search": "Search",
+        "key_fullscreen": "Full screen",
         "home": "Home",
         "standard": "Standard",
         "terrain": "Terrain",

@@ -12,6 +12,10 @@ import Quickshell.Io
 //     KeyMap.action("bar", e)        KeyMap.keysOf("bar", "bar.left") → ["Left", "h"]
 //     KeyMap.is(e, "mail.reply")     a pill's card key (its defaults: <Name>Config.json "keys")
 //     KeyMap.setVim(true)            h / j / k / l as the arrows, written into your file (⚙)
+//     KeyMap.setKeys(part, action, ["Super+b"])   an action's keys, written into your file (⚙)
+//     KeyMap.label("mail.reply")     what ⚙ calls it ("<owner>.key_<what>" in its owner's words)
+//     KeyMap.listen(fn)              the next key pressed on the bar goes to fn as keys.json spells it
+//                                    ("Super+n"; "" for Esc: given up), not to what it would do (⚙'s rebinding)
 Singleton {
     id: root
 
@@ -45,6 +49,55 @@ Singleton {
     // whether the key press is this action ("mail.reply"): its part is the action's first word
     function is(e, action) { return action !== "" && root.action(action.split(".")[0], e) === action }
     function keysOf(part, action) { return [].concat(keysFor(part)[action] ?? []) }
+    // ⚙'s rebinding: an action's keys written in (keys.py set: only actions and keys the bar knows)
+    function setKeys(part, action, keys) {
+        setRun.command = ["python3", "-I", Quickshell.shellPath("elements/scripts/keys.py"), "set", part, action, JSON.stringify(keys)];
+        setRun.running = true;
+    }
+    // what an action is called ("mail.replyAll" → mail.key_reply_all; a mode's: bar.key_mode with its name)
+    function label(action) {
+        const [owner, what] = [action.split(".")[0], action.split(".").slice(1).join(".")];
+        if (owner === "mode") return Language.t("bar.key_mode", { mode: what });
+        return Language.t(`${owner}.key_${what.replace(/([A-Z])/g, "_$1").toLowerCase()}`);
+    }
+
+    // ── the next key pressed, for ⚙'s rebinding: Bar.qml and PillBox ask grab(e) before the key does
+    // anything else. A modifier alone waits for the key with it; Esc gives up ──
+    property var grabber: null
+    readonly property bool listening: grabber !== null
+    function listen(fn) { grabber = fn }
+    function grab(e) {
+        if (!grabber) return false;
+        e.accepted = true;
+        if ([Qt.Key_Shift, Qt.Key_Control, Qt.Key_Alt, Qt.Key_Meta, Qt.Key_Super_L, Qt.Key_Super_R, Qt.Key_AltGr,
+             Qt.Key_CapsLock, Qt.Key_NumLock].includes(e.key)) return true;
+        const spelt = e.key === Qt.Key_Escape && !(e.modifiers & ~Qt.KeypadModifier) ? "" : spellEvent(e);
+        if (spelt === null) return true;     // (a key the bar can't name: still listening)
+        const fn = grabber;
+        grabber = null;
+        fn(spelt);
+        return true;
+    }
+    // a key press as keys.json writes it ("Super+Shift+r", "Left", "F6", "XF86AudioPlay", "/"), or null
+    readonly property var spelt: ({ [Qt.Key_Left]: "Left", [Qt.Key_Right]: "Right", [Qt.Key_Up]: "Up", [Qt.Key_Down]: "Down",
+        [Qt.Key_Tab]: "Tab", [Qt.Key_Backtab]: "Tab", [Qt.Key_Return]: "Return", [Qt.Key_Enter]: "Enter", [Qt.Key_Space]: "Space",
+        [Qt.Key_Escape]: "Escape", [Qt.Key_Backspace]: "Backspace", [Qt.Key_Delete]: "Delete", [Qt.Key_Home]: "Home",
+        [Qt.Key_End]: "End", [Qt.Key_PageUp]: "PageUp", [Qt.Key_PageDown]: "PageDown", [Qt.Key_Insert]: "Insert",
+        [Qt.Key_Print]: "Print", [Qt.Key_MediaPlay]: "XF86AudioPlay", [Qt.Key_MediaPause]: "XF86AudioPause",
+        [Qt.Key_MediaTogglePlayPause]: "XF86AudioPlay", [Qt.Key_MediaNext]: "XF86AudioNext", [Qt.Key_MediaPrevious]: "XF86AudioPrev",
+        [Qt.Key_MonBrightnessUp]: "XF86MonBrightnessUp", [Qt.Key_MonBrightnessDown]: "XF86MonBrightnessDown",
+        [Qt.Key_KeyboardBrightnessUp]: "XF86KbdBrightnessUp", [Qt.Key_KeyboardBrightnessDown]: "XF86KbdBrightnessDown" })
+    function spellEvent(e) {
+        const m = e.modifiers;
+        const held = { Super: !!(m & Qt.MetaModifier), Ctrl: !!(m & Qt.ControlModifier), Alt: !!(m & Qt.AltModifier),
+                       Shift: !!(m & Qt.ShiftModifier) || e.key === Qt.Key_Backtab };
+        let key = spelt[e.key] ?? "";
+        if (!key && e.key >= Qt.Key_F1 && e.key <= Qt.Key_F24) key = "F" + (e.key - Qt.Key_F1 + 1);
+        if (!key && e.key >= Qt.Key_A && e.key <= Qt.Key_Z) key = String.fromCharCode(97 + e.key - Qt.Key_A);
+        if (!key && e.key >= Qt.Key_0 && e.key <= Qt.Key_9) key = String(e.key - Qt.Key_0);
+        if (!key && e.text && e.text.length === 1 && e.text > " ") { key = e.text.toLowerCase(); held.Shift = false }
+        return key ? mods.filter(n => held[n]).concat([key]).join("+") : null;
+    }
     function setVim(on) { vimRun.command = ["python3", "-I", Quickshell.shellPath("elements/scripts/keys.py"), "vim", on ? "on" : "off"]; vimRun.running = true }
 
     // ── a key's one spelling: the modifiers in order (Super, Ctrl, Alt, Shift), then the key in lower
@@ -108,6 +161,11 @@ Singleton {
         onExited: userFile.reload()
     }
     Process { id: vimRun; onExited: userFile.reload() }
+    Process {
+        id: setRun
+        onExited: userFile.reload()
+        stderr: StdioCollector { onStreamFinished: if (text.trim()) console.warn("keys.py set:", text.trim()) }
+    }
     // a pill put on the bar or taken off: its part added to your file or taken out (keys.py sync)
     Connections { target: Config; function onDataChanged() { resync.restart() } }
     Timer { id: resync; interval: 1500; onTriggered: { sync.running = false; sync.running = true } }

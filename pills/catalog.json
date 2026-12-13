@@ -324,7 +324,7 @@
    "defaultCalendar",
    "travelBy"
   ],
-  "kB": 400,
+  "kB": 410,
   "words": {
    "da": {
     "name": "Kalender",
@@ -415,7 +415,7 @@
    "streamBitrate",
    "videoFolder"
   ],
-  "kB": 200,
+  "kB": 210,
   "words": {
    "da": {
     "name": "Skærmoptagelse",
@@ -1021,7 +1021,7 @@
   "settings": [
    "client"
   ],
-  "kB": 320,
+  "kB": 330,
   "words": {
    "da": {
     "name": "E-mail",
@@ -1101,7 +1101,7 @@
    "mpd-mpris"
   ],
   "settings": [],
-  "kB": 70,
+  "kB": 80,
   "words": {
    "da": {
     "name": "Musik",
@@ -1615,7 +1615,7 @@
    "hyprpicker"
   ],
   "settings": [],
-  "kB": 680,
+  "kB": 690,
   "words": {
    "da": {
     "name": "Indstillinger",

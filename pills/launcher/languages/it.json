@@ -1,6 +1,8 @@
 // The launcher pill's text in Italiano. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "key_toggle": "Apri il launcher",
+        "key_remove_clip": "Rimuovi dalla cronologia degli appunti",
         "which_apps_you_start_how_often": "quali app avvii e quanto spesso, i caratteri copiati",
         "launcher": "Avviatore",
         "apps_maths_or_a_website": "App, calcoli o un sito…",
@@ -42,6 +44,8 @@
         "category.emoji": "0155d8ab",
         "category.kaomoji": "08429210",
         "category.symbols": "e2d731b5",
+        "config.about": "df81bee6",
+        "description": "9b3a2562",
         "enter_copies": "eec2660a",
         "enter_copies_2": "5b671a1a",
         "enter_opens_in_the_browser": "4c9a6cd5",
@@ -50,24 +54,24 @@
         "esc_closes": "127d7966",
         "hidden_looks_like_a_password_characters": "f3214da7",
         "hits": "2679bf9e",
+        "key_remove_clip": "47e3bcf9",
+        "key_toggle": "e2356901",
         "launcher": "9ab11094",
         "loading": "0f7a1eab",
         "no_matches": "ac6088ef",
         "nothing_copied_yet": "c1ccc1ff",
         "nothing_matches": "88d2020d",
         "open_in_the_browser": "b21f9944",
+        "pill_name": "9ab11094",
         "search": "9ca09f1b",
         "search_kaomoji": "7d877719",
         "search_the_web": "f416ba20",
-        "shift_del_removes": "32958782",
-        "tab_switches": "a6b94546",
-        "which_apps_you_start_how_often": "2ed93f17",
-        "config.about": "df81bee6",
-        "pill_name": "9ab11094",
-        "description": "9b3a2562",
         "setting.browser": "79b00c4c",
         "setting.browser.note": "f37809d4",
         "setting.search": "c3e67f44",
-        "setting.search.note": "82236005"
+        "setting.search.note": "82236005",
+        "shift_del_removes": "32958782",
+        "tab_switches": "a6b94546",
+        "which_apps_you_start_how_often": "2ed93f17"
     }
 }

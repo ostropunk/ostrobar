@@ -1,6 +1,10 @@
 // The brightness pill's text in 日本語. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "key_keyboard_down": "キーボードライトを暗く",
+        "key_keyboard_up": "キーボードライトを明るく",
+        "key_down": "暗く",
+        "key_up": "明るく",
         "brightness": "明るさ",
         "screen": "画面",
         "keyboard": "キーボード",
@@ -14,13 +18,17 @@
     },
     "from": {
         "brightness": "86a985df",
-        "screen": "5d8af054",
-        "keyboard": "721156df",
         "config.about": "7c8903e3",
-        "config.gives": "5312d070",
         "config.extra.brightness.screen": "cb0da080",
-        "pill_name": "86a985df",
+        "config.gives": "5312d070",
         "description": "4fbb4b91",
+        "key_down": "baa3073b",
+        "key_keyboard_down": "4091cbeb",
+        "key_keyboard_up": "99967091",
+        "key_up": "c5870e24",
+        "keyboard": "721156df",
+        "pill_name": "86a985df",
+        "screen": "5d8af054",
         "setting.osd": "e88bdd6f",
         "setting.osd.note": "e76afc53"
     }

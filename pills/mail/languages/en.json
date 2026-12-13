@@ -1,6 +1,18 @@
 // The mail pill's text in English: where every text starts (keys: languages/README.md).
 {
     "text": {
+        "key_fullscreen": "Full screen",
+        "key_refresh": "Check for new mail",
+        "key_search": "Search",
+        "key_star": "Star",
+        "key_unread_only": "Only unread",
+        "key_read": "Read or unread",
+        "key_delete": "Move to the trash",
+        "key_archive": "Archive",
+        "key_compose": "New mail",
+        "key_forward": "Forward",
+        "key_reply_all": "Reply to all",
+        "key_reply": "Reply",
         "the_mail_process_isn_t_running": "the mail process isn't running",
         "mail_isn_t_set_up_yet": "Mail isn't set up yet. In a terminal: {py}",
         "the_mail_process_stopped": "the mail process stopped ({socket})",

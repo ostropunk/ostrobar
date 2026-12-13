@@ -47,6 +47,11 @@ Space or Enter chooses), PgUp/PgDn scroll, Esc or a click outside closes it.
   its own row with an on / off, ↑/↓ to move, ✕ to take out, **+ Add an automation**;
   the **Follow the automations** switch, and the night light's exceptions with an automation that uses it.
 
+- **Keyboard shortcuts**: your keys file (keys.json), a part at a time: the bar's Hyprland binds, the
+  bar's navigation, each card's keys; every action in words with its keys as chips: Enter on one takes
+  it off, **+** then a key adds it (Esc: no change; KeyEdit.qml, `KeyMap.listen`); what the keys
+  check says of an action under it. Then Hyprland's other binds, read only.
+
 Also `ipc call settings open` (or `section dateTime`, …: [commands](../../docs/reference/commands.md)).
 
 A dot on ⚙: a new app or a missing package wants an answer; the card has the same choices as the

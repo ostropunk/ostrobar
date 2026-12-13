@@ -1,7 +1,6 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Quickshell.Hyprland
 import qs.elements
 
 // Settings for the whole bar, as a pill for any PillBox:
@@ -63,7 +62,8 @@ CardPill {
     // mid-drag) and take the keyboard with it. Only then: once pinned, the card's click-outside
     // grab is up, and claiming would pause it, which hands the keyboard back to the last window.
     function pinForInput() { if (!pinned) { pin(); claimKeyboard() } }
-    onOpenChanged: if (!open) { commit(); fontPicking = ""; if (openDrop) openDrop.close() } else { Catalog.refresh(); if (!fontList.running) fontList.running = true }
+    // (closed while waiting for a key to bind: the next key is the bar's again)
+    onOpenChanged: if (!open) { commit(); fontPicking = ""; if (openDrop) openDrop.close(); if (keyWaiting) { KeyMap.listen(null); keyWaiting = "" } } else { Catalog.refresh(); if (!fontList.running) fontList.running = true }
 
     // ── fonts (config.json "fonts"): the installed families, read when the card opens ──
     property var families: []           // every family (fc-list : family)
@@ -1656,9 +1656,10 @@ CardPill {
         }
     }
 
-    // Keyboard shortcuts: every one Hyprland has (elements/scripts/keybinds.py: its list, with what
-    // hyprland.lua says each does; read again after each Hyprland reload, so an edit shows), the bar's
-    // first, then the keys inside the bar while the keyboard drives it
+    // Keyboard shortcuts: your keys file (keys.json, elements/KeyMap.qml), each action with its keys: a key
+    // taken off with Enter on it, one added by pressing it (KeyMap.listen); then Hyprland's other binds
+    // (elements/scripts/keybinds.py: its list, with what hyprland.lua says each does; read again after each
+    // Hyprland reload, so an edit shows), as they are
     // the bar's own calls, said in words (else what the bind runs, as it is)
     function bindLabel(b) {
         const d = String(b.does ?? "");
@@ -1716,6 +1717,21 @@ CardPill {
             font.family: Theme.font; font.pixelSize: Theme.fs("small")
         }
     }
+    // ⚙ waiting for a key to bind: "part/action" while it is
+    property string keyWaiting: ""
+    function listenFor(part, action) {
+        const name = KeyMap.label(action);
+        keyWaiting = part + "/" + action;
+        root.focusCard();                   // (off the + chip: Enter and Space are keys to bind too)
+        root.Accessible.announce(Language.t("settings.press_the_new_key", { action: name }), Accessible.Assertive);
+        KeyMap.listen(k => {
+            root.keyWaiting = "";
+            if (!k) return;                 // Esc: given up
+            const now = KeyMap.keysOf(part, action);
+            if (!now.includes(k)) KeyMap.setKeys(part, action, now.concat([k]));
+            root.Accessible.announce(Language.t("settings.key_added", { key: k, action: name }), Accessible.Assertive);
+        });
+    }
     Component {
         id: keysPage
         CardList {
@@ -1729,36 +1745,35 @@ CardPill {
                 command: ["python3", Quickshell.shellPath("elements/scripts/keybinds.py")]
                 stdout: StdioCollector { onStreamFinished: { try { kp.binds = JSON.parse(text) } catch (e) { kp.binds = [] } } }
             }
-            // an edit to hyprland.lua: Hyprland reloads it, and so does this list
-            Connections {
-                target: Hyprland
-                function onRawEvent(ev) { if (ev.name === "configreloaded") readBinds.running = true }
-            }
-            Note { text: Language.t("settings.every_keyboard_shortcut_hyprland_has_now") }
-            Gap {}
-            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: Language.t("settings.the_bar_s") }
+            // an edit to hyprland.lua, or the bar's binds written again: Hyprland reloads, and so does this list
+            Connections { target: Compositor; function onReloaded() { readBinds.running = true } }
+            // keys.json's parts: the Hyprland binds, the bar's navigation, then each card's
+            readonly property var parts: { KeyMap.data; const ps = Object.keys(KeyMap.data);
+                return ["hyprland", "bar"].filter(p => ps.includes(p)).concat(ps.filter(p => p !== "hyprland" && p !== "bar")) }
+            Note { text: Language.t("settings.keys_intro") }
             Repeater {
-                model: kp.binds.filter(b => b.bar)
-                KeyRow { required property var modelData; keys: modelData.keys.join("+"); text: root.bindLabel(modelData) }
+                model: kp.parts
+                Column {
+                    id: kpart
+                    required property string modelData
+                    width: kp.width
+                    Gap {}
+                    Label {
+                        leftPadding: Theme.space(2); height: Theme.px(22)
+                        text: kpart.modelData === "hyprland" ? Language.t("settings.anywhere_on_the_desktop")
+                            : kpart.modelData === "bar" ? Language.t("settings.in_the_bar_while_the_keyboard")
+                            : Language.t("settings.a_card_s_keys", { pill: Language.pillName(kpart.modelData) })
+                    }
+                    Repeater {
+                        model: { KeyMap.data; return Object.keys(KeyMap.data[kpart.modelData] ?? {}) }
+                        KeyEdit { required property string modelData; settings: root; keyPart: kpart.modelData; keyAction: modelData }
+                    }
+                }
             }
             Gap {}
-            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: Language.t("settings.in_the_bar_while_the_keyboard") }
-            Repeater {
-                model: [
-                    [Config.barEdge === "left" || Config.barEdge === "right" ? "↑ ↓" : "← →", Language.t("settings.between_the_pills_on_a_side")],
-                    ["↓", Language.t("settings.into_the_card_away_from_the")],
-                    ["↑", Language.t("settings.back_to_the_bar")],
-                    ["Tab · Shift+Tab", Language.t("settings.next_previous")],
-                    ["Enter · Space", Language.t("settings.use_it")],
-                    ["Esc", Language.t("settings.back_or_out_of_the_bar")],
-                    ["F6 · Shift+F6", Language.t("settings.to_the_next_previous_bar_on")]
-                ].concat(Config.keyboardVim ? [["h j k l", Language.t("settings.as_the_arrow_keys")]] : [])
-                KeyRow { required property var modelData; keys: modelData[0]; text: modelData[1] }
-            }
-            Gap {}
-            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: Language.t("settings.hyprland") }
-            Repeater {
-                model: kp.binds.filter(b => !b.bar)
+            Label { leftPadding: Theme.space(2); height: Theme.px(22); text: Language.t("settings.hyprland_s_other_keys") }
+            Repeater {      // (not the bar's own file's: they're above)
+                model: kp.binds.filter(b => !b.action)
                 KeyRow { required property var modelData; keys: modelData.keys.join("+"); text: root.bindLabel(modelData); note: modelData.description }
             }
         }

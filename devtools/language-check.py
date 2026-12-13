@@ -146,6 +146,21 @@ def config_texts(pill):
     return out
 
 
+def key_texts(ns):
+    """the words ⚙ → Keyboard shortcuts calls each action by (KeyMap.label: <owner>.key_<what>): the bar's
+    (keys/arrows.json's and keys/hyprland.json's actions named bar.…, and key_mode), a pill's (its
+    Config.json "keys" and "hyprland" actions named <pill>.…)."""
+    import keys     # (elements/scripts/keys.py: label_key, the one spelling)
+    if ns == "bar":
+        actions = list(needs.loads(Path(ROOT, "keys", "arrows.json").read_text())["bar"])
+        actions += list(needs.loads(Path(ROOT, "keys", "hyprland.json").read_text()))
+        return {"key_mode"} | {keys.label_key(a).split(".", 1)[1] for a in actions if a.startswith("bar.")}
+    found = sorted(Path(ROOT, "pills", ns).glob("*Config.json"))
+    conf = needs.loads(found[0].read_text(encoding="utf-8")) if found else {}
+    actions = [a for part in ("keys", "hyprland") for a in (conf.get(part) or {})]
+    return {keys.label_key(a).split(".", 1)[1] for a in actions if a.startswith(ns + ".")}
+
+
 def setting_texts(pill):
     """the keys a pill's settings can be worded by (Language.pillSetting): setting.<key> (its name),
     setting.<key>.note (what it does), setting.<key>.option.<value> (a value its Config.json comment
@@ -213,13 +228,18 @@ def check_keys(only, confirm):
         # its settings in its own words (⚙ Pills)
         wordable = setting_texts(ns) if ns != "bar" else {}
         worded = {k for keys in wordable.values() for k in keys}
+        keyed = key_texts(ns)
+        short_keys = sorted(k for k in keyed if en.get(k) in (None, ""))
+        if short_keys:
+            print(f"{where}/en.json: ⚙ needs its words for its keys: " + ", ".join(short_keys))
+            fault = True
         if ns != "bar":     # every pill: its name, description and settings in its own words
             short = sorted(k for k in worded | {"pill_name", "description"} if en.get(k) in (None, ""))
             if short:
                 print(f"{where}/en.json: ⚙ needs its words for: " + ", ".join(short))
                 fault = True
         unused = sorted(k for k in en if k not in asked and k not in named.get(ns, set()) and k not in config
-                        and k not in worded and k not in ("pill_name", "description")
+                        and k not in worded and k not in keyed and k not in ("pill_name", "description")
                         and not re.match(r"setting\.\w+\.option\.\w+\.note$", k) and not any(k.startswith(s) for s in put_together))
         for k, english in config.items():       # the <Name>Config.json words: en.json says them as they are
             if en.get(k) != english:

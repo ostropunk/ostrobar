@@ -1192,6 +1192,7 @@ PanelWindow {
         readonly property var actionKeys: [Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down, Qt.Key_Tab, Qt.Key_Backtab,
             Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space, Qt.Key_Escape, Qt.Key_F6]
         Keys.onPressed: e => {
+            if (KeyMap.grab(e)) return;           // (⚙ is waiting for a key to bind: it's that, nothing else)
             const action = KeyMap.action("bar", e);
             const k = navKeys.asKey[action];
             if (k !== undefined && win.navKey(k)) e.accepted = true;

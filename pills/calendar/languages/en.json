@@ -1,6 +1,15 @@
 // The calendar pill's text in English: where every text starts (keys: languages/README.md).
 {
     "text": {
+        "key_today": "Today",
+        "key_previous": "Previous month or week",
+        "key_next": "Next month or week",
+        "key_week_view": "Week view",
+        "key_day_view": "Day view",
+        "key_delete": "Delete the event",
+        "key_edit": "Edit the event",
+        "key_new": "New event",
+        "key_keys": "These keys",
         "calendar": "Calendar",
         "no_title": "(no title)",
         "not_added_to_the_calendar": "Not added to the calendar",

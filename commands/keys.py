@@ -6,6 +6,7 @@
     python3 commands/keys.py vim on|off  vim's h / j / k / l as the arrows
     python3 commands/keys.py hyprland    the bar's Hyprland binds (Super+B …): the line in hyprland.lua
                                          that loads them, and binds of the bar's there moved over (asked)
+    python3 commands/keys.py set PART ACTION '["Super+n"]'   an action's keys (as ⚙ → Keyboard shortcuts)
     python3 commands/keys.py path        where it is
 
 (The work is in elements/scripts/keys.py, which the bar runs too.)

@@ -1,6 +1,13 @@
 // The capture pill's text in English: where every text starts (keys: languages/README.md).
 {
     "text": {
+        "key_stream": "Streaming on or off",
+        "key_save": "Save the last seconds",
+        "key_replay": "Replay buffer on or off",
+        "key_record": "Start or stop a recording",
+        "key_screen": "Screenshot: screen",
+        "key_window": "Screenshot: window",
+        "key_area": "Screenshot: area",
         "replay_buffer_on": "Replay buffer on",
         "replay_buffer_off": "Replay buffer off",
         "live": "Live",
