@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- The keys check (`ostrobar keys check`, the config's problems, ⚙ → Keyboard shortcuts) names a free
+  key for an action whose key clashes: its own default first, else Super + a letter for a Hyprland
+  bind, a letter for a card, F1–F12 for the bar's navigation.
 - ⚙ → Keyboard shortcuts changes your keys: every action of keys.json in words (the bar's Hyprland
   binds, its navigation, each card's), its keys as chips: Enter takes one off, + then a key adds it.
   The bar's own binds no longer show as a bare `exec_cmd` in Hyprland's list. `keys.py set` does the

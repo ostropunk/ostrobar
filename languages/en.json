@@ -163,6 +163,7 @@
         "problem.keys_unknown_part": "keys.json: \"{part}\" isn't a part the bar has keys for",
         "problem.keys_unknown_action": "keys.json: the bar has no action \"{action}\" (a typo?)",
         "problem.keys_bad_key": "keys.json: \"{key}\" ({action}) isn't a key the bar knows",
+        "problem.keys_free": "keys.json: {key} is free, for {action}",
         "problem.keys_twice": "keys.json: {key} is both {other} and {action}: only {other} gets it",
         "problem.keys_hyprland": "keys.json: {key} ({action}) is Hyprland's {bind} too: Hyprland gets it first",
         "problem.keys_hidden": "keys.json: {key} ({action}) is the bar's {other}: in the card the navigation takes it first",

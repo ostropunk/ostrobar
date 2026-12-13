@@ -262,6 +262,25 @@ def line_of(text, needle, start=0):
     return text.count("\n", 0, i) + 1 if i >= 0 else 0
 
 
+# where a free key is looked for, after the action's own defaults: a Hyprland bind takes Super+ a letter;
+# a card a letter (then Shift+); the bar's navigation a function key (a letter there would stop typing
+# into a card's search field)
+LETTERS = "abcdefghijklmnopqrstuvwxyz"
+FREE = {"hyprland": [f"Super+{c}" for c in LETTERS] + [f"Super+Shift+{c}" for c in LETTERS],
+        "bar": [f"F{n}" for n in range(1, 13)] + [f"Shift+F{n}" for n in range(1, 13)]}
+FREE_CARD = list(LETTERS) + [f"Shift+{c}" for c in LETTERS]
+
+
+def free_key(part, taken, defaults):
+    """A key for the action that nothing else holds (taken: canon spellings): its own defaults first,
+    then the part's list; None when there's none."""
+    for k in list(defaults) + FREE.get(part, FREE_CARD):
+        p = parse_key(k)
+        if p and canon(*p) not in taken:
+            return k
+    return None
+
+
 def problems(text, binds=None, theirs=None, is_loaded=None):
     """What's wrong in the file's text: [{text, vars, line}]. binds: Hyprland's (hyprland_binds());
     theirs: hyprland.lua's (lua_binds()); is_loaded: hyprland.lua loads the bar's binds file."""
@@ -314,6 +333,27 @@ def problems(text, binds=None, theirs=None, is_loaded=None):
                     out.append({"text": "bar.problem.keys_hidden", "vars": {"key": k, "action": action, "other": nav[c]}, "line": line})
                 if c in binds:
                     out.append({"text": "bar.problem.keys_hyprland", "vars": {"key": k, "action": action, "bind": binds[c]}, "line": line})
+    # a key that clashes: a free one suggested for its action (once each)
+    clashing = ("bar.problem.keys_twice", "bar.problem.keys_hidden", "bar.problem.keys_hyprland", "bar.problem.keys_taken")
+    told = set()
+    for pr in [pr for pr in out if pr["text"] in clashing]:
+        action = pr["vars"]["action"]
+        part = next((p for p, acts in data.items() if isinstance(acts, dict) and action in acts and p in known_), None)
+        if part is None or (part, action) in told:
+            continue
+        told.add((part, action))
+        taken = set(binds) | {c for c, t in theirs.items() if not t.get("bar")}
+        for a, ks in data[part].items():
+            for k in ks if isinstance(ks, list) else [ks]:
+                q = parse_key(k) if isinstance(k, str) else None
+                if q:
+                    taken.add(canon(*q))
+        if part not in ("bar", "hyprland"):
+            taken |= set(nav)
+        d = known_[part][action]
+        free = free_key(part, taken, d["keys"] if isinstance(d, dict) else d)
+        if free:
+            out.append({"text": "bar.problem.keys_free", "vars": {"key": free, "action": action}, "line": pr["line"]})
     if any((data.get("hyprland") or {}).values()) and hypr_on and not is_loaded:
         out.append({"text": "bar.problem.keys_not_loaded", "vars": {}, "line": line_of(text, '"hyprland"')})
     return out

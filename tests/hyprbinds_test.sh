@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The bar's Hyprland binds (keys.json "hyprland", keys.py, install.bar_binds): the bar's start put the
-# part in keys.json, a bind of the bar's in hyprland.lua giving its key (the launcher on `menu`); the
+# part in keys.json (taken out first, with hyprland.lua as before the binds), a bind of the bar's in hyprland.lua giving its key (the launcher on `menu`); the
 # binds file written. `ostrobar keys hyprland`, each question as its default: the line that loads the
 # file added, the bar's binds in hyprland.lua commented out (moved), Hyprland loads it with no error,
 # one bind per key (Print the bar's, with the capture script as its fallback). A real Super+B (ydotool) puts the keyboard on the bar; bar.nav moved to Super+N in
@@ -56,6 +56,10 @@ t = re.sub(r"\n-- the bar.s Hyprland binds[^\n]*\n(?=pcall\(dofile[^\n]*ostrobar
 t = re.sub(r"^pcall\(dofile[^\n]*ostrobar/keys/hyprland\.lua\"\)\n", "", t, flags=re.M)
 t = re.sub(r"^-- (hl\.bind\(.*?)   -- \(ostrobar: in keys\.json \"hyprland\" now, [\w.]+\)$", r"\1", t, flags=re.M)
 open(p, "w").write(t)' "$H"
+# …and keys.json without its "hyprland" part (an earlier run's, or the bar's own from before): made
+# again by the bar's sync, the launcher's key mirrored from hyprland.lua then
+python3 -I -c 'import sys; sys.path.insert(0, sys.argv[1]); import configtext
+p = sys.argv[2]; t = open(p).read(); open(p, "w").write(configtext.without_key(t, "hyprland"))' "$SHELL_DIR/elements/scripts" "$K"
 sleep 4
 errors_before=$(timeout 5 hyprctl configerrors)
 

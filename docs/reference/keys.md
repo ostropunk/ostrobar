@@ -91,7 +91,9 @@ What's wrong in it shows with the config's problems (the ⚠ at the start of the
 `ostrobar keys check` says it too: a key in two actions of one part (the first one gets it), a key or
 an action the bar doesn't know, a card's key that's one of the bar's (in a card the navigation takes
 it first: with vim's keys, j or k), and a key Hyprland binds as well (Hyprland gets it before the bar
-does). `ostrobar keys vim on` / `off` adds or takes out h / j / k / l.
+does). For each action whose key clashes it names a free one: the action's own default when that's
+free again, else Super + a letter (a Hyprland bind), a letter (a card) or F1–F12 (the bar's navigation).
+`ostrobar keys vim on` / `off` adds or takes out h / j / k / l.
 
 ## In a card
 

@@ -87,6 +87,10 @@ check("…said at its line", found.get("keys_twice", {}).get("line") == t[:t.ind
 check("an unknown key", "keys_bad_key" in found)
 check("an unknown action", "keys_unknown_action" in found)
 check("a Hyprland bind on the same key", found.get("keys_hyprland", {}).get("vars", {}).get("bind") == "Super+B")
+free = {p["vars"]["action"]: p["vars"]["key"] for p in keys.problems(t, {"Super+b": "Super+B"}) if p["text"].endswith("keys_free")}
+check("a free key: its own default first (bar.nextBar: F6, Super+b taken)", free.get("bar.nextBar") == "F6", free)
+check("…else the part's list (bar.back: F1, not a letter)", free.get("bar.back") == "F1", free)
+check("…once an action, and none for what isn't a clash", sorted(free) == ["bar.back", "bar.nextBar"], free)
 # the Hyprland binds (keys.json "hyprland"): a pill's with it, yours kept from hyprland.lua, the file the
 # bar writes for Hyprland, and what the check says
 base = keys.synced("", "arrows", set(), {})
@@ -115,7 +119,7 @@ said = lambda txt, th, ld: sorted(p["text"].split(".")[-1] for p in keys.problem
 check("check: the bar's bind still in hyprland.lua (loaded)", said(base, mine, True) == ["keys_in_hyprland"], said(base, mine, True))
 check("check: not loaded: said once, alone", said(base, mine, False) == ["keys_not_loaded"], said(base, mine, False))
 other = {"Super+b": {"key": "Super+b", "line": 3, "does": "firefox", "call": None, "bar": False}}
-check("check: the key runs something else there", said(base, other, True) == ["keys_taken"], said(base, other, True))
+check("check: the key runs something else there (and a free one said)", said(base, other, True) == ["keys_free", "keys_taken"], said(base, other, True))
 check("…not loaded: only that, said once", said(base, other, False) == ["keys_not_loaded"], said(base, other, False))
 helper = {"Super+b": {"key": "Super+b", "line": 3, "does": "cap(…)", "call": None, "bar": True}}
 check("check: a helper of yours that calls the bar: fine", said(base, helper, True) == [])
@@ -160,6 +164,13 @@ missing = [a for a in everything if keys.label_key(a).split(".", 1)[1] not in en
 check("every action has its words (<owner>.key_<what> in en.json)", missing == [], missing)
 check("label key: mail.replyAll → mail.key_reply_all", keys.label_key("mail.replyAll") == "mail.key_reply_all")
 hid = keys.problems(keys.synced(keys.preset("vim"), "vim", {"mail"}).replace('"mail.star": ["s"]', '"mail.star": ["j"]'), {})
+free = [p["vars"] for p in hid if p["text"].endswith("keys_free")]
+check("…its own default free again: suggested (mail.star: s)", free == [{"key": "s", "action": "mail.star"}], free)
+hy = keys.problems(keys.synced(keys.preset("arrows"), "arrows", set(), {}), {"Super+b": "Super+B", "Super+a": "Super+A"},
+                   {"Super+b": {"call": "", "bar": False, "line": 3, "does": "firefox"}}, True)
+free = [p["vars"] for p in hy if p["text"].endswith("keys_free")]
+check("a Hyprland bind of yours on the bar's: Super + the first free letter (Super+c)",
+      free == [{"key": "Super+c", "action": "bar.nav"}], hy)
 check("a card key the bar's navigation takes first (vim's j)", [p["vars"].get("other") for p in hid if p["text"].endswith("keys_hidden")] == ["bar.down"], hid)
 check("an unreadable file", keys.problems('{ "bar": { "bar.left": ["Left" }', {})[0]["text"] == "bar.problem.keys_unreadable")
 import shutil  # noqa: E402
