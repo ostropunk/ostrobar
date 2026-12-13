@@ -13,13 +13,15 @@ Space or Enter chooses), PgUp/PgDn scroll, Esc or a click outside closes it.
 
 - **Theme**: as in the card, then for the theme on now its **wallpaper** (a preview, where it comes
   from, your own picture or folder, Restore default) and **pointer** (the theme's coloured one or an
-  installed cursor theme, Restore default), and **Your own theme**: a whole theme from one colour.
+  installed cursor theme, Restore default).
+- **Your own theme**: a whole theme from one colour, open as soon as you go there.
   Pick the colour (sliders, its #rrggbb, or from the screen with hyprpicker), a harmony
   (complementary, analogous, triadic, split complementary, Maratta's chord and its mirror: a
   fourth, a fifth and a sixth apart on Denman Ross's painter's circle of 12 hues, or one hue: accent and highlight the same
   hue, told apart by lightness) and dark or light; the bar shows it at
   once, with how readable it is. **Save as a new theme** under a name puts it in your themes and
-  switches to it; closing the editor without saving puts the theme back.
+  switches to it. Done, leaving the section or closing ⚙ keeps it as your theme "Current"; Cancel
+  puts the theme back.
 - **Look**: sliders with an exact number (animation, corners, spacing, panel gap, background
   opacity) and **Fonts** (the bar's, the apps', monospace).
 - **Accessibility**: which of the installer's aids are set up (screen reader, zoom, large text, high

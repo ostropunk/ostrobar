@@ -5,7 +5,7 @@ A theme is one file, `<scheme>/<variant>.json` (JSON with `//` comments): `gruvb
 next to your config, so an update of the bar never touches them. Edit a theme file and the bar
 follows straight away, and so do the apps in the theme.
 
-**From one colour, in ⚙ → Theme → Your own theme**: pick a colour and a harmony, dark or light; the
+**From one colour, in ⚙ → Your own theme** (its own section, under Theme): pick a colour and a harmony, dark or light; the
 bar works out every other colour (text readable on its backgrounds, errors, warnings and successes
 told apart by brightness, not only by hue) and shows it at once, the apps in the theme a moment
 later. **Set palette** draws the other hues (red, blue, …) from the harmony's too, so the whole theme

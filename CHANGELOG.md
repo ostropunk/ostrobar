@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- ⚙'s theme editor has a section of its own, **Your own theme**, under Theme: open as soon as you go
+  there, from its top, instead of a button at the end of the Theme page that opened it below the
+  fold.
 - The keys check (`ostrobar keys check`, the config's problems, ⚙ → Keyboard shortcuts) names a free
   key for an action whose key clashes: its own default first, else Super + a letter for a Hyprland
   bind, a letter for a card, F1–F12 for the bar's navigation.

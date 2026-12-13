@@ -128,6 +128,7 @@ CardPill {
     property string section: "theme"
     readonly property var sections: [
         { key: "theme",    label: Language.t("settings.theme"),    icon: "moon",        page: themeFullPage },
+        { key: "editor",   label: Language.t("settings.editor_your_own_theme"), icon: "palette", page: editorPage },
         { key: "look",     label: Language.t("settings.look"),     icon: "monitor",     page: lookPage },
         { key: "access",   label: Language.t("settings.accessibility"), icon: "accessibility", page: accessPage },
         { key: "captures", label: Language.t("settings.captures"), icon: "record",      page: capturesPage },
@@ -2651,28 +2652,39 @@ CardPill {
                     }
                 }
             }
-            Item { width: Theme.px(1); height: Theme.px(14) }
+        }
+    }
 
-            // ── a theme of your own from one colour (ThemeEditor.qml): open while you make it ──
-            FormRow {
-                label: Language.t("settings.editor_your_own_theme")
-                Chip {      // open: Done keeps what you made as your theme "Current"
+    // Your own theme: a whole theme from one colour (ThemeEditor.qml), its own section so it starts at the
+    // top, from the theme on now. Leaving the section (or ⚙) keeps what you made as your theme "Current";
+    // Done keeps it now, Cancel puts back the theme you had. Both stay here, the editor starting again from
+    // the theme on (the section isn't changed under a theme that is changing).
+    Component {
+        id: editorPage
+        CardList {
+            id: ep
+            width: parent ? parent.width : 0
+            spacing: 0
+            function again() { edLoader.active = false; Qt.callLater(() => edLoader.active = true) }
+            CardRow {
+                leftPadding: Theme.space(1.5); bottomPadding: Theme.space(1.5)
+                spacing: Theme.space(1)
+                Chip {
                     toggles: false      // an action: a screen reader doesn't say on/off
-                    text: editorLoader.active ? Language.t("settings.editor_done") : Language.t("settings.editor_make_one")
-                    onClicked: editorLoader.active = !editorLoader.active
+                    text: Language.t("settings.editor_done")
+                    onClicked: edLoader.item?.keep()
                 }
-                Chip {      // …Cancel puts back the theme you had
-                    visible: editorLoader.active
+                Chip {
                     toggles: false
                     text: Language.t("settings.cancel")
-                    onClicked: { editorLoader.item?.cancel(); editorLoader.active = false }
+                    onClicked: { edLoader.item?.cancel(); ep.again() }
                 }
             }
             Loader {
-                id: editorLoader
+                id: edLoader
                 width: parent.width
-                active: false
-                sourceComponent: Component { ThemeEditor { host: root; width: editorLoader.width; onDone: editorLoader.active = false } }
+                // saved by a name: the editor again, on the new theme, once its saving (a Process of its own) is done
+                sourceComponent: Component { ThemeEditor { host: root; width: edLoader.width; onDone: Qt.callLater(ep.again) } }
             }
         }
     }
