@@ -23,6 +23,7 @@ import keys  # noqa: E402
 from needs import loads  # noqa: E402
 
 bad = 0
+nomode = lambda h: {a: k for a, k in h.items() if not a.startswith("mode.")}      # (the default config's modes: theirs)
 
 
 def check(name, ok, detail=""):
@@ -48,7 +49,7 @@ for k, want in [("Shift+Tab", True), ("h", True), ("Ctrl+r", True), ("F6", True)
 if True:
     made = keys.synced("", "arrows", set())
     check("no file: the preset, and the Hyprland binds after it", made.startswith(keys.preset("arrows").rstrip()[:-1].rstrip())
-          and loads(made)["hyprland"] == {"bar.nav": ["Super+b"]}, made[-400:])
+          and nomode(loads(made)["hyprland"]) == {"bar.nav": ["Super+b"]}, made[-400:])
     check("sync again: nothing changes", keys.synced(made, "arrows", set()) == made)
     lacking = made.replace('        "bar.nextBar": ["F6"],\n', "")
     back = keys.synced(lacking, "arrows", set())
@@ -88,11 +89,19 @@ base = keys.synced("", "arrows", set(), {})
 with_music = keys.synced(base, "arrows", {"music"}, {})
 h = loads(with_music)["hyprland"]
 check("hyprland: music on the bar adds its binds", h.get("music.next") == ["XF86AudioNext"] and h.get("music.toggle") == [], h)
-check("hyprland: …off again, they go (the bar's stay)", loads(keys.synced(with_music, "arrows", set(), {}))["hyprland"] == {"bar.nav": ["Super+b"]})
+check("hyprland: …off again, they go (the bar's stay)", nomode(loads(keys.synced(with_music, "arrows", set(), {}))["hyprland"]) == {"bar.nav": ["Super+b"]})
+gone = configtext.set_member(base, "hyprland", "mode.nosuchmode", ["Super+F12"])
+check("hyprland: a mode no longer in config.json: its bind goes", "mode.nosuchmode" not in loads(keys.synced(gone, "arrows", set(), {}))["hyprland"])
 theirs = {"Super+Ctrl+n": {"key": "Super+Ctrl+n", "line": 7, "does": "qs -p ~/x ipc call bar nav", "call": "bar nav", "bar": False}}
 check("hyprland: a bind of the bar's in hyprland.lua gives its key", loads(keys.synced("", "arrows", set(), theirs))["hyprland"]["bar.nav"] == ["Super+Ctrl+n"])
 lua = keys.binds_text(loads(with_music), keys.hypr_defs(), {})
 check("binds file: Super+b → SUPER + B, the bar's command", 'hl.bind("SUPER + B", hl.dsp.exec_cmd(bar .. "bar nav"))' in lua, lua)
+cap = keys.binds_text({"hyprland": {"capture.area": ["Print"]}}, keys.hypr_defs(), {})
+check("binds file: a fallback when the bar doesn't answer (capture.sh)",
+      'hl.bind("Print", hl.dsp.exec_cmd(bar .. "capture shot area" .. " || sh " .. dir .. "/pills/capture/scripts/capture.sh shot area"))' in cap, cap)
+check("binds file: the bar's folder without a trailing /", re.search(r'local dir = "[^"]*[^/]"', cap) is not None, cap)
+check("a mode: its action (mode.game → mode toggle game), no key to start with",
+      keys.hypr_defs(set(), ["game"]).get("mode.game") == {"keys": [], "call": "mode toggle game"})
 check("binds file: locked where the action says", 'hl.bind("XF86AudioPlay", hl.dsp.exec_cmd(bar .. "music playPause"), { locked = true })' in lua, lua)
 lua2 = keys.binds_text(loads(with_music), keys.hypr_defs(), {"Super+b": {"key": "Super+b", "line": 3, "does": "x", "call": None, "bar": False}})
 check("binds file: a key hyprland.lua binds is left out", "SUPER + B" not in lua2 and "XF86AudioPlay" in lua2)
@@ -110,12 +119,15 @@ check("check: all fine when loaded and free", said(base, {}, True) == [])
 conf = HOME / "config" / "hypr" / "hyprland.lua"
 conf.parent.mkdir(parents=True)
 conf.write_text('local mainMod = "SUPER"\nlocal bar = "qs -p ~/.config/quickshell/ostrobar ipc call "\n'
+                'local function cap(ipc, fallback)\n    return hl.dsp.exec_cmd("qs -p ~/.config/quickshell/ostrobar ipc call capture " .. ipc .. " || sh x " .. fallback)\nend\n'
+                'hl.bind("SHIFT + Print", cap("shot window", "shot window"))\n'
                 'hl.bind(mainMod .. " + CTRL + M", hl.dsp.exec_cmd("qs -p ~/.config/quickshell/ostrobar ipc call music toggle"))\n'
                 'hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })\n'
                 '-- hl.bind(mainMod .. " + B", hl.dsp.exec_cmd("firefox"))\n')
 lb = keys.lua_binds()
 check("hyprland.lua: Super+Ctrl+M read as the bar's music toggle", lb.get("Super+Ctrl+m", {}).get("call") == "music toggle", lb)
 check("hyprland.lua: a media key read with its command", lb.get("xf86audioplay", {}).get("does") == "playerctl play-pause", lb)
+check("hyprland.lua: a bind through a helper of yours read as the bar's command", lb.get("Shift+print", {}).get("call") == "capture shot window", lb)
 check("hyprland.lua: a commented-out bind isn't one", "Super+b" not in lb, lb)
 check("hyprland.lua: not loading the bar's binds", not keys.loaded())
 conf.write_text(conf.read_text() + 'pcall(dofile, os.getenv("HOME") .. "/.local/state/ostrobar/keys/hyprland.lua")\n')

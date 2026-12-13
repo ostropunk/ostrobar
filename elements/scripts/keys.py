@@ -71,14 +71,33 @@ def pill_keys():
     return out
 
 
-def hypr_defs(pills=None):
-    """The bar's Hyprland binds: { action: { keys, call, locked, repeating } }, the bar's own and those
-    of the pills (pills: their names; None: every pill)."""
+def modes(config=None):
+    """The modes in config.json ("modes": { "game": … })."""
+    if config is None:
+        try:
+            config = configtext.merged(configtext.read())
+        except Exception:
+            return []
+    m = config.get("modes")
+    return [n for n in m if isinstance(n, str)] if isinstance(m, dict) else []
+
+
+def hypr_defs(pills=None, mode_names=None):
+    """The bar's Hyprland binds: { action: { keys, call, fallback, locked, repeating } }, the bar's own,
+    those of the pills (pills: their names; None: every pill) and one for each mode of config.json
+    (mode_names; None: those there now: "mode.game" → mode toggle game, no key to start with).
+    fallback: what runs when the bar doesn't answer, a script of the pill's and its arguments
+    ("scripts/capture.sh shot area"), made a path from the bar's folder here."""
     out = dict(loads((PRESETS / "hyprland.json").read_text()))
+    for name in modes() if mode_names is None else mode_names:
+        out[f"mode.{name}"] = {"keys": [], "call": f"mode toggle {name}"}
     for name in pill_names():
         d = pill_config(name).get("hyprland")
         if isinstance(d, dict) and (pills is None or name in pills):
-            out.update(d)
+            for action, v in d.items():
+                if isinstance(v, dict) and v.get("fallback"):
+                    v = {**v, "fallback": f"pills/{name}/{v['fallback']}"}
+                out[action] = v
     return out
 
 
@@ -176,7 +195,7 @@ def lua_binds():
         k = from_lua_key(b)
         p = parse_key(k)
         if p:
-            out[canon(*p)] = {"key": k, "line": b["line"], "does": b["does"], "call": call_of(b["does"]), "bar": b["bar"]}
+            out[canon(*p)] = {"key": k, "line": b["line"], "does": b["does"], "call": b.get("call") or call_of(b["does"]), "bar": b["bar"]}
     return out
 
 
@@ -195,8 +214,9 @@ def binds_text(data, defs, theirs):
     target = "~/" + str(bar.relative_to(Path.home())) if bar.is_relative_to(Path.home()) else str(bar)
     out = ["-- The bar's Hyprland binds, written by ostrobar from ~/.config/ostrobar/keys.json \"hyprland\":",
            "-- change them there (ostrobar keys), not here. hyprland.lua loads this file; a key it binds",
-           "-- itself is left out (Hyprland would run both).",
-           f'local bar = "qs -p {target} ipc call "']
+           "-- itself is left out (Hyprland would run both). A fallback: what runs when the bar doesn't answer.",
+           f'local dir = "{target}"',
+           'local bar = "qs -p " .. dir .. " ipc call "']
     for action, keys in (data.get("hyprland") or {}).items():
         d = defs.get(action)
         if not isinstance(d, dict) or not isinstance(keys, list):
@@ -206,7 +226,10 @@ def binds_text(data, defs, theirs):
             p = parse_key(k)
             if p is None or canon(*p) in theirs:
                 continue
-            out.append(f'hl.bind("{hypr_key(k)}", hl.dsp.exec_cmd(bar .. {json.dumps(d["call"])})'
+            cmd = f'bar .. {json.dumps(d["call"])}'
+            if d.get("fallback"):
+                cmd += f' .. " || sh " .. dir .. {json.dumps("/" + d["fallback"])}'
+            out.append(f'hl.bind("{hypr_key(k)}", hl.dsp.exec_cmd({cmd})'
                        + (f", {{ {flags} }}" if flags else "") + f")   -- {action}")
     return "\n".join(out) + "\n"
 
@@ -357,7 +380,7 @@ def synced(text, name=None, pills=None, theirs=None):
                 text = configtext.set_member(text, "hyprland", a, keys[a])
         everyone = hypr_defs()
         for a in list(have):
-            if a in everyone and a not in defs:
+            if (a in everyone or a.startswith("mode.")) and a not in defs:     # (a pill off the bar, a mode gone)
                 text = configtext.set_member(text, "hyprland", a, None)
     return text
 

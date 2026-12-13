@@ -4,6 +4,11 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- The bar's Hyprland binds take in the capture keys (Print, Shift+Print, Ctrl+Print, recording, the
+  replay buffer, streaming; the capture script runs when the bar doesn't answer) and a bind for each
+  mode in config.json (`mode.game`). Binds made through a helper of yours in `hyprland.lua`
+  (`cap("shot area", …)`) are read as the bar's command they run, so their keys go into
+  `keys.json` and they can be moved over too.
 - Keys you can rebind, part 3: the bar's Hyprland binds (Super+B, the launcher, the media and
   brightness keys, Print) are in `keys.json` too, part `"hyprland"`. The bar writes them into a
   file of its own that `hyprland.lua` loads with one line, which the installer and

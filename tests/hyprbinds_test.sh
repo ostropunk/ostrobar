@@ -3,7 +3,7 @@
 # part in keys.json, a bind of the bar's in hyprland.lua giving its key (the launcher on `menu`); the
 # binds file written. `ostrobar keys hyprland`, each question as its default: the line that loads the
 # file added, the bar's binds in hyprland.lua commented out (moved), Hyprland loads it with no error,
-# one bind per key. A real Super+B (ydotool) puts the keyboard on the bar; bar.nav moved to Super+N in
+# one bind per key (Print the bar's, with the capture script as its fallback). A real Super+B (ydotool) puts the keyboard on the bar; bar.nav moved to Super+N in
 # keys.json: the bar rewrites the file and reloads Hyprland, Super+N does it, Super+B no more.
 # hyprland.lua, keys.json and the binds file put back after. Where the bar runs with ydotoold under
 # Hyprland (else: skipped).
@@ -76,6 +76,11 @@ sleep 2
 [ "$(binds_on 64 B)" = 1 ]; check "Super+B: one bind (the bar's file's)" $?
 [ "$(binds_on 0 XF86AudioPlay)" = 1 ]; check "XF86AudioPlay: one bind, not two" $?
 grep -q 'hl.bind("XF86AudioPlay", hl.dsp.exec_cmd(bar .. "music playPause"), { locked = true })' "$B"; check "…now in the bar's file (locked)" $?
+if grep -q '"capture"' <<<"$(ipc bar pills)"; then
+    [ "$(binds_on 0 Print)" = 1 ]; check "Print: one bind" $?
+    grep -q 'hl.bind("Print", hl.dsp.exec_cmd(bar .. "capture shot area" .. " || sh " .. dir .. "/pills/capture/scripts/capture.sh shot area"))' "$B"
+    check "…the bar's, with the capture script when the bar doesn't answer" $?
+fi
 
 rest; nav_off; super 48
 [ "$(ipc bar navKey none)" != off ]; check "a real Super+B: the keyboard on the bar" $?

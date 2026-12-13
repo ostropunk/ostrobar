@@ -11,9 +11,16 @@
     // live streaming's address and key, kept in the Secret Service (optional: Enter skips it)
     "setup": "scripts/setup.py",
     // its Hyprland binds, anywhere on the desktop (keys.json "hyprland" takes these the first time):
-    // each with the command it runs (ipc call …). docs/reference/keys.md
+    // each with the command it runs (ipc call …) and its script's, when the bar doesn't answer.
+    // docs/reference/keys.md
     "hyprland": {
-        "capture.area": { "keys": ["Print"], "call": "capture shot area" }
+        "capture.area": { "keys": ["Print"], "call": "capture shot area", "fallback": "scripts/capture.sh shot area" },
+        "capture.window": { "keys": ["Shift+Print"], "call": "capture shot window", "fallback": "scripts/capture.sh shot window" },
+        "capture.screen": { "keys": ["Ctrl+Print"], "call": "capture shot screen", "fallback": "scripts/capture.sh shot screen" },
+        "capture.record": { "keys": [], "call": "capture record", "fallback": "scripts/capture.sh rec toggle area desktop" },
+        "capture.replay": { "keys": [], "call": "capture replay", "fallback": "scripts/capture.sh replay toggle 30 desktop" },
+        "capture.save": { "keys": [], "call": "capture save", "fallback": "scripts/capture.sh replay save" },
+        "capture.stream": { "keys": [], "call": "capture stream", "fallback": "scripts/capture.sh stream toggle desktop" }
     },
     "settings": {
         "shotFolder": "",       // "" = your Pictures folder / "Screenshots" in the bar's language

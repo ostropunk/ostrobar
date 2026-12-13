@@ -120,7 +120,12 @@ pill, as its card keys do.
 | `music.toggle` | none (Hyprland's example has Super+M for leaving) | `music toggle` |
 | `music.playPause`, `music.next`, `music.previous` | the media keys (also locked) | the player the bar shows |
 | `brightness.up`, `brightness.down`, `brightness.keyboardUp`, `brightness.keyboardDown` | the brightness keys (also locked, held: again) | the level shows on the bar |
-| `capture.area` | Print | `capture shot area` |
+| `capture.area`, `capture.window`, `capture.screen` | Print, Shift+Print, Ctrl+Print | `capture shot area` · `window` · `screen` |
+| `capture.record`, `capture.replay`, `capture.save`, `capture.stream` | none | `capture record` · `replay` · `save` · `stream` |
+| `mode.<name>`, one for each mode in config.json (`mode.game`) | none | `mode toggle <name>` |
+
+A capture key still works when the bar isn't running: the capture pill's script runs instead
+(`capture.sh shot area` …), as the action's fallback.
 
 Binds of yours stay yours. When a pill's action is added and `hyprland.lua` already binds the
 same command (`qs … ipc call music toggle` on Super+Ctrl+M), that key goes into `keys.json`
@@ -129,7 +134,8 @@ Hyprland never runs two binds on one key. The check says which: a bind of the ba
 `hyprland.lua` (`ostrobar keys hyprland` moves it: asked, the line commented out, its key kept),
 a key there that runs something else (the bar leaves it out; move it, or give the action another
 key), and a file `hyprland.lua` doesn't load. A bind through a helper of yours that calls the bar
-(a `local function` with `ostrobar` in it) counts as the bar's and isn't flagged. Workspace binds
+(a `local function` with `ostrobar` in it, as `cap("shot area", …)` for `ipc call capture " .. ipc`)
+is read as the command it runs, so it counts as the bar's, and moves the same way. Workspace binds
 (Super+S for Signal's special workspace, Super+Shift+M for the music client's) aren't commands
 and stay in `hyprland.lua`.
 

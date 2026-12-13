@@ -111,6 +111,13 @@ def from_lua():
 
     # local functions that call the bar (a helper the binds use: `local function cap(…) … ostrobar … end`)
     bar_fns = {m.group(1) for m in re.finditer(r"local\s+function\s+(\w+)\s*\((.*?)\nend", src, re.S) if "ostrobar" in m.group(0)}
+    # … and which of the bar's commands each runs: `ipc call capture " .. ipc` → ("capture", the place of ipc)
+    helper_calls = {}
+    for m in re.finditer(r"local\s+function\s+(\w+)\s*\(([^)]*)\)(.*?)\nend", src, re.S):
+        params = [p.strip() for p in m.group(2).split(",")]
+        c = re.search(r'ipc call ([\w ]*?)\s*"\s*\.\.\s*(\w+)', m.group(3))
+        if m.group(1) in bar_fns and c and c.group(2) in params:
+            helper_calls[m.group(1)] = (c.group(1).strip(), params.index(c.group(2)))
     found = {}
     for m in re.finditer(r"hl\.bind\s*\(", src):
         if "--" in src[src.rfind("\n", 0, m.start()) + 1:m.start()]:
@@ -131,6 +138,12 @@ def from_lua():
         does = (value(cmd.group(1)) or cmd.group(1)) if cmd else re.sub(r"^hl\.dsp\.", "", action)
         helper = re.match(r"(\w+)\s*\(", action)
         via_bar = bool(helper and helper.group(1) in bar_fns)
+        call = None
+        if helper and helper.group(1) in helper_calls:
+            prefix, at = helper_calls[helper.group(1)]
+            hargs = split_args(call_text(action, helper.end() - 1))
+            arg = value(hargs[at]) if at < len(hargs) else None
+            call = f"{prefix} {arg}".strip() if arg is not None else None
         # its description: a Lua comment at the line's end, or the line just above
         lines = src.split("\n")
         here = lines[line - 1]
@@ -141,7 +154,7 @@ def from_lua():
         if re.search(r"https?://|\w[.:]\w+\(|\)\s*$|=", note):
             note = ""
         found[combo(mods, parts[-1])] = {"does": does, "line": line, "note": note, "bar": via_bar,
-                                         "mods": mods, "key": parts[-1]}
+                                         "mods": mods, "key": parts[-1], "call": call}
     return found
 
 
