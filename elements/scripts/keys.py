@@ -330,6 +330,23 @@ def appended(text, part, actions, heading=None):
     return text[:last] + ",\n" + block + text[last:]
 
 
+def added(text, part, action, keys):
+    """The text with an action added to its part: on a line of its own, as the others are, when they're
+    one to a line (after the last one's comment, if it has one); else as configtext adds it."""
+    span = configtext.find_key(text, part)
+    items = configtext.entries(text, span[0]) if span else []
+    if not items or "\n" not in text[span[0]:items[0]["start"]]:
+        return configtext.set_member(text, part, action, keys)
+    last = items[-1]
+    indent = text[text.rfind("\n", 0, last["start"]) + 1:last["start"]]
+    eol = text.find("\n", last["end"])
+    eol = len(text) if eol < 0 else eol
+    if text[last["end"]:eol].strip() and not text[last["end"]:eol].strip().startswith("//"):
+        return configtext.set_member(text, part, action, keys)       # (something else on its line: the plain way)
+    return (text[:last["end"]] + "," + text[last["end"]:eol] + "\n" + indent
+            + json.dumps(action) + ": " + json.dumps(keys) + text[eol:])
+
+
 HYPR_HEADING = ["── Hyprland: the bar's binds (Super+B …), anywhere on the desktop. The bar writes them into",
                 "a file of its own that hyprland.lua loads (ostrobar keys hyprland); [] for none ──"]
 
@@ -363,7 +380,7 @@ def synced(text, name=None, pills=None, theirs=None):
             continue
         for action, keys in actions.items():
             if action not in have:
-                text = configtext.set_member(text, part, action, keys)
+                text = added(text, part, action, keys)
     for part in own:
         if part not in pills and part in loads(text):
             text = configtext.without_key(text, part)
@@ -377,7 +394,7 @@ def synced(text, name=None, pills=None, theirs=None):
         if new:
             keys = hypr_keys({a: defs[a] for a in new}, lua_binds() if theirs is None else theirs)
             for a in new:
-                text = configtext.set_member(text, "hyprland", a, keys[a])
+                text = added(text, "hyprland", a, keys[a])
         everyone = hypr_defs()
         for a in list(have):
             if (a in everyone or a.startswith("mode.")) and a not in defs:     # (a pill off the bar, a mode gone)

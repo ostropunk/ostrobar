@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- keys.json stays one action to a line: an action an update or a pill brings is added on a line of
+  its own (they were strung on after the last one).
 - The bar's Hyprland binds take in the capture keys (Print, Shift+Print, Ctrl+Print, recording, the
   replay buffer, streaming; the capture script runs when the bar doesn't answer) and a bind for each
   mode in config.json (`mode.game`). Binds made through a helper of yours in `hyprland.lua`

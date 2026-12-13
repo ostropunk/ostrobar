@@ -55,6 +55,10 @@ if True:
     back = keys.synced(lacking, "arrows", set())
     check("an action missing: added back", loads(back)["bar"].get("bar.nextBar") == ["F6"], back[-300:])
     check("…the comments kept", back.count("//") == lacking.count("//"))
+    check("…on a line of its own, as the others", '\n        "bar.nextBar": ["F6"]\n' in back or '\n        "bar.nextBar": ["F6"],\n' in back, back[-500:])
+    commented = made.replace('"bar.previousBar": ["Shift+F6"]', '"bar.previousBar": ["Shift+F6"]   // mine')
+    one = keys.added(commented, "bar", "bar.extra", ["F9"])
+    check("…after a trailing comment, not inside it", '"bar.previousBar": ["Shift+F6"],   // mine\n        "bar.extra": ["F9"]\n' in one, one[-300:])
     on = keys.with_vim(made, True)
     check("vim on: h / j / k / l added", loads(on)["bar"] == vim["bar"])
     check("vim on twice: the same", keys.with_vim(on, True) == on)
@@ -88,6 +92,7 @@ check("a Hyprland bind on the same key", found.get("keys_hyprland", {}).get("var
 base = keys.synced("", "arrows", set(), {})
 with_music = keys.synced(base, "arrows", {"music"}, {})
 h = loads(with_music)["hyprland"]
+check("hyprland: a pill's binds added one to a line", '\n        "music.next": ["XF86AudioNext"],\n' in keys.synced(keys.synced(base, "arrows", {"capture"}, {}), "arrows", {"capture", "music"}, {}))
 check("hyprland: music on the bar adds its binds", h.get("music.next") == ["XF86AudioNext"] and h.get("music.toggle") == [], h)
 check("hyprland: …off again, they go (the bar's stay)", nomode(loads(keys.synced(with_music, "arrows", set(), {}))["hyprland"]) == {"bar.nav": ["Super+b"]})
 gone = configtext.set_member(base, "hyprland", "mode.nosuchmode", ["Super+F12"])
