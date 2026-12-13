@@ -74,9 +74,13 @@ Rectangle {
     // (a pill drawing along the bar without text, cava's bars: its own length there too)
     // (a side bar left it nothing, its text off or too long and no glyph: its name's first letter instead)
     readonly property bool bare: upright && row.implicitHeight === 0 && SideGlyph.lostIn(row)
+    // (an image alone, the tray's: the image's room whether it loads or the app glyph stands in, so a row
+    // of them is evenly spaced, along a side bar too)
+    readonly property bool imageOnly: image.toString() !== "" && icon === "" && text === "" && count === 0
     readonly property real laidWidth: turned ? (bare ? Math.ceil(letter.implicitHeight) + 2 * padding
-                                               : fixedWidth > 0 && row.implicitHeight === 0 ? fixedWidth : Math.ceil(row.implicitHeight) + 2 * padding)
-                                     : fixedWidth > 0 ? fixedWidth : Math.ceil(row.implicitWidth) + 2 * padding
+                                               : fixedWidth > 0 && row.implicitHeight === 0 ? fixedWidth
+                                               : imageOnly ? imageSize + 2 * padding : Math.ceil(row.implicitHeight) + 2 * padding)
+                                     : fixedWidth > 0 ? fixedWidth : imageOnly ? imageSize + 2 * padding : Math.ceil(row.implicitWidth) + 2 * padding
     // ── a side bar: hovered (or the keyboard on it), one with text folds out sideways over the screen,
     // laid out as on a top bar (CardPill.folded); its place on the bar stays as it is ──
     readonly property bool navOn: (box?.window?.navActive ?? false) && box.window.navPill === pill && box.window.navLevel === "bar"
@@ -126,8 +130,8 @@ Rectangle {
         transform: Matrix4x4 { matrix: pill.box ? pill.box.uprightMatrix(content.width) : Qt.matrix4x4() }
     TabRow {
         id: row
-        x: pill.turned ? Math.round((content.width - width) / 2) : pill.fixedWidth > 0 ? Math.round((pill.width - implicitWidth) / 2) : pill.padding
-        y: pill.upright ? pill.padding : Math.round((content.height - height) / 2)
+        x: pill.turned ? Math.round((content.width - width) / 2) : pill.fixedWidth > 0 || pill.imageOnly ? Math.round((pill.width - implicitWidth) / 2) : pill.padding
+        y: pill.upright && !pill.imageOnly ? pill.padding : Math.round((content.height - height) / 2)
         spacing: Theme.space(1)
         Glyph {
             visible: pill.icon !== ""

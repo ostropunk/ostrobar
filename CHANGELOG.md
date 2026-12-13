@@ -4,6 +4,10 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- Tray: the icons are evenly spaced, also when an app's icon is missing (it took more room on a side
+  bar). An app's menu opens beside a side bar, down from its icon (up from it in the bar's last
+  section), and stays on the screen at its own size. Known issue: on a right or bottom bar the menu
+  doesn't show.
 - Side bars: the calendar shows the day of the month on a calendar page. Folded out (hovered, or
   the keyboard on it) it shows the full date and your next event ("Mon 14:00 Dentist").
   Theme icon `calendarPage` (an empty page, for the day).

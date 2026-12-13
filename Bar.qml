@@ -91,6 +91,16 @@ PanelWindow {
     function toggleMorePinned() { morePinned = !morePinned; if (!morePinned && !moreInside) moreHeld = false }
     // a moved pill opened by a keybind or IPC (CardPill.pin / togglePin): the row opens, then the pill
     function openMoreFor(p, then) { morePinned = true; Qt.callLater(then) }
+    // which of the three sections holds an item (a box, a pill): "start", "middle" or "end" (on a side
+    // bar its top, middle and bottom); "" for the second row's boxes
+    function sectionOf(item) {
+        for (let p = item; p; p = p.parent) {
+            if (p === leftSection) return "start";
+            if (p === centerSection) return "middle";
+            if (p === rightSection) return "end";
+        }
+        return "";
+    }
     function holdsOpen(section) {
         return boxes.some(g => {
             if (!g.open) return false;
