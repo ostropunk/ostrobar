@@ -4,6 +4,12 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- Keys you can rebind, part 1: the bar's navigation (Super+B) reads its keys from
+  `~/.config/ostrobar/keys.json`, made from a preset the first time (`keys/arrows.json`, or
+  `keys/vim.json` with `keyboardVim`); a change holds at once, an update adds only new actions. A key in
+  two actions, an unknown key or action, or one Hyprland binds too shows with the config's ⚠ and in
+  `ostrobar keys check`; `ostrobar keys vim on|off`. ⚙'s Vim keys and the installer change the file too.
+  Cards' own keys come next. `tests/keys_test.py`, `tests/keyrebind_test.sh`.
 - Share: **Wallpaper**, a picture sent to the bar (from Snaps' Send To…, the capture card's Send to…)
   becomes the wallpaper of the theme on now, that theme only (config.json `"wallpaper"` `"pictures"`);
   taken back, the one before returns. One picture at a time; offered while the wallpaper follows the

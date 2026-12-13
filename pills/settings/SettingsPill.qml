@@ -954,7 +954,7 @@ CardPill {
             }
             FormRow {   // config.json "keyboardVim": h / j / k / l as the arrows
                 label: Language.t("settings.vim_keys_hjkl")
-                OnOff { name: Language.t("settings.vim_keys_hjkl"); on: Config.keyboardVim; onTurned: v => Config.setValue("keyboardVim", v) }
+                OnOff { name: Language.t("settings.vim_keys_hjkl"); on: Config.keyboardVim; onTurned: v => { Config.setValue("keyboardVim", v); KeyMap.setVim(v) } }
             }
             FormRow {   // the bar's language: each by its own name ("Svenska"), from its file
                 id: languageRow

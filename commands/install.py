@@ -63,6 +63,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "elements" / "scripts"))   # the shared code
 import needs  # noqa: E402
 import configtext
+import keys  # noqa: E402  (your keys file: elements/scripts/keys.py)
 from needs import HERE, parse, pill_config, pill_names, names_in
 from configtext import STATE, inline, set_key
 from language import current as current_language, pill_config_text, reply, texts, tr, use as use_language
@@ -3007,6 +3008,8 @@ def main():
     theme_apps, theme, lang, vim, hover = step_look(config, access, chosen, own_theme_apps(text))
     text = step_config(text, config, chosen, theme_apps, theme, lang, vim, hover, access, dry, services, extras)
     config = configtext.merged(text)
+    if not dry and keys.path().exists():    # your keys file there already: vim's h / j / k / l in or out
+        keys.write(keys.with_vim(keys.synced(keys.path().read_text()), vim))   # (none yet: the bar makes it from the preset)
     step_packages(config, chosen + services, dry, configtext.loads(text), access)
     step_link(dry)
     link_command(dry)

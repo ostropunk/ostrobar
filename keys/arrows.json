@@ -1,0 +1,31 @@
+// ostrobar's keys: the arrows (the preset most start from). Your own: ~/.config/ostrobar/keys.json, made from this file
+// the first time the bar starts (`ostrobar keys check` says what's wrong in it). Each action → its
+// keys: a key's name as Qt says it ("Left", "Return", "Escape", "F6", "Space", "Tab"), a letter or
+// digit as it is ("h", "5"), modifiers before it with "+" ("Shift+Tab", "Ctrl+r"). A key in two
+// actions of one part ("bar") is a mistake: the bar says so. docs/reference/keys.md.
+{
+    // ── the bar's navigation (Super+B; ostrobar bar nav): on the bar and in its cards. The
+    // directions are the screen's: on a side bar ↑ / ↓ move along it, the arrow away from its edge
+    // goes into a card ──
+    "bar": {
+        // ←: the pill before (a top or bottom bar); in a card, left (a slider: down)
+        "bar.left": ["Left"],
+        // →: the next pill; in a card, right (a slider: up)
+        "bar.right": ["Right"],
+        // ↑: in a card, up; from its first row, back to the bar
+        "bar.up": ["Up"],
+        // ↓: into the pill's card; in a card, down
+        "bar.down": ["Down"],
+        // on to the next one, in reading order
+        "bar.next": ["Tab"],
+        // back to the one before
+        "bar.previous": ["Shift+Tab"],
+        // open its card (pinned); in a card, use the button or start typing in the field
+        "bar.use": ["Return", "Enter", "Space"],
+        // out of a card to the bar; on the bar, leave
+        "bar.back": ["Escape"],
+        // the keyboard to the next bar on this screen, and to the one before
+        "bar.nextBar": ["F6"],
+        "bar.previousBar": ["Shift+F6"]
+    }
+}

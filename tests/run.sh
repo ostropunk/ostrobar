@@ -34,7 +34,7 @@ quick() {
     for t in structure links names layout rowarea compositor files secret_fields qmljs themeglyphs fstring privacy departures_when mapstyle dependencies; do
         [ -f "tests/$t.py" ] && check python3 "tests/$t.py" || check python3 "tests/${t}_test.py"
     done
-    for t in configtext contrast imports install plural language languagekeys secretservice apply themesave barupdate services calendarsync notifreply calendarzone fetch mailstatus; do
+    for t in configtext contrast imports install plural language languagekeys secretservice apply themesave barupdate services calendarsync notifreply calendarzone fetch mailstatus keys; do
         check python3 "tests/${t}_test.py"
     done
     if command -v node >/dev/null; then
@@ -86,6 +86,7 @@ print(" ".join(c["class"] for c in json.load(sys.stdin) if any(w in c["class"].l
     check bash tests/imfocus_test.sh
     check bash tests/imtype_test.sh
     check bash tests/peektype_test.sh
+    check bash tests/keyrebind_test.sh
     check bash tests/weathermove_test.sh
     check bash tests/atlasname_test.sh
     check bash tests/depsearch_test.sh

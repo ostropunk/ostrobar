@@ -191,4 +191,5 @@ def digit_runs(binds):
     return out
 
 
-main()
+if __name__ == "__main__":      # (keys.py imports it for from_hyprland)
+    main()

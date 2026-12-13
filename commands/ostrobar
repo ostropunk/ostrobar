@@ -6,6 +6,7 @@
 #   ostrobar TARGET                    what that target can do
 #   ostrobar commands                  everything the running bar can do (your own pills' too)
 #   ostrobar check [--all]             what the bar needs that isn't installed (commands/check.py)
+#   ostrobar keys [check|vim on|off|path]  your keys file (keys.json): what's wrong in it (commands/keys.py)
 #   ostrobar report                    what a bug report needs, ready to paste (commands/report.py)
 #   ostrobar restart                   restart the bar (commands/restart.sh)
 #   ostrobar fetch [OPTION …]          fastfetch with the ostrobar pill rolling as its logo (commands/fetch.py)
@@ -32,6 +33,7 @@ functions_of() {
 
 case "${1:-}" in
     check)    shift; exec python3 "$HERE/commands/check.py" "$@" ;;
+    keys)     shift; exec python3 "$HERE/commands/keys.py" "$@" ;;
     report)   shift; exec python3 "$HERE/commands/report.py" "$@" ;;
     restart)  shift; exec "$HERE/commands/restart.sh" "$@" ;;
     fetch)    shift; exec python3 "$HERE/commands/fetch.py" "$@" ;;
@@ -50,7 +52,7 @@ case "${1:-}" in
               running || { echo "ostrobar: the bar isn't running (start it, or: ostrobar restart)" >&2; exit 1; }
               if ! show | grep -qx "target $1"; then
                   echo "ostrobar: no command \"$1\". The bar's: $(show | awk '/^target /{ print $2 }' | sort | tr '\n' ' ')" >&2
-                  echo "(and check, report, restart, fetch, install, log, commands, help)" >&2
+                  echo "(and check, keys, report, restart, fetch, install, log, commands, help)" >&2
                   exit 1
               fi
               if [ -z "${2:-}" ]; then echo "$1:"; functions_of "$1"; exit 0; fi

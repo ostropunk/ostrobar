@@ -34,6 +34,12 @@ lasting decision gets a line here when it's made; the rules that follow from the
 - **A pill stands alone** (2026-11-21): only the bar, `elements/`, `themes/` and `languages/`; pills
   reach each other through Share, and work without each other. A pill can then be added,
   removed or downloaded on its own.
+- **Your keys in one file of their own** (2026-12-10, built 2026-12-13): `~/.config/ostrobar/keys.json`,
+  whole and readable, made from a preset (arrows, vim) and then yours: an update only adds new
+  actions. Actions are directions on the screen (`bar.left`…), not "along the bar": the bar works
+  out what each means on its edge, so one file serves every edge. One checker (`keys.py`) for the
+  bar's ⚠, `ostrobar keys check` and the installer. The singleton is `KeyMap`, not `Keys`: that's
+  QtQuick's attached `Keys.onPressed`.
 - **What the bar needs of the compositor goes through one element** (`elements/Compositor.qml`,
   2026-12-04), so another compositor is one adapter, not a search through the code.
 - **Fix it for every pill, with a test** (2026-11-27): one fix in the framework instead of one per

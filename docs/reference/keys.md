@@ -40,9 +40,44 @@ starts the keyboard there, on its first stop (`elements/PillBox.qml` `keyToNav`,
 | | Esc | stop typing |
 
 A ring shows the pill you're on; an open card is outlined in the theme's accent colour.
-It starts where you left off (`keyboardStart`: an end of the bar, its middle or a pill instead). `keyboardPeek` ([config](config.md#the-look)) opens each card as you move. `keyboardVim` adds
-h / j / k / l as the arrows, in the cards too (⚙ All settings → Bar → Vim keys). A card's own keys still work
+It starts where you left off (`keyboardStart`: an end of the bar, its middle or a pill instead). `keyboardPeek` ([config](config.md#the-look)) opens each card as you move. Vim's keys
+add h / j / k / l as the arrows (⚙ All settings → Bar → Vim keys, or `ostrobar keys vim on`). A card's own keys still work
 (with `keyboardVim` on, its own h / j / k / l give way).
+
+### Your keys file
+
+The keys above are the **arrows** preset's. Which key does what is yours to change, in
+`~/.config/ostrobar/keys.json`: the bar makes it the first time it starts, from `keys/arrows.json`
+(or `keys/vim.json`, the arrows and h / j / k / l, with `keyboardVim` on). It's read like `config.json`
+(comments, trailing commas) and followed: a change holds at once. Each action has its keys:
+
+```jsonc
+"bar": {
+    "bar.right": ["Right", "l"],        // → (vim's l too): the next pill; in a card, right
+    "bar.use": ["Return", "Enter", "Space"]
+}
+```
+
+| Action | Arrows | |
+|---|---|---|
+| `bar.left`, `bar.right`, `bar.up`, `bar.down` | ← → ↑ ↓ | the directions on the screen: along the bar, into a card and out (as in the table above, by the bar's edge) |
+| `bar.next`, `bar.previous` | Tab, Shift+Tab | on in reading order, and back |
+| `bar.use` | Enter (both), Space | open its card pinned; in a card, use it |
+| `bar.back` | Esc | out of a card; on the bar, leave |
+| `bar.nextBar`, `bar.previousBar` | F6, Shift+F6 | to the next / previous bar on the screen |
+
+A key is its name as Qt says it (`Left`, `Return`, `Enter` is the keypad's, `Escape`, `Space`, `Tab`,
+`Backspace`, `Delete`, `Home`, `End`, `PageUp`, `PageDown`, `Insert`, `F1`…`F24`), or a letter or
+digit as it is (`h`, `5`), with modifiers before it (`Shift+Tab`, `Ctrl+r`; `Super`, `Ctrl`, `Alt`,
+`Shift`). A key that's in no action does nothing on the bar (a letter types into a card's search
+field, as before). An update that brings a new action adds it to your file with its preset keys;
+nothing else in it is touched.
+
+What's wrong in it shows with the config's problems (the ⚠ at the start of the bar), and
+`ostrobar keys check` says it too: a key in two actions (the first one gets it), a key or an action
+the bar doesn't know, and a key Hyprland binds as well (Hyprland gets it before the bar does).
+`ostrobar keys vim on` / `off` adds or takes out h / j / k / l. Cards' own keys (the table below)
+aren't in it yet.
 
 ## In a card
 

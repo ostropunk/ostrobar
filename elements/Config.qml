@@ -60,6 +60,7 @@ Singleton {
     readonly property var problems: {
         const names = namesIn([data.bar, data.monitors, modeBars, data.services]);
         const own = Pillset.problems.map(p => problem(p.text, p.vars, p.file, 0));       // your own pills
+        const keys = KeyMap.problems.map(p => problem(p.text, p.vars, KeyMap.path, p.line ?? 0));   // your keys file (keys.py check)
         const pills = pillReports.filter(r => names.has(r.type)).map(r => {
             const file = r.line ? userPath : defaultFile.path;
             if (!r.missing) return problem("bar.problem.pill_not_made", { pill: r.type, error: r.error }, file, r.line);
@@ -74,7 +75,7 @@ Singleton {
         const idle = services.filter(p => !pillReports.some(r => r.type === p.type) && pillFiles[p.type]?.text() && !pillService(p.type))
             .map(p => problem("bar.problem.pill_no_services", { pill: p.type }, userPath,
                               "services" in own ? lineOf(userText, userText.indexOf(`"${p.type}"`, at)) : 0));
-        return fileProblems.concat(valueProblems, own, pills, idle);
+        return fileProblems.concat(valueProblems, own, keys, pills, idle);
     }
     readonly property bool showCheck: problems.length > 0
     property bool stale: false      // your file is broken now: what was read before it still holds

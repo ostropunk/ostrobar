@@ -652,7 +652,8 @@ PanelWindow {
     }
 
     // ───────── keyboard navigation: Super+B (ipc call bar nav) on the focused monitor ─────────
-    // On the bar: ←/→ (Tab / Shift+Tab; h / l with keyboardVim) move between the pills with a card, left to right
+    // (The keys named here are the arrows preset's: yours are in keys.json, elements/KeyMap.qml.)
+    // On the bar: ←/→ (Tab / Shift+Tab; h / l with vim's keys) move between the pills with a card, left to right
     // over all rows. ↓ goes into its card (opening it first, unless it's peeking), Enter / Space
     // too, opened pinned; keys this doesn't use reach the card (r, F11 …). The arrows move between
     // the card's buttons, sliders and fields by direction (Tab / Shift+Tab in reading order),
@@ -1182,16 +1183,21 @@ PanelWindow {
     Item {
         id: navKeys
         focus: win.navActive
-        // config.json "keyboardVim": h / j / k / l as the arrows (no modifier held; a field being typed
-        // in has the keyboard itself, so they're letters there)
-        readonly property var vim: ({ [Qt.Key_H]: Qt.Key_Left, [Qt.Key_J]: Qt.Key_Down, [Qt.Key_K]: Qt.Key_Up, [Qt.Key_L]: Qt.Key_Right })
+        // which key is which action: your keys file (elements/KeyMap.qml, keys.json "bar"; h / j / k / l
+        // there with vim's preset). A field being typed in has the keyboard itself, so they're letters
+        // there. The actions as the keys navKey knows (the IPC's navKey sends those straight)
+        readonly property var asKey: ({ "bar.left": Qt.Key_Left, "bar.right": Qt.Key_Right, "bar.up": Qt.Key_Up,
+            "bar.down": Qt.Key_Down, "bar.next": Qt.Key_Tab, "bar.previous": Qt.Key_Backtab, "bar.use": Qt.Key_Return,
+            "bar.back": Qt.Key_Escape, "bar.nextBar": Qt.Key_F6, "bar.previousBar": win.keyF6Back })
+        readonly property var actionKeys: [Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down, Qt.Key_Tab, Qt.Key_Backtab,
+            Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space, Qt.Key_Escape, Qt.Key_F6]
         Keys.onPressed: e => {
-            const plain = !(e.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier | Qt.ShiftModifier));
-            // (Shift+Tab can come as Tab with Shift held, not as Backtab)
-            const k = e.key === Qt.Key_Tab && (e.modifiers & Qt.ShiftModifier) ? Qt.Key_Backtab
-                    : e.key === Qt.Key_F6 && (e.modifiers & Qt.ShiftModifier) ? win.keyF6Back
-                    : Config.keyboardVim && plain && navKeys.vim[e.key] !== undefined ? navKeys.vim[e.key] : e.key;
-            if (win.navKey(k)) e.accepted = true;
+            const action = KeyMap.action("bar", e);
+            const k = navKeys.asKey[action];
+            if (k !== undefined && win.navKey(k)) e.accepted = true;
+            // in a card, a key that's no action (Home, End, PgUp, + / −: a calendar's days, the map's zoom)
+            // goes to the focused element's own keys as itself; the ones the actions stand for only as those
+            else if (k === undefined && win.navLevel !== "bar" && !navKeys.actionKeys.includes(e.key) && win.navOwn(e.key)) e.accepted = true;
             else if (!(e.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) && win.navType(e.text)) e.accepted = true;
             else if (win.navLevel !== "bar" && win.navPill?.open) {   // the card's own keys (r, j/k, F11 …)
                 win.navPill.keyPressed(e);
@@ -1216,7 +1222,7 @@ PanelWindow {
         navUsed = null;                     // (a key: what the last use did is over)
         if (k === Qt.Key_F6 || k === keyF6Back) { navHandOver(k === Qt.Key_F6 ? 1 : -1); return true }
         if (win.navLevel === "bar") {
-            // (h / l only through keyboardVim, as arrows: else they're letters, typed into a peek's field)
+            // (h / l only as keys.json's bar.left / bar.right: else they're letters, typed into a peek's field)
             if (k === win.keyBack || k === Qt.Key_Backtab) win.navMove(-1);
             else if (k === win.keyOn || k === Qt.Key_Tab) win.navMove(1);
             else if (k === win.keyInto) win.navEnterCard(false);   // into the card, away from the edge
