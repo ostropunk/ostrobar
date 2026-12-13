@@ -15,7 +15,7 @@ While a card is pinned, hovering the others opens nothing. Only one card is open
 
 ## The bar (Super+B)
 
-`ipc call bar nav` (bound to Super+B by the installer, when Super+B is free in `hyprland.lua`) moves the keyboard to the bar on the focused
+`ipc call bar nav` (Super+B, one of [the bar's Hyprland binds](#hyprland-the-bars-binds)) moves the keyboard to the bar on the focused
 monitor (its first bar, when it has more); again, or Esc, gives it back. With a screen reader listening,
 a side bar takes a top bar's keys (← / → along it, ↓ in, ↑ out): the same keys on every bar. All
 settings → Keyboard shortcuts lists these and every Hyprland shortcut.
@@ -99,18 +99,38 @@ The defaults: the letters and other command keys are yours to change in [your ke
 | [settings](../../pills/settings/README.md), All settings | ↑ / ↓ section · Tab / Shift+Tab (in a section also ↑ / ↓) through its chips and fields · Space or Enter chooses · Enter in a field keeps it, Esc puts it back · PgUp / PgDn scroll · Esc: from a section back to the list, then closes |
 | any | Esc closes it |
 
-## Suggested keybinds
+## Hyprland: the bar's binds
 
-The bar binds no keys itself: keybinds are [commands](commands.md) in your `hyprland.lua`. These
-are the ones the install helper offers (it turns the example config's Super+R launcher into the
-bar's) and the README suggests:
+Keys that work anywhere on the desktop are Hyprland's binds. The bar's own are in your keys file
+too, its part `"hyprland"`, and the bar writes them into a file of its own
+(`~/.local/state/ostrobar/keys/hyprland.lua`) that `hyprland.lua` loads with one line:
 
-| Key | Command |
-|---|---|
-| Super+B | `bar nav` |
-| Super+R, or Super+Space | `launcher toggle` |
-| the media keys | `music next` · `playPause` · `previous`: the player the bar shows |
-| Super+S | Signal's special workspace (a workspace bind, not a command) |
-| Super+Shift+M | the music client's special workspace (the same) |
+```lua
+pcall(dofile, os.getenv("HOME") .. "/.local/state/ostrobar/keys/hyprland.lua")
+```
+
+The installer adds that line (asked), and so does `ostrobar keys hyprland`. Change a key in
+`keys.json` and the bar rewrites the file and reloads Hyprland. A pill's binds come and go with the
+pill, as its card keys do.
+
+| Action | Key | Command |
+|---|---|---|
+| `bar.nav` | Super+B | `bar nav`: the keyboard to the bar |
+| `launcher.toggle` | Super+Space | `launcher toggle` |
+| `music.toggle` | none (Hyprland's example has Super+M for leaving) | `music toggle` |
+| `music.playPause`, `music.next`, `music.previous` | the media keys (also locked) | the player the bar shows |
+| `brightness.up`, `brightness.down`, `brightness.keyboardUp`, `brightness.keyboardDown` | the brightness keys (also locked, held: again) | the level shows on the bar |
+| `capture.area` | Print | `capture shot area` |
+
+Binds of yours stay yours. When a pill's action is added and `hyprland.lua` already binds the
+same command (`qs … ipc call music toggle` on Super+Ctrl+M), that key goes into `keys.json`
+instead of the default. A key that `hyprland.lua` binds itself is left out of the bar's file, so
+Hyprland never runs two binds on one key. The check says which: a bind of the bar's still in
+`hyprland.lua` (`ostrobar keys hyprland` moves it: asked, the line commented out, its key kept),
+a key there that runs something else (the bar leaves it out; move it, or give the action another
+key), and a file `hyprland.lua` doesn't load. A bind through a helper of yours that calls the bar
+(a `local function` with `ostrobar` in it) counts as the bar's and isn't flagged. Workspace binds
+(Super+S for Signal's special workspace, Super+Shift+M for the music client's) aren't commands
+and stay in `hyprland.lua`.
 
 All commands: [commands.md](commands.md).

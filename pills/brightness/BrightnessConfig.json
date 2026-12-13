@@ -10,6 +10,14 @@
     // what it gives without the pill on the bar, kept for its services (config.json "services")
     "service": { "backends": ["Brightness"], "gives": "The screen's brightness by key, its level shown on the screen." },
     "dependencies": ["brightnessctl"],
+    // its Hyprland binds, anywhere on the desktop (keys.json "hyprland" takes these the first time):
+    // each with the command it runs (ipc call …) and Hyprland's flags. docs/reference/keys.md
+    "hyprland": {
+        "brightness.up": { "keys": ["XF86MonBrightnessUp"], "call": "brightness up", "locked": true, "repeating": true },
+        "brightness.down": { "keys": ["XF86MonBrightnessDown"], "call": "brightness down", "locked": true, "repeating": true },
+        "brightness.keyboardUp": { "keys": ["XF86KbdBrightnessUp"], "call": "brightness keyboardUp", "locked": true, "repeating": true },
+        "brightness.keyboardDown": { "keys": ["XF86KbdBrightnessDown"], "call": "brightness keyboardDown", "locked": true, "repeating": true }
+    },
     "settings": {
         // where the bar can't be seen (a fullscreen window), a brightness key's change shows on the
         // screen for a moment (the screen's or the keyboard light's, whichever changed)

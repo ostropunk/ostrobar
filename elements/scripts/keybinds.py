@@ -113,6 +113,8 @@ def from_lua():
     bar_fns = {m.group(1) for m in re.finditer(r"local\s+function\s+(\w+)\s*\((.*?)\nend", src, re.S) if "ostrobar" in m.group(0)}
     found = {}
     for m in re.finditer(r"hl\.bind\s*\(", src):
+        if "--" in src[src.rfind("\n", 0, m.start()) + 1:m.start()]:
+            continue                                    # (commented out: no bind)
         line = src.count("\n", 0, m.start()) + 1
         args = split_args(call_text(src, m.end() - 1))
         if len(args) < 2:
@@ -138,7 +140,8 @@ def from_lua():
         # (not a description: commented-out code, a section's header with a link)
         if re.search(r"https?://|\w[.:]\w+\(|\)\s*$|=", note):
             note = ""
-        found[combo(mods, parts[-1])] = {"does": does, "line": line, "note": note, "bar": via_bar}
+        found[combo(mods, parts[-1])] = {"does": does, "line": line, "note": note, "bar": via_bar,
+                                         "mods": mods, "key": parts[-1]}
     return found
 
 

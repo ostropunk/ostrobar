@@ -11,6 +11,7 @@ import Quickshell.Hyprland
 Scope {
     id: root
     required property var stillLayers      // Compositor.qml
+    property var compositor                // Compositor.qml (its reloaded())
 
     function rules() {
         return stillLayers.map(ns =>
@@ -33,7 +34,7 @@ Scope {
     }
     Connections {
         target: Hyprland
-        function onRawEvent(ev) { if (ev.name === "configreloaded") root.apply() }
+        function onRawEvent(ev) { if (ev.name === "configreloaded") { root.apply(); root.compositor?.reloaded() } }
     }
     Component.onCompleted: apply()
 }

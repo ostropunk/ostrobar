@@ -87,6 +87,7 @@ print(" ".join(c["class"] for c in json.load(sys.stdin) if any(w in c["class"].l
     check bash tests/imtype_test.sh
     check bash tests/peektype_test.sh
     check bash tests/keyrebind_test.sh
+    check bash tests/hyprbinds_test.sh
     check bash tests/weathermove_test.sh
     check bash tests/atlasname_test.sh
     check bash tests/depsearch_test.sh

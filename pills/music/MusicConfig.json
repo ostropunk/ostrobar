@@ -3,5 +3,13 @@
 // in config.json, not here: this pill has no settings yet.
 {
     "dependencies": ["rmpc", "mpd", "mpd-mpris"],
+    // its Hyprland binds, anywhere on the desktop (keys.json "hyprland" takes these the first time):
+    // each with the command it runs (ipc call …) and Hyprland's flags. docs/reference/keys.md
+    "hyprland": {
+        "music.toggle": { "keys": [], "call": "music toggle" },
+        "music.playPause": { "keys": ["XF86AudioPlay", "XF86AudioPause"], "call": "music playPause", "locked": true },
+        "music.next": { "keys": ["XF86AudioNext"], "call": "music next", "locked": true },
+        "music.previous": { "keys": ["XF86AudioPrev"], "call": "music previous", "locked": true }
+    },
     "settings": {}
 }

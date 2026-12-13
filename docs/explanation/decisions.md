@@ -40,6 +40,12 @@ lasting decision gets a line here when it's made; the rules that follow from the
   out what each means on its edge, so one file serves every edge. One checker (`keys.py`) for the
   bar's ⚠, `ostrobar keys check` and the installer. The singleton is `KeyMap`, not `Keys`: that's
   QtQuick's attached `Keys.onPressed`.
+  The bar owns its Hyprland binds (user, 2026-12-13): they're in `keys.json` too (`"hyprland"`), and
+  the bar writes them into a file of its own that `hyprland.lua` loads with one line. That line is
+  the only change to `hyprland.lua`, and moving a bind out of it (its line commented out) is asked,
+  one at a time. A key `hyprland.lua` binds itself is left out of that file, so one key never runs
+  two binds. Hyprland lists a Lua bind's command only as a number, so its binds are read from
+  `hyprland.lua`'s text.
 - **What the bar needs of the compositor goes through one element** (`elements/Compositor.qml`,
   2026-12-04), so another compositor is one adapter, not a search through the code.
 - **Fix it for every pill, with a test** (2026-11-27): one fix in the framework instead of one per

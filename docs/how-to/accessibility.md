@@ -22,7 +22,7 @@ assumed. What's installed already isn't asked about, and every change is shown f
 
 With a screen reader there's no graphical login screen (SDDM can't be read): you log in on the text
 console, which `espeakup` reads (offered, and found running when you installed Arch with speech), and
-Hyprland starts right after. **Super+B** for the bar is added for everyone, when it's free.
+Hyprland starts right after. **Super+B** for the bar comes with [the bar's binds](../reference/keys.md#hyprland-the-bars-binds) (one line in `hyprland.lua`, asked).
 From a fresh Arch: [Getting started](../tutorials/getting-started.md#with-a-screen-reader).
 
 Not offered, since Hyprland has no tool for them: visual alerts (hearing), sticky and slow keys,

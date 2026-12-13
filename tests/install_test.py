@@ -192,7 +192,7 @@ def main():
     clipboard_test()
     input_method_test()
     accessibility_test()
-    bar_key_test()
+    bar_binds_test()
     default_bar_test()
     mac_keys_test()
     print(f"\n{'all passed' if not bad else f'{bad} failed'}")
@@ -345,33 +345,46 @@ def accessibility_test():
               and sorted(store.read_text().splitlines()) == sorted(start.splitlines()), out + hypr.read_text() + store.read_text())
 
 
-def bar_key_test():
-    """install.bar_key: Super+B for the bar added to hyprland.lua (asked: yes); a second run sees it;
-    a Super+B of your own is left alone."""
+def bar_binds_test():
+    """install.bar_binds: the line that loads the bar's Hyprland binds added to hyprland.lua (asked); a
+    bind of the bar's there (Super+B) moved over (its line commented out, asked, yes by default), a
+    key there that runs something else (playerctl) only when you say yes; the binds file then has
+    both; a second run changes nothing."""
     with tempfile.TemporaryDirectory() as tmp:
         home = Path(tmp)
         hypr = home / ".config/hypr/hyprland.lua"
         hypr.parent.mkdir(parents=True)
-        hypr.write_text('local mainMod = "SUPER"\n')
+        start = ('local mainMod = "SUPER"\n'
+                 'hl.bind(mainMod .. " + B", hl.dsp.exec_cmd("qs -p ~/.config/quickshell/ostrobar ipc call bar nav"))\n'
+                 'hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })\n')
+        hypr.write_text(start)
         env = {"HOME": str(home), "XDG_CONFIG_HOME": str(home / ".config"), "XDG_STATE_HOME": str(home / ".local/state"),
                "PATH": "/nonexistent"}
-        code = ("import sys; sys.path.insert(0, %r); import install; install.ask = lambda *a, **k: True; "
-                "install.bar_key(False)") % str(HERE / "commands")
 
-        def step():
+        def step(answer):
+            code = ("import sys; sys.path.insert(0, %r); import install, keys; install.ask = %s; "
+                    "keys.path().exists() or keys.write(keys.synced('', 'arrows', {'music'})); "
+                    "install.bar_binds(False)") % (str(HERE / "commands"), answer)
             r = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, env=env)
             if r.returncode:
-                raise SystemExit(f"bar_key failed:\n{r.stdout}\n{r.stderr}")
+                raise SystemExit(f"bar_binds failed:\n{r.stdout}\n{r.stderr}")
             return r.stdout
 
-        step()
+        binds = home / ".local/state/ostrobar/keys/hyprland.lua"
+        step("lambda q, default=True: default")             # (each question as its default)
         lua = hypr.read_text()
-        check("bar key: Super+B → ipc call bar nav", 'hl.bind(mainMod .. " + B", hl.dsp.exec_cmd("' in lua and "ipc call bar nav" in lua, lua)
-        out = step()
-        check("bar key: a second run changes nothing", hypr.read_text() == lua and "✓" in out, out)
-        hypr.write_text('local mainMod = "SUPER"\nhl.bind(mainMod .. " + B", hl.dsp.exec_cmd("firefox"))\n')
-        step()
-        check("bar key: a Super+B of your own is left alone", hypr.read_text().count("+ B") == 1)
+        check("bar binds: the line that loads them", 'pcall(dofile, os.getenv("HOME") .. "/.local/state/ostrobar/keys/hyprland.lua")' in lua, lua)
+        check("bar binds: Super+B of the bar's moved (commented out)", '-- hl.bind(mainMod .. " + B"' in lua, lua)
+        check("bar binds: …playerctl's key kept (no by default)", '\nhl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl' in lua, lua)
+        written = binds.read_text() if binds.exists() else ""
+        check("bar binds: the file binds Super+B, not the kept key", 'hl.bind("SUPER + B"' in written and "XF86AudioPlay" not in written, written)
+        check("bar binds: keys.json kept Super+B's key (mirrored)", '"bar.nav": ["Super+b"]' in (home / ".config/ostrobar/keys.json").read_text())
+        step("lambda q, default=True: True")
+        lua = hypr.read_text()
+        written = binds.read_text()
+        check("bar binds: yes to playerctl's key: moved, the bar binds it", '-- hl.bind("XF86AudioPlay"' in lua and "XF86AudioPlay" in written, lua + written)
+        out = step("lambda q, default=True: True")
+        check("bar binds: a second run changes nothing", hypr.read_text() == lua and "✓" in out, out)
 
 
 def default_bar_test():

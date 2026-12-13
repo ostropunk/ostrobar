@@ -27,6 +27,9 @@ Singleton {
     // (a pattern: the notification streams' windows, "ostrobar-popups-<stream>")
     readonly property var stillLayers: ["ostrobar", "ostrobar-popups", "ostrobar-popups-[a-z0-9-]+"]
 
+    // the compositor read its config again (Hyprland: hyprland.lua changed, or `hyprctl reload`)
+    signal reloaded()
+
     // the running compositor's adapter, given the needs above
-    LazyLoader { active: root.name === "hyprland"; HyprlandAdapter { stillLayers: root.stillLayers } }
+    LazyLoader { active: root.name === "hyprland"; HyprlandAdapter { stillLayers: root.stillLayers; compositor: root } }
 }

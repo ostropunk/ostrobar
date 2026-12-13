@@ -6,7 +6,7 @@
 #   ostrobar TARGET                    what that target can do
 #   ostrobar commands                  everything the running bar can do (your own pills' too)
 #   ostrobar check [--all]             what the bar needs that isn't installed (commands/check.py)
-#   ostrobar keys [check|vim on|off|path]  your keys file (keys.json): what's wrong in it (commands/keys.py)
+#   ostrobar keys [check|vim on|off|hyprland|path]  your keys file (keys.json): what's wrong in it (commands/keys.py)
 #   ostrobar report                    what a bug report needs, ready to paste (commands/report.py)
 #   ostrobar restart                   restart the bar (commands/restart.sh)
 #   ostrobar fetch [OPTION …]          fastfetch with the ostrobar pill rolling as its logo (commands/fetch.py)

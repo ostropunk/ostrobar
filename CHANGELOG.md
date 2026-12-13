@@ -4,6 +4,15 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- Keys you can rebind, part 3: the bar's Hyprland binds (Super+B, the launcher, the media and
+  brightness keys, Print) are in `keys.json` too, part `"hyprland"`. The bar writes them into a
+  file of its own that `hyprland.lua` loads with one line, which the installer and
+  `ostrobar keys hyprland` add when you say yes. Binds of the bar's already in `hyprland.lua` keep
+  their keys, and can be moved over one by one (asked). A key `hyprland.lua` binds itself is left
+  out, so a key never runs two binds. The check says what's still in `hyprland.lua`, what's taken,
+  and when the file isn't loaded. The installer no longer edits the example config's media and
+  brightness lines (it offers to move them instead). Fixed: ⚙'s Keyboard shortcuts listed
+  commented-out binds in `hyprland.lua` as if they were bound.
 - Keys you can rebind, part 2: cards' own keys are in `keys.json` too, a part for each pill on the bar
   that has some (mail, calendar, map, launcher: their commands; moving in a list stays the card's), from
   its `<Name>Config.json` `"keys"`; added when a pill goes on the bar, taken out when it comes off. The

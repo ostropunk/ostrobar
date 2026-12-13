@@ -16,7 +16,7 @@ The same, by their files:
 
 - `python3 commands/install.py`: the install helper (`./install.sh` starts it for you)
 - `python3 commands/check.py`: what your bar needs that isn't installed (`--all`: every pill)
-- `python3 commands/keys.py`: your keys file (`keys.json`): what's wrong in it; `vim on` / `off`; `path` ([keys](../docs/reference/keys.md#your-keys-file))
+- `python3 commands/keys.py`: your keys file (`keys.json`): what's wrong in it; `vim on` / `off`; `hyprland` (the bar's Hyprland binds: the line in `hyprland.lua`, binds there moved over, asked); `path` ([keys](../docs/reference/keys.md#your-keys-file))
 - `python3 commands/report.py`: what a bug report needs, ready to paste
 - `commands/restart.sh`: restart the bar
 - `python3 commands/fetch.py`: fastfetch with the ostrobar pill as its logo, in your theme's colours,

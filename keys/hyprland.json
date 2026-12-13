@@ -1,0 +1,8 @@
+// The bar's own Hyprland binds: what keys.json "hyprland" starts from (each pill's are in its
+// <Name>Config.json "hyprland"). An action: its keys, the bar's command it runs (qs … ipc call …), and
+// Hyprland's flags (locked: also on the lock screen; repeating: held down, again and again).
+// Your keys go in ~/.config/ostrobar/keys.json, not here: docs/reference/keys.md.
+{
+    // the keyboard to the bar (Super+B, then the arrows, Enter and Esc)
+    "bar.nav": { "keys": ["Super+b"], "call": "bar nav" }
+}

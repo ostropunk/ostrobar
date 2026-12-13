@@ -1,6 +1,10 @@
 # Bind keys to the bar
 
-Every [command](../reference/commands.md) can go on a key in `hyprland.lua`:
+The bar's own binds (Super+B, the launcher, the media and brightness keys, Print) are in your keys
+file: change a key in `~/.config/ostrobar/keys.json`, part `"hyprland"`, and the bar binds it
+([the bar's binds](../reference/keys.md#hyprland-the-bars-binds); `ostrobar keys hyprland` once, if
+`hyprland.lua` doesn't load them yet). Any other [command](../reference/commands.md) can go on a key
+in `hyprland.lua` yourself:
 
 ```lua
 local bar = "qs -p ~/.config/quickshell/ostrobar ipc call "

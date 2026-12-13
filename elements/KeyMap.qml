@@ -84,10 +84,11 @@ Singleton {
         const text = userFile.text();
         if (text.trim()) data = Config.parse(text, data, "keys.json", userFile);
         checker.running = false;
-        checker.command = ["python3", "-I", Quickshell.shellPath("elements/scripts/keys.py"), "check", "--json"];
+        checker.command = ["python3", "-I", Quickshell.shellPath("elements/scripts/keys.py"), "sync", "--json"];
         checker.running = true;
     }
-    // what's wrong in it (keys.py: the same rules as `ostrobar keys check`), shown with the config's problems
+    // what's wrong in it (keys.py: the same rules as `ostrobar keys check`), shown with the config's problems;
+    // sync: the bar's Hyprland binds file written from it too (keys.json "hyprland"; unchanged: not touched)
     Process {
         id: checker
         stdout: StdioCollector {
@@ -97,7 +98,8 @@ Singleton {
         }
         stderr: StdioCollector { onStreamFinished: if (text.trim()) console.warn("keys.py:", text.trim()) }
     }
-    // at the start: made from the preset if it isn't there, the actions an update brings added
+    // at the start: made from the preset if it isn't there, the actions an update brings added (and
+    // when a pill comes or goes, or Hyprland reloads: below)
     Process {
         id: sync
         command: ["python3", "-I", Quickshell.shellPath("elements/scripts/keys.py"), "sync"]
@@ -109,4 +111,6 @@ Singleton {
     // a pill put on the bar or taken off: its part added to your file or taken out (keys.py sync)
     Connections { target: Config; function onDataChanged() { resync.restart() } }
     Timer { id: resync; interval: 1500; onTriggered: { sync.running = false; sync.running = true } }
+    // Hyprland reloaded (hyprland.lua changed: a bind of yours there taken out leaves its key to the bar's binds)
+    Connections { target: Compositor; function onReloaded() { resync.restart() } }
 }

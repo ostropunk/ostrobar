@@ -14,6 +14,9 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+HOME = Path(tempfile.mkdtemp())             # (never the real hyprland.lua or state: set before keys.py reads them)
+os.environ["XDG_CONFIG_HOME"] = str(HOME / "config")
+os.environ["XDG_STATE_HOME"] = str(HOME / "state")
 sys.path.insert(0, str(ROOT / "elements" / "scripts"))
 import configtext  # noqa: E402
 import keys  # noqa: E402
@@ -42,10 +45,10 @@ for k, want in [("Shift+Tab", True), ("h", True), ("Ctrl+r", True), ("F6", True)
                 ("H", False), ("Hyper+x", False), ("Shift+Shift+a", False), ("", False), ("Leftt", False)]:
     check(f"key name {k!r}: {'read' if want else 'not one'}", (keys.parse_key(k) is not None) == want)
 
-with tempfile.TemporaryDirectory() as tmp:
-    os.environ["XDG_CONFIG_HOME"] = tmp
+if True:
     made = keys.synced("", "arrows", set())
-    check("no file: the preset", made == keys.preset("arrows"))
+    check("no file: the preset, and the Hyprland binds after it", made.startswith(keys.preset("arrows").rstrip()[:-1].rstrip())
+          and loads(made)["hyprland"] == {"bar.nav": ["Super+b"]}, made[-400:])
     check("sync again: nothing changes", keys.synced(made, "arrows", set()) == made)
     lacking = made.replace('        "bar.nextBar": ["F6"],\n', "")
     back = keys.synced(lacking, "arrows", set())
@@ -79,7 +82,50 @@ check("…said at its line", found.get("keys_twice", {}).get("line") == t[:t.ind
 check("an unknown key", "keys_bad_key" in found)
 check("an unknown action", "keys_unknown_action" in found)
 check("a Hyprland bind on the same key", found.get("keys_hyprland", {}).get("vars", {}).get("bind") == "Super+B")
+# the Hyprland binds (keys.json "hyprland"): a pill's with it, yours kept from hyprland.lua, the file the
+# bar writes for Hyprland, and what the check says
+base = keys.synced("", "arrows", set(), {})
+with_music = keys.synced(base, "arrows", {"music"}, {})
+h = loads(with_music)["hyprland"]
+check("hyprland: music on the bar adds its binds", h.get("music.next") == ["XF86AudioNext"] and h.get("music.toggle") == [], h)
+check("hyprland: …off again, they go (the bar's stay)", loads(keys.synced(with_music, "arrows", set(), {}))["hyprland"] == {"bar.nav": ["Super+b"]})
+theirs = {"Super+Ctrl+n": {"key": "Super+Ctrl+n", "line": 7, "does": "qs -p ~/x ipc call bar nav", "call": "bar nav", "bar": False}}
+check("hyprland: a bind of the bar's in hyprland.lua gives its key", loads(keys.synced("", "arrows", set(), theirs))["hyprland"]["bar.nav"] == ["Super+Ctrl+n"])
+lua = keys.binds_text(loads(with_music), keys.hypr_defs(), {})
+check("binds file: Super+b → SUPER + B, the bar's command", 'hl.bind("SUPER + B", hl.dsp.exec_cmd(bar .. "bar nav"))' in lua, lua)
+check("binds file: locked where the action says", 'hl.bind("XF86AudioPlay", hl.dsp.exec_cmd(bar .. "music playPause"), { locked = true })' in lua, lua)
+lua2 = keys.binds_text(loads(with_music), keys.hypr_defs(), {"Super+b": {"key": "Super+b", "line": 3, "does": "x", "call": None, "bar": False}})
+check("binds file: a key hyprland.lua binds is left out", "SUPER + B" not in lua2 and "XF86AudioPlay" in lua2)
+mine = {"Super+b": {"key": "Super+b", "line": 3, "does": "qs ipc call bar nav", "call": "bar nav", "bar": False}}
+said = lambda txt, th, ld: sorted(p["text"].split(".")[-1] for p in keys.problems(txt, {}, th, ld))
+check("check: the bar's bind still in hyprland.lua (loaded)", said(base, mine, True) == ["keys_in_hyprland"], said(base, mine, True))
+check("check: not loaded: said once, alone", said(base, mine, False) == ["keys_not_loaded"], said(base, mine, False))
+other = {"Super+b": {"key": "Super+b", "line": 3, "does": "firefox", "call": None, "bar": False}}
+check("check: the key runs something else there", said(base, other, True) == ["keys_taken"], said(base, other, True))
+check("…not loaded: only that, said once", said(base, other, False) == ["keys_not_loaded"], said(base, other, False))
+helper = {"Super+b": {"key": "Super+b", "line": 3, "does": "cap(…)", "call": None, "bar": True}}
+check("check: a helper of yours that calls the bar: fine", said(base, helper, True) == [])
+check("check: all fine when loaded and free", said(base, {}, True) == [])
+# hyprland.lua read as text: its binds, and whether it loads the bar's file
+conf = HOME / "config" / "hypr" / "hyprland.lua"
+conf.parent.mkdir(parents=True)
+conf.write_text('local mainMod = "SUPER"\nlocal bar = "qs -p ~/.config/quickshell/ostrobar ipc call "\n'
+                'hl.bind(mainMod .. " + CTRL + M", hl.dsp.exec_cmd("qs -p ~/.config/quickshell/ostrobar ipc call music toggle"))\n'
+                'hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })\n'
+                '-- hl.bind(mainMod .. " + B", hl.dsp.exec_cmd("firefox"))\n')
+lb = keys.lua_binds()
+check("hyprland.lua: Super+Ctrl+M read as the bar's music toggle", lb.get("Super+Ctrl+m", {}).get("call") == "music toggle", lb)
+check("hyprland.lua: a media key read with its command", lb.get("xf86audioplay", {}).get("does") == "playerctl play-pause", lb)
+check("hyprland.lua: a commented-out bind isn't one", "Super+b" not in lb, lb)
+check("hyprland.lua: not loading the bar's binds", not keys.loaded())
+conf.write_text(conf.read_text() + 'pcall(dofile, os.getenv("HOME") .. "/.local/state/ostrobar/keys/hyprland.lua")\n')
+check("…and loading them", keys.loaded())
+keys.write_binds(with_music)
+check("binds file written where binds_path() says", keys.binds_path().is_relative_to(HOME / "state")
+      and "SUPER + B" in keys.binds_path().read_text() and "XF86AudioPlay" not in keys.binds_path().read_text())
 hid = keys.problems(keys.synced(keys.preset("vim"), "vim", {"mail"}).replace('"mail.star": ["s"]', '"mail.star": ["j"]'), {})
 check("a card key the bar's navigation takes first (vim's j)", [p["vars"].get("other") for p in hid if p["text"].endswith("keys_hidden")] == ["bar.down"], hid)
 check("an unreadable file", keys.problems('{ "bar": { "bar.left": ["Left" }', {})[0]["text"] == "bar.problem.keys_unreadable")
+import shutil  # noqa: E402
+shutil.rmtree(HOME, ignore_errors=True)
 sys.exit(bad)
