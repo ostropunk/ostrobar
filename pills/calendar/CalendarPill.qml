@@ -33,14 +33,76 @@ CardPill {
     tabInset: Theme.px(8)      // the same room on both sides (the clock beside it too)
     tabWidth: Math.ceil(dateText.implicitWidth) + Theme.px(16)
 
-    tab: Glyph {
-        id: dateText
-        y: Math.round((parent.height - implicitHeight) / 2)
-        text: Theme.icon("calendar") + " " + DateTime.date(clock.date, root.dateTime, root.compact)   // compact: no year
-        steadyDigits: true      // (the same width every day)
-        color: root.tabHovered || root.mode !== 0 ? Theme.accent : Theme.text
-        Behavior on color { ColorAnimation { duration: Theme.ms(120) } }
+    // the tab: the date. On a side bar with its text off (sideText), a calendar page with the day of the
+    // month on it; folded out there, the full date and the next event (nextEvent)
+    readonly property bool dayPage: upright && !sideText
+    readonly property color tabInk: root.tabHovered || root.mode !== 0 ? Theme.accent : Theme.text
+    tab: [
+        Glyph {
+            id: dateText
+            visible: !root.dayPage
+            y: Math.round((parent.height - implicitHeight) / 2)
+            text: Theme.icon("calendar") + " " + (root.folded ? root.foldText : DateTime.date(clock.date, root.dateTime, root.compact))   // compact: no year
+            steadyDigits: !root.folded      // (the same width every day; folded out, an event's title follows)
+            color: root.tabInk
+            Behavior on color { ColorAnimation { duration: Theme.ms(120) } }
+        },
+        Glyph {
+            id: page
+            visible: root.dayPage
+            icon: true
+            text: Theme.icon("calendarPage")
+            // (bigger than an icon: room for two digits inside it, as thick as a compact side bar allows)
+            font.pixelSize: Theme.px(22)
+            color: root.tabInk
+            Behavior on color { ColorAnimation { duration: Theme.ms(120) } }
+            // the day, in the page under its top band (the page's lower 3/5: the theme's calendarPage,
+            // an empty page, Octicons' calendar), centred by its digits' ink as Badge's count
+            FontMetrics { id: pageLine; font: page.font }
+            TextMetrics { id: pageInk; font: page.font; text: page.text }
+            FontMetrics { id: dayLine; font: day.font }
+            TextMetrics { id: dayInk; font: day.font; text: day.text }
+            Glyph {
+                id: day
+                keep: true          // (digits, kept on a side bar: the page's sign)
+                readonly property rect ink: dayInk.tightBoundingRect
+                readonly property real bodyMid: pageLine.ascent + pageInk.tightBoundingRect.y + pageInk.tightBoundingRect.height * 0.67
+                // (a Glyph is as wide as its ink; up and down, a line: its digits' ink from the line's top)
+                x: Math.round((page.width - width) / 2)
+                y: Math.round(bodyMid - (dayLine.ascent + ink.y + ink.height / 2))
+                text: String(clock.date.getDate())
+                color: page.color
+                font.pixelSize: Theme.px(9); font.bold: true      // (a line's room around the digits inside the frame)
+            }
+        }
+    ]
+    // folded out on a side bar: the full date, then the next event from now ("Fri 14:00 Dentist";
+    // today's without the day; past a week, its date)
+    readonly property string foldText: {
+        const parts = [DateTime.date(clock.date, root.dateTime, false)], e = nextEvent;
+        if (e) {
+            const d = dateOf(e.startDate), days = Math.round((d - Agenda.addDays(clock.date, 0)) / 86400000);
+            const when = days === 0 ? "" : days < 7 ? loc.toString(d, "ddd") : DateTime.date(d, root.dateTime, true);
+            const title = e.title.length > 40 ? e.title.slice(0, 39) + "…" : e.title;
+            parts.push([when, e.allDay ? "" : eventTime(e.startDate, e.startTime), title].filter(t => t).join(" "));
+        }
+        return parts.join("  ·  ");
     }
+    // the first event starting after now, holidays aside: from what Agenda has loaded, if that reaches
+    // from today (folding out loads this month's, as the peek does: the same run serves both)
+    readonly property var nextEvent: {
+        const today = Agenda.key(clock.date), [from, to] = Agenda.loadedRange.split("_");
+        if (!from || from > today || to < today) return null;
+        const now = clock.date.getTime();
+        let best = null, at = Infinity;
+        for (const e of Agenda.events) {
+            if (!e || e.holiday || e.startDate < today) continue;
+            const t = e.allDay ? dateOf(e.startDate).getTime() : timeOf(e.startDate, e.startTime);
+            if (t > now && t < at) { best = e; at = t }
+        }
+        return best;
+    }
+    onFoldedChanged: if (folded) { const m = weekOf(new Date(clock.date.getFullYear(), clock.date.getMonth(), 1)); Agenda.ensure(m, Agenda.addDays(m, 41), false) }
 
 
 

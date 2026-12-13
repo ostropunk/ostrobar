@@ -39,7 +39,7 @@ set_cfg 'd["barEdge"] = "left"; d["barWidth"] = "compact"'
 read -r sx sy sw sh < <(screen_geom "$(main_screen)")
 mkdir -p /tmp/shots
 rest; sleep 1.5      # (the rows settle: boxes come and go as the bar is rebuilt on its side)
-read -r cx cy < <(pill calendar) || { echo "FAIL no calendar on the side bar"; exit 1; }
+read -r cx cy < <(steady_pill calendar) || { echo "FAIL no calendar on the side bar"; exit 1; }
 long=$(field calendar height)
 warp $(( sx + 2 )) "$cy"; sleep 0.2; glide "$cx" "$cy"; sleep 0.8
 check "the calendar hovered: folded out" "[ \"\$(field calendar folded)\" = true ]"
@@ -66,7 +66,7 @@ check "the navigation over: closed, folded in" "becomes calendar open none && be
 # the right side bar (mirrored): the fold out to the left, onto it opens the peek
 set_cfg 'd["barEdge"] = "right"'
 rest; sleep 1.5
-read -r cx cy < <(pill calendar) || { echo "FAIL no calendar on the right side bar"; exit 1; }
+read -r cx cy < <(steady_pill calendar) || { echo "FAIL no calendar on the right side bar"; exit 1; }
 warp $(( sx + sw - 2 )) "$cy"; sleep 0.2; glide "$cx" "$cy"; sleep 0.8
 check "right bar: the calendar hovered folds out" "[ \"\$(field calendar folded)\" = true ]"
 grim -g "$(( sx + sw - 400 )),$sy 400x$(( cy - sy + 120 ))" /tmp/shots/sidefold-right.png
@@ -80,7 +80,7 @@ set_cfg 'd["barEdge"] = "left"'
 kitty --title "Side bar fold test" sleep 120 >/dev/null 2>&1 & win=$!
 sleep 1.5
 set_cfg 'd["bar"] = {"left": ["windowTitle", "power"]}'
-if read -r tx ty < <(pill windowTitle 2>/dev/null); then
+if read -r tx ty < <(steady_pill windowTitle 2>/dev/null); then
     rest; sleep 0.3; warp $(( sx + 2 )) "$ty"; sleep 0.2; glide "$tx" "$ty"; sleep 0.6
     check "the window title hovered: folded out, its title readable" "[ \"\$(field windowTitle folded)\" = true ]"
     grim -g "$sx,$sy 400x160" /tmp/shots/sidefold-title.png

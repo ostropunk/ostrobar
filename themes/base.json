@@ -16,7 +16,7 @@
         "musicClient": "󰎆", "network": "󰖟", "locked": "", "unlocked": "", "power": "⏻",
         "suspend": "󰒲", "hibernate": "󰋊", "reboot": "", "shutdown": "⏻",
         // clock
-        "calendar": "", "clock": "", "timer": "", "alarm": "", "alarmOff": "", "alarmClock": "󰀠",
+        "calendar": "", "calendarPage": "", "clock": "", "timer": "", "alarm": "", "alarmOff": "", "alarmClock": "󰀠",
         "snooze": "",
         // music
         "play": "", "pause": "", "previous": "", "next": "", "shuffle": "", "repeat": "",

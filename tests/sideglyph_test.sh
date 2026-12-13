@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # A side bar shows each pill's glyph alone unless it keeps its text ("sideText", elements/Glyph.qml):
 # the bar moved to the left; the clock keeps its time in rows (longer than a glyph), the calendar
-# shows its glyph alone (as short as a glyph-only pill) until { "calendar": { "sideText": true } }
+# shows the day on a calendar page (about as short as a glyph-only pill) until { "calendar": { "sideText": true } }
 # brings its date back; the window title (text only, no glyph) shows its name's first letter
 # (`bare`), ⏻ and a Python pill (if on the bar) their glyphs; no new warnings. Where the bar runs (the VM), with the clock, calendar and window title on
 # the bar (else: skipped). config.json put back after; screenshots of the side bar in /tmp/shots.
@@ -54,7 +54,7 @@ power=$(along power); clock=$(along clock); cal=$(along calendar)
 echo "     along the bar: power $power, clock $clock, calendar $cal"
 check "the clock keeps its text (sideText)" "[ \"$(field clock sideText)\" = true ]"
 check "…its time in rows: longer than a glyph alone" "[ $clock -gt $(( power + 10 )) ]"
-check "the calendar: its glyph alone, as short as ⏻" "[ $cal -le $(( power + 4 )) ]"
+check "the calendar: its day on a calendar page, about a glyph long ($cal)" "[ $cal -le $(( power + 16 )) ]"
 if grep -q '"pythonExample"' <<<"$pills"; then
     py=$(along pythonExample)
     check "a Python pill (PythonPill): its glyph, its text left out ($py)" "[ \"$(field pythonExample bare)\" = false ] && [ $py -gt 0 ] && [ $py -le $(( power + 4 )) ]"

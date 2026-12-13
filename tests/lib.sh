@@ -74,6 +74,18 @@ s = [s for s in json.load(sys.stdin) if s["type"] == t and (scr == "" or s["scre
 if len(s) <= n: sys.exit(f"no pill {t} #{n}" + (f" on {scr}" if scr else ""))
 s = s[n]; print(s["x"] + s["width"] // 2, s["y"] + s["height"] // 2)' "$1" "${2:-$(main_screen)}" "${3:-0}"; }
 
+# steady_pill <name> [screen] [n]: as pill, once it has stayed put for a second (10 s at most): a bar
+# just moved or rebuilt lets pills give way for a few seconds, and the others move meanwhile
+steady_pill() {
+    local last="" now="" same=0
+    for _ in $(seq 1 40); do
+        now=$(pill "$@") || return 1
+        if [ "$now" = "$last" ]; then same=$(( same + 1 )); [ $same -ge 4 ] && break; else same=0; fi
+        last=$now; sleep 0.25
+    done
+    echo "$now"
+}
+
 # hover <name> [screen]: glide onto a pill from just below it (real motion), so it opens
 # (from just below it; on a bottom bar, from just above)
 hover() {
