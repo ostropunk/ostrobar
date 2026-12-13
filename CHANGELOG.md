@@ -4,6 +4,10 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- Share: **Wallpaper**, a picture sent to the bar (from Snaps' Send To…, the capture card's Send to…)
+  becomes the wallpaper of the theme on now, that theme only (config.json `"wallpaper"` `"pictures"`);
+  taken back, the one before returns. One picture at a time; offered while the wallpaper follows the
+  theme. `tests/sharewall_test.js`, `tests/sharewallpaper_test.sh`.
 - Tray: an app's menu opens in a card of the bar's own, in the bar's look, with the arrows, Enter and a
   screen reader (as ⏻'s card): its entries, check marks, a submenu with Back. It opens where the bar's
   cards do, on every bar: on a right or bottom bar the app's own menu never showed. Hovering a tray

@@ -701,7 +701,9 @@ anew from its numbers (`Share.geo`), a link opened only if it's one web link, an
 The bar's own receivers: **Copy** (the clipboard; a place as an OpenStreetMap link; one picture as the
 picture, several as files), **Open in the browser** (a place on openstreetmap.org, or a web link) and,
 with Snaps installed, **Snaps album** (`bar.snaps`, `app: "snaps"`: pictures into an album Snaps asks
-for, moved into its library). Pills' receivers so far: the map (`atlas.show`,
+for, moved into its library) and, while the wallpaper follows the theme (`themeApps` `"wallpaper"`),
+**Wallpaper** (`bar.wallpaper`: one picture as the wallpaper of the theme on now, config.json
+`"wallpaper"` `"pictures"` for that theme only; taken back, what it replaced comes back). Pills' receivers so far: the map (`atlas.show`,
 shows a place, answers `leave-by`; `atlas.route` shows a trip), the phone (`phone.send`: a place, link,
 text, event or pictures, and a `notification` as a ping), departures (`departures.trip`: a trip to a place;
 answers `leave-by`), the clock (`clock.alarm`: an event as an alarm), the calendar (`calendar.add`:

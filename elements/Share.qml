@@ -604,7 +604,58 @@ Singleton {
                 return "";
             } });
         snapsThere.running = true;
+        wallpaperOffer();
     }
+    // ── the wallpaper: one picture as the wallpaper of the theme on now (config.json "wallpaper"
+    // "pictures"[theme]: theming/apply.py shows it; Theme re-applies when that changes), that theme only.
+    // Offered while the wallpaper follows the theme (themeApps "wallpaper"); its ledger keeps what it
+    // replaced, so taking it back puts that back ──
+    readonly property var wallLedger: ledger("wallpaper-share.json")
+    function wallPics() { const p = Config.wallpaper.pictures; return p && typeof p === "object" && !Array.isArray(p) ? JSON.parse(JSON.stringify(p)) : {} }
+    function wallSet(key, path) {
+        const p = wallPics();
+        if (path) p[key] = path; else delete p[key];
+        Config.setMembers("wallpaper", { pictures: Object.keys(p).length ? p : null });
+    }
+    function wallpaperOffer() {
+        if (Config.themeApps.wallpaper === false) { if (receivers["bar.wallpaper"]) drop("bar.wallpaper"); return }
+        if (receivers["bar.wallpaper"]) return;
+        accept("bar.wallpaper", { types: ["picture"], label: () => Language.t("bar.wallpaper"), icon: "image", builtIn: true,
+            receive: p => {
+                const files = pictureFiles(p.data);
+                if (files.length !== 1) {
+                    if (files.length > 1) Quickshell.execDetached(["notify-send", "-a", "ostrobar", Language.t("bar.wallpaper"), Language.t("bar.wallpaper_one_picture")]);
+                    return null;
+                }
+                const key = Theme.name, now = wallPics(), old = now[key];
+                // (the ones gone by now, replaced or taken back, forgotten: its file stays small)
+                for (const id of Object.keys(wallLedger.items)) {
+                    try { const w = JSON.parse(wallLedger.items[id]); if (id !== p.id && now[w.key] !== w.path) wallLedger.forget(id) } catch (e) { wallLedger.forget(id) }
+                }
+                // (the same id again, the same thing: what it replaced the first time stays what comes back)
+                const before = wallLedger.find(p.id);
+                wallLedger.remember(p.id, JSON.stringify({ key: key, path: files[0], old: before ? JSON.parse(before).old ?? null : old ?? null }));
+                wallSet(key, files[0]);
+                changed();
+                return Language.t("bar.wallpaper_for", { theme: (Theme.theme.name ?? Theme.scheme) + (Theme.variant ? " " + Theme.variant : "") });
+            },
+            // active while that theme's picture is still this one; else gone (replaced, or taken back)
+            state: id => {
+                const s = wallLedger.find(id);
+                if (!s) return undefined;
+                const w = JSON.parse(s);
+                return wallPics()[w.key] === w.path ? "active" : "gone";
+            },
+            withdraw: id => {
+                const s = wallLedger.find(id);
+                if (!s) return;
+                const w = JSON.parse(s);
+                if (wallPics()[w.key] === w.path) wallSet(w.key, typeof w.old === "string" ? w.old : null);
+                wallLedger.forget(id);
+                changed();
+            } });
+    }
+    Connections { target: Config; function onThemeAppsChanged() { root.wallpaperOffer() } function onWallpaperChanged() { root.changed() } }
     // Snaps (a picture viewer and organiser), when it's installed: a picture into one of its albums. Snaps
     // asks which album, in its window, and moves the picture into its library (where: asked the first
     // time, then remembered for the album)
