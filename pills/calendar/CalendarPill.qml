@@ -274,7 +274,9 @@ CardPill {
         evStart = ((evStart + delta) % 1440 + 1440) % 1440;
         evEnd = (evStart + dur) % 1440;
     }
-    function hhmm(m) { return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0") }
+    function hhmm(m) { return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0") }     // for khal
+    // minutes from midnight as people read them (the clock setting: "18:30" or "6:30 PM")
+    function timeText(m) { return DateTime.time(new Date(2000, 0, 1, Math.floor(m / 60), m % 60).getTime(), dateTime) }
     function submitEvent() {
         const title = peek ? peek.titleFieldItem.text.trim() : "";
         if (title === "" || evCalendar === "" || Agenda.adding) return;
@@ -1032,12 +1034,13 @@ CardPill {
                                 id: tRow
                                 anchors.centerIn: parent
                                 Text {
+                                    id: hText
                                     function navAdjust(d) { tbox.nudged(d * 60) }   // ←/→ with the keyboard (Bar.qml)
                                     readonly property bool a11ySpeaks: true
                                     Accessible.role: Accessible.SpinBox
-                                    Accessible.name: Language.t(tbox.spoken, { time: root.hhmm(tbox.minutes) }) + ", " + Language.t("calendar.hours")
+                                    Accessible.name: Language.t(tbox.spoken, { time: root.timeText(tbox.minutes) }) + ", " + Language.t("calendar.hours")
                                     Accessible.ignored: !visible
-                                    text: String(Math.floor(tbox.minutes / 60)).padStart(2, "0")
+                                    text: DateTime.hourOnFace(Math.floor(tbox.minutes / 60), root.dateTime)
                                     color: hW.containsMouse ? Theme.accent : Theme.text
                                     font.family: Theme.font; font.pixelSize: Theme.fs("title"); font.bold: true
                                     WheelArea { id: hW; anchors.fill: parent; hoverEnabled: true; onStep: dir => tbox.nudged(dir * 60) }
@@ -1047,12 +1050,21 @@ CardPill {
                                     function navAdjust(d) { tbox.nudged(d * 5) }
                                     readonly property bool a11ySpeaks: true
                                     Accessible.role: Accessible.SpinBox
-                                    Accessible.name: Language.t(tbox.spoken, { time: root.hhmm(tbox.minutes) }) + ", " + Language.t("calendar.minutes_2")
+                                    Accessible.name: Language.t(tbox.spoken, { time: root.timeText(tbox.minutes) }) + ", " + Language.t("calendar.minutes_2")
                                     Accessible.ignored: !visible
                                     text: String(tbox.minutes % 60).padStart(2, "0")
                                     color: mW.containsMouse ? Theme.accent : Theme.text
                                     font.family: Theme.font; font.pixelSize: Theme.fs("title"); font.bold: true
                                     WheelArea { id: mW; anchors.fill: parent; hoverEnabled: true; onStep: dir => tbox.nudged(dir * 5) }
+                                }
+                                Text {     // AM/PM on a 12-hour clock (its hours box changes it)
+                                    readonly property string ap: DateTime.amPm(Math.floor(tbox.minutes / 60), root.dateTime)
+                                    visible: ap !== ""
+                                    Accessible.ignored: true
+                                    text: " " + ap
+                                    color: Theme.textSoft
+                                    font.family: Theme.font; font.pixelSize: Theme.fs("body")
+                                    anchors.baseline: hText.baseline
                                 }
                             }
                         }

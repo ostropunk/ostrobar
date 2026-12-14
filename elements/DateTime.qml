@@ -36,6 +36,16 @@ Singleton {
         return (twelveHour(o) ? "h:mm" : "HH:mm") + (seconds ? ":ss" : "") + (twelveHour(o) ? " AP" : "");
     }
     function time(ms, o, seconds) { return Language.locale.toString(new Date(ms), timeFormat(o, seconds)) }
+    // the hour alone, for a row of hours: "18"; on a 12-hour clock "6PM" with `ap`, else "6" (a row says
+    // AM/PM on its first hour and where it turns, 12)
+    // (Qt's "h" without "AP" in the same pattern counts 0–23: the 12-hour number is worked out here)
+    function hour(ms, o, ap) {
+        const h = new Date(ms).getHours();
+        return hourOnFace(h, o) + (ap ? amPm(h, o) : "");
+    }
+    // the hour as a clock face shows it (0–23 → "18", or "6" on a 12-hour clock) and its AM/PM text ("" on 24 h)
+    function hourOnFace(h, o) { return twelveHour(o) ? String(h % 12 || 12) : String(h).padStart(2, "0") }
+    function amPm(h, o) { return twelveHour(o) ? Language.locale.toString(new Date(2000, 0, 1, h), "AP") : "" }
 
     // ── dates ──
     readonly property var presets: ({

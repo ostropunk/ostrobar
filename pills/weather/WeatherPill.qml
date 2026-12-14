@@ -214,7 +214,7 @@ CardPill {
                     Accessible.ignored: !visible
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: String(new Date(hcol.modelData.t).getHours()).padStart(2, "0")
+                        text: DateTime.hour(hcol.modelData.t, root.dateTime, hcol.index === 0 || new Date(hcol.modelData.t).getHours() % 12 === 0)
                         color: Theme.textDim
                         font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
                     }

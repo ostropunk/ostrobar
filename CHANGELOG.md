@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- The 12-hour clock reaches the weather card's hours ("6PM 7 8 … 12AM") and the calendar's new-event
+  times ("6:00 PM", said that way too).
 - Units in your language: the clock's +5 min / +1 h buttons (said as "5 minutes more"), the time to an
   alarm, rain in mm, wind in m/s, the music's "44,1 kHz / 16 bitar", and "degrees Celsius" for a screen reader.
 - Settings save again when your config.json is empty (an empty file is the defaults): a change made
