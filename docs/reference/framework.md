@@ -570,7 +570,9 @@ What a backend keeps to, so it works the same with or without its pill:
 
 - **It reads its own settings**: `readonly property var settings: Config.settingsOf("weather")` (the
   defaults with the user's over them, from the pill's entry on the bar or in `"services"`). A pill
-  never hands its settings to its backend (`tests/shareids_test.js` checks it).
+  never hands its settings to its backend, by `=` or a `Binding` (`tests/shareids_test.js` checks it).
+  A setting only the backend reads still has its property in the pill, where config.json's values
+  land, marked `// (Cava.qml reads it: Config.settingsOf)` so nobody looks for it in the pill.
 - **Only what's asked, or what's about time.** Polling for a view only while a pill is seen
   (`Seen`: `SeenBy { key: "system"; on: root.seen }` in the pill, `Seen.any("system")` in its backend;
   what only an open card needs under its own key, `"system.card"` with `on: root.open`; never a count

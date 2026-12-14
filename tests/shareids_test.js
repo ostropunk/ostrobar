@@ -214,9 +214,17 @@ for (const [d, f, text] of files) {
     if (/\bHooks\./.test(code)) check(`pills/${d}/${f}: uses hooks (gone: the bar and pills reach pills through Share)`, false);
     // a backend reads its own settings (Config.settingsOf), so its services hold without the pill
     // (config.json "services"): a pill doesn't hand them over
-    for (const m of code.matchAll(/\b([A-Z][A-Za-z0-9]*)\.([a-z][A-Za-z0-9]*)\s*=\s*([a-z][A-Za-z0-9]*)\s*(?:;|$|\})/gm))
-        if (backends[d]?.includes(m[1]) && m[2] !== "replying" && settingsOf(d).includes(m[3]))
-            check(`pills/${d}/${f}: hands its setting "${m[3]}" to ${m[1]} (the backend reads it: Config.settingsOf("${d}"))`, false);
+    // (any expression that names a setting: `Backend.x = s`, `= Math.max(1, s)`, `= root.s`, and a
+    // Binding { target: Backend; value: root.s }; a key named like one, `{ zoom: … }`, isn't)
+    const names = (expr, own) => own.filter(s => new RegExp(`(?:^|[^\\w.]|\\broot\\.)${s}\\b(?!\\s*:)`).test(expr));
+    const handed = [];
+    for (const m of code.matchAll(/\b([A-Z][A-Za-z0-9]*)\.([a-z][A-Za-z0-9]*)\s*=(?!=)([^;\n}]*)/g))
+        if (backends[d]?.includes(m[1]) && m[2] !== "replying") handed.push([m[1], m[3]]);
+    for (const m of code.matchAll(/Binding\s*\{[^}]*?target:\s*([A-Z][A-Za-z0-9]*)[^}]*?value:\s*([^;\n}]*)/g))
+        if (backends[d]?.includes(m[1])) handed.push([m[1], m[2]]);
+    for (const [backend, expr] of handed)
+        for (const s of names(expr, settingsOf(d)))
+            check(`pills/${d}/${f}: hands its setting "${s}" to ${backend} (the backend reads it: Config.settingsOf("${d}"))`, false);
     if (/!\s*Share\.state\(|Share\.state\([^)]*\)\s*(===|!==)\s*(true|false|undefined)\b|Share\.has\(/.test(code))
         check(`pills/${d}/${f}: reads Share.state as yes/no (undefined is "can't say", not "gone")`, false);
 }

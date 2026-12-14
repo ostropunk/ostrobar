@@ -29,11 +29,10 @@ CardPill {
     property string tiles: "https://tile.openstreetmap.org/"
     property bool darken: true
     property int zoom: 14
-    property string locate: "auto"
+    property string locate: "auto"          // (Atlas.qml reads it: Config.settingsOf)
     property var layers: ["osm", "topo", "cycle", "transit", "hot"]
     property bool themed: true
     property string scheme: "auto"
-    Binding { target: Atlas; property: "locateMode"; value: root.locate }
     // light or dark: the choice above the map, else the setting; "auto" as the theme
     readonly property string schemeNow: Atlas.scheme || (["light", "dark"].includes(root.scheme) ? root.scheme : "auto")
     readonly property bool mapLight: schemeNow === "auto" ? Theme.light : schemeNow === "light"

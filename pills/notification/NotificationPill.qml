@@ -22,7 +22,7 @@ CardPill {
                      + String(root.count) + (Notifs.heldCount > 0 ? ", " + Language.t("notification.notifications_held_until_the_mode_ends", { count: Notifs.heldCount }) : "")
 
     // ── settings: defaults in NotificationConfig.json, your own in config.json ──
-    property real popupSeconds: 6
+    property real popupSeconds: 6           // (Notifs.qml reads both: Config.settingsOf)
     property bool announce: true
     peekWidth: cardWidth
     peekHeight: cardHeight

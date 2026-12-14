@@ -20,7 +20,7 @@ CardPill {
     readonly property int screenPct: Brightness.screen?.pct ?? 0
 
     // ── the level after a key, for a moment: here, or on the screen where the bar is hidden ──
-    property bool osd: true                 // the bar hidden: the level on the screen instead (Brightness.qml)
+    property bool osd: true                 // the bar hidden: the level on the screen instead (Brightness.qml reads it: Config.settingsOf)
     property string flashing: ""            // "screen" or "keyboard" while it shows
     Connections {
         target: Brightness

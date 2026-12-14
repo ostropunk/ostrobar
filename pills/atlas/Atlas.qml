@@ -23,7 +23,8 @@ Singleton {
     // the bar's place
     readonly property var yourHome: Location.home ? { lat: Location.home.lat, lon: Location.home.lon, name: Location.home.name || Language.t("atlas.home") } : null
     readonly property var fallback: yourHome ?? home
-    property string locateMode: "auto"      // the pill's setting "locate": "auto" (geoclue first) or "home"
+    // the setting "locate": "auto" (geoclue first) or "home" (read here, not handed over by the pill)
+    readonly property string locateMode: Config.settingsOf("atlas").locate ?? "auto"
     // where routes start and the map goes back to: where you were found, else the fallback
     readonly property var you: here ?? fallback
 

@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- Cava's bars and frame rate, the system pill's interval and the map's "locate" are read by their
+  backends, as every other pill's are: they hold without the pill (`"services"`) and on every monitor.
 - The system, music and cava pills tell their backends they're looked at the one way every pill does
   (`Seen`), not with counts of their own; two counts nobody read are gone (departures, calendar).
 - The 12-hour clock reaches the weather card's hours ("6PM 7 8 … 12AM") and the calendar's new-event

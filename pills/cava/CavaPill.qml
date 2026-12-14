@@ -11,11 +11,9 @@ ButtonPill {
     accessibleName: Language.t("cava.audio_bars")      // for screen readers
 
     // ── settings: defaults in CavaConfig.json, your own in config.json ──
-    property int bars: 12
+    property int bars: 12                  // (Cava.qml reads it and the framerate: Config.settingsOf)
     property int framerate: 30
     property string direction: "up"        // the bars in the pill: "up", "down" or "center" (from the middle)
-    onBarsChanged: Cava.bars = Math.max(2, Math.min(64, bars))
-    onFramerateChanged: Cava.framerate = Math.max(10, Math.min(60, framerate))
 
     readonly property int barWidth: Theme.px(3)
     readonly property int gap: Theme.px(2)
@@ -25,7 +23,6 @@ ButtonPill {
     hoverColor: Theme.text
 
     SeenBy { key: "cava"; on: root.visible }     // (cava runs while a pill shows it)
-    Component.onCompleted: { Cava.bars = Math.max(2, Math.min(64, bars)); Cava.framerate = Math.max(10, Math.min(60, framerate)) }
 
     // ── beside a card that grew out of a neighbouring pill: the room the box offers (PillBox.sideRoomOf) ──
     // Whose card it is doesn't matter. The room's shape decides: a squat one (a peek) gets the bars

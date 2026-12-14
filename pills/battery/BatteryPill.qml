@@ -17,7 +17,7 @@ CardPill {
     shown: Battery.present
 
     // ── settings (BatteryConfig.json) ──
-    property int warnAt: 10             // a notification at this level, on battery (0: none)
+    property int warnAt: 10             // a notification at this level, on battery, 0: none (Battery.qml reads it: Config.settingsOf)
 
     function levelIcon(p, bolt) {   // the theme's lists: empty, 10 … 90 %, full
         const b = Theme.icon(bolt ? "batteryCharging" : "battery");

@@ -13,8 +13,9 @@ import "players.js" as Players
 Singleton {
     id: root
 
-    property int bars: 12                   // the pill's settings
-    property int framerate: 30
+    readonly property var settings: Config.settingsOf("cava")     // (read here, not handed over by the pill)
+    readonly property int bars: Math.max(2, Math.min(64, settings.bars ?? 12))
+    readonly property int framerate: Math.max(10, Math.min(60, settings.framerate ?? 30))
     readonly property bool seen: Seen.any("cava")     // a pill showing it (CavaPill's SeenBy)
 
     readonly property bool playing: Mpris.players.values.some(p => p.isPlaying && Players.playsHere(p.dbusName))

@@ -17,7 +17,7 @@ CardPill {
 
     fullStyle: "panel"; panelAlign: "box"
     // settings: defaults in ClockConfig.json, your own in config.json
-    property bool ringElsewhere: true
+    property bool ringElsewhere: true       // (Alarm.qml reads it: Config.settingsOf)
     property int clockTab: 0            // 0 timer, 1 alarm
     // time picker for a new alarm
     property int newHour: 7

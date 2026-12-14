@@ -14,7 +14,8 @@ import qs.elements
 Singleton {
     id: root
 
-    property int interval: 2                 // seconds; the pill's "interval" setting
+    // seconds between readings: the "interval" setting (read here, not handed over by the pill)
+    readonly property int interval: Math.max(1, Config.settingsOf("system").interval ?? 2)
     readonly property bool detailed: Seen.any("system.card")     // a card open (SystemPill's SeenBy)
 
     // ── now ──

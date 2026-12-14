@@ -14,9 +14,7 @@ CardPill {
 
     // ── settings: defaults in SystemConfig.json, your own in config.json ──
     property var show: ["cpu", "ram"]       // in the bar: any of "cpu", "ram", "temp"
-    property int interval: 2                 // seconds between readings
-    onIntervalChanged: System.interval = Math.max(1, interval)
-    Component.onCompleted: System.interval = Math.max(1, interval)
+    property int interval: 2                 // seconds between readings (System.qml reads it: Config.settingsOf)
 
     SeenBy { key: "system.card"; on: root.open }     // (the details only while a card is open)
 

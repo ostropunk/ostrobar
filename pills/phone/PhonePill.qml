@@ -14,7 +14,7 @@ CardPill {
     accessibleName: Language.t("phone.phone")      // for screen readers
 
     // ── settings: defaults in PhoneConfig.json, your own in config.json ──
-    property string device: ""              // a KDE Connect device id; "" = the first paired phone
+    property string device: ""              // a KDE Connect device id, "": the first paired phone (Phone.qml reads it: Config.settingsOf)
 
     // the SMS only while the card is open; let go of them when it closes
     onOpenChanged: if (open) { if (!Phone.reachable && Phone.device) Phone.search(); else Phone.refresh(); Phone.loadThreads() }
