@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs.elements
 import qs.pills.capture
 
@@ -236,7 +237,7 @@ CardPill {
                 Hint {
                     visible: !Capture.streamReady && !Capture.streaming
                     width: body.width; wrapMode: Text.Wrap
-                    text: Language.t("capture.not_set_up_where_to_stream", { py: "python3 ~/.config/quickshell/ostrobar/pills/capture/scripts/setup.py" })
+                    text: Language.t("capture.not_set_up_where_to_stream", { py: "python3 " + Quickshell.shellPath("pills/capture/scripts/setup.py") })
                 }
                 Hint { visible: Capture.streamReady || Capture.streaming; width: body.width; wrapMode: Text.Wrap; text: "Super+Alt+L · " + Language.t("capture.the_screen_and_the_sound_chosen") }
 

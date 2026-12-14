@@ -23,7 +23,7 @@ Singleton {
     readonly property real every: { const h = Number(settings.checkEvery ?? 6); return h > 0 ? Math.max(1, h) : 0 }
 
     readonly property string script: Quickshell.shellPath("pills/updates/scripts/updates.py")
-    readonly property string statePath: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/ostrobar/updates.json"
+    readonly property string statePath: Paths.cache + "/updates.json"
 
     property var repo: []                   // [{ name, from, to }]
     property var aur: []

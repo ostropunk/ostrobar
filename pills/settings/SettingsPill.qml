@@ -2399,8 +2399,8 @@ CardPill {
                 return Language.t("settings.wall_gradient");
             }
             // the one shown now (theming/apply.py's link) and where it points: read again after each run of it
-            readonly property string wallLink: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/ostrobar/theme/wallpaper"
-            readonly property string themePictures: (Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share") + "/ostrobar/wallpapers/"
+            readonly property string wallLink: Paths.state + "/theme/wallpaper"
+            readonly property string themePictures: Paths.data + "/wallpapers/"
             property string wallShown: ""
             Process {
                 id: wallRead

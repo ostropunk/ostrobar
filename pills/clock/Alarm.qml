@@ -252,7 +252,7 @@ Singleton {
     }
     FileView {
         id: rangFile
-        path: Quickshell.statePath("alarm-rang")
+        path: Paths.shellState("alarm-rang")
         printErrors: false
         atomicWrites: false
     }

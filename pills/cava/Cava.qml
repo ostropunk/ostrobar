@@ -22,7 +22,7 @@ Singleton {
     readonly property bool running: playing && seen
     property var values: []                 // 0–1 per bar
 
-    readonly property string configPath: Quickshell.statePath("cava.conf")
+    readonly property string configPath: Paths.shellState("cava.conf")
     readonly property string config: `[general]
 bars = ${bars}
 framerate = ${framerate}

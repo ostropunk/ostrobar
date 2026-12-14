@@ -37,8 +37,8 @@ Singleton {
         }
         // the bar's own: the files first, then your places (config.json written without them makes the
         // last good copy again, which the deleting mustn't take away)
-        const state = (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/ostrobar";
-        const cache = (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/ostrobar";
+        const state = Paths.state;
+        const cache = Paths.cache;
         files.command = ["sh", "-c", 'rm -f "$1"/config-*.json "$1"/config.last-good.json "$1"/restarts.log; rm -rf "$2"/places',
                          "forget", state, cache];
         files.running = true;

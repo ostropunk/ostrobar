@@ -95,7 +95,7 @@ Singleton {
 
     // forget (⚙ → Privacy): the forecasts kept in the cache, named by their place; fetched again
     function forget() {
-        Quickshell.execDetached(["sh", "-c", 'rm -f "$1"/weather-*.json "$1"/smhi-*.json', "forget", (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/ostrobar"]);
+        Quickshell.execDetached(["sh", "-c", 'rm -f "$1"/weather-*.json "$1"/smhi-*.json', "forget", Paths.cache]);
         refreshLater.restart();
     }
 

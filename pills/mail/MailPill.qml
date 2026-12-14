@@ -440,7 +440,7 @@ CardPill {
             wrapMode: Text.Wrap
             text: Mail.state === "locked" ? Language.t("mail.waiting_for_keepassxc_unlock_it_to") + (Mail.error ? "\n" + Mail.error : "")
                 : Mail.state === "error" ? Mail.error
-                : Mail.state === "unset" ? Language.t("mail.mail_isn_t_set_up_yet", { py: "python3 ~/.config/quickshell/ostrobar/pills/mail/scripts/setup.py" })
+                : Mail.state === "unset" ? Language.t("mail.mail_isn_t_set_up_yet", { py: "python3 " + Quickshell.shellPath("pills/mail/scripts/setup.py") })
                 : !Mail.ready ? Language.t("mail.connecting")
                 : Language.t("mail.no_unread_mail")
             color: Mail.state === "error" ? Theme.error : Theme.textDim
@@ -684,7 +684,7 @@ CardPill {
                     width: Math.min(implicitWidth, parent.width - Theme.px(48))
                     wrapMode: Text.Wrap
                     horizontalAlignment: Text.AlignHCenter
-                    text: root.msgLoading ? Language.t("mail.loading") : root.msgError || (Mail.ready ? Language.t("mail.pick_a_message") : Mail.state === "unset" ? Language.t("mail.mail_isn_t_set_up_yet", { py: "python3 ~/.config/quickshell/ostrobar/pills/mail/scripts/setup.py" }) : Mail.error || Language.t("mail.connecting"))
+                    text: root.msgLoading ? Language.t("mail.loading") : root.msgError || (Mail.ready ? Language.t("mail.pick_a_message") : Mail.state === "unset" ? Language.t("mail.mail_isn_t_set_up_yet", { py: "python3 " + Quickshell.shellPath("pills/mail/scripts/setup.py") }) : Mail.error || Language.t("mail.connecting"))
                     color: root.msgError ? Theme.error : Theme.textFaint
                     font.family: Theme.font; font.pixelSize: Theme.fs("body")
                 }

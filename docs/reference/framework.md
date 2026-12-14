@@ -547,6 +547,10 @@ In `elements/`, used by `PillBox`; useful on their own for something that isn't 
 - **Who ostrobar is to the outside**: `Identity { id: ident }` reads `elements/identity.json` (a fork
   puts its own name and page there): `ident.name`, `ident.page` (`OSTROBAR_CONTACT` first),
   `ident.projectPage`, `ident.userAgent("part")` (as the Python helpers' `identity.user_agent`).
+- **Folders**: `Paths.state`, `Paths.cache`, `Paths.data` (`~/.local/state/ostrobar` and so on, as
+  the XDG variables say), `Paths.config("aerc/accounts.conf")`, `Paths.runtime` ("" when unset: never
+  /tmp), `Paths.shellState(name)` (Quickshell's state folder, StateFile's). No pill reads `XDG_*` or
+  builds `~/.cache/…` itself (`tests/qmljs_test.py`).
 - **Saved state** (across restarts): `StateFile { name: "mine.json"; JsonAdapter { … } }`, a file in the
   bar's state dir, written shortly after a change and at a first start. Options: `writeMissing`
   (true), `saveWhen` (true: false holds changes back, e.g. until read), `saveDelay` (0 ms), `save()`.

@@ -40,7 +40,7 @@ Singleton {
     property int nextId: 1
     property var pending: ({})
     function request(cmd, args, cb) {
-        if (!sock.connected) { cb?.(false, root.hasAccount ? Language.t("mail.the_mail_process_isn_t_running") : Language.t("mail.mail_isn_t_set_up_yet", { py: "python3 ~/.config/quickshell/ostrobar/pills/mail/scripts/setup.py" })); return }
+        if (!sock.connected) { cb?.(false, root.hasAccount ? Language.t("mail.the_mail_process_isn_t_running") : Language.t("mail.mail_isn_t_set_up_yet", { py: "python3 " + Quickshell.shellPath("pills/mail/scripts/setup.py") })); return }
         const id = nextId++;
         if (cb) pending[id] = cb;
         send(Object.assign({ id: id, cmd: cmd }, args ?? {}));
@@ -105,11 +105,10 @@ Singleton {
     // ── the mail process: connect to it, start it if nothing is listening ──
     // in the runtime dir (yours only); without one, the state dir: /tmp would let another user
     // put a socket of their own there first and get what the bar sends
-    readonly property string sockPath: Quickshell.env("XDG_RUNTIME_DIR") ? Quickshell.env("XDG_RUNTIME_DIR") + "/ostrobar-mail.sock"
-                                                                        : Quickshell.statePath("mail.sock")
+    readonly property string sockPath: Paths.runtime ? Paths.runtime + "/ostrobar-mail.sock" : Paths.shellState("mail.sock")
     function startDaemon() {
         Quickshell.execDetached(["python3", "-I", Quickshell.shellPath("pills/mail/scripts/mail.py"), "--socket", sockPath,
-                                 "--lang", Language.lang, "--state", Quickshell.statePath("")]);
+                                 "--lang", Language.lang, "--state", Paths.shellState("")]);
     }
     Socket {
         id: sock
@@ -131,7 +130,7 @@ Singleton {
     // no account in aerc's accounts.conf (a fresh install): nothing to start, no retrying; it starts
     // once there is one (the file is watched). Only the file, not the password: a KeePassXC still
     // locked at login isn't "not set up" (mail.py says "locked" for that)
-    readonly property string accountsPath: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/aerc/accounts.conf"
+    readonly property string accountsPath: Paths.config("aerc/accounts.conf")
     property bool hasAccount: false
     FileView {
         path: root.accountsPath
@@ -234,8 +233,8 @@ Singleton {
     QtObject { Component.onCompleted: Privacy.keeps("mail", () => Language.t("mail.the_addresses_learned_from_your_mail"), () => {
         root.request("forget", {}, () => root.loadContacts());
         root.contacts = [];
-        const cache = (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/ostrobar-mail";
-        Quickshell.execDetached(["sh", "-c", 'rm -f "$1"; rm -rf "$2"', "forget", Quickshell.statePath("mail-contacts.json"), cache]);
+        const cache = Paths.cacheHome + "/ostrobar-mail";
+        Quickshell.execDetached(["sh", "-c", 'rm -f "$1"; rm -rf "$2"', "forget", Paths.shellState("mail-contacts.json"), cache]);
     }) }
 
 }

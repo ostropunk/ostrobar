@@ -15,7 +15,7 @@ FileView {
     property int saveDelay: 0           // ms after the last change
     function save() { saver.restart() }
 
-    path: Quickshell.statePath(name)
+    path: Paths.shellState(name)
     printErrors: false     // (not there at first start: it's written then)
     onAdapterUpdated: saver.restart()
     // written once the failed load is over (from inside its handler, Quickshell drops an operation and warns)

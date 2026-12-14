@@ -33,8 +33,8 @@ Singleton {
     property string ownFrom: ""
 
     readonly property string home: Quickshell.env("HOME")
-    readonly property string configDir: (Quickshell.env("XDG_CONFIG_HOME") || home + "/.config") + "/ostrobar"
-    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || home + "/.local/state") + "/ostrobar"
+    readonly property string configDir: Paths.config("ostrobar")
+    readonly property string stateDir: Paths.state
     // yours: the one in ~/.config, else one in the bar's folder, else (not there yet) ~/.config's
     property FileView userFile: xdgFile
     readonly property string userPath: userFile.path

@@ -25,7 +25,7 @@ Singleton {
     readonly property string shotFolder: settings.shotFolder ?? ""     // "" = Pictures/<Screenshots>, Videos
     readonly property string videoFolder: settings.videoFolder ?? ""
     readonly property string script: Quickshell.shellPath("pills/capture/scripts/capture.sh")
-    readonly property string runtime: Quickshell.env("XDG_RUNTIME_DIR") || "/run/user/1000"
+    readonly property string runtime: Paths.runtime || Paths.shellState("").replace(/\/$/, "")     // (not /run/user/1000: not every user is 1000)
 
     // writes wait for the next turn: changes in a row on a file not read yet (a first start) made
     // each write read the one before back in, and the last change was lost
@@ -146,7 +146,7 @@ Singleton {
                 "OB_NO_SAVE=" + Language.t("capture.cant_save_in", { folder: "%1", setting: "%2" }),     // (capture.sh fills %1 %2)
                 "OB_REPLAY_SAVED=" + Language.t("capture.replay_saved"), "OB_REPLAY_FAILED=" + Language.t("capture.the_replay_couldn_t_be_saved"),
                 "OB_REPLAY_OFF=" + Language.t("capture.the_replay_buffer_isn_t_on"), "OB_STREAM_FAILED=" + Language.t("capture.the_stream_couldn_t_start"),
-                "OB_STREAM_UNSET=" + Language.t("capture.no_address_to_stream_to_yet", { py: "python3 ~/.config/quickshell/ostrobar/pills/capture/scripts/setup.py" }),
+                "OB_STREAM_UNSET=" + Language.t("capture.no_address_to_stream_to_yet", { py: "python3 " + Quickshell.shellPath("pills/capture/scripts/setup.py") }),
                 "OB_COUNT_IN=" + Captures.countIn];
     }
     function shot(mode) {
@@ -281,7 +281,7 @@ Singleton {
     // the last screenshot (for the card); forget (⚙ → Privacy): not shown any more
     function forget() {
         lastShot = "";
-        Quickshell.execDetached(["rm", "-f", (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/ostrobar" + "/last-shot"]);
+        Quickshell.execDetached(["rm", "-f", Paths.cache + "/last-shot"]);
     }
     property string lastShot: ""
     // whether that file is still there (it may have been moved or deleted since): the card shows it
@@ -304,7 +304,7 @@ Singleton {
         }
     }
     FileView {
-        path: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/ostrobar/last-shot"
+        path: Paths.cache + "/last-shot"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()

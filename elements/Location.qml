@@ -147,7 +147,7 @@ Singleton {
     // came from too (else they'd be taken in again); the bar's place back to its default
     function forget() {
         moved = true;
-        Quickshell.execDetached(["rm", "-f", Quickshell.statePath("location.json"), Quickshell.statePath("weather.json")]);
+        Quickshell.execDetached(["rm", "-f", Paths.shellState("location.json"), Paths.shellState("weather.json")]);
         for (const key of Config.keyringKeys) {
             run(["clear", key], "", () => {});
             Config.setValue(key, null);
@@ -178,8 +178,8 @@ Singleton {
 
     // Before the place was in the config it was kept in Quickshell's state dir (location.json, and
     // before that the weather pill's weather.json): taken into your config once, when yours has none.
-    FileView { id: older; path: Quickshell.statePath("location.json"); printErrors: false; onLoaded: root.fromOlder(this) }
-    FileView { id: oldest; path: Quickshell.statePath("weather.json"); printErrors: false; onLoaded: if (!older.loaded) root.fromOlder(this) }
+    FileView { id: older; path: Paths.shellState("location.json"); printErrors: false; onLoaded: root.fromOlder(this) }
+    FileView { id: oldest; path: Paths.shellState("weather.json"); printErrors: false; onLoaded: if (!older.loaded) root.fromOlder(this) }
     property bool moved: false
     function fromOlder(f) {
         // only once your config has been read (else it would look empty), and never over a place of yours

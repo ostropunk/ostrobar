@@ -40,6 +40,16 @@ def main():
                 for pat, why in MISSING.items():
                     if re.search(pat, code):
                         bad.append(f"{os.path.relpath(path, ROOT)}:{n}: {why}")
+    # where the bar keeps files: only elements/Paths.qml reads XDG_*_HOME or Quickshell's state folder
+    for top, dirs, names in os.walk(ROOT):
+        dirs[:] = [d for d in dirs if not d.startswith(".") and d not in ("tests", "node_modules")]
+        for name in names:
+            path = os.path.join(top, name)
+            if not name.endswith((".qml", ".js")) or os.path.relpath(path, ROOT) == os.path.join("elements", "Paths.qml"):
+                continue
+            for n, line in enumerate(open(path, encoding="utf-8", errors="replace"), 1):
+                if re.search(r'Quickshell\.env\("XDG_|Quickshell\.statePath\(|"\$HOME/\.(config|cache|local)', re.sub(r"//.*", "", line)):
+                    bad.append(f"{os.path.relpath(path, ROOT)}:{n}: a folder built by hand (Paths.state / cache / data / config() / shellState() / runtime)")
     # a .sort() comparison with slack: `.sort(` and, before its call closes, `Math.abs(…) > n ?`
     for top, dirs, names in os.walk(ROOT):
         dirs[:] = [d for d in dirs if not d.startswith(".") and d not in ("tests", "node_modules")]

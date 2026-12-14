@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- The bar's folders come from one place (`Paths`). Screen capture no longer assumes user id 1000 when
+  XDG_RUNTIME_DIR isn't set, music finds mpd's playlists under XDG_CONFIG_HOME, and the setup hints
+  name where the bar really is.
 - Cava's bars and frame rate, the system pill's interval and the map's "locate" are read by their
   backends, as every other pill's are: they hold without the pill (`"services"`) and on every monitor.
 - The system, music and cava pills tell their backends they're looked at the one way every pill does

@@ -194,8 +194,7 @@ Singleton {
     }
     // the pictures' thumbnails in RAM (the runtime folder: emptied at logout), like the history itself
     // (~/.config/cliphist/config: db-path in /run/user/<uid>, docs/how-to/clipboard-history.md)
-    readonly property string clipCache: (Quickshell.env("XDG_RUNTIME_DIR") ? Quickshell.env("XDG_RUNTIME_DIR") + "/ostrobar"
-                                         : (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/ostrobar") + "/clips"
+    readonly property string clipCache: (Paths.runtime ? Paths.runtime + "/ostrobar" : Paths.cache) + "/clips"
     function loadClips() { if (!clipList.running) clipList.running = true }
     function dropClips() { clips = []; clipsLoaded = false; thumbsReady = ({}) }
     Process {

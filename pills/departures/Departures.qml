@@ -77,7 +77,7 @@ Singleton {
     property bool migrating: false
     FileView {
         id: oldFile
-        path: root.migrating ? Quickshell.statePath("sl.json") : ""
+        path: root.migrating ? Paths.shellState("sl.json") : ""
         printErrors: false
         onLoaded: {
             try {

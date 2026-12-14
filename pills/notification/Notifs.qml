@@ -183,7 +183,7 @@ Singleton {
     property var restored: []
     FileView {
         id: historyFile
-        path: Quickshell.statePath("notif-history.json")
+        path: Paths.shellState("notif-history.json")
         blockLoading: true
         printErrors: false      // no file yet is fine
     }

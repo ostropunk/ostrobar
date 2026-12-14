@@ -150,7 +150,7 @@ Singleton {
         place = null; from = null; dropRoute(); here = null; view = null; locateNote = ""
         query = ""; results = [];
         // its own, and the map's tiles (where you looked: AtlasPill's cacheRoot, one folder a layer)
-        const cache = Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache";
+        const cache = Paths.cacheHome;
         Quickshell.execDetached(["sh", "-c", 'rm -rf "$1"/ostrobar/atlas "$1"/ostrobar/map "$1"/QtLocation/5.8/tiles/osm "$1"/QtLocation/5.8/tiles/osm-*', "forget", cache]);
     }
     // start over (the card's ⌖): no place, no route, the map back on you

@@ -126,7 +126,7 @@ Singleton {
     }
     Process {
         id: playlistsProc
-        command: ["sh", "-c", "ls -1 \"$HOME/.config/mpd/playlists\" 2>/dev/null"]
+        command: ["sh", "-c", 'ls -1 "$1" 2>/dev/null', "sh", Paths.config("mpd/playlists")]
         stdout: StdioCollector {
             id: plOut
             onStreamFinished: root.playlists = plOut.text.split("\n")

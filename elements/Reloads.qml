@@ -39,7 +39,7 @@ Scope {
     }
     FileView {
         id: mark
-        path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/ostrobar/restarts.on"
+        path: Paths.state + "/restarts.on"
         printErrors: false
         onLoaded: if (!Config.logRestarts) root.barlog("off")
     }
