@@ -370,7 +370,7 @@ CardPill {
                         anchors.right: parent.right; anchors.rightMargin: Theme.space(1)
                         elide: Text.ElideRight
                         text: !Music.isMpd ? "" : side.tab === 0
-                              ? Language.t("music.tracks", { count: Music.queue.length }) + " · " + Music.fmt(Music.queueDuration)
+                              ? Language.t("music.tracks", { count: Music.queue.length }) + " · " + DateTime.clock(Math.floor(Music.queueDuration))
                                 + (Music.lastPlaylist ? "  ·  " + Language.t("music.from", { last_playlist: Music.lastPlaylist }) : "")
                               : Language.t("music.saved_playlists", { count: Music.playlists.length })
                         color: Theme.textFaint
@@ -431,7 +431,7 @@ CardPill {
                             id: dur
                             anchors.right: parent.right; anchors.rightMargin: Theme.space(2)
                             anchors.verticalCenter: parent.verticalCenter
-                            text: Music.fmt(row.modelData.duration)
+                            text: DateTime.clock(Math.floor(row.modelData.duration))
                             color: Theme.textDim
                             font.family: Theme.font; font.pixelSize: Theme.fs("small")
                         }

@@ -6,6 +6,8 @@
     "locale": "de_DE",      // dates, month and day names
     "decimal": ",",      // 2,4: the decimal mark (the bar's Qt side takes it from the locale)
     "text": {
+        "duration_min": "{minutes} Min.",
+        "duration_h_min": "{hours} h {minutes} min",
         "key_mode": "Modus: {mode}",
         "key_nav": "Die Tastatur zur Leiste",
         "key_previous_bar": "Vorherige Leiste auf dem Bildschirm",
@@ -712,6 +714,8 @@
         "dry_run_nothing_is_changed": "a38c4342",
         "dry_run_nothing_is_changed_2": "a38c4342",
         "dry_run_python_isn_t_there": "04263159",
+        "duration_h_min": "4708e930",
+        "duration_min": "faca0e60",
         "each_file_is_copied_first_install": "6535e2de",
         "enter_keeps_what_s_there_nothing": "5ca656a0",
         "espeakup_reads_the_text_console_the": "874a05eb",

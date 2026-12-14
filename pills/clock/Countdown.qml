@@ -119,7 +119,7 @@ Singleton {
                     --on-calendar="$(date -d "@$1" '+%Y-%m-%d %H:%M:%S')" --timer-property=AccuracySec=1s \
                     /bin/sh "$2" "$3" "" timer countdown "$1" "$4"`,
                 "sh", String(root.dueS), Quickshell.shellPath("pills/clock/scripts/alarm-fire.sh"), Quickshell.shellDir,
-                Language.t("clock.timer_is_done", { duration: root.fmt(root.duration) })];
+                Language.t("clock.timer_is_done", { duration: DateTime.clock(root.duration, true) })];
             unit.running = true;
         }
     }
@@ -133,12 +133,6 @@ Singleton {
         due = Number(due);
         if (running && due === dueS) { ring(); return "ok" }
         return due === rungDue ? "ok" : "";
-    }
-
-    function fmt(s) {
-        s = Math.max(0, Math.round(s));
-        const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = String(s % 60).padStart(2, "0");
-        return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${String(m).padStart(2, "0")}:${ss}`;
     }
 
     // qs -p ~/.config/quickshell/ostrobar ipc call timer start 10

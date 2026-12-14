@@ -23,7 +23,6 @@
         "clear_all": "Clear all",
         "no_notifications": "No notifications",
         "now": "now",
-        "min": "{mins} min",
         "do_not_disturb_2": "do not disturb",
         "the_notifications_kept_in_the_bell": "the notifications kept in the bell card (their history)",
         "config.about": "the notification daemon: the bell, the history and the popups.",

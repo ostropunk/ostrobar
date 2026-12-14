@@ -11,7 +11,7 @@ Item {
     // for screen readers: "Position 1:23 of 5:43" (←/→ say the new one)
     readonly property bool a11ySpeaks: true
     Accessible.role: Accessible.Slider
-    Accessible.name: Language.t("music.position_of", { position: Music.fmt(Music.position), length: Music.fmt(Music.length) })
+    Accessible.name: Language.t("music.position_of", { position: DateTime.clock(Math.floor(Music.position)), length: DateTime.clock(Math.floor(Music.length)) })
     Accessible.ignored: !visible
     function navAdjust(d) { if (Music.length > 0) Music.seek(Math.max(0, Math.min(1, (Music.position + d * 5) / Music.length))) }
 
@@ -20,7 +20,7 @@ Item {
         width: Theme.px(38)
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
-        text: Music.fmt(ma.pressed ? ma.frac * Music.length : Music.position)
+        text: DateTime.clock(Math.floor(ma.pressed ? ma.frac * Music.length : Music.position))
         color: Theme.textDim
         font.family: Theme.font; font.pixelSize: bar.fontSize
     }
@@ -30,7 +30,7 @@ Item {
         horizontalAlignment: Text.AlignRight
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        text: Music.fmt(Music.length)
+        text: DateTime.clock(Math.floor(Music.length))
         color: Theme.textDim
         font.family: Theme.font; font.pixelSize: bar.fontSize
     }

@@ -176,15 +176,6 @@ Singleton {
 
     // ── small helpers shared by the widgets ──
     function who(a) { return a ? (a.name || a.addr || "") : "" }
-    function when(ms, long) {
-        if (!ms) return "";
-        const d = new Date(ms), now = new Date();
-        if (d.toDateString() === now.toDateString()) return DateTime.time(d.getTime());
-        const days = (now - d) / 86400000;
-        if (days < 6 && !long) return Language.locale.toString(d, "ddd " + DateTime.timeFormat());
-        if (d.getFullYear() === now.getFullYear()) return Language.locale.toString(d, long ? "d MMM " + DateTime.timeFormat() : "d MMM");
-        return Language.locale.toString(d, long ? "d MMM yyyy " + DateTime.timeFormat() : DateTime.dateFormat());
-    }
     function size(b) { return b < 1024 ? b + " B" : b < 1048576 ? Math.round(b / 1024) + " kB" : (b / 1048576).toFixed(1) + " MB" }
     function folderIcon(role) {
         return ({ inbox: Theme.icon("folderInbox"), flagged: Theme.icon("folderStarred"), important: Theme.icon("folderImportant"), sent: Theme.icon("folderSent"),

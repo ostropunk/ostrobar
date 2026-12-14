@@ -314,10 +314,6 @@ Singleton {
     }
 
     // the time and distance of a route, in words
-    function duration(s) {
-        const m = Math.round(s / 60);
-        return m < 60 ? Language.t("atlas.min", { minutes: m }) : Language.t("atlas.h_min", { hours: Math.floor(m / 60), minutes: m % 60 });
-    }
     function distance(m) { return m < 1000 ? Language.t("atlas.m", { metres: Math.round(m / 10) * 10 }) : Language.t("atlas.km", { km: (m / 1000).toFixed(m < 10000 ? 1 : 0) }) }
 
     IpcHandler {

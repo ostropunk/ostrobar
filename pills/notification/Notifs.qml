@@ -110,9 +110,8 @@ Singleton {
     function ago(n) {
         const t = timeOf(n), mins = Math.floor((clock.date.getTime() - t) / 60000);
         if (mins < 1) return Language.t("notification.now");
-        if (mins < 60) return Language.t("notification.min", { mins: mins });
-        const d = new Date(t);
-        return Language.locale.toString(d, new Date().toDateString() === d.toDateString() ? DateTime.timeFormat() : "d MMM " + DateTime.timeFormat());
+        if (mins < 60) return DateTime.duration(mins * 60);
+        return DateTime.when(t, undefined, true);
     }
 
     // ── the notification pill's settings (NotificationConfig.json) ──

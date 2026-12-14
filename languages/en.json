@@ -5,6 +5,8 @@
     "locale": "en_GB",      // dates, month and day names
     "decimal": ".",      // 2.4: the decimal mark (the bar's Qt side takes it from the locale)
     "text": {
+        "duration_min": "{minutes} min",
+        "duration_h_min": "{hours} h {minutes} min",
         "key_mode": "Mode: {mode}",
         "key_nav": "The keyboard to the bar",
         "key_previous_bar": "Previous bar on the screen",

@@ -464,7 +464,7 @@ CardPill {
                     }
                     Text {
                         anchors.right: parent.right; anchors.rightMargin: Theme.space(2); y: Theme.px(7)
-                        text: Mail.when(parent.modelData.date)
+                        text: DateTime.when(parent.modelData.date)
                         color: Theme.textDim; font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
                     }
                     Text {
@@ -629,7 +629,7 @@ CardPill {
                         Text {
                             id: dateText
                             anchors.right: parent.right; anchors.rightMargin: Theme.space(2); y: Theme.px(7)
-                            text: Mail.when(row.modelData.date)
+                            text: DateTime.when(row.modelData.date)
                             color: row.modelData.seen ? Theme.textFaint : Theme.textSoft
                             font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
                         }
@@ -702,7 +702,7 @@ CardPill {
                     Accessible.role: Accessible.Heading
                     Accessible.name: !root.message ? "" : [root.message.subject || Language.t("mail.no_subject"),
                         Language.t("mail.from", { sender: root.message.from?.name || root.message.from?.addr || "" }),
-                        Mail.when(root.message.date ?? 0, true),
+                        DateTime.when(root.message.date ?? 0, undefined, true),
                         Language.t("mail.to", { people: root.people(root.message.to) })].join(". ")
                     Accessible.ignored: !visible
                     Text {
@@ -721,7 +721,7 @@ CardPill {
                         Text {
                             id: when
                             anchors.right: parent.right
-                            text: Mail.when(root.message?.date ?? 0, true)
+                            text: DateTime.when(root.message?.date ?? 0, undefined, true)
                             color: Theme.textDim; font.family: Theme.font; font.pixelSize: Theme.fs("small")
                         }
                     }

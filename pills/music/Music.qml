@@ -169,12 +169,6 @@ Singleton {
         refreshSoon.interval = 600; refreshSoon.restart(); refreshSoon.interval = 250;
     }
 
-    function fmt(s) {
-        s = Math.max(0, Math.floor(s));
-        const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = String(s % 60).padStart(2, "0");
-        return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
-    }
-
     // `qs -p ~/.config/quickshell/ostrobar ipc call music toggle`  (bind it to a key)
     IpcHandler {
         target: "music"

@@ -34,12 +34,6 @@ CardPill {
     // Esc: out of a conversation first, then (from the list) the card closes
     onKeyPressed: e => { if (e.key === Qt.Key_Escape && root.inside) { root.back(); e.accepted = true } }
 
-    function when(ms) {
-        const d = new Date(ms), now = new Date();
-        if (d.toDateString() === now.toDateString()) return DateTime.time(ms, root.dateTime);
-        if (now - d < 6 * 86400000) return Qt.formatDate(d, "ddd");
-        return Qt.formatDate(d, "d MMM");
-    }
     function who(t) { return (t.names && t.names.length ? t.names : t.addresses || []).join(", ") }
 
     // files: the desktop's file chooser (elements/scripts/pickfiles.py, shared with the mail pill)
@@ -200,7 +194,7 @@ CardPill {
                     color: Theme.text
                     font.family: Theme.font; font.pixelSize: Theme.fs("body"); font.bold: !trow.modelData.read && !trow.modelData.sent
                 }
-                Small { anchors.right: parent.right; anchors.rightMargin: Theme.space(2); y: Theme.px(6); text: root.when(trow.modelData.date); color: Theme.textFaint }
+                Small { anchors.right: parent.right; anchors.rightMargin: Theme.space(2); y: Theme.px(6); text: DateTime.when(trow.modelData.date, root.dateTime); color: Theme.textFaint }
                 Small {
                     x: Theme.px(14); y: Theme.px(23); width: parent.width - x - Theme.px(8); elide: Text.ElideRight
                     text: (trow.modelData.sent ? Language.t("phone.you") : "") + trow.modelData.body.replace(/\s+/g, " ")
@@ -249,7 +243,7 @@ CardPill {
                 Small {
                     anchors.right: bubble.modelData.sent ? parent.right : undefined
                     y: box.height + 1
-                    text: root.when(bubble.modelData.date)
+                    text: DateTime.when(bubble.modelData.date, root.dateTime)
                     color: Theme.textFaint; font.pixelSize: Theme.px(9)
                 }
             }

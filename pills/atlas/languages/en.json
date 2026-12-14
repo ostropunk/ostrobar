@@ -17,8 +17,6 @@
         "no_route_found": "No route found",
         "shared_place": "Shared place",
         "map": "Map",
-        "min": "{minutes} min",
-        "h_min": "{hours} h {minutes} min",
         "m": "{metres} m",
         "km": "{km} km",
         "the_map_as_you_left_it": "the map as you left it, its place and route, where you were found",

@@ -10,6 +10,8 @@ import Quickshell
 //
 //   DateTime.time(ms, root.dateTime)        "14:05" or "2:05 PM"
 //   DateTime.date(d, root.dateTime)         "2026-11-25", "25/11/2026" …
+//   DateTime.when(ms, root.dateTime)        "14:05", "Tue 14:05", "3 Nov" (when a mail or message came)
+//   DateTime.clock(s), DateTime.duration(s) "3:05" (a player, a timer), "1 h 5 min"
 //   DateTime.weekStartOf(d, o), weekNumber(d, o), weekNumbers(o), weekStart(o)
 //
 // Only for what people read: a time handed to another program (khal's event times) stays Language.hhmm.
@@ -56,6 +58,31 @@ Singleton {
         return dateFormat(o).replace(/^y+[^dMy]*/, "").replace(/[^dMy]*y+$/, "").replace(/y+/, "");
     }
     function date(d, o, short) { return Language.locale.toString(d, short ? shortDateFormat(o) : dateFormat(o)) }
+
+    // ── when something came, for a list (mail, messages, notifications): today its time; this past
+    // week the day and time ("Tue 14:05"); this year "3 Nov"; before that the date. `long` (one
+    // message open): the time always, "3 Nov 14:05", "3 Nov 2025 14:05" ──
+    function when(ms, o, long) {
+        if (!ms) return "";
+        const d = new Date(ms), now = new Date();
+        if (d.toDateString() === now.toDateString()) return time(ms, o);
+        if (!long && now - d < 6 * 86400000) return Language.locale.toString(d, "ddd " + timeFormat(o));
+        if (d.getFullYear() === now.getFullYear()) return Language.locale.toString(d, long ? "d MMM " + timeFormat(o) : "d MMM");
+        return Language.locale.toString(d, long ? "d MMM yyyy " + timeFormat(o) : dateFormat(o));
+    }
+
+    // ── lengths of time ──
+    // a running time, as a player or a timer shows it: "3:05", "1:02:05"; `pad`: "03:05"
+    function clock(s, pad) {
+        s = Math.max(0, Math.round(s));
+        const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = String(s % 60).padStart(2, "0");
+        return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${pad ? String(m).padStart(2, "0") : m}:${ss}`;
+    }
+    // a length in words, to the minute: "25 min", "1 h 5 min"
+    function duration(s) {
+        const m = Math.round(s / 60);
+        return m < 60 ? Language.t("bar.duration_min", { minutes: m }) : Language.t("bar.duration_h_min", { hours: Math.floor(m / 60), minutes: m % 60 });
+    }
 
     // ── weeks ──
     // the first day: 0 Sunday … 6 Saturday (as Date.getDay())

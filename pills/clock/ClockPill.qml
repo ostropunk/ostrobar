@@ -51,7 +51,7 @@ CardPill {
             visible: Countdown.active
             steadyDigits: true      // (every second)
             // ringing, paused or running: each its own sign too, not only its colour
-            text: (Countdown.finished ? Theme.icon("alarm") : Countdown.paused ? Theme.icon("pause") : Theme.icon("timer")) + " " + Countdown.fmt(Countdown.remaining)
+            text: (Countdown.finished ? Theme.icon("alarm") : Countdown.paused ? Theme.icon("pause") : Theme.icon("timer")) + " " + DateTime.clock(Countdown.remaining, true)
             color: Countdown.finished ? Theme.error : Countdown.running ? Theme.success : Theme.warning
             SequentialAnimation on opacity {   // blink while ringing
                 running: Countdown.finished && !Theme.reduceMotion

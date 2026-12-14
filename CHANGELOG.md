@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- Times read the same in every pill: when a mail, a text message or a notification came, a running
+  time (music, the timer) and a length (a route) come from one place. The phone's list followed the
+  computer's language instead of the bar's; a notification from another year shows the year.
 - The T2 Mac image built from a branch pushed under another name (`dev` → `main`) lets the new
   system download ostrobar from the name on GitHub (it asked for `dev`, which isn't there).
 - Most themes come with a wallpaper of their own: a public-domain painting (cities among them) from the

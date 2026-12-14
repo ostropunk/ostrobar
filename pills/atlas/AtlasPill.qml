@@ -195,7 +195,7 @@ CardPill {
         Text {
             x: Theme.px(12); y: parent.height - Theme.px(24)
             width: parent.width - Theme.px(24); elide: Text.ElideRight
-            text: Atlas.route ? Atlas.duration(Atlas.route.duration) + (Atlas.route.distance ? "  ·  " + Atlas.distance(Atlas.route.distance) : "")
+            text: Atlas.route ? DateTime.duration(Atlas.route.duration) + (Atlas.route.distance ? "  ·  " + Atlas.distance(Atlas.route.distance) : "")
                 : Language.t("atlas.click_for_the_map")
             color: Atlas.route ? Theme.accent : Theme.textFaint
             font.family: Theme.font; font.pixelSize: Theme.fs("small")
@@ -393,7 +393,7 @@ CardPill {
                     readonly property bool a11ySpeaks: true
                     Accessible.role: Accessible.StaticText
                     Accessible.name: text
-                    text: Atlas.route ? Atlas.duration(Atlas.route.duration) + (Atlas.route.distance ? "  ·  " + Atlas.distance(Atlas.route.distance) : "") : ""
+                    text: Atlas.route ? DateTime.duration(Atlas.route.duration) + (Atlas.route.distance ? "  ·  " + Atlas.distance(Atlas.route.distance) : "") : ""
                     color: Theme.accent; font.family: Theme.font; font.pixelSize: Theme.fs("medium"); font.bold: true
                 }
                 ListView {     // turn by turn, or the public transport's legs
