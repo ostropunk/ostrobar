@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ⚙ → Theme's wallpaper and pointer, by the keyboard. The wallpaper: with none of yours the page says
-# a gradient shows; yours for this theme (config.json "wallpaper" "pictures") shows as yours, is the
+# the theme's picture shows (its credit), or a gradient for a theme without one; yours for this theme (config.json "wallpaper" "pictures") shows as yours, is the
 # one shown (the wallpaper link), and Restore default takes it out again. The pointer (themeApps
 # "cursor" turned on for the test): an installed cursor theme picked in the drop-down is written
 # ("cursorTheme") and ostrobar-cursor inherits it as it is; Restore default takes it out, the coloured
@@ -34,7 +34,9 @@ restore=$(say settings.restore_default); pointer=$(say settings.pointer)
 # ── the wallpaper ──
 open_sec
 s=$(stops)
-grep -qF "$(say settings.wall_gradient)" <<<"$s"; check "none of yours: the page says a gradient shows" $?
+# (the theme's picture: the text up to its credit, as the language writes it)
+theirs=$(say settings.wall_the_theme_s credit=CREDIT licence=L); theirs=${theirs%%CREDIT*}
+grep -qF -e "$(say settings.wall_gradient)" -e "$theirs" <<<"$s"; check "none of yours: the page says the theme's picture (or a gradient) shows" $?
 grep -qF "$restore" <<<"$s"; [ $? = 1 ]; check "…and has no Restore default" $?
 theme=$(python3 -I -c 'import json,sys; sys.path.insert(0, sys.argv[1]); import configtext; print(configtext.merged(open(sys.argv[2]).read())["theme"])' "$SHELL_DIR/elements/scripts" "$C")
 member wallpaper pictures "{\"$theme\": \"$mine\"}"; sleep 3

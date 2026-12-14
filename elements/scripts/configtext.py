@@ -110,6 +110,8 @@ def find_key(text, key):
 
 
 def set_key(text, key, value_text):
+    if not text.strip():            # an empty config.json is the defaults (Config.qml): a key goes into a new object
+        text = "{\n}\n"
     span = find_key(text, key)
     if span:
         return text[:span[0]] + value_text + text[span[1]:]
