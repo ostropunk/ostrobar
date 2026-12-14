@@ -21,6 +21,7 @@ Singleton {
     property var asked: ({})                // { location, home }: read from the keyring once
     function stored(key) {
         const v = Config.data[key];
+        if (key === "location" && v === "home") return stored("home");     // (atHome)
         if (v === "keyring") return kept[key] ?? null;
         return v && typeof v === "object" && isFinite(v.lat) && isFinite(v.lon) ? v : null;
     }
@@ -102,6 +103,14 @@ Singleton {
     }
 
     readonly property var place: stored("location") ?? { name: "Stockholm", lat: 59.33, lon: 18.07 }
+    // config "location": "home": the bar's place is your home (a computer that stays put): one place, one
+    // keyring read at start, not two. A place set (set(), the weather's setup) is the bar's own again.
+    readonly property bool atHome: Config.data.location === "home"
+    function setAtHome(on) {
+        if (on === atHome) return;
+        if (on) { if (home) Config.setValue("location", "home"); return }
+        keep("location", place);            // its own again: where it is now (your home), to move later
+    }
     readonly property string name: place.name ?? ""
     readonly property real lat: place.lat
     readonly property real lon: place.lon
@@ -155,6 +164,7 @@ Singleton {
         kept = {};
     }
     function clearHome() {
+        if (atHome && home) keep("location", home);         // the bar stays where it was
         if (Config.data.home === "keyring") run(["clear", "home"], "", () => {});
         kept = Object.assign({}, kept, { home: null });
         Config.setValue("home", null);
@@ -198,5 +208,6 @@ Singleton {
         function setHome(name: string, lat: real, lon: real): void { root.setHome(name, lat, lon) }
         function home(): string { return root.home ? `${root.home.name} ${root.home.lat} ${root.home.lon}` : "" }
         function clearHome(): void { root.clearHome() }
+        function atHome(on: bool): void { root.setAtHome(on) }
     }
 }

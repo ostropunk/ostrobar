@@ -40,6 +40,7 @@
         "which_one_a_number_enter_search": "Care (un număr, Enter = caută din nou)",
         "no_answer": "niciun răspuns",
         "your_place_in_the_keyring": "locul tău, în brelocul de chei",
+        "your_home": "casa ta",
         "not_set_up_yet": "neconfigurat încă",
         "weather_your_place_and_the_forecast": "Vremea: locul tău, și serviciul de prognoză.",
         "the_weather_pill_isn_t_on": "Pastila meteo nu e pe bară și nici nu rulează ca serviciu de fundal, deci nu e nimic de configurat (./install.sh o pune).",
@@ -224,6 +225,7 @@
         "which_one_a_number_enter_the": "829ec59f",
         "wind": "bca5384a",
         "wind_speed": "5b145048",
+        "your_home": "e95345e6",
         "your_place_a_name_to_search": "04ceece3",
         "your_place_in_the_keyring": "7b2d6fd7",
         "your_place_now": "0d42c301"

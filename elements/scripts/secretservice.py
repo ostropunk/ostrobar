@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """The keyring (the Secret Service: GNOME Keyring, KeePassXC …) through secret-tool, one way for every pill.
 
-    has(service, account)              stored? Never asks to unlock: a locked keyring answers too
-                                       (`secret-tool search --all` lists the item without its secret)
+    has(service, account)              stored? Never asks to unlock, and never fetches the secret: the
+                                       Secret Service's SearchItems (busctl) gives the items' paths only,
+                                       a locked keyring's too. (`secret-tool search` fetches every match's
+                                       secret: KeePassXC tells you each time; only where there's no busctl)
     secret(service, account, wait=60)  the secret, or None (not there, no keyring, nobody unlocked it in
                                        `wait` seconds). May ask to unlock: only for something you asked for
 
@@ -28,6 +30,15 @@ import sys
 
 
 def has(service, account, wait=10):
+    if shutil.which("busctl"):
+        try:
+            r = subprocess.run(["busctl", "--user", "call", "org.freedesktop.secrets", "/org/freedesktop/secrets",
+                                "org.freedesktop.Secret.Service", "SearchItems", "a{ss}", "2",
+                                "service", service, "account", account],
+                               capture_output=True, text=True, timeout=wait)
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+        return r.returncode == 0 and '"/' in r.stdout     # "aoao 1 "/org/…" 0": an item, unlocked or locked
     if not shutil.which("secret-tool"):
         return False
     try:

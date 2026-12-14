@@ -88,7 +88,9 @@ def status():
     except ValueError:
         return None
     # (kept in the keyring: not looked up here, which could ask to unlock it unasked)
-    place = tr("weather.your_place_in_the_keyring") if own.get("location") == privateplace.MARK else (own.get("location") or {}).get("name")
+    loc = own.get("location")
+    place = (tr("weather.your_place_in_the_keyring") if loc == privateplace.MARK
+             else tr("weather.your_home") if loc == privateplace.AT_HOME else (loc or {}).get("name"))
     mine = configtext.pill_settings(own, "weather") or {}
     if not place:
         return None

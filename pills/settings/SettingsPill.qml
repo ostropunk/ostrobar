@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.UPower
 import qs.elements
 
 // Settings for the whole bar, as a pill for any PillBox:
@@ -1151,6 +1152,22 @@ CardPill {
                 }
             }
             Note { text: Language.t("settings.routes_and_place_searches_from_your") }
+            // the bar's place: its own, or your home (config "location": "home": one keyring read, not two)
+            FormRow {
+                visible: Location.home !== null || Location.atHome
+                label: Language.t("settings.the_bar_s_place")
+                DropDown {
+                    host: root; label: Language.t("settings.the_bar_s_place"); navId: "privacy-place"
+                    options: [[false, Language.t("settings.a_place_of_its_own")], [true, Language.t("settings.your_home")]]
+                    value: Location.atHome
+                    onChosen: v => Location.setAtHome(v)
+                }
+            }
+            Note {      // (a computer without a battery likely stays put)
+                visible: Location.home !== null && !Location.atHome
+                         && !UPower.devices.values.some(d => d.isLaptopBattery && d.isPresent)
+                text: Language.t("settings.this_computer_has_no_battery_so")
+            }
             Note {   // (none of yours set: nothing to say)
                 visible: ["location", "home"].some(k => Config.own[k] !== undefined && Config.own[k] !== null)
                 text: Config.data.location === "keyring" || Config.data.home === "keyring"

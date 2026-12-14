@@ -4,6 +4,10 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- Starting the bar asks the keyring for fewer secrets. The capture pill's check for a saved stream
+  address no longer fetches the secret (KeePassXC told you each time), and a computer that stays put
+  can have your home as the bar's place (⚙ → Privacy → The bar's place, `"location": "home"`): one
+  place read at start, not two. Without a battery, ⚙ suggests it.
 - The bar's folders come from one place (`Paths`). Screen capture no longer assumes user id 1000 when
   XDG_RUNTIME_DIR isn't set, music finds mpd's playlists under XDG_CONFIG_HOME, and the setup hints
   name where the bar really is. The Python helpers find them the same way (`elements/scripts/paths.py`):

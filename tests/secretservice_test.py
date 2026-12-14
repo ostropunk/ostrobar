@@ -3,10 +3,12 @@
 
 1. No code outside that element runs `secret-tool lookup` (it waits for a locked keyring's unlock prompt
    for good). Text another program runs is the exception: vdirsyncer's and aerc's configs (the setups).
-2. The element, against a fake secret-tool: `has` answers from `search --all` and never calls lookup;
-   `get` gives up on a lookup that hangs, after its wait.
+2. The element, against a fake secret-tool and busctl: `has` answers from SearchItems (busctl), never
+   from secret-tool (whose search fetches the secrets: KeePassXC tells you each time); `get` gives up on
+   a lookup that hangs, after its wait.
 3. Your places (elements/scripts/privateplace.py), against a fake keyring: in and out again, config.json's
-   text saying "keyring" instead of the coordinates; without a keyring, the place in the text.
+   text saying "keyring" instead of the coordinates; without a keyring, the place in the text;
+   "location": "home" is your home.
     python3 tests/secretservice_test.py
 """
 import os
@@ -56,6 +58,14 @@ with tempfile.TemporaryDirectory() as tmp:
                  '  lookup*) exec sleep 30 ;;\n'
                  'esac\n')
     os.chmod(fake, 0o755)
+    # a fake busctl: SearchItems finds one item for service "there" (its arguments: … service S account A)
+    with open(os.path.join(tmp, "busctl"), "w") as fh:
+        fh.write(f'#!/bin/sh\necho "busctl $@" >> {log}\n'
+                 'case "$6 ${10}" in\n'
+                 '  "SearchItems there") echo \'aoao 1 "/org/freedesktop/secrets/collection/login/1" 0\' ;;\n'
+                 '  *) echo "aoao 0 0" ;;\n'
+                 'esac\n')
+    os.chmod(os.path.join(tmp, "busctl"), 0o755)
     env = dict(os.environ, PATH=tmp + os.pathsep + os.environ["PATH"])
 
     def run(*args):
@@ -67,6 +77,8 @@ with tempfile.TemporaryDirectory() as tmp:
     check(run("has", "nothing", "default")[0] == 1, "has: found an item that isn't there")
     calls = open(log).read() if os.path.exists(log) else ""
     check("lookup" not in calls, "has: called lookup (it may wait for an unlock prompt for good)")
+    check("SearchItems" in calls and not any(l.startswith("search") for l in calls.splitlines()),
+          "has: asked secret-tool search (it fetches the secrets), not SearchItems")
     code, out, took = run("get", "there", "default", "1")
     check(code == 1 and out == "" and took < 5, f"get: a hanging lookup not given up after its wait ({took:.1f} s)")
 
@@ -110,6 +122,12 @@ with tempfile.TemporaryDirectory() as tmp:
     check('"home": "keyring"' in kept and "59.33" not in kept, "privateplace.save: config.json's text holds the coordinates with a keyring there")
     plain = subprocess.run([sys.executable, "-c", script, "/nonexistent"], capture_output=True, text=True, timeout=20).stdout
     check("59.334567" in plain and '"keyring"' not in plain, "privateplace.save: without a keyring the place isn't kept in the text")
+    # "location": "home": the bar's place is your home (one place, one keyring read)
+    at_home = (f"import sys, json; sys.path.insert(0, {os.path.join(ROOT, 'elements', 'scripts')!r})\n"
+               "import privateplace\n"
+               "print(json.dumps(privateplace.load({'location': 'home', 'home': {'name': 'h', 'lat': 59.3, 'lon': 18.1}}, 'location')))")
+    got = subprocess.run([sys.executable, "-c", at_home], capture_output=True, text=True, timeout=20).stdout.strip()
+    check(got == '{"name": "h", "lat": 59.3, "lon": 18.1}', f'privateplace.load: "location": "home" isn\'t your home ({got})')
 
 for f in fails:
     print("FAIL", f)

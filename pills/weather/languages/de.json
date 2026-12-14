@@ -38,6 +38,7 @@
         "which_one_a_number_enter_search": "Welcher (eine Zahl, Enter = nochmal suchen)",
         "no_answer": "keine Antwort",
         "your_place_in_the_keyring": "dein Ort, im Schlüsselbund",
+        "your_home": "dein Zuhause",
         "not_set_up_yet": "noch nicht eingerichtet",
         "weather_your_place_and_the_forecast": "Wetter: dein Ort und der Wetterdienst.",
         "the_weather_pill_isn_t_on": "Die Wetterpille ist nicht auf der Leiste und läuft auch nicht als Hintergrunddienst, also gibt es nichts einzurichten (./install.sh setzt sie drauf).",
@@ -222,6 +223,7 @@
         "which_one_a_number_enter_the": "829ec59f",
         "wind": "bca5384a",
         "wind_speed": "5b145048",
+        "your_home": "e95345e6",
         "your_place_a_name_to_search": "04ceece3",
         "your_place_in_the_keyring": "7b2d6fd7",
         "your_place_now": "0d42c301"

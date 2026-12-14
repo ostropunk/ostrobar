@@ -19,6 +19,7 @@
     // where the bar is: the weather pill's forecast and the automations' sunrise and sunset. The weather
     // pill's setup (pills/weather/scripts/setup.py) finds a place by name; `ipc call location set …` too.
     // Yours is kept in the keyring (it says "keyring" here then); without a keyring, here as text.
+    // "home": your home is the bar's place too (a computer that stays put: one place, not two).
     "location": { "name": "Stockholm", "lat": 59.33, "lon": 18.07 },
 
     // your home, an address rather than a town: { "name", "lat", "lon" }; none by default. The map

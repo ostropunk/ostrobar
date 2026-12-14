@@ -307,8 +307,8 @@ Singleton {
             const want = k in defaults ? kindOf(defaults[k]) : extraKinds[k];
             const line = lineOf(src, topLevelValue(src, k).start);
             if (!want) { found.push(problem("bar.problem.unknown_setting", { setting: k }, userPath, line)); out[k] = value[k]; continue }
-            // (your places may say "keyring": kept there, elements/Location.qml)
-            if (kindOf(value[k]) !== want && !(value[k] === "keyring" && keyringKeys.includes(k))) { found.push(problem("bar.problem.wrong_kind", { setting: k, want: { key: "bar.kind." + want }, got: { key: "bar.kind." + kindOf(value[k]) } }, userPath, line)); continue }
+            // (your places may say "keyring": kept there; "location" may say "home": elements/Location.qml)
+            if (kindOf(value[k]) !== want && !(value[k] === "keyring" && keyringKeys.includes(k)) && !(k === "location" && value[k] === "home")) { found.push(problem("bar.problem.wrong_kind", { setting: k, want: { key: "bar.kind." + want }, got: { key: "bar.kind." + kindOf(value[k]) } }, userPath, line)); continue }
             out[k] = value[k];
         }
         const bar = out.bar;

@@ -38,6 +38,7 @@
         "which_one_a_number_enter_search": "Hvaða (tala, Enter = leita aftur)",
         "no_answer": "ekkert svar",
         "your_place_in_the_keyring": "staðurinn þinn, í lyklakippunni",
+        "your_home": "heimilið þitt",
         "not_set_up_yet": "ekki sett upp enn",
         "weather_your_place_and_the_forecast": "Veður: staðurinn þinn, og veðurþjónustan.",
         "the_weather_pill_isn_t_on": "Veðurpillan er ekki á stikunni né keyrir sem bakgrunnsþjónusta, svo það er ekkert að setja upp (./install.sh setur hana á).",
@@ -222,6 +223,7 @@
         "which_one_a_number_enter_the": "829ec59f",
         "wind": "bca5384a",
         "wind_speed": "5b145048",
+        "your_home": "e95345e6",
         "your_place_a_name_to_search": "04ceece3",
         "your_place_in_the_keyring": "7b2d6fd7",
         "your_place_now": "0d42c301"

@@ -38,6 +38,7 @@
         "which_one_a_number_enter_search": "Quale (un numero, Invio = cerca di nuovo)",
         "no_answer": "nessuna risposta",
         "your_place_in_the_keyring": "il tuo luogo, nel portachiavi",
+        "your_home": "casa tua",
         "not_set_up_yet": "non ancora configurato",
         "weather_your_place_and_the_forecast": "Meteo: il tuo luogo, e il servizio di previsioni.",
         "the_weather_pill_isn_t_on": "La pillola meteo non è sulla barra né avviata come servizio in background, quindi non c’è niente da configurare (./install.sh la mette).",
@@ -222,6 +223,7 @@
         "which_one_a_number_enter_the": "829ec59f",
         "wind": "bca5384a",
         "wind_speed": "5b145048",
+        "your_home": "e95345e6",
         "your_place_a_name_to_search": "04ceece3",
         "your_place_in_the_keyring": "7b2d6fd7",
         "your_place_now": "0d42c301"

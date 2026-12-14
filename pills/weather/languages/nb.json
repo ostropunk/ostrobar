@@ -38,6 +38,7 @@
         "which_one_a_number_enter_search": "Hvilken (et tall, Enter = søk igjen)",
         "no_answer": "intet svar",
         "your_place_in_the_keyring": "stedet ditt, i nøkkelringen",
+        "your_home": "hjemmet ditt",
         "not_set_up_yet": "ikke satt opp ennå",
         "weather_your_place_and_the_forecast": "Vær: stedet ditt, og værtjenesten.",
         "the_weather_pill_isn_t_on": "Værpillen er ikke på baren og kjører heller ikke som bakgrunnstjeneste, så det er ingenting å sette opp (./install.sh setter den på).",
@@ -222,6 +223,7 @@
         "which_one_a_number_enter_the": "829ec59f",
         "wind": "bca5384a",
         "wind_speed": "5b145048",
+        "your_home": "e95345e6",
         "your_place_a_name_to_search": "04ceece3",
         "your_place_in_the_keyring": "7b2d6fd7",
         "your_place_now": "0d42c301"

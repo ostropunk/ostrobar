@@ -4,7 +4,7 @@ text in config.json. A place kept there reads "keyring" in config.json; without 
 running, secret-tool not installed) it stays in config.json as plain text, and the bar says so.
 
     load(config, key, wait=60)   the place { name, lat, lon }, or None (not set; or in a keyring
-                                 nobody unlocked within `wait` seconds)
+                                 nobody unlocked within `wait` seconds). "location": "home" → your home
     keep(key, place)             into the keyring: True; False: there's none to keep it in; None:
                                  it's locked and nobody unlocked it in time
     save(text, key, place)       config.json's text with the place: "keyring" when it's kept there,
@@ -28,6 +28,7 @@ import secretservice  # noqa: E402
 
 SERVICE = "ostrobar-place"
 MARK = "keyring"
+AT_HOME = "home"            # config "location": "home": the bar's place is your home (elements/Location.qml)
 KEYS = ("location", "home")
 LABELS = {"location": "ostrobar: the bar's place", "home": "ostrobar: your home"}
 
@@ -43,6 +44,8 @@ def clean(p):
 
 def load(config, key, wait=60):
     v = (config or {}).get(key)
+    if key == "location" and v == AT_HOME:
+        return load(config, "home", wait)
     if v == MARK:
         s = secretservice.secret(SERVICE, key, wait)
         try:

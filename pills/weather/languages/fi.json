@@ -38,6 +38,7 @@
         "which_one_a_number_enter_search": "Mikä (numero, Enter = hae uudelleen)",
         "no_answer": "ei vastausta",
         "your_place_in_the_keyring": "paikkasi, avainnipussa",
+        "your_home": "kotisi",
         "not_set_up_yet": "ei vielä otettu käyttöön",
         "weather_your_place_and_the_forecast": "Sää: paikkasi ja sääpalvelu.",
         "the_weather_pill_isn_t_on": "Sääpilleri ei ole palkissa eikä toimi taustapalveluna, joten asetettavaa ei ole (./install.sh lisää sen).",
@@ -222,6 +223,7 @@
         "which_one_a_number_enter_the": "829ec59f",
         "wind": "bca5384a",
         "wind_speed": "5b145048",
+        "your_home": "e95345e6",
         "your_place_a_name_to_search": "04ceece3",
         "your_place_in_the_keyring": "7b2d6fd7",
         "your_place_now": "0d42c301"

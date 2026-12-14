@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""pills/mail/scripts/setup.py --status asks the keyring whether the password is there (secret-tool
-search), never for the password itself (lookup): reading it asks to unlock a locked keyring, a prompt
-for a question that changes nothing (⚙ asks it). A scratch home with an aerc account and a stand-in
-secret-tool that records its calls.
+"""pills/mail/scripts/setup.py --status asks the keyring whether the password is there (SearchItems,
+through busctl), never for the password itself: lookup asks to unlock a locked keyring, a prompt for a
+question that changes nothing (⚙ asks it), and secret-tool search fetches it too (KeePassXC tells you).
+A scratch home with an aerc account and a stand-in secret-tool and busctl that record their calls.
     python3 tests/mailstatus_test.py      (exit 1 on a failure)
 """
 import os
@@ -35,12 +35,17 @@ with tempfile.TemporaryDirectory() as tmp:
         'case "$1" in search) echo "[/org/freedesktop/secrets/collection/login/1]"; echo "label = Mail";; '
         'lookup) printf secret;; esac\n')
     (fake / "secret-tool").chmod(0o755)
+    (fake / "busctl").write_text(
+        '#!/bin/sh\necho "busctl $*" >> "$HOME/calls"\n'
+        'echo \'aoao 1 "/org/freedesktop/secrets/collection/login/1" 0\'\n')
+    (fake / "busctl").chmod(0o755)
     env = {**os.environ, "HOME": str(home), "XDG_CONFIG_HOME": str(home / ".config"),
            "PATH": f"{fake}:/usr/bin:/bin"}
     r = subprocess.run([sys.executable, str(SETUP), "--status"], capture_output=True, text=True, env=env, timeout=60)
     calls = (home / "calls").read_text() if (home / "calls").exists() else ""
     check("--status: set up (exit 0)", r.returncode == 0, (r.returncode, r.stdout, r.stderr[-300:]))
-    check("--status asks whether it's there (search)", "search" in calls, calls)
-    check("--status never reads the password (lookup: a keyring prompt)", "lookup" not in calls, calls)
+    check("--status asks whether it's there (SearchItems)", "SearchItems" in calls, calls)
+    check("--status never reads the password (lookup: a keyring prompt; search: fetches it)",
+          not any(l.startswith(("lookup", "search")) for l in calls.splitlines()), calls)
 print("all passed" if not bad else f"{bad} failed")
 sys.exit(1 if bad else 0)

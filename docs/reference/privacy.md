@@ -15,7 +15,9 @@ change or delete it. It describes what the software does; it isn't legal advice.
   asks a service for you, that service receives the request and its own privacy policy covers what
   it does with it. You choose which services the bar uses.
 - Your places (the bar's place, your home) are kept encrypted in the system keyring when you have
-  one. With `"roundHome": true` (⚙ → Privacy), your home is only sent to about 200 m.
+  one. With `"roundHome": true` (⚙ → Privacy), your home is only sent to about 200 m. A computer that
+  stays put can have your home as the bar's place (⚙ → Privacy → The bar's place, `"location": "home"`):
+  one place kept, and read from the keyring once at start, not twice.
 - ⚙ → Privacy → **Forget everything** deletes what the bar keeps about you in one go.
 
 ## What stays on your computer

@@ -38,6 +38,7 @@
         "which_one_a_number_enter_search": "Which one (a number, Enter = search again)",
         "no_answer": "no answer",
         "your_place_in_the_keyring": "your place, in the keyring",
+        "your_home": "your home",
         "not_set_up_yet": "not set up yet",
         "weather_your_place_and_the_forecast": "Weather: your place, and the forecast service.",
         "the_weather_pill_isn_t_on": "The weather pill isn't on the bar or running as a background service, so there's nothing to set up (./install.sh puts it on).",
