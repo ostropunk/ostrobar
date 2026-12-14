@@ -128,8 +128,7 @@ CardPill {
 
     // tell the model to poll MPD only while someone is looking
     readonly property bool watching: mode > 0
-    onWatchingChanged: Music.watchers += watching ? 1 : -1
-    Component.onDestruction: if (watching) Music.watchers -= 1
+    SeenBy { key: "music.card"; on: root.watching }
     onModeChanged: if (mode === 2) centerTimer.restart()
     // keybinds (qs ipc call music toggle / peek) → only the bar on the focused monitor reacts
     Connections {

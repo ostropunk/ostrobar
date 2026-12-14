@@ -11,7 +11,7 @@ Singleton {
     id: root
 
     // number of widgets currently hovered/expanded -> only poll MPD then
-    property int watchers: 0
+    readonly property bool watched: Seen.any("music.card")     // a card open (MusicPill's SeenBy)
     signal toggleRequested()
     signal peekRequested()
 
@@ -139,11 +139,11 @@ Singleton {
         if (!statusProc.running) statusProc.running = true;
     }
     Timer {
-        running: root.watchers > 0 && root.isMpd
+        running: root.watched && root.isMpd
         interval: 1500; repeat: true; triggeredOnStart: true
         onTriggered: root.refresh()
     }
-    onWatchersChanged: if (watchers > 0 && !playlistsProc.running) playlistsProc.running = true
+    onWatchedChanged: if (watched && !playlistsProc.running) playlistsProc.running = true
     Timer { id: refreshSoon; interval: 250; onTriggered: root.refresh() }
     Connections {
         target: root.player

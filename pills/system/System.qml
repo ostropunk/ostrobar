@@ -15,7 +15,7 @@ Singleton {
     id: root
 
     property int interval: 2                 // seconds; the pill's "interval" setting
-    property int detailed: 0                 // open cards (each adds 1 while open)
+    readonly property bool detailed: Seen.any("system.card")     // a card open (SystemPill's SeenBy)
 
     // ── now ──
     property real cpu: 0                     // %, all cores
@@ -89,7 +89,7 @@ Singleton {
                 return dt > 0 ? Math.max(0, Math.min(100, (c[0] - lastCpu[i][0]) / dt * 100)) : 0;
             });
             cpu = pct[0];
-            if (detailed > 0) cores = pct.slice(1);     // the card's bars: only while it's open
+            if (detailed) cores = pct.slice(1);     // the card's bars: only while it's open
             cpuHistory = cpuHistory.concat([cpu]).slice(-historyLength);
         }
         lastCpu = counts;
@@ -106,7 +106,7 @@ Singleton {
         ramHistory = ramHistory.concat([ram]).slice(-historyLength);
         // the CPU's temperature
         if (cpuTempPath) { const t = parseInt(readText(tempFile)); cpuTemp = isNaN(t) ? NaN : t / 1000 }
-        if (detailed > 0) sampleDetails(now);
+        if (detailed) sampleDetails(now);
         lastTick = now;
     }
     function sampleDetails(now) {
@@ -138,12 +138,12 @@ Singleton {
         onTriggered: root.sample()
     }
     // opening a card: the details at once, not at the next tick
-    onDetailedChanged: if (detailed > 0) { lastSelf = 0; sample() } else { top = []; gpu = null }
+    onDetailedChanged: if (detailed) { lastSelf = 0; sample() } else { top = []; gpu = null }
 
     // ── the GPU (NVIDIA): one nvidia-smi printing every interval, only while a card is open ──
     Process {
         id: nvidia
-        running: root.hasNvidia && root.detailed > 0
+        running: root.hasNvidia && root.detailed
         command: ["nvidia-smi", "--query-gpu=name,utilization.gpu,temperature.gpu,memory.used,memory.total",
                   "--format=csv,noheader,nounits", "-lms", String(root.interval * 1000)]
         stdout: SplitParser {

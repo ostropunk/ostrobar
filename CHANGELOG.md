@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- The system, music and cava pills tell their backends they're looked at the one way every pill does
+  (`Seen`), not with counts of their own; two counts nobody read are gone (departures, calendar).
 - The 12-hour clock reaches the weather card's hours ("6PM 7 8 … 12AM") and the calendar's new-event
   times ("6:00 PM", said that way too).
 - Units in your language: the clock's +5 min / +1 h buttons (said as "5 minutes more"), the time to an

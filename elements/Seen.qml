@@ -7,6 +7,8 @@ import Quickshell
 // hid them all for room, config.json "giveWay"). A pill says so with SeenBy, a backend asks any():
 //     (in the pill)    SeenBy { key: "system"; on: root.seen }
 //     (in System.qml)  Timer { running: Seen.any("system"); … }
+// A key per thing looked at: "system" (a pill seen on a bar), "system.card" (one of its cards open:
+// SeenBy { key: "system.card"; on: root.open }). Never a count kept by hand (tests/qmljs_test.py).
 // What a backend does as a service (an alarm ringing, mail arriving) doesn't ask: it always runs.
 Singleton {
     id: root

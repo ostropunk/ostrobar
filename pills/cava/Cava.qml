@@ -15,10 +15,10 @@ Singleton {
 
     property int bars: 12                   // the pill's settings
     property int framerate: 30
-    property int users: 0                   // pills showing it (each adds 1)
+    readonly property bool seen: Seen.any("cava")     // a pill showing it (CavaPill's SeenBy)
 
     readonly property bool playing: Mpris.players.values.some(p => p.isPlaying && Players.playsHere(p.dbusName))
-    readonly property bool running: playing && users > 0
+    readonly property bool running: playing && seen
     property var values: []                 // 0–1 per bar
 
     readonly property string configPath: Quickshell.statePath("cava.conf")

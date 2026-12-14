@@ -18,13 +18,7 @@ CardPill {
     onIntervalChanged: System.interval = Math.max(1, interval)
     Component.onCompleted: System.interval = Math.max(1, interval)
 
-    // the details only while a card is open (each open card counts)
-    property bool counted: false
-    onOpenChanged: {
-        if (open && !counted) { System.detailed += 1; counted = true }
-        else if (!open && counted) { System.detailed -= 1; counted = false }
-    }
-    Component.onDestruction: if (counted) System.detailed -= 1
+    SeenBy { key: "system.card"; on: root.open }     // (the details only while a card is open)
 
     function hot(t) { return t >= 85 ? Theme.error : t >= 75 ? Theme.warning : Theme.text }
     function busy(p) { return p >= 90 ? Theme.warning : Theme.text }

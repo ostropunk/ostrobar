@@ -361,9 +361,6 @@ CardPill {
         lastMode = mode;
         loadRange(false);
     }
-    readonly property bool watching: mode === 1 || mode === 2
-    onWatchingChanged: Agenda.watchers += watching ? 1 : -1
-    Component.onDestruction: if (watching) Agenda.watchers -= 1
 
     Connections {   // keybinds (qs ipc call calendar peek / open) → the focused monitor's bar
         target: Agenda

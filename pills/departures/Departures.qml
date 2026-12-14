@@ -260,7 +260,6 @@ Singleton {
     property string error: ""
     // marked as old: the last fetch failed, or it's older than a board is kept (boardOld)
     readonly property bool stale: fetched > 0 && (error !== "" || now - fetched > boardOld * 60000 + 60000)
-    property int watchers: 0                     // card open
 
     readonly property var mainDepartures: departures.filter(d => (cfg.line === "" || d.line === cfg.line)
         && (cfg.line === "" || cfg.direction === 0 || d.direction === cfg.direction) && d.expected > now - 30000)

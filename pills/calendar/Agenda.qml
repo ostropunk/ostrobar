@@ -9,7 +9,6 @@ import qs.elements
 Singleton {
     id: root
 
-    property int watchers: 0            // calendar views currently open
     signal openRequested(int what)      // 1 peek (the month), 2 open (calendar and agenda)
 
     // qs -p ~/.config/quickshell/ostrobar ipc call calendar open|peek

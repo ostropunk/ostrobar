@@ -572,7 +572,9 @@ What a backend keeps to, so it works the same with or without its pill:
   defaults with the user's over them, from the pill's entry on the bar or in `"services"`). A pill
   never hands its settings to its backend (`tests/shareids_test.js` checks it).
 - **Only what's asked, or what's about time.** Polling for a view only while a pill is seen
-  (`Seen`); without one, it works when a question or a parcel comes (the weather fetches when the
+  (`Seen`: `SeenBy { key: "system"; on: root.seen }` in the pill, `Seen.any("system")` in its backend;
+  what only an open card needs under its own key, `"system.card"` with `on: root.open`; never a count
+  kept by hand); without one, it works when a question or a parcel comes (the weather fetches when the
   automations ask, if what it has is older than half an hour), or when it's time (an alarm).
 - **A receiver that opens its pill** says `view: true` (or `shows: true`, the map): Share offers it
   only while that pill is on a bar. Its answers hold either way (`departures.trip` doesn't take

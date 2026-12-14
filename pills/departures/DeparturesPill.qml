@@ -100,13 +100,11 @@ CardPill {
     onPinnedChanged: if (!pinned) stopSearch = false
     SeenBy { key: "departures"; on: root.seen }     // (its backend fetches the board while one is seen)
     onOpenChanged: {
-        Departures.watchers += open ? 1 : -1;
         // (a board fetched a moment ago is shown as it is: Departures.qml, when the board is fetched)
         if (open) { Departures.fetchIfOlder(Departures.openAfter); if (page === 1) Departures.refreshTrip() }
         else if (openChoice) openChoice.choosing = false     // a 🔔 choice doesn't wait for the next opening
     }
     onPageChanged: if (page === 1) Departures.refreshTrip()
-    Component.onDestruction: if (open) Departures.watchers -= 1
 
     readonly property var next: Departures.catchable
     // where the keyboard lands when what it was on went away by the card's doing (a 🔔 opening its

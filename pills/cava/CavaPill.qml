@@ -24,15 +24,8 @@ ButtonPill {
     fixedWidth: Cava.bars * (barWidth + gap) - gap + 2 * Theme.px(10)
     hoverColor: Theme.text
 
-    // cava runs while a pill shows it
-    property bool counted: false
-    function count(on) {
-        if (on && !counted) { Cava.users += 1; counted = true }
-        else if (!on && counted) { Cava.users -= 1; counted = false }
-    }
-    onVisibleChanged: count(visible)
-    Component.onCompleted: { Cava.bars = Math.max(2, Math.min(64, bars)); Cava.framerate = Math.max(10, Math.min(60, framerate)); count(visible) }
-    Component.onDestruction: count(false)
+    SeenBy { key: "cava"; on: root.visible }     // (cava runs while a pill shows it)
+    Component.onCompleted: { Cava.bars = Math.max(2, Math.min(64, bars)); Cava.framerate = Math.max(10, Math.min(60, framerate)) }
 
     // ── beside a card that grew out of a neighbouring pill: the room the box offers (PillBox.sideRoomOf) ──
     // Whose card it is doesn't matter. The room's shape decides: a squat one (a peek) gets the bars
