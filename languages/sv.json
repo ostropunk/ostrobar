@@ -6,6 +6,12 @@
     "locale": "sv_SE",      // dates, month and day names
     "decimal": ",",      // 2,4: the decimal mark (the bar's Qt side takes it from the locale)
     "text": {
+        "percent": "{n} %",
+        "size_b": "{n} B",
+        "size_kb": "{n} kB",
+        "size_mb": "{n} MB",
+        "size_mib": "{n} MiB",
+        "size_gib": "{n} GiB",
         "duration_min": "{minutes} min",
         "duration_h_min": "{hours} h {minutes} min",
         "key_mode": "Läge: {mode}",
@@ -951,6 +957,7 @@
         "pacman_removed_nothing_an_error_one": "665ace53",
         "password": "fbfe469f",
         "paused": "4ceccac5",
+        "percent": "648eeef5",
         "pictures": "ab5c0057",
         "pill": "f79d2e2b",
         "pills_can_also_work_together_the": "a097c21e",
@@ -1020,6 +1027,11 @@
         "setting_up_the_pills": "8e94b3f4",
         "shut_down": "e936d299",
         "simple_ctrl_o_saves_ctrl_x": "05848f01",
+        "size_b": "f91b6877",
+        "size_gib": "3d09b780",
+        "size_kb": "18906320",
+        "size_mb": "eee7df08",
+        "size_mib": "f3bf6b89",
         "slim_all_of_it_again": "44781cfb",
         "snaps_album": "4d800123",
         "special_workspaces": "1eea152b",

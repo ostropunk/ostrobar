@@ -28,7 +28,7 @@ CardPill {
 
     function hot(t) { return t >= 85 ? Theme.error : t >= 75 ? Theme.warning : Theme.text }
     function busy(p) { return p >= 90 ? Theme.warning : Theme.text }
-    function gib(bytes) { return (bytes / 2 ** 30).toFixed(1) }
+    function gib(bytes) { return Units.number(bytes / 2 ** 30, 1) }
     function deg(t) { return Units.temp(t, root.units, true) }   // °C or °F (config.json's "units")
     readonly property color cpuColor: !isNaN(System.cpuTemp) && System.cpuTemp >= 75 ? hot(System.cpuTemp) : busy(System.cpu)
 
@@ -50,9 +50,9 @@ CardPill {
                 }
                 Glyph {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: modelData === "ram" ? Math.round(System.ram) + "%"
+                    text: modelData === "ram" ? Units.percent(System.ram)
                         : modelData === "temp" ? root.deg(System.cpuTemp)
-                        : Math.round(System.cpu) + "%"
+                        : Units.percent(System.cpu)
                     steadyDigits: true      // (every few seconds: the pills beside it stay put)
                     color: modelData === "ram" ? root.busy(System.ram)
                          : modelData === "temp" ? root.hot(System.cpuTemp) : root.cpuColor
@@ -124,7 +124,7 @@ CardPill {
                 Accessible.role: Accessible.StaticText; Accessible.ignored: !visible
                 Accessible.name: "CPU " + Language.t("system.percent", { value: Math.round(System.cpu) }) + (isNaN(System.cpuTemp) ? "" : ", " + root.deg(System.cpuTemp))
                 width: parent.width; height: Theme.px(20)
-                Big { text: Theme.icon("cpu") + "  CPU  " + Math.round(System.cpu) + "%"; color: root.cpuColor; anchors.verticalCenter: parent.verticalCenter }
+                Big { text: Theme.icon("cpu") + "  CPU  " + Units.percent(System.cpu); color: root.cpuColor; anchors.verticalCenter: parent.verticalCenter }
                 Small {
                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                     text: Theme.icon("temperature") + " " + root.deg(System.cpuTemp)
@@ -160,11 +160,11 @@ CardPill {
                 Accessible.name: "RAM " + Language.t("system.percent", { value: Math.round(System.ram) }) + ", " + Language.t("system.of_gigabytes", { gib: root.gib(System.memUsed), gib2: root.gib(System.memTotal) })
                     + (System.swapTotal > 0 ? ", swap " + Language.t("system.of_gigabytes", { gib: root.gib(System.swapUsed), gib2: root.gib(System.swapTotal) }) : "")
                 width: parent.width; height: Theme.px(20)
-                Big { text: Theme.icon("memory") + "  RAM  " + Math.round(System.ram) + "%"; color: root.busy(System.ram); anchors.verticalCenter: parent.verticalCenter }
+                Big { text: Theme.icon("memory") + "  RAM  " + Units.percent(System.ram); color: root.busy(System.ram); anchors.verticalCenter: parent.verticalCenter }
                 Small {
                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                    text: root.gib(System.memUsed) + " / " + root.gib(System.memTotal) + " GiB"
-                        + (System.swapTotal > 0 ? "  ·  swap " + root.gib(System.swapUsed) + " GiB" : "")
+                    text: root.gib(System.memUsed) + " / " + Language.t("bar.size_gib", { n: root.gib(System.memTotal) })
+                        + (System.swapTotal > 0 ? "  ·  swap " + Language.t("bar.size_gib", { n: root.gib(System.swapUsed) }) : "")
                 }
             }
             Graph { width: parent.width; values: System.ramHistory; line: Theme.highlight }
@@ -180,13 +180,13 @@ CardPill {
                 width: parent.width; height: Theme.px(20)
                 Big {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: Theme.icon("gpu") + "  " + (System.gpu?.name ?? "GPU") + "  " + (isNaN(System.gpu?.load) ? "–" : System.gpu?.load + "%")
+                    text: Theme.icon("gpu") + "  " + (System.gpu?.name ?? "GPU") + "  " + (isNaN(System.gpu?.load) ? "–" : Units.percent(System.gpu?.load))
                     color: root.busy(System.gpu?.load ?? 0)
                 }
                 Small {
                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                     text: [isNaN(System.gpu?.temp) ? "" : Theme.icon("temperature") + " " + root.deg(System.gpu?.temp),
-                           isNaN(System.gpu?.memUsed) ? "" : (System.gpu.memUsed / 1024).toFixed(1) + " / " + (System.gpu.memTotal / 1024).toFixed(0) + " GiB"]
+                           isNaN(System.gpu?.memUsed) ? "" : Units.number(System.gpu.memUsed / 1024, 1) + " / " + Language.t("bar.size_gib", { n: Units.number(System.gpu.memTotal / 1024) })]
                           .filter(s => s).join("  ·  ")
                     color: root.hot(System.gpu?.temp ?? 0)
                 }
@@ -208,12 +208,12 @@ CardPill {
                     required property var modelData
                     readonly property bool navStop: visible; readonly property bool a11ySpeaks: true
                     Accessible.role: Accessible.StaticText; Accessible.ignored: !visible
-                    Accessible.name: modelData.name + ", CPU " + Language.t("system.percent", { value: modelData.cpu.toFixed(1) }) + ", "
-                        + (modelData.mem >= 1024 ? Language.t("system.gigabytes", { mem: (modelData.mem / 1024).toFixed(1) }) : Language.t("system.megabytes", { value: Math.round(modelData.mem) }))
+                    Accessible.name: modelData.name + ", CPU " + Language.t("system.percent", { value: Units.number(modelData.cpu, 1) }) + ", "
+                        + (modelData.mem >= 1024 ? Language.t("system.gigabytes", { mem: Units.number(modelData.mem / 1024, 1) }) : Language.t("system.megabytes", { value: Math.round(modelData.mem) }))
                     width: body.width; height: Theme.px(16)
                     Small { text: modelData.name; color: Theme.text; width: parent.width * 0.55; elide: Text.ElideRight }
-                    Small { x: parent.width * 0.58; text: modelData.cpu.toFixed(1) + "%"; color: modelData.cpu >= 50 ? Theme.warning : Theme.textSoft }
-                    Small { anchors.right: parent.right; text: modelData.mem >= 1024 ? (modelData.mem / 1024).toFixed(1) + " GiB" : Math.round(modelData.mem) + " MiB" }
+                    Small { x: parent.width * 0.58; text: Units.percent(modelData.cpu, 1); color: modelData.cpu >= 50 ? Theme.warning : Theme.textSoft }
+                    Small { anchors.right: parent.right; text: Units.mib(modelData.mem) }
                 }
             }
             Small {
@@ -225,9 +225,9 @@ CardPill {
             Small {   // the bar itself
                 readonly property bool navStop: visible; readonly property bool a11ySpeaks: true
                 Accessible.role: Accessible.StaticText; Accessible.ignored: !visible
-                Accessible.name: Language.t("system.this_bar_ram_cpu", { value: Language.t("system.megabytes", { value: Math.round(System.barRam / 2 ** 20) }), bar_cpu: Language.t("system.percent", { value: System.barCpu.toFixed(1) }) }).replace(" · ", ", ")
+                Accessible.name: Language.t("system.this_bar_ram_cpu", { value: Language.t("system.megabytes", { value: Math.round(System.barRam / 2 ** 20) }), bar_cpu: Language.t("system.percent", { value: Units.number(System.barCpu, 1) }) }).replace(" · ", ", ")
                 color: Theme.textFaint
-                text: Language.t("system.this_bar_ram_cpu", { value: Math.round(System.barRam / 2 ** 20) + " MiB", bar_cpu: System.barCpu.toFixed(1) + "%" })
+                text: Language.t("system.this_bar_ram_cpu", { value: Units.mib(System.barRam / 2 ** 20), bar_cpu: Units.percent(System.barCpu, 1) })
             }
         }
     } }

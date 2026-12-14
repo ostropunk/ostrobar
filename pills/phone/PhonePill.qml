@@ -58,7 +58,7 @@ CardPill {
         Glyph {
             visible: Phone.reachable && Phone.battery >= 0
             anchors.verticalCenter: parent.verticalCenter
-            text: Phone.battery + "%" + (Phone.charging ? " ⚡" : "")
+            text: Units.percent(Phone.battery) + (Phone.charging ? " ⚡" : "")
             color: Phone.charging ? Theme.success : Phone.battery <= 15 ? Theme.error : Theme.text
         }
     }

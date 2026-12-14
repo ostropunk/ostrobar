@@ -200,6 +200,6 @@ Singleton {
     IpcHandler {
         target: "phone"
         function ring(): void { root.ring() }
-        function status(): string { root.refresh(); return root.device ? `${root.name}: ${root.reachable ? "reachable" : "away"}${root.battery >= 0 ? ", " + root.battery + " %" + (root.charging ? " charging" : "") : ""}` : "no phone" }
+        function status(): string { root.refresh(); return root.device ? `${root.name}: ${root.reachable ? "reachable" : "away"}${root.battery >= 0 ? `, ${root.battery}%${root.charging ? " charging" : ""}` : ""}` : "no phone" }
     }
 }

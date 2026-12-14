@@ -176,7 +176,7 @@ Singleton {
 
     // ── small helpers shared by the widgets ──
     function who(a) { return a ? (a.name || a.addr || "") : "" }
-    function size(b) { return b < 1024 ? b + " B" : b < 1048576 ? Math.round(b / 1024) + " kB" : (b / 1048576).toFixed(1) + " MB" }
+    function size(b) { return Units.size(b) }
     function folderIcon(role) {
         return ({ inbox: Theme.icon("folderInbox"), flagged: Theme.icon("folderStarred"), important: Theme.icon("folderImportant"), sent: Theme.icon("folderSent"),
                   drafts: Theme.icon("folderDrafts"), all: Theme.icon("folderAll"), junk: Theme.icon("folderJunk"), trash: Theme.icon("folderTrash") })[role] ?? Theme.icon("folder");

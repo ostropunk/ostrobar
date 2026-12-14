@@ -11,6 +11,9 @@ import Quickshell
 //
 //   Units.temp(12, root.units)          "12°" or "54°"
 //   Units.temp(54, root.units, true)    "54°C" or "129°F"
+//   Units.number(2.4, 1)                "2.4" or "2,4" (the language's decimal mark)
+//   Units.percent(50)                   "50%" or "50 %"
+//   Units.size(bytes), Units.mib(m)     "2.4 MB", "15.6 GiB" (French: Mo, Gio)
 Singleton {
     id: root
     readonly property var cfg: Config.data.units && typeof Config.data.units === "object" ? Config.data.units : ({})
@@ -31,4 +34,17 @@ Singleton {
         const f = fahrenheit(o);
         return Math.round(f ? c * 9 / 5 + 32 : c) + "°" + (unit ? (f ? "F" : "C") : "");
     }
+
+    // ── numbers as the bar's language writes them, for what people read (what a program reads stays as it is) ──
+    // its decimal mark: 2.4 or 2,4 (`digits` after it, 0 by default)
+    function number(x, digits) { return Language.locale.toString(Number(x), "f", digits ?? 0) }
+    // "50%" or "50 %"
+    function percent(x, digits) { return Language.t("bar.percent", { n: number(x, digits) }) }
+    // a file's size: "820 B", "14 kB", "2.4 MB" (or "Mo"…: the language's units)
+    function size(b) {
+        return b < 1024 ? Language.t("bar.size_b", { n: b }) : b < 1048576 ? Language.t("bar.size_kb", { n: Math.round(b / 1024) })
+            : Language.t("bar.size_mb", { n: number(b / 1048576, 1) });
+    }
+    // memory: "512 MiB", "15.6 GiB" (from MiB)
+    function mib(m) { return m >= 1024 ? Language.t("bar.size_gib", { n: number(m / 1024, 1) }) : Language.t("bar.size_mib", { n: Math.round(m) }) }
 }

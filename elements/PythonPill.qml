@@ -260,7 +260,7 @@ CardPill {
             readonly property bool navStop: visible
             readonly property bool a11ySpeaks: true
             Accessible.role: Accessible.ProgressBar
-            Accessible.name: root.spokenOf(d, Accessibility.label(String(d.label ?? ""), String(d.text ?? Math.round((d.value ?? 0) * 100) + " %")))
+            Accessible.name: root.spokenOf(d, Accessibility.label(String(d.label ?? ""), String(d.text ?? Units.percent((d.value ?? 0) * 100))))
             Accessible.ignored: !visible
             spacing: Theme.space(0.5)
             Item {
@@ -272,7 +272,7 @@ CardPill {
                 }
                 Text {
                     anchors.right: parent.right
-                    text: String(meter.d.text ?? Math.round((meter.d.value ?? 0) * 100) + "%")
+                    text: String(meter.d.text ?? Units.percent((meter.d.value ?? 0) * 100))
                     color: Theme.textDim
                     font.family: Theme.font; font.pixelSize: Theme.fs("small")
                 }

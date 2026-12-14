@@ -11,7 +11,7 @@ import qs.pills.brightness
 CardPill {
     id: root
     accessibleName: Language.t("brightness.brightness")
-    accessibleValue: Brightness.screen ? Brightness.screen.pct + " %" : ""
+    accessibleValue: Brightness.screen ? Units.percent(Brightness.screen.pct) : ""
     shown: Brightness.any
     SeenBy { key: "brightness"; on: root.seen }     // (its backend reads it again while one is seen)
     onOpenChanged: if (open) Brightness.refresh()
@@ -56,7 +56,7 @@ CardPill {
             }
             Glyph {
                 anchors.verticalCenter: parent.verticalCenter
-                text: Brightness.screen ? root.screenPct + " %" : Theme.icon("keyboardLight")
+                text: Brightness.screen ? Units.percent(root.screenPct) : Theme.icon("keyboardLight")
                 steadyDigits: true      // (still while you scroll it)
                 color: Theme.text
                 icon: !Brightness.screen
@@ -98,14 +98,14 @@ CardPill {
             from: lr.which === "keyboard" ? 0 : 1; to: 100; stepSize: 5
             value: lr.pct
             accessibleName: lr.title
-            accessibleValue: lr.pct + " %"
+            accessibleValue: Units.percent(lr.pct)
             onMoved: v => Brightness.set(lr.which, v)
         }
         Text {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             width: Theme.px(44); horizontalAlignment: Text.AlignRight
-            text: lr.pct + " %"
+            text: Units.percent(lr.pct)
             color: Theme.textSoft
             font.family: Theme.font; font.pixelSize: Theme.fs("small")
         }
@@ -144,7 +144,7 @@ CardPill {
         border.color: Theme.bgHigh; border.width: Theme.px(1)
         // for screen readers: said as it changes ("Screen, 40 %")
         Accessible.role: Accessible.StaticText
-        Accessible.name: (root.flashing === "keyboard" ? Language.t("brightness.keyboard") : Language.t("brightness.screen")) + ", " + flash.pct + " %"
+        Accessible.name: (root.flashing === "keyboard" ? Language.t("brightness.keyboard") : Language.t("brightness.screen")) + ", " + Units.percent(flash.pct)
         Accessible.ignored: !on
         Row {
             anchors.centerIn: parent
@@ -166,7 +166,7 @@ CardPill {
             }
             Glyph {
                 anchors.verticalCenter: parent.verticalCenter
-                text: flash.pct + " %"
+                text: Units.percent(flash.pct)
                 color: Theme.text
             }
         }

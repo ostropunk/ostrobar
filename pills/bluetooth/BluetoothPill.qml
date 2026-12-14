@@ -72,7 +72,7 @@ CardPill {
         Glyph {
             visible: root.batteryDevice !== null
             anchors.verticalCenter: parent.verticalCenter
-            text: root.batteryDevice ? root.pct(root.batteryDevice) + "%" : ""
+            text: root.batteryDevice ? Units.percent(root.pct(root.batteryDevice)) : ""
             color: root.batteryDevice && root.pct(root.batteryDevice) <= 20 ? Theme.error : Theme.text
         }
     }
@@ -175,7 +175,7 @@ CardPill {
                             }
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: parent.p + "%"
+                                text: Units.percent(parent.p)
                                 color: Theme.textSoft
                                 font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
                             }

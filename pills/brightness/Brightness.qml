@@ -32,7 +32,7 @@ Singleton {
     function showOsd(which) {
         if (!osd) return false;
         const pct = (which === "keyboard" ? keyboard?.pct : screen?.pct) ?? 0;
-        return OnScreenIndicator.show(which === "keyboard" ? Theme.icon("keyboardLight") : sunIcon(pct), pct / 100, pct + " %");
+        return OnScreenIndicator.show(which === "keyboard" ? Theme.icon("keyboardLight") : sunIcon(pct), pct / 100, Units.percent(pct));
     }
 
     function refresh() { if (!list.running) { listAt = Date.now(); list.running = true } }
@@ -110,7 +110,7 @@ Singleton {
                 const pct = parseInt(p.data);
                 if (!(pct >= 1 && pct <= 100)) return null;
                 root.take(p.id, pct);
-                return pct + " %";
+                return Units.percent(pct);
             },
             withdraw: id => {
                 if (root.waiting?.id === id) root.waiting = null;

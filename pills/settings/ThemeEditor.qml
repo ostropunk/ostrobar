@@ -295,12 +295,12 @@ Column {
     }
     Row3 {
         label: Language.t("settings.editor_colourfulness")
-        to: 0.25; step: 0.005; value: ed.chroma; shown: Math.round(ed.chroma / 0.25 * 100) + " %"
+        to: 0.25; step: 0.005; value: ed.chroma; shown: Units.percent(ed.chroma / 0.25 * 100)
         onMoved: v => { ed.chroma = v; ed.touch() }
     }
     Row3 {
         label: Language.t("settings.editor_lightness")
-        from: 0.3; to: 0.95; value: ed.lightness; shown: Math.round(ed.lightness * 100) + " %"
+        from: 0.3; to: 0.95; value: ed.lightness; shown: Units.percent(ed.lightness * 100)
         onMoved: v => { ed.lightness = v; ed.touch() }
     }
     FormRow {
@@ -461,7 +461,7 @@ Column {
                     from: 0.05; to: 0.98; stepSize: 0.01
                     value: ed.dl
                     accessibleName: ed.colourName(ed.editing) + ": " + Language.t("settings.editor_lightness")
-                    accessibleValue: Math.round(ed.dl * 100) + " %"
+                    accessibleValue: Units.percent(ed.dl * 100)
                     onMoved: v => { ed.dl = v; ed.wheeled() }
                 }
                 Flow {

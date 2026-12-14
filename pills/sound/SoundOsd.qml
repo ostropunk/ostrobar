@@ -33,7 +33,7 @@ Singleton {
         if (!on || !ready) return;
         const v = mic ? micVol : vol, off = mic ? micMuted : muted;
         const icon = mic ? Theme.icon(off ? "micOff" : "mic") : volIcon(v, off);
-        OnScreenIndicator.show(icon, v, off ? Language.t("sound.muted") : Math.round(v * 100) + " %", off);
+        OnScreenIndicator.show(icon, v, off ? Language.t("sound.muted") : Units.percent(v * 100), off);
     }
     onVolChanged: flash(false)
     onMutedChanged: flash(false)

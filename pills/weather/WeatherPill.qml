@@ -158,13 +158,13 @@ CardPill {
                 Repeater {
                     // [icon, what it shows, what a screen reader says]
                     model: root.now ? [
-                        [Theme.icon("wind"), root.now.wind.toFixed(1) + " m/s " + Weather.compass(root.now.windDir)
-                                      + (root.now.gust > root.now.wind + 2 ? "  ·  " + Language.t("weather.gusts", { gust: root.now.gust.toFixed(0) }) : ""),
+                        [Theme.icon("wind"), Units.number(root.now.wind, 1) + " m/s " + Weather.compass(root.now.windDir)
+                                      + (root.now.gust > root.now.wind + 2 ? "  ·  " + Language.t("weather.gusts", { gust: Math.round(root.now.gust) }) : ""),
                          Language.t("weather.wind") + ": " + root.msSpoken(Math.round(root.now.wind * 10) / 10) + " " + Weather.compassSpoken(root.now.windDir)
                                       + (root.now.gust > root.now.wind + 2 ? ", " + Language.t("weather.gusts", { gust: root.msSpoken(Math.round(root.now.gust)) }) : "")],
-                        [Theme.icon("precipitation"), Math.round(root.now.precipProb) + " %  ·  " + root.now.precip.toFixed(1) + " mm",
+                        [Theme.icon("precipitation"), Units.percent(root.now.precipProb) + "  ·  " + Units.number(root.now.precip, 1) + " mm",
                          Language.t("weather.rain") + ": " + Math.round(root.now.precipProb) + " %, " + root.mmSpoken(Math.round(root.now.precip * 10) / 10)],
-                        [Theme.icon("humidity"), Math.round(root.now.humidity) + " %", Language.t("weather.humidity", { humidity: Math.round(root.now.humidity) })]
+                        [Theme.icon("humidity"), Units.percent(root.now.humidity), Language.t("weather.humidity", { humidity: Math.round(root.now.humidity) })]
                     ] : []
                     delegate: Row {
                         required property var modelData
@@ -210,7 +210,7 @@ CardPill {
                     Accessible.name: [DateTime.time(hcol.modelData.t, root.dateTime), Units.temp(hcol.modelData.temp, root.units),
                                       Weather.describe(hcol.modelData.symbol),
                                       hcol.modelData.precip > 0.05 ? root.mmSpoken(Math.round(hcol.modelData.precip * 10) / 10) : "",
-                                      hcol.modelData.precipProb >= 20 ? Language.t("weather.rain") + " " + Math.round(hcol.modelData.precipProb) + " %" : ""].filter(x => x).join(", ")
+                                      hcol.modelData.precipProb >= 20 ? Language.t("weather.rain") + " " + Units.percent(hcol.modelData.precipProb) : ""].filter(x => x).join(", ")
                     Accessible.ignored: !visible
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -245,7 +245,7 @@ CardPill {
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.bottom: parent.bottom
                         visible: hcol.modelData.precipProb >= 20
-                        text: Math.round(hcol.modelData.precipProb) + "%"
+                        text: Units.percent(hcol.modelData.precipProb)
                         font.letterSpacing: -0.5
                         color: Theme.blue
                         font.family: Theme.font; font.pixelSize: Theme.px(9)
@@ -328,7 +328,7 @@ CardPill {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
                         visible: drow.modelData.precip >= 0.1
-                        text: drow.modelData.precip.toFixed(1) + " mm"
+                        text: Units.number(drow.modelData.precip, 1) + " mm"
                         color: Theme.blue
                         font.family: Theme.font; font.pixelSize: Theme.fs("small")
                     }

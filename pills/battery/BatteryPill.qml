@@ -55,7 +55,7 @@ CardPill {
         }
         Glyph {
             anchors.verticalCenter: parent.verticalCenter
-            text: Battery.known ? Battery.pct + " %" : "–"
+            text: Battery.known ? Units.percent(Battery.pct) : "–"
             steadyDigits: true
             color: Battery.low ? Theme.error : Theme.text
         }
@@ -82,7 +82,7 @@ CardPill {
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
                     Text {
-                        text: Battery.pct + " %"
+                        text: Units.percent(Battery.pct)
                         color: Battery.low ? Theme.error : Theme.text
                         font.family: Theme.font; font.pixelSize: Theme.fs("title"); font.bold: true
                     }

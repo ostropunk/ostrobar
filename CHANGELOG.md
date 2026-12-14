@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- Numbers read as your language writes them: the decimal mark (2,4 in Swedish, German, French …),
+  "50 %" or "50%" (English now writes "50%"), and French sizes in "Mo" and "Gio". Volume, brightness,
+  battery, weather, system, Bluetooth, the theme editor, mail sizes and Python pills' meters.
 - The map's public-transport legs show their times as your clock setting says (12 or 24 hours) and in
   the bar's language; a departure reminder follows the departures pill's own clock setting.
 - Times read the same in every pill: when a mail, a text message or a notification came, a running

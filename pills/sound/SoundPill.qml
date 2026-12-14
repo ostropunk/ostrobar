@@ -67,7 +67,7 @@ CardPill {
         property string what                 // for screen readers: whose volume ("L6max")
         readonly property bool a11ySpeaks: true
         Accessible.role: Accessible.Slider
-        Accessible.name: `${sl.what}, ${Language.t("sound.volume")} ${sl.off ? Language.t("sound.off") : Math.round(sl.v * 100) + " %"}`
+        Accessible.name: `${sl.what}, ${Language.t("sound.volume")} ${sl.off ? Language.t("sound.off") : Units.percent(sl.v * 100)}`
         Accessible.ignored: !visible
         readonly property real v: node?.audio?.volume ?? 0
         readonly property bool off: node?.audio?.muted ?? false
@@ -168,7 +168,7 @@ CardPill {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             width: Theme.px(40); horizontalAlignment: Text.AlignRight
-            text: vr.off ? Language.t("sound.off") : Math.round((vr.node?.audio?.volume ?? 0) * 100) + " %"
+            text: vr.off ? Language.t("sound.off") : Units.percent((vr.node?.audio?.volume ?? 0) * 100)
             color: vr.off ? Theme.error : (vr.node?.audio?.volume ?? 0) > 1 ? Theme.orange : Theme.textSoft
             font.family: Theme.font; font.pixelSize: Theme.fs("small")
         }
@@ -233,7 +233,7 @@ CardPill {
             Glyph {     // the level ("level": false: the icon alone, e.g. in game mode)
                 visible: root.level
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.muted ? "0 %" : Math.round(root.vol * 100) + " %"
+                text: Units.percent(root.muted ? 0 : root.vol * 100)
                 steadyDigits: true      // (still while you scroll it)
                 color: Theme.text
             }

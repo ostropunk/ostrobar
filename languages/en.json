@@ -5,6 +5,12 @@
     "locale": "en_GB",      // dates, month and day names
     "decimal": ".",      // 2.4: the decimal mark (the bar's Qt side takes it from the locale)
     "text": {
+        "percent": "{n}%",
+        "size_b": "{n} B",
+        "size_kb": "{n} kB",
+        "size_mb": "{n} MB",
+        "size_mib": "{n} MiB",
+        "size_gib": "{n} GiB",
         "duration_min": "{minutes} min",
         "duration_h_min": "{hours} h {minutes} min",
         "key_mode": "Mode: {mode}",
