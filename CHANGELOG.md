@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- The theme editor's colour wheel shows its colours on an NVIDIA card too: they weren't drawn there
+  (only the ring and the sliders showed).
 - ⚙'s theme editor has a section of its own, **Your own theme**, under Theme: open as soon as you go
   there, from its top, instead of a button at the end of the Theme page that opened it below the
   fold.

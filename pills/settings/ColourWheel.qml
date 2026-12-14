@@ -39,6 +39,9 @@ Item {
         // itself whenever the part of the canvas on screen changes, every frame while ⚙'s page scrolls,
         // and working out ~23 000 pixels each time kept the bar busy for good (2026-12-12, found by
         // the VM test runner's stack). A repaint now only puts the kept picture back.
+        // drawImage, not putImageData: on an NVIDIA card (Qt 6.12, 2026-12-14) putImageData drew
+        // nothing at all, every render target and strategy, and the wheel stayed empty; drawImage of the
+        // same ImageData shows (the canvas is cleared first, so drawing over it gives the same pixels).
         property var kept: null
         property real keptL: -1
         property int keptN: 0
@@ -47,7 +50,7 @@ Item {
             const n = Math.floor(width);
             if (n < 4) return;
             ctx.clearRect(0, 0, width, height);
-            if (kept && keptL === wheel.lightness && keptN === n) { ctx.putImageData(kept, 0, 0); return }
+            if (kept && keptL === wheel.lightness && keptN === n) { ctx.drawImage(kept, 0, 0); return }
             const img = ctx.createImageData(n, n);
             const L = wheel.lightness, R = n / 2;
             const rims = [];
@@ -63,7 +66,7 @@ Item {
                 img.data[i] = to255(rgb[0]); img.data[i + 1] = to255(rgb[1]); img.data[i + 2] = to255(rgb[2]);
                 img.data[i + 3] = Math.round(255 * Math.max(0, Math.min(1, (1 - d) * R + 1)));   // a soft edge
             }
-            ctx.putImageData(img, 0, 0);
+            ctx.drawImage(img, 0, 0);
             kept = img; keptL = L; keptN = n;
         }
     }
