@@ -26,9 +26,11 @@ import os
 import re
 import sys
 from pathlib import Path
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import paths  # noqa: E402  (the bar's folders: elements/scripts/paths.py)
 
 HERE = Path(__file__).resolve().parents[2]                 # the bar's folder
-USER = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "ostrobar" / "pills"
+USER = paths.home("config") / "ostrobar" / "pills"
 PILLS = HERE / "pills"
 IMPORTS = HERE / "pillset" / "Imports.qml"
 OLD_IMPORTS = HERE / "userpills" / "Imports.qml"            # before 2026-12: only your own pills

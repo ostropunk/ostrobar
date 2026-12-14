@@ -47,6 +47,7 @@ from urllib.parse import unquote, urlparse
 ATTACH_LIMIT = 25 * 1024 * 1024    # Gmail's limit for a mail's attachments
 BAR_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")
 sys.path.insert(0, os.path.join(BAR_DIR, "elements", "scripts"))
+import paths  # noqa: E402  (the bar's folders: elements/scripts/paths.py)
 import secretservice  # noqa: E402  (the keyring: elements/scripts/secretservice.py)
 from language import tr, use as use_language  # noqa: E402  (the text: elements/scripts/language.py, the pill's own first)
 
@@ -390,7 +391,7 @@ def img_size(data):
     return (0, 0)
 
 
-IMG_CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "ostrobar-mail")
+IMG_CACHE = str(paths.home("cache") / "ostrobar-mail")
 
 
 def cache_images_cleanup():
@@ -1058,7 +1059,7 @@ class Notifier:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--lang", default="")
-    ap.add_argument("--state", default=os.path.expanduser("~/.local/state/quickshell"))
+    ap.add_argument("--state", default=str(paths.home("state") / "quickshell"))
     ap.add_argument("--socket", help="serve the bar on this Unix socket instead of stdin/stdout")
     args = ap.parse_args()
     os.makedirs(args.state, exist_ok=True)

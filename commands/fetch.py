@@ -36,10 +36,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE / "elements" / "scripts"))
+import paths  # noqa: E402  (the bar's folders: elements/scripts/paths.py)
 import configtext       # noqa: E402  JSON with // comments
 from pillart import REST, Pill, lines     # noqa: E402  the pill itself
 
-CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "ostrobar" / "config.json"
+CONFIG = paths.home("config") / "ostrobar" / "config.json"
 FPS = 30
 
 
@@ -175,7 +176,7 @@ def fetch(pill, args, extra):
         print("ostrobar fetch: fastfetch isn't installed (sudo pacman -S fastfetch); the pill alone:", file=sys.stderr)
         print("\n".join(still))
         return
-    logo = Path(os.environ.get("XDG_RUNTIME_DIR") or "/tmp") / f"ostrobar-fetch-{os.getuid()}.txt"
+    logo = paths.runtime() / f"ostrobar-fetch-{os.getuid()}.txt"
     logo.write_text("\n".join(still) + "\n")
     pad_top, pad_left = 1, 2
     cmd = fastfetch_args(pill, logo, len(still), pad_top, pad_left, extra)

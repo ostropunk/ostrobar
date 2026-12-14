@@ -9,7 +9,9 @@ Hyprland's own list (`hyprctl binds -j`) says which keys are bound and the kind 
 config its argument is only a number); hyprland.lua says what each runs, and its comment. The two are
 matched by their keys; a bind made in a loop (workspaces 1–9) has Hyprland's side only. `bar`: it
 calls ostrobar (qs … ipc call, capture.sh). Mouse binds are left out."""
-import json, os, re, subprocess
+import json, os, re, subprocess, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import paths  # noqa: E402  (the bar's folders: elements/scripts/paths.py)
 
 MODS = [(64, "Super"), (4, "Ctrl"), (8, "Alt"), (1, "Shift")]
 NAMES = {"return": "Enter", "space": "Space", "escape": "Esc", "print": "Print", "tab": "Tab",
@@ -34,7 +36,7 @@ def from_hyprland():
 
 
 def lua_file():
-    return os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "hypr", "hyprland.lua")
+    return str(paths.config("hypr", "hyprland.lua"))
 
 
 def call_text(src, start):
@@ -161,7 +163,7 @@ def from_lua():
 def bar_file():
     """The bar's own binds file (keys.json "hyprland", written by keys.py): each bind's keys → { action,
     does: the bar's command }."""
-    f = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "ostrobar", "keys", "hyprland.lua")
+    f = str(paths.state("keys", "hyprland.lua"))
     try:
         src = open(f, encoding="utf-8").read()
     except OSError:

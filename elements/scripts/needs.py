@@ -23,12 +23,13 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parents[2]         # the bar's folder
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ostrobar  # noqa: E402  (its JSON reader: loads)
+import paths  # noqa: E402  (the bar's folders: elements/scripts/paths.py)
 
 # The config comes in two files (docs/reference/config.md): the bar's defaults, shipped and
 # never written, and yours over them, with only what you change. Yours is ~/.config/ostrobar/config.json,
 # or config.json in the bar's folder when you put one there (and there's none in ~/.config).
 DEFAULT_CONFIG = HERE / "config.default.json"
-XDG_CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "ostrobar" / "config.json"
+XDG_CONFIG = paths.home("config") / "ostrobar" / "config.json"
 LAYOUTS = ("bar", "monitors")                       # replaced as a whole, never merged
 
 
@@ -223,7 +224,7 @@ def missing_packages(need):
 # The packages the installer put there, and for whom: {package: [who, …]} ("pill weather", "the bar").
 # Only these may be offered for removal when the pills that wanted them go (elements/scripts/pillset.py
 # --tidy); a package you had before is never in it.
-PACKAGE_LOG = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "ostrobar" / "packages.json"
+PACKAGE_LOG = paths.state() / "packages.json"
 
 
 def installed_by_us():

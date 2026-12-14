@@ -25,6 +25,8 @@ import pathlib
 import sys
 import time
 import urllib.request
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "elements" / "scripts"))
+import paths  # noqa: E402  (the bar's folders: elements/scripts/paths.py)
 
 
 def _load(name):
@@ -44,7 +46,7 @@ mapstyle = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(mapstyle)
 
 STYLE_URL = "https://tiles.openfreemap.org/styles/liberty"
-CACHE = pathlib.Path(os.environ.get("XDG_CACHE_HOME") or pathlib.Path.home() / ".cache") / "ostrobar" / "atlas"
+CACHE = paths.cache() / "atlas"
 WEEK = 7 * 86400
 
 

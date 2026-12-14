@@ -34,6 +34,8 @@ import time
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "elements" / "scripts"))
+import paths  # noqa: E402  (the bar's folders: elements/scripts/paths.py)
 
 
 def _identity():
@@ -289,7 +291,7 @@ PROVIDERS = {"smhi": smhi, "openmeteo": openmeteo, "metno": metno, "brightsky": 
 
 def fetch(provider, lat, lon, a):
     """The provider's steps, from the cache when it's fresh (or when the service can't be reached)."""
-    cache_dir = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "ostrobar")
+    cache_dir = str(paths.cache())
     os.makedirs(cache_dir, exist_ok=True)
     key = re.sub(r"[^a-z0-9_.-]", "", f"{provider}-{a.model or ''}").strip("-")
     path = os.path.join(cache_dir, f"weather-{key}-{lat:.3f}-{lon:.3f}.json")

@@ -21,6 +21,8 @@ from pathlib import Path
 
 from jeepney import DBusAddress, MatchRule, new_method_call
 from jeepney.io.blocking import open_dbus_connection
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "elements" / "scripts"))
+import paths  # noqa: E402  (the bar's folders: elements/scripts/paths.py)
 
 BUS = "org.kde.kdeconnect"
 IFACE = "org.kde.kdeconnect.device.conversations"
@@ -45,7 +47,7 @@ def digits(n):
 
 def contacts(dev):
     names = {}
-    folder = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "kpeoplevcard" / f"kdeconnect-{dev}"
+    folder = paths.home("data") / "kpeoplevcard" / f"kdeconnect-{dev}"
     for f in folder.glob("*.vcf") if folder.is_dir() else []:
         try:
             text = f.read_text(errors="replace")
@@ -145,7 +147,7 @@ def main():
             out({"ok": False, "error": "not an event"})
         m = re.search(r"^SUMMARY:(.*)$", ics, re.M)
         name = re.sub(r"[^\w\- ]+", "", m.group(1) if m else "")[:40].strip() or "event"
-        folder = Path(os.environ.get("XDG_RUNTIME_DIR") or "/tmp") / "ostrobar-phone"
+        folder = paths.runtime() / "ostrobar-phone"
         folder.mkdir(mode=0o700, exist_ok=True)
         f = folder / f"{name}.ics"
         f.touch(mode=0o600)

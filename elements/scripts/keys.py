@@ -34,6 +34,7 @@ import configtext  # noqa: E402
 import keybinds  # noqa: E402
 from language import tr  # noqa: E402
 from needs import layouts, loads, names_in, pill_config, pill_names  # noqa: E402
+import paths  # noqa: E402  (the bar's folders: elements/scripts/paths.py)
 
 PRESETS = HERE.parents[1] / "keys"
 MODS = ["Super", "Ctrl", "Alt", "Shift"]
@@ -41,14 +42,14 @@ NAMED = {"Left", "Right", "Up", "Down", "Tab", "Return", "Enter", "Space", "Esca
          "Home", "End", "PageUp", "PageDown", "Insert", "Print"} | {f"F{n}" for n in range(1, 25)}
 # a key's name in Hyprland's (xkb's) spelling, where it isn't the same
 XKB = {"Space": "space", "Enter": "KP_Enter", "PageUp": "Prior", "PageDown": "Next"}
-STATE = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "ostrobar"
+STATE = paths.state()
 BAR = HERE.parents[1]
 VIM = {"bar.left": "h", "bar.down": "j", "bar.up": "k", "bar.right": "l"}
 HYPR_MODS = [(64, "Super"), (4, "Ctrl"), (8, "Alt"), (1, "Shift")]
 
 
 def path():
-    return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "ostrobar" / "keys.json"
+    return paths.home("config") / "ostrobar" / "keys.json"
 
 
 def preset_name():

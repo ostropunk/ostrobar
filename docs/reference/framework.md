@@ -550,7 +550,11 @@ In `elements/`, used by `PillBox`; useful on their own for something that isn't 
 - **Folders**: `Paths.state`, `Paths.cache`, `Paths.data` (`~/.local/state/ostrobar` and so on, as
   the XDG variables say), `Paths.config("aerc/accounts.conf")`, `Paths.runtime` ("" when unset: never
   /tmp), `Paths.shellState(name)` (Quickshell's state folder, StateFile's). No pill reads `XDG_*` or
-  builds `~/.cache/…` itself (`tests/qmljs_test.py`).
+  builds `~/.cache/…` itself (`tests/qmljs_test.py`). A Python script the same through
+  `elements/scripts/paths.py`: `paths.state()`, `paths.cache("places")`, `paths.data()`,
+  `paths.config("hypr", "hyprland.lua")`, `paths.home("data")` (an XDG folder itself),
+  `paths.runtime()` (`/run/user/<uid>` when unset: never /tmp); no script reads `XDG_*_HOME` itself
+  (`tests/structure_test.py`).
 - **Saved state** (across restarts): `StateFile { name: "mine.json"; JsonAdapter { … } }`, a file in the
   bar's state dir, written shortly after a change and at a first start. Options: `writeMissing`
   (true), `saveWhen` (true: false holds changes back, e.g. until read), `saveDelay` (0 ms), `save()`.

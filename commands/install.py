@@ -61,6 +61,7 @@ import unicodedata
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "elements" / "scripts"))   # the shared code
+import paths  # noqa: E402  (the bar's folders: elements/scripts/paths.py)
 import needs  # noqa: E402
 import configtext
 import keys  # noqa: E402  (your keys file: elements/scripts/keys.py)
@@ -638,7 +639,7 @@ def own_config_ok(text, dry):
 
 
 COMMAND = Path.home() / ".local/bin/ostrobar"
-COMPLETION = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "bash-completion/completions/ostrobar"
+COMPLETION = paths.home("data") / "bash-completion/completions/ostrobar"
 
 
 def link_command(dry):
@@ -786,7 +787,7 @@ def step_done(config, chosen, dry, own, access):
     print("\n" + tr("bar.next_readme_md_and_pills_name"))
 
 
-CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+CONFIG = paths.home("config")
 THEME_OUT = STATE / "theme"             # where theming/apply.py writes the apps' theme files
 
 
@@ -1108,7 +1109,7 @@ def clipboard_history(chosen, dry):
                     for kind in ("text", "image"):
                         run(["hyprctl", "dispatch", f'hl.dsp.exec_cmd("wl-paste --type {kind} --watch cliphist store")'], dry)
     # 2. in RAM
-    runtime = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}")
+    runtime = paths.runtime()
     ram_db = runtime / "cliphist/db"
     conf = CONFIG / "cliphist/config"
     text = conf.read_text(errors="replace") if conf.exists() else ""
@@ -1122,7 +1123,7 @@ def clipboard_history(chosen, dry):
     else:
         line = (f"# the clipboard history in RAM, not on disk (ostrobar's installer): {runtime} is\n"
                 f"# emptied when you log out\ndb-path {ram_db}\n")
-        print("  " + tr("bar.cliphist_keeps_everything_you_copy_in", get=home_path(Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "cliphist/db")))
+        print("  " + tr("bar.cliphist_keeps_everything_you_copy_in", get=home_path(paths.home("cache") / "cliphist/db")))
         if dry:
             preview(line)
             print("  " + tr("bar.dry_run_not_written"))
@@ -1136,7 +1137,7 @@ def clipboard_history(chosen, dry):
         else:
             in_ram = False
     # 3. a history left on disk
-    old = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "cliphist/db"
+    old = paths.home("cache") / "cliphist/db"
     if in_ram and old.exists() and not dry:
         print("  " + tr("bar.there_s_a_history_on_disk", home_path=home_path(old)))
         if ask("  " + tr("bar.move_it_into_ram_and_delete")):
@@ -1920,7 +1921,7 @@ def hypr_first_config(dry):
     """Hyprland installed and never started (a clean system): no hyprland.lua yet, so nothing of the
     bar's (its start at login, the borders in its theme, the keys) has anywhere to go. Made from
     Hyprland's own example when you say so, as Hyprland would at its first start."""
-    conf = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "hypr/hyprland.lua"
+    conf = paths.home("config") / "hypr/hyprland.lua"
     if conf.exists() or not HYPR_EXAMPLE.exists() or not shutil.which("Hyprland"):
         return
     print(f"\n{bold('Hyprland')}: " + tr("bar.there_s_no_yet_hyprland_makes", home_path=home_path(conf)))
@@ -1986,7 +1987,7 @@ LOCK_KEYS = HERE / "pills/lockKey/install.sh"
 
 
 CAPTURE_PLUGIN = HERE / "elements/scripts/capture-plugin.sh"
-CAPTURE_SO = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "ostrobar/capture/ostrobar-capture.so"
+CAPTURE_SO = paths.data() / "capture/ostrobar-capture.so"
 
 
 def capture_plugin(config, dry, alone=False):
@@ -2221,7 +2222,7 @@ OLD_AUTOCONFIG = [Path("/usr/local/share/ostrobar-zen"), Path("/etc/pacman.d/hoo
 
 def profiles_in(xdg, old):
     """Like theming/apply.py's: the XDG folder (under ~/.config) when it has a profiles.ini, else ~/<old>."""
-    new = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / xdg
+    new = paths.home("config") / xdg
     return new if (new / "profiles.ini").exists() else Path.home() / old
 
 
@@ -2315,7 +2316,7 @@ OTHER_BARS = ("waybar", "polybar", "eww", "ags", "hyprpanel", "nwg-panel", "yamb
 
 def hypr_config():
     """Hyprland's config, or None. Hyprland 0.57 reads only hyprland.lua (hyprland.conf is gone)."""
-    conf = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "hypr/hyprland.lua"
+    conf = paths.home("config") / "hypr/hyprland.lua"
     return conf if conf.exists() else None
 
 
@@ -2387,7 +2388,7 @@ def autostart(dry):
     if os.environ.get("OSTROBAR_WM", "hyprland") != "hyprland":
         return
     conf = hypr_config()
-    hypr = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "hypr"
+    hypr = paths.home("config") / "hypr"
     home_target = "~/" + str(TARGET.relative_to(Path.home())) if TARGET.is_relative_to(Path.home()) else str(TARGET)
     if conf is None:
         print("\n" + tr("bar.no_hyprland_config_found_in_to", hypr=hypr, home_target=f"qs -p {home_target}"))

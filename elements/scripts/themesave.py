@@ -14,6 +14,8 @@ import re
 import sys
 from datetime import date
 from pathlib import Path
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import paths  # noqa: E402  (the bar's folders: elements/scripts/paths.py)
 
 HERE = Path(__file__).resolve().parent
 KEYS = ("bg", "bgRaised", "bgHigh", "border", "bgSelect", "text", "textSoft", "textDim", "textFaint",
@@ -65,7 +67,7 @@ def save(spec, own_dir, bar_dir):
 
 
 def main():
-    config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "ostrobar"
+    config = paths.home("config") / "ostrobar"
     try:
         spec = json.loads(sys.argv[1]) if len(sys.argv) == 2 else None
     except ValueError:

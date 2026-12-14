@@ -65,7 +65,21 @@ def main():
     for b in bad:
         print(b)
     print("one reader per folder: " + ("ok" if not bad else f"{len(bad)} path(s) into commands/, devtools/ or tests/"))
-    return 1 if bad else 0
+    # the XDG folders: only elements/scripts/paths.py reads them (elements/Paths.qml on the QML side)
+    xdg = []
+    for path in files():
+        rel = os.path.relpath(path, ROOT)
+        if not path.endswith(".py") or rel == os.path.join("elements", "scripts", "paths.py") or rel.startswith("tests" + os.sep):
+            continue
+        src = open(path, encoding="utf-8", errors="replace").read()
+        skip = prose_lines(path, src)
+        for n, line in enumerate(src.split("\n"), 1):
+            if n not in skip and re.search(r'environ(?:\.get\(|\[)"XDG_(CONFIG|CACHE|DATA|STATE)_HOME|environ(?:\.get\(|\[)"XDG_RUNTIME_DIR', code(path, line)):
+                xdg.append(f"{rel}:{n}: an XDG folder read by hand (elements/scripts/paths.py)")
+    for b in xdg:
+        print(b)
+    print("XDG folders from paths.py: " + ("ok" if not xdg else f"{len(xdg)} read by hand"))
+    return 1 if bad or xdg else 0
 
 
 if __name__ == "__main__":

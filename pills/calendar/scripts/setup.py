@@ -30,15 +30,16 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(os.environ.get("OSTROBAR_DIR") or Path(__file__).resolve().parents[3]) / "elements" / "scripts"))
+import paths  # noqa: E402  (the bar's folders: elements/scripts/paths.py)
 import needs  # noqa: E402  (what's there: secret_service)
 from language import answer, ask, tr  # noqa: E402  (the bar's language, elements/scripts/language.py)
 
 HOME = Path.home()
-CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
+CONFIG = paths.home("config")
 KHAL = CONFIG / "khal" / "config"
 VDIR = CONFIG / "vdirsyncer" / "config"
 CALENDARS = HOME / ".local/share/calendars"
-STATE = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state") / "ostrobar"
+STATE = paths.state()
 SERVICE = "ostrobar-calendar"
 ISO = {"dateformat": "%Y-%m-%d", "longdateformat": "%Y-%m-%d",
        "datetimeformat": "%Y-%m-%d %H:%M", "longdatetimeformat": "%Y-%m-%d %H:%M", "timeformat": "%H:%M"}

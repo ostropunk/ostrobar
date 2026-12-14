@@ -7,6 +7,8 @@ import os
 import subprocess
 import sys
 import zoneinfo
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "elements", "scripts"))
+import paths  # noqa: E402  (the bar's folders: elements/scripts/paths.py)
 
 ROOT = os.path.expanduser("~/.local/share/calendars")
 
@@ -42,7 +44,7 @@ def vdirsyncer_config():
     """where vdirsyncer reads its config (in its own order), or None"""
     if os.environ.get("VDIRSYNCER_CONFIG"):
         return os.environ["VDIRSYNCER_CONFIG"]
-    xdg = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+    xdg = str(paths.home("config"))
     for p in (os.path.expanduser("~/.vdirsyncer/config"), os.path.join(xdg, "vdirsyncer", "config")):
         if os.path.isfile(p):
             return p

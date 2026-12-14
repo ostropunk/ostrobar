@@ -29,10 +29,11 @@ import urllib.request
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from identity import identity, user_agent  # noqa: E402
+import paths  # noqa: E402  (the bar's folders: elements/scripts/paths.py)
 
 TIMEOUT = 15
 VERSION = "0.1"
-CACHE = pathlib.Path(os.environ.get("XDG_CACHE_HOME") or pathlib.Path.home() / ".cache") / "ostrobar" / "places"
+CACHE = paths.cache() / "places"
 OSM = {"text": "© OpenStreetMap contributors", "url": "https://www.openstreetmap.org/copyright"}
 USER_AGENT = user_agent("places", VERSION)
 CONTACT = identity()[1]

@@ -13,16 +13,19 @@ setup scripts (pills/<name>/scripts/setup.py), which import it as:
     new = configtext.set_member(text, "themeApps", "kitty", False)        # one entry; None takes it out
     configtext.write(text, new, dry, ask)                                 # shows the diff, asks, backs up
 """
+import sys
 import datetime as dt
 import difflib
 import json
 import os
 from pathlib import Path
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from needs import DEFAULT_CONFIG, loads, merge, user_config_path
 from language import tr
+import paths  # (the bar's folders: elements/scripts/paths.py)
 
-STATE = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "ostrobar"
+STATE = paths.state()
 NEW_FILE = """// Your ostrobar settings: only what you change; everything else comes from the bar's defaults
 // (config.default.json in the bar's folder, where every setting is explained). Edit and save: the
 // bar follows straight away. docs/reference/config.md.

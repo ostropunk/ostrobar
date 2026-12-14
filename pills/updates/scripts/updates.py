@@ -23,13 +23,15 @@ import sys
 import time
 from pathlib import Path
 
-CACHE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "ostrobar"
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parents[2] / "elements" / "scripts"))
+import paths  # noqa: E402  (the bar's folders: elements/scripts/paths.py)
+import language  # noqa: E402  (the notification's words: elements/scripts/language.py, the pill's own first)
+
+CACHE = paths.cache()
 STATE = CACHE / "updates.json"
 HELPERS = ["yay", "paru", "pikaur"]          # AUR helpers that know -Qua and -Syu, in this order
 LINE = re.compile(r"^(\S+)\s+(\S+)\s+->\s+(\S+)")
-HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parents[2] / "elements" / "scripts"))
-import language  # noqa: E402  (the notification's words: elements/scripts/language.py, the pill's own first)
 
 
 def arg(name, default=None):

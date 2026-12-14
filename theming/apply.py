@@ -26,12 +26,14 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "elements" / "scripts"))
+import paths  # noqa: E402  (the bar's folders: elements/scripts/paths.py)
 
 HERE = Path(__file__).resolve().parent
 HOME = Path.home()
-OUT = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state") / "ostrobar/theme"
-CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
-THEMES = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share") / "themes"
+OUT = paths.state() / "theme"
+CONFIG = paths.home("config")
+THEMES = paths.home("data") / "themes"
 
 
 def desktop(args):
@@ -448,7 +450,7 @@ def nvim(args):
 
 
 def reload_nvim(args):
-    runtime = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}")
+    runtime = paths.runtime()
     lua = f'dofile("{OUT / "nvim.lua"}")' if args is not None else 'vim.cmd.colorscheme("everforest")'
     for sock in runtime.glob("nvim.*.0"):
         if sock.is_socket():
@@ -602,9 +604,9 @@ def reload_hyprlock(args):
 # OUT/wallpaper links to the one in use; hyprpaper.conf points there, so the right one shows from
 # login. Off (themeApps "wallpaper": false): back to "pictures"."default".
 
-CACHE = Path(os.environ.get("XDG_CACHE_HOME") or HOME / ".cache") / "ostrobar/wallpapers"
+CACHE = paths.cache() / "wallpapers"
 PICTURES = (".png", ".jpg", ".jpeg", ".webp", ".jxl", ".bmp")
-WALL_THEMES = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share") / "ostrobar/wallpapers"
+WALL_THEMES = paths.data() / "wallpapers"
 WALL_MAX = 60 * 1024 * 1024         # (a picture bigger than this isn't one a theme should name)
 # what a picture's first bytes are: a download that's a web page (an error, a login) is no picture
 WALL_MAGIC = (b"\x89PNG", b"\xff\xd8\xff", b"RIFF", b"\xff\x0a", b"\x00\x00\x00\x0cJXL", b"BM")
@@ -965,11 +967,11 @@ def reload_snaps(args):
 # (hyprctl setcursor) and GTK (its cursor-theme) the new name: at once. The cursor before ours is
 # kept in cursor-before here and put back when it's off.
 
-ICONS = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share") / "icons"
+ICONS = paths.home("data") / "icons"
 CURSOR = "ostrobar-cursor"
 CURSOR_SOURCES = ("Bibata-Modern-Classic", "Adwaita")
 CURSOR_BEFORE = OUT / "cursor-before"
-CURSOR_SET = Path(os.environ.get("XDG_RUNTIME_DIR") or "/tmp") / "ostrobar-cursor-set"
+CURSOR_SET = paths.runtime() / "ostrobar-cursor-set"
 # where each hue sits on the colour wheel (degrees): a coloured pixel takes the theme's nearest
 HUES = {"red": 0, "orange": 30, "yellow": 55, "green": 120, "aqua": 165, "blue": 210, "purple": 285}
 

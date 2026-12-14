@@ -26,11 +26,12 @@ import sys
 
 BAR = pathlib.Path(os.environ.get("OSTROBAR_DIR") or pathlib.Path(__file__).resolve().parents[3])
 sys.path.insert(0, str(BAR / "elements" / "scripts"))
+import paths  # noqa: E402  (the bar's folders: elements/scripts/paths.py)
 from language import ask, tr  # noqa: E402  (the bar's language, elements/scripts/language.py)
 
-APPS = pathlib.Path(os.environ.get("XDG_DATA_HOME") or pathlib.Path.home() / ".local/share") / "applications"
+APPS = paths.home("data") / "applications"
 DESKTOP = APPS / "ostrobar-atlas.desktop"
-STATE = pathlib.Path(os.environ.get("XDG_STATE_HOME") or pathlib.Path.home() / ".local/state") / "ostrobar" / "atlas-setup.json"
+STATE = paths.state() / "atlas-setup.json"
 GEOCLUE = pathlib.Path("/etc/geoclue/geoclue.conf")
 ENTRY = "[ostrobar]\nallowed=true\nsystem=false\nusers=\n"
 
