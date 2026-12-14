@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- The T2 Mac image built from a branch pushed under another name (`dev` → `main`) lets the new
+  system download ostrobar from the name on GitHub (it asked for `dev`, which isn't there).
 - Most themes come with a wallpaper of their own: a public-domain painting (cities among them) from the
   National Gallery of Art, downloaded the first time the theme is used, screen-sized. Your own pictures
   still go first; credits in THIRD-PARTY.md.

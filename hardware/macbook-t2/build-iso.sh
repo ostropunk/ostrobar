@@ -51,6 +51,9 @@ cp -a "$work/archiso-t2/archiso" "$profile"
 # the branch the new system downloads ostrobar from: the one built here (pushed, so it's there)
 branch=$(git -C "$repo" rev-parse --abbrev-ref "$ref")
 [ "$branch" = HEAD ] && branch=main
+# (a local branch pushed under another name, as dev → origin/main: the name on GitHub)
+push=$(git -C "$repo" rev-parse --abbrev-ref "$branch@{push}" 2>/dev/null) || push=
+case $push in origin/*) branch=${push#origin/} ;; esac
 git -C "$repo" ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1 \
     || echo "(the branch \"$branch\" isn't on GitHub (yet): the new system can't download it until it is)"
 echo "── the Mac part of ostrobar $commit into /root/ostrobar (it downloads \"$branch\" later)"
