@@ -2144,7 +2144,7 @@ CardPill {
                                         width: Theme.px(44)
                                         value: bound.n !== null ? String(Math.abs(bound.n)) : ""
                                         placeholder: "°C"
-                                        accessibleName: Language.t("settings.choice_in", { label: Language.t("settings.temperature"), choice: bound.word }) + " °C"
+                                        accessibleName: Language.t("settings.choice_in", { label: Language.t("settings.temperature"), choice: bound.word }) + " " + Language.t("bar.degrees_celsius")
                                         onPicked: text => {
                                             // (a sign typed too wins over the drop-down's: "-3", "−3", "+3")
                                             const m = /^([-+−]?)\s*(\d+(?:[.,]\d+)?)$/.exec(text.trim());

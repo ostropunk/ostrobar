@@ -1,6 +1,7 @@
 // The music pill's text in Polski. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "audio_format": "{khz} kHz / {bits} bitów",
         "key_previous": "Poprzedni utwór",
         "key_next": "Następny utwór",
         "key_play_pause": "Odtwórz lub wstrzymaj",
@@ -36,6 +37,7 @@
         "description": "Odtwarzany utwór z dowolnego odtwarzacza (rmpc/MPD, Spotify, przeglądarka), z okładką, przyciskiem odtwarzania i postępem. Karta wyrasta z pigułki."
     },
     "from": {
+        "audio_format": "9ceaa8d6",
         "config.about": "62c68c5b",
         "description": "72dc8caf",
         "from": "8d6a3b9a",

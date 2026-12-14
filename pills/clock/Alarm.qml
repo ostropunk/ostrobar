@@ -90,8 +90,7 @@ Singleton {
     function untilText(ms) {
         ms -= now;
         if (ms <= 0) return Language.t("clock.now");
-        const mins = Math.ceil(ms / 60000), h = Math.floor(mins / 60), m = mins % 60;
-        return h > 0 ? `${h} h ${m} min` : `${m} min`;
+        return DateTime.duration(Math.ceil(ms / 60000) * 60);
     }
     // "every day", "tomorrow", "today", "snoozed until 07:35", "off"
     // how many calendar days from now's day to ms's (0 today, 1 tomorrow), by the local dates

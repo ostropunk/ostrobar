@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- Units in your language: the clock's +5 min / +1 h buttons (said as "5 minutes more"), the time to an
+  alarm, rain in mm, wind in m/s, the music's "44,1 kHz / 16 bitar", and "degrees Celsius" for a screen reader.
 - Settings save again when your config.json is empty (an empty file is the defaults): a change made
   there failed before.
 - Counts read right for one and for many in every language: "1 track", "1 hit", "1 picture from the web

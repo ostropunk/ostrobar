@@ -158,11 +158,11 @@ CardPill {
                 Repeater {
                     // [icon, what it shows, what a screen reader says]
                     model: root.now ? [
-                        [Theme.icon("wind"), Units.number(root.now.wind, 1) + " m/s " + Weather.compass(root.now.windDir)
+                        [Theme.icon("wind"), Language.t("weather.wind_speed", { n: Units.number(root.now.wind, 1) }) + " " + Weather.compass(root.now.windDir)
                                       + (root.now.gust > root.now.wind + 2 ? "  ·  " + Language.t("weather.gusts", { gust: Math.round(root.now.gust) }) : ""),
                          Language.t("weather.wind") + ": " + root.msSpoken(Math.round(root.now.wind * 10) / 10) + " " + Weather.compassSpoken(root.now.windDir)
                                       + (root.now.gust > root.now.wind + 2 ? ", " + Language.t("weather.gusts", { gust: root.msSpoken(Math.round(root.now.gust)) }) : "")],
-                        [Theme.icon("precipitation"), Units.percent(root.now.precipProb) + "  ·  " + Units.number(root.now.precip, 1) + " mm",
+                        [Theme.icon("precipitation"), Units.percent(root.now.precipProb) + "  ·  " + Language.t("weather.mm", { n: Units.number(root.now.precip, 1) }),
                          Language.t("weather.rain") + ": " + Math.round(root.now.precipProb) + " %, " + root.mmSpoken(Math.round(root.now.precip * 10) / 10)],
                         [Theme.icon("humidity"), Units.percent(root.now.humidity), Language.t("weather.humidity", { humidity: Math.round(root.now.humidity) })]
                     ] : []
@@ -328,7 +328,7 @@ CardPill {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
                         visible: drow.modelData.precip >= 0.1
-                        text: Units.number(drow.modelData.precip, 1) + " mm"
+                        text: Language.t("weather.mm", { n: Units.number(drow.modelData.precip, 1) })
                         color: Theme.blue
                         font.family: Theme.font; font.pixelSize: Theme.fs("small")
                     }

@@ -1,6 +1,8 @@
 // The weather pill's text in English: where every text starts (keys: languages/README.md).
 {
     "text": {
+        "mm": "{n} mm",
+        "wind_speed": "{n} m/s",
         "weather": "Weather",
         "the_forecasts_kept_for_a_while": "the forecasts kept for a while (with the place they are for)",
         "today": "Today",

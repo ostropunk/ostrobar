@@ -1,6 +1,7 @@
 // The music pill's text in Norsk bokmål. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "audio_format": "{khz} kHz / {bits} bit",
         "key_previous": "Forrige spor",
         "key_next": "Neste spor",
         "key_play_pause": "Spill av eller pause",
@@ -31,6 +32,7 @@
         "description": "Sporet som spilles, fra hvilken som helst spiller (rmpc/MPD, Spotify, en nettleser), med omslaget, en spilleknapp og fremdriften. Kortet vokser ut av pillen."
     },
     "from": {
+        "audio_format": "9ceaa8d6",
         "config.about": "62c68c5b",
         "description": "72dc8caf",
         "from": "8d6a3b9a",

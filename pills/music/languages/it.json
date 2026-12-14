@@ -1,6 +1,7 @@
 // The music pill's text in Italiano. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "audio_format": "{khz} kHz / {bits} bit",
         "key_previous": "Brano precedente",
         "key_next": "Brano successivo",
         "key_play_pause": "Riproduci o pausa",
@@ -34,6 +35,7 @@
         "description": "Il brano in riproduzione, da qualsiasi lettore (rmpc/MPD, Spotify, un browser), con la copertina, un pulsante play e l'avanzamento. La scheda nasce dalla pillola."
     },
     "from": {
+        "audio_format": "9ceaa8d6",
         "config.about": "62c68c5b",
         "description": "72dc8caf",
         "from": "8d6a3b9a",

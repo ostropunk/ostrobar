@@ -201,8 +201,8 @@ CardPill {
                             delegate: Chip {
                                 toggles: false      // an action: a screen reader doesn't say on/off
                                 required property int modelData
-                                text: (modelData > 0 ? "+" : "−") + Math.abs(modelData / 60) + "m"
-                                accessibleName: Math.abs(modelData / 60) + " min " + (modelData > 0 ? Language.t("clock.shift.more") : Language.t("clock.shift.less"))   // not "minus 5 m"
+                                text: (modelData > 0 ? "+" : "−") + Language.t("bar.minutes_short", { n: Math.abs(modelData / 60) })
+                                accessibleName: Language.t("bar.minutes", { count: Math.abs(modelData / 60) }) + " " + (modelData > 0 ? Language.t("clock.shift.more") : Language.t("clock.shift.less"))   // not "minus 5 m"
                                 onClicked: Countdown.adjust(modelData)
                             }
                         }
@@ -318,8 +318,8 @@ CardPill {
                             delegate: Chip {
                                 toggles: false      // an action: a screen reader doesn't say on/off
                                 required property int modelData
-                                text: (modelData > 0 ? "+" : "−") + (Math.abs(modelData) === 60 ? "1h" : Math.abs(modelData) + "m")
-                                accessibleName: Math.abs(modelData) + " min " + (modelData > 0 ? Language.t("clock.shift.more") : Language.t("clock.shift.less"))
+                                text: (modelData > 0 ? "+" : "−") + (Math.abs(modelData) === 60 ? Language.t("bar.hours_short", { n: 1 }) : Language.t("bar.minutes_short", { n: Math.abs(modelData) }))
+                                accessibleName: Language.t("bar.minutes", { count: Math.abs(modelData) }) + " " + (modelData > 0 ? Language.t("clock.shift.more") : Language.t("clock.shift.less"))
                                 onClicked: root.adjustNewAlarm(modelData)
                             }
                         }

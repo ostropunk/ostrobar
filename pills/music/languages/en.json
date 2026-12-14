@@ -1,6 +1,7 @@
 // The music pill's text in English: where every text starts (keys: languages/README.md).
 {
     "text": {
+        "audio_format": "{khz} kHz / {bits}-bit",
         "key_previous": "Previous track",
         "key_next": "Next track",
         "key_play_pause": "Play or pause",

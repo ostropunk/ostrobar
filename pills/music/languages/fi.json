@@ -1,6 +1,7 @@
 // The music pill's text in Suomi. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "audio_format": "{khz} kHz / {bits} bittiä",
         "key_previous": "Edellinen kappale",
         "key_next": "Seuraava kappale",
         "key_play_pause": "Toista tai tauko",
@@ -34,6 +35,7 @@
         "description": "Soiva kappale mistä tahansa soittimesta (rmpc/MPD, Spotify, selain) kansikuvan, toistopainikkeen ja edistymisen kera. Kortti kasvaa pilleristä."
     },
     "from": {
+        "audio_format": "9ceaa8d6",
         "config.about": "62c68c5b",
         "description": "72dc8caf",
         "from": "8d6a3b9a",

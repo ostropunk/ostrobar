@@ -6,6 +6,10 @@
     "locale": "is_IS",      // dates, month and day names
     "decimal": ",",      // 2,4: the decimal mark (the bar's Qt side takes it from the locale)
     "text": {
+        "minutes": { "one": "{count} mínúta", "other": "{count} mínútur" },
+        "minutes_short": "{n} mín",
+        "hours_short": "{n} klst.",
+        "degrees_celsius": "gráður á Celsíus",
         "percent": "{n}%",
         "size_b": "{n} B",
         "size_kb": "{n} kB",
@@ -707,6 +711,7 @@
         "copy": "d0afbee3",
         "couldn_t_check_for_an_update": "7da862a2",
         "couldn_t_download_it_is_the": "f55554a8",
+        "degrees_celsius": "77b4bf0f",
         "do_it": "cb130233",
         "do_not_disturb": "0fb4a7f3",
         "do_you_use_accessibility_aids": "21f6fea3",
@@ -758,6 +763,7 @@
         "hearing_visual_alerts_sticky_or_slow": "efe2de75",
         "hint_no": "8bea17de",
         "hint_yes": "0a70ff16",
+        "hours_short": "dc9e14c0",
         "hyprland_at_login": "b0cffb09",
         "hyprland_s_borders": "257c9323",
         "hyprland_s_config": "0605030b",
@@ -872,6 +878,8 @@
         "made_now_from_hyprland_s_own": "a961e5f2",
         "make_it": "e1931a8d",
         "make_your_config": "420831aa",
+        "minutes": "f45c2936",
+        "minutes_short": "95b2cdb0",
         "more": "001ced98",
         "more_lines": "88728b75",
         "most_read_the_theme_s_file": "85a42dce",

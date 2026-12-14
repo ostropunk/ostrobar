@@ -1,6 +1,7 @@
 // The music pill's text in Română. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "audio_format": "{khz} kHz / {bits} biți",
         "key_previous": "Piesa anterioară",
         "key_next": "Piesa următoare",
         "key_play_pause": "Redă sau pauză",
@@ -36,6 +37,7 @@
         "description": "Piesa care cântă, din orice player (rmpc/MPD, Spotify, un browser), cu coperta, un buton de redare și progresul. Cardul crește din pastilă."
     },
     "from": {
+        "audio_format": "9ceaa8d6",
         "config.about": "62c68c5b",
         "description": "72dc8caf",
         "from": "8d6a3b9a",

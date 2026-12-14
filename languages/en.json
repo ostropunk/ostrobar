@@ -5,6 +5,10 @@
     "locale": "en_GB",      // dates, month and day names
     "decimal": ".",      // 2.4: the decimal mark (the bar's Qt side takes it from the locale)
     "text": {
+        "minutes": { "one": "{count} minute", "other": "{count} minutes" },
+        "minutes_short": "{n}m",
+        "hours_short": "{n}h",
+        "degrees_celsius": "degrees Celsius",
         "percent": "{n}%",
         "size_b": "{n} B",
         "size_kb": "{n} kB",

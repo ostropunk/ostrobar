@@ -85,7 +85,8 @@ Singleton {
     readonly property string audioFormat: {
         const a = (status.audio ?? "").split(":");
         if (a.length < 2) return "";
-        return (Number(a[0]) / 1000).toString() + " kHz / " + a[1] + "-bit";
+        const khz = Number(a[0]) / 1000;
+        return Language.t("music.audio_format", { khz: Units.number(khz, khz % 1 ? 1 : 0), bits: a[1] });
     }
     readonly property real queueDuration: queue.reduce((s, t) => s + t.duration, 0)
 

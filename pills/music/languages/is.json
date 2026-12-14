@@ -1,6 +1,7 @@
 // The music pill's text in Íslenska. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "audio_format": "{khz} kHz / {bits} bita",
         "key_previous": "Fyrra lag",
         "key_next": "Næsta lag",
         "key_play_pause": "Spila eða gera hlé",
@@ -34,6 +35,7 @@
         "description": "Lagið sem spilar, úr hvaða spilara sem er (rmpc/MPD, Spotify, vafri), með umslaginu, spilunarhnappi og framvindu. Spjaldið vex út úr pillunni."
     },
     "from": {
+        "audio_format": "9ceaa8d6",
         "config.about": "62c68c5b",
         "description": "72dc8caf",
         "from": "8d6a3b9a",

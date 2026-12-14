@@ -1,6 +1,7 @@
 // The music pill's text in Deutsch. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "audio_format": "{khz} kHz / {bits} Bit",
         "key_previous": "Vorheriger Titel",
         "key_next": "Nächster Titel",
         "key_play_pause": "Abspielen oder Pause",
@@ -31,6 +32,7 @@
         "description": "Der laufende Titel aus jedem Player (rmpc/MPD, Spotify, ein Browser), mit Cover, Wiedergabeknopf und Fortschritt. Die Karte wächst aus der Pille."
     },
     "from": {
+        "audio_format": "9ceaa8d6",
         "config.about": "62c68c5b",
         "description": "72dc8caf",
         "from": "8d6a3b9a",

@@ -21,6 +21,7 @@ MISSING = {
     r"Object\.fromEntries\(": "Object.fromEntries (QML's JavaScript has none: fill an object in a loop)",
     r"\\[pP]\{": "a \\p{…} regex class (QML's JavaScript never matches one, without an error: tell letters by case)",
     r"\+\s*\" %\"": "a percent sign by hand (Units.percent: \"50%\" or \"50 %\" as the bar's language writes it)",
+    r"\+\s*\"\s?(min|mm|m/s|km|kHz|GiB|MiB|MB|kB|°C|°F)\b": "a unit by hand (its words in languages/: Units.size / mib, bar.minutes_short, weather.mm …)",
     r"Qt\.format(Time|Date)\(": "Qt.formatTime/formatDate (the computer's language and a fixed clock: DateTime.time / date / when, which follow the bar's)",
 }
 

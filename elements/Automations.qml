@@ -727,7 +727,7 @@ Singleton {
                            say(root.wallAutomation, r => `wallpaper ${r.wallpaper}`),
                            say(root.modeAutomation, r => `mode ${r.mode}`),
                            ...root.automations.map((r, i) => typeof r.launch === "string" ? say(root.holding(i, Date.now()), r => `launched ${r.launch}`) : "")].filter(s => s);
-            const context = [root.weatherNow, isFinite(root.tempNow) ? root.tempNow + " °C" : ""].filter(s => s).join(", ");
+            const context = [root.weatherNow, isFinite(root.tempNow) ? `${root.tempNow} °C` : ""].filter(s => s).join(", ");
             return `${parts.length ? parts.join(" · ") : "no automation now"}${context ? ` (${context})` : ""}`;
         }
         // the night light to normal colours until it's called again or its automation's time ends

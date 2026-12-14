@@ -1,6 +1,7 @@
 // The music pill's text in Dansk. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "audio_format": "{khz} kHz / {bits} bit",
         "key_previous": "Forrige nummer",
         "key_next": "Næste nummer",
         "key_play_pause": "Afspil eller pause",
@@ -34,6 +35,7 @@
         "description": "Nummeret der spiller, fra enhver afspiller (rmpc/MPD, Spotify, en browser), med omslaget, en afspilningsknap og forløbet. Kortet vokser ud af pillen."
     },
     "from": {
+        "audio_format": "9ceaa8d6",
         "config.about": "62c68c5b",
         "description": "72dc8caf",
         "from": "8d6a3b9a",
