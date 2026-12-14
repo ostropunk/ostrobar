@@ -416,7 +416,7 @@ CardPill {
                             : (modelData.mode === "WALK" ? Theme.icon("walk") + "  " + Language.t("atlas.walk_to", { to: modelData.to || Atlas.place?.name || Language.t("atlas.the_place") })
                                : Theme.icon("bus") + "  " + (modelData.line ? modelData.line + " " : "") + (modelData.headsign ? "→ " + modelData.headsign + ": " : "")
                                  + (modelData.from || Language.t("atlas.the_start")) + " → " + (modelData.to || Atlas.place?.name || Language.t("atlas.the_place")))
-                              + "  " + (modelData.start ? Qt.formatTime(new Date(modelData.start), "hh:mm") : "")
+                              + "  " + (modelData.start ? DateTime.time(modelData.start, root.dateTime) : "")
                         color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small")
                     }
                 }

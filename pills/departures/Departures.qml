@@ -503,7 +503,7 @@ Singleton {
         for (const r of due) {
             const left = Math.round((r.depart - now) / 60000);
             Quickshell.execDetached(["notify-send", "-u", "critical", "-a", "ostrobar", "-i", "mark-location-symbolic",
-                                     Language.t("departures.time_to_go"), Language.t("departures.leaves", { label: r.label, time: DateTime.time(r.depart) }) + (left > 0 ? " " + Language.t("departures.in_min", { left: left }) : "")]);
+                                     Language.t("departures.time_to_go"), Language.t("departures.leaves", { label: r.label, time: DateTime.time(r.depart, settings.dateTime) }) + (left > 0 ? " " + Language.t("departures.in_min", { left: left }) : "")]);
         }
     }
     // what it keeps about you, forgotten with ⚙ → Privacy → Forget everything (elements/Privacy.qml)

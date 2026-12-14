@@ -20,6 +20,7 @@ MISSING = {
     r"\.matchAll\(": "String.matchAll (QML's JavaScript has none: a RegExp.exec loop)",
     r"Object\.fromEntries\(": "Object.fromEntries (QML's JavaScript has none: fill an object in a loop)",
     r"\\[pP]\{": "a \\p{…} regex class (QML's JavaScript never matches one, without an error: tell letters by case)",
+    r"Qt\.format(Time|Date)\(": "Qt.formatTime/formatDate (the computer's language and a fixed clock: DateTime.time / date / when, which follow the bar's)",
 }
 
 

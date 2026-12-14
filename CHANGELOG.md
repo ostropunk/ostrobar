@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- The map's public-transport legs show their times as your clock setting says (12 or 24 hours) and in
+  the bar's language; a departure reminder follows the departures pill's own clock setting.
 - Times read the same in every pill: when a mail, a text message or a notification came, a running
   time (music, the timer) and a length (a route) come from one place. The phone's list followed the
   computer's language instead of the bar's; a notification from another year shows the year.
