@@ -4,6 +4,9 @@
     "name": "Tokyo Night", "variant": "Moon", "order": 3,
     "inherits": "base",
     "desktop": { "nvim": "tokyonight-moon" },     // its nvim colour scheme (theming/)
+    // its wallpaper: National Gallery of Art, object 61377 (nga.gov collection search)
+    "wallpaper": { "url": "https://api.nga.gov/iiif/a7858589-5528-4273-bb1a-638c6a3caca7/full/2844,/0/default.jpg",
+                   "licence": "CC0 (public domain, NGA open access)", "credit": "Claude Monet, Waterloo Bridge, London, at Dusk (1904), National Gallery of Art, Washington" },
 
     "palette": {
         "bg": "#222436", "bgHighlight": "#2f334d", "raisedHigh": "#363b58", "fgGutter": "#3b4261", "selection": "#2d3f76",

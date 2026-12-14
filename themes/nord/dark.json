@@ -4,6 +4,9 @@
     "name": "Nord", "variant": "Dark", "order": 1,
     "inherits": "base",
     "desktop": { "nvim": "nord" },     // its nvim colour scheme (theming/)
+    // its wallpaper: National Gallery of Art, object 71503 (nga.gov collection search)
+    "wallpaper": { "url": "https://api.nga.gov/iiif/5f1692b3-d8ed-4a65-a4f5-281387550c8d/full/2844,/0/default.jpg",
+                   "licence": "CC0 (public domain, NGA open access)", "credit": "Albert Bierstadt, Lake Lucerne (1858), National Gallery of Art, Washington" },
 
     "palette": {
         "nord0": "#2E3440", "nord1": "#3B4252", "nord2": "#434C5E", "nord3": "#4C566A", "nord4": "#D8DEE9",

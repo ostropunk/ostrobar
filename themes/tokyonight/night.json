@@ -4,6 +4,9 @@
     "name": "Tokyo Night", "variant": "Night", "order": 1,
     "inherits": "base",
     "desktop": { "nvim": "tokyonight-night" },     // its nvim colour scheme (theming/)
+    // its wallpaper: National Gallery of Art, object 110104 (nga.gov collection search)
+    "wallpaper": { "url": "https://api.nga.gov/iiif/e5fffc83-c01c-4fbb-979b-ccefb49232cd/full/2844,/0/default.jpg",
+                   "licence": "CC0 (public domain, NGA open access)", "credit": "Johan Christian Dahl, View from Vaekero near Christiania (1827), National Gallery of Art, Washington" },
 
     "palette": {
         "bg": "#1a1b26", "bgStorm": "#24283b", "bgHighlight": "#292e42", "fgGutter": "#3b4261", "selection": "#364a82",

@@ -5,6 +5,9 @@
     "name": "Rosé Pine", "variant": "Moon", "order": 2,
     "inherits": "base",
     "desktop": { "nvim": "rose-pine-moon" },     // its nvim colour scheme (theming/)
+    // its wallpaper: National Gallery of Art, object 53813 (nga.gov collection search)
+    "wallpaper": { "url": "https://api.nga.gov/iiif/4e1c9d12-3f6c-4290-81d4-358b2c0682c7/full/2844,/0/default.jpg",
+                   "licence": "CC0 (public domain, NGA open access)", "credit": "George Inness, View of the Tiber near Perugia (1872-1874), National Gallery of Art, Washington" },
 
     "palette": {
         "base": "#232136", "surface": "#2a273f", "overlay": "#393552", "highlightMed": "#44415a", "highlightHigh": "#56526e",

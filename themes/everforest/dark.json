@@ -4,6 +4,9 @@
     "name": "Everforest", "variant": "Dark", "order": 1,
     "inherits": "base",     // icons, font and sizes: themes/base.json
     "desktop": { "nvim": "everforest" },     // its nvim colour scheme (theming/)
+    // its wallpaper: National Gallery of Art, object 166428 (nga.gov collection search)
+    "wallpaper": { "url": "https://api.nga.gov/iiif/b5657933-52bc-4bfa-9bb9-12ea235e7198/full/2844,/0/default.jpg",
+                   "licence": "CC0 (public domain, NGA open access)", "credit": "Albert Bierstadt, Mount Corcoran (c. 1876-1877), National Gallery of Art, Washington" },
 
     // the theme's own colours; "colors" below can name these instead of repeating them
     "palette": {

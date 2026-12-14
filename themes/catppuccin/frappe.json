@@ -4,6 +4,9 @@
     "name": "Catppuccin", "variant": "Frappé", "order": 2,
     "inherits": "base",
     "desktop": { "nvim": "catppuccin-frappe" },     // its nvim colour scheme (theming/)
+    // its wallpaper: National Gallery of Art, object 121618 (nga.gov collection search)
+    "wallpaper": { "url": "https://api.nga.gov/iiif/d721c70d-c45f-491c-a409-43cf241c4a0b/full/2844,/0/default.jpg",
+                   "licence": "CC0 (public domain, NGA open access)", "credit": "Sanford Robinson Gifford, The Artist Sketching at Mount Desert, Maine (1864-1865), National Gallery of Art, Washington" },
 
     "palette": {
         "base": "#303446", "mantle": "#292c3c", "surface0": "#414559", "surface1": "#51576d", "surface2": "#626880",

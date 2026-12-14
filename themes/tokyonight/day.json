@@ -6,6 +6,9 @@
     "name": "Tokyo Night", "variant": "Day", "order": 4, "light": true,
     "inherits": "base",
     "desktop": { "nvim": "tokyonight-day" },     // its nvim colour scheme (theming/)
+    // its wallpaper: National Gallery of Art, object 66399 (nga.gov collection search)
+    "wallpaper": { "url": "https://api.nga.gov/iiif/97460341-dbc0-4d49-84fa-cf52b6ca7324/full/2844,/0/default.jpg",
+                   "licence": "CC0 (public domain, NGA open access)", "credit": "Frédéric Bazille, The Western Ramparts at Aigues-Mortes (1867), National Gallery of Art, Washington" },
 
     "palette": {
         "bg": "#e1e2e7", "bgDark": "#d0d5e3", "bgHighlight": "#c4c8da", "fgGutter": "#a8aecb", "selection": "#b7c1e3",

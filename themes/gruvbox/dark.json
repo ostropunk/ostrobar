@@ -4,6 +4,9 @@
     "name": "Gruvbox", "variant": "Dark", "order": 1,
     "inherits": "base",
     "desktop": { "nvim": "gruvbox" },     // its nvim colour scheme (theming/)
+    // its wallpaper: National Gallery of Art, object 230998 (nga.gov collection search)
+    "wallpaper": { "url": "https://api.nga.gov/iiif/697ccdd7-55f1-4f90-8a84-b5594d1b8adf/full/2844,/0/default.jpg",
+                   "licence": "CC0 (public domain, NGA open access)", "credit": "Elizabeth Gilbert Jerome, American Landscape (1872), National Gallery of Art, Washington" },
 
     "palette": {
         "bg0": "#282828", "bg1": "#3c3836", "bg2": "#504945", "bg3": "#665c54", "bg4": "#7c6f64",

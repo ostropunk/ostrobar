@@ -5,6 +5,9 @@
     "name": "Dracula", "variant": "Dark", "order": 1,
     "inherits": "base",
     "desktop": { "nvim": "dracula" },     // its nvim colour scheme (theming/)
+    // its wallpaper: National Gallery of Art, object 57611 (nga.gov collection search)
+    "wallpaper": { "url": "https://api.nga.gov/iiif/bb495b04-4887-4089-973c-c8ee58f8aad4/full/2844,/0/default.jpg",
+                   "licence": "CC0 (public domain, NGA open access)", "credit": "Fitz Henry Lane, Lumber Schooners at Evening on Penobscot Bay (1863), National Gallery of Art, Washington" },
 
     "palette": {
         "background": "#282A36",

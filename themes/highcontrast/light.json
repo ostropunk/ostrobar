@@ -3,6 +3,9 @@
 {
     "name": "High contrast", "variant": "Light", "order": 2, "light": true,
     "inherits": "base",
+    // its wallpaper: National Gallery of Art, object 130198 (nga.gov collection search)
+    "wallpaper": { "url": "https://api.nga.gov/iiif/afd5c612-5852-49f1-9f10-2ce7a849e900/full/2844,/0/default.jpg",
+                   "licence": "CC0 (public domain, NGA open access)", "credit": "Worthington Whittredge, Second Beach, Newport (c. 1878/1880), National Gallery of Art, Washington" },
 
     "palette": {
         "white": "#ffffff", "raised": "#f0f0f0", "high": "#e0e0e0", "line": "#dadada", "select": "#b8b8b8",

@@ -4,6 +4,9 @@
     "name": "Catppuccin", "variant": "Macchiato", "order": 3,
     "inherits": "base",
     "desktop": { "nvim": "catppuccin-macchiato" },     // its nvim colour scheme (theming/)
+    // its wallpaper: National Gallery of Art, object 195496 (nga.gov collection search)
+    "wallpaper": { "url": "https://api.nga.gov/iiif/67b748de-a1f7-4281-93f6-fa854aaba690/full/2844,/0/default.jpg",
+                   "licence": "CC0 (public domain, NGA open access)", "credit": "Francesco Guardi, Santa Maria della Salute (c. 1770), National Gallery of Art, Washington" },
 
     "palette": {
         "base": "#24273a", "mantle": "#1e2030", "surface0": "#363a4f", "surface1": "#494d64", "surface2": "#5b6078",

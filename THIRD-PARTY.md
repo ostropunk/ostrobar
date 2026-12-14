@@ -68,6 +68,34 @@ The departure board (`pills/departures/`) shows data it fetches from the provide
 | `swiss` | [transport.opendata.ch](https://transport.opendata.ch/) (an unofficial API, MIT-licensed software), serving [opentransportdata.swiss](https://opentransportdata.swiss/)'s timetables | [Its docs](https://transport.opendata.ch/docs.html): name the data's source ("Timetable data: opentransportdata.swiss"); no fixed limit, but cache and don't ask the same thing every few seconds (ostrobar: 30 s at most often); the data under [opentransportdata.swiss's terms of use](https://opentransportdata.swiss/en/terms-of-use/) |
 | `entur` | [Entur](https://entur.no), Norway's national journey planner | [Terms of service](https://developer.entur.no/terms-of-service): the data under the [Norwegian Licence for Open Government Data (NLOD)](https://data.norge.no/nlod/no/2.0), credit Entur; every request names the app in an `ET-Client-Name` header, which must be real. Off in ostrobar until it has a public page to name |
 
+## Theme wallpapers
+
+A theme's `"wallpaper"` names a painting that the bar downloads the first time the theme is used
+(none is shipped). All are public domain, from the [National Gallery of Art](https://www.nga.gov/), Washington,
+whose open-access images are released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/);
+no credit is required, but here it is. Your own pictures (config.json `wallpaper.pictures`) go before them.
+
+| Theme | Painting | NGA object |
+|---|---|---|
+| Catppuccin Frappe | Sanford Robinson Gifford, *The Artist Sketching at Mount Desert, Maine*, 1864-1865 | 121618 |
+| Catppuccin Latte | Claude Monet, *Waterloo Bridge, Gray Day*, 1903 | 46658 |
+| Catppuccin Macchiato | Francesco Guardi, *Santa Maria della Salute*, c. 1770 | 195496 |
+| Catppuccin Mocha | Bernardo Bellotto and Workshop, *View of Munich*, c. 1761 | 46163 |
+| Dracula Dark | Fitz Henry Lane, *Lumber Schooners at Evening on Penobscot Bay*, 1863 | 57611 |
+| Everforest Dark | Albert Bierstadt, *Mount Corcoran*, c. 1876-1877 | 166428 |
+| Everforest Light | William Stanley Haseltine, *Narragansett Bay*, 1864 | 150384 |
+| Gruvbox Dark | Elizabeth Gilbert Jerome, *American Landscape*, 1872 | 230998 |
+| Gruvbox Light | Alexander Helwig Wyant, *Peaceful Valley*, c. 1872 | 50295 |
+| High contrast Light | Worthington Whittredge, *Second Beach, Newport*, c. 1878/1880 | 130198 |
+| Nord Dark | Albert Bierstadt, *Lake Lucerne*, 1858 | 71503 |
+| Rosé Pine Dawn | Fitz Henry Lane, *Becalmed off Halfway Rock*, 1860 | 76213 |
+| Rosé Pine Main | Charles-François Daubigny, *Sunset on the River*, 1874 | 195142 |
+| Rosé Pine Moon | George Inness, *View of the Tiber near Perugia*, 1872-1874 | 53813 |
+| Tokyo Night Day | Frédéric Bazille, *The Western Ramparts at Aigues-Mortes*, 1867 | 66399 |
+| Tokyo Night Moon | Claude Monet, *Waterloo Bridge, London, at Dusk*, 1904 | 61377 |
+| Tokyo Night Night | Johan Christian Dahl, *View from Vaekero near Christiania*, 1827 | 110104 |
+| Tokyo Night Storm | Albert Bierstadt, *Buffalo Trail: The Impending Storm*, 1869 | 166427 |
+
 ## Not included
 
 ostrobar uses, but doesn't ship: Quickshell, Hyprland, and the programs and fonts listed in

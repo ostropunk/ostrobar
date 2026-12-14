@@ -6,6 +6,9 @@
     "name": "Everforest", "variant": "Light", "order": 2, "light": true,
     "inherits": "base",
     "desktop": { "nvim": "everforest" },     // its nvim colour scheme (theming/)
+    // its wallpaper: National Gallery of Art, object 150384 (nga.gov collection search)
+    "wallpaper": { "url": "https://api.nga.gov/iiif/a40be973-8479-4dd8-a4b8-f878924ebf78/full/2844,/0/default.jpg",
+                   "licence": "CC0 (public domain, NGA open access)", "credit": "William Stanley Haseltine, Narragansett Bay (1864), National Gallery of Art, Washington" },
 
     "palette": {
         "bg0": "#fdf6e3", "bg1": "#f4f0d9", "bg2": "#efebd4", "bg3": "#e6e2cc", "bg4": "#e0dcc7", "bg5": "#bdc3af",

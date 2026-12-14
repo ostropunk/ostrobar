@@ -5,6 +5,9 @@
     "name": "Rosé Pine", "variant": "Main", "order": 1,
     "inherits": "base",
     "desktop": { "nvim": "rose-pine-main" },     // its nvim colour scheme (theming/)
+    // its wallpaper: National Gallery of Art, object 195142 (nga.gov collection search)
+    "wallpaper": { "url": "https://api.nga.gov/iiif/6cee81b7-71a6-4cc4-9446-2ada168eebc2/full/2844,/0/default.jpg",
+                   "licence": "CC0 (public domain, NGA open access)", "credit": "Charles-François Daubigny, Sunset on the River (1874), National Gallery of Art, Washington" },
 
     "palette": {
         "base": "#191724", "surface": "#1f1d2e", "overlay": "#26233a", "highlightMed": "#403d52", "highlightHigh": "#524f67",

@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- Most themes come with a wallpaper of their own: a public-domain painting (cities among them) from the
+  National Gallery of Art, downloaded the first time the theme is used, screen-sized. Your own pictures
+  still go first; credits in THIRD-PARTY.md.
 - The theme editor's colour wheel shows its colours on an NVIDIA card too: they weren't drawn there
   (only the ring and the sliders showed).
 - ⚙'s theme editor has a section of its own, **Your own theme**, under Theme: open as soon as you go

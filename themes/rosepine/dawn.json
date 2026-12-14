@@ -7,6 +7,9 @@
     "name": "Rosé Pine", "variant": "Dawn", "order": 3, "light": true,
     "inherits": "base",
     "desktop": { "nvim": "rose-pine-dawn" },     // its nvim colour scheme (theming/)
+    // its wallpaper: National Gallery of Art, object 76213 (nga.gov collection search)
+    "wallpaper": { "url": "https://api.nga.gov/iiif/ab18bc0e-2b0e-48db-bf7a-d57f24f9c6a3/full/2844,/0/default.jpg",
+                   "licence": "CC0 (public domain, NGA open access)", "credit": "Fitz Henry Lane, Becalmed off Halfway Rock (1860), National Gallery of Art, Washington" },
 
     "palette": {
         "base": "#faf4ed", "surface": "#fffaf3", "overlay": "#f2e9e1", "highlightMed": "#dfdad9", "highlightHigh": "#cecacd",

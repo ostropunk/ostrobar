@@ -4,6 +4,9 @@
     "name": "Catppuccin", "variant": "Mocha", "order": 4,
     "inherits": "base",
     "desktop": { "nvim": "catppuccin-mocha" },     // its nvim colour scheme (theming/)
+    // its wallpaper: National Gallery of Art, object 46163 (nga.gov collection search)
+    "wallpaper": { "url": "https://api.nga.gov/iiif/2841a535-cef8-4261-99f4-8a93878a54fd/full/2844,/0/default.jpg",
+                   "licence": "CC0 (public domain, NGA open access)", "credit": "Bernardo Bellotto and Workshop, View of Munich (c. 1761), National Gallery of Art, Washington" },
 
     "palette": {
         "base": "#1e1e2e", "mantle": "#181825", "surface0": "#313244", "surface1": "#45475a", "surface2": "#585b70",

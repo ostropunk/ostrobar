@@ -4,6 +4,9 @@
     "name": "Tokyo Night", "variant": "Storm", "order": 2,
     "inherits": "base",
     "desktop": { "nvim": "tokyonight-storm" },     // its nvim colour scheme (theming/)
+    // its wallpaper: National Gallery of Art, object 166427 (nga.gov collection search)
+    "wallpaper": { "url": "https://api.nga.gov/iiif/8681fef5-68c8-4449-9a71-4722f0bc2899/full/2844,/0/default.jpg",
+                   "licence": "CC0 (public domain, NGA open access)", "credit": "Albert Bierstadt, Buffalo Trail: The Impending Storm (1869), National Gallery of Art, Washington" },
 
     "palette": {
         "bg": "#24283b", "bgHighlight": "#292e42", "raisedHigh": "#30354c", "fgGutter": "#3b4261", "selection": "#2e3c64",

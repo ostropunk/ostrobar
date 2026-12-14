@@ -7,6 +7,9 @@
     "name": "Gruvbox", "variant": "Light", "order": 2, "light": true,
     "inherits": "base",
     "desktop": { "nvim": "gruvbox" },     // its nvim colour scheme (theming/)
+    // its wallpaper: National Gallery of Art, object 50295 (nga.gov collection search)
+    "wallpaper": { "url": "https://api.nga.gov/iiif/d5d2e9fe-0964-4067-8e2f-23a45fea5f7d/full/2844,/0/default.jpg",
+                   "licence": "CC0 (public domain, NGA open access)", "credit": "Alexander Helwig Wyant, Peaceful Valley (c. 1872), National Gallery of Art, Washington" },
 
     "palette": {
         "bg0": "#fbf1c7", "bg0_s": "#f2e5bc", "bg1": "#ebdbb2", "bg2": "#d5c4a1", "bg3": "#bdae93",

@@ -6,6 +6,9 @@
     "name": "Catppuccin", "variant": "Latte", "order": 1, "light": true,
     "inherits": "base",
     "desktop": { "nvim": "catppuccin-latte" },     // its nvim colour scheme (theming/)
+    // its wallpaper: National Gallery of Art, object 46658 (nga.gov collection search)
+    "wallpaper": { "url": "https://api.nga.gov/iiif/5f0f2f71-1428-4fc7-a951-0fab4fe39ffd/full/2844,/0/default.jpg",
+                   "licence": "CC0 (public domain, NGA open access)", "credit": "Claude Monet, Waterloo Bridge, Gray Day (1903), National Gallery of Art, Washington" },
 
     "palette": {
         "base": "#eff1f5", "mantle": "#e6e9ef", "crust": "#dce0e8",
