@@ -9,12 +9,18 @@
         "search": "Hae: {category}…",
         "search_kaomoji": "Hae kaomojia…",
         "loading": "Ladataan…",
-        "hits": "{count} osumaa",
+        "hits": {
+            "one": "{count} osuma",
+            "other": "{count} osumaa"
+        },
         "no_matches": "Ei osumia",
         "open_in_the_browser": "Avaa selaimessa",
         "search_the_web": "Hae verkosta",
         "enter_copies": "{calc_expr} · Enter kopioi",
-        "hidden_looks_like_a_password_characters": "piilotettu: näyttää salasanalta ({count} merkkiä)",
+        "hidden_looks_like_a_password_characters": {
+            "one": "piilotettu: näyttää salasanalta ({count} merkki)",
+            "other": "piilotettu: näyttää salasanalta ({count} merkkiä)"
+        },
         "nothing_matches": "Mikään ei täsmää",
         "nothing_copied_yet": "Mitään ei ole vielä kopioitu",
         "enter_copies_2": "Enter kopioi",
@@ -52,8 +58,8 @@
         "enter_searches": "4a7e9d27",
         "enter_starts": "1d5d7d15",
         "esc_closes": "127d7966",
-        "hidden_looks_like_a_password_characters": "f3214da7",
-        "hits": "2679bf9e",
+        "hidden_looks_like_a_password_characters": "34906e86",
+        "hits": "67fb0504",
         "key_remove_clip": "47e3bcf9",
         "key_toggle": "e2356901",
         "launcher": "9ab11094",

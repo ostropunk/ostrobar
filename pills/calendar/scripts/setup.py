@@ -320,7 +320,7 @@ def status():
         return tr("calendar.khal_and_vdirsyncer", pairs=', '.join(pairs) or tr("calendar.no_pairs_2"))
     if not cals:
         return None
-    return tr("calendar.khal_1_calendar_on_this_computer") if len(cals) == 1 else tr("calendar.khal_calendars_on_this_computer", count=len(cals))
+    return tr("calendar.khal_calendars_on_this_computer", count=len(cals))
 
 
 def main():

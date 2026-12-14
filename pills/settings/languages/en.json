@@ -62,7 +62,10 @@
         "the_theme_s": "the theme's",
         "readable_wcag_aa": "readable (WCAG AA)",
         "fonts": "Fonts",
-        "search_fonts": "search {count} fonts",
+        "search_fonts": {
+            "one": "search {count} font",
+            "other": "search {count} fonts"
+        },
         "only_fonts_with_the_bar_s": "Only fonts with the bar's icons (Nerd Fonts). For more, install one: pacman -Ss nerd-fonts",
         "bar_position": "Bar position",
         "bar_width": "Width",

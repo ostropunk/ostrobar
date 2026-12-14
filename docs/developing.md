@@ -73,7 +73,7 @@ setting, command and building block: [the reference](reference/).
 - **Every text through `Language.t()`** (`tr()` in Python), by key: `Language.t("<pill>.<key>", { name })`, the
   English in the pill's `languages/en.json`, the translations beside it; the bar's own words as `bar.*`
   in `languages/` (`devtools/language-check.py` finds what's missing). A text with a number is one plural
-  entry, its forms chosen by `count`, never one string per number ("in 1 minute")
+  entry, its forms chosen by `count`, never one string per number ("in 1 minute"); `tests/plural_test.py` fails on an English "{count} tracks" without its forms
   ([languages/README.md](../languages/README.md)).
   What a screen reader says is in whole words: "minuter", not "min" (read as the word "min").
 - **What a pill needs** is in its `<Name>Config.json` `"dependencies"`; the bar's own, the theme

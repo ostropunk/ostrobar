@@ -62,7 +62,11 @@
         "the_theme_s": "cel al temei",
         "readable_wcag_aa": "lizibil (WCAG AA)",
         "fonts": "Fonturi",
-        "search_fonts": "caută printre {count} fonturi",
+        "search_fonts": {
+            "one": "caută printre {count} fonturi",
+            "few": "caută printre {count} fonturi",
+            "other": "caută printre {count} de fonturi"
+        },
         "only_fonts_with_the_bar_s": "Doar fonturi cu pictogramele barei (Nerd Fonts). Pentru mai multe, instalează unul: pacman -Ss nerd-fonts",
         "bar_position": "Poziția barei",
         "bar_width": "Lățime",
@@ -604,7 +608,7 @@
         "same_theme": "8b4f6ad8",
         "screen": "5d8af054",
         "screenshot": "dbe51113",
-        "search_fonts": "07c89b97",
+        "search_fonts": "9046f581",
         "section_of": "8a93cee7",
         "section_tab_into_it_pgup_pgdn": "f74e743d",
         "set_in_config_json_the_pill": "26bebe32",

@@ -240,7 +240,10 @@
         "your_config": "Deine Konfiguration ({config_path})",
         "packages": "Pakete",
         "no_pacman_here_the_names_are": "Kein pacman hier: die Namen sind die von Arch. Installier diese von Hand:",
-        "all_packages_are_installed": "Alle {count} Pakete sind installiert.",
+        "all_packages_are_installed": {
+            "one": "{count} Paket ist installiert.",
+            "other": "Alle {count} Pakete sind installiert."
+        },
         "pill": "Pille {who}",
         "themeapps": "themeApps {who}",
         "the_theme_s_fonts": "die Schriften des Themas ({m})",
@@ -653,7 +656,7 @@
         "after_every_upgrade_all_it_does": "4a0b8adf",
         "alarm": "6f05a37b",
         "all_of_them_a_one_by": "0e1af7f4",
-        "all_packages_are_installed": "99ac710f",
+        "all_packages_are_installed": "c55bf5e4",
         "already_here": "c7806ff3",
         "an_aur_helper": "b3c474b8",
         "an_aur_helper_yay_or_paru": "00a3fead",

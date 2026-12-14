@@ -9,12 +9,20 @@
         "search": "Szukaj: {category}…",
         "search_kaomoji": "Szukaj kaomoji…",
         "loading": "Wczytywanie…",
-        "hits": "wyniki: {count}",
+        "hits": {
+            "one": "{count} wynik",
+            "few": "{count} wyniki",
+            "many": "{count} wyników"
+        },
         "no_matches": "Brak wyników",
         "open_in_the_browser": "Otwórz w przeglądarce",
         "search_the_web": "Szukaj w sieci",
         "enter_copies": "{calc_expr} · Enter kopiuje",
-        "hidden_looks_like_a_password_characters": "ukryte: wygląda jak hasło ({count} znaków)",
+        "hidden_looks_like_a_password_characters": {
+            "one": "ukryte: wygląda jak hasło ({count} znak)",
+            "few": "ukryte: wygląda jak hasło ({count} znaki)",
+            "many": "ukryte: wygląda jak hasło ({count} znaków)"
+        },
         "nothing_matches": "Nic nie pasuje",
         "nothing_copied_yet": "Jeszcze nic nie skopiowano",
         "enter_copies_2": "Enter kopiuje",
@@ -52,8 +60,8 @@
         "enter_searches": "4a7e9d27",
         "enter_starts": "1d5d7d15",
         "esc_closes": "127d7966",
-        "hidden_looks_like_a_password_characters": "f3214da7",
-        "hits": "2679bf9e",
+        "hidden_looks_like_a_password_characters": "34906e86",
+        "hits": "67fb0504",
         "key_remove_clip": "47e3bcf9",
         "key_toggle": "e2356901",
         "launcher": "9ab11094",

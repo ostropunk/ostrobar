@@ -9,12 +9,18 @@
         "search": "Search {category}…",
         "search_kaomoji": "Search kaomoji…",
         "loading": "Loading…",
-        "hits": "{count} hits",
+        "hits": {
+            "one": "{count} hit",
+            "other": "{count} hits"
+        },
         "no_matches": "No matches",
         "open_in_the_browser": "Open in the browser",
         "search_the_web": "Search the web",
         "enter_copies": "{calc_expr} · Enter copies",
-        "hidden_looks_like_a_password_characters": "hidden: looks like a password ({count} characters)",
+        "hidden_looks_like_a_password_characters": {
+            "one": "hidden: looks like a password ({count} character)",
+            "other": "hidden: looks like a password ({count} characters)"
+        },
         "nothing_matches": "Nothing matches",
         "nothing_copied_yet": "Nothing copied yet",
         "enter_copies_2": "Enter copies",

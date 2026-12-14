@@ -57,7 +57,10 @@
         "archive": "Arquivar",
         "move_to_trash": "Mover para o lixo",
         "read": "Lida",
-        "pictures_from_the_web_are_hidden": "{count} imagens da Web estão ocultas",
+        "pictures_from_the_web_are_hidden": {
+            "one": "{count} imagem da Web está oculta",
+            "other": "{count} imagens da Web estão ocultas"
+        },
         "show": "Mostrar",
         "always_from_this_sender": "Sempre deste remetente",
         "the_message": "A mensagem",
@@ -219,7 +222,7 @@
         "password_command_failed": "51abd24d",
         "pick_a_message": "e3f0ef32",
         "picture": "ff417220",
-        "pictures_from_the_web_are_hidden": "98b5c9d1",
+        "pictures_from_the_web_are_hidden": "e8ae4f11",
         "pill_name": "8445b613",
         "read": "f5b13393",
         "reads_its_account_from_there_a": "7c058e86",

@@ -17,7 +17,10 @@
         "queue": "Warteschlange",
         "tracks": "{count} Titel",
         "from": "aus „{last_playlist}“",
-        "saved_playlists": "{count} gespeicherte Playlists",
+        "saved_playlists": {
+            "one": "{count} gespeicherte Playlist",
+            "other": "{count} gespeicherte Playlists"
+        },
         "loaded": "geladen",
         "replace_queue_play": "Warteschlange ersetzen & abspielen",
         "position_of": "Position {position} von {length}",
@@ -47,11 +50,11 @@
         "queue": "c9dedaae",
         "repeat": "1f0de5a6",
         "replace_queue_play": "32ceda84",
-        "saved_playlists": "1809d33c",
+        "saved_playlists": "892790d2",
         "shuffle": "e0da1506",
         "tab.playlists": "a67ffeb7",
         "tab.queue": "c9dedaae",
         "track": "cc8a7247",
-        "tracks": "06627ac4"
+        "tracks": "1edbde83"
     }
 }

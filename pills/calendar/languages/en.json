@@ -152,13 +152,18 @@
         "vdirsyncer_timer_syncs_every_15_minutes": "vdirsyncer.timer syncs every 15 minutes.",
         "sync_every_15_minutes_from_now": "Sync every 15 minutes from now on (vdirsyncer.timer)?",
         "khal_sees_1_calendar_the_pill": "khal sees 1 calendar: {cals}. The pill shows it.",
-        "khal_sees_calendars_the_pill_shows": "khal sees {count} calendars: {calendars}. The pill shows them.",
+        "khal_sees_calendars_the_pill_shows": {
+            "one": "khal sees {count} calendar: {calendars}. The pill shows it.",
+            "other": "khal sees {count} calendars: {calendars}. The pill shows them."
+        },
         "khal_sees_no_calendars_yet": "khal sees no calendars yet: {strip}.",
         "khal_sees_no_calendars_yet_2": "khal sees no calendars yet.",
         "no_pairs_2": "no pairs",
         "khal_and_vdirsyncer": "khal and vdirsyncer ({pairs})",
-        "khal_1_calendar_on_this_computer": "khal, 1 calendar on this computer",
-        "khal_calendars_on_this_computer": "khal, {count} calendars on this computer",
+        "khal_calendars_on_this_computer": {
+            "one": "khal, {count} calendar on this computer",
+            "other": "khal, {count} calendars on this computer"
+        },
         "not_set_up_yet": "not set up yet",
         "calendar_your_calendars_synced_by_vdirsyncer": "Calendar: your calendars, synced by vdirsyncer and read by khal.",
         "khal_isn_t_installed_pacman_s": "khal isn't installed: pacman -S khal vdirsyncer python-icalendar, then run this again.",

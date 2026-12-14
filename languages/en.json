@@ -239,7 +239,10 @@
         "your_config": "Your config ({config_path})",
         "packages": "Packages",
         "no_pacman_here_the_names_are": "No pacman here: the names are Arch's. Install these by hand:",
-        "all_packages_are_installed": "All {count} packages are installed.",
+        "all_packages_are_installed": {
+            "one": "{count} package is installed.",
+            "other": "All {count} packages are installed."
+        },
         "pill": "pill {who}",
         "themeapps": "themeApps {who}",
         "the_theme_s_fonts": "the theme's fonts ({m})",

@@ -15,9 +15,15 @@
         "shuffle": "Aléatoire",
         "repeat": "Répéter",
         "queue": "File d’attente",
-        "tracks": "{count} pistes",
+        "tracks": {
+            "one": "{count} piste",
+            "other": "{count} pistes"
+        },
         "from": "de « {last_playlist} »",
-        "saved_playlists": "{count} listes de lecture enregistrées",
+        "saved_playlists": {
+            "one": "{count} liste de lecture enregistrée",
+            "other": "{count} listes de lecture enregistrées"
+        },
         "loaded": "chargée",
         "replace_queue_play": "remplacer la file et lire",
         "position_of": "Position {position} sur {length}",
@@ -47,11 +53,11 @@
         "queue": "c9dedaae",
         "repeat": "1f0de5a6",
         "replace_queue_play": "32ceda84",
-        "saved_playlists": "1809d33c",
+        "saved_playlists": "892790d2",
         "shuffle": "e0da1506",
         "tab.playlists": "a67ffeb7",
         "tab.queue": "c9dedaae",
         "track": "cc8a7247",
-        "tracks": "06627ac4"
+        "tracks": "1edbde83"
     }
 }

@@ -9,7 +9,10 @@
         "search": "Sök {category}…",
         "search_kaomoji": "Sök kaomoji…",
         "loading": "Hämtar…",
-        "hits": "{count} träffar",
+        "hits": {
+            "one": "{count} träff",
+            "other": "{count} träffar"
+        },
         "no_matches": "Inga träffar",
         "open_in_the_browser": "Öppna i webbläsaren",
         "search_the_web": "Sök på webben",
@@ -52,8 +55,8 @@
         "enter_searches": "4a7e9d27",
         "enter_starts": "1d5d7d15",
         "esc_closes": "127d7966",
-        "hidden_looks_like_a_password_characters": "f3214da7",
-        "hits": "2679bf9e",
+        "hidden_looks_like_a_password_characters": "34906e86",
+        "hits": "67fb0504",
         "key_remove_clip": "47e3bcf9",
         "key_toggle": "e2356901",
         "launcher": "9ab11094",

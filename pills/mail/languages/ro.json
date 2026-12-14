@@ -57,7 +57,11 @@
         "archive": "Arhivează",
         "move_to_trash": "Mută la coș",
         "read": "Citit",
-        "pictures_from_the_web_are_hidden": "{count} imagini de pe web sunt ascunse",
+        "pictures_from_the_web_are_hidden": {
+            "one": "{count} imagine de pe web este ascunsă",
+            "few": "{count} imagini de pe web sunt ascunse",
+            "other": "{count} de imagini de pe web sunt ascunse"
+        },
         "show": "Arată",
         "always_from_this_sender": "Mereu de la acest expeditor",
         "the_message": "Mesajul",
@@ -219,7 +223,7 @@
         "password_command_failed": "51abd24d",
         "pick_a_message": "e3f0ef32",
         "picture": "ff417220",
-        "pictures_from_the_web_are_hidden": "98b5c9d1",
+        "pictures_from_the_web_are_hidden": "e8ae4f11",
         "pill_name": "8445b613",
         "read": "f5b13393",
         "reads_its_account_from_there_a": "7c058e86",

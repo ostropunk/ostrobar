@@ -9,12 +9,20 @@
         "search": "Caută {category}…",
         "search_kaomoji": "Caută kaomoji…",
         "loading": "Se încarcă…",
-        "hits": "{count} rezultate",
+        "hits": {
+            "one": "{count} rezultat",
+            "few": "{count} rezultate",
+            "other": "{count} de rezultate"
+        },
         "no_matches": "Niciun rezultat",
         "open_in_the_browser": "Deschide în browser",
         "search_the_web": "Caută pe web",
         "enter_copies": "{calc_expr} · Enter copiază",
-        "hidden_looks_like_a_password_characters": "ascuns: pare o parolă ({count} caractere)",
+        "hidden_looks_like_a_password_characters": {
+            "one": "ascuns: pare o parolă ({count} caracter)",
+            "few": "ascuns: pare o parolă ({count} caractere)",
+            "other": "ascuns: pare o parolă ({count} de caractere)"
+        },
         "nothing_matches": "Nimic nu se potrivește",
         "nothing_copied_yet": "Nimic copiat încă",
         "enter_copies_2": "Enter copiază",
@@ -52,8 +60,8 @@
         "enter_searches": "4a7e9d27",
         "enter_starts": "1d5d7d15",
         "esc_closes": "127d7966",
-        "hidden_looks_like_a_password_characters": "f3214da7",
-        "hits": "2679bf9e",
+        "hidden_looks_like_a_password_characters": "34906e86",
+        "hits": "67fb0504",
         "key_remove_clip": "47e3bcf9",
         "key_toggle": "e2356901",
         "launcher": "9ab11094",

@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- Counts read right for one and for many in every language: "1 track", "1 hit", "1 picture from the web
+  is hidden", "1 saved playlist", and Polish and Romanian forms (3 utwory, 5 utworów) for tracks, hits,
+  alarms, playlists, calendars, fonts and packages.
 - Numbers read as your language writes them: the decimal mark (2,4 in Swedish, German, French …),
   "50 %" or "50%" (English now writes "50%"), and French sizes in "Mo" and "Gio". Volume, brightness,
   battery, weather, system, Bluetooth, the theme editor, mail sizes and Python pills' meters.

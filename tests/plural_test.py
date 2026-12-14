@@ -52,6 +52,23 @@ for lang, count, want in [("sv", 1, "om 1 minut"), ("sv", 5, "om 5 minuter"), ("
     langpy.use(lang)
     got = ostrobar.Pill().t("departures.in_minutes", count=count)
     check(f"plural key {lang} {count}", got == want, f"{got!r}, not {want!r}")
+# every text with a count: English with forms where the word changes ("1 tracks"), and each language's
+# forms covering every form its rule gives for 0 to 200 (Polish one/few/many, Romanian one/few/other)
+def text_of(path):
+    return langpy.needs.parse(path).get("text") or {}
+needs = {lang: {langpy.plural_of(lang, n) for n in range(201)} for lang in langs}
+plain, short = [], []
+for folder in [HERE / "languages", *sorted(HERE.glob("pills/*/languages"))]:
+    for path in sorted(folder.glob("*.json")):
+        lang = path.stem
+        for key, v in text_of(path).items():
+            if lang == "en" and isinstance(v, str) and re.search(r"\{count\} \w+s\b", v):
+                plain.append(f"{'bar' if folder == HERE / 'languages' else folder.parent.name}.{key}")
+            if isinstance(v, dict) and "other" not in v and lang in needs and needs[lang] - v.keys():
+                short.append(f"{path.relative_to(HERE)} {key}: no {', '.join(sorted(needs[lang] - v.keys()))}")
+check("English texts with a count have their forms (one, other)", not plain, ", ".join(plain))
+check("every plural text has each form its language needs", not short, "; ".join(short[:5]))
+
 langpy.use("sv")
 got = langpy.tr("weather.millimetres", count=2.4)
 check("by key, sv 2.4: decimal comma", got == "2,4 millimeter", repr(got))

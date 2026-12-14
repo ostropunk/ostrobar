@@ -15,9 +15,17 @@
         "shuffle": "Amestecă",
         "repeat": "Repetă",
         "queue": "Coadă",
-        "tracks": "{count} piese",
+        "tracks": {
+            "one": "{count} piesă",
+            "few": "{count} piese",
+            "other": "{count} de piese"
+        },
         "from": "din „{last_playlist}”",
-        "saved_playlists": "{count} liste de redare salvate",
+        "saved_playlists": {
+            "one": "{count} listă de redare salvată",
+            "few": "{count} liste de redare salvate",
+            "other": "{count} de liste de redare salvate"
+        },
         "loaded": "încărcată",
         "replace_queue_play": "înlocuiește coada și redă",
         "position_of": "Poziția {position} din {length}",
@@ -47,11 +55,11 @@
         "queue": "c9dedaae",
         "repeat": "1f0de5a6",
         "replace_queue_play": "32ceda84",
-        "saved_playlists": "1809d33c",
+        "saved_playlists": "892790d2",
         "shuffle": "e0da1506",
         "tab.playlists": "a67ffeb7",
         "tab.queue": "c9dedaae",
         "track": "cc8a7247",
-        "tracks": "06627ac4"
+        "tracks": "1edbde83"
     }
 }

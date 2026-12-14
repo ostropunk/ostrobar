@@ -384,7 +384,7 @@ CardPill {
                     Rectangle { x: Theme.px(18); y: Theme.px(222); width: parent.width - Theme.px(36); height: Theme.px(1); color: Theme.bgHigh }
                     Text {
                         x: Theme.px(18); y: Theme.px(230)
-                        text: Alarm.alarms.length === 0 ? Language.t("clock.no_alarms_yet") : Alarm.alarms.length === 1 ? Language.t("clock.1_alarm") : Language.t("clock.alarms", { count: Alarm.alarms.length })
+                        text: Alarm.alarms.length === 0 ? Language.t("clock.no_alarms_yet") : Language.t("clock.alarms", { count: Alarm.alarms.length })
                         color: Theme.textFaint
                         font.family: Theme.font; font.pixelSize: Theme.fs("small")
                     }

@@ -57,7 +57,10 @@
         "archive": "Archive",
         "move_to_trash": "Move to trash",
         "read": "Read",
-        "pictures_from_the_web_are_hidden": "{count} pictures from the web are hidden",
+        "pictures_from_the_web_are_hidden": {
+            "one": "{count} picture from the web is hidden",
+            "other": "{count} pictures from the web are hidden"
+        },
         "show": "Show",
         "always_from_this_sender": "Always from this sender",
         "the_message": "The message",

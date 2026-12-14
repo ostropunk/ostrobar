@@ -9,12 +9,18 @@
         "search": "Cerca {category}…",
         "search_kaomoji": "Cerca kaomoji…",
         "loading": "Caricamento…",
-        "hits": "{count} risultati",
+        "hits": {
+            "one": "{count} risultato",
+            "other": "{count} risultati"
+        },
         "no_matches": "Nessun risultato",
         "open_in_the_browser": "Apri nel browser",
         "search_the_web": "Cerca sul web",
         "enter_copies": "{calc_expr} · Invio copia",
-        "hidden_looks_like_a_password_characters": "nascosto: sembra una password ({count} caratteri)",
+        "hidden_looks_like_a_password_characters": {
+            "one": "nascosto: sembra una password ({count} carattere)",
+            "other": "nascosto: sembra una password ({count} caratteri)"
+        },
         "nothing_matches": "Nessuna corrispondenza",
         "nothing_copied_yet": "Ancora niente copiato",
         "enter_copies_2": "Invio copia",
@@ -52,8 +58,8 @@
         "enter_searches": "4a7e9d27",
         "enter_starts": "1d5d7d15",
         "esc_closes": "127d7966",
-        "hidden_looks_like_a_password_characters": "f3214da7",
-        "hits": "2679bf9e",
+        "hidden_looks_like_a_password_characters": "34906e86",
+        "hits": "67fb0504",
         "key_remove_clip": "47e3bcf9",
         "key_toggle": "e2356901",
         "launcher": "9ab11094",

@@ -15,9 +15,15 @@
         "shuffle": "Shuffle",
         "repeat": "Repeat",
         "queue": "Queue",
-        "tracks": "{count} tracks",
+        "tracks": {
+            "one": "{count} track",
+            "other": "{count} tracks"
+        },
         "from": "from “{last_playlist}”",
-        "saved_playlists": "{count} saved playlists",
+        "saved_playlists": {
+            "one": "{count} saved playlist",
+            "other": "{count} saved playlists"
+        },
         "loaded": "loaded",
         "replace_queue_play": "replace queue & play",
         "position_of": "Position {position} of {length}",

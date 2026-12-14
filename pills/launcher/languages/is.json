@@ -9,12 +9,18 @@
         "search": "Leita í {category}…",
         "search_kaomoji": "Leita að kaomoji…",
         "loading": "Hleður…",
-        "hits": "{count} niðurstöður",
+        "hits": {
+            "one": "{count} niðurstaða",
+            "other": "{count} niðurstöður"
+        },
         "no_matches": "Ekkert fannst",
         "open_in_the_browser": "Opna í vafranum",
         "search_the_web": "Leita á vefnum",
         "enter_copies": "{calc_expr} · Enter afritar",
-        "hidden_looks_like_a_password_characters": "falið: lítur út eins og lykilorð ({count} stafir)",
+        "hidden_looks_like_a_password_characters": {
+            "one": "falið: lítur út eins og lykilorð ({count} stafur)",
+            "other": "falið: lítur út eins og lykilorð ({count} stafir)"
+        },
         "nothing_matches": "Ekkert passar",
         "nothing_copied_yet": "Ekkert afritað enn",
         "enter_copies_2": "Enter afritar",
@@ -52,8 +58,8 @@
         "enter_searches": "4a7e9d27",
         "enter_starts": "1d5d7d15",
         "esc_closes": "127d7966",
-        "hidden_looks_like_a_password_characters": "f3214da7",
-        "hits": "2679bf9e",
+        "hidden_looks_like_a_password_characters": "34906e86",
+        "hits": "67fb0504",
         "key_remove_clip": "47e3bcf9",
         "key_toggle": "e2356901",
         "launcher": "9ab11094",

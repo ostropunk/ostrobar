@@ -9,7 +9,10 @@
         "search": "Søg {category}…",
         "search_kaomoji": "Søg kaomoji…",
         "loading": "Indlæser…",
-        "hits": "{count} resultater",
+        "hits": {
+            "one": "{count} resultat",
+            "other": "{count} resultater"
+        },
         "no_matches": "Ingen resultater",
         "open_in_the_browser": "Åbn i browseren",
         "search_the_web": "Søg på nettet",
@@ -52,8 +55,8 @@
         "enter_searches": "4a7e9d27",
         "enter_starts": "1d5d7d15",
         "esc_closes": "127d7966",
-        "hidden_looks_like_a_password_characters": "f3214da7",
-        "hits": "2679bf9e",
+        "hidden_looks_like_a_password_characters": "34906e86",
+        "hits": "67fb0504",
         "key_remove_clip": "47e3bcf9",
         "key_toggle": "e2356901",
         "launcher": "9ab11094",

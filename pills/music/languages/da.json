@@ -15,9 +15,15 @@
         "shuffle": "Bland",
         "repeat": "Gentag",
         "queue": "Kø",
-        "tracks": "{count} numre",
+        "tracks": {
+            "one": "{count} nummer",
+            "other": "{count} numre"
+        },
         "from": "fra »{last_playlist}«",
-        "saved_playlists": "{count} gemte playlister",
+        "saved_playlists": {
+            "one": "{count} gemt playliste",
+            "other": "{count} gemte playlister"
+        },
         "loaded": "indlæst",
         "replace_queue_play": "erstat køen og afspil",
         "position_of": "Position {position} af {length}",
@@ -47,11 +53,11 @@
         "queue": "c9dedaae",
         "repeat": "1f0de5a6",
         "replace_queue_play": "32ceda84",
-        "saved_playlists": "1809d33c",
+        "saved_playlists": "892790d2",
         "shuffle": "e0da1506",
         "tab.playlists": "a67ffeb7",
         "tab.queue": "c9dedaae",
         "track": "cc8a7247",
-        "tracks": "06627ac4"
+        "tracks": "1edbde83"
     }
 }

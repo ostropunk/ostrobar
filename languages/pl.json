@@ -242,7 +242,11 @@
         "your_config": "Twoja konfiguracja ({config_path})",
         "packages": "Pakiety",
         "no_pacman_here_the_names_are": "Brak pacmana: nazwy są z Archa. Zainstaluj je ręcznie:",
-        "all_packages_are_installed": "Wszystkie pakiety ({count}) są zainstalowane.",
+        "all_packages_are_installed": {
+            "one": "{count} pakiet jest zainstalowany.",
+            "few": "Wszystkie {count} pakiety są zainstalowane.",
+            "many": "Wszystkie {count} pakietów jest zainstalowanych."
+        },
         "pill": "pigułka {who}",
         "themeapps": "themeApps {who}",
         "the_theme_s_fonts": "czcionki motywu ({m})",
@@ -655,7 +659,7 @@
         "after_every_upgrade_all_it_does": "4a0b8adf",
         "alarm": "6f05a37b",
         "all_of_them_a_one_by": "0e1af7f4",
-        "all_packages_are_installed": "99ac710f",
+        "all_packages_are_installed": "c55bf5e4",
         "already_here": "c7806ff3",
         "an_aur_helper": "b3c474b8",
         "an_aur_helper_yay_or_paru": "00a3fead",
