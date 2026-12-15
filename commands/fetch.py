@@ -38,6 +38,7 @@ HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE / "elements" / "scripts"))
 import paths  # noqa: E402  (the bar's folders: elements/scripts/paths.py)
 import configtext       # noqa: E402  JSON with // comments
+import themefile        # noqa: E402  a theme's file, merged (elements/scripts/themefile.py)
 from pillart import REST, Pill, lines     # noqa: E402  the pill itself
 
 CONFIG = paths.home("config") / "ostrobar" / "config.json"
@@ -68,27 +69,9 @@ def theme_name():
     return "everforest/dark"
 
 
-def load(name):
-    # a theme of your own (~/.config/ostrobar/themes) before the bar's, as the bar has it (Catalog.themePath)
-    own_path = CONFIG.parent / "themes" / f"{name}.json"
-    path = own_path if own_path.is_file() else HERE / "themes" / f"{name}.json"
-    own = configtext.loads(path.read_text())
-    parent = load(own["inherits"]) if own.get("inherits") else {}
-    out = dict(parent)
-    for k, v in own.items():
-        out[k] = {**parent[k], **v} if isinstance(v, dict) and isinstance(parent.get(k), dict) else v
-    return out
-
-
-def colour(theme, key, depth=0):
-    v = theme.get("colors", {}).get(key)
-    if v is None:
-        return (128, 128, 128)
-    if v in theme.get("palette", {}):
-        v = theme["palette"][v]
-    elif v != key and v in theme.get("colors", {}) and depth < 4:
-        return colour(theme, v, depth + 1)
-    h = v.lstrip("#")
+def colour(theme, key):
+    """a role → (r, g, b); grey when the theme has no such role"""
+    h = (themefile.colour(theme, key) or "#808080").lstrip("#")
     return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 
 
@@ -218,7 +201,7 @@ def main():
     ap.add_argument("--spin", action="store_true")
     args = ap.parse_args(argv)
     try:
-        theme = load(args.theme or theme_name())
+        theme = themefile.load(args.theme or theme_name())
     except (OSError, ValueError) as e:
         sys.exit(f"ostrobar fetch: no theme {args.theme or theme_name()!r} ({e})")
     pill = Pill(lambda k: colour(theme, k), max(16, args.width), args.tilt, args.yaw, args.style == "ascii")

@@ -50,6 +50,7 @@ A pill that's taken off the bar stays in pills/: it costs nothing there and can 
 running this again.
 """
 import argparse
+import collections
 import datetime as dt
 import json
 import os
@@ -924,15 +925,53 @@ def carry_out(plan, dry):
     return done
 
 
-# the apps the bar themes by itself, no line in their config needed: themeApps name → (command, name)
-# (the titles go through tr: "GTK apps" is in languages/*.json, the rest are names)
-BY_ITSELF = {"gtk": (None, "bar.gtk_apps"),       # (a title: a key, or a name as it is)
-             "hyprtoolkit": (None, "bar.hyprtoolkit_title"),
-             "yazi": ("yazi", "yazi"), "thunderbird": ("thunderbird", "Thunderbird"),
-             "firefox": ("firefox", "Firefox"), "zen": ("zen-browser", "Zen"), "librewolf": ("librewolf", "LibreWolf"),
-             "floorp": ("floorp", "Floorp"), "waterfox": ("waterfox", "Waterfox"), "chromium": ("chromium", "Chromium"),
-             "chrome": ("google-chrome-stable", "Chrome"), "brave": ("brave", "Brave"),
-             "edge": ("microsoft-edge-stable", "Edge"), "snaps": ("snaps", "Snaps")}
+# What the installer knows of each app in themeApps (tests/themeapps_test.py: the same apps as
+# theming/apply.py, dependencies.json, config.default.json and docs/reference/theme-apps.md):
+#   command  the program that shows it's installed (on PATH); None: its packages show it
+#   title    its name, or a key (tr)
+#   how      "itself": the bar themes it, nothing to add to its config; "line": it reads the bar's
+#            file through a line in its own (files: where, marker: what's in that line); "setup":
+#            neither: hook_apps or the login screen's setup has its own way
+# The bar asks about an "itself" or "line" app installed later (watched below).
+App = collections.namedtuple("App", "command title how files marker", defaults=([], None))
+THEME_APPS = {
+    "gtk": App(None, "bar.gtk_apps", "itself"),
+    "hyprtoolkit": App(None, "bar.hyprtoolkit_title", "itself"),
+    "yazi": App("yazi", "yazi", "itself"),
+    "thunderbird": App("thunderbird", "Thunderbird", "itself"),
+    "firefox": App("firefox", "Firefox", "itself"),
+    "zen": App("zen-browser", "Zen", "itself"),
+    "librewolf": App("librewolf", "LibreWolf", "itself"),
+    "floorp": App("floorp", "Floorp", "itself"),
+    "waterfox": App("waterfox", "Waterfox", "itself"),
+    "chromium": App("chromium", "Chromium", "itself"),
+    "chrome": App("google-chrome-stable", "Chrome", "itself"),
+    "brave": App("brave", "Brave", "itself"),
+    "edge": App("microsoft-edge-stable", "Edge", "itself"),
+    "snaps": App("snaps", "Snaps", "itself"),
+    "kitty": App("kitty", "kitty", "line", [CONFIG / "kitty/kitty.conf"], "ostrobar/theme/kitty.conf"),
+    "mpv": App("mpv", "mpv", "line", [CONFIG / "mpv/mpv.conf"], "ostrobar/theme/mpv.conf"),
+    "swayimg": App("swayimg", "swayimg", "line", [CONFIG / "swayimg/init.lua"], "ostrobar/theme/swayimg.lua"),
+    "qutebrowser": App("qutebrowser", "qutebrowser", "line", [CONFIG / "qutebrowser/config.py"], "ostrobar/theme/qutebrowser.py"),
+    "cava": App("cava", "cava", "line", [CONFIG / "cava/config"], "theme = 'ostrobar'"),
+    "fastfetch": App("fastfetch", "fastfetch", "line", [CONFIG / "fastfetch/config.jsonc"], "ostrobar/theme/fastfetch"),
+    "nvim": App("nvim", "Neovim", "line", [CONFIG / "nvim/init.lua"], "ostrobar/theme/nvim.lua"),
+    "starship": App("starship", "starship", "line",
+                    [Path.home() / f for f in (".bash_profile", ".bashrc", ".profile", ".zshrc", ".zprofile")]
+                    + [CONFIG / "fish/config.fish"], "ostrobar/theme/starship.toml"),
+    "hyprland": App(None, "Hyprland", "setup"),
+    "cursor": App(None, "bar.the_cursor", "setup"),
+    "qt": App("qt5ct", "bar.qt_apps_title", "setup"),
+    "hyprlock": App("hyprlock", "bar.hyprlock_title", "setup"),
+    "wallpaper": App("hyprpaper", "bar.wallpaper_title", "setup"),
+    "sddm": App("sddm", "bar.sddm_title", "setup"),
+}
+
+
+def hooked_up(app):
+    """The bar's theme reaches it: themed by itself, or the line is in its config."""
+    a = THEME_APPS[app]
+    return a.how != "line" or any(f.exists() and a.marker in f.read_text(errors="replace") for f in a.files)
 
 
 def theme_app_on(config, app, only=None):
@@ -950,8 +989,7 @@ def hook_apps(config, chosen, dry, only=None):
     hypr = hypr_config()
     plan, notes = [], []
     print(f"\n{bold(tr('bar.the_apps_that_follow_the_theme'))}: " + tr("bar.most_read_the_theme_s_file"))
-    itself = [tr(title) for app, (cmd, title) in BY_ITSELF.items() if on(app) and (cmd is None or shutil.which(cmd))
-              and (app != "gtk" or app_installed("gtk"))]
+    itself = [tr(a.title) for app, a in THEME_APPS.items() if a.how == "itself" and on(app) and app_installed(app)]
     if itself:
         print("  ✓ " + tr("bar.nothing_to_add_the_bar_puts", apps=', '.join(itself)))
 
@@ -961,8 +999,12 @@ def hook_apps(config, chosen, dry, only=None):
         else:
             plan.append((what, conf, block, new_text))
 
+    def want_line(app, block, new_text=None):
+        a = THEME_APPS[app]
+        want(a.title, a.files[0], a.marker, block, new_text)
+
     if on("kitty") and shutil.which("kitty"):
-        want("kitty", CONFIG / "kitty/kitty.conf", "ostrobar/theme/kitty.conf",
+        want_line("kitty",
              f"\n# the bar's theme (ostrobar, themeApps \"kitty\"): its colours over the ones above\n"
              f"include {home_path(THEME_OUT / 'kitty.conf', '$')}\n",
              f"# kitty's own settings go above this line; the bar's theme (ostrobar, themeApps \"kitty\")\n"
@@ -1034,7 +1076,7 @@ def hook_apps(config, chosen, dry, only=None):
             print("  ✓ " + tr("bar.nothing_to_add_the_bar_puts", apps="fastfetch"))
 
     if on("mpv") and shutil.which("mpv"):
-        want("mpv", CONFIG / "mpv/mpv.conf", "ostrobar/theme/mpv.conf",
+        want_line("mpv",
              f"\n# the OSD in the bar's theme (ostrobar, themeApps \"mpv\")\ninclude=\"{home_path(THEME_OUT / 'mpv.conf')}\"\n")
 
     if on("qutebrowser") and shutil.which("qutebrowser"):
@@ -1042,7 +1084,7 @@ def hook_apps(config, chosen, dry, only=None):
         block = (f"# the bar's theme (ostrobar, themeApps \"qutebrowser\"): its colours, when the bar has written them\n"
                  f"import os\n_ostrobar = os.path.expanduser(\"{src}\")\n"
                  f"if os.path.exists(_ostrobar):\n    config.source(_ostrobar)\n")
-        want("qutebrowser", CONFIG / "qutebrowser/config.py", "ostrobar/theme/qutebrowser.py", "\n" + block,
+        want_line("qutebrowser", "\n" + block,
              "# qutebrowser's config. The settings you change in qutebrowser itself (:set) are kept in\n"
              "# autoconfig.yml, read here first; your own settings go between the two parts.\n"
              "config.load_autoconfig()\n\n" + block)
@@ -1051,21 +1093,18 @@ def hook_apps(config, chosen, dry, only=None):
         conf = CONFIG / "swayimg/init.lua"
         line = f"pcall(dofile, {home_path(THEME_OUT / 'swayimg.lua', 'lua')})"
         if conf.exists():
-            want("swayimg", conf, "ostrobar/theme/swayimg.lua", f"\n-- the bar's theme (ostrobar, themeApps \"swayimg\")\n{line}\n")
+            want_line("swayimg", f"\n-- the bar's theme (ostrobar, themeApps \"swayimg\")\n{line}\n")
         else:
             notes.append(tr("bar.swayimg_with_an_init_lua_of", home_path=home_path(conf), line=line))
 
     # these two depend on your shell and your plugins: the line, for you to put in
-    def has(files, marker):
-        return any(f.exists() and marker in f.read_text(errors="replace") for f in files)
-    shells = [Path.home() / f for f in (".bash_profile", ".bashrc", ".profile", ".zshrc", ".zprofile")] + [CONFIG / "fish/config.fish"]
     if on("starship") and shutil.which("starship"):
-        if has(shells, "ostrobar/theme/starship.toml"):
+        if hooked_up("starship"):
             print("  ✓ " + tr("bar.starship_your_shell_s_startup_file"))
         else:
             notes.append(tr("bar.starship_in_your_shell_s_startup", toml=f"export STARSHIP_CONFIG={home_path(THEME_OUT / 'starship.toml')}"))
     if on("nvim") and shutil.which("nvim"):
-        if has([CONFIG / "nvim/init.lua"], "ostrobar/theme/nvim.lua"):
+        if hooked_up("nvim"):
             print("  ✓ " + tr("bar.nvim_your_init_lua_has_it"))
         else:
             notes.append(tr("bar.nvim_at_the_end_of_your", lua=f"pcall(dofile, {home_path(THEME_OUT / 'nvim.lua', 'lua')})"))
@@ -2232,13 +2271,12 @@ def mozilla_apps(config, dry, only=None):
     which they make at their first start; the browsers' colours change live only with the autoconfig,
     which only root can put into their folders: explained, and run with sudo when you say so (only
     for a browser that's on, installed, and among only, if given)."""
-    for app, base, title, cmd in (("firefox", profiles_in("mozilla/firefox", ".mozilla/firefox"), "Firefox", "firefox"),
-                                  ("librewolf", profiles_in("librewolf/librewolf", ".librewolf"), "LibreWolf", "librewolf"),
-                                  ("floorp", profiles_in("floorp", ".floorp"), "Floorp", "floorp"),
-                                  ("waterfox", profiles_in("waterfox", ".waterfox"), "Waterfox", "waterfox"),
-                                  ("zen", profiles_in("zen", ".zen"), "Zen", "zen-browser"),
-                                  ("thunderbird", profiles_in("thunderbird", ".thunderbird"), "Thunderbird", "thunderbird")):
-        if not theme_app_on(config, app, only) or not shutil.which(cmd):
+    for app, base in (("firefox", profiles_in("mozilla/firefox", ".mozilla/firefox")),
+                      ("librewolf", profiles_in("librewolf/librewolf", ".librewolf")),
+                      ("floorp", profiles_in("floorp", ".floorp")), ("waterfox", profiles_in("waterfox", ".waterfox")),
+                      ("zen", profiles_in("zen", ".zen")), ("thunderbird", profiles_in("thunderbird", ".thunderbird"))):
+        title = THEME_APPS[app].title
+        if not theme_app_on(config, app, only) or not app_installed(app):
             continue
         if not (base / "profiles.ini").exists():
             print("\n" + tr("bar.hasn_t_been_started_yet_start", title=title))
@@ -2420,33 +2458,15 @@ def autostart(dry):
 # known too. "known" is added to when you set one up (--apps <app>) or leave it out (--apps-off).
 
 KNOWN_APPS = STATE / "apps.json"
-# the apps the bar watches for: themeApps name → (command, name, (its files, the line that hooks it
-# up) or None when the bar themes it by itself). The markers are the ones hook_apps looks for.
-WATCHED_APPS = {
-    "kitty": ("kitty", "kitty", ([CONFIG / "kitty/kitty.conf"], "ostrobar/theme/kitty.conf")),
-    "mpv": ("mpv", "mpv", ([CONFIG / "mpv/mpv.conf"], "ostrobar/theme/mpv.conf")),
-    "swayimg": ("swayimg", "swayimg", ([CONFIG / "swayimg/init.lua"], "ostrobar/theme/swayimg.lua")),
-    "qutebrowser": ("qutebrowser", "qutebrowser", ([CONFIG / "qutebrowser/config.py"], "ostrobar/theme/qutebrowser.py")),
-    "cava": ("cava", "cava", ([CONFIG / "cava/config"], "theme = 'ostrobar'")),
-    "fastfetch": ("fastfetch", "fastfetch", ([CONFIG / "fastfetch/config.jsonc"], "ostrobar/theme/fastfetch")),
-    "nvim": ("nvim", "Neovim", ([CONFIG / "nvim/init.lua"], "ostrobar/theme/nvim.lua")),
-    "starship": ("starship", "starship", ([Path.home() / f for f in (".bash_profile", ".bashrc", ".profile", ".zshrc", ".zprofile")]
-                                          + [CONFIG / "fish/config.fish"], "ostrobar/theme/starship.toml")),
-    **{app: (cmd, title, None) for app, (cmd, title) in BY_ITSELF.items() if cmd},
-}
-
-
-# the program that shows an app is installed (on PATH): every app the bar watches, and a few more;
-# an app not here (gtk, hyprland) always counts as there
-APP_COMMANDS = {**{app: cmd for app, (cmd, _, _) in WATCHED_APPS.items()},
-                "hyprlock": "hyprlock", "wallpaper": "hyprpaper", "qt": "qt5ct", "sddm": "sddm"}
+# the apps the bar watches for (a program of their own, nothing but a line to set up)
+WATCHED_APPS = {name: a for name, a in THEME_APPS.items() if a.command and a.how != "setup"}
 
 
 def app_installed(app):
     """Its command on the PATH; an app without one (gtk): its packages, as the app menu checks them."""
-    cmd = APP_COMMANDS.get(app)
-    if cmd is not None:
-        return shutil.which(cmd) is not None
+    a = THEME_APPS.get(app)
+    if a and a.command:
+        return shutil.which(a.command) is not None
     pkgs = parse(HERE / "dependencies.json").get("themeApps", {}).get(app, [])
     return not needs.missing_packages({p: [] for p in pkgs})
 
@@ -2541,19 +2561,17 @@ def apps_status(tidy=False):
             add_known([], drop=gone)          # back again later: asked again
             config = configtext.merged(configtext.read())
     installed = {}
-    for app, (cmd, title, hook) in WATCHED_APPS.items():
-        if theme_app_on(config, app) and shutil.which(cmd):
-            files, marker = hook or ([], None)
-            hooked = hook is None or any(f.exists() and marker in f.read_text(errors="replace") for f in files)
-            installed[app] = (title, hook is not None, hooked)
+    for app, a in WATCHED_APPS.items():
+        if theme_app_on(config, app) and shutil.which(a.command):
+            installed[app] = (a.title, a.how == "line", hooked_up(app))
     missing = pills_missing(config)
-    titles = {app: title for app, (_, title, _) in WATCHED_APPS.items()}
+    titles = {app: a.title for app, a in WATCHED_APPS.items()}
     if first:                               # the first time: what's there now is known, kept
         save_watch_state({"known": sorted(installed), "keepPills": missing})
         return {"new": [], "gone": [titles.get(a, a) for a in gone], "pills": []}
     add_known(a for a, (_, line, hooked) in installed.items() if line and hooked)
     # a known app that's gone (on by the defaults alone too, so not in "gone"): back again later, asked again
-    add_known([], drop=[a for a, (cmd, _, _) in WATCHED_APPS.items() if not shutil.which(cmd)])
+    add_known([], drop=[app for app, a in WATCHED_APPS.items() if not shutil.which(a.command)])
     state = watch_state()
     known = set(state.get("known", []))
     # a pill you keep stays kept while the same packages are missing; whole again, it's forgotten
@@ -2844,11 +2862,6 @@ def login_dm_ok():
     return dm in ("", "sddm")
 
 
-# the names of the apps the bar themes that aren't programs of their own
-OTHER_TITLES = {"hyprland": "Hyprland", "qt": "bar.qt_apps_title", "hyprlock": "bar.hyprlock_title",
-                "wallpaper": "bar.wallpaper_title", "sddm": "bar.sddm_title"}       # (tr: a key, or a name as it is)
-
-
 def apps_list():
     """The apps that can follow the theme and are installed (⚙ All settings → Apps), in
     dependencies.json's order: [{ app, title, on, line, hooked, file }] (line: it reads the theme through a
@@ -2859,18 +2872,14 @@ def apps_list():
     for app in deps:
         if not app_installed(app):
             continue
-        cmd_title_hook = WATCHED_APPS.get(app)
-        title = cmd_title_hook[1] if cmd_title_hook else BY_ITSELF.get(app, (None, None))[1] or OTHER_TITLES.get(app, app)
-        hook = cmd_title_hook[2] if cmd_title_hook else None
-        files, marker = hook or ([], None)
-        hooked = hook is None or any(f.exists() and marker in f.read_text(errors="replace") for f in files)
-        line = hook is not None
+        a = THEME_APPS[app]
+        line, hooked = a.how == "line", hooked_up(app)
         if app == "sddm":                       # the login screen: ostrobar's SDDM theme installed (sudo)
             line, hooked = True, (SDDM_STATE_CONF.exists() and login_dm_ok())
         # on: on in themeApps and actually reached (an app without its line, or SDDM without the
         # theme, counts as off: turning it on sets it up)
-        file = str(files[0]).replace(str(Path.home()), "~", 1) if files else ""
-        out.append({"app": app, "title": tr(title), "on": theme_app_on(config, app) and hooked, "line": line, "hooked": hooked, "file": file})
+        file = str(a.files[0]).replace(str(Path.home()), "~", 1) if a.files else ""
+        out.append({"app": app, "title": tr(a.title), "on": theme_app_on(config, app) and hooked, "line": line, "hooked": hooked, "file": file})
     return out
 
 

@@ -34,5 +34,8 @@ To add an app:
 3. The app's config includes `~/.local/state/ostrobar/theme/foo.conf`.
 4. `"foo": ["foo"]` (its package) in `dependencies.json`'s `themeApps`, and a row in the table in
    `docs/reference/theme-apps.md`.
+5. `"foo": true` in `config.default.json`'s `themeApps`, and a row in `THEME_APPS` in
+   `commands/install.py`: its program, its name, and whether it needs a line in its own config (the
+   comment above the table says how). `python3 tests/themeapps_test.py` says which list lacks it.
 
 How each existing app does it is in [developing.md](../explanation/architecture.md#the-apps-in-the-theme).

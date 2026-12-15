@@ -14,13 +14,13 @@ colours it sits on. A theme's
 colours are worked out as Theme.qml does: its "colors" naming palette entries, other roles or
 colours, over the theme it inherits.
 """
-import json
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE / "elements" / "scripts"))
-import configtext       # noqa: E402  JSON with // comments
+import themefile        # noqa: E402  a theme's file, merged
+from themefile import colour  # noqa: E402
 
 TEXT = ["text", "textSoft", "textDim", "textFaint", "accent", "highlight", "success", "warning", "error"]
 SURFACES = ["bg", "bgRaised", "bgHigh"]
@@ -29,26 +29,8 @@ AA_TEXT, AA_LARGE = 4.5, 3.0
 
 
 def load(name):
-    """A theme ("nord/dark" or "base") merged over what it inherits, as Theme.qml merges them."""
-    path = HERE / "themes" / f"{name}.json"
-    own = configtext.loads(path.read_text())
-    parent = load(own["inherits"]) if own.get("inherits") else {}
-    out = dict(parent)
-    for k, v in own.items():
-        out[k] = {**parent[k], **v} if isinstance(v, dict) and isinstance(parent.get(k), dict) else v
-    return out
-
-
-def colour(theme, key, depth=0):
-    """A role → "#rrggbb", as Theme.pick: a palette name, another role, or a colour."""
-    v = theme.get("colors", {}).get(key)
-    if v is None:
-        return None
-    if v in theme.get("palette", {}):
-        return theme["palette"][v]
-    if v != key and v in theme.get("colors", {}) and depth < 4:
-        return colour(theme, v, depth + 1)
-    return v
+    """A theme of the bar's ("nord/dark" or "base") merged over what it inherits (not one of yours)."""
+    return themefile.load(name, yours=False)
 
 
 def luminance(hex_):

@@ -7,6 +7,8 @@ What changed from one version to the next. The newest is first.
 - Hyprland's own windows follow the theme: hyprpolkitagent's password box, "not responding", the
   welcome and update windows, open ones too (themeApps `hyprtoolkit`). A
   `~/.config/hypr/hyprtoolkit.conf` of your own is left alone.
+- The check for missing fonts (the installer, `commands/check.py`) looks at a theme of your own, and at
+  what a theme inherits. ⚙ → Apps calls the cursor by its name in your language.
 - Text that came as HTML reads right everywhere: an event's description no longer shows `&lt;` or
   `&#39;` and keeps its paragraphs, a screen reader doesn't say "&amp;" in a notification, and an
   address in angle brackets (`<anna@example.org>`) isn't taken for a tag.

@@ -261,15 +261,14 @@ def repo_and_aur(pkgs):
 
 
 def fonts_of(config):
-    """The theme's fonts (themes/base.json and the current theme's "font" / "desktop")."""
-    fonts = set()
-    theme_name = config.get("theme", "everforest/dark")
-    for f in (HERE / "themes/base.json", HERE / "themes" / f"{theme_name}.json"):
-        if f.exists():
-            t = parse(f)
-            fonts.add((t.get("font") or {}).get("family"))
-            d = (t.get("desktop") or {}).get("font") or {}
-            fonts |= {d.get("family"), d.get("monospace")}
+    """The theme's fonts (its "font" and "desktop", with what it inherits; a theme of your own too)."""
+    import themefile
+    try:
+        t = themefile.load(config.get("theme", "everforest/dark"))
+    except (OSError, ValueError):               # (a theme that isn't there: the bar shows the default)
+        t = themefile.load("everforest/dark")
+    d = (t.get("desktop") or {}).get("font") or {}
+    fonts = {(t.get("font") or {}).get("family"), d.get("family"), d.get("monospace")}
     fonts.discard(None)
     return fonts
 

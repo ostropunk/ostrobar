@@ -130,7 +130,7 @@
         "starship": true, "cava": true, "fastfetch": true, "nvim": true, "hyprlock": true, "wallpaper": true,
         "thunderbird": true, "yazi": true, "mpv": true, "swayimg": true, "snaps": true, "hyprtoolkit": true,
         "chromium": true, "chrome": true, "brave": true, "edge": true,
-        "librewolf": true, "floorp": true, "waterfox": true, "qutebrowser": true,
+        "librewolf": true, "floorp": true, "waterfox": true, "qutebrowser": true, "sddm": true,
         "cursor": false
     },
 
