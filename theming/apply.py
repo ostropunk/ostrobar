@@ -628,13 +628,11 @@ def wall_theme(args):
     if dest.is_file() and source.is_file() and source.read_text().strip() == url:
         return dest
     try:
-        import urllib.request
-        sys.path.insert(0, str(HERE.parent / "elements" / "scripts"))
+        import web      # (here: only a theme with a picture needs it)
         from identity import user_agent
         WALL_THEMES.mkdir(parents=True, exist_ok=True)
         part = dest.with_name(dest.name + ".part")
-        req = urllib.request.Request(url, headers={"User-Agent": user_agent("theme")})
-        with urllib.request.urlopen(req, timeout=30) as r, open(part, "wb") as f:
+        with web.request(url, agent=user_agent("theme"), timeout=30) as r, open(part, "wb") as f:
             size = 0
             while chunk := r.read(1 << 16):
                 size += len(chunk)

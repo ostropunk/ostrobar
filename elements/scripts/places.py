@@ -15,21 +15,20 @@ terms ask, and nothing about you but the text searched. Answers are cached for a
 (~/.cache/ostrobar/places/): asked again, they aren't sent again.
 
 Places: [{"lat", "lon", "name", "detail"}], the best first; "credits": what the services ask to be
-shown. A script run with python -I loads this by its file (atlas.py's _places()).
+shown.
 """
 import argparse
 import hashlib
 import json
-import os
 import pathlib
 import sys
 import time
 import urllib.parse
-import urllib.request
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from identity import identity, user_agent  # noqa: E402
 import paths  # noqa: E402  (the bar's folders: elements/scripts/paths.py)
+import web  # noqa: E402  (the requests: elements/scripts/web.py)
 
 TIMEOUT = 15
 VERSION = "0.1"
@@ -56,7 +55,7 @@ def tidy():
 
 
 def get(url, params=None, cache=False, wait=0.0, agent=USER_AGENT):
-    """GET → the JSON answer. cache: kept a day; wait: at least that long since the last request to
+    """GET → the JSON answer (web.py). cache: kept a day; wait: at least that long since the last request to
     this host (a service's rate limit)."""
     if params:
         url += "?" + urllib.parse.urlencode(params)
@@ -76,9 +75,7 @@ def get(url, params=None, cache=False, wait=0.0, agent=USER_AGENT):
         except OSError:
             pass
         stamp.touch()
-    req = urllib.request.Request(url, headers={"User-Agent": agent, "Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
-        data = json.loads(r.read().decode("utf-8"))
+    data = web.get_json(url, agent=agent, timeout=TIMEOUT)
     if cache:
         CACHE.mkdir(parents=True, exist_ok=True)
         tidy()

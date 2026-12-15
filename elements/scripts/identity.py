@@ -6,7 +6,7 @@ terms want in every request, from ../identity.json. A fork puts its own name and
     name, page = identity()            # ("ostrobar", "https://github.com/ostropunk/ostrobar")
     user_agent("weather")              # "ostrobar-weather (+https://github.com/ostropunk/ostrobar)"
 
-A script run with python -I (no import path) loads it by its file: see departures.py's identity().
+Requests go through web.py, which puts this in each.
 """
 import json
 import os

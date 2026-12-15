@@ -32,23 +32,15 @@ import re
 import sys
 import time
 import urllib.parse
-import urllib.request
 import xml.etree.ElementTree as ET
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "elements" / "scripts"))
 import paths  # noqa: E402  (the bar's folders: elements/scripts/paths.py)
-
-
-def _identity():
-    """elements/scripts/identity.py, loaded by its file (this runs with python -I: no import path)."""
-    import importlib.util
-    f = pathlib.Path(__file__).resolve().parents[3] / "elements" / "scripts" / "identity.py"
-    spec = importlib.util.spec_from_file_location("identity", f)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+import secretservice  # noqa: E402
+import web  # noqa: E402  (the requests: elements/scripts/web.py)
+from identity import user_agent  # noqa: E402
 
 MAX_AGE = 10 * 60
-UA = _identity().user_agent("weather")
+UA = user_agent("weather")
 # how "bad" a symbol is, to pick one symbol for a whole day (thunder > snow > rain > cloud > sun)
 SEVERITY = {1: 0, 2: 1, 3: 2, 4: 2, 5: 3, 6: 3, 7: 4, 8: 5, 18: 5, 9: 6, 19: 6, 10: 7, 20: 7,
             12: 6, 22: 6, 13: 7, 23: 7, 14: 8, 24: 8, 15: 6, 25: 6, 16: 7, 26: 7, 17: 8, 27: 8, 11: 9, 21: 9}
@@ -114,16 +106,11 @@ def own_contact(contact):
     """The contact as given; "keyring": the one kept there (none when it's locked: never waits for it)."""
     if contact != "keyring":
         return contact
-    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "elements", "scripts"))
-    import secretservice                                # noqa: E402
     return (secretservice.secret("ostrobar-weather", "contact", 3) or "").strip()[:200]
 
 
 def get(url, contact=""):
-    ua = f"{UA} {contact}".strip() if contact else UA
-    req = urllib.request.Request(url, headers={"User-Agent": ua, "Accept-Encoding": "identity"})
-    with urllib.request.urlopen(req, timeout=20) as r:
-        return r.read().decode("utf-8")
+    return web.text(url, agent=f"{UA} {contact}".strip(), timeout=20)
 
 
 # ─────────────── providers: each returns [(time, {SMHI field names…, "symbol_code": Wsymb2})] ───────────────

@@ -22,39 +22,31 @@ A provider is a module with:
   search(query)    → [{"name", "locality", "id", "tripId", "modes"}]
   trip(origin, dest, when, mode) → {"journeys": [...], "mode", "target"}   (dest: a tripId, or a place
                    {"lat", "lon", "name"}: the provider routes there, or to the stop nearest it)
-in the shape providers/sl.py gives (the first one; a leg's "shape": its line, [[lat, lon], …], thin()). get() below is for their HTTP requests,
+in the shape providers/sl.py gives (the first one; a leg's "shape": its line, [[lat, lon], …], thin()). get() and post_json() below are for their HTTP requests,
 journeys() makes trip()'s answer from the journeys they found.
 """
 import argparse
 import datetime as dt
 import importlib.util
 import json
-import os
 import pathlib
 import re
 import sys
 import urllib.parse
-import urllib.request
 
 HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parents[2] / "elements" / "scripts"))
+import web  # noqa: E402  (the requests: elements/scripts/web.py)
+from identity import identity, user_agent  # noqa: E402
 # the providers there are (one file each; a test puts a stand-in "dummy" there: tests/lib.sh)
 PROVIDERS = tuple(sorted(p.stem for p in (HERE / "providers").glob("*.py")))
 
-
-def _identity():
-    """elements/scripts/identity.py, loaded by its file (this runs with python -I: no import path)."""
-    import importlib.util
-    f = pathlib.Path(__file__).resolve().parents[3] / "elements" / "scripts" / "identity.py"
-    spec = importlib.util.spec_from_file_location("identity", f)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
 TIMEOUT = 12
 VERSION = "0.1"
 # who's asking: the name and page the "identify" providers' terms want in every request
 # (elements/identity.json; a fork names itself there). Without a page those providers stay off.
-APP, CONTACT = _identity().identity()
-USER_AGENT = _identity().user_agent("departures", VERSION)
+APP, CONTACT = identity()
+USER_AGENT = user_agent("departures", VERSION)
 
 
 def out(**o):
@@ -64,11 +56,12 @@ def out(**o):
 
 def get(url, params=None, headers=None):
     """GET url (with query params) → the JSON answer."""
-    if params:
-        url += "?" + urllib.parse.urlencode(params)
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, **(headers or {})})
-    with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
-        return json.loads(r.read().decode("utf-8"))
+    return web.get_json(url, params, agent=USER_AGENT, headers=headers, timeout=TIMEOUT)
+
+
+def post_json(url, body, headers=None):
+    """POST a JSON body to url → the JSON answer."""
+    return web.post_json(url, body, agent=USER_AGENT, headers=headers, timeout=TIMEOUT)
 
 
 def journeys(found, target=None, mode="dep", strict=False):
@@ -108,12 +101,8 @@ def when_in(when, zone):
 
 def polyline(text, precision=5):
     """An encoded polyline (Google's format) → [[lat, lon], …]: the bar's elements/scripts/routes.py."""
-    f = HERE.parents[2] / "elements" / "scripts" / "routes.py"
-    sys.path.insert(0, str(f.parent))
-    spec = importlib.util.spec_from_file_location("routes", f)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod.polyline(text, precision)
+    import routes
+    return routes.polyline(text, precision)
 
 
 def thin(shape, most=120):
@@ -132,6 +121,7 @@ def load(name):
     spec = importlib.util.spec_from_file_location(f"provider_{name}", HERE / "providers" / f"{name}.py")
     mod = importlib.util.module_from_spec(spec)
     mod.get = get
+    mod.post_json = post_json
     mod.journeys = journeys
     mod.when_in = when_in
     mod.polyline = polyline

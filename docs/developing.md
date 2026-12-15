@@ -91,6 +91,8 @@ setting, command and building block: [the reference](reference/).
   someone working on ostrobar runs, `tests/` what passes or fails. Nothing imports from those three:
   code that's shared goes into `elements/` (Python and shell in `elements/scripts/`).
   `tests/structure_test.py` checks it.
+- A Python script asks an outside service through `elements/scripts/web.py` (it names the app in every
+  request, as the services' terms ask), and imports a shared module with `elements/scripts` on its path.
 - **Something from elsewhere** (a palette, a font, code, an image) goes into `THIRD-PARTY.md` with
   its licence and copyright, and only if that licence allows redistributing it.
 - **Look the same unless the change is the point**: compare screenshots before and after

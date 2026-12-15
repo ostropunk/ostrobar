@@ -18,32 +18,21 @@ of what comes back. Requests from here name the map ("ostrobar-atlas").
 """
 import argparse
 import hashlib
-import importlib.util
 import json
-import os
 import pathlib
 import sys
 import time
-import urllib.request
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))            # (python3 -I leaves this folder out)
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "elements" / "scripts"))
+import mapstyle  # noqa: E402
 import paths  # noqa: E402  (the bar's folders: elements/scripts/paths.py)
+import places  # noqa: E402
+import routes  # noqa: E402
+import web  # noqa: E402  (the requests: elements/scripts/web.py)
+from identity import user_agent  # noqa: E402
 
-
-def _load(name):
-    folder = pathlib.Path(__file__).resolve().parents[3] / "elements" / "scripts"
-    sys.path.insert(0, str(folder))             # (routes.py imports places.py)
-    spec = importlib.util.spec_from_file_location(name, folder / f"{name}.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
-places, routes = _load("places"), _load("routes")
-AGENT = places.user_agent("atlas", "0.1")
-
-_spec = importlib.util.spec_from_file_location("mapstyle", pathlib.Path(__file__).resolve().parent / "mapstyle.py")
-mapstyle = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(mapstyle)
+AGENT = user_agent("atlas", "0.1")
 
 STYLE_URL = "https://tiles.openfreemap.org/styles/liberty"
 CACHE = paths.cache() / "atlas"
@@ -59,9 +48,7 @@ def style(colours):
     base = CACHE / "liberty.json"
     if not base.exists() or time.time() - base.stat().st_mtime > WEEK:
         try:
-            req = urllib.request.Request(STYLE_URL, headers={"User-Agent": AGENT, "Accept": "application/json"})
-            with urllib.request.urlopen(req, timeout=20) as r:
-                fetched = json.loads(r.read().decode("utf-8"))
+            fetched = web.get_json(STYLE_URL, agent=AGENT, timeout=20)
             if not isinstance(fetched.get("layers"), list):
                 raise ValueError("not a map style")
             base.write_text(json.dumps(fetched))

@@ -5,10 +5,9 @@ Licence for Open Government Data (NLOD): free to reuse, credit Entur. Every requ
 app in an ET-Client-Name header, "<organisation>-<application>", which must be real: so it
 "identify"s (the name and page in elements/identity.json; off without a page). No secrets
 here: only the open endpoints. A stop's "id" and "tripId" are both its NSR stop-place id.
-Loaded by ../departures.py, which gives it get() and journeys().
+Loaded by ../departures.py, which gives it get(), post_json() and journeys().
 """
 import datetime as dt
-import json
 import zlib
 
 GRAPHQL = "https://api.entur.io/journey-planner/v3/graphql"
@@ -36,19 +35,10 @@ def colour(c):
 
 def query(q, variables):
     req = {"query": q, "variables": variables}
-    d = post_json(GRAPHQL, req)
+    d = post_json(GRAPHQL, req, headers=CLIENT)
     if d.get("errors"):
         raise RuntimeError(d["errors"][0].get("message", "GraphQL error"))
     return d.get("data") or {}
-
-
-def post_json(url, body):
-    """POST a JSON body (GraphQL), with Entur's client header."""
-    import urllib.request
-    req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST",
-                                 headers={"Content-Type": "application/json", "User-Agent": USER_AGENT, **CLIENT})
-    with urllib.request.urlopen(req, timeout=12) as r:
-        return json.loads(r.read().decode("utf-8"))
 
 
 DEPARTURES = """

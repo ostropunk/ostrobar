@@ -16,7 +16,6 @@ terms ask, and nothing about you but the route's two ends (and the time).
 A route: {"mode", "distance" (m), "duration" (s), "shape": [[lat, lon], …], "steps": [{"text",
 "distance", "duration"}], "legs" (transit: [{"mode", "line", "from", "to", "start", "end", "colour",
 "headsign"}]), "start", "end" (transit, or with --arrive: ISO times), "credits": [{"text", "url"}]}.
-A script run with python -I loads this by its file (atlas.py's _load()).
 """
 import argparse
 import datetime as dt
@@ -25,15 +24,16 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import places  # noqa: E402
+import web  # noqa: E402  (the requests: elements/scripts/web.py)
+from identity import user_agent  # noqa: E402
 from places import OSM, CONTACT, point, out  # noqa: E402
 
 VERSION = "0.1"
-USER_AGENT = places.user_agent("routes", VERSION)
+USER_AGENT = user_agent("routes", VERSION)
 
 
 def get(url, params=None, agent=USER_AGENT):
-    return places.get(url, params, agent=agent)
+    return web.get_json(url, params, agent=agent)
 
 
 def polyline(text, precision):

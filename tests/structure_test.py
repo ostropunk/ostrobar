@@ -79,7 +79,26 @@ def main():
     for b in xdg:
         print(b)
     print("XDG folders from paths.py: " + ("ok" if not xdg else f"{len(xdg)} read by hand"))
-    return 1 if bad or xdg else 0
+    # requests to outside services: only elements/scripts/web.py makes them (it names the app in each);
+    # and a shared module is imported, never loaded by its file (a script puts elements/scripts on its path)
+    asked = []
+    for path in files():
+        rel = os.path.relpath(path, ROOT)
+        if not path.endswith(".py") or rel == os.path.join("elements", "scripts", "web.py") or rel.startswith("tests" + os.sep):
+            continue
+        src = open(path, encoding="utf-8", errors="replace").read()
+        skip = prose_lines(path, src)
+        for n, line in enumerate(src.split("\n"), 1):
+            if n in skip:
+                continue
+            if re.search(r"urllib\.request|http\.client|import requests", code(path, line)):
+                asked.append(f"{rel}:{n}: a request of its own (elements/scripts/web.py)")
+            if "spec_from_file_location(" in code(path, line) and "provider_" not in line:
+                asked.append(f"{rel}:{n}: a module loaded by its file (import it)")
+    for b in asked:
+        print(b)
+    print("requests through web.py: " + ("ok" if not asked else f"{len(asked)} of its own"))
+    return 1 if bad or xdg or asked else 0
 
 
 if __name__ == "__main__":

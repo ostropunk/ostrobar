@@ -15,14 +15,13 @@ import json
 import os
 import subprocess
 import sys
-import urllib.parse
-import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(os.environ.get("OSTROBAR_DIR") or Path(__file__).resolve().parents[3]) / "elements" / "scripts"))
 import configtext  # noqa: E402
 import privateplace
 import secretservice  # noqa: E402
+import web  # noqa: E402  (the requests: elements/scripts/web.py)
 from identity import user_agent  # noqa: E402
 from language import answer, ask, tr  # noqa: E402
 
@@ -39,10 +38,7 @@ SERVICES = [
 
 
 def search(name, language):
-    url = GEOCODER + "?" + urllib.parse.urlencode({"name": name, "count": 10, "language": language, "format": "json"})
-    req = urllib.request.Request(url, headers={"User-Agent": user_agent("setup")})
-    with urllib.request.urlopen(req, timeout=15) as r:
-        return json.loads(r.read().decode("utf-8")).get("results") or []
+    return web.get_json(GEOCODER, {"name": name, "count": 10, "language": language, "format": "json"}, agent=user_agent("setup")).get("results") or []
 
 
 def find_place(current, language):

@@ -23,15 +23,16 @@ import getpass
 import os
 import re
 import shutil
-import ssl
 import subprocess
 import sys
-import urllib.request
+import urllib.error
 from pathlib import Path
 
 sys.path.insert(0, str(Path(os.environ.get("OSTROBAR_DIR") or Path(__file__).resolve().parents[3]) / "elements" / "scripts"))
 import paths  # noqa: E402  (the bar's folders: elements/scripts/paths.py)
 import needs  # noqa: E402  (what's there: secret_service)
+import web  # noqa: E402  (the requests: elements/scripts/web.py)
+from identity import user_agent  # noqa: E402
 from language import answer, ask, tr  # noqa: E402  (the bar's language, elements/scripts/language.py)
 
 HOME = Path.home()
@@ -120,11 +121,11 @@ def khal_config(dry):
 # ───────── 2. where the calendars come from ─────────
 def caldav_ok(url, user, password):
     """Does the server take these? A PROPFIND (what CalDAV clients ask first)."""
-    req = urllib.request.Request(url, method="PROPFIND", data=b'<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:current-user-principal/></d:prop></d:propfind>',
-                                 headers={"Depth": "0", "Content-Type": "application/xml",
-                                          "Authorization": "Basic " + base64.b64encode(f"{user}:{password}".encode()).decode()})
+    question = {"method": "PROPFIND", "data": b'<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:current-user-principal/></d:prop></d:propfind>',
+                "headers": {"Depth": "0", "Content-Type": "application/xml",
+                            "Authorization": "Basic " + base64.b64encode(f"{user}:{password}".encode()).decode()}}
     try:
-        with urllib.request.urlopen(req, timeout=20, context=ssl.create_default_context()) as r:
+        with web.request(url, agent=user_agent("calendar"), timeout=20, **question) as r:
             return r.status in (200, 207), ""
     except urllib.error.HTTPError as e:
         return (e.code in (301, 302, 307, 308)), ("wrong name or password" if e.code == 401 else f"the server said {e.code}")
