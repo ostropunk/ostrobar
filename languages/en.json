@@ -621,6 +621,7 @@
         "hint_no": "[y/N]",
         "qt_apps_title": "Qt and KDE apps",
         "hyprlock_title": "the lock screen (hyprlock)",
+        "hyprtoolkit_title": "Hyprland's own windows (hyprtoolkit)",
         "wallpaper_title": "the wallpaper (hyprpaper)",
         "sddm_title": "the login screen (SDDM)"
     }

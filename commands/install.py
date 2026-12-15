@@ -927,6 +927,7 @@ def carry_out(plan, dry):
 # the apps the bar themes by itself, no line in their config needed: themeApps name → (command, name)
 # (the titles go through tr: "GTK apps" is in languages/*.json, the rest are names)
 BY_ITSELF = {"gtk": (None, "bar.gtk_apps"),       # (a title: a key, or a name as it is)
+             "hyprtoolkit": (None, "bar.hyprtoolkit_title"),
              "yazi": ("yazi", "yazi"), "thunderbird": ("thunderbird", "Thunderbird"),
              "firefox": ("firefox", "Firefox"), "zen": ("zen-browser", "Zen"), "librewolf": ("librewolf", "LibreWolf"),
              "floorp": ("floorp", "Floorp"), "waterfox": ("waterfox", "Waterfox"), "chromium": ("chromium", "Chromium"),

@@ -11,6 +11,8 @@ own are never touched):  python3 tests/apply_test.py   (exit 1 on a failure).
 - A browser that isn't there: nothing happens, nothing is said.
 - qutebrowser: the file runs as Python, and every setting it makes is a colour (or a known string).
 - Snaps: style.css a link to the bar's, only with Snaps installed; off takes it out; your own is kept.
+- hyprtoolkit: hyprtoolkit.conf a link to the bar's, every {{…}} filled; a change puts a new link there
+  (running programs watch the link); off takes it out; your own is kept.
 - The cursor: a made-up black-and-white cursor theme recoloured (black → accent or cursorColor,
   white → text, red → the theme's red, alpha kept), links kept; ostrobar-cursor inherits it; a new theme replaces it;
   off takes both out; no source theme: nothing.
@@ -40,7 +42,7 @@ RUNNER = r'''
 import json, sys
 sys.path.insert(0, sys.argv[1])
 import apply
-apply.desktop = lambda a: {"font": "Sans", "monoFont": "Mono", "fontSize": "11", "barFont": a.get("barFont") or "Sans"}
+apply.desktop = lambda a: {"font": "Sans", "monoFont": "Mono", "fontSize": "11", "barFont": a.get("barFont") or "Sans", "icons": "Papirus"}
 args = json.loads(sys.argv[2])
 out = {}
 for app in json.loads(sys.argv[3]):
@@ -431,6 +433,28 @@ def main():
         style.write_text("/* mine */")
         run(home, dark, ["snaps"], path=str(fake))
         check("snaps: a style.css of your own left alone", not style.is_symlink() and style.read_text() == "/* mine */")
+
+        # ── hyprtoolkit: a link, a new one at every change (a program watches the link itself) ──
+        conf = home / ".config/hypr/hyprtoolkit.conf"
+        done, _ = run(home, dark, ["hyprtoolkit"])
+        text = conf.read_text() if conf.exists() else ""
+        check("hyprtoolkit: its config links to the bar's", done["hyprtoolkit"] and conf.is_symlink()
+              and conf.readlink() == out / "hyprtoolkit.conf")
+        check("hyprtoolkit: the theme's colours", "background = rgba(2d353bff)" in text and "{{" not in text.split("\n", 4)[-1])
+        before = conf.lstat().st_ino
+        done, _ = run(home, dark, ["hyprtoolkit"])
+        check("hyprtoolkit: the same theme again changes nothing", done["hyprtoolkit"] is False and conf.lstat().st_ino == before)
+        held = conf.with_name("held")       # (a second name for the old link, so its inode isn't used again)
+        os.link(conf, held, follow_symlinks=False)
+        other = {**dark, "colors": {**dark["colors"], "bg": "#101010"}}
+        done, _ = run(home, other, ["hyprtoolkit"])
+        check("hyprtoolkit: a change puts a new link there", done["hyprtoolkit"] and conf.is_symlink()
+              and conf.lstat().st_ino != before and "rgba(101010ff)" in conf.read_text())
+        run(home, None, ["hyprtoolkit"])
+        check("hyprtoolkit off: the link and the file gone", not conf.is_symlink() and not (out / "hyprtoolkit.conf").exists())
+        conf.write_text("# mine")
+        run(home, dark, ["hyprtoolkit"])
+        check("hyprtoolkit: a config of your own left alone", not conf.is_symlink() and conf.read_text() == "# mine")
 
     cursor_test()
     wallpaper_test()

@@ -87,6 +87,7 @@ use that app (a browser you don't have isn't missing).
 | `mpv` | `mpv` |  |
 | `swayimg` | `swayimg` |  |
 | `snaps` | `snaps` | if there |
+| `hyprtoolkit` | `hyprtoolkit` |  |
 | `cursor` | `adwaita-cursors` |  |
 | `sddm` | `sddm` |  |
 

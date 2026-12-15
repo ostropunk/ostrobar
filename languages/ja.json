@@ -624,6 +624,7 @@
         "hint_no": "[y/N]",
         "qt_apps_title": "Qt と KDE のアプリ",
         "hyprlock_title": "ロック画面（hyprlock）",
+        "hyprtoolkit_title": "Hyprland 自身のウィンドウ（hyprtoolkit）",
         "wallpaper_title": "壁紙（hyprpaper）",
         "sddm_title": "ログイン画面（SDDM）"
     },
@@ -771,6 +772,7 @@
         "hyprland_s_config": "0605030b",
         "hyprland_the_window_manager_quickshell_draws": "0f6c33d8",
         "hyprlock_title": "66e11049",
+        "hyprtoolkit_title": "6fb4bd07",
         "hyprpaper_at_login": "8fea0f1e",
         "hyprpaper_at_login_starts_it_already": "334e3381",
         "if_something_looks_wrong_shows_why": "5b688f9f",

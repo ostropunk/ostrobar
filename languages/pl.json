@@ -625,6 +625,7 @@
         "hint_no": "[t/N]",
         "qt_apps_title": "Aplikacje Qt i KDE",
         "hyprlock_title": "ekran blokady (hyprlock)",
+        "hyprtoolkit_title": "własne okna Hyprlanda (hyprtoolkit)",
         "wallpaper_title": "tapeta (hyprpaper)",
         "sddm_title": "ekran logowania (SDDM)"
     },
@@ -772,6 +773,7 @@
         "hyprland_s_config": "0605030b",
         "hyprland_the_window_manager_quickshell_draws": "0f6c33d8",
         "hyprlock_title": "66e11049",
+        "hyprtoolkit_title": "6fb4bd07",
         "hyprpaper_at_login": "8fea0f1e",
         "hyprpaper_at_login_starts_it_already": "334e3381",
         "if_something_looks_wrong_shows_why": "5b688f9f",

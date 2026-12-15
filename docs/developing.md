@@ -120,7 +120,7 @@ setting, command and building block: [the reference](reference/).
   one (`Mail.qml`, `Notifs.qml`, `Launcher.qml`, `Music.qml`, `Departures.qml`, `Weather.qml`, `Agenda.qml`,
   …) and its own `scripts/` (mail, SL, weather, calendar via khal, notification focus, launcher
   symbols). `pills/example/` is a template, with a README on making a new pill.
-- `theming/`: kitty, Hyprland, GTK, Qt, Firefox (and its forks), Zen, Thunderbird, qutebrowser, Chromium, yazi, mpv, swayimg, Snaps, starship, cava, nvim, hyprlock and the wallpaper in the bar's theme: a template per app and `apply.py`, which
+- `theming/`: kitty, Hyprland, GTK, Qt, Firefox (and its forks), Zen, Thunderbird, qutebrowser, Chromium, yazi, mpv, swayimg, Snaps, hyprtoolkit, starship, cava, nvim, hyprlock and the wallpaper in the bar's theme: a template per app and `apply.py`, which
   `Theme.qml` runs when the theme changes ([architecture](explanation/architecture.md#the-apps-in-the-theme))
 - `elements/scripts/`: the shared code the bar and the pills run or import: `needs.py` (what's
   needed and missing, reading the config), `language.py` (the one way for Python scripts to say something in the bar's language),

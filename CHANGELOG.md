@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- Hyprland's own windows follow the theme: hyprpolkitagent's password box, "not responding", the
+  welcome and update windows, open ones too (themeApps `hyprtoolkit`). A
+  `~/.config/hypr/hyprtoolkit.conf` of your own is left alone.
 - Starting the bar asks the keyring for fewer secrets. The capture pill's check for a saved stream
   address no longer fetches the secret (KeePassXC told you each time), and a computer that stays put
   can have your home as the bar's place (⚙ → Privacy → The bar's place, `"location": "home"`): one

@@ -955,6 +955,32 @@ def reload_snaps(args):
     pass    # Snaps watches the file
 
 
+# ── hyprtoolkit (Hyprland's own windows: hyprpolkitagent's password box, the "not responding" dialog):
+# ~/.config/hypr/hyprtoolkit.conf, a link to hyprtoolkit.conf here. A running program watches the link
+# itself, not the file behind it, so a change puts a new link in its place (renamed over the old one:
+# there's always one to read). A hyprtoolkit.conf of your own is left alone. Off: the link and the file go.
+
+HYPRTOOLKIT_CONF = CONFIG / "hypr/hyprtoolkit.conf"
+
+
+def hyprtoolkit(args):
+    if args is None:
+        unlink(HYPRTOOLKIT_CONF, OUT / "hyprtoolkit.conf")
+        return remove(OUT / "hyprtoolkit.conf")
+    changed = write(OUT / "hyprtoolkit.conf", fill("hyprtoolkit.conf", args))
+    linked = link(HYPRTOOLKIT_CONF, OUT / "hyprtoolkit.conf")
+    if changed and not linked and HYPRTOOLKIT_CONF.is_symlink():
+        new = HYPRTOOLKIT_CONF.with_name(".hyprtoolkit.conf.new")
+        new.unlink(missing_ok=True)
+        new.symlink_to(OUT / "hyprtoolkit.conf")
+        new.replace(HYPRTOOLKIT_CONF)
+    return changed | linked
+
+
+def reload_hyprtoolkit(args):
+    pass    # the new link is what it notices
+
+
 # ── the cursor: an installed black-and-white cursor theme (Bibata-Modern-Classic, else Adwaita)
 # recoloured, its body in config.json's "cursorColor" (a colour of the theme, the accent unless set,
 # or #rrggbb) and its outline in "cursorOutline" (the same kinds, the text colour unless set); a coloured part (Bibata's spinner) in the
@@ -1225,6 +1251,7 @@ APPS = {
     "qutebrowser": (qutebrowser, reload_qutebrowser),
     "swayimg": (swayimg, reload_swayimg),
     "snaps": (snaps, reload_snaps),
+    "hyprtoolkit": (hyprtoolkit, reload_hyprtoolkit),
     "cursor": (cursor, reload_cursor),
     "thunderbird": (mozilla("thunderbird", profiles_in(CONFIG / "thunderbird", HOME / ".thunderbird"), "Thunderbird",
                             "thunderbird.css"), reload_mozilla),

@@ -32,6 +32,7 @@
         "mpv": ["mpv"],
         "swayimg": ["swayimg"],
         "snaps": ["snaps"],
+        "hyprtoolkit": ["hyprtoolkit"],
         "cursor": ["adwaita-cursors"],
         "sddm": ["sddm"]
     },
