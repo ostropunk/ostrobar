@@ -261,42 +261,13 @@ CardPill {
         }
         MouseArea { id: bbm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: m => bb.clicked(m ?? null) }
     }
-    component BoardField: Rectangle {
-        id: bf
-        property alias text: bfi.text
-        property alias input: bfi
-        property string placeholder
-        signal edited
-        signal accepted
+    component BoardField: TextBox {
         height: Theme.px(32); radius: Theme.px(4)
-        color: Theme.bgRaised
-        border.width: Theme.px(1); border.color: bfi.activeFocus ? Theme.accent : Theme.border
-        TextInput {
-            id: bfi
-            Accessible.name: bf.placeholder
-            Accessible.ignored: !visible
-            x: Theme.px(10); width: parent.width - Theme.px(20)
-            anchors.verticalCenter: parent.verticalCenter
-            clip: true
-            color: root.amber
-            selectionColor: root.amberFaint
-            font.family: Theme.font; font.pixelSize: Theme.px(14)
-            onTextEdited: bf.edited()
-            // Enter is handled here only — letting it travel on to the card as well made it
-            // act twice (open the 🔔 picker and confirm it in one press)
-            Keys.onReturnPressed: e => { bf.accepted(); e.accepted = true }
-            Keys.onEnterPressed: e => { bf.accepted(); e.accepted = true }
-            onActiveFocusChanged: if (activeFocus) root.pin()
-        }
-        Text {
-            x: Theme.px(10); anchors.verticalCenter: parent.verticalCenter
-            visible: bfi.text === "" && !bfi.preeditText
-            text: bf.placeholder
-            color: root.amberDim
-            font.family: Theme.font; font.pixelSize: Theme.px(14)
-        }
-        // clicking the field pins the card so the keyboard can reach it
-        TapHandler { onTapped: { root.pin(); bfi.forceActiveFocus() } }
+        ink: root.amber; faint: root.amberDim; selection: root.amberFaint
+        textSize: Theme.px(14)
+        // the card pinned, so the keyboard can reach it (a click too: it may have the focus already)
+        onFocusedChanged: if (focused) root.pin()
+        TapHandler { onTapped: root.pin() }
     }
 
     // 🔔: pick a notification, or send the trip as an event to whoever takes one (the bar says who:
@@ -389,32 +360,6 @@ CardPill {
             onTriggered: {
                 const left = 6000 - (Date.now() - rb.chooseSince);
                 if (left > 50) { interval = left; restart() } else rb.choosing = false;
-            }
-        }
-    }
-    // HH:MM you scroll: hours ±1 h, minutes ±5 min
-    component BoardTime: Rectangle {
-        id: bt2
-        property int minutes: 0
-        signal nudged(int delta)
-        width: btr.implicitWidth + Theme.px(14); height: Theme.px(24); radius: Theme.px(4)
-        color: Theme.bgRaised
-        border.width: Theme.px(1); border.color: Theme.border
-        Row {
-            id: btr
-            anchors.centerIn: parent
-            Text {
-                text: Language.pad(Math.floor(bt2.minutes / 60))
-                color: bhW.containsMouse ? Theme.accent : root.accent
-                font.family: Theme.font; font.pixelSize: Theme.fs("medium"); font.bold: true
-                WheelArea { id: bhW; anchors.fill: parent; hoverEnabled: true; onStep: dir => bt2.nudged(dir * 60) }
-            }
-            Text { text: ":"; color: root.accent; font.family: Theme.font; font.pixelSize: Theme.fs("medium"); font.bold: true }
-            Text {
-                text: Language.pad(bt2.minutes % 60)
-                color: bmW.containsMouse ? Theme.accent : root.accent
-                font.family: Theme.font; font.pixelSize: Theme.fs("medium"); font.bold: true
-                WheelArea { id: bmW; anchors.fill: parent; hoverEnabled: true; onStep: dir => bt2.nudged(dir * 5) }
             }
         }
     }
@@ -836,9 +781,13 @@ CardPill {
                     selected: true
                     onClicked: Departures.setTripDay(1 - Departures.tripDay)
                 }
-                BoardTime {
+                TimeBox {
                     visible: Departures.tripMode !== "now"
+                    height: Theme.px(24); radius: Theme.px(4); padding: Theme.px(7)
+                    ink: root.accent; textSize: Theme.fs("medium")
                     minutes: Departures.tripMinutes
+                    dateTime: root.dateTime
+                    spoken: Language.t(Departures.tripMode === "dep" ? "departures.leave_at" : "departures.arrive_by", { time: DateTime.time(Departures.tripTarget, root.dateTime) })
                     onNudged: delta => Departures.shiftTripTime(delta)
                 }
             }

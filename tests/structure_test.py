@@ -6,7 +6,7 @@ imports from or runs code in those three; shared code goes into elements/ (eleme
 Fails on code (not comments or docstrings) naming a file in commands/, devtools/ or tests/, or
 putting one of them on Python's import path, from anywhere else. The installer is the exception:
 the bar runs it for you (⚙, the app watcher), as you would.
-Also: no file imports Quickshell.Hyprland without using it.
+Also: no file imports Quickshell.Hyprland without using it, and no pill makes a text field of its own.
     python3 tests/structure_test.py
 """
 import ast
@@ -99,6 +99,20 @@ def main():
     for b in asked:
         print(b)
     print("requests through web.py: " + ("ok" if not asked else f"{len(asked)} of its own"))
+    # a pill's text field is elements/TextBox.qml (settings': SettingsField.qml), not one made by hand: those
+    # drifted apart (Enter acting twice, a click beside the text doing nothing). The ones there are:
+    own_fields = {"pills/launcher/LauncherPill.qml", "pills/notification/NotifCard.qml", "pills/settings/SettingsField.qml",
+                  "pills/settings/LookPage.qml", "pills/settings/PillSetting.qml", "pills/settings/FullThemePage.qml", "pills/settings/DateTimePage.qml"}
+    fields = []
+    for path in files():
+        rel = os.path.relpath(path, ROOT)
+        if rel.startswith("pills" + os.sep) and path.endswith(".qml") and rel not in own_fields:
+            for n, line in enumerate(open(path, encoding="utf-8", errors="replace").read().split("\n"), 1):
+                if re.search(r"\bTextInput \{", code(path, line)):
+                    fields.append(f"{rel}:{n}: a text field of its own (elements/TextBox.qml)")
+    for b in fields:
+        print(b)
+    print("text fields from TextBox: " + ("ok" if not fields else f"{len(fields)} made by hand"))
     # an import nothing in the file uses: it says the file talks to Hyprland when it doesn't
     unused = []
     for path in files():
@@ -110,7 +124,7 @@ def main():
     for b in unused:
         print(f"{b}: imports Quickshell.Hyprland, uses nothing of it")
     print("no unused Hyprland import: " + ("ok" if not unused else f"{len(unused)}"))
-    return 1 if bad or xdg or asked or unused else 0
+    return 1 if bad or xdg or asked or unused or fields else 0
 
 
 if __name__ == "__main__":

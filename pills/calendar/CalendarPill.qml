@@ -985,85 +985,7 @@ CardPill {
                         visible: root.addingEvent
                         readonly property string cardLayout: "list"     // title, time, calendar, location, save
 
-                        component Field: Rectangle {
-                            id: field
-                            property alias text: input.text
-                            property alias input: input
-                            property string placeholder
-                            signal accepted
-                            height: Theme.px(34); radius: Theme.px(8)
-                            color: Theme.bgRaised
-                            border.width: Theme.px(1)
-                            border.color: input.activeFocus ? Theme.accent : Theme.border
-                            TextInput {
-                                id: input
-                                Accessible.name: field.placeholder
-                                Accessible.ignored: !visible
-                                x: Theme.px(10)
-                                width: parent.width - Theme.px(20)
-                                anchors.verticalCenter: parent.verticalCenter
-                                clip: true
-                                color: Theme.text
-                                selectionColor: Theme.bgSelect
-                                font.family: Theme.font; font.pixelSize: Theme.px(14)
-                                onAccepted: field.accepted()
-                            }
-                            Text {
-                                x: Theme.px(10)
-                                anchors.verticalCenter: parent.verticalCenter
-                                visible: input.text === "" && !input.preeditText
-                                text: field.placeholder
-                                color: Theme.textFaint
-                                font.family: Theme.font; font.pixelSize: Theme.px(14)
-                            }
-                        }
-                        // HH:MM you scroll: hours ±1 h, minutes ±5 min
-                        component TimeBox: Rectangle {
-                            id: tbox
-                            property int minutes: 0
-                            property string spoken          // for screen readers: calendar.starts_at / calendar.ends_at
-                            signal nudged(int delta)
-                            width: tRow.implicitWidth + Theme.px(16); height: Theme.px(32); radius: Theme.px(8)
-                            color: Theme.bgRaised
-                            border.width: Theme.px(1); border.color: Theme.border
-                            Row {
-                                id: tRow
-                                anchors.centerIn: parent
-                                Text {
-                                    id: hText
-                                    function navAdjust(d) { tbox.nudged(d * 60) }   // ←/→ with the keyboard (BarNav.qml)
-                                    readonly property bool a11ySpeaks: true
-                                    Accessible.role: Accessible.SpinBox
-                                    Accessible.name: Language.t(tbox.spoken, { time: root.timeText(tbox.minutes) }) + ", " + Language.t("calendar.hours")
-                                    Accessible.ignored: !visible
-                                    text: DateTime.hourOnFace(Math.floor(tbox.minutes / 60), root.dateTime)
-                                    color: hW.containsMouse ? Theme.accent : Theme.text
-                                    font.family: Theme.font; font.pixelSize: Theme.fs("title"); font.bold: true
-                                    WheelArea { id: hW; anchors.fill: parent; hoverEnabled: true; onStep: dir => tbox.nudged(dir * 60) }
-                                }
-                                Text { text: ":"; color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.fs("title"); font.bold: true }
-                                Text {
-                                    function navAdjust(d) { tbox.nudged(d * 5) }
-                                    readonly property bool a11ySpeaks: true
-                                    Accessible.role: Accessible.SpinBox
-                                    Accessible.name: Language.t(tbox.spoken, { time: root.timeText(tbox.minutes) }) + ", " + Language.t("calendar.minutes_2")
-                                    Accessible.ignored: !visible
-                                    text: String(tbox.minutes % 60).padStart(2, "0")
-                                    color: mW.containsMouse ? Theme.accent : Theme.text
-                                    font.family: Theme.font; font.pixelSize: Theme.fs("title"); font.bold: true
-                                    WheelArea { id: mW; anchors.fill: parent; hoverEnabled: true; onStep: dir => tbox.nudged(dir * 5) }
-                                }
-                                Text {     // AM/PM on a 12-hour clock (its hours box changes it)
-                                    readonly property string ap: DateTime.amPm(Math.floor(tbox.minutes / 60), root.dateTime)
-                                    visible: ap !== ""
-                                    Accessible.ignored: true
-                                    text: " " + ap
-                                    color: Theme.textSoft
-                                    font.family: Theme.font; font.pixelSize: Theme.fs("body")
-                                    anchors.baseline: hText.baseline
-                                }
-                            }
-                        }
+                        component Field: TextBox { height: Theme.px(34); radius: Theme.px(8); textSize: Theme.px(14) }
 
                         Field {
                             id: titleField
@@ -1086,7 +1008,8 @@ CardPill {
                             TimeBox {
                                 visible: !root.evAllDay
                                 minutes: root.evStart
-                                spoken: "calendar.starts_at"
+                                spoken: Language.t("calendar.starts_at", { time: root.timeText(root.evStart) })
+                                dateTime: root.dateTime
                                 onNudged: delta => root.shiftEventStart(delta)
                             }
                             Text {
@@ -1098,7 +1021,8 @@ CardPill {
                             TimeBox {
                                 visible: !root.evAllDay
                                 minutes: root.evEnd
-                                spoken: "calendar.ends_at"
+                                spoken: Language.t("calendar.ends_at", { time: root.timeText(root.evEnd) })
+                                dateTime: root.dateTime
                                 onNudged: delta => root.evEnd = ((root.evEnd + delta) % 1440 + 1440) % 1440
                             }
                             Text {

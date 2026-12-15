@@ -4,6 +4,10 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- The departures card's trip time (leave at / arrive by) can be set from the keyboard (←/→ on its hours and
+  minutes), is read by a screen reader, and follows the 12-hour clock. It could only be scrolled.
+- Text fields are the same in the mail, calendar, phone and departures cards: a click anywhere in one gives it
+  the keyboard (not only on its line of text), and mail's search says what it's for with the keyboard in it too.
 - ⚙ → Pills: changing a setting keeps ⚙ open and the keyboard where it was. It closed itself when the pill
   was in the same row of the bar, and the keyboard went back to the list of sections. A change in your
   config makes only the boxes it's about anew, not the whole row: another open card stays too.

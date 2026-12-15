@@ -63,35 +63,14 @@ CardPill {
         }
     }
 
-    component Field: Rectangle {
-        property alias input: ti
-        property string placeholder
-        signal accepted
-        height: Theme.px(30); radius: Theme.px(8)
-        color: Theme.bgRaised
-        border.width: Theme.px(1); border.color: ti.activeFocus ? Theme.accent : Theme.border
-        TextInput {
-            id: ti
-            Accessible.name: parent.placeholder
-            Accessible.ignored: !visible
-            x: Theme.px(10); width: parent.width - Theme.px(20)
-            anchors.verticalCenter: parent.verticalCenter
-            clip: true
-            color: Theme.text; selectionColor: Theme.bgSelect; selectByMouse: true
-            font.family: Theme.font; font.pixelSize: Theme.fs("body")
-            onActiveFocusChanged: if (activeFocus) root.pinForInput()
-            Keys.onReturnPressed: parent.accepted()
-            Keys.onEnterPressed: parent.accepted()
-            Keys.onEscapePressed: { if (root.inside) root.back(); else root.close() }
+    component Field: TextBox {
+        radius: Theme.px(8)
+        onFocusedChanged: if (focused) root.pinForInput()
+        onKey: e => {
+            if (e.key !== Qt.Key_Escape) return;
+            if (root.inside) root.back(); else root.close();
+            e.accepted = true;
         }
-        Text {
-            x: Theme.px(10); anchors.verticalCenter: parent.verticalCenter
-            visible: ti.text === "" && !ti.preeditText
-            text: parent.placeholder
-            color: Theme.textFaint
-            font.family: Theme.font; font.pixelSize: Theme.fs("body")
-        }
-        MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onClicked: ti.forceActiveFocus() }
     }
     component Small: Text {
         color: Theme.textSoft

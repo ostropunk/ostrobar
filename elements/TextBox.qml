@@ -1,15 +1,22 @@
 import QtQuick
 
-// A one-line text field (the map's search, the route's ends): an optional label before it, a placeholder
-// (shown until something is typed, with the keyboard in it too),
-// accepted on Enter, every key to `key` first (set event.accepted to keep it), Tab / Shift+Tab to next / prev.
+// A one-line text field (a search, a title, an SMS): an optional label before it, a placeholder
+// (shown until something is typed, with the keyboard in it too), accepted on Enter, every key to `key`
+// first (set event.accepted to keep it), Tab / Shift+Tab to next / prev. A click anywhere in it gives it
+// the keyboard; `focused`: it has it (a card that needs pinning for that: onFocusedChanged).
 Rectangle {
     id: fld
     property alias text: fin.text
     property alias input: fin
     property string label
     property string placeholder
+    property color ink: Theme.text
+    property color faint: Theme.textFaint          // the placeholder's
+    property color selection: Theme.bgSelect
+    property int textSize: Theme.fs("body")
+    readonly property bool focused: fin.activeFocus
     signal accepted
+    signal edited                // by typing, not when `text` is set
     signal key(var event)        // every key press in the input (set event.accepted to keep it)
     // Tab / Shift+Tab move here (text inputs aren't in Qt's tab chain by themselves)
     property Item next: null
@@ -36,14 +43,17 @@ Rectangle {
         width: parent.width - x - Theme.px(10)
         anchors.verticalCenter: parent.verticalCenter
         clip: true
-        color: Theme.text
-        selectionColor: Theme.bgSelect
+        color: fld.ink
+        selectionColor: fld.selection
         selectByMouse: true
-        font.family: Theme.font; font.pixelSize: Theme.fs("body")
-        onAccepted: fld.accepted()
+        font.family: Theme.font; font.pixelSize: fld.textSize
+        onTextEdited: fld.edited()
         Keys.onPressed: e => {
             fld.key(e);
             if (e.accepted) return;
+            // Enter is handled here only: let on to the card as well it would act twice (choose a stop
+            // and then use the row under it, in one press)
+            if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { fld.accepted(); e.accepted = true; return }
             const back = e.key === Qt.Key_Backtab || (e.key === Qt.Key_Tab && (e.modifiers & Qt.ShiftModifier));
             const to = back ? fld.prev : e.key === Qt.Key_Tab ? fld.next : null;
             if (to && to.visible) { to.forceActiveFocus(); e.accepted = true }
@@ -51,9 +61,10 @@ Rectangle {
     }
     Text {
         x: fin.x; anchors.verticalCenter: parent.verticalCenter
-        visible: fin.text === ""        // (with the keyboard in it too: a field that has it from the start says what it's for)
+        visible: fin.text === "" && !fin.preeditText    // (with the keyboard in it too: a field that has it from the start says what it's for)
         text: fld.placeholder
-        color: Theme.textFaint
-        font.family: Theme.font; font.pixelSize: Theme.fs("body")
+        color: fld.faint
+        font.family: Theme.font; font.pixelSize: fld.textSize
     }
+    TapHandler { onTapped: fin.forceActiveFocus() }
 }

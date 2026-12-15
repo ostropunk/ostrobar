@@ -8,6 +8,8 @@
         "minutes": { "one": "{count} minute", "other": "{count} minutes" },
         "minutes_short": "{n}m",
         "hours_short": "{n}h",
+        "time_hours": "hours",
+        "time_minutes": "minutes",
         "degrees_celsius": "degrees Celsius",
         "percent": "{n}%",
         "size_b": "{n} B",

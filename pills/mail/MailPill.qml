@@ -286,7 +286,7 @@ CardPill {
         MouseArea { id: bm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: b.clicked() }
     }
     // To/Cc with address suggestions (Tab / Enter / click to take one)
-    component AddressField: MailField {
+    component AddressField: TextBox {
         id: af
         property int pick: 0
         readonly property string token: (text.split(",").pop() ?? "").trim().toLowerCase()
@@ -513,7 +513,7 @@ CardPill {
         }
         CardHeaderRow {
             pill: root
-            MailField {
+            TextBox {
                 id: searchField
                 width: Theme.px(250); height: Theme.px(26)
                 placeholder: Theme.icon("search") + "  " + (Mail.gmail ? Language.t("mail.search_gmail_syntax") : Language.t("mail.search_2"))
@@ -909,7 +909,7 @@ CardPill {
                                    next: root.showCc ? ccField.input : subjectField.input }
                     AddressField { id: ccField; width: parent.width; label: Language.t("mail.cc_2"); visible: root.showCc; z: 2
                                    prev: toField.input; next: subjectField.input }
-                    MailField { id: subjectField; width: parent.width; label: Language.t("mail.subject"); z: 1
+                    TextBox { id: subjectField; width: parent.width; label: Language.t("mail.subject"); z: 1
                                 prev: root.showCc ? ccField.input : toField.input; next: bodyEdit }
                 }
                 Rectangle {
