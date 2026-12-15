@@ -24,7 +24,7 @@ Singleton {
     function start() {
         for (const type of wanted) {
             if (holders[type]) continue;
-            const backends = (Config.pillService(type)?.backends ?? []).filter(b => /^[A-Z][A-Za-z0-9]*$/.test(b));
+            const backends = (PillFiles.service(type)?.backends ?? []).filter(b => /^[A-Z][A-Za-z0-9]*$/.test(b));
             if (!backends.length) continue;     // gives nothing (the load check says so)
             try {
                 holders[type] = Qt.createQmlObject(`import QtQuick\nimport qs.pills.${type}\nQtObject {\n`

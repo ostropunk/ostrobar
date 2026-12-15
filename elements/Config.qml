@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "ConfigText.js" as ConfigText
 
 // The config: what's on the bar and how it looks, in two files (docs/reference/config.md):
 //   config.default.json   the bar's defaults, shipped with it; never written. Every setting is
@@ -21,7 +22,8 @@ import Quickshell.Io
 //       { name: "lockKeys", pills: [ { type: "lockKey", props: { key: "num" } }, { type: "network", … } ] } ]
 //
 // A pill named "lockKey" is pills/lockKey/LockKeyPill.qml; its settings' defaults are in
-// pills/lockKey/LockKeyConfig.json ("settings"), and what the config gives it wins.
+// pills/lockKey/LockKeyConfig.json ("settings", read by PillFiles), and what the config gives it wins.
+// The file as text, read and changed with its comments kept, is ConfigText.js.
 Singleton {
     id: root
 
@@ -71,10 +73,10 @@ Singleton {
                 : problem("bar.problem.no_pill", { pill: r.type }, file, r.line);
         });
         // a pill in "services" that has none to keep (no "service" in its <Name>Config.json)
-        const at = Math.max(0, topLevelValue(userText, "services").start);
-        const idle = services.filter(p => !pillReports.some(r => r.type === p.type) && pillFiles[p.type]?.text() && !pillService(p.type))
+        const at = Math.max(0, ConfigText.topLevelValue(userText, "services").start);
+        const idle = services.filter(p => !pillReports.some(r => r.type === p.type) && PillFiles.hasConfig(p.type) && !PillFiles.service(p.type))
             .map(p => problem("bar.problem.pill_no_services", { pill: p.type }, userPath,
-                              "services" in own ? lineOf(userText, userText.indexOf(`"${p.type}"`, at)) : 0));
+                              "services" in own ? ConfigText.lineOf(userText, userText.indexOf(`"${p.type}"`, at)) : 0));
         return fileProblems.concat(valueProblems, own, keys, pills, idle);
     }
     readonly property bool showCheck: problems.length > 0
@@ -93,8 +95,7 @@ Singleton {
         for (const k of Object.keys(p.vars ?? {})) vars[k] = p.vars[k]?.key ? Language.t(p.vars[k].key) : p.vars[k];
         return Language.t(p.text, vars);
     }
-    function lineOf(src, at) { return at >= 0 ? src.slice(0, at).split("\n").length : 0 }
-    function lineOfKey(key) { return key in own ? lineOf(userText, topLevelValue(userText, key).start) : 0 }
+    function lineOfKey(key) { return key in own ? ConfigText.lineOf(userText, ConfigText.topLevelValue(userText, key).start) : 0 }
     // a pill that couldn't be made (no folder, or its QML has an error)
     // (kept apart and added a moment later: a pill is made while the bar works out its boxes, which
     // read the problems: written there and then, that would be a binding loop)
@@ -103,7 +104,7 @@ Singleton {
         if (pillReports.concat(pendingReports).some(r => r.type === type)) return;
         const at = userText.indexOf(`"${type}"`);
         pendingReports.push({ type: type, missing: /No such file|does not exist|not found/i.test(error),
-                              error: error.split("\n")[0].replace(/^.*?:\d+:\d+: /, ""), line: at >= 0 ? lineOf(userText, at) : 0 });
+                              error: error.split("\n")[0].replace(/^.*?:\d+:\d+: /, ""), line: at >= 0 ? ConfigText.lineOf(userText, at) : 0 });
         Qt.callLater(flushReports);
     }
     function flushReports() {
@@ -142,7 +143,7 @@ Singleton {
     // ── reset and restore (the ⚠ card, the ⚙ card, ipc): your file is backed up first ──
     // restore: your file back to the last version that worked (there's one, and it isn't what's
     // there now); reset: your file emptied, so the bar runs on its defaults
-    readonly property bool canRestore: lastGoodText.trim() !== "" && lastGoodText !== userText && !!read(lastGoodText).value
+    readonly property bool canRestore: lastGoodText.trim() !== "" && lastGoodText !== userText && !!ConfigText.read(lastGoodText).value
     property string lastGoodText: ""
     property bool emptySeen: false          // (apply: your file read empty once, checked again)
     function backup() {
@@ -254,7 +255,7 @@ Singleton {
         if (!lastGoodText) lastGoodText = lastGood.text();
         const found = [];
         let broken = false;
-        const d = read(defaultFile.text() || "{}");
+        const d = ConfigText.read(defaultFile.text() || "{}");
         if (d.error && defaultFile.retry()) return;     // caught halfway through a change: again in a moment
         if (d.error) found.push(problem("bar.problem.defaults_damaged", { line: d.error.line }, defaultFile.path, d.error.line));
         else defaults = d.value;
@@ -268,7 +269,7 @@ Singleton {
         if (!src.trim()) {
             own = {}; ownFrom = "none";
         } else {
-            const p = read(src);
+            const p = ConfigText.read(src);
             if (!p.error && p.value && typeof p.value === "object" && !Array.isArray(p.value)) {
                 own = checked(p.value, src, found); ownFrom = "yours";
                 if (lastGood.text() !== src) lastGood.setText(src);
@@ -276,7 +277,7 @@ Singleton {
             } else {
                 if (ownFrom === "" || ownFrom === "none") {
                     // broken at start: the last one that worked, else the defaults alone
-                    const lg = lastGood.text().trim() ? read(lastGood.text()) : { error: true };
+                    const lg = lastGood.text().trim() ? ConfigText.read(lastGood.text()) : { error: true };
                     own = lg.error ? {} : lg.value;
                     ownFrom = lg.error ? "none" : "last good";
                 }   // broken while running: what was read last stays
@@ -305,7 +306,7 @@ Singleton {
         const out = {};
         for (const k of Object.keys(value)) {
             const want = k in defaults ? kindOf(defaults[k]) : extraKinds[k];
-            const line = lineOf(src, topLevelValue(src, k).start);
+            const line = ConfigText.lineOf(src, ConfigText.topLevelValue(src, k).start);
             if (!want) { found.push(problem("bar.problem.unknown_setting", { setting: k }, userPath, line)); out[k] = value[k]; continue }
             // (your places may say "keyring": kept there; "location" may say "home": elements/Location.qml)
             if (kindOf(value[k]) !== want && !(value[k] === "keyring" && keyringKeys.includes(k)) && !(k === "location" && value[k] === "home")) { found.push(problem("bar.problem.wrong_kind", { setting: k, want: { key: "bar.kind." + want }, got: { key: "bar.kind." + kindOf(value[k]) } }, userPath, line)); continue }
@@ -313,7 +314,7 @@ Singleton {
         }
         const bar = out.bar;
         if (bar) for (const row of ["left", "center", "right"])
-            if (row in bar && !Array.isArray(bar[row])) found.push(problem("bar.problem.row_not_a_list", { row: row }, userPath, lineOf(src, src.indexOf(`"${row}"`))));
+            if (row in bar && !Array.isArray(bar[row])) found.push(problem("bar.problem.row_not_a_list", { row: row }, userPath, ConfigText.lineOf(src, src.indexOf(`"${row}"`))));
         return out;
     }
     function merge(base, over) {
@@ -384,23 +385,11 @@ Singleton {
     // null (or undefined) takes the key out. A list of objects ("automations") gets one per line.
     function setValue(key, value) {
         const src = userText.trim() ? userText : newFile;
-        if (topLevelValue(src, key).open < 0) { console.warn(`${userPath}: can't change it, no { … } found`); return }
-        const out = withValue(src, key, value);
+        if (ConfigText.topLevelValue(src, key).open < 0) { console.warn(`${userPath}: can't change it, no { … } found`); return }
+        const out = ConfigText.withValue(src, key, value);
         if (out === src) return;
         userFile.setText(out);
         apply(out);     // a write of its own doesn't come back as a change
-    }
-    // setValue's text: the file with `key` set to `value` (null: taken out)
-    function withValue(src, key, value) {
-        if (value === null || value === undefined) return withoutKey(src, key);
-        // an object on one line, spaced like the rest of the file: { "a": 1, "b": 2 }
-        const json = value && typeof value === "object" && !Array.isArray(value)
-            ? (Object.keys(value).length ? "{ " + Object.keys(value).map(k => `${JSON.stringify(k)}: ${JSON.stringify(value[k])}`).join(", ") + " }" : "{}")
-            : Array.isArray(value) && value.length && value.every(v => v && typeof v === "object")
-            ? "[\n" + value.map(v => "        " + inline(v)).join(",\n") + "\n    ]"
-            : Array.isArray(value) ? inline(value)       // ["clock", { "weather": { … } }]
-            : JSON.stringify(value);
-        return withKey(src, key, json);
     }
     // change some entries of a top-level object in your config ("look": { "radius": 8 }), each on
     // its own: only those entries change, the rest of the object and the file stay as written. A
@@ -408,90 +397,11 @@ Singleton {
     // you changed). The same as elements/scripts/configtext.py set_member.
     function setMembers(key, changes) {
         let out = userText.trim() ? userText : newFile;
-        if (topLevelValue(out, key).open < 0) { console.warn(`${userPath}: can't change it, no { … } found`); return }
-        out = withMembers(out, key, changes);
+        if (ConfigText.topLevelValue(out, key).open < 0) { console.warn(`${userPath}: can't change it, no { … } found`); return }
+        out = ConfigText.withMembers(out, key, changes);
         if (out === userText) return;
         userFile.setText(out);
         apply(out);
-    }
-    function withMembers(src, key, changes) {
-        for (const name of Object.keys(changes)) src = withMember(src, key, name, changes[name]);
-        const at = topLevelValue(src, key);
-        return at.start >= 0 && src[at.start] === "{" && !entriesAt(src, at.start).length ? withoutKey(src, key) : src;
-    }
-    function withMember(src, key, name, value) {
-        const at = topLevelValue(src, key);
-        const entry = `${JSON.stringify(name)}: ${inline(value)}`;
-        if (at.start < 0 || src[at.start] !== "{")
-            return value === null || value === undefined ? src : withKey(src, key, `{ ${entry} }`);
-        const items = entriesAt(src, at.start);
-        const n = items.findIndex(it => it.key === name);
-        if (value === null || value === undefined) {
-            if (n < 0) return src;
-            if (items.length === 1) return src.slice(0, at.start) + "{}" + src.slice(at.end);
-            return withoutEntry(src, items, n);
-        }
-        if (n >= 0) return src.slice(0, items[n].value) + inline(value) + src.slice(items[n].end);
-        if (!items.length) return src.slice(0, at.start) + `{ ${entry} }` + src.slice(at.end);
-        const last = items[items.length - 1].end;
-        return src.slice(0, last) + ", " + entry + src.slice(last);
-    }
-    // past spaces, newlines and // comments
-    function gap(src, i) {
-        for (;;) {
-            while (/\s/.test(src[i] ?? "")) i++;
-            if (src[i] !== "/" || src[i + 1] !== "/") return i;
-            while (i < src.length && src[i] !== "\n") i++;
-        }
-    }
-    // the entries of the object or list at src[start]: [{ start, value, end, comma, key }] (comma:
-    // the index of the comma after it, or -1; key: the object key)
-    function entriesAt(src, start) {
-        const out = [];
-        let i = gap(src, start + 1);
-        while (i < src.length && src[i] !== "}" && src[i] !== "]") {
-            const e = { start: i, key: null };
-            if (src[start] === "{") {
-                const kEnd = stringEnd(src, i);
-                e.key = JSON.parse(src.slice(i, kEnd));
-                i = gap(src, gap(src, kEnd) + 1);       // past the colon
-            }
-            e.value = i;
-            e.end = valueEnd(src, i);
-            const j = gap(src, e.end);
-            e.comma = src[j] === "," ? j : -1;
-            out.push(e);
-            i = e.comma >= 0 ? gap(src, j + 1) : j;
-        }
-        return out;
-    }
-    // src without items[n] and one comma: its whole lines when it stands alone on them (with the
-    // comment lines right above it), else just it (the last one: from the comma before it)
-    function withoutEntry(src, items, n) {
-        const it = items[n];
-        const eol = p => { const k = src.indexOf("\n", p); return k < 0 ? src.length : k };
-        if (it.comma < 0) {
-            let end = it.end;
-            if (!src.slice(end, eol(end)).trim()) end = eol(end);
-            return src.slice(0, items[n - 1].comma) + src.slice(end);
-        }
-        let after = it.comma + 1, ls = src.lastIndexOf("\n", it.start - 1) + 1;
-        const rest = eol(after), lineEnds = !src.slice(after, rest).trim();
-        if (!src.slice(ls, it.start).trim() && lineEnds) {
-            while (ls > 0) {
-                const prev = src.lastIndexOf("\n", ls - 2) + 1;
-                if (!src.slice(prev, ls).trim().startsWith("//")) break;
-                ls = prev;
-            }
-            return src.slice(0, ls) + src.slice(rest + 1);
-        }
-        if (lineEnds) {                             // the last on its line: the space before it goes
-            let s = it.start;
-            while (/[ \t]/.test(src[s - 1] ?? "")) s--;
-            return src.slice(0, s) + src.slice(after);
-        }
-        while (/[ \t]/.test(src[after] ?? "")) after++;
-        return src.slice(0, it.start) + src.slice(after);
     }
     // change a pill's settings in your config, wherever it's on the bar ("bar" and "monitors"), as
     // text: "departures" becomes { "departures": { "stop": … } }, settings it has are merged with
@@ -499,129 +409,10 @@ Singleton {
     // config without rows of its own gets the defaults' rows first (comments and all). The same as
     // elements/scripts/configtext.py set_pill. false when the pill isn't on the bar.
     function setPill(type, settings) {
-        let src = userText.trim() ? userText : newFile;
-        if (topLevelValue(src, "bar").start < 0) {
-            const d = defaultFile.text(), at = topLevelValue(d, "bar");
-            if (at.start < 0) return false;
-            src = withKey(src, "bar", d.slice(at.start, at.end));
-        }
-        const merged = old => {
-            const out = Object.assign({}, old, settings);
-            for (const k of Object.keys(out)) if (out[k] === null || out[k] === undefined) delete out[k];
-            return out;
-        };
-        const edits = [];       // [start, end, text]
-        const scan = (i, end) => {
-            while (i < end) {
-                if (src[i] === "/" && src[i + 1] === "/") { while (i < end && src[i] !== "\n") i++; continue }
-                if (src[i] !== "\"") { i++; continue }
-                const sEnd = stringEnd(src, i), name = JSON.parse(src.slice(i, sEnd));
-                let j = sEnd; while (/\s/.test(src[j] ?? "")) j++;
-                if (src[j] !== ":") {                       // a pill's name in a row or a box
-                    const m = merged({});
-                    if (name === type && Object.keys(m).length) edits.push([i, sEnd, `{ ${JSON.stringify(type)}: ${inline(m)} }`]);
-                    i = sEnd; continue;
-                }
-                let v = j + 1; while (/\s/.test(src[v] ?? "")) v++;
-                const vEnd = valueEnd(src, v);
-                if (name === type && src[v] === "{") {        // the pill with settings: merge
-                    const m = merged(read(src.slice(v, vEnd)).value ?? {});
-                    if (Object.keys(m).length) edits.push([v, vEnd, inline(m)]);
-                    else {                                    // { "x": {} } → "x"
-                        let a = i - 1; while (a >= 0 && /\s/.test(src[a])) a--;
-                        let b = vEnd; while (/\s/.test(src[b] ?? "")) b++;
-                        if (src[a] === "{" && src[b] === "}") edits.push([a, b + 1, JSON.stringify(type)]);
-                        else edits.push([v, vEnd, "{}"]);
-                    }
-                    i = vEnd;
-                } else i = src[v] === "{" || src[v] === "[" ? v : vEnd;   // look inside a box's pills
-            }
-        };
-        for (const key of ["bar", "monitors", "services"]) {
-            const at = topLevelValue(src, key);
-            if (at.start >= 0) scan(at.start, at.end);
-        }
-        if (!edits.length) return false;
-        let out = src;
-        for (const [s, e, text] of edits.sort((x, y) => y[0] - x[0])) out = out.slice(0, s) + text + out.slice(e);
+        const out = ConfigText.withPill(userText.trim() ? userText : newFile, defaultFile.text(), type, settings);
+        if (out === null) return false;
         if (out !== userText) { userFile.setText(out); apply(out) }
         return true;
-    }
-    // a value on one line, as the config writes them: { "a": ["b", "c"] }
-    function inline(v) {
-        if (Array.isArray(v)) return "[" + v.map(inline).join(", ") + "]";
-        if (v && typeof v === "object") return Object.keys(v).length ? "{ " + Object.keys(v).map(k => `${JSON.stringify(k)}: ${inline(v[k])}`).join(", ") + " }" : "{}";
-        return JSON.stringify(v);
-    }
-    // src without a top-level key (its comment lines too, when it stands on lines of its own)
-    function withoutKey(src, key) {
-        const at = topLevelValue(src, key);
-        if (at.start < 0) return src;
-        const items = entriesAt(src, at.open), n = items.findIndex(it => it.key === key);
-        if (n < 0) return src;
-        if (items.length === 1) return src.slice(0, at.open) + "{\n}" + src.slice(valueEnd(src, at.open));
-        return withoutEntry(src, items, n);
-    }
-    // a top-level key set to json in src (added first when it isn't there)
-    function withKey(src, key, json) {
-        const at = topLevelValue(src, key);
-        if (at.start >= 0) return src.slice(0, at.start) + json + src.slice(at.end);
-        const empty = /^\s*(\/\/[^\n]*\s*)*}/.test(src.slice(at.open + 1));
-        return src.slice(0, at.open + 1) + `\n    ${JSON.stringify(key)}: ${json}${empty ? "" : ","}` + src.slice(at.open + 1);
-    }
-    function stringEnd(src, i) { i++; while (i < src.length && src[i] !== "\"") i += src[i] === "\\" ? 2 : 1; return i + 1 }
-    // the end of the value that starts at k (an object or list to its closing bracket, a string, a word)
-    function valueEnd(src, k) {
-        if (src[k] === "\"") return stringEnd(src, k);
-        if (src[k] !== "{" && src[k] !== "[") { let e = k; while (e < src.length && !/[,}\]\s]/.test(src[e])) e++; return e }
-        let d = 0, e = k;
-        for (; e < src.length; e++) {
-            const ch = src[e];
-            if (ch === "/" && src[e + 1] === "/") { while (e < src.length && src[e] !== "\n") e++; continue }
-            if (ch === "\"") { e = stringEnd(src, e) - 1; continue }
-            if (ch === "{" || ch === "[") d++;
-            else if ((ch === "}" || ch === "]") && --d === 0) return e + 1;
-        }
-        return e;
-    }
-
-    // where the value of a top-level key is in the text: { open, start, end } (open: the outer "{";
-    // start -1 when the key isn't there). Walks the text
-    // with strings and // comments skipped, counting brackets, so keys inside "bar" don't count.
-    function topLevelValue(src, key) {
-        let depth = 0, open = -1;
-        for (let i = 0; i < src.length; i++) {
-            const c = src[i];
-            if (c === "/" && src[i + 1] === "/") { while (i < src.length && src[i] !== "\n") i++; continue }
-            if (c === "{" && open < 0) open = i;
-            if (c === "{" || c === "[") { depth++; continue }
-            if (c === "}" || c === "]") { depth--; continue }
-            if (c !== "\"") continue;
-            let j = i + 1;
-            while (j < src.length && src[j] !== "\"") j += src[j] === "\\" ? 2 : 1;
-            const word = src.slice(i + 1, j);
-            i = j;
-            if (depth !== 1 || word !== key) continue;
-            let k = j + 1;
-            while (/\s/.test(src[k] ?? "")) k++;
-            if (src[k] !== ":") continue;          // a value that happens to read like the key
-            k++;
-            while (/\s/.test(src[k] ?? "")) k++;
-            let end = k;
-            if (src[k] === "{" || src[k] === "[") {     // an object or list: to its closing bracket
-                let d = 0;
-                for (; end < src.length; end++) {
-                    const ch = src[end];
-                    if (ch === "/" && src[end + 1] === "/") { while (end < src.length && src[end] !== "\n") end++; continue }
-                    if (ch === "\"") { end++; while (end < src.length && src[end] !== "\"") end += src[end] === "\\" ? 2 : 1; continue }
-                    if (ch === "{" || ch === "[") d++;
-                    else if ((ch === "}" || ch === "]") && --d === 0) { end++; break }
-                }
-            } else if (src[k] === "\"") { end = k + 1; while (end < src.length && src[end] !== "\"") end += src[end] === "\\" ? 2 : 1; end++ }
-            else while (end < src.length && !/[,}\s]/.test(src[end])) end++;
-            return { open: open, start: k, end: end };
-        }
-        return { open: open, start: -1, end: -1 };
     }
 
     // whether a monitor gets a bar ("monitors": { "HDMI-A-2": false } leaves it without one)
@@ -668,7 +459,7 @@ Singleton {
         const side = sides.includes(edge) ? sideOf(all, edge) : null;
         const own = side ? { left: side.top, center: side.middle, right: side.bottom } : all[edge ?? edgeOf(screen)];
         const l = own && typeof own === "object" && !Array.isArray(own) ? own : all;
-        const rev = revision;
+        const rev = PillFiles.revision;
         const row = r => boxes(r).map(b => Object.assign(b, { revision: rev }));
         const right = row(l.right);
         // the load check's ⚠ box, first in the right row while something's wrong (unless placed by hand)
@@ -701,102 +492,9 @@ Singleton {
         return { type: type, yields: yields, anchor: anchor, props: props };
     }
 
-    // where a pill's files are:  "lockKey" → pills/lockKey/LockKeyPill.qml, LockKeyConfig.json
-    function pillName(type) { return type.charAt(0).toUpperCase() + type.slice(1) }
-    function pillPath(type) { return Quickshell.shellPath(`pills/${type}/${pillName(type)}Pill.qml`) }
-    // a pill written in Python: a pill.py in its folder (and no <Name>Pill.qml), drawn by PythonPill
-    readonly property var pyFiles: ({})     // type → a FileView on its pill.py; filled in place
-    function isPythonPill(type) {
-        let f = pyFiles[type];
-        if (!f) {
-            f = pyFile.createObject(root, { path: Quickshell.shellPath(`pills/${type}/pill.py`) });
-            pyFiles[type] = f;
-        }
-        return f.text() !== "";
-    }
-    Component {
-        id: pyFile
-        FileView { blockLoading: true; printErrors: false }
-    }
-
-    // a pill's settings with their defaults, from its <Name>Config.json (read once, then watched:
-    // a change rebuilds the bar, as an edit of config.json does). `revision` counts those changes;
-    // it's in every box's spec, since rows equal to the old ones wouldn't rebuild anything.
-    property int revision: 0
-    readonly property var pillFiles: ({})   // type → its FileView; filled in place
-    function pillSettings(type) {
-        let f = pillFiles[type];
-        if (!f) {
-            f = pillConfigFile.createObject(root, { path: Quickshell.shellPath(`pills/${type}/${pillName(type)}Config.json`) });
-            pillFiles[type] = f;
-        }
-        const text = f.text();   // there at once (blockLoading), though `loaded` may not be set yet
-        if (!text) return {};
-        const own = parse(text, {},`pills/${type}/${pillName(type)}Config.json`);
-        return own.settings ?? {};
-    }
-    // a pill's own card keys, its <Name>Config.json "keys" ({ "mail.reply": ["r"] }): the defaults your
-    // keys file (KeyMap) takes the first time
-    function pillKeys(type) {
-        pillSettings(type);                 // (its file read)
-        const text = pillFiles[type]?.text() ?? "";
-        if (!text) return {};
-        const k = parse(text, {}, `pills/${type}/${pillName(type)}Config.json`).keys;
-        return k && typeof k === "object" && !Array.isArray(k) ? k : {};
-    }
-    // which settings apply only with another's value: { "model": { "provider": "openmeteo" } } (a
-    // value or a list of them); the pill's <Name>Config.json "shownWhen"
-    function pillShownWhen(type) {
-        pillSettings(type);
-        const text = pillFiles[type]?.text() ?? "";
-        return text ? (parse(text, {}, `pills/${type}/${pillName(type)}Config.json`).shownWhen ?? {}) : {};
-    }
-    // which settings are places on the screen, set by hand in ⚙ (elements/PlaceOnScreen.qml):
-    // { "streams": { "width": 380, "height": 64, "onBar": "bell" } }; the pill's <Name>Config.json "placeable"
-    function pillPlaceable(type) {
-        pillSettings(type);
-        const text = pillFiles[type]?.text() ?? "";
-        return text ? (parse(text, {}, `pills/${type}/${pillName(type)}Config.json`).placeable ?? {}) : {};
-    }
-    // what a pill's <Name>Config.json says about each setting: its comment lines right above it and
-    // the comment after it on its line ({ "provider": { note, options } }). Lines that list the
-    // values one each (// "smhi"   SMHI (Sweden): the Nordics) become `options` ([[value, what]])
-    // and stay out of the note
-    function pillSettingNotes(type) {
-        pillSettings(type);
-        const text = pillFiles[type]?.text() ?? "";
-        const at = topLevelValue(text, "settings");
-        if (at.start < 0 || text[at.start] !== "{") return ({});
-        const out = {};
-        for (const e of entriesAt(text, at.start)) {
-            const above = [];
-            let ls = text.lastIndexOf("\n", e.start - 1);
-            while (ls > 0) {
-                const prev = text.lastIndexOf("\n", ls - 1) + 1, line = text.slice(prev, ls).trim();
-                if (!line.startsWith("//")) break;
-                above.unshift(line.slice(2).trim());
-                ls = prev - 1;
-            }
-            const eol = text.indexOf("\n", e.end), after = text.slice(e.end, eol < 0 ? text.length : eol);
-            const m = after.match(/\/\/(.*)$/);
-            const lines = [...above, ...(m ? [m[1].trim()] : [])];
-            const options = lines.map(l => l.match(/^"([^"]*)"\s{2,}(.*)$/)).filter(x => x).map(x => [x[1], x[2]]);
-            const listed = options.length >= 2;
-            out[e.key] = { note: lines.filter(l => !listed || !/^"([^"]*)"\s{2,}/.test(l)).join(" "), options: listed ? options : [] };
-        }
-        return out;
-    }
-    // what a pill gives the bar, other pills and you without being on the bar: its <Name>Config.json
-    // "service" ({ "backends": ["Weather"], "gives": ["…"] }), null if nothing (elements/Services.qml)
     // ── extras (what a pill gives others through Share): opt-in, config.json "extras": { "weather.now": true }.
     // A pill's own are in its <Name>Config.json "extras": { "<name>": "what it gives, in a sentence" } ──
     function extraOn(id) { return data.extras?.[id] === true }
-    function pillExtras(type) {
-        pillSettings(type);
-        const text = pillFiles[type]?.text() ?? "";
-        const e = text ? parse(text, {}, `pills/${type}/${pillName(type)}Config.json`).extras : null;
-        return e && typeof e === "object" && !Array.isArray(e) ? e : {};
-    }
     function setExtra(id, on) {
         const next = Object.assign({}, own.extras ?? {});
         next[id] = !!on;
@@ -806,21 +504,9 @@ Singleton {
         if (ownFrom !== "yours" || "extras" in own) return;
         const next = {};
         for (const p of pillsOnBar().concat(services))
-            for (const id of Object.keys(pillExtras(p.type))) next[id] = true;
+            for (const id of Object.keys(PillFiles.extras(p.type))) next[id] = true;
         console.log(`config: the extras are opt-in now; on for your pills: ${Object.keys(next).join(", ") || "none"}`);
         setValue("extras", next);
-    }
-    // whether a pill keeps its text on a side bar (else its glyphs alone, Glyph): its <Name>Config.json
-    // "sideText" (false if it doesn't say); the user's own in its entry, { "clock": { "sideText": false } }
-    function pillSideText(type) {
-        pillSettings(type);
-        const text = pillFiles[type]?.text() ?? "";
-        return text ? parse(text, {}, `pills/${type}/${pillName(type)}Config.json`).sideText === true : false;
-    }
-    function pillService(type) {
-        pillSettings(type);
-        const text = pillFiles[type]?.text() ?? "";
-        return text ? (parse(text, {}, `pills/${type}/${pillName(type)}Config.json`).service ?? null) : null;
     }
     // the pills whose services run without them on the bar (config.json "services", elements/Services.qml):
     // [{ type, props }], each written like in a row: "weather" or { "weather": { "provider": "metno" } }
@@ -837,7 +523,7 @@ Singleton {
     // a pill's settings as its backend sees them: the defaults (<Name>Config.json) with yours over them,
     // from its entry. A backend reads them itself, so they hold without the pill on the bar too:
     //     readonly property var settings: Config.settingsOf("weather")
-    function settingsOf(type) { revision; return Object.assign({}, pillSettings(type), pillEntry(type)?.props ?? {}) }
+    function settingsOf(type) { PillFiles.revision; return Object.assign({}, PillFiles.settings(type), pillEntry(type)?.props ?? {}) }
     // keep a pill's services without it on the bar, or stop (on: false): its entry in "services" added
     // or taken out; added with the settings it has on the bar
     function setService(type, on) {
@@ -850,7 +536,7 @@ Singleton {
         // kept for its services: its extras are what it does then, so they're turned on with it
         if (on) {
             const ex = Object.assign({}, own.extras ?? {});
-            for (const id of Object.keys(pillExtras(type))) ex[id] = true;
+            for (const id of Object.keys(PillFiles.extras(type))) ex[id] = true;
             setValue("extras", ex);
         }
     }
@@ -867,93 +553,14 @@ Singleton {
                             if (p.type && !seen[p.type]) { seen[p.type] = true; out.push(p) }
         return out;
     }
-    Component {
-        id: pillConfigFile
-        BarFile {
-            // changed: the boxes are made again with its settings, once it reads whole
-            onLoaded: if (changing && (!read(text()).error || !retry())) root.revision++
-        }
-    }
 
     // JSON with // comments (outside strings) and trailing commas; on an error, `previous` is kept
     // (and it's logged with its line). `file` (a BarFile): caught halfway through a change, it's read
     // again in a moment, quietly
     function parse(src, previous, what, file) {
-        const r = read(src);
+        const r = ConfigText.read(src);
         if (r.error && file?.retry?.()) return previous;
         if (r.error) { console.warn(`${what}: can't be read at line ${r.error.line}`); return previous }
         return r.value;
-    }
-    // { value } or { error: { line } }: comments and trailing commas become spaces, so a place in
-    // the text is the same place in the original (for the line of a mistake)
-    function read(src) {
-        let s = "", inStr = false;
-        for (let i = 0; i < src.length; i++) {
-            const c = src[i];
-            if (inStr) {
-                s += c;
-                if (c === "\\") { s += src[i + 1] ?? ""; i++ }
-                else if (c === "\"") inStr = false;
-            } else if (c === "/" && src[i + 1] === "/") {
-                while (i < src.length && src[i] !== "\n") { s += " "; i++ }
-                if (i < src.length) s += "\n";
-            } else {
-                if (c === "\"") inStr = true;
-                s += c;
-            }
-        }
-        s = s.replace(/,(\s*[}\]])/g, " $1");
-        try { return { value: JSON.parse(s) } }
-        catch (e) {
-            // a new value right after one that ended (only space between): the comma before it is
-            // missing, at the end of the earlier line, not where JSON noticed
-            const at = errorAt(s);
-            let j = at - 1;
-            while (j >= 0 && " \t\n\r".includes(s[j])) j--;
-            const comma = j >= 0 && /["\]}\d el]/.test(s[j]) && /["{\[\dtfn-]/.test(s[at] ?? "");
-            return { error: { line: lineOf(src, comma ? j : at) || 1, comma: comma } };
-        }
-    }
-    // where JSON stops making sense: the index of the first thing it can't take
-    function errorAt(s) {
-        let i = 0;
-        const ws = () => { while (i < s.length && " \t\n\r".includes(s[i])) i++ };
-        const fail = () => { throw i };
-        const str = () => {
-            i++;
-            while (i < s.length && s[i] !== "\"") { if (s[i] === "\n") fail(); i += s[i] === "\\" ? 2 : 1 }
-            if (i >= s.length) fail();
-            i++;
-        };
-        const val = () => {
-            ws();
-            const c = s[i];
-            if (c === "{") {
-                i++; ws();
-                if (s[i] === "}") { i++; return }
-                for (;;) {
-                    ws(); if (s[i] !== "\"") fail(); str(); ws();
-                    if (s[i] !== ":") fail(); i++; val(); ws();
-                    if (s[i] === ",") { i++; continue }
-                    if (s[i] === "}") { i++; return }
-                    fail();
-                }
-            }
-            if (c === "[") {
-                i++; ws();
-                if (s[i] === "]") { i++; return }
-                for (;;) {
-                    val(); ws();
-                    if (s[i] === ",") { i++; continue }
-                    if (s[i] === "]") { i++; return }
-                    fail();
-                }
-            }
-            if (c === "\"") return str();
-            const m = /^(true|false|null|-?\d+(\.\d+)?([eE][+-]?\d+)?)/.exec(s.slice(i, i + 40));
-            if (!m) fail();
-            i += m[0].length;
-        };
-        try { val(); ws(); return i < s.length ? i : s.length } catch (e) { return typeof e === "number" ? e : s.length }
     }
 }

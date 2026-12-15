@@ -598,7 +598,7 @@ What a backend keeps to, so it works the same with or without its pill:
   places then, but departures still answers `leave-by`).
 
 `Config.isService(type)`, `Config.setService(type, on)` (⚙'s switch), `Config.onBar(type)`,
-`Config.pillService(type)`. The bar's own parts use pills the same way, through Share: the automations ask
+`PillFiles.service(type)`. The bar's own parts use pills the same way, through Share: the automations ask
 the `weather` question and send `do-not-disturb` to whoever takes it.
 
 ## Privacy

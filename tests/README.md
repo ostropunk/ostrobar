@@ -83,7 +83,7 @@ the red overlay to see whether anything else did. Hands off the mouse while `sho
 | `../devtools/docs.py --check` | the docs' generated parts (each pill's settings and requirements, `docs/reference/requirements.md`) match the files the bar reads; `python3 devtools/docs.py` writes them again |
 | `../devtools/catalog.py --check` | `pills/catalog.json` (every pill, for installs that hold only some) matches the pill folders; `python3 devtools/catalog.py` writes it again |
 | `configtext_test.py` | `elements/scripts/configtext.py`'s edits of your config (a pill off the bar, one `themeApps` entry) change only that entry: comments, order and spacing stay |
-| `configqml_test.js` | the same for `elements/Config.qml`'s `setMembers` (the ⚙ card's sizes and fonts), its functions run with node |
+| `configtext_test.js` | the same for `elements/ConfigText.js` (what ⚙ writes: a size, a font, a pill's settings), and its reading: comments, the line of a mistake; `PillFiles.qml` parses a pill's file once per change; run with node |
 | `themeapps_test.py` | the apps that follow the theme are the same in every list (`theming/apply.py`, `commands/install.py`, `dependencies.json`, `config.default.json`, the documentation); the browsers with the live autoconfig too |
 | `apply_test.py` | `theming/apply.py` on made-up profiles in a scratch home: Firefox and its forks, Zen, Chromium and its kin (off puts their Preferences back exactly), qutebrowser's file |
 | `fetch_test.py` | `ostrobar fetch` takes the bar's theme: with no bar running config.json's, a theme of your own from `~/.config/ostrobar/themes` before the bar's, with what it inherits |

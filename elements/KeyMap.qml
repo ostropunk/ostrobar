@@ -28,7 +28,7 @@ Singleton {
     function keysFor(part) {
         const own = data[part];
         if (own && typeof own === "object" && !Array.isArray(own)) return own;
-        return part === "bar" ? (presetData.bar ?? {}) : Config.pillKeys(part);
+        return part === "bar" ? (presetData.bar ?? {}) : PillFiles.keys(part);
     }
     // part → { "shift+tab": action } (a key's one spelling: canon), made when first asked
     readonly property var lookup: { data; presetData; return ({}) }

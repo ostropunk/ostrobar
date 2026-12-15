@@ -7,7 +7,7 @@
 #     tests/vm_features.sh            (the bar running; sudo asks for the password)
 #
 # What it checks (each a line ok / FAIL; exit 1 on a failure):
-#   1. the unit tests: configtext, Config.qml (with node, if it's there), apply.py's browsers, the
+#   1. the unit tests: configtext, ConfigText.js (with node, if it's there), apply.py's browsers, the
 #      install helper's watch, the Swedish strings
 #   2. ipc theme apply: the bar writes the apps' files again
 #   3. an app installed (qutebrowser): the bar sees it (ipc installs list), ./install.sh --apps
@@ -42,8 +42,8 @@ sudo -v || exit 2
 
 echo "── 1. unit tests"
 ok "configtext: one entry at a time" "python3 '$HERE/tests/configtext_test.py' >/dev/null"
-if command -v node >/dev/null; then ok "Config.qml: one entry at a time" "node '$HERE/tests/configqml_test.js' >/dev/null"
-else echo "skip Config.qml (no node)"; fi
+if command -v node >/dev/null; then ok "ConfigText.js: one entry at a time" "node '$HERE/tests/configtext_test.js' >/dev/null"
+else echo "skip ConfigText.js (no node)"; fi
 ok "apply.py: browsers and qutebrowser" "python3 '$HERE/tests/apply_test.py' >/dev/null"
 ok "install.py: following what's installed" "python3 '$HERE/tests/install_test.py' >/dev/null"
 ok "Swedish: nothing missing" "python3 '$HERE/devtools/language-check.py' sv >/dev/null"

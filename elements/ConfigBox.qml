@@ -25,16 +25,16 @@ PillBox {
     Component.onCompleted: { for (const s of spec.pills ?? []) makePill(s) }
     // one pill from its entry ({ type, yields, props }), in this box; null if it can't be made.
     function makePill(s) {
-        const py = Config.isPythonPill(s.type);
-        const c = py ? pythonPill : Qt.createComponent(Config.pillPath(s.type));
+        const py = PillFiles.isPythonPill(s.type);
+        const c = py ? pythonPill : Qt.createComponent(PillFiles.pillPath(s.type));
         if (c.status !== Component.Ready) {
             console.warn(`config.json: no pill "${s.type}" (${c.errorString().trim()})`);
             Config.reportPill(s.type, c.errorString().trim());      // the load check's ⚠ box
             return null;
         }
-        const settings = Object.assign({}, Config.pillSettings(s.type), s.props);
+        const settings = Object.assign({}, PillFiles.settings(s.type), s.props);
         // (the framework's, not the pill's: set on the pill once it's made, if it has it)
-        const sideText = typeof settings.sideText === "boolean" ? settings.sideText : Config.pillSideText(s.type);
+        const sideText = typeof settings.sideText === "boolean" ? settings.sideText : PillFiles.sideText(s.type);
         delete settings.sideText;
         const pill = addPill(c, py ? { type: s.type, settings: settings } : settings);
         if (!pill) { console.warn(`config.json: "${s.type}" couldn't be made`); Config.reportPill(s.type, "couldn't be made"); return null }
@@ -47,6 +47,6 @@ PillBox {
         }
         return pill;
     }
-    // a pill folder with a pill.py instead of QML (Config.isPythonPill)
+    // a pill folder with a pill.py instead of QML (PillFiles.isPythonPill)
     Component { id: pythonPill; PythonPill {} }
 }

@@ -11,7 +11,7 @@ CardList {
     spacing: Theme.space(1)
     // the pills on the bar that open a card (CardPill: they have a peek), each can open as a card or a panel
     readonly property var cardTypes: {
-        Config.revision;
+        PillFiles.revision;
         const out = [];
         for (const b of pill.window?.boxes ?? []) for (const s of b.tabs ?? []) if (s.peek !== undefined && !out.includes(s.objectName)) out.push(s.objectName);
         return out;
@@ -21,15 +21,15 @@ CardList {
                                            ["card", Language.t("settings.a_card_grown_out_of_its"), Language.t("settings.opens_as_card")],
                                            ["panel", Language.t("settings.a_panel_below_the_bar"), Language.t("settings.opens_as_panel")]]
     // a bar on a side of some screen: every pill on the bar has "text on a side bar" (CardPill.sideText)
-    readonly property bool sideBars: { Config.revision; return Quickshell.screens.some(s => Config.edgesFor(s.name).some(e => Config.sides.includes(e))) }
+    readonly property bool sideBars: { PillFiles.revision; return Quickshell.screens.some(s => Config.edgesFor(s.name).some(e => Config.sides.includes(e))) }
     // [{ type, props, defaults, notes, card, service, onBar }], the pills that have settings (a card pill:
     // opensAs at least; with a side bar, every pill on the bar) or services to keep without them
     // (config.json "services"): the bar's, then the ones kept for their services alone
-    readonly property var pills: { Config.revision; const bar = Config.pillsOnBar();
+    readonly property var pills: { PillFiles.revision; const bar = Config.pillsOnBar();
         return bar.concat(Config.services.filter(s => !bar.some(p => p.type === s.type))).map(p => ({
-        type: p.type, props: p.props, defaults: Config.pillSettings(p.type), notes: Config.pillSettingNotes(p.type), place: Config.pillPlaceable(p.type),
-        when: Config.pillShownWhen(p.type), card: cardTypes.includes(p.type), sideText: Config.pillSideText(p.type),
-        service: Config.pillService(p.type), onBar: bar.includes(p), extras: Config.pillExtras(p.type)
+        type: p.type, props: p.props, defaults: PillFiles.settings(p.type), notes: PillFiles.settingNotes(p.type), place: PillFiles.placeable(p.type),
+        when: PillFiles.shownWhen(p.type), card: cardTypes.includes(p.type), sideText: PillFiles.sideText(p.type),
+        service: PillFiles.service(p.type), onBar: bar.includes(p), extras: PillFiles.extras(p.type)
     })).filter(p => Object.keys(p.defaults).length || p.card || p.service || Object.keys(p.extras).length || (pp.sideBars && p.onBar)) }
     // a setting applies: no "shownWhen", or the settings it names have one of their values
     function applies(p, key) {
@@ -94,7 +94,7 @@ CardList {
                 delegate: Column {
                     id: xrow
                     required property string modelData
-                    readonly property bool on: { Config.revision; return Config.extraOn(xrow.modelData) }
+                    readonly property bool on: { PillFiles.revision; return Config.extraOn(xrow.modelData) }
                     readonly property string says: Language.pillConfig(pblock.modelData.type, "extra." + xrow.modelData, pblock.modelData.extras[xrow.modelData])
                     width: pblock.width
                     Item {
@@ -181,7 +181,7 @@ CardList {
     // every bar a pill can go on: the main rows, edges and side bars, monitors with rows of their
     // own, modes with a bar (as commands/install.py --places, configtext.places)
     readonly property var places: {
-        Config.revision;
+        PillFiles.revision;
         const rows = ["left", "center", "right"], sideRows = ["top", "middle", "bottom"], out = [];
         const barsOf = (node, monitor, mode) => {
             node = node && typeof node === "object" ? node : {};
@@ -208,7 +208,7 @@ CardList {
         return { left: Language.t("settings.left_2"), center: Language.t("settings.centre"), right: Language.t("settings.right_2"), top: Language.t("settings.top_2"), middle: Language.t("settings.middle"), bottom: Language.t("settings.bottom_2") }[r];
     }
     readonly property var others: {
-        Config.revision;
+        PillFiles.revision;
         const on = new Set(Config.pillsOnBar().map(p => p.type).concat(Config.services.map(p => p.type)));
         const cat = Pillset.catalog;
         return Object.keys(cat).filter(n => !on.has(n) && !cat[n].core && !cat[n].template)

@@ -113,6 +113,7 @@ setting, command and building block: [the reference](reference/).
   theme), `Language.qml` (text in the chosen language, from `languages/`), `Config.qml` (reads the defaults and the user's `config.json` over them, keeps the last good one,
   and checks them: `Config.problems`, shown by `pills/configCheck`, which `layoutFor` puts first in
   the right row while there are any; `ConfigBox` reports pills it can't make with `reportPill`),
+  `ConfigText.js` (config.json as text: read with its comments, changed one value at a time), `PillFiles.qml` (what each pill's `<Name>Config.json` says),
   `Location.qml` (the bar's place), `Catalog.qml` (the themes and languages), `Automations.qml` (the theme, do not disturb and the night light by the clock or the sun), `Installs.qml` (your config following what's installed: watches `/var/log/pacman.log` without reading it, asks `commands/install.py --apps --status --tidy`, which takes removed apps out of `themeApps` and keeps `~/.local/state/ostrobar/apps.json`; notifications with actions for new apps and for pills whose packages are gone, and ⚙'s dot)
   and `SpecialWorkspaces.qml` (which special workspace each monitor shows), `Share.qml` (how
   pills use each other: [Share](reference/framework.md#share)), `Services.qml` (pills as
