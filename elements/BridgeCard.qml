@@ -44,6 +44,7 @@ Item {
     readonly property real reach: open ? panel.y + panelHeight : 0
     default property alias content: body.data
     signal keyPressed(var event)
+    readonly property bool gone: !panel.visible     // closed, and faded out
     function takeFocus() { panel.forceActiveFocus() }
 
     Bridge {

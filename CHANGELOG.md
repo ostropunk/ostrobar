@@ -4,6 +4,10 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- With a slow animation (⚙ → Layout) a screenshot or recording started from the capture card no longer
+  has the half-closed card in it: the bar waits for the card, not a fixed time.
+- With a keyring that's slow to answer or still locked at start, the weather waits for your place
+  rather than fetching Stockholm's first.
 - Hyprland's own windows follow the theme: hyprpolkitagent's password box, "not responding", the
   welcome and update windows, open ones too (themeApps `hyprtoolkit`). A
   `~/.config/hypr/hyprtoolkit.conf` of your own is left alone.

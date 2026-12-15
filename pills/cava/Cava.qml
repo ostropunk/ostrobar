@@ -45,18 +45,18 @@ noise_reduction = 77
         id: confFile
         path: root.configPath
         printErrors: false
-        // (re)written when the settings change; cava starts after it's there
-        onLoaded: if (text() !== root.config) setText(root.config)
+        onLoaded: if (text() === root.config) root.written = true; else setText(root.config)
         onLoadFailed: setText(root.config)
+        onSaved: root.written = true
+        onSaveFailed: error => console.warn(`cava: ${root.configPath} can't be written (${FileViewError.toString(error)})`)
     }
-    // new settings: write them and restart cava (a moment off; the binding below stays)
-    property bool reloading: false
-    onConfigChanged: { reloading = true; confFile.setText(config); restartCava.restart() }
-    Timer { id: restartCava; interval: 200; onTriggered: root.reloading = false }
+    // cava runs once its file holds the settings; new ones: written first, and cava started again
+    property bool written: false
+    onConfigChanged: { written = false; confFile.setText(config) }
 
     Process {
         id: proc
-        running: root.running && !root.reloading
+        running: root.running && root.written
         command: ["cava", "-p", root.configPath]
         stdout: SplitParser {
             onRead: line => {

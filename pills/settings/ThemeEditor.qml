@@ -176,10 +176,10 @@ Column {
         onExited: code => ed.canPick = code === 0
     }
     // ⚙'s panel steps aside first (CardPill.stepAside: hidden, still open), so what's under it can be
-    // picked too; hyprpicker starts once a frame without it is on the screen (it copies the screen as
-    // it starts). grabPaused: its overlay takes the pointer and the keyboard, and ⚙ closing on that
-    // took the editor with it and stopped hyprpicker under you
-    property bool picking: false        // stepped aside, waiting for the frame without the panel
+    // picked too; hyprpicker starts once the screen shows it gone (it copies the screen as it starts).
+    // grabPaused: its overlay takes the pointer and the keyboard, and ⚙ closing on that took the
+    // editor with it and stopped hyprpicker under you
+    property bool picking: false        // stepped aside, waiting for the screen without the panel
     property string pickFor: ""         // "" the base at once; else into the colour box
     function pick(k) {
         if (picker.running || picking) return;
@@ -187,16 +187,7 @@ Column {
         ed.host.grabPaused = true;
         ed.host.stepAside = true;
         picking = true;
-    }
-    Connections {
-        target: ed.picking ? ed.Window.window : null
-        function onFrameSwapped() { if (!ed.visible && !settle.running) settle.start() }
-    }
-    // (the compositor shows that frame a little after Qt swaps it, and says nothing when it has:
-    // started at the swap, hyprpicker still copied the panel, faded halfway)
-    Timer {
-        id: settle; interval: 150
-        onTriggered: { ed.picking = false; picker.running = true }
+        ed.host.whenOffScreen(() => { ed.picking = false; picker.running = true });
     }
     Process {
         id: picker

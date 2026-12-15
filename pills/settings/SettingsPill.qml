@@ -174,9 +174,13 @@ CardPill {
         if (mode === 0) { allSettings = true; pin(); return }
         reopening = true;       // (the card closes only to open again as the panel)
         close();                // the card first: it goes, then the panel comes
-        reopen.restart();
+        whenGone(() => {
+            if (!reopening) return;     // (⚙ clicked meanwhile: the card)
+            allSettings = true;
+            pin();
+            reopening = false;
+        });
     }
-    Timer { id: reopen; interval: 200; onTriggered: { root.allSettings = true; root.pin(); root.reopening = false } }
     // ── the apps that can follow the theme and are installed (install.py --apps --list), read while
     // their section is open and again after a change ──
     property var appList: []
@@ -234,13 +238,10 @@ CardPill {
     }
 
     // the card (hover, a click on ⚙) is the quick one: back to it once the panel has gone
-    Timer { id: backToCard; interval: 400; onTriggered: root.allSettings = false }
-    onModeChanged: {
-        if (mode === 0) { if (!reopen.running) backToCard.restart() }
-        else backToCard.stop();
-        if (mode === 1) allSettings = false;
-    }
-    onClicked: if (mode === 0) { reopen.stop(); allSettings = false }
+    onGoneChanged: if (gone) Qt.callLater(backToCard)
+    function backToCard() { if (gone && mode === 0 && !reopening) allSettings = false }
+    onModeChanged: if (mode === 1) allSettings = false
+    onClicked: if (mode === 0) { reopening = false; allSettings = false }
     Connections {
         target: Settings
         function onOpenRequested(key) { if (root.here) root.openAll(key) }

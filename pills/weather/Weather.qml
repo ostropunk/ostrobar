@@ -28,17 +28,18 @@ Singleton {
     readonly property string provider: settings.provider || "smhi"
     readonly property string model: settings.model ?? ""
     readonly property string contact: settings.contact ?? ""
-    onProviderChanged: refreshLater.restart()
-    onModelChanged: refreshLater.restart()
-    Timer { id: refreshLater; interval: 300; onTriggered: root.refresh() }
+    onProviderChanged: Qt.callLater(refresh)        // (callLater: several changes at once, one fetch)
+    onModelChanged: Qt.callLater(refresh)
 
     // what a fetch is for: the place and the provider's settings. One asked for while another runs
     // isn't started then: when the running one ends for something else (moved meanwhile, another
     // provider), its forecast is dropped and the fetch made again for what's wanted now
     function wanted() { return [Location.lat, Location.lon, provider, model, contact].join(" ") }
     property string fetching: ""
+    property bool again: false            // … once the running one has ended
     function refresh() {
-        if (proc.running) return;
+        if (!Location.ready) return;        // (your place still comes from the keyring: not Stockholm's first)
+        if (proc.running) { if (fetching !== wanted()) again = true; return }
         fetching = wanted();
         const at = Location.outward(Location.lat, Location.lon);       // (your home only to ~200 m with "roundHome")
         proc.command = ["python3", "-I", Quickshell.shellPath("pills/weather/scripts/weather.py"), "--lat", String(at.lat), "--lon", String(at.lon),
@@ -47,10 +48,11 @@ Singleton {
     }
     Process {
         id: proc
+        onRunningChanged: if (!running && root.again) { root.again = false; Qt.callLater(root.refresh) }
         stdout: StdioCollector {
             id: out
             onStreamFinished: {
-                if (root.fetching !== root.wanted()) { refreshLater.restart(); return }   // (pending answers wait for that one)
+                if (root.fetching !== root.wanted()) { Qt.callLater(root.refresh); return }   // (pending answers wait for that one)
                 let j;
                 try { j = JSON.parse(out.text) } catch (e) { root.error = "bad data"; root.fetchedNow(); return }
                 root.providerName = j.provider ?? "";
@@ -69,9 +71,9 @@ Singleton {
     readonly property bool seen: Seen.any("weather")
     readonly property int maxAge: 30 * 60000
     Timer { interval: root.maxAge; running: root.seen; repeat: true; onTriggered: root.refresh() }
-    onSeenChanged: if (seen && Date.now() - fetched > maxAge) refreshLater.restart()
+    onSeenChanged: if (seen && Date.now() - fetched > maxAge) Qt.callLater(refresh)
     Component.onCompleted: {
-        if (seen) refreshLater.restart();
+        if (seen) Qt.callLater(refresh);
         // ── what it gives the bar and other pills (Share: the automations by the weather) ──
         Share.accept("weather.now", { types: [], label: () => Language.t("weather.weather"), icon: "weatherPartlyCloudy",
             answers: { "weather": (q, reply) => root.whenFresh(() => reply(root.now ? { condition: root.condition(root.now.symbol), temp: root.now.temp ?? null,
@@ -95,8 +97,12 @@ Singleton {
 
     // forget (⚙ → Privacy): the forecasts kept in the cache, named by their place; fetched again
     function forget() {
-        Quickshell.execDetached(["sh", "-c", 'rm -f "$1"/weather-*.json "$1"/smhi-*.json', "forget", Paths.cache]);
-        refreshLater.restart();
+        forgetting.running = true;
+    }
+    Process {
+        id: forgetting
+        command: ["sh", "-c", 'rm -f "$1"/weather-*.json "$1"/smhi-*.json', "forget", Paths.cache]
+        onExited: root.refresh()
     }
 
     // the weather now as one word: clear, partly, cloudy, fog, rain, sleet, snow, thunder ("" unknown)
@@ -112,12 +118,10 @@ Singleton {
         if ((sym >= 15 && sym <= 17) || (sym >= 25 && sym <= 27)) return "snow";
         return "";
     }
-    // the location finished loading from the saved settings → fetch for it
-    // wait until both lat and lon have changed (they're set one after the other)
-    Timer { id: relocate; interval: 300; onTriggered: root.refresh() }
     // another place: the old place's forecast goes at once (it would show under the new name)
-    function moved() { now = null; hours = []; days = []; sun = { rise: 0, set: 0 }; error = ""; outside = false; relocate.restart() }
-    Connections { target: Location; function onLatChanged() { root.moved() } function onLonChanged() { root.moved() } }
+    function moved() { now = null; hours = []; days = []; sun = { rise: 0, set: 0 }; error = ""; outside = false; Qt.callLater(refresh) }
+    Connections { target: Location; function onLatChanged() { root.moved() } function onLonChanged() { root.moved() }
+        function onReadyChanged() { if (Location.ready && (root.seen || root.pending.length)) Qt.callLater(root.refresh) } }
 
     // qs -p ~/.config/quickshell/ostrobar ipc call weather setLocation Berlin 52.5244 13.4105
     IpcHandler {

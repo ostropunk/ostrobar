@@ -77,6 +77,7 @@ print(" ".join(c["class"] for c in json.load(sys.stdin) if any(w in c["class"].l
     check bash tests/sideglyph_test.sh
     check bash tests/sidefold_test.sh
     check bash tests/sidecard_test.sh
+    check bash tests/cardgone_test.sh
     check bash tests/traymenu_test.sh
     check bash tests/lastshot_test.sh
     check bash tests/sharewallpaper_test.sh

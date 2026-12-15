@@ -84,6 +84,10 @@ Item {
     property int litLeft: 0                 // …only from here to litRight from the right (a morphing pill's card, CardPill.morph)
     property int litRight: 0
 
+    // closed, and nothing of the card left: shrunk back, its content faded (the height alone: the box's
+    // width also follows its pills while it's closed)
+    readonly property bool gone: !open && card.height === pillThick && !body.visible && !side.visible && !besideFrame.visible
+
     readonly property alias card: card
     property alias strip: stripSlot.data
     default property alias content: body.data

@@ -95,6 +95,8 @@ Item {
     readonly property bool pinned: pinnedPill !== null
     readonly property bool cardShown: current !== null && current.styleFor(current.mode) === "card"
     readonly property bool panelShown: current !== null && current.styleFor(current.mode) === "panel"
+    // what was open has finished closing (CardPill.gone)
+    readonly property bool viewsGone: mc.gone && bc.gone
     // keyboard: a pinned view, a peek that takes it (exclusively, no grab: leaving must still be
     // noticed), or a pill that needs it anyway
     readonly property bool wantsExclusive: current !== null && ((current.mode === 1 && current.peekKeyboard)

@@ -43,10 +43,8 @@ CardPill {
     onClicked: m => { if ((Capture.recording || Capture.counting) && m.button === Qt.LeftButton) { Capture.stop(); m.accepted = true } }
 
     // the card closes before a screenshot, so it isn't in it
-    function shoot(mode) { dismiss(); later.mode = mode; later.restart() }
-    Timer { id: later; property string mode: ""; interval: 350; onTriggered: Capture.shot(mode) }
-    function record(mode) { dismiss(); recLater.mode = mode; recLater.restart() }
-    Timer { id: recLater; property string mode: ""; interval: 350; onTriggered: Capture.record(mode, "") }
+    function shoot(mode) { dismiss(); whenOffScreen(() => Capture.shot(mode)) }
+    function record(mode) { dismiss(); whenOffScreen(() => Capture.record(mode, "")) }
 
     tabInset: Theme.px(10)
     tab: TabRow {

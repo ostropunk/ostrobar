@@ -58,7 +58,7 @@ changes, comments and all.
 
 | | Why |
 |---|---|
-| properties `tab`, `peek`, `full`, `fullOn`, `fullShown`, `view`, `style`, `mode`, `open`, `pinned`, `shown`, `box`, `window`, `popup`; `besideOther`; functions `pin`, `pinBeside`, `openBeside`, `close`, `togglePin`, `topFor`, `styleFor` | CardPill's own (the launcher's `tab` became `category`). An `id` with one of these names is fine |
+| properties `tab`, `peek`, `full`, `fullOn`, `fullShown`, `view`, `style`, `mode`, `open`, `gone`, `pinned`, `shown`, `box`, `window`, `popup`; `besideOther`; functions `pin`, `pinBeside`, `openBeside`, `close`, `dismiss`, `whenGone`, `whenOffScreen`, `togglePin`, `topFor`, `styleFor` | CardPill's own (the launcher's `tab` became `category`). An `id` with one of these names is fine |
 | a property `data`, on any Item (a delegate too) | where an Item's children go: they'd vanish |
 | `on` + a capital (`onAccent`) | QML reads it as a signal handler: the property is undefined, with no warning (a colour draws black) |
 | a pill's name the bar has already, or with a dash | the folder is a QML module (`qs.pills.<name>`) |
@@ -301,13 +301,16 @@ card's/panel's size as its parent: bind `width`/`height` to `parent`, or to
 pins/unpins unless accepted), `keyPressed(event)` (Esc closes unless accepted),
 `grabCleared()` (a click outside closed it).
 
-**Functions**: `pin()`, `close()`, `togglePin()` (in a box the bar moved to its second row, that row opens first), `takeFocus()`, `buildViews()` (the views now, e.g. before filling a form's fields).
+**Functions**: `pin()`, `close()`, `togglePin()` (in a box the bar moved to its second row, that row opens first), `takeFocus()`, `buildViews()` (the views now, e.g. before filling a form's fields),
+`whenGone(fn)` (after `close()` or `dismiss()`: `fn` once the card has finished closing, however long the look's animation is),
+`whenOffScreen(fn)` (… and the screen shows it gone: before a screenshot, a recording, a colour picked).
 
 **State** (read-only): `mode`, `open`, `pinned` and `hoverOpen` (writable aliases of the
 Popover's state, used by keybinds: `root.hoverOpen = !root.hoverOpen` peeks), `tabHovered`,
 `here` (its window is on the focused monitor: an IPC call or a keybind acts only on that bar),
 `window`, `box`, `popover`, `style` / `view` / `viewWidth` / `viewHeight` (what's on show), `roomHeight` (the most a view can be tall on its screen: a
 longer body scrolls in a Flickable that tall at most, which the keyboard navigation keeps the focused part in),
+`gone` (closed, or stepped aside, and its closing animation over),
 `shownMode` (the last open mode, so a closing view fades out as it was), `hasPeek` / `hasFull` (a view, built or not); with `morph`: `morphing`,
 `morphShown`, `tabRect`, `bodyRect`, `flipped` (below).
 

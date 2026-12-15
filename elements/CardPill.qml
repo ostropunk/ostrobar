@@ -254,6 +254,39 @@ Item {
     // out of the way for what it starts (an app, a screenshot): closed, hover too
     function dismiss() { pop.pinned = false; pop.hoverOpen = false }
 
+    // ── once it has closed ──
+    // gone: closed (or stepped aside) and its closing animation over, however long that is (the look's
+    // "animation", reduceMotion); another pill's card open in the box counts too, its own went with it
+    readonly property bool gone: (mode === 0 || stepAside) && (!box || box.viewsGone || (box.current !== null && box.current !== pill))
+    // fn once it's gone (at once if it is): close() or dismiss() first
+    function whenGone(fn) { awaitGone = awaitGone.concat([{ fn: fn }]); tellGone() }
+    // fn once the screen shows it gone, for what takes a picture of the screen: a frame without it
+    // drawn, then a moment for the compositor, which says nothing when it has put that frame up
+    function whenOffScreen(fn) { awaitGone = awaitGone.concat([{ fn: fn, screen: true }]); tellGone() }
+    property var awaitGone: []               // waiting for gone: [{ fn, screen }]
+    property var awaitFrame: []              // … for the frame, then the compositor
+    onGoneChanged: if (gone) Qt.callLater(tellGone)     // (later: fn may open it again, which gone itself follows)
+    function tellGone() {
+        if (!gone || !awaitGone.length) return;
+        const l = awaitGone;
+        awaitGone = [];
+        awaitFrame = awaitFrame.concat(l.filter(w => w.screen));
+        for (const w of l) if (!w.screen) w.fn();
+    }
+    Connections {
+        target: pill.awaitFrame.length ? pill.Window.window : null
+        function onFrameSwapped() { if (!composited.running) composited.start() }
+    }
+    Timer {
+        id: composited; interval: 150
+        onTriggered: { const l = pill.awaitFrame; pill.awaitFrame = []; for (const w of l) w.fn() }
+    }
+    Timer {   // (only a safety net: a hidden bar draws no frames, and a card hovered open again doesn't go)
+        interval: Theme.anim + 1000
+        running: pill.awaitGone.length + pill.awaitFrame.length > 0
+        onTriggered: { const l = pill.awaitFrame.concat(pill.awaitGone); pill.awaitFrame = []; pill.awaitGone = []; for (const w of l) w.fn() }
+    }
+
     Connections {   // the grab back from a card beside it that closed (CardGrab): the keyboard too
         target: pop
         function onHandedOffChanged() { if (!pop.handedOff && pop.pinned) pill.takeFocus() }
