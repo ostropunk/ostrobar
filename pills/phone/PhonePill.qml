@@ -259,7 +259,20 @@ CardPill {
             x: Theme.px(12); width: parent.width - Theme.px(24)
             anchors.bottom: parent.bottom; anchors.bottomMargin: Theme.space(3)
             placeholder: Language.t("phone.reply_enter_sends")
-            onAccepted: { Phone.reply(input.text); input.text = "" }
+            onAccepted: { const t = input.text; input.text = ""; Phone.reply(t) }
+            // each conversation its own words: what's begun waits for that one, and what couldn't be
+            // sent is back (not over what's been written since)
+            readonly property string of: Phone.thread ? String(Phone.thread.id) : ""
+            property string was: ""
+            function fill() { if (of && input.text === "") input.text = Phone.takeDraft(of)?.text ?? "" }
+            onOfChanged: {
+                if (was) Phone.keepDraft(was, { text: input.text });
+                was = of;
+                input.text = "";
+                fill();
+            }
+            Component.onCompleted: { was = of; fill() }
+            Connections { target: Phone; function onDraftsChanged() { Qt.callLater(replyField.fill) } }
         }
 
         // ── a new message ──
@@ -268,6 +281,11 @@ CardPill {
             x: Theme.px(12); y: top.y + top.height + Theme.px(10)
             width: parent.width - Theme.px(24)
             spacing: Theme.space(2)
+            // (one that couldn't be sent, back)
+            onVisibleChanged: {
+                const d = visible && !textField.input.text && !numberField.input.text ? Phone.takeDraft("new") : null;
+                if (d) { numberField.input.text = d.number; textField.input.text = d.text }
+            }
             Field { id: numberField; width: parent.width; placeholder: Language.t("phone.number_e_g_46_70_123") }
             Field {
                 id: textField

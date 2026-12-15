@@ -172,30 +172,50 @@ Singleton {
     // an answer, or a new message to a number; the thread is read again once the phone tells of it
     function reply(text) {
         if (!thread || !text.trim()) return;
-        sender.createObject(root, { command: ["python3", "-I", script, "reply", device, String(thread.id)], text: text }).running = true;
+        sender.createObject(root, { command: ["python3", "-I", script, "reply", device, String(thread.id)], text: text,
+                                    draft: String(thread.id), who: thread.names.join(", ") }).running = true;
     }
     function send(number, text) {
         if (!number.trim() || !text.trim()) return;
-        sender.createObject(root, { command: ["python3", "-I", script, "send", device, number], text: text }).running = true;
+        sender.createObject(root, { command: ["python3", "-I", script, "send", device, number], text: text,
+                                    draft: "new", who: number }).running = true;
     }
+    // what was written and isn't sent: a conversation's id, or "new" → { text, number }. A message that
+    // couldn't be sent, and an answer begun before another conversation was opened
+    property var drafts: ({})
+    function keepDraft(key, draft) {
+        const all = Object.assign({}, drafts);
+        if (draft && draft.text) all[key] = draft; else delete all[key];
+        drafts = all;
+    }
+    function takeDraft(key) { const d = drafts[key] ?? null; if (d) keepDraft(key, null); return d }
     // phone.py reply / send, the text on its stdin (a command line anyone on the computer can read)
     Component {
         id: sender
         Process {
+            id: sending
             property string text
+            property string draft           // whose it is, if it can't be sent (drafts)
+            property string who
             stdinEnabled: true
             onStarted: { write(text); stdinEnabled = false }      // (closed: the script reads to the end)
             stdout: StdioCollector { id: answer }
             onExited: {
                 let d = {};
                 try { d = JSON.parse(answer.text) } catch (e) {}
-                root.sent(d.ok === true, d.error ?? "");
+                root.sent(sending, d.ok === true, d.error ?? "");
                 destroy();
             }
         }
     }
-    function sent(ok, error) {
-        if (!ok) { console.warn("phone: message not sent:", error || "no answer"); return }
+    function sent(p, ok, error) {
+        if (!ok) {
+            console.warn("phone: message not sent:", error || "no answer");
+            keepDraft(p.draft, { text: p.text, number: p.draft === "new" ? p.who : "" });
+            Quickshell.execDetached(["notify-send", "-a", "ostrobar", "-i", "phone", "--", Language.t("phone.the_message_wasn_t_sent"),
+                                     Language.t("phone.not_sent_kept", { who: Share.plain(p.who), error: Share.plain(error || "KDE Connect") })]);
+            return;
+        }
         if (thread) openThread({ thread: thread.id, names: thread.names, addresses: thread.addresses });
         loadThreads();
     }

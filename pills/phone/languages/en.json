@@ -21,6 +21,8 @@
         "reply_enter_sends": "Reply… (Enter sends)",
         "number_e_g_46_70_123": "Number, e.g. +46 70 123 45 67",
         "message_enter_sends": "Message… (Enter sends)",
+        "the_message_wasn_t_sent": "The message wasn't sent",
+        "not_sent_kept": "To {who} ({error}). What you wrote is kept in the phone card.",
         "battery_battery_report": "battery (Battery report)",
         "ringing_it_ring_my_phone": "ringing it (Ring my phone)",
         "sending_it_files_share_and_receive": "sending it files (Share and receive)",

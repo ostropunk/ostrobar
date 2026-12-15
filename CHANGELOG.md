@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- An SMS that can't be sent says so in a notification, and what you wrote is kept in the phone card, in its
+  conversation. An answer you've begun stays with its conversation when you look at another.
 - Two changes close together to something the bar remembers (alarms, timers, the theme's last variant…)
   are both kept: the second could be undone by the first one being saved.
 - An answer or new SMS shows in the phone card once the phone has sent it, not after a fixed 2.5 s.
