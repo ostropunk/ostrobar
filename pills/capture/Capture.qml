@@ -123,14 +123,14 @@ Singleton {
     onReplayingChanged: sayHere(replaying ? Language.t("capture.replay_buffer_on") : Language.t("capture.replay_buffer_off"))
     onStreamingChanged: sayHere(streaming ? Language.t("capture.live") : Language.t("capture.stream_ended"))
 
-    function replayToggle() {
+    function toggleReplay() {
         // (through the screen picker while captures leave something out, as a stream: the folder then always
         // given, so the way is the 4th word)
         Quickshell.execDetached(words().concat(["sh", script, "replay", "toggle", String(replaySeconds), cfg.audio,
                                                 home(videoFolder) || "", Captures.leavesOut ? "portal" : "screen"]));
     }
     function replaySave() { Quickshell.execDetached(words().concat(["sh", script, "replay", "save"])) }
-    function streamToggle() {
+    function toggleStream() {
         checkStream();
         // (as a recording of the screen: through the screen picker while captures leave something out,
         // so the bar stays out of the stream; the screen read directly always holds it)
@@ -320,11 +320,11 @@ Singleton {
         // the replay buffer and the stream, as `notifs dnd`: over, set, or read; each answers "on" or "off" (what
         // was asked: the recorder starts a moment later; …State reads what runs)
         function replay(): string { return setReplay(!root.replaying) }
-        function setReplay(on: bool): string { if (on !== root.replaying) root.replayToggle(); return on ? "on" : "off" }
+        function setReplay(on: bool): string { if (on !== root.replaying) root.toggleReplay(); return on ? "on" : "off" }
         function replayState(): string { return root.replaying ? "on" : "off" }
         function save(): void { root.replaySave() }            // its last seconds into a file
         function stream(): string { return setStream(!root.streaming) }
-        function setStream(on: bool): string { if (on !== root.streaming) root.streamToggle(); return on ? "on" : "off" }
+        function setStream(on: bool): string { if (on !== root.streaming) root.toggleStream(); return on ? "on" : "off" }
         function streamState(): string { return root.streaming ? "on" : "off" }
     }
     // what it keeps about you, forgotten with ⚙ → Privacy → Forget everything (elements/Privacy.qml)

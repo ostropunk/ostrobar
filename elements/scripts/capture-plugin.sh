@@ -53,5 +53,5 @@ case $1 in
             esac ;;
     status) if loaded; then echo loaded; elif [ ! -f "$so" ]; then echo missing
             elif fresh; then echo built; else echo stale; fi ;;
-    *)      sed -n '2,13p' "$0"; exit 2 ;;
+    *)      awk 'NR > 1 { if (!/^#/) exit; sub(/^# ?/, ""); print }' "$0"; exit 2 ;;
 esac

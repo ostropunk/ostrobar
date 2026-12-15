@@ -27,8 +27,8 @@
 #   2. the window manager ostrobar runs on (Hyprland; more may come: then you choose)
 #   3. the base: Python, Quickshell, an AUR helper (yay or paru)
 #   4. commands/install.py
-#
-# Its text is in the bar's language (languages/<code>.json, like elements/scripts/language.py): your config's
+
+# (the comment above is what --help shows.) Its text is in the bar's language (languages/<code>.json, like elements/scripts/language.py): your config's
 # "language", else the system's (LANG), else English. Read here with bash alone: Python may not be
 # installed yet.
 set -u
@@ -51,7 +51,7 @@ CORE_DIRS=(commands elements languages LICENSES pillset themes theming pills/con
 # (--help first, wherever it's run from: it only shows what this does, it never fetches or hands over)
 for a in "$@"; do
     case "$a" in -h|--help)
-        if [ -f "${BASH_SOURCE[0]:-}" ]; then sed -n '2,24p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+        if [ -f "${BASH_SOURCE[0]:-}" ]; then awk 'NR > 1 { if (!/^#/) exit; sub(/^# ?/, ""); print }' "${BASH_SOURCE[0]}"
         else echo "ostrobar's installer. Read it first: curl -fsSLO https://ostropunk.github.io/ostrobar/install.sh; less install.sh"; fi
         exit 0 ;;
     esac
@@ -188,7 +188,7 @@ for a in "$@"; do
     case "$a" in
         --dry-run) DRY=1 ;;
         --undo) cd "$HERE" && exec python3 commands/install.py --undo ;;
-        -h|--help) sed -n '2,24p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) awk 'NR > 1 { if (!/^#/) exit; sub(/^# ?/, ""); print }' "${BASH_SOURCE[0]}"; exit 0 ;;
         *) echo "$(T "bar.unknown_option_try_help" option="$a")"; exit 2 ;;
     esac
 done

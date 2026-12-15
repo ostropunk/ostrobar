@@ -70,6 +70,6 @@ pull)
     [ -n "$restart" ] && sh "$dir/elements/scripts/restart.sh" --reason "update ($up)" >/dev/null
     ;;
 *)
-    sed -n '2,19p' "$0"; exit 2 ;;
+    awk 'NR > 1 { if (!/^#/) exit; sub(/^# ?/, ""); print }' "$0"; exit 2 ;;
 esac
 exit 0

@@ -51,12 +51,11 @@ Singleton {
     StateFile {
         id: file
         name: "departures.json"
-        writeMissing: false     // an old sl.json is read over first (below)
         // save once, shortly after the last change: writing on every single property change
         // let a reload of the half-written file undo values set a moment later (e.g. picking a stop)
         saveDelay: 100
         onLoaded: if (!root.stateRead) { root.stateRead = true; root.applyStopSetting() }
-        onLoadFailed: error => { if (error === FileViewError.FileNotFound) root.migrating = true; else { root.stateRead = true; root.applyStopSetting() } }
+        onLoadFailed: { root.stateRead = true; root.applyStopSetting() }
         JsonAdapter {
             id: cfg
             property string stopProvider: ""    // the provider the stop was found with
@@ -71,27 +70,6 @@ Singleton {
             property string stopFromSetting: "" // the "stop" setting last taken ([provider, id, tripId, name])
             property bool optionsHidden: false  // the board's lines, directions and walk time folded away
         }
-    }
-    // the SL pill's settings (sl.json, from before the rename) become these, once: read only when
-    // departures.json isn't there yet
-    property bool migrating: false
-    FileView {
-        id: oldFile
-        path: root.migrating ? Paths.shellState("sl.json") : ""
-        printErrors: false
-        onLoaded: {
-            try {
-                const o = JSON.parse(text());
-                cfg.stopProvider = "sl"; cfg.stopId = String(o.site ?? ""); cfg.tripId = o.globalId ?? "";
-                cfg.stopName = o.stopName ?? ""; cfg.line = o.line ?? ""; cfg.direction = o.direction ?? 0;
-                cfg.walk = o.walk ?? 5; cfg.reminders = o.reminders ?? [];
-                cfg.recent = (o.recent ?? []).map(r => ({ name: r.name, tripId: r.globalId }));
-            } catch (e) {}
-            root.migrating = false;
-            root.stateRead = true; root.applyStopSetting();
-            file.writeAdapter();        // after: reading back what's written would undo a stop set later
-        }
-        onLoadFailed: { root.migrating = false; root.stateRead = true; root.applyStopSetting(); file.writeAdapter() }
     }
     // a stop of this provider (one found with another provider means nothing to this one)
     readonly property string stopId: cfg.stopProvider === provider ? cfg.stopId : ""

@@ -9,13 +9,13 @@ import qs.elements
 Singleton {
     id: root
 
-    signal openRequested(int what)      // 1 peek (the month), 2 open (calendar and agenda)
+    signal toggleRequested(int what)    // 1 peek (the month), 2 open (calendar and agenda)
 
     // qs -p ~/.config/quickshell/ostrobar ipc call calendar open|peek
     IpcHandler {
         target: "calendar"
-        function open(): void { root.openRequested(2) }
-        function peek(): void { root.openRequested(1) }
+        function open(): void { root.toggleRequested(2) }
+        function peek(): void { root.toggleRequested(1) }
     }
     property string status: "loading"  // ok | nokhal | loading | error
     property var events: []

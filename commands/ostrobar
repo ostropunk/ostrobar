@@ -41,7 +41,7 @@ case "${1:-}" in
     log)      shift; exec qs log -p "$HERE" "$@" ;;
     ipc)      shift; exec "$0" "$@" ;;                   # (the older form: ostrobar ipc music next)
     help|-h|--help)
-              sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'
+              awk 'NR > 1 { if (!/^#/) exit; sub(/^# ?/, ""); print }' "$0"
               echo
               exec python3 "$HERE/commands/install.py" --help ;;
     commands)

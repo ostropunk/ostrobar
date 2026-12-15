@@ -207,7 +207,7 @@ CardPill {
                         icon: Theme.icon("replay")
                         label: Capture.replaying ? Language.t("capture.turn_off") : Language.t("capture.turn_on")
                         keys: "Super+Alt+R"
-                        onClicked: Capture.replayToggle()
+                        onClicked: Capture.toggleReplay()
                     }
                     Tile {
                         visible: Capture.replaying
@@ -230,7 +230,7 @@ CardPill {
                     icon: Capture.streaming ? Theme.icon("stop") : Theme.icon("record")
                     label: Capture.streaming ? Language.t("capture.end_the_stream") + "  ·  " + Capture.streamElapsed : Language.t("capture.go_live")
                     keys: "Super+Alt+L"
-                    onClicked: Capture.streamToggle()
+                    onClicked: Capture.toggleStream()
                 }
                 Hint {
                     visible: !Capture.streamReady && !Capture.streaming

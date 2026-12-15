@@ -6,6 +6,7 @@ imports from or runs code in those three; shared code goes into elements/ (eleme
 Fails on code (not comments or docstrings) naming a file in commands/, devtools/ or tests/, or
 putting one of them on Python's import path, from anywhere else. The installer is the exception:
 the bar runs it for you (⚙, the app watcher), as you would.
+Also: no file imports Quickshell.Hyprland without using it.
     python3 tests/structure_test.py
 """
 import ast
@@ -98,7 +99,18 @@ def main():
     for b in asked:
         print(b)
     print("requests through web.py: " + ("ok" if not asked else f"{len(asked)} of its own"))
-    return 1 if bad or xdg or asked else 0
+    # an import nothing in the file uses: it says the file talks to Hyprland when it doesn't
+    unused = []
+    for path in files():
+        if path.endswith(".qml"):
+            src = "\n".join(code(path, line) for line in open(path, encoding="utf-8", errors="replace").read().split("\n"))
+            rest, n = re.subn(r"(?m)^import Quickshell\.Hyprland.*$", "", src)
+            if n and not re.search(r"\bHyprland|\bGlobalShortcut\b", rest):
+                unused.append(os.path.relpath(path, ROOT))
+    for b in unused:
+        print(f"{b}: imports Quickshell.Hyprland, uses nothing of it")
+    print("no unused Hyprland import: " + ("ok" if not unused else f"{len(unused)}"))
+    return 1 if bad or xdg or asked or unused else 0
 
 
 if __name__ == "__main__":

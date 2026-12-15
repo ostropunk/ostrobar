@@ -21,7 +21,8 @@ import "../../elements/Html.js" as Html
 Singleton {
     id: root
 
-    signal openRequested
+    signal toggleRequested
+    signal openRequested        // (open already: it stays)
 
     // ── do not disturb (survives restarts) ──
     // writes wait for the next turn: changes in a row on a file not read yet (a first start) made
@@ -559,7 +560,7 @@ Singleton {
 
     IpcHandler {
         target: "notifs"
-        function toggle(): void { root.openRequested() }
+        function toggle(): void { root.toggleRequested() }
         function dnd(): string { root.toggleDnd(); return dndState() }
         function setDnd(on: bool): string { root.setDnd(on); return dndState() }
         function dndState(): string { return root.dnd ? "on" : "off" }

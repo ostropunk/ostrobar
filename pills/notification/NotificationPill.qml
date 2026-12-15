@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Services.Notifications
 import Quickshell.Widgets
 import qs.elements
@@ -59,10 +58,11 @@ CardPill {
     function pinIfOpen() { if (open) popover.pin() }
     Connections {
         target: Notifs
-        function onOpenRequested() {
+        function onToggleRequested() {
             if (!root.here) return;
             if (root.pinned) root.close(); else root.pin();
         }
+        function onOpenRequested() { if (root.here && !root.pinned) root.pin() }
     }
     // popups wait while any card on the bar is open (Bar.qml's anyCardOpen)
     // (only the streams at the bell: the others show in windows of their own, NotifStreams.qml)

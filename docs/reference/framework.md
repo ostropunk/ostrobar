@@ -476,7 +476,7 @@ In `elements/`, used by `PillBox`; useful on their own for something that isn't 
   - If it closed under the pointer, it stays closed until the pointer leaves and comes back.
 - **`MorphCard`**: a box that grows into a card; draws only, the owner keeps the state. Options:
   `open`, `boxWidth`, `cardWidth`, `cardHeight`, `grow`, `color`, `acceptedButtons`,
-  `squareBottomLeft` / `Right`, `flipped`, `lit` / `litLeft` / `litRight`. Slots: `strip:` (the pills,
+  `flipped`, `lit` / `litLeft` / `litRight`. Slots: `strip:` (the pills,
   at the edge that stays put), default content (fades in). Signals: `clicked`, `keyPressed`, `toggleRequested`
   (left click on empty space), `dismissRequested` (Esc). Read-only: `hovered`, `card`. Its size is
   the open card's *final* size, so hover works ahead of the animation.

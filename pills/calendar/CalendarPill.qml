@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
 import qs.elements
 import qs.pills.calendar
 import "../../elements/Html.js" as Html
@@ -364,7 +363,7 @@ CardPill {
 
     Connections {   // keybinds (qs ipc call calendar peek / open) → the focused monitor's bar
         target: Agenda
-        function onOpenRequested(what) {
+        function onToggleRequested(what) {
             if (!root.here) return;
             if (what === 1) root.hoverOpen = !root.hoverOpen;
             else if (what === 2) { if (root.pinned) root.close(); else root.pin() }

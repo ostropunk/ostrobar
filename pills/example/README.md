@@ -11,7 +11,9 @@ pills/<name>/
 │                      defaults, and optionally "setup": a script commands/install.py runs (an account, a password)
 ├─ <Backend>.qml       optional: a singleton with its data, processes and IPC (Mail.qml, Departures.qml…)
 ├─ scripts/            optional: its own helper scripts (Python, shell…)
-└─ themes/             optional: its own look, default.json, light.json, <scheme>/<variant>.json (PillTheme)
+├─ languages/          its texts, <code>.json: "<name>.<key>", read with Language.t
+├─ themes/             optional: its own look, default.json, light.json, <scheme>/<variant>.json (PillTheme)
+└─ README.md           what it does and how to set it up
 ```
 
 A pill lives in a folder named after it, and its files are named after it with a capital first letter:
@@ -25,14 +27,13 @@ be a valid QML module name, so no dashes.
    by itself) and rename the two files.
 2. Put `"<name>"` in a row of your `config.json`.
 
-For a pill that comes with the bar: copy it to `pills/<name>/` instead, and add
-`import qs.pills.<name>` to the list at the top of `elements/ConfigBox.qml` (Quickshell only finds,
-and hot-reloads, folders that something imports). More: docs/how-to/make-a-pill.md.
+For a pill that comes with the bar: copy it to `pills/<name>/` instead; the bar finds it there by
+itself. More: docs/how-to/make-a-pill.md.
 
 ## Rules
 
 - **Stand alone**: a pill needs only the bar and what's shared (`elements/`, `themes/`,
-  `languages/`), never another pill's files, state or backend; other pills only through hooks,
+  `languages/`), never another pill's files, state or backend; other pills only through Share (below),
   and it works without them.
 - **Use the shared parts** in `elements/` (`ButtonPill`, `CardPill`, `IconButton`, `Chip`,
   `Heading`, `Theme`, `Language`, `Location`…) with `import qs.elements`, rather than writing your own.
@@ -52,7 +53,7 @@ and hot-reloads, folders that something imports). More: docs/how-to/make-a-pill.
 - **Other pills** are reached through Share (`elements/Share.qml`), never by importing their folder or
   naming their receiver: send to whoever takes a type (`SendTo`), or ask a question any pill may
   answer (`Share.ask`). With none of them on the bar, nothing is offered, and the pill still works.
-- **Split it up** into more files only when the pill is big (music, SL, calendar).
+- **Split it up** into more files only when the pill is big (music, departures, calendar).
 
 ## Settings
 

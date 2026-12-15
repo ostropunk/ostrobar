@@ -1,7 +1,6 @@
 import QtQuick
 import Quickshell
 import Quickshell.Bluetooth
-import Quickshell.Hyprland
 import qs.elements
 
 // Bluetooth in the bar, in the same style as the music and clock widgets.

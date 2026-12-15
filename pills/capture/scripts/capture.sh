@@ -372,5 +372,5 @@ case $1 in
             toggle) shift 2; if recording; then rec_stop; else rec_start "$@"; fi ;;
             *) exit 2 ;;
         esac ;;
-    *) sed -n '2,37p' "$self"; exit 2 ;;
+    *) awk 'NR > 1 { if (!/^#/) exit; sub(/^# ?/, ""); print }' "$self"; exit 2 ;;
 esac

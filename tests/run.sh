@@ -78,6 +78,7 @@ print(" ".join(c["class"] for c in json.load(sys.stdin) if any(w in c["class"].l
     check bash tests/sidefold_test.sh
     check bash tests/sidecard_test.sh
     check bash tests/cardgone_test.sh
+    check bash tests/notifsopen_test.sh
     check bash tests/statefile_test.sh
     check bash tests/traymenu_test.sh
     check bash tests/lastshot_test.sh
@@ -120,7 +121,7 @@ case "$tier" in
     quick) quick ;;
     vm)    vm ;;
     all)   quick; vm ;;
-    *)     sed -n '2,15p' "$0"; exit 2 ;;
+    *)     awk 'NR > 1 { if (!/^#/) exit; sub(/^# ?/, ""); print }' "$0"; exit 2 ;;
 esac
 [ $fails -eq 0 ] && echo "all passed" || echo "$fails failed"
 exit $fails

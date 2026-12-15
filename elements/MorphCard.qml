@@ -41,9 +41,6 @@ Item {
         return grow === "right" ? 0 : grow === "center" ? Math.round((outer - inner) / 2) : outer - inner;
     }
     property color color: Theme.bg         // e.g. a muted tint on the closed box
-    // square bottom corners: where a bridge flares out of the box's edge (PillBox)
-    property bool squareBottomLeft: false
-    property bool squareBottomRight: false
     property int acceptedButtons: Qt.LeftButton
     // on a bottom bar (drawn upside down, Bar.qml): what has to read the right way up is turned back
     property bool flipped: false
@@ -106,8 +103,6 @@ Item {
         height: opened ? mc.cardHeight : mc.pillThick
         x: mc.beside ? mc.stripAt : mc.slid ? Math.round(mc.tabsAt * (1 - mc.grown)) : mc.place(mc.width, width)
         radius: opened ? Theme.cardRadius : Theme.radius
-        bottomLeftRadius: mc.squareBottomLeft ? 0 : radius
-        bottomRightRadius: mc.squareBottomRight ? 0 : radius
         color: mc.color
         border.width: opened ? 1 : 0
         border.color: Theme.border

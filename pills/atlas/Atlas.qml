@@ -18,11 +18,11 @@ Singleton {
     // the bar's home (config "home", elements/Location.qml): ⌂ in the card
     function isHome(lat, lon) { return Location.isHome(lat, lon) }
     function setHome(name, lat, lon) { Location.setHome(name, lat, lon) }
-    readonly property var home: Location.lat || Location.lon ? { lat: Location.lat, lon: Location.lon, name: Location.name } : { lat: 59.3293, lon: 18.0686, name: "" }
+    readonly property var barPlace: Location.lat || Location.lon ? { lat: Location.lat, lon: Location.lon, name: Location.name } : { lat: 59.3293, lon: 18.0686, name: "" }
     // you, when geoclue hasn't said (or isn't asked: locateMode "home"): your home (config "home"), else
     // the bar's place
-    readonly property var yourHome: Location.home ? { lat: Location.home.lat, lon: Location.home.lon, name: Location.home.name || Language.t("atlas.home") } : null
-    readonly property var fallback: yourHome ?? home
+    readonly property var home: Location.home ? { lat: Location.home.lat, lon: Location.home.lon, name: Location.home.name || Language.t("atlas.home") } : null
+    readonly property var fallback: home ?? barPlace
     // the setting "locate": "auto" (geoclue first) or "home" (read here, not handed over by the pill)
     readonly property string locateMode: Config.settingsOf("atlas").locate ?? "auto"
     // where routes start and the map goes back to: where you were found, else the fallback
@@ -90,13 +90,13 @@ Singleton {
     signal located
     function locate() {
         locateNote = "";
-        if (locateMode === "home" && yourHome) { useHome(""); return }
+        if (locateMode === "home" && home) { useHome(""); return }
         if (!gps.valid) { useHome(cantTell()); return }
         locating = true;
         gps.update(20000);
     }
     function cantTell() {
-        return yourHome ? Language.t("atlas.this_computer_can_t_tell_where")
+        return home ? Language.t("atlas.this_computer_can_t_tell_where")
                         : Language.t("atlas.this_computer_can_t_tell_where_2")
     }
     function useHome(note) {

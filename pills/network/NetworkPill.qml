@@ -6,7 +6,7 @@ import qs.elements
 // Globe in the text colour = online, yellow = limited / needs a login page, red = offline.
 // Hover to see it in words (always shown when something's wrong).
 ButtonPill {
-    id: seg
+    id: root
     accessibleName: Language.t("network.name")      // for screen readers
     readonly property int connectivity: Networking.connectivity
     readonly property string label: connectivity === NetworkConnectivity.Full ? Language.t("network.state.online")
