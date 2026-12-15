@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- Less left behind: forecasts for places you've left go after a week, events sent to the phone after an
+  hour, the mail helper keeps its 2000 most used addresses, and pictures from mail go after a week without a
+  new login too.
 - An SMS that can't be sent says so in a notification, and what you wrote is kept in the phone card, in its
   conversation. An answer you've begun stays with its conversation when you look at another.
 - Two changes close together to something the bar remembers (alarms, timers, the theme's last variant…)

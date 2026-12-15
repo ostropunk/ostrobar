@@ -34,7 +34,7 @@ quick() {
     for t in structure links names layout rowarea compositor files secret_fields qmljs themeglyphs fstring privacy departures_when mapstyle dependencies; do
         [ -f "tests/$t.py" ] && check python3 "tests/$t.py" || check python3 "tests/${t}_test.py"
     done
-    for t in configtext contrast imports install plural language languagekeys secretservice apply phonesend themeapps themesave barupdate services calendarsync notifreply calendarzone fetch mailstatus keys; do
+    for t in configtext contrast imports install plural language languagekeys secretservice apply phonesend tidy themeapps themesave barupdate services calendarsync notifreply calendarzone fetch mailstatus keys; do
         check python3 "tests/${t}_test.py"
     done
     if command -v node >/dev/null; then

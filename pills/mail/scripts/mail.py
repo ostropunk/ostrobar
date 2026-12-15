@@ -378,6 +378,8 @@ def img_size(data):
     return (0, 0)
 
 
+KEEP_ADDRESSES = 2000        # the address book: the most used (the bar is given 800)
+KEEP_NOTIFIED = 200          # new-mail notifications whose buttons still work: the newest
 IMG_CACHE = str(paths.home("cache") / "ostrobar-mail")
 
 
@@ -391,6 +393,13 @@ def cache_images_cleanup():
                 os.remove(path)
     except OSError:
         pass
+
+
+def keep_images_tidy():
+    """At the start, then twice a day: this helper runs for as long as you're logged in."""
+    while True:
+        cache_images_cleanup()
+        time.sleep(12 * 3600)
 
 
 def rich_body_of(msg, key):
@@ -888,6 +897,9 @@ class Mail:
     def save_contacts(self):
         if not self.contacts_dirty:
             return
+        if len(self.contacts) > KEEP_ADDRESSES:     # (the least used go; of equals, the first seen)
+            kept = sorted(reversed(self.contacts.items()), key=lambda kv: -kv[1]["n"])[:KEEP_ADDRESSES * 9 // 10]
+            self.contacts = dict(reversed(kept))
         try:
             tmp = self.contacts_path + ".tmp"
             with open(tmp, "w") as f:
@@ -1009,6 +1021,8 @@ class Notifier:
             with self.lock:
                 reply = self.conn.send_and_get_reply(msg, timeout=5)
             self.ids[reply.body[0]] = env
+            while len(self.ids) > KEEP_NOTIFIED:
+                self.ids.pop(next(iter(self.ids)))
         except Exception as e:
             log("notify:", repr(e))
 
@@ -1069,7 +1083,7 @@ def main():
             time.sleep(30)          # long enough for the bar to (re)connect and show the error
         return
     mail = Mail(acct, args.lang, args.state)
-    threading.Thread(target=cache_images_cleanup, daemon=True).start()
+    threading.Thread(target=keep_images_tidy, daemon=True).start()
     notifier = Notifier(mail, jobs)
 
     started = threading.Event()

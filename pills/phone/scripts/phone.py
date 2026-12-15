@@ -177,6 +177,9 @@ def main():
         name = re.sub(r"[^\w\- ]+", "", m.group(1) if m else "")[:40].strip() or "event"
         folder = paths.runtime() / "ostrobar-phone"
         folder.mkdir(mode=0o700, exist_ok=True)
+        for old in folder.glob("*.ics"):         # (the phone has had them by now)
+            if time.time() - old.stat().st_mtime > 3600:
+                old.unlink(missing_ok=True)
         f = folder / f"{name}.ics"
         f.touch(mode=0o600)
         f.write_text(ics, encoding="utf-8")

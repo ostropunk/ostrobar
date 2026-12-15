@@ -39,7 +39,8 @@ function field(line, key) {
 }
 
 BEGIN {
-    mon = "dbus-monitor --session" \
+    # (setpriv: it ends with this awk, however that ends, not first at its next line into a closed pipe)
+    mon = "exec setpriv --pdeathsig TERM dbus-monitor --session" \
         " \"type='method_call',interface='org.freedesktop.Notifications',member='Notify'\"" \
         " \"type='method_return',sender='org.freedesktop.Notifications'\""
     waiting = ""        # the chain of a reply we care about: its "uint32 <id>" line comes next
@@ -49,7 +50,7 @@ BEGIN {
             key = field(line, "sender") SUBSEP field(line, "serial")
             pending[key] = chain(pid_of(field(line, "sender")))
             order[++n] = key
-            if (n > 64) delete pending[order[n - 64]]
+            if (n > 64) { delete pending[order[n - 64]]; delete order[n - 64] }
             waiting = ""
         } else if (line ~ /^method return /) {
             key = field(line, "destination") SUBSEP field(line, "reply_serial")

@@ -226,7 +226,14 @@ Singleton {
                              "--near", near.lat + "," + near.lon, "--lang", Language.lang];
         placeProc.running = true;
     }
-    function setPlace(t, v) { const o = Object.assign({}, places); o[t] = v; places = o }
+    function setPlace(t, v) {
+        const o = Object.assign({}, places);
+        delete o[t];
+        o[t] = v;
+        const old = Object.keys(o);
+        if (old.length > 100) delete o[old[0]];         // (the newest hundred)
+        places = o;
+    }
     Process {
         id: placeProc
         property string text: ""

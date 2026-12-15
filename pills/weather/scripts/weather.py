@@ -24,6 +24,7 @@ words work with any of them. Times are epoch ms. Cached 10 minutes per provider 
 """
 import argparse
 import datetime as dt
+import glob
 import json
 import math
 import os
@@ -276,6 +277,17 @@ def fmi(lat, lon, a):
 PROVIDERS = {"smhi": smhi, "openmeteo": openmeteo, "metno": metno, "brightsky": brightsky, "fmi": fmi}
 
 
+def tidy(cache_dir):
+    """Forecasts kept for a place and not renewed for a week: deleted (long past, and their names say
+    where you've been); smhi-…: an older version's."""
+    for f in glob.glob(os.path.join(cache_dir, "weather-*.json")) + glob.glob(os.path.join(cache_dir, "smhi-*.json")):
+        try:
+            if time.time() - os.path.getmtime(f) > 7 * 86400:
+                os.remove(f)
+        except OSError:
+            pass
+
+
 def fetch(provider, lat, lon, a):
     """The provider's steps, from the cache when it's fresh (or when the service can't be reached)."""
     cache_dir = str(paths.cache())
@@ -295,6 +307,7 @@ def fetch(provider, lat, lon, a):
         with open(path + ".tmp", "w") as f:
             json.dump([(t.isoformat(), d) for t, d in steps], f)
         os.replace(path + ".tmp", path)
+        tidy(cache_dir)
         return steps, False
     except Exception:
         if os.path.exists(path):              # offline: the last known forecast
