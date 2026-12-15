@@ -2,7 +2,7 @@ import QtQuick
 import qs.elements
 
 // a small text field of ⚙'s cards: Enter or leaving it hands over what's typed (`picked`), Esc puts
-// it back (`escaped`: SettingsPill's Field takes the keyboard out to the sections). Its own file, not
+// it back (`escaped`: the pages take the keyboard out to the sections). Its own file, not
 // an inline component: an inline one new in an update isn't found when a running bar reloads in place
 Rectangle {
     id: fld

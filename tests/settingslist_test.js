@@ -1,12 +1,12 @@
-// ⚙'s field for a pill setting (pills/settings/SettingsPill.qml fromText()): a list of numbers with a
+// ⚙'s field for a pill setting (pills/settings/PillSetting.qml fromText()): a list of numbers with a
 // typo in it keeps what was set (it saved [null, 2]), as a number field does; words and numbers as they are.
 // The function as it is in the QML.
 //   node tests/settingslist_test.js      (exit 1 on a failure)
 const fs = require("fs"), path = require("path");
-const src = fs.readFileSync(path.join(__dirname, "..", "pills/settings/SettingsPill.qml"), "utf8");
-const start = src.indexOf("        function fromText(");
-if (start < 0) throw new Error("no function fromText in SettingsPill.qml");
-const body = src.slice(start, src.indexOf("\n        }\n", start) + 10);
+const src = fs.readFileSync(path.join(__dirname, "..", "pills/settings/PillSetting.qml"), "utf8");
+const start = src.indexOf("    function fromText(");
+if (start < 0) throw new Error("no function fromText in PillSetting.qml");
+const body = src.slice(start, src.indexOf("\n    }\n", start) + 6);
 const make = (kind, fallback) => new Function("env", `with (env) { ${body}; return fromText }`)({ kind, fallback });
 
 let bad = 0;

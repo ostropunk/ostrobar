@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ⚙ → Keyboard shortcuts (pills/settings/SettingsPill.qml keysPage, KeyMap.listen): every part of keys.json
+# ⚙ → Keyboard shortcuts (pills/settings/KeysPage.qml, KeyMap.listen): every part of keys.json
 # with its actions in words; the bar's own Hyprland binds shown there, not again under Hyprland's other
 # keys. By the keyboard: + on "Right" (bar.right), then a real n (ydotool): added in keys.json, the
 # bar's → now moves on n too; Enter on its "n" chip takes it off again. + then Esc: nothing changes.
