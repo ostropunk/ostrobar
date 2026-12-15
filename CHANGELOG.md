@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- The keyboard in a card: each key press takes about a third of the work, and when Qt's memory cleaning stalls
+  the bar (seen in the theme editor) a press takes seconds, not half a minute.
 - ⚙ → Theme → Fonts, with the keyboard: Esc in the list's search closes the list, and after Esc or a choice the
   keyboard is back on that font's row (it went to the list of sections).
 - A side bar's outermost pills: their card lines up with its pill (⏻'s ended 4 px above it).

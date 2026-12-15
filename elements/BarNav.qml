@@ -280,9 +280,11 @@ Item {
         // row: after it; "inside" counts from the element a screen reader names, the row, not its mouse area)
         // (CardNavigation.sorted, not .sort(): this comparison isn't quite consistent, and Qt's .sort() can
         // then run for ever)
-        return CardNavigation.sorted(out.map(it => ({ it: it, p: at(it) })),
-                  (a, b) => CardNavigation.compare(a.it, b.it, view) ?? (isInside(a.it, speaker(b.it)) && !isInside(b.it, speaker(a.it)) ? 1
-                                : isInside(b.it, speaker(a.it)) && !isInside(a.it, speaker(b.it)) ? -1
+        // (what's compared is worked out once per stop, before: CardNavigation.compareAt)
+        const known = new Map();
+        return CardNavigation.sorted(out.map(it => ({ it: it, p: at(it), path: CardNavigation.pathOf(it, view, known), by: speaker(it) })),
+                  (a, b) => CardNavigation.compareAt(a.it, a.path, b.it, b.path) ?? (isInside(a.it, b.by) && !isInside(b.it, a.by) ? 1
+                                : isInside(b.it, a.by) && !isInside(a.it, b.by) ? -1
                                 : Math.abs(a.p.y - b.p.y) > 6 ? a.p.y - b.p.y : a.p.x - b.p.x))
                   .map(e => e.it);
     }

@@ -31,8 +31,10 @@ function cells(c) {
 }
 
 // the cell of c that holds it (it itself, or one of its parents), and its index
-function cellOf(c, it) {
-    const cs = cells(c);
+// (`known`: a Map of containers' cells already worked out, for many items of one card in one go)
+function cellOf(c, it, known) {
+    let cs = known ? known.get(c) : undefined;
+    if (!cs) { cs = cells(c); if (known) known.set(c, cs) }
     for (let a = it, n = 0; a && a !== c && n < MAX_DEPTH; a = a.parent, n++) {
         const i = cs.indexOf(a);
         if (i >= 0) return { cell: a, i: i };
@@ -42,11 +44,11 @@ function cellOf(c, it) {
 
 // where a stop is: the containers around it, outermost first, each with the index of the cell it's in
 // (up to `root`, the card's view, when given)
-function pathOf(it, root) {
+function pathOf(it, root, known) {
     const out = [];
     for (let a = it ? it.parent : null, n = 0; a && n < MAX_DEPTH; a = a.parent, n++) {
         if (kind(a)) {
-            const at = cellOf(a, it);
+            const at = cellOf(a, it, known);
             if (at) out.unshift({ c: a, i: at.i, cell: at.cell });
         }
         if (a === root) break;
@@ -56,9 +58,13 @@ function pathOf(it, root) {
 
 // reading order: by the first container where the two part, its cells in order; null when they're in
 // no container together (then where they are on screen decides)
-function compare(a, b, root) {
+function compare(a, b, root) { return compareAt(a, pathOf(a, root), b, pathOf(b, root)) }
+
+// the same with their paths already worked out: a sort does that once per stop, not twice per
+// comparison (each makes a lot of small objects, and Qt's garbage collector at its worst made one sort
+// of 39 stops take 29 s, the bar frozen meanwhile: 2026-12-15)
+function compareAt(a, pa, b, pb) {
     if (a === b) return 0;
-    const pa = pathOf(a, root), pb = pathOf(b, root);
     for (let k = 0; k < Math.min(pa.length, pb.length); k++) {
         if (pa[k].c !== pb[k].c) return null;
         if (pa[k].i !== pb[k].i) return pa[k].i - pb[k].i;

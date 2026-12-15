@@ -14,7 +14,7 @@ const fs = require("fs");
 const path = require("path");
 
 const src = fs.readFileSync(path.join(__dirname, "../elements/CardNavigation.js"), "utf8").replace(".pragma library", "");
-const N = new Function(src + "return { compare, move, position, pathOf, cells, sorted };")();
+const N = new Function(src + "return { compare, compareAt, move, position, pathOf, cells, sorted };")();
 
 let bad = 0;
 function check(name, ok, detail) {
@@ -53,6 +53,17 @@ const s = stopsIn(card);
 check("order: the structure's", s.map(x => x.name).join(" ") ===
       "setUp leaveOut catppuccin catppuccin/latte catppuccin/frappe catppuccin/macchiato catppuccin/mocha dracula everforest everforest/dark everforest/light gruvbox gruvbox/dark gruvbox/light allSettings",
       s.map(x => x.name).join(" "));
+{   // the bar's sort: each stop's path worked out once, a container's cells too
+    let asked = 0;
+    const counted = (it) => { const ch = it.children; Object.defineProperty(it, "children", { get() { asked++; return ch } }); for (const c of ch) counted(c); return it };
+    const big = counted(item("big", "list", Array.from({ length: 30 }, (_, i) => theme("t" + i, ["a", "b"]))));
+    const all = []; const walk = it => { if (it.stop) all.push(it); for (const c of it.children) walk(c) }; walk(big);
+    const mixed = all.map((x, i) => all[i * 37 % all.length]), known = new Map();
+    asked = 0;
+    const got = N.sorted(mixed.map(it => ({ it, path: N.pathOf(it, big, known) })), (a, b) => N.compareAt(a.it, a.path, b.it, b.path) ?? 0).map(e => e.it);
+    check("order: the same with the paths worked out before", got.every((x, i) => x === all[i]));
+    check("…a container's cells asked for once in a sort", asked <= 31, asked);
+}
 const by = n => s.find(x => x.name === n);
 const go = (from, dir) => name(N.move(by(from), dir, s, card, at));
 check("list: ↓ from the header's first button → the first theme", go("setUp", "down") === "catppuccin", go("setUp", "down"));
