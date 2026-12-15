@@ -16,6 +16,9 @@ FileView {
     function save() { saver.restart() }
 
     path: Paths.shellState(name)
+    // written at once, not in the background: a write that ends reads the file back in, and a change made
+    // while it was going on was lost, the bar's and the file's (tests/statefile_test.sh). Small files: 1 ms
+    blockWrites: true
     printErrors: false     // (not there at first start: it's written then)
     onAdapterUpdated: saver.restart()
     // written once the failed load is over (from inside its handler, Quickshell drops an operation and warns)

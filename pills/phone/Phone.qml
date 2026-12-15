@@ -169,16 +169,14 @@ Singleton {
             failed: () => { threadLoading = false } });
     }
     function closeThread() { thread = null; threadLoading = false; asks.thread?.drop() }
-    // an answer, or a new message to a number; the thread is read again a little later
+    // an answer, or a new message to a number; the thread is read again once the phone tells of it
     function reply(text) {
         if (!thread || !text.trim()) return;
         sender.createObject(root, { command: ["python3", "-I", script, "reply", device, String(thread.id)], text: text }).running = true;
-        afterSend.restart();
     }
     function send(number, text) {
         if (!number.trim() || !text.trim()) return;
         sender.createObject(root, { command: ["python3", "-I", script, "send", device, number], text: text }).running = true;
-        afterSend.restart();
     }
     // phone.py reply / send, the text on its stdin (a command line anyone on the computer can read)
     Component {
@@ -187,13 +185,19 @@ Singleton {
             property string text
             stdinEnabled: true
             onStarted: { write(text); stdinEnabled = false }      // (closed: the script reads to the end)
-            onExited: destroy()
+            stdout: StdioCollector { id: answer }
+            onExited: {
+                let d = {};
+                try { d = JSON.parse(answer.text) } catch (e) {}
+                root.sent(d.ok === true, d.error ?? "");
+                destroy();
+            }
         }
     }
-    Timer {
-        id: afterSend
-        interval: 2500
-        onTriggered: { if (root.thread) root.openThread({ thread: root.thread.id, names: root.thread.names, addresses: root.thread.addresses }); root.loadThreads() }
+    function sent(ok, error) {
+        if (!ok) { console.warn("phone: message not sent:", error || "no answer"); return }
+        if (thread) openThread({ thread: thread.id, names: thread.names, addresses: thread.addresses });
+        loadThreads();
     }
     function drop() { threads = []; closeThread() }
 

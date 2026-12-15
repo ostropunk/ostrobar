@@ -4,6 +4,11 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- Two changes close together to something the bar remembers (alarms, timers, the theme's last variant…)
+  are both kept: the second could be undone by the first one being saved.
+- An answer or new SMS shows in the phone card once the phone has sent it, not after a fixed 2.5 s.
+- The bar is back sooner after a restart. Choosing another sound output no longer shows its volume as
+  if it had changed (the on-screen indicator).
 - With a slow animation (⚙ → Layout) a screenshot or recording started from the capture card no longer
   has the half-closed card in it: the bar waits for the card, not a fixed time.
 - With a keyring that's slow to answer or still locked at start, the weather waits for your place

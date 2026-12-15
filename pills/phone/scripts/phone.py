@@ -98,14 +98,42 @@ def main():
             m["body"] = m["body"][:160]
         out({"ok": True, "threads": msgs})
 
-    if what == "thread":
-        thread = int(sys.argv[3])
-        count = int(sys.argv[4]) if len(sys.argv) > 4 else 30
-        # (no sender: signals carry kdeconnectd's unique name, not org.kde.kdeconnect, so it wouldn't match)
-        rule = MatchRule(type="signal", interface=IFACE, path=path)
+    # the conversations' signals from here on
+    # (no sender: they carry kdeconnectd's unique name, not org.kde.kdeconnect, so it wouldn't match)
+    rule = MatchRule(type="signal", interface=IFACE, path=path)
+
+    def listen():
         conn.send_and_get_reply(new_method_call(
             DBusAddress("/org/freedesktop/DBus", bus_name="org.freedesktop.DBus", interface="org.freedesktop.DBus"),
             "AddMatch", "s", (rule.serialise(),)), timeout=5)
+
+    def send_message(ours, method, types, *args):
+        """Send it, then wait until the phone tells of it (a message sent by us that `ours` knows), so
+        what's read next has it; 8 s at most (no signal there, an old KDE Connect): sent all the same."""
+        listen()
+        with conn.filter(rule) as queue:
+            try:
+                reply = call(method, types, *args)
+            except TimeoutError:
+                out({"ok": False, "error": "KDE Connect didn't answer"})
+            if reply.header.message_type.name == "error":
+                out({"ok": False, "error": str(reply.body[0] if reply.body else "D-Bus error")[:200]})
+            end = time.time() + 8
+            while time.time() < end:
+                try:
+                    sig = conn.recv_until_filtered(queue, timeout=max(0.1, end - time.time()))
+                except TimeoutError:
+                    break
+                if sig.header.fields.get(3) in ("conversationUpdated", "conversationCreated"):
+                    m = message(unvariant(sig.body[0]), names)
+                    if m["sent"] and ours(m):
+                        out({"ok": True, "seen": True})
+        out({"ok": True, "seen": False})
+
+    if what == "thread":
+        thread = int(sys.argv[3])
+        count = int(sys.argv[4]) if len(sys.argv) > 4 else 30
+        listen()
         got = {}
         with conn.filter(rule) as queue:
             call("requestConversation", "xii", thread, 0, count)
@@ -131,15 +159,15 @@ def main():
         return sys.argv[4] if len(sys.argv) > 4 else sys.stdin.read()
 
     if what == "reply":
-        call("replyToConversation", "xsav", int(sys.argv[3]), text(), [])
-        out({"ok": True})
+        thread = int(sys.argv[3])
+        send_message(lambda m: m["thread"] == thread, "replyToConversation", "xsav", thread, text(), [])
 
     if what == "send":
         number = re.sub(r"[^\d+]", "", sys.argv[3])
         if not number:
             out({"ok": False, "error": "no number"})
-        call("sendWithoutConversation", "avsav", [("(s)", (number,))], text(), [])
-        out({"ok": True})
+        send_message(lambda m: digits(number) in map(digits, m["addresses"]),
+                     "sendWithoutConversation", "avsav", [("(s)", (number,))], text(), [])
 
     if what == "event":
         ics = sys.argv[3]

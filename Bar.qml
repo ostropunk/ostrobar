@@ -381,17 +381,21 @@ PanelWindow {
     // alone, and Qt.callLater's arrow, run later, didn't either: "homeBoxes is not defined")
     onMoreFitsChanged: placeLater.restart()
     Timer { id: placeLater; interval: 0; onTriggered: stage.placeBoxes(stage.homeBoxes()) }
-    Timer {
-        id: rebuildCentre
-        interval: 60
-        onTriggered: { centerRep.model = []; centerRep.model = Qt.binding(() => win.layout.center) }
-    }
-    // boxes that just moved, shown again a moment later (placeBoxes)
-    Timer {
-        id: showLater
-        property var boxes: []
-        interval: 50
-        onTriggered: { for (const b of boxes) b.parked = Qt.binding(() => b.moved && !win.moreOpen); boxes = [] }
+    // boxes that just moved are shown again once frames without them are drawn (placeBoxes): two, the
+    // first can have been on its way already. A bar nobody sees draws none: they wait till it's seen
+    property var justMoved: []
+    property bool centreStale: false        // … and the centre's boxes made anew then
+    property int framesLeft: 0
+    function showMoved() { framesLeft = 2; stage.Window.window?.update() }
+    Connections {
+        target: stage.framesLeft > 0 ? stage.Window.window : null
+        function onFrameSwapped() {
+            if (--stage.framesLeft > 0) { stage.Window.window.update(); return }
+            const boxes = stage.justMoved, centre = stage.centreStale;
+            stage.justMoved = []; stage.centreStale = false;
+            for (const b of boxes) if (b) b.parked = Qt.binding(() => b.moved && !win.moreOpen);
+            if (centre) { centerRep.model = []; centerRep.model = Qt.binding(() => win.layout.center) }
+        }
     }
     // each box where it belongs now: its own section, or the second row's one; in the rows' order
     function placeBoxes(homes) {
@@ -411,8 +415,8 @@ PanelWindow {
                 // a centre box back from the second row was laid out and visible but never drawn again
                 // (only through a layer: a stale scene node; nothing else brought it back): the centre's
                 // boxes are made anew instead. (Only when the bar gets room back: an open centre card closes.)
-                if (want === centerSection) rebuildCentre.restart();
-                showLater.boxes.push(b); showLater.restart();                                 // (a moment later)
+                if (want === centerSection) centreStale = true;
+                justMoved.push(b); showMoved();
                 continue;
             }
             b.parked = Qt.binding(() => b.moved && !win.moreOpen);

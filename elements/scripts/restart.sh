@@ -25,18 +25,24 @@ if [ -n "$after" ]; then
     flock -n 9 || exit 0
     sleep "$after"
 fi
-path=""
+path="" killed=""
 for pair in $(qs list --all 2>/dev/null | awk '/Process ID/ { p = $3 } /Config path/ { print p "=" $3 }'); do
     pid=${pair%%=*}; conf=${pair#*=}
     [ "$(readlink -f "$conf")" = "$here" ] || continue
     path=${path:-$(dirname "$conf")}
     [ -e "${XDG_STATE_HOME:-$HOME/.local/state}/ostrobar/restarts.on" ] && sh "$(dirname "$0")/barlog.sh" restart "$pid" "$reason"
     pkill -9 -P "$pid" 2>/dev/null
-    kill -9 "$pid" 2>/dev/null
+    kill -9 "$pid" 2>/dev/null && killed="$killed $pid"
 done
 # none running: the usual path, as hyprland.lua starts it
 [ -n "$path" ] || path="$HOME/.config/quickshell/ostrobar"
-sleep 1
+# once the old one is gone, its names on D-Bus (notifications, the tray) with it: a second at most
+for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+    left=""
+    for pid in $killed; do kill -0 "$pid" 2>/dev/null && left=1; done
+    [ -n "$left" ] || break
+    sleep 0.05
+done
 # a bar started with developer settings in its environment (OSTROBAR_LOG_RESTARTS=1 …: the tests) keeps
 # them when it restarts itself (this runs as its child)
 envs=$(env | grep -E '^OSTROBAR_[A-Z_]+=[A-Za-z0-9._/-]*$' | tr '\n' ' ')

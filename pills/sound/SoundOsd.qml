@@ -16,8 +16,18 @@ Singleton {
     PwObjectTracker { objects: [root.sink, root.source].filter(n => n) }
 
     readonly property bool on: Config.settingsOf("sound").osd !== false
-    property bool ready: false              // not while it starts (the levels arrive then)
-    Timer { running: true; interval: 3000; onTriggered: root.ready = true }
+    // the output and the microphone whose levels have come: a device's first ones (the start, another
+    // output chosen) aren't a change
+    property var heardSink: null
+    property var heardSource: null
+    readonly property bool sinkReady: sink?.ready ?? false
+    readonly property bool sourceReady: source?.ready ?? false
+    onSinkChanged: Qt.callLater(hear)
+    onSourceChanged: Qt.callLater(hear)
+    onSinkReadyChanged: Qt.callLater(hear)
+    onSourceReadyChanged: Qt.callLater(hear)
+    Component.onCompleted: Qt.callLater(hear)
+    function hear() { heardSink = sinkReady ? sink : null; heardSource = sourceReady ? source : null }
 
     readonly property real vol: sink?.audio?.volume ?? 0
     readonly property bool muted: sink?.audio?.muted ?? false
@@ -30,7 +40,7 @@ Singleton {
         return v < 0.34 ? Theme.icon("volumeLow") : v < 0.67 ? Theme.icon("volumeMid") : Theme.icon("volumeHigh");
     }
     function flash(mic) {
-        if (!on || !ready) return;
+        if (!on || !(mic ? source && heardSource === source : sink && heardSink === sink)) return;
         const v = mic ? micVol : vol, off = mic ? micMuted : muted;
         const icon = mic ? Theme.icon(off ? "micOff" : "mic") : volIcon(v, off);
         OnScreenIndicator.show(icon, v, off ? Language.t("sound.muted") : Units.percent(v * 100), off);

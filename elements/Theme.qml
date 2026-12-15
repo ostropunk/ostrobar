@@ -103,8 +103,9 @@ Singleton {
     }
     // remember the variant on now, as the scheme's light or dark one
     onLightChanged: rememberVariant()
-    onNameChanged: { rememberLater.restart(); Catalog.refresh() }    // (Catalog: a theme added meanwhile)
-    Timer { id: rememberLater; interval: 500; onTriggered: root.rememberVariant() }     // once it's read
+    onNameChanged: Catalog.refresh()        // (a theme added meanwhile; the variant: once it's read, loadOwn)
+    property string inheritedFrom: ""       // what `inherited` was read from
+    function themeRead() { if (lastGood === name && (own.inherits ?? "") === inheritedFrom) rememberVariant() }
     function rememberVariant() {
         if (!theme.colors || !variant) return;
         const kind = light ? "light" : "dark";
@@ -165,6 +166,7 @@ Singleton {
         const f = userFile.loaded ? userFile : file.loaded ? file : null;
         if (f) {
             own = Config.parse(f.text(), own, `theme "${name}"`, f); lastGood = name;
+            themeRead();
             if (keeping === name && userFile.loaded) { keeping = ""; preview = null }
             return;
         }
@@ -176,13 +178,13 @@ Singleton {
     ThemeFile {
         id: parentFile
         path: root.own.inherits ? Quickshell.shellPath(`themes/${root.own.inherits}.json`) : ""
-        onPathChanged: if (!path) root.inherited = ({})
+        onPathChanged: if (!path) { root.inherited = ({}); root.inheritedFrom = "" }
         then: root.loadInherited
     }
     function loadInherited() {
-        if (!own.inherits) { inherited = {}; return }
+        if (!own.inherits) { inherited = {}; inheritedFrom = ""; themeRead(); return }
         const f = userParent.loaded ? userParent : parentFile.loaded ? parentFile : null;
-        if (f) inherited = Config.parse(f.text(), inherited, `theme "${own.inherits}"`, f);
+        if (f) { inherited = Config.parse(f.text(), inherited, `theme "${own.inherits}"`, f); inheritedFrom = own.inherits; themeRead() }
         else console.warn(`theme "${name}": can't find what it inherits, "${own.inherits}"`);
     }
     Component.onCompleted: {     // at once when there (themed from the first frame); else once both have tried
