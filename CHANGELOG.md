@@ -4,6 +4,7 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- A side bar's outermost pills: their card lines up with its pill (⏻'s ended 4 px above it).
 - ⚙'s text fields: Esc puts back what was there with the keyboard navigation on too (it kept what was typed),
   after Enter or Esc the arrows move on at once, and a pill's number emptied goes back to the default.
 - Sliders are one and the same everywhere, the volume and the music's position too: a small swipe on a touchpad

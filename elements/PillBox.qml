@@ -55,7 +55,8 @@ Item {
     // ── a side bar: the card beside the bar (MorphCard.beside), not round the box. Along the bar it
     // starts at its pill's top and grows down; in the bar's last section it ends at the pill's bottom
     // and grows up. Where that would reach past the screen's end (less the panel margin) it rests
-    // against it and comes back into the screen instead, its size kept (onScreen) ──
+    // against it and comes back into the screen instead, its size kept (onScreen). The end at its pill
+    // has no such margin: the bar's outermost pills can be nearer the screen's end than that ──
     readonly property bool beside: turned
     readonly property bool besideUp: beside && (window?.sectionOf ? window.sectionOf(box) === "end" : grow === "left")
     // where it starts along the strip (the box's own coordinates), for the pill it shows
@@ -63,7 +64,9 @@ Item {
         const p = cardPill;
         if (!beside || !p) return 0;
         const w = p.viewHeight, want = besideUp ? p.x + p.width - w : p.x;
-        return onScreen(windowX + want, w) - windowX;
+        const at = windowX + want, m = Theme.panelMargin;
+        const fits = besideUp ? at >= m : at + w <= (window?.along ?? 0) - m;
+        return fits ? want : onScreen(at, w) - windowX;
     }
     property color color: Theme.bgSolid    // the closed box (e.g. a muted tint); shown as see-through as the look's opacity
     // on a bottom bar (Bar.qml draws it upside down): the pills, cards and panels turn back upright
