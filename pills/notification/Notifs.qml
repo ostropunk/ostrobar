@@ -5,6 +5,7 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Services.Notifications
 import qs.elements
+import "../../elements/Html.js" as Html
 
 // The bar's own notification daemon (replaces swaync). Owns org.freedesktop.Notifications,
 // keeps every notification until it's dismissed (the history in the bell card), and keeps
@@ -324,8 +325,7 @@ Singleton {
     // into the first (no popup, not in the list; the first names its app and takes it along when
     // dismissed).
     function plainText(t) {
-        return String(t ?? "").replace(/<[^>]*>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"")
-            .replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&")
+        return Html.text(t)
             .replace(/[‎‏‪-‮⁦-⁩]/g, "")     // direction marks (a phone's "⁨Anna⁩: …")
             .replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").trim();
     }

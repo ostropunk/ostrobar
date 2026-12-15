@@ -7,6 +7,9 @@ What changed from one version to the next. The newest is first.
 - Hyprland's own windows follow the theme: hyprpolkitagent's password box, "not responding", the
   welcome and update windows, open ones too (themeApps `hyprtoolkit`). A
   `~/.config/hypr/hyprtoolkit.conf` of your own is left alone.
+- Text that came as HTML reads right everywhere: an event's description no longer shows `&lt;` or
+  `&#39;` and keeps its paragraphs, a screen reader doesn't say "&amp;" in a notification, and an
+  address in angle brackets (`<anna@example.org>`) isn't taken for a tag.
 - The mail, calendar and capture setups keep passwords through the bar's one keyring helper: a locked
   keyring nobody unlocks ends the setup with a message after five minutes, not a wait for good.
 - Every request to an outside service goes through one place (`elements/scripts/web.py`) and names the

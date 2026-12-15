@@ -566,6 +566,9 @@ In `elements/`, used by `PillBox`; useful on their own for something that isn't 
   writes them; `label(action)` its words (`<owner>.key_<what>` in the owner's languages: every action needs one, `devtools/language-check.py` says which lack it); `listen(fn)`: the next key pressed on the bar goes to `fn` as keys.json spells it, "" for Esc (⚙'s rebinding; `grab(e)` first in Bar.qml's and PillBox's key handlers); [keys](keys.md#your-keys-file)), `Rules`,
   `SpecialWorkspaces` (which special workspace each monitor shows), `Services` (the background
   services, below).
+- **`Html.js`** (`import "../../elements/Html.js" as Html`): text that has markup in it: `text(s)` what it
+  says (a line for each paragraph, tags gone, `&amp;` and the like read), `escape(s)` a text as it is
+  inside markup, `unescape(s)`. No pill does this by hand (`tests/html_test.js`).
 
 ## Background services
 

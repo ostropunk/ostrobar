@@ -28,7 +28,7 @@ Rectangle {
         opacity = 1;
         // no bell to say it (the pill on no bar; NotificationPill.qml says it otherwise): the popup does
         if (!Notifs.announce || Notifs.bellThere || !n) return;
-        const body = Accessibility.clean(String(n.body ?? "").replace(/<[^>]*>/g, ""));
+        const body = Accessibility.clean(Notifs.plainText(n.body));
         Accessible.announce(Language.t("notification.notification_from", { clean: Accessibility.clean(n.appName) || "?", clean2: Accessibility.clean(n.summary) }) + (body ? ". " + body : ""),
                             critical ? Accessible.Assertive : Accessible.Polite);
     }

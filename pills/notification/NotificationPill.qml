@@ -40,7 +40,7 @@ CardPill {
         target: Notifs
         function onArrived(n) {
             if (!Notifs.announce || root.window?.screen?.name !== Notifs.popupScreen) return;
-            const body = Accessibility.clean(String(n.body ?? "").replace(/<[^>]*>/g, ""));
+            const body = Accessibility.clean(Notifs.plainText(n.body));
             const t = Language.t("notification.notification_from", { clean: Accessibility.clean(n.appName) || "?", clean2: Accessibility.clean(n.summary) }) + (body ? ". " + body : "");
             root.Accessible.announce(t, n.urgency === NotificationUrgency.Critical ? Accessible.Assertive : Accessible.Polite);
         }

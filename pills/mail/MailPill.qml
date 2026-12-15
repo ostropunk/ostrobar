@@ -4,6 +4,7 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import qs.elements
 import qs.pills.mail
+import "../../elements/Html.js" as Html
 
 // Mail — a pill of the Signal / mail / notifications box (CardPill in a PillBox).
 // Backend: Mail.qml → scripts/mail.py (IMAP/SMTP via aerc's account).
@@ -345,17 +346,16 @@ CardPill {
     // body text → rich text: links clickable (in the theme's aqua, like links elsewhere in the
     // bar), quoted lines dimmed, whitespace kept, pictures in place (\ue000n\ue001 markers)
     function richBody(t, images, maxW, remoteOk, links) {
-        const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
         const a = (href, text) => `<a href="${href}" style="color:${Theme.accent}; text-decoration:none">${text}</a>`;
         const img = n => {
             const im = (images ?? [])[n];
             if (!im || !im.src) return "";
-            if (im.remote && !remoteOk) return `<span style="color:${Theme.textFaint}">[${esc(im.alt || Language.t("mail.picture"))}]</span>`;
+            if (im.remote && !remoteOk) return `<span style="color:${Theme.textFaint}">[${Html.escape(im.alt || Language.t("mail.picture"))}]</span>`;
             const w = im.w > 0 ? Math.min(im.w, maxW) : 0;
             return `<img src="${im.src.replace(/"/g, "%22")}"${w ? ` width="${w}"` : ""}>`;
         };
         const lines = (t || "").split("\n").map(l => {
-            let e = esc(l).replace(/(https?:\/\/[^\s<>"()\ue000-\ue004]+[^\s<>"().,;:!?'\ue000-\ue004])/g, (m, u) => a(u, u))
+            let e = Html.escape(l).replace(/(https?:\/\/[^\s<>"()\ue000-\ue004]+[^\s<>"().,;:!?'\ue000-\ue004])/g, (m, u) => a(u, u))
                           .replace(/(^|[\s(])(mailto:)?([\w.+-]+@[\w-]+\.[\w.-]+\w)/g, (m, pre, mt, ad) => pre + a("mailto:" + ad, ad))
                           .replace(/\ue000(\d+)\ue001/g, (m, n) => img(Number(n)))
                           // links from the HTML: just their text; the address shows at the bottom on hover

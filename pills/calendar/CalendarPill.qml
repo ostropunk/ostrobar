@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Hyprland
 import qs.elements
 import qs.pills.calendar
+import "../../elements/Html.js" as Html
 
 
 // The date in the clock box, as a pill for any PillBox (Agenda.qml is the backend):
@@ -245,10 +246,9 @@ CardPill {
         const k = ev.startDate;
         const when = Language.cap(loc.toString(dateOf(k), "dddd d MMMM")) + ", "
                    + (ev.allDay ? Language.t("calendar.all_day") : eventTime(ev.startDate, ev.startTime) + "–" + eventTime(ev.endDate, ev.endTime));
-        return [ev.title, when, ev.location, ev.cal, ev.repeats ? Language.t("calendar.repeats") : "", plain(ev.description).slice(0, 400)]
+        return [ev.title, when, ev.location, ev.cal, ev.repeats ? Language.t("calendar.repeats") : "", Html.text(ev.description).slice(0, 400)]
                .filter(t => t).join(". ");
     }
-    function plain(s) { return String(s ?? "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").trim() }
     // the keys, for ? (shown, and said)
     // (the letters as your keys file has them: keys.json "calendar")
     function keysSaid(...actions) { return actions.map(a => KeyMap.keysOf("calendar", a).join(" ")).join("  ") }
@@ -901,7 +901,7 @@ CardPill {
                                     topPadding: Theme.space(1)
                                     wrapMode: Text.Wrap
                                     textFormat: Text.PlainText
-                                    text: root.plain(eventView.ev?.description)
+                                    text: Html.text(eventView.ev?.description)
                                     color: Theme.text
                                     font.family: Theme.font; font.pixelSize: Theme.fs("body")
                                     lineHeight: 1.2

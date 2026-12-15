@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
+import "Html.js" as Html
 
 // The "What's new" window: the changelog's new entries in full, over everything in the middle of the
 // focused monitor, from the update notification's "What's new". elements/BarUpdates.qml loads it only
@@ -22,8 +23,7 @@ PanelWindow {
     // the changelog's Markdown (entries "- …", **bold**, `code`, [links](…)) as the little HTML Text
     // draws, links in the theme's colour (inline: Qt's Markdown, and here linkColor, leave them blue)
     function html(md) {
-        const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-        const inline = s => esc(s)
+        const inline = s => Html.escape(s)
             .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
             .replace(/`([^`]+)`/g, "<code>$1</code>")
             .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, t, u) => `<a href="${u.replace(/"/g, "&quot;")}" style="color:${Theme.accent}">${t}</a>`);

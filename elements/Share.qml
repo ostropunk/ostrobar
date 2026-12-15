@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "Html.js" as Html
 
 // Share: how pills hand things to each other, and ask each other, without knowing each other. A pill
 // that can take something, or answer something, says so once; a pill that has something asks who
@@ -369,7 +370,7 @@ Singleton {
     // a tag in a shared name mustn't become a link or a picture fetched from anywhere), and not too long
     function plain(t) {
         const s = String(t ?? "");
-        return (s.length > 300 ? s.slice(0, 300) + "…" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        return Html.escape(s.length > 300 ? s.slice(0, 300) + "…" : s);
     }
     function decode(t) { try { return decodeURIComponent(String(t).replace(/\+/g, " ")) } catch (e) { return "" } }
 
@@ -533,7 +534,6 @@ Singleton {
     //   → a parcel: one track a leg, its name the line ("" walking), its type the mode ("walk"), its
     //   first and last point named from/to and timed start/end
     function gpx(t) {
-        const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
         const iso = ms => isFinite(ms) && ms > 0 ? new Date(ms).toISOString().replace(/\.\d+Z$/, "Z") : "";
         const r = n => String(Math.round(n * 1e5) / 1e5);
         const trks = (t.legs ?? []).map(l => {
@@ -541,14 +541,14 @@ Singleton {
             const pt = (p, i) => {
                 const end = i === 0 ? [l.start, l.from] : i === pts.length - 1 ? [l.end, l.to] : null;
                 return `<trkpt lat="${r(p[0])}" lon="${r(p[1])}">` + (end && iso(end[0]) ? `<time>${iso(end[0])}</time>` : "")
-                     + (end && end[1] ? `<name>${esc(end[1])}</name>` : "") + "</trkpt>";
+                     + (end && end[1] ? `<name>${Html.escape(end[1])}</name>` : "") + "</trkpt>";
             };
-            return `<trk><name>${esc(l.walk ? "" : l.line)}</name><type>${esc(l.walk ? "walk" : l.mode || "transit")}</type>`
+            return `<trk><name>${Html.escape(l.walk ? "" : l.line)}</name><type>${Html.escape(l.walk ? "walk" : l.mode || "transit")}</type>`
                  + `<trkseg>${pts.map(pt).join("")}</trkseg></trk>`;
         });
         return { type: "application/gpx+xml", label: String(t.name ?? ""),
                  data: `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="ostrobar" xmlns="http://www.topografix.com/GPX/1/1">`
-                     + `<metadata><name>${esc(t.name)}</name></metadata>${trks.join("")}</gpx>\n` };
+                     + `<metadata><name>${Html.escape(t.name)}</name></metadata>${trks.join("")}</gpx>\n` };
     }
     // every match of a /g regex in a text (QML's JavaScript has no String.matchAll)
     function every(re, s) {
@@ -561,8 +561,7 @@ Singleton {
     // (its tracks; a route's points (rtept) as one leg), or null: no points in it
     function readGpx(text) {
         const s = String(text ?? "").slice(0, maxData);
-        const un = x => String(x ?? "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
-            .replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&").trim().slice(0, 200);
+        const un = x => Html.unescape(String(x ?? "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")).trim().slice(0, 200);
         const tag = (src, name) => { const m = new RegExp(`<${name}>([\\s\\S]*?)</${name}>`).exec(src); return m ? un(m[1]) : "" };
         const points = (src, kind) => every(new RegExp(`<${kind}\\b([^>]*?)(?:/>|>([\\s\\S]*?)</${kind}>)`, "g"), src).map(m => {
             const a = n => { const x = new RegExp(`\\b${n}\\s*=\\s*["']([^"']*)["']`).exec(m[1]); return x ? +x[1] : NaN };

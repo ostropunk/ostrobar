@@ -28,7 +28,9 @@ const Language = { t: (key, vars = {}) => {
     if (typeof e === "object") e = vars.count === 1 ? e.one : e.other;
     return e.replace(/\{(\w+)\}/g, (m, k) => k in vars ? String(vars[k]) : m);
 } };
-const fns = new Function("Language", "const maxData = 65536;\n" + code + `return { ${wanted.join(", ")} };`)(Language);
+const Html = new Function(fs.readFileSync(path.join(root, "elements/Html.js"), "utf8").replace(".pragma library", "")
+                          + "return { escape, unescape, text };")();
+const fns = new Function("Language", "Html", "const maxData = 65536;\n" + code + `return { ${wanted.join(", ")} };`)(Language, Html);
 
 let bad = 0;
 function check(name, ok, detail) {

@@ -60,7 +60,8 @@ for (const dir of fs.readdirSync(path.join(__dirname, "..", "pills"))) {
 }
 
 // the same news twice (folded into one): fixed examples
-const news = new Function(["plainText", "newsKeys", "sameNews"].map(fn).join("\n") + "return { plainText, newsKeys, sameNews };")();
+const Html = new Function(fs.readFileSync(path.join(__dirname, "..", "elements/Html.js"), "utf8").replace(".pragma library", "") + "return { text };")();
+const news = new Function("Html", ["plainText", "newsKeys", "sameNews"].map(fn).join("\n") + "return { plainText, newsKeys, sameNews };")(Html);
 const same = (a, b) => news.sameNews({ summary: news.plainText(a[0]), body: news.plainText(a[1]) }, { summary: news.plainText(b[0]), body: news.plainText(b[1]) });
 check("the bar's mail and the phone's Gmail: the same", same(["Anna Berg", "Lunch on Friday?"], ["Gmail: Anna Berg", "Lunch on Friday?\nHi, are you free"]));
 check("case, spaces and markup don't matter", same(["anna  berg", "<b>Lunch</b> on friday?"], ["Anna Berg", "Lunch on Friday?"]));
