@@ -101,8 +101,7 @@ def main():
     print("requests through web.py: " + ("ok" if not asked else f"{len(asked)} of its own"))
     # a pill's text field is elements/TextBox.qml (settings': SettingsField.qml), not one made by hand: those
     # drifted apart (Enter acting twice, a click beside the text doing nothing). The ones there are:
-    own_fields = {"pills/launcher/LauncherPill.qml", "pills/notification/NotifCard.qml", "pills/settings/SettingsField.qml",
-                  "pills/settings/LookPage.qml", "pills/settings/PillSetting.qml", "pills/settings/FullThemePage.qml", "pills/settings/DateTimePage.qml"}
+    own_fields = {"pills/launcher/LauncherPill.qml", "pills/notification/NotifCard.qml", "pills/settings/SettingsField.qml"}
     fields = []
     for path in files():
         rel = os.path.relpath(path, ROOT)

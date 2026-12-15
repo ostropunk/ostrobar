@@ -59,6 +59,8 @@ if command -v wtype >/dev/null && to 'says "Alarm before'; then
     typed 1x; [ "$(field)" = "" ] && ! grep -q alarmBefore "$C"; check "a field: a typo isn't kept" $?
     to 'says "Alarm before'; typed 20; grep -q '"alarmBefore": 20' "$C"; check "a field: a number written" $?
     [[ "$(ipc bar navKey none)" == settings\ * ]]; check "⚙ stays open, the pill in its own row" $?
+    to 'says "Alarm before'; ipc bar navKey enter >/dev/null; sleep 0.4; wtype -M ctrl a -m ctrl; sleep 0.2; wtype 30; sleep 0.2; wtype -k Escape; sleep 1.5
+    f=$(ipc bar navKey none); [[ "$f" == *" card "*'field="20"'* ]] && grep -q '"alarmBefore": 20' "$C"; check "a field: Esc puts back what was there, and is out of it ($f)" $?
     python3 -I - "$C" <<'P'
 import sys
 t = open(sys.argv[1]).read(); open(sys.argv[1], "w").write(t.replace('"alarmBefore": 20', '"alarmBefore": 25'))

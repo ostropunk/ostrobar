@@ -527,7 +527,8 @@ Item {
                 if (nav.navLevel !== "typing") return;
                 const f = navKeys.Window.activeFocusItem, list = nav.navElements();
                 const there = f ? list.find(e => e === f || nav.isInside(e, f)) : null;
-                if (there && nav.isField(there)) { nav.navItem = there; return }
+                // (one that has the keyboard: not the same field, let go of to the box round it)
+                if (there && nav.isField(there) && there.activeFocus) { nav.navItem = there; return }
                 nav.navLevel = "card";
                 if (there) nav.navItem = there;
                 navKeys.forceActiveFocus();

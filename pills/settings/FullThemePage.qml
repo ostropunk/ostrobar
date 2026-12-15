@@ -200,7 +200,7 @@ CardList {
                             onClicked: {
                                 pill.pinForInput();
                                 pill.fontPicking = frow.picking ? "" : frow.key;
-                                if (pill.fontPicking) { search.text = ""; search.forceActiveFocus() }
+                                if (pill.fontPicking) { search.text = ""; search.input.forceActiveFocus() }
                             }
                         }
                     }
@@ -225,31 +225,20 @@ CardList {
                         const all = frow.key === "monospace" ? pill.monoFamilies : frow.key === "bar" ? pill.iconFamilies : pill.families;
                         return q ? all.filter(f => f.toLowerCase().includes(q)) : all;
                     }
-                    Rectangle {
+                    TextBox {
+                        id: search
                         x: Theme.px(12) + pill.formLabelWidth; width: parent.width - x - Theme.px(28); height: Theme.px(22); radius: Theme.px(6)
-                        color: Theme.bgRaised
-                        border.width: Theme.px(1); border.color: search.activeFocus ? Theme.accent : "transparent"
-                        TextInput {
-                            id: search
-                            Accessible.name: Language.t("settings.search_fonts", { count: picker.matches.length })
-                            Accessible.ignored: !visible
-                            anchors.fill: parent; anchors.leftMargin: Theme.space(2); anchors.rightMargin: Theme.space(2)
-                            verticalAlignment: TextInput.AlignVCenter
-                            color: Theme.text; selectionColor: Theme.bgSelect
-                            font.family: Theme.font; font.pixelSize: Theme.fs("small")
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                visible: !search.text && !search.preeditText
-                                text: Language.t("settings.search_fonts", { count: picker.matches.length })
-                                color: Theme.textFaint
-                                font: search.font
-                            }
-                            onTextEdited: list.currentIndex = 0
-                            Keys.onDownPressed: list.incrementCurrentIndex()
-                            Keys.onUpPressed: list.decrementCurrentIndex()
-                            Keys.onReturnPressed: { const f = list.model[list.currentIndex]; if (f) pill.setFont(frow.key, f) }
-                            Keys.onEnterPressed: { const f = list.model[list.currentIndex]; if (f) pill.setFont(frow.key, f) }
-                            Keys.onEscapePressed: { pill.fontPicking = ""; pill.focusCard() }
+                        pad: Theme.space(2); textSize: Theme.fs("small")
+                        border.color: focused ? Theme.accent : "transparent"
+                        placeholder: Language.t("settings.search_fonts", { count: picker.matches.length })
+                        onEdited: list.currentIndex = 0
+                        onAccepted: { const f = list.model[list.currentIndex]; if (f) pill.setFont(frow.key, f) }
+                        onKey: e => {
+                            if (e.key === Qt.Key_Down) list.incrementCurrentIndex();
+                            else if (e.key === Qt.Key_Up) list.decrementCurrentIndex();
+                            else if (e.key === Qt.Key_Escape) { pill.fontPicking = ""; pill.focusCard() }
+                            else return;
+                            e.accepted = true;
                         }
                     }
                     ListView {

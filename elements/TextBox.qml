@@ -14,6 +14,7 @@ Rectangle {
     property color faint: Theme.textFaint          // the placeholder's
     property color selection: Theme.bgSelect
     property int textSize: Theme.fs("body")
+    property real pad: Theme.px(10)
     readonly property bool focused: fin.activeFocus
     signal accepted
     signal edited                // by typing, not when `text` is set
@@ -29,7 +30,7 @@ Rectangle {
 
     Text {
         id: flab
-        x: Theme.px(10); anchors.verticalCenter: parent.verticalCenter
+        x: fld.pad; anchors.verticalCenter: parent.verticalCenter
         text: fld.label
         color: Theme.textDim
         font.family: Theme.font; font.pixelSize: Theme.fs("small")
@@ -39,8 +40,8 @@ Rectangle {
         id: fin
         Accessible.name: Accessibility.clean(fld.label || fld.placeholder)
         Accessible.ignored: !visible
-        x: Theme.px(10) + flab.width
-        width: parent.width - x - Theme.px(10)
+        x: fld.pad + flab.width
+        width: parent.width - x - fld.pad
         anchors.verticalCenter: parent.verticalCenter
         clip: true
         color: fld.ink

@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- ⚙'s text fields: Esc puts back what was there with the keyboard navigation on too (it kept what was typed),
+  after Enter or Esc the arrows move on at once, and a pill's number emptied goes back to the default.
 - Sliders are one and the same everywhere, the volume and the music's position too: a small swipe on a touchpad
   moves any of them one step, not many, and the pointer is a hand over the volume as over the others.
 - The departures card's trip time (leave at / arrive by) can be set from the keyboard (←/→ on its hours and

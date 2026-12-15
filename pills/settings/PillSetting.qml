@@ -78,48 +78,27 @@ Column {
             on: ps.value === true
             onTurned: v => ps.write(v)
         }
-        Rectangle {
+        SettingsField {
+            id: field
             visible: ps.kind !== "bool" && !(ps.kind === "text" && ps.options.length > 0)
-            x: Theme.px(164); width: parent.width - x - Theme.px(28); height: Theme.px(24); radius: Theme.px(6)
+            x: Theme.px(164); width: parent.width - x - Theme.px(28)
             anchors.verticalCenter: parent.verticalCenter
+            flat: true
+            input.readOnly: ps.kind === "object"
             color: ps.kind === "object" ? "transparent" : Theme.bgRaised
-            border.width: Theme.px(1); border.color: field.activeFocus ? Theme.accent : "transparent"
-            TextInput {
-                id: field
-                Accessible.name: ps.name
-                Accessible.ignored: !visible
-                anchors.fill: parent; anchors.leftMargin: Theme.space(2); anchors.rightMargin: Theme.space(2)
-                verticalAlignment: TextInput.AlignVCenter
-                clip: true
-                readOnly: ps.kind === "object"
-                activeFocusOnTab: !readOnly
-                selectByMouse: true
-                color: ps.kind === "object" ? Theme.textSoft : Theme.text; selectionColor: Theme.bgSelect
-                font.family: Theme.font; font.pixelSize: Theme.fs("small")
-                text: ps.isSet ? ps.shown(ps.own) : ""
-                Text {      // not set: the default, faint (set to nothing: "(empty)")
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: !field.text && !field.activeFocus
-                    text: ps.isSet ? Language.t("settings.empty") : ps.shown(ps.fallback) || Language.t("settings.empty")
-                    color: Theme.textFaint
-                    font: field.font
-                }
-                // what's set, followed (a plain `text = …` would stop it: the field stays when its value changes)
-                function show() { text = Qt.binding(() => ps.isSet ? ps.shown(ps.own) : "") }
-                function apply() {
-                    if (readOnly) return;
-                    const v = ps.fromText(text);
-                    if (v !== undefined) {
-                        if (text.trim() === "" && ps.kind !== "text") ps.write(ps.fallback);
-                        else if (text.trim() !== "" || ps.isSet) ps.write(v);
-                    }
-                    show();
-                }
-                Keys.onReturnPressed: e => { apply(); ps.host.takeFocus(); e.accepted = true }
-                Keys.onEnterPressed: e => { apply(); ps.host.takeFocus(); e.accepted = true }
-                Keys.onEscapePressed: e => { show(); ps.host.focusCard(); e.accepted = true }
-                onActiveFocusChanged: if (!activeFocus) apply()
+            input.color: ps.kind === "object" ? Theme.textSoft : Theme.text
+            accessibleName: ps.name
+            value: ps.isSet ? ps.shown(ps.own) : ""
+            // not set: the default, faint (set to nothing: "(empty)")
+            placeholder: ps.isSet ? Language.t("settings.empty") : ps.shown(ps.fallback) || Language.t("settings.empty")
+            onPicked: t => {
+                const v = ps.fromText(t);
+                if (t === "" && ps.kind !== "text") ps.write(ps.fallback);
+                else if (v !== undefined) ps.write(v);
+                show();     // a typo: what's set; else the new value once config.json is read again
             }
+            onEntered: ps.host.takeFocus()
+            onEscaped: ps.host.focusCard()
         }
         Text {   // back to the default
             anchors.right: parent.right; anchors.rightMargin: Theme.space(1.5)

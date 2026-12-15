@@ -43,37 +43,17 @@ CardList {
     FormRow {      // a pattern of your own: Qt's letters (d, ddd, M, MMM, yyyy …), only when it's chosen
         visible: dateChoices.ownShown
         label: Language.t("settings.your_own")
-        Rectangle {
-            id: patternBox
-            width: Theme.px(170); height: Theme.control; radius: Theme.px(6)
-            color: Theme.bgRaised
-            border.width: Theme.px(1); border.color: pattern.activeFocus ? Theme.accent : "transparent"
-            TextInput {
-                id: pattern
-                Accessible.name: Language.t("settings.your_own")
-                Accessible.ignored: !visible
-                anchors.fill: parent; anchors.leftMargin: Theme.space(2); anchors.rightMargin: Theme.space(2)
-                verticalAlignment: TextInput.AlignVCenter
-                maximumLength: 40
-                selectByMouse: true
-                activeFocusOnTab: true
-                color: Theme.text; selectionColor: Theme.bgSelect
-                font.family: Theme.font; font.pixelSize: Theme.fs("small")
-                readonly property string own: dtp.presets.includes(dateChoices.current) ? "" : dateChoices.current
-                text: own
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: !pattern.text && !pattern.preeditText
-                    text: "ddd d MMM yyyy"
-                    color: Theme.textFaint
-                    font: pattern.font
-                }
-                function apply() { if (text.trim() !== own && text.trim()) dateChoices.choose(text.trim()) }
-                Keys.onReturnPressed: e => { apply(); pill.takeFocus(); e.accepted = true }
-                Keys.onEnterPressed: e => { apply(); pill.takeFocus(); e.accepted = true }
-                Keys.onEscapePressed: e => { text = own; pill.focusCard(); e.accepted = true }
-                onActiveFocusChanged: if (!activeFocus) apply()
-            }
+        SettingsField {
+            id: pattern
+            width: Theme.px(170); height: Theme.control
+            flat: true
+            input.maximumLength: 40
+            accessibleName: Language.t("settings.your_own")
+            placeholder: "ddd d MMM yyyy"
+            value: dtp.presets.includes(dateChoices.current) ? "" : dateChoices.current
+            onPicked: t => { if (t) dateChoices.choose(t); else show() }
+            onEntered: pill.takeFocus()
+            onEscaped: pill.focusCard()
         }
         Text {      // what it gives
             height: Theme.control; verticalAlignment: Text.AlignVCenter

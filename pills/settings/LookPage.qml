@@ -22,7 +22,7 @@ CardList {
             // Enter / leaving the field: keep what's typed, held to the range; nothing
             // usable typed → back to the value that's on
             function apply() {
-                if (isNaN(typed)) { field.text = current; return }
+                if (isNaN(typed)) { field.show(); return }
                 const v = Math.max(from, Math.min(to, typed));
                 pill.preview(key, v);
                 pill.commit();
@@ -31,7 +31,6 @@ CardList {
             readonly property int current: Theme.size(key, modelData.def)
             readonly property bool own: typeof Config.look[key] === "number"   // set in config.json
             width: parent.width; height: pill.rowHeight
-            onCurrentChanged: if (!field.activeFocus) field.text = current
             readonly property real labelWant: lname.implicitWidth + Theme.px(4)
 
             Text {
@@ -55,46 +54,33 @@ CardList {
                 onMoved: v => pill.preview(lrow.key, v)
                 onReleased: pill.commit()
             }
-            Rectangle {   // the exact number: type it, Enter (or leaving the field) keeps it
-                id: fieldBox
-                x: parent.width - Theme.px(92); width: Theme.px(44); height: Theme.px(22); radius: Theme.px(6)
+            SettingsField {   // the exact number: type it, Enter (or leaving the field) keeps it
+                id: field
+                x: parent.width - Theme.px(92); width: Theme.px(44); height: Theme.px(22)
                 anchors.verticalCenter: parent.verticalCenter
-                color: Theme.bgRaised
+                flat: true; stays: true; pad: Theme.space(1.5)
+                input.horizontalAlignment: TextInput.AlignRight
+                input.maximumLength: 6
                 // red while what's typed is outside the range (Enter then uses the nearest end)
-                border.width: Theme.px(1)
-                border.color: field.activeFocus && field.text !== "" && !lrow.typedOk ? Theme.error
-                            : field.activeFocus ? Theme.accent : "transparent"
-                TextInput {
-                    id: field
-                    Accessible.name: Language.t(lrow.modelData.label)
-                    Accessible.ignored: !visible
-                    anchors.fill: parent; anchors.leftMargin: Theme.space(1); anchors.rightMargin: Theme.space(1.5)
-                    verticalAlignment: TextInput.AlignVCenter
-                    horizontalAlignment: TextInput.AlignRight
-                    maximumLength: 6
-                    selectByMouse: true
-                    activeFocusOnTab: true
-                    color: Theme.text; selectionColor: Theme.bgSelect
-                    font.family: Theme.font; font.pixelSize: Theme.fs("small")
-                    Component.onCompleted: text = lrow.current
-                    onTextEdited: if (lrow.typedOk) pill.preview(lrow.key, lrow.typed)
-                    Keys.onReturnPressed: e => { lrow.apply(); e.accepted = true }
-                    Keys.onEnterPressed: e => { lrow.apply(); e.accepted = true }
-                    onActiveFocusChanged: if (!activeFocus && text !== String(lrow.current)) lrow.apply()
-                    Keys.onEscapePressed: e => { pill.dropPreview(lrow.key); text = lrow.current; pill.focusCard(); e.accepted = true }
-                }
+                bad: text !== "" && !lrow.typedOk
+                value: String(lrow.current)
+                accessibleName: Language.t(lrow.modelData.label)
+                onEdited: if (lrow.typedOk) pill.preview(lrow.key, lrow.typed)
+                onPicked: lrow.apply()
+                onEntered: pill.commit()      // (what it previewed while typing)
+                onEscaped: { pill.dropPreview(lrow.key); show(); pill.focusCard() }
                 MouseArea {   // a click into it pins the card and takes the keyboard, then lets the field have it
                     anchors.fill: parent
                     cursorShape: Qt.IBeamCursor
                     onPressed: m => {
                         pill.pinForInput();
-                        if (!field.activeFocus) { field.forceActiveFocus(); field.selectAll() }
+                        if (!field.focused) { field.input.forceActiveFocus(); field.input.selectAll() }
                         m.accepted = false;
                     }
                 }
             }
             Text {
-                x: fieldBox.x + fieldBox.width + Theme.px(4); anchors.verticalCenter: parent.verticalCenter
+                x: field.x + field.width + Theme.px(4); anchors.verticalCenter: parent.verticalCenter
                 text: lrow.modelData.unit
                 color: Theme.textFaint
                 font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
