@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- ⚙ → Pills: changing a setting keeps ⚙ open and the keyboard where it was. It closed itself when the pill
+  was in the same row of the bar, and the keyboard went back to the list of sections. A change in your
+  config makes only the boxes it's about anew, not the whole row: another open card stays too.
 - ⚙: asking for a second set-up while its terminal is open says so (the click did nothing), and choices made
   quickly after each other are all carried out.
 - An alarm's label with `<` or `&` in it shows as written in its notifications. A recording into a folder with

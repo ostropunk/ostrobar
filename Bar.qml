@@ -261,8 +261,8 @@ PanelWindow {
         spacing: Theme.boxGap
         Repeater {
             id: leftRep
-            model: win.layout.left
-            delegate: ConfigBox { required property var modelData; window: win; spec: modelData; grow: modelData.grow ?? "right" }
+            model: leftBoxes.list
+            delegate: ConfigBox { required property string spelled; window: win; spec: JSON.parse(spelled); grow: spec.grow ?? "right" }
         }
         ConfigBox {   // ⋯: opens the second row, at this row's inner end
             id: leftMoreBox
@@ -289,6 +289,10 @@ PanelWindow {
     // doesn't count) are wider than the bar, the next step is taken; a step comes back once the bar has
     // the room it saved (an optional pill: all of its width), plus a little, so nothing flickers.
     readonly property real need: Theme.px(10) + Theme.space(2) + rowSpan(leftSection) + rowSpan(centerSection) + rowSpan(rightSection) + 2 * Theme.boxGap
+    // the rows' boxes: after a change of the config only the changed ones are made anew
+    RowBoxes { id: leftBoxes; specs: win.layout.left }
+    RowBoxes { id: centerBoxes; specs: win.layout.center; onChanged: centerRep.refresh() }
+    RowBoxes { id: rightBoxes; specs: win.layout.right }
     // the boxes from config.json with the section they belong in, in the rows' order (wherever they are now)
     function homeBoxes() {
         const out = [];
@@ -298,6 +302,7 @@ PanelWindow {
     }
     readonly property var giveWay: {
         leftRep.count; centerRep.count; rightRep.count;
+        leftBoxes.changes; centerBoxes.changes; rightBoxes.changes;     // (a box only moved)
         const all = homeBoxes().map(h => h.box);
         const out = [];
         for (const b of all) for (const p of b.boxPills) if (p.optional) out.push({ yieldPill: p });
@@ -394,7 +399,7 @@ PanelWindow {
             const boxes = stage.justMoved, centre = stage.centreStale;
             stage.justMoved = []; stage.centreStale = false;
             for (const b of boxes) if (b) b.parked = Qt.binding(() => b.moved && !win.moreOpen);
-            if (centre) { centerRep.model = []; centerRep.model = Qt.binding(() => win.layout.center) }
+            if (centre) { centerRep.model = []; centerRep.model = centerBoxes.list }
         }
     }
     // each box where it belongs now: its own section, or the second row's one; in the rows' order
@@ -580,7 +585,7 @@ PanelWindow {
         }
         Repeater {
             id: centerRep
-            model: win.layout.center
+            model: centerBoxes.list
             // the boxes as they are now, from the repeater itself: patched in place by index, a new
             // layout's removals came after its additions and left the old (gone) boxes in the list,
             // the new ones out (a lone "clock" in the centre drew nowhere)
@@ -588,11 +593,11 @@ PanelWindow {
             onItemAdded: refresh()
             onItemRemoved: Qt.callLater(refresh)
             delegate: ConfigBox {
-                required property var modelData
+                required property string spelled
                 required property int index
                 window: win
-                spec: modelData
-                grow: modelData.grow ?? centerSection.growOf(index)
+                spec: JSON.parse(spelled)
+                grow: spec.grow ?? centerSection.growOf(index)
                 x: centerSection.xOf(index)
             }
         }
@@ -613,8 +618,8 @@ PanelWindow {
         }
         Repeater {
             id: rightRep
-            model: win.layout.right
-            delegate: ConfigBox { required property var modelData; window: win; spec: modelData; grow: modelData.grow ?? "left" }
+            model: rightBoxes.list
+            delegate: ConfigBox { required property string spelled; window: win; spec: JSON.parse(spelled); grow: spec.grow ?? "left" }
         }
     }
 

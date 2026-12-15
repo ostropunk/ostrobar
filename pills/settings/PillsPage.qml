@@ -31,6 +31,7 @@ CardList {
         when: PillFiles.shownWhen(p.type), card: cardTypes.includes(p.type), sideText: PillFiles.sideText(p.type),
         service: PillFiles.service(p.type), onBar: bar.includes(p), extras: PillFiles.extras(p.type)
     })).filter(p => Object.keys(p.defaults).length || p.card || p.service || Object.keys(p.extras).length || (pp.sideBars && p.onBar)) }
+    readonly property var byType: { const out = {}; for (const p of pills) out[p.type] = p; return out }
     // a setting applies: no "shownWhen", or the settings it names have one of their values
     function applies(p, key) {
         const cond = p.when[key];
@@ -39,24 +40,28 @@ CardList {
     Note { text: Language.t("settings.each_pill_s_own_settings_wherever") }
     Gap {}
     Repeater {
-        model: pp.pills
+        // by name, each block reading its pill: every write makes the list anew, and with the pills
+        // themselves as the model it made every block anew too: the keyboard lost its place
+        model: ScriptModel { values: pp.pills.map(p => p.type) }
         delegate: Column {
             id: pblock
-            required property var modelData
+            required property string modelData
+            // (nothing in it for the moment between its pill leaving the list and the block going)
+            readonly property var p: pp.byType[modelData] ?? ({ type: modelData, props: {}, defaults: {}, notes: {}, place: {}, when: {}, extras: {} })
             width: pp.width
             spacing: Theme.space(0.5)
             Text {
                 x: Theme.px(8); height: Theme.px(26); verticalAlignment: Text.AlignVCenter
-                text: Language.pillName(pblock.modelData.type) + (pblock.modelData.onBar ? "" : "  ·  " + Language.t("settings.background_services_only_not_on_the"))
+                text: Language.pillName(pblock.p.type) + (pblock.p.onBar ? "" : "  ·  " + Language.t("settings.background_services_only_not_on_the"))
                 color: Theme.accent
                 font.family: Theme.font; font.pixelSize: Theme.fs("medium"); font.bold: true
             }
             // its services kept without it on the bar (config.json "services", elements/Services.qml)
             Column {
                 id: svc
-                visible: !!pblock.modelData.service
+                visible: !!pblock.p.service
                 width: pblock.width
-                readonly property bool kept: Config.isService(pblock.modelData.type)
+                readonly property bool kept: Config.isService(pblock.p.type)
                 Item {
                     width: svc.width; height: Theme.px(30)
                     Text {
@@ -70,18 +75,18 @@ CardList {
                         x: Theme.px(164); anchors.verticalCenter: parent.verticalCenter
                         spacing: Theme.space(1.5)
                         Chip { text: Language.t("settings.kept_without_it"); selected: svc.kept; accent: Theme.accent
-                               accessibleName: Language.t("settings.add_only_the_background_services_of", { type: Language.pillName(pblock.modelData.type) })
-                               onClicked: Config.setService(pblock.modelData.type, true) }
-                        Chip { text: pblock.modelData.onBar ? Language.t("settings.only_with_it_on_the_bar") : Language.t("settings.not_kept"); selected: !svc.kept; accent: Theme.accent
-                               accessibleName: Language.t("settings.background_services_of", { type: Language.pillName(pblock.modelData.type), value: text })
-                               onClicked: Config.setService(pblock.modelData.type, false) }
+                               accessibleName: Language.t("settings.add_only_the_background_services_of", { type: Language.pillName(pblock.p.type) })
+                               onClicked: Config.setService(pblock.p.type, true) }
+                        Chip { text: pblock.p.onBar ? Language.t("settings.only_with_it_on_the_bar") : Language.t("settings.not_kept"); selected: !svc.kept; accent: Theme.accent
+                               accessibleName: Language.t("settings.background_services_of", { type: Language.pillName(pblock.p.type), value: text })
+                               onClicked: Config.setService(pblock.p.type, false) }
                     }
                 }
                 Text {
                     x: Theme.px(164); width: svc.width - x - Theme.px(28)
                     wrapMode: Text.WordWrap
-                    text: Language.pillConfig(pblock.modelData.type, "gives", pblock.modelData.service?.gives) + "\n"
-                        + (pblock.modelData.onBar ? Language.t("settings.kept_they_go_on_working_when")
+                    text: Language.pillConfig(pblock.p.type, "gives", pblock.p.service?.gives) + "\n"
+                        + (pblock.p.onBar ? Language.t("settings.kept_they_go_on_working_when")
                                                   : Language.t("settings.not_kept_they_stop_and_the"))
                     color: Theme.textFaint
                     font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
@@ -90,12 +95,12 @@ CardList {
             }
             // its extras: what it gives other pills, the automations and you; opt-in (config.json "extras")
             Repeater {
-                model: Object.keys(pblock.modelData.extras)
+                model: ScriptModel { values: Object.keys(pblock.p.extras) }
                 delegate: Column {
                     id: xrow
                     required property string modelData
                     readonly property bool on: { PillFiles.revision; return Config.extraOn(xrow.modelData) }
-                    readonly property string says: Language.pillConfig(pblock.modelData.type, "extra." + xrow.modelData, pblock.modelData.extras[xrow.modelData])
+                    readonly property string says: Language.pillConfig(pblock.p.type, "extra." + xrow.modelData, pblock.p.extras[xrow.modelData])
                     width: pblock.width
                     Item {
                         width: xrow.width; height: Theme.px(30)
@@ -129,44 +134,44 @@ CardList {
             }
             PillSetting {   // card or panel: every card pill's, the user's choice
                 host: pill
-                visible: pblock.modelData.card
+                visible: pblock.p.card
                 width: pblock.width
-                pillType: pblock.modelData.type
+                pillType: pblock.p.type
                 key: "opensAs"
                 label: Language.t("settings.opens_as")
                 labelNote: Language.t("settings.how_it_opens_on_hover_and")
                 fallback: ""
-                own: pblock.modelData.props.opensAs
+                own: pblock.p.props.opensAs
                 options: pp.opensAsOptions
             }
             PillSetting {   // its text on a side bar, or its glyph alone: every pill's, the user's choice
                 host: pill
-                visible: pp.sideBars && pblock.modelData.onBar
+                visible: pp.sideBars && pblock.p.onBar
                 width: pblock.width
-                pillType: pblock.modelData.type
+                pillType: pblock.p.type
                 key: "sideText"
                 label: Language.t("settings.text_on_a_side_bar")
                 labelNote: Language.t("settings.on_a_side_bar_its_text_too")
-                fallback: pblock.modelData.sideText
-                own: pblock.modelData.props.sideText
+                fallback: pblock.p.sideText
+                own: pblock.p.props.sideText
             }
             Repeater {
-                model: Object.keys(pblock.modelData.defaults).filter(k => pp.applies(pblock.modelData, k))
+                model: ScriptModel { values: Object.keys(pblock.p.defaults).filter(k => pp.applies(pblock.p, k)) }
                 delegate: PillSetting {
                     host: pill
                     required property string modelData
                     width: pblock.width
-                    pillType: pblock.modelData.type
+                    pillType: pblock.p.type
                     key: modelData
-                    fallback: pblock.modelData.defaults[modelData]
-                    own: pblock.modelData.props[modelData]
-                    note: pblock.modelData.notes[modelData]?.note ?? ""
-                    options: pblock.modelData.notes[modelData]?.options ?? []
-                    place: pblock.modelData.place[modelData] ?? null
+                    fallback: pblock.p.defaults[modelData]
+                    own: pblock.p.props[modelData]
+                    note: pblock.p.notes[modelData]?.note ?? ""
+                    options: pblock.p.notes[modelData]?.options ?? []
+                    place: pblock.p.place[modelData] ?? null
                     // set settings that stop applying with a new value of this one: [key]
-                    unusedWith: v => Object.keys(pblock.modelData.when).filter(k => {
-                        const c = pblock.modelData.when[k];
-                        return c[modelData] !== undefined && pblock.modelData.props[k] !== undefined && ![].concat(c[modelData]).includes(v);
+                    unusedWith: v => Object.keys(pblock.p.when).filter(k => {
+                        const c = pblock.p.when[k];
+                        return c[modelData] !== undefined && pblock.p.props[k] !== undefined && ![].concat(c[modelData]).includes(v);
                     })
                 }
             }

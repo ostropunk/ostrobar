@@ -104,17 +104,20 @@ Column {
                     color: Theme.textFaint
                     font: field.font
                 }
+                // what's set, followed (a plain `text = …` would stop it: the field stays when its value changes)
+                function show() { text = Qt.binding(() => ps.isSet ? ps.shown(ps.own) : "") }
                 function apply() {
                     if (readOnly) return;
                     const v = ps.fromText(text);
-                    if (v === undefined) { text = ps.isSet ? ps.shown(ps.own) : ""; return }
-                    if (text.trim() === "" && ps.kind !== "text") { ps.write(ps.fallback); return }
-                    if (text.trim() === "" && !ps.isSet) return;
-                    ps.write(v);
+                    if (v !== undefined) {
+                        if (text.trim() === "" && ps.kind !== "text") ps.write(ps.fallback);
+                        else if (text.trim() !== "" || ps.isSet) ps.write(v);
+                    }
+                    show();
                 }
                 Keys.onReturnPressed: e => { apply(); ps.host.takeFocus(); e.accepted = true }
                 Keys.onEnterPressed: e => { apply(); ps.host.takeFocus(); e.accepted = true }
-                Keys.onEscapePressed: e => { text = ps.isSet ? ps.shown(ps.own) : ""; ps.host.focusCard(); e.accepted = true }
+                Keys.onEscapePressed: e => { show(); ps.host.focusCard(); e.accepted = true }
                 onActiveFocusChanged: if (!activeFocus) apply()
             }
         }
