@@ -12,7 +12,7 @@ Code the bar and the pills share, run or imported (nothing here is for running b
 - `configtext.py`: changing single values in config.json, keeping its comments and layout
 - `ostrobar.py`: the helper for Python pills ([docs/how-to/python-pill.md](../../docs/how-to/python-pill.md))
 - `pillset.py`: lists the pill folders that are there for the bar (`pillset/Imports.qml`) and links your own (`~/.config/ostrobar/pills/`) in
-- `secretservice.py`: the keyring (secret-tool): `has` (never asks to unlock), `secret`/`get` (gives up after a wait). Pills don't run `secret-tool lookup` themselves (tests/secretservice_test.py)
+- `secretservice.py`: the keyring (secret-tool): `has` (never asks to unlock), `secret`/`get` (gives up after a wait), `store`, `clear`, `unlocked` (is one open now?). Pills don't run `secret-tool` themselves (tests/secretservice_test.py)
 - `pickfiles.py`: the file chooser (attachments)
 - `restart.sh`: restarts the bar through Hyprland (`commands/restart.sh`, and the bar itself after its files changed: config `"reload"`)
 - `barupdate.sh`: the bar's own updates through git: `check` (anything new upstream?) and `pull` (a fast-forward to it, then a restart); `elements/BarUpdates.qml` runs it (config `"checkUpdates"`)

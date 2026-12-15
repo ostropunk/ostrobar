@@ -16,7 +16,6 @@ import imaplib
 import os
 import shutil
 import ssl
-import subprocess
 import sys
 from pathlib import Path
 from urllib.parse import quote, unquote, urlparse
@@ -175,10 +174,9 @@ def main():
         if not ok:
             print("  " + tr("mail.the_server_said_no", why=why))
             continue
-        r = subprocess.run(["secret-tool", "store", f"--label=Mail {acct['user']} (ostrobar)", "service", SERVICE,
-                            "account", acct["user"]], input=password, text=True)
+        kept = secretservice.store(SERVICE, acct["user"], f"Mail {acct['user']} (ostrobar)", password, secretservice.AT_SETUP)
         password = None
-        if r.returncode == 0:
+        if kept:
             print(tr("mail.stored_in_the_secret_service_the"))
             print(tr("mail.commands_restart_sh"))
             return 0

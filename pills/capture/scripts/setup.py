@@ -16,7 +16,6 @@ import argparse
 import getpass
 import os
 import shutil
-import subprocess
 import sys
 from pathlib import Path
 from urllib.parse import urlparse
@@ -26,7 +25,7 @@ import needs  # noqa: E402  (what's there: secret_service)
 import secretservice  # noqa: E402  (the keyring: elements/scripts/secretservice.py)
 from language import answer, ask, tr  # noqa: E402  (the bar's language, elements/scripts/language.py)
 
-SECRET = ["service", "ostrobar-stream", "account", "default"]
+SECRET = ("ostrobar-stream", "default")        # its service and account in the keyring
 # where to find the address and key, for the services most people stream to
 SERVICES = {
     "twitch": ("rtmp://live.twitch.tv/app/", tr("capture.twitch_creator_dashboard_settings_stream_the")),
@@ -35,7 +34,7 @@ SERVICES = {
 
 
 def stored():
-    return secretservice.secret(SECRET[1], SECRET[3]) or ""
+    return secretservice.secret(*SECRET) or ""
 
 
 def server(url):
@@ -61,7 +60,7 @@ def main():
         return 0 if have else 1
     if opts.forget:
         if have and not opts.dry_run:
-            subprocess.run(["secret-tool", "clear", *SECRET])
+            secretservice.clear(*SECRET)
         print(tr("capture.the_streaming_address_is_gone") if have else tr("capture.there_was_no_streaming_address"))
         return 0
 
@@ -98,10 +97,8 @@ def main():
     if opts.dry_run:
         print(tr("capture.dry_run_not_kept"))
         return 0
-    r = subprocess.run(["secret-tool", "store", "--label=ostrobar: the stream address", *SECRET],
-                       input=url, text=True, capture_output=True)
-    if r.returncode != 0:
-        print(tr("capture.the_secret_service_didn_t_take", strip=r.stderr.strip() or "?"))
+    if not secretservice.store(*SECRET, "ostrobar: the stream address", url, secretservice.AT_SETUP):
+        print(tr("capture.the_secret_service_didn_t_take"))
         return 1
     print(tr("capture.kept_the_capture_pill_streams_to", server=server(url)))
     return 0

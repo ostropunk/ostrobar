@@ -7,6 +7,8 @@ What changed from one version to the next. The newest is first.
 - Hyprland's own windows follow the theme: hyprpolkitagent's password box, "not responding", the
   welcome and update windows, open ones too (themeApps `hyprtoolkit`). A
   `~/.config/hypr/hyprtoolkit.conf` of your own is left alone.
+- The mail, calendar and capture setups keep passwords through the bar's one keyring helper: a locked
+  keyring nobody unlocks ends the setup with a message after five minutes, not a wait for good.
 - Every request to an outside service goes through one place (`elements/scripts/web.py`) and names the
   app; the calendar setup's check of your server didn't.
 - Starting the bar asks the keyring for fewer secrets. The capture pill's check for a saved stream

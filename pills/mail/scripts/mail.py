@@ -197,27 +197,14 @@ class Account:
         self.addr = email.utils.parseaddr(self.from_)[1].lower() or self.user.lower()
         self.password = None
 
-    @staticmethod
-    def keyring_open():
-        """Is there an unlocked Secret Service collection? Asking for a secret while KeePassXC is
-        locked (or has no database open) pops up its unlock dialog, so the automatic retries
-        check this first and stay quiet until you've unlocked KeePassXC yourself."""
-        def prop(path, iface, name):
-            r = subprocess.run(["busctl", "--user", "get-property", "org.freedesktop.secrets", path, iface, name],
-                               capture_output=True, text=True, timeout=5)
-            return r.stdout.strip() if r.returncode == 0 else ""
-        try:
-            cols = re.findall(r'"(/[^"]+)"', prop("/org/freedesktop/secrets", "org.freedesktop.Secret.Service", "Collections"))
-            return any(prop(c, "org.freedesktop.Secret.Collection", "Locked") == "b false" for c in cols)
-        except (OSError, subprocess.TimeoutExpired):
-            return False
-
     def from_keyring(self, wait):
         """The password from the Secret Service (KeePassXC); None if it isn't there (yet)."""
         return secretservice.secret("ostrobar-mail", self.user, wait)
 
     def unlock(self, prompt=False):
-        pw = self.from_keyring(wait=60) if prompt or self.keyring_open() else None
+        # Asking for a secret while KeePassXC is locked (or has no database open) pops up its unlock
+        # dialog: the automatic retries look first, and stay quiet until you've unlocked it yourself
+        pw = self.from_keyring(wait=60) if prompt or secretservice.unlocked() else None
         if pw is None and prompt and self.cred_cmd:      # last resort: aerc's command (may ask for a GPG passphrase)
             r = subprocess.run(["sh", "-c", self.cred_cmd], capture_output=True, text=True, timeout=120)
             if r.returncode != 0 or not r.stdout.strip():

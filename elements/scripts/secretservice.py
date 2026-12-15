@@ -12,6 +12,8 @@
                                        no keyring to keep it in; None when it's locked and nobody
                                        unlocked it in time
     clear(service, account)            out of the keyring
+    unlocked()                         a keyring that's open now? Never asks to unlock: for something
+                                       that tries again by itself, and waits quietly until you've opened it
 
 From the shell or QML (nothing printed for `has`; `get` prints the secret, so only into a variable):
     python3 -I elements/scripts/secretservice.py has SERVICE ACCOUNT          exit 0 stored, 1 not
@@ -24,9 +26,12 @@ start left one such process behind per start (capture's stream address, 2026-12-
 Setups store their own (they label what they store); store() is for what the bar keeps itself (your
 places: elements/scripts/privateplace.py).
 """
+import re
 import shutil
 import subprocess
 import sys
+
+AT_SETUP = 300      # store's wait in a setup run by hand: time to find and unlock the keyring
 
 
 def has(service, account, wait=10):
@@ -82,6 +87,18 @@ def clear(service, account, wait=10):
     except (OSError, subprocess.TimeoutExpired):
         return False
     return r.returncode == 0
+
+
+def unlocked(wait=5):
+    def prop(path, iface, name):
+        r = subprocess.run(["busctl", "--user", "get-property", "org.freedesktop.secrets", path, iface, name],
+                           capture_output=True, text=True, timeout=wait)
+        return r.stdout.strip() if r.returncode == 0 else ""
+    try:
+        found = re.findall(r'"(/[^"]+)"', prop("/org/freedesktop/secrets", "org.freedesktop.Secret.Service", "Collections"))
+        return any(prop(c, "org.freedesktop.Secret.Collection", "Locked") == "b false" for c in found)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
 
 
 def main(argv):

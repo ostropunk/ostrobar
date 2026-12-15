@@ -31,6 +31,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(os.environ.get("OSTROBAR_DIR") or Path(__file__).resolve().parents[3]) / "elements" / "scripts"))
 import paths  # noqa: E402  (the bar's folders: elements/scripts/paths.py)
 import needs  # noqa: E402  (what's there: secret_service)
+import secretservice  # noqa: E402  (the keyring: elements/scripts/secretservice.py)
 import web  # noqa: E402  (the requests: elements/scripts/web.py)
 from identity import user_agent  # noqa: E402
 from language import answer, ask, tr  # noqa: E402  (the bar's language, elements/scripts/language.py)
@@ -195,10 +196,9 @@ def setup_caldav(dry):
             password = None
         if not password:
             return False
-        r = subprocess.run(["secret-tool", "store", f"--label=Calendar {user} (ostrobar)", "service", SERVICE, "account", user],
-                           input=password, text=True)
+        kept = secretservice.store(SERVICE, user, f"Calendar {user} (ostrobar)", password, secretservice.AT_SETUP)
         password = None
-        if r.returncode != 0:
+        if not kept:
             print("  " + tr("calendar.the_secret_service_didn_t_take"))
             return False
         print("  " + tr("calendar.it_works_and_the_password_is"))
@@ -236,10 +236,9 @@ def setup_google(dry):
             secret = ""
         if not secret:
             return False
-        r = subprocess.run(["secret-tool", "store", "--label=Google calendar client (ostrobar)", "service", SERVICE, "account", "google-client"],
-                           input=secret, text=True)
+        kept = secretservice.store(SERVICE, "google-client", "Google calendar client (ostrobar)", secret, secretservice.AT_SETUP)
         secret = None
-        if r.returncode != 0:
+        if not kept:
             print("  " + tr("calendar.the_secret_service_didn_t_take"))
             return False
     remote = (f'type = "google_calendar"\ntoken_file = "~/.local/share/vdirsyncer/google-token"\n'

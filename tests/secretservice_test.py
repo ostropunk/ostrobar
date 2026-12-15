@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """The keyring goes through one element (elements/scripts/secretservice.py), so no pill waits on it for good.
 
-1. No code outside that element runs `secret-tool lookup` (it waits for a locked keyring's unlock prompt
-   for good). Text another program runs is the exception: vdirsyncer's and aerc's configs (the setups).
+1. No code outside that element runs secret-tool, or reads the Secret Service (busctl) itself: a lookup
+   or a store waits for a locked keyring's unlock prompt for good. Text another program runs is the exception: vdirsyncer's and aerc's configs (the setups).
 2. The element, against a fake secret-tool and busctl: `has` answers from SearchItems (busctl), never
    from secret-tool (whose search fetches the secrets: KeePassXC tells you each time); `get` gives up on
    a lookup that hangs, after its wait.
@@ -11,6 +11,7 @@
    "location": "home" is your home.
     python3 tests/secretservice_test.py
 """
+import ast
 import os
 import re
 import subprocess
@@ -20,11 +21,13 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ELEMENT = os.path.join(ROOT, "elements", "scripts", "secretservice.py")
-LOOKUP = re.compile(r'secret-tool["\',\s]+lookup')
+LOOKUP = re.compile(r'secret-tool["\',\s]+(?:lookup|store|clear|search)|["\']org\.freedesktop\.[Ss]ecret')
 # config text for another program, which runs it itself (vdirsyncer's password.fetch, aerc's account)
 # (the file, a piece of that line)
 ALLOWED = {("pills/calendar/scripts/setup.py", '.fetch = ["command", "secret-tool"'),
-           ("pills/mail/scripts/setup.py", 'lookup = f"secret-tool lookup')}
+           ("pills/mail/scripts/setup.py", 'lookup = f"secret-tool lookup'),
+           # is there a keyring at all (running, or D-Bus can start it)
+           ("elements/scripts/needs.py", '"org.freedesktop.secrets"')}
 fails = []
 
 
@@ -42,10 +45,17 @@ for d, dirs, fs in os.walk(ROOT):
         rel = os.path.relpath(p, ROOT)
         if p == ELEMENT:
             continue
-        for n, line in enumerate(open(p, encoding="utf-8", errors="replace"), 1):
+        src = open(p, encoding="utf-8", errors="replace").read()
+        prose = set()       # (a Python file's docstrings: words about it)
+        for node in ast.walk(ast.parse(src)) if f.endswith(".py") else []:
+            if isinstance(node, (ast.Module, ast.FunctionDef, ast.ClassDef)) and ast.get_docstring(node) is not None:
+                prose.update(range(node.body[0].lineno, node.body[0].end_lineno + 1))
+        for n, line in enumerate(src.split("\n"), 1):
+            if n in prose:
+                continue
             code = line.split("#")[0] if f.endswith((".py", ".sh")) else line.split("//")[0]
             if LOOKUP.search(code) and not any(rel == a and piece in line for a, piece in ALLOWED):
-                fails.append(f"{rel}:{n}: secret-tool lookup outside elements/scripts/secretservice.py")
+                fails.append(f"{rel}:{n}: the keyring asked by hand, not through elements/scripts/secretservice.py")
 
 # a fake secret-tool: search lists one item for service "there"; lookup hangs; every call written down
 with tempfile.TemporaryDirectory() as tmp:
@@ -61,6 +71,11 @@ with tempfile.TemporaryDirectory() as tmp:
     # a fake busctl: SearchItems finds one item for service "there" (its arguments: … service S account A)
     with open(os.path.join(tmp, "busctl"), "w") as fh:
         fh.write(f'#!/bin/sh\necho "busctl $@" >> {log}\n'
+                 # (two keyrings: what "Locked" says of the second is in the file "locked")
+                 'case "$2 $6" in\n'
+                 '  "get-property Collections") echo \'ao 2 "/c/session" "/c/login"\'; exit ;;\n'
+                 f'  "get-property Locked") [ "$4" = /c/session ] && echo "b true" || cat {tmp}/locked; exit ;;\n'
+                 'esac\n'
                  'case "$6 ${10}" in\n'
                  '  "SearchItems there") echo \'aoao 1 "/org/freedesktop/secrets/collection/login/1" 0\' ;;\n'
                  '  *) echo "aoao 0 0" ;;\n'
@@ -81,6 +96,16 @@ with tempfile.TemporaryDirectory() as tmp:
           "has: asked secret-tool search (it fetches the secrets), not SearchItems")
     code, out, took = run("get", "there", "default", "1")
     check(code == 1 and out == "" and took < 5, f"get: a hanging lookup not given up after its wait ({took:.1f} s)")
+
+    # unlocked(): some keyring is open; and it never asks for a secret
+    ask = [sys.executable, "-c", f"import sys; sys.path.insert(0, {os.path.dirname(ELEMENT)!r}); import secretservice; print(secretservice.unlocked())"]
+    for said, want in (("b true", "False"), ("b false", "True")):
+        with open(os.path.join(tmp, "locked"), "w") as fh:
+            fh.write(said + "\n")
+        open(log, "w").close()
+        got = subprocess.run(ask, env=env, capture_output=True, text=True, timeout=20)
+        check(got.stdout.strip() == want, f"unlocked: {got.stdout.strip() or got.stderr[-200:]} with the keyring saying {said!r}")
+        check(all(c.startswith("busctl") for c in open(log).read().splitlines()), "unlocked: ran secret-tool (it may ask to unlock)")
 
 # your places (elements/scripts/privateplace.py) against a fake keyring that keeps items in a folder:
 # put and get give the place back; config.json's text says "keyring" then, never the coordinates;
