@@ -232,11 +232,12 @@ CardList {
                         border.color: focused ? Theme.accent : "transparent"
                         placeholder: Language.t("settings.search_fonts", { count: picker.matches.length })
                         onEdited: list.currentIndex = 0
-                        onAccepted: { const f = list.model[list.currentIndex]; if (f) pill.setFont(frow.key, f) }
+                        ownEsc: true
+                        onAccepted: { const f = list.model[list.currentIndex]; if (f) { pill.navBackTo(fbm, ""); pill.setFont(frow.key, f) } }
                         onKey: e => {
                             if (e.key === Qt.Key_Down) list.incrementCurrentIndex();
                             else if (e.key === Qt.Key_Up) list.decrementCurrentIndex();
-                            else if (e.key === Qt.Key_Escape) { pill.fontPicking = ""; pill.focusCard() }
+                            else if (e.key === Qt.Key_Escape) { pill.navBackTo(fbm, ""); pill.fontPicking = ""; pill.focusCard() }   // closed, the keyboard back on its row
                             else return;
                             e.accepted = true;
                         }

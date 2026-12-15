@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- ⚙ → Theme → Fonts, with the keyboard: Esc in the list's search closes the list, and after Esc or a choice the
+  keyboard is back on that font's row (it went to the list of sections).
 - A side bar's outermost pills: their card lines up with its pill (⏻'s ended 4 px above it).
 - ⚙'s text fields: Esc puts back what was there with the keyboard navigation on too (it kept what was typed),
   after Enter or Esc the arrows move on at once, and a pill's number emptied goes back to the default.

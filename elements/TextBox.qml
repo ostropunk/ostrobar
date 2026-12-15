@@ -15,6 +15,7 @@ Rectangle {
     property color selection: Theme.bgSelect
     property int textSize: Theme.fs("body")
     property real pad: Theme.px(10)
+    property bool ownEsc: false      // `key` uses Esc itself, with the keyboard navigation on too (else that only stops the typing)
     readonly property bool focused: fin.activeFocus
     signal accepted
     signal edited                // by typing, not when `text` is set
@@ -49,6 +50,7 @@ Rectangle {
         selectByMouse: true
         font.family: Theme.font; font.pixelSize: fld.textSize
         onTextEdited: fld.edited()
+        Keys.onShortcutOverride: e => e.accepted = fld.ownEsc && e.key === Qt.Key_Escape     // (before BarNav.qml's Esc shortcut)
         Keys.onPressed: e => {
             fld.key(e);
             if (e.accepted) return;

@@ -546,7 +546,7 @@ In `elements/`, used by `PillBox`; useful on their own for something that isn't 
   `MarqueeText`, `WheelArea`, `PauseBars`, `Slider` (`from`, `to`, `stepSize`, `value` set from
   outside; `moved(v)`, `released()`; `step` for scroll and ←/→, `limit` how far past `to` those go,
   `scrolls: false`, `quiet`: a thin line whose handle shows under the pointer), `TextBox` (a one-line field: `label`, `placeholder`, `accepted`, `edited`,
-  `key(event)` first, `next` / `prev` for Tab, `focused`), `TimeBox` (HH:MM, scrolled or ←/→: `minutes`,
+  `key(event)` first (`ownEsc`: Esc too, with the keyboard navigation on), `next` / `prev` for Tab, `focused`), `TimeBox` (HH:MM, scrolled or ←/→: `minutes`,
   `nudged(delta)`, `spoken`, `dateTime`), `RowArea` (a row's click and hover area in a list with gaps
   between its rows: it reaches over them, so the pointer doesn't switch to the arrow between rows;
   `tests/rowarea_test.py` holds every spaced list to it).

@@ -4,6 +4,7 @@
 # Esc closes it, back on the button, the page's stops back; Enter, to Fahrenheit, Enter: picked
 # (config.json), back on the button. By the mouse, a click opens it under the button and a click
 # outside closes it, picking nothing (the place under the button compared in screenshots).
+# The fonts' list (Theme; a search in it, typed with wtype): Esc in the search closes it, back on that font's row.
 # config.json put back.
 #     tests/settingsdropdown_test.sh
 set -u
@@ -52,4 +53,18 @@ sys.exit(0 if ImageChops.difference(a, b).getbbox() else 1)" "$1" "$2"; }
 differ "$shots/before.png" "$shots/open.png"; check "a click opens the list under the button" $?
 ! differ "$shots/before.png" "$shots/after.png"; check "a click outside closes it" $?
 cmp -s "$keep" "$C"; check "…and picks nothing" $?
+
+if command -v wtype >/dev/null; then
+    rest; [ "$(ipc bar nav)" = off ] || ipc bar nav >/dev/null
+    ipc settings section theme >/dev/null; sleep 1.5; ipc bar nav >/dev/null; sleep 0.4
+    themes=$(say settings.the_theme_s); row=""
+    for _ in $(seq 1 90); do row=$(navsays tab); [[ "$row" == *"$themes" ]] && break; done
+    if [[ "$row" == *"$themes" ]]; then
+        navsays enter >/dev/null; sleep 0.8; wtype zz; sleep 0.4; now=$(ipc bar navKey none)
+        [[ "$now" == *typing*'field="zz"'* ]]; check "the fonts' list: typing in its search" $?
+        wtype -k Escape; sleep 1; now=$(navsays)
+        [ "$now" = "$row" ]; check "…Esc closes it, back on the font's row ($now)" $?
+        next=$(ipc bar navKey tab); [[ "$next" != *field=* ]]; check "…its search gone" $?
+    else echo "  no font row (fonts of your own): not tried"; fi
+fi
 exit $bad
