@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- Sliders are one and the same everywhere, the volume and the music's position too: a small swipe on a touchpad
+  moves any of them one step, not many, and the pointer is a hand over the volume as over the others.
 - The departures card's trip time (leave at / arrive by) can be set from the keyboard (←/→ on its hours and
   minutes), is read by a screen reader, and follows the 12-hour clock. It could only be scrolled.
 - Text fields are the same in the mail, calendar, phone and departures cards: a click anywhere in one gives it

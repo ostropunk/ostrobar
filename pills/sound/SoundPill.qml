@@ -59,49 +59,6 @@ CardPill {
 
 
     // ── building blocks ──
-    // volume slider: click/drag, scroll ±5 %; 0–100 % across, above 100 % shown in orange
-    component Slider: Item {
-        id: sl
-        property var node
-        property string what                 // for screen readers: whose volume ("L6max")
-        readonly property bool a11ySpeaks: true
-        Accessible.role: Accessible.Slider
-        Accessible.name: `${sl.what}, ${Language.t("sound.volume")} ${sl.off ? Language.t("sound.off") : Units.percent(sl.v * 100)}`
-        Accessible.ignored: !visible
-        readonly property real v: node?.audio?.volume ?? 0
-        readonly property bool off: node?.audio?.muted ?? false
-        function navAdjust(d) { root.setVol(sl.node, sl.v + d * 0.05) }   // ←/→ with the keyboard (BarNav.qml)
-        implicitHeight: Theme.px(18)
-        Rectangle {
-            id: groove
-            anchors.verticalCenter: parent.verticalCenter
-            width: parent.width; height: sma.containsMouse || sma.pressed ? Theme.px(6) : Theme.px(4)
-            Behavior on height { NumberAnimation { duration: Theme.ms(100) } }
-            radius: height / 2
-            color: Theme.bgHigh
-            Rectangle {
-                width: Math.min(1, sl.v) * parent.width; height: parent.height; radius: parent.radius
-                color: sl.off ? Theme.textFaint : sl.v > 1 ? Theme.orange : Theme.accent
-            }
-        }
-        Rectangle {
-            visible: sma.containsMouse || sma.pressed
-            width: Theme.px(11); height: Theme.px(11); radius: Theme.px(6)
-            color: Theme.text
-            x: Math.min(1, sl.v) * sl.width - width / 2
-            anchors.verticalCenter: parent.verticalCenter
-        }
-        MouseArea {
-            id: sma
-            anchors.fill: parent; anchors.topMargin: -Theme.space(1); anchors.bottomMargin: -Theme.space(1)
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            function set(x) { root.setVol(sl.node, Math.max(0, Math.min(1, x / sl.width))) }
-            onPressed: m => set(m.x)
-            onPositionChanged: m => { if (pressed) set(m.x) }
-        }
-        WheelArea { anchors.fill: parent; onStep: dir => root.setVol(sl.node, sl.v + dir * 0.05) }
-    }
     // one volume line: icon (click = mute), name, slider, %
     component VolumeRow: Item {
         id: vr
@@ -154,8 +111,13 @@ CardPill {
         Slider {
             x: Theme.px(194); width: parent.width - x - Theme.px(44)
             anchors.verticalCenter: parent.verticalCenter
-            node: vr.node
-            what: vr.title
+            // 0–100 % across, above 100 % in orange (scroll and ←/→ go there, 5 % a step)
+            quiet: true
+            step: 5; limit: 150
+            value: (vr.node?.audio?.volume ?? 0) * 100
+            accent: vr.off ? Theme.textFaint : value > 100 ? Theme.orange : Theme.accent
+            Accessible.name: `${vr.title}, ${Language.t("sound.volume")} ${vr.off ? Language.t("sound.off") : Units.percent(value)}`
+            onMoved: v => root.setVol(vr.node, v / 100)
         }
         Rectangle {   // live level (microphone)
             visible: vr.monitor !== null
