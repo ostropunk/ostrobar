@@ -110,7 +110,7 @@ Item {
     readonly property bool wantsKeyboard: !(pinnedPill && pinnedPill.grabPaused)
                                           && (pinned || wantsExclusive || cardPills.some(s => s.needsKeyboard))
     // a card opened with the mouse: Tab, Shift+Tab or an arrow its pill doesn't use itself starts the
-    // keyboard navigation in that card, from where you are in it (Bar.navFromMouse): the keys move
+    // keyboard navigation in that card, from where you are in it (BarNav.navFromMouse): the keys move
     // from the mouse to the keyboard without a step between
     function keyToNav(e) {
         if (e.accepted || !pinned || !window || window.navActive || typeof window.navFromMouse !== "function") return;
@@ -315,7 +315,7 @@ Item {
     }
     onCardPillsChanged: place()
 
-    // keyboard navigation (Bar.qml) is on this box's open card or panel: outline it
+    // keyboard navigation (BarNav.qml) is on this box's open card or panel: outline it
     readonly property bool lit: (window?.navActive ?? false) && !(window?.navQuiet ?? false)
                                 && window.navPill?.box === box && (window.navPill?.open ?? false)
 

@@ -47,8 +47,8 @@ ShellRoot {
         const list = barsOn(from.screen);
         if (list.length < 2) return;
         const to = list[(list.indexOf(from) + dir + list.length) % list.length];
-        from.stopNav();
-        to.startNav();
+        from.nav.stopNav();
+        to.nav.startNav();
     }
     // where a bar's window is on the desktop: from its screen's corner, at its edge (a side bar
     // between the top and bottom bars there, if any)
@@ -81,9 +81,9 @@ ShellRoot {
         function nav(): string {
             const here = root.barsOn(Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? null);
             const on = here.some(b => b.navActive);
-            for (const b of bars.instances) b.stopNav();
+            for (const b of bars.instances) b.nav.stopNav();
             if (on || !here.length) return "off";
-            here[0].startNav();
+            here[0].nav.startNav();
             return here[0].navActive ? `on ${here[0].screen.name} ${here[0].navPill?.objectName ?? "?"}` : "off";
         }
         // straight to a pill (its name, as `pills` lists it; the first of that name on the focused monitor),
@@ -91,10 +91,10 @@ ShellRoot {
         function navTo(name: string): string {
             for (const b of bars.instances) {
                 if (b.screen?.name !== Hyprland.focusedMonitor?.name) continue;
-                const p = b.navList().find(x => x.objectName === name);
+                const p = b.nav.navList().find(x => x.objectName === name);
                 if (!p) return `no pill ${name}`;
-                if (!b.navActive) b.startNav();
-                b.navFocus(p);
+                if (!b.navActive) b.nav.startNav();
+                b.nav.navFocus(p);
                 return `on ${b.screen.name} ${name}`;
             }
             return "no bar on the focused monitor";
@@ -111,24 +111,24 @@ ShellRoot {
                            f6: Qt.Key_F6, "shift+f6": -6 };
             for (const b of bars.instances.slice()) {
                 if (!b.navActive) continue;
-                if (keys[key] !== undefined) b.navKey(keys[key]);
+                if (keys[key] !== undefined) b.nav.navKey(keys[key]);
                 else if ((key.startsWith("key:") || key === "delete") && b.navLevel !== "bar" && b.navPill?.open) {
                     const ch = key.slice(4);
                     const code = key === "delete" ? Qt.Key_Delete : ch === "?" ? Qt.Key_Question : Qt.Key_A + ch.toUpperCase().charCodeAt(0) - 65;
                     b.navPill.keyPressed({ key: code, text: key === "delete" ? "" : ch, modifiers: 0, accepted: false });
-                    Qt.callLater(b.navResync);
+                    Qt.callLater(b.nav.navResync);
                 }
-                else if (key.startsWith("type:")) { if (!b.navType(key.slice(5)) && b.navLevel === "typing") b.navItem.insert(b.navItem.cursorPosition, key.slice(5)) }
+                else if (key.startsWith("type:")) { if (!b.nav.navType(key.slice(5)) && b.navLevel === "typing") b.navItem.insert(b.navItem.cursorPosition, key.slice(5)) }
                 if (!b.navActive) {
                     // (F6: on another bar now; say where)
                     const to = root.barsOn(b.screen).find(o => o.navActive);
-                    return to ? `${to.edge} bar: ${to.navPill?.objectName ?? "?"} says "${to.navSpoken()}"` : "off";
+                    return to ? `${to.edge} bar: ${to.navPill?.objectName ?? "?"} says "${to.nav.navSpoken()}"` : "off";
                 }
                 const it = b.navItem;
-                const what = !it ? "" : b.isSlider(it) ? ` slider=${it.value ?? it.v ?? ""}` : b.isField(it) ? ` field="${it.text}"` : ` button@${Math.round(it.mapToItem(null, 0, 0).x)},${Math.round(it.mapToItem(null, 0, 0).y)} ${Math.round(it.width)}x${Math.round(it.height)} in ${String(it.parent).replace(/\(0x[0-9a-f]+\)/, "")}`;
+                const what = !it ? "" : b.nav.isSlider(it) ? ` slider=${it.value ?? it.v ?? ""}` : b.nav.isField(it) ? ` field="${it.text}"` : ` button@${Math.round(it.mapToItem(null, 0, 0).x)},${Math.round(it.mapToItem(null, 0, 0).y)} ${Math.round(it.width)}x${Math.round(it.height)} in ${String(it.parent).replace(/\(0x[0-9a-f]+\)/, "")}`;
                 // (#n: its place in the card's reading order, the same however the card has scrolled)
-                const n = it ? ` #${b.navElements().indexOf(it)}` : "";
-                return `${b.navPill?.objectName ?? "?"} ${b.navLevel}${b.navOpened ? " (pinned)" : ""}${what}${n} says "${b.navSpoken()}"`;
+                const n = it ? ` #${b.nav.navElements().indexOf(it)}` : "";
+                return `${b.navPill?.objectName ?? "?"} ${b.navLevel}${b.nav.navOpened ? " (pinned)" : ""}${what}${n} says "${b.nav.navSpoken()}"`;
             }
             return "off";
         }
@@ -137,9 +137,9 @@ ShellRoot {
         function navAudit(): string {
             for (const b of bars.instances) {
                 if (!b.navActive || !b.navPill?.open) continue;
-                if (!b.navElements().length) return "(no stops: ↓ reads it) " + (b.navPill.accessibleSummary || Accessibility.textOf(b.navPill.view));
+                if (!b.nav.navElements().length) return "(no stops: ↓ reads it) " + (b.navPill.accessibleSummary || Accessibility.textOf(b.navPill.view));
                 const groups = [];
-                return b.navElements().map(e => {
+                return b.nav.navElements().map(e => {
                     const t = Accessibility.spoken(e);
                     // (a group's members, the calendar's days: "{group N}", one Tab stop together)
                     const g = e.navGroup !== undefined && e.navGroup !== null ? ` {group ${groups.indexOf(e.navGroup) < 0 ? groups.push(e.navGroup) - 1 : groups.indexOf(e.navGroup)}}` : "";

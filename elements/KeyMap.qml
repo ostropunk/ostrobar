@@ -61,7 +61,7 @@ Singleton {
         return Language.t(`${owner}.key_${what.replace(/([A-Z])/g, "_$1").toLowerCase()}`);
     }
 
-    // ── the next key pressed, for ⚙'s rebinding: Bar.qml and PillBox ask grab(e) before the key does
+    // ── the next key pressed, for ⚙'s rebinding: BarNav.qml and PillBox ask grab(e) before the key does
     // anything else. A modifier alone waits for the key with it; Esc gives up ──
     property var grabber: null
     readonly property bool listening: grabber !== null

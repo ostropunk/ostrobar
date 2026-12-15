@@ -257,7 +257,7 @@ CardPill {
         [keysSaid("calendar.today"), Language.t("calendar.today")], [keysSaid("calendar.dayView", "calendar.weekView"), Language.t("calendar.day_week_view")],
         [keysSaid("calendar.new"), Language.t("calendar.new_event")], ["Enter", Language.t("calendar.open_the_event")], [keysSaid("calendar.edit"), Language.t("calendar.edit_the_event")],
         [keysSaid("calendar.delete"), Language.t("calendar.delete_the_event")], ["Esc", Language.t("calendar.back")], [keysSaid("calendar.keys"), Language.t("calendar.these_keys")]]
-    // the keyboard navigation (Bar.qml): Esc steps back inside the card first
+    // the keyboard navigation (BarNav.qml): Esc steps back inside the card first
     function navBack() {
         if (showKeys) { showKeys = false; return true }
         if (confirmDelete) { confirmDelete = false; return peek?.eventViewItem ?? false }
@@ -1031,7 +1031,7 @@ CardPill {
                                 anchors.centerIn: parent
                                 Text {
                                     id: hText
-                                    function navAdjust(d) { tbox.nudged(d * 60) }   // ←/→ with the keyboard (Bar.qml)
+                                    function navAdjust(d) { tbox.nudged(d * 60) }   // ←/→ with the keyboard (BarNav.qml)
                                     readonly property bool a11ySpeaks: true
                                     Accessible.role: Accessible.SpinBox
                                     Accessible.name: Language.t(tbox.spoken, { time: root.timeText(tbox.minutes) }) + ", " + Language.t("calendar.hours")

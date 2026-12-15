@@ -23,7 +23,7 @@ Item {
     Accessible.role: Accessible.Dial
     Accessible.name: Accessibility.label(accessibleName, accessibleValue)
     readonly property bool a11ySpeaks: true
-    // ←/→ with the bar's keyboard navigation (Bar.qml, as a slider): the hue a step round
+    // ←/→ with the bar's keyboard navigation (BarNav.qml, as a slider): the hue a step round
     function navAdjust(d) { picked((hue + d * 5 + 360) % 360, rim) }
     // the bar's keyboard ring: a circle round the wheel, not a box
     readonly property real navRingRadius: width / 2 + Theme.px(3)

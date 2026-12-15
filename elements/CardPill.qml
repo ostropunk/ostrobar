@@ -241,7 +241,7 @@ Item {
     readonly property bool besideOther: CardGrab.isBeside(pop)
     function takeFocus() { if (box) Qt.callLater(() => box.focusOn(pill)) }
     // it closes only to open again in another view (the ⚙ card turning into All settings): the keyboard
-    // navigation stays on it rather than ending (Bar.qml, navUsed)
+    // navigation stays on it rather than ending (BarNav.qml, navUsed)
     property bool reopening: false
     function focusCard() { if (box) box.focusCard(pill) }   // the keyboard off a field / chip, back on the card
     function close() { pop.unpin() }
@@ -298,7 +298,7 @@ Item {
         // hovering doesn't open over something pinned (here or elsewhere on the bar)
         canOpen: pill.canOpen && pill.hasPeek && !(pill.box && (pill.box.blocked || (pill.box.pinnedPill && pill.box.pinnedPill !== pill)))
         onGrabCleared: pill.grabCleared()
-        // (and while the bar is driven by the keyboard: its own grab stands for all, Bar.qml)
+        // (and while the bar is driven by the keyboard: its own grab stands for all, BarNav.qml)
         grabPaused: pill.grabPaused || pill.reclaimingKeyboard || (pill.window?.navActive ?? false)
         grabHeld: Accessibility.inputMethod
     }

@@ -2,12 +2,12 @@
 // How the keyboard moves in a card built from the card layout elements (CardList, CardRow,
 // CardColumns, CardGrid): by their structure, as WAI-ARIA's keyboard patterns do (a list: ↑/↓; a
 // row, a toolbar: ←/→; panes side by side: ←/→ across, ↑/↓ inside; a grid: all four, keeping the
-// column). Bar.qml asks here first; a stop that isn't in one (a card not built from them yet) is
+// column). BarNav.qml asks here first; a stop that isn't in one (a card not built from them yet) is
 // moved the old way, by where things are on screen.
 //
 // Plain functions over items: an item's `cardLayout` ("list", "row", "columns", "grid") makes it a
 // container; its cells are its visible children in order (a Repeater isn't one; a ListView's are
-// its delegates, top to bottom). A stop is anything the navigation lands on (Bar.navElements).
+// its delegates, top to bottom). A stop is anything the navigation lands on (BarNav.navElements).
 // tests/cardnav_test.js runs these with made-up items.
 
 // kinds: "list" (↑/↓), "row" (←/→), "flow" (a row that wraps: ←/→ along, ↑/↓ line to line),

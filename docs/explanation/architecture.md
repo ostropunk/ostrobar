@@ -47,7 +47,7 @@ A box also works on its own in any other window:
 
 ## The keyboard (Super+B)
 
-All in `Bar.qml` (`nav*`). The pills it visits and what it treats as a button, slider or field are
+All in `elements/BarNav.qml` (`nav*`), one for each bar; the pills read where it is from their window. The pills it visits and what it treats as a button, slider or field are
 in [the framework](../reference/framework.md#the-keyboard). Besides that:
 
 

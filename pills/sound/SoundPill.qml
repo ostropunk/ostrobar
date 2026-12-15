@@ -70,7 +70,7 @@ CardPill {
         Accessible.ignored: !visible
         readonly property real v: node?.audio?.volume ?? 0
         readonly property bool off: node?.audio?.muted ?? false
-        function navAdjust(d) { root.setVol(sl.node, sl.v + d * 0.05) }   // ←/→ with the keyboard (Bar.qml)
+        function navAdjust(d) { root.setVol(sl.node, sl.v + d * 0.05) }   // ←/→ with the keyboard (BarNav.qml)
         implicitHeight: Theme.px(18)
         Rectangle {
             id: groove

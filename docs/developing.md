@@ -104,7 +104,8 @@ setting, command and building block: [the reference](reference/).
   the user's own `~/.config/ostrobar/config.json` goes over it; `themes/`: the themes; `languages/`: the
   translations, one file per language ([languages/README.md](../languages/README.md))
 - `shell.qml` → one `Bar.qml` per monitor (builds the boxes from `config.json` via
-  `elements/Config.qml` and `elements/ConfigBox.qml`, coordinates them)
+  `elements/Config.qml` and `elements/ConfigBox.qml`, coordinates them; `elements/BarNav.qml`: the keyboard
+  on it, `elements/GiveWay.qml`: what gives way when there isn't room)
 - `elements/`: what the bar and the pills share. The framework: `PillBox.qml`, `ButtonPill.qml`,
   `CardPill.qml`, `PillTheme.qml`, `PythonPill.qml` (a pill from a `pill.py`; its helper module is
   `scripts/ostrobar.py`), and below them `Popover.qml`, `MorphCard.qml`, `BridgeCard.qml`,

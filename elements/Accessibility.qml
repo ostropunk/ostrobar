@@ -9,7 +9,7 @@ import Quickshell.Io
 Singleton {
     id: root
     // a screen reader listening (the accessibility bus's IsEnabled, set while Orca or another assistive
-    // tool is there; a running Orca else): read as the keyboard navigation starts (Bar.qml). With one,
+    // tool is there; a running Orca else): read as the keyboard navigation starts (BarNav.qml). With one,
     // a side bar keeps a top bar's keys: where the bar is matters less than the keys staying the same
     property bool reader: false
     function checkReader() { if (!readerCheck.running) readerCheck.running = true }

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The keys file (elements/scripts/keys.py, keys/*.json): the presets read and agree (vim = the arrows
-plus h / j / k / l); every action of the bar's has a key in Bar.qml (navKeys.asKey); sync makes the
+plus h / j / k / l); every action of the bar's has a key in BarNav.qml (navKeys.asKey); sync makes the
 file from a preset, adds a missing action back with the comments kept, and changes nothing the second
 time; vim on / off adds and takes out h / j / k / l and leaves the file as it was; check finds a key in
 two actions, an unknown key, an unknown action, a Hyprland bind on the same key, a card key the bar's
@@ -36,10 +36,10 @@ arrows, vim = loads(keys.preset("arrows")), loads(keys.preset("vim"))
 check("the presets have the same actions", {p: set(a) for p, a in arrows.items()} == {p: set(a) for p, a in vim.items()})
 check("vim = the arrows plus h / j / k / l",
       all(vim["bar"][a] == arrows["bar"][a] + ([keys.VIM[a]] if a in keys.VIM else []) for a in arrows["bar"]))
-bar_qml = (ROOT / "Bar.qml").read_text()
+bar_qml = (ROOT / "elements/BarNav.qml").read_text()
 as_key = re.search(r"readonly property var asKey: \(\{(.*?)\}\)", bar_qml, re.S)
 named = set(re.findall(r'"(bar\.\w+)":', as_key.group(1))) if as_key else set()
-check("every action has its key in Bar.qml (navKeys.asKey)", named == set(arrows["bar"]), sorted(set(arrows["bar"]) ^ named))
+check("every action has its key in BarNav.qml (navKeys.asKey)", named == set(arrows["bar"]), sorted(set(arrows["bar"]) ^ named))
 check("a preset has nothing wrong", keys.problems(keys.preset("arrows"), {}) == [] and keys.problems(keys.preset("vim"), {}) == [])
 
 for k, want in [("Shift+Tab", True), ("h", True), ("Ctrl+r", True), ("F6", True), ("Super+Shift+Left", True),

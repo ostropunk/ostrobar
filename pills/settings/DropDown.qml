@@ -4,7 +4,7 @@ import qs.elements
 // a drop-down: the choice as a button ("Solnedgång ▾"); a click (or Enter) opens the list of the
 // choices under it, over the page (the host's dropLayer: no card or scrolling page clips it; above
 // the button when there's no room below). A pick, a click anywhere outside, Esc or scrolling closes
-// it. While it's open the keyboard stays in the list (host.navModal, Bar.qml), landing on the current
+// it. While it's open the keyboard stays in the list (host.navModal, BarNav.qml), landing on the current
 // choice (host.navFocusHint); after a pick or Esc it's back on the button (host.navBackTo, navBack).
 // A pick that rebuilds the list it's in (an automation saved) makes the button anew: the new one with
 // the same `navId` takes the keyboard back. Its own file: see SettingsField.qml

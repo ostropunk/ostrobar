@@ -195,7 +195,7 @@ CardPill {
                     required property var modelData
                     width: (root.cardWidth - Theme.px(32)) / 12; height: Theme.px(76)
                     required property int index
-                    readonly property bool navStop: true     // one stop (Bar.qml's group), ←/→ along the hours
+                    readonly property bool navStop: true     // one stop (BarNav.qml's group), ←/→ along the hours
                     readonly property var navGroup: hoursRow
                     readonly property bool navGroupHere: index === root.hourAt
                     function navOwnKey(k) {

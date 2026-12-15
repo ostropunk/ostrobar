@@ -7,7 +7,7 @@ Item {
     id: bar
     property int fontSize: Theme.fs("small")
     implicitHeight: Theme.px(16)
-    // ←/→ with the keyboard (Bar.qml): 5 s back / ahead
+    // ←/→ with the keyboard (BarNav.qml): 5 s back / ahead
     // for screen readers: "Position 1:23 of 5:43" (←/→ say the new one)
     readonly property bool a11ySpeaks: true
     Accessible.role: Accessible.Slider

@@ -292,7 +292,7 @@ CardPill {
     property Item navBackItem: null
     property string navBackId: ""
     // a drop-down's list open (DropDown.qml): over the page in dropLayer (the open view's top layer);
-    // the keyboard stays in it (navModal, Bar.qml) and lands on its current choice; Esc closes it
+    // the keyboard stays in it (navModal, BarNav.qml) and lands on its current choice; Esc closes it
     property Item openDrop: null
     readonly property Item dropLayer: view?.dropLayerItem ?? null
     readonly property Item navModal: openDrop?.open ? openDrop.listItem : null

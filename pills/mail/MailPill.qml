@@ -673,7 +673,7 @@ CardPill {
                 x: full.paneX; y: Theme.px(40)
                 width: parent.width - x - Theme.px(12); height: parent.height - y - Theme.px(10)
                 visible: !root.composing
-                // the keyboard goes in here once the message asked for is there (Bar.qml, navUseGoesTo)
+                // the keyboard goes in here once the message asked for is there (BarNav.qml, navUseGoesTo)
                 readonly property bool navReady: !!root.message && !root.msgLoading
                 readonly property string cardLayout: "list"     // the head (and its buttons), then the message
 

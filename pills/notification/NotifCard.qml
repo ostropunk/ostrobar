@@ -56,7 +56,7 @@ Rectangle {
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         cursorShape: Qt.PointingHandCursor
-        onClicked: m => { if ((m?.button ?? Qt.LeftButton) === Qt.LeftButton) Notifs.activate(nc.n); else Notifs.dismiss(nc.n) }   // no m: the keyboard (Bar.qml)
+        onClicked: m => { if ((m?.button ?? Qt.LeftButton) === Qt.LeftButton) Notifs.activate(nc.n); else Notifs.dismiss(nc.n) }   // no m: the keyboard (BarNav.qml)
     }
     Rectangle {   // urgency stripe
         visible: nc.critical

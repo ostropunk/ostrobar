@@ -89,7 +89,7 @@ Repeater {
             close();
         }
         function back() { path = path.slice(0, -1) }
-        // Esc steps back out of a submenu first (Bar.qml's keyboard navigation asks)
+        // Esc steps back out of a submenu first (BarNav.qml's keyboard navigation asks)
         function navBack() { if (!path.length) return false; back(); return true }
         onKeyPressed: e => {
             if ((e.key === Qt.Key_Escape || e.key === Qt.Key_Left || e.key === Qt.Key_Backspace) && path.length) { back(); e.accepted = true }

@@ -20,7 +20,7 @@ Item {
     readonly property bool a11ySpeaks: true   // Accessibility.spoken finds it from its inner mouse area
     property string accessibleValue: ""     // its value in words or as shown ("85%"), else the number
     Accessible.name: Accessibility.label(accessibleName, accessibleValue || String(Math.round(value)))
-    // ←/→ with the keyboard (Bar.qml): a step, as if dragged and let go
+    // ←/→ with the keyboard (BarNav.qml): a step, as if dragged and let go
     function navAdjust(d) { moved(snap(value + d * stepSize)); released() }
     // the keyboard's ring goes round the handle (not an empty box round the whole track), a circle
     readonly property Item navRingTarget: handle
