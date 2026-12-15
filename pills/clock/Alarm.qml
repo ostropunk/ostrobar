@@ -196,7 +196,7 @@ Singleton {
         }));
         rangFile.setText("");
         Quickshell.execDetached(["notify-send", "-a", "ostrobar", "-i", "alarm-symbolic", Language.t("clock.missed_alarm"),
-                                 passed.map(a => shownTime(a) + (a.label ? " · " + a.label : "")).join(", ") + " " + Language.t("clock.the_computer_was_off")]);
+                                 Share.plain(passed.map(a => shownTime(a) + (a.label ? " · " + a.label : "")).join(", ") + " " + Language.t("clock.the_computer_was_off"))]);
     }
 
     // ───────── going off ─────────
@@ -217,7 +217,7 @@ Singleton {
         if (rangAlready) return;
         if (late < 10 * 60000) ring(a);
         else Quickshell.execDetached(["notify-send", "-a", "ostrobar", "-i", "alarm-symbolic",
-                                      Language.t("clock.missed_alarm"), shownTime(a) + (a.label ? " · " + a.label : "") + " " + Language.t("clock.the_computer_was_asleep")]);
+                                      Language.t("clock.missed_alarm"), Share.plain(shownTime(a) + (a.label ? " · " + a.label : "") + " " + Language.t("clock.the_computer_was_asleep"))]);
     }
     // from the timer; a stale one (moved, removed) or one while another rings is left to the check below
     function fire(id, due) {
@@ -283,7 +283,7 @@ Singleton {
         ringingAlarm = a;
         notifId = "";
         notif.command = ["notify-send", "-p", "-u", "critical", "-a", "ostrobar", "-i", "alarm-symbolic",
-                         "-A", "snooze=" + Language.t("clock.snooze_5_min"), "-A", "stop=" + Language.t("clock.stop"), Language.t("clock.alarm_2", { time: shownTime(a) }), a.label || timeText(a)];
+                         "-A", "snooze=" + Language.t("clock.snooze_5_min"), "-A", "stop=" + Language.t("clock.stop"), Language.t("clock.alarm_2", { time: shownTime(a) }), Share.plain(a.label || shownTime(a))];
         sound.running = true;
         notif.running = true;
         // and elsewhere: whoever takes a notification (the phone pill); none on the bar: nothing

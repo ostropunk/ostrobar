@@ -49,7 +49,7 @@ CardPill {
     readonly property int pillWidth: pillRow.implicitWidth + Theme.px(20)
     readonly property int cardWidth: Theme.card("S")
     readonly property int rowHeight: Theme.px(50)
-    readonly property int cardHeight: Theme.px(34) + Math.max(1, devices.length) * rowHeight + Theme.px(10)
+    readonly property int cardHeight: Math.min(Theme.px(34) + Math.max(1, devices.length) * rowHeight + Theme.px(10), roomHeight)
 
     // the widget's bounds = the open card (hover only works inside a parent's bounds)
 
@@ -109,89 +109,100 @@ CardPill {
             font.family: Theme.font; font.pixelSize: Theme.fs("body")
         }
 
-        CardList {   // the devices
+        // more devices than a small screen holds: the rows scroll (the wheel; the keyboard keeps its row in view)
+        Flickable {
+            id: scroller
             x: Theme.px(8); y: Theme.px(34)
             width: parent.width - Theme.px(16)
-            spacing: 0
-            announcePosition: true
-            Repeater {
-                model: root.devices
-                delegate: Rectangle {
-                    id: row
-                    required property var modelData
-                    readonly property var dev: modelData
-                    readonly property bool busy: dev.state === BluetoothDeviceState.Connecting
-                                               || dev.state === BluetoothDeviceState.Disconnecting
-                    width: parent.width
-                    height: root.rowHeight
-                    radius: Theme.px(8)
-                    color: rma.containsMouse ? Theme.bgRaised : "transparent"
-                    MouseArea { id: rma; anchors.fill: parent; hoverEnabled: true }
+            height: Math.min(rows.implicitHeight, root.roomHeight - y - Theme.px(10))
+            contentWidth: width; contentHeight: rows.implicitHeight
+            interactive: contentHeight > height
+            clip: interactive
+            boundsBehavior: Flickable.StopAtBounds
+            CardList {   // the devices
+                id: rows
+                width: scroller.width
+                spacing: 0
+                announcePosition: true
+                Repeater {
+                    model: root.devices
+                    delegate: Rectangle {
+                        id: row
+                        required property var modelData
+                        readonly property var dev: modelData
+                        readonly property bool busy: dev.state === BluetoothDeviceState.Connecting
+                                                   || dev.state === BluetoothDeviceState.Disconnecting
+                        width: parent.width
+                        height: root.rowHeight
+                        radius: Theme.px(8)
+                        color: rma.containsMouse ? Theme.bgRaised : "transparent"
+                        MouseArea { id: rma; anchors.fill: parent; hoverEnabled: true }
 
-                    Text {   // device type
-                        x: Theme.px(10)
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: root.typeIcon(row.dev.icon)
-                        color: row.dev.connected ? Theme.blue : Theme.textFaint
-                        font.family: Theme.font; font.pixelSize: Theme.px(20)
-                    }
-                    Text {
-                        x: Theme.px(44); y: Theme.px(8)
-                        width: parent.width - x - Theme.px(112)
-                        elide: Text.ElideRight
-                        text: row.dev.name
-                        color: row.dev.connected ? Theme.text : Theme.textSoft
-                        font.family: Theme.font; font.pixelSize: Theme.fs("medium")
-                    }
-                    Row {
-                        x: Theme.px(44); y: Theme.px(28)
-                        spacing: Theme.space(1.5)
-                        Text {
-                            text: row.dev.state === BluetoothDeviceState.Connecting ? Language.t("bluetooth.connecting")
-                                : row.dev.state === BluetoothDeviceState.Disconnecting ? Language.t("bluetooth.disconnecting")
-                                : row.dev.connected ? Language.t("bluetooth.connected") : Language.t("bluetooth.not_connected")
-                            color: row.dev.connected ? Theme.accent : Theme.textFaint
-                            font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
-                        }
-                        // battery: icon + bar + %
-                        Row {
-                            visible: row.dev.connected && row.dev.batteryAvailable
-                            spacing: Theme.space(1)
+                        Text {   // device type
+                            x: Theme.px(10)
                             anchors.verticalCenter: parent.verticalCenter
-                            readonly property int p: root.pct(row.dev)
-                            readonly property color c: p <= 20 ? Theme.error : p <= 40 ? Theme.warning : Theme.success
+                            text: root.typeIcon(row.dev.icon)
+                            color: row.dev.connected ? Theme.blue : Theme.textFaint
+                            font.family: Theme.font; font.pixelSize: Theme.px(20)
+                        }
+                        Text {
+                            x: Theme.px(44); y: Theme.px(8)
+                            width: parent.width - x - Theme.px(112)
+                            elide: Text.ElideRight
+                            text: row.dev.name
+                            color: row.dev.connected ? Theme.text : Theme.textSoft
+                            font.family: Theme.font; font.pixelSize: Theme.fs("medium")
+                        }
+                        Row {
+                            x: Theme.px(44); y: Theme.px(28)
+                            spacing: Theme.space(1.5)
                             Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: root.batteryIcon(parent.p)
-                                color: parent.c
-                                font.family: Theme.font; font.pixelSize: Theme.fs("small")
-                            }
-                            Rectangle {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: Theme.px(36); height: Theme.px(4); radius: Theme.px(2)
-                                color: Theme.bgHigh
-                                Rectangle { width: Math.round(parent.width * parent.parent.p / 100); height: parent.height; radius: Theme.px(2); color: parent.parent.c }
-                            }
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: Units.percent(parent.p)
-                                color: Theme.textSoft
+                                text: row.dev.state === BluetoothDeviceState.Connecting ? Language.t("bluetooth.connecting")
+                                    : row.dev.state === BluetoothDeviceState.Disconnecting ? Language.t("bluetooth.disconnecting")
+                                    : row.dev.connected ? Language.t("bluetooth.connected") : Language.t("bluetooth.not_connected")
+                                color: row.dev.connected ? Theme.accent : Theme.textFaint
                                 font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
                             }
+                            // battery: icon + bar + %
+                            Row {
+                                visible: row.dev.connected && row.dev.batteryAvailable
+                                spacing: Theme.space(1)
+                                anchors.verticalCenter: parent.verticalCenter
+                                readonly property int p: root.pct(row.dev)
+                                readonly property color c: p <= 20 ? Theme.error : p <= 40 ? Theme.warning : Theme.success
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: root.batteryIcon(parent.p)
+                                    color: parent.c
+                                    font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                                }
+                                Rectangle {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: Theme.px(36); height: Theme.px(4); radius: Theme.px(2)
+                                    color: Theme.bgHigh
+                                    Rectangle { width: Math.round(parent.width * parent.parent.p / 100); height: parent.height; radius: Theme.px(2); color: parent.parent.c }
+                                }
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: Units.percent(parent.p)
+                                    color: Theme.textSoft
+                                    font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
+                                }
+                            }
                         }
-                    }
-                    Chip {
-                        toggles: false      // an action: a screen reader doesn't say on/off
-                        anchors.right: parent.right; anchors.rightMargin: Theme.space(2)
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: row.busy ? "…" : row.dev.connected ? Language.t("bluetooth.disconnect") : Language.t("bluetooth.connect")
-                        accessibleName: text + ": " + row.dev.name     // which device
-                        selected: row.dev.connected
-                        accent: Theme.blue
-                        opacity: root.powered ? 1 : 0.4
-                        onClicked: {
-                            if (row.busy || !root.powered) return;
-                            if (row.dev.connected) row.dev.disconnect(); else row.dev.connect();
+                        Chip {
+                            toggles: false      // an action: a screen reader doesn't say on/off
+                            anchors.right: parent.right; anchors.rightMargin: Theme.space(2)
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: row.busy ? "…" : row.dev.connected ? Language.t("bluetooth.disconnect") : Language.t("bluetooth.connect")
+                            accessibleName: text + ": " + row.dev.name     // which device
+                            selected: row.dev.connected
+                            accent: Theme.blue
+                            opacity: root.powered ? 1 : 0.4
+                            onClicked: {
+                                if (row.busy || !root.powered) return;
+                                if (row.dev.connected) row.dev.disconnect(); else row.dev.connect();
+                            }
                         }
                     }
                 }

@@ -47,5 +47,15 @@ with tempfile.TemporaryDirectory() as tmp:
     check("--status asks whether it's there (SearchItems)", "SearchItems" in calls, calls)
     check("--status never reads the password (lookup: a keyring prompt; search: fetches it)",
           not any(l.startswith(("lookup", "search")) for l in calls.splitlines()), calls)
+    # the config folder moved (XDG_CONFIG_HOME): the account is read there, by the set-up and by the helper
+    (home / ".config/aerc").rename(home / "aerc")
+    (home / "elsewhere").mkdir()
+    (home / "aerc").rename(home / "elsewhere/aerc")
+    env["XDG_CONFIG_HOME"] = str(home / "elsewhere")
+    r = subprocess.run([sys.executable, str(SETUP), "--status"], capture_output=True, text=True, env=env, timeout=60)
+    check("XDG_CONFIG_HOME elsewhere: --status finds the account", r.returncode == 0, (r.returncode, r.stderr[-300:]))
+    r = subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, sys.argv[1]); import mail; print(mail.Account().addr)",
+                        str(SETUP.parent)], capture_output=True, text=True, env=env, timeout=60)
+    check("and so does the mail helper", r.stdout.strip() == "test@example.org", (r.stdout, r.stderr[-300:]))
 print("all passed" if not bad else f"{bad} failed")
 sys.exit(1 if bad else 0)

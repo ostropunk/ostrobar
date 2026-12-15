@@ -21,11 +21,12 @@ from pathlib import Path
 from urllib.parse import quote, unquote, urlparse
 
 sys.path.insert(0, str(Path(os.environ.get("OSTROBAR_DIR") or Path(__file__).resolve().parents[3]) / "elements" / "scripts"))
+import paths  # noqa: E402  (the bar's folders)
 import needs  # noqa: E402  (what's there: secret_service)
 import secretservice  # noqa: E402  (the keyring: elements/scripts/secretservice.py)
 from language import answer, ask, tr  # noqa: E402  (the bar's language, elements/scripts/language.py)
 
-ACCOUNTS = Path.home() / ".config/aerc/accounts.conf"
+ACCOUNTS = paths.config("aerc", "accounts.conf")
 SERVICE = "ostrobar-mail"
 
 # Providers whose servers are known: domain → (imap host, smtp url form, note)

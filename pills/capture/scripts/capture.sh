@@ -98,6 +98,9 @@ shot() {
     esac
 }
 
+# a path as it stands inside a JSON string (a folder may have a quote or a backslash in its name)
+esc() { printf '%s' "$1" | sed 's/[\\"]/\\&/g'; }
+
 recording() { systemctl --user is-active --quiet "$unit"; }
 
 # the bar's count-in (OB_COUNT_IN seconds, none without it): true once it says go, false if it's
@@ -142,7 +145,7 @@ rec_start() {
         systemd-run --user --quiet --collect --unit="$unit" --description="ostrobar screen recording" \
             gpu-screen-recorder "$@" -f 60 -o "$f" || exit 1
         id=$(systemctl --user show -p InvocationID --value "$unit")
-        printf '{"file": "%s", "started": %s, "run": "%s"}\n' "$f" "$t0" "$id" > "$state"
+        printf '{"file": "%s", "started": %s, "run": "%s"}\n' "$(esc "$f")" "$t0" "$id" > "$state"
         # it fails within a moment (the file, the monitor, the encoder): say why, unless a stop
         # ended it meanwhile (whoever takes the state file reports: the stop took it then)
         for _ in 1 2 3 4 5 6 7 8; do recording || break; sleep 0.2; done
@@ -168,7 +171,7 @@ rec_start() {
     count_in || { systemctl --user kill --signal=KILL "$unit"; exit 0; }
     sleep 0.5
     if gsr-cli -ipc "$sock" start-replay-recording >/dev/null; then
-        printf '{"file": "%s", "started": %s, "portal": true, "run": "%s"}\n' "$f" "$(date +%s%3N)" "$id" > "$state"
+        printf '{"file": "%s", "started": %s, "portal": true, "run": "%s"}\n' "$(esc "$f")" "$(date +%s%3N)" "$id" > "$state"
     else
         systemctl --user kill --signal=INT "$unit"
         rec_failed "$(rec_error _SYSTEMD_INVOCATION_ID="$id")"
@@ -254,12 +257,12 @@ replay_start() {
             -ipc "$rsock" $(audio_args "$audio") -f 60 -fallback-cpu-encoding yes || exit 1
         id=$(systemctl --user show -p InvocationID --value "$runit")
         picture_flows "$runit" "$id" || exit 0
-        printf '{"started": %s, "run": "%s", "seconds": %s, "portal": true, "folder": "%s"}\n' "$(date +%s%3N)" "$id" "$secs" "$dir" > "$rstate"
+        printf '{"started": %s, "run": "%s", "seconds": %s, "portal": true, "folder": "%s"}\n' "$(date +%s%3N)" "$id" "$secs" "$(esc "$dir")" > "$rstate"
         return
     fi
     mon=$(focused_monitor)
     # shellcheck disable=SC2046
-    EXTRA=", \"seconds\": $secs, \"screen\": \"$mon\", \"folder\": \"$dir\"" \
+    EXTRA=", \"seconds\": $secs, \"screen\": \"$mon\", \"folder\": \"$(esc "$dir")\"" \
         start_unit "$runit" "$rstate" "${OB_REC_FAILED:-The recording failed}" \
         -w "$mon" -r "$secs" -replay-storage ram -c mp4 -o "$dir" -ipc "$rsock" $(audio_args "$audio")
 }

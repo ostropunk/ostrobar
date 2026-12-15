@@ -157,66 +157,45 @@ Singleton {
         }
     }
 
-    // a terminal that runs the install helper for these apps, then waits for Enter; afterwards
-    // it's checked again (what was set up is known now)
-    function setUp(list) {
-        if (!list.length || setup.running) return;
-        const sh = 'python3 "$1" --apps "${@:3}"; printf "\\n%s " "$2"; read _';
-        // in the bar's language, the helper's text too (elements/scripts/language.py)
-        const run = ["env", "OSTROBAR_LANG=" + Language.lang, "bash", "-c", sh, "bash", helper, Language.t("bar.done_press_enter_to_close")].concat(list);
-        setup.command = [terminal, "--class", "ostrobar-apps", "--title", Language.t("bar.apps_in_the_theme"), "--"].concat(run);
+    // the install helper with these arguments in a terminal, in the bar's language (OSTROBAR_LANG:
+    // elements/scripts/language.py), then "press Enter"; afterwards it's checked again (what was set up is
+    // known now). One at a time: asked while one is open, it says so (a click did nothing)
+    function inTerminal(title, args, readable) { runInTerminal(title, 'python3 "$1" "${@:3}"', [helper, Language.t("bar.done_press_enter_to_close")].concat(args), readable) }
+    // sh's $2 is what the terminal says at the end
+    function runInTerminal(title, sh, args, readable) {
+        if (setup.running) {
+            Quickshell.execDetached(["notify-send", "-a", "ostrobar", "-i", "utilities-terminal", title, Language.t("bar.a_terminal_is_open_already")]);
+            return;
+        }
+        setup.command = [terminal].concat(readable ? ["--readable"] : [], ["--class", "ostrobar-apps", "--title", title, "--",
+            "env", "OSTROBAR_LANG=" + Language.lang, "bash", "-c", sh + '; printf "\\n%s " "$2"; read _', "bash"], args);
         setup.running = true;
     }
-    // the accessibility aids (⚙ All settings → Accessibility): install.py --access in a terminal, which
-    // asks which ones and shows each change first
-    function setUpAccess() {
-        if (setup.running) return;
-        const sh = 'python3 "$1" --access; printf "\\n%s " "$2"; read _';
-        const run = ["env", "OSTROBAR_LANG=" + Language.lang, "bash", "-c", sh, "bash", helper, Language.t("bar.done_press_enter_to_close")];
-        setup.command = [terminal, "--readable", "--class", "ostrobar-apps", "--title", Language.t("bar.accessibility"), "--"].concat(run);
-        setup.running = true;
-    }
+    function setUp(list) { if (list.length) inTerminal(Language.t("bar.apps_in_the_theme"), ["--apps"].concat(list), false) }
+    // the accessibility aids (⚙ All settings → Accessibility): install.py --access, which asks which ones
+    // and shows each change first
+    function setUpAccess() { inTerminal(Language.t("bar.accessibility"), ["--access"], true) }
     // the capture plugin (install.py --capture: built for this Hyprland, its line in hyprland.lua)
-    function setUpCapture() {
-        if (setup.running) return;
-        const sh = 'python3 "$1" --capture; printf "\\n%s " "$2"; read _';
-        const run = ["env", "OSTROBAR_LANG=" + Language.lang, "bash", "-c", sh, "bash", helper, Language.t("bar.done_press_enter_to_close")];
-        setup.command = [terminal, "--readable", "--class", "ostrobar-apps", "--title", Language.t("bar.captures"), "--"].concat(run);
-        setup.running = true;
-    }
-    // a pill onto the bar (⚙ All settings → Pills → Add): install.py --pills-add in a terminal, which
-    // fetches it if this install doesn't hold it, puts it at the end of the row, installs its packages
-    // when you say so and runs its set-up; the bar reloads with it (Pillset)
+    function setUpCapture() { inTerminal(Language.t("bar.captures"), ["--capture"], true) }
+    // a pill onto the bar (⚙ All settings → Pills → Add): install.py --pills-add, which fetches it if this
+    // install doesn't hold it, puts it at the end of the row, installs its packages when you say so and
+    // runs its set-up; the bar reloads with it (Pillset)
     // place: { bar, monitor, mode } (configtext.add_pill), or none: the main rows
     function addPill(name, row, place) {
-        if (setup.running) return;
-        const where = ["--row", row, "--bar", place?.bar || "main"].concat(place?.monitor ? ["--monitor", place.monitor] : [], place?.mode ? ["--mode", place.mode] : []);
-        const sh = 'python3 "$1" --pills-add "${@:3}"; printf "\\n%s " "$2"; read _';
-        const run = ["env", "OSTROBAR_LANG=" + Language.lang, "bash", "-c", sh, "bash", helper, Language.t("bar.done_press_enter_to_close"), name].concat(where);
-        setup.command = [terminal, "--readable", "--class", "ostrobar-apps", "--title", Language.t("bar.adding", { name: name }), "--"].concat(run);
-        setup.running = true;
+        inTerminal(Language.t("bar.adding", { name: name }), ["--pills-add", name, "--row", row, "--bar", place?.bar || "main"]
+            .concat(place?.monitor ? ["--monitor", place.monitor] : [], place?.mode ? ["--mode", place.mode] : []), true);
     }
     // a pill as background services only (⚙ All settings → More pills → Add only background services): install.py
-    // --services-add in a terminal, which fetches it, writes config.json "services", installs its packages
-    // when you say so and runs its set-up
-    function addService(name) {
-        if (setup.running) return;
-        const sh = 'python3 "$1" --services-add "${@:3}"; printf "\\n%s " "$2"; read _';
-        const run = ["env", "OSTROBAR_LANG=" + Language.lang, "bash", "-c", sh, "bash", helper, Language.t("bar.done_press_enter_to_close"), name];
-        setup.command = [terminal, "--readable", "--class", "ostrobar-apps", "--title", Language.t("bar.adding_the_background_services_of", { name: name }), "--"].concat(run);
-        setup.running = true;
-    }
+    // --services-add, which fetches it, writes config.json "services", installs its packages when you say so
+    // and runs its set-up
+    function addService(name) { inTerminal(Language.t("bar.adding_the_background_services_of", { name: name }), ["--services-add", name], true) }
     signal setUpDone()      // a terminal of setUp / setUpAccess / setUpCapture / removeLoginScreen / addPill / addService closed
     Process { id: setup; onExited: { root.check(); root.setUpDone() } }
     // the login screen back to what it was (ostrobar's SDDM theme out, with sudo, in a terminal), and
     // themeApps "sddm" off
     function removeLoginScreen() {
-        if (setup.running) return;
-        const sh = 'sudo "$1" --remove && python3 "$2" --apps-off sddm; printf "\\n%s " "$3"; read _';
-        const run = ["env", "OSTROBAR_LANG=" + Language.lang, "bash", "-c", sh, "bash", Quickshell.shellPath("theming/apps/sddm/install.sh"),
-                     helper, Language.t("bar.done_press_enter_to_close")];
-        setup.command = [terminal, "--class", "ostrobar-apps", "--title", Language.t("bar.apps_in_the_theme"), "--"].concat(run);
-        setup.running = true;
+        runInTerminal(Language.t("bar.apps_in_the_theme"), 'sudo "$1" --remove && python3 "$3" --apps-off sddm',
+                      [Quickshell.shellPath("theming/apps/sddm/install.sh"), Language.t("bar.done_press_enter_to_close"), helper], false);
     }
 
     // pills a slim install took away at the start (no layout names them: Pillset), and the packages
@@ -247,26 +226,25 @@ Singleton {
         }
     }
     // install.py --packages-remove in a terminal: lists them and asks before pacman removes them
-    function removePackages(list) {
-        if (!list.length || setup.running) return;
-        const sh = 'python3 "$1" --packages-remove "${@:3}"; printf "\\n%s " "$2"; read _';
-        const run = ["env", "OSTROBAR_LANG=" + Language.lang, "bash", "-c", sh, "bash", helper, Language.t("bar.done_press_enter_to_close")].concat(list);
-        setup.command = [terminal, "--readable", "--class", "ostrobar-apps", "--title", Language.t("bar.packages_no_pill_needs_now"), "--"].concat(run);
-        setup.running = true;
-    }
+    function removePackages(list) { if (list.length) inTerminal(Language.t("bar.packages_no_pill_needs_now"), ["--packages-remove"].concat(list), true) }
 
     function leaveOut(list) { change(["--apps-off"].concat(list)) }
     function pillsOff(list) { change(["--pills-off"].concat(list)) }
     function keepPills(list) { change(["--pills-keep"].concat(list)) }
     function change(args) {
-        if (changer.running) return;
-        changer.command = ["python3", helper].concat(args);
-        changer.running = true;
+        changer.queue.push(args);
+        changer.next();
     }
     Process {
         id: changer
+        property var queue: []      // asked while one runs: each in its turn
+        function next() {
+            if (running || !queue.length) return;
+            command = ["python3", root.helper].concat(queue.shift());
+            running = true;
+        }
         stderr: SplitParser { onRead: line => console.warn("installs:", line) }
-        onExited: root.check()
+        onExited: { if (queue.length) Qt.callLater(next); else root.check() }
     }
 
     IpcHandler {

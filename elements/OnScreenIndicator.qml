@@ -43,7 +43,8 @@ Singleton {
         WlrLayershell.namespace: "ostrobar-osd"
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
         exclusionMode: ExclusionMode.Ignore
-        anchors { top: Config.barEdge !== "bottom"; bottom: Config.barEdge === "bottom" }
+        readonly property bool below: Config.edgeOf(root.focusedScreen) === "bottom"
+        anchors { top: !below; bottom: below }
         margins { top: Theme.px(24); bottom: Theme.px(24) }
         implicitWidth: Theme.px(260); implicitHeight: Theme.px(48)
         color: "transparent"

@@ -76,6 +76,7 @@
         "the_pill_needs_it_take_it": "The {pill} pill needs it. Take it off the bar? (Your config is copied first.)",
         "the_pills_need_them_take_them": "The pills {pill_names} need them. Take them off the bar? (Your config is copied first.)",
         "done_press_enter_to_close": "Done · press Enter to close",
+        "a_terminal_is_open_already": "A terminal is open already: finish there first, then try again.",
         "apps_in_the_theme": "Apps in the theme",
         "accessibility": "Accessibility",
         "captures": "Captures",

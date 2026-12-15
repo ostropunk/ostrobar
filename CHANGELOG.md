@@ -4,6 +4,12 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- ⚙: asking for a second set-up while its terminal is open says so (the click did nothing), and choices made
+  quickly after each other are all carried out.
+- An alarm's label with `<` or `&` in it shows as written in its notifications. A recording into a folder with
+  a quote in its name can be stopped from the bar. The mail pill's helper follows `XDG_CONFIG_HOME` for aerc's
+  accounts, as the pill does. The on-screen indicator follows a monitor's own `barEdge`. Many paired
+  Bluetooth devices: the card scrolls.
 - `ostrobar notifs reply` with the bell's card open already: it stays open (it closed). `./install.sh --help`
   and `capture-plugin.sh` show their whole help (it stopped in the middle).
 - Less left behind: forecasts for places you've left go after a week, events sent to the phone after an

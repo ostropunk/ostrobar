@@ -180,7 +180,7 @@ def log(*a):
 class Account:
     def __init__(self):
         cfg = configparser.ConfigParser(interpolation=None)
-        cfg.read(os.path.expanduser("~/.config/aerc/accounts.conf"))
+        cfg.read(paths.config("aerc", "accounts.conf"))
         if not cfg.sections():
             raise RuntimeError("mail.no_account")        # (a key: said in the language where it's shown)
         a = cfg[cfg.sections()[0]]
@@ -469,7 +469,7 @@ def attachments_of(msg):
         if not name and disp != "attachment":
             continue
         payload = part.get_payload(decode=True) or b""
-        out.append({"index": i, "name": name or f"del-{i}", "type": part.get_content_type(), "size": len(payload)})
+        out.append({"index": i, "name": name or f"attachment-{i}", "type": part.get_content_type(), "size": len(payload)})
     return out
 
 
@@ -865,7 +865,7 @@ class Mail:
         part = next((p for i, p in enumerate(msg.walk()) if i == int(req["index"])), None)
         if part is None:
             raise RuntimeError(tr("mail.no_such_attachment"))
-        name = os.path.basename(part.get_filename() or f"bilaga-{req['index']}")
+        name = os.path.basename(part.get_filename() or f"attachment-{req['index']}")
         try:
             folder = subprocess.run(["xdg-user-dir", "DOWNLOAD"], capture_output=True, text=True).stdout.strip()
         except OSError:
