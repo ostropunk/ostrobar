@@ -135,7 +135,10 @@ mod imp {
                 snapshot.scale(1.0, -1.0);
             }
             let square = if panel && open { 0.0 } else { RADIUS };
-            snapshot.append_color_in(&bg, home, [RADIUS, RADIUS, square, square]);
+            // (an open card takes its place: its corners are rounder)
+            if panel || !open {
+                snapshot.append_color_in(&bg, home, [RADIUS, RADIUS, square, square]);
+            }
             if open && panel {
                 let (fill, line) = bridge(home.x + FLARE_TOP, home.w - 2.0 * FLARE_TOP, home.y + PILL, GAP);
                 framed(snapshot, now, &bg, &border, CARD_RADIUS.min(now.h / 2.0));

@@ -1,6 +1,6 @@
 //! A view's nodes as GTK widgets.
 
-use crate::canvas::Canvas;
+use crate::{canvas::Canvas, centred::Centred};
 use gtk::{accessible::Property, gdk, pango, prelude::*};
 use gtk4 as gtk;
 use ostrobar_protocol::{
@@ -57,6 +57,9 @@ fn field(name: &str, what: &(impl IsA<gtk::Widget> + IsA<gtk::Accessible>)) -> g
 pub fn build(node: &Node, ids: &mut Ids) -> gtk::Widget {
     let mut focus = None;
     let widget: gtk::Widget = match &node.kind {
+        Kind::Text { text, size, color, bold: false, wrap: false } => {
+            Centred::new(text, trial_common::text_px(*size), false, color.as_ref().map(rgba)).upcast()
+        }
         Kind::Text { text, size, color, bold, wrap } => {
             let l = label(text, *size, color.as_ref(), *bold);
             l.set_wrap(*wrap);
@@ -75,9 +78,7 @@ pub fn build(node: &Node, ids: &mut Ids) -> gtk::Widget {
             l.upcast()
         }
         Kind::Glyph { icon: name, size, color } => {
-            let l = label(icon(name), *size, color.as_ref(), false);
-            l.set_accessible_role(gtk::AccessibleRole::Presentation);
-            l.upcast()
+            Centred::new(icon(name), trial_common::text_px(*size), true, color.as_ref().map(rgba)).upcast()
         }
         Kind::Button { label: text, icon: name, action, accent } => {
             let both =
@@ -104,13 +105,18 @@ pub fn build(node: &Node, ids: &mut Ids) -> gtk::Widget {
             let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
             line.set_height_request(ROW as i32);
             if !name.is_empty() {
-                line.append(&label(icon(name), TextSize::Medium, color.as_ref(), false));
+                line.append(&Centred::new(
+                    icon(name),
+                    trial_common::text_px(TextSize::Medium),
+                    true,
+                    color.as_ref().map(rgba),
+                ));
             }
-            let l = plain(text);
-            l.add_css_class("soft");
+            let body = trial_common::text_px(TextSize::Body);
+            let l = Centred::new(text, body, false, Some(rgba(&Color::theme("textSoft"))));
             l.set_hexpand(true);
             line.append(&l);
-            line.append(&label(value, TextSize::Body, color.as_ref(), false));
+            line.append(&Centred::new(value, body, false, color.as_ref().map(rgba)));
             match action {
                 Some(action) => {
                     let b = gtk::Button::builder().child(&line).build();
@@ -244,7 +250,8 @@ fn lay(way: gtk::Orientation, gap: f32, align: Align, children: &[Node], ids: &m
                 widget.set_halign(align)
             }
         } else {
-            widget.set_valign(align);
+            // (centred text does it itself, in all the height there is: no rounding twice)
+            widget.set_valign(if widget.is::<Centred>() { gtk::Align::Fill } else { align });
         }
         b.append(&widget);
     }

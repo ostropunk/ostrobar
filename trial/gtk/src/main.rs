@@ -1,6 +1,7 @@
 //! The trial in GTK 4: a layer window per screen, with the box of three pills in it.
 
 mod canvas;
+mod centred;
 mod nodes;
 mod stage;
 
@@ -84,6 +85,11 @@ fn window(app: &gtk::Application, monitor: &gdk::Monitor, bottom: bool) -> stage
     window.connect_is_active_notify({
         let stage = stage.clone();
         move |window| {
+            // a drop-down's list is a window of its own, and has the keyboard meanwhile
+            let list = GtkWindowExt::focus(window).and_then(|w| w.native());
+            if list.is_some_and(|n| n.is::<gtk::Popover>()) {
+                return;
+            }
             if had.replace(window.is_active()) && !window.is_active() {
                 stage.close();
             }
