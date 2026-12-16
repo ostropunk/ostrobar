@@ -59,6 +59,8 @@ pub struct Said {
 pub enum What {
     Shows(Place, Part, Box<View>),
     Hides(Place),
+    /// What isn't about how it looks: what it takes, a card to open, something for another pill.
+    Says(Box<FromPill>),
     /// Something that can't be shown.
     Refused(String),
     /// To a ping.
@@ -245,6 +247,11 @@ impl Hub {
 
     pub fn has(&self, unit: &str, instance: &str) -> bool {
         self.units.get(unit).is_some_and(|u| u.instances.contains_key(instance))
+    }
+
+    /// Whether there's such a unit still.
+    pub fn is_there(&self, unit: &str) -> bool {
+        self.units.contains_key(unit)
     }
 
     pub fn side_text(&self, pill: &str, settings: &Object) -> bool {
@@ -701,11 +708,15 @@ impl Listener {
                 self.views.retain(|(at, _), _| *at != place);
                 self.say(What::Hides(place));
             }
-            FromPill::Hello { api, .. } if api > API => {
-                self.lines.say(log::Level::Info, &format!("speaks version {api}, this bar {API}"));
+            FromPill::Hello { api, .. } => {
+                if api > API {
+                    self.lines.say(log::Level::Info, &format!("speaks version {api}, this bar {API}"));
+                }
+                self.say(What::Says(Box::new(message)));
             }
             FromPill::Pong { request } => self.say(What::Answers(request)),
-            _ => {}
+            FromPill::Unknown => {}
+            message => self.say(What::Says(Box::new(message))),
         }
     }
 

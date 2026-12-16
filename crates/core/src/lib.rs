@@ -14,6 +14,7 @@ pub mod pills;
 pub mod place;
 pub mod problem;
 pub mod setup;
+pub mod share;
 pub mod side;
 pub mod spoken;
 pub mod steady;

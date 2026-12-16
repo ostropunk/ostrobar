@@ -16,7 +16,7 @@ is() { ok "$1" "$(on)" "$2"; }
 told() { grep -v prepare "$HEARD" | sed -E 's/^recorded ([23]) \S+ /\1 /; s/^recorded \S+ /1 /; s/^simple /s /; s/[{}"'"'"']//g; s/(msg|part|event): //g; s/  +/ /g' | paste -sd';'; : >"$HEARD"; }
 ESC=1 TAB=15 SHIFT=42 ENTER=28 SPACE=57 LEFT=105 RIGHT=106 UP=103 DOWN=108 F6=64
 kitty --class under sh -c "cat >$T/under" >/dev/null 2>&1 & UNDER=$!
-: >"$HEARD"; config <<<"{ \"bar\": { $bar }, \"keyboardStart\": \"left\" }"; timeout 3 "$BIN" bar nav; ok "a command with no bar says so" $? 1; "$BIN" bar fly 2>/dev/null; ok "and one there isn't" $? 2
+: >"$HEARD"; config <<<"{ \"bar\": { $bar }, \"keyboardStart\": \"left\" }"; timeout 3 "$BIN" bar nav; ok "a command with no bar says so" $? 1; "$BIN" bar fly 2>/dev/null; ok "whatever it is" $? 1
 begin; point 600 600; sleep 1; python3 "$(dirname "$0")/focus.py" >"$T/focus" 2>&1 & LISTENS=$!; sleep 2.5
 
 echo "== on the bar"

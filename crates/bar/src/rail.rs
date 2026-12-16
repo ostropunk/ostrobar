@@ -427,6 +427,37 @@ impl Rail {
         self.step();
     }
 
+    /// A pill opens its own card. False: it isn't on this bar, or has none.
+    pub fn open_for(&self, pill: &str, instance: &str, part: Part) -> bool {
+        let at = self.imp().tabs_at.borrow().iter().map(|(at, _)| *at).find(|at| {
+            self.tab(*at).is_some_and(|t| {
+                t.pill == pill && t.instance == instance && t.cards.borrow().view(part).is_some()
+            })
+        });
+        // (a look at it doesn't take the place of one that's pinned)
+        if let Some(at) = at.filter(|_| part == Part::Full || !self.pinned() && !self.blocked()) {
+            self.open(at, part);
+        }
+        at.is_some()
+    }
+
+    pub fn close_for(&self, pill: &str, instance: &str) {
+        let open = self.imp().open.borrow().as_ref().map(|s| s.at);
+        if open.and_then(|at| self.tab(at)).is_some_and(|t| t.pill == pill && t.instance == instance) {
+            self.close();
+        }
+    }
+
+    /// Each shown pill: where it is on the window, and whether its card is open (`peek`, `full`).
+    pub fn all(&self) -> Vec<(Tab, Rect, Option<Part>)> {
+        let open = self.imp().open.borrow().as_ref().map(|s| (s.at, s.part));
+        let tabs = self.imp().tabs_at.borrow();
+        let one = |(at, rect): &(TabAt, Rect)| {
+            Some((self.tab(*at)?, self.turned(*rect), open.filter(|(o, _)| o == at).map(|(_, part)| part)))
+        };
+        tabs.iter().filter_map(one).collect()
+    }
+
     pub fn close(&self) {
         let imp = self.imp();
         self.wait_no_more();

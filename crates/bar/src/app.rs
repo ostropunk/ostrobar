@@ -1,11 +1,13 @@
 //! Puts it together: the user's setup, a window for each bar, and what the pills show in them.
 
 use crate::{
+    ask::{Asking, plain},
+    commands::{self, Answer, Given, OWN},
     compositor::{self, Compositor},
     hub::{Hub, LEAVES, Said, State, What},
     nodes::{Look, Side},
     own,
-    rail::{Manner, Shared, TabBox},
+    rail::{Manner, Rail, Shared, TabBox},
     style,
     tab::{Cards, Tab, Use},
     watch::Watch,
@@ -20,19 +22,21 @@ use ostrobar_core::{
     pills::{self, Instances, Missing},
     problem::{Problem, Say},
     setup::Setup,
+    share::{Broker, Out, Outside},
     theme::Theme,
 };
 use ostrobar_protocol::{
-    message::{Place, Surroundings, ToPill},
+    message::{FromPill, Parcel, Place, Receiver, Surroundings, ToPill},
     view::{Part, Style, View},
 };
-use serde_json::Value as Json;
+use serde_json::{Value as Json, json};
 use std::{
-    cell::RefCell,
+    cell::{Cell, RefCell},
     collections::{BTreeMap, HashMap},
     io,
+    path::Path,
     rc::Rc,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 /// How often the pills are asked whether they're there. (One that's used is asked then.)
@@ -43,8 +47,8 @@ const MORE_PATIENCE: Duration = Duration::from_secs(10);
 /// Between one drawing of what the pills say and the next: however much they say, no more often than a
 /// screen shows it.
 const FRAME: Duration = Duration::from_millis(16);
-/// What can be asked of it from outside, as `<part>.<command>`.
-pub const COMMANDS: [&str; 1] = ["bar.nav"];
+/// How long a pill has to answer a command.
+const ANSWERS: Duration = Duration::from_secs(10);
 /// The ⚠ box's pill, as the QML bar calls it.
 const CHECK: &str = "configCheck";
 
@@ -63,6 +67,16 @@ pub struct App {
     watch: RefCell<Watch>,
     shared: Rc<Shared>,
     compositor: Box<dyn Compositor>,
+    share: RefCell<Broker>,
+    /// Waits for the next pill that takes too long.
+    share_timer: RefCell<Option<glib::SourceId>>,
+    /// Its `last`, as it's in the file.
+    share_written: RefCell<Option<BTreeMap<String, String>>>,
+    asking: Asking,
+    /// What each pill can be told from outside, and what it's been told and hasn't answered.
+    commands: RefCell<BTreeMap<String, Vec<String>>>,
+    calls: RefCell<HashMap<u64, (String, Answer)>>,
+    called: Cell<u64>,
 }
 
 /// What a pill shows.
@@ -93,6 +107,13 @@ impl App {
             watch: RefCell::default(),
             shared: Rc::default(),
             compositor: compositor::current(),
+            share: RefCell::default(),
+            share_timer: RefCell::default(),
+            share_written: RefCell::default(),
+            asking: Asking::default(),
+            commands: RefCell::default(),
+            calls: RefCell::default(),
+            called: Cell::new(0),
         });
         // (kept while no screen is on: the application ends with its last window otherwise)
         let hold = app.hold();
@@ -123,6 +144,7 @@ impl App {
                 while let Ok((run, status)) = ends.recv().await {
                     let ended = this.hub.borrow_mut().ended(run, status);
                     let Some(ended) = ended else { continue };
+                    this.forget(&ended.unit);
                     this.redraw(&ended.unit);
                     if let Some(pause) = ended.again {
                         let this = this.clone();
@@ -172,15 +194,17 @@ impl App {
             follow(monitors, at, added);
             again();
         });
-        for name in COMMANDS {
-            let action = gio::SimpleAction::new(name, None);
+        this.share.borrow_mut().last =
+            read_json(&this.setup.borrow().folders.share_last()).unwrap_or_default();
+        if let Some(bus) = app.dbus_connection() {
             let this = Rc::downgrade(&this);
-            action.connect_activate(move |_, _| {
-                if let Some(this) = this.upgrade() {
-                    this.command(name);
-                }
-            });
-            app.add_action(&action);
+            let heard = move |words: Vec<String>, answer: Answer| match this.upgrade() {
+                Some(this) => this.command(&words, answer),
+                None => answer(Err("the bar is closing".into())),
+            };
+            if let Err(e) = commands::serve(&bus, heard) {
+                log::warn!("no commands from outside: {e}");
+            }
         }
         this.setup_read();
         Some(this)
@@ -214,27 +238,293 @@ impl App {
         self.watch.borrow_mut().set(files, &changed);
     }
 
-    fn command(&self, name: &str) {
-        match name {
-            "bar.nav" => self.nav(),
-            _ => log::warn!("no command \"{name}\""),
+    // ── commands from outside ──
+
+    fn command(self: &Rc<Self>, words: &[String], answer: Answer) {
+        let words: Vec<_> = words.iter().map(String::as_str).collect();
+        let given = match words[..] {
+            ["bar", "nav"] => {
+                self.nav();
+                Ok(String::new())
+            }
+            ["bar", "navTo", pill] => {
+                let there = self.rails().iter().any(|rail| rail.nav_onto(pill));
+                if there { Ok(String::new()) } else { Err(format!("no pill \"{pill}\" on the bar")) }
+            }
+            ["bar", "pills"] => Ok(self.pills()),
+            ["config", "problems"] => Ok(self.problems_said()),
+            ["config", "open"] => {
+                open_file(self.setup.borrow().config.path());
+                Ok(String::new())
+            }
+            ["theme", what @ ("get" | "light" | "dark" | "toggle")] => self.change(
+                |setup| match what {
+                    "get" => Ok(()),
+                    "toggle" => setup.wear_light(!setup.theme.light),
+                    light => setup.wear_light(light == "light"),
+                },
+                |setup| setup.theme.name.clone(),
+            ),
+            ["theme", "set", name] => self.change(|setup| setup.wear(name), |setup| setup.theme.name.clone()),
+            ["lang", "get"] => Ok(self.setup.borrow().language.code.clone()),
+            ["lang", "set", code] => {
+                self.change(|setup| setup.speak(code), |setup| setup.language.code.clone())
+            }
+            ["share", "catalog"] => Ok(self.catalog()),
+            ["share", "send", kind, data, ref label @ ..] if label.len() < 2 => {
+                let label = label.first().copied().unwrap_or_default().into();
+                self.outside(Parcel { kind: kind.into(), data: data.into(), label, key: None })
+            }
+            [pill, command, ref args @ ..] if self.takes(pill, command) => {
+                return self.call(pill, command, args, answer);
+            }
+            [] | ["commands"] => Ok(self.all_commands(None)),
+            [target, ref rest @ ..] => match self.all_commands(Some(target)) {
+                all if all.is_empty() => {
+                    Err(format!("no \"{target}\" (ostrobar-rs commands lists what there is)"))
+                }
+                all if rest.is_empty() => Ok(all),
+                all => Err(format!("that isn't one of:\n{all}")),
+            },
+        };
+        answer(given);
+    }
+
+    /// Changes something for now, keeps it, and says what it is then.
+    fn change(
+        self: &Rc<Self>,
+        change: impl FnOnce(&mut Setup) -> Result<(), String>,
+        now: impl FnOnce(&Setup) -> String,
+    ) -> Given {
+        let before = self.setup.borrow().now();
+        change(&mut self.setup.borrow_mut())?;
+        let (path, after) = (self.setup.borrow().folders.now(), self.setup.borrow().now());
+        if after != before {
+            if let Err(e) = write_whole(&path, &after) {
+                log::warn!("{}: can't be written: {e}", path.display());
+            }
+            self.setup_read();
         }
+        Ok(now(&self.setup.borrow()))
+    }
+
+    fn takes(&self, pill: &str, command: &str) -> bool {
+        self.commands.borrow().get(pill).is_some_and(|all| all.iter().any(|c| c == command))
+    }
+
+    /// A pill's own command: it has a while to answer.
+    fn call(self: &Rc<Self>, pill: &str, command: &str, args: &[&str], answer: Answer) {
+        let request = self.called.get() + 1;
+        self.called.set(request);
+        self.calls.borrow_mut().insert(request, (pill.into(), answer));
+        let args = args.iter().map(|a| (*a).to_owned()).collect();
+        self.hub.borrow().tell(pill, ToPill::Call { request, command: command.into(), args });
+        let this = Rc::downgrade(self);
+        glib::timeout_add_local_once(ANSWERS, move || {
+            if let Some(this) = this.upgrade() {
+                this.called_back(request, Err("it didn't answer".into()));
+            }
+        });
+    }
+
+    fn called_back(&self, request: u64, given: Given) {
+        let call = self.calls.borrow_mut().remove(&request);
+        if let Some((_, answer)) = call {
+            answer(given);
+        }
+    }
+
+    /// What there is, a line each.
+    fn all_commands(&self, of: Option<&str>) -> String {
+        let own = OWN.iter().map(|(target, function, args)| (*target, format!("{target} {function} {args}")));
+        let commands = self.commands.borrow();
+        let pills =
+            commands.iter().flat_map(|(p, all)| all.iter().map(move |c| (p.as_str(), format!("{p} {c}"))));
+        let all = own.chain(pills).filter(|(target, _)| of.is_none_or(|of| of == *target));
+        all.map(|(_, line)| line.trim_end().to_owned()).collect::<Vec<_>>().join("\n")
+    }
+
+    /// Every pill on every screen, as JSON.
+    fn pills(&self) -> String {
+        let mut all = Vec::new();
+        for ((screen, edge), bar) in self.windows.borrow().iter() {
+            for (tab, at, open) in bar.rail.all() {
+                let cards = tab.cards.borrow();
+                all.push(json!({
+                    "screen": screen, "edge": edge.name(), "pill": tab.pill, "instance": tab.instance,
+                    "x": at.x, "y": at.y, "width": at.w, "height": at.h,
+                    "opens": cards.view(Part::Full).is_some(), "open": open,
+                }));
+            }
+        }
+        Json::Array(all).to_string()
+    }
+
+    fn problems_said(&self) -> String {
+        let (problems, setup) = (self.problems.borrow(), self.setup.borrow());
+        let line = |p: &Problem| p.line.map(|l| format!(":{l}")).unwrap_or_default();
+        let one = |p: &Problem| format!("{} ({}{})", setup.language.problem(p), p.file.display(), line(p));
+        if problems.is_empty() {
+            "none".into()
+        } else {
+            problems.iter().map(one).collect::<Vec<_>>().join("\n")
+        }
+    }
+
+    // ── what pills say to the bar and each other ──
+
+    fn says(self: &Rc<Self>, pill: &str, message: FromPill) {
+        match message {
+            FromPill::Hello { commands, receivers, .. } => {
+                for wrong in self.share.borrow_mut().registered(pill, receivers) {
+                    log::warn!("{pill}: {wrong}");
+                }
+                let own = |c: &String| !OWN.iter().any(|(target, name, _)| *target == pill && name == c);
+                self.commands.borrow_mut().insert(pill.into(), commands.into_iter().filter(own).collect());
+            }
+            FromPill::Reply { request, ok, text } => {
+                // (only to what it was asked itself)
+                if self.calls.borrow().get(&request).is_some_and(|(whose, _)| whose == pill) {
+                    self.called_back(request, if ok { Ok(text) } else { Err(text) });
+                }
+            }
+            FromPill::Open { place, part: part @ (Part::Peek | Part::Full) } => {
+                let rails = self.rails_of(place.screen.as_deref());
+                if !rails.iter().any(|rail| rail.open_for(pill, &place.instance, part)) {
+                    log::info!("{pill}: has no card to open there");
+                }
+            }
+            FromPill::Close { place } => {
+                let rails = if place.screen.is_some() {
+                    self.rails_of(place.screen.as_deref())
+                } else {
+                    self.rails()
+                };
+                rails.iter().for_each(|rail| rail.close_for(pill, &place.instance));
+            }
+            FromPill::Manage { request, .. } => {
+                let result = Err("this bar can't do that yet".into());
+                self.hub.borrow().tell(pill, ToPill::Managed { request, result });
+            }
+            FromPill::Set { setting, .. } => log::warn!("{pill}: \"{setting}\" can't be kept yet"),
+            message => {
+                let out = self.share.borrow_mut().heard(pill, message, Instant::now());
+                self.pass(out);
+            }
+        }
+    }
+
+    /// Passes on what the broker has for the pills.
+    fn pass(self: &Rc<Self>, out: Out) {
+        for (pill, message) in out {
+            self.hub.borrow().tell(&pill, message);
+        }
+        self.share_kept();
+        let wait = self.share.borrow().next_deadline().map(|at| at.saturating_duration_since(Instant::now()));
+        let timer = wait.map(|wait| {
+            let this = Rc::downgrade(self);
+            glib::timeout_add_local_once(wait, move || {
+                let Some(this) = this.upgrade() else { return };
+                this.share_timer.take();
+                let out = this.share.borrow_mut().expire(Instant::now());
+                this.pass(out);
+            })
+        });
+        if let Some(before) = self.share_timer.replace(timer) {
+            before.remove();
+        }
+    }
+
+    /// Where each pill sent each type last: only which receiver, nothing of what was sent.
+    fn share_kept(&self) {
+        let path = self.setup.borrow().folders.share_last();
+        let last = self.share.borrow().last.clone();
+        if self.share_written.borrow().as_ref() != Some(&last) {
+            if self.share_written.borrow().is_some()
+                && let Err(e) = write_whole(&path, &json!(last).to_string())
+            {
+                log::warn!("{}: can't be written: {e}", path.display());
+            }
+            self.share_written.replace(Some(last));
+        }
+    }
+
+    /// A pill ended, or is started anew: nobody waits for what it was to answer.
+    fn forget(self: &Rc<Self>, pill: &str) {
+        self.commands.borrow_mut().remove(pill);
+        let its: Vec<_> =
+            self.calls.borrow().iter().filter(|(_, (p, _))| p == pill).map(|(n, _)| *n).collect();
+        its.into_iter().for_each(|request| self.called_back(request, Err("it stopped".into())));
+        let out = self.share.borrow_mut().gone(pill, Instant::now());
+        self.pass(out);
+    }
+
+    /// Something from a script or another app. It goes to what only shows it, or the user is asked.
+    fn outside(self: &Rc<Self>, parcel: Parcel) -> Given {
+        let outcome = self.share.borrow_mut().outside(&parcel, Instant::now());
+        let setup = self.setup.borrow();
+        match outcome {
+            Outside::Shown(out) => {
+                drop(setup);
+                self.pass(out);
+                Ok(String::new())
+            }
+            Outside::Choose(who) => {
+                let (this, sent) = (Rc::downgrade(self), parcel.clone());
+                self.asking.ask(&parcel, &who, &setup.language, move |to| {
+                    if let Some(this) = this.upgrade() {
+                        let out = this.share.borrow_mut().pass_on(sent, &to, Instant::now());
+                        this.pass(out);
+                    }
+                });
+                Ok(String::new())
+            }
+            Outside::Nobody => Err(plain(&setup.language.t("nothing_on_the_bar_takes_this", &[]))),
+            Outside::Refused(why) => Err(why.into()),
+        }
+    }
+
+    /// What's on the bar for who makes a pill: each receiver, what it takes and answers, and if it's on.
+    fn catalog(&self) -> String {
+        let share = self.share.borrow();
+        let one = |(r, on): (&Receiver, bool)| {
+            let mut one = json!(r);
+            one["on"] = json!(on);
+            one
+        };
+        let all: Vec<_> = share.receivers().map(one).collect();
+        serde_json::to_string_pretty(&all).unwrap_or_default()
+    }
+
+    // ── the bars ──
+
+    /// All of them: the one with the keyboard first, then those of the screen the user is on.
+    fn rails(&self) -> Vec<Rail> {
+        let here = self.compositor.focused_screen();
+        let windows = self.windows.borrow();
+        let mut all: Vec<_> =
+            windows.iter().map(|((screen, edge), bar)| (screen, *edge, &bar.rail)).collect();
+        let place = |edge| Edge::ALL.iter().position(|e| *e == edge);
+        all.sort_by_key(|(screen, edge, rail)| {
+            (!rail.holds(), Some(*screen) != here.as_ref(), *screen, place(*edge))
+        });
+        all.into_iter().map(|(_, _, rail)| rail.clone()).collect()
+    }
+
+    /// Those of a screen; with none said, the one the user is on.
+    fn rails_of(&self, screen: Option<&str>) -> Vec<Rail> {
+        let Some(screen) = screen else { return self.rails() };
+        self.windows
+            .borrow()
+            .iter()
+            .filter(|((s, _), _)| s == screen)
+            .map(|(_, bar)| bar.rail.clone())
+            .collect()
     }
 
     /// The keyboard to the bar of the screen the user is on (its first, when there are more), or back.
     fn nav(&self) {
-        let windows = self.windows.borrow();
-        let mut rails: Vec<_> = windows.iter().map(|((screen, _), bar)| (screen, &bar.rail)).collect();
-        rails.sort_by_key(|(screen, _)| screen.as_str());
-        let here = self.compositor.focused_screen();
-        let there = rails.iter().find(|(_, rail)| rail.holds());
-        let first = there
-            .or_else(|| rails.iter().find(|(screen, _)| Some(*screen) == here.as_ref()))
-            .or(rails.first());
-        if let Some((_, rail)) = first {
-            let rail =
-                if rail.holds() { (*rail).clone() } else { rail.beside().first().unwrap_or(rail).clone() };
-            drop(windows);
+        if let Some(rail) = self.rails().first() {
             rail.toggle_nav();
         }
     }
@@ -344,6 +634,10 @@ impl App {
             there(unit)
         });
         self.wanted.replace(wanted);
+        self.share.borrow_mut().set_on(setup.config.data().get("extras"));
+        // (those taken off the bar)
+        let known: Vec<_> = self.commands.borrow().keys().cloned().collect();
+        known.iter().filter(|pill| !self.hub.borrow().is_there(pill)).for_each(|pill| self.forget(pill));
         self.find_problems(&setup);
         self.follow(&setup);
 
@@ -486,7 +780,7 @@ impl App {
         }
     }
 
-    fn heard(&self, all: Vec<Said>) {
+    fn heard(self: &Rc<Self>, all: Vec<Said>) {
         let mut changed = Vec::new();
         for said in all {
             if !self.hub.borrow().counts(&said) {
@@ -505,12 +799,19 @@ impl App {
                 log::info!("{}: \"{}\" isn't one of its instances", said.unit, place.instance);
                 continue;
             }
-            let mut tabs = self.tabs.borrow_mut();
-            let views = tabs.entry(said.unit.clone()).or_default();
-            if views.run != said.run {
+            let anew = self.tabs.borrow().get(&said.unit).is_none_or(|views| views.run != said.run);
+            if anew {
                 // (started again: what it showed before has been there until now)
-                *views = Views { run: said.run, ..Views::default() };
+                self.forget(&said.unit);
+                let views = Views { run: said.run, ..Views::default() };
+                self.tabs.borrow_mut().insert(said.unit.clone(), views);
             }
+            if let What::Says(message) = said.what {
+                self.says(&said.unit, *message);
+                continue;
+            }
+            let mut tabs = self.tabs.borrow_mut();
+            let Some(views) = tabs.get_mut(&said.unit) else { continue };
             match said.what {
                 What::Shows(place, part, view) => {
                     if part == Part::Tab {
@@ -518,7 +819,7 @@ impl App {
                     }
                     views.at.insert((place, part), *view);
                 }
-                What::Answers(_) => continue,
+                What::Answers(_) | What::Says(_) => continue,
                 What::Hides(place) => {
                     views.refused = None;
                     views.at.retain(|(at, part), _| *at != place || *part != Part::Tab);
@@ -539,7 +840,7 @@ fn look(bar: &Bar, theme: &Rc<Theme>, text: bool) -> Look {
 }
 
 /// In the user's own editor.
-fn open_file(file: &std::path::Path) {
+fn open_file(file: &Path) {
     let uri = gio::File::for_path(file).uri();
     if let Err(e) = gio::AppInfo::launch_default_for_uri(&uri, gio::AppLaunchContext::NONE) {
         log::warn!("{}: can't be opened: {e}", file.display());
@@ -564,10 +865,20 @@ fn surroundings(setup: &Setup) -> Surroundings {
 /// The user's config as it works now, for a start with a broken one.
 fn keep(setup: &Setup) -> io::Result<()> {
     let Some(text) = setup.to_keep() else { return Ok(()) };
-    let path = setup.folders.last_good_config();
-    std::fs::create_dir_all(&setup.folders.state)?;
-    // (whole or not at all)
+    write_whole(&setup.folders.last_good_config(), text)
+}
+
+/// Whole or not at all.
+fn write_whole(path: &Path, text: &str) -> io::Result<()> {
+    if let Some(folder) = path.parent() {
+        std::fs::create_dir_all(folder)?;
+    }
     let new = path.with_extension("new");
     std::fs::write(&new, text)?;
     std::fs::rename(new, path)
+}
+
+/// One of the bar's own files, if it's there and right.
+fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Option<T> {
+    serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()
 }

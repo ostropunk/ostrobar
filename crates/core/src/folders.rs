@@ -58,6 +58,33 @@ impl Folders {
         self.shipped.join("keys").join(if vim { "vim.json" } else { "arrows.json" })
     }
 
+    /// What's chosen for now, over the config.
+    pub fn now(&self) -> PathBuf {
+        self.state.join("now.json")
+    }
+
+    /// Where each pill sent each type last.
+    pub fn share_last(&self) -> PathBuf {
+        self.state.join("share-last.json")
+    }
+
+    /// Every theme there is, "everforest/dark": the bar's and the user's.
+    pub fn themes(&self) -> Vec<String> {
+        let files =
+            |folder: PathBuf| std::fs::read_dir(folder).into_iter().flatten().flatten().map(|f| f.path());
+        let mut all = Vec::new();
+        for scheme in [&self.config, &self.shipped].into_iter().flat_map(|f| files(f.join("themes"))) {
+            for variant in files(scheme.clone()).filter(|v| v.extension().is_some_and(|e| e == "json")) {
+                if let (Some(scheme), Some(variant)) = (scheme.file_name(), variant.file_stem()) {
+                    all.push(format!("{}/{}", scheme.display(), variant.display()));
+                }
+            }
+        }
+        all.sort();
+        all.dedup();
+        all
+    }
+
     /// Where a pill's folder may be: the user's own goes before the bar's of the same name.
     pub fn pill(&self, name: &str) -> [PathBuf; 2] {
         [&self.config, &self.shipped].map(|f| f.join("pills").join(name))

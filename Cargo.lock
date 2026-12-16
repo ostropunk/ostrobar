@@ -557,6 +557,7 @@ dependencies = [
  "log",
  "ostrobar-core",
  "ostrobar-protocol",
+ "serde",
  "serde_json",
 ]
 
@@ -566,6 +567,7 @@ version = "0.1.0"
 dependencies = [
  "log",
  "ostrobar-protocol",
+ "serde",
  "serde_json",
 ]
 

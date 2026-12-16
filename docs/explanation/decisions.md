@@ -71,6 +71,19 @@ What the QML bar decided still holds where nothing here says otherwise:
   the one a click opens.
 - **`keys.json` is only read** (2026-12-16): the QML bar's `ostrobar keys` makes it and changes it, until this bar has that too.
 
+## From outside, and from pill to pill
+
+- **Commands are a method on the session bus** (2026-12-16): they get an answer, and there's no socket of ours to look
+  after. The command is the bar's own program, so there's nothing more to install.
+- **The bar routes what pills send, and never reads it** (2026-12-16), as in the QML bar. New is that everyone's a program:
+  each may stop or fall silent, so everything asked has a time limit, and failing is an answer too.
+- **A receiver is named after its pill** (2026-12-16), and one that calls itself another's is refused: else a mistake in one
+  pill would take what's meant for another.
+- **What comes from outside is shown, never acted on** (2026-12-16): only a pill that says it just shows such things gets it
+  unasked. Else you choose.
+- **A theme or language set by a command holds until the config says another** (2026-12-16), over restarts too: it's kept in
+  the bar's own state, never written into your config.
+
 ## The user's files
 
 - **The QML bar's files, copied as they are** (2026-12-16): `config.default.json`, `themes/` and `languages/`.

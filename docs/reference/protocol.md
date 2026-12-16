@@ -57,7 +57,7 @@ the answer carries it back.
 | `action` | `place`, `action`, `value`? | An element was used. `value`: true or false, a number, a text, or `{"secret": "…"}` from a `secretField` |
 | `click` | `place`, `button` | A click on the tab that doesn't open or close a card: `left`, `middle`, `right` |
 | `key` | `place`, `action` | One of the pill's own keys, in its pinned card: the `"keys"` of its `<Name>Config.json` (`{"mail.reply": ["r"]}`), or what the user has for them in `keys.json`. Only what nothing in the card takes: a letter typed in a field isn't one |
-| `call` | `request`, `command`, `args` | A command from outside. Answer: `reply` |
+| `call` | `request`, `command`, `args` | A command from outside ([commands](commands.md)), one of those in its `hello`. Answer: `reply`, within 10 s |
 | `ping` | `request` | Answer with `pong`, or the pill counts as hung |
 | `managed` | `request`, `result` | What `manage` gave: `{"Ok": …}` or `{"Err": "why"}` |
 | `bye` | | The bar closes, or the pill was taken off it: end by yourself |
@@ -90,12 +90,12 @@ A `place` without a `screen` means every screen.
 | `show` | `place`, `part`, `view` | The whole part |
 | `update` | `place`, `part`, `nodes` | Each node takes the place of the one with its `id`. All of them, or none |
 | `hide` | `place` | Nothing to show: the tab goes until its next `show` |
-| `open` | `place`, `part` | |
+| `open` | `place`, `part` | Its card, `peek` or `full`. Without a `screen`: on the one the user is on |
 | `close` | `place` | |
 | `set` | `instance`, `setting`, `value` | Its own setting, kept in the user's `config.json` |
 | `reply` | `request`, `ok`, `text` | To `call` |
 | `pong` | `request` | To `ping` |
-| `manage` | `request`, `command`, `data` | Changes to the bar. Answer: `managed` |
+| `manage` | `request`, `command`, `data` | Changes to the bar. Answer: `managed` (for now always an `Err`: this bar can't do that yet) |
 | `receipt` | `request`, `info`, `why`? | To `parcel`. `info`: what the sender may tell ("Alarm 07:40"); null: not taken, and `why` |
 | `parcelState` | `request`, `state` | To `parcelState` |
 | `answer` | `request`, `answer` | To `question`; null: can't answer it |
@@ -109,6 +109,10 @@ A parcel is `{"type", "data", "label"?, "key"?}`: `type` a standard format (`geo
 `text/uri-list`), `key` what the thing is to its sender, so that sent again it's updated, not doubled. A
 receiver is `{"id", "types"?, "questions"?, "label", "icon"?, "shows"?}`: `id` is `<pill>.<what>`, and
 `shows` means it only shows what it gets.
+
+A receiver is off until the user turns it on (`"extras": {"clock.alarm": true}` in `config.json`); off, it's as if it
+weren't there. A pill has 10 s to take a parcel and 30 s to answer a question. One that doesn't, or stops meanwhile, fails for
+who asked, so nobody is left waiting. Answers are kept for 15 minutes for the pill that asks the same again.
 
 ```json pill
 {"msg": "hello", "api": 1, "receivers": [{"id": "clock.alarm", "types": ["text/calendar"], "label": "Alarm", "icon": "alarmClock"}]}

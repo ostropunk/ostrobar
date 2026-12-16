@@ -1,8 +1,10 @@
 //! The bar: a window per screen and edge, and a program per pill.
 
 mod app;
+mod ask;
 mod canvas;
 mod centred;
+mod commands;
 mod compositor;
 mod elements;
 mod hub;
@@ -30,7 +32,7 @@ fn main() -> glib::ExitCode {
     log::start();
     let words: Vec<_> = std::env::args().skip(1).collect();
     if !words.is_empty() {
-        return command(&words);
+        return commands::give(&words);
     }
     let Some((shipped, programs)) = own_folders() else {
         ::log::error!(
@@ -63,30 +65,6 @@ fn main() -> glib::ExitCode {
         });
     }
     app.run_with_args::<&str>(&[])
-}
-
-/// A command for the bar that's running: "bar nav".
-fn command(words: &[String]) -> glib::ExitCode {
-    let name = words.join(".");
-    if !app::COMMANDS.contains(&name.as_str()) {
-        eprintln!(
-            "ostrobar-rs: no command \"{}\"; there's: {}",
-            words.join(" "),
-            app::COMMANDS.join(", ").replace('.', " ")
-        );
-        return glib::ExitCode::from(2);
-    }
-    let bar = gio::Application::new(Some(ID), gio::ApplicationFlags::IS_LAUNCHER);
-    if let Err(e) = bar.register(gio::Cancellable::NONE) {
-        eprintln!("ostrobar-rs: the bar isn't running ({e})");
-        return glib::ExitCode::FAILURE;
-    }
-    bar.activate_action(&name, None);
-    // (sent before this ends)
-    if let Some(bus) = bar.dbus_connection() {
-        _ = bus.flush_sync(gio::Cancellable::NONE);
-    }
-    glib::ExitCode::SUCCESS
 }
 
 const SIGINT: i32 = 2;

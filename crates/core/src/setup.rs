@@ -10,6 +10,7 @@ use crate::{
     text,
     theme::{self, Theme},
 };
+use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone)]
@@ -21,6 +22,7 @@ pub struct Setup {
     /// What's wrong with the files, for the ⚠ box.
     pub problems: Vec<Problem>,
     pub folders: Folders,
+    now: Now,
     /// The last texts that could be read, for when one can't be for a moment.
     texts: [String; 3],
     /// The theme's and the languages' files as they last read well.
@@ -29,10 +31,34 @@ pub struct Setup {
     english: Object,
 }
 
+/// What was chosen for now by a command, and what the config had then: once that changes, the config's holds.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+struct Now {
+    theme: Option<Choice>,
+    language: Option<Choice>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+struct Choice {
+    name: String,
+    over: String,
+}
+
+/// The one that holds: what's chosen for now, or the config's.
+fn chosen(now: &mut Option<Choice>, config: &str) -> String {
+    if now.as_ref().is_some_and(|c| c.over != config) {
+        *now = None;
+    }
+    now.as_ref().map_or(config, |c| &c.name).into()
+}
+
 impl Setup {
     pub fn read(folders: Folders) -> Self {
         let config = Config::new(&folders.default_config(), &folders.user_config());
+        let now = folders::read(&folders.now()).ok().flatten();
         let mut setup = Self {
+            now: now.and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default(),
             theme: Theme::new("", &Object::new(), &config),
             config,
             language: Language::default(),
@@ -69,6 +95,54 @@ impl Setup {
         self.read_keys();
     }
 
+    /// Another theme for now: by its name, or a scheme alone (its variant that's light or dark as now).
+    pub fn wear(&mut self, name: &str) -> Result<(), String> {
+        let all = self.folders.themes();
+        let same = |v: &&String| self.lightness(v) == Some(self.theme.light);
+        let mut variants = all.iter().filter(|t| t.split_once('/').is_some_and(|(scheme, _)| scheme == name));
+        let first = variants.clone().next();
+        let found = all.iter().find(|t| *t == name).or_else(|| variants.find(same)).or(first);
+        let Some(found) = found else { return Err(format!("no theme \"{name}\" ({})", all.join(", "))) };
+        self.now.theme = Some(Choice { name: found.clone(), over: self.config.text("theme").into() });
+        self.again();
+        Ok(())
+    }
+
+    /// The same scheme, light or dark.
+    pub fn wear_light(&mut self, light: bool) -> Result<(), String> {
+        if self.theme.light == light {
+            return Ok(());
+        }
+        let scheme = self.theme.name.split('/').next().unwrap_or_default().to_owned();
+        let all = self.folders.themes();
+        let mut variants = all.iter().filter(|t| t.split_once('/').is_some_and(|(s, _)| s == scheme));
+        let found = variants.find(|v| self.lightness(v) == Some(light)).cloned();
+        let word = if light { "light" } else { "dark" };
+        self.wear(&found.ok_or_else(|| format!("{scheme} has no {word} variant"))?)
+    }
+
+    fn lightness(&self, theme: &str) -> Option<bool> {
+        match load(&self.folders, theme) {
+            Loaded::Read(file) => Some(file.get("light") == Some(&serde_json::Value::Bool(true))),
+            _ => None,
+        }
+    }
+
+    /// Another language for now.
+    pub fn speak(&mut self, code: &str) -> Result<(), String> {
+        if !language::is_code(code) || !self.folders.language(code).is_file() {
+            return Err(format!("no language \"{code}\""));
+        }
+        self.now.language = Some(Choice { name: code.into(), over: self.config.text("language").into() });
+        self.again();
+        Ok(())
+    }
+
+    /// What's chosen for now, to be kept.
+    pub fn now(&self) -> String {
+        serde_json::to_string(&self.now).unwrap_or_default()
+    }
+
     fn read_keys(&mut self) {
         let path = self.folders.user_keys();
         let preset = object(&self.folders.preset_keys(self.config.is_on("keyboardVim"))).unwrap_or_default();
@@ -93,7 +167,6 @@ impl Setup {
             self.folders.default_config(),
             self.folders.user_config(),
             self.folders.language("en"),
-            self.folders.user_keys(),
             self.folders.user_keys(),
         ];
         files.push(self.folders.language(&self.language.code));
@@ -121,7 +194,7 @@ impl Setup {
         if let Some(english) = object(&self.folders.language("en")) {
             self.english = english;
         }
-        let want = self.config.text("language").to_owned();
+        let want = chosen(&mut self.now.language, self.config.text("language"));
         let path = self.folders.language(&want);
         if language::is_code(&want) && path.is_file() {
             // (there, but broken: as it was, or in English)
@@ -142,7 +215,7 @@ impl Setup {
     }
 
     fn read_theme(&mut self) {
-        let want = self.config.text("theme").to_owned();
+        let want = chosen(&mut self.now.theme, self.config.text("theme"));
         let mut name = want.clone();
         match load(&self.folders, &want) {
             Loaded::Read(file) => self.theme_file = file,

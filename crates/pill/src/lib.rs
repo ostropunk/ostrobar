@@ -4,7 +4,7 @@
 //! # fn main() -> std::io::Result<()> {
 //! let mut bar = ostrobar_pill::Bar::connect();
 //! while let Some(message) = bar.next()? {
-//!     // a Hello first: answer it with bar.hello(…), then bar.send(…) a tab for each instance
+//!     // a Hello first: answer it with bar.hello(&[], vec![]), then bar.send(…) a tab for each instance
 //! }
 //! # Ok(())
 //! # }
@@ -13,7 +13,7 @@
 use ostrobar_core::{folders, language::Language, text};
 use ostrobar_protocol::{
     API,
-    message::{FromPill, ToPill},
+    message::{FromPill, Receiver, ToPill},
 };
 use std::{
     io::{self, BufRead, Write},
@@ -62,9 +62,16 @@ impl Bar {
         to.flush()
     }
 
-    /// The answer to the bar's own hello.
-    pub fn hello(&self) -> io::Result<()> {
-        self.send(&FromPill::Hello { api: API, commands: Vec::new(), receivers: Vec::new(), manages: false })
+    /// The answer to the bar's own hello: the pill's commands from outside (`ostrobar-rs <pill> <command>`), and
+    /// what it takes from other pills and answers them.
+    pub fn hello(&self, commands: &[&str], receivers: Vec<Receiver>) -> io::Result<()> {
+        let commands = commands.iter().map(|c| (*c).to_owned()).collect();
+        self.send(&FromPill::Hello { api: API, commands, receivers, manages: false })
+    }
+
+    /// The answer to a command.
+    pub fn reply(&self, request: u64, ok: bool, text: impl Into<String>) -> io::Result<()> {
+        self.send(&FromPill::Reply { request, ok, text: text.into() })
     }
 }
 

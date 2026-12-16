@@ -41,6 +41,18 @@ impl Rail {
         }
     }
 
+    /// The keyboard straight onto a pill. False: it isn't on this bar.
+    pub fn nav_onto(&self, pill: &str) -> bool {
+        let at = self.stops().into_iter().find(|at| self.tab(*at).is_some_and(|t| t.pill == pill));
+        let Some(at) = at else { return false };
+        self.close();
+        self.imp().nav.set(Some(at));
+        self.hold();
+        self.show_focus();
+        self.nav_to(at);
+        true
+    }
+
     /// Lets the keyboard go, and closes what's open.
     pub fn leave(&self) {
         let imp = self.imp();

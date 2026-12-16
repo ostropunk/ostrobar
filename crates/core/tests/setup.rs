@@ -235,3 +235,35 @@ fn every_file_a_theme_comes_from_is_watched() {
         assert!(watched.contains(&shipped().join(ours)), "{ours}");
     }
 }
+
+#[test]
+fn a_theme_for_now_holds_until_the_config_says_another() {
+    let home = Home::new("now");
+    home.config(r#"{ "theme": "gruvbox/dark", "language": "sv" }"#);
+    let mut setup = home.read();
+    let themes = setup.folders.themes();
+    assert!(themes.len() > 15 && themes.iter().all(|t| t.contains('/')) && !themes.contains(&"nope".into()));
+    setup.wear("nord").unwrap();
+    assert_eq!((setup.theme.name.split('/').next(), setup.theme.light), (Some("nord"), false));
+    setup.wear("gruvbox/light").unwrap();
+    assert!(setup.wear("nope").unwrap_err().contains("everforest/dark"));
+    setup.wear_light(false).unwrap();
+    assert!(!setup.theme.light && setup.theme.name.starts_with("gruvbox/"));
+    setup.wear("rosepine").unwrap();
+    setup.speak("fi").unwrap();
+    assert!(setup.speak("xx").is_err() && setup.speak("../sv").is_err());
+    assert_eq!(setup.language.code, "fi");
+
+    // kept over a restart
+    home.write(".local/state/ostrobar-rs/now.json", &setup.now());
+    let worn = setup.theme.name.clone();
+    let mut setup = home.read();
+    assert_eq!((&setup.theme.name, setup.language.code.as_str()), (&worn, "fi"));
+    home.config(r#"{ "theme": "dracula/dark", "language": "sv" }"#);
+    setup.again();
+    assert!(setup.theme.name.starts_with("dracula") || !setup.problems.is_empty());
+    assert_eq!(setup.language.code, "fi", "only the one that changed");
+    home.config(r#"{ "theme": "gruvbox/dark", "language": "sv" }"#);
+    setup.again();
+    assert_eq!(setup.theme.name, "gruvbox/dark", "and it doesn't come back");
+}

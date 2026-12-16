@@ -1,0 +1,35 @@
+# Commands
+
+What the running bar can be told from a terminal, a script or a key:
+
+```sh
+ostrobar-rs <target> <function> [arguments]        # ostrobar-rs theme set nord
+```
+
+`ostrobar-rs commands` lists all there are now, the pills' own too, and `ostrobar-rs <target>` those of one. What's asked for is
+printed. It ends with 0 when it went well, and with 1, and why on stderr, when it didn't or the bar isn't running.
+
+## The bar
+
+| Target | Function | |
+|---|---|---|
+| `bar` | `nav` | The keyboard to the bar of the screen you're on, and back |
+| | `navTo <pill>` | Straight onto that pill |
+| | `pills` | Every pill on every screen, as JSON: where it is, whether it opens a card, and `open`: `peek`, `full` or null (for scripts and tests) |
+| `config` | `problems` | What the ⚠ lists, or "none" |
+| | `open` | Your config in your editor |
+| `theme` | `get` | The theme now |
+| | `set <scheme>/<variant>` or `set <scheme>` | Another for now: until your config's `theme` changes. A scheme alone: its variant that's light or dark as now |
+| | `light`, `dark`, `toggle` | The same scheme's light or dark variant |
+| `lang` | `get`, `set <code>` | The language, for now in the same way |
+| `share` | `catalog` | What the pills on the bar take and answer, and whether you have it on, as JSON |
+| | `send <type> <data> [label]` | Something for a pill to show, `geo` `geo:59.33,18.07`. With more than one that takes it you're asked which |
+
+## The pills
+
+A pill says its commands itself, and has 10 s to answer one. `example`: `count` (how many times it's been clicked) and
+`reset`.
+
+## From a key
+
+In `hyprland.lua`: `hl.bind(mainMod .. " + B", hl.dsp.exec_cmd("ostrobar-rs bar nav"))`.

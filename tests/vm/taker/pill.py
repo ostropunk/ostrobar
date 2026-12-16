@@ -1,0 +1,44 @@
+"""Takes things from other pills and answers questions, some of them badly. For tests. What it gets goes to $HEARD."""
+import json, os, sys
+
+heard = open(os.environ["HEARD"], "a", buffering=1)
+
+
+def say(**message):
+    print(json.dumps(message), flush=True)
+
+
+def takes(what, **more):
+    return {"id": f"taker.{what}", "label": f"The {what}", **more}
+
+
+for line in sys.stdin:
+    said = json.loads(line)
+    what = said["msg"]
+    if what == "hello":
+        say(msg="hello", api=1, commands=["never", "die"], receivers=[
+            takes("good", types=["text/plain", "text/calendar"], questions=["weather"]), takes("silent", types=["text/plain"], questions=["weather"]),
+            takes("dies", types=["text/plain"]), takes("show", types=["geo"], shows=True), takes("off", types=["text/plain"]),
+            {"id": "giver.stolen", "label": "No", "types": ["text/plain"]}])
+        say(msg="show", place={"instance": "taker"}, part="tab", view={"name": "Taker", "root": {"type": "text", "text": "taker"}})
+    elif what == "ping":
+        say(msg="pong", request=said["request"])
+    elif what == "bye":
+        break
+    elif what == "call" and said["command"] == "die":
+        sys.exit("asked to")
+    elif what == "parcel":
+        parcel = said["parcel"]
+        heard.write(f'{said["receiver"]} from {said["from"]}: {parcel["type"]} {parcel["data"]} {parcel.get("label")} key={parcel.get("key")}\n')
+        if said["receiver"] == "taker.dies":
+            sys.exit("with a parcel in its hands")
+        if said["receiver"] != "taker.silent":
+            ok = parcel["data"] != "bad"
+            say(msg="receipt", request=said["request"], info="kept" if ok else None, why="" if ok else "not that one")
+    elif what == "withdraw":
+        heard.write(f'withdrawn {said["id"]}\n')
+    elif what == "parcelState":
+        say(msg="parcelState", request=said["request"], state="done")
+    elif what == "question" and said["receiver"] == "taker.good":
+        heard.write("asked\n")
+        say(msg="answer", request=said["request"], answer={"temp": 14})

@@ -24,7 +24,7 @@ fn main() -> io::Result<()> {
     while let Some(message) = bar.next()? {
         match message {
             ToPill::Hello { instances, surroundings, .. } => {
-                bar.hello()?;
+                bar.hello(&["count", "reset"], Vec::new())?;
                 pill.language = surroundings.language;
                 pill.set(instances);
                 pill.show(&bar)?;
@@ -43,6 +43,14 @@ fn main() -> io::Result<()> {
                 let nodes = vec![count(*clicks)];
                 let place = Place { screen: None, ..place };
                 bar.send(&FromPill::Update { place, part: Part::Tab, nodes })?;
+            }
+            // ostrobar-rs example count
+            ToPill::Call { request, command, .. } => {
+                if command == "reset" {
+                    pill.clicks.clear();
+                    pill.show(&bar)?;
+                }
+                bar.reply(request, true, pill.clicks.values().sum::<u32>().to_string())?;
             }
             _ => {}
         }
