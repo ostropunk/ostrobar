@@ -603,6 +603,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "ostrobar-settings"
+version = "0.1.0"
+dependencies = [
+ "ostrobar-pill",
+ "ostrobar-protocol",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "pango"
 version = "0.22.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"

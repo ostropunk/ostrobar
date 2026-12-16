@@ -430,7 +430,8 @@ impl Rail {
         let view = cards.view(part)?.clone();
         let kind = self.kind(&cards, &view);
         let used = move |action: &str, value: Option<Value>| tab.tell(Use::Action(action.into(), value));
-        let kit = Kit { theme: manner.theme, twelve: manner.twelve, used: Box::new(used) };
+        let [names, values] = [(); 2].map(|()| gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal));
+        let kit = Kit { theme: manner.theme, twelve: manner.twelve, names, values, used: Box::new(used) };
         Some(Sheet::new(self, at, part, kind, view, Rc::new(kit)))
     }
 

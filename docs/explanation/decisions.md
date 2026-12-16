@@ -96,6 +96,14 @@ What the QML bar decided still holds where nothing here says otherwise:
 - **A theme or language set by a command holds until the config says another** (2026-12-16), over restarts too: it's kept in
   the bar's own state, never written into your config.
 
+## Settings
+
+- **⚙ is a pill like any other** (2026-12-16): what it knows and changes goes through `manage`, which any pill may use that says it
+  manages the bar. So others can make their own, and the protocol is shown to be enough.
+- **The bar decides what may be written** (2026-12-16): only settings it has, each of its own kind and within its range.
+- **A slider tells its value when it's let go** (2026-12-16): what it changes may be the whole bar, and the card it's in with it.
+- **A page comes with its function** (2026-12-16): dates with the clock, units with the weather, never an empty one before.
+
 ## The user's files
 
 - **The QML bar's files, copied as they are** (2026-12-16): `config.default.json`, `themes/` and `languages/`.

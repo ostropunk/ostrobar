@@ -212,6 +212,8 @@ pub enum ToPill {
         last: bool,
     },
 
+    /// To a pill that manages the bar: something `manage` gives may be another now.
+    Changed,
     /// What `manage` gave, or why not.
     Managed {
         request: u64,

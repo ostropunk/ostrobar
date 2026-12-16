@@ -40,6 +40,10 @@ pub struct Kit {
     pub theme: Rc<Theme>,
     /// The user's clock: 12 hours, not 24.
     pub twelve: bool,
+    /// The names beside the fields: all as wide as the widest.
+    pub names: gtk::SizeGroup,
+    /// And what's said after the sliders.
+    pub values: gtk::SizeGroup,
     /// An element was used: its action, and what it's set to.
     pub used: Used,
 }
@@ -67,6 +71,8 @@ struct Actions {
     edited: RefCell<Option<String>>,
     /// It's the bar that changes the widget now, not the user.
     quiet: Cell<bool>,
+    /// What follows a slider's number in its words (" px"), when they start with that: they follow it then.
+    unit: RefCell<Option<String>>,
     /// A slider that hasn't told its value yet.
     resting: RefCell<Option<glib::SourceId>>,
 }
@@ -93,6 +99,13 @@ impl Actions {
             _ => return,
         };
         self.used.replace(action.clone());
+        if let Kind::Slider { value, text, .. } = &node.kind {
+            let number = shown(None, *value);
+            self.unit.replace(match text {
+                Some(text) => text.strip_prefix(&number).map(ToOwned::to_owned),
+                None => Some(String::new()),
+            });
+        }
         if let Kind::TextField { edited, .. } = &node.kind {
             self.edited.replace(edited.clone());
         }
@@ -134,6 +147,9 @@ impl Live {
                 };
                 button.add_css_class("element");
                 look.dress(&button, &node.kind);
+                if let Some(line) = button.child().filter(|_| node.grow) {
+                    line.set_halign(gtk::Align::Start);
+                }
                 let (kit, actions) = (kit.clone(), actions.clone());
                 button.connect_clicked(move |b| {
                     // (a chip: what it is now)
@@ -183,6 +199,7 @@ impl Live {
                 }
                 let said = look.value(text.as_deref(), *value);
                 let line = look.field(label, &scale);
+                look.values.add_widget(&said);
                 line.append(&said);
                 scale.connect_value_changed(glib::clone!(
                     #[strong]
@@ -191,9 +208,7 @@ impl Live {
                     actions,
                     #[weak]
                     said,
-                    #[strong(rename_to = fixed)]
-                    text.is_some(),
-                    move |scale| moved(scale, &kit, &actions, (!fixed).then_some(&said))
+                    move |scale| moved(scale, &kit, &actions, &said)
                 ));
                 beside = Some(said);
                 target = Some(scale.upcast());
@@ -250,7 +265,10 @@ impl Live {
                 let list = gtk::DropDown::from_strings(&names);
                 list.set_selected(chosen(options, value));
                 let (kit, actions, options) = (kit.clone(), actions.clone(), options.clone());
+                name_list(&list, label);
+                let what = label.clone();
                 list.connect_selected_notify(move |d| {
+                    name_list(d, &what);
                     if let Some(option) = options.get(d.selected() as usize) {
                         actions.tell(&kit, Some(Value::Text(option.value.clone())));
                     }
@@ -360,8 +378,8 @@ impl Live {
             | Kind::Slider { label, .. }
             | Kind::TextField { label, .. }
             | Kind::SecretField { label, .. }
-            | Kind::TimeField { label, .. }
-            | Kind::DropDown { label, .. } => label.clone(),
+            | Kind::TimeField { label, .. } => label.clone(),
+            // (a drop-down has its own: name_list)
             _ => String::new(),
         };
         let said = self.node.spoken.as_ref().unwrap_or(&own);
@@ -396,6 +414,9 @@ impl Live {
             (Kind::Button { .. }, _) | (Kind::Chip { .. }, _) => {
                 if let Some(button) = self.target.downcast_ref::<gtk::Button>() {
                     actions.quietly(|| self.kit.dress(button, new));
+                    if let Some(line) = button.child().filter(|_| self.node.grow) {
+                        line.set_halign(gtk::Align::Start);
+                    }
                 }
                 true
             }
@@ -547,8 +568,13 @@ impl Live {
         Some(further.unwrap_or_default())
     }
 
-    /// What's been typed in another that's like it, and not sent.
+    /// What's been typed in another that's like it, and not sent, and how far its sliders have come.
     pub fn take_typed(&self, other: &Self) {
+        if let (Some(here), Some(there)) =
+            (self.target.downcast_ref::<gtk::Scale>(), other.target.downcast_ref::<gtk::Scale>())
+        {
+            self.actions.quietly(|| here.set_value(there.value()));
+        }
         if let (Some(here), Some(there)) = (
             self.target.dynamic_cast_ref::<gtk::Editable>(),
             other.target.dynamic_cast_ref::<gtk::Editable>(),
@@ -619,7 +645,7 @@ fn inert(live: &Live) {
     live.children.iter().for_each(inert);
 }
 
-fn moved(scale: &gtk::Scale, kit: &Rc<Kit>, actions: &Rc<Actions>, said: Option<&Centred>) {
+fn moved(scale: &gtk::Scale, kit: &Rc<Kit>, actions: &Rc<Actions>, said: &Centred) {
     // (dragged, GTK lets it stop between its steps)
     let range = scale.adjustment();
     let (value, least, step) = (scale.value(), range.lower(), range.step_increment());
@@ -627,12 +653,18 @@ fn moved(scale: &gtk::Scale, kit: &Rc<Kit>, actions: &Rc<Actions>, said: Option<
     if !actions.quiet.get() && (whole - value).abs() > step * 1e-6 {
         return scale.set_value(whole);
     }
-    if let Some(said) = said {
-        said.set_text(&shown(None, scale.value()));
+    if let Some(unit) = actions.unit.borrow().as_ref() {
+        said.set_text(&format!("{}{unit}", shown(None, scale.value())));
     }
     if actions.quiet.get() {
         return;
     }
+    rest(scale, kit, actions);
+}
+
+/// Tells its value once it has rested, and the pointer has let it go: what it changes may be the bar itself, and the
+/// card with it.
+fn rest(scale: &gtk::Scale, kit: &Rc<Kit>, actions: &Rc<Actions>) {
     let rested = glib::timeout_add_local_once(
         RESTED,
         glib::clone!(
@@ -644,12 +676,29 @@ fn moved(scale: &gtk::Scale, kit: &Rc<Kit>, actions: &Rc<Actions>, said: Option<
             scale,
             move || {
                 actions.resting.take();
-                actions.tell(&kit, Some(Value::Number(scale.value())));
+                if scale.state_flags().contains(gtk::StateFlags::ACTIVE) {
+                    rest(&scale, &kit, &actions);
+                } else {
+                    actions.tell(&kit, Some(Value::Number(scale.value())));
+                }
             }
         ),
     );
     if let Some(before) = actions.resting.replace(Some(rested)) {
         before.remove();
+    }
+}
+
+/// What has the keyboard in a drop-down is a button in it. GTK names both by what's chosen alone: they say what
+/// for too.
+fn name_list(list: &gtk::DropDown, label: &str) {
+    let chosen = list.selected_item().and_downcast::<gtk::StringObject>().map(|s| s.string());
+    let name = format!("{label}: {}", chosen.unwrap_or_default());
+    list.reset_relation(gtk::AccessibleRelation::LabelledBy);
+    // (Orca says what's chosen once more after this; without it here the button in it would say nothing of it)
+    list.update_property(&[Property::Label(&name)]);
+    if let Some(button) = list.first_child() {
+        button.update_property(&[Property::Label(&name)]);
     }
 }
 
@@ -707,6 +756,10 @@ fn place(holder: &gtk::Widget, kind: &Kind, i: usize, child: &Live, instead_of: 
             // (text centres itself in all the height there is)
             widget.set_valign(if widget.is::<Centred>() { gtk::Align::Fill } else { to_gtk(*align) });
             widget.set_hexpand(child.node.grow);
+            // (beside others a drawing is as big as it says; alone it fills the width)
+            if let Some(canvas) = widget.downcast_ref::<Canvas>().filter(|_| !child.node.grow) {
+                canvas.fix_size();
+            }
         }
         Kind::Group { .. } => widget.set_hexpand(true),
         _ => {}
@@ -863,6 +916,7 @@ impl Kit {
         let line = self.line();
         let label = self.text(name, TextSize::Body, Some(&Color::theme("textSoft")), false, false);
         label.set_width_request(self.theme.px(110.0));
+        self.names.add_widget(&label);
         line.append(&label);
         what.set_hexpand(true);
         line.append(what);

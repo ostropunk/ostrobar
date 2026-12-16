@@ -20,6 +20,8 @@ mod imp {
     #[derive(Default)]
     pub struct Canvas {
         pub size: Cell<(f32, f32)>,
+        /// As big as it says, not as wide as there's room for.
+        pub fixed: Cell<bool>,
         pub shapes: RefCell<Vec<Shape>>,
         pub areas: RefCell<Vec<(Area, gtk::Button)>>,
         pub theme: RefCell<Option<Rc<Theme>>>,
@@ -45,10 +47,18 @@ mod imp {
 
     impl WidgetImpl for Canvas {
         fn request_mode(&self) -> gtk::SizeRequestMode {
-            gtk::SizeRequestMode::HeightForWidth
+            if self.fixed.get() {
+                gtk::SizeRequestMode::ConstantSize
+            } else {
+                gtk::SizeRequestMode::HeightForWidth
+            }
         }
         fn measure(&self, orientation: gtk::Orientation, for_size: i32) -> (i32, i32, i32, i32) {
             let (w, h) = self.size.get();
+            if self.fixed.get() {
+                let size = if orientation == gtk::Orientation::Vertical { h } else { w }.ceil() as i32;
+                return (size, size, -1, -1);
+            }
             let size = match orientation {
                 gtk::Orientation::Vertical if for_size > 0 => (for_size as f32 * h / w).ceil() as i32,
                 gtk::Orientation::Vertical => h as i32,
@@ -87,6 +97,11 @@ glib::wrapper! {
 }
 
 impl Canvas {
+    pub fn fix_size(&self) {
+        self.imp().fixed.set(true);
+        self.queue_resize();
+    }
+
     pub fn new(
         width: f32,
         height: f32,

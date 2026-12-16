@@ -27,8 +27,12 @@ printed. It ends with 0 when it went well, and with 1, and why on stderr, when i
 
 ## The pills
 
-A pill says its commands itself, and has 10 s to answer one. `example`: `count` (how many times it's been clicked) and
-`reset`.
+A pill says its commands itself, and has 10 s to answer one. 
+
+| Pill | Functions |
+|---|---|
+| `example` | `count` (how many times it's been clicked), `reset` |
+| `settings` | `open`, `close`, `section theme`, `look` or `bar` |
 
 ## From a key
 

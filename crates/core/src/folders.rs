@@ -68,6 +68,16 @@ impl Folders {
         self.state.join("share-last.json")
     }
 
+    /// Every language there is, by its code.
+    pub fn languages(&self) -> Vec<String> {
+        let files = std::fs::read_dir(self.shipped.join("languages")).into_iter().flatten().flatten();
+        let code =
+            |file: std::fs::DirEntry| Some(file.file_name().to_str()?.strip_suffix(".json")?.to_owned());
+        let mut all: Vec<_> = files.filter_map(code).collect();
+        all.sort();
+        all
+    }
+
     /// Every theme there is, "everforest/dark": the bar's and the user's.
     pub fn themes(&self) -> Vec<String> {
         let files =

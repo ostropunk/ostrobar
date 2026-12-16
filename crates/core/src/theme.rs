@@ -3,6 +3,7 @@
 
 use crate::{Object, config::Config};
 use ostrobar_protocol::look::{COLORS, CardWidth, Color, TextSize};
+use serde::Serialize;
 use serde_json::Value as Json;
 use std::collections::BTreeMap;
 
@@ -68,21 +69,22 @@ const TEXT: [&str; 16] = [
     "purple",
 ];
 
-/// The sizes the config's "look" may set, with what each may be, in px (ms, %).
-const LOOK: [(&str, f64, f64); 13] = [
-    ("animation", 0.0, 1000.0),
-    ("radius", 0.0, 12.0), // (at most half the pill's height: Theme::new)
-    ("cardRadius", 0.0, 30.0),
-    ("tabRadius", 0.0, 30.0),
-    ("boxGap", 0.0, 24.0),
-    ("panelGap", 6.0, 60.0),
-    ("flareTop", 0.0, 20.0),
-    ("flareBottom", 0.0, 30.0),
-    ("panelMargin", 0.0, 200.0),
-    ("barHeight", 20.0, 80.0),
-    ("pillHeight", 16.0, 60.0),
-    ("opacity", 30.0, 100.0),
-    ("scale", 75.0, 200.0),
+/// The sizes the config's "look" may set, with what each may be, in px (ms, %), and what it is when
+/// neither the config nor the theme says.
+const LOOK: [(&str, f64, f64, f64); 13] = [
+    ("animation", 0.0, 1000.0, 280.0),
+    ("radius", 0.0, 12.0, 5.0), // (at most half the pill's height: Theme::new)
+    ("cardRadius", 0.0, 30.0, 12.0),
+    ("tabRadius", 0.0, 30.0, 8.0),
+    ("boxGap", 0.0, 24.0, 4.0),
+    ("panelGap", 6.0, 60.0, 14.0),
+    ("flareTop", 0.0, 20.0, 5.0),
+    ("flareBottom", 0.0, 30.0, 9.0),
+    ("panelMargin", 0.0, 200.0, 12.0),
+    ("barHeight", 20.0, 80.0, 34.0),
+    ("pillHeight", 16.0, 60.0, 24.0),
+    ("opacity", 30.0, 100.0, 100.0),
+    ("scale", 75.0, 200.0, 100.0),
 ];
 
 /// Every size, in px as drawn ("scale" counted in).
@@ -127,20 +129,15 @@ impl Theme {
     pub fn new(name: &str, file: &Object, config: &Config) -> Self {
         let at = |object: &str, key: &str| file.get(object).and_then(|o| o.get(key));
         let number = |v: Option<&Json>, otherwise: f64| v.and_then(Json::as_f64).unwrap_or(otherwise);
-        let themes = |key: &str, otherwise: f64| match key {
-            "animation" => number(at("animation", "duration"), otherwise),
-            "opacity" => number(file.get("opacity"), otherwise),
-            _ => number(at("sizes", key), otherwise),
-        };
-        let tallest_radius = (themes("pillHeight", 24.0) / 2.0).floor();
-        let size = |key: &str, otherwise: f64| match config.get("look", key).and_then(Json::as_f64) {
+        let tallest_radius = tallest_radius(file);
+        let size = |key: &str| match config.get("look", key).and_then(Json::as_f64) {
             Some(v) => clamped(key, v, tallest_radius),
-            None => themes(key, otherwise),
+            None => of_theme(file, key),
         };
         warn_about_look(config, tallest_radius);
 
-        let scale = size("scale", 100.0) / 100.0;
-        let px = |key, otherwise| (size(key, otherwise) * scale).round() as i32;
+        let scale = size("scale") / 100.0;
+        let px = |key| (size(key) * scale).round() as i32;
         let font = config.get("fonts", "bar").and_then(Json::as_str).map(str::trim).filter(|f| !f.is_empty());
         let reduce_motion = config.is_on("reduceMotion");
         let object = |v: Option<&Json>| v.and_then(Json::as_object).cloned().unwrap_or_default();
@@ -148,19 +145,19 @@ impl Theme {
             name: name.into(),
             light: file.get("light") == Some(&Json::Bool(true)),
             sizes: Sizes {
-                bar_height: px("barHeight", 34.0),
-                pill_height: px("pillHeight", 24.0),
-                radius: px("radius", 5.0),
-                card_radius: px("cardRadius", 12.0),
-                tab_radius: px("tabRadius", 8.0),
-                box_gap: px("boxGap", 4.0),
-                panel_gap: px("panelGap", 14.0),
-                flare_top: px("flareTop", 5.0),
-                flare_bottom: px("flareBottom", 9.0),
-                panel_margin: px("panelMargin", 12.0),
+                bar_height: px("barHeight"),
+                pill_height: px("pillHeight"),
+                radius: px("radius"),
+                card_radius: px("cardRadius"),
+                tab_radius: px("tabRadius"),
+                box_gap: px("boxGap"),
+                panel_gap: px("panelGap"),
+                flare_top: px("flareTop"),
+                flare_bottom: px("flareBottom"),
+                panel_margin: px("panelMargin"),
             },
-            opacity: size("opacity", 100.0) / 100.0,
-            animation: if reduce_motion { 0 } else { size("animation", 280.0) as u32 },
+            opacity: size("opacity") / 100.0,
+            animation: if reduce_motion { 0 } else { size("animation") as u32 },
             font: font.or_else(|| at("font", "family")?.as_str()).unwrap_or("monospace").into(),
             reduce_motion,
             colors: colors(name, file, config.text("contrast") == "readable"),
@@ -168,8 +165,8 @@ impl Theme {
             text: object(at("font", "sizes")),
             font_size: number(at("font", "size"), 14.0),
             scale,
-            unit: themes("unit", 4.0),
-            column: themes("column", 200.0),
+            unit: number(at("sizes", "unit"), 4.0),
+            column: number(at("sizes", "column"), 200.0),
         }
     }
 
@@ -256,6 +253,44 @@ impl Theme {
     }
 }
 
+/// One of the sizes in the config's "look", as it is now.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Size {
+    pub key: &'static str,
+    pub least: f64,
+    pub most: f64,
+    pub value: f64,
+    /// The user's own, not the theme's.
+    pub own: bool,
+}
+
+/// All of them, for who changes them.
+pub fn sizes(file: &Object, config: &Config) -> Vec<Size> {
+    let tallest = tallest_radius(file);
+    let one = |(key, least, most, _): &(&'static str, f64, f64, f64)| {
+        let own = config.get("look", key).and_then(Json::as_f64).map(|v| clamped(key, v, tallest));
+        let most = if *key == "radius" { most.min(tallest) } else { *most };
+        Size { key, least: *least, most, value: own.unwrap_or(of_theme(file, key)), own: own.is_some() }
+    };
+    LOOK.iter().map(one).collect()
+}
+
+/// A size as the theme has it, else as it is without.
+fn of_theme(file: &Object, key: &str) -> f64 {
+    let said = match key {
+        "animation" => file.get("animation").and_then(|a| a.get("duration")),
+        "opacity" => file.get("opacity"),
+        _ => file.get("sizes").and_then(|s| s.get(key)),
+    };
+    let otherwise = LOOK.iter().find(|(name, ..)| *name == key).map_or(0.0, |(.., d)| *d);
+    said.and_then(Json::as_f64).unwrap_or(otherwise)
+}
+
+/// A box is round at most to the middle of a pill.
+fn tallest_radius(file: &Object) -> f64 {
+    (of_theme(file, "pillHeight") / 2.0).floor()
+}
+
 /// A theme's file over the one it inherits: objects key by key, anything else whole.
 pub fn merged(mut base: Object, over: Object) -> Object {
     for (key, value) in over {
@@ -326,7 +361,7 @@ fn legible(color: Rgb, on: &[Rgb]) -> Rgb {
 
 fn clamped(key: &str, value: f64, tallest_radius: f64) -> f64 {
     let value = value.round();
-    LOOK.iter().find(|(name, ..)| *name == key).map_or(value, |(_, low, high)| {
+    LOOK.iter().find(|(name, ..)| *name == key).map_or(value, |(_, low, high, _)| {
         value.clamp(*low, if key == "radius" { tallest_radius.max(*low) } else { *high })
     })
 }

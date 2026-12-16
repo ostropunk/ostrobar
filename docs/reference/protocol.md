@@ -11,6 +11,7 @@ A message, element or shape that one side doesn't know is passed by, and so is a
 - [The bar to the pill](#the-bar-to-the-pill)
 - [The pill to the bar](#the-pill-to-the-bar)
 - [What a pill may use](#what-a-pill-may-use)
+- [Managing the bar](#managing-the-bar)
 - [A view](#a-view)
 - [Elements](#elements)
 - [Containers](#containers)
@@ -59,6 +60,7 @@ the answer carries it back.
 | `key` | `place`, `action` | One of the pill's own keys, in its pinned card: the `"keys"` of its `<Name>Config.json` (`{"mail.reply": ["r"]}`), or what the user has for them in `keys.json`. Only what nothing in the card takes: a letter typed in a field isn't one |
 | `call` | `request`, `command`, `args` | A command from outside ([commands](commands.md)), one of those in its `hello`. Answer: `reply`, within 10 s |
 | `ping` | `request` | Answer with `pong`, or the pill counts as hung |
+| `changed` | | To a pill that `manages`: something `manage` gives may be another now. Ask again |
 | `managed` | `request`, `result` | What `manage` gave: `{"Ok": …}` or `{"Err": "why"}` |
 | `bye` | | The bar closes, or the pill was taken off it: end by yourself |
 
@@ -95,7 +97,7 @@ A `place` without a `screen` means every screen.
 | `set` | `instance`, `setting`, `value` | Its own setting, one of those in its `<Name>Config.json`, written into that instance's entry in the user's `config.json`; null: back to the default. `settings` comes back when it's there |
 | `reply` | `request`, `ok`, `text` | To `call` |
 | `pong` | `request` | To `ping` |
-| `manage` | `request`, `command`, `data` | Changes to the bar. Answer: `managed` (for now always an `Err`: this bar can't do that yet) |
+| `manage` | `request`, `command`, `data` | What the bar knows, and changes to it ([managing the bar](#managing-the-bar)). Answer: `managed` |
 | `receipt` | `request`, `info`, `why`? | To `parcel`. `info`: what the sender may tell ("Alarm 07:40"); null: not taken, and `why` |
 | `parcelState` | `request`, `state` | To `parcelState` |
 | `answer` | `request`, `answer` | To `question`; null: can't answer it |
@@ -142,6 +144,22 @@ The limits are for all it starts, and all that's left of it is ended with it. So
 app, `xdg-open`) has to be started outside: `systemd-run --user --scope`, or `pill.start([…])` in Python. Without systemd
 there are no limits of memory and processor.
 
+## Managing the bar
+
+A pill that says `"manages": true` in its `hello` may ask what the bar knows and change the user's config. ⚙ is such a pill, and does nothing
+that another can't.
+
+| `command` | `data` | What it gives |
+|---|---|---|
+| `get` | a list of names | An object with each: `settings` (what holds now), `own` (the user's), `theme` (`name`, `light`), `themes` (each with `name`, `scheme`, `title`, `variant`, `light`, `order`, `colors`), `language`, `languages` (`code`, `name`), `sizes` (those of `"look"`: `key`, `least`, `most`, `value`, `own`) |
+| `set` | `key`, `member`?, `value` | null. One setting written into the user's `config.json`, or one entry of an object there; `value` null: back to the default. One the bar doesn't have, or of another kind, isn't written |
+| `open` | `"config"` | null. The config, in the user's editor |
+
+```json pill
+{"msg": "manage", "request": 1, "command": "get", "data": ["theme", "sizes"]}
+{"msg": "manage", "request": 2, "command": "set", "data": {"key": "look", "member": "radius", "value": 8}}
+```
+
 ## A view
 
 | Field | |
@@ -177,7 +195,7 @@ by name, or a character of the icon font.
 | `chip` | `label`, `icon`?, `on`, `action`: a choice among several | true or false |
 | `row` | `label`, `value`?, `icon`?, `color`?, `action`?: clickable with an `action` | nothing |
 | `toggle` | `label`, `icon`?, `on`, `action` | true or false |
-| `slider` | `label`, `value`, `min`? (0), `max`? (100), `step`? (1), `text`?, `color`?, `action` | the number, in whole `step`s, once it has rested a moment |
+| `slider` | `label`, `value`, `min`? (0), `max`? (100), `step`? (1), `text`?, `color`?, `action` | the number, in whole `step`s, when it's let go or has rested a moment. A `text` that starts with the value (`"8 px"`) follows it meanwhile |
 | `textField` | `label`, `placeholder`?, `text`?, `action` (on Enter), `edited`? (an action as it's typed) | the text |
 | `secretField` | `label`, `placeholder`?, `action`: never shown, spoken or logged | `{"secret": "…"}` |
 | `timeField` | `label`, `minutes` (after midnight), `action` | the minutes |

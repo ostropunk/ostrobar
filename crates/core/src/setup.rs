@@ -138,6 +138,20 @@ impl Setup {
         Ok(())
     }
 
+    /// The sizes of "look", as they hold.
+    pub fn sizes(&self) -> Vec<theme::Size> {
+        theme::sizes(&self.theme_file, &self.config)
+    }
+
+    /// What was chosen for now doesn't hold any more: the config has been told.
+    pub fn no_longer(&mut self, setting: &str) {
+        match setting {
+            "theme" => self.now.theme = None,
+            "language" => self.now.language = None,
+            _ => {}
+        }
+    }
+
     /// What's chosen for now, to be kept.
     pub fn now(&self) -> String {
         serde_json::to_string(&self.now).unwrap_or_default()
@@ -255,6 +269,14 @@ enum Loaded {
     Missing,
     /// There, but it (or what it inherits) can't be read; it's logged.
     Broken,
+}
+
+/// A theme's file, with what it inherits; none when it can't be read.
+pub(crate) fn theme_file(folders: &Folders, name: &str) -> Option<Object> {
+    match load(folders, name) {
+        Loaded::Read(file) => Some(file),
+        _ => None,
+    }
 }
 
 /// A theme with what it inherits.

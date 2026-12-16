@@ -20,6 +20,9 @@ use std::{
     path::Path,
 };
 
+/// A language's words ([`words`]), and what's put into them.
+pub use ostrobar_core::{language::Language as Words, problem::Say};
+
 /// An entry's settings in config.json, the defaults filled in.
 pub type Settings = ostrobar_core::Object;
 
@@ -67,6 +70,12 @@ impl Bar {
     pub fn hello(&self, commands: &[&str], receivers: Vec<Receiver>) -> io::Result<()> {
         let commands = commands.iter().map(|c| (*c).to_owned()).collect();
         self.send(&FromPill::Hello { api: API, commands, receivers, manages: false })
+    }
+
+    /// The same, for a pill that manages the bar: it may [`FromPill::Manage`], and hears [`ToPill::Changed`].
+    pub fn hello_as_manager(&self, commands: &[&str]) -> io::Result<()> {
+        let commands = commands.iter().map(|c| (*c).to_owned()).collect();
+        self.send(&FromPill::Hello { api: API, commands, receivers: Vec::new(), manages: true })
     }
 
     /// The answer to a command.

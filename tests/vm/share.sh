@@ -36,7 +36,7 @@ o giver withdraw taker.good "${r% *}" >/dev/null; o giver withdraw taker.good ot
 ok "what became of it" "$(o giver state taker.good "${r% *}")" done
 ok "one that never says" "$(o giver send taker.silent text/plain x)" "ostrobar-rs: it didn't answer"
 ok "one that dies of it" "$(o giver send taker.dies text/plain x)" "None it stopped"; sleep 2.5; : >"$HEARD"
-ok "what it can't do yet is answered too" "$(o giver manage)" '{"Err": "this bar can'"'"'t do that yet"}'
+ok "one that hasn't said it manages the bar can't" "$(o giver manage | grep -c "hasn't said")" 1
 
 echo "== asking"
 o giver ask weather >/dev/null; heard "who can is asked" asked

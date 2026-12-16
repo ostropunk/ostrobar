@@ -21,6 +21,7 @@ use ostrobar_core::{
     folders::{self, Folders},
     give,
     layout::{Bar, Edge, PillBox},
+    manage::{self, Change},
     pills::{self, Instances, Missing},
     problem::{Problem, Say},
     setup::Setup,
@@ -34,7 +35,7 @@ use ostrobar_protocol::{
 use serde_json::{Value as Json, json};
 use std::{
     cell::{Cell, RefCell},
-    collections::{BTreeMap, HashMap},
+    collections::{BTreeMap, BTreeSet, HashMap},
     io,
     path::Path,
     rc::Rc,
@@ -79,6 +80,9 @@ pub struct App {
     commands: RefCell<BTreeMap<String, Vec<String>>>,
     calls: RefCell<HashMap<u64, (String, Answer)>>,
     called: Cell<u64>,
+    /// Those that have said they manage the bar.
+    managers: RefCell<BTreeSet<String>>,
+    reading: Cell<bool>,
 }
 
 /// What a pill shows.
@@ -116,6 +120,8 @@ impl App {
             commands: RefCell::default(),
             calls: RefCell::default(),
             called: Cell::new(0),
+            managers: RefCell::default(),
+            reading: Cell::new(false),
         });
         // (kept while no screen is on: the application ends with its last window otherwise)
         let hold = app.hold();
@@ -222,6 +228,9 @@ impl App {
             self.css.load_from_string(&style::css(&setup.theme));
         }
         self.rebuild();
+        for pill in self.managers.borrow().iter() {
+            self.hub.borrow().tell(pill, ToPill::Changed);
+        }
     }
 
     /// Follows every file the bar is made from: the setup's and the pills'.
@@ -300,11 +309,9 @@ impl App {
     ) -> Given {
         let before = self.setup.borrow().now();
         change(&mut self.setup.borrow_mut())?;
-        let (path, after) = (self.setup.borrow().folders.now(), self.setup.borrow().now());
+        let after = self.setup.borrow().now();
         if after != before {
-            if let Err(e) = write_whole(&path, &after) {
-                log::warn!("{}: can't be written: {e}", path.display());
-            }
+            self.keep_now();
             self.setup_read();
         }
         Ok(now(&self.setup.borrow()))
@@ -377,7 +384,11 @@ impl App {
 
     fn says(self: &Rc<Self>, pill: &str, message: FromPill) {
         match message {
-            FromPill::Hello { commands, receivers, .. } => {
+            FromPill::Hello { commands, receivers, manages, .. } => {
+                if manages {
+                    log::info!("{pill}: manages the bar");
+                    self.managers.borrow_mut().insert(pill.into());
+                }
                 for wrong in self.share.borrow_mut().registered(pill, receivers) {
                     log::warn!("{pill}: {wrong}");
                 }
@@ -404,8 +415,8 @@ impl App {
                 };
                 rails.iter().for_each(|rail| rail.close_for(pill, &place.instance));
             }
-            FromPill::Manage { request, .. } => {
-                let result = Err("this bar can't do that yet".into());
+            FromPill::Manage { request, command, data } => {
+                let result = self.managed(pill, &command, &data);
                 self.hub.borrow().tell(pill, ToPill::Managed { request, result });
             }
             FromPill::Set { instance, setting, value } => {
@@ -417,6 +428,42 @@ impl App {
                 let out = self.share.borrow_mut().heard(pill, message, Instant::now());
                 self.pass(out);
             }
+        }
+    }
+
+    // ── the pills that manage the bar ──
+
+    /// What one asks for, or changes.
+    fn managed(self: &Rc<Self>, pill: &str, command: &str, data: &Json) -> Result<Json, String> {
+        if !self.managers.borrow().contains(pill) {
+            return Err("it hasn't said that it manages the bar (hello's \"manages\")".into());
+        }
+        match command {
+            "get" => {
+                let what: Vec<String> =
+                    serde_json::from_value(data.clone()).map_err(|_| "a list of what to get")?;
+                manage::get(&self.setup.borrow(), &what)
+            }
+            "set" => {
+                let Change { key, member, value } = manage::change(&self.setup.borrow(), data)?;
+                self.change_config(|text| match &member {
+                    Some(member) => {
+                        let one = [(member.clone(), value.clone().unwrap_or_default())].into_iter().collect();
+                        edit::members(text, &key, &one)
+                    }
+                    None => edit::value(text, &key, value.as_ref()),
+                })?;
+                // (one chosen for now by a command gives way to what's chosen here)
+                self.setup.borrow_mut().no_longer(&key);
+                self.keep_now();
+                self.read_soon();
+                Ok(Json::Null)
+            }
+            "open" if data == "config" => {
+                open_file(self.setup.borrow().config.path());
+                Ok(Json::Null)
+            }
+            _ => Err(format!("there's no \"{command}\" like that")),
         }
     }
 
@@ -453,15 +500,32 @@ impl App {
         };
         if new != text {
             write_whole(&path, &new).map_err(|e| format!("{}: {e}", path.display()))?;
-            let this = Rc::downgrade(self);
-            glib::idle_add_local_once(move || {
-                if let Some(this) = this.upgrade() {
-                    this.setup.borrow_mut().again();
-                    this.setup_read();
-                }
-            });
+            self.read_soon();
         }
         Ok(())
+    }
+
+    /// Reads the files again, once for all that's changed now.
+    fn read_soon(self: &Rc<Self>) {
+        if self.reading.replace(true) {
+            return;
+        }
+        let this = Rc::downgrade(self);
+        glib::idle_add_local_once(move || {
+            if let Some(this) = this.upgrade() {
+                this.reading.set(false);
+                this.setup.borrow_mut().again();
+                this.setup_read();
+            }
+        });
+    }
+
+    fn keep_now(&self) {
+        let setup = self.setup.borrow();
+        let path = setup.folders.now();
+        if let Err(e) = write_whole(&path, &setup.now()) {
+            log::warn!("{}: can't be written: {e}", path.display());
+        }
     }
 
     /// Passes on what the broker has for the pills.
@@ -502,6 +566,7 @@ impl App {
     /// A pill ended, or is started anew: nobody waits for what it was to answer.
     fn forget(self: &Rc<Self>, pill: &str) {
         self.commands.borrow_mut().remove(pill);
+        self.managers.borrow_mut().remove(pill);
         let its: Vec<_> =
             self.calls.borrow().iter().filter(|(_, (p, _))| p == pill).map(|(n, _)| *n).collect();
         its.into_iter().for_each(|request| self.called_back(request, Err("it stopped".into())));

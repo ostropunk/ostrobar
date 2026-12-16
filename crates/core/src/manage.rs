@@ -1,0 +1,108 @@
+//! What a pill that manages the bar may ask for and change: a settings card needs no more of the bar than this.
+
+use crate::{
+    Object,
+    config::{self, Config},
+    folders::{self, Folders},
+    setup::{self, Setup},
+    theme,
+};
+use serde_json::{Value as Json, json};
+
+/// The colours a theme is shown by.
+const SHOWN: [&str; 10] =
+    ["bg", "border", "text", "accent", "red", "yellow", "green", "aqua", "blue", "purple"];
+
+/// What's asked for by name, in one object: "settings" (what holds now), "own" (the user's), "theme", "themes",
+/// "language", "languages", "sizes", "problems" (how many).
+pub fn get(setup: &Setup, what: &[String]) -> Result<Json, String> {
+    let mut all = Object::new();
+    for name in what {
+        let value = match name.as_str() {
+            "settings" => Json::Object(setup.config.data().clone()),
+            "own" => Json::Object(setup.config.own().clone()),
+            "theme" => json!({ "name": setup.theme.name, "light": setup.theme.light }),
+            "themes" => themes(&setup.folders),
+            "language" => json!(setup.language.code),
+            "languages" => languages(&setup.folders),
+            "sizes" => json!(setup.sizes()),
+            _ => return Err(format!("there's no \"{name}\" to get")),
+        };
+        all.insert(name.clone(), value);
+    }
+    Ok(Json::Object(all))
+}
+
+fn themes(folders: &Folders) -> Json {
+    let bare = Config::new(&folders.default_config(), &folders.user_config());
+    let one = |name: &String| {
+        let file = setup::theme_file(folders, name)?;
+        let look = theme::Theme::new(name, &file, &bare);
+        let colors: Object = SHOWN.iter().map(|c| ((*c).to_owned(), json!(look.role(c).hex()))).collect();
+        let (scheme, variant) = name.split_once('/')?;
+        let said =
+            |key: &str, otherwise: &str| file.get(key).and_then(Json::as_str).unwrap_or(otherwise).to_owned();
+        Some(json!({
+            "name": name, "scheme": scheme, "title": said("name", scheme), "variant": said("variant", variant),
+            "light": look.light, "order": file.get("order").and_then(Json::as_f64).unwrap_or(100.0), "colors": colors,
+        }))
+    };
+    folders.themes().iter().filter_map(one).collect()
+}
+
+/// Each by its own name ("Svenska").
+fn languages(folders: &Folders) -> Json {
+    let one = |code: String| {
+        let text = folders::read(&folders.language(&code)).ok().flatten()?;
+        let file = config::object(&text).ok()?;
+        let name = file.get("name").and_then(Json::as_str).unwrap_or(&code).to_owned();
+        Some(json!({ "code": code, "name": name }))
+    };
+    folders.languages().into_iter().filter_map(one).collect()
+}
+
+/// A change to the user's config that's been found right.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Change {
+    pub key: String,
+    /// An entry of that object ("look": "radius"), not all of it.
+    pub member: Option<String>,
+    /// None: back to the default.
+    pub value: Option<Json>,
+}
+
+/// `{ "key": "look", "member": "radius", "value": 8 }`: only settings the bar has, each of its own kind.
+pub fn change(setup: &Setup, data: &Json) -> Result<Change, String> {
+    let text = |key: &str| data.get(key).and_then(Json::as_str).map(ToOwned::to_owned);
+    let key = text("key").ok_or("which setting? (\"key\")")?;
+    let member = text("member");
+    let value = data.get("value").filter(|v| !v.is_null()).cloned();
+    let default = setup.config.default_of(&key).ok_or_else(|| format!("the bar has no \"{key}\""))?;
+    let kind_of = |default: &Json, value: &Json, name: &str| {
+        if config::kind(default) == config::kind(value) {
+            Ok(())
+        } else {
+            Err(format!("\"{name}\" is {}, not {}", config::kind(default), config::kind(value)))
+        }
+    };
+    match (&member, &value) {
+        (None, Some(value)) => kind_of(default, value, &key)?,
+        (Some(member), value) => {
+            let object = default.as_object().ok_or_else(|| format!("\"{key}\" has nothing in it"))?;
+            let size = setup.sizes().into_iter().find(|s| key == "look" && s.key == member);
+            match (size, object.get(member), value) {
+                (Some(size), _, Some(value)) => {
+                    let right = value.as_f64().is_some_and(|v| (size.least..=size.most).contains(&v));
+                    if !right {
+                        return Err(format!("\"{member}\" is a number from {} to {}", size.least, size.most));
+                    }
+                }
+                (None, Some(default), Some(value)) => kind_of(default, value, member)?,
+                (None, None, Some(_)) => return Err(format!("\"{key}\" has no \"{member}\"")),
+                (_, _, None) => {}
+            }
+        }
+        (None, None) => {}
+    }
+    Ok(Change { key, member, value })
+}

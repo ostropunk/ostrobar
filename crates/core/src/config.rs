@@ -176,6 +176,16 @@ impl Config {
         self.data.get(object)?.get(key)
     }
 
+    /// The user's own settings, as they hold.
+    pub fn own(&self) -> &Object {
+        &self.yours
+    }
+
+    /// The default for a setting.
+    pub fn default_of(&self, key: &str) -> Option<&Json> {
+        self.defaults.get(key)
+    }
+
     /// The default for a setting, whatever the user's says.
     pub fn default_text(&self, key: &str) -> &str {
         self.defaults.get(key).and_then(Json::as_str).unwrap_or_default()
@@ -205,7 +215,7 @@ pub(crate) fn object(src: &str) -> Result<Object, Mistake> {
 }
 
 /// A value's kind, as the languages name it ("kind.list").
-fn kind(v: &Json) -> &'static str {
+pub(crate) fn kind(v: &Json) -> &'static str {
     match v {
         Json::Array(_) => "list",
         Json::Null => "null",

@@ -1,0 +1,5 @@
+// The bar's settings, in a card: ⚙. Everything it changes goes into your config.json; it has no settings itself.
+{
+    "api": 1,
+    "settings": {}
+}

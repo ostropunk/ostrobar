@@ -2,7 +2,7 @@
 
 use gtk4::gdk;
 use ostrobar_core::theme::{Rgb, Theme};
-use ostrobar_protocol::look::COLORS;
+use ostrobar_protocol::look::{COLORS, TextSize};
 use std::fmt::Write;
 
 /// How high a button, a field or a row on a card is, before the scale.
@@ -54,7 +54,7 @@ pub fn css(theme: &Theme) -> String {
          .ostrobar button.row:hover, .ostrobar button.press:hover {{ background: {high}; }}
          .ostrobar button.area:hover {{ background: alpha({text}, 0.06); }}
          .ostrobar entry, .ostrobar dropdown > button {{ all: unset; min-height: {row}px; padding: 0 {pad}px; border-radius: {radius}px;
-             background: {raised}; color: {text}; caret-color: {accent}; }}
+             background: {raised}; color: {text}; caret-color: {accent}; font-size: {body}px; }}
          .ostrobar entry selection {{ background: {select}; color: {text}; }}
          .ostrobar entry placeholder {{ color: {faint}; }}
          .ostrobar scale {{ padding: 0 6px; min-height: {row}px; min-width: 60px; }}
@@ -73,11 +73,12 @@ pub fn css(theme: &Theme) -> String {
          .ostrobar scrollbar slider {{ background: {select}; min-width: 4px; min-height: 24px; border-radius: 2px; border: none; }}
          .ostrobar scrolledwindow undershoot, .ostrobar scrolledwindow overshoot {{ background: none; box-shadow: none; }}
          .ostrobar popover contents {{ background: {bg}; color: {text}; border: 1px solid {border}; border-radius: {radius}px; box-shadow: none; padding: 4px; }}
-         .ostrobar popover listview {{ background: none; color: {text}; }}
+         .ostrobar popover listview {{ font-size: {body}px; background: none; color: {text}; }}
          .ostrobar popover row {{ border-radius: {radius}px; min-height: {row}px; padding: 0 {half}px; }}
          .ostrobar popover row:hover, .ostrobar popover row:selected {{ background: {high}; color: {text}; }}
          .ostrobar button:focus-visible, .ostrobar entry:focus-within, .ostrobar scale:focus-visible, .ostrobar switch:focus-visible, .ostrobar .stop:focus-visible {{
              outline: 2px solid {accent}; outline-offset: -1px; }}
+         .ostrobar .stop:focus-visible {{ outline-offset: 2px; border-radius: {radius}px; }}
         ",
         raised = hex("bgRaised"),
         border = hex("border"),
@@ -90,6 +91,7 @@ pub fn css(theme: &Theme) -> String {
         accent = hex("accent"),
         text = hex("text"),
         error = hex("error"),
+        body = theme.text(TextSize::Body),
         tab = theme.sizes.tab_radius.min(theme.sizes.pill_height / 2),
         radius = theme.sizes.radius,
         pad = theme.px(10.0),

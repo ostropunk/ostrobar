@@ -12,6 +12,7 @@ pub mod give;
 pub mod keys;
 pub mod language;
 pub mod layout;
+pub mod manage;
 pub mod pills;
 pub mod place;
 pub mod problem;
