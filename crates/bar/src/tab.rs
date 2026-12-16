@@ -48,40 +48,78 @@ impl Tab {
         Self { button, pill: pill.into(), instance: instance.into(), anchor, look }
     }
 
-    /// What the pill shows, or that it shows nothing now.
-    pub fn show(&self, view: Option<&View>) {
-        self.button.remove_css_class("nothing");
-        self.button.set_sensitive(true);
+    /// What the pill shows, or that it shows nothing now. `wrong`: in words, for one that shows this still
+    /// but doesn't answer.
+    pub fn show(&self, view: Option<&View>, wrong: Option<&str>) {
         let Some(view) = view else {
             self.button.set_visible(false);
             return;
         };
         let content = nodes::tab(&view.root, &self.look);
-        let across =
-            if self.look.side.is_some() { gtk::Orientation::Vertical } else { gtk::Orientation::Horizontal };
+        let way = way(self.look.side.is_some());
         // a side bar left it nothing: its name's first letter stands in
-        let bare = self.look.side.is_some() && content.measure(across, -1).1 == 0;
-        self.put(&if bare { self.look.glyph(&side::letter(&view.name), None) } else { content });
-        self.button.update_property(&[Property::Label(&spoken::tab(view))]);
-        self.button.set_visible(true);
+        let bare = self.look.side.is_some() && content.measure(way, -1).1 == 0;
+        let content = if bare { self.look.glyph(&side::letter(&view.name), None) } else { content };
+        let said = spoken::tab(view);
+        match wrong {
+            None => self.put(&content, &said, true),
+            Some(wrong) => {
+                content.set_opacity(0.5);
+                let both = gtk::Box::new(way, self.look.theme.space(1.5));
+                both.append(&self.warning());
+                both.append(&content);
+                self.put(both.upcast_ref(), &format!("{wrong}. {said}"), true);
+            }
+        }
     }
 
-    /// The pill has no program, or it ended: its name, faint.
+    /// A ⚠ for one that isn't running, and what that is in words.
+    pub fn trouble(&self, wrong: &str) {
+        self.put(&self.warning(), wrong, true);
+    }
+
+    /// There's no program for it yet: its name, faint.
     pub fn nothing(&self) {
         let faint = Color::theme("textFaint");
-        self.put(&match self.look.side {
+        let content = match self.look.side {
             Some(_) => self.look.glyph(&side::letter(&self.pill), Some(&faint)),
             None => self.look.text(&self.pill, Some(&faint)),
-        });
-        self.button.update_property(&[Property::Label(&self.pill)]);
-        self.button.add_css_class("nothing");
-        self.button.set_sensitive(false);
-        self.button.set_visible(true);
+        };
+        self.put(&content, &self.pill, false);
     }
 
-    fn put(&self, content: &gtk::Widget) {
+    /// The ⚠ box's: how many things are wrong.
+    pub fn problems(&self, count: usize, said: &str) {
+        let way = way(self.look.side.is_some());
+        let both = gtk::Box::new(way, self.look.theme.space(1.5));
+        both.append(&self.warning());
+        if count > 1 {
+            both.append(&self.look.text(&count.to_string(), None));
+        }
+        self.put(both.upcast_ref(), said, true);
+    }
+
+    fn warning(&self) -> gtk::Widget {
+        let icon = self.look.theme.icon("warning").unwrap_or("!");
+        self.look.glyph(icon, Some(&Color::theme("warning")))
+    }
+
+    fn put(&self, content: &gtk::Widget, said: &str, usable: bool) {
         content.set_halign(gtk::Align::Center);
         content.set_valign(if self.look.side.is_some() { gtk::Align::Center } else { gtk::Align::Fill });
         self.button.set_child(Some(content));
+        self.button.update_property(&[Property::Label(said)]);
+        if usable {
+            self.button.remove_css_class("nothing");
+        } else {
+            self.button.add_css_class("nothing");
+        }
+        self.button.set_sensitive(usable);
+        self.button.set_visible(true);
     }
+}
+
+/// The way a bar's things go.
+fn way(side: bool) -> gtk::Orientation {
+    if side { gtk::Orientation::Vertical } else { gtk::Orientation::Horizontal }
 }

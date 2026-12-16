@@ -1,4 +1,5 @@
 # bash tests/vm/bars.sh: the bars on every edge and screen, the files followed, and a pill's program from start to end.
+(cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
 trap 'end; noscreen BIG; rm -rf "${T:?}"' EXIT
 rows='"left": ["workspaces", "submap", { "music": ["musicClient", "cava", "music"] }, "windowTitle"],
@@ -25,7 +26,8 @@ ok "and it changed" "$(for f in click-0 click-3; do magick "$SHOTS/$f.png" -crop
 echo "== the files are followed"
 config <<<'{ "theme": "gruvbox/light", "language": "en", "bar": { "left": [{ "example": { "text": "Hello" } }, { "example": { "text": "Again" } }] } }'; sleep 1.5; shot BIG light
 config <<<'{ "theme": "gruvbox/light" "bar": {} }'; sleep 1.5; shot BIG broken
-ok "a broken config changes nothing" "$(cmp "$SHOTS/light.png" "$SHOTS/broken.png" && echo same)" same
+ok "a broken config changes none of the pills" "$(for f in light broken; do magick "$SHOTS/$f.png" -crop 1280x34+0+0 +repage rgb:- | md5sum; done | sort -u | wc -l)" 1
+ok "but a warning comes" "$(for f in light broken; do magick "$SHOTS/$f.png" -crop 60x34+2500+0 +repage rgb:- | md5sum; done | sort -u | wc -l)" 2
 ok "and is said, with its line" "$(grep -c "can't be read (a comma missing at the end of line 1?)" "$LOG")" 1
 ok "still the same program" "$(pill)" "$PILL"
 ok "the last that worked is kept" "$(grep -c Again "$T/state/ostrobar-rs/config.last-good.json")" 1

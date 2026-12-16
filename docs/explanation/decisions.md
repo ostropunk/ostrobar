@@ -32,7 +32,16 @@ What the QML bar decided still holds where nothing here says otherwise:
 - **An instance is a set of settings** (2026-12-16), not a place: the same entry on two screens is one, and what
   it shows is the same on both. A second entry with other settings is `<name> 2`, and so on, in the order
   of the config.
-- **A pill that isn't there shows its name, faint** (2026-12-16): its place in the bar is seen, and why it's empty.
+- **A pill that isn't made for this bar yet shows its name, faint** (2026-12-16): its place in the bar is seen, and why
+  it's empty. One that isn't there at all is left out, and the ⚠ box says so.
+- **A systemd scope per pill** (2026-12-16): its limits hold for all it starts, all of that ends with it, and a bar
+  that crashed leaves nothing behind (the next one ends it). Without systemd the pills run all the same, unlimited.
+- **A pill that crashes is started again, but not for ever** (2026-12-16). The QML bar went on once a minute; here it stays
+  stopped after five in a row, so a broken one doesn't blink all day, and a click starts it.
+- **A pill is asked whether it's there once a minute, and when it's clicked** (2026-12-16): that's when it matters, and
+  asking often would wake them all for nothing. One that only prints lines (the simple form) can't be asked.
+- **In the simple form each entry is a program of its own** (2026-12-16): it gets one entry's settings when it starts, as it
+  always has, so `pill.py`s made for the QML bar run unchanged.
 - **The files that come with the bar** (2026-12-16) are in `share/ostrobar-rs` beside the `bin` its program is in, or
   in the folder it was built in, or where `OSTROBAR_SHIPPED` says.
 

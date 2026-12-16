@@ -5,7 +5,7 @@
 use ostrobar_core::{
     config::{Config, Texts},
     folders::Folders,
-    pills::{Found, instance, wanted},
+    pills::{Form, Found, Limits, Missing, instance, wanted},
 };
 use serde_json::json;
 use std::{fs, path::Path};
@@ -43,7 +43,9 @@ fn a_pill_is_found_in_the_users_folder_first() {
         "shipped/pills/lockKey/LockKeyConfig.json",
         r#"{ "sideText": true, "settings": { "key": "num", "a": 1 } } // ok"#,
     );
-    assert_eq!(Found::new(&folders, "lockKey"), None, "no program yet");
+    assert_eq!(Found::new(&folders, "lockKey"), Err(Missing::Program));
+    assert_eq!(Found::new(&folders, "weather"), Err(Missing::ToCome));
+    assert_eq!(Missing::ToCome.problem("weather", "c".into()), None);
     write("bin/ostrobar-lockKey", "");
     let found = Found::new(&folders, "lockKey").unwrap();
     assert_eq!(found.program, base.join("bin/ostrobar-lockKey"));
@@ -54,11 +56,25 @@ fn a_pill_is_found_in_the_users_folder_first() {
     );
     assert!(found.side_text(&own) && !found.side_text(json!({ "sideText": false }).as_object().unwrap()));
 
+    assert_eq!((found.form(), found.limits()), (Form::Simple, Limits::default()));
+
+    // the user's own goes first; a program before a script
+    write("home/.config/ostrobar/pills/lockKey/pill.py", "");
+    write(
+        "home/.config/ostrobar/pills/lockKey/LockKeyConfig.json",
+        r#"{ "api": 1, "limits": { "memory": 1024, "cpu": 0 } }"#,
+    );
+    let own = Found::new(&folders, "lockKey").unwrap();
+    assert!(own.is_python() && own.form() == Form::Full);
+    assert_eq!(own.limits(), Limits { memory: 1024, ..Limits::default() });
     write("home/.config/ostrobar/pills/lockKey/pill", "");
     let own = Found::new(&folders, "lockKey").unwrap();
     assert_eq!(own.program, base.join("home/.config/ostrobar/pills/lockKey/pill"));
+    assert!(Found::files(&folders, "lockKey").contains(&own.program));
     for bad in ["", "..", "../x", "a/b", "nope"] {
-        assert_eq!(Found::new(&folders, bad), None, "{bad}");
+        assert_eq!(Found::new(&folders, bad), Err(Missing::Folder), "{bad}");
     }
+    let problem = Missing::Folder.problem("nope", "c".into()).unwrap();
+    assert_eq!(problem.key, "problem.no_pill");
     fs::remove_dir_all(&base).unwrap();
 }

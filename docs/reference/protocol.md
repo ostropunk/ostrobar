@@ -10,6 +10,7 @@ A message, element or shape that one side doesn't know is passed by, and so is a
 - [A small pill](#a-small-pill)
 - [The bar to the pill](#the-bar-to-the-pill)
 - [The pill to the bar](#the-pill-to-the-bar)
+- [What a pill may use](#what-a-pill-may-use)
 - [A view](#a-view)
 - [Elements](#elements)
 - [Containers](#containers)
@@ -113,6 +114,29 @@ receiver is `{"id", "types"?, "questions"?, "label", "icon"?, "shows"?}`: `id` i
 {"msg": "hello", "api": 1, "receivers": [{"id": "clock.alarm", "types": ["text/calendar"], "label": "Alarm", "icon": "alarmClock"}]}
 {"msg": "receipt", "request": 7, "info": "Alarm 07:40"}
 ```
+
+## What a pill may use
+
+A pill that goes wrong harms only itself. These are the bar's limits:
+
+| | |
+|---|---|
+| Memory | 512 MB, and no swap. Over it, the pill is ended |
+| Processor | one core's worth. Over it, the pill is slowed down |
+| Messages | 200 at once and 100 a second after that; each 8 KB counts as one more. Over it, they're read more slowly, so the pill waits |
+| Lines on stderr | 50 at once and 2 a second after that. Over it, they're left out of the log, and counted |
+| An answer to `ping` | within 5 s, or it's shown as not answering; after 10 s more it's started again. It's asked once a minute, and when it's clicked |
+
+`"limits": {"memory": 1024, "cpu": 200}` in its `<Name>Config.json` (MB, and per cent of a core) sets other ones
+for a pill that needs them.
+
+A pill that ends without being told to (`bye`) is started again after 1, 2, 4 and 8 s. The fifth time in a row it stays stopped, with
+a ⚠; a click starts it. One that ran for a minute isn't in a row any more. When its program file changes it's started
+again at once.
+
+The limits are for all it starts, and all that's left of it is ended with it. So a program that's to live on by itself (an
+app, `xdg-open`) has to be started outside: `systemd-run --user --scope`, or `pill.start([…])` in Python. Without systemd
+there are no limits of memory and processor.
 
 ## A view
 

@@ -13,6 +13,7 @@ pub mod problem;
 pub mod setup;
 pub mod side;
 pub mod spoken;
+pub mod steady;
 pub mod text;
 pub mod theme;
 

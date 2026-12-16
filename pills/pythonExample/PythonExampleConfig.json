@@ -1,0 +1,11 @@
+// pythonExample: a pill written in Python (pill.py), as a template. Its settings, with their
+// defaults; change them in config.json: { "pythonExample": { "mounts": ["/", "/home"] } }.
+// pill.py gets them as pill.settings.
+{
+    "dependencies": [],
+    "settings": {
+        "mounts": ["/"],        // the disks to show, by a folder on each
+        "warnAt": 0.85,         // this full (0–1): the icon in the warning colour
+        "every": 60             // seconds between checks
+    }
+}

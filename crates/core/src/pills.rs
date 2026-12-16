@@ -1,8 +1,17 @@
 //! Which pills are to run, and with what: from the bars' entries and each pill's own folder.
 
-use crate::{Object, config, folders, folders::Folders, layout::Bar};
+use crate::{
+    Object, config, folders,
+    folders::Folders,
+    layout::Bar,
+    problem::{Problem, Say},
+};
 use serde_json::Value as Json;
-use std::{collections::BTreeMap, path::PathBuf};
+use std::{
+    collections::BTreeMap,
+    path::{Path, PathBuf},
+    time::SystemTime,
+};
 
 /// A pill's entries: instance → what the user set. Entries with the same settings are one instance, so
 /// the same row on two screens is one; the next gets "2" after the pill's name, and so on.
@@ -31,25 +40,107 @@ pub fn instance<'a>(entries: &'a Instances, settings: &Object) -> Option<&'a str
     entries.iter().find(|(_, s)| *s == settings).map(|(name, _)| name.as_str())
 }
 
+/// How a pill talks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Form {
+    /// The protocol, all of it: `"api": 1` in its `<Name>Config.json`.
+    Full,
+    /// `pill.py`'s, as the QML bar has it: it's given one entry's settings when it starts, so each entry
+    /// is a program of its own, and other settings start it again.
+    Simple,
+}
+
+/// What a pill's programs may use together, so that a fault in one harms only itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Limits {
+    /// MB of memory: over it, it's stopped.
+    pub memory: u64,
+    /// Per cent of one processor core: over it, it's slowed down.
+    pub cpu: u64,
+}
+
+impl Default for Limits {
+    fn default() -> Self {
+        Self { memory: 512, cpu: 100 }
+    }
+}
+
 /// A pill that's there to be run.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Found {
     pub folder: PathBuf,
     pub program: PathBuf,
+    /// When the program was last changed: a new one is started again.
+    pub changed: Option<SystemTime>,
     /// Its `<Name>Config.json`.
     pub about: Object,
 }
 
+/// Why a pill can't be run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Missing {
+    /// One of the QML bar's that isn't made for this one yet.
+    ToCome,
+    Folder,
+    Program,
+}
+
+/// The QML bar's pills, until they're here too: not a mistake in the user's config.
+const TO_COME: [&str; 28] = [
+    "atlas",
+    "battery",
+    "bluetooth",
+    "brightness",
+    "calendar",
+    "capture",
+    "cava",
+    "clock",
+    "departures",
+    "launcher",
+    "lockKey",
+    "mail",
+    "music",
+    "musicClient",
+    "network",
+    "notification",
+    "phone",
+    "power",
+    "settings",
+    "signal",
+    "sound",
+    "submap",
+    "system",
+    "tray",
+    "updates",
+    "weather",
+    "windowTitle",
+    "workspaces",
+];
+
+impl Missing {
+    /// For the ⚠ box; none for one that's no mistake.
+    pub fn problem(self, pill: &str, file: PathBuf) -> Option<Problem> {
+        let pill = ("pill", Say::from(pill));
+        let (key, values) = match self {
+            Self::ToCome => return None,
+            Self::Folder => ("problem.no_pill", vec![pill]),
+            Self::Program => ("problem.pill_no_file", vec![pill, ("file", Say::from("pill"))]),
+        };
+        Some(Problem { key, values, file, line: None })
+    }
+}
+
 impl Found {
-    /// Its folder is the user's own, else the bar's. Its program is the file `pill` there, else (one of
-    /// the bar's) `ostrobar-<name>` beside the bar's own.
-    pub fn new(folders: &Folders, name: &str) -> Option<Self> {
+    /// Its folder is the user's own, else the bar's. Its program is the file `pill` there, else
+    /// `pill.py`, else (one of the bar's) `ostrobar-<name>` beside the bar's own.
+    pub fn new(folders: &Folders, name: &str) -> Result<Self, Missing> {
+        let none = if TO_COME.contains(&name) { Missing::ToCome } else { Missing::Folder };
         if name.is_empty() || !name.chars().all(|c| c.is_alphanumeric() || c == '-' || c == '_') {
-            return None;
+            return Err(none);
         }
-        let folder = folders.pill(name).into_iter().find(|f| f.is_dir())?;
-        let program = [folder.join("pill"), folders.programs.join(format!("ostrobar-{name}"))];
-        let program = program.into_iter().find(|p| p.is_file())?;
+        let folder = folders.pill(name).into_iter().find(|f| f.is_dir()).ok_or(none)?;
+        let program = Self::programs(folders, &folder, name).into_iter().find(|p| p.is_file());
+        let program = program.ok_or(Missing::Program)?;
         let path = folder.join(format!("{}Config.json", capitalized(name)));
         let about = match folders::read(&path) {
             Ok(Some(text)) => config::object(&text).unwrap_or_else(|mistake| {
@@ -62,7 +153,41 @@ impl Found {
                 Object::new()
             }
         };
-        Some(Self { folder, program, about })
+        let changed = program.metadata().and_then(|m| m.modified()).ok();
+        Ok(Self { folder, program, changed, about })
+    }
+
+    fn programs(folders: &Folders, folder: &Path, name: &str) -> [PathBuf; 3] {
+        [folder.join("pill"), folder.join("pill.py"), folders.programs.join(format!("ostrobar-{name}"))]
+    }
+
+    /// The files a pill is made of, there or not: what to watch.
+    pub fn files(folders: &Folders, name: &str) -> Vec<PathBuf> {
+        let config = format!("{}Config.json", capitalized(name));
+        let each = folders.pill(name).into_iter();
+        each.flat_map(|f| Self::programs(folders, &f, name).into_iter().chain([f.join(&config)])).collect()
+    }
+
+    pub fn form(&self) -> Form {
+        if self.about.get("api").and_then(Json::as_u64).is_some_and(|api| api >= 1) {
+            Form::Full
+        } else {
+            Form::Simple
+        }
+    }
+
+    /// Python runs it, executable or not.
+    pub fn is_python(&self) -> bool {
+        self.program.extension().is_some_and(|e| e == "py")
+    }
+
+    /// Its own "limits" where it needs other ones: `{ "memory": 1024, "cpu": 200 }`.
+    pub fn limits(&self) -> Limits {
+        let usual = Limits::default();
+        let own = |key: &str| {
+            self.about.get("limits").and_then(|l| l.get(key)).and_then(Json::as_u64).filter(|n| *n > 0)
+        };
+        Limits { memory: own("memory").unwrap_or(usual.memory), cpu: own("cpu").unwrap_or(usual.cpu) }
     }
 
     /// Its entries with the defaults filled in, as it's told them.

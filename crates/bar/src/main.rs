@@ -6,6 +6,7 @@ mod hub;
 mod log;
 mod nodes;
 mod rail;
+mod scope;
 mod style;
 mod tab;
 mod watch;

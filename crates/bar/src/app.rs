@@ -1,7 +1,7 @@
 //! Puts it together: the user's setup, a window for each bar, and what the pills show in them.
 
 use crate::{
-    hub::{Hub, Said, What},
+    hub::{Hub, LEAVES, Said, State, What},
     nodes::{Look, Side},
     rail::TabBox,
     style,
@@ -14,12 +14,13 @@ use gtk4 as gtk;
 use ostrobar_core::{
     folders::Folders,
     layout::{Bar, Edge, PillBox},
-    pills::{self, Instances},
+    pills::{self, Instances, Missing},
+    problem::{Problem, Say},
     setup::Setup,
     theme::Theme,
 };
 use ostrobar_protocol::{
-    message::{Place, Surroundings, ToPill},
+    message::{Place, PointerButton, Surroundings, ToPill},
     view::{Part, View},
 };
 use serde_json::Value as Json;
@@ -28,7 +29,19 @@ use std::{
     collections::{BTreeMap, HashMap},
     io,
     rc::Rc,
+    time::Duration,
 };
+
+/// How often the pills are asked whether they're there. (One that's used is asked then.)
+const ASKED_EVERY: u32 = 60;
+/// How long one may take to answer before that's shown, and how much longer before it's started again.
+const PATIENCE: Duration = Duration::from_secs(5);
+const MORE_PATIENCE: Duration = Duration::from_secs(10);
+/// Between one drawing of what the pills say and the next: however much they say, no more often than a
+/// screen shows it.
+const FRAME: Duration = Duration::from_millis(16);
+/// The ⚠ box's pill, as the QML bar calls it.
+const CHECK: &str = "configCheck";
 
 pub struct App {
     app: gtk::Application,
@@ -39,19 +52,27 @@ pub struct App {
     /// By screen and edge.
     windows: RefCell<HashMap<(String, Edge), BarWindow>>,
     wanted: RefCell<BTreeMap<String, Instances>>,
+    /// By the unit that shows them ([`Said::unit`]).
     tabs: RefCell<HashMap<String, Views>>,
+    problems: RefCell<Vec<Problem>>,
     watch: RefCell<Watch>,
 }
 
-/// What a pill shows, by place.
-type Views = HashMap<Place, View>;
+/// What a pill shows.
+#[derive(Default)]
+struct Views {
+    run: u64,
+    at: HashMap<Place, View>,
+    /// Why the last thing it said couldn't be shown.
+    refused: Option<String>,
+}
 
 impl App {
     pub fn start(app: &gtk::Application, folders: Folders) -> Option<Rc<Self>> {
         let display = gdk::Display::default()?;
         let css = gtk::CssProvider::new();
         gtk::style_context_add_provider_for_display(&display, &css, gtk::STYLE_PROVIDER_PRIORITY_USER);
-        let (hub, said) = Hub::new(folders.clone());
+        let (hub, said, ends) = Hub::new(folders.clone());
         let this = Rc::new(Self {
             app: app.clone(),
             display,
@@ -61,6 +82,7 @@ impl App {
             windows: RefCell::default(),
             wanted: RefCell::default(),
             tabs: RefCell::default(),
+            problems: RefCell::default(),
             watch: RefCell::default(),
         });
         // (kept while no screen is on: the application ends with its last window otherwise)
@@ -82,7 +104,33 @@ impl App {
                         all.push(next);
                     }
                     this.heard(all);
+                    glib::timeout_future(FRAME).await;
                 }
+            }
+        });
+        glib::spawn_future_local({
+            let this = this.clone();
+            async move {
+                while let Ok((run, status)) = ends.recv().await {
+                    let ended = this.hub.borrow_mut().ended(run, status);
+                    let Some(ended) = ended else { continue };
+                    this.redraw(&ended.unit);
+                    if let Some(pause) = ended.again {
+                        let this = this.clone();
+                        glib::timeout_add_local_once(pause, move || {
+                            this.hub.borrow_mut().again(&ended.unit);
+                            this.redraw(&ended.unit);
+                        });
+                    }
+                }
+            }
+        });
+        glib::timeout_add_seconds_local(ASKED_EVERY, {
+            let this = Rc::downgrade(&this);
+            move || {
+                let Some(this) = this.upgrade() else { return glib::ControlFlow::Break };
+                this.ask(None);
+                glib::ControlFlow::Continue
             }
         });
         let again: Rc<dyn Fn()> = Rc::new({
@@ -122,26 +170,79 @@ impl App {
     fn setup_read(self: &Rc<Self>) {
         {
             let setup = self.setup.borrow();
-            for problem in &setup.problems {
-                let line = problem.line.map(|l| format!(":{l}")).unwrap_or_default();
-                log::warn!("{} ({}{line})", setup.language.problem(problem), problem.file.display());
-            }
             if let Err(e) = keep(&setup) {
                 log::warn!("the config can't be kept for a start with a broken one: {e}");
             }
             self.css.load_from_string(&style::css(&setup.theme));
-            let changed: Rc<dyn Fn()> = Rc::new({
-                let this = Rc::downgrade(self);
-                move || {
-                    if let Some(this) = this.upgrade() {
-                        this.setup.borrow_mut().again();
-                        this.setup_read();
-                    }
-                }
-            });
-            self.watch.borrow_mut().set(setup.files(), &changed);
         }
         self.rebuild();
+    }
+
+    /// Follows every file the bar is made from: the setup's and the pills'.
+    fn follow(self: &Rc<Self>, setup: &Setup) {
+        let changed: Rc<dyn Fn()> = Rc::new({
+            let this = Rc::downgrade(self);
+            move || {
+                if let Some(this) = this.upgrade() {
+                    this.setup.borrow_mut().again();
+                    this.setup_read();
+                }
+            }
+        });
+        let mut files = setup.files();
+        files.extend(self.wanted.borrow().keys().flat_map(|p| pills::Found::files(&setup.folders, p)));
+        self.watch.borrow_mut().set(files, &changed);
+    }
+
+    /// Asks a pill, or all, whether they're there, and sees to those that don't answer.
+    fn ask(self: &Rc<Self>, only: Option<&str>) {
+        let Some(request) = self.hub.borrow_mut().ping(only) else { return };
+        let this = self.clone();
+        glib::timeout_add_local_once(PATIENCE, move || {
+            let silent = this.hub.borrow_mut().silent(request);
+            if silent.is_empty() {
+                return;
+            }
+            silent.iter().for_each(|unit| this.redraw(unit));
+            glib::timeout_add_local_once(MORE_PATIENCE, move || this.hub.borrow_mut().give_up(request));
+        });
+    }
+
+    /// What's wrong, for the ⚠ box: in the user's files, and the pills that aren't there.
+    fn find_problems(&self, setup: &Setup) {
+        let mut problems = setup.problems.clone();
+        let file = setup.config.path();
+        problems.extend(
+            self.hub
+                .borrow()
+                .missing()
+                .iter()
+                .filter_map(|(pill, why)| why.problem(pill, file.to_path_buf())),
+        );
+        if *self.problems.borrow() != problems {
+            for problem in &problems {
+                let line = problem.line.map(|l| format!(":{l}")).unwrap_or_default();
+                log::warn!("{} ({}{line})", setup.language.problem(problem), problem.file.display());
+            }
+            self.problems.replace(problems);
+        }
+    }
+
+    /// A pill was clicked. One that stopped is started again by it.
+    fn clicked(self: &Rc<Self>, pill: &str, place: &Place, button: PointerButton) {
+        let unit =
+            self.hub.borrow().unit(pill, &place.instance).map(|(unit, state)| (unit.to_owned(), state));
+        match unit {
+            Some((unit, State::Waits | State::Stopped)) => {
+                self.hub.borrow_mut().restart(&unit);
+                self.redraw(&unit);
+            }
+            Some((unit, _)) => {
+                self.hub.borrow().tell(&unit, ToPill::Click { place: place.clone(), button });
+                self.ask(Some(&unit));
+            }
+            None => {}
+        }
     }
 
     /// Every screen's bars as the config has them now.
@@ -165,23 +266,36 @@ impl App {
         });
         let wanted = pills::wanted(screens.iter().flat_map(|(bars, ..)| bars));
         self.hub.borrow_mut().set(&wanted, &surroundings(&setup));
-        self.tabs.borrow_mut().retain(|pill, views| {
-            let instances = wanted.get(pill);
-            views.retain(|place, _| instances.is_some_and(|i| i.contains_key(&place.instance)));
-            instances.is_some()
+        let leaving = self.hub.borrow().leaving();
+        if !leaving.is_empty() {
+            let this = self.clone();
+            glib::timeout_add_local_once(LEAVES, move || this.hub.borrow_mut().leave(&leaving));
+        }
+        self.tabs.borrow_mut().retain(|unit, views| {
+            // (by instance: a unit is a pill, or one instance of it)
+            let there = |instance: &str| wanted.values().any(|i| i.contains_key(instance));
+            views.at.retain(|place, _| there(&place.instance));
+            there(unit)
         });
         self.wanted.replace(wanted);
+        self.find_problems(&setup);
+        self.follow(&setup);
 
         let theme = Rc::new(setup.theme.clone());
         for (bars, name, monitor) in &screens {
-            for bar in bars {
+            for (i, bar) in bars.iter().enumerate() {
                 let mut windows = self.windows.borrow_mut();
                 let window = windows
                     .entry((name.clone(), bar.edge))
                     .or_insert_with(|| BarWindow::new(&self.app, monitor, bar.edge));
                 let thickness = window.thickness(&theme, bar.wide);
                 window.set_thickness(thickness);
-                window.rail.set(self.rows(name, bar, &theme), theme.clone(), thickness);
+                let mut rows = self.rows(name, bar, &theme);
+                // what's wrong is on every screen, at the start of its first bar's end
+                if i == 0 && !self.problems.borrow().is_empty() {
+                    rows[2].insert(0, self.check(bar, &theme, &setup));
+                }
+                window.rail.set(rows, theme.clone(), thickness);
                 window.window.present();
             }
         }
@@ -191,24 +305,19 @@ impl App {
         let (hub, wanted) = (self.hub.borrow(), self.wanted.borrow());
         let boxed = |b: &PillBox| {
             let tabs = b.pills.iter().map(|pill| {
-                let found = hub.found(&pill.name);
-                let side = bar.edge.is_side().then(|| Side {
-                    characters: if bar.wide { 4 } else { 2 },
-                    text: found.is_some_and(|f| f.side_text(&pill.settings)),
-                });
+                let look = look(bar, theme, hub.side_text(&pill.name, &pill.settings));
                 let instance = wanted.get(&pill.name).and_then(|i| pills::instance(i, &pill.settings));
                 let place =
                     Place { instance: instance.unwrap_or(&pill.name).into(), screen: Some(screen.into()) };
-                let look = Look { theme: theme.clone(), side };
                 let tab = Tab::new(&pill.name, &place.instance.clone(), pill.anchor, look, {
                     let (this, name) = (Rc::downgrade(self), pill.name.clone());
                     move |button| {
                         if let Some(this) = this.upgrade() {
-                            this.hub.borrow().tell(&name, ToPill::Click { place: place.clone(), button });
+                            this.clicked(&name, &place, button);
                         }
                     }
                 });
-                self.draw(&tab, screen, found.is_some());
+                self.draw(&tab, screen);
                 tab
             });
             TabBox { anchor: b.anchor, tabs: tabs.collect() }
@@ -216,17 +325,60 @@ impl App {
         [&bar.start, &bar.center, &bar.end].map(|row| row.iter().map(boxed).collect())
     }
 
+    /// The ⚠ box. (Its card, with what they are, comes with the cards.)
+    fn check(&self, bar: &Bar, theme: &Rc<Theme>, setup: &Setup) -> TabBox {
+        let problems = self.problems.borrow();
+        let tab = Tab::new(CHECK, CHECK, false, look(bar, theme, true), |_| {});
+        let said: Vec<_> = problems.iter().map(|p| setup.language.problem(p)).collect();
+        let said = format!("{}: {}", setup.language.t("config_problems", &[]), said.join(". "));
+        tab.problems(problems.len(), &said);
+        TabBox { anchor: false, tabs: vec![tab] }
+    }
+
     /// A tab as its pill has it: this screen's own, else the one for every screen.
-    fn draw(&self, tab: &Tab, screen: &str, runs: bool) {
-        if !runs {
-            return tab.nothing();
-        }
-        let tabs = self.tabs.borrow();
-        let views = tabs.get(&tab.pill);
-        let at = |screen: Option<&str>| {
-            views?.get(&Place { instance: tab.instance.clone(), screen: screen.map(Into::into) })
+    fn draw(&self, tab: &Tab, screen: &str) {
+        let hub = self.hub.borrow();
+        let Some((unit, state)) = hub.unit(&tab.pill, &tab.instance) else {
+            return match hub.missing().get(&tab.pill) {
+                Some(Missing::ToCome) => tab.nothing(),
+                // (left out: the ⚠ box says why)
+                _ => tab.show(None, None),
+            };
         };
-        tab.show(at(Some(screen)).or_else(|| at(None)));
+        let (tabs, setup) = (self.tabs.borrow(), self.setup.borrow());
+        let views = tabs.get(unit);
+        let at = |screen: Option<&str>| {
+            views?.at.get(&Place { instance: tab.instance.clone(), screen: screen.map(Into::into) })
+        };
+        let view = at(Some(screen)).or_else(|| at(None));
+        let name = view.map(|v| v.name.as_str()).filter(|n| !n.is_empty()).unwrap_or(&tab.pill);
+        let t = |key: &str, what: &'static str| setup.language.t(key, &[(what, Say::from(name))]);
+        match state {
+            State::Waits | State::Stopped => {
+                tab.trouble(&format!("{}. {}", t("stopped", "type"), setup.language.t("restart", &[])));
+            }
+            State::Silent if view.is_none() => tab.trouble(&t("not_answering", "type")),
+            State::Silent => tab.show(view, Some(&t("not_answering", "type"))),
+            State::Runs | State::Done => match views.and_then(|v| v.refused.as_deref()) {
+                Some(why) if view.is_none() => {
+                    let values = [("pill", Say::from(name)), ("error", Say::from(why))];
+                    tab.trouble(&setup.language.t("problem.pill_not_made", &values));
+                }
+                _ => tab.show(view, None),
+            },
+        }
+    }
+
+    /// A pill's tabs, on every bar.
+    fn redraw(&self, unit: &str) {
+        for ((screen, _), bar) in self.windows.borrow().iter() {
+            bar.rail.for_tabs(|tab| {
+                let its = self.hub.borrow().unit(&tab.pill, &tab.instance).is_some_and(|(u, _)| u == unit);
+                if its {
+                    self.draw(tab, screen);
+                }
+            });
+        }
     }
 
     fn heard(&self, all: Vec<Said>) {
@@ -235,34 +387,49 @@ impl App {
             if !self.hub.borrow().counts(&said) {
                 continue;
             }
+            if let What::Answers(request) = said.what {
+                if self.hub.borrow_mut().answered(&said.unit, request) && !changed.contains(&said.unit) {
+                    changed.push(said.unit);
+                }
+                continue;
+            }
+            // (an entry it doesn't have, or has no more)
+            if let What::Shows(place, ..) | What::Hides(place) = &said.what
+                && !self.hub.borrow().has(&said.unit, &place.instance)
+            {
+                log::info!("{}: \"{}\" isn't one of its instances", said.unit, place.instance);
+                continue;
+            }
+            let mut tabs = self.tabs.borrow_mut();
+            let views = tabs.entry(said.unit.clone()).or_default();
+            if views.run != said.run {
+                // (started again: what it showed before has been there until now)
+                *views = Views { run: said.run, ..Views::default() };
+            }
             match said.what {
                 What::Shows(place, Part::Tab, view) => {
-                    self.tabs.borrow_mut().entry(said.pill.clone()).or_default().insert(place, *view);
+                    views.refused = None;
+                    views.at.insert(place, *view);
                 }
                 // (cards: not yet)
-                What::Shows(..) => continue,
+                What::Shows(..) | What::Answers(_) => continue,
                 What::Hides(place) => {
-                    self.tabs.borrow_mut().entry(said.pill.clone()).or_default().remove(&place);
+                    views.refused = None;
+                    views.at.remove(&place);
                 }
-                What::Ended(how) => {
-                    log::warn!("{}: ended ({how})", said.pill);
-                    self.hub.borrow_mut().ended(&said.pill);
-                    self.tabs.borrow_mut().remove(&said.pill);
-                }
+                What::Refused(why) => views.refused = Some(why),
             }
-            if !changed.contains(&said.pill) {
-                changed.push(said.pill);
+            if !changed.contains(&said.unit) {
+                changed.push(said.unit);
             }
         }
-        for ((screen, _), bar) in self.windows.borrow().iter() {
-            bar.rail.for_tabs(|tab| {
-                if changed.contains(&tab.pill) {
-                    let runs = self.hub.borrow().found(&tab.pill).is_some();
-                    self.draw(tab, screen, runs);
-                }
-            });
-        }
+        changed.iter().for_each(|unit| self.redraw(unit));
     }
+}
+
+fn look(bar: &Bar, theme: &Rc<Theme>, text: bool) -> Look {
+    let side = bar.edge.is_side().then_some(Side { characters: if bar.wide { 4 } else { 2 }, text });
+    Look { theme: theme.clone(), side }
 }
 
 /// What every pill is told of the setup.

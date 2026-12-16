@@ -1,28 +1,33 @@
 //! The pills' programs: started, told things and listened to, each from threads of its own, so the bar
 //! never waits for one. What a pill says is read, checked and kept there; the bar gets whole views.
+//!
+//! One that ends, doesn't answer or says too much harms only itself: it's started again with growing
+//! pauses, and stays stopped after some crashes in a row.
 
+use crate::scope::Scopes;
 use async_channel::{Receiver, Sender};
 use gtk4::glib;
 use ostrobar_core::{
+    Object,
     folders::Folders,
-    pills::{Found, Instances},
+    pills::{Form, Found, Instances, Limits, Missing},
+    steady::{self, Throttle},
 };
 use ostrobar_protocol::{
     API, check,
     line::{self, Line},
     message::{FromPill, Place, Surroundings, ToPill},
+    simple,
     view::{Part, View},
 };
 use std::{
     collections::{BTreeMap, HashMap},
     io::{self, BufReader, Read, Write},
-    process::{Child, ChildStdin, Command, Stdio},
-    sync::{
-        Arc, Mutex, PoisonError,
-        mpsc::{self, SyncSender, TrySendError},
-    },
+    os::unix::process::ExitStatusExt,
+    process::{Child, ChildStdin, Command, ExitStatus, Stdio},
+    sync::mpsc::{self, SyncSender, TrySendError},
     thread,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 /// Messages waiting for a pill that doesn't read them, before they're dropped.
@@ -31,12 +36,19 @@ const WAITING: usize = 256;
 const VIEWS: usize = 256;
 /// How long a pill has to end by itself.
 const FAREWELL: Duration = Duration::from_secs(2);
+/// What a pill may say: so many messages at once, and so many a second (one for each frame, and some).
+/// A long one counts as several. Over that it's read more slowly, so it waits.
+const MESSAGES: (f64, f64) = (200.0, 100.0);
+const COUNTS_AS_ONE: f64 = 8192.0;
+/// And lines about it in the log. Over that they're left out, and counted.
+const LINES: (f64, f64) = (50.0, 2.0);
 
 #[derive(Debug)]
 pub struct Said {
-    pub pill: String,
+    /// Which program said it: the pill's name, or of the simple form its instance's.
+    pub unit: String,
     /// Which run of it: what an earlier one still had to say doesn't count.
-    run: u64,
+    pub run: u64,
     pub what: What,
 }
 
@@ -44,207 +56,462 @@ pub struct Said {
 pub enum What {
     Shows(Place, Part, Box<View>),
     Hides(Place),
-    Ended(String),
+    /// Something that can't be shown.
+    Refused(String),
+    /// To a ping.
+    Answers(u64),
+}
+
+/// How a pill is doing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum State {
+    Runs,
+    /// It doesn't answer.
+    Silent,
+    /// Crashed, and to be started again in a moment.
+    Waits,
+    /// Crashed too often: it's for the user to start it again.
+    Stopped,
+    /// Of the simple form: it ended by itself, all well. What it showed last stays.
+    Done,
 }
 
 pub struct Hub {
     folders: Folders,
-    running: HashMap<String, Running>,
+    scopes: Scopes,
+    /// By unit: see [`Said::unit`].
+    units: HashMap<String, Unit>,
+    missing: BTreeMap<String, Missing>,
+    /// Told to end, and not gone yet.
+    leaving: HashMap<u64, Program>,
     runs: u64,
+    pings: u64,
     say: Sender<Said>,
+    ended: Sender<(u64, ExitStatus)>,
 }
 
-struct Running {
+/// A pill that's on the bar, running or not.
+struct Unit {
+    pill: String,
     found: Found,
-    run: u64,
     instances: Instances,
     surroundings: Surroundings,
+    state: State,
+    /// Its latest run, and that program while it's there.
+    run: u64,
+    program: Option<Program>,
+    /// Crashes in a row.
+    crashes: u32,
+    /// The oldest ping it hasn't answered.
+    asked: Option<u64>,
+}
+
+struct Program {
+    run: u64,
+    scope: String,
+    child: Child,
+    since: Instant,
     to: SyncSender<ToPill>,
-    child: Arc<Mutex<Child>>,
+    /// Why it was made to end, when it was.
+    why: Option<&'static str>,
+}
+
+/// What comes after a program's end.
+#[derive(Debug)]
+pub struct Ended {
+    pub unit: String,
+    /// When to start it again, if it's to be.
+    pub again: Option<Duration>,
 }
 
 impl Hub {
-    /// And where what the pills say comes out. It holds only a little: a pill that says more waits.
-    pub fn new(folders: Folders) -> (Self, Receiver<Said>) {
+    /// And where what the pills say comes out, and which of them end. The first holds only a little: a pill
+    /// that says more waits.
+    pub fn new(folders: Folders) -> (Self, Receiver<Said>, Receiver<(u64, ExitStatus)>) {
         let (say, said) = async_channel::bounded(64);
-        (Self { folders, running: HashMap::new(), runs: 0, say }, said)
+        let (ended, ends) = async_channel::unbounded();
+        let hub = Self {
+            folders,
+            scopes: Scopes::new(),
+            units: HashMap::new(),
+            missing: BTreeMap::new(),
+            leaving: HashMap::new(),
+            runs: 0,
+            pings: 0,
+            say,
+            ended,
+        };
+        (hub, said, ends)
     }
 
     /// The pills that are to run, with their entries: starts, stops and tells them what's changed.
     pub fn set(&mut self, wanted: &BTreeMap<String, Instances>, surroundings: &Surroundings) {
-        let gone: Vec<_> = self.running.keys().filter(|name| !wanted.contains_key(*name)).cloned().collect();
-        for name in gone {
-            self.stop(&name);
+        self.missing.clear();
+        let mut units = BTreeMap::new();
+        for (pill, entries) in wanted {
+            match Found::new(&self.folders, pill) {
+                Err(why) => _ = self.missing.insert(pill.clone(), why),
+                Ok(found) => {
+                    let filled = found.filled(entries);
+                    match found.form() {
+                        Form::Full => _ = units.insert(pill.clone(), (pill, found, filled)),
+                        Form::Simple => units.extend(
+                            filled
+                                .into_iter()
+                                .map(|(i, s)| (i.clone(), (pill, found.clone(), [(i, s)].into()))),
+                        ),
+                    }
+                }
+            }
         }
-        for (name, entries) in wanted {
-            let Some(found) = Found::new(&self.folders, name) else {
-                self.stop(name);
-                continue;
+        let gone: Vec<_> = self.units.keys().filter(|unit| !units.contains_key(*unit)).cloned().collect();
+        for unit in gone {
+            self.stop(&unit);
+        }
+        for (name, (pill, found, instances)) in units {
+            if let Some(unit) = self.units.get_mut(&name) {
+                let anew = match found.form() {
+                    Form::Full => false,
+                    Form::Simple => {
+                        unit.instances != instances || unit.surroundings.language != surroundings.language
+                    }
+                };
+                let same = unit.found.form() == found.form()
+                    && (&unit.found.program, unit.found.changed) == (&found.program, found.changed);
+                if same && !anew {
+                    unit.found = found;
+                    if unit.instances != instances {
+                        unit.instances = instances;
+                        unit.tell(ToPill::Settings { instances: unit.instances.clone() });
+                    }
+                    if unit.surroundings != *surroundings {
+                        unit.surroundings = surroundings.clone();
+                        unit.tell(ToPill::Surroundings { surroundings: surroundings.clone() });
+                    }
+                    continue;
+                }
+                self.stop(&name);
+            }
+            let unit = Unit {
+                pill: pill.clone(),
+                found,
+                instances,
+                surroundings: surroundings.clone(),
+                state: State::Runs,
+                run: 0,
+                program: None,
+                crashes: 0,
+                asked: None,
             };
-            let instances = found.filled(entries);
-            match self.running.get_mut(name) {
-                Some(pill) if pill.found.program == found.program => {
-                    pill.found = found;
-                    if pill.instances != instances {
-                        pill.instances = instances;
-                        pill.tell(ToPill::Settings { instances: pill.instances.clone() });
-                    }
-                    if pill.surroundings != *surroundings {
-                        pill.surroundings = surroundings.clone();
-                        pill.tell(ToPill::Surroundings { surroundings: surroundings.clone() });
-                    }
-                }
-                _ => {
-                    self.stop(name);
-                    if let Err(e) = self.start(name, found, instances, surroundings.clone()) {
-                        log::warn!("{name}: can't be started: {e}");
-                    }
-                }
-            }
+            self.units.insert(name.clone(), unit);
+            self.start(&name);
         }
     }
 
-    /// What's known of a pill that has a program.
-    pub fn found(&self, pill: &str) -> Option<&Found> {
-        self.running.get(pill).map(|p| &p.found)
+    /// The unit that shows an instance of a pill, and how it's doing.
+    pub fn unit(&self, pill: &str, instance: &str) -> Option<(&str, State)> {
+        [pill, instance].into_iter().find_map(|name| {
+            let (name, unit) = self.units.get_key_value(name)?;
+            (unit.pill == pill && unit.instances.contains_key(instance))
+                .then_some((name.as_str(), unit.state))
+        })
     }
 
-    pub fn tell(&self, pill: &str, message: ToPill) {
-        if let Some(pill) = self.running.get(pill) {
-            pill.tell(message);
+    pub fn has(&self, unit: &str, instance: &str) -> bool {
+        self.units.get(unit).is_some_and(|u| u.instances.contains_key(instance))
+    }
+
+    pub fn side_text(&self, pill: &str, settings: &Object) -> bool {
+        self.units.values().find(|u| u.pill == pill).is_some_and(|u| u.found.side_text(settings))
+    }
+
+    /// The pills there's nothing to run for.
+    pub fn missing(&self) -> &BTreeMap<String, Missing> {
+        &self.missing
+    }
+
+    pub fn tell(&self, unit: &str, message: ToPill) {
+        if let Some(unit) = self.units.get(unit) {
+            unit.tell(message);
         }
     }
 
-    /// Whether it's from the pill as it runs now.
+    /// Whether it's from the program as it runs now.
     pub fn counts(&self, said: &Said) -> bool {
-        self.running.get(&said.pill).is_some_and(|p| p.run == said.run)
+        self.units.get(&said.unit).is_some_and(|u| u.run == said.run)
     }
 
-    fn start(
-        &mut self,
-        name: &str,
-        found: Found,
-        instances: Instances,
-        surroundings: Surroundings,
-    ) -> io::Result<()> {
-        let state = self.folders.pill_state(name);
-        std::fs::create_dir_all(&state)?;
-        let mut child = Command::new(&found.program)
-            .current_dir(&found.folder)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()?;
-        let pipes = (child.stdin.take(), child.stdout.take(), child.stderr.take());
-        let (Some(stdin), Some(stdout), Some(stderr)) = pipes else {
-            return Err(io::Error::other("no pipes"));
-        };
-        let child = Arc::new(Mutex::new(child));
-        self.runs += 1;
-        let run = self.runs;
-        let (to, messages) = mpsc::sync_channel(WAITING);
-        let thread = |what: &str| thread::Builder::new().name(format!("{name} {what}"));
-        thread("in").spawn(move || write(stdin, &messages))?;
-        thread("log").spawn({
-            let name = name.to_owned();
-            move || repeat(&name, stderr)
-        })?;
-        thread("out").spawn({
-            let (name, say, child) = (name.to_owned(), self.say.clone(), child.clone());
-            move || {
-                let mut listener = Listener { name: &name, run, say: &say, views: HashMap::new() };
-                listener.listen(stdout);
-                let why = end(&child);
-                listener.say(What::Ended(why));
+    /// Asks one pill, or all of them, whether they're there. Then [`Self::silent`] and [`Self::give_up`], each
+    /// a while after. (The simple form has no answer to give.)
+    pub fn ping(&mut self, only: Option<&str>) -> Option<u64> {
+        self.pings += 1;
+        let mut any = None;
+        for (name, unit) in &mut self.units {
+            let asks = unit.found.form() == Form::Full && unit.state == State::Runs && unit.asked.is_none();
+            if asks && only.is_none_or(|only| only == name) {
+                unit.asked = Some(self.pings);
+                unit.tell(ToPill::Ping { request: self.pings });
+                any = unit.asked;
             }
-        })?;
-        let pill = Running { found, run, instances, surroundings, to, child };
-        pill.tell(ToPill::Hello {
-            api: API,
-            pill: name.into(),
-            instances: pill.instances.clone(),
-            surroundings: pill.surroundings.clone(),
-            state_dir: state.display().to_string(),
-        });
-        pill.tell(ToPill::Seen { seen: true });
-        log::info!("{name}: started");
-        self.running.insert(name.into(), pill);
-        Ok(())
+        }
+        any
+    }
+
+    pub fn answered(&mut self, unit: &str, request: u64) -> bool {
+        let Some(unit) = self.units.get_mut(unit).filter(|u| u.asked == Some(request)) else { return false };
+        unit.asked = None;
+        let was = std::mem::replace(&mut unit.state, State::Runs);
+        was != State::Runs
+    }
+
+    /// Those that haven't answered this ping yet: they're marked.
+    pub fn silent(&mut self, request: u64) -> Vec<String> {
+        let silent =
+            self.units.iter_mut().filter(|(_, u)| u.asked == Some(request) && u.state == State::Runs);
+        silent
+            .map(|(name, unit)| {
+                log::warn!("{name}: doesn't answer");
+                unit.state = State::Silent;
+                name.clone()
+            })
+            .collect()
+    }
+
+    /// Those that still haven't are stopped, as if they'd crashed.
+    pub fn give_up(&mut self, request: u64) {
+        for unit in self.units.values_mut().filter(|u| u.asked == Some(request)) {
+            if let Some(program) = &mut unit.program {
+                program.why = Some("it didn't answer");
+                program.kill(&self.scopes);
+            }
+        }
+    }
+
+    /// A program ended.
+    pub fn ended(&mut self, run: u64, status: ExitStatus) -> Option<Ended> {
+        if let Some(program) = self.leaving.remove(&run) {
+            // (and what it started, if it left that)
+            self.scopes.end(&program.scope);
+            return None;
+        }
+        let (name, unit) =
+            self.units.iter_mut().find(|(_, u)| u.program.as_ref().is_some_and(|p| p.run == run))?;
+        let ended = |again| Some(Ended { unit: name.clone(), again });
+        unit.asked = None;
+        let program = unit.program.take()?;
+        self.scopes.end(&program.scope);
+        if status.success() && unit.found.form() == Form::Simple {
+            log::info!("{name}: done");
+            unit.state = State::Done;
+            return ended(None);
+        }
+        let limit = unit.found.limits().memory;
+        let why = match program.why {
+            Some(why) => why.into(),
+            // (nobody else ends a pill that way)
+            None if status.signal() == Some(SIGKILL) => {
+                format!("killed, most likely for using more than its {limit} MB of memory")
+            }
+            None => status.to_string(),
+        };
+        unit.crashes = if program.since.elapsed() > steady::A_WHILE { 1 } else { unit.crashes + 1 };
+        let again = steady::pause(unit.crashes);
+        unit.state = if again.is_some() { State::Waits } else { State::Stopped };
+        match again {
+            Some(pause) => log::warn!("{name}: ended ({why}); again in {} s", pause.as_secs()),
+            None => log::warn!("{name}: ended ({why}) {} times in a row: it stays stopped", unit.crashes),
+        }
+        ended(again)
+    }
+
+    /// The pause is over. (Meanwhile it may have been taken off the bar, or started otherwise.)
+    pub fn again(&mut self, name: &str) {
+        if self.units.get(name).is_some_and(|u| u.state == State::Waits && u.program.is_none()) {
+            self.start(name);
+        }
+    }
+
+    /// The user starts one that stopped.
+    pub fn restart(&mut self, name: &str) {
+        let Some(unit) = self.units.get_mut(name) else { return };
+        if unit.program.is_none() {
+            unit.crashes = 0;
+            self.start(name);
+        }
+    }
+
+    fn start(&mut self, name: &str) {
+        let Some(unit) = self.units.get_mut(name) else { return };
+        self.runs += 1;
+        let started = Started { name, run: self.runs, scopes: &self.scopes, folders: &self.folders };
+        match started.go(unit, &self.say) {
+            Ok(program) => {
+                log::info!("{name}: started");
+                let (run, ended) = (program.run, self.ended.clone());
+                unit.run = run;
+                if let Ok(pid) = i32::try_from(program.child.id()) {
+                    glib::child_watch_add_local(glib::Pid(pid), move |_, status| {
+                        // (the bar's closing: nobody's there to hear it)
+                        _ = ended.try_send((run, ExitStatus::from_raw(status)));
+                    });
+                }
+                unit.program = Some(program);
+                unit.state = State::Runs;
+                unit.asked = None;
+            }
+            Err(e) => {
+                // (not a fault that passes by itself: it can't be run, or there are no more processes)
+                log::warn!("{name}: can't be started: {e}");
+                unit.state = State::Stopped;
+            }
+        }
     }
 
     fn stop(&mut self, name: &str) {
-        let Some(pill) = self.running.remove(name) else { return };
-        pill.tell(ToPill::Bye);
+        let Some(program) = self.units.remove(name).and_then(|u| u.program) else { return };
         log::info!("{name}: stopped");
-        // (letting go of `to` closes its input; one that stays anyway is ended)
-        glib::timeout_add_once(FAREWELL, move || kill(&pill.child));
+        // (one that isn't told, as it doesn't read, is ended in a moment)
+        _ = program.to.try_send(ToPill::Bye);
+        self.leaving.insert(program.run, program);
     }
 
-    /// It ended by itself.
-    pub fn ended(&mut self, name: &str) {
-        self.running.remove(name);
+    /// Those that were told to end and haven't, a while ago ([`FAREWELL`]).
+    pub fn leave(&mut self, runs: &[u64]) {
+        for run in runs {
+            if let Some(program) = self.leaving.get_mut(run) {
+                program.kill(&self.scopes);
+            }
+        }
+    }
+
+    pub fn leaving(&self) -> Vec<u64> {
+        self.leaving.keys().copied().collect()
     }
 
     /// The bar is closing: a moment for all of them at once, then no more.
     pub fn stop_all(&mut self) {
-        let children: Vec<_> = self
-            .running
-            .drain()
-            .map(|(_, pill)| {
-                pill.tell(ToPill::Bye);
-                pill.child
-            })
-            .collect();
+        let mut programs: Vec<_> = self.units.drain().filter_map(|(_, u)| u.program).collect();
+        for program in &programs {
+            _ = program.to.try_send(ToPill::Bye);
+        }
+        programs.extend(self.leaving.drain().map(|(_, p)| p));
         let step = Duration::from_millis(10);
         for _ in 0..(FAREWELL.as_millis() / step.as_millis()) {
-            if children.iter().all(|c| has_ended(c)) {
-                return;
+            // (what can't be asked after has ended, and been collected)
+            if programs.iter_mut().all(|p| !matches!(p.child.try_wait(), Ok(None))) {
+                break;
             }
             thread::sleep(step);
         }
-        children.iter().for_each(|c| kill(c));
+        for program in &mut programs {
+            program.kill(&self.scopes);
+        }
     }
 }
 
-impl Running {
+const SIGKILL: i32 = 9;
+
+pub const LEAVES: Duration = FAREWELL;
+
+impl Unit {
     fn tell(&self, message: ToPill) {
-        if let Err(TrySendError::Full(_)) = self.to.try_send(message) {
-            log::warn!("{}: doesn't read what it's told", self.found.folder.display());
+        let Some(program) = &self.program else { return };
+        if let Err(TrySendError::Full(_)) = program.to.try_send(message) {
+            log::warn!("{}: doesn't read what it's told", self.pill);
         }
     }
 }
 
-fn locked(child: &Mutex<Child>) -> std::sync::MutexGuard<'_, Child> {
-    child.lock().unwrap_or_else(PoisonError::into_inner)
-}
-
-fn has_ended(child: &Mutex<Child>) -> bool {
-    !matches!(locked(child).try_wait(), Ok(None))
-}
-
-fn kill(child: &Mutex<Child>) {
-    // (one that has ended already is left alone: its number may be another's now)
-    _ = locked(child).kill();
-}
-
-/// It closed its output, so it's ending: how it did, and none is left waiting to be collected.
-fn end(child: &Mutex<Child>) -> String {
-    let step = Duration::from_millis(20);
-    for _ in 0..(FAREWELL.as_millis() / step.as_millis()) {
-        if let Ok(Some(status)) = locked(child).try_wait() {
-            return status.to_string();
-        }
-        thread::sleep(step);
+impl Program {
+    /// It and all it started. (Only one whose end hasn't been told yet: its number is still its own.)
+    fn kill(&mut self, scopes: &Scopes) {
+        _ = self.child.kill();
+        scopes.end(&self.scope);
     }
-    kill(child);
-    locked(child).wait().map_or_else(|e| e.to_string(), |status| status.to_string())
 }
 
-fn write(mut to: ChildStdin, messages: &mpsc::Receiver<ToPill>) {
+/// A program on its way.
+struct Started<'a> {
+    name: &'a str,
+    run: u64,
+    scopes: &'a Scopes,
+    folders: &'a Folders,
+}
+
+impl Started<'_> {
+    fn go(&self, unit: &Unit, say: &Sender<Said>) -> io::Result<Program> {
+        let state = self.folders.pill_state(&unit.pill);
+        std::fs::create_dir_all(&state)?;
+        // (a scope's name is one for ever: a bar started again gets other ones)
+        let scope = format!("ostrobar-rs-{}-{}-{}", std::process::id(), self.run, unit.pill);
+        let form = unit.found.form();
+        let mut command = self.command(&unit.found, &scope, unit.found.limits());
+        if form == Form::Simple {
+            let settings = unit.instances.values().next().cloned().unwrap_or_default();
+            command.env("OSTROBAR_SETTINGS", serde_json::to_string(&settings)?);
+            command.env("OSTROBAR_LANG", &unit.surroundings.language);
+        }
+        command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+        let mut child = command.current_dir(&unit.found.folder).spawn()?;
+        let pipes = (child.stdin.take(), child.stdout.take(), child.stderr.take());
+        let (Some(stdin), Some(stdout), Some(stderr)) = pipes else {
+            return Err(io::Error::other("no pipes"));
+        };
+        let (to, messages) = mpsc::sync_channel(WAITING);
+        let thread = |what: &str| thread::Builder::new().name(format!("{} {what}", unit.pill));
+        thread("in").spawn(move || write(stdin, &messages, form))?;
+        thread("log").spawn({
+            let name = self.name.to_owned();
+            move || repeat(&name, stderr)
+        })?;
+        thread("out").spawn({
+            let mut listener = Listener {
+                name: self.name.into(),
+                pill: unit.pill.clone(),
+                form,
+                run: self.run,
+                say: say.clone(),
+                views: HashMap::new(),
+                lines: Lines::new(self.name),
+            };
+            move || listener.listen(stdout)
+        })?;
+        let program = Program { run: self.run, scope, child, since: Instant::now(), to, why: None };
+        for message in [
+            ToPill::Hello {
+                api: API,
+                pill: unit.pill.clone(),
+                instances: unit.instances.clone(),
+                surroundings: unit.surroundings.clone(),
+                state_dir: state.display().to_string(),
+            },
+            ToPill::Seen { seen: true },
+        ] {
+            _ = program.to.try_send(message);
+        }
+        Ok(program)
+    }
+
+    fn command(&self, found: &Found, scope: &str, limits: Limits) -> Command {
+        if !found.is_python() {
+            return self.scopes.command(scope, &found.program, limits);
+        }
+        let mut command = self.scopes.command(scope, "python3".as_ref(), limits);
+        command.arg(&found.program);
+        command.env("OSTROBAR_SHIPPED", &self.folders.shipped);
+        command.env("PYTHONPATH", self.folders.shipped.join("python")).env("PYTHONDONTWRITEBYTECODE", "1");
+        command
+    }
+}
+
+fn write(mut to: ChildStdin, messages: &mpsc::Receiver<ToPill>, form: Form) {
     for message in messages {
-        let Ok(mut line) = serde_json::to_vec(&message) else { continue };
-        line.push(b'\n');
-        if to.write_all(&line).is_err() || message == ToPill::Bye {
+        let line = match form {
+            Form::Full => serde_json::to_string(&message).ok(),
+            Form::Simple => simple::event(&message),
+        };
+        let gone = line.is_some_and(|line| to.write_all(format!("{line}\n").as_bytes()).is_err());
+        if gone || message == ToPill::Bye {
             return;
         }
     }
@@ -253,41 +520,112 @@ fn write(mut to: ChildStdin, messages: &mpsc::Receiver<ToPill>) {
 /// What it says on stderr, into the bar's log.
 fn repeat(name: &str, from: impl Read) {
     let mut from = BufReader::new(from);
+    let mut lines = Lines::new(name);
     loop {
         match line::read(&mut from, 4096) {
-            Ok(Line::Text(text)) => log::info!("{name}: {text}"),
-            Ok(Line::Refused(why)) => log::info!("{name}: (a line {why})"),
+            Ok(Line::Text(text)) => lines.say(log::Level::Info, &text),
+            Ok(Line::Refused(why)) => lines.say(log::Level::Info, &format!("(a line {why})")),
             Ok(Line::End) | Err(_) => return,
         }
     }
 }
 
-struct Listener<'a> {
-    name: &'a str,
-    run: u64,
-    say: &'a Sender<Said>,
-    /// What it shows now: what an update is put into.
-    views: HashMap<(Place, Part), View>,
+/// What's logged of a pill: not more than anyone could read.
+struct Lines {
+    name: String,
+    throttle: Throttle,
+    left_out: u64,
 }
 
-impl Listener<'_> {
+impl Lines {
+    fn new(name: &str) -> Self {
+        Self { name: name.into(), throttle: Throttle::new(LINES.0, LINES.1, Instant::now()), left_out: 0 }
+    }
+
+    fn say(&mut self, level: log::Level, what: &str) {
+        if !self.throttle.allows(Instant::now()) {
+            self.left_out += 1;
+            return;
+        }
+        self.catch_up();
+        log::log!(level, "{}: {what}", self.name);
+    }
+
+    fn catch_up(&mut self) {
+        if self.left_out > 0 {
+            log::info!("{}: ({} lines left out)", self.name, std::mem::take(&mut self.left_out));
+        }
+    }
+}
+
+impl Drop for Lines {
+    fn drop(&mut self) {
+        self.catch_up();
+    }
+}
+
+struct Listener {
+    name: String,
+    pill: String,
+    form: Form,
+    run: u64,
+    say: Sender<Said>,
+    /// What it shows now: what an update is put into.
+    views: HashMap<(Place, Part), View>,
+    lines: Lines,
+}
+
+impl Listener {
     fn listen(&mut self, from: impl Read) {
         let mut from = BufReader::new(from);
+        let mut throttle = Throttle::new(MESSAGES.0, MESSAGES.1, Instant::now());
         loop {
-            let text = match line::read(&mut from, check::LINE) {
+            let read = line::read(&mut from, check::LINE);
+            let long = match &read {
+                Ok(Line::Text(text)) => text.len() as f64,
+                _ => 0.0,
+            };
+            let wait = throttle.take(1.0 + long / COUNTS_AS_ONE, Instant::now());
+            if !wait.is_zero() {
+                self.lines.say(log::Level::Warn, "says too much: it's read more slowly");
+                thread::sleep(wait);
+            }
+            let text = match read {
                 Ok(Line::Text(text)) => text,
                 Ok(Line::Refused(why)) => {
-                    log::warn!("{}: a message {why}", self.name);
+                    self.refuse(&format!("a message {why}"));
                     continue;
                 }
                 Ok(Line::End) => return,
-                Err(e) => return log::warn!("{}: can't be listened to: {e}", self.name),
+                Err(e) => return self.lines.say(log::Level::Warn, &format!("can't be listened to: {e}")),
             };
-            match serde_json::from_str(&text) {
-                Ok(message) => self.heard(message),
-                Err(e) => log::warn!("{}: a message that can't be read: {e}", self.name),
+            match self.form {
+                Form::Full => match serde_json::from_str(&text) {
+                    Ok(message) => self.heard(message),
+                    Err(e) => self.refuse(&format!("a message that can't be read: {e}")),
+                },
+                Form::Simple => self.heard_simple(&text),
             }
         }
+    }
+
+    /// A line of the simple form is all it shows.
+    fn heard_simple(&mut self, text: &str) {
+        let simple::Simple { tab, peek } = match simple::read(text, &self.pill) {
+            Ok(said) => said,
+            Err(why) => return self.refuse(&format!("a line that can't be read: {why}")),
+        };
+        let place = Place { instance: self.name.clone(), screen: None };
+        let Some(tab) = tab else { return self.heard(FromPill::Hide { place }) };
+        self.heard(FromPill::Show { place: place.clone(), part: Part::Tab, view: tab });
+        if let Some(view) = peek {
+            self.heard(FromPill::Show { place, part: Part::Peek, view });
+        }
+    }
+
+    fn refuse(&mut self, why: &str) {
+        self.lines.say(log::Level::Warn, why);
+        self.say(What::Refused(why.into()));
     }
 
     fn heard(&mut self, message: FromPill) {
@@ -297,10 +635,11 @@ impl Listener<'_> {
                 let report = check::view(&view);
                 self.tell(&report);
                 if !report.ok() {
-                    return;
+                    let why = report.refused.first().map(ToString::to_string).unwrap_or_default();
+                    return self.say(What::Refused(why));
                 }
                 if self.views.len() >= VIEWS && !self.views.contains_key(&key) {
-                    return log::warn!("{}: shows more than {VIEWS} views", self.name);
+                    return self.refuse(&format!("shows more than {VIEWS} views"));
                 }
                 self.views.insert(key.clone(), view);
                 self.shows(key);
@@ -308,7 +647,7 @@ impl Listener<'_> {
             FromPill::Update { place, part, nodes } => {
                 let key = (place, part);
                 let Some(view) = self.views.get_mut(&key) else {
-                    return log::warn!("{}: changes a {part:?} it hasn't shown", self.name);
+                    return self.refuse(&format!("changes a {part:?} it hasn't shown"));
                 };
                 let report = check::update(view, nodes);
                 self.tell(&report);
@@ -321,8 +660,9 @@ impl Listener<'_> {
                 self.say(What::Hides(place));
             }
             FromPill::Hello { api, .. } if api > API => {
-                log::info!("{}: speaks version {api}, this bar {API}", self.name);
+                self.lines.say(log::Level::Info, &format!("speaks version {api}, this bar {API}"));
             }
+            FromPill::Pong { request } => self.say(What::Answers(request)),
             _ => {}
         }
     }
@@ -335,15 +675,15 @@ impl Listener<'_> {
 
     fn say(&self, what: What) {
         // (closed when the bar is: then nobody's there to hear it)
-        _ = self.say.send_blocking(Said { pill: self.name.into(), run: self.run, what });
+        _ = self.say.send_blocking(Said { unit: self.name.clone(), run: self.run, what });
     }
 
-    fn tell(&self, report: &check::Report) {
+    fn tell(&mut self, report: &check::Report) {
         for problem in &report.refused {
-            log::warn!("{}: not shown: {problem}", self.name);
+            self.lines.say(log::Level::Warn, &format!("not shown: {problem}"));
         }
         for problem in &report.reported {
-            log::info!("{}: {problem}", self.name);
+            self.lines.say(log::Level::Info, &problem.to_string());
         }
     }
 }

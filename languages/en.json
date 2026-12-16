@@ -144,6 +144,8 @@
         "your_places_config_json_s_older": "your places, config.json's older copies, the place search's cache, the restart log",
         "forgotten": "Forgotten",
         "what_the_bar_kept_about_you": "What the bar kept about you is gone. Your settings, alarms and accounts are as they were.",
+        "not_answering": "{type} isn't answering",
+        "config_problems": "Config problems",
         "stopped": "{type} stopped",
         "the_bar_s_change_didn_t": "The bar's change didn't load",
         "until": "until {time}",
