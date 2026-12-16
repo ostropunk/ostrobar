@@ -1,10 +1,12 @@
 //! ⚙: the bar's settings. The quick ones (the themes) on hovering, all of them when it's pinned. It's a pill like
 //! any other: what it knows and changes of the bar goes through the protocol's `manage`.
 
+mod dates;
 mod own;
 mod pages;
 mod parts;
 
+use dates::Dates;
 use ostrobar_pill::{Bar, Words, words};
 use ostrobar_protocol::{
     look::{CardWidth, TextSize},
@@ -70,6 +72,11 @@ impl Got {
         self.settings.get(key) == Some(&Json::Bool(true))
     }
 
+    /// True in an object there.
+    fn has(&self, object: &str, key: &str) -> bool {
+        self.settings.get(object).and_then(|o| o.get(key)) == Some(&Json::Bool(true))
+    }
+
     fn setting(&self, key: &str) -> String {
         self.settings.get(key).and_then(Json::as_str).unwrap_or_default().into()
     }
@@ -86,6 +93,7 @@ struct Settings {
     /// The pill whose settings are shown, by its instance.
     chosen: Option<String>,
     wrong: own::Wrong,
+    dates: Dates,
     /// The fonts the bar can have, once they've been looked for.
     fonts: Option<Vec<String>>,
     request: u64,
@@ -101,6 +109,7 @@ fn main() -> io::Result<()> {
         page: Page::Theme,
         chosen: None,
         wrong: None,
+        dates: Dates::default(),
         fonts: None,
         request: 0,
         asked: 0,
@@ -110,15 +119,18 @@ fn main() -> io::Result<()> {
             ToPill::Hello { surroundings, .. } => {
                 bar.hello_as_manager(&["open", "close", "section"])?;
                 pill.words = words(&surroundings.language);
+                pill.dates.set(&surroundings);
                 pill.show_tab(&bar)?;
                 pill.ask(&bar)?;
             }
             ToPill::Surroundings { surroundings } => {
                 pill.words = words(&surroundings.language);
+                pill.dates.set(&surroundings);
                 pill.show_tab(&bar)?;
             }
             // (which pills have a card isn't told as it changes)
             ToPill::Changed | ToPill::Opened { part: Part::Full, .. } => pill.ask(&bar)?,
+            ToPill::Closed { .. } => pill.dates.forget(),
             ToPill::Managed { request, result } => match result {
                 Ok(got) if request == pill.asked => {
                     pill.got = serde_json::from_value(got).unwrap_or_default();
@@ -176,6 +188,30 @@ impl Settings {
             let change = own::change(pill, key, Json::Null);
             return self.manage(bar, "setPill", change).map(drop);
         }
+        match (action, &value) {
+            ("typing", Some(Value::Text(text))) => {
+                self.dates.typed = Some(text.clone());
+                return self.show(bar);
+            }
+            ("pattern", Some(Value::Text(text))) => {
+                let Some(pattern) = dates::pattern(text) else { return Ok(()) };
+                let change = json!({ "key": "dateTime", "member": "date", "value": pattern });
+                return self.manage(bar, "set", change).map(drop);
+            }
+            ("set:dateTime.date", Some(Value::Text(chosen))) => {
+                self.dates.forget();
+                self.dates.own = chosen == dates::OWN;
+                if self.dates.own {
+                    return self.show(bar);
+                }
+            }
+            // (on is the default)
+            ("set:dateTime.weekNumbers", Some(Value::Bool(true))) => {
+                let change = json!({ "key": "dateTime", "member": "weekNumbers", "value": null });
+                return self.manage(bar, "set", change).map(drop);
+            }
+            _ => {}
+        }
         let value = match value {
             Some(Value::Bool(on)) => json!(on),
             Some(Value::Number(n)) => json!(n),
@@ -228,7 +264,7 @@ impl Settings {
                     bar.send(&FromPill::Open { place: place(), part: Part::Full })?;
                 }
                 None => {
-                    let all = Page::ALL.map(|(_, name, _)| name).join(", ");
+                    let all = Page::ALL.map(|(_, name, ..)| name).join(", ");
                     return bar.reply(request, false, format!("which section? {all}"));
                 }
             },
@@ -247,8 +283,8 @@ impl Settings {
         quick.push(button(self.words.t("all_settings", &[]), "settings", "open").id("all"));
         self.send(bar, Part::Peek, column(1.0, quick), CardWidth::M)?;
 
-        let section = |(page, name, icon): &(Page, &str, &str)| {
-            let chip = chip(self.words.t(name, &[]), icon, *page == self.page, format!("page:{name}"));
+        let section = |(page, name, word, icon): &(Page, &str, &str, &str)| {
+            let chip = chip(self.words.t(word, &[]), icon, *page == self.page, format!("page:{name}"));
             line(0.0, vec![chip.id(format!("page:{name}")).grow()])
         };
         let sections = column(0.5, Page::ALL.iter().map(section).collect()).id("sections");
@@ -265,6 +301,7 @@ impl Settings {
                 &fonts,
                 self.chosen.as_deref(),
                 &self.wrong,
+                &self.dates,
             )),
         };
         let page = Node::from(page).id(format!("page {:?}", self.page)).grow();

@@ -1,0 +1,58 @@
+# bash tests/vm/dates.sh: ⚙'s page for dates and times: what it writes, and the clock saying it that way at once.
+(cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
+. "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
+trap 'end; kill $LISTENS 2>/dev/null; systemctl --user stop "ostrobar-rs-alarm-*" 2>/dev/null; rm -rf "${T:?}"' EXIT
+gsettings set org.gnome.desktop.interface toolkit-accessibility true 2>/dev/null; busctl --user set-property org.a11y.Bus /org/a11y/bus org.a11y.Status IsEnabled b true
+o() { timeout 20 "$BIN" "$@" 2>&1; }
+key() { for k in "$@"; do ydotool key $k:1 $k:0; sleep 0.12; done; sleep 0.4; }
+on() { tail -1 "$T/focus"; }
+# what has the keyboard, by the name it has now: away, and back
+still() { key $TAB; ydotool key 42:1 $TAB:1 $TAB:0 42:0; sleep 0.4; on; }
+to() { n=0; until [[ "$(on)" == $1 ]] || [ $((n += 1)) -gt 25 ]; do key $TAB; done; [[ "$(on)" == $1 ]] && echo "ok   to $1" || { echo "FAIL to $1: $(on)"; BAD=$((BAD + 1)); }; }
+# the config's "dateTime"
+own() { grep -o '"dateTime": {[^}]*}' "$CONFIG"; }
+TAB=15 SPACE=57 ENTER=28 UP=103 DOWN=108 HOME=102 ESC=1
+cat >"$CONFIG" <<'C'
+// mine
+{
+    "language": "sv",
+    "bar": { "left": ["clock"], "right": ["settings"] }
+}
+C
+begin; point 600 600; sleep 0.5; python3 "$(dirname "$0")/focus.py" >"$T/focus" 2>&1 & LISTENS=$!; sleep 2.5
+face() { o bar navTo clock >/dev/null; sleep 0.5; on; key $ESC; }
+
+echo "== as the language has it"
+o settings section dateTime; sleep 0.8; shot Virtual-1 dates-sv; ok "nothing's written by looking" "$(own)" ""
+to "toggle button: Klocka: *"; ok "24 hours, with a star" "$(on | sed 's/[0-9][0-9]:[0-9][0-9]/T/')" "toggle button: Klocka: 24-timmars (T) *"
+
+echo "== chosen"
+# (in another minute than it was opened in: the lists are made anew then, under the keyboard)
+sleep $((61 - 10#$(date +%S)))
+key $SPACE $DOWN $ENTER; sleep 1; ok "12 hours" "$(own)" '"dateTime": { "clock": "12h" }'; ok "the keyboard's still on it" "$(still | sed 's/(.*)/(T)/')" "toggle button: Klocka: 12-timmars (T)"
+to "toggle button: Datum: *"; ok "ISO when nothing's said" "$(on)" "toggle button: Datum: $(date +%F)"; key $SPACE $DOWN $ENTER; sleep 1; ok "day first" "$(own)" '"dateTime": { "clock": "12h", "date": "dmy" }'; ok "shown as it looks" "$(still)" "toggle button: Datum: $(date +%d/%m/%Y)"
+shot Virtual-1 dates-chosen
+
+echo "== a pattern of one's own"
+key $SPACE $DOWN $DOWN $DOWN $DOWN $ENTER; sleep 0.8; ok "nothing's written yet" "$(own)" '"dateTime": { "clock": "12h", "date": "dmy" }'
+to "text: Ditt eget"; wtype "dddd d MMMM"; sleep 0.6; shot Virtual-1 dates-own; ok "nor while it's typed" "$(own)" '"dateTime": { "clock": "12h", "date": "dmy" }'
+key $ENTER; sleep 1; ok "Enter: it's kept" "$(own)" '"dateTime": { "clock": "12h", "date": "dddd d MMMM" }'; ok "still in the field" "$(on)" "text: Ditt eget"
+
+echo "== the week"
+to "toggle button: Veckan börjar på: *"; ok "Monday in Sweden" "$(on)" "toggle button: Veckan börjar på: Måndag *"; key $SPACE $DOWN $ENTER; sleep 1; ok "Sunday" "$(own | grep -o '"weekStart.*')" '"weekStart": "sunday" }'
+to "switch: Veckonummer*"; key $SPACE; sleep 1; ok "no week numbers" "$(own | grep -o '"weekN.*')" '"weekNumbers": false }'; key $SPACE; sleep 1; ok "again: the default isn't written" "$(own | grep -c weekN)" 0
+shot Virtual-1 dates-week; o settings close; sleep 0.5
+
+echo "== the clock follows"
+ok "12 hours on its tab" "$(face | grep -cE ': [0-9]+:[0-9]{2} [AP]M')" 1
+
+echo "== and back"
+o settings section dateTime; sleep 0.8; to "toggle button: Klocka: *"; key $SPACE $UP $ENTER; sleep 1; ok "the language's: taken out" "$(own | grep -c clock)" 0
+to "toggle button: Datum: *"; ok "one's own is still on" "$(on)" "toggle button: Datum: Ditt eget"; key $SPACE $HOME $ENTER; sleep 1; ok "as before: taken out" "$(own)" '"dateTime": { "weekStart": "sunday" }'
+to "toggle button: Veckan börjar på: *"; key $SPACE $UP $ENTER; sleep 1; ok "the last: nothing left of it" "$(grep -c dateTime "$CONFIG")" 0; ok "and the comment stays" "$(head -1 "$CONFIG")" "// mine"; o settings close; sleep 0.4
+ok "24 hours again" "$(face | grep -cE ': [0-9]{2}:[0-9]{2}$')" 1
+
+echo "== in American English"
+sed -i 's/"sv"/"en"/' "$CONFIG"; sleep 1.5; o settings section dateTime; sleep 0.8; shot Virtual-1 dates-en
+ok "no words missing" "$(grep -c "isn't in languages" "$LOG")" 0; grep -E "WARNING|CRITICAL|panick|^error|didn't" "$LOG" | cut -c1-150 | head -5
+echo "$BAD failed"

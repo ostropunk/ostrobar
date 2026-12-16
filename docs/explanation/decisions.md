@@ -106,6 +106,10 @@ What the QML bar decided still holds where nothing here says otherwise:
 - **A value that's the default isn't written** (2026-12-16): the config has only what's the user's own.
 - **A time field tells its time when it's left too** (2026-12-16): the button that uses it is the next thing pressed, and what was
   typed would be lost.
+- **An open list starts on what's chosen** (2026-12-16): GTK puts the keyboard on the first entry the first time, so one ↓ went
+  to the wrong one.
+- **What the language has leaves nothing in the config** (2026-12-16): chosen in ⚙ (it has a star), it's taken out, and follows
+  when the language is changed.
 - **A page comes with its function** (2026-12-16): dates with the clock, units with the weather, never an empty one before.
 
 ## The clock

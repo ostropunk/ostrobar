@@ -1,0 +1,128 @@
+//! Date and time: how all pills say them. Each choice is shown as it would look now. (Not kept up by the
+//! minute: a list that's open would close.)
+
+use crate::{
+    Got,
+    pages::cap,
+    parts::{choice, column, faint, small, toggle},
+};
+use ostrobar_pill::{Clock, Words, now};
+use ostrobar_protocol::{
+    message::Surroundings,
+    node::{Kind, Node},
+};
+use serde_json::json;
+
+/// "" is 2026-11-25.
+const PRESETS: [&str; 6] = ["", "dmy", "mdy", "dots", "long", "language"];
+/// The choice that's none of them.
+pub const OWN: &str = "own";
+/// More of a pattern isn't taken.
+const LONGEST: usize = 40;
+
+#[derive(Debug, Default)]
+pub struct Dates {
+    /// How the language says them.
+    plain: Surroundings,
+    /// "Your own" was chosen, and maybe there's no pattern yet.
+    pub own: bool,
+    /// The pattern as it's being typed.
+    pub typed: Option<String>,
+}
+
+/// As it's kept: none when there's nothing in it.
+pub fn pattern(typed: &str) -> Option<String> {
+    let pattern: String = typed.trim().chars().take(LONGEST).collect();
+    Some(pattern).filter(|p| !p.is_empty())
+}
+
+impl Dates {
+    pub fn set(&mut self, surroundings: &Surroundings) {
+        self.plain = Surroundings { date_time: serde_json::Map::new(), ..surroundings.clone() };
+    }
+
+    pub fn forget(&mut self) {
+        self.own = false;
+        self.typed = None;
+    }
+
+    /// As it would be with that setting.
+    fn with(&self, key: &str, value: &str) -> Clock {
+        let own = json!({ "dateTime": { key: value } });
+        Clock::new(&self.plain, &own.as_object().cloned().unwrap_or_default())
+    }
+
+    fn date(&self, pattern: &str, at: i64) -> String {
+        self.with("date", pattern).date(at)
+    }
+
+    pub fn page(&self, got: &Got, words: &Words) -> Node {
+        let t = |key: &str| words.t(key, &[]);
+        let at = now();
+        let usual = self.with("", "");
+
+        let face = |value: &'static str, key: &str| {
+            (value, words.t(key, &[("time", self.with("clock", value).time(at).into())]))
+        };
+        let faces = vec![face("24h", "24_hour"), face("12h", "12_hour")];
+        let language = if usual.twelve { "12h" } else { "24h" };
+        let clock = follows(t("clock"), faces, language, got, "clock");
+
+        // (the language's own, unless it looks as one of the others)
+        let like =
+            PRESETS.iter().find(|p| **p != "language" && self.date(p, at) == self.date("language", at));
+        let presets = PRESETS.iter().filter(|p| **p != "language" || like.is_none());
+        let mut options: Vec<_> = presets.map(|p| ((*p).to_owned(), self.date(p, at))).collect();
+        options.push((OWN.into(), cap(t("your_own"))));
+        let set = got.text("dateTime", "date");
+        let preset = match set.as_str() {
+            "iso" => Some(""),
+            "language" => Some(like.copied().unwrap_or("language")),
+            other => PRESETS.iter().find(|p| **p == other).copied(),
+        };
+        let chosen = preset.filter(|_| !self.own).unwrap_or(OWN);
+        let mut all = vec![clock, choice(t("date"), options, chosen, "set:dateTime.date")];
+        if chosen == OWN {
+            let kept = if preset.is_none() { set } else { String::new() };
+            let shown = self.typed.as_deref().unwrap_or(&kept);
+            let shown = pattern(shown).map(|p| format!("→ {}", self.date(&p, at)));
+            let field = Kind::TextField {
+                label: cap(t("your_own")),
+                placeholder: "ddd d MMM yyyy".into(),
+                text: kept,
+                action: "pattern".into(),
+                edited: Some("typing".into()),
+            };
+            all.push(Node::from(field).id("pattern"));
+            all.push(small(shown.unwrap_or_default(), "textSoft").id("as it looks"));
+        }
+
+        let days = [("monday", 1), ("sunday", 0), ("saturday", 6)];
+        let language =
+            days.iter().find(|(_, day)| *day == usual.week_start).map_or("monday", |(name, _)| name);
+        let days = days.iter().map(|(name, day)| (*name, cap(usual.weekday(*day)))).collect();
+        let week = vec![
+            follows(t("week_starts_on"), days, language, got, "weekStart"),
+            toggle(
+                t("week_numbers_in_the_calendar"),
+                got.has("dateTime", "weekNumbers"),
+                "set:dateTime.weekNumbers",
+            ),
+        ];
+        let about = vec![
+            faint(format!("* {}", t("the_default_for_the_chosen_language"))),
+            faint(t("a_pill_can_have_its_own")),
+        ];
+        column(3.0, vec![column(1.0, all), column(1.0, week), column(1.0, about)])
+    }
+}
+
+/// One of some, where the language has its own: that has a star, and choosing it leaves nothing in the config.
+fn follows(label: String, all: Vec<(&str, String)>, language: &str, got: &Got, key: &str) -> Node {
+    let set = got.text("dateTime", key);
+    let known = set != language && all.iter().any(|(value, _)| *value == set);
+    let options = all.into_iter().map(|(value, name)| {
+        if value == language { (String::new(), format!("{name} *")) } else { (value.into(), name) }
+    });
+    choice(label, options.collect(), if known { &set } else { "" }, &format!("set:dateTime.{key}"))
+}

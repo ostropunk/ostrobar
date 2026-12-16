@@ -286,6 +286,7 @@ impl Live {
                 list.set_selected(chosen(options, value));
                 let (kit, actions, options) = (kit.clone(), actions.clone(), options.clone());
                 name_list(&list, label);
+                start_on_chosen(&list);
                 let what = label.clone();
                 list.connect_selected_notify(move |d| {
                     name_list(d, &what);
@@ -541,7 +542,7 @@ impl Live {
                 self.children.push(child);
                 continue;
             };
-            let (old, focused) = (child.widget.clone(), child.target.has_focus());
+            let (old, focused) = (child.widget.clone(), child.has_keyboard());
             if child.set(node) {
                 place(&self.widget, new, i, child, Some(&old));
                 if focused {
@@ -549,6 +550,12 @@ impl Live {
                 }
             }
         }
+    }
+
+    /// The keyboard is on it, or on what's inside it: a field's text, a drop-down's button.
+    fn has_keyboard(&self) -> bool {
+        let focus = self.target.root().and_then(|root| root.focus());
+        focus.is_some_and(|focus| focus == self.target || focus.is_ancestor(&self.target))
     }
 
     /// Of all the buttons in it, only this one is a stop. (All are, if it isn't there.)
@@ -650,6 +657,38 @@ impl Live {
         }
         self.children.iter().find_map(|c| c.find(id))
     }
+}
+
+/// An open list has the keyboard on what's chosen. (GTK puts it on the first the first time, with the mark on the
+/// chosen one.)
+fn start_on_chosen(list: &gtk::DropDown) {
+    let inside = |of: &gtk::Widget| {
+        let mut all = vec![of.clone()];
+        while let Some(widget) = all.pop() {
+            if let Some(view) = widget.downcast_ref::<gtk::ListView>() {
+                return Some(view.clone());
+            }
+            all.extend(std::iter::successors(widget.first_child(), gtk::Widget::next_sibling));
+        }
+        None
+    };
+    let Some(view) = inside(list.upcast_ref()) else { return };
+    let list = list.downgrade();
+    view.connect_map(move |view| {
+        // (after GTK has put it where it does)
+        glib::idle_add_local_once(glib::clone!(
+            #[weak]
+            view,
+            #[strong]
+            list,
+            move || {
+                let chosen = list.upgrade().map(|list| list.selected());
+                if let Some(chosen) = chosen.filter(|at| *at != gtk::INVALID_LIST_POSITION) {
+                    view.scroll_to(chosen, gtk::ListScrollFlags::FOCUS, None);
+                }
+            }
+        ));
+    });
 }
 
 /// A label as something the keyboard can be on: GTK lets no label have it.

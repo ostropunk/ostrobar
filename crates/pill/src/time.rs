@@ -4,7 +4,7 @@ use crate::Settings;
 use jiff::{Timestamp, ZonedDateTime, civil::Date, tz::TimeZone};
 use ostrobar_core::{
     clock,
-    dates::{Dates, Day},
+    dates::{self, Dates, Day},
 };
 use ostrobar_protocol::message::Surroundings;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -64,6 +64,8 @@ pub fn days_ahead(ms: i64, now: i64) -> i64 {
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Clock {
     pub twelve: bool,
+    /// The day a week starts on, 0 is Sunday.
+    pub week_start: u8,
     dates: Dates,
 }
 
@@ -73,6 +75,7 @@ impl Clock {
         let both = [&own, &surroundings.date_time];
         Self {
             twelve: clock::is_twelve(&both, &surroundings.locale),
+            week_start: dates::week_start(&both, &surroundings.locale),
             dates: Dates::new(&both, &surroundings.locale),
         }
     }
@@ -86,12 +89,26 @@ impl Clock {
         clock::said(minutes, self.twelve)
     }
 
+    pub fn date(&self, ms: i64) -> String {
+        self.dates.said(day(ms))
+    }
+
     /// The date without its year.
     pub fn short_date(&self, ms: i64) -> String {
-        let at = at(ms, TimeZone::system());
-        let weekday = at.weekday().to_sunday_zero_offset() as u8;
-        self.dates.short(Day { year: at.year(), month: at.month() as u8, day: at.day() as u8, weekday })
+        self.dates.short(day(ms))
     }
+
+    /// A weekday's name, 0 is Sunday.
+    pub fn weekday(&self, day: u8) -> String {
+        self.dates.weekday(day)
+    }
+}
+
+/// Its date where the computer is.
+fn day(ms: i64) -> Day {
+    let at = at(ms, TimeZone::system());
+    let weekday = at.weekday().to_sunday_zero_offset() as u8;
+    Day { year: at.year(), month: at.month() as u8, day: at.day() as u8, weekday }
 }
 
 #[cfg(test)]

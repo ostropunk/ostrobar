@@ -2,6 +2,7 @@
 
 use crate::{
     Got, Size, Theme,
+    dates::Dates,
     own::{self, Wrong},
     parts::{button, chip, choice, column, heading, line, slider, swatch, text, toggle},
 };
@@ -13,20 +14,22 @@ pub enum Page {
     Theme,
     Look,
     Bar,
+    Dates,
     Pills,
 }
 
 impl Page {
-    /// With its name in a command and an action, its text and its icon.
-    pub const ALL: [(Self, &'static str, &'static str); 4] = [
-        (Self::Theme, "theme", "moon"),
-        (Self::Look, "look", "monitor"),
-        (Self::Bar, "bar", "window"),
-        (Self::Pills, "pills", "app"),
+    /// With its name in a command and an action, its text's key and its icon.
+    pub const ALL: [(Self, &'static str, &'static str, &'static str); 5] = [
+        (Self::Theme, "theme", "theme", "moon"),
+        (Self::Look, "look", "look", "monitor"),
+        (Self::Bar, "bar", "bar", "window"),
+        (Self::Dates, "dateTime", "date_and_time", "calendar"),
+        (Self::Pills, "pills", "pills", "app"),
     ];
 
     pub fn named(name: &str) -> Option<Self> {
-        Self::ALL.iter().find(|(_, n, _)| *n == name).map(|(page, ..)| *page)
+        Self::ALL.iter().find(|(_, n, ..)| *n == name).map(|(page, ..)| *page)
     }
 
     pub fn view(
@@ -36,11 +39,13 @@ impl Page {
         fonts: &[String],
         chosen: Option<&str>,
         wrong: &Wrong,
+        dates: &Dates,
     ) -> Node {
         match self {
             Self::Theme => column(1.0, themes(got)),
             Self::Look => look(got, words, fonts),
             Self::Bar => bar(got, words),
+            Self::Dates => dates.page(got, words),
             Self::Pills => own::page(got, words, chosen, wrong),
         }
     }
@@ -154,7 +159,7 @@ fn bar(got: &Got, words: &Words) -> Node {
 }
 
 /// A sentence's start: the texts have them small, for within one.
-fn cap(text: String) -> String {
+pub fn cap(text: String) -> String {
     let mut letters = text.chars();
     letters.next().map(|first| first.to_uppercase().chain(letters).collect()).unwrap_or_default()
 }

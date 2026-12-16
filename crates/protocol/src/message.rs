@@ -42,7 +42,7 @@ impl fmt::Debug for Value {
 }
 
 /// What a pill needs to know to say things the user's way.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Surroundings {
     pub language: String,

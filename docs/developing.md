@@ -83,13 +83,13 @@ and the pills say to each other: [the protocol](reference/protocol.md).
 - `python/`: `ostrobar`, the module for pills in Python, in the simple form
 - `pills/clock/`: the time, the timer and the alarms. `main` (what happens), `timer` (how it's going), `alarms` (which, and when), `ring`
   (time's up), `backup` (the systemd timers that ring without the bar), `view` (what's shown)
-- `pills/settings/`: ⚙. `main` (what it asks and tells the bar), `pages` (a section each), `own` (the pills' own settings), `parts`
+- `pills/settings/`: ⚙. `main` (what it asks and tells the bar), `pages` (a section each), `dates` (date and time), `own` (the pills' own settings), `parts`
 - `pills/<name>/`: a pill each: its program, `<Name>Config.json` and `languages/`. Templates: `example` (Rust) and
   `pythonExample`
 - `config.default.json`, `themes/`, `languages/`, `keys/`: what comes with the bar, the same files as the QML bar's
 - `recordings/`: what pills print, a file each. `trial/` is a box of three: a list, a drawing, and a panel
   with fields
-- `docs/`: `reference/` (facts), `explanation/` (why) and this file
+- `docs/`: `how-to/` (for who uses it), `reference/` (facts), `explanation/` (why) and this file
 
 ## Testing
 
@@ -110,6 +110,7 @@ needs a running bar or a network.
 - `tests/vm/timer.sh`, there too: the clock and its timer, ringing with the bar and without it. Sound, notifications and music
   players are stand-ins (`ringing.sh`); the systemd timer is real.
 - `tests/vm/alarms.sh`, there too: the alarms, the same way, and those that other pills send.
+- `tests/vm/dates.sh`, there too: ⚙'s page for date and time, and the clock following it.
 - `tests/vm/pills.sh`, there too: the pills' own settings in ⚙, with `sky`, which has one of every kind.
 - `tests/vm/config.sh`, there too: the config changed while a card is open, and by the pills.
 - `tests/vm/narrow.sh`, there too: what gives way as the screen gets narrower, the second row, scrolling, and a side bar's

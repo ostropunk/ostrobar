@@ -27,7 +27,7 @@ X=$(o bar pills | python3 -c 'import json, sys; print(next(round(p["x"] + p["wid
 
 echo "== looking"
 point $X 17; sleep 0.8; shot Virtual-1 quick; point 600 600; sleep 0.8
-for page in theme look bar; do o settings section $page; sleep 0.7; shot Virtual-1 "page-$page"; done; ok "a section there isn't" "$(o settings section nope)" "ostrobar-rs: which section? theme, look, bar, pills"
+for page in theme look bar dateTime; do o settings section $page; sleep 0.7; shot Virtual-1 "page-$page"; done; ok "a section there isn't" "$(o settings section nope)" "ostrobar-rs: which section? theme, look, bar, dateTime, pills"
 ok "open by a command" "$(open)" '"open":"full"'; o settings close; sleep 0.4; ok "and closed" "$(open)" ""; ok "nothing's written by looking" "$(changed)" ""
 
 echo "== with the keyboard"
@@ -42,7 +42,7 @@ ok "written, and its comment stays" "$(changed)" '< "theme": "everforest/dark", 
 o theme set nord >/dev/null; sleep 0.6; key $SPACE; sleep 1; ok "chosen here, it goes before one set by a command" "$(o theme get)" gruvbox/light; key $ESC
 
 echo "== a slider, dragged"
-o settings section look; sleep 0.7; shot Virtual-1 drag-0; point 719 91; ydotool click 0x40; for i in $(seq 12); do ydotool mousemove -x 8 -y 0; sleep 0.15; done; shot Virtual-1 drag-1; ok "nothing's changed while it's held" "$(changed)" ""; ydotool click 0x80; sleep 1.2; shot Virtual-1 drag-2; v=$(changed); ok "let go, it's written once, as it stands" "$(echo "$v" | grep -c 'look')" 1; echo "     $v"; ok "and the card's still open" "$(open)" '"open":"full"'; key $ESC; point 600 600
+o settings section look; sleep 0.7; shot Virtual-1 drag-0; point 849 91; ydotool click 0x40; for i in $(seq 12); do ydotool mousemove -x 8 -y 0; sleep 0.15; done; shot Virtual-1 drag-1; ok "nothing's changed while it's held" "$(changed)" ""; ydotool click 0x80; sleep 1.2; shot Virtual-1 drag-2; v=$(changed); ok "let go, it's written once, as it stands" "$(echo "$v" | grep -c 'look')" 1; echo "     $v"; ok "and the card's still open" "$(open)" '"open":"full"'; key $ESC; point 600 600
 
 echo "== the bar"
 o settings section bar; sleep 0.6; n=0; until [ "$(on)" = "toggle button: Language: English" ] || [ $((n += 1)) -gt 20 ]; do key $TAB; done; echo "     $(tail -14 "$T/focus" | paste -sd';')"; ok "the language" "$(on)" "toggle button: Language: English"

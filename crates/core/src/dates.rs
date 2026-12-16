@@ -61,6 +61,11 @@ impl Dates {
         self.filled(&pattern.replace('y', ""), day)
     }
 
+    /// A weekday's name, 0 is Sunday.
+    pub fn weekday(&self, day: u8) -> String {
+        self.filled("dddd", Day { year: 0, month: 1, day: 1, weekday: day })
+    }
+
     fn filled(&self, pattern: &str, day: Day) -> String {
         let locale = self.locale;
         let of = |names: &[&str], at: u8| names.get(usize::from(at)).map_or("", |n| n.trim()).to_owned();
@@ -98,6 +103,25 @@ impl Dates {
         }
         out
     }
+}
+
+/// The day a week starts on, 0 is Sunday: the first `"dateTime"` that says so, else as the language's country has it.
+pub fn week_start(date_time: &[&Object], locale: &str) -> u8 {
+    let day = |said: &str| match said {
+        "sunday" => Some(0),
+        "monday" => Some(1),
+        "saturday" => Some(6),
+        _ => None,
+    };
+    let said = date_time.iter().find_map(|d| d.get("weekStart").and_then(Json::as_str).and_then(day));
+    said.unwrap_or_else(|| {
+        let locale = Locale::try_from(locale).unwrap_or(Locale::en_GB);
+        let first: Option<i64> = locale_match!(locale => LC_TIME::FIRST_WEEKDAY);
+        let week: Option<&[i64]> = locale_match!(locale => LC_TIME::WEEK);
+        // (counted from 1, from the weekday of the date there: a Monday, or a Sunday)
+        let from = i64::from(week.and_then(|w| w.get(1)) == Some(&19_971_201));
+        u8::try_from((from + first.unwrap_or(1) - 1).rem_euclid(7)).unwrap_or(1)
+    })
 }
 
 /// C's way to write a pattern, in ours.

@@ -2,7 +2,7 @@
 
 use ostrobar_core::{
     Object,
-    dates::{Dates, Day},
+    dates::{Dates, Day, week_start},
 };
 use serde_json::json;
 
@@ -34,4 +34,16 @@ fn a_pattern_of_ones_own_is_read_as_qt_does() {
     assert_eq!(dates("ddd d MMM", "sv_SE").short(DAY), "tor 5 nov");
     assert_eq!(dates("d 'de' MMMM 'de' yyyy", "es_ES").said(DAY), "5 de noviembre de 2026");
     assert_eq!(dates("då ''M 'x", "sv_SE").said(DAY), "5å '11 x");
+}
+
+#[test]
+fn a_week_starts_as_its_said_or_as_the_country_has_it() {
+    let none = Object::new();
+    let first =
+        ["sv_SE", "en_GB", "en_US", "de_DE", "ja_JP", "pt_BR", "ar_EG"].map(|l| week_start(&[&none], l));
+    assert_eq!(first, [1, 1, 0, 1, 0, 0, 6]);
+    let says = |day: &str| json!({ "weekStart": day }).as_object().cloned().unwrap_or_default();
+    assert_eq!(week_start(&[&says(""), &says("saturday")], "sv_SE"), 6);
+    assert_eq!(week_start(&[&says("someday")], "sv_SE"), 1);
+    assert_eq!(dates("", "sv_SE").weekday(0), "söndag");
 }
