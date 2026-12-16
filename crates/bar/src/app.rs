@@ -737,12 +737,12 @@ impl App {
                     }
                     return;
                 }
-                let asks = !matches!(what, Use::Prepare | Use::Closed);
+                let asks = !matches!(what, Use::Prepare | Use::Closed { .. });
                 let message = match what {
                     Use::Click(button) => ToPill::Click { place, button },
                     Use::Prepare => ToPill::Prepare { place },
                     Use::Opened(part) => ToPill::Opened { place, part },
-                    Use::Closed => ToPill::Closed { place },
+                    Use::Closed { by_tab } => ToPill::Closed { place, by_tab },
                     Use::Action(action, value) => ToPill::Action { place, action, value },
                     Use::Key(_) => return,
                 };
@@ -1038,6 +1038,7 @@ fn surroundings(setup: &Setup) -> Surroundings {
         |key: &str| setup.config.data().get(key).and_then(Json::as_object).cloned().unwrap_or_default();
     Surroundings {
         language: setup.language.code.clone(),
+        locale: setup.language.locale.clone(),
         date_time: object("dateTime"),
         units: object("units"),
         theme: setup.theme.name.clone(),

@@ -30,9 +30,9 @@ echo "== pinning"
 click $LIST 17; sleep 0.5; heard "a click pins" "1 opened, peek;1 opened, full" ; point $AWAY; sleep 0.8; heard "leaving it doesn't close it" ""
 point $DRAWING 17; sleep 0.6; heard "nor does hovering another" ""; shot Virtual-1 pinned
 click $DRAWING 17; sleep 0.5; heard "a click on another goes to that" "1 closed;2 opened, full"
-click $DRAWING 17; sleep 0.8; heard "one on its own tab closes it" "2 closed"
+click $DRAWING 17; sleep 0.8; heard "one on its own tab closes it" "2 closed, byTab: true"
 click $DRAWING 17; sleep 0.8; heard "and one more opens it: no hover first" "2 opened, full"
-click $DRAWING 350; sleep 0.8; heard "its empty space is as its tab" "2 closed"
+click $DRAWING 350; sleep 0.8; heard "its empty space is as its tab" "2 closed, byTab: true"
 point $AWAY; click $LIST 17; sleep 0.5; new; key $ESC; heard "Esc closes" "1 closed"
 point $AWAY; sleep 0.3; click $LIST 17; sleep 0.5; new; click 900 300; sleep 0.8; heard "a click elsewhere closes" "1 closed"
 wtype 'under'; wtype -k Return; sleep 0.4; ok "and the window there has the keyboard" "$(tail -1 "$T/under")" under

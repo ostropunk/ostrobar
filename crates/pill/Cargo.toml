@@ -7,8 +7,10 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+jiff.workspace = true
 ostrobar-core.workspace = true
 ostrobar-protocol.workspace = true
+rustix.workspace = true
 serde_json.workspace = true
 
 [lints]

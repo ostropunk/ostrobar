@@ -10,13 +10,25 @@
 //! # }
 //! ```
 
+mod time;
+
+pub use time::{Clock, now};
+
 use ostrobar_core::{folders, language::Language, text};
 use ostrobar_protocol::{
     API,
     message::{FromPill, Receiver, ToPill},
 };
+use rustix::{
+    event::{PollFd, PollFlags, poll},
+    time::{
+        Itimerspec, TimerfdClockId, TimerfdFlags, TimerfdTimerFlags, Timespec, timerfd_create,
+        timerfd_settime,
+    },
+};
 use std::{
-    io::{self, BufRead, Write},
+    io::{self, Write},
+    os::fd::OwnedFd,
     path::Path,
 };
 
@@ -28,34 +40,93 @@ pub type Settings = ostrobar_core::Object;
 
 /// The bar, over this program's own input and output. So nothing else may be printed: say it on
 /// stderr, and it's in the bar's log.
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub struct Bar {
-    from: io::StdinLock<'static>,
+    /// What has come and isn't read yet.
+    come: Vec<u8>,
+    timer: Option<OwnedFd>,
+}
+
+/// What [`Bar::next_by`] waited for.
+#[derive(Debug)]
+pub enum Next {
+    Message(Box<ToPill>),
+    /// It's time, or the computer's clock was set, or it has been asleep: look at the clock.
+    Time,
+    /// The bar has closed, or asks the pill to end.
+    End,
 }
 
 impl Bar {
     pub fn connect() -> Self {
-        Self { from: io::stdin().lock() }
+        Self::default()
     }
 
     /// The next message; none when the bar has closed, or asks the pill to end. A ping is answered here.
     /// (Not an iterator: it can fail.)
     #[allow(clippy::should_implement_trait)]
     pub fn next(&mut self) -> io::Result<Option<ToPill>> {
-        let mut line = String::new();
         loop {
-            line.clear();
-            if self.from.read_line(&mut line)? == 0 {
-                return Ok(None);
-            }
-            match serde_json::from_str(&line) {
-                Ok(ToPill::Bye) => return Ok(None),
-                Ok(ToPill::Ping { request }) => self.send(&FromPill::Pong { request })?,
-                Ok(ToPill::Unknown) => {}
-                Ok(message) => return Ok(Some(message)),
-                Err(e) => eprintln!("a message from the bar that can't be read: {e}"),
+            match self.next_by(None)? {
+                Next::Message(message) => return Ok(Some(*message)),
+                Next::Time => {}
+                Next::End => return Ok(None),
             }
         }
+    }
+
+    /// The next message, or that it's `time` (in ms, as [`now`]): for a pill with something to do by itself.
+    /// The time is the clock's, so one that passed while the computer slept comes as it wakes.
+    pub fn next_by(&mut self, time: Option<i64>) -> io::Result<Next> {
+        loop {
+            while let Some(end) = self.come.iter().position(|byte| *byte == b'\n') {
+                let line: Vec<u8> = self.come.drain(..=end).collect();
+                match serde_json::from_slice(&line) {
+                    Ok(ToPill::Bye) => return Ok(Next::End),
+                    Ok(ToPill::Ping { request }) => self.send(&FromPill::Pong { request })?,
+                    Ok(ToPill::Unknown) => {}
+                    Ok(message) => return Ok(Next::Message(Box::new(message))),
+                    Err(e) => eprintln!("a message from the bar that can't be read: {e}"),
+                }
+            }
+            if self.wait(time)? {
+                return Ok(Next::Time);
+            }
+            let start = self.come.len();
+            self.come.resize(start + 64 * 1024, 0);
+            let read = retry(|| rustix::io::read(io::stdin(), &mut self.come[start..]))?;
+            self.come.truncate(start + read);
+            if read == 0 {
+                return Ok(Next::End);
+            }
+        }
+    }
+
+    /// Until something has come (false) or it's time (true).
+    fn wait(&mut self, time: Option<i64>) -> io::Result<bool> {
+        let stdin = io::stdin();
+        let Some(time) = time else {
+            retry(|| poll(&mut [PollFd::new(&stdin, PollFlags::IN)], None))?;
+            return Ok(false);
+        };
+        let timer = match &mut self.timer {
+            Some(timer) => timer,
+            none => none.insert(timerfd_create(TimerfdClockId::Realtime, TimerfdFlags::CLOEXEC)?),
+        };
+        // (0 would turn it off)
+        let time = time.max(1);
+        let at = Timespec { tv_sec: time / 1000, tv_nsec: time % 1000 * 1_000_000 };
+        let at = Itimerspec { it_interval: Timespec { tv_sec: 0, tv_nsec: 0 }, it_value: at };
+        let flags = TimerfdTimerFlags::ABSTIME | TimerfdTimerFlags::CANCEL_ON_SET;
+        match timerfd_settime(&*timer, flags, &at) {
+            // (the clock was set since last time)
+            Err(rustix::io::Errno::CANCELED) => return Ok(true),
+            other => other?,
+        };
+        let mut both = [PollFd::new(&stdin, PollFlags::IN), PollFd::new(&*timer, PollFlags::IN)];
+        retry(|| poll(&mut both, None))?;
+        // (what has come goes first: the time is still there afterwards)
+        Ok(both[0].revents().is_empty())
     }
 
     pub fn send(&self, message: &FromPill) -> io::Result<()> {
@@ -81,6 +152,16 @@ impl Bar {
     /// The answer to a command.
     pub fn reply(&self, request: u64, ok: bool, text: impl Into<String>) -> io::Result<()> {
         self.send(&FromPill::Reply { request, ok, text: text.into() })
+    }
+}
+
+/// Again when a signal came in between.
+fn retry<T>(mut what: impl FnMut() -> rustix::io::Result<T>) -> rustix::io::Result<T> {
+    loop {
+        match what() {
+            Err(rustix::io::Errno::INTR) => {}
+            done => return done,
+        }
     }
 }
 

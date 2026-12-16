@@ -24,13 +24,17 @@ pub struct Node {
     /// departure's minutes, not where it goes).
     #[serde(default, skip_serializing_if = "is_false")]
     pub extra: bool,
+    /// In a card: an action for the wheel over it, with how many steps (up is more). Only a shorter way:
+    /// the keyboard needs another to the same.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wheel: Option<String>,
     #[serde(flatten)]
     pub kind: Kind,
 }
 
 impl From<Kind> for Node {
     fn from(kind: Kind) -> Self {
-        Self { id: None, spoken: None, grow: false, extra: false, kind }
+        Self { id: None, spoken: None, grow: false, extra: false, wheel: None, kind }
     }
 }
 
@@ -52,6 +56,12 @@ impl Node {
         self.extra = true;
         self
     }
+
+    pub fn wheel(mut self, action: impl Into<String>) -> Self {
+        self.wheel = Some(action.into());
+        self
+    }
+
     /// Whether some of it may be left out.
     pub fn has_extra(&self) -> bool {
         self.extra || self.children().iter().any(Self::has_extra)

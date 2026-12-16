@@ -1,5 +1,23 @@
 //! Times of day, as the user's clock has them.
 
+use crate::Object;
+use pure_rust_locales::{Locale, locale_match};
+use serde_json::Value as Json;
+
+/// Whether the clock has 12 hours: the first `"dateTime"` that says so (a pill's own, then the config's), else as
+/// the language's country writes it.
+pub fn is_twelve(date_time: &[&Object], locale: &str) -> bool {
+    let said = date_time.iter().find_map(|d| d.get("clock").and_then(Json::as_str).filter(|c| !c.is_empty()));
+    match said {
+        Some("12h") => true,
+        Some("24h") => false,
+        _ => Locale::try_from(locale).is_ok_and(|locale| {
+            let format: &str = locale_match!(locale => LC_TIME::T_FMT);
+            ["%r", "%I", "%l", "%p"].iter().any(|twelve| format.contains(twelve))
+        }),
+    }
+}
+
 /// Minutes after midnight in words: "07:40", or "7:40 AM".
 pub fn said(minutes: u16, twelve: bool) -> String {
     let (hour, minute) = (minutes / 60 % 24, minutes % 60);

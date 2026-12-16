@@ -40,6 +40,8 @@ mod imp {
             if self.bold.get() {
                 attributes.insert(pango::AttrInt::new_weight(pango::Weight::Bold));
             }
+            // (all digits as wide: a clock that goes on moves nothing beside it)
+            attributes.insert(pango::AttrFontFeatures::new("tnum"));
             layout.set_attributes(Some(&attributes));
             layout
         }

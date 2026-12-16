@@ -23,6 +23,10 @@ These crates are fetched when it's built, and end up in the programs:
 | [futures-channel, -core, -executor, -io, -task, -util](https://github.com/rust-lang/futures-rs) | MIT or Apache-2.0 |
 | [bitflags](https://github.com/bitflags/bitflags), [crossbeam-utils](https://github.com/crossbeam-rs/crossbeam), [field-offset](https://github.com/Diggsey/rust-field-offset), [libc](https://github.com/rust-lang/libc), [smallvec](https://github.com/servo/rust-smallvec) | MIT or Apache-2.0 |
 | [pin-project-lite](https://github.com/taiki-e/pin-project-lite) | Apache-2.0 or MIT |
+| [jiff, jiff-core](https://github.com/BurntSushi/jiff) | Unlicense or MIT |
+| [portable-atomic, portable-atomic-util](https://github.com/taiki-e/portable-atomic) | Apache-2.0 or MIT |
+| [pure-rust-locales](https://github.com/cecton/pure-rust-locales), [errno](https://github.com/lambda-fairy/rust-errno) | MIT or Apache-2.0 |
+| [rustix](https://github.com/bytecodealliance/rustix), [linux-raw-sys](https://github.com/sunfishcode/linux-raw-sys) | Apache-2.0 (with the LLVM exception or not) or MIT |
 | [memoffset](https://github.com/Gilnaa/memoffset), [slab](https://github.com/tokio-rs/slab) | MIT |
 
 The rest only help to build it. They're under MIT or Apache-2.0 too, but for unicode-ident (Unicode-3.0 as

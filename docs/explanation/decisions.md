@@ -106,6 +106,16 @@ What the QML bar decided still holds where nothing here says otherwise:
 - **A value that's the default isn't written** (2026-12-16): the config has only what's the user's own.
 - **A page comes with its function** (2026-12-16): dates with the clock, units with the weather, never an empty one before.
 
+## The clock
+
+- **The pill rings, and a systemd timer for the same end stands behind it** (2026-12-16): the timer asks the bar first, and rings by
+  itself only when there's no answer. So it's on the second while the bar runs, and never silent when it doesn't.
+- **A pill waits by the computer's clock** (2026-12-16), not by how long it has waited: asleep, or with the clock set, it wakes
+  and looks again. The QML bar's clock could be up to a minute behind after a sleep.
+- **A click elsewhere doesn't silence what rings** (2026-12-16), nor does Esc: its panel opens by itself, maybe right under
+  a click meant for something else. Its tab and its buttons do, so `closed` says when it was the tab.
+- **All digits are as wide** (2026-12-16), in every pill, where the font can: a number that changes moves nothing beside it.
+
 ## The user's files
 
 - **The QML bar's files, copied as they are** (2026-12-16): `config.default.json`, `themes/` and `languages/`.

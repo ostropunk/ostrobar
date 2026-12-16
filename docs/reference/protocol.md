@@ -50,11 +50,11 @@ the answer carries it back.
 |---|---|---|
 | `hello` | `api`, `pill`, `instances`, `surroundings`, `stateDir` | The first message. `instances`: each entry's settings, defaults filled in. `stateDir`: the pill's own folder |
 | `settings` | `instances` | They changed |
-| `surroundings` | `surroundings` | They changed: `language`, `dateTime`, `units`, `theme`, `light`, `reduceMotion`, `colors` (the theme's, as `#rrggbb`) |
+| `surroundings` | `surroundings` | They changed: `language`, `locale` (`sv_SE`), `dateTime`, `units`, `theme`, `light`, `reduceMotion`, `colors` (the theme's, as `#rrggbb`) |
 | `seen` | `seen` | On show somewhere, or nowhere: nothing needs polling for then |
 | `prepare` | `place` | The pointer or keyboard came to the tab: a card may open in a moment |
 | `opened` | `place`, `part` | Its card is open: `peek` while hovered, `full` when it's pinned. A pill with only a peek shows that pinned too |
-| `closed` | `place` | |
+| `closed` | `place`, `byTab`? | `byTab`: by a click on its tab, not by one elsewhere, Esc or another card |
 | `action` | `place`, `action`, `value`? | An element was used. `value`: true or false, a number, a text, or `{"secret": "…"}` from a `secretField` |
 | `click` | `place`, `button` | A click on the tab that doesn't open or close a card: `left`, `middle`, `right` |
 | `key` | `place`, `action` | One of the pill's own keys, in its pinned card: the `"keys"` of its `<Name>Config.json` (`{"mail.reply": ["r"]}`), or what the user has for them in `keys.json`. Only what nothing in the card takes: a letter typed in a field isn't one |
@@ -178,9 +178,10 @@ Every node has a `type`, and can have:
 | Field | |
 |---|---|
 | `id`? | Its name in the view: what an update replaces, and how the bar knows it again (the keyboard's place, what's typed, how far it's scrolled) |
-| `spoken`? | What a screen reader says instead of what it shows |
+| `spoken`? | What a screen reader says instead of what it shows. `""` on what only shows something: passed by |
 | `grow`? | Takes the room that's left in its container |
 | `extra`? | On a tab: left out when the bar is short of room (the user's `"giveWay": ["shrink <pill>"]`). What's left has to say the most important |
+| `wheel`? | In a card: an action for the wheel over it. Its `value` is how many steps, up is more. Only a shorter way: the same has to be there for the keyboard |
 
 ## Elements
 

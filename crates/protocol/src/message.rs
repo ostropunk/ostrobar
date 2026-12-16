@@ -46,6 +46,9 @@ impl fmt::Debug for Value {
 #[serde(rename_all = "camelCase")]
 pub struct Surroundings {
     pub language: String,
+    /// "sv_SE": how that language writes times and dates.
+    #[serde(default)]
+    pub locale: String,
     /// config.json's "dateTime" and "units", with the defaults filled in.
     pub date_time: Map<String, Json>,
     pub units: Map<String, Json>,
@@ -138,6 +141,9 @@ pub enum ToPill {
     },
     Closed {
         place: Place,
+        /// By a click on its tab, not by one elsewhere, Esc or another card.
+        #[serde(default, skip_serializing_if = "is_false")]
+        by_tab: bool,
     },
     Action {
         place: Place,

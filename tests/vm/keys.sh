@@ -7,7 +7,7 @@ busctl --user set-property org.a11y.Bus /org/a11y/bus org.a11y.Status IsEnabled 
 mkdir -p "$T/config/ostrobar/pills"; cp -r "$(dirname "$0")"/{recorded,simple,grid} "$T/config/ostrobar/pills/"
 export HEARD=$T/heard RECORDINGS=$REPO/recordings/trial
 three='{ "a": [{ "recorded": { "play": "list" } }, { "recorded": { "play": "drawing" } }, { "recorded": { "play": "fields" } }] }'
-bar="\"left\": [\"example\", $three], \"right\": [\"grid\", \"clock\", \"simple\"]"
+bar="\"left\": [\"example\", $three], \"right\": [\"grid\", \"atlas\", \"simple\"]"
 with() { config <<<"{ \"bar\": { $bar }, \"keyboardStart\": \"left\" ${1:+, $1} }"; sleep 1.6; : >"$HEARD"; }
 key() { for k in "$@"; do case $k in *+*) ydotool key ${k%+*}:1 ${k#*+}:1 ${k#*+}:0 ${k%+*}:0;; *) ydotool key $k:1 $k:0;; esac; sleep 0.12; done; sleep 0.35; }
 nav() { timeout 3 "$BIN" bar nav; sleep 0.5; }

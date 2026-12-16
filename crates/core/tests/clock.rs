@@ -1,6 +1,19 @@
 //! Times of day, said and read.
 
-use ostrobar_core::clock::{read, said};
+use ostrobar_core::{
+    Object,
+    clock::{is_twelve, read, said},
+};
+use serde_json::json;
+
+#[test]
+fn the_clock_is_the_pills_then_the_configs_then_the_countrys() {
+    let clock = |c: &str| -> Object { json!({ "clock": c }).as_object().cloned().unwrap_or_default() };
+    let (none, twelve, all) = (clock(""), clock("12h"), clock("24h"));
+    assert!(is_twelve(&[&twelve, &all], "sv_SE") && !is_twelve(&[&all, &twelve], "en_US"));
+    assert!(is_twelve(&[&none, &twelve], "sv_SE") && is_twelve(&[&Object::new(), &none], "en_US"));
+    assert_eq!(["sv_SE", "en_GB", "ja_JP", "", "xx"].map(|l| is_twelve(&[], l)), [false; 5]);
+}
 
 #[test]
 fn a_time_is_said_as_the_users_clock_has_it() {

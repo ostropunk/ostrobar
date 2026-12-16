@@ -78,8 +78,11 @@ and the pills say to each other: [the protocol](reference/protocol.md).
   place), `canvas` (drawings), `pane` (small containers), `own` (the bar's own cards), `centred` (text in the middle of what's seen), `style` (the theme as CSS), `watch` (files that change), `commands` (from outside), `ask` (where something from outside
   goes), `compositor` (what
   Hyprland is asked, behind a trait), `log`
-- `crates/pill/`: for pills in Rust: the connection to the bar, and the pill's words
+- `crates/pill/`: for pills in Rust: the connection to the bar (and waiting for a time meanwhile), the pill's words, and
+  how the user's clock says a time
 - `python/`: `ostrobar`, the module for pills in Python, in the simple form
+- `pills/clock/`: the time and the timer. `main` (what happens), `timer` (how it's going), `ring` (time's up), `backup` (the systemd timer
+  that rings without the bar), `view` (what's shown)
 - `pills/settings/`: ⚙. `main` (what it asks and tells the bar), `pages` (a section each), `own` (the pills' own settings), `parts`
 - `pills/<name>/`: a pill each: its program, `<Name>Config.json` and `languages/`. Templates: `example` (Rust) and
   `pythonExample`
@@ -104,6 +107,8 @@ needs a running bar or a network.
 - `tests/vm/bars.sh` runs the bar itself: screens, edges, clicks, files that change, a pill's program from start to
   end, and the text's level. In a test machine with Hyprland only: it stops a bar that runs, and moves the pointer.
 - `tests/vm/settings.sh`, there too: ⚙ used with the keyboard and the mouse, and what becomes of the config.
+- `tests/vm/timer.sh`, there too: the clock and its timer, ringing with the bar and without it. Sound, notifications and music
+  players are stand-ins; the systemd timer is real.
 - `tests/vm/pills.sh`, there too: the pills' own settings in ⚙, with `sky`, which has one of every kind.
 - `tests/vm/config.sh`, there too: the config changed while a card is open, and by the pills.
 - `tests/vm/narrow.sh`, there too: what gives way as the screen gets narrower, the second row, scrolling, and a side bar's

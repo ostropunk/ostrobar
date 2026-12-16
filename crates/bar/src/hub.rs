@@ -544,7 +544,7 @@ fn write(mut to: ChildStdin, messages: &mpsc::Receiver<ToPill>, form: Form) {
     for message in messages {
         let again = match &message {
             ToPill::Opened { place, .. } => !open.insert(place.clone()),
-            ToPill::Closed { place } => !open.remove(place),
+            ToPill::Closed { place, .. } => !open.remove(place),
             _ => false,
         };
         let line = match form {

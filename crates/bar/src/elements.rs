@@ -69,6 +69,7 @@ pub struct Live {
 struct Actions {
     used: RefCell<String>,
     edited: RefCell<Option<String>>,
+    wheel: RefCell<Option<String>>,
     /// It's the bar that changes the widget now, not the user.
     quiet: Cell<bool>,
     /// What follows a slider's number in its words (" px"), when they start with that: they follow it then.
@@ -85,6 +86,7 @@ impl Actions {
     }
 
     fn set(&self, node: &Node) {
+        self.wheel.replace(node.wheel.clone());
         let action = match &node.kind {
             Kind::Button { action, .. }
             | Kind::Chip { action, .. }
@@ -357,10 +359,25 @@ impl Live {
             }
         };
         let target = target.unwrap_or_else(|| widget.clone());
-        if only_read(&node.kind) {
+        let for_show = node.spoken.as_deref() == Some("");
+        if only_read(&node.kind) && !for_show {
             // (come to with the keyboard all the same: to be read aloud, and to scroll a list without buttons)
             target.set_focusable(true);
             target.add_css_class("stop");
+        }
+        if node.wheel.is_some() {
+            let wheel = gtk::EventControllerScroll::new(
+                gtk::EventControllerScrollFlags::VERTICAL | gtk::EventControllerScrollFlags::DISCRETE,
+            );
+            let (kit, actions) = (kit.clone(), actions.clone());
+            wheel.connect_scroll(move |_, _, down| {
+                let action = actions.wheel.borrow().clone();
+                if let Some(action) = action.filter(|_| down != 0.0) {
+                    (kit.used)(&action, Some(Value::Number(-down)));
+                }
+                glib::Propagation::Stop
+            });
+            widget.add_controller(wheel);
         }
         let live = Self { node: node.clone(), widget, target, beside, actions, children, kit: kit.clone() };
         live.name();
@@ -385,7 +402,9 @@ impl Live {
         let said = self.node.spoken.as_ref().unwrap_or(&own);
         if !said.is_empty() {
             self.target.update_property(&[Property::Label(said)]);
-        } else if matches!(self.node.kind, Kind::Glyph { .. } | Kind::Picture { .. } | Kind::Drawing { .. }) {
+        } else if self.node.spoken.is_some()
+            || matches!(self.node.kind, Kind::Glyph { .. } | Kind::Picture { .. } | Kind::Drawing { .. })
+        {
             self.widget.update_state(&[State::Hidden(true)]);
         }
     }
@@ -396,7 +415,8 @@ impl Live {
             return false;
         }
         let same = discriminant(&node.kind) == discriminant(&self.node.kind)
-            && (&node.id, node.grow) == (&self.node.id, self.node.grow);
+            && (&node.id, node.grow, node.wheel.is_some())
+                == (&self.node.id, self.node.grow, self.node.wheel.is_some());
         if same && self.changed(&node.kind) {
             self.actions.set(node);
             self.node = node.clone();

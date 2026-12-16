@@ -22,7 +22,9 @@ pub enum Use {
     /// The pointer came to it.
     Prepare,
     Opened(Part),
-    Closed,
+    Closed {
+        by_tab: bool,
+    },
     Action(String, Option<Value>),
     /// A key in its card that nothing else there took.
     Key(Key),

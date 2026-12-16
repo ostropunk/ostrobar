@@ -263,7 +263,7 @@ impl Rail {
         let Some(tab) = self.tab(at) else { return sheet.take_out() };
         let cards = tab.cards.borrow().clone();
         let Some(view) = cards.view(sheet.part) else {
-            tab.tell(Use::Closed);
+            tab.tell(Use::Closed { by_tab: false });
             return sheet.take_out();
         };
         if same_look && sheet.kind == self.kind(&cards, view) {
@@ -327,7 +327,7 @@ impl Rail {
         self.wait_no_more();
         if let Some(sheet) = imp.open.take() {
             if let Some(tab) = self.tab(sheet.at) {
-                tab.tell(Use::Closed);
+                tab.tell(Use::Closed { by_tab: false });
             }
             sheet.take_out();
         }
@@ -414,7 +414,7 @@ impl Rail {
         }
         let shown = self.imp().open.borrow().as_ref().is_some_and(|s| s.at == at && s.part == Part::Full);
         if shown {
-            self.close();
+            self.close_by(true);
         } else if tab.cards.borrow().view(Part::Full).is_some() {
             self.open(at, Part::Full);
         } else {
@@ -489,7 +489,7 @@ impl Rail {
                 if old.at != at
                     && let Some(tab) = self.tab(old.at)
                 {
-                    tab.tell(Use::Closed);
+                    tab.tell(Use::Closed { by_tab: false });
                 }
                 if follows {
                     sheet.from(old.now);
@@ -547,12 +547,16 @@ impl Rail {
     }
 
     pub fn close(&self) {
+        self.close_by(false);
+    }
+
+    fn close_by(&self, by_tab: bool) {
         let imp = self.imp();
         self.wait_no_more();
         let pinned = self.pinned();
         let Some(mut sheet) = imp.open.take() else { return };
         if let Some(tab) = self.tab(sheet.at) {
-            tab.tell(Use::Closed);
+            tab.tell(Use::Closed { by_tab });
         }
         if pinned {
             imp.held.set(imp.pointer.get().is_some());

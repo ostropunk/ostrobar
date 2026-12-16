@@ -32,6 +32,12 @@ impl From<&str> for Say {
     }
 }
 
+impl From<String> for Say {
+    fn from(text: String) -> Self {
+        Self::Text(text)
+    }
+}
+
 impl From<usize> for Say {
     fn from(n: usize) -> Self {
         Self::Number(n as f64)

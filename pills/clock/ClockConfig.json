@@ -1,0 +1,9 @@
+// The clock: the time and a running timer; click: the timer.
+// Its settings with their defaults. Change a setting in config.json, not here. Its own clock:
+// { "clock": { "dateTime": { "clock": "12h" } } }.
+{
+    "api": 1,
+    // on a side bar: its text too, not its icon alone (config.json { "clock": { "sideText": false } })
+    "sideText": true,
+    "settings": {}
+}

@@ -86,7 +86,7 @@ pub enum Missing {
 }
 
 /// The QML bar's pills, until they're here too: not a mistake in the user's config.
-const TO_COME: [&str; 27] = [
+const TO_COME: [&str; 26] = [
     "atlas",
     "battery",
     "bluetooth",
@@ -94,7 +94,6 @@ const TO_COME: [&str; 27] = [
     "calendar",
     "capture",
     "cava",
-    "clock",
     "departures",
     "launcher",
     "lockKey",

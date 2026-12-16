@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/*", "pills/example", "pills/settings"]
+members = ["crates/*", "pills/clock", "pills/example", "pills/settings"]
 
 [workspace.package]
 version = "0.1.0"
@@ -13,10 +13,13 @@ async-channel = "2"
 glib-unix = "0.22"
 gtk4 = { version = "0.11", features = ["v4_18"] }
 gtk4-layer-shell = "0.9"
+jiff = { version = "1", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo"] }
 log = "0.4"
 ostrobar-core = { path = "crates/core" }
 ostrobar-pill = { path = "crates/pill" }
 ostrobar-protocol = { path = "crates/protocol" }
+pure-rust-locales = "0.8"
+rustix = { version = "1", features = ["event", "process", "time"] }
 serde = { version = "1", features = ["derive"] }
 # (a user's file keeps its order when a part of it is written anew)
 serde_json = { version = "1", features = ["preserve_order"] }
