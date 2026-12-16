@@ -61,6 +61,8 @@ pub struct Tab {
     /// It gives way first, and steps aside while another box in its row is pinned.
     pub optional: bool,
     pub yields: bool,
+    /// Its clock has 12 hours.
+    pub twelve: bool,
     /// Its content in full and short, when it has both.
     forms: Rc<RefCell<Option<Pane>>>,
     look: Look,
@@ -108,6 +110,7 @@ impl Tab {
             cards,
             optional: false,
             yields: false,
+            twelve: false,
             forms: Rc::default(),
             look,
             used,

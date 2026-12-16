@@ -104,6 +104,8 @@ What the QML bar decided still holds where nothing here says otherwise:
 - **A slider tells its value when it's let go** (2026-12-16): what it changes may be the whole bar, and the card it's in with it.
 - **A pill's settings open under its name** (2026-12-16): one at a time, so the page stays short with many pills.
 - **A value that's the default isn't written** (2026-12-16): the config has only what's the user's own.
+- **A time field tells its time when it's left too** (2026-12-16): the button that uses it is the next thing pressed, and what was
+  typed would be lost.
 - **A page comes with its function** (2026-12-16): dates with the clock, units with the weather, never an empty one before.
 
 ## The clock
@@ -114,6 +116,11 @@ What the QML bar decided still holds where nothing here says otherwise:
   and looks again. The QML bar's clock could be up to a minute behind after a sleep.
 - **A click elsewhere doesn't silence what rings** (2026-12-16), nor does Esc: its panel opens by itself, maybe right under
   a click meant for something else. Its tab and its buttons do, so `closed` says when it was the tab.
+- **One answer is for all that rings** (2026-12-16): the timer and an alarm, or two alarms, at once. Nobody should have to find
+  out which of them still makes the noise.
+- **A missed alarm is told of, not rung** (2026-12-16): ten minutes late it wakes nobody, and may ring in a meeting.
+- **An alarm remembers what others call it** (2026-12-16): an event sent again moves its alarm. The QML bar kept a list beside
+  the alarms for that, and the two could disagree.
 - **All digits are as wide** (2026-12-16), in every pill, where the font can: a number that changes moves nothing beside it.
 
 ## The user's files

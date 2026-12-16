@@ -31,7 +31,7 @@ A pill says its commands itself, and has 10 s to answer one.
 
 | Pill | Functions |
 |---|---|
-| `clock` | `timer`: its panel, and away again. `timer start <minutes>`, `timer toggle`, `timer setRunning true` or `false`, `timer reset`, `timer state`: each answers `running`, `paused` or `stopped` (`fire` is for its systemd timer) |
+| `clock` | `timer`: its panel, and away again. `timer start <minutes>`, `timer toggle`, `timer setRunning true` or `false`, `timer reset`, `timer state`: each answers `running`, `paused` or `stopped` (`fire` is for its systemd timers). `alarm`: the page with the alarms, and away again. `alarm add 07:30` (once), `alarm remove 07:30`, `alarm stop`, `alarm snooze` |
 | `example` | `count` (how many times it's been clicked), `reset` |
 | `settings` | `open`, `close`, `section theme`, `look`, `bar` or `pills` |
 

@@ -1,10 +1,16 @@
-//! What time it is, and how the user's clock says it.
+//! What time it is, and how the user says times and dates.
 
 use crate::Settings;
-use jiff::{Timestamp, tz::TimeZone};
-use ostrobar_core::clock;
+use jiff::{Timestamp, ZonedDateTime, civil::Date, tz::TimeZone};
+use ostrobar_core::{
+    clock,
+    dates::{Dates, Day},
+};
 use ostrobar_protocol::message::Surroundings;
 use std::time::{SystemTime, UNIX_EPOCH};
+
+/// What was typed as a time of day, in minutes after midnight: "7:40", "0740", "7:40 pm".
+pub use ostrobar_core::clock::read as read_time;
 
 /// Milliseconds since 1970.
 pub fn now() -> i64 {
@@ -12,21 +18,97 @@ pub fn now() -> i64 {
     i64::try_from(since.as_millis()).unwrap_or(i64::MAX)
 }
 
-/// How an entry says times: its own `"dateTime"`, else the config's, else the language's.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+fn at(ms: i64, zone: TimeZone) -> ZonedDateTime {
+    Timestamp::from_millisecond(ms).unwrap_or_default().to_zoned_datetime(zone)
+}
+
+/// A time of day where the computer is, in minutes after midnight.
+pub fn minutes(ms: i64) -> u16 {
+    let at = at(ms, TimeZone::system());
+    at.hour() as u16 * 60 + at.minute() as u16
+}
+
+/// When it's next that time of day.
+pub fn next_at(minutes: u16, now: i64) -> i64 {
+    next_in(minutes, now, TimeZone::system())
+}
+
+/// (a time that's skipped in spring is as much later)
+fn next_in(minutes: u16, now: i64, zone: TimeZone) -> i64 {
+    let (hour, minute) = ((minutes / 60 % 24) as i8, (minutes % 60) as i8);
+    let on = |date: Date| {
+        let at = date.at(hour, minute, 0, 0).to_zoned_datetime(zone.clone()).ok()?;
+        Some(at.timestamp().as_millisecond())
+    };
+    let mut date = at(now, zone.clone()).date();
+    for _ in 0..3 {
+        if let Some(ms) = on(date).filter(|ms| *ms > now) {
+            return ms;
+        }
+        date = date.tomorrow().unwrap_or(date);
+    }
+    now + 24 * 60 * 60 * 1000
+}
+
+/// How many days from the one to the other, by their dates: 0 today, 1 tomorrow.
+pub fn days_ahead(ms: i64, now: i64) -> i64 {
+    let number = |ms| {
+        let date = at(ms, TimeZone::system()).date();
+        let midnight = date.at(0, 0, 0, 0).to_zoned_datetime(TimeZone::UTC);
+        midnight.map_or(0, |at| at.timestamp().as_second().div_euclid(24 * 60 * 60))
+    };
+    number(ms) - number(now)
+}
+
+/// How an entry says times and dates: its own `"dateTime"`, else the config's, else the language's.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Clock {
     pub twelve: bool,
+    dates: Dates,
 }
 
 impl Clock {
     pub fn new(surroundings: &Surroundings, settings: &Settings) -> Self {
         let own = settings.get("dateTime").and_then(|d| d.as_object()).cloned().unwrap_or_default();
-        Self { twelve: clock::is_twelve(&[&own, &surroundings.date_time], &surroundings.locale) }
+        let both = [&own, &surroundings.date_time];
+        Self {
+            twelve: clock::is_twelve(&both, &surroundings.locale),
+            dates: Dates::new(&both, &surroundings.locale),
+        }
     }
 
     /// The time of day where the computer is: "14:05", "2:05 PM".
-    pub fn time(self, ms: i64) -> String {
-        let at = Timestamp::from_millisecond(ms).unwrap_or_default().to_zoned_datetime(TimeZone::system());
-        clock::said(at.hour() as u16 * 60 + at.minute() as u16, self.twelve)
+    pub fn time(&self, ms: i64) -> String {
+        self.time_of_day(minutes(ms))
+    }
+
+    pub fn time_of_day(&self, minutes: u16) -> String {
+        clock::said(minutes, self.twelve)
+    }
+
+    /// The date without its year.
+    pub fn short_date(&self, ms: i64) -> String {
+        let at = at(ms, TimeZone::system());
+        let weekday = at.weekday().to_sunday_zero_offset() as u8;
+        self.dates.short(Day { year: at.year(), month: at.month() as u8, day: at.day() as u8, weekday })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_next_time_of_day_is_today_or_tomorrow() -> Result<(), jiff::Error> {
+        let zone = TimeZone::get("Europe/Stockholm")?;
+        let ms = |text: &str| text.parse::<Timestamp>().map(|t| t.as_millisecond());
+        let next = |minutes, now: &str| ms(now).map(|now| next_in(minutes, now, zone.clone()));
+        assert_eq!(next(420, "2026-12-16T05:59:59Z")?, ms("2026-12-16T06:00:00Z")?);
+        assert_eq!(next(420, "2026-12-16T06:00:00Z")?, ms("2026-12-17T06:00:00Z")?, "now: the next one");
+        assert_eq!(next(0, "2026-12-31T22:30:00Z")?, ms("2026-12-31T23:00:00Z")?, "over the year's end");
+        // the night the clock goes forward there's no 02:30, and 7 is an hour sooner
+        assert_eq!(next(150, "2027-03-28T00:00:00Z")?, ms("2027-03-28T01:30:00Z")?);
+        assert_eq!(next(420, "2027-03-27T06:00:00Z")?, ms("2027-03-28T05:00:00Z")?);
+        Ok(())
     }
 }

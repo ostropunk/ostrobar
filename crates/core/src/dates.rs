@@ -1,0 +1,133 @@
+//! Dates, as the user's config has them: a preset, the language's own way, or a pattern like `ddd d MMM`.
+
+use crate::Object;
+use pure_rust_locales::{Locale, locale_match};
+use serde_json::Value as Json;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Day {
+    pub year: i16,
+    /// From 1.
+    pub month: u8,
+    pub day: u8,
+    /// 0 is Sunday.
+    pub weekday: u8,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Dates {
+    pattern: String,
+    locale: Locale,
+}
+
+impl Default for Dates {
+    fn default() -> Self {
+        Self::new(&[], "")
+    }
+}
+
+impl Dates {
+    /// The first `"dateTime"` with a `"date"` (a pill's own, then the config's); none: 2026-11-25.
+    pub fn new(date_time: &[&Object], locale: &str) -> Self {
+        let said =
+            date_time.iter().find_map(|d| d.get("date").and_then(Json::as_str).filter(|d| !d.is_empty()));
+        let locale = Locale::try_from(locale).unwrap_or(Locale::en_GB);
+        let pattern = match said {
+            None | Some("iso") => "yyyy-MM-dd".into(),
+            Some("dmy") => "dd/MM/yyyy".into(),
+            Some("mdy") => "MM/dd/yyyy".into(),
+            Some("dots") => "dd.MM.yyyy".into(),
+            Some("long") => "d MMM yyyy".into(),
+            Some("language") => from_c(locale_match!(locale => LC_TIME::D_FMT)),
+            Some(own) => own.into(),
+        };
+        Self { pattern, locale }
+    }
+
+    pub fn said(&self, day: Day) -> String {
+        self.filled(&self.pattern, day)
+    }
+
+    /// Without the year.
+    pub fn short(&self, day: Day) -> String {
+        let part = |c: char| matches!(c, 'd' | 'M' | 'y');
+        let mut pattern = self.pattern.as_str();
+        if pattern.starts_with('y') {
+            pattern = pattern.trim_start_matches('y').trim_start_matches(|c| !part(c));
+        }
+        if pattern.ends_with('y') {
+            pattern = pattern.trim_end_matches('y').trim_end_matches(|c| !part(c));
+        }
+        self.filled(&pattern.replace('y', ""), day)
+    }
+
+    fn filled(&self, pattern: &str, day: Day) -> String {
+        let locale = self.locale;
+        let of = |names: &[&str], at: u8| names.get(usize::from(at)).map_or("", |n| n.trim()).to_owned();
+        let month = day.month.saturating_sub(1);
+        let mut out = String::new();
+        let mut rest = pattern;
+        while let Some(first) = rest.chars().next() {
+            // (as Qt reads them: 'of' is said as it is)
+            if first == '\'' {
+                let inside = &rest[1..];
+                let (said, after) = inside.split_once('\'').unwrap_or((inside, ""));
+                out.push_str(if said.is_empty() { "'" } else { said });
+                rest = after;
+                continue;
+            }
+            let most = match first {
+                'd' | 'M' | 'y' => 4,
+                _ => 1,
+            };
+            let length = rest.chars().take(most).take_while(|c| *c == first).count();
+            out += &match (first, length) {
+                ('d', 1) => day.day.to_string(),
+                ('d', 2) => format!("{:02}", day.day),
+                ('d', 3) => of(locale_match!(locale => LC_TIME::ABDAY), day.weekday),
+                ('d', _) => of(locale_match!(locale => LC_TIME::DAY), day.weekday),
+                ('M', 1) => day.month.to_string(),
+                ('M', 2) => format!("{:02}", day.month),
+                ('M', 3) => of(locale_match!(locale => LC_TIME::ABMON), month),
+                ('M', _) => of(locale_match!(locale => LC_TIME::MON), month),
+                ('y', 2) => format!("{:02}", day.year.rem_euclid(100)),
+                ('y', 3 | 4) => day.year.to_string(),
+                _ => rest.chars().take(length).collect(),
+            };
+            rest = &rest[length * first.len_utf8()..];
+        }
+        out
+    }
+}
+
+/// C's way to write a pattern, in ours.
+fn from_c(format: &str) -> String {
+    let mut out = String::new();
+    let mut signs = format.chars();
+    while let Some(sign) = signs.next() {
+        if sign != '%' {
+            out.push(sign);
+            continue;
+        }
+        // (%-d: without a zero before it)
+        let (sign, bare) = match signs.next() {
+            Some('-') => (signs.next(), true),
+            sign => (sign, false),
+        };
+        out += match sign {
+            Some('Y') => "yyyy",
+            Some('y') => "yy",
+            Some('m') if bare => "M",
+            Some('m') => "MM",
+            Some('b' | 'h') => "MMM",
+            Some('B') => "MMMM",
+            Some('e') => "d",
+            Some('d') if bare => "d",
+            Some('d') => "dd",
+            Some('a') => "ddd",
+            Some('A') => "dddd",
+            _ => "",
+        };
+    }
+    out
+}

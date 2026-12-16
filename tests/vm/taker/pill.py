@@ -18,7 +18,7 @@ for line in sys.stdin:
     if what == "hello":
         say(msg="hello", api=1, commands=["never", "die"], receivers=[
             takes("good", types=["text/plain", "text/calendar"], questions=["weather"]), takes("silent", types=["text/plain"], questions=["weather"]),
-            takes("dies", types=["text/plain"]), takes("show", types=["geo"], shows=True), takes("off", types=["text/plain"]),
+            takes("dies", types=["text/plain"]), takes("show", types=["geo"], shows=True), takes("off", types=["text/plain"]), takes("note", types=["notification"]),
             {"id": "giver.stolen", "label": "No", "types": ["text/plain"]}])
         say(msg="show", place={"instance": "taker"}, part="tab", view={"name": "Taker", "root": {"type": "text", "text": "taker"}})
     elif what == "ping":

@@ -10,9 +10,11 @@
 //! # }
 //! ```
 
+mod event;
 mod time;
 
-pub use time::{Clock, now};
+pub use event::Event;
+pub use time::{Clock, days_ahead, minutes, next_at, now, read_time};
 
 use ostrobar_core::{folders, language::Language, text};
 use ostrobar_protocol::{
@@ -20,7 +22,7 @@ use ostrobar_protocol::{
     message::{FromPill, Receiver, ToPill},
 };
 use rustix::{
-    event::{PollFd, PollFlags, poll},
+    event::{EventfdFlags, PollFd, PollFlags, eventfd, poll},
     time::{
         Itimerspec, TimerfdClockId, TimerfdFlags, TimerfdTimerFlags, Timespec, timerfd_create,
         timerfd_settime,
@@ -30,6 +32,7 @@ use std::{
     io::{self, Write},
     os::fd::OwnedFd,
     path::Path,
+    sync::Arc,
 };
 
 /// A language's words ([`words`]), and what's put into them.
@@ -45,13 +48,26 @@ pub struct Bar {
     /// What has come and isn't read yet.
     come: Vec<u8>,
     timer: Option<OwnedFd>,
+    waker: Option<Arc<OwnedFd>>,
+}
+
+/// Wakes the pill from another thread ([`Bar::waker`]).
+#[derive(Debug, Clone)]
+pub struct Waker(Arc<OwnedFd>);
+
+impl Waker {
+    pub fn wake(&self) {
+        if let Err(e) = retry(|| rustix::io::write(&*self.0, &1_u64.to_ne_bytes())) {
+            eprintln!("the pill can't be woken: {e}");
+        }
+    }
 }
 
 /// What [`Bar::next_by`] waited for.
 #[derive(Debug)]
 pub enum Next {
     Message(Box<ToPill>),
-    /// It's time, or the computer's clock was set, or it has been asleep: look at the clock.
+    /// It's time, or the computer's clock was set, or it has been asleep, or a [`Waker`] woke it: look around.
     Time,
     /// The bar has closed, or asks the pill to end.
     End,
@@ -105,9 +121,11 @@ impl Bar {
     /// Until something has come (false) or it's time (true).
     fn wait(&mut self, time: Option<i64>) -> io::Result<bool> {
         let stdin = io::stdin();
+        let mut all = vec![PollFd::new(&stdin, PollFlags::IN)];
+        all.extend(self.waker.as_deref().map(|waker| PollFd::new(waker, PollFlags::IN)));
         let Some(time) = time else {
-            retry(|| poll(&mut [PollFd::new(&stdin, PollFlags::IN)], None))?;
-            return Ok(false);
+            retry(|| poll(&mut all, None))?;
+            return Ok(all[0].revents().is_empty() && self.woken()?);
         };
         let timer = match &mut self.timer {
             Some(timer) => timer,
@@ -123,10 +141,31 @@ impl Bar {
             Err(rustix::io::Errno::CANCELED) => return Ok(true),
             other => other?,
         };
-        let mut both = [PollFd::new(&stdin, PollFlags::IN), PollFd::new(&*timer, PollFlags::IN)];
-        retry(|| poll(&mut both, None))?;
+        all.push(PollFd::new(&*timer, PollFlags::IN));
+        retry(|| poll(&mut all, None))?;
         // (what has come goes first: the time is still there afterwards)
-        Ok(both[0].revents().is_empty())
+        Ok(all[0].revents().is_empty() && self.woken()?)
+    }
+
+    /// True, and ready to be woken again.
+    fn woken(&self) -> io::Result<bool> {
+        if let Some(waker) = &self.waker {
+            match retry(|| rustix::io::read(&**waker, &mut [0; 8])) {
+                Ok(_) | Err(rustix::io::Errno::AGAIN) => {}
+                Err(e) => return Err(e.into()),
+            }
+        }
+        Ok(true)
+    }
+
+    /// For a thread that has something for the pill: [`Bar::next_by`] gives [`Next::Time`] when it wakes it.
+    pub fn waker(&mut self) -> io::Result<Waker> {
+        let waker = match &self.waker {
+            Some(waker) => waker.clone(),
+            None => Arc::new(eventfd(0, EventfdFlags::CLOEXEC | EventfdFlags::NONBLOCK)?),
+        };
+        self.waker = Some(waker.clone());
+        Ok(Waker(waker))
     }
 
     pub fn send(&self, message: &FromPill) -> io::Result<()> {

@@ -70,6 +70,8 @@ struct Actions {
     used: RefCell<String>,
     edited: RefCell<Option<String>>,
     wheel: RefCell<Option<String>>,
+    /// A time field's, as it was last said.
+    minutes: Cell<u16>,
     /// It's the bar that changes the widget now, not the user.
     quiet: Cell<bool>,
     /// What follows a slider's number in its words (" px"), when they start with that: they follow it then.
@@ -101,6 +103,9 @@ impl Actions {
             _ => return,
         };
         self.used.replace(action.clone());
+        if let Kind::TimeField { minutes, .. } = &node.kind {
+            self.minutes.set(*minutes);
+        }
         if let Kind::Slider { value, text, .. } = &node.kind {
             let number = shown(None, *value);
             self.unit.replace(match text {
@@ -247,16 +252,29 @@ impl Live {
             }
             Kind::TimeField { label, minutes, .. } => {
                 let entry = gtk::Entry::builder().text(clock::said(*minutes, kit.twelve)).build();
-                entry.connect_activate({
+                // (on Enter, and when it's left: the button that uses it is the next thing pressed)
+                let tell = {
                     let (kit, actions) = (kit.clone(), actions.clone());
-                    move |e| match clock::read(&e.text()) {
-                        Some(minutes) => {
+                    move |e: &gtk::Entry, again: bool| match clock::read(&e.text()) {
+                        Some(minutes) if again || minutes != actions.minutes.get() => {
+                            actions.minutes.set(minutes);
                             e.set_text(&clock::said(minutes, kit.twelve));
                             actions.tell(&kit, Some(Value::Number(minutes.into())));
                         }
+                        Some(minutes) => e.set_text(&clock::said(minutes, kit.twelve)),
                         None => e.add_css_class("wrong"),
                     }
-                });
+                };
+                let left = gtk::EventControllerFocus::new();
+                left.connect_leave(glib::clone!(
+                    #[weak]
+                    entry,
+                    #[strong]
+                    tell,
+                    move |_| tell(&entry, false)
+                ));
+                entry.add_controller(left);
+                entry.connect_activate(move |e| tell(e, true));
                 entry.connect_changed(|e| e.remove_css_class("wrong"));
                 let line = look.field(label, &entry);
                 target = Some(entry.upcast());

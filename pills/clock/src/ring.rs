@@ -1,9 +1,12 @@
-//! What happens when time's up: a sound and a notification, and what plays falls silent until it's answered.
+//! What happens when time's up: a sound, a notification that can be answered, and what plays falls silent until it is.
 
+use ostrobar_pill::Waker;
 use rustix::process::{Pid, Signal, kill_process};
 use serde_json::Value as Json;
 use std::{
+    io::{BufRead, BufReader},
     process::{Child, Command, Stdio},
+    sync::{Arc, Mutex, PoisonError, mpsc::Sender},
     thread::{self, JoinHandle},
 };
 
@@ -17,17 +20,51 @@ const SOUND: &str = "trap 'kill $p 2>/dev/null; exit 0' TERM
         wait $p || sleep 1.5
     done";
 
+/// How what rings is answered.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Answer {
+    /// The timer runs again, an alarm is snoozed.
+    Again,
+    Stop,
+}
+
+/// What's said, and what the two answers are called.
+pub struct Says {
+    pub title: String,
+    pub text: String,
+    pub again: String,
+    pub stop: String,
+}
+
+/// Where an answer in the notification goes.
+pub type To = (Sender<Answer>, Waker);
+
 pub struct Ring {
     pub until: i64,
     sound: Option<Child>,
     /// What was playing, once it has been asked.
     music: Option<JoinHandle<Vec<String>>>,
+    notices: Vec<Notice>,
 }
 
 impl Ring {
-    pub fn start(now: i64, title: &str, text: &str) -> Self {
-        notify(title, text);
-        Self { until: now + PATIENCE, sound: sound(), music: Some(thread::spawn(silence)) }
+    pub fn start(now: i64, says: &Says, to: Option<To>) -> Self {
+        let music = Some(thread::spawn(silence));
+        Self { until: now + PATIENCE, sound: sound(), music, notices: vec![Notice::show(says, to)] }
+    }
+
+    /// Something else rings too, before this is answered: one answer is for both.
+    pub fn also(&mut self, now: i64, says: &Says, to: Option<To>) {
+        self.until = now + PATIENCE;
+        self.notices.push(Notice::show(says, to));
+    }
+
+    /// Silent, and its notification stays.
+    pub fn leave(mut self) {
+        for notice in &self.notices {
+            notice.0.lock().unwrap_or_else(PoisonError::into_inner).id = None;
+        }
+        self.music = None;
     }
 
     /// Somebody answered: what played goes on.
@@ -59,11 +96,10 @@ fn sound() -> Option<Child> {
     command.spawn().map_err(|e| eprintln!("the sound can't be played: {e}")).ok()
 }
 
-/// (on a thread of its own: whoever shows notifications may be slow)
-fn notify(title: &str, text: &str) {
-    let mut command = Command::new("timeout");
-    command.args(["5", "notify-send", "-u", "critical", "-a", "ostrobar", "-i", "alarm-symbolic", "--"]);
-    command.args([title, text]).stdin(Stdio::null()).stdout(Stdio::null());
+/// A notification that only says something.
+pub fn tell(title: &str, text: &str) {
+    let mut command = notify();
+    command.args(["--", title, &plain(text)]).stdout(Stdio::null());
     thread::spawn(move || {
         if let Err(e) = command.status() {
             eprintln!("no notification: {e}");
@@ -71,12 +107,101 @@ fn notify(title: &str, text: &str) {
     });
 }
 
+fn notify() -> Command {
+    let mut command = Command::new("notify-send");
+    command.args(["-a", "ostrobar", "-i", "alarm-symbolic"]).stdin(Stdio::null());
+    command
+}
+
+/// A notification's text may have markup, and what's shown here comes from others.
+fn plain(text: &str) -> String {
+    let text: String = text.chars().take(300).collect();
+    text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+}
+
+/// One on the screen, with its answers. It goes with what rings.
+struct Notice(Arc<Mutex<Shown>>);
+
+#[derive(Default)]
+struct Shown {
+    id: Option<u32>,
+    over: bool,
+}
+
+impl Notice {
+    /// `to`: none when there's nobody to answer to.
+    fn show(says: &Says, to: Option<To>) -> Self {
+        let shown = Arc::new(Mutex::new(Shown::default()));
+        let mut command = notify();
+        command.args(["-u", "critical", "-p"]);
+        if to.is_some() {
+            command.args(["-A", &format!("again={}", says.again), "-A", &format!("stop={}", says.stop)]);
+        }
+        command.args(["--", &says.title, &plain(&says.text)]).stdout(Stdio::piped());
+        let own = shown.clone();
+        // (on a thread of its own: it waits for an answer)
+        thread::spawn(move || follow(command, &own, to));
+        Self(shown)
+    }
+}
+
+impl Drop for Notice {
+    fn drop(&mut self) {
+        let mut shown = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        shown.over = true;
+        if let Some(id) = shown.id.take() {
+            thread::spawn(move || close(id));
+        }
+    }
+}
+
+fn follow(mut command: Command, shown: &Mutex<Shown>, to: Option<To>) {
+    let mut child = match command.spawn() {
+        Ok(child) => child,
+        Err(e) => return eprintln!("no notification: {e}"),
+    };
+    let mut answer = None;
+    for line in
+        child.stdout.take().into_iter().flat_map(|out| BufReader::new(out).lines()).map_while(Result::ok)
+    {
+        match line.trim() {
+            "again" => answer = Some(Answer::Again),
+            "stop" => answer = Some(Answer::Stop),
+            line => {
+                let Ok(id) = line.parse() else { continue };
+                let mut shown = shown.lock().unwrap_or_else(PoisonError::into_inner);
+                if shown.over {
+                    // (answered before it was there)
+                    thread::spawn(move || close(id));
+                } else {
+                    shown.id = Some(id);
+                }
+            }
+        }
+    }
+    let _ = child.wait();
+    let mut shown = shown.lock().unwrap_or_else(PoisonError::into_inner);
+    // (put away by hand: that's Stop. One that never was there is no answer)
+    let was = shown.id.take().is_some() && !shown.over;
+    if let Some((to, waker)) = to.filter(|_| was) {
+        let _ = to.send(answer.unwrap_or(Answer::Stop));
+        waker.wake();
+    }
+}
+
+fn close(id: u32) {
+    let name = "org.freedesktop.Notifications";
+    let object = "/org/freedesktop/Notifications";
+    let mut command = Command::new("busctl");
+    command.args(["--user", "--timeout=2", "--quiet", "call", name, object, name, "CloseNotification", "u"]);
+    let _ = command.arg(id.to_string()).stdin(Stdio::null()).stdout(Stdio::null()).status();
+}
+
 /// Pauses all that plays, and says what that was.
 fn silence() -> Vec<String> {
     let names = bus(&["call", "org.freedesktop.DBus", "/", "org.freedesktop.DBus", "ListNames"]);
     let names = names.and_then(|n| serde_json::from_value::<[Vec<String>; 1]>(n).ok()).unwrap_or_default();
-    let [names] = names;
-    let mut playing = names;
+    let [mut playing] = names;
     // (playerctld only speaks for another)
     playing.retain(|n| n.starts_with(PLAYER) && !n.ends_with(".playerctld"));
     playing.retain(|name| {

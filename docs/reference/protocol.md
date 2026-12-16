@@ -200,7 +200,7 @@ by name, or a character of the icon font.
 | `slider` | `label`, `value`, `min`? (0), `max`? (100), `step`? (1), `text`?, `color`?, `action` | the number, in whole `step`s, when it's let go or has rested a moment. A `text` that starts with the value (`"8 px"`) follows it meanwhile |
 | `textField` | `label`, `placeholder`?, `text`?, `action` (on Enter), `edited`? (an action as it's typed) | the text |
 | `secretField` | `label`, `placeholder`?, `action`: never shown, spoken or logged | `{"secret": "…"}` |
-| `timeField` | `label`, `minutes` (after midnight), `action` | the minutes |
+| `timeField` | `label`, `minutes` (after midnight), `action` (on Enter, and when it's left with another time) | the minutes |
 | `dropDown` | `label`, `options` (`[{"value", "label"}]`), `value`, `action` | the option's `value` |
 | `meter` | `label`, `value` (0 to 1), `text`?, `color`? | |
 | `badge` | `count`: on the corner of what it's stacked on | |

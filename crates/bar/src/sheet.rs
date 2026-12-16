@@ -84,6 +84,10 @@ impl Sheet {
         }
     }
 
+    pub fn twelve(&self) -> bool {
+        self.kit.twelve
+    }
+
     /// In another's place, as that is now: the same frame, and the keyboard where it was.
     pub fn instead_of(&mut self, other: &Self, focus: Option<&gtk::Widget>) {
         (self.start, self.now, self.to) = (other.now, other.now, other.now);
@@ -112,10 +116,20 @@ impl Sheet {
             }
             self.body.update_property(&[Property::Label(&view.name)]);
         }
+        let had = self.has_keyboard();
         if self.live.set(&view.root) {
             self.body.set_child(Some(&self.live.widget));
         }
         self.view = view.clone();
+        // what had the keyboard is gone: it goes where it starts, not to wherever GTK would put it
+        if had && !self.has_keyboard() {
+            self.focus(false);
+        }
+    }
+
+    fn has_keyboard(&self) -> bool {
+        let focus = self.body.root().and_then(|root| root.focus());
+        focus.is_some_and(|focus| focus.is_ancestor(&self.body))
     }
 
     /// The part that's to have the keyboard first: the one the pill says, else the first that's used; with the

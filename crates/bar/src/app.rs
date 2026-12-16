@@ -19,7 +19,7 @@ use ostrobar_core::{
     Object,
     about::{self, OnBar},
     card::Grow,
-    edit,
+    clock, edit,
     folders::{self, Folders},
     give,
     layout::{Bar, Edge, PillBox},
@@ -826,7 +826,6 @@ impl App {
                 let manner = Manner {
                     theme: theme.clone(),
                     hover: setup.config.is_on("hoverPeek"),
-                    twelve: setup.config.get("dateTime", "clock").and_then(Json::as_str) == Some("12h"),
                     screen: (screen.width(), screen.height()),
                     screen_name: name.clone(),
                     keys: keys.clone(),
@@ -845,7 +844,7 @@ impl App {
     }
 
     fn rows(self: &Rc<Self>, screen: &str, bar: &Bar, theme: &Rc<Theme>) -> [Vec<TabBox>; 3] {
-        let (hub, wanted) = (self.hub.borrow(), self.wanted.borrow());
+        let (hub, wanted, setup) = (self.hub.borrow(), self.wanted.borrow(), self.setup.borrow());
         let boxed = |b: &PillBox| {
             let tabs = b.pills.iter().map(|pill| {
                 let look = look(bar, theme, hub.side_text(&pill.name, &pill.settings));
@@ -860,6 +859,7 @@ impl App {
                         }
                     }
                 });
+                tab.twelve = twelve(&setup, pill.settings.get("dateTime"));
                 tab.yields = pill.yields;
                 tab.optional = hub.setting(&pill.name, &tab.instance, "optional") == Some(&Json::Bool(true));
                 self.draw(&tab, screen);
@@ -986,6 +986,12 @@ impl App {
                 self.tabs.borrow_mut().insert(said.unit.clone(), views);
             }
             if let What::Says(message) = said.what {
+                // (a card opens as it was last shown, not as it was before that)
+                if let FromPill::Open { .. } = *message
+                    && let Some(at) = changed.iter().position(|unit| *unit == said.unit)
+                {
+                    self.redraw(&changed.remove(at));
+                }
                 self.says(&said.unit, *message);
                 continue;
             }
@@ -1030,6 +1036,13 @@ fn open_file(file: &Path) {
     if let Err(e) = gio::AppInfo::launch_default_for_uri(&uri, gio::AppLaunchContext::NONE) {
         log::warn!("{}: can't be opened: {e}", file.display());
     }
+}
+
+/// Whether a pill's clock has 12 hours: its own `"dateTime"`, else the config's, else the language's.
+fn twelve(setup: &Setup, own: Option<&Json>) -> bool {
+    let all = [own, setup.config.data().get("dateTime")];
+    let all: Vec<_> = all.into_iter().flatten().filter_map(Json::as_object).collect();
+    clock::is_twelve(&all, &setup.language.locale)
 }
 
 /// What every pill is told of the setup.

@@ -66,7 +66,7 @@ and the pills say to each other: [the protocol](reference/protocol.md).
   boxes), `theme` (colours, icons, sizes), `language` (words by key), `text` (JSON with comments).
   `cargo run -p ostrobar-core --example setup -- DP-1` shows what it makes of your files, and writes nothing
   `pills` (which run, as which instances, and where their programs are), `place` (where boxes go), `card`
-  (where cards and panels go), `clock` (times of day), `keys`
+  (where cards and panels go), `clock` (times of day), `dates`, `keys`
   (the user's keys), `steps` (where an arrow goes in a card), `share` (what pills
   hand each other), `give` (what gives way on a short bar),
   `edit` (the user's config changed as text), `manage` (what a managing pill may ask for and change), `about` (a pill's settings with their help, from the comments in its `<Name>Config.json`), `side` (text on a
@@ -78,11 +78,11 @@ and the pills say to each other: [the protocol](reference/protocol.md).
   place), `canvas` (drawings), `pane` (small containers), `own` (the bar's own cards), `centred` (text in the middle of what's seen), `style` (the theme as CSS), `watch` (files that change), `commands` (from outside), `ask` (where something from outside
   goes), `compositor` (what
   Hyprland is asked, behind a trait), `log`
-- `crates/pill/`: for pills in Rust: the connection to the bar (and waiting for a time meanwhile), the pill's words, and
-  how the user's clock says a time
+- `crates/pill/`: for pills in Rust: the connection to the bar (and waiting for a time, or another thread, meanwhile), the pill's words,
+  how the user says times and dates (`time`), and the events pills send each other (`event`)
 - `python/`: `ostrobar`, the module for pills in Python, in the simple form
-- `pills/clock/`: the time and the timer. `main` (what happens), `timer` (how it's going), `ring` (time's up), `backup` (the systemd timer
-  that rings without the bar), `view` (what's shown)
+- `pills/clock/`: the time, the timer and the alarms. `main` (what happens), `timer` (how it's going), `alarms` (which, and when), `ring`
+  (time's up), `backup` (the systemd timers that ring without the bar), `view` (what's shown)
 - `pills/settings/`: ⚙. `main` (what it asks and tells the bar), `pages` (a section each), `own` (the pills' own settings), `parts`
 - `pills/<name>/`: a pill each: its program, `<Name>Config.json` and `languages/`. Templates: `example` (Rust) and
   `pythonExample`
@@ -108,7 +108,8 @@ needs a running bar or a network.
   end, and the text's level. In a test machine with Hyprland only: it stops a bar that runs, and moves the pointer.
 - `tests/vm/settings.sh`, there too: ⚙ used with the keyboard and the mouse, and what becomes of the config.
 - `tests/vm/timer.sh`, there too: the clock and its timer, ringing with the bar and without it. Sound, notifications and music
-  players are stand-ins; the systemd timer is real.
+  players are stand-ins (`ringing.sh`); the systemd timer is real.
+- `tests/vm/alarms.sh`, there too: the alarms, the same way, and those that other pills send.
 - `tests/vm/pills.sh`, there too: the pills' own settings in ⚙, with `sky`, which has one of every kind.
 - `tests/vm/config.sh`, there too: the config changed while a card is open, and by the pills.
 - `tests/vm/narrow.sh`, there too: what gives way as the screen gets narrower, the second row, scrolling, and a side bar's

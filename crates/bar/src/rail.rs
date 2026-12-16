@@ -79,7 +79,6 @@ pub struct Manner {
     pub theme: Rc<Theme>,
     /// Hovering opens them.
     pub hover: bool,
-    pub twelve: bool,
     /// The keyboard: its keys, whether moving on the bar opens the cards, and where it starts.
     pub keys: Rc<Keys>,
     pub keyboard_peek: bool,
@@ -224,11 +223,7 @@ impl Rail {
         let nav = imp.nav.get().and_then(stays);
         let open = imp.open.borrow().as_ref().and_then(|s| stays(s.at));
         let open = open.and_then(|at| Some((at, imp.open.take()?)));
-        let same = imp
-            .manner
-            .borrow()
-            .as_ref()
-            .is_some_and(|m| (&m.theme, m.twelve) == (&manner.theme, manner.twelve));
+        let same = imp.manner.borrow().as_ref().is_some_and(|m| m.theme == manner.theme);
         self.clear();
         for (r, row) in rows.iter().enumerate() {
             for (b, one) in row.iter().enumerate() {
@@ -266,7 +261,7 @@ impl Rail {
             tab.tell(Use::Closed { by_tab: false });
             return sheet.take_out();
         };
-        if same_look && sheet.kind == self.kind(&cards, view) {
+        if same_look && sheet.twelve() == tab.twelve && sheet.kind == self.kind(&cards, view) {
             sheet.at = at;
             sheet.set(view);
         } else if let Some(mut anew) = self.sheet(at, sheet.part) {
@@ -429,9 +424,10 @@ impl Rail {
         let cards = tab.cards.borrow().clone();
         let view = cards.view(part)?.clone();
         let kind = self.kind(&cards, &view);
+        let twelve = tab.twelve;
         let used = move |action: &str, value: Option<Value>| tab.tell(Use::Action(action.into(), value));
         let [names, values] = [(); 2].map(|()| gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal));
-        let kit = Kit { theme: manner.theme, twelve: manner.twelve, names, values, used: Box::new(used) };
+        let kit = Kit { theme: manner.theme, twelve, names, values, used: Box::new(used) };
         Some(Sheet::new(self, at, part, kind, view, Rc::new(kit)))
     }
 

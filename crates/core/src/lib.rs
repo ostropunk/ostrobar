@@ -7,6 +7,7 @@ pub mod about;
 pub mod card;
 pub mod clock;
 pub mod config;
+pub mod dates;
 pub mod edit;
 pub mod folders;
 pub mod give;

@@ -1,0 +1,231 @@
+//! An event as pills hand it to each other (`text/calendar`, RFC 5545): the first one in the text.
+
+use jiff::{civil::Date, tz::TimeZone};
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Event {
+    pub uid: String,
+    pub title: String,
+    /// Milliseconds since 1970; a whole day's is its midnight.
+    pub start: i64,
+    pub end: i64,
+    pub all_day: bool,
+    pub location: String,
+    /// Its reminder: so many minutes before the start.
+    pub alarm: Option<i64>,
+}
+
+/// More than this isn't read.
+const MOST: usize = 65_536;
+/// Nor more of a title.
+const LINE: usize = 500;
+
+struct Line<'a> {
+    name: String,
+    params: &'a str,
+    value: &'a str,
+}
+
+impl Event {
+    pub fn read(text: &str) -> Option<Self> {
+        let end = (0..=MOST.min(text.len())).rev().find(|i| text.is_char_boundary(*i))?;
+        let whole = text[..end].replace("\r\n", "\n").replace("\n ", "").replace("\n\t", "");
+        let mut event = Self::default();
+        let (mut start, mut end) = (None, None);
+        // (what's inside an event's alarm is the alarm's)
+        let (mut within, mut inner) = (false, Vec::new());
+        for line in whole.lines().filter_map(line) {
+            let value = line.value.trim();
+            match (line.name.as_str(), within) {
+                ("BEGIN", false) => within = value.eq_ignore_ascii_case("VEVENT"),
+                (_, false) => {}
+                ("BEGIN", _) => inner.push(value.to_uppercase()),
+                ("END", _) if inner.pop().is_none() => {
+                    let (start, all_day) = start?;
+                    event.start = start;
+                    event.all_day = all_day;
+                    event.end = end.map_or(start, |(end, _): (i64, bool)| end.max(start));
+                    return is_uid(&event.uid).then_some(event);
+                }
+                ("TRIGGER", _) if inner == ["VALARM"] && event.alarm.is_none() => {
+                    let of_end = line.params.to_uppercase().contains("RELATED=END");
+                    event.alarm = before(value).filter(|_| !of_end);
+                }
+                _ if !inner.is_empty() => {}
+                ("UID", _) => event.uid = value.into(),
+                ("SUMMARY", _) => event.title = plain(line.value),
+                ("LOCATION", _) => event.location = plain(line.value),
+                ("DTSTART", _) => start = time(&line),
+                ("DTEND", _) => end = time(&line),
+                _ => {}
+            }
+        }
+        None
+    }
+}
+
+/// `NAME;PARAM=…:value`; a colon within quotes is the parameter's.
+fn line(line: &str) -> Option<Line<'_>> {
+    let mut quoted = false;
+    let colon = line.char_indices().find_map(|(i, c)| {
+        quoted ^= c == '"';
+        (c == ':' && !quoted).then_some(i)
+    })?;
+    let (name, value) = (&line[..colon], &line[colon + 1..]);
+    let (name, params) = name.split_once(';').unwrap_or((name, ""));
+    Some(Line { name: name.to_uppercase(), params, value })
+}
+
+fn is_uid(uid: &str) -> bool {
+    let fine = |c: char| c.is_ascii_alphanumeric() || "_.@+=-".contains(c);
+    (1..=200).contains(&uid.len()) && !uid.starts_with('.') && uid.chars().all(fine)
+}
+
+fn plain(value: &str) -> String {
+    let mut out = String::new();
+    let mut signs = value.chars();
+    while let Some(sign) = signs.next() {
+        match sign {
+            '\\' => match signs.next() {
+                Some('n' | 'N') => out.push('\n'),
+                Some(other) => out.push(other),
+                None => {}
+            },
+            _ => out.push(sign),
+        }
+    }
+    out.chars().take(LINE).collect()
+}
+
+/// A moment, and whether it's a whole day. In its own time zone when it names one that's known, else the
+/// computer's.
+fn time(line: &Line<'_>) -> Option<(i64, bool)> {
+    let value = line.value.trim();
+    let (text, utc) = value.strip_suffix('Z').map_or((value, false), |text| (text, true));
+    let (date, clock) = text.split_once('T').map_or((text, None), |(date, clock)| (date, Some(clock)));
+    let number = |text: &str| -> Option<i16> {
+        text.bytes().all(|b| b.is_ascii_digit()).then(|| text.parse().ok()).flatten()
+    };
+    let two = |text: &str, at: usize| Some(number(text.get(at..at + 2)?)? as i8);
+    if date.len() != 8 || clock.is_some_and(|c| c.len() != 6) || (utc && clock.is_none()) {
+        return None;
+    }
+    let date = Date::new(number(date.get(..4)?)?, two(date, 4)?, two(date, 6)?).ok()?;
+    let [hour, minute, second] = match clock {
+        Some(clock) => [two(clock, 0)?, two(clock, 2)?, two(clock, 4)?],
+        None => [0; 3],
+    };
+    if !(0..24).contains(&hour) || !(0..60).contains(&minute) || !(0..=60).contains(&second) {
+        return None;
+    }
+    let named = line.params.split(';').find_map(|p| p.strip_prefix("TZID="));
+    let zone = match named {
+        _ if utc => TimeZone::UTC,
+        Some(name) => TimeZone::get(name.trim_matches('"')).unwrap_or_else(|_| TimeZone::system()),
+        None => TimeZone::system(),
+    };
+    let at = date.at(hour, minute, second.min(59), 0).to_zoned_datetime(zone).ok()?;
+    Some((at.timestamp().as_millisecond(), clock.is_none()))
+}
+
+/// "-PT15M": 15 minutes before; "PT5M", after it: -5.
+fn before(trigger: &str) -> Option<i64> {
+    let (sign, rest) = match trigger.strip_prefix('-') {
+        Some(rest) => (1, rest),
+        None => (-1, trigger.strip_prefix('+').unwrap_or(trigger)),
+    };
+    let (mut seconds, mut number) = (0_i64, String::new());
+    for sign in rest.strip_prefix('P')?.chars() {
+        let of = match sign {
+            '0'..='9' => {
+                number.push(sign);
+                continue;
+            }
+            'T' => continue,
+            'W' => 7 * 24 * 60 * 60,
+            'D' => 24 * 60 * 60,
+            'H' => 60 * 60,
+            'M' => 60,
+            'S' => 1,
+            _ => return None,
+        };
+        let count: i64 = number.parse().ok()?;
+        seconds = seconds.checked_add(count.checked_mul(of)?)?;
+        number.clear();
+    }
+    number.is_empty().then_some(sign * (seconds / 60))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn event(lines: &str) -> Option<Event> {
+        let inside = lines.replace('|', "\r\n");
+        Event::read(&format!("BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\n{inside}\r\nEND:VEVENT\r\nEND:VCALENDAR"))
+    }
+
+    #[test]
+    fn an_event_is_read() {
+        let read = event(
+            "UID:a-1@x|DTSTART:20261204T073000Z|DTEND:20261204T075200Z|SUMMARY:🚆 17\\, with \\\\ and \\nmore|\
+             LOCATION:Slussen|BEGIN:VALARM|SUMMARY:not this|TRIGGER:-PT1H5M30S|END:VALARM",
+        );
+        let start = 1_796_369_400_000;
+        assert_eq!(
+            read,
+            Some(Event {
+                uid: "a-1@x".into(),
+                title: "🚆 17, with \\ and \nmore".into(),
+                start,
+                end: start + 22 * 60_000,
+                all_day: false,
+                location: "Slussen".into(),
+                alarm: Some(65),
+            })
+        );
+    }
+
+    #[test]
+    fn its_time_is_in_its_own_zone() {
+        let start = |line: &str| event(&format!("UID:a|{line}")).map(|e| (e.start, e.all_day));
+        assert_eq!(start("DTSTART;TZID=America/New_York:20261204T023000"), Some((1_796_369_400_000, false)));
+        assert_eq!(
+            start("DTSTART;TZID=\"Europe/Stockholm\":20261204T083000"),
+            Some((1_796_369_400_000, false))
+        );
+        assert!(start("DTSTART;VALUE=DATE:20261204").is_some_and(|(_, all_day)| all_day));
+    }
+
+    #[test]
+    fn long_lines_are_put_together() {
+        let read = event("UID:a|DTSTART:20261204T073000Z|SUMMARY:one | two|\tthree");
+        assert_eq!(read.map(|e| e.title), Some("one twothree".into()));
+    }
+
+    #[test]
+    fn a_reminder_is_before_or_after_the_start() {
+        let of =
+            |t: &str| event(&format!("UID:a|DTSTART:20261204T073000Z|BEGIN:VALARM|{t}|END:VALARM"))?.alarm;
+        assert_eq!(
+            ["-P1D", "-P1WT1M", "PT5M", "-PT0S"].map(|t| of(&format!("TRIGGER:{t}"))),
+            [Some(1440), Some(10_081), Some(-5), Some(0)]
+        );
+        assert_eq!(of("TRIGGER;RELATED=END:-PT5M"), None);
+        assert_eq!(of("TRIGGER;VALUE=DATE-TIME:20261204T070000Z"), None);
+    }
+
+    #[test]
+    fn what_is_no_event_is_not_read() {
+        let time = "DTSTART:20261204T073000Z";
+        let all =
+            ["UID:a".into(), time.to_owned(), format!("UID:../x|{time}"), "UID:a|DTSTART:20261304".into()];
+        assert!(all.iter().all(|lines| event(lines).is_none()));
+        assert!(
+            ["", "hello", "BEGIN:VEVENT\nUID:a\nDTSTART:20261204", "BEGIN:VEVENT"]
+                .iter()
+                .all(|t| Event::read(t).is_none())
+        );
+        assert_eq!(event("UID:a|DTSTART:２0261204|DTSTART:2026é204"), None);
+    }
+}
