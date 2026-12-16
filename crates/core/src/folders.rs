@@ -11,19 +11,22 @@ pub struct Folders {
     pub shipped: PathBuf,
     /// The user's own, shared with the QML bar: `config.json`, `themes/`.
     pub config: PathBuf,
+    /// Where the bar's own pills' programs are: beside the bar's.
+    pub programs: PathBuf,
     /// What the bar remembers. Its own, not the QML bar's: two bars never write the same file.
     pub state: PathBuf,
 }
 
 impl Folders {
     /// `env` is `std::env::var`, or a test's. `None` when there's no home folder to be found.
-    pub fn new(shipped: PathBuf, env: impl Fn(&str) -> Option<String>) -> Option<Self> {
+    pub fn new(shipped: PathBuf, programs: PathBuf, env: impl Fn(&str) -> Option<String>) -> Option<Self> {
         // (the XDG rules: a path that isn't absolute doesn't count)
         let absolute = |name| env(name).map(PathBuf::from).filter(|p| p.is_absolute());
         let home = absolute("HOME");
         let folder = |name, otherwise| absolute(name).or_else(|| Some(home.as_ref()?.join(otherwise)));
         Some(Self {
             shipped,
+            programs,
             config: folder("XDG_CONFIG_HOME", ".config")?.join("ostrobar"),
             state: folder("XDG_STATE_HOME", ".local/state")?.join("ostrobar-rs"),
         })
@@ -44,6 +47,16 @@ impl Folders {
 
     pub fn language(&self, code: &str) -> PathBuf {
         self.shipped.join("languages").join(format!("{code}.json"))
+    }
+
+    /// Where a pill's folder may be: the user's own goes before the bar's of the same name.
+    pub fn pill(&self, name: &str) -> [PathBuf; 2] {
+        [&self.config, &self.shipped].map(|f| f.join("pills").join(name))
+    }
+
+    /// What a pill keeps.
+    pub fn pill_state(&self, name: &str) -> PathBuf {
+        self.state.join("pills").join(name)
     }
 
     /// Where a theme may be: the user's own goes before the bar's of the same name.

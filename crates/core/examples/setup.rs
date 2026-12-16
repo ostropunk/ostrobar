@@ -1,27 +1,18 @@
 //! What the bar makes of your files, without a bar, and without writing anything:
 //!
 //!     cargo run -p ostrobar-core --example setup -- DP-1 HDMI-A-1
-//!
-//! `--json` says it for another program.
 
 use ostrobar_core::{folders::Folders, layout::PillBox, setup::Setup};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 fn main() {
     let shipped = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let Some(folders) = Folders::new(shipped, |name| std::env::var(name).ok()) else {
+    let Some(folders) = Folders::new(shipped, PathBuf::new(), |name| std::env::var(name).ok()) else {
         eprintln!("no home folder");
         return;
     };
     let setup = Setup::read(folders);
-    let (json, screens): (Vec<_>, Vec<_>) = std::env::args().skip(1).partition(|a| a == "--json");
-    if !json.is_empty() {
-        println!(
-            "{}",
-            serde_json::json!({ "colors": setup.theme.hexes(), "bars": format!("{:?}", setup.config.bars("")) })
-        );
-        return;
-    }
+    let screens: Vec<_> = std::env::args().skip(1).collect();
     println!("config    {} ({:?})", setup.config.path().display(), setup.config.source());
     println!("language  {} ({})", setup.language.code, setup.language.locale);
     println!("theme     {}{}", setup.theme.name, if setup.theme.light { ", light" } else { "" });

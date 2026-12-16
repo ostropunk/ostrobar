@@ -35,7 +35,8 @@ impl Home {
     }
 
     fn folders(&self) -> Folders {
-        Folders::new(shipped(), |name| (name == "HOME").then(|| self.0.display().to_string())).unwrap()
+        Folders::new(shipped(), PathBuf::new(), |name| (name == "HOME").then(|| self.0.display().to_string()))
+            .unwrap()
     }
 
     fn read(&self) -> Setup {
@@ -208,8 +209,29 @@ fn the_folders_are_xdgs_and_the_state_is_our_own() {
         "XDG_STATE_HOME" => Some("not/absolute".to_owned()),
         _ => None,
     };
-    let folders = Folders::new("/usr/share/x".into(), env).unwrap();
+    let folders = Folders::new("/usr/share/x".into(), PathBuf::new(), env).unwrap();
     assert_eq!(folders.user_config(), Path::new("/cfg/ostrobar/config.json"));
     assert_eq!(folders.state, Path::new("/home/ann/.local/state/ostrobar-rs"));
-    assert!(Folders::new("/x".into(), |_| None).is_none());
+    assert!(Folders::new("/x".into(), PathBuf::new(), |_| None).is_none());
+}
+
+#[test]
+fn every_file_a_theme_comes_from_is_watched() {
+    let home = Home::new("watched");
+    home.config(r#"{ "theme": "a", "language": "sv" }"#);
+    home.write(".config/ostrobar/themes/a.json", r#"{ "inherits": "b" }"#);
+    home.write(".config/ostrobar/themes/b.json", r#"{ "inherits": "everforest/dark" }"#);
+    // (a circle ends)
+    home.write(".config/ostrobar/themes/base.json", r#"{ "inherits": "a" }"#);
+    let watched = home.read().files();
+    for own in
+        ["config.json", "themes/a.json", "themes/b.json", "themes/everforest/dark.json", "themes/base.json"]
+    {
+        assert!(watched.contains(&home.0.join(".config/ostrobar").join(own)), "{own}");
+    }
+    for ours in
+        ["config.default.json", "themes/everforest/dark.json", "languages/en.json", "languages/sv.json"]
+    {
+        assert!(watched.contains(&shipped().join(ours)), "{ours}");
+    }
 }

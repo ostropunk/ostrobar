@@ -1,0 +1,24 @@
+[package]
+name = "ostrobar-bar"
+description = "The bar: its windows, what's drawn in them, and the pills' programs."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "ostrobar-rs"
+path = "src/main.rs"
+
+[dependencies]
+async-channel.workspace = true
+glib-unix.workspace = true
+gtk4.workspace = true
+gtk4-layer-shell.workspace = true
+log.workspace = true
+ostrobar-core.workspace = true
+ostrobar-protocol.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

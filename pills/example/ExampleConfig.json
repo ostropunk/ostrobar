@@ -1,0 +1,12 @@
+// The example pill: a template for a pill in Rust.
+// Its settings with their defaults. Change a setting in config.json, not here: { "example": { "text": "Hello" } }.
+{
+    // it speaks the full protocol (docs/reference/protocol.md)
+    "api": 1,
+    // on a side bar: its text too, not its icon alone (config.json { "example": { "sideText": false } })
+    "sideText": true,
+    "settings": {
+        // what it shows; "": its name
+        "text": ""
+    }
+}

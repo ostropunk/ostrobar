@@ -15,9 +15,19 @@ These crates are fetched when it's built, and end up in the programs:
 | [log](https://github.com/rust-lang/log) | MIT or Apache-2.0 |
 | [memchr](https://github.com/BurntSushi/memchr) | Unlicense or MIT |
 | [zmij](https://github.com/dtolnay/zmij) | MIT |
+| [gtk4, gdk4, gsk4](https://github.com/gtk-rs/gtk4-rs) and their `-sys` | MIT |
+| [glib, gio, gobject, glib-unix, cairo-rs, gdk-pixbuf, graphene-rs, pango](https://github.com/gtk-rs/gtk-rs-core) and their `-sys` | MIT |
+| [gtk4-layer-shell](https://github.com/pentamassiv/gtk4-layer-shell-gir) and its `-sys` | MIT |
+| [async-channel, concurrent-queue, event-listener, event-listener-strategy, parking](https://github.com/smol-rs) | Apache-2.0 or MIT |
+| [futures-channel, -core, -executor, -io, -task, -util](https://github.com/rust-lang/futures-rs) | MIT or Apache-2.0 |
+| [bitflags](https://github.com/bitflags/bitflags), [crossbeam-utils](https://github.com/crossbeam-rs/crossbeam), [field-offset](https://github.com/Diggsey/rust-field-offset), [libc](https://github.com/rust-lang/libc), [smallvec](https://github.com/servo/rust-smallvec) | MIT or Apache-2.0 |
+| [pin-project-lite](https://github.com/taiki-e/pin-project-lite) | Apache-2.0 or MIT |
+| [memoffset](https://github.com/Gilnaa/memoffset), [slab](https://github.com/tokio-rs/slab) | MIT |
 
-These only help to build it: serde_derive, syn, quote, proc-macro2 (MIT or Apache-2.0) and
-unicode-ident (MIT or Apache-2.0, and Unicode-3.0).
+The rest only help to build it. They're under MIT or Apache-2.0 too, but for unicode-ident (Unicode-3.0 as
+well), target-lexicon (Apache-2.0 with the LLVM exception) and gl_generator and khronos_api (Apache-2.0).
+
+GTK 4, gtk4-layer-shell and the libraries under them (LGPL, MIT) aren't in the programs: they're the system's.
 
 A program that's given out built has to bring these licences' texts along.
 

@@ -24,6 +24,18 @@ What the QML bar decided still holds where nothing here says otherwise:
   have been ours to write and keep, and would have eaten into that. The protocol and the pills know
   nothing of GTK, so the choice touches only the bar.
 
+## Pills as programs
+
+- **A pill is a folder with its program in it** (2026-12-16): the file `pill`, in `~/.config/ostrobar/pills/<name>/`
+  or the bar's own `pills/<name>/`, the user's first. The bar's own are built together, so theirs may be
+  `ostrobar-<name>` beside the bar's program instead.
+- **An instance is a set of settings** (2026-12-16), not a place: the same entry on two screens is one, and what
+  it shows is the same on both. A second entry with other settings is `<name> 2`, and so on, in the order
+  of the config.
+- **A pill that isn't there shows its name, faint** (2026-12-16): its place in the bar is seen, and why it's empty.
+- **The files that come with the bar** (2026-12-16) are in `share/ostrobar-rs` beside the `bin` its program is in, or
+  in the folder it was built in, or where `OSTROBAR_SHIPPED` says.
+
 ## The user's files
 
 - **The QML bar's files, copied as they are** (2026-12-16): `config.default.json`, `themes/` and `languages/`.

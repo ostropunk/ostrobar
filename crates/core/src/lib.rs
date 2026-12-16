@@ -7,8 +7,12 @@ pub mod config;
 pub mod folders;
 pub mod language;
 pub mod layout;
+pub mod pills;
+pub mod place;
 pub mod problem;
 pub mod setup;
+pub mod side;
+pub mod spoken;
 pub mod text;
 pub mod theme;
 

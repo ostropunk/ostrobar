@@ -9,7 +9,7 @@ use crate::{
     text,
     theme::{self, Theme},
 };
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone)]
 pub struct Setup {
@@ -18,7 +18,7 @@ pub struct Setup {
     pub language: Language,
     /// What's wrong with the files, for the ⚠ box.
     pub problems: Vec<Problem>,
-    folders: Folders,
+    pub folders: Folders,
     /// The last texts that could be read, for when one can't be for a moment.
     texts: [String; 3],
     /// The theme's and the languages' files as they last read well.
@@ -71,6 +71,31 @@ impl Setup {
         let [_, yours, last_good] = &self.texts;
         let good = self.config.source() == Source::Yours && !self.config.is_stale();
         (good && yours != last_good).then_some(yours)
+    }
+
+    /// The files it was read from, there or not: what to watch.
+    pub fn files(&self) -> Vec<PathBuf> {
+        let mut files =
+            vec![self.folders.default_config(), self.folders.user_config(), self.folders.language("en")];
+        files.push(self.folders.language(&self.language.code));
+        // a theme, and all it inherits
+        let mut names = vec![self.config.text("theme").to_owned(), self.theme.name.clone()];
+        let mut next = 0;
+        while let Some(name) = names.get(next).cloned() {
+            next += 1;
+            if !theme::is_name(&name) || names[..next - 1].contains(&name) {
+                continue;
+            }
+            for path in self.folders.theme(&name) {
+                let text = folders::read(&path).ok().flatten();
+                let file = text.and_then(|text| crate::config::object(&text).ok());
+                names.extend(file.and_then(|f| Some(f.get("inherits")?.as_str()?.to_owned())));
+                files.push(path);
+            }
+        }
+        files.sort();
+        files.dedup();
+        files
     }
 
     fn read_language(&mut self) {

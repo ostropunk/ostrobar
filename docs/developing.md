@@ -65,6 +65,13 @@ and the pills say to each other: [the protocol](reference/protocol.md).
   from `folders`; `config` (the user's over the defaults, and what's wrong with it), `layout` (a screen's bars and
   boxes), `theme` (colours, icons, sizes), `language` (words by key), `text` (JSON with comments).
   `cargo run -p ostrobar-core --example setup -- DP-1` shows what it makes of your files, and writes nothing
+  `pills` (which run, as which instances, and where their programs are), `place` (where boxes go), `side` (text on a
+  side bar) and `spoken` (what's said for a tab) are for the bar itself
+- `crates/bar/`: the bar, `ostrobar-rs`, the only crate that knows GTK. `app` (puts it together), `hub` (the pills'
+  programs), `window` (a layer window per screen and edge), `rail` (the boxes in it), `tab`, `nodes` (a view's nodes as
+  widgets), `centred` (text in the middle of what's seen), `style` (the theme as CSS), `watch` (files that change), `log`
+- `crates/pill/`: for pills in Rust: the connection to the bar, and the pill's words
+- `pills/<name>/`: a pill each: its program, `<Name>Config.json` and `languages/`. `example` is the template
 - `config.default.json`, `themes/`, `languages/`: what comes with the bar, the same files as the QML bar's
 - `recordings/`: what pills print, a file each. `trial/` is a box of three: a list, a drawing, and a panel
   with fields
@@ -74,9 +81,14 @@ and the pills say to each other: [the protocol](reference/protocol.md).
 
 ## Testing
 
+`cargo run -p ostrobar-bar` runs the bar from here (build all first, the pills are programs too: `cargo build`). It
+reads your own config; `XDG_CONFIG_HOME` and `XDG_STATE_HOME` give it another home. What it has to say is on stderr.
+
 `cargo fmt --check`, `cargo clippy --all-targets` and `cargo test` before every commit. None of them
 needs a running bar or a network.
 
 - `tests/recordings.rs` plays the recordings as the bar would: no view may have a problem.
 - `tests/documented.rs` reads every example in [the protocol's page](reference/protocol.md).
+- `tests/vm/bars.sh` runs the bar itself: screens, edges, clicks, files that change, a pill's program from start to
+  end, and the text's level. In a test machine with Hyprland only: it stops a bar that runs, and moves the pointer.
 - No test asks a real service: stand-ins only.

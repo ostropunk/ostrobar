@@ -211,6 +211,11 @@ impl Theme {
         self.px(self.font_size)
     }
 
+    /// The room between a tab's end and what's in it.
+    pub fn tab_inset(&self) -> i32 {
+        self.px(9.0)
+    }
+
     /// Their icons: a little bigger than the text.
     pub fn tab_icon(&self) -> i32 {
         self.text
@@ -275,7 +280,8 @@ fn colors(theme: &str, file: &Object, readable: bool) -> BTreeMap<&'static str, 
         .filter(|name| *name != "clear")
         .map(|name| {
             let found = pick(file, name, 0);
-            if found.is_none() {
+            // (no theme yet: nothing's been read)
+            if found.is_none() && !theme.is_empty() {
                 log::warn!("theme \"{theme}\": no colour for \"{name}\"");
             }
             (name, found.unwrap_or(Rgb::MISSING))
