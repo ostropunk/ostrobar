@@ -1,0 +1,759 @@
+//! A card's view as GTK widgets. A new version of it changes the widgets that are there, so what's in
+//! use stays as it is: a slider on its way, what's typed, the keyboard's place, how far it's scrolled.
+
+use crate::{
+    canvas::Canvas,
+    centred::Centred,
+    pane::{Form, Pane},
+    style::{ROW, rgba},
+};
+use gtk::{
+    AccessibleRole,
+    accessible::{Property, State},
+    gdk, glib, pango,
+    prelude::*,
+};
+use gtk4 as gtk;
+use ostrobar_core::{clock, theme::Theme};
+use ostrobar_protocol::{
+    look::{Align, Color, TextSize},
+    message::Value,
+    node::{Kind, Node},
+};
+use std::{
+    cell::{Cell, RefCell},
+    mem::discriminant,
+    rc::Rc,
+    time::Duration,
+};
+
+/// A slider tells its value once it has rested this long.
+const RESTED: Duration = Duration::from_millis(120);
+
+/// What every element of a card needs.
+pub struct Kit {
+    pub theme: Rc<Theme>,
+    /// The user's clock: 12 hours, not 24.
+    pub twelve: bool,
+    /// An element was used: its action, and what it's set to.
+    pub used: Used,
+}
+
+pub type Used = Box<dyn Fn(&str, Option<Value>)>;
+
+/// A node on the screen.
+pub struct Live {
+    node: Node,
+    /// What its container holds.
+    pub widget: gtk::Widget,
+    /// The part that's used, focused and named: a field without its label.
+    target: gtk::Widget,
+    /// What's shown beside a slider.
+    beside: Option<Centred>,
+    actions: Rc<Actions>,
+    children: Vec<Live>,
+    kit: Rc<Kit>,
+}
+
+/// What a widget's signals do; an update may change it.
+#[derive(Default)]
+struct Actions {
+    used: RefCell<String>,
+    edited: RefCell<Option<String>>,
+    /// It's the bar that changes the widget now, not the user.
+    quiet: Cell<bool>,
+    /// A slider that hasn't told its value yet.
+    resting: RefCell<Option<glib::SourceId>>,
+}
+
+impl Actions {
+    fn new(node: &Node) -> Rc<Self> {
+        let new = Self::default();
+        new.set(node);
+        Rc::new(new)
+    }
+
+    fn set(&self, node: &Node) {
+        let action = match &node.kind {
+            Kind::Button { action, .. }
+            | Kind::Chip { action, .. }
+            | Kind::Toggle { action, .. }
+            | Kind::Slider { action, .. }
+            | Kind::TextField { action, .. }
+            | Kind::SecretField { action, .. }
+            | Kind::TimeField { action, .. }
+            | Kind::DropDown { action, .. }
+            | Kind::Press { action, .. }
+            | Kind::Row { action: Some(action), .. } => action,
+            _ => return,
+        };
+        self.used.replace(action.clone());
+        if let Kind::TextField { edited, .. } = &node.kind {
+            self.edited.replace(edited.clone());
+        }
+    }
+
+    fn quietly(&self, change: impl FnOnce()) {
+        self.quiet.set(true);
+        change();
+        self.quiet.set(false);
+    }
+
+    fn tell(&self, kit: &Kit, value: Option<Value>) {
+        if !self.quiet.get() {
+            let action = self.used.borrow().clone();
+            (kit.used)(&action, value);
+        }
+    }
+}
+
+impl Live {
+    pub fn new(node: &Node, kit: &Rc<Kit>) -> Self {
+        let actions = Actions::new(node);
+        let mut children = Vec::new();
+        let mut beside = None;
+        let mut target = None;
+        let look = kit.as_ref();
+        let widget: gtk::Widget = match &node.kind {
+            Kind::Text { text, size, color, bold, wrap } => {
+                look.text(text, *size, color.as_ref(), *bold, *wrap)
+            }
+            Kind::Heading { text } => look.heading(text),
+            Kind::Glyph { icon, size, color } => look.glyph(icon, *size, color.as_ref()),
+            Kind::Button { .. } | Kind::Chip { .. } => {
+                let button = if matches!(node.kind, Kind::Chip { .. }) {
+                    gtk::ToggleButton::new().upcast::<gtk::Button>()
+                } else {
+                    gtk::Button::new()
+                };
+                button.add_css_class("element");
+                look.dress(&button, &node.kind);
+                let (kit, actions) = (kit.clone(), actions.clone());
+                button.connect_clicked(move |_| actions.tell(&kit, None));
+                button.upcast()
+            }
+            Kind::Row { action, .. } => {
+                let line = look.row(&node.kind);
+                if action.is_none() {
+                    line
+                } else {
+                    let button = gtk::Button::builder().child(&line).build();
+                    button.add_css_class("row");
+                    let (kit, actions) = (kit.clone(), actions.clone());
+                    button.connect_clicked(move |_| actions.tell(&kit, None));
+                    button.upcast()
+                }
+            }
+            Kind::Toggle { label, icon, on, .. } => {
+                let switch = gtk::Switch::builder().active(*on).valign(gtk::Align::Center).build();
+                let line = look.line();
+                if !icon.is_empty() {
+                    line.append(&look.glyph(icon, TextSize::Medium, Some(&Color::theme("textSoft"))));
+                }
+                let name = look.text(label, TextSize::Body, None, false, false);
+                name.set_hexpand(true);
+                line.append(&name);
+                line.append(&switch);
+                // (the whole row, as its name is what's read)
+                let click = gtk::GestureClick::new();
+                let over = switch.clone();
+                click.connect_pressed(|click, _, _, _| _ = click.set_state(gtk::EventSequenceState::Claimed));
+                click.connect_released(move |_, _, _, _| _ = over.activate());
+                name.add_controller(click);
+                let (kit, actions) = (kit.clone(), actions.clone());
+                switch.connect_active_notify(move |s| actions.tell(&kit, Some(Value::Bool(s.is_active()))));
+                target = Some(switch.upcast());
+                line.upcast()
+            }
+            Kind::Slider { label, value, min, max, step, text, color, .. } => {
+                let scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, *min, *max, *step);
+                scale.set_value(*value);
+                if let Some(Color::Theme(name)) = color {
+                    scale.add_css_class(name);
+                }
+                let said = look.value(text.as_deref(), *value);
+                let line = look.field(label, &scale);
+                line.append(&said);
+                scale.connect_value_changed(glib::clone!(
+                    #[strong]
+                    kit,
+                    #[strong]
+                    actions,
+                    #[weak]
+                    said,
+                    #[strong(rename_to = fixed)]
+                    text.is_some(),
+                    move |scale| moved(scale, &kit, &actions, (!fixed).then_some(&said))
+                ));
+                beside = Some(said);
+                target = Some(scale.upcast());
+                line.upcast()
+            }
+            Kind::TextField { label, placeholder, text, .. } => {
+                let entry = gtk::Entry::builder().placeholder_text(placeholder).text(text).build();
+                entry.connect_activate({
+                    let (kit, actions) = (kit.clone(), actions.clone());
+                    move |e| actions.tell(&kit, Some(Value::Text(e.text().into())))
+                });
+                let (kit, actions) = (kit.clone(), actions.clone());
+                entry.connect_changed(move |e| {
+                    let edited = actions.edited.borrow().clone();
+                    if let Some(edited) = edited.filter(|_| !actions.quiet.get()) {
+                        (kit.used)(&edited, Some(Value::Text(e.text().into())));
+                    }
+                });
+                let line = look.field(label, &entry);
+                target = Some(entry.upcast());
+                line.upcast()
+            }
+            Kind::SecretField { label, placeholder, .. } => {
+                // (GTK's own: no undo, no copying out, and memory that isn't swapped out)
+                let entry = gtk::PasswordEntry::builder().placeholder_text(placeholder).build();
+                let (kit, actions) = (kit.clone(), actions.clone());
+                entry.connect_activate(move |e| {
+                    actions.tell(&kit, Some(Value::Secret { secret: e.text().into() }));
+                    e.set_text("");
+                });
+                let line = look.field(label, &entry);
+                target = Some(entry.upcast());
+                line.upcast()
+            }
+            Kind::TimeField { label, minutes, .. } => {
+                let entry = gtk::Entry::builder().text(clock::said(*minutes, kit.twelve)).build();
+                entry.connect_activate({
+                    let (kit, actions) = (kit.clone(), actions.clone());
+                    move |e| match clock::read(&e.text()) {
+                        Some(minutes) => {
+                            e.set_text(&clock::said(minutes, kit.twelve));
+                            actions.tell(&kit, Some(Value::Number(minutes.into())));
+                        }
+                        None => e.add_css_class("wrong"),
+                    }
+                });
+                entry.connect_changed(|e| e.remove_css_class("wrong"));
+                let line = look.field(label, &entry);
+                target = Some(entry.upcast());
+                line.upcast()
+            }
+            Kind::DropDown { label, options, value, .. } => {
+                let names: Vec<_> = options.iter().map(|o| o.label.as_str()).collect();
+                let list = gtk::DropDown::from_strings(&names);
+                list.set_selected(chosen(options, value));
+                let (kit, actions, options) = (kit.clone(), actions.clone(), options.clone());
+                list.connect_selected_notify(move |d| {
+                    if let Some(option) = options.get(d.selected() as usize) {
+                        actions.tell(&kit, Some(Value::Text(option.value.clone())));
+                    }
+                });
+                let line = look.field(label, &list);
+                target = Some(list.upcast());
+                line.upcast()
+            }
+            Kind::Meter { label, value, text, color } => {
+                let names = look.line();
+                let name = look.text(label, TextSize::Body, Some(&Color::theme("textSoft")), false, false);
+                name.set_hexpand(true);
+                names.append(&name);
+                let said = text.clone().unwrap_or_else(|| format!("{:.0} %", value * 100.0));
+                names.append(&look.text(&said, TextSize::Body, None, false, false));
+                let form = Form::Share {
+                    share: *value as f32,
+                    track: look.color(Some(&Color::theme("bgHigh"))),
+                    color: look.color(Some(color.as_ref().unwrap_or(&Color::theme("accent")))),
+                };
+                let share = Pane::new(form, AccessibleRole::Meter);
+                share.update_property(&[
+                    Property::Label(label),
+                    Property::ValueMin(0.0),
+                    Property::ValueMax(1.0),
+                    Property::ValueNow(*value),
+                    Property::ValueText(&said),
+                ]);
+                let both = gtk::Box::new(gtk::Orientation::Vertical, look.theme.space(0.5));
+                both.append(&names);
+                both.append(&share);
+                target = Some(share.upcast());
+                both.upcast()
+            }
+            Kind::Badge { count } => {
+                let said = if *count > 99 { "99+".into() } else { count.to_string() };
+                let text = look.text(&said, TextSize::Tiny, Some(&Color::theme("textOnAccent")), true, false);
+                let height = look.theme.text(TextSize::Tiny) + 4;
+                let color = look.color(Some(&Color::theme("accent")));
+                let form = Form::Frame { padding: 2, radius: height as f32 / 2.0, color };
+                let badge = Pane::new(form, AccessibleRole::Group);
+                text.set_parent(&badge);
+                badge.set_halign(gtk::Align::End);
+                badge.set_valign(gtk::Align::Start);
+                badge.upcast()
+            }
+            Kind::Picture { path } => {
+                let picture = gtk::Picture::for_filename(path);
+                picture.set_content_fit(gtk::ContentFit::ScaleDown);
+                picture.upcast()
+            }
+            Kind::Separator => gtk::Separator::new(gtk::Orientation::Horizontal).upcast(),
+            Kind::Drawing { width, height, shapes, areas } => {
+                let kit = kit.clone();
+                let used = move |action: &str| (kit.used)(action, None);
+                Canvas::new(*width, *height, shapes, areas, &look.theme, used).upcast()
+            }
+            Kind::Column { .. }
+            | Kind::Line { .. }
+            | Kind::Grid { .. }
+            | Kind::Stack { .. }
+            | Kind::Scroll { .. }
+            | Kind::Frame { .. }
+            | Kind::Press { .. }
+            | Kind::Group { .. } => {
+                let widget = look.container(&node.kind);
+                if let Some(button) = widget.downcast_ref::<gtk::Button>() {
+                    let (kit, actions) = (kit.clone(), actions.clone());
+                    button.connect_clicked(move |_| actions.tell(&kit, None));
+                }
+                for (i, child) in node.children().iter().enumerate() {
+                    let child = Self::new(child, kit);
+                    place(&widget, &node.kind, i, &child, None);
+                    children.push(child);
+                }
+                widget
+            }
+            // (a surface: when the first pill needs one)
+            Kind::Surface { .. } | Kind::Unknown => {
+                let nothing = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+                nothing.set_visible(false);
+                nothing.upcast()
+            }
+        };
+        let target = target.unwrap_or_else(|| widget.clone());
+        let live = Self { node: node.clone(), widget, target, beside, actions, children, kit: kit.clone() };
+        live.name();
+        live
+    }
+
+    /// What a screen reader calls it, where the widget doesn't say it itself.
+    fn name(&self) {
+        let own = match &self.node.kind {
+            Kind::Button { label, .. } | Kind::Chip { label, .. } => label.clone(),
+            Kind::Row { label, value, .. } => {
+                [label.as_str(), value].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", ")
+            }
+            Kind::Toggle { label, .. }
+            | Kind::Slider { label, .. }
+            | Kind::TextField { label, .. }
+            | Kind::SecretField { label, .. }
+            | Kind::TimeField { label, .. }
+            | Kind::DropDown { label, .. } => label.clone(),
+            _ => String::new(),
+        };
+        let said = self.node.spoken.as_ref().unwrap_or(&own);
+        if !said.is_empty() {
+            self.target.update_property(&[Property::Label(said)]);
+        } else if matches!(self.node.kind, Kind::Glyph { .. } | Kind::Picture { .. } | Kind::Drawing { .. }) {
+            self.widget.update_state(&[State::Hidden(true)]);
+        }
+    }
+
+    /// The same part as it is now. `true`: its widget is another one.
+    pub fn set(&mut self, node: &Node) -> bool {
+        if *node == self.node {
+            return false;
+        }
+        let same = discriminant(&node.kind) == discriminant(&self.node.kind)
+            && (&node.id, node.grow) == (&self.node.id, self.node.grow);
+        if same && self.changed(&node.kind) {
+            self.actions.set(node);
+            self.node = node.clone();
+            self.name();
+            return false;
+        }
+        *self = Self::new(node, &self.kit);
+        true
+    }
+
+    /// Changes its widget, if that can be done.
+    fn changed(&mut self, new: &Kind) -> bool {
+        let actions = self.actions.clone();
+        match (&self.node.kind, new) {
+            (Kind::Button { .. }, _) | (Kind::Chip { .. }, _) => {
+                if let Some(button) = self.target.downcast_ref::<gtk::Button>() {
+                    actions.quietly(|| self.kit.dress(button, new));
+                }
+                true
+            }
+            (Kind::Row { action: Some(_), .. }, Kind::Row { action: Some(_), .. }) => {
+                if let Some(button) = self.target.downcast_ref::<gtk::Button>() {
+                    button.set_child(Some(&self.kit.row(new)));
+                }
+                true
+            }
+            (Kind::Toggle { label, icon, .. }, Kind::Toggle { label: l, icon: i, on, .. })
+                if (label, icon) == (l, i) =>
+            {
+                if let Some(switch) = self.target.downcast_ref::<gtk::Switch>() {
+                    actions.quietly(|| switch.set_active(*on));
+                }
+                true
+            }
+            (
+                Kind::Slider { label, min, max, step, color, text: before, .. },
+                Kind::Slider { label: l, min: a, max: b, step: s, color: c, value, text, .. },
+            ) if (label, min, max, step, color, before.is_some()) == (l, a, b, s, c, text.is_some()) => {
+                let Some(scale) = self.target.downcast_ref::<gtk::Scale>() else { return false };
+                // (the user's hand goes before the pill's word)
+                let busy = actions.resting.borrow().is_some()
+                    || scale.state_flags().contains(gtk::StateFlags::ACTIVE);
+                if !busy {
+                    actions.quietly(|| scale.set_value(*value));
+                }
+                if let Some(said) = self.beside.as_ref().filter(|_| !busy || text.is_some()) {
+                    said.set_text(&shown(text.as_deref(), *value));
+                }
+                true
+            }
+            (
+                Kind::TextField { label, placeholder, text, .. },
+                Kind::TextField { label: l, placeholder: p, text: now, .. },
+            ) if (label, placeholder) == (l, p) => {
+                if let Some(entry) = self.target.downcast_ref::<gtk::Entry>().filter(|_| text != now) {
+                    actions.quietly(|| entry.set_text(now));
+                    entry.set_position(-1);
+                }
+                true
+            }
+            (
+                Kind::SecretField { label, placeholder, .. },
+                Kind::SecretField { label: l, placeholder: p, .. },
+            ) => (label, placeholder) == (l, p),
+            (Kind::TimeField { label, .. }, Kind::TimeField { label: l, minutes, .. }) if label == l => {
+                if let Some(entry) = self.target.downcast_ref::<gtk::Entry>() {
+                    entry.set_text(&clock::said(*minutes, self.kit.twelve));
+                }
+                true
+            }
+            (Kind::DropDown { label, options, .. }, Kind::DropDown { label: l, options: o, value, .. })
+                if (label, options) == (l, o) =>
+            {
+                if let Some(list) = self.target.downcast_ref::<gtk::DropDown>() {
+                    actions.quietly(|| list.set_selected(chosen(options, value)));
+                }
+                true
+            }
+            (Kind::Stack { .. }, _) => false,
+            (old, _) if self.children.is_empty() || !same_container(old, new) => false,
+            _ => {
+                self.set_children(new);
+                true
+            }
+        }
+    }
+
+    fn set_children(&mut self, new: &Kind) {
+        let holder = Node::from(new.clone());
+        let nodes = holder.children();
+        for gone in self.children.drain(nodes.len().min(self.children.len())..) {
+            take_out(&self.widget, &gone.widget);
+        }
+        for (i, node) in nodes.iter().enumerate() {
+            let Some(child) = self.children.get_mut(i) else {
+                let child = Self::new(node, &self.kit);
+                place(&self.widget, new, i, &child, None);
+                self.children.push(child);
+                continue;
+            };
+            let (old, focused) = (child.widget.clone(), child.target.has_focus());
+            if child.set(node) {
+                place(&self.widget, new, i, child, Some(&old));
+                if focused {
+                    child.target.grab_focus();
+                }
+            }
+        }
+    }
+
+    /// What the keyboard goes to for an id.
+    pub fn find(&self, id: &str) -> Option<&gtk::Widget> {
+        if self.node.id.as_deref() == Some(id) {
+            return Some(&self.target);
+        }
+        self.children.iter().find_map(|c| c.find(id))
+    }
+}
+
+fn moved(scale: &gtk::Scale, kit: &Rc<Kit>, actions: &Rc<Actions>, said: Option<&Centred>) {
+    // (dragged, GTK lets it stop between its steps)
+    let range = scale.adjustment();
+    let (value, least, step) = (scale.value(), range.lower(), range.step_increment());
+    let whole = (least + ((value - least) / step).round() * step).min(range.upper());
+    if !actions.quiet.get() && (whole - value).abs() > step * 1e-6 {
+        return scale.set_value(whole);
+    }
+    if let Some(said) = said {
+        said.set_text(&shown(None, scale.value()));
+    }
+    if actions.quiet.get() {
+        return;
+    }
+    let rested = glib::timeout_add_local_once(
+        RESTED,
+        glib::clone!(
+            #[strong]
+            kit,
+            #[strong]
+            actions,
+            #[strong]
+            scale,
+            move || {
+                actions.resting.take();
+                actions.tell(&kit, Some(Value::Number(scale.value())));
+            }
+        ),
+    );
+    if let Some(before) = actions.resting.replace(Some(rested)) {
+        before.remove();
+    }
+}
+
+fn chosen(options: &[ostrobar_protocol::node::Choice], value: &str) -> u32 {
+    options.iter().position(|o| o.value == value).map_or(gtk::INVALID_LIST_POSITION, |i| i as u32)
+}
+
+/// A slider's value: the pill's words for it, else the number without more decimals than it has.
+fn shown(text: Option<&str>, value: f64) -> String {
+    text.map_or_else(|| format!("{}", (value * 100.0).round() / 100.0), Into::into)
+}
+
+/// The same container, whatever's in it.
+fn same_container(old: &Kind, new: &Kind) -> bool {
+    match (old, new) {
+        (Kind::Column { gap, align, .. }, Kind::Column { gap: g, align: a, .. }) => (gap, align) == (g, a),
+        (Kind::Line { gap, align, wrap, .. }, Kind::Line { gap: g, align: a, wrap: w, .. }) => {
+            (gap, align, wrap) == (g, a, w)
+        }
+        (Kind::Grid { columns, gap, .. }, Kind::Grid { columns: c, gap: g, .. }) => (columns, gap) == (c, g),
+        (Kind::Scroll { rows, .. }, Kind::Scroll { rows: r, .. }) => rows == r,
+        (Kind::Frame { color, padding, .. }, Kind::Frame { color: c, padding: p, .. }) => {
+            (color, padding) == (c, p)
+        }
+        (Kind::Press { .. }, Kind::Press { .. }) | (Kind::Group { .. }, Kind::Group { .. }) => true,
+        _ => false,
+    }
+}
+
+/// Puts a child in its container, in another's place if there is one.
+fn place(holder: &gtk::Widget, kind: &Kind, i: usize, child: &Live, instead_of: Option<&gtk::Widget>) {
+    let widget = &child.widget;
+    let to_gtk = |align: Align| match align {
+        Align::Start => gtk::Align::Start,
+        Align::Center => gtk::Align::Center,
+        Align::End => gtk::Align::End,
+        Align::Fill => gtk::Align::Fill,
+    };
+    match kind {
+        Kind::Column { align, .. } => {
+            let fills = matches!(child.node.kind, Kind::Separator | Kind::Drawing { .. });
+            // (a button is as wide as what it says)
+            let own = matches!(child.node.kind, Kind::Button { .. } | Kind::Chip { .. });
+            widget.set_halign(match align {
+                _ if fills => gtk::Align::Fill,
+                Align::Fill if own => gtk::Align::Start,
+                align => to_gtk(*align),
+            });
+            widget.set_vexpand(child.node.grow);
+        }
+        Kind::Line { align, .. } => {
+            // (text centres itself in all the height there is)
+            widget.set_valign(if widget.is::<Centred>() { gtk::Align::Fill } else { to_gtk(*align) });
+            widget.set_hexpand(child.node.grow);
+        }
+        Kind::Group { .. } => widget.set_hexpand(true),
+        _ => {}
+    }
+    if let Some(grid) = holder.downcast_ref::<gtk::Grid>() {
+        if let Some(old) = instead_of {
+            grid.remove(old);
+        }
+        let columns = if let Kind::Grid { columns, .. } = kind { usize::from(*columns).max(1) } else { 1 };
+        grid.attach(widget, (i % columns) as i32, (i / columns) as i32, 1, 1);
+    } else if let Some(overlay) = holder.downcast_ref::<gtk::Overlay>() {
+        if i == 0 { overlay.set_child(Some(widget)) } else { overlay.add_overlay(widget) }
+    } else if let Some(scrolled) = holder.downcast_ref::<gtk::ScrolledWindow>() {
+        scrolled.set_child(Some(widget));
+    } else if let Some(button) = holder.downcast_ref::<gtk::Button>() {
+        button.set_child(Some(widget));
+    } else {
+        let before = instead_of.cloned().or_else(|| holder.last_child());
+        widget.insert_after(holder, before.as_ref());
+        if let Some(old) = instead_of {
+            take_out(holder, old);
+        }
+    }
+}
+
+fn take_out(holder: &gtk::Widget, child: &gtk::Widget) {
+    if let Some(line) = holder.downcast_ref::<gtk::Box>() {
+        line.remove(child);
+    } else if let Some(grid) = holder.downcast_ref::<gtk::Grid>() {
+        grid.remove(child);
+    } else {
+        child.unparent();
+    }
+}
+
+impl Kit {
+    pub fn color(&self, color: Option<&Color>) -> gdk::RGBA {
+        let color = color.map_or(Some(self.theme.role("text")), |c| self.theme.color(c));
+        color.map_or(gdk::RGBA::TRANSPARENT, |c| rgba(c, 1.0))
+    }
+
+    pub fn text(
+        &self,
+        text: &str,
+        size: TextSize,
+        color: Option<&Color>,
+        bold: bool,
+        wrap: bool,
+    ) -> gtk::Widget {
+        let (px, color) = (self.theme.text(size), self.color(color));
+        let widget: gtk::Widget = if wrap {
+            let attributes = pango::AttrList::new();
+            attributes.insert(pango::AttrSize::new_size_absolute(px * pango::SCALE));
+            if bold {
+                attributes.insert(pango::AttrInt::new_weight(pango::Weight::Bold));
+            }
+            let part = |v: f32| (v * 65535.0) as u16;
+            let (r, g, b) = (part(color.red()), part(color.green()), part(color.blue()));
+            attributes.insert(pango::AttrColor::new_foreground(r, g, b));
+            let label = gtk::Label::builder().label(text).attributes(&attributes).xalign(0.0).wrap(true);
+            label.wrap_mode(pango::WrapMode::WordChar).build().upcast()
+        } else {
+            Centred::line(text, px as f32, bold, color).upcast()
+        };
+        // (nothing to show takes no gap either)
+        widget.set_visible(!text.is_empty());
+        widget
+    }
+
+    pub fn heading(&self, text: &str) -> gtk::Widget {
+        let attributes = pango::AttrList::new();
+        attributes
+            .insert(pango::AttrSize::new_size_absolute(self.theme.text(TextSize::Small) * pango::SCALE));
+        attributes.insert(pango::AttrInt::new_weight(pango::Weight::Bold));
+        attributes.insert(pango::AttrInt::new_letter_spacing(pango::SCALE));
+        let part = |v: u8| u16::from(v) * 257;
+        let dim = self.theme.role("textDim");
+        attributes.insert(pango::AttrColor::new_foreground(part(dim.0), part(dim.1), part(dim.2)));
+        let label = gtk::Label::builder()
+            .label(text.to_uppercase())
+            .attributes(&attributes)
+            .xalign(0.0)
+            .ellipsize(pango::EllipsizeMode::End)
+            .accessible_role(AccessibleRole::Heading)
+            .build();
+        // (said as it's written, not letter by letter)
+        label.update_property(&[Property::Label(text)]);
+        label.upcast()
+    }
+
+    fn glyph(&self, icon: &str, size: TextSize, color: Option<&Color>) -> gtk::Widget {
+        let shown = self.theme.icon(icon).unwrap_or(if icon.chars().count() <= 2 { icon } else { "?" });
+        Centred::new(shown, self.theme.text(size) as f32, true, Some(self.color(color))).upcast()
+    }
+
+    fn line(&self) -> gtk::Box {
+        gtk::Box::new(gtk::Orientation::Horizontal, self.theme.space(2.0))
+    }
+
+    /// What a button or a chip shows.
+    fn dress(&self, button: &gtk::Button, kind: &Kind) {
+        let (label, icon, accent) = match kind {
+            Kind::Button { label, icon, accent, .. } => (label, icon, *accent),
+            Kind::Chip { label, icon, on, .. } => (label, icon, *on),
+            _ => return,
+        };
+        let color = if accent { Color::theme("textOnAccent") } else { Color::theme("buttonText") };
+        let line = gtk::Box::new(gtk::Orientation::Horizontal, self.theme.space(1.5));
+        line.set_halign(gtk::Align::Center);
+        if !icon.is_empty() {
+            line.append(&self.glyph(icon, TextSize::Medium, Some(&color)));
+        }
+        line.append(&self.text(label, TextSize::Body, Some(&color), false, false));
+        button.set_child(Some(&line));
+        if accent {
+            button.add_css_class("accent");
+        } else {
+            button.remove_css_class("accent");
+        }
+        if let Some(chip) = button.downcast_ref::<gtk::ToggleButton>() {
+            chip.set_active(accent);
+        }
+    }
+
+    fn row(&self, kind: &Kind) -> gtk::Widget {
+        let line = self.line();
+        line.set_height_request(self.theme.px(ROW));
+        let Kind::Row { label, value, icon, color, .. } = kind else { return line.upcast() };
+        let soft = Color::theme("textSoft");
+        if !icon.is_empty() {
+            line.append(&self.glyph(icon, TextSize::Medium, Some(color.as_ref().unwrap_or(&soft))));
+        }
+        let name = self.text(label, TextSize::Body, Some(&soft), false, false);
+        name.set_hexpand(true);
+        name.set_visible(true);
+        line.append(&name);
+        line.append(&self.text(value, TextSize::Body, color.as_ref(), false, false));
+        line.upcast()
+    }
+
+    fn value(&self, text: Option<&str>, value: f64) -> Centred {
+        let (px, color) = (self.theme.text(TextSize::Body) as f32, self.color(None));
+        Centred::line(&shown(text, value), px, false, color)
+    }
+
+    /// A field beside its name.
+    fn field(&self, name: &str, what: &impl IsA<gtk::Widget>) -> gtk::Box {
+        let line = self.line();
+        let label = self.text(name, TextSize::Body, Some(&Color::theme("textSoft")), false, false);
+        label.set_width_request(self.theme.px(110.0));
+        line.append(&label);
+        what.set_hexpand(true);
+        line.append(what);
+        line
+    }
+
+    fn container(&self, kind: &Kind) -> gtk::Widget {
+        let space = |gap: f32| self.theme.space(gap);
+        match kind {
+            Kind::Line { gap, wrap: true, .. } => {
+                Pane::new(Form::Flow { gap: space(*gap) }, AccessibleRole::Group).upcast()
+            }
+            Kind::Line { gap, .. } => gtk::Box::new(gtk::Orientation::Horizontal, space(*gap)).upcast(),
+            Kind::Grid { gap, .. } => gtk::Grid::builder()
+                .row_spacing(space(*gap))
+                .column_spacing(space(*gap))
+                .column_homogeneous(true)
+                .build()
+                .upcast(),
+            Kind::Stack { .. } => gtk::Overlay::new().upcast(),
+            Kind::Scroll { rows, .. } => gtk::ScrolledWindow::builder()
+                .hscrollbar_policy(gtk::PolicyType::Never)
+                .propagate_natural_height(true)
+                .max_content_height(i32::from(*rows) * self.theme.px(ROW))
+                .build()
+                .upcast(),
+            Kind::Frame { color, padding, .. } => {
+                let color = self.color(Some(color.as_ref().unwrap_or(&Color::theme("bgRaised"))));
+                let radius = self.theme.sizes.radius as f32;
+                let form = Form::Frame { padding: space(*padding), radius, color };
+                Pane::new(form, AccessibleRole::Group).upcast()
+            }
+            Kind::Press { .. } => {
+                let button = gtk::Button::new();
+                button.add_css_class("press");
+                button.upcast()
+            }
+            Kind::Column { gap, .. } => gtk::Box::new(gtk::Orientation::Vertical, space(*gap)).upcast(),
+            _ => gtk::Box::new(gtk::Orientation::Vertical, 0).upcast(),
+        }
+    }
+}

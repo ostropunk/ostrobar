@@ -31,7 +31,7 @@ limits) try limits
 crash) try crash; with crash; sleep 2.2; strip crash-waits; sleep 22
     ok "started five times, then no more" "$(count 'badPill: ended')" 5; ok "said so" "$(count 'it stays stopped')" 1
     ok "its own words are in the log" "$(count 'badPill: on purpose')" 5; strip crash-stopped; well
-    click 1255 17; sleep 0.6; ok "a click starts it again" "$(count 'badPill: ended')" 6 ;;
+    click 1255 17; sleep 0.5; strip crash-card "0,0 400x34"; ydotool key 57:1 57:0; sleep 0.6; ok "the button on its card starts it again" "$(count 'badPill: ended')" 6 ;;
 once) try once; with once; sleep 3; strip once; ok "one crash, and then it's well" "$(count 'badPill: ended') $(count 'stays stopped')" "1 0"; ok "it runs" "$([ -n "$(bad)" ] && echo yes)" yes; well ;;
 nonsense) try nonsense; with nonsense; sleep 2; strip nonsense; grep 'badPill' "$LOG" | cut -c1-150
     ok "still the same program" "$(count 'badPill: ended')" 0; well ;;

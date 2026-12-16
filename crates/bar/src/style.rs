@@ -2,7 +2,11 @@
 
 use gtk4::gdk;
 use ostrobar_core::theme::{Rgb, Theme};
+use ostrobar_protocol::look::COLORS;
 use std::fmt::Write;
+
+/// How high a button, a field or a row on a card is, before the scale.
+pub const ROW: f64 = 24.0;
 
 pub fn rgba(color: Rgb, alpha: f64) -> gdk::RGBA {
     let part = |v: u8| f32::from(v) / 255.0;
@@ -34,5 +38,65 @@ pub fn css(theme: &Theme) -> String {
         radius = theme.sizes.radius,
         ms = if theme.reduce_motion { 0 } else { 150 },
     );
+    _ = write!(
+        css,
+        "
+         .ostrobar button.tab.on {{ background: none; }}
+         .ostrobar button.tab.near {{ background: {raised}; border-radius: {tab}px; }}
+         .ostrobar button.tab.near:hover {{ background: {high}; }}
+         .ostrobar entry.wrong {{ outline: 2px solid {error}; outline-offset: -1px; }}
+         .ostrobar button.element, .ostrobar button.row, .ostrobar button.area, .ostrobar button.press {{
+             all: unset; border-radius: {radius}px; color: {text}; }}
+         .ostrobar button.element {{ background: {high}; padding: 0 {pad}px; min-height: {row}px; }}
+         .ostrobar button.element:hover {{ background: {border}; }}
+         .ostrobar button.element.accent, .ostrobar button.element.accent:hover {{ background: {accent}; }}
+         .ostrobar button.row {{ padding: 0 {half}px; margin: 0 -{half}px; }}
+         .ostrobar button.row:hover, .ostrobar button.press:hover {{ background: {high}; }}
+         .ostrobar button.area:hover {{ background: alpha({text}, 0.06); }}
+         .ostrobar entry, .ostrobar dropdown > button {{ all: unset; min-height: {row}px; padding: 0 {pad}px; border-radius: {radius}px;
+             background: {raised}; color: {text}; caret-color: {accent}; }}
+         .ostrobar entry selection {{ background: {select}; color: {text}; }}
+         .ostrobar entry placeholder {{ color: {faint}; }}
+         .ostrobar scale {{ padding: 0 6px; min-height: {row}px; min-width: 60px; }}
+         .ostrobar scale slider {{ min-width: 12px; min-height: 12px; margin: -3px -6px; padding: 0; border: none; box-shadow: none; border-radius: 6px; background: {text}; }}
+         .ostrobar scale trough {{ background: {high}; min-height: 6px; border: none; border-radius: 3px; }}
+         .ostrobar scale highlight {{ margin: 0; min-width: 0; background: {accent}; min-height: 6px; border: none; border-radius: 3px; }}
+         .ostrobar switch {{ min-width: 30px; min-height: 16px; padding: 0; border: none; box-shadow: none; border-radius: 8px; background: {high}; }}
+         .ostrobar switch slider {{ min-width: 12px; min-height: 12px; margin: 2px; padding: 0; border: none; box-shadow: none; border-radius: 6px; background: {dim}; }}
+         .ostrobar switch:checked {{ background: {accent}; }}
+         .ostrobar switch:checked slider {{ background: {on_accent}; }}
+         .ostrobar switch image {{ -gtk-icon-size: 1px; opacity: 0; }}
+         .ostrobar separator {{ background: {high}; min-height: 1px; min-width: 1px; }}
+         .ostrobar scrollbar {{ background: none; border: none; }}
+         .ostrobar scrollbar slider {{ background: {select}; min-width: 4px; min-height: 24px; border-radius: 2px; border: none; }}
+         .ostrobar scrolledwindow undershoot, .ostrobar scrolledwindow overshoot {{ background: none; box-shadow: none; }}
+         .ostrobar popover contents {{ background: {bg}; color: {text}; border: 1px solid {border}; border-radius: {radius}px; box-shadow: none; padding: 4px; }}
+         .ostrobar popover listview {{ background: none; color: {text}; }}
+         .ostrobar popover row {{ border-radius: {radius}px; min-height: {row}px; padding: 0 {half}px; }}
+         .ostrobar popover row:hover, .ostrobar popover row:selected {{ background: {high}; color: {text}; }}
+         .ostrobar button:focus-visible, .ostrobar entry:focus-within, .ostrobar scale:focus-visible, .ostrobar switch:focus-visible {{
+             outline: 2px solid {accent}; outline-offset: -1px; }}
+        ",
+        raised = hex("bgRaised"),
+        border = hex("border"),
+        select = hex("bgSelect"),
+        bg = hex("bg"),
+        dim = hex("textDim"),
+        faint = hex("textFaint"),
+        on_accent = hex("textOnAccent"),
+        high = hex("bgHigh"),
+        accent = hex("accent"),
+        text = hex("text"),
+        error = hex("error"),
+        tab = theme.sizes.tab_radius.min(theme.sizes.pill_height / 2),
+        radius = theme.sizes.radius,
+        pad = theme.px(10.0),
+        half = theme.px(6.0),
+        row = theme.px(ROW),
+    );
+    // a slider in a colour of its own
+    for name in COLORS.iter().filter(|name| **name != "clear") {
+        _ = writeln!(css, ".ostrobar scale.{name} highlight {{ background: {}; }}", hex(name));
+    }
     css
 }

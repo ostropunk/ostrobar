@@ -1,12 +1,17 @@
 //! The bar: a window per screen and edge, and a program per pill.
 
 mod app;
+mod canvas;
 mod centred;
+mod elements;
 mod hub;
 mod log;
 mod nodes;
+mod own;
+mod pane;
 mod rail;
 mod scope;
+mod sheet;
 mod style;
 mod tab;
 mod watch;

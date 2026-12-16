@@ -1,0 +1,54 @@
+"""Plays a recording (recordings/trial) for each of its entries, and writes what the bar says to $HEARD. For tests."""
+import json, os, sys
+
+heard = open(os.environ["HEARD"], "a", buffering=1)
+later = {}
+full = {}
+
+
+def play(instance, name):
+    with open(os.path.join(os.environ["RECORDINGS"], name + ".jsonl")) as f:
+        for line in f:
+            said = json.loads(line)
+            if said["msg"] in ("show", "update"):
+                said["place"] = {"instance": instance}
+                # the updates wait for a click
+                if said["msg"] == "show" and said["part"] == "full":
+                    full[instance] = said
+                if said["msg"] == "update":
+                    later.setdefault(instance, []).append(said)
+                else:
+                    print(json.dumps(said), flush=True)
+
+
+for line in sys.stdin:
+    said = json.loads(line)
+    what = said["msg"]
+    if what == "hello":
+        print('{"msg": "hello", "api": 1}', flush=True)
+        for instance, settings in said["instances"].items():
+            play(instance, settings["play"])
+    elif what == "ping":
+        print(json.dumps({"msg": "pong", "request": said["request"]}), flush=True)
+    elif what == "bye":
+        break
+    if what not in ("hello", "ping", "seen", "surroundings", "settings"):
+        if isinstance(said.get("value"), dict):
+            said["value"] = "(a secret, %d long)" % len(said["value"]["secret"])
+        place = said.pop("place", {})
+        heard.write(f'{place.get("instance")} {place.get("screen")} {json.dumps(said)}\n')
+        if what == "click" and said["button"] == "middle":
+            # the whole view again, with a slider and a switch that have moved, and one row less or a word more
+            said = full[place["instance"]]
+            for i, node in reversed(list(enumerate(said["view"]["root"]["children"]))):
+                if node["type"] == "slider":
+                    node["value"] = 60
+                if node["type"] == "toggle":
+                    node["on"] = False
+                if node["type"] == "button":
+                    node["label"] += "!"
+                if node["type"] == "scroll":
+                    node["child"]["children"].pop()
+            print(json.dumps(said), flush=True)
+            for message in later.get(place["instance"], []):
+                print(json.dumps(message), flush=True)

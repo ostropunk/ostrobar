@@ -4,53 +4,114 @@ use crate::nodes::{self, Look};
 use gtk::{accessible::Property, gdk, prelude::*};
 use gtk4 as gtk;
 use ostrobar_core::{side, spoken};
-use ostrobar_protocol::{look::Color, message::PointerButton, view::View};
+use ostrobar_protocol::{
+    look::Color,
+    message::{PointerButton, Value},
+    view::{Part, Style, View},
+};
+use std::{cell::RefCell, rc::Rc};
 
+/// What's done with a pill.
 #[derive(Debug, Clone)]
+pub enum Use {
+    /// A click that has no card to open.
+    Click(PointerButton),
+    /// The pointer came to it.
+    Prepare,
+    Opened(Part),
+    Closed,
+    Action(String, Option<Value>),
+}
+
+/// What opens from a pill.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Cards {
+    /// On hovering, and on a click.
+    pub peek: Option<View>,
+    pub full: Option<View>,
+    /// The user's choice of card or panel, over the pill's.
+    pub opens_as: Option<Style>,
+}
+
+impl Cards {
+    /// What's shown in a part. A pill with only a peek shows that pinned too.
+    pub fn view(&self, part: Part) -> Option<&View> {
+        match part {
+            Part::Full => self.full.as_ref().or(self.peek.as_ref()),
+            _ => self.peek.as_ref(),
+        }
+    }
+}
+
+#[derive(Clone)]
 pub struct Tab {
     pub button: gtk::Button,
     pub pill: String,
     pub instance: String,
     /// The pill that's centred in its box, when one is.
     pub anchor: bool,
+    pub cards: Rc<RefCell<Cards>>,
     look: Look,
+    used: Rc<dyn Fn(Use)>,
+    /// What it shows now: the same again changes nothing.
+    shown: Rc<RefCell<Option<Shown>>>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+enum Shown {
+    View(Option<Box<View>>, Option<String>),
+    Trouble(String),
+    Nothing,
+    Problems(usize, String),
 }
 
 impl Tab {
-    pub fn new(
-        pill: &str,
-        instance: &str,
-        anchor: bool,
-        look: Look,
-        used: impl Fn(PointerButton) + 'static,
-    ) -> Self {
+    pub fn new(pill: &str, instance: &str, anchor: bool, look: Look, used: impl Fn(Use) + 'static) -> Self {
         let button = gtk::Button::new();
         button.add_css_class("tab");
         button.set_visible(false);
-        let used = std::rc::Rc::new(used);
-        button.connect_clicked({
-            let used = used.clone();
-            move |_| used(PointerButton::Left)
-        });
+        let used: Rc<dyn Fn(Use)> = Rc::new(used);
         let others = gtk::GestureClick::builder().button(0).build();
-        others.connect_released(move |gesture, _, x, y| {
-            let which = match gesture.current_button() {
-                gdk::BUTTON_MIDDLE => PointerButton::Middle,
-                gdk::BUTTON_SECONDARY => PointerButton::Right,
-                _ => return,
-            };
-            // (let go outside it: changed one's mind)
-            if gesture.widget().is_some_and(|w| w.contains(x, y)) {
-                used(which);
+        others.connect_released({
+            let used = used.clone();
+            move |gesture, _, x, y| {
+                let which = match gesture.current_button() {
+                    gdk::BUTTON_MIDDLE => PointerButton::Middle,
+                    gdk::BUTTON_SECONDARY => PointerButton::Right,
+                    _ => return,
+                };
+                // (let go outside it: changed one's mind)
+                if gesture.widget().is_some_and(|w| w.contains(x, y)) {
+                    used(Use::Click(which));
+                }
             }
         });
         button.add_controller(others);
-        Self { button, pill: pill.into(), instance: instance.into(), anchor, look }
+        let cards = Rc::default();
+        Self {
+            button,
+            pill: pill.into(),
+            instance: instance.into(),
+            anchor,
+            cards,
+            look,
+            used,
+            shown: Rc::default(),
+        }
+    }
+
+    /// Tells the pill what's done with it. (Later: it may change the very bar that tells it.)
+    pub fn tell(&self, what: Use) {
+        let used = self.used.clone();
+        gtk::glib::idle_add_local_once(move || used(what));
     }
 
     /// What the pill shows, or that it shows nothing now. `wrong`: in words, for one that shows this still
     /// but doesn't answer.
     pub fn show(&self, view: Option<&View>, wrong: Option<&str>) {
+        if self.is(Shown::View(view.cloned().map(Box::new), wrong.map(Into::into))) {
+            return;
+        }
         let Some(view) = view else {
             self.button.set_visible(false);
             return;
@@ -75,11 +136,16 @@ impl Tab {
 
     /// A ⚠ for one that isn't running, and what that is in words.
     pub fn trouble(&self, wrong: &str) {
-        self.put(&self.warning(), wrong, true);
+        if !self.is(Shown::Trouble(wrong.into())) {
+            self.put(&self.warning(), wrong, true);
+        }
     }
 
     /// There's no program for it yet: its name, faint.
     pub fn nothing(&self) {
+        if self.is(Shown::Nothing) {
+            return;
+        }
         let faint = Color::theme("textFaint");
         let content = match self.look.side {
             Some(_) => self.look.glyph(&side::letter(&self.pill), Some(&faint)),
@@ -90,6 +156,9 @@ impl Tab {
 
     /// The ⚠ box's: how many things are wrong.
     pub fn problems(&self, count: usize, said: &str) {
+        if self.is(Shown::Problems(count, said.into())) {
+            return;
+        }
         let way = way(self.look.side.is_some());
         let both = gtk::Box::new(way, self.look.theme.space(1.5));
         both.append(&self.warning());
@@ -97,6 +166,14 @@ impl Tab {
             both.append(&self.look.text(&count.to_string(), None));
         }
         self.put(both.upcast_ref(), said, true);
+    }
+
+    /// Whether it shows this already; from now on it does.
+    fn is(&self, shown: Shown) -> bool {
+        self.shown.borrow().as_ref() == Some(&shown) || {
+            self.shown.replace(Some(shown));
+            false
+        }
     }
 
     fn warning(&self) -> gtk::Widget {

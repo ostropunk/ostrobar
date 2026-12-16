@@ -1,10 +1,11 @@
 //! A bar's window: along one edge of a screen.
 
-use crate::rail::Rail;
-use gtk::{gdk, prelude::*};
+use crate::rail::{Rail, Shared};
+use gtk::{gdk, glib, prelude::*};
 use gtk4 as gtk;
 use gtk4_layer_shell::{Edge as LayerEdge, KeyboardMode, Layer, LayerShell};
 use ostrobar_core::{layout::Edge, theme::Theme};
+use std::{cell::Cell, rc::Rc};
 
 #[derive(Debug)]
 pub struct BarWindow {
@@ -15,7 +16,7 @@ pub struct BarWindow {
 }
 
 impl BarWindow {
-    pub fn new(app: &gtk::Application, monitor: &gdk::Monitor, edge: Edge) -> Self {
+    pub fn new(app: &gtk::Application, monitor: &gdk::Monitor, edge: Edge, shared: Rc<Shared>) -> Self {
         let window = gtk::ApplicationWindow::new(app);
         window.add_css_class("ostrobar");
         if edge.is_side() {
@@ -34,18 +35,22 @@ impl BarWindow {
         ] {
             window.set_anchor(here, its != other);
         }
-        let rail = Rail::new(edge.is_side());
+        let rail = Rail::new(edge, shared);
         window.set_child(Some(&rail));
+        take_the_keyboard(&window, &rail);
         Self { window, rail, monitor: monitor.clone(), edge }
     }
 
-    /// How thick it is, and how much of the screen it keeps for itself.
+    /// How much of the screen it keeps for itself. The window is as deep as the screen, all the time: growing
+    /// with each card, the compositor would stretch or move the whole bar until it's drawn anew. (What's not
+    /// the bar's clicks through: `Rail::set_input`.)
     pub fn set_thickness(&self, thickness: i32) {
         self.window.set_exclusive_zone(thickness);
+        let screen = self.monitor.geometry();
         if self.edge.is_side() {
-            self.window.set_default_size(thickness, 1);
+            self.window.set_default_size(screen.width(), 1);
         } else {
-            self.window.set_default_size(1, thickness);
+            self.window.set_default_size(1, screen.height());
         }
     }
 
@@ -71,4 +76,60 @@ impl BarWindow {
         };
         least.max(across + 2 * theme.tab_inset() + theme.sizes.bar_height - theme.sizes.pill_height)
     }
+}
+
+/// A pinned card has the keyboard, and holds it until the pointer comes onto the bar: let go of before
+/// that, Hyprland gives it to the window under the pointer. After that a click elsewhere takes it, and
+/// losing it closes the card.
+fn take_the_keyboard(window: &gtk::ApplicationWindow, rail: &Rail) {
+    rail.connect_pinned(glib::clone!(
+        #[weak]
+        window,
+        move |pinned| {
+            window.set_keyboard_mode(if pinned { KeyboardMode::Exclusive } else { KeyboardMode::None });
+        }
+    ));
+    let over = gtk::EventControllerMotion::new();
+    over.connect_motion(glib::clone!(
+        #[weak]
+        window,
+        #[weak]
+        rail,
+        move |_, _, _| {
+            if window.is_active() && rail.pinned() && window.keyboard_mode() == KeyboardMode::Exclusive {
+                window.set_keyboard_mode(KeyboardMode::OnDemand);
+            }
+        }
+    ));
+    window.add_controller(over);
+    let had = Cell::new(false);
+    window.connect_is_active_notify(glib::clone!(
+        #[weak]
+        rail,
+        move |window| {
+            // a drop-down's list is a window of its own, and has the keyboard meanwhile
+            let list = GtkWindowExt::focus(window).and_then(|w| w.native());
+            if list.is_some_and(|n| n.is::<gtk::Popover>()) {
+                return;
+            }
+            if had.replace(window.is_active()) && !window.is_active() && rail.pinned() {
+                rail.close();
+            }
+        }
+    ));
+    let keys = gtk::EventControllerKey::new();
+    keys.connect_key_pressed(glib::clone!(
+        #[weak]
+        rail,
+        #[upgrade_or]
+        glib::Propagation::Proceed,
+        move |_, key, _, _| {
+            if key != gdk::Key::Escape {
+                return glib::Propagation::Proceed;
+            }
+            rail.close();
+            glib::Propagation::Stop
+        }
+    ));
+    window.add_controller(keys);
 }

@@ -21,11 +21,14 @@ use ostrobar_protocol::{
     view::{Part, View},
 };
 use std::{
-    collections::{BTreeMap, HashMap},
+    collections::{BTreeMap, HashMap, HashSet, VecDeque},
     io::{self, BufReader, Read, Write},
     os::unix::process::ExitStatusExt,
     process::{Child, ChildStdin, Command, ExitStatus, Stdio},
-    sync::mpsc::{self, SyncSender, TrySendError},
+    sync::{
+        Arc, Mutex, PoisonError,
+        mpsc::{self, SyncSender, TrySendError},
+    },
     thread,
     time::{Duration, Instant},
 };
@@ -104,7 +107,13 @@ struct Unit {
     crashes: u32,
     /// The oldest ping it hasn't answered.
     asked: Option<u64>,
+    /// The last it said on stderr, for its card when it has stopped.
+    errors: Errors,
 }
+
+type Errors = Arc<Mutex<VecDeque<String>>>;
+/// So many lines of it.
+const ERRORS: usize = 6;
 
 struct Program {
     run: u64,
@@ -202,6 +211,7 @@ impl Hub {
                 program: None,
                 crashes: 0,
                 asked: None,
+                errors: Errors::default(),
             };
             self.units.insert(name.clone(), unit);
             self.start(&name);
@@ -215,6 +225,17 @@ impl Hub {
             (unit.pill == pill && unit.instances.contains_key(instance))
                 .then_some((name.as_str(), unit.state))
         })
+    }
+
+    /// The last lines a pill said on stderr.
+    pub fn errors(&self, unit: &str) -> Vec<String> {
+        let errors = self.units.get(unit).map(|u| u.errors.lock().unwrap_or_else(PoisonError::into_inner));
+        errors.map(|e| e.iter().cloned().collect()).unwrap_or_default()
+    }
+
+    /// One of a pill's settings: the user's, else its own.
+    pub fn setting(&self, pill: &str, instance: &str, key: &str) -> Option<&serde_json::Value> {
+        self.units.values().find(|u| u.pill == pill)?.instances.get(instance)?.get(key)
     }
 
     pub fn has(&self, unit: &str, instance: &str) -> bool {
@@ -461,8 +482,9 @@ impl Started<'_> {
         let thread = |what: &str| thread::Builder::new().name(format!("{} {what}", unit.pill));
         thread("in").spawn(move || write(stdin, &messages, form))?;
         thread("log").spawn({
-            let name = self.name.to_owned();
-            move || repeat(&name, stderr)
+            let (name, errors) = (self.name.to_owned(), unit.errors.clone());
+            errors.lock().unwrap_or_else(PoisonError::into_inner).clear();
+            move || repeat(&name, stderr, &errors)
         })?;
         thread("out").spawn({
             let mut listener = Listener {
@@ -505,8 +527,16 @@ impl Started<'_> {
 }
 
 fn write(mut to: ChildStdin, messages: &mpsc::Receiver<ToPill>, form: Form) {
+    // (the simple form is told once that its card is open: it has only one, shown pinned too)
+    let mut open = HashSet::new();
     for message in messages {
+        let again = match &message {
+            ToPill::Opened { place, .. } => !open.insert(place.clone()),
+            ToPill::Closed { place } => !open.remove(place),
+            _ => false,
+        };
         let line = match form {
+            Form::Simple if again => None,
             Form::Full => serde_json::to_string(&message).ok(),
             Form::Simple => simple::event(&message),
         };
@@ -518,12 +548,19 @@ fn write(mut to: ChildStdin, messages: &mpsc::Receiver<ToPill>, form: Form) {
 }
 
 /// What it says on stderr, into the bar's log.
-fn repeat(name: &str, from: impl Read) {
+fn repeat(name: &str, from: impl Read, errors: &Errors) {
     let mut from = BufReader::new(from);
     let mut lines = Lines::new(name);
     loop {
         match line::read(&mut from, 4096) {
-            Ok(Line::Text(text)) => lines.say(log::Level::Info, &text),
+            Ok(Line::Text(text)) => {
+                lines.say(log::Level::Info, &text);
+                let mut errors = errors.lock().unwrap_or_else(PoisonError::into_inner);
+                errors.push_back(text);
+                while errors.len() > ERRORS {
+                    errors.pop_front();
+                }
+            }
             Ok(Line::Refused(why)) => lines.say(log::Level::Info, &format!("(a line {why})")),
             Ok(Line::End) | Err(_) => return,
         }

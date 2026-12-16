@@ -52,7 +52,7 @@ the answer carries it back.
 | `surroundings` | `surroundings` | They changed: `language`, `dateTime`, `units`, `theme`, `light`, `reduceMotion`, `colors` (the theme's, as `#rrggbb`) |
 | `seen` | `seen` | On show somewhere, or nowhere: nothing needs polling for then |
 | `prepare` | `place` | The pointer or keyboard came to the tab: a card may open in a moment |
-| `opened` | `place`, `part` | |
+| `opened` | `place`, `part` | Its card is open: `peek` while hovered, `full` when it's pinned. A pill with only a peek shows that pinned too |
 | `closed` | `place` | |
 | `action` | `place`, `action`, `value`? | An element was used. `value`: true or false, a number, a text, or `{"secret": "…"}` from a `secretField` |
 | `click` | `place`, `button` | A click on the tab that doesn't open or close a card: `left`, `middle`, `right` |
@@ -131,7 +131,7 @@ A pill that goes wrong harms only itself. These are the bar's limits:
 for a pill that needs them.
 
 A pill that ends without being told to (`bye`) is started again after 1, 2, 4 and 8 s. The fifth time in a row it stays stopped, with
-a ⚠; a click starts it. One that ran for a minute isn't in a row any more. When its program file changes it's started
+a ⚠, and a card with the last it said on stderr and a button that starts it. One that ran for a minute isn't in a row any more. When its program file changes it's started
 again at once.
 
 The limits are for all it starts, and all that's left of it is ended with it. So a program that's to live on by itself (an
@@ -172,7 +172,7 @@ by name, or a character of the icon font.
 | `chip` | `label`, `icon`?, `on`, `action`: a choice among several | true or false |
 | `row` | `label`, `value`?, `icon`?, `color`?, `action`?: clickable with an `action` | nothing |
 | `toggle` | `label`, `icon`?, `on`, `action` | true or false |
-| `slider` | `label`, `value`, `min`? (0), `max`? (100), `step`? (1), `text`?, `color`?, `action` | the number |
+| `slider` | `label`, `value`, `min`? (0), `max`? (100), `step`? (1), `text`?, `color`?, `action` | the number, in whole `step`s, once it has rested a moment |
 | `textField` | `label`, `placeholder`?, `text`?, `action` (on Enter), `edited`? (an action as it's typed) | the text |
 | `secretField` | `label`, `placeholder`?, `action`: never shown, spoken or logged | `{"secret": "…"}` |
 | `timeField` | `label`, `minutes` (after midnight), `action` | the minutes |

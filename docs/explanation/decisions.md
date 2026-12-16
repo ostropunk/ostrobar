@@ -37,13 +37,27 @@ What the QML bar decided still holds where nothing here says otherwise:
 - **A systemd scope per pill** (2026-12-16): its limits hold for all it starts, all of that ends with it, and a bar
   that crashed leaves nothing behind (the next one ends it). Without systemd the pills run all the same, unlimited.
 - **A pill that crashes is started again, but not for ever** (2026-12-16). The QML bar went on once a minute; here it stays
-  stopped after five in a row, so a broken one doesn't blink all day, and a click starts it.
+  stopped after five in a row, so a broken one doesn't blink all day, and its card has a button that starts it.
 - **A pill is asked whether it's there once a minute, and when it's clicked** (2026-12-16): that's when it matters, and
   asking often would wake them all for nothing. One that only prints lines (the simple form) can't be asked.
 - **In the simple form each entry is a program of its own** (2026-12-16): it gets one entry's settings when it starts, as it
   always has, so `pill.py`s made for the QML bar run unchanged.
 - **The files that come with the bar** (2026-12-16) are in `share/ostrobar-rs` beside the `bin` its program is in, or
   in the folder it was built in, or where `OSTROBAR_SHIPPED` says.
+
+## Cards
+
+- **The bar's window covers the screen, all the time** (2026-12-16), and clicks go through it where there's nothing of
+  the bar's. Growing it with each card was tried: Hyprland squeezes the whole bar for a moment along the top, and
+  moves it along the bottom and the right. It costs graphics memory, not the bar's own.
+- **While a card is pinned, the pointer is the bar's everywhere** (2026-12-16). Else the window it passes over takes the
+  keyboard, and the card would close. A click elsewhere closes the card and does nothing more, as with a menu. The QML
+  bar used a grab only Hyprland has; this works in any compositor.
+- **What opens is built while the pointer rests** (2026-12-16), in the moment before it opens, so it doesn't stutter.
+- **A new version of a view changes the widgets that are there** (2026-12-16): what's typed, a slider on its way, the
+  keyboard's place and how far it's scrolled are the user's, not the pill's.
+- **The bar's own cards are views like a pill's** (2026-12-16): the ⚠ box and a stopped pill's card are drawn by the
+  same code, so they can't lag behind.
 
 ## The user's files
 

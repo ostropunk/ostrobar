@@ -65,12 +65,14 @@ and the pills say to each other: [the protocol](reference/protocol.md).
   from `folders`; `config` (the user's over the defaults, and what's wrong with it), `layout` (a screen's bars and
   boxes), `theme` (colours, icons, sizes), `language` (words by key), `text` (JSON with comments).
   `cargo run -p ostrobar-core --example setup -- DP-1` shows what it makes of your files, and writes nothing
-  `pills` (which run, as which instances, and where their programs are), `place` (where boxes go), `side` (text on a
+  `pills` (which run, as which instances, and where their programs are), `place` (where boxes go), `card`
+  (where cards and panels go), `clock` (times of day), `side` (text on a
   side bar), `spoken` (what's said for a tab) and `steady` (pauses between
   restarts, and how much a pill may say) are for the bar itself
 - `crates/bar/`: the bar, `ostrobar-rs`, the only crate that knows GTK. `app` (puts it together), `hub` (the pills'
-  programs), `scope` (their limits), `window` (a layer window per screen and edge), `rail` (the boxes in it), `tab`, `nodes` (a view's nodes as
-  widgets), `centred` (text in the middle of what's seen), `style` (the theme as CSS), `watch` (files that change), `log`
+  programs), `scope` (their limits), `window` (a layer window per screen and edge), `rail` (the boxes in it, what's open and the
+  pointer), `tab`, `nodes` (what a tab shows), `sheet` (an open card or panel), `elements` (what's in one, changed in
+  place), `canvas` (drawings), `pane` (small containers), `own` (the bar's own cards), `centred` (text in the middle of what's seen), `style` (the theme as CSS), `watch` (files that change), `log`
 - `crates/pill/`: for pills in Rust: the connection to the bar, and the pill's words
 - `python/`: `ostrobar`, the module for pills in Python, in the simple form
 - `pills/<name>/`: a pill each: its program, `<Name>Config.json` and `languages/`. Templates: `example` (Rust) and
@@ -94,6 +96,7 @@ needs a running bar or a network.
 - `tests/documented.rs` reads every example in [the protocol's page](reference/protocol.md).
 - `tests/vm/bars.sh` runs the bar itself: screens, edges, clicks, files that change, a pill's program from start to
   end, and the text's level. In a test machine with Hyprland only: it stops a bar that runs, and moves the pointer.
+- `tests/vm/cards.sh`, there too: cards and panels opened, pinned, used and closed, on every edge and two screens.
 - `tests/vm/bad.sh`, there too: a pill that misbehaves (`tests/vm/badPill`), one way at a time, and only it may suffer.
   `bash tests/vm/bad.sh hang flood` for some of them.
 - No test asks a real service: stand-ins only.

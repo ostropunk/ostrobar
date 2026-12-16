@@ -7,13 +7,15 @@ CONFIG=$T/config/ostrobar/config.json; LOG=$T/log; BAD=0
 BIN=${BIN:-$REPO/target/release/ostrobar-rs}
 ok() { if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: \"$2\", not \"$3\""; BAD=$((BAD + 1)); fi; }
 config() { cat >"$CONFIG"; }
-begin() { pkill -x qs; pkill -x ostrobar-rs; sleep 0.3; "$BIN" >"$LOG" 2>&1 & BAR=$!; disown; sleep 2; kill -0 $BAR || { cat "$LOG"; exit 1; }; }
+begin() { pkill -x qs; pkill -x ostrobar-rs; sleep 0.3; : >"$LOG"; "$BIN" >>"$LOG" 2>&1 & BAR=$!; disown; sleep 2; kill -0 $BAR || { cat "$LOG"; exit 1; }; }
 pill() { pgrep -x ostrobar-exampl || echo "(none)"; }
 end() { kill $BAR 2>/dev/null; for _ in $(seq 40); do kill -0 $BAR 2>/dev/null || return 0; sleep 0.1; done; echo "it didn't end"; kill -9 $BAR; }
 layers() { timeout 5 hyprctl layers | grep -c 'namespace: ostrobar-rs'; }
-width() { timeout 5 hyprctl layers | grep "namespace: ostrobar-rs" | head -1 | sed -E 's/.*xywh: [0-9-]+ [0-9-]+ ([0-9]+) .*/\1/'; }
+# (what a side bar keeps for itself)
+width() { timeout 5 hyprctl monitors -j | python3 -c 'import json, sys; print(max(m["reserved"][0] for m in json.load(sys.stdin)))'; }
 pills() { pgrep -xc ostrobar-exampl; }       # (a process's name is cut at 15)
-point() { timeout 5 hyprctl dispatch "hl.dsp.cursor.move({x = $1, y = $2})" >/dev/null; sleep 0.2; }
+# (Hyprland's jump sends no wl_pointer.frame, so GTK doesn't see it: the last pixel is a real movement)
+point() { timeout 5 hyprctl dispatch "hl.dsp.cursor.move({x = $(($1 - 1)), y = $2})" >/dev/null; timeout 5 ydotool mousemove -x 1 -y 0 >/dev/null; sleep 0.2; }
 click() { point $1 $2; timeout 5 ydotool click ${3:-0xC0} >/dev/null; sleep 0.4; }
 screen() { timeout 5 hyprctl output create headless $1 >/dev/null; sleep 0.5
     timeout 5 hyprctl eval "hl.monitor({output=\"$1\", mode=\"$2\", position=\"$3\", scale=${4:-1}})" >/dev/null; sleep 0.7; }

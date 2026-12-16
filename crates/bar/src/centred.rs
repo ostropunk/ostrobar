@@ -15,6 +15,9 @@ mod imp {
         pub px: Cell<f32>,
         pub icon: Cell<bool>,
         pub color: Cell<Option<gdk::RGBA>>,
+        /// On a card: from the left, and cut with "…" where there's no more room.
+        pub cut: Cell<bool>,
+        pub bold: Cell<bool>,
     }
 
     #[glib::object_subclass]
@@ -34,6 +37,9 @@ mod imp {
             let attributes = pango::AttrList::new();
             attributes
                 .insert(pango::AttrSize::new_size_absolute((self.px.get() * pango::SCALE as f32) as i32));
+            if self.bold.get() {
+                attributes.insert(pango::AttrInt::new_weight(pango::Weight::Bold));
+            }
             layout.set_attributes(Some(&attributes));
             layout
         }
@@ -52,12 +58,16 @@ mod imp {
             }
             let width =
                 if self.icon.get() { layout.pixel_extents().0.width() } else { layout.pixel_size().0 };
-            (width, width, -1, -1)
+            (if self.cut.get() { 0 } else { width }, width, -1, -1)
         }
         fn snapshot(&self, snapshot: &gtk::Snapshot) {
             let layout = self.layout(&self.text.borrow());
             if self.text.borrow().is_empty() {
                 return;
+            }
+            if self.cut.get() {
+                layout.set_ellipsize(pango::EllipsizeMode::End);
+                layout.set_width(self.obj().width() * pango::SCALE);
             }
             let px = |v: i32| v as f32 / pango::SCALE as f32;
             let middle = self.obj().height() as f32 / 2.0;
@@ -74,7 +84,11 @@ mod imp {
             };
             let y = baseline - px(layout.baseline());
             let ink = if self.icon.get() { layout.pixel_extents().0 } else { layout.pixel_extents().1 };
-            let x = (self.obj().width() - ink.width()) as f32 / 2.0 - ink.x() as f32;
+            let x = match self.cut.get() {
+                // (the layout puts text that's read from the right there itself)
+                true => 0.0,
+                false => (self.obj().width() - ink.width()) as f32 / 2.0 - ink.x() as f32,
+            };
             snapshot.translate(&graphene::Point::new(x.floor(), y));
             snapshot.append_layout(&layout, &self.color.get().unwrap_or(self.obj().color()));
         }
@@ -98,5 +112,20 @@ impl Centred {
             new.update_property(&[gtk::accessible::Property::Label(text)]);
         }
         new
+    }
+
+    /// A card's line of text.
+    pub fn line(text: &str, px: f32, bold: bool, color: gdk::RGBA) -> Self {
+        let new = Self::new(text, px, false, Some(color));
+        new.imp().cut.set(true);
+        new.imp().bold.set(bold);
+        new
+    }
+
+    pub fn set_text(&self, text: &str) {
+        if *self.imp().text.borrow() != text {
+            self.imp().text.replace(text.into());
+            self.queue_resize();
+        }
     }
 }
