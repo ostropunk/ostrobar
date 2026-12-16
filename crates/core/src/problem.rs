@@ -1,0 +1,45 @@
+//! What's wrong with the user's files, for the ⚠ box. The words are the languages' ("bar.problem.…").
+
+use std::path::PathBuf;
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Problem {
+    /// Its text's key.
+    pub key: &'static str,
+    pub values: Vec<(&'static str, Say)>,
+    pub file: PathBuf,
+    pub line: Option<usize>,
+}
+
+/// A value put into a text.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Say {
+    Text(String),
+    Number(f64),
+    /// A text itself, by key, with its own values.
+    Key(String, Vec<(&'static str, Say)>),
+}
+
+impl Say {
+    pub fn key(key: &str) -> Self {
+        Self::Key(key.into(), Vec::new())
+    }
+}
+
+impl From<&str> for Say {
+    fn from(s: &str) -> Self {
+        Self::Text(s.into())
+    }
+}
+
+impl From<usize> for Say {
+    fn from(n: usize) -> Self {
+        Self::Number(n as f64)
+    }
+}
+
+impl From<f64> for Say {
+    fn from(n: f64) -> Self {
+        Self::Number(n)
+    }
+}

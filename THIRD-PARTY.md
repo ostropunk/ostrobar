@@ -1,6 +1,9 @@
 # Third-party notices
 
-ostrobar is under the MIT licence ([LICENSE](LICENSE)). Nothing from elsewhere is in this repository.
+ostrobar is under the MIT licence ([LICENSE](LICENSE)). From elsewhere
+come the colour palettes of its themes and the crates it's built with.
+
+## Crates
 
 These crates are fetched when it's built, and end up in the programs:
 
@@ -9,6 +12,7 @@ These crates are fetched when it's built, and end up in the programs:
 | [serde, serde_core](https://github.com/serde-rs/serde) | MIT or Apache-2.0 |
 | [serde_json](https://github.com/serde-rs/json) | MIT or Apache-2.0 |
 | [itoa](https://github.com/dtolnay/itoa) | MIT or Apache-2.0 |
+| [log](https://github.com/rust-lang/log) | MIT or Apache-2.0 |
 | [memchr](https://github.com/BurntSushi/memchr) | Unlicense or MIT |
 | [zmij](https://github.com/dtolnay/zmij) | MIT |
 
@@ -16,3 +20,63 @@ These only help to build it: serde_derive, syn, quote, proc-macro2 (MIT or Apach
 unicode-ident (MIT or Apache-2.0, and Unicode-3.0).
 
 A program that's given out built has to bring these licences' texts along.
+
+## The themes' palettes
+
+Those in `themes/` come from these projects, under their own licences. Their names only say where the colours
+come from; none of these projects made or endorses ostrobar.
+
+| Theme | Files | From | Licence |
+|---|---|---|---|
+| Everforest | `themes/everforest/` | [sainnhe/everforest](https://github.com/sainnhe/everforest) | MIT |
+| Gruvbox | `themes/gruvbox/` | [morhetz/gruvbox](https://github.com/morhetz/gruvbox) | MIT |
+| Catppuccin | `themes/catppuccin/` | [catppuccin/catppuccin](https://github.com/catppuccin/catppuccin) | MIT |
+| Tokyo Night | `themes/tokyonight/` | [folke/tokyonight.nvim](https://github.com/folke/tokyonight.nvim) | Apache-2.0 |
+| Rosé Pine | `themes/rosepine/` | [rose-pine](https://github.com/rose-pine/rose-pine-theme) | MIT |
+| Nord | `themes/nord/` | [nordtheme/nord](https://github.com/nordtheme/nord) | MIT |
+| Dracula | `themes/dracula/` | [dracula/dracula-theme](https://github.com/dracula/dracula-theme) | MIT |
+
+**Changes made**: each theme file holds the project's palette (its colour values and names) and maps them to
+the colours ostrobar uses (`colors`). Where a palette lacks one, one of its own stands in, or two are mixed
+(noted in the file).
+
+A theme's `wallpaper` names a painting by its address; none is in this repository. All are from the
+[National Gallery of Art](https://www.nga.gov/), Washington, public domain
+([CC0](https://creativecommons.org/publicdomain/zero/1.0/)), and the file says which.
+
+### MIT
+
+Everforest: Copyright (c) 2019 sainnhe
+Gruvbox: Copyright (c) morhetz <morhetz@gmail.com> (as named in gruvbox.vim; the README states MIT/X11)
+Catppuccin: Copyright (c) 2021 Catppuccin
+Rosé Pine: Copyright (c) 2023 Rosé Pine
+Nord: Copyright (c) 2016-present Sven Greb <development@svengreb.de> (https://www.svengreb.de)
+Dracula: Copyright (c) 2023 Dracula Theme
+
+Each under this licence:
+
+```
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### Apache-2.0
+
+Tokyo Night (tokyonight.nvim, by folke) is under the Apache License, Version 2.0; the full text is
+in [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt). The Tokyo Night palette was first made by
+enkia for Visual Studio Code ([enkia/tokyo-night-vscode-theme](https://github.com/enkia/tokyo-night-vscode-theme), MIT).

@@ -24,6 +24,15 @@ What the QML bar decided still holds where nothing here says otherwise:
   have been ours to write and keep, and would have eaten into that. The protocol and the pills know
   nothing of GTK, so the choice touches only the bar.
 
+## The user's files
+
+- **The QML bar's files, copied as they are** (2026-12-16): `config.default.json`, `themes/` and `languages/`.
+  The user's `config.json` and themes are read where they are, so both bars look the same from one config.
+- **One place for the user's config** (2026-12-16): `~/.config/ostrobar/config.json`. The QML bar also takes
+  one in its own folder; this bar has no folder of the user's to put it in.
+- **A theme inherits all the way down** (2026-12-16): one that inherits another gets what that one inherits
+  too. The QML bar stops after one step, so such a theme lost its icons there.
+
 ## The protocol
 
 - **One JSON object a line, over stdin and stdout** (2026-12-16): any language can do it without a

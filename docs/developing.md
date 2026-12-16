@@ -61,6 +61,11 @@ and the pills say to each other: [the protocol](reference/protocol.md).
 - `crates/protocol/`: the messages, elements and their rules. `message` (both ways), `view` (tab, peek,
   full), `node` (elements and containers), `drawing`, `look` (colours and steps), `check` (what's refused
   and what's reported), `line` (reading with a limit), `simple` (the form of the QML bar's `pill.py`)
+- `crates/core/`: what the bar works out before anything is drawn, without a toolkit. `setup` reads it all
+  from `folders`; `config` (the user's over the defaults, and what's wrong with it), `layout` (a screen's bars and
+  boxes), `theme` (colours, icons, sizes), `language` (words by key), `text` (JSON with comments).
+  `cargo run -p ostrobar-core --example setup -- DP-1` shows what it makes of your files, and writes nothing
+- `config.default.json`, `themes/`, `languages/`: what comes with the bar, the same files as the QML bar's
 - `recordings/`: what pills print, a file each. `trial/` is a box of three: a list, a drawing, and a panel
   with fields
 - `trial/`: the toolkit trial's GTK 4 version, a workspace of its own, until the bar has taken over what's good

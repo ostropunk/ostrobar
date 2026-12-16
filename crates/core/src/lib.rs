@@ -1,0 +1,16 @@
+//! What the bar works out before anything is drawn: the user's config, the theme and the language.
+//! Nothing here knows the toolkit, and nothing here writes a file.
+//!
+//! [`setup::Setup`] reads it all; the rest is its parts.
+
+pub mod config;
+pub mod folders;
+pub mod language;
+pub mod layout;
+pub mod problem;
+pub mod setup;
+pub mod text;
+pub mod theme;
+
+/// A JSON object, as the config, the themes and the languages are.
+pub type Object = serde_json::Map<String, serde_json::Value>;
