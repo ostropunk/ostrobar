@@ -100,6 +100,12 @@ What the QML bar decided still holds where nothing here says otherwise:
 
 - **The QML bar's files, copied as they are** (2026-12-16): `config.default.json`, `themes/` and `languages/`.
   The user's `config.json` and themes are read where they are, so both bars look the same from one config.
+- **Your config is changed as text** (2026-12-16): one value, and everything else as you wrote it, also comments inside a
+  pill's settings. The change is made to the file as it is at that moment, and checked: if the result would say anything else than
+  what was to change, or the file can't be read, nothing is written.
+- **What's open stays open when the config changes** (2026-12-16), if its pill is still there: it may be that card that changed
+  it. Only another look (a theme) makes it anew, with the keyboard in the same place.
+- **A pill may change its own entry, and only settings it has** (2026-12-16). A second entry of the same pill isn't touched.
 - **One place for the user's config** (2026-12-16): `~/.config/ostrobar/config.json`. The QML bar also takes
   one in its own folder; this bar has no folder of the user's to put it in.
 - **A theme inherits all the way down** (2026-12-16): one that inherits another gets what that one inherits

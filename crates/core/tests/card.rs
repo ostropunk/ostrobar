@@ -37,6 +37,8 @@ fn a_panel_is_under_its_pill() {
     let at = |x| frame(Kind::Panel, from(x, 80.0, Grow::Right), (300.0, 200.0), M);
     assert_eq!(at(400.0), Rect::new(285.0, 43.0, 300.0, 200.0));
     assert_eq!((at(5.0).x, at(920.0).x), (12.0, 688.0));
+    let nearest = Origin { pill: Rect::new(5.0, 5.0, 30.0, 24.0), ..from(5.0, 80.0, Grow::Right) };
+    assert_eq!(frame(Kind::Panel, nearest, (300.0, 200.0), M).x, 5.0, "never off its pill");
 }
 
 #[test]
@@ -76,6 +78,18 @@ fn the_bridge_is_under_its_pill_and_within_its_box() {
     let b = Bridge::new(alone, Rect::new(50.0, 43.0, 300.0, 100.0), 5.0, 5.0, 9.0);
     assert!(b.at_left_end && b.at_right_end && b.left == 105.0 && b.right == 165.0);
     assert!(b.paths().0.starts_with("M100 28 L100 24 "));
+}
+
+#[test]
+fn the_bridge_goes_no_further_than_its_panel() {
+    let first = Origin { pill: Rect::new(10.0, 5.0, 60.0, 24.0), ..from(10.0, 60.0, Grow::Right) };
+    let panel = frame(Kind::Panel, first, (300.0, 200.0), M);
+    let b = Bridge::new(first, panel, 5.0, 5.0, 9.0);
+    assert_eq!((panel.x, b.left, b.flare_left, b.flare_right), (10.0, 15.0, 5.0, 9.0));
+    assert_eq!(b.corners(panel, 12.0), (true, false), "and no round corner is under it");
+    let middle = from(400.0, 80.0, Grow::Right);
+    let panel = frame(Kind::Panel, middle, (300.0, 200.0), M);
+    assert_eq!(Bridge::new(middle, panel, 5.0, 5.0, 9.0).corners(panel, 12.0), (false, false));
 }
 
 #[test]

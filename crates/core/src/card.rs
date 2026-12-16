@@ -125,6 +125,8 @@ pub fn frame(kind: Kind, from: Origin, (width, height): (f32, f32), m: Measures)
             let width = width.min(m.length - 2.0 * m.margin);
             let y = boxed.bottom() + m.gap;
             let x = on_screen((pill.x + (pill.w - width) / 2.0).round(), width, m);
+            // (never off its own pill: at the very edge that may be nearer it than the margin)
+            let x = x.min(pill.x).max(pill.right() - width);
             Rect::new(x, y, width, height.min(m.depth - m.margin - y))
         }
         Kind::Beside => {
@@ -182,33 +184,45 @@ pub struct Bridge {
     pub bottom: f32,
     pub at_left_end: bool,
     pub at_right_end: bool,
-    /// The box's corners, and the flares into the box and into the panel.
+    /// The box's corners, and the flares into the box and into the panel: at its ends only as far as the panel goes.
     pub radius: f32,
     pub flare_top: f32,
-    pub flare_bottom: f32,
+    pub flare_left: f32,
+    pub flare_right: f32,
 }
 
 impl Bridge {
     pub fn new(from: Origin, panel: Rect, radius: f32, flare_top: f32, flare_bottom: f32) -> Self {
         let Origin { boxed, pill, .. } = from;
+        let (left, right) = (pill.x.max(boxed.x + flare_top), pill.right().min(boxed.right() - flare_top));
+        // (a short neck has no room for both)
+        let flare = flare_bottom.min(panel.y - boxed.bottom() - flare_top).max(0.0);
         Self {
-            left: pill.x.max(boxed.x + flare_top),
-            right: pill.right().min(boxed.right() - flare_top),
+            left,
+            right,
             top: boxed.bottom(),
             bottom: panel.y,
             at_left_end: pill.x <= boxed.x + flare_top,
             at_right_end: pill.right() >= boxed.right() - flare_top,
             radius,
             flare_top,
-            // (a short neck has no room for both)
-            flare_bottom: flare_bottom.min(panel.y - boxed.bottom() - flare_top).max(0.0),
+            flare_left: flare.min(left - panel.x).max(0.0),
+            flare_right: flare.min(panel.right() - right).max(0.0),
         }
+    }
+
+    /// Whether it meets the panel at a corner that's round so far in, left and right: that one's square then.
+    pub fn corners(&self, panel: Rect, radius: f32) -> (bool, bool) {
+        (
+            self.left - self.flare_left < panel.x + radius,
+            self.right + self.flare_right > panel.right() - radius,
+        )
     }
 
     /// What's filled, and the panel's border carried on up both flares: SVG paths.
     pub fn paths(&self) -> (String, String) {
-        let Self { left: l, right: r, top: t, bottom: b, radius, flare_top: ft, flare_bottom: fb, .. } =
-            *self;
+        let Self { left: l, right: r, top: t, bottom: b, radius, flare_top: ft, .. } = *self;
+        let (fl, fr) = (self.flare_left, self.flare_right);
         // (a quarter of a circle as a curve)
         let k = 0.5523 * ft;
         let s = 0.6 * (radius + ft);
@@ -218,22 +232,22 @@ impl Bridge {
         let (lx, ly, ln) = curve(self.at_left_end, lt);
         let (rx, ry, rn) = curve(self.at_right_end, rt);
         let fill = format!(
-            "M{} {} L{} {lt} C{} {ly} {l} {} {l} {} L{l} {} A{fb} {fb} 0 0 1 {} {b} L{} {} L{} {} L{} {b} \
-             A{fb} {fb} 0 0 1 {r} {} L{r} {} C{r} {} {} {ry} {} {rt} L{} {} Z",
+            "M{} {} L{} {lt} C{} {ly} {l} {} {l} {} L{l} {} A{fl} {fl} 0 0 1 {} {b} L{} {} L{} {} L{} {b} \
+             A{fr} {fr} 0 0 1 {r} {} L{r} {} C{r} {} {} {ry} {} {rt} L{} {} Z",
             l - ft,
             t - 1.0,
             l - ft,
             l - ft + lx,
             t + ft - ln,
             t + ft,
-            b - fb,
-            l - fb,
-            l - fb,
+            b - fl,
+            l - fl,
+            l - fl,
             b + 1.5,
-            r + fb,
+            r + fr,
             b + 1.5,
-            r + fb,
-            b - fb,
+            r + fr,
+            b - fr,
             t + ft,
             t + ft - rn,
             r + ft - rx,
@@ -241,13 +255,13 @@ impl Bridge {
             r + ft,
             t - 1.0,
         );
-        let (b, l, r, f) = (b + 0.5, l - 0.5, r + 0.5, fb + 0.5);
+        let (b, l, r, fl, fr) = (b + 0.5, l - 0.5, r + 0.5, fl + 0.5, fr + 0.5);
         let line = format!(
-            "M{} {b} A{f} {f} 0 0 0 {l} {} M{} {b} A{f} {f} 0 0 1 {r} {}",
-            l - f,
-            b - f,
-            r + f,
-            b - f
+            "M{} {b} A{fl} {fl} 0 0 0 {l} {} M{} {b} A{fr} {fr} 0 0 1 {r} {}",
+            l - fl,
+            b - fl,
+            r + fr,
+            b - fr
         );
         (fill, line)
     }

@@ -57,7 +57,7 @@ click $LIST 17; sleep 0.6; click $LIST 17 0xC2; sleep 0.8; shot Virtual-1 shorte
 echo "== the simple form"
 click 1230 17; sleep 0.6; heard "it's told once that it opened" "simple event: open"; shot Virtual-1 simple
 key $TAB $SPACE; sleep 0.2; new; key $ESC; point $AWAY; sleep 0.5; new
-point 1230 17; sleep 0.6; click 1140 73; sleep 0.4; heard "a slider used on a hovered card" "simple event: open;simple action: much, event: action, value: 20"; point $AWAY; sleep 0.8; shot Virtual-1 simple-pinned; ok "pins it" "$(same simple-pinned closed 200x60+1060+50)" other; key $ESC; new
+point 1230 17; sleep 0.6; click 1140 73; sleep 0.4; heard "a slider used on a hovered card" "simple event: open;simple event: action, action: much, value: 20"; point $AWAY; sleep 0.8; shot Virtual-1 simple-pinned; ok "pins it" "$(same simple-pinned closed 200x60+1060+50)" other; key $ESC; new
 
 echo "== settings"
 with false '"hoverPeek": false'; point $LIST 17; sleep 0.6; heard "no hovering" ""; click $LIST 17; sleep 0.4; heard "but a click" "1 opened, full"; key $ESC

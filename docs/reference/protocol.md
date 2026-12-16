@@ -92,7 +92,7 @@ A `place` without a `screen` means every screen.
 | `hide` | `place` | Nothing to show: the tab goes until its next `show` |
 | `open` | `place`, `part` | Its card, `peek` or `full`. Without a `screen`: on the one the user is on |
 | `close` | `place` | |
-| `set` | `instance`, `setting`, `value` | Its own setting, kept in the user's `config.json` |
+| `set` | `instance`, `setting`, `value` | Its own setting, one of those in its `<Name>Config.json`, written into that instance's entry in the user's `config.json`; null: back to the default. `settings` comes back when it's there |
 | `reply` | `request`, `ok`, `text` | To `call` |
 | `pong` | `request` | To `ping` |
 | `manage` | `request`, `command`, `data` | Changes to the bar. Answer: `managed` (for now always an `Err`: this bar can't do that yet) |

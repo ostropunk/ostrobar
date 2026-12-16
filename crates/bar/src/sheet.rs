@@ -84,6 +84,21 @@ impl Sheet {
         }
     }
 
+    /// In another's place, as that is now: the same frame, and the keyboard where it was.
+    pub fn instead_of(&mut self, other: &Self, focus: Option<&gtk::Widget>) {
+        (self.start, self.now, self.to) = (other.now, other.now, other.now);
+        (self.seen, self.faded_from) = (other.seen, other.seen);
+        self.body.set_child_visible(true);
+        self.heading.set_child_visible(true);
+        // (the same view in another look: each part has its like)
+        if self.view.root == other.view.root {
+            self.live.take_typed(&other.live);
+        }
+        if let Some(path) = focus.and_then(|f| other.live.way_to(f)) {
+            self.live.stand_on(&path);
+        }
+    }
+
     /// What its pill shows there now. Its frame follows when it's laid out.
     pub fn set(&mut self, view: &View) {
         if *view == self.view {

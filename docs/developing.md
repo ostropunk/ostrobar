@@ -68,7 +68,8 @@ and the pills say to each other: [the protocol](reference/protocol.md).
   `pills` (which run, as which instances, and where their programs are), `place` (where boxes go), `card`
   (where cards and panels go), `clock` (times of day), `keys`
   (the user's keys), `steps` (where an arrow goes in a card), `share` (what pills
-  hand each other), `give` (what gives way on a short bar), `side` (text on a
+  hand each other), `give` (what gives way on a short bar),
+  `edit` (the user's config changed as text), `side` (text on a
   side bar), `spoken` (what's said for a tab) and `steady` (pauses between
   restarts, and how much a pill may say) are for the bar itself
 - `crates/bar/`: the bar, `ostrobar-rs`, the only crate that knows GTK. `app` (puts it together), `hub` (the pills'
@@ -91,6 +92,9 @@ and the pills say to each other: [the protocol](reference/protocol.md).
 `cargo run -p ostrobar-bar` runs the bar from here (`ostrobar-rs bar nav` then puts the keyboard on it) (build all first, the pills are programs too: `cargo build`). It
 reads your own config; `XDG_CONFIG_HOME` and `XDG_STATE_HOME` give it another home. What it has to say is on stderr.
 
+`bash tests/show.sh SCREEN WORKSPACE [SECONDS]` shows it with test pills on a desktop in use, under the bar that's there: in a
+home of its own, taking no room and never the keyboard (`OSTROBAR_GUEST`). It writes what it costs.
+
 `cargo fmt --check`, `cargo clippy --all-targets` and `cargo test` before every commit. None of them
 needs a running bar or a network.
 
@@ -98,6 +102,7 @@ needs a running bar or a network.
 - `tests/documented.rs` reads every example in [the protocol's page](reference/protocol.md).
 - `tests/vm/bars.sh` runs the bar itself: screens, edges, clicks, files that change, a pill's program from start to
   end, and the text's level. In a test machine with Hyprland only: it stops a bar that runs, and moves the pointer.
+- `tests/vm/config.sh`, there too: the config changed while a card is open, and by the pills.
 - `tests/vm/narrow.sh`, there too: what gives way as the screen gets narrower, the second row, scrolling, and a side bar's
   fold-out.
 - `tests/vm/share.sh`, there too: commands from outside, and two pills (`giver`, `taker`) that send to and ask each other.

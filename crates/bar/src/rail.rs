@@ -8,7 +8,7 @@ use crate::{
     elements::Kit,
     sheet::Sheet,
     style::rgba,
-    tab::{Tab, Use},
+    tab::{Cards, Tab, Use},
 };
 use gtk::{cairo, gdk, glib, graphene, gsk, prelude::*, subclass::prelude::*};
 use gtk4 as gtk;
@@ -22,7 +22,7 @@ use ostrobar_core::{
 };
 use ostrobar_protocol::{
     message::{PointerButton, Value},
-    view::{Part, Style},
+    view::{Part, Style, View},
 };
 use std::{
     cell::{Cell, RefCell},
@@ -152,6 +152,7 @@ pub(crate) mod imp {
         }
         fn dispose(&self) {
             self.obj().clear();
+            self.obj().hold();
         }
     }
 
@@ -209,7 +210,25 @@ impl Rail {
         self.imp().on_pinned.replace(Some(Box::new(f)));
     }
 
+    /// The bar as it's to be. What's open stays, if its pill does, and so does the keyboard's place: it may well be
+    /// what's in that card that changed the bar.
     pub fn set(&self, rows: [Vec<TabBox>; 3], manner: Manner, thickness: i32) {
+        let imp = self.imp();
+        let now = |tab: &Tab| {
+            let same = |t: &Tab| t.pill == tab.pill && t.instance == tab.instance;
+            rows.iter().enumerate().find_map(|(r, row)| {
+                row.iter().enumerate().find_map(|(b, one)| Some((r, b, one.tabs.iter().position(same)?)))
+            })
+        };
+        let stays = |at: TabAt| self.tab(at).and_then(|tab| now(&tab));
+        let nav = imp.nav.get().and_then(stays);
+        let open = imp.open.borrow().as_ref().and_then(|s| stays(s.at));
+        let open = open.and_then(|at| Some((at, imp.open.take()?)));
+        let same = imp
+            .manner
+            .borrow()
+            .as_ref()
+            .is_some_and(|m| (&m.theme, m.twelve) == (&manner.theme, manner.twelve));
         self.clear();
         for (r, row) in rows.iter().enumerate() {
             for (b, one) in row.iter().enumerate() {
@@ -224,11 +243,47 @@ impl Rail {
                 }
             }
         }
-        let imp = self.imp();
         imp.rows.replace(rows);
         imp.manner.replace(Some(manner));
         imp.thickness.set(thickness);
+        imp.nav.set(nav);
+        if let Some((at, sheet)) = open {
+            self.open_again(at, sheet, same);
+        }
+        self.mark_tabs();
+        self.hold();
+        if let Some(tab) = nav.filter(|_| !self.pinned()).and_then(|at| self.tab(at)) {
+            tab.button.grab_focus();
+        }
         self.queue_resize();
+    }
+
+    /// Puts the card that was open back on its pill's new tab: itself, or made anew when it's to look another way.
+    fn open_again(&self, at: TabAt, mut sheet: Sheet, same_look: bool) {
+        let Some(tab) = self.tab(at) else { return sheet.take_out() };
+        let cards = tab.cards.borrow().clone();
+        let Some(view) = cards.view(sheet.part) else {
+            tab.tell(Use::Closed);
+            return sheet.take_out();
+        };
+        if same_look && sheet.kind == self.kind(&cards, view) {
+            sheet.at = at;
+            sheet.set(view);
+        } else if let Some(mut anew) = self.sheet(at, sheet.part) {
+            let focus = self.root().and_then(|r| r.focus());
+            anew.instead_of(&sheet, focus.as_ref());
+            sheet.take_out();
+            sheet = anew;
+        }
+        self.imp().open.replace(Some(sheet));
+    }
+
+    fn kind(&self, cards: &Cards, view: &View) -> Kind {
+        match cards.opens_as.unwrap_or(view.style) {
+            _ if self.side() => Kind::Beside,
+            Style::Card => Kind::Card,
+            Style::Panel => Kind::Panel,
+        }
     }
 
     pub fn for_tabs(&self, mut f: impl FnMut(&Tab)) {
@@ -277,7 +332,6 @@ impl Rail {
             sheet.take_out();
         }
         imp.nav.set(None);
-        self.hold();
         imp.ahead.take().iter().for_each(Sheet::take_out);
         imp.leaving.take().iter().for_each(Sheet::take_out);
         self.unfold();
@@ -374,11 +428,7 @@ impl Rail {
         let manner = self.imp().manner.borrow().clone()?;
         let cards = tab.cards.borrow().clone();
         let view = cards.view(part)?.clone();
-        let kind = match cards.opens_as.unwrap_or(view.style) {
-            _ if self.side() => Kind::Beside,
-            Style::Card => Kind::Card,
-            Style::Panel => Kind::Panel,
-        };
+        let kind = self.kind(&cards, &view);
         let used = move |action: &str, value: Option<Value>| tab.tell(Use::Action(action.into(), value));
         let kit = Kit { theme: manner.theme, twelve: manner.twelve, used: Box::new(used) };
         Some(Sheet::new(self, at, part, kind, view, Rc::new(kit)))
@@ -1245,8 +1295,20 @@ impl Rail {
         if panel {
             snapshot.push_opacity(f64::from(sheet.seen));
         }
-        fill(snapshot, now, radius, bg);
-        let frame = gsk::RoundedRect::from_rect(graphene::Rect::new(now.x, now.y, now.w, now.h), radius);
+        // (square where the bridge meets it)
+        let square = match self.bridge(theme, sheet) {
+            Some(bridge) if panel => bridge.corners(sheet.now, radius),
+            _ => (false, false),
+        };
+        let corner = |square: bool| if square { 0.0 } else { radius };
+        let size = |r: f32| graphene::Size::new(r, r);
+        let (near, far) = ((size(corner(square.0)), size(corner(square.1))), (size(radius), size(radius)));
+        let (top, bottom) = if self.edge() == Edge::Bottom { (far, near) } else { (near, far) };
+        let rect = graphene::Rect::new(now.x, now.y, now.w, now.h);
+        let frame = gsk::RoundedRect::new(rect, top.0, top.1, bottom.1, bottom.0);
+        snapshot.push_rounded_clip(&frame);
+        snapshot.append_color(bg, &rect);
+        snapshot.pop();
         let still =
             sheet.kind == Kind::Card && sheet.now.h <= self.from(sheet.at).map_or(0.0, |f| f.boxed.h) + 0.5;
         if !still {
@@ -1272,6 +1334,12 @@ impl Rail {
         }
     }
 
+    fn bridge(&self, theme: &Theme, sheet: &Sheet) -> Option<Bridge> {
+        let sizes = &theme.sizes;
+        let [radius, top, bottom] = [sizes.radius, sizes.flare_top, sizes.flare_bottom].map(|n| n as f32);
+        Some(Bridge::new(self.from(sheet.at)?, sheet.now, radius, top, bottom))
+    }
+
     fn draw_bridge(
         &self,
         snapshot: &gtk::Snapshot,
@@ -1280,15 +1348,7 @@ impl Rail {
         bg: &gdk::RGBA,
         border: &gdk::RGBA,
     ) {
-        let Some(from) = self.from(sheet.at) else { return };
-        let size = |n: i32| n as f32;
-        let bridge = Bridge::new(
-            from,
-            sheet.now,
-            size(theme.sizes.radius),
-            size(theme.sizes.flare_top),
-            size(theme.sizes.flare_bottom),
-        );
+        let Some(bridge) = self.bridge(theme, sheet) else { return };
         let (shape, line) = bridge.paths();
         snapshot.save();
         if self.edge() == Edge::Bottom {

@@ -11,8 +11,10 @@ def say(**message):
 for line in sys.stdin:
     said = json.loads(line)
     what = said["msg"]
+    if what in ("hello", "settings"):
+        instances = said["instances"]
     if what == "hello":
-        say(msg="hello", api=1, commands=["targets", "send", "withdraw", "state", "ask", "open", "close", "fail", "manage"])
+        say(msg="hello", api=1, commands=["targets", "send", "withdraw", "state", "ask", "open", "close", "fail", "manage", "set", "words"])
         root = {"type": "text", "text": "giver"}
         for part in ("tab", "full"):
             say(msg="show", place={"instance": "giver"}, part=part, view={"name": "Giver", "root": root})
@@ -35,7 +37,12 @@ for line in sys.stdin:
         elif command == "manage":
             say(msg="manage", request=number, command="x", data=None)
         else:
-            if command == "withdraw":
+            if command == "set":
+                say(msg="set", instance=args[0], setting=args[1], value=json.loads(args[2]))
+            elif command == "words":
+                say(msg="reply", request=said["request"], ok=True, text=json.dumps({n: s.get("word") for n, s in instances.items()}))
+                continue
+            elif command == "withdraw":
                 say(msg="withdraw", to=args[0], id=args[1])
             elif command in ("open", "close"):
                 say(msg=command, place={"instance": "giver"}, **({"part": "full"} if command == "open" else {}))

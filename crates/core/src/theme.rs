@@ -100,7 +100,7 @@ pub struct Sizes {
     pub panel_margin: i32,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Theme {
     /// "everforest/dark".
     pub name: String,

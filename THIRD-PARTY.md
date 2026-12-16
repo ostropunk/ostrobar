@@ -12,6 +12,7 @@ These crates are fetched when it's built, and end up in the programs:
 | [serde, serde_core](https://github.com/serde-rs/serde) | MIT or Apache-2.0 |
 | [serde_json](https://github.com/serde-rs/json) | MIT or Apache-2.0 |
 | [itoa](https://github.com/dtolnay/itoa) | MIT or Apache-2.0 |
+| [indexmap](https://github.com/indexmap-rs/indexmap), [equivalent](https://github.com/indexmap-rs/equivalent), [hashbrown](https://github.com/rust-lang/hashbrown) | Apache-2.0 or MIT |
 | [log](https://github.com/rust-lang/log) | MIT or Apache-2.0 |
 | [memchr](https://github.com/BurntSushi/memchr) | Unlicense or MIT |
 | [zmij](https://github.com/dtolnay/zmij) | MIT |

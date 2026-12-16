@@ -49,7 +49,7 @@ impl BarWindow {
     /// with each card, the compositor would stretch or move the whole bar until it's drawn anew. (What's not
     /// the bar's clicks through: `Rail::set_input`.)
     pub fn set_thickness(&self, thickness: i32) {
-        self.window.set_exclusive_zone(thickness);
+        self.window.set_exclusive_zone(if guest() { 0 } else { thickness });
         let screen = self.monitor.geometry();
         if self.edge.is_side() {
             self.window.set_default_size(screen.width(), 1);
@@ -82,6 +82,11 @@ impl BarWindow {
     }
 }
 
+/// Shown on a desktop that has a bar already (`OSTROBAR_GUEST`): it takes no room of its own, and never the keyboard.
+fn guest() -> bool {
+    std::env::var_os("OSTROBAR_GUEST").is_some()
+}
+
 /// A pinned card has the keyboard, and holds it until the pointer comes onto the bar: let go of before
 /// that, Hyprland gives it to the window under the pointer. After that a click elsewhere takes it, and
 /// losing it closes the card.
@@ -90,7 +95,8 @@ fn take_the_keyboard(window: &gtk::ApplicationWindow, rail: &Rail) {
         #[weak]
         window,
         move |pinned| {
-            window.set_keyboard_mode(if pinned { KeyboardMode::Exclusive } else { KeyboardMode::None });
+            let takes = pinned && !guest();
+            window.set_keyboard_mode(if takes { KeyboardMode::Exclusive } else { KeyboardMode::None });
         }
     ));
     let over = gtk::EventControllerMotion::new();

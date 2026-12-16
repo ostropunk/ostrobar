@@ -143,10 +143,19 @@ fn pill(entry: &Json) -> Option<Pill> {
         log::warn!("config: {entry} isn't a pill: \"name\" or {{\"name\": {{settings}}}}");
         return None;
     }
-    let yields = is_true(settings.remove("yields").as_ref());
-    let anchor = is_true(settings.remove("anchor").as_ref());
-    settings.remove("grow");
+    let (yields, anchor) = (is_true(settings.get("yields")), is_true(settings.get("anchor")));
+    settings = own_settings(&settings);
     Some(Pill { name, yields, anchor, settings })
+}
+
+/// A pill's own settings in its entry: not those that are the box's.
+pub fn own_settings(entry: &Object) -> Object {
+    let boxes = ["yields", "anchor", "grow"];
+    entry
+        .iter()
+        .filter(|(key, _)| !boxes.contains(&key.as_str()))
+        .map(|(k, v)| (k.clone(), v.clone()))
+        .collect()
 }
 
 fn is_true(v: Option<&Json>) -> bool {

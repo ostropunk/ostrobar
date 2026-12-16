@@ -547,6 +547,18 @@ impl Live {
         Some(further.unwrap_or_default())
     }
 
+    /// What's been typed in another that's like it, and not sent.
+    pub fn take_typed(&self, other: &Self) {
+        if let (Some(here), Some(there)) = (
+            self.target.dynamic_cast_ref::<gtk::Editable>(),
+            other.target.dynamic_cast_ref::<gtk::Editable>(),
+        ) {
+            self.actions.quietly(|| here.set_text(&there.text()));
+            here.set_position(there.position());
+        }
+        self.children.iter().zip(&other.children).for_each(|(here, there)| here.take_typed(there));
+    }
+
     /// Puts the keyboard there.
     pub fn stand_on(&self, path: &[usize]) -> bool {
         if let Kind::Group { .. } = self.node.kind

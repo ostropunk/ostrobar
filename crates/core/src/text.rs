@@ -84,7 +84,7 @@ fn line_at(src: &str, at: usize) -> usize {
 }
 
 /// Just past the closing quote of the string that starts at `i`.
-fn string_end(src: &[u8], i: usize) -> usize {
+pub(crate) fn string_end(src: &[u8], i: usize) -> usize {
     let mut j = i + 1;
     while j < src.len() && src[j] != b'"' {
         j += if src[j] == b'\\' { 2 } else { 1 };
@@ -94,6 +94,11 @@ fn string_end(src: &[u8], i: usize) -> usize {
 
 /// Comments and trailing commas become spaces, so every place is still where it was.
 fn plain(src: &str) -> String {
+    blanked(src, true)
+}
+
+/// Without comments, or trailing commas either.
+pub(crate) fn blanked(src: &str, commas: bool) -> String {
     let bytes = src.as_bytes();
     let mut out = bytes.to_vec();
     let mut comma = None;
@@ -114,7 +119,7 @@ fn plain(src: &str) -> String {
             }
             b',' => comma = Some(i),
             b'}' | b']' => {
-                if let Some(at) = comma.take() {
+                if let Some(at) = comma.take().filter(|_| commas) {
                     out[at] = b' ';
                 }
             }

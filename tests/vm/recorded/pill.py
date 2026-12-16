@@ -25,13 +25,19 @@ for line in sys.stdin:
     said = json.loads(line)
     what = said["msg"]
     if what == "hello":
-        print('{"msg": "hello", "api": 1}', flush=True)
+        print('{"msg": "hello", "api": 1, "commands": ["peek", "close"]}', flush=True)
         for instance, settings in said["instances"].items():
             play(instance, settings["play"])
     elif what == "ping":
         print(json.dumps({"msg": "pong", "request": said["request"]}), flush=True)
     elif what == "bye":
         break
+    elif what == "call":
+        # recorded peek "recorded 2": as if the pointer rested on it
+        more = {"part": "peek"} if said["command"] == "peek" else {}
+        print(json.dumps({"msg": "open" if more else "close", "place": {"instance": " ".join(said["args"])}, **more}), flush=True)
+        print(json.dumps({"msg": "reply", "request": said["request"], "ok": True, "text": ""}), flush=True)
+        continue
     if what not in ("hello", "ping", "seen", "surroundings", "settings"):
         if isinstance(said.get("value"), dict):
             said["value"] = "(a secret, %d long)" % len(said["value"]["secret"])

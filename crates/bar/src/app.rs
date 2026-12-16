@@ -17,7 +17,8 @@ use gtk::{gdk, gio, glib, prelude::*};
 use gtk4 as gtk;
 use ostrobar_core::{
     card::Grow,
-    folders::Folders,
+    edit,
+    folders::{self, Folders},
     give,
     layout::{Bar, Edge, PillBox},
     pills::{self, Instances, Missing},
@@ -407,12 +408,60 @@ impl App {
                 let result = Err("this bar can't do that yet".into());
                 self.hub.borrow().tell(pill, ToPill::Managed { request, result });
             }
-            FromPill::Set { setting, .. } => log::warn!("{pill}: \"{setting}\" can't be kept yet"),
+            FromPill::Set { instance, setting, value } => {
+                if let Err(why) = self.keep_setting(pill, &instance, &setting, value) {
+                    log::warn!("{pill}: \"{setting}\" can't be kept: {why}");
+                }
+            }
             message => {
                 let out = self.share.borrow_mut().heard(pill, message, Instant::now());
                 self.pass(out);
             }
         }
+    }
+
+    // ── the user's config ──
+
+    /// A pill's own setting, in the entry it's for. Null puts it back to the pill's default.
+    fn keep_setting(
+        self: &Rc<Self>,
+        pill: &str,
+        instance: &str,
+        setting: &str,
+        value: Json,
+    ) -> Result<(), String> {
+        let own = self.wanted.borrow().get(pill).and_then(|all| all.get(instance)).cloned();
+        let own = own.ok_or_else(|| format!("no instance \"{instance}\""))?;
+        if self.hub.borrow().setting(pill, instance, setting).is_none() {
+            return Err("it isn't one of its settings".into());
+        }
+        let change = [(setting.to_owned(), value)].into_iter().collect();
+        let defaults = folders::read(&self.setup.borrow().folders.default_config());
+        let defaults = defaults.ok().flatten().unwrap_or_default();
+        self.change_config(|text| edit::pill(text, &defaults, pill, Some(&own), &change))
+    }
+
+    /// Changes the user's config: the file as it is at this moment, so nothing written meanwhile is lost.
+    fn change_config(self: &Rc<Self>, change: impl FnOnce(&str) -> Option<String>) -> Result<(), String> {
+        let path = self.setup.borrow().config.path().to_path_buf();
+        // (through a link, as a dotfiles folder has them: the link stays)
+        let path = path.canonicalize().unwrap_or(path);
+        let text = folders::read(&path).map_err(|e| format!("{}: {e}", path.display()))?.unwrap_or_default();
+        let text = if text.trim().is_empty() { edit::NEW.to_owned() } else { text };
+        let Some(new) = change(&text) else {
+            return Err(format!("{} can't be changed as it is", path.display()));
+        };
+        if new != text {
+            write_whole(&path, &new).map_err(|e| format!("{}: {e}", path.display()))?;
+            let this = Rc::downgrade(self);
+            glib::idle_add_local_once(move || {
+                if let Some(this) = this.upgrade() {
+                    this.setup.borrow_mut().again();
+                    this.setup_read();
+                }
+            });
+        }
+        Ok(())
     }
 
     /// Passes on what the broker has for the pills.
@@ -905,8 +954,12 @@ fn write_whole(path: &Path, text: &str) -> io::Result<()> {
     if let Some(folder) = path.parent() {
         std::fs::create_dir_all(folder)?;
     }
-    let new = path.with_extension("new");
+    let new = path.with_extension("ostrobar-new");
     std::fs::write(&new, text)?;
+    // (who may read it stays as it was)
+    if let Ok(old) = std::fs::metadata(path) {
+        std::fs::set_permissions(&new, old.permissions())?;
+    }
     std::fs::rename(new, path)
 }
 

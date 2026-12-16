@@ -6,6 +6,7 @@
 pub mod card;
 pub mod clock;
 pub mod config;
+pub mod edit;
 pub mod folders;
 pub mod give;
 pub mod keys;
