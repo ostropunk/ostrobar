@@ -1,0 +1,326 @@
+//! The messages. `request` is a number the asking side makes up; the answer carries it back.
+
+use crate::{
+    node::{Node, is_false},
+    view::{Part, View},
+};
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value as Json};
+use std::{collections::BTreeMap, fmt};
+
+/// Which of the pill's places something is about. A pill is one process, however many screens it's on.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Place {
+    /// Which of its entries in config.json (a pill may be there twice, with different settings).
+    pub instance: String,
+    /// The screen. From the pill, none means every screen.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub screen: Option<String>,
+}
+
+/// What an element was set to.
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum Value {
+    Bool(bool),
+    Number(f64),
+    Text(String),
+    Secret { secret: String },
+}
+
+/// Never shows a secret, so one can't reach a log by way of `{:?}`.
+impl fmt::Debug for Value {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Bool(b) => b.fmt(f),
+            Self::Number(n) => n.fmt(f),
+            Self::Text(t) => t.fmt(f),
+            Self::Secret { .. } => f.write_str("(secret)"),
+        }
+    }
+}
+
+/// What a pill needs to know to say things the user's way.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Surroundings {
+    pub language: String,
+    /// config.json's "dateTime" and "units", with the defaults filled in.
+    pub date_time: Map<String, Json>,
+    pub units: Map<String, Json>,
+    pub theme: String,
+    pub light: bool,
+    pub reduce_motion: bool,
+    /// The theme's colours as #rrggbb, for a pill that draws its own pixels.
+    pub colors: BTreeMap<String, String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PointerButton {
+    Left,
+    Middle,
+    Right,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Parcel {
+    /// A standard format: "geo", "text/calendar", "text/uri-list"…
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub data: String,
+    #[serde(default)]
+    pub label: String,
+    /// What the thing is to its sender, the same each time: sent again it's updated, not doubled.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
+}
+
+/// Something a pill takes from others, or answers.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Receiver {
+    /// "<pill>.<what>": "clock.alarm".
+    pub id: String,
+    #[serde(default)]
+    pub types: Vec<String>,
+    #[serde(default)]
+    pub questions: Vec<String>,
+    pub label: String,
+    #[serde(default)]
+    pub icon: String,
+    /// It only shows what it gets: something from outside may go there unasked.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub shows: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ParcelState {
+    Active,
+    Done,
+    Gone,
+    Unknown,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "msg", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum ToPill {
+    /// The first message. The pill answers with its own hello.
+    Hello {
+        api: u32,
+        pill: String,
+        /// Each entry in config.json, with its settings (the defaults filled in).
+        instances: BTreeMap<String, Map<String, Json>>,
+        surroundings: Surroundings,
+        /// Its own folder for what it keeps.
+        state_dir: String,
+    },
+    Settings {
+        instances: BTreeMap<String, Map<String, Json>>,
+    },
+    Surroundings {
+        surroundings: Surroundings,
+    },
+    /// On show somewhere, or nowhere: nothing needs polling for then.
+    Seen {
+        seen: bool,
+    },
+    /// The pointer or keyboard has come to the tab: a card may open in a moment.
+    Prepare {
+        place: Place,
+    },
+    Opened {
+        place: Place,
+        part: Part,
+    },
+    Closed {
+        place: Place,
+    },
+    Action {
+        place: Place,
+        action: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        value: Option<Value>,
+    },
+    /// A click on the tab that doesn't open or close a card.
+    Click {
+        place: Place,
+        button: PointerButton,
+    },
+    /// One of the pill's own keys (its "keys"), by the action's name.
+    Key {
+        place: Place,
+        action: String,
+    },
+    /// A command from outside (`ostrobar call weather refresh`).
+    Call {
+        request: u64,
+        command: String,
+        args: Vec<String>,
+    },
+    /// Answered with a pong, or the pill counts as hung.
+    Ping {
+        request: u64,
+    },
+
+    // Share, as a receiver
+    Parcel {
+        request: u64,
+        receiver: String,
+        id: String,
+        from: String,
+        parcel: Parcel,
+    },
+    Withdraw {
+        receiver: String,
+        id: String,
+    },
+    ParcelState {
+        request: u64,
+        receiver: String,
+        id: String,
+    },
+    Question {
+        request: u64,
+        receiver: String,
+        question: String,
+        data: Json,
+    },
+    // Share, as a sender
+    Targets {
+        request: u64,
+        targets: Vec<Receiver>,
+    },
+    /// `id` is none when it wasn't taken, or its receiver stopped answering.
+    Sent {
+        request: u64,
+        id: Option<String>,
+        info: String,
+    },
+    State {
+        request: u64,
+        state: ParcelState,
+    },
+    /// One answer; `last` when no more will come.
+    Answer {
+        request: u64,
+        by: Option<Receiver>,
+        answer: Json,
+        last: bool,
+    },
+
+    /// What `manage` gave, or why not.
+    Managed {
+        request: u64,
+        result: Result<Json, String>,
+    },
+    /// The bar is closing, or the pill was taken off it. It then gets a moment to end by itself.
+    Bye,
+    #[serde(other)]
+    Unknown,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "msg", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum FromPill {
+    Hello {
+        api: u32,
+        /// Its commands from outside.
+        #[serde(default)]
+        commands: Vec<String>,
+        #[serde(default)]
+        receivers: Vec<Receiver>,
+        /// Changes the bar itself (`manage`). Said here so the user can be told; not a lock.
+        #[serde(default, skip_serializing_if = "is_false")]
+        manages: bool,
+    },
+    Show {
+        place: Place,
+        part: Part,
+        view: View,
+    },
+    /// Only what changed: each node takes the place of the one with its id.
+    Update {
+        place: Place,
+        part: Part,
+        nodes: Vec<Node>,
+    },
+    /// Nothing to show: the tab goes (an empty tray). Back with the next `show` of its tab.
+    Hide {
+        place: Place,
+    },
+    Open {
+        place: Place,
+        part: Part,
+    },
+    Close {
+        place: Place,
+    },
+    /// Its own setting, kept in the user's config.json.
+    Set {
+        instance: String,
+        setting: String,
+        value: Json,
+    },
+    Reply {
+        request: u64,
+        ok: bool,
+        text: String,
+    },
+    Pong {
+        request: u64,
+    },
+
+    // Share, as a receiver
+    /// `info`: what the sender may tell ("Alarm 07:40"); none: not taken, `why` says it.
+    Receipt {
+        request: u64,
+        info: Option<String>,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        why: String,
+    },
+    ParcelState {
+        request: u64,
+        state: ParcelState,
+    },
+    /// null: not a question it can answer.
+    Answer {
+        request: u64,
+        answer: Json,
+    },
+    // Share, as a sender
+    Targets {
+        request: u64,
+        kind: String,
+    },
+    Send {
+        request: u64,
+        to: String,
+        parcel: Parcel,
+    },
+    Withdraw {
+        to: String,
+        id: String,
+    },
+    State {
+        request: u64,
+        to: String,
+        id: String,
+    },
+    Ask {
+        request: u64,
+        question: String,
+        data: Json,
+    },
+
+    Manage {
+        request: u64,
+        command: String,
+        data: Json,
+    },
+    #[serde(other)]
+    Unknown,
+}

@@ -1,0 +1,237 @@
+# The protocol
+
+What the bar and a pill say to each other, version 1. The bar starts the pill; the pill prints to
+stdout and reads stdin, one JSON object a line, UTF-8, at most 1 MiB. What it prints to stderr goes to
+the log. Why it's made this way: [decisions](../explanation/decisions.md#the-protocol).
+
+A message, element or shape that one side doesn't know is passed by, and so is a field. Fields marked
+`?` can be left out.
+
+- [A small pill](#a-small-pill)
+- [The bar to the pill](#the-bar-to-the-pill)
+- [The pill to the bar](#the-pill-to-the-bar)
+- [A view](#a-view)
+- [Elements](#elements)
+- [Containers](#containers)
+- [Drawings and surfaces](#drawings-and-surfaces)
+- [Looks](#looks)
+- [What's refused, what's reported](#whats-refused-whats-reported)
+- [The simple form](#the-simple-form)
+
+## A small pill
+
+The bar says hello, the pill answers and shows its tab and its peek:
+
+```json pill
+{"msg": "hello", "api": 1, "commands": ["refresh"]}
+{"msg": "show", "place": {"instance": "disks"}, "part": "tab", "view": {"name": "Disks", "root": {"type": "text", "id": "used", "text": "42%"}}}
+{"msg": "show", "place": {"instance": "disks"}, "part": "peek", "view": {"name": "Disks", "root": {"type": "column", "children": [{"type": "meter", "label": "/", "value": 0.42}, {"type": "button", "label": "Check again", "action": "refresh"}]}}}
+```
+
+Someone presses the button; the pill says only what changed:
+
+```json bar
+{"msg": "action", "place": {"instance": "disks", "screen": "DP-1"}, "action": "refresh"}
+```
+
+```json pill
+{"msg": "update", "place": {"instance": "disks"}, "part": "tab", "nodes": [{"type": "text", "id": "used", "text": "43%"}]}
+```
+
+## The bar to the pill
+
+`place` is `{"instance", "screen"?}`: which of the pill's entries in `config.json`, and on which screen.
+`part` is `tab`, `peek` (hovered) or `full` (pinned). `request` is a number the asking side makes up;
+the answer carries it back.
+
+| `msg` | Fields | |
+|---|---|---|
+| `hello` | `api`, `pill`, `instances`, `surroundings`, `stateDir` | The first message. `instances`: each entry's settings, defaults filled in. `stateDir`: the pill's own folder |
+| `settings` | `instances` | They changed |
+| `surroundings` | `surroundings` | They changed: `language`, `dateTime`, `units`, `theme`, `light`, `reduceMotion`, `colors` (the theme's, as `#rrggbb`) |
+| `seen` | `seen` | On show somewhere, or nowhere: nothing needs polling for then |
+| `prepare` | `place` | The pointer or keyboard came to the tab: a card may open in a moment |
+| `opened` | `place`, `part` | |
+| `closed` | `place` | |
+| `action` | `place`, `action`, `value`? | An element was used. `value`: true or false, a number, a text, or `{"secret": "…"}` from a `secretField` |
+| `click` | `place`, `button` | A click on the tab that doesn't open or close a card: `left`, `middle`, `right` |
+| `key` | `place`, `action` | One of the pill's own keys |
+| `call` | `request`, `command`, `args` | A command from outside. Answer: `reply` |
+| `ping` | `request` | Answer with `pong`, or the pill counts as hung |
+| `managed` | `request`, `result` | What `manage` gave: `{"Ok": …}` or `{"Err": "why"}` |
+| `bye` | | The bar closes, or the pill was taken off it: end by yourself |
+
+Share, when others send to this pill or ask it:
+
+| `msg` | Fields | |
+|---|---|---|
+| `parcel` | `request`, `receiver`, `id`, `from`, `parcel` | Answer: `receipt`. An `id` that came before is an update |
+| `withdraw` | `receiver`, `id` | The sender takes it back |
+| `parcelState` | `request`, `receiver`, `id` | Answer: `parcelState` |
+| `question` | `request`, `receiver`, `question`, `data` | Answer: `answer` |
+
+Share, the answers to what this pill sent or asked:
+
+| `msg` | Fields | |
+|---|---|---|
+| `targets` | `request`, `targets` | Who takes that type |
+| `sent` | `request`, `id`, `info` | `id` is null when it wasn't taken |
+| `state` | `request`, `state` | `active`, `done`, `gone`, `unknown` |
+| `answer` | `request`, `by`, `answer`, `last` | One answer; `last` when no more will come |
+
+## The pill to the bar
+
+A `place` without a `screen` means every screen.
+
+| `msg` | Fields | |
+|---|---|---|
+| `hello` | `api`, `commands`?, `receivers`?, `manages`? | The answer to the bar's. `manages`: it changes the bar itself |
+| `show` | `place`, `part`, `view` | The whole part |
+| `update` | `place`, `part`, `nodes` | Each node takes the place of the one with its `id`. All of them, or none |
+| `hide` | `place` | Nothing to show: the tab goes until its next `show` |
+| `open` | `place`, `part` | |
+| `close` | `place` | |
+| `set` | `instance`, `setting`, `value` | Its own setting, kept in the user's `config.json` |
+| `reply` | `request`, `ok`, `text` | To `call` |
+| `pong` | `request` | To `ping` |
+| `manage` | `request`, `command`, `data` | Changes to the bar. Answer: `managed` |
+| `receipt` | `request`, `info`, `why`? | To `parcel`. `info`: what the sender may tell ("Alarm 07:40"); null: not taken, and `why` |
+| `parcelState` | `request`, `state` | To `parcelState` |
+| `answer` | `request`, `answer` | To `question`; null: can't answer it |
+| `targets` | `request`, `kind` | Who takes this type? |
+| `send` | `request`, `to`, `parcel` | Answer: `sent` |
+| `withdraw` | `to`, `id` | |
+| `state` | `request`, `to`, `id` | Answer: `state` |
+| `ask` | `request`, `question`, `data` | To any pill that can answer |
+
+A parcel is `{"type", "data", "label"?, "key"?}`: `type` a standard format (`geo`, `text/calendar`,
+`text/uri-list`), `key` what the thing is to its sender, so that sent again it's updated, not doubled. A
+receiver is `{"id", "types"?, "questions"?, "label", "icon"?, "shows"?}`: `id` is `<pill>.<what>`, and
+`shows` means it only shows what it gets.
+
+```json pill
+{"msg": "hello", "api": 1, "receivers": [{"id": "clock.alarm", "types": ["text/calendar"], "label": "Alarm", "icon": "alarmClock"}]}
+{"msg": "receipt", "request": 7, "info": "Alarm 07:40"}
+```
+
+## A view
+
+| Field | |
+|---|---|
+| `root` | The one node everything is in |
+| `name` | What a screen reader calls it, and its card's heading |
+| `width`? | `XS`, `S` (the default), `M`, `L`, `XL` |
+| `style`? | `card` (the default: grown out of the box) or `panel` (under the bar). The user's choice wins |
+| `focus`? | The `id` of what gets the keyboard when it opens |
+
+A tab uses only `root` and `name`.
+
+Every node has a `type`, and can have:
+
+| Field | |
+|---|---|
+| `id`? | Its name in the view: what an update replaces, and how the bar knows it again (the keyboard's place, what's typed, how far it's scrolled) |
+| `spoken`? | What a screen reader says instead of what it shows |
+| `grow`? | Takes the room that's left in its container |
+
+## Elements
+
+`action` is a name of the pill's own: it comes back in an `action` message. `icon` is one of the theme's
+by name, or a character of the icon font.
+
+| `type` | Fields | `action` comes with |
+|---|---|---|
+| `text` | `text`, `size`?, `color`?, `bold`?, `wrap`? | |
+| `heading` | `text` | |
+| `glyph` | `icon`, `size`?, `color`? | |
+| `button` | `label`?, `icon`?, `action`, `accent`? | nothing |
+| `chip` | `label`, `icon`?, `on`, `action`: a choice among several | true or false |
+| `row` | `label`, `value`?, `icon`?, `color`?, `action`?: clickable with an `action` | nothing |
+| `toggle` | `label`, `icon`?, `on`, `action` | true or false |
+| `slider` | `label`, `value`, `min`? (0), `max`? (100), `step`? (1), `text`?, `color`?, `action` | the number |
+| `textField` | `label`, `placeholder`?, `text`?, `action` (on Enter), `edited`? (an action as it's typed) | the text |
+| `secretField` | `label`, `placeholder`?, `action`: never shown, spoken or logged | `{"secret": "…"}` |
+| `timeField` | `label`, `minutes` (after midnight), `action` | the minutes |
+| `dropDown` | `label`, `options` (`[{"value", "label"}]`), `value`, `action` | the option's `value` |
+| `meter` | `label`, `value` (0 to 1), `text`?, `color`? | |
+| `badge` | `count`: on the corner of what it's stacked on | |
+| `picture` | `path` | |
+| `separator` | | |
+
+## Containers
+
+| `type` | Fields | |
+|---|---|---|
+| `column` | `gap`?, `align`?, `children` | One under the other |
+| `line` | `gap`?, `align`?, `wrap`?, `children` | Side by side; with `wrap`, over several lines |
+| `grid` | `columns`, `gap`?, `children` | Equal columns, filled row by row |
+| `stack` | `children` | On top of each other, the last uppermost |
+| `scroll` | `rows`, `child` | Scrolls when it's higher than that many rows of text |
+| `frame` | `color`?, `padding`?, `child` | A background |
+| `press` | `action`, `child` | Anything, made clickable |
+| `group` | `current`, `children` | One keyboard stop: the arrows move inside it, `current` is the `id` it's on |
+
+`gap` and `padding` are 2 when left out. `align` is `start` (the default), `center`, `end` or `fill`.
+
+## Drawings and surfaces
+
+`drawing` has a `width` and `height` of its own, which the bar scales to the room it gets, `shapes`, and
+`areas`?: the parts that can be used, each a keyboard stop (`x`, `y`, `width`, `height`, `action`, `spoken`).
+
+| `shape` | Fields |
+|---|---|
+| `rect` | `x`, `y`, `width`, `height`, `radius`?, paint |
+| `circle` | `x`, `y` (its middle), `radius`, paint |
+| `path` | `d` (as in SVG), paint |
+| `text` | `x`, `y`, `text`, `size`?, `color`?, `anchor`? (`start`, `middle`, `end`) |
+
+Paint is `fill`?, `stroke`?, `strokeWidth`? and `opacity`? (0 to 1). A fill is a colour, or a gradient:
+
+```json pill
+{"msg": "show", "place": {"instance": "weather"}, "part": "peek", "view": {"name": "Weather", "root": {"type": "drawing", "spoken": "Warmer until three", "width": 100, "height": 40, "shapes": [{"shape": "path", "d": "M0 30 L60 5 L100 20 L100 40 L0 40 Z", "fill": {"colors": ["accent", "clear"], "from": [0, 0], "to": [0, 40]}}]}}}
+```
+
+`surface` (`name`, `width`, `height`) is the pill's own pixels in shared memory. Its form is settled
+when the first pill needs it.
+
+## Looks
+
+- **Colours**: by role: `bg`, `bgRaised`, `bgHigh`, `bgSelect`, `border`, `text`, `textSoft`, `textDim`,
+  `textFaint`, `textOnAccent`, `accent`, `highlight`, `success`, `warning`, `error`, `buttonText`,
+  `buttonHover`, `focused`, `urgent`, `muted`. By hue: `red`, `orange`, `yellow`, `green`, `aqua`, `blue`,
+  `purple`. And `clear`. One that belongs to the data: `{"data": "#1c6bba"}`.
+- **Steps**, for `gap` and `padding`: 0, 0.5, 1, 1.5, 2, 3, 4, 6, 8 (one is 4 px at 100 %).
+- **Text sizes**: `tiny`, `small`, `body` (the default), `medium`, `title`, `display`.
+
+## What's refused, what's reported
+
+A refused view isn't drawn: the last good one stays, and the log says why. A reported one is drawn.
+
+| Refused | |
+|---|---|
+| Too big | Over 2000 parts, 32 inside each other, or 5000 shapes and areas; a line over 1 MiB |
+| Ids | One that's there twice; a field or a scroll without one; an update of one that isn't there |
+| Looks | A bare `#rrggbb`, a data colour that isn't one, a gap or padding that's no step |
+| Numbers | A meter or opacity outside 0 to 1, a slider whose `min` isn't below its `max` or whose `step` isn't above 0, `minutes` of 1440 or more, no columns or rows, a drawing or surface without a size, a number too big to draw with |
+| Empty | A button with neither label nor icon, a gradient of fewer than two colours |
+
+| Reported | |
+|---|---|
+| No `spoken` | A button with only an icon, a `picture`, `surface`, `press`, `drawing` (`""` when it's only for show) or area; a field without a label |
+| No `name` | On the view |
+| Names that aren't there | A colour the theme doesn't have, `focus` or `current` of an unknown `id` |
+
+## The simple form
+
+What the QML bar's `pill.py` prints and reads. A pill speaks it unless its `<Name>Config.json` has
+`"api": 1`. Each line is all it shows:
+
+```json simple
+{"text": "42%", "icon": "folder", "color": "warning", "card": {"title": "Disks", "width": "S", "items": [{"type": "bar", "label": "/", "value": 0.42}]}}
+```
+
+It gets `{"event": "open"}`, `{"event": "click", "button": "middle"}` and
+`{"event": "action", "action": "refresh", "value": …}`. The items:
+[a Python pill's API](https://github.com/ostropunk/ostrobar/blob/main/docs/reference/framework.md#a-python-pills-api).
+Two things differ: a `width` in pixels becomes the nearest standard one, and a colour that's neither the
+theme's nor `#rrggbb` gives the usual colour.

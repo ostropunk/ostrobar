@@ -1,0 +1,73 @@
+# Developing ostrobar
+
+The rules, where things are, and how to test. Why: [decisions](explanation/decisions.md). What the bar
+and the pills say to each other: [the protocol](reference/protocol.md).
+
+## The rules
+
+**The bar and the pills**
+
+- **A pill stands alone.** It needs only the protocol and the shared themes and languages, never
+  another pill's crate, files or state. Pills use each other only through Share, by type or question,
+  never by name, and work without each other.
+- **Our pills use nothing others can't.** What one of them needs goes into the protocol, for everyone.
+- **The bar never waits for a pill, and never trusts one.** Hover, keys, Esc and closing are the bar's
+  own. Every view is checked before it's drawn; a bad one is dropped, logged, and the last good one stays.
+- **The protocol crate knows no toolkit**, nor do the pills.
+- **The API's version goes up only for what an older side can't live with.** A new message, element or
+  field doesn't count: the side that doesn't know it passes it by. So nothing new may be needed for the
+  rest to make sense.
+- **Fix it for every pill, and keep it fixed**: in the bar or the protocol, not in the one pill where it
+  showed, with a test that fails if it comes back. Text included: fallback fonts, other scripts, the
+  user's own font.
+- **What the bar needs of the compositor goes through one trait**, an adapter per compositor.
+
+**What's seen and heard**
+
+- **Everything visible comes from the theme**: colours by role where they mean something, by hue where
+  things are told apart; icons by name; gaps in steps. A fixed colour only when it belongs to the data
+  (a line's, a calendar's).
+- **A state is never told by colour alone**: an icon, a word or a number changes with it.
+- **Motion can be turned off**: `reduceMotion` stops every animation.
+- **A screen reader can tell what everything is**: an icon alone, a picture, a drawing and anything
+  made clickable say what they are (`spoken`), in whole words ("minuter", not "min"). This holds for
+  our pills; someone else's is told, never refused.
+- **A secret is never shown, spoken, logged or sent back**: only `secretField` takes one.
+- **Card or panel is the user's choice**; a view's `style` is only its default.
+- **Every text by key, in the user's language**; a text with a number has its plural forms.
+
+**The user's things**
+
+- **The user's `config.json` is theirs**: the defaults are never written into it, and a change to one
+  value keeps comments and layout.
+- **Nothing runs that isn't needed**: a pill polls only while it's seen. A service (an alarm, new mail)
+  always runs.
+- **Each outside service's terms are kept**: the app named in every request, its limits, its attribution.
+- **Something from elsewhere** goes into `THIRD-PARTY.md` with its licence, and only if that allows
+  giving it on. A new crate too.
+
+**The code**
+
+- **Names are words**, not abbreviations.
+- **Wait for the event, not for a while**: timers are for what's about time.
+- **No `unwrap` or `panic` outside tests**, and no `unsafe` (the workspace's lints).
+- **The docs move with the code**, each kind in its place ([Diátaxis](https://diataxis.fr)). Specs
+  (memory, packages, versions) stay out of the how and why.
+
+## Files
+
+- `crates/protocol/`: the messages, elements and their rules. `message` (both ways), `view` (tab, peek,
+  full), `node` (elements and containers), `drawing`, `look` (colours and steps), `check` (what's refused
+  and what's reported), `line` (reading with a limit), `simple` (the form of the QML bar's `pill.py`)
+- `recordings/`: what pills print, a file each. `trial/` is a box of three: a list, a drawing, and a panel
+  with fields
+- `docs/`: `reference/` (facts), `explanation/` (why) and this file
+
+## Testing
+
+`cargo fmt --check`, `cargo clippy --all-targets` and `cargo test` before every commit. None of them
+needs a running bar or a network.
+
+- `tests/recordings.rs` plays the recordings as the bar would: no view may have a problem.
+- `tests/documented.rs` reads every example in [the protocol's page](reference/protocol.md).
+- No test asks a real service: stand-ins only.

@@ -1,0 +1,45 @@
+# Decisions
+
+The choices that shape ostrobar in Rust, each with why, so they aren't argued again by accident. A new
+lasting decision gets a line here when it's made; the rules that follow are in
+[developing.md](../developing.md#the-rules).
+
+What the QML bar decided still holds where nothing here says otherwise:
+[its decisions](https://github.com/ostropunk/ostrobar/blob/main/docs/explanation/decisions.md).
+
+## What changes from the QML bar
+
+- **A successor, side by side** (2026-12-16): a repository of its own that reads the same `config.json`,
+  themes, languages and `keys.json`, with its own state folder and command name, so two bars never ring
+  the same alarm or overwrite each other's state.
+- **Every pill is a program of its own** (2026-12-16), in any language. A pill that crashes, hangs or
+  eats memory then harms only itself. Pills written in QML can't run here, and there's no hot reload: a
+  changed pill is started again, alone.
+- **Ours use the same API as everyone's** (2026-12-16). They're the showcase, and what they lack others
+  lack too.
+- **The toolkit is picked by trying** (2026-12-16): GTK 4 and egui draw the same recorded box. The
+  protocol and the pills know nothing of either, so the choice touches only the bar.
+
+## The protocol
+
+- **One JSON object a line, over stdin and stdout** (2026-12-16): any language can do it without a
+  library, it can be read and recorded as it is, and it ends when the process does.
+- **One process per pill, however many screens it's on** (2026-12-16): its data, timers and logic are
+  there once. The bar says which screen something happened on, and each can show its own thing.
+- **The bar draws, the pill says what** (2026-12-16): theme, keyboard and screen reader come free, and
+  look the same everywhere. For what elements can't show there's a drawing (shapes the bar draws), and for
+  what shapes can't, the pill's own pixels.
+- **The theme's rules are in the API** (2026-12-16): colours are roles, gaps are steps. A colour that
+  belongs to the data is said to be one (`{"data": "#1c6bba"}`), so a fixed colour is never a slip.
+- **Refused or reported** (2026-12-16): a view that can't be drawn right (too big, an id there twice, a
+  fixed colour) is refused and the last good one stays. What only a screen reader would miss is
+  reported to its maker and shown: nobody else's pill is refused for it. An unknown colour's name is
+  reported too, as it may be a newer theme's.
+- **An update is all or nothing** (2026-12-16), and the whole view is checked after it: parts that are
+  fine one by one can be too much, or clash, together.
+- **What's unknown is passed by** (2026-12-16): a newer pill on an older bar loses the part the bar
+  doesn't know, not its view.
+- **The old `pill.py` form stays** (2026-12-16) as the simple form, read as leniently as before. A pill
+  says it speaks the full API with `"api": 1` in its `<Name>Config.json`.
+- **Safeguards are against faults, not against a hostile program** (2026-12-16): a pill runs as you.
+  `manages` is said so you can be told, not to stop anyone.

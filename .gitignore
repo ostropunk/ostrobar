@@ -1,0 +1,5 @@
+target/
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/worktrees/
+PLAN.local.md

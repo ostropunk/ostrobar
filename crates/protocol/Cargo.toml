@@ -1,0 +1,14 @@
+[package]
+name = "ostrobar-protocol"
+description = "What the bar and a pill say to each other: the messages, the elements and their rules. No drawing."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,302 @@
+//! What a view is built of: elements the bar draws, and containers that lay them out.
+
+use crate::{
+    drawing::{Area, Shape},
+    look::{Align, Color, TextSize},
+};
+use serde::{Deserialize, Serialize};
+
+/// One part of a view.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Node {
+    /// Its name in the view: what an update replaces, and how the bar knows it again (the keyboard's
+    /// place, what's typed, how far it's scrolled). Needed by fields and scrolled parts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    /// What a screen reader says instead of what it shows ("2,4 millimetres" for "2.4 mm").
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spoken: Option<String>,
+    /// Takes the room that's left in its container.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub grow: bool,
+    #[serde(flatten)]
+    pub kind: Kind,
+}
+
+impl From<Kind> for Node {
+    fn from(kind: Kind) -> Self {
+        Self { id: None, spoken: None, grow: false, kind }
+    }
+}
+
+impl Node {
+    pub fn id(mut self, id: impl Into<String>) -> Self {
+        self.id = Some(id.into());
+        self
+    }
+    pub fn spoken(mut self, words: impl Into<String>) -> Self {
+        self.spoken = Some(words.into());
+        self
+    }
+    pub fn grow(mut self) -> Self {
+        self.grow = true;
+        self
+    }
+
+    pub fn children(&self) -> &[Node] {
+        match &self.kind {
+            Kind::Column { children, .. }
+            | Kind::Line { children, .. }
+            | Kind::Grid { children, .. }
+            | Kind::Stack { children }
+            | Kind::Group { children, .. } => children,
+            Kind::Scroll { child, .. } | Kind::Frame { child, .. } | Kind::Press { child, .. } => {
+                std::slice::from_ref(child)
+            }
+            _ => &[],
+        }
+    }
+
+    pub fn children_mut(&mut self) -> &mut [Node] {
+        match &mut self.kind {
+            Kind::Column { children, .. }
+            | Kind::Line { children, .. }
+            | Kind::Grid { children, .. }
+            | Kind::Stack { children }
+            | Kind::Group { children, .. } => children,
+            Kind::Scroll { child, .. } | Kind::Frame { child, .. } | Kind::Press { child, .. } => {
+                std::slice::from_mut(child)
+            }
+            _ => &mut [],
+        }
+    }
+}
+
+/// `action` is a name of the pill's own: it comes back in an `action` message when the part is used.
+/// `icon` is one of the theme's by name ("bell"), or a character of the icon font.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum Kind {
+    // ── elements ──
+    Text {
+        text: String,
+        #[serde(default)]
+        size: TextSize,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        color: Option<Color>,
+        #[serde(default, skip_serializing_if = "is_false")]
+        bold: bool,
+        /// Goes on over several lines; else it's cut with "…".
+        #[serde(default, skip_serializing_if = "is_false")]
+        wrap: bool,
+    },
+    Heading {
+        text: String,
+    },
+    Glyph {
+        icon: String,
+        #[serde(default)]
+        size: TextSize,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        color: Option<Color>,
+    },
+    /// A label, an icon, or both. An icon alone needs `spoken`.
+    Button {
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        label: String,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        icon: String,
+        action: String,
+        #[serde(default, skip_serializing_if = "is_false")]
+        accent: bool,
+    },
+    /// A choice among several, shown side by side.
+    Chip {
+        label: String,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        icon: String,
+        on: bool,
+        action: String,
+    },
+    /// A name on the left, its value on the right; with an `action`, clickable.
+    Row {
+        label: String,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        value: String,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        icon: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        color: Option<Color>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        action: Option<String>,
+    },
+    Toggle {
+        label: String,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        icon: String,
+        on: bool,
+        action: String,
+    },
+    Slider {
+        label: String,
+        value: f64,
+        #[serde(default)]
+        min: f64,
+        #[serde(default = "hundred")]
+        max: f64,
+        #[serde(default = "one")]
+        step: f64,
+        /// Shown on the right, else the value.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        text: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        color: Option<Color>,
+        action: String,
+    },
+    /// The bar keeps what's typed; a new `text` from the pill replaces it. `action` on Enter, `edited`
+    /// (if given) as it's typed.
+    TextField {
+        label: String,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        placeholder: String,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        text: String,
+        action: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        edited: Option<String>,
+    },
+    /// A password, PIN or token: dots on the screen, never read aloud, logged or sent as it's typed.
+    /// The pill can't fill it in, so a kept secret is never sent back to the screen.
+    SecretField {
+        label: String,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        placeholder: String,
+        action: String,
+    },
+    /// A time of day, in minutes after midnight, shown as the user's clock has it.
+    TimeField {
+        label: String,
+        minutes: u16,
+        action: String,
+    },
+    DropDown {
+        label: String,
+        options: Vec<Choice>,
+        value: String,
+        action: String,
+    },
+    /// A value from 0 to 1.
+    Meter {
+        label: String,
+        value: f64,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        text: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        color: Option<Color>,
+    },
+    /// A count on the corner of what it's stacked on; over 99 it reads "99+".
+    Badge {
+        count: u32,
+    },
+    /// A picture file. Needs `spoken`.
+    Picture {
+        path: String,
+    },
+    Separator,
+
+    // ── containers ──
+    /// One under the other.
+    Column {
+        #[serde(default = "gap")]
+        gap: f32,
+        #[serde(default)]
+        align: Align,
+        children: Vec<Node>,
+    },
+    /// Side by side.
+    Line {
+        #[serde(default = "gap")]
+        gap: f32,
+        #[serde(default)]
+        align: Align,
+        /// What doesn't fit goes on the next line.
+        #[serde(default, skip_serializing_if = "is_false")]
+        wrap: bool,
+        children: Vec<Node>,
+    },
+    /// Equal columns, filled row by row (a month).
+    Grid {
+        columns: u16,
+        #[serde(default = "gap")]
+        gap: f32,
+        children: Vec<Node>,
+    },
+    /// On top of each other, the last one uppermost.
+    Stack {
+        children: Vec<Node>,
+    },
+    /// Scrolls when it's higher than `rows` rows of text.
+    Scroll {
+        rows: u16,
+        child: Box<Node>,
+    },
+    /// A background, rounded as the theme has it.
+    Frame {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        color: Option<Color>,
+        #[serde(default = "gap")]
+        padding: f32,
+        child: Box<Node>,
+    },
+    /// Anything, made clickable. Needs `spoken`.
+    Press {
+        action: String,
+        child: Box<Node>,
+    },
+    /// Several parts that are one keyboard stop (a month's days): the arrows move inside it, and
+    /// `current` is the id of the one it's on.
+    Group {
+        current: String,
+        children: Vec<Node>,
+    },
+
+    // ── the pill's own ──
+    /// Shapes the bar draws. Needs `spoken`, or "" when it's only for show.
+    Drawing {
+        width: f32,
+        height: f32,
+        shapes: Vec<Shape>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        areas: Vec<Area>,
+    },
+    /// The pill's own pixels (a map), in memory shared under `name`. Needs `spoken`.
+    Surface {
+        name: String,
+        width: f32,
+        height: f32,
+    },
+
+    /// From a newer pill: left out, the rest of the view shows.
+    #[serde(other)]
+    Unknown,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Choice {
+    pub value: String,
+    pub label: String,
+}
+
+pub(crate) fn is_false(b: &bool) -> bool {
+    !*b
+}
+fn hundred() -> f64 {
+    100.0
+}
+fn one() -> f64 {
+    1.0
+}
+fn gap() -> f32 {
+    2.0
+}
