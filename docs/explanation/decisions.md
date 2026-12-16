@@ -17,8 +17,12 @@ What the QML bar decided still holds where nothing here says otherwise:
   changed pill is started again, alone.
 - **Ours use the same API as everyone's** (2026-12-16). They're the showcase, and what they lack others
   lack too.
-- **The toolkit is picked by trying** (2026-12-16): GTK 4 and egui draw the same recorded box. The
-  protocol and the pills know nothing of either, so the choice touches only the bar.
+- **GTK 4 draws the bar** (2026-12-16), picked by trying: GTK 4 and egui drew the same recorded box, and
+  both passed (Orca, an input method, silent passwords, focus, NVIDIA). To the eye they were hardly told
+  apart. egui was lighter and quicker to open a card the first time, but the layer window, the
+  clipboard, pointer shapes, finding fonts and parts of the keyboard's and the screen reader's way would
+  have been ours to write and keep, and would have eaten into that. The protocol and the pills know
+  nothing of GTK, so the choice touches only the bar.
 
 ## The protocol
 

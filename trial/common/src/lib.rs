@@ -1,4 +1,4 @@
-//! What both trials share: the recordings played, the theme's colours and sizes, and the commands
+//! What the trials shared: the recordings played, the theme's colours and sizes, and the commands
 //! a test gives. Everforest dark, at 100 %.
 
 use ostrobar_protocol::{
@@ -125,6 +125,16 @@ fn play(dir: &Path, name: &str) -> Pill {
         }
     }
     pill
+}
+
+/// On a desktop in use ($TRIAL_GUEST): never the keyboard, and no room of its own.
+pub fn guest() -> bool {
+    std::env::var_os("TRIAL_GUEST").is_some()
+}
+
+/// Whether it's to be on this screen: $TRIAL_ONLY names one, else every.
+pub fn on_screen(name: &str) -> bool {
+    std::env::var("TRIAL_ONLY").map_or(true, |only| only == name)
 }
 
 #[derive(Debug, Clone)]

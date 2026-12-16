@@ -11,9 +11,16 @@ button:focus-visible, entry:focus-within, scale:focus-visible, .area:focus-visib
 .soft { color: #9DA9A0; }
 .small { font-size: 11px; }
 entry { min-height: 24px; background: #343F44; color: #D3C6AA; border: none; box-shadow: none; border-radius: 5px; padding: 0 8px; }
-scale { padding: 4px 0; min-height: 12px; }
+/* the old bar's sizes: a 6 px track with a 12 px knob, a switch of 30 x 16 */
+scale { padding: 0 6px; min-height: 24px; }
+scale slider { min-width: 12px; min-height: 12px; margin: -3px -6px; padding: 0; border: none; box-shadow: none; border-radius: 6px; background: #D3C6AA; }
+switch { min-width: 30px; min-height: 16px; padding: 0; border: none; box-shadow: none; border-radius: 8px; background: #3D484D; }
+switch slider { min-width: 12px; min-height: 12px; margin: 2px; padding: 0; border: none; box-shadow: none; border-radius: 6px; background: #859289; }
+switch:checked slider { background: #2D353B; }
+switch image { -gtk-icon-size: 1px; opacity: 0; }
 scale trough { background: #3D484D; min-height: 6px; border: none; }
-scale highlight, progressbar progress, switch:checked { background: #A7C080; border: none; min-height: 6px; }
+scale highlight, progressbar progress { min-height: 6px; }
+scale highlight, progressbar progress, switch:checked { background: #A7C080; border: none; }
 progressbar trough { background: #3D484D; min-height: 6px; border: none; }
 scrollbar slider { background: #4F585E; min-width: 4px; }
 .area { background: none; border: none; box-shadow: none; padding: 0; border-radius: 5px; }

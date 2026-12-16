@@ -13,7 +13,7 @@ and the pills say to each other: [the protocol](reference/protocol.md).
 - **Our pills use nothing others can't.** What one of them needs goes into the protocol, for everyone.
 - **The bar never waits for a pill, and never trusts one.** Hover, keys, Esc and closing are the bar's
   own. Every view is checked before it's drawn; a bad one is dropped, logged, and the last good one stays.
-- **The protocol crate knows no toolkit**, nor do the pills.
+- **Only the bar's own crate knows GTK**: not the protocol, not the pills.
 - **The API's version goes up only for what an older side can't live with.** A new message, element or
   field doesn't count: the side that doesn't know it passes it by. So nothing new may be needed for the
   rest to make sense.
@@ -27,6 +27,8 @@ and the pills say to each other: [the protocol](reference/protocol.md).
 - **Everything visible comes from the theme**: colours by role where they mean something, by hue where
   things are told apart; icons by name; gaps in steps. A fixed colour only when it belongs to the data
   (a line's, a calendar's).
+- **Text and icons are centred on what's seen**, not on the font's line box: letters by a capital's height,
+  an icon by its own shape.
 - **A state is never told by colour alone**: an icon, a word or a number changes with it.
 - **Motion can be turned off**: `reduceMotion` stops every animation.
 - **A screen reader can tell what everything is**: an icon alone, a picture, a drawing and anything
@@ -61,6 +63,8 @@ and the pills say to each other: [the protocol](reference/protocol.md).
   and what's reported), `line` (reading with a limit), `simple` (the form of the QML bar's `pill.py`)
 - `recordings/`: what pills print, a file each. `trial/` is a box of three: a list, a drawing, and a panel
   with fields
+- `trial/`: the toolkit trial's GTK 4 version, a workspace of its own, until the bar has taken over what's good
+  in it (needs `gtk4` and `gtk4-layer-shell`)
 - `docs/`: `reference/` (facts), `explanation/` (why) and this file
 
 ## Testing

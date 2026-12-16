@@ -27,6 +27,7 @@ fn main() -> glib::ExitCode {
         let monitors = display.monitors();
         let stages: Vec<_> = (0..monitors.n_items())
             .filter_map(|i| monitors.item(i).and_downcast::<gdk::Monitor>())
+            .filter(|m| trial_common::on_screen(m.connector().as_deref().unwrap_or_default()))
             .map(|monitor| window(app, &monitor, bottom))
             .collect();
         let (receive, app) = (receive.clone(), app.clone());
@@ -55,7 +56,7 @@ fn window(app: &gtk::Application, monitor: &gdk::Monitor, bottom: bool) -> stage
     window.set_anchor(Edge::Left, true);
     window.set_anchor(Edge::Right, true);
     window.set_anchor(if bottom { Edge::Bottom } else { Edge::Top }, true);
-    window.set_exclusive_zone(BAR as i32);
+    window.set_exclusive_zone(if trial_common::guest() { 0 } else { BAR as i32 });
     window.set_keyboard_mode(KeyboardMode::None);
     window.set_default_height((WINDOW as i32).min(monitor.geometry().height()));
 
@@ -68,7 +69,11 @@ fn window(app: &gtk::Application, monitor: &gdk::Monitor, bottom: bool) -> stage
     stage.connect_pinned({
         let window = window.clone();
         move |pinned| {
-            window.set_keyboard_mode(if pinned { KeyboardMode::Exclusive } else { KeyboardMode::None })
+            window.set_keyboard_mode(if pinned && !trial_common::guest() {
+                KeyboardMode::Exclusive
+            } else {
+                KeyboardMode::None
+            })
         }
     });
     let over = gtk::EventControllerMotion::new();
