@@ -51,7 +51,9 @@ Item {
             if (n < 4) return;
             ctx.clearRect(0, 0, width, height);
             if (kept && keptL === wheel.lightness && keptN === n) { ctx.drawImage(kept, 0, 0); return }
-            const img = ctx.createImageData(n, n);
+            // the blank picture: the canvas just cleared, not a new one (a Qt fault that ends in the bar standing
+            // still: docs/developing.md's pitfalls, tests/qmljs_test.py)
+            const img = ctx.getImageData(0, 0, n, n);
             const L = wheel.lightness, R = n / 2;
             const rims = [];
             for (let h = 0; h < 360; h++) rims.push(ThemeMaker.maxChroma(L, h));

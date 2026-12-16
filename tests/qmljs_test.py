@@ -4,6 +4,7 @@ in the bar ("TypeError: Property 'matchAll' of object … is not a function"). E
 the bar loads, comments left out.
     python3 tests/qmljs_test.py      (exit 1 on a find)
 Found one: write it the old way (String.matchAll → a RegExp.exec loop: Share.qml's every()).
+Also what Qt has but counts wrong (Canvas createImageData, Symbol(): docs/developing.md's pitfalls).
 Also a .sort() whose comparison has a few pixels' slack (`Math.abs(…) > n ? … : …`): not consistent,
 and Qt's .sort() is C++ std::sort, which can then run for ever (the bar hung on a Tab in ⚙'s theme
 editor): sort with CardNavigation.sorted (a merge sort that always ends).
@@ -18,6 +19,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MISSING = {
     r"\.matchAll\(": "String.matchAll (QML's JavaScript has none: a RegExp.exec loop)",
+    r"\.createImageData\(|(?<![\w.])Symbol\(": "createImageData / Symbol() (Qt counts their bytes out, never in: in the end every allocation collects garbage and the bar stands still: a cleared canvas's getImageData)",
     r"Object\.fromEntries\(": "Object.fromEntries (QML's JavaScript has none: fill an object in a loop)",
     r"\\[pP]\{": "a \\p{…} regex class (QML's JavaScript never matches one, without an error: tell letters by case)",
     r"\+\s*\" %\"": "a percent sign by hand (Units.percent: \"50%\" or \"50 %\" as the bar's language writes it)",

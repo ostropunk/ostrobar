@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- The bar no longer freezes after ⚙ → Your own theme has been opened a number of times: the colour wheel set
+  off a fault in Qt's memory cleaning, which then ran without a pause until the bar was restarted.
 - The keyboard in a card: each key press takes about a third of the work, and when Qt's memory cleaning stalls
   the bar (seen in the theme editor) a press takes seconds, not half a minute.
 - ⚙ → Theme → Fonts, with the keyboard: Esc in the list's search closes the list, and after Esc or a choice the

@@ -177,6 +177,11 @@ setting, command and building block: [the reference](reference/).
 - **Qt's JavaScript has no `\p{…}` regex classes** (`/\p{Ll}/u` never matches, no error): node runs
   them, so a node test passes and the bar quietly does nothing. Tell letters apart by case
   (`c !== c.toUpperCase()`) instead. `tests/qmljs_test.py` refuses one.
+- **No `createImageData` on a Canvas, no `Symbol(…)`.** Qt (seen in 6.12) counts their bytes out when they're
+  freed but never in. Its count of memory held ends up below zero, wraps round to an enormous number, and
+  from then on every allocation runs a whole garbage collection: the bar stands still until it's
+  restarted, long after the call that caused it. For a blank picture, clear the canvas and take
+  `ctx.getImageData(0, 0, w, h)`. `tests/qmljs_test.py` refuses both.
 - **No `FolderListModel`.** Qt's folder listing runs a thread of its own, and each cost about 5 MB
   of the bar's memory (the settings card had one per scheme, on every monitor: ~80 MB in all). The
   theme and language files are listed by `elements/Catalog.qml` (one short `find`, again on
