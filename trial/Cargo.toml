@@ -1,0 +1,7 @@
+# The toolkit trial (PLAN step 2): the same recorded box in each. The loser goes, and this folder with it.
+[workspace]
+resolver = "3"
+members = ["common", "gtk"]
+
+[profile.release]
+debug = 1
