@@ -135,7 +135,11 @@ impl Live {
                 button.add_css_class("element");
                 look.dress(&button, &node.kind);
                 let (kit, actions) = (kit.clone(), actions.clone());
-                button.connect_clicked(move |_| actions.tell(&kit, None));
+                button.connect_clicked(move |b| {
+                    // (a chip: what it is now)
+                    let on = b.downcast_ref::<gtk::ToggleButton>().map(|chip| Value::Bool(chip.is_active()));
+                    actions.tell(&kit, on);
+                });
                 button.upcast()
             }
             Kind::Row { action, .. } => {

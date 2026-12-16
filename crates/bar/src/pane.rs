@@ -12,6 +12,8 @@ pub enum Form {
     Frame { padding: i32, radius: f32, color: gdk::RGBA },
     /// No child: a share of a track, filled.
     Share { share: f32, track: gdk::RGBA, color: gdk::RGBA },
+    /// Two children, one of them shown: a tab in full, and short.
+    Either { second: bool },
     #[default]
     Nothing,
 }
@@ -67,6 +69,10 @@ mod imp {
             let across = way == gtk::Orientation::Horizontal;
             let (least, natural) = match self.form.get() {
                 Form::Nothing => (0, 0),
+                Form::Either { .. } => {
+                    let each = self.obj().all().into_iter().map(|c| c.measure(way, -1));
+                    each.fold((0, 0), |(_, most), m| (0, most.max(m.1)))
+                }
                 Form::Share { .. } if across => (1, 60),
                 Form::Share { .. } => (6, 6),
                 Form::Frame { padding, .. } => {
@@ -93,6 +99,10 @@ mod imp {
                 child.allocate(w, h, -1, Some(at));
             };
             match self.form.get() {
+                Form::Either { .. } => {
+                    let all = self.obj().all();
+                    all.iter().filter(|c| c.is_child_visible()).for_each(|c| place(c, [0, 0, width, height]));
+                }
                 Form::Flow { gap } => self.flow(gap, width).0.iter().for_each(|(c, at)| place(c, *at)),
                 Form::Frame { padding: p, .. } => {
                     if let Some(child) = self.obj().first_child() {
@@ -146,9 +156,22 @@ impl Pane {
         self.queue_resize();
     }
 
+    /// Which of the two is shown. (Asked while it's laid out: nothing's queued but itself.)
+    pub fn choose(&self, second: bool) {
+        for (i, child) in self.all().iter().enumerate() {
+            child.set_child_visible((i == 1) == second);
+        }
+        if self.imp().form.replace(Form::Either { second }) != (Form::Either { second }) {
+            self.queue_allocate();
+        }
+    }
+
+    pub fn all(&self) -> Vec<gtk::Widget> {
+        std::iter::successors(self.first_child(), gtk::prelude::WidgetExt::next_sibling).collect()
+    }
+
     /// Those that are shown.
     fn children(&self) -> Vec<gtk::Widget> {
-        let all = std::iter::successors(self.first_child(), gtk::prelude::WidgetExt::next_sibling);
-        all.filter(gtk::prelude::WidgetExt::is_visible).collect()
+        self.all().into_iter().filter(gtk::prelude::WidgetExt::is_visible).collect()
     }
 }

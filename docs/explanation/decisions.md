@@ -59,6 +59,18 @@ What the QML bar decided still holds where nothing here says otherwise:
 - **The bar's own cards are views like a pill's** (2026-12-16): the ⚠ box and a stopped pill's card are drawn by the
   same code, so they can't lag behind.
 
+## Too little room
+
+- **What gives way is reckoned, not tried** (2026-12-16). The QML bar took a step, waited for the bar to settle and looked again,
+  and needed safeguards against going back and forth. Here each tab's length is known in full and short beforehand,
+  so the fewest steps that make room are taken at once, and taken back with 24 px to spare.
+- **A pill marks what goes first in its tab** (2026-12-16): `"extra": true` on a part. So the short form needs no second view,
+  and the bar needn't ask the pill for it.
+- **Yours is the order** (2026-12-16), as before: `"giveWay"`, with the optional pills before it. Only when it runs out do more boxes
+  move by themselves, and never a row's outermost or the ⚠.
+- **A side bar's pill folds out over the screen** (2026-12-16), as before, and its card opens from the part that's folded out. One
+  whose tab says it all doesn't fold out: its card opens from the tab.
+
 ## The keyboard
 
 - **It's GTK's own focus that moves** (2026-12-16), not a mark of ours: a screen reader, an input method and the

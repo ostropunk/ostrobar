@@ -7,7 +7,7 @@ use crate::{
     hub::{Hub, LEAVES, Said, State, What},
     nodes::{Look, Side},
     own,
-    rail::{Manner, Rail, Shared, TabBox},
+    rail::{MORE, Manner, Rail, Shared, TabBox},
     style,
     tab::{Cards, Tab, Use},
     watch::Watch,
@@ -18,6 +18,7 @@ use gtk4 as gtk;
 use ostrobar_core::{
     card::Grow,
     folders::Folders,
+    give,
     layout::{Bar, Edge, PillBox},
     pills::{self, Instances, Missing},
     problem::{Problem, Say},
@@ -643,6 +644,18 @@ impl App {
 
         let theme = Rc::new(setup.theme.clone());
         let keys = Rc::new(setup.keys.clone());
+        let give: Vec<String> = setup
+            .config
+            .data()
+            .get("giveWay")
+            .and_then(Json::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|s| s.as_str().map(Into::into))
+            .collect();
+        for wrong in give::steps(&[], &give, true).1 {
+            log::warn!("config: \"giveWay\": \"{wrong}\" isn't \"shrink <pill>\" or \"hide <name>\"");
+        }
         for (bars, name, monitor) in &screens {
             for (i, bar) in bars.iter().enumerate() {
                 let mut windows = self.windows.borrow_mut();
@@ -666,7 +679,12 @@ impl App {
                     keys: keys.clone(),
                     keyboard_peek: setup.config.is_on("keyboardPeek"),
                     start: setup.config.text("keyboardStart").into(),
+                    give: give.clone(),
+                    second_row: setup.config.text("overflow") != "scroll",
                 };
+                // ⋯, at the outer rows' inner ends
+                rows[0].push(more(bar, &theme, &setup));
+                rows[2].insert(0, more(bar, &theme, &setup));
                 window.rail.set(rows, manner, thickness);
                 window.window.present();
             }
@@ -681,7 +699,7 @@ impl App {
                 let instance = wanted.get(&pill.name).and_then(|i| pills::instance(i, &pill.settings));
                 let place =
                     Place { instance: instance.unwrap_or(&pill.name).into(), screen: Some(screen.into()) };
-                let tab = Tab::new(&pill.name, &place.instance.clone(), pill.anchor, look, {
+                let mut tab = Tab::new(&pill.name, &place.instance.clone(), pill.anchor, look, {
                     let (this, name) = (Rc::downgrade(self), pill.name.clone());
                     move |what| {
                         if let Some(this) = this.upgrade() {
@@ -689,10 +707,18 @@ impl App {
                         }
                     }
                 });
+                tab.yields = pill.yields;
+                tab.optional = hub.setting(&pill.name, &tab.instance, "optional") == Some(&Json::Bool(true));
                 self.draw(&tab, screen);
                 tab
             });
-            TabBox { anchor: b.anchor, grow: b.grow.as_deref().and_then(Grow::named), tabs: tabs.collect() }
+            TabBox {
+                name: b.name.clone(),
+                stays: false,
+                anchor: b.anchor,
+                grow: b.grow.as_deref().and_then(Grow::named),
+                tabs: tabs.collect(),
+            }
         };
         [&bar.start, &bar.center, &bar.end].map(|row| row.iter().map(boxed).collect())
     }
@@ -710,7 +736,7 @@ impl App {
         let said: Vec<_> = problems.iter().map(|p| setup.language.problem(p)).collect();
         let said = format!("{}: {}", setup.language.t("config_problems", &[]), said.join(". "));
         tab.problems(problems.len(), &said);
-        TabBox { anchor: false, grow: None, tabs: vec![tab] }
+        TabBox { name: CHECK.into(), stays: true, anchor: false, grow: None, tabs: vec![tab] }
     }
 
     /// A tab as its pill has it: this screen's own, else the one for every screen.
@@ -832,6 +858,12 @@ impl App {
         }
         changed.iter().for_each(|unit| self.redraw(unit));
     }
+}
+
+fn more(bar: &Bar, theme: &Rc<Theme>, setup: &Setup) -> TabBox {
+    let tab = Tab::new(MORE, MORE, false, look(bar, theme, true), |_| {});
+    tab.more(&setup.language.t("more", &[]));
+    TabBox { name: MORE.into(), stays: true, anchor: false, grow: None, tabs: vec![tab] }
 }
 
 fn look(bar: &Bar, theme: &Rc<Theme>, text: bool) -> Look {

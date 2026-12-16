@@ -20,13 +20,17 @@ pub struct Node {
     /// Takes the room that's left in its container.
     #[serde(default, skip_serializing_if = "is_false")]
     pub grow: bool,
+    /// On a tab: left out when the bar is short of room, so what's left still says the most important (a
+    /// departure's minutes, not where it goes).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub extra: bool,
     #[serde(flatten)]
     pub kind: Kind,
 }
 
 impl From<Kind> for Node {
     fn from(kind: Kind) -> Self {
-        Self { id: None, spoken: None, grow: false, kind }
+        Self { id: None, spoken: None, grow: false, extra: false, kind }
     }
 }
 
@@ -42,6 +46,15 @@ impl Node {
     pub fn grow(mut self) -> Self {
         self.grow = true;
         self
+    }
+
+    pub fn extra(mut self) -> Self {
+        self.extra = true;
+        self
+    }
+    /// Whether some of it may be left out.
+    pub fn has_extra(&self) -> bool {
+        self.extra || self.children().iter().any(Self::has_extra)
     }
 
     pub fn children(&self) -> &[Node] {

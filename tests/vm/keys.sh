@@ -31,7 +31,7 @@ nav; key $ENTER; sleep 0.3; wtype 'clicked'; wtype -k Return; sleep 0.4; ok "Ent
 
 echo "== in a card"
 nav; key $RIGHT $DOWN; is "↓ goes in, where the pill says" "button: Line 1, 3 min"; key $DOWN $DOWN; is "↓ ↓" "button: Line 3, 9 min"; shot Virtual-1 row
-key $UP $UP $UP; is "↑ up to the buttons" "toggle button: All"; key $RIGHT; is "→" "toggle button: Late"; key $RIGHT; is "→" "button: Refresh"; told >/dev/null; key $SPACE; ok "Space uses it" "$(told)" "1 action, action: refresh"
+key $UP $UP $UP; is "↑ up to the buttons" "toggle button: All"; key $RIGHT; is "→" "toggle button: Late"; told >/dev/null; key $SPACE; ok "a chip says that it's on" "$(told)" "1 action, action: late, value: true"; key $SPACE; key $RIGHT; is "→" "button: Refresh"; told >/dev/null; key $SPACE; ok "Space uses it" "$(told)" "1 action, action: refresh"
 key $UP $UP; is "↑ out to the bar" "button: List: 3 min"; ok "closes it" "$(told)" "1 closed"
 key $DOWN; for i in $(seq 30); do ydotool key $DOWN:1 $DOWN:0; sleep 0.03; done; sleep 0.4; is "a long list is scrolled" "button: Line 30, 90 min"; shot Virtual-1 scrolled
 key $ESC; is "Esc: back on its tab" "button: List: 3 min"

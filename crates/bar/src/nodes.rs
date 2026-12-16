@@ -67,8 +67,8 @@ impl Look {
     }
 }
 
-/// A tab's content. On a side bar what's beside each other stands on top of each other.
-pub fn tab(node: &Node, look: &Look) -> gtk::Widget {
+/// A tab's content, in full or `short`. On a side bar what's beside each other stands on top of each other.
+pub fn tab(node: &Node, look: &Look, short: bool) -> gtk::Widget {
     match &node.kind {
         Kind::Text { text, color, .. } => look.text(text, color.as_ref()),
         Kind::Glyph { icon, color, .. } => look.glyph(look.icon(icon), color.as_ref()),
@@ -76,10 +76,10 @@ pub fn tab(node: &Node, look: &Look) -> gtk::Widget {
         Kind::Line { gap, align, children, .. } => {
             let way =
                 if look.side.is_some() { gtk::Orientation::Vertical } else { gtk::Orientation::Horizontal };
-            lay(way, *gap, *align, children, look)
+            lay(way, *gap, *align, children, look, short)
         }
         Kind::Column { gap, align, children } => {
-            lay(gtk::Orientation::Vertical, *gap, *align, children, look)
+            lay(gtk::Orientation::Vertical, *gap, *align, children, look, short)
         }
         Kind::Unknown => gtk::Box::new(gtk::Orientation::Horizontal, 0).upcast(),
         _ => {
@@ -89,7 +89,14 @@ pub fn tab(node: &Node, look: &Look) -> gtk::Widget {
     }
 }
 
-fn lay(way: gtk::Orientation, gap: f32, align: Align, children: &[Node], look: &Look) -> gtk::Widget {
+fn lay(
+    way: gtk::Orientation,
+    gap: f32,
+    align: Align,
+    children: &[Node],
+    look: &Look,
+    short: bool,
+) -> gtk::Widget {
     let line = gtk::Box::new(way, look.theme.space(gap));
     let align = match align {
         _ if look.side.is_some() => gtk::Align::Center,
@@ -98,8 +105,8 @@ fn lay(way: gtk::Orientation, gap: f32, align: Align, children: &[Node], look: &
         Align::End => gtk::Align::End,
         Align::Fill => gtk::Align::Fill,
     };
-    for child in children {
-        let widget = tab(child, look);
+    for child in children.iter().filter(|c| !(short && c.extra)) {
+        let widget = tab(child, look, short);
         if way == gtk::Orientation::Vertical {
             widget.set_halign(align);
         } else {

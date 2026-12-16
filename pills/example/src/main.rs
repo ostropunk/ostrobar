@@ -80,7 +80,8 @@ impl Example {
             };
             let children = vec![
                 Kind::Glyph { icon: "app".into(), size: TextSize::Body, color: None }.into(),
-                text.into(),
+                // (short of room, its icon and its count are left)
+                Node::from(text).extra(),
                 count(clicks),
             ];
             let root = Kind::Line { gap: 1.0, align: Align::Center, wrap: false, children }.into();

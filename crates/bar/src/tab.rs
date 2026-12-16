@@ -1,6 +1,9 @@
 //! A pill's tab on the bar: a button with what the pill shows in it.
 
-use crate::nodes::{self, Look};
+use crate::{
+    nodes::{self, Look},
+    pane::{Form, Pane},
+};
 use gtk::{accessible::Property, gdk, prelude::*};
 use gtk4 as gtk;
 use ostrobar_core::{keys::Key, side, spoken};
@@ -53,6 +56,11 @@ pub struct Tab {
     /// The pill that's centred in its box, when one is.
     pub anchor: bool,
     pub cards: Rc<RefCell<Cards>>,
+    /// It gives way first, and steps aside while another box in its row is pinned.
+    pub optional: bool,
+    pub yields: bool,
+    /// Its content in full and short, when it has both.
+    forms: Rc<RefCell<Option<Pane>>>,
     look: Look,
     used: Rc<dyn Fn(Use)>,
     /// What it shows now: the same again changes nothing.
@@ -96,6 +104,9 @@ impl Tab {
             instance: instance.into(),
             anchor,
             cards,
+            optional: false,
+            yields: false,
+            forms: Rc::default(),
             look,
             used,
             shown: Rc::default(),
@@ -118,14 +129,22 @@ impl Tab {
             self.button.set_visible(false);
             return;
         };
-        let content = nodes::tab(&view.root, &self.look);
+        let content = nodes::tab(&view.root, &self.look, false);
+        let short = view.root.has_extra().then(|| nodes::tab(&view.root, &self.look, true));
         let way = way(self.look.side.is_some());
         // a side bar left it nothing: its name's first letter stands in
         let bare = self.look.side.is_some() && content.measure(way, -1).1 == 0;
         let content = if bare { self.look.glyph(&side::letter(&view.name), None) } else { content };
         let said = spoken::tab(view);
         match wrong {
-            None => self.put(&content, &said, true),
+            None => {
+                // (short, there has to be something left)
+                let short = short.filter(|s| !bare && s.measure(way, -1).1 > 0);
+                self.put(&content, &said, true);
+                if let Some(short) = short {
+                    self.put_both(&content, &short);
+                }
+            }
             Some(wrong) => {
                 content.set_opacity(0.5);
                 let both = gtk::Box::new(way, self.look.theme.space(1.5));
@@ -183,7 +202,57 @@ impl Tab {
         self.look.glyph(icon, Some(&Color::theme("warning")))
     }
 
+    /// How long it is along the bar, in full and short; 0 when it shows nothing.
+    pub fn lengths(&self) -> (i32, i32) {
+        if !self.button.is_visible() {
+            return (0, 0);
+        }
+        let way = way(self.look.side.is_some());
+        let ends = 2 * self.look.theme.tab_inset();
+        let long = |w: &gtk::Widget| w.measure(way, -1).1 + ends;
+        match self.forms.borrow().as_ref().map(Pane::all).as_deref() {
+            Some([full, short]) => (long(full), long(short)),
+            _ => self.button.child().map_or((0, 0), |c| (long(&c), long(&c))),
+        }
+    }
+
+    pub fn shorten(&self, short: bool) {
+        if let Some(forms) = self.forms.borrow().as_ref() {
+            forms.choose(short);
+        }
+    }
+
+    /// Its content as on a top bar, for a side bar's fold-out.
+    pub fn unfolded(&self) -> Option<gtk::Widget> {
+        let look = Look { theme: self.look.theme.clone(), side: None };
+        match self.shown.borrow().as_ref()? {
+            Shown::View(Some(view), None) => Some(nodes::tab(&view.root, &look, false)),
+            Shown::Nothing => Some(look.text(&self.pill, Some(&Color::theme("textFaint")))),
+            _ => None,
+        }
+    }
+
+    /// ⋯, for the second row.
+    pub fn more(&self, said: &str) {
+        let icon = self.look.theme.icon("more").unwrap_or("…");
+        self.put(&self.look.glyph(icon, None), said, true);
+    }
+
+    fn put_both(&self, full: &gtk::Widget, short: &gtk::Widget) {
+        self.button.set_child(gtk::Widget::NONE);
+        let both = Pane::new(Form::Either { second: false }, gtk::AccessibleRole::Generic);
+        for one in [full, short] {
+            one.set_halign(gtk::Align::Center);
+            one.set_valign(if self.look.side.is_some() { gtk::Align::Center } else { gtk::Align::Fill });
+            one.set_parent(&both);
+        }
+        both.choose(false);
+        self.button.set_child(Some(&both));
+        self.forms.replace(Some(both));
+    }
+
     fn put(&self, content: &gtk::Widget, said: &str, usable: bool) {
+        self.forms.take();
         content.set_halign(gtk::Align::Center);
         content.set_valign(if self.look.side.is_some() { gtk::Align::Center } else { gtk::Align::Fill });
         self.button.set_child(Some(content));

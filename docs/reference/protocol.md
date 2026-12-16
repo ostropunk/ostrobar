@@ -161,6 +161,7 @@ Every node has a `type`, and can have:
 | `id`? | Its name in the view: what an update replaces, and how the bar knows it again (the keyboard's place, what's typed, how far it's scrolled) |
 | `spoken`? | What a screen reader says instead of what it shows |
 | `grow`? | Takes the room that's left in its container |
+| `extra`? | On a tab: left out when the bar is short of room (the user's `"giveWay": ["shrink <pill>"]`). What's left has to say the most important |
 
 ## Elements
 

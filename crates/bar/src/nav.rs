@@ -2,12 +2,13 @@
 //! open, where it goes from part to part. It's GTK's own focus that moves, so a screen reader follows by itself.
 
 use crate::{
-    rail::{Rail, TabAt},
+    rail::{MORE, Rail, TabAt},
     tab::Use,
 };
 use gtk::{prelude::*, subclass::prelude::*};
 use gtk4 as gtk;
 use ostrobar_core::{
+    card::Rect,
     keys::{Act, Key},
     layout::Edge,
     steps::Way,
@@ -57,6 +58,8 @@ impl Rail {
     pub fn leave(&self) {
         let imp = self.imp();
         imp.nav.set(None);
+        self.unfold();
+        self.queue_allocate();
         self.close();
         if let Some(root) = self.root() {
             root.set_focus(gtk::Widget::NONE);
@@ -68,8 +71,10 @@ impl Rail {
     fn stops(&self) -> Vec<TabAt> {
         let imp = self.imp();
         let mut all: Vec<_> = imp.tabs_at.borrow().clone();
-        all.retain(|(at, _)| self.tab(*at).is_some_and(|t| t.button.is_sensitive()));
-        all.sort_by(|(_, a), (_, b)| a.x.total_cmp(&b.x));
+        all.retain(|(at, _)| self.tab(*at).is_some_and(|t| t.button.is_sensitive() && t.pill != MORE));
+        // (the bar's own row, then the second one)
+        let place = |r: &Rect| (r.y, r.x);
+        all.sort_by(|(_, a), (_, b)| place(a).partial_cmp(&place(b)).unwrap_or(std::cmp::Ordering::Equal));
         all.into_iter().map(|(at, _)| at).collect()
     }
 
@@ -102,7 +107,14 @@ impl Rail {
         let Some(tab) = self.tab(at) else { return };
         imp.nav.set(Some(at));
         imp.last.set(Some(at));
-        let peeks = imp.manner.borrow().as_ref().is_some_and(|m| m.keyboard_peek);
+        // (the second row is open while the keyboard is on the bar)
+        self.queue_allocate();
+        self.scroll_to(at);
+        // (on a side bar it folds out instead, if there's more of it to show)
+        self.unfold();
+        self.fold_out(at);
+        let peeks =
+            imp.manner.borrow().as_ref().is_some_and(|m| m.keyboard_peek) && imp.fold.borrow().is_none();
         if peeks && tab.cards.borrow().peek.is_some() {
             self.open(at, Part::Peek);
         } else {

@@ -14,6 +14,7 @@ use gtk::{cairo, gdk, glib, graphene, gsk, prelude::*, subclass::prelude::*};
 use gtk4 as gtk;
 use ostrobar_core::{
     card::{self, Bridge, Grow, Kind, Measures, Origin, Rect},
+    give,
     keys::Keys,
     layout::Edge,
     place::{Anchor, Room, Rows, places, span},
@@ -36,10 +37,23 @@ const CLOSES: Duration = Duration::from_millis(400);
 /// A box: its tabs, in order.
 #[derive(Clone)]
 pub struct TabBox {
+    pub name: String,
+    /// It never goes to the second row.
+    pub stays: bool,
     pub anchor: bool,
     /// Which way its card grows; none: away from the screen's edge.
     pub grow: Option<Grow>,
     pub tabs: Vec<Tab>,
+}
+
+/// The pill of the ⋯ boxes, one at each outer row's inner end: they show when there's a second row.
+pub const MORE: &str = "more";
+
+/// Where the boxes and tabs have been put.
+#[derive(Default)]
+struct Placed {
+    tabs: Vec<(TabAt, Rect)>,
+    boxes: Vec<((usize, usize), Rect)>,
 }
 
 /// A tab by its row, box and place in that.
@@ -71,6 +85,9 @@ pub struct Manner {
     pub keyboard_peek: bool,
     pub start: String,
     pub screen_name: String,
+    /// What gives way when there's too little room, and whether there's a second row for it (else it scrolls).
+    pub give: Vec<String>,
+    pub second_row: bool,
     /// The screen: how far a card may reach, along the bar and away from it.
     pub screen: (i32, i32),
 }
@@ -103,6 +120,17 @@ pub(crate) mod imp {
         pub last: Cell<Option<TabAt>>,
         /// It has the keyboard, as far as the others know.
         pub holding: Cell<bool>,
+        /// How many steps have given way, the boxes in the second row, where that is, and what keeps it open.
+        pub taken: Cell<usize>,
+        pub moved: RefCell<Vec<(usize, usize)>>,
+        pub more_at: Cell<Option<Rect>>,
+        pub more_pinned: Cell<bool>,
+        pub more_held: Cell<bool>,
+        pub more_closing: RefCell<Option<glib::SourceId>>,
+        /// How far the bar is scrolled, and how far it can be.
+        pub scroll: Cell<(f32, f32)>,
+        /// A side bar's: the pill that's folded out over the screen, and how far.
+        pub fold: RefCell<Option<(TabAt, gtk::Widget, f32)>>,
         pub opening: RefCell<Option<glib::SourceId>>,
         pub closing: RefCell<Option<glib::SourceId>>,
         pub stepping: Cell<bool>,
@@ -135,7 +163,7 @@ pub(crate) mod imp {
 
         fn size_allocate(&self, _: i32, _: i32, _: i32) {
             let Some(manner) = self.manner.borrow().clone() else { return };
-            self.obj().place_tabs(&manner.theme);
+            self.obj().place_tabs(&manner);
             self.obj().place_sheets(&manner);
             self.obj().set_input();
         }
@@ -252,6 +280,9 @@ impl Rail {
         self.hold();
         imp.ahead.take().iter().for_each(Sheet::take_out);
         imp.leaving.take().iter().for_each(Sheet::take_out);
+        self.unfold();
+        imp.more_held.set(false);
+        stop(&imp.more_closing);
         imp.on.set(None);
         imp.tabs_at.take();
         imp.boxes_at.take();
@@ -322,6 +353,11 @@ impl Rail {
         // (with the mouse: the keyboard drives it no more)
         self.imp().nav.set(None);
         let Some(tab) = self.tab(at) else { return };
+        if tab.pill == MORE {
+            self.imp().more_pinned.set(!self.imp().more_pinned.get());
+            self.hold();
+            return self.queue_allocate();
+        }
         let shown = self.imp().open.borrow().as_ref().is_some_and(|s| s.at == at && s.part == Part::Full);
         if shown {
             self.close();
@@ -416,6 +452,7 @@ impl Rail {
             sheet.heading.set_child_visible(true);
             imp.open.replace(Some(sheet));
         }
+        self.unfold();
         self.mark_tabs();
         // (one pinned elsewhere is closed first)
         self.hold();
@@ -532,6 +569,25 @@ impl Rail {
         ));
         self.add_controller(press);
 
+        // a bar that's longer than its screen: the wheel goes along it
+        let wheel = gtk::EventControllerScroll::new(gtk::EventControllerScrollFlags::BOTH_AXES);
+        wheel.connect_scroll(glib::clone!(
+            #[weak(rename_to = rail)]
+            self,
+            #[upgrade_or]
+            glib::Propagation::Proceed,
+            move |_, x, y| {
+                let imp = rail.imp();
+                let on_bar = imp.pointer.get().is_some_and(|(_, y)| y < imp.thickness.get() as f32);
+                if !on_bar || imp.scroll.get().1 < 0.5 {
+                    return glib::Propagation::Proceed;
+                }
+                rail.scroll_by((x + y) as f32 * 60.0);
+                glib::Propagation::Stop
+            }
+        ));
+        self.add_controller(wheel);
+
         // the card's empty space: as a click on its tab
         let click = gtk::GestureClick::new();
         click.connect_released(glib::clone!(
@@ -540,6 +596,9 @@ impl Rail {
             move |_, _, x, y| {
                 let at = rail.imp().open.borrow().as_ref().map(|s| (s.at, s.now));
                 let (x, y) = rail.straight((x, y));
+                if let Some((on, _)) = rail.fold_at().filter(|(_, rect)| rect.has(x, y)) {
+                    return rail.clicked(on);
+                }
                 if let Some((at, frame)) = at
                     && frame.has(x, y)
                     && rail.tab_under(x, y).is_none()
@@ -590,7 +649,12 @@ impl Rail {
                 tab.tell(Use::Prepare);
             }
             self.build_ahead();
+            if !self.holds() {
+                self.unfold();
+                on.into_iter().for_each(|on| self.fold_out(on));
+            }
         }
+        self.hold_more(on, at);
         let open = imp.open.borrow().as_ref().map(|s| (s.at, s.part));
         if self.holds() {
             return self.wait_no_more();
@@ -605,7 +669,10 @@ impl Rail {
                 rail.close();
             });
         }
-        match on.filter(|on| self.may_peek(*on)) {
+        // (folded out, it opens from the part over the screen: the tab itself only folds it out)
+        let past = at.is_some_and(|(_, y)| y >= imp.thickness.get() as f32);
+        let opens = past || imp.fold.borrow().is_none();
+        match on.filter(|on| opens && self.may_peek(*on)) {
             Some(on) if came || imp.opening.borrow().is_none() => {
                 stop(&imp.opening);
                 self.later(&imp.opening, OPENS, move |rail| {
@@ -635,6 +702,9 @@ impl Rail {
     }
 
     fn tab_under(&self, x: f32, y: f32) -> Option<TabAt> {
+        if let Some((at, _)) = self.fold_at().filter(|(_, rect)| rect.has(x, y)) {
+            return Some(at);
+        }
         self.imp().tabs_at.borrow().iter().find(|(_, r)| r.has(x, y)).map(|(at, _)| *at)
     }
 
@@ -675,26 +745,76 @@ impl Rail {
         if self.side() { self.height() } else { self.width() }
     }
 
-    fn place_tabs(&self, theme: &Theme) {
+    fn place_tabs(&self, manner: &Manner) {
         let imp = self.imp();
-        let side = self.side();
-        let way = if side { gtk::Orientation::Vertical } else { gtk::Orientation::Horizontal };
+        let theme = &*manner.theme;
         // a pill is the bar's thickness less the theme's room round it
         let thick = imp.thickness.get() - (theme.sizes.bar_height - theme.sizes.pill_height);
         let edge = (imp.thickness.get() - thick) / 2;
         let gap = theme.space(0.5);
-
-        let rows = imp.rows.borrow();
-        let tab_length = |tab: &Tab| {
-            let across = if side { thick } else { -1 };
-            if tab.button.is_visible() { tab.button.measure(way, across).1 } else { 0 }
+        let room = Room {
+            length: self.length(),
+            before: theme.px(10.0),
+            after: theme.space(2.0),
+            gap: theme.sizes.box_gap,
         };
-        let lengths: [Vec<Vec<i32>>; 3] =
-            rows.each_ref().map(|row| row.iter().map(|b| b.tabs.iter().map(tab_length).collect()).collect());
-        let boxes =
-            lengths.each_ref().map(|row| row.iter().map(|b: &Vec<i32>| span(b, gap)).collect::<Vec<_>>());
+        let rows = imp.rows.borrow();
+
+        // what gives way
+        let pinned = imp.open.borrow().as_ref().filter(|s| s.part == Part::Full).map(|s| s.at);
+        let aside = |r: usize, b: usize| pinned.is_some_and(|(pr, pb, _)| pr == r && pb != b);
+        let (mut of, mut boxes, mut more) = (Vec::new(), Vec::new(), 0);
+        for (r, b, one) in rows
+            .iter()
+            .enumerate()
+            .flat_map(|(r, row)| row.iter().enumerate().map(move |(b, one)| (r, b, one)))
+        {
+            if one.name == MORE {
+                more = one.tabs.iter().map(|t| t.lengths().0).sum();
+                continue;
+            }
+            let pill = |tab: &Tab| {
+                let (full, short) = if tab.yields && aside(r, b) { (0, 0) } else { tab.lengths() };
+                give::Pill { name: tab.pill.clone(), full, short, optional: tab.optional }
+            };
+            of.push((r, b));
+            let pills = one.tabs.iter().map(pill).collect();
+            boxes.push(give::Boxed { name: one.name.clone(), row: r, stays: one.stays, pills });
+        }
+        let (steps, _) = give::steps(&boxes, &manner.give, manner.second_row);
+        let fit = give::fit(&boxes, &steps, room, gap, more, imp.taken.get());
+        imp.taken.set(fit.taken);
+
+        // how long each is then, in the bar and in the second row
+        let nothing = || {
+            rows.each_ref().map(|row| row.iter().map(|b| vec![0; b.tabs.len()]).collect::<Vec<Vec<i32>>>())
+        };
+        let (mut in_bar, mut below) = (nothing(), nothing());
+        for (((r, b), one), (forms, moved)) in of.iter().zip(&boxes).zip(fit.forms.iter().zip(&fit.moved)) {
+            let lengths = one.pills.iter().zip(forms).map(|(p, f)| give::pill_length(p, *f)).collect();
+            if *moved {
+                below[*r][*b] = lengths
+            } else {
+                in_bar[*r][*b] = lengths
+            }
+            for (tab, form) in rows[*r][*b].tabs.iter().zip(forms) {
+                tab.shorten(*form == give::Form::Short);
+            }
+        }
+        for (r, row) in rows.iter().enumerate() {
+            for (b, _) in row.iter().enumerate().filter(|(_, one)| one.name == MORE && fit.more == Some(r)) {
+                in_bar[r][b] = vec![more];
+            }
+        }
+        let moved: Vec<_> = of.iter().zip(&fit.moved).filter(|(_, m)| **m).map(|(at, _)| *at).collect();
+        imp.moved.replace(moved);
+
+        let spans = |of: &[Vec<Vec<i32>>; 3]| {
+            of.each_ref().map(|row| row.iter().map(|b: &Vec<i32>| span(b, gap)).collect::<Vec<_>>())
+        };
+        let boxes = spans(&in_bar);
         let anchor = rows[1].iter().position(|b| b.anchor).map(|index| {
-            let tabs = &lengths[1][index];
+            let tabs = &in_bar[1][index];
             let pill = rows[1][index].tabs.iter().position(|t| t.anchor).filter(|i| tabs[*i] > 0);
             let middle = match pill {
                 Some(i) => span(&[&tabs[..i], &[tabs[i]]].concat(), gap) - tabs[i] / 2,
@@ -702,39 +822,217 @@ impl Rail {
             };
             Anchor { index, middle }
         });
+        let long = fit.scrolls.unwrap_or(room.length);
+        let most = (long - room.length) as f32;
+        let scroll = imp.scroll.get().0.clamp(0.0, most);
+        imp.scroll.set((scroll, most));
         let at = places(
             Rows { start: &boxes[0], center: &boxes[1], end: &boxes[2] },
-            Room {
-                length: self.length(),
-                before: theme.px(10.0),
-                after: theme.space(2.0),
-                gap: theme.sizes.box_gap,
-            },
+            Room { length: long, ..room },
             anchor,
         );
 
-        let rect =
-            |along: i32, length: i32| Rect::new(along as f32, edge as f32, length as f32, thick as f32);
-        let (mut tabs_at, mut boxes_at) = (Vec::new(), Vec::new());
+        let mut placed = Placed::default();
+        let mut put = |(r, b): (usize, usize), lengths: &[i32], along: i32, away: i32| {
+            let rect =
+                |along: i32, length: i32| Rect::new(along as f32, away as f32, length as f32, thick as f32);
+            let whole = span(lengths, gap);
+            if whole > 0 {
+                placed.boxes.push(((r, b), rect(along, whole)));
+            }
+            let mut along = along;
+            for (t, length) in lengths.iter().enumerate().filter(|(_, length)| **length > 0) {
+                let tab = &rows[r][b].tabs[t];
+                tab.button.set_child_visible(true);
+                allocate(&tab.button, self.turned(rect(along, *length)));
+                placed.tabs.push(((r, b, t), rect(along, *length)));
+                along += length + gap;
+            }
+        };
+        for (r, row) in in_bar.iter().enumerate() {
+            for (b, lengths) in row.iter().enumerate() {
+                put((r, b), lengths, at[r][b] - scroll as i32, edge);
+            }
+        }
+
+        // the second row, in the same three parts when it fits, else as many lines as it takes
+        let mut area = None;
+        if self.more_is_open() {
+            let boxes = spans(&below);
+            let top = imp.thickness.get() + theme.px(2.0);
+            let all: i32 = boxes
+                .iter()
+                .map(|row| span(row, room.gap))
+                .filter(|l| *l > 0)
+                .map(|l| l + 2 * room.gap)
+                .sum();
+            let mut last = 0;
+            if room.before + all + room.after <= room.length {
+                let at = places(Rows { start: &boxes[0], center: &boxes[1], end: &boxes[2] }, room, None);
+                for (r, row) in below.iter().enumerate() {
+                    row.iter().enumerate().for_each(|(b, lengths)| put((r, b), lengths, at[r][b], top));
+                }
+            } else {
+                let each: Vec<_> = below
+                    .iter()
+                    .enumerate()
+                    .flat_map(|(r, row)| (0..row.len()).map(move |b| (r, b)))
+                    .collect();
+                let lengths: Vec<_> = each.iter().map(|(r, b)| boxes[*r][*b]).collect();
+                for ((r, b), (line, along)) in each.iter().zip(give::lines(&lengths, room)) {
+                    put((*r, *b), &below[*r][*b], along, top + line * (thick + room.gap));
+                    last = last.max(line);
+                }
+            }
+            let bottom = top + (last + 1) * (thick + room.gap);
+            // (from the bar on, so there's no gap to cross)
+            area = Some(Rect::new(0.0, edge as f32, room.length as f32, (bottom - edge) as f32));
+        }
+        imp.more_at.set(area.filter(|_| !imp.moved.borrow().is_empty()));
+        // (only those that aren't shown: hidden even for a moment, one loses the keyboard, or a click on its way)
         for (r, row) in rows.iter().enumerate() {
             for (b, one) in row.iter().enumerate() {
-                let mut along = at[r][b];
-                if boxes[r][b] > 0 {
-                    boxes_at.push(((r, b), rect(along, boxes[r][b])));
-                }
                 for (t, tab) in one.tabs.iter().enumerate() {
-                    let length = lengths[r][b][t];
-                    if length > 0 {
-                        let place = rect(along, length);
-                        allocate(&tab.button, self.turned(place));
-                        tabs_at.push(((r, b, t), place));
-                        along += length + gap;
+                    if !placed.tabs.iter().any(|(at, _)| *at == (r, b, t)) {
+                        tab.button.set_child_visible(false);
                     }
                 }
             }
         }
-        imp.tabs_at.replace(tabs_at);
-        imp.boxes_at.replace(boxes_at);
+        imp.tabs_at.replace(placed.tabs);
+        imp.boxes_at.replace(placed.boxes);
+        self.place_fold(theme);
+    }
+
+    // ── the second row ──
+
+    /// It's open while ⋯ is clicked, the pointer is on it or on ⋯, the keyboard drives the bar, or a card of
+    /// it is open.
+    fn more_is_open(&self) -> bool {
+        let imp = self.imp();
+        let its = |at: TabAt| imp.moved.borrow().contains(&(at.0, at.1));
+        imp.more_pinned.get()
+            || imp.more_held.get()
+            || imp.nav.get().is_some()
+            || imp.open.borrow().as_ref().is_some_and(|s| its(s.at))
+    }
+
+    /// The pointer on ⋯ opens it, and on it keeps it. Away from both it closes in a moment.
+    fn hold_more(&self, on: Option<TabAt>, at: Option<(f32, f32)>) {
+        let imp = self.imp();
+        let on_button = on.and_then(|on| self.tab(on)).is_some_and(|t| t.pill == MORE);
+        let thick = imp.thickness.get() as f32;
+        let below = |(x, y): (f32, f32)| y >= thick && imp.more_at.get().is_some_and(|area| area.has(x, y));
+        if on_button || imp.more_held.get() && at.is_some_and(below) {
+            stop(&imp.more_closing);
+            if !imp.more_held.replace(true) {
+                self.queue_allocate();
+            }
+        } else if imp.more_held.get() && imp.more_closing.borrow().is_none() {
+            self.later(&imp.more_closing, CLOSES, |rail| {
+                rail.imp().more_closing.take();
+                rail.imp().more_held.set(false);
+                rail.queue_allocate();
+            });
+        }
+    }
+
+    // ── a bar that scrolls ──
+
+    pub fn scroll_by(&self, by: f32) {
+        let (scroll, most) = self.imp().scroll.get();
+        let to = (scroll + by).clamp(0.0, most);
+        if to != scroll {
+            self.imp().scroll.set((to, most));
+            self.queue_allocate();
+        }
+    }
+
+    /// Scrolls a tab into sight.
+    pub fn scroll_to(&self, at: TabAt) {
+        let rect = self.imp().tabs_at.borrow().iter().find(|(t, _)| *t == at).map(|(_, r)| *r);
+        let ends = self.imp().manner.borrow().as_ref().map_or(0.0, |m| m.theme.px(24.0) as f32);
+        if let Some(rect) = rect.filter(|r| r.y < self.imp().thickness.get() as f32) {
+            let over = rect.right() - (self.length() as f32 - ends);
+            self.scroll_by(if rect.x < ends { rect.x - ends } else { over.max(0.0) });
+        }
+    }
+
+    /// ‹ › where there's more that way.
+    fn draw_ends(&self, snapshot: &gtk::Snapshot, theme: &Theme, bg: &gdk::RGBA) {
+        let (scroll, most) = self.imp().scroll.get();
+        let wide = theme.px(18.0) as f32;
+        let thick = self.imp().thickness.get() as f32;
+        let side = self.side();
+        for (there, at, sign) in [
+            (scroll > 0.5, 0.0, if side { "\u{2303}" } else { "\u{2039}" }),
+            (most - scroll > 0.5, self.length() as f32 - wide, if side { "\u{2304}" } else { "\u{203a}" }),
+        ] {
+            if !there {
+                continue;
+            }
+            let rect = self.turned(Rect::new(at, 0.0, wide, thick));
+            fill(snapshot, rect, 0.0, &rgba(theme.role("bg"), bg.alpha().into()));
+            let layout = self.create_pango_layout(Some(sign));
+            let (w, h) = layout.pixel_size();
+            let middle =
+                graphene::Point::new(rect.x + (rect.w - w as f32) / 2.0, rect.y + (rect.h - h as f32) / 2.0);
+            snapshot.save();
+            snapshot.translate(&middle);
+            snapshot.append_layout(&layout, &rgba(theme.role("textSoft"), 1.0));
+            snapshot.restore();
+        }
+    }
+
+    // ── a side bar's pill folded out ──
+
+    /// Over the screen, as it would be on a top bar, its text too. Its place on the bar stays as it is.
+    pub fn fold_out(&self, at: TabAt) {
+        let imp = self.imp();
+        if !self.side() || imp.open.borrow().as_ref().is_some_and(|s| s.at == at) {
+            return;
+        }
+        let Some(content) = self.tab(at).filter(|t| t.pill != MORE).and_then(|t| t.unfolded()) else {
+            return;
+        };
+        // (its tab says it already)
+        content.update_state(&[gtk::accessible::State::Hidden(true)]);
+        // (the pointer is the bar's here, never on the content: that may go while it's on it)
+        content.set_can_target(false);
+        content.set_parent(self);
+        let inset = imp.manner.borrow().as_ref().map_or(0, |m| m.theme.tab_inset());
+        let long = (content.measure(gtk::Orientation::Horizontal, -1).1 + 2 * inset) as f32;
+        let thick = imp.tabs_at.borrow().iter().find(|(t, _)| *t == at).map_or(0.0, |(_, r)| r.h);
+        // nothing more to say than its tab does
+        if long <= thick + 1.0 {
+            return content.unparent();
+        }
+        imp.fold.replace(Some((at, content, long)));
+        self.queue_allocate();
+    }
+
+    pub fn unfold(&self) {
+        if let Some((_, widget, _)) = self.imp().fold.take() {
+            widget.unparent();
+            self.queue_allocate();
+        }
+    }
+
+    /// The pill that's folded out, and where: from the bar's edge over the screen.
+    fn fold_at(&self) -> Option<(TabAt, Rect)> {
+        let fold = self.imp().fold.borrow();
+        let (at, _, long) = fold.as_ref()?;
+        let tab = self.imp().tabs_at.borrow().iter().find(|(t, _)| t == at).map(|(_, r)| *r)?;
+        let most = self.imp().manner.borrow().as_ref().map_or(f32::MAX, |m| m.screen.0 as f32 / 2.0);
+        Some((*at, Rect { h: long.min(most), ..tab }))
+    }
+
+    fn place_fold(&self, theme: &Theme) {
+        if let (Some((_, rect)), Some((_, widget, _))) = (self.fold_at(), self.imp().fold.borrow().as_ref()) {
+            let rect = self.turned(rect);
+            let inset = theme.tab_inset() as f32;
+            allocate(widget, Rect::new(rect.x + inset, rect.y, rect.w - 2.0 * inset, rect.h));
+        }
     }
 
     /// Where a tab's card comes from.
@@ -841,6 +1139,9 @@ impl Rail {
                 _ = region.union_rectangle(&int(Rect { h: sheet.to.y - from.pill.y, ..from.pill }));
             }
         }
+        for more in [imp.more_at.get(), self.fold_at().map(|(_, rect)| rect)].into_iter().flatten() {
+            _ = region.union_rectangle(&int(more));
+        }
         surface.set_input_region(Some(&region));
     }
 
@@ -895,7 +1196,8 @@ impl Rail {
         let grown = |at: (usize, usize)| sheets().any(|s| s.kind == Kind::Card && (s.at.0, s.at.1) == at);
         let rows = imp.rows.borrow();
         let tabs_of = |(r, b): (usize, usize)| {
-            for tab in rows[r][b].tabs.iter().filter(|t| t.button.is_visible()) {
+            for tab in rows[r][b].tabs.iter().filter(|t| t.button.is_visible() && t.button.is_child_visible())
+            {
                 self.snapshot_child(&tab.button, snapshot);
             }
         };
@@ -903,6 +1205,18 @@ impl Rail {
         for (at, rect) in boxes.iter().filter(|(at, _)| !grown(*at)) {
             fill(snapshot, self.turned(*rect), radius, &bg);
             tabs_of(*at);
+        }
+        self.draw_ends(snapshot, theme, &bg);
+        if let Some((_, rect)) = self.fold_at() {
+            let (rect, line) = (self.turned(rect), if imp.nav.get().is_some() { "accent" } else { "bgHigh" });
+            fill(snapshot, rect, radius, &rgba(theme.role("bg"), 1.0));
+            let frame =
+                gsk::RoundedRect::from_rect(graphene::Rect::new(rect.x, rect.y, rect.w, rect.h), radius);
+            let wide = if imp.nav.get().is_some() { 2.0 } else { 1.0 };
+            snapshot.append_border(&frame, &[wide; 4], &[rgba(theme.role(line), 1.0); 4]);
+            if let Some((_, widget, _)) = imp.fold.borrow().as_ref() {
+                self.snapshot_child(widget, snapshot);
+            }
         }
         for sheet in sheets() {
             self.draw_sheet(snapshot, theme, sheet, &bg);

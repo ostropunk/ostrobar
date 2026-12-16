@@ -68,7 +68,7 @@ and the pills say to each other: [the protocol](reference/protocol.md).
   `pills` (which run, as which instances, and where their programs are), `place` (where boxes go), `card`
   (where cards and panels go), `clock` (times of day), `keys`
   (the user's keys), `steps` (where an arrow goes in a card), `share` (what pills
-  hand each other), `side` (text on a
+  hand each other), `give` (what gives way on a short bar), `side` (text on a
   side bar), `spoken` (what's said for a tab) and `steady` (pauses between
   restarts, and how much a pill may say) are for the bar itself
 - `crates/bar/`: the bar, `ostrobar-rs`, the only crate that knows GTK. `app` (puts it together), `hub` (the pills'
@@ -98,6 +98,8 @@ needs a running bar or a network.
 - `tests/documented.rs` reads every example in [the protocol's page](reference/protocol.md).
 - `tests/vm/bars.sh` runs the bar itself: screens, edges, clicks, files that change, a pill's program from start to
   end, and the text's level. In a test machine with Hyprland only: it stops a bar that runs, and moves the pointer.
+- `tests/vm/narrow.sh`, there too: what gives way as the screen gets narrower, the second row, scrolling, and a side bar's
+  fold-out.
 - `tests/vm/share.sh`, there too: commands from outside, and two pills (`giver`, `taker`) that send to and ask each other.
 - `tests/vm/keys.sh`, there too: the bar driven by the keyboard alone, and what a screen reader is told at each step.
   `orca.sh` writes out what Orca says (read it), `im.sh` types Japanese through an input method.
