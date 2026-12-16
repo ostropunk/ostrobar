@@ -4,7 +4,11 @@ use crate::rail::{Rail, Shared};
 use gtk::{gdk, glib, prelude::*};
 use gtk4 as gtk;
 use gtk4_layer_shell::{Edge as LayerEdge, KeyboardMode, Layer, LayerShell};
-use ostrobar_core::{layout::Edge, theme::Theme};
+use ostrobar_core::{
+    keys::{Held, Key},
+    layout::Edge,
+    theme::Theme,
+};
 use std::{cell::Cell, rc::Rc};
 
 #[derive(Debug)]
@@ -96,7 +100,7 @@ fn take_the_keyboard(window: &gtk::ApplicationWindow, rail: &Rail) {
         #[weak]
         rail,
         move |_, _, _| {
-            if window.is_active() && rail.pinned() && window.keyboard_mode() == KeyboardMode::Exclusive {
+            if window.is_active() && rail.holds() && window.keyboard_mode() == KeyboardMode::Exclusive {
                 window.set_keyboard_mode(KeyboardMode::OnDemand);
             }
         }
@@ -112,24 +116,43 @@ fn take_the_keyboard(window: &gtk::ApplicationWindow, rail: &Rail) {
             if list.is_some_and(|n| n.is::<gtk::Popover>()) {
                 return;
             }
-            if had.replace(window.is_active()) && !window.is_active() && rail.pinned() {
-                rail.close();
+            if had.replace(window.is_active()) && !window.is_active() && rail.holds() {
+                rail.leave();
             }
         }
     ));
+    // the bar's keys before anything in the card gets them, and the pill's own when nothing there wants them
     let keys = gtk::EventControllerKey::new();
+    keys.set_propagation_phase(gtk::PropagationPhase::Capture);
     keys.connect_key_pressed(glib::clone!(
         #[weak]
         rail,
         #[upgrade_or]
         glib::Propagation::Proceed,
-        move |_, key, _, _| {
-            if key != gdk::Key::Escape {
-                return glib::Propagation::Proceed;
-            }
-            rail.close();
-            glib::Propagation::Stop
-        }
+        move |_, key, _, held| rail.key(&pressed(key, held)).into()
     ));
     window.add_controller(keys);
+    let others = gtk::EventControllerKey::new();
+    others.connect_key_pressed(glib::clone!(
+        #[weak]
+        rail,
+        #[upgrade_or]
+        glib::Propagation::Proceed,
+        move |_, key, _, held| {
+            rail.own_key(pressed(key, held));
+            glib::Propagation::Proceed
+        }
+    ));
+    window.add_controller(others);
+}
+
+fn pressed(key: gdk::Key, held: gdk::ModifierType) -> Key {
+    let name = key.name().unwrap_or_default();
+    let held = Held {
+        logo: held.contains(gdk::ModifierType::SUPER_MASK),
+        control: held.contains(gdk::ModifierType::CONTROL_MASK),
+        alt: held.contains(gdk::ModifierType::ALT_MASK),
+        shift: held.contains(gdk::ModifierType::SHIFT_MASK),
+    };
+    Key::pressed(&name, key.to_unicode(), held)
 }

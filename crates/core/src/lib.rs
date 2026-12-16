@@ -7,6 +7,7 @@ pub mod card;
 pub mod clock;
 pub mod config;
 pub mod folders;
+pub mod keys;
 pub mod language;
 pub mod layout;
 pub mod pills;
@@ -16,6 +17,7 @@ pub mod setup;
 pub mod side;
 pub mod spoken;
 pub mod steady;
+pub mod steps;
 pub mod text;
 pub mod theme;
 

@@ -66,27 +66,27 @@ and the pills say to each other: [the protocol](reference/protocol.md).
   boxes), `theme` (colours, icons, sizes), `language` (words by key), `text` (JSON with comments).
   `cargo run -p ostrobar-core --example setup -- DP-1` shows what it makes of your files, and writes nothing
   `pills` (which run, as which instances, and where their programs are), `place` (where boxes go), `card`
-  (where cards and panels go), `clock` (times of day), `side` (text on a
+  (where cards and panels go), `clock` (times of day), `keys`
+  (the user's keys), `steps` (where an arrow goes in a card), `side` (text on a
   side bar), `spoken` (what's said for a tab) and `steady` (pauses between
   restarts, and how much a pill may say) are for the bar itself
 - `crates/bar/`: the bar, `ostrobar-rs`, the only crate that knows GTK. `app` (puts it together), `hub` (the pills'
   programs), `scope` (their limits), `window` (a layer window per screen and edge), `rail` (the boxes in it, what's open and the
-  pointer), `tab`, `nodes` (what a tab shows), `sheet` (an open card or panel), `elements` (what's in one, changed in
-  place), `canvas` (drawings), `pane` (small containers), `own` (the bar's own cards), `centred` (text in the middle of what's seen), `style` (the theme as CSS), `watch` (files that change), `log`
+  pointer), `tab`, `nodes` (what a tab shows), `nav` (the keyboard), `sheet` (an open card or panel), `elements` (what's in one, changed in
+  place), `canvas` (drawings), `pane` (small containers), `own` (the bar's own cards), `centred` (text in the middle of what's seen), `style` (the theme as CSS), `watch` (files that change), `compositor` (what
+  Hyprland is asked, behind a trait), `log`
 - `crates/pill/`: for pills in Rust: the connection to the bar, and the pill's words
 - `python/`: `ostrobar`, the module for pills in Python, in the simple form
 - `pills/<name>/`: a pill each: its program, `<Name>Config.json` and `languages/`. Templates: `example` (Rust) and
   `pythonExample`
-- `config.default.json`, `themes/`, `languages/`: what comes with the bar, the same files as the QML bar's
+- `config.default.json`, `themes/`, `languages/`, `keys/`: what comes with the bar, the same files as the QML bar's
 - `recordings/`: what pills print, a file each. `trial/` is a box of three: a list, a drawing, and a panel
   with fields
-- `trial/`: the toolkit trial's GTK 4 version, a workspace of its own, until the bar has taken over what's good
-  in it (needs `gtk4` and `gtk4-layer-shell`)
 - `docs/`: `reference/` (facts), `explanation/` (why) and this file
 
 ## Testing
 
-`cargo run -p ostrobar-bar` runs the bar from here (build all first, the pills are programs too: `cargo build`). It
+`cargo run -p ostrobar-bar` runs the bar from here (`ostrobar-rs bar nav` then puts the keyboard on it) (build all first, the pills are programs too: `cargo build`). It
 reads your own config; `XDG_CONFIG_HOME` and `XDG_STATE_HOME` give it another home. What it has to say is on stderr.
 
 `cargo fmt --check`, `cargo clippy --all-targets` and `cargo test` before every commit. None of them
@@ -96,6 +96,8 @@ needs a running bar or a network.
 - `tests/documented.rs` reads every example in [the protocol's page](reference/protocol.md).
 - `tests/vm/bars.sh` runs the bar itself: screens, edges, clicks, files that change, a pill's program from start to
   end, and the text's level. In a test machine with Hyprland only: it stops a bar that runs, and moves the pointer.
+- `tests/vm/keys.sh`, there too: the bar driven by the keyboard alone, and what a screen reader is told at each step.
+  `orca.sh` writes out what Orca says (read it), `im.sh` types Japanese through an input method.
 - `tests/vm/cards.sh`, there too: cards and panels opened, pinned, used and closed, on every edge and two screens.
 - `tests/vm/bad.sh`, there too: a pill that misbehaves (`tests/vm/badPill`), one way at a time, and only it may suffer.
   `bash tests/vm/bad.sh hang flood` for some of them.

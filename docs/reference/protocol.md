@@ -56,7 +56,7 @@ the answer carries it back.
 | `closed` | `place` | |
 | `action` | `place`, `action`, `value`? | An element was used. `value`: true or false, a number, a text, or `{"secret": "…"}` from a `secretField` |
 | `click` | `place`, `button` | A click on the tab that doesn't open or close a card: `left`, `middle`, `right` |
-| `key` | `place`, `action` | One of the pill's own keys |
+| `key` | `place`, `action` | One of the pill's own keys, in its pinned card: the `"keys"` of its `<Name>Config.json` (`{"mail.reply": ["r"]}`), or what the user has for them in `keys.json`. Only what nothing in the card takes: a letter typed in a field isn't one |
 | `call` | `request`, `command`, `args` | A command from outside. Answer: `reply` |
 | `ping` | `request` | Answer with `pong`, or the pill counts as hung |
 | `managed` | `request`, `result` | What `manage` gave: `{"Ok": …}` or `{"Err": "why"}` |

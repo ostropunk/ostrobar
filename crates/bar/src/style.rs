@@ -67,6 +67,8 @@ pub fn css(theme: &Theme) -> String {
          .ostrobar switch:checked slider {{ background: {on_accent}; }}
          .ostrobar switch image {{ -gtk-icon-size: 1px; opacity: 0; }}
          .ostrobar separator {{ background: {high}; min-height: 1px; min-width: 1px; }}
+         .ostrobar scrolledwindow {{ margin: 0 -{half}px; }}
+         .ostrobar viewport {{ padding: 0 {half}px; }}
          .ostrobar scrollbar {{ background: none; border: none; }}
          .ostrobar scrollbar slider {{ background: {select}; min-width: 4px; min-height: 24px; border-radius: 2px; border: none; }}
          .ostrobar scrolledwindow undershoot, .ostrobar scrolledwindow overshoot {{ background: none; box-shadow: none; }}
@@ -74,7 +76,7 @@ pub fn css(theme: &Theme) -> String {
          .ostrobar popover listview {{ background: none; color: {text}; }}
          .ostrobar popover row {{ border-radius: {radius}px; min-height: {row}px; padding: 0 {half}px; }}
          .ostrobar popover row:hover, .ostrobar popover row:selected {{ background: {high}; color: {text}; }}
-         .ostrobar button:focus-visible, .ostrobar entry:focus-within, .ostrobar scale:focus-visible, .ostrobar switch:focus-visible {{
+         .ostrobar button:focus-visible, .ostrobar entry:focus-within, .ostrobar scale:focus-visible, .ostrobar switch:focus-visible, .ostrobar .stop:focus-visible {{
              outline: 2px solid {accent}; outline-offset: -1px; }}
         ",
         raised = hex("bgRaised"),

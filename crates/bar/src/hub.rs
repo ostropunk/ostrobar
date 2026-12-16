@@ -233,6 +233,11 @@ impl Hub {
         errors.map(|e| e.iter().cloned().collect()).unwrap_or_default()
     }
 
+    /// A pill's own keys, as it has them itself.
+    pub fn keys(&self, pill: &str) -> Option<&serde_json::Value> {
+        self.units.values().find(|u| u.pill == pill)?.found.about.get("keys")
+    }
+
     /// One of a pill's settings: the user's, else its own.
     pub fn setting(&self, pill: &str, instance: &str, key: &str) -> Option<&serde_json::Value> {
         self.units.values().find(|u| u.pill == pill)?.instances.get(instance)?.get(key)

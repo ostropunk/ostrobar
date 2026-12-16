@@ -3,7 +3,7 @@
 use crate::nodes::{self, Look};
 use gtk::{accessible::Property, gdk, prelude::*};
 use gtk4 as gtk;
-use ostrobar_core::{side, spoken};
+use ostrobar_core::{keys::Key, side, spoken};
 use ostrobar_protocol::{
     look::Color,
     message::{PointerButton, Value},
@@ -21,6 +21,8 @@ pub enum Use {
     Opened(Part),
     Closed,
     Action(String, Option<Value>),
+    /// A key in its card that nothing else there took.
+    Key(Key),
 }
 
 /// What opens from a pill.

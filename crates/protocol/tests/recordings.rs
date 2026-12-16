@@ -1,5 +1,5 @@
-//! recordings/trial: what three pills in one box say, a file each, as they'd print it. Both toolkits in
-//! the trial draw these, so they have to be right.
+//! recordings/trial: what three pills in one box say, a file each, as they'd print it. The bar's
+//! tests play these, so they have to be right.
 
 #![allow(clippy::panic)] // the helpers here are test code too
 
@@ -52,7 +52,7 @@ fn known(node: &Node) -> bool {
 }
 
 #[test]
-fn the_trial_holds_what_the_toolkits_are_judged_by() {
+fn they_hold_what_the_bar_is_tested_by() {
     let [list, drawing, fields] = ["list", "drawing", "fields"].map(play);
     for views in [&list, &drawing, &fields] {
         assert_eq!(views.len(), 3, "a tab, a peek and a full view");

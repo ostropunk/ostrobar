@@ -6,7 +6,10 @@ use crate::{
 };
 use gtk::{accessible::Property, prelude::*};
 use gtk4 as gtk;
-use ostrobar_core::card::{Kind, Rect, ease};
+use ostrobar_core::{
+    card::{Kind, Rect, ease},
+    steps::{self, Way},
+};
 use ostrobar_protocol::view::{Part, View};
 use std::rc::Rc;
 
@@ -49,6 +52,7 @@ impl Sheet {
     ) -> Self {
         let live = Live::new(&view.root, &kit);
         let body = gtk::ScrolledWindow::builder()
+            .focusable(false)
             .hscrollbar_policy(gtk::PolicyType::Never)
             .propagate_natural_height(true)
             .child(&live.widget)
@@ -99,12 +103,24 @@ impl Sheet {
         self.view = view.clone();
     }
 
-    /// The part that's to have the keyboard first.
-    pub fn focus(&self) {
+    /// The part that's to have the keyboard first: the one the pill says, else the first that's used; with the
+    /// keyboard (`all`) the first of all, so a screen reader starts at the top.
+    pub fn focus(&self, all: bool) {
         let wanted = self.view.focus.as_ref().and_then(|id| self.live.find(id));
-        if !wanted.is_some_and(gtk::prelude::WidgetExt::grab_focus) {
+        if wanted.is_some_and(gtk::prelude::WidgetExt::grab_focus) {
+            return;
+        }
+        let first = self.live.first_used().filter(|_| !all);
+        if !first.is_some_and(gtk::prelude::WidgetExt::grab_focus) {
             self.body.child_focus(gtk::DirectionType::TabForward);
         }
+    }
+
+    /// The keyboard from a part to the next that way. False: there's none.
+    pub fn walk(&self, from: &gtk::Widget, way: Way) -> bool {
+        let Some(from) = self.live.way_to(from) else { return false };
+        let to = steps::step(&self.live.spot(self.body.upcast_ref(), false), &from, way);
+        to.is_some_and(|to| self.live.stand_on(&to))
     }
 
     /// Where it starts from.

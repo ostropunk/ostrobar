@@ -14,7 +14,12 @@ use gtk::{
     prelude::*,
 };
 use gtk4 as gtk;
-use ostrobar_core::{clock, theme::Theme};
+use ostrobar_core::{
+    card::Rect,
+    clock,
+    steps::{Layout, Spot},
+    theme::Theme,
+};
 use ostrobar_protocol::{
     look::{Align, Color, TextSize},
     message::Value,
@@ -116,9 +121,10 @@ impl Live {
         let look = kit.as_ref();
         let widget: gtk::Widget = match &node.kind {
             Kind::Text { text, size, color, bold, wrap } => {
-                look.text(text, *size, color.as_ref(), *bold, *wrap)
+                let line = look.text(text, *size, color.as_ref(), *bold, *wrap);
+                if *wrap { held(&line, text, AccessibleRole::Label) } else { line }
             }
-            Kind::Heading { text } => look.heading(text),
+            Kind::Heading { text } => held(&look.heading(text), text, AccessibleRole::Heading),
             Kind::Glyph { icon, size, color } => look.glyph(icon, *size, color.as_ref()),
             Kind::Button { .. } | Kind::Chip { .. } => {
                 let button = if matches!(node.kind, Kind::Chip { .. }) {
@@ -316,6 +322,9 @@ impl Live {
                     place(&widget, &node.kind, i, &child, None);
                     children.push(child);
                 }
+                if let Kind::Group { current, .. } = &node.kind {
+                    stand_at(&children, current);
+                }
                 widget
             }
             // (a surface: when the first pill needs one)
@@ -326,6 +335,11 @@ impl Live {
             }
         };
         let target = target.unwrap_or_else(|| widget.clone());
+        if only_read(&node.kind) {
+            // (come to with the keyboard all the same: to be read aloud, and to scroll a list without buttons)
+            target.set_focusable(true);
+            target.add_css_class("stop");
+        }
         let live = Self { node: node.clone(), widget, target, beside, actions, children, kit: kit.clone() };
         live.name();
         live
@@ -443,6 +457,9 @@ impl Live {
             (old, _) if self.children.is_empty() || !same_container(old, new) => false,
             _ => {
                 self.set_children(new);
+                if let Kind::Group { current, .. } = new {
+                    stand_at(&self.children, current);
+                }
                 true
             }
         }
@@ -471,6 +488,81 @@ impl Live {
         }
     }
 
+    /// Of all the buttons in it, only this one is a stop. (All are, if it isn't there.)
+    fn stand_alone(&self, here: Option<&gtk::Widget>) {
+        if self.target.is::<gtk::Button>() {
+            return self.target.set_focusable(here.is_none_or(|h| *h == self.target));
+        }
+        self.children.iter().for_each(|c| c.stand_alone(here));
+    }
+
+    /// How it's built, for the arrows ([`steps`]). `grouped`: within a group every button is a stop.
+    pub fn spot(&self, within: &gtk::Widget, grouped: bool) -> Spot {
+        let shown = self.widget.is_visible();
+        let group = matches!(self.node.kind, Kind::Group { .. });
+        let button = self.target.is::<gtk::Button>();
+        let layout = match &self.node.kind {
+            Kind::Column { .. } => Layout::List,
+            Kind::Line { wrap: true, .. } => Layout::Flow,
+            Kind::Line { children, .. } if children.iter().any(|c| !c.children().is_empty()) => Layout::Panes,
+            Kind::Line { .. } => Layout::Row,
+            Kind::Grid { columns, .. } => Layout::Grid(usize::from(*columns).max(1)),
+            _ => Layout::Plain,
+        };
+        let at = self
+            .widget
+            .compute_bounds(within)
+            .map_or_else(Rect::default, |b| Rect::new(b.x(), b.y(), b.width(), b.height()));
+        let stop = shown && self.target.is_sensitive() && !group && (self.can_stand() || grouped && button);
+        let mut children = Vec::new();
+        if shown && !stop {
+            children.extend(self.children.iter().map(|c| c.spot(within, grouped || group)));
+        }
+        Spot { layout, stop, group, here: button && self.target.is_focusable(), at, children }
+    }
+
+    /// The keyboard can be on it. (An entry's own text, a drop-down's button and a drawing's areas are what
+    /// has it there.)
+    fn can_stand(&self) -> bool {
+        let it = &self.target;
+        let holds = !matches!(self.node.kind, Kind::Press { .. }) && !self.node.children().is_empty();
+        let within = it.is::<gtk::Editable>() || it.is::<gtk::DropDown>() || it.is::<Canvas>();
+        !holds && (it.is_focusable() || within)
+    }
+
+    /// The way down to the part a widget is in.
+    pub fn way_to(&self, widget: &gtk::Widget) -> Option<Vec<usize>> {
+        if *widget != self.widget && !widget.is_ancestor(&self.widget) {
+            return None;
+        }
+        let further = self.children.iter().enumerate().find_map(|(i, c)| {
+            let mut path = vec![i];
+            path.extend(c.way_to(widget)?);
+            Some(path)
+        });
+        Some(further.unwrap_or_default())
+    }
+
+    /// Puts the keyboard there.
+    pub fn stand_on(&self, path: &[usize]) -> bool {
+        if let Kind::Group { .. } = self.node.kind
+            && let Some(to) = path.iter().try_fold(self, |live, i| live.children.get(*i))
+        {
+            self.children.iter().for_each(|c| c.stand_alone(Some(&to.target)));
+        }
+        match path.split_first() {
+            Some((i, rest)) => self.children.get(*i).is_some_and(|c| c.stand_on(rest)),
+            None => self.target.grab_focus() || self.target.child_focus(gtk::DirectionType::TabForward),
+        }
+    }
+
+    /// The first part that's used, not only read.
+    pub fn first_used(&self) -> Option<&gtk::Widget> {
+        let used =
+            !only_read(&self.node.kind) && self.target.is_focusable() || self.target.is::<gtk::Entry>();
+        if used { Some(&self.target) } else { self.children.iter().find_map(Self::first_used) }
+    }
+
     /// What the keyboard goes to for an id.
     pub fn find(&self, id: &str) -> Option<&gtk::Widget> {
         if self.node.id.as_deref() == Some(id) {
@@ -478,6 +570,37 @@ impl Live {
         }
         self.children.iter().find_map(|c| c.find(id))
     }
+}
+
+/// A label as something the keyboard can be on: GTK lets no label have it.
+fn held(label: &gtk::Widget, text: &str, role: AccessibleRole) -> gtk::Widget {
+    let holder = Pane::new(Form::Frame { padding: 0, radius: 0.0, color: gdk::RGBA::TRANSPARENT }, role);
+    holder.update_property(&[Property::Label(text)]);
+    holder.set_visible(!text.is_empty());
+    // (said once)
+    label.update_state(&[State::Hidden(true)]);
+    label.set_parent(&holder);
+    holder.upcast()
+}
+
+/// Parts that say something, and do nothing.
+fn only_read(kind: &Kind) -> bool {
+    matches!(
+        kind,
+        Kind::Text { .. } | Kind::Heading { .. } | Kind::Row { action: None, .. } | Kind::Meter { .. }
+    )
+}
+
+/// A group is one stop: the part that's current.
+fn stand_at(children: &[Live], current: &str) {
+    let here = children.iter().find_map(|c| c.find(current)).cloned();
+    children.iter().for_each(|c| c.stand_alone(here.as_ref()));
+}
+
+/// Within something that's one button, nothing else is a stop.
+fn inert(live: &Live) {
+    live.target.set_focusable(false);
+    live.children.iter().for_each(inert);
 }
 
 fn moved(scale: &gtk::Scale, kit: &Rc<Kit>, actions: &Rc<Actions>, said: Option<&Centred>) {
@@ -543,6 +666,9 @@ fn same_container(old: &Kind, new: &Kind) -> bool {
 /// Puts a child in its container, in another's place if there is one.
 fn place(holder: &gtk::Widget, kind: &Kind, i: usize, child: &Live, instead_of: Option<&gtk::Widget>) {
     let widget = &child.widget;
+    if holder.is::<gtk::Button>() || holder.ancestor(gtk::Button::static_type()).is_some() {
+        inert(child);
+    }
     let to_gtk = |align: Align| match align {
         Align::Start => gtk::Align::Start,
         Align::Center => gtk::Align::Center,
@@ -690,7 +816,13 @@ impl Kit {
     }
 
     fn row(&self, kind: &Kind) -> gtk::Widget {
-        let line = self.line();
+        // (a row that does nothing is read as one text)
+        let role = if matches!(kind, Kind::Row { action: None, .. }) {
+            AccessibleRole::Label
+        } else {
+            AccessibleRole::Generic
+        };
+        let line = gtk::Box::builder().spacing(self.theme.space(2.0)).accessible_role(role).build();
         line.set_height_request(self.theme.px(ROW));
         let Kind::Row { label, value, icon, color, .. } = kind else { return line.upcast() };
         let soft = Color::theme("textSoft");
@@ -736,6 +868,7 @@ impl Kit {
                 .upcast(),
             Kind::Stack { .. } => gtk::Overlay::new().upcast(),
             Kind::Scroll { rows, .. } => gtk::ScrolledWindow::builder()
+                .focusable(false)
                 .hscrollbar_policy(gtk::PolicyType::Never)
                 .propagate_natural_height(true)
                 .max_content_height(i32::from(*rows) * self.theme.px(ROW))

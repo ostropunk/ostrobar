@@ -1,0 +1,291 @@
+//! The bar driven by the keyboard. The keyboard is on a tab ([`Rail::start_nav`]), or in the card that's
+//! open, where it goes from part to part. It's GTK's own focus that moves, so a screen reader follows by itself.
+
+use crate::{
+    rail::{Rail, TabAt},
+    tab::Use,
+};
+use gtk::{prelude::*, subclass::prelude::*};
+use gtk4 as gtk;
+use ostrobar_core::{
+    keys::{Act, Key},
+    layout::Edge,
+    steps::Way,
+};
+use ostrobar_protocol::{message::PointerButton, view::Part};
+
+impl Rail {
+    /// The keyboard to the bar, and back.
+    pub fn toggle_nav(&self) {
+        if self.imp().nav.get().is_some() { self.leave() } else { self.start_nav() }
+    }
+
+    fn start_nav(&self) {
+        let imp = self.imp();
+        let stops = self.stops();
+        // a pinned card is what's looked at: into that. Else the tab it starts on
+        let pinned = imp.open.borrow().as_ref().filter(|s| s.part == Part::Full).map(|s| s.at);
+        let Some(at) = pinned.or_else(|| self.first_stop(&stops)) else { return };
+        if pinned.is_none() {
+            self.close();
+        }
+        imp.nav.set(Some(at));
+        self.hold();
+        self.show_focus();
+        if pinned.is_some() {
+            if let Some(sheet) = imp.open.borrow().as_ref() {
+                sheet.focus(true);
+            }
+        } else {
+            self.nav_to(at);
+        }
+    }
+
+    /// Lets the keyboard go, and closes what's open.
+    pub fn leave(&self) {
+        let imp = self.imp();
+        imp.nav.set(None);
+        self.close();
+        if let Some(root) = self.root() {
+            root.set_focus(gtk::Widget::NONE);
+        }
+        self.hold();
+    }
+
+    /// The tabs that can be used, along the bar.
+    fn stops(&self) -> Vec<TabAt> {
+        let imp = self.imp();
+        let mut all: Vec<_> = imp.tabs_at.borrow().clone();
+        all.retain(|(at, _)| self.tab(*at).is_some_and(|t| t.button.is_sensitive()));
+        all.sort_by(|(_, a), (_, b)| a.x.total_cmp(&b.x));
+        all.into_iter().map(|(at, _)| at).collect()
+    }
+
+    /// Where it starts: where it was last, an end of the bar, its middle, or a pill by its name.
+    fn first_stop(&self, stops: &[TabAt]) -> Option<TabAt> {
+        let imp = self.imp();
+        let start = imp.manner.borrow().as_ref().map(|m| m.start.clone()).unwrap_or_default();
+        let middle = || {
+            let tabs = imp.tabs_at.borrow();
+            let half = self.length() as f32 / 2.0;
+            let off = |at: &TabAt| {
+                tabs.iter().find(|(t, _)| t == at).map_or(f32::MAX, |(_, r)| (r.x + r.w / 2.0 - half).abs())
+            };
+            stops.iter().copied().min_by(|a, b| off(a).total_cmp(&off(b)))
+        };
+        match start.as_str() {
+            "left" => stops.first().copied(),
+            "right" => stops.last().copied(),
+            "center" | "centre" => middle(),
+            "last" => imp.last.get().filter(|at| stops.contains(at)).or_else(middle),
+            name => {
+                stops.iter().copied().find(|at| self.tab(*at).is_some_and(|t| t.pill == name)).or_else(middle)
+            }
+        }
+    }
+
+    /// Onto a tab, whose card opens for a look where the user has it so.
+    fn nav_to(&self, at: TabAt) {
+        let imp = self.imp();
+        let Some(tab) = self.tab(at) else { return };
+        imp.nav.set(Some(at));
+        imp.last.set(Some(at));
+        let peeks = imp.manner.borrow().as_ref().is_some_and(|m| m.keyboard_peek);
+        if peeks && tab.cards.borrow().peek.is_some() {
+            self.open(at, Part::Peek);
+        } else {
+            self.close();
+        }
+        tab.button.grab_focus();
+    }
+
+    fn nav_by(&self, step: isize) {
+        let stops = self.stops();
+        let Some(i) = self.imp().nav.get().and_then(|at| stops.iter().position(|s| *s == at)) else {
+            return self.leave();
+        };
+        self.nav_to(stops[(i as isize + step).rem_euclid(stops.len() as isize) as usize]);
+    }
+
+    /// Into the card of the tab it's on, pinned. One without is clicked, if that's what was asked for.
+    fn nav_in(&self, click: bool) {
+        let Some((at, tab)) = self.imp().nav.get().and_then(|at| Some((at, self.tab(at)?))) else { return };
+        if tab.cards.borrow().view(Part::Full).is_some() {
+            self.open(at, Part::Full);
+        } else if click {
+            // (what it opens is to have the keyboard)
+            self.leave();
+            tab.tell(Use::Click(PointerButton::Left));
+        }
+    }
+
+    /// Out of the card, onto its tab.
+    fn nav_out(&self) {
+        let imp = self.imp();
+        let at = imp.open.borrow().as_ref().map(|s| s.at);
+        if at.is_some() {
+            imp.nav.set(at);
+            imp.last.set(at);
+        }
+        self.show_focus();
+        self.close();
+    }
+
+    /// To another bar of the same screen.
+    fn nav_beyond(&self, step: isize) {
+        let here = self.beside();
+        let Some(i) = here.iter().position(|r| r == self).filter(|_| here.len() > 1) else { return };
+        let next = &here[(i as isize + step).rem_euclid(here.len() as isize) as usize];
+        self.leave();
+        next.start_nav();
+    }
+
+    fn show_focus(&self) {
+        if let Some(window) = self.root().and_downcast::<gtk::Window>() {
+            window.set_focus_visible(true);
+        }
+    }
+
+    /// The way along the bar, if it is (forward or back), and whether it's into the screen.
+    fn way_on_bar(&self, way: Way) -> (Option<isize>, bool) {
+        let (back, forward, into) = match self.edge() {
+            Edge::Top => (Way::Left, Way::Right, Way::Down),
+            Edge::Bottom => (Way::Left, Way::Right, Way::Up),
+            Edge::Left => (Way::Up, Way::Down, Way::Right),
+            Edge::Right => (Way::Up, Way::Down, Way::Left),
+        };
+        let along = if way == back { Some(-1) } else { (way == forward).then_some(1) };
+        (along, way == into)
+    }
+
+    /// A key, before anything in the card gets it. True: it was the bar's.
+    pub fn key(&self, key: &Key) -> bool {
+        if !self.holds() {
+            return false;
+        }
+        let focus = self.root().and_then(|r| r.focus());
+        // (a drop-down's list has keys of its own)
+        if focus.as_ref().and_then(gtk::prelude::WidgetExt::native).is_some_and(|n| n.is::<gtk::Popover>()) {
+            return false;
+        }
+        let act = self.imp().manner.borrow().as_ref().and_then(|m| m.keys.act(key));
+        match act {
+            Some(Act::NextBar) => self.nav_beyond(1),
+            Some(Act::PreviousBar) => self.nav_beyond(-1),
+            _ if self.pinned() => return self.key_in_card(act, key, focus),
+            _ => self.key_on_bar(act),
+        }
+        true
+    }
+
+    fn key_on_bar(&self, act: Option<Act>) {
+        let Some(act) = act else { return };
+        if let Some(way) = direction(act) {
+            return match self.way_on_bar(way) {
+                (Some(step), _) => self.nav_by(step),
+                (None, true) => self.nav_in(false),
+                _ => {}
+            };
+        }
+        match act {
+            Act::Next => self.nav_by(1),
+            Act::Previous => self.nav_by(-1),
+            Act::Use => self.nav_in(true),
+            Act::Back => self.leave(),
+            _ => {}
+        }
+    }
+
+    fn key_in_card(&self, act: Option<Act>, key: &Key, focus: Option<gtk::Widget>) -> bool {
+        let Some(act) = act else { return false };
+        // what's typed is the field's, and so are the keys that move in it
+        let typing = focus.as_ref().is_some_and(|f| f.is::<gtk::Editable>());
+        if typing && (key.types() || matches!(act, Act::Left | Act::Right | Act::Use)) {
+            return false;
+        }
+        if let (Some(scale), Act::Left | Act::Right) = (focus.and_downcast_ref::<gtk::Scale>(), act) {
+            let step = scale.adjustment().step_increment();
+            scale.set_value(scale.value() + if act == Act::Left { -step } else { step });
+            return true;
+        }
+        if let Some(way) = direction(act) {
+            self.show_focus();
+            self.step_in_card(way);
+            return true;
+        }
+        match act {
+            // (from the bar: back there. One opened with the mouse closes)
+            Act::Back if self.imp().nav.get().is_some() => self.nav_out(),
+            Act::Back => self.leave(),
+            Act::Next => {
+                self.show_focus();
+                self.child_focus(gtk::DirectionType::TabForward);
+            }
+            Act::Previous => {
+                self.show_focus();
+                let body = self.body();
+                let moved = body.is_some_and(|b| b.child_focus(gtk::DirectionType::TabBackward));
+                if !moved && self.imp().nav.get().is_some() {
+                    self.nav_out();
+                } else if !moved {
+                    self.child_focus(gtk::DirectionType::TabBackward);
+                }
+            }
+            // (a button's own activation waits a quarter of a second, and quick keys would get ahead of it)
+            Act::Use => match focus.and_downcast_ref::<gtk::Button>() {
+                Some(button) => button.emit_clicked(),
+                None => _ = focus.is_some_and(|f| f.activate()),
+            },
+            _ => {}
+        }
+        true
+    }
+
+    /// A key nothing in the card took: it may be one of the pill's own.
+    pub fn own_key(&self, key: Key) {
+        let at = self.imp().open.borrow().as_ref().filter(|s| s.part == Part::Full).map(|s| s.at);
+        if let Some(tab) = at.and_then(|at| self.tab(at)) {
+            tab.tell(Use::Key(key));
+        }
+    }
+
+    fn body(&self) -> Option<gtk::Widget> {
+        self.imp().open.borrow().as_ref().map(|s| s.body.clone().upcast())
+    }
+
+    fn step_in_card(&self, way: Way) {
+        let imp = self.imp();
+        let focus = self.root().and_then(|r| r.focus());
+        let moved = match (imp.open.borrow().as_ref(), focus) {
+            (Some(sheet), Some(focus)) => sheet.walk(&focus, way),
+            _ => false,
+        };
+        if moved {
+            return;
+        }
+        // nothing that way: towards the bar it's out; sideways on as it's read
+        let towards_bar = match self.edge() {
+            Edge::Top => Way::Up,
+            Edge::Bottom => Way::Down,
+            Edge::Left => Way::Left,
+            Edge::Right => Way::Right,
+        };
+        let read_on = |way| _ = self.body().is_some_and(|b| b.child_focus(way));
+        match way {
+            _ if way == towards_bar => self.nav_out(),
+            Way::Left => read_on(gtk::DirectionType::TabBackward),
+            Way::Right => read_on(gtk::DirectionType::TabForward),
+            _ => {}
+        }
+    }
+}
+
+fn direction(act: Act) -> Option<Way> {
+    Some(match act {
+        Act::Left => Way::Left,
+        Act::Right => Way::Right,
+        Act::Up => Way::Up,
+        Act::Down => Way::Down,
+        _ => return None,
+    })
+}

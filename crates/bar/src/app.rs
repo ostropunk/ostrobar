@@ -1,6 +1,7 @@
 //! Puts it together: the user's setup, a window for each bar, and what the pills show in them.
 
 use crate::{
+    compositor::{self, Compositor},
     hub::{Hub, LEAVES, Said, State, What},
     nodes::{Look, Side},
     own,
@@ -42,6 +43,8 @@ const MORE_PATIENCE: Duration = Duration::from_secs(10);
 /// Between one drawing of what the pills say and the next: however much they say, no more often than a
 /// screen shows it.
 const FRAME: Duration = Duration::from_millis(16);
+/// What can be asked of it from outside, as `<part>.<command>`.
+pub const COMMANDS: [&str; 1] = ["bar.nav"];
 /// The ⚠ box's pill, as the QML bar calls it.
 const CHECK: &str = "configCheck";
 
@@ -59,6 +62,7 @@ pub struct App {
     problems: RefCell<Vec<Problem>>,
     watch: RefCell<Watch>,
     shared: Rc<Shared>,
+    compositor: Box<dyn Compositor>,
 }
 
 /// What a pill shows.
@@ -88,6 +92,7 @@ impl App {
             problems: RefCell::default(),
             watch: RefCell::default(),
             shared: Rc::default(),
+            compositor: compositor::current(),
         });
         // (kept while no screen is on: the application ends with its last window otherwise)
         let hold = app.hold();
@@ -167,6 +172,16 @@ impl App {
             follow(monitors, at, added);
             again();
         });
+        for name in COMMANDS {
+            let action = gio::SimpleAction::new(name, None);
+            let this = Rc::downgrade(&this);
+            action.connect_activate(move |_, _| {
+                if let Some(this) = this.upgrade() {
+                    this.command(name);
+                }
+            });
+            app.add_action(&action);
+        }
         this.setup_read();
         Some(this)
     }
@@ -197,6 +212,31 @@ impl App {
         let mut files = setup.files();
         files.extend(self.wanted.borrow().keys().flat_map(|p| pills::Found::files(&setup.folders, p)));
         self.watch.borrow_mut().set(files, &changed);
+    }
+
+    fn command(&self, name: &str) {
+        match name {
+            "bar.nav" => self.nav(),
+            _ => log::warn!("no command \"{name}\""),
+        }
+    }
+
+    /// The keyboard to the bar of the screen the user is on (its first, when there are more), or back.
+    fn nav(&self) {
+        let windows = self.windows.borrow();
+        let mut rails: Vec<_> = windows.iter().map(|((screen, _), bar)| (screen, &bar.rail)).collect();
+        rails.sort_by_key(|(screen, _)| screen.as_str());
+        let here = self.compositor.focused_screen();
+        let there = rails.iter().find(|(_, rail)| rail.holds());
+        let first = there
+            .or_else(|| rails.iter().find(|(screen, _)| Some(*screen) == here.as_ref()))
+            .or(rails.first());
+        if let Some((_, rail)) = first {
+            let rail =
+                if rail.holds() { (*rail).clone() } else { rail.beside().first().unwrap_or(rail).clone() };
+            drop(windows);
+            rail.toggle_nav();
+        }
     }
 
     /// Asks a pill, or all, whether they're there, and sees to those that don't answer.
@@ -246,6 +286,13 @@ impl App {
             }
             Some((unit, _)) => {
                 let place = place.clone();
+                if let Use::Key(key) = &what {
+                    let hub = self.hub.borrow();
+                    if let Some(action) = self.setup.borrow().keys.of_pill(pill, hub.keys(pill), key) {
+                        hub.tell(&unit, ToPill::Key { place, action });
+                    }
+                    return;
+                }
                 let asks = !matches!(what, Use::Prepare | Use::Closed);
                 let message = match what {
                     Use::Click(button) => ToPill::Click { place, button },
@@ -253,6 +300,7 @@ impl App {
                     Use::Opened(part) => ToPill::Opened { place, part },
                     Use::Closed => ToPill::Closed { place },
                     Use::Action(action, value) => ToPill::Action { place, action, value },
+                    Use::Key(_) => return,
                 };
                 self.hub.borrow().tell(&unit, message);
                 if asks {
@@ -300,6 +348,7 @@ impl App {
         self.follow(&setup);
 
         let theme = Rc::new(setup.theme.clone());
+        let keys = Rc::new(setup.keys.clone());
         for (bars, name, monitor) in &screens {
             for (i, bar) in bars.iter().enumerate() {
                 let mut windows = self.windows.borrow_mut();
@@ -319,6 +368,10 @@ impl App {
                     hover: setup.config.is_on("hoverPeek"),
                     twelve: setup.config.get("dateTime", "clock").and_then(Json::as_str) == Some("12h"),
                     screen: (screen.width(), screen.height()),
+                    screen_name: name.clone(),
+                    keys: keys.clone(),
+                    keyboard_peek: setup.config.is_on("keyboardPeek"),
+                    start: setup.config.text("keyboardStart").into(),
                 };
                 window.rail.set(rows, manner, thickness);
                 window.window.present();

@@ -3,9 +3,11 @@
 mod app;
 mod canvas;
 mod centred;
+mod compositor;
 mod elements;
 mod hub;
 mod log;
+mod nav;
 mod nodes;
 mod own;
 mod pane;
@@ -22,8 +24,14 @@ use gtk4 as gtk;
 use ostrobar_core::folders::Folders;
 use std::path::{Path, PathBuf};
 
+const ID: &str = "io.github.ostropunk.OstrobarRs";
+
 fn main() -> glib::ExitCode {
     log::start();
+    let words: Vec<_> = std::env::args().skip(1).collect();
+    if !words.is_empty() {
+        return command(&words);
+    }
     let Some((shipped, programs)) = own_folders() else {
         ::log::error!(
             "config.default.json, themes/ and languages/ aren't found: set OSTROBAR_SHIPPED to their folder"
@@ -35,7 +43,7 @@ fn main() -> glib::ExitCode {
         return glib::ExitCode::FAILURE;
     };
     // (one bar: started again, it only says it's there)
-    let app = gtk::Application::new(Some("io.github.ostropunk.OstrobarRs"), gio::ApplicationFlags::default());
+    let app = gtk::Application::new(Some(ID), gio::ApplicationFlags::default());
     let running = std::cell::OnceCell::new();
     app.connect_activate(move |app| {
         if running.get().is_some() {
@@ -55,6 +63,30 @@ fn main() -> glib::ExitCode {
         });
     }
     app.run_with_args::<&str>(&[])
+}
+
+/// A command for the bar that's running: "bar nav".
+fn command(words: &[String]) -> glib::ExitCode {
+    let name = words.join(".");
+    if !app::COMMANDS.contains(&name.as_str()) {
+        eprintln!(
+            "ostrobar-rs: no command \"{}\"; there's: {}",
+            words.join(" "),
+            app::COMMANDS.join(", ").replace('.', " ")
+        );
+        return glib::ExitCode::from(2);
+    }
+    let bar = gio::Application::new(Some(ID), gio::ApplicationFlags::IS_LAUNCHER);
+    if let Err(e) = bar.register(gio::Cancellable::NONE) {
+        eprintln!("ostrobar-rs: the bar isn't running ({e})");
+        return glib::ExitCode::FAILURE;
+    }
+    bar.activate_action(&name, None);
+    // (sent before this ends)
+    if let Some(bus) = bar.dbus_connection() {
+        _ = bus.flush_sync(gio::Cancellable::NONE);
+    }
+    glib::ExitCode::SUCCESS
 }
 
 const SIGINT: i32 = 2;

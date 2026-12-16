@@ -1,7 +1,0 @@
-# The toolkit trial: GTK 4 won (docs/explanation/decisions.md). What's good here moves into crates/bar, then this goes.
-[workspace]
-resolver = "3"
-members = ["common", "gtk"]
-
-[profile.release]
-debug = 1

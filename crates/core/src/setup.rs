@@ -4,6 +4,7 @@ use crate::{
     Object,
     config::{self, Config, Source, Texts},
     folders::{self, Folders},
+    keys::Keys,
     language::{self, Language},
     problem::Problem,
     text,
@@ -16,6 +17,7 @@ pub struct Setup {
     pub config: Config,
     pub theme: Theme,
     pub language: Language,
+    pub keys: Keys,
     /// What's wrong with the files, for the ⚠ box.
     pub problems: Vec<Problem>,
     pub folders: Folders,
@@ -34,6 +36,7 @@ impl Setup {
             theme: Theme::new("", &Object::new(), &config),
             config,
             language: Language::default(),
+            keys: Keys::default(),
             problems: Vec::new(),
             folders,
             texts: Default::default(),
@@ -63,6 +66,17 @@ impl Setup {
         self.problems = self.config.problems().to_vec();
         self.read_language();
         self.read_theme();
+        self.read_keys();
+    }
+
+    fn read_keys(&mut self) {
+        let path = self.folders.user_keys();
+        let preset = object(&self.folders.preset_keys(self.config.is_on("keyboardVim"))).unwrap_or_default();
+        match folders::read(&path) {
+            Ok(yours) => self.keys.read(&yours.unwrap_or_default(), &preset, &path),
+            Err(e) => log::warn!("{}: can't be read: {e}", path.display()),
+        }
+        self.problems.extend(self.keys.problems.iter().cloned());
     }
 
     /// The user's config as it is, when it's worth keeping for a start with a broken one: it reads, and
@@ -75,8 +89,13 @@ impl Setup {
 
     /// The files it was read from, there or not: what to watch.
     pub fn files(&self) -> Vec<PathBuf> {
-        let mut files =
-            vec![self.folders.default_config(), self.folders.user_config(), self.folders.language("en")];
+        let mut files = vec![
+            self.folders.default_config(),
+            self.folders.user_config(),
+            self.folders.language("en"),
+            self.folders.user_keys(),
+            self.folders.user_keys(),
+        ];
         files.push(self.folders.language(&self.language.code));
         // a theme, and all it inherits
         let mut names = vec![self.config.text("theme").to_owned(), self.theme.name.clone()];

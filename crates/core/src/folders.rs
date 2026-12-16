@@ -49,6 +49,15 @@ impl Folders {
         self.shipped.join("languages").join(format!("{code}.json"))
     }
 
+    /// The user's keys, and the presets they're made from.
+    pub fn user_keys(&self) -> PathBuf {
+        self.config.join("keys.json")
+    }
+
+    pub fn preset_keys(&self, vim: bool) -> PathBuf {
+        self.shipped.join("keys").join(if vim { "vim.json" } else { "arrows.json" })
+    }
+
     /// Where a pill's folder may be: the user's own goes before the bar's of the same name.
     pub fn pill(&self, name: &str) -> [PathBuf; 2] {
         [&self.config, &self.shipped].map(|f| f.join("pills").join(name))

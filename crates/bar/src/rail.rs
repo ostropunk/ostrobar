@@ -14,6 +14,7 @@ use gtk::{cairo, gdk, glib, graphene, gsk, prelude::*, subclass::prelude::*};
 use gtk4 as gtk;
 use ostrobar_core::{
     card::{self, Bridge, Grow, Kind, Measures, Origin, Rect},
+    keys::Keys,
     layout::Edge,
     place::{Anchor, Room, Rows, places, span},
     theme::Theme,
@@ -65,13 +66,18 @@ pub struct Manner {
     /// Hovering opens them.
     pub hover: bool,
     pub twelve: bool,
+    /// The keyboard: its keys, whether moving on the bar opens the cards, and where it starts.
+    pub keys: Rc<Keys>,
+    pub keyboard_peek: bool,
+    pub start: String,
+    pub screen_name: String,
     /// The screen: how far a card may reach, along the bar and away from it.
     pub screen: (i32, i32),
 }
 
 type Tell = RefCell<Option<Box<dyn Fn(bool)>>>;
 
-mod imp {
+pub(crate) mod imp {
     use super::*;
 
     #[derive(Default)]
@@ -92,6 +98,11 @@ mod imp {
         pub pointer: Cell<Option<(f32, f32)>>,
         /// Closed under the pointer: it stays so until that has been elsewhere.
         pub held: Cell<bool>,
+        /// The keyboard is on the bar: on this tab, or in its card. And where it was last.
+        pub nav: Cell<Option<TabAt>>,
+        pub last: Cell<Option<TabAt>>,
+        /// It has the keyboard, as far as the others know.
+        pub holding: Cell<bool>,
         pub opening: RefCell<Option<glib::SourceId>>,
         pub closing: RefCell<Option<glib::SourceId>>,
         pub stepping: Cell<bool>,
@@ -224,22 +235,21 @@ impl Rail {
         if there { self.queue_allocate() } else { self.close() }
     }
 
-    fn tab(&self, (r, b, t): TabAt) -> Option<Tab> {
+    pub fn tab(&self, (r, b, t): TabAt) -> Option<Tab> {
         Some(self.imp().rows.borrow().get(r)?.get(b)?.tabs.get(t)?.clone())
     }
 
     fn clear(&self) {
         let imp = self.imp();
         self.wait_no_more();
-        if self.pinned() {
-            self.pin_is(false);
-        }
         if let Some(sheet) = imp.open.take() {
             if let Some(tab) = self.tab(sheet.at) {
                 tab.tell(Use::Closed);
             }
             sheet.take_out();
         }
+        imp.nav.set(None);
+        self.hold();
         imp.ahead.take().iter().for_each(Sheet::take_out);
         imp.leaving.take().iter().for_each(Sheet::take_out);
         imp.on.set(None);
@@ -261,13 +271,41 @@ impl Rail {
         self.imp().shared.borrow().pinned().is_some_and(|other| other != *self)
     }
 
-    fn pin_is(&self, pinned: bool) {
+    /// It's pinned, or driven by the keyboard: that's here then, and so is the pointer.
+    pub fn holds(&self) -> bool {
+        self.imp().nav.get().is_some() || self.pinned()
+    }
+
+    /// Tells the others when that changes.
+    pub fn hold(&self) {
+        let holds = self.holds();
+        if self.imp().holding.replace(holds) != holds {
+            self.hold_is(holds);
+        }
+    }
+
+    /// The bars of this screen, in the order of F6.
+    pub fn beside(&self) -> Vec<Self> {
+        let name = |rail: &Self| rail.imp().manner.borrow().as_ref().map(|m| m.screen_name.clone());
+        let shared = self.imp().shared.borrow();
+        let mut all: Vec<_> = shared.all.borrow().iter().filter_map(glib::WeakRef::upgrade).collect();
+        all.retain(|rail| name(rail) == name(self) && rail.root().is_some());
+        all.sort_by_key(|rail| match rail.edge() {
+            Edge::Top => 0,
+            Edge::Left => 1,
+            Edge::Right => 2,
+            Edge::Bottom => 3,
+        });
+        all
+    }
+
+    fn hold_is(&self, pinned: bool) {
         let shared = self.imp().shared.borrow().clone();
         let other = shared.pinned().filter(|other| other != self);
         if pinned {
             shared.pinned.replace(Some(self.downgrade()));
             if let Some(other) = other {
-                other.close();
+                other.leave();
             }
         } else if other.is_none() {
             shared.pinned.take();
@@ -281,6 +319,8 @@ impl Rail {
     }
 
     fn clicked(&self, at: TabAt) {
+        // (with the mouse: the keyboard drives it no more)
+        self.imp().nav.set(None);
         let Some(tab) = self.tab(at) else { return };
         let shown = self.imp().open.borrow().as_ref().is_some_and(|s| s.at == at && s.part == Part::Full);
         if shown {
@@ -290,6 +330,7 @@ impl Rail {
         } else {
             tab.tell(Use::Click(PointerButton::Left));
         }
+        self.hold();
     }
 
     fn sheet(&self, at: TabAt, part: Part) -> Option<Sheet> {
@@ -323,6 +364,7 @@ impl Rail {
         imp.manner.borrow().as_ref().is_some_and(|m| m.hover)
             && !imp.held.get()
             && !self.blocked()
+            && !self.holds()
             && open.is_none_or(|(o, part)| o != at && part != Part::Full)
             && self.tab(at).is_some_and(|t| t.cards.borrow().peek.is_some())
     }
@@ -353,7 +395,6 @@ impl Rail {
             });
             let Some(mut sheet) = ahead.or_else(|| self.sheet(at, part)) else { return };
             sheet.part = part;
-            let was_pinned = self.pinned();
             if let Some(mut old) = imp.open.take() {
                 // in the same box the frame goes on from where it is
                 let follows = (old.at.0, old.at.1, old.kind) == (at.0, at.1, sheet.kind)
@@ -374,18 +415,13 @@ impl Rail {
             sheet.body.set_child_visible(true);
             sheet.heading.set_child_visible(true);
             imp.open.replace(Some(sheet));
-            if was_pinned && part != Part::Full {
-                self.pin_is(false);
-            }
         }
         self.mark_tabs();
-        if part == Part::Full {
-            // (one pinned elsewhere is closed first)
-            self.pin_is(true);
-        }
+        // (one pinned elsewhere is closed first)
+        self.hold();
         tab.tell(Use::Opened(part));
         if let Some(sheet) = imp.open.borrow().as_ref().filter(|_| part == Part::Full) {
-            sheet.focus();
+            sheet.focus(imp.nav.get().is_some());
         }
         self.queue_allocate();
         self.step();
@@ -401,15 +437,17 @@ impl Rail {
         }
         if pinned {
             imp.held.set(imp.pointer.get().is_some());
-            if let Some(root) = self.root() {
+            // (back on its tab, when the keyboard came from there)
+            let tab = imp.nav.get().and_then(|at| self.tab(at));
+            if !tab.is_some_and(|t| t.button.grab_focus())
+                && let Some(root) = self.root()
+            {
                 root.set_focus(gtk::Widget::NONE);
             }
         }
         sheet.close();
         imp.leaving.borrow_mut().push(sheet);
-        if pinned {
-            self.pin_is(false);
-        }
+        self.hold();
         self.mark_tabs();
         self.queue_allocate();
         self.step();
@@ -486,7 +524,7 @@ impl Rail {
         let (along, away) = self.straight((x, y));
         if !self.over_sheet(along, away) && self.tab_under(along, away).is_none() {
             let pinned = self.imp().shared.borrow().pinned();
-            return pinned.iter().for_each(Self::close);
+            return pinned.iter().for_each(Self::leave);
         }
         let Some(at) = self.imp().open.borrow().as_ref().filter(|s| s.part == Part::Peek).map(|s| s.at)
         else {
@@ -523,7 +561,7 @@ impl Rail {
             self.build_ahead();
         }
         let open = imp.open.borrow().as_ref().map(|s| (s.at, s.part));
-        if matches!(open, Some((_, Part::Full))) {
+        if self.holds() {
             return self.wait_no_more();
         }
         let within =
@@ -582,7 +620,7 @@ impl Rail {
 
     // ── where things are ──
 
-    fn edge(&self) -> Edge {
+    pub fn edge(&self) -> Edge {
         self.imp().edge.get().unwrap_or(Edge::Top)
     }
 
@@ -602,7 +640,7 @@ impl Rail {
         card::turned(r, self.edge(), self.size())
     }
 
-    fn length(&self) -> i32 {
+    pub fn length(&self) -> i32 {
         if self.side() { self.height() } else { self.width() }
     }
 

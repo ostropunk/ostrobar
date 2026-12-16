@@ -59,6 +59,18 @@ What the QML bar decided still holds where nothing here says otherwise:
 - **The bar's own cards are views like a pill's** (2026-12-16): the ⚠ box and a stopped pill's card are drawn by the
   same code, so they can't lag behind.
 
+## The keyboard
+
+- **It's GTK's own focus that moves** (2026-12-16), not a mark of ours: a screen reader, an input method and the
+  fields themselves follow by themselves. The QML bar had to say everything aloud itself.
+- **The arrows go by how a card is built** (2026-12-16), as in the QML bar. GTK's own go by distance, so ↑ from a list led to
+  whatever button was over its middle. Tab goes as it's read.
+- **Text is a stop too** (2026-12-16): else a screen reader passes by it, and a long list without buttons can't be
+  scrolled. Opened with the mouse, a card starts at its first field or button.
+- **↓ opens a card pinned, like Enter** (2026-12-16). In the QML bar it went into the hovered card, which may show less than
+  the one a click opens.
+- **`keys.json` is only read** (2026-12-16): the QML bar's `ostrobar keys` makes it and changes it, until this bar has that too.
+
 ## The user's files
 
 - **The QML bar's files, copied as they are** (2026-12-16): `config.default.json`, `themes/` and `languages/`.
