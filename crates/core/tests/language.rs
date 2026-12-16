@@ -64,3 +64,15 @@ fn a_code_cannot_point_elsewhere() {
     assert!(is_code("sv") && is_code("pt-BR"));
     assert!(!is_code("") && !is_code("../sv") && !is_code("a/b") && !is_code("-"));
 }
+
+#[test]
+fn a_pills_words_have_their_numbers_as_the_locale_writes_them() {
+    let file = json!({ "text": { "mm": "{n} mm" } }).as_object().cloned().unwrap();
+    let said = |locale: &str| {
+        let words = Language::new("sv", &file, &file).with_locale(locale);
+        (words.t("mm", &[("n", 2.4.into())]), words.number(2.0, 1))
+    };
+    assert_eq!(said("sv_SE"), ("2,4 mm".into(), "2,0".into()));
+    assert_eq!(said("en_GB"), ("2.4 mm".into(), "2.0".into()));
+    assert_eq!(said("nowhere").0, "2.4 mm");
+}

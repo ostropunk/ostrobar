@@ -89,6 +89,18 @@ impl Clock {
         clock::said(minutes, self.twelve)
     }
 
+    /// The hour alone, for a row of them: "18", "6". `first` of the row, and where it turns, it says which half of
+    /// the day: "6PM".
+    pub fn hour(&self, ms: i64, first: bool) -> String {
+        let hour = minutes(ms) / 60;
+        clock::hour(hour, self.twelve, first || hour.is_multiple_of(12))
+    }
+
+    /// "Thu 17".
+    pub fn weekday_and_day(&self, ms: i64) -> String {
+        self.dates.weekday_and_day(day(ms))
+    }
+
     pub fn date(&self, ms: i64) -> String {
         self.dates.said(day(ms))
     }

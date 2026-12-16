@@ -44,8 +44,8 @@ fn a_pill_is_found_in_the_users_folder_first() {
         r#"{ "sideText": true, "settings": { "key": "num", "a": 1 } } // ok"#,
     );
     assert_eq!(Found::new(&folders, "lockKey"), Err(Missing::Program));
-    assert_eq!(Found::new(&folders, "weather"), Err(Missing::ToCome));
-    assert_eq!(Missing::ToCome.problem("weather", "c".into()), None);
+    assert_eq!(Found::new(&folders, "atlas"), Err(Missing::ToCome));
+    assert_eq!(Missing::ToCome.problem("atlas", "c".into()), None);
     write("bin/ostrobar-lockKey", "");
     let found = Found::new(&folders, "lockKey").unwrap();
     assert_eq!(found.program, base.join("bin/ostrobar-lockKey"));

@@ -10,7 +10,7 @@ use dates::Dates;
 use ostrobar_pill::{Bar, Words, words};
 use ostrobar_protocol::{
     look::{CardWidth, TextSize},
-    message::{FromPill, Place, ToPill, Value},
+    message::{FromPill, Place, Surroundings, ToPill, Value},
     node::{Kind, Node},
     view::{Part, Style, View},
 };
@@ -104,7 +104,7 @@ struct Settings {
 fn main() -> io::Result<()> {
     let mut bar = Bar::connect();
     let mut pill = Settings {
-        words: words("en"),
+        words: words(&Surroundings::default()),
         got: Got::default(),
         page: Page::Theme,
         chosen: None,
@@ -118,13 +118,13 @@ fn main() -> io::Result<()> {
         match message {
             ToPill::Hello { surroundings, .. } => {
                 bar.hello_as_manager(&["open", "close", "section"])?;
-                pill.words = words(&surroundings.language);
+                pill.words = words(&surroundings);
                 pill.dates.set(&surroundings);
                 pill.show_tab(&bar)?;
                 pill.ask(&bar)?;
             }
             ToPill::Surroundings { surroundings } => {
-                pill.words = words(&surroundings.language);
+                pill.words = words(&surroundings);
                 pill.dates.set(&surroundings);
                 pill.show_tab(&bar)?;
             }

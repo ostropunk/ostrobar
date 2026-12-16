@@ -40,6 +40,16 @@ pub struct Sheet {
     pub closing: bool,
 }
 
+/// Over and under what's in a card, in pixels: the keyboard's ring goes that far outside the part it's around, and is
+/// cut off where the card's content ends.
+pub const RING: i32 = 4;
+
+fn hold(body: &gtk::ScrolledWindow, live: &Live) {
+    live.widget.set_margin_top(RING);
+    live.widget.set_margin_bottom(RING);
+    body.set_child(Some(&live.widget));
+}
+
 impl Sheet {
     /// Built, and in `parent`, but not shown yet.
     pub fn new(
@@ -55,8 +65,8 @@ impl Sheet {
             .focusable(false)
             .hscrollbar_policy(gtk::PolicyType::Never)
             .propagate_natural_height(true)
-            .child(&live.widget)
             .build();
+        hold(&body, &live);
         body.update_property(&[Property::Label(&view.name)]);
         let heading = kit.heading(&view.name);
         body.set_parent(parent);
@@ -118,7 +128,7 @@ impl Sheet {
         }
         let had = self.has_keyboard();
         if self.live.set(&view.root) {
-            self.body.set_child(Some(&self.live.widget));
+            hold(&self.body, &self.live);
         }
         self.view = view.clone();
         // what had the keyboard is gone: it goes where it starts, not to wherever GTK would put it

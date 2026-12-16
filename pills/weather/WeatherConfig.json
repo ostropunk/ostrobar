@@ -1,0 +1,31 @@
+// The weather now, the next hours and the week, from a service that needs no account or key.
+// Its settings with their defaults. Change a setting in config.json, not here: { "weather": { "provider": "openmeteo" } }.
+{
+    "api": 1,
+    // on a side bar: its text too, not its icon alone (config.json { "weather": { "sideText": false } })
+    "sideText": true,
+    // what it gives other pills, turned on in config.json "extras": { "weather.now": true }
+    "extras": {
+        "weather.now": "The automations can follow the weather and the forecast, and the calendar shows each day's weather."
+    },
+    "settings": {
+        // "smhi"       SMHI (Sweden): the Nordics
+        // "openmeteo"  Open-Meteo: the whole world ("model" below picks a national weather service's model)
+        // "metno"      MET Norway (yr.no): the whole world, best in the Nordics
+        // "brightsky"  DWD (Germany) through Bright Sky: Germany, Europe from DWD's stations
+        // "fmi"        FMI (Finland): Scandinavia, Finland and the Baltics
+        "provider": "smhi",
+        // Open-Meteo only: "" (its best match), or e.g. "icon_seamless" (DWD), "meteofrance_seamless",
+        // "knmi_seamless", "dmi_seamless", "ukmo_seamless", "metno_seamless"
+        "model": "",
+        // MET Norway asks apps to name a contact: a website or an address of yours, if you like (sent only
+        // to them); empty: the bar's name only. "keyring": it's kept there
+        "contact": ""
+    },
+    // settings that only apply with another one's value: hidden otherwise (⚙), and taken out of config.json when that
+    // value changes
+    "shownWhen": {
+        "model": { "provider": "openmeteo" },
+        "contact": { "provider": "metno" }
+    }
+}

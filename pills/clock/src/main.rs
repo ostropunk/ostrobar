@@ -9,17 +9,16 @@ mod view;
 
 use alarms::{Alarm, Alarms};
 use backup::{Backup, Wanted};
-use ostrobar_pill::{Bar, Clock, Event, Next, Settings, Waker, Words, now, read_time, words};
+use ostrobar_pill::{Bar, Clock, Event, Next, Settings, Waker, Words, file, now, read_time, words};
 use ostrobar_protocol::{
     message::{FromPill, Parcel, ParcelState, Place, Receiver, Surroundings, ToPill, Value},
     view::{Part, View},
 };
 use ring::{Answer, Ring, Says};
-use serde::{Serialize, de::DeserializeOwned};
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
-    fs, io,
-    path::{Path, PathBuf},
+    io,
+    path::PathBuf,
     process::ExitCode,
     sync::mpsc::{Receiver as Come, Sender, channel},
 };
@@ -114,11 +113,11 @@ impl Pill {
         folder: PathBuf,
         waker: Waker,
     ) -> Self {
-        let kept: Timer = read(&folder.join("timer.json"));
-        let kept_alarms: Alarms = read(&folder.join("alarms.json"));
+        let kept: Timer = file::read(&folder.join("timer.json"));
+        let kept_alarms: Alarms = file::read(&folder.join("alarms.json"));
         let rang = folder.join("rang");
         let mut pill = Self {
-            words: words(&surroundings.language),
+            words: words(&surroundings),
             surroundings,
             instances,
             timer: Timer::restored(kept.clone(), now()),
@@ -200,7 +199,7 @@ impl Pill {
             }
             ToPill::Surroundings { surroundings } => {
                 if surroundings.language != self.surroundings.language {
-                    self.words = words(&surroundings.language);
+                    self.words = words(&surroundings);
                     self.greet(bar)?;
                 }
                 self.surroundings = surroundings;
@@ -566,11 +565,11 @@ impl Pill {
             self.close(bar)?;
         }
         if self.kept != self.timer {
-            keep(&self.folder.join("timer.json"), &self.timer);
+            file::keep(&self.folder.join("timer.json"), &self.timer);
             self.kept = self.timer.clone();
         }
         if self.kept_alarms != self.alarms {
-            keep(&self.folder.join("alarms.json"), &self.alarms);
+            file::keep(&self.folder.join("alarms.json"), &self.alarms);
             self.kept_alarms = self.alarms.clone();
         }
         let wanted = Some(self.wanted());
@@ -636,26 +635,4 @@ fn seconds(ms: i64) -> i64 {
 
 fn due_of(alarm: &Alarm) -> i64 {
     seconds(alarm.due().unwrap_or(0))
-}
-
-/// What was kept, or nothing yet.
-fn read<T: DeserializeOwned + Default>(file: &Path) -> T {
-    let Ok(text) = fs::read(file) else { return T::default() };
-    let read = serde_json::from_slice(&text);
-    read.map_err(|e| eprintln!("{}: can't be read: {e}", file.display())).unwrap_or_default()
-}
-
-/// Whole or not at all.
-fn keep(file: &Path, what: &impl Serialize) {
-    let write = || -> io::Result<()> {
-        if let Some(folder) = file.parent() {
-            fs::create_dir_all(folder)?;
-        }
-        let new = file.with_extension("new");
-        fs::write(&new, serde_json::to_vec(what)?)?;
-        fs::rename(new, file)
-    };
-    if let Err(e) = write() {
-        eprintln!("{}: can't be written: {e}", file.display());
-    }
 }

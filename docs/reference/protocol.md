@@ -51,6 +51,7 @@ the answer carries it back.
 | `hello` | `api`, `pill`, `instances`, `surroundings`, `stateDir` | The first message. `instances`: each entry's settings, defaults filled in. `stateDir`: the pill's own folder |
 | `settings` | `instances` | They changed |
 | `surroundings` | `surroundings` | They changed: `language`, `locale` (`sv_SE`), `dateTime`, `units`, `theme`, `light`, `reduceMotion`, `colors` (the theme's, as `#rrggbb`) |
+| `location` | `location` | Where the bar is, `{"name", "lat", "lon"}`, to a pill whose `hello` `needs` it: when it's known (it may have to come from the keyring first) and each time it's another. null: it can't be read. With the user's `"roundHome"` their home is told only to about 200 m |
 | `seen` | `seen` | On show somewhere, or nowhere: nothing needs polling for then |
 | `prepare` | `place` | The pointer or keyboard came to the tab: a card may open in a moment |
 | `opened` | `place`, `part` | Its card is open: `peek` while hovered, `full` when it's pinned. A pill with only a peek shows that pinned too |
@@ -88,7 +89,7 @@ A `place` without a `screen` means every screen.
 
 | `msg` | Fields | |
 |---|---|---|
-| `hello` | `api`, `commands`?, `receivers`?, `manages`? | The answer to the bar's. `manages`: it changes the bar itself |
+| `hello` | `api`, `commands`?, `receivers`?, `manages`?, `needs`? | The answer to the bar's. `manages`: it changes the bar itself. `needs`: what of the user's it has to be told, a list: `"location"`. No other pill is told |
 | `show` | `place`, `part`, `view` | The whole part |
 | `update` | `place`, `part`, `nodes` | Each node takes the place of the one with its `id`. All of them, or none |
 | `hide` | `place` | Nothing to show: the tab goes until its next `show` |
@@ -178,7 +179,7 @@ Every node has a `type`, and can have:
 | Field | |
 |---|---|
 | `id`? | Its name in the view: what an update replaces, and how the bar knows it again (the keyboard's place, what's typed, how far it's scrolled) |
-| `spoken`? | What a screen reader says instead of what it shows. `""` on what only shows something: passed by |
+| `spoken`? | What a screen reader says instead of what it shows. `""` on what only shows something: passed by. On a container with nothing to use in it: all of it is one thing (an hour's weather), one stop for the keyboard and said as one |
 | `grow`? | Takes the room that's left in its container |
 | `extra`? | On a tab: left out when the bar is short of room (the user's `"giveWay": ["shrink <pill>"]`). What's left has to say the most important |
 | `wheel`? | In a card: an action for the wheel over it. Its `value` is how many steps, up is more. Only a shorter way: the same has to be there for the keyboard |
@@ -214,6 +215,7 @@ by name, or a character of the icon font.
 | `column` | `gap`?, `align`?, `children` | One under the other |
 | `line` | `gap`?, `align`?, `wrap`?, `children` | Side by side; with `wrap`, over several lines |
 | `grid` | `columns`, `gap`?, `children` | Equal columns, filled row by row |
+| `table` | `gap`?, `children`: `line`s | One under the other, with their parts under each other too: each column is as wide as its widest. A part that `grow`s takes what's left |
 | `stack` | `children` | On top of each other, the last uppermost |
 | `scroll` | `rows`, `child` | Scrolls when it's higher than that many rows of text |
 | `frame` | `color`?, `padding`?, `child` | A background |

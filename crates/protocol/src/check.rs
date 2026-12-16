@@ -147,7 +147,9 @@ impl<'a> Check<'a> {
                 }
             }
             Kind::Picture { path } => self.needs_spoken(node, &format!("picture \"{path}\"")),
-            Kind::Column { gap, .. } | Kind::Line { gap, .. } => self.step("gap", *gap),
+            Kind::Column { gap, .. } | Kind::Line { gap, .. } | Kind::Table { gap, .. } => {
+                self.step("gap", *gap)
+            }
             Kind::Grid { columns, gap, .. } => {
                 self.step("gap", *gap);
                 if *columns == 0 {

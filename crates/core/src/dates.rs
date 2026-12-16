@@ -61,6 +61,11 @@ impl Dates {
         self.filled(&pattern.replace('y', ""), day)
     }
 
+    /// "Thu 17", whatever the user's dates look like.
+    pub fn weekday_and_day(&self, day: Day) -> String {
+        self.filled("ddd d", day)
+    }
+
     /// A weekday's name, 0 is Sunday.
     pub fn weekday(&self, day: u8) -> String {
         self.filled("dddd", Day { year: 0, month: 1, day: 1, weekday: day })

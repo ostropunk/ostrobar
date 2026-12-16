@@ -1,0 +1,133 @@
+//! A forecast as it's shown: now, the next hours and the week, from the steps a service gave.
+
+use crate::symbol::Symbol;
+use jiff::{Timestamp, civil::Date, tz::TimeZone};
+use ostrobar_pill::Sun;
+use serde::{Deserialize, Serialize};
+
+const HOUR: i64 = 60 * 60_000;
+const HOURS: usize = 12;
+const DAYS: usize = 7;
+
+/// The weather at a moment, as any service has it. Degrees Celsius, metres a second, millimetres, per cent.
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
+pub struct Step {
+    /// Milliseconds since 1970.
+    pub at: i64,
+    pub temperature: f64,
+    pub wind: f64,
+    pub gust: f64,
+    /// Where it blows from, in degrees.
+    pub from: f64,
+    /// What falls until the next step.
+    pub rain: f64,
+    /// How likely that is.
+    pub chance: f64,
+    pub humidity: f64,
+    pub symbol: Symbol,
+}
+
+impl Step {
+    /// Wind chill when it's cold and windy, else the temperature.
+    pub fn feels(&self) -> f64 {
+        let (t, wind) = (self.temperature, self.wind * 3.6);
+        if t > 10.0 || wind < 4.8 {
+            return t;
+        }
+        let wind = wind.powf(0.16);
+        13.12 + 0.6215 * t - 11.37 * wind + 0.3965 * t * wind
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Hour {
+    pub step: Step,
+    pub night: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Day {
+    pub date: Date,
+    pub low: f64,
+    pub high: f64,
+    pub rain: f64,
+    pub symbol: Symbol,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Forecast {
+    pub now: Hour,
+    pub hours: Vec<Hour>,
+    pub days: Vec<Day>,
+    pub sun: Sun,
+}
+
+impl Forecast {
+    /// None when it has come to its end. `zone`: the days are the computer's.
+    pub fn new(steps: &[Step], (lat, lon): (f64, f64), now: i64, zone: &TimeZone) -> Option<Self> {
+        let hour = |step: &Step| Hour { step: *step, night: Sun::is_night(step.at, lat, lon) };
+        // the step nearest now
+        let first = steps.iter().position(|s| s.at > now - HOUR / 2)?;
+        let (current, next) = steps.get(first..)?.split_first()?;
+        let next = next.iter().take_while(|s| s.at - current.at <= 13 * HOUR);
+
+        let local = |ms| Timestamp::from_millisecond(ms).unwrap_or_default().to_zoned_datetime(zone.clone());
+        let today = local(now).date();
+        let mut days: Vec<(Date, Vec<(i8, Step)>)> = Vec::new();
+        for step in steps {
+            let at = local(step.at);
+            let full = days.len() == DAYS;
+            match days.last_mut() {
+                _ if at.date() < today => {}
+                Some((date, all)) if *date == at.date() => all.push((at.hour(), *step)),
+                _ if full => break,
+                _ => days.push((at.date(), vec![(at.hour(), *step)])),
+            }
+        }
+        let days = days.into_iter().map(|(date, steps)| day(date, &steps)).collect();
+        Some(Self {
+            now: hour(current),
+            hours: next.take(HOURS).map(hour).collect(),
+            days,
+            sun: Sun::on(today, lat, lon),
+        })
+    }
+}
+
+fn day(date: Date, steps: &[(i8, Step)]) -> Day {
+    let temperatures = || steps.iter().map(|(_, s)| s.temperature);
+    // what it's like while people are up, when there's any of that
+    let up = steps.iter().filter(|(hour, _)| (9..=18).contains(hour)).map(|(_, s)| s.symbol);
+    let heaviest = |symbols: &mut dyn Iterator<Item = Symbol>| {
+        // (the first of several as heavy)
+        symbols.reduce(|most, s| if s.weight() > most.weight() { s } else { most })
+    };
+    let symbol = heaviest(&mut up.into_iter()).or_else(|| heaviest(&mut steps.iter().map(|(_, s)| s.symbol)));
+    Day {
+        date,
+        low: temperatures().fold(f64::INFINITY, f64::min),
+        high: temperatures().fold(f64::NEG_INFINITY, f64::max),
+        rain: steps.iter().map(|(_, s)| s.rain).sum(),
+        symbol: symbol.unwrap_or_default(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn without_steps_or_with_old_ones_theres_no_forecast() {
+        let forecast = |steps: &[Step], now| Forecast::new(steps, (59.33, 18.07), now, &TimeZone::UTC);
+        assert_eq!(forecast(&[], 0), None);
+        let steps = [1, 2].map(|h| Step { at: h * HOUR, ..Step::default() });
+        assert_eq!(forecast(&steps, 2 * HOUR).map(|f| (f.now.step.at, f.hours.len())), Some((2 * HOUR, 0)));
+        assert_eq!(forecast(&steps, 9 * HOUR), None);
+    }
+
+    #[test]
+    fn wind_makes_the_cold_colder() {
+        let feels = |temperature, wind| Step { temperature, wind, ..Step::default() }.feels().round() as i32;
+        assert_eq!([feels(-10.0, 10.0), feels(0.0, 1.0), feels(15.0, 10.0)], [-20, 0, 15]);
+    }
+}

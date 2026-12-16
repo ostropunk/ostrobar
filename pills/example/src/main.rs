@@ -4,7 +4,7 @@
 use ostrobar_pill::{Bar, Settings, words};
 use ostrobar_protocol::{
     look::{Align, TextSize},
-    message::{FromPill, Place, ToPill},
+    message::{FromPill, Place, Surroundings, ToPill},
     node::{Kind, Node},
     view::{Part, View},
 };
@@ -12,7 +12,7 @@ use std::{collections::BTreeMap, io};
 
 #[derive(Default)]
 struct Example {
-    language: String,
+    surroundings: Surroundings,
     /// Each entry in config.json → its "text".
     texts: BTreeMap<String, String>,
     clicks: BTreeMap<String, u32>,
@@ -25,7 +25,7 @@ fn main() -> io::Result<()> {
         match message {
             ToPill::Hello { instances, surroundings, .. } => {
                 bar.hello(&["count", "reset"], Vec::new())?;
-                pill.language = surroundings.language;
+                pill.surroundings = surroundings;
                 pill.set(instances);
                 pill.show(&bar)?;
             }
@@ -33,8 +33,8 @@ fn main() -> io::Result<()> {
                 pill.set(instances);
                 pill.show(&bar)?;
             }
-            ToPill::Surroundings { surroundings } if surroundings.language != pill.language => {
-                pill.language = surroundings.language;
+            ToPill::Surroundings { surroundings } if surroundings != pill.surroundings => {
+                pill.surroundings = surroundings;
                 pill.show(&bar)?;
             }
             ToPill::Click { place, .. } => {
@@ -67,7 +67,7 @@ impl Example {
     }
 
     fn show(&self, bar: &Bar) -> io::Result<()> {
-        let name = words(&self.language).t("pill_name", &[]);
+        let name = words(&self.surroundings).t("pill_name", &[]);
         for (instance, text) in &self.texts {
             let text = if text.is_empty() { &name } else { text };
             let clicks = self.clicks.get(instance).copied().unwrap_or_default();

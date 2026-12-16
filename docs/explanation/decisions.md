@@ -127,6 +127,23 @@ What the QML bar decided still holds where nothing here says otherwise:
   the alarms for that, and the two could disagree.
 - **All digits are as wide** (2026-12-16), in every pill, where the font can: a number that changes moves nothing beside it.
 
+## The weather, and where you are
+
+- **The bar reads your place, and tells only the pills that say they need it** (2026-12-17): the keyring is asked once, not by each
+  pill, and the bar knows which pills that is, so ⚙ can show it. A pill that hasn't said it needs it isn't told.
+- **Your home is rounded in one spot** (2026-12-17), before any pill sees it, with `"roundHome"`. No pill can forget to. When home can't
+  be read, the place is rounded whatever it is, as it may be home.
+- **A place that can't be read is said to be that** (2026-12-17): the QML bar showed Stockholm's weather then. Opening the card tries
+  again.
+- **Coordinates are never logged, nor on a command line** (2026-12-17), where every program of yours could read them.
+- **The weather is asked for by `curl`** (2026-12-17): the system's own certificates and fixes, no library for it in the pills, and a
+  test can stand in for it.
+- **A service that says no is left in peace for half an hour** (2026-12-17). One that doesn't answer is tried again after 1 minute, then
+  2, 4, 8 and 16: the network is often a little late after a start.
+- **The forecast of a place you've left is deleted** (2026-12-17), and other pills that ask about the weather aren't told where it is.
+- **A container that's one thing is read as one** (2026-12-17): an hour is a time, an icon and a temperature to the eye, and one
+  sentence to the ear.
+
 ## The user's files
 
 - **The QML bar's files, copied as they are** (2026-12-16): `config.default.json`, `themes/` and `languages/`.

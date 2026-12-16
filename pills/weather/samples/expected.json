@@ -1,0 +1,1142 @@
+{
+ "smhi": {
+  "now": {
+   "t": 1795618800000,
+   "temp": 5.3,
+   "feels": 0.3,
+   "symbol": 6,
+   "night": true,
+   "wind": 8.9,
+   "gust": 11.2,
+   "windDir": 5.0,
+   "precip": 0.9,
+   "precipProb": 90.0,
+   "humidity": 92.0
+  },
+  "hours": [
+   {
+    "t": 1795622400000,
+    "temp": 8.6,
+    "feels": 5.0,
+    "symbol": 11,
+    "night": true,
+    "wind": 7.3,
+    "gust": 5.7,
+    "windDir": 122.0,
+    "precip": 3.0,
+    "precipProb": 49.0,
+    "humidity": 41.0
+   },
+   {
+    "t": 1795626000000,
+    "temp": 10.9,
+    "feels": 10.9,
+    "symbol": 16,
+    "night": true,
+    "wind": 4.1,
+    "gust": 6.1,
+    "windDir": 344.0,
+    "precip": 0.0,
+    "precipProb": 11.0,
+    "humidity": 98.0
+   },
+   {
+    "t": 1795629600000,
+    "temp": 12.0,
+    "feels": 12.0,
+    "symbol": 21,
+    "night": true,
+    "wind": 1.2,
+    "gust": 1.2,
+    "windDir": 266.0,
+    "precip": 0.1,
+    "precipProb": 98.0,
+    "humidity": 52.0
+   },
+   {
+    "t": 1795633200000,
+    "temp": 11.6,
+    "feels": 11.6,
+    "symbol": 26,
+    "night": true,
+    "wind": 0.0,
+    "gust": 16.7,
+    "windDir": 31.0,
+    "precip": 2.4,
+    "precipProb": 31.0,
+    "humidity": 73.0
+   },
+   {
+    "t": 1795636800000,
+    "temp": 9.9,
+    "feels": 9.9,
+    "symbol": 4,
+    "night": true,
+    "wind": 1.1,
+    "gust": 15.2,
+    "windDir": 66.0,
+    "precip": 0.0,
+    "precipProb": 25.0,
+    "humidity": 83.0
+   },
+   {
+    "t": 1795640400000,
+    "temp": 7.0,
+    "feels": 4.3,
+    "symbol": 9,
+    "night": true,
+    "wind": 4.0,
+    "gust": 9.0,
+    "windDir": 307.0,
+    "precip": 0.1,
+    "precipProb": 100.0,
+    "humidity": 45.0
+   },
+   {
+    "t": 1795644000000,
+    "temp": 3.4,
+    "feels": -1.6,
+    "symbol": 14,
+    "night": true,
+    "wind": 7.2,
+    "gust": 7.2,
+    "windDir": 316.0,
+    "precip": 1.4,
+    "precipProb": 15.0,
+    "humidity": 100.0
+   },
+   {
+    "t": 1795647600000,
+    "temp": -0.5,
+    "feels": -7.3,
+    "symbol": 19,
+    "night": true,
+    "wind": 8.9,
+    "gust": 7.7,
+    "windDir": 76.0,
+    "precip": 0.0,
+    "precipProb": 42.0,
+    "humidity": 44.0
+   },
+   {
+    "t": 1795651200000,
+    "temp": -4.1,
+    "feels": -11.8,
+    "symbol": 24,
+    "night": true,
+    "wind": 8.3,
+    "gust": 14.1,
+    "windDir": 24.0,
+    "precip": 0.8,
+    "precipProb": 94.0,
+    "humidity": 84.0
+   },
+   {
+    "t": 1795654800000,
+    "temp": -6.9,
+    "feels": -14.1,
+    "symbol": 2,
+    "night": true,
+    "wind": 5.8,
+    "gust": 17.0,
+    "windDir": 254.0,
+    "precip": 0.4,
+    "precipProb": 4.0,
+    "humidity": 72.0
+   },
+   {
+    "t": 1795658400000,
+    "temp": -8.6,
+    "feels": -13.2,
+    "symbol": 7,
+    "night": true,
+    "wind": 2.5,
+    "gust": 2.5,
+    "windDir": 349.0,
+    "precip": 0.0,
+    "precipProb": 61.0,
+    "humidity": 53.0
+   },
+   {
+    "t": 1795662000000,
+    "temp": -9.0,
+    "feels": -9.0,
+    "symbol": 12,
+    "night": true,
+    "wind": 0.3,
+    "gust": 7.0,
+    "windDir": 135.0,
+    "precip": 1.8,
+    "precipProb": 82.0,
+    "humidity": 98.0
+   }
+  ],
+  "days": [
+   {
+    "date": "2026-11-25",
+    "min": 1.5,
+    "max": 12.0,
+    "symbol": 11,
+    "precip": 7.9
+   },
+   {
+    "date": "2026-11-26",
+    "min": -9.0,
+    "max": 12.0,
+    "symbol": 10,
+    "precip": 12.8
+   },
+   {
+    "date": "2026-11-27",
+    "min": -0.5,
+    "max": 9.8,
+    "symbol": 13,
+    "precip": 6.7
+   },
+   {
+    "date": "2026-11-28",
+    "min": -8.9,
+    "max": -4.1,
+    "symbol": 11,
+    "precip": 3.3
+   },
+   {
+    "date": "2026-11-29",
+    "min": -7.8,
+    "max": 1.6,
+    "symbol": 26,
+    "precip": 2.3
+   },
+   {
+    "date": "2026-11-30",
+    "min": 5.4,
+    "max": 12.0,
+    "symbol": 24,
+    "precip": 2.4
+   },
+   {
+    "date": "2026-12-01",
+    "min": 3.3,
+    "max": 11.6,
+    "symbol": 17,
+    "precip": 2.4
+   }
+  ],
+  "sun": {
+   "rise": 1795590212968,
+   "set": 1795615588779
+  }
+ },
+ "openmeteo": {
+  "now": {
+   "t": 1795618800000,
+   "temp": 14.1,
+   "feels": 14.1,
+   "symbol": 2,
+   "night": true,
+   "wind": 8.9,
+   "gust": 11.2,
+   "windDir": 5.0,
+   "precip": 0.9,
+   "precipProb": 90.0,
+   "humidity": 92.0
+  },
+  "hours": [
+   {
+    "t": 1795622400000,
+    "temp": 19.5,
+    "feels": 19.5,
+    "symbol": 3,
+    "night": true,
+    "wind": 7.3,
+    "gust": 5.7,
+    "windDir": 122.0,
+    "precip": 3.0,
+    "precipProb": 49.0,
+    "humidity": 41.0
+   },
+   {
+    "t": 1795626000000,
+    "temp": 23.2,
+    "feels": 23.2,
+    "symbol": 6,
+    "night": true,
+    "wind": 4.1,
+    "gust": 6.1,
+    "windDir": 344.0,
+    "precip": 0.0,
+    "precipProb": 11.0,
+    "humidity": 98.0
+   },
+   {
+    "t": 1795629600000,
+    "temp": 24.9,
+    "feels": 24.9,
+    "symbol": 7,
+    "night": true,
+    "wind": 1.2,
+    "gust": 11.9,
+    "windDir": 266.0,
+    "precip": 0.1,
+    "precipProb": 98.0,
+    "humidity": 52.0
+   },
+   {
+    "t": 1795636800000,
+    "temp": 21.5,
+    "feels": 21.5,
+    "symbol": 19,
+    "night": true,
+    "wind": 1.1,
+    "gust": 15.2,
+    "windDir": 66.0,
+    "precip": 0.0,
+    "precipProb": 25.0,
+    "humidity": 83.0
+   },
+   {
+    "t": 1795640400000,
+    "temp": 16.9,
+    "feels": 16.9,
+    "symbol": 22,
+    "night": true,
+    "wind": 4.0,
+    "gust": 9.0,
+    "windDir": 307.0,
+    "precip": 0.1,
+    "precipProb": 100.0,
+    "humidity": 45.0
+   },
+   {
+    "t": 1795644000000,
+    "temp": 11.1,
+    "feels": 11.1,
+    "symbol": 18,
+    "night": true,
+    "wind": 7.2,
+    "gust": 5.0,
+    "windDir": 316.0,
+    "precip": 1.4,
+    "precipProb": 15.0,
+    "humidity": 100.0
+   },
+   {
+    "t": 1795647600000,
+    "temp": 4.8,
+    "feels": -0.4,
+    "symbol": 19,
+    "night": true,
+    "wind": 8.9,
+    "gust": 7.7,
+    "windDir": 76.0,
+    "precip": 0.0,
+    "precipProb": 42.0,
+    "humidity": 44.0
+   },
+   {
+    "t": 1795651200000,
+    "temp": -1.0,
+    "feels": -7.8,
+    "symbol": 20,
+    "night": true,
+    "wind": 8.3,
+    "gust": 8.3,
+    "windDir": 24.0,
+    "precip": 0.8,
+    "precipProb": 94.0,
+    "humidity": 84.0
+   },
+   {
+    "t": 1795654800000,
+    "temp": -5.6,
+    "feels": -12.5,
+    "symbol": 25,
+    "night": true,
+    "wind": 5.8,
+    "gust": 17.0,
+    "windDir": 254.0,
+    "precip": 0.4,
+    "precipProb": 4.0,
+    "humidity": 72.0
+   },
+   {
+    "t": 1795658400000,
+    "temp": -8.4,
+    "feels": -13.0,
+    "symbol": 27,
+    "night": true,
+    "wind": 2.5,
+    "gust": 13.3,
+    "windDir": 349.0,
+    "precip": 0.0,
+    "precipProb": 61.0,
+    "humidity": 53.0
+   },
+   {
+    "t": 1795662000000,
+    "temp": -8.9,
+    "feels": -8.9,
+    "symbol": 8,
+    "night": true,
+    "wind": 0.3,
+    "gust": 7.0,
+    "windDir": 135.0,
+    "precip": 1.8,
+    "precipProb": 82.0,
+    "humidity": 98.0
+   },
+   {
+    "t": 1795665600000,
+    "temp": -7.2,
+    "feels": -7.2,
+    "symbol": 10,
+    "night": true,
+    "wind": 0.3,
+    "gust": 5.2,
+    "windDir": 2.0,
+    "precip": 0.0,
+    "precipProb": 0.0,
+    "humidity": 40.0
+   }
+  ],
+  "days": [
+   {
+    "date": "2026-11-25",
+    "min": 8.0,
+    "max": 24.9,
+    "symbol": 6,
+    "precip": 5.5
+   },
+   {
+    "date": "2026-11-26",
+    "min": -8.9,
+    "max": 24.9,
+    "symbol": 3,
+    "precip": 12.8
+   },
+   {
+    "date": "2026-11-27",
+    "min": 4.7,
+    "max": 21.5,
+    "symbol": 19,
+    "precip": 6.7
+   },
+   {
+    "date": "2026-11-28",
+    "min": -8.9,
+    "max": -1.1,
+    "symbol": 20,
+    "precip": 3.3
+   },
+   {
+    "date": "2026-11-29",
+    "min": -7.1,
+    "max": 8.2,
+    "symbol": 10,
+    "precip": 2.3
+   },
+   {
+    "date": "2026-11-30",
+    "min": 14.4,
+    "max": 24.9,
+    "symbol": 11,
+    "precip": 2.4
+   },
+   {
+    "date": "2026-12-01",
+    "min": 10.8,
+    "max": 24.3,
+    "symbol": 6,
+    "precip": 2.4
+   }
+  ],
+  "sun": {
+   "rise": 1795590212968,
+   "set": 1795615588779
+  }
+ },
+ "metno": {
+  "now": {
+   "t": 1795618800000,
+   "temp": 5.3,
+   "feels": 0.3,
+   "symbol": 10,
+   "night": true,
+   "wind": 8.9,
+   "gust": 11.2,
+   "windDir": 4.8,
+   "precip": 0.9,
+   "precipProb": 90.3,
+   "humidity": 92.2
+  },
+  "hours": [
+   {
+    "t": 1795622400000,
+    "temp": 8.6,
+    "feels": 5.0,
+    "symbol": 18,
+    "night": true,
+    "wind": 7.3,
+    "gust": 5.7,
+    "windDir": 122.5,
+    "precip": 3.0,
+    "precipProb": 49.2,
+    "humidity": 40.5
+   },
+   {
+    "t": 1795626000000,
+    "temp": 10.9,
+    "feels": 10.9,
+    "symbol": 26,
+    "night": true,
+    "wind": 4.1,
+    "gust": 6.1,
+    "windDir": 343.8,
+    "precip": 0.0,
+    "precipProb": 10.6,
+    "humidity": 98.0
+   },
+   {
+    "t": 1795629600000,
+    "temp": 12.0,
+    "feels": 12.0,
+    "symbol": 8,
+    "night": true,
+    "wind": 1.2,
+    "gust": 11.9,
+    "windDir": 266.3,
+    "precip": 0.1,
+    "precipProb": 98.4,
+    "humidity": 51.8
+   },
+   {
+    "t": 1795633200000,
+    "temp": 11.6,
+    "feels": 11.6,
+    "symbol": 16,
+    "night": true,
+    "wind": 0.0,
+    "gust": 16.7,
+    "windDir": 30.9,
+    "precip": 2.4,
+    "precipProb": 30.9,
+    "humidity": 73.0
+   },
+   {
+    "t": 1795636800000,
+    "temp": 9.9,
+    "feels": 9.9,
+    "symbol": 24,
+    "night": true,
+    "wind": 1.1,
+    "gust": 15.2,
+    "windDir": 65.7,
+    "precip": 0.0,
+    "precipProb": 24.7,
+    "humidity": 83.1
+   },
+   {
+    "t": 1795640400000,
+    "temp": 7.0,
+    "feels": 4.3,
+    "symbol": 5,
+    "night": true,
+    "wind": 4.0,
+    "gust": 9.0,
+    "windDir": 307.5,
+    "precip": 0.1,
+    "precipProb": 99.6,
+    "humidity": 44.7
+   },
+   {
+    "t": 1795644000000,
+    "temp": 3.4,
+    "feels": -1.6,
+    "symbol": 14,
+    "night": true,
+    "wind": 7.2,
+    "gust": 5.0,
+    "windDir": 316.5,
+    "precip": 1.4,
+    "precipProb": 15.2,
+    "humidity": 100.0
+   },
+   {
+    "t": 1795647600000,
+    "temp": -0.5,
+    "feels": -7.3,
+    "symbol": 22,
+    "night": true,
+    "wind": 8.9,
+    "gust": 7.7,
+    "windDir": 76.4,
+    "precip": 0.0,
+    "precipProb": 42.4,
+    "humidity": 44.2
+   },
+   {
+    "t": 1795651200000,
+    "temp": -4.1,
+    "feels": -11.8,
+    "symbol": 21,
+    "night": true,
+    "wind": 8.3,
+    "gust": 14.1,
+    "windDir": 23.8,
+    "precip": 0.8,
+    "precipProb": 94.0,
+    "humidity": 84.0
+   },
+   {
+    "t": 1795654800000,
+    "temp": -6.9,
+    "feels": -14.1,
+    "symbol": 12,
+    "night": true,
+    "wind": 5.8,
+    "gust": 17.0,
+    "windDir": 254.4,
+    "precip": 0.4,
+    "precipProb": 4.5,
+    "humidity": 72.0
+   },
+   {
+    "t": 1795658400000,
+    "temp": -8.6,
+    "feels": -13.2,
+    "symbol": 19,
+    "night": true,
+    "wind": 2.5,
+    "gust": 13.3,
+    "windDir": 348.7,
+    "precip": 0.0,
+    "precipProb": 61.1,
+    "humidity": 52.6
+   },
+   {
+    "t": 1795662000000,
+    "temp": -9.0,
+    "feels": -9.0,
+    "symbol": 27,
+    "night": true,
+    "wind": 0.3,
+    "gust": 7.0,
+    "windDir": 135.3,
+    "precip": 1.8,
+    "precipProb": 82.1,
+    "humidity": 97.6
+   }
+  ],
+  "days": [
+   {
+    "date": "2026-11-25",
+    "min": 1.5,
+    "max": 12.0,
+    "symbol": 10,
+    "precip": 7.9
+   },
+   {
+    "date": "2026-11-26",
+    "min": -9.0,
+    "max": 12.0,
+    "symbol": 11,
+    "precip": 12.8
+   },
+   {
+    "date": "2026-11-27",
+    "min": -0.5,
+    "max": 9.8,
+    "symbol": 10,
+    "precip": 6.7
+   },
+   {
+    "date": "2026-11-28",
+    "min": -8.9,
+    "max": -4.1,
+    "symbol": 24,
+    "precip": 3.3
+   },
+   {
+    "date": "2026-11-29",
+    "min": -7.8,
+    "max": 1.6,
+    "symbol": 21,
+    "precip": 2.3
+   },
+   {
+    "date": "2026-11-30",
+    "min": 5.4,
+    "max": 12.0,
+    "symbol": 27,
+    "precip": 2.4
+   },
+   {
+    "date": "2026-12-01",
+    "min": 3.3,
+    "max": 11.6,
+    "symbol": 15,
+    "precip": 2.4
+   }
+  ],
+  "sun": {
+   "rise": 1795590212968,
+   "set": 1795615588779
+  }
+ },
+ "brightsky": {
+  "now": {
+   "t": 1795618800000,
+   "temp": 5.3,
+   "feels": -0.3,
+   "symbol": 19,
+   "night": true,
+   "wind": 11.027777777777779,
+   "gust": 12.722222222222221,
+   "windDir": 5.0,
+   "precip": 0.9,
+   "precipProb": 0.0,
+   "humidity": 92.0
+  },
+  "hours": [
+   {
+    "t": 1795622400000,
+    "temp": 8.6,
+    "feels": 4.6,
+    "symbol": 24,
+    "night": true,
+    "wind": 8.972222222222221,
+    "gust": 6.388888888888888,
+    "windDir": 122.0,
+    "precip": 3.0,
+    "precipProb": 49.0,
+    "humidity": 41.0
+   },
+   {
+    "t": 1795626000000,
+    "temp": 10.9,
+    "feels": 10.9,
+    "symbol": 25,
+    "night": true,
+    "wind": 5.111111111111111,
+    "gust": 6.833333333333334,
+    "windDir": 344.0,
+    "precip": 0.0,
+    "precipProb": 0.0,
+    "humidity": 32.40887045064266
+   },
+   {
+    "t": 1795629600000,
+    "temp": 12.0,
+    "feels": 12.0,
+    "symbol": 22,
+    "night": true,
+    "wind": 1.5,
+    "gust": 13.583333333333332,
+    "windDir": 266.0,
+    "precip": 0.1,
+    "precipProb": 98.0,
+    "humidity": 52.0
+   },
+   {
+    "t": 1795633200000,
+    "temp": 11.6,
+    "feels": 11.6,
+    "symbol": 21,
+    "night": true,
+    "wind": 0.0,
+    "gust": 0.0,
+    "windDir": 31.0,
+    "precip": 2.4,
+    "precipProb": 0.0,
+    "humidity": 73.0
+   },
+   {
+    "t": 1795636800000,
+    "temp": 9.9,
+    "feels": 9.6,
+    "symbol": 7,
+    "night": true,
+    "wind": 1.4166666666666665,
+    "gust": 17.305555555555554,
+    "windDir": 66.0,
+    "precip": 0.0,
+    "precipProb": 25.0,
+    "humidity": 30.67191433734692
+   },
+   {
+    "t": 1795644000000,
+    "temp": 3.4,
+    "feels": -2.2,
+    "symbol": 1,
+    "night": true,
+    "wind": 8.86111111111111,
+    "gust": 5.611111111111111,
+    "windDir": 316.0,
+    "precip": 1.4,
+    "precipProb": 15.0,
+    "humidity": 100.0
+   },
+   {
+    "t": 1795647600000,
+    "temp": -0.5,
+    "feels": -8.0,
+    "symbol": 18,
+    "night": true,
+    "wind": 11.0,
+    "gust": 8.722222222222221,
+    "windDir": 76.0,
+    "precip": 0.0,
+    "precipProb": 0.0,
+    "humidity": 100.0
+   },
+   {
+    "t": 1795651200000,
+    "temp": -4.1,
+    "feels": -12.6,
+    "symbol": 23,
+    "night": true,
+    "wind": 10.305555555555555,
+    "gust": 10.305555555555555,
+    "windDir": 24.0,
+    "precip": 0.8,
+    "precipProb": 94.0,
+    "humidity": 84.0
+   },
+   {
+    "t": 1795654800000,
+    "temp": -6.9,
+    "feels": -14.9,
+    "symbol": 25,
+    "night": true,
+    "wind": 7.111111111111112,
+    "gust": 19.416666666666668,
+    "windDir": 254.0,
+    "precip": 0.4,
+    "precipProb": 0.0,
+    "humidity": 72.0
+   },
+   {
+    "t": 1795658400000,
+    "temp": -8.6,
+    "feels": -14.0,
+    "symbol": 22,
+    "night": true,
+    "wind": 3.1111111111111107,
+    "gust": 15.13888888888889,
+    "windDir": 349.0,
+    "precip": 0.0,
+    "precipProb": 61.0,
+    "humidity": 76.42309785500153
+   },
+   {
+    "t": 1795662000000,
+    "temp": -9.0,
+    "feels": -9.0,
+    "symbol": 21,
+    "night": true,
+    "wind": 0.38888888888888884,
+    "gust": 7.916666666666666,
+    "windDir": 135.0,
+    "precip": 1.8,
+    "precipProb": 0.0,
+    "humidity": 98.0
+   },
+   {
+    "t": 1795665600000,
+    "temp": -7.9,
+    "feels": -7.9,
+    "symbol": 7,
+    "night": true,
+    "wind": 0.3611111111111111,
+    "gust": 5.777777777777778,
+    "windDir": 2.0,
+    "precip": 0.0,
+    "precipProb": 0.0,
+    "humidity": 40.0
+   }
+  ],
+  "days": [
+   {
+    "date": "2026-11-25",
+    "min": 1.5,
+    "max": 12.0,
+    "symbol": 24,
+    "precip": 7.8
+   },
+   {
+    "date": "2026-11-26",
+    "min": -9.0,
+    "max": 12.0,
+    "symbol": 21,
+    "precip": 12.8
+   },
+   {
+    "date": "2026-11-27",
+    "min": -0.5,
+    "max": 9.8,
+    "symbol": 19,
+    "precip": 6.7
+   },
+   {
+    "date": "2026-11-28",
+    "min": -8.9,
+    "max": -4.1,
+    "symbol": 21,
+    "precip": 3.3
+   },
+   {
+    "date": "2026-11-29",
+    "min": -7.8,
+    "max": 1.6,
+    "symbol": 18,
+    "precip": 2.3
+   },
+   {
+    "date": "2026-11-30",
+    "min": 5.4,
+    "max": 12.0,
+    "symbol": 21,
+    "precip": 2.4
+   },
+   {
+    "date": "2026-12-01",
+    "min": 3.3,
+    "max": 11.6,
+    "symbol": 18,
+    "precip": 2.4
+   }
+  ],
+  "sun": {
+   "rise": 1795590212968,
+   "set": 1795615588779
+  }
+ },
+ "fmi": {
+  "now": {
+   "t": 1795618800000,
+   "temp": 5.3,
+   "feels": 0.3,
+   "symbol": 9,
+   "night": true,
+   "wind": 8.9,
+   "gust": 11.2,
+   "windDir": 4.8,
+   "precip": 0.9,
+   "precipProb": 90.3,
+   "humidity": 92.2
+  },
+  "hours": [
+   {
+    "t": 1795622400000,
+    "temp": 8.6,
+    "feels": 5.0,
+    "symbol": 20,
+    "night": true,
+    "wind": 7.3,
+    "gust": 5.7,
+    "windDir": 122.5,
+    "precip": 3.0,
+    "precipProb": 49.2,
+    "humidity": 40.5
+   },
+   {
+    "t": 1795629600000,
+    "temp": 12.0,
+    "feels": 12.0,
+    "symbol": 11,
+    "night": true,
+    "wind": 1.2,
+    "gust": 11.9,
+    "windDir": 266.3,
+    "precip": 0.1,
+    "precipProb": 98.4,
+    "humidity": 51.8
+   },
+   {
+    "t": 1795633200000,
+    "temp": 11.6,
+    "feels": 11.6,
+    "symbol": 13,
+    "night": true,
+    "wind": 0.0,
+    "gust": 0.0,
+    "windDir": 30.9,
+    "precip": 2.4,
+    "precipProb": 30.9,
+    "humidity": 73.0
+   },
+   {
+    "t": 1795636800000,
+    "temp": 9.9,
+    "feels": 9.9,
+    "symbol": 24,
+    "night": true,
+    "wind": 1.1,
+    "gust": 15.2,
+    "windDir": 65.7,
+    "precip": 0.0,
+    "precipProb": 24.7,
+    "humidity": 83.1
+   },
+   {
+    "t": 1795640400000,
+    "temp": 7.0,
+    "feels": 4.3,
+    "symbol": 3,
+    "night": true,
+    "wind": 4.0,
+    "gust": 9.0,
+    "windDir": 307.5,
+    "precip": 0.1,
+    "precipProb": 99.6,
+    "humidity": 44.7
+   },
+   {
+    "t": 1795644000000,
+    "temp": 3.4,
+    "feels": -1.6,
+    "symbol": 10,
+    "night": true,
+    "wind": 7.2,
+    "gust": 5.0,
+    "windDir": 316.5,
+    "precip": 1.4,
+    "precipProb": 15.2,
+    "humidity": 100.0
+   },
+   {
+    "t": 1795647600000,
+    "temp": -0.5,
+    "feels": -7.3,
+    "symbol": 15,
+    "night": true,
+    "wind": 8.9,
+    "gust": 7.7,
+    "windDir": 76.4,
+    "precip": 0.0,
+    "precipProb": 42.4,
+    "humidity": 44.2
+   },
+   {
+    "t": 1795651200000,
+    "temp": -4.1,
+    "feels": -11.8,
+    "symbol": 26,
+    "night": true,
+    "wind": 8.3,
+    "gust": 8.3,
+    "windDir": 23.8,
+    "precip": 0.8,
+    "precipProb": 94.0,
+    "humidity": 84.0
+   },
+   {
+    "t": 1795654800000,
+    "temp": -6.9,
+    "feels": -14.1,
+    "symbol": 21,
+    "night": true,
+    "wind": 5.8,
+    "gust": 17.0,
+    "windDir": 254.4,
+    "precip": 0.4,
+    "precipProb": 4.5,
+    "humidity": 72.0
+   },
+   {
+    "t": 1795658400000,
+    "temp": -8.6,
+    "feels": -13.2,
+    "symbol": 14,
+    "night": true,
+    "wind": 2.5,
+    "gust": 13.3,
+    "windDir": 348.7,
+    "precip": 0.0,
+    "precipProb": 61.1,
+    "humidity": 52.6
+   },
+   {
+    "t": 1795662000000,
+    "temp": -9.0,
+    "feels": -9.0,
+    "symbol": 7,
+    "night": true,
+    "wind": 0.3,
+    "gust": 7.0,
+    "windDir": 135.3,
+    "precip": 1.8,
+    "precipProb": 82.1,
+    "humidity": 97.6
+   },
+   {
+    "t": 1795665600000,
+    "temp": -7.9,
+    "feels": -7.9,
+    "symbol": 6,
+    "night": true,
+    "wind": 0.3,
+    "gust": 5.2,
+    "windDir": 2.2,
+    "precip": 0.0,
+    "precipProb": 0.1,
+    "humidity": 40.3
+   }
+  ],
+  "days": [
+   {
+    "date": "2026-11-25",
+    "min": 1.5,
+    "max": 12.0,
+    "symbol": 20,
+    "precip": 7.9
+   },
+   {
+    "date": "2026-11-26",
+    "min": -9.0,
+    "max": 12.0,
+    "symbol": 21,
+    "precip": 12.8
+   },
+   {
+    "date": "2026-11-27",
+    "min": -0.5,
+    "max": 9.8,
+    "symbol": 11,
+    "precip": 6.7
+   },
+   {
+    "date": "2026-11-28",
+    "min": -8.9,
+    "max": -4.1,
+    "symbol": 20,
+    "precip": 3.3
+   },
+   {
+    "date": "2026-11-29",
+    "min": -7.8,
+    "max": 1.6,
+    "symbol": 24,
+    "precip": 2.3
+   },
+   {
+    "date": "2026-11-30",
+    "min": 5.4,
+    "max": 12.0,
+    "symbol": 26,
+    "precip": 2.4
+   },
+   {
+    "date": "2026-12-01",
+    "min": 11.6,
+    "max": 11.6,
+    "symbol": 14,
+    "precip": 0.0
+   }
+  ],
+  "sun": {
+   "rise": 1795590212968,
+   "set": 1795615588779
+  }
+ }
+}

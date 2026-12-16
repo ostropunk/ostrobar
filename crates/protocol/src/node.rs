@@ -14,7 +14,8 @@ pub struct Node {
     /// place, what's typed, how far it's scrolled). Needed by fields and scrolled parts.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
-    /// What a screen reader says instead of what it shows ("2,4 millimetres" for "2.4 mm").
+    /// What a screen reader says instead of what it shows ("2,4 millimetres" for "2.4 mm"). On a container with
+    /// nothing to use in it: all of it is one thing, read as one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub spoken: Option<String>,
     /// Takes the room that's left in its container.
@@ -62,6 +63,33 @@ impl Node {
         self
     }
 
+    /// It's used, not only read.
+    pub fn is_used(&self) -> bool {
+        match &self.kind {
+            Kind::Button { .. }
+            | Kind::Chip { .. }
+            | Kind::Toggle { .. }
+            | Kind::Slider { .. }
+            | Kind::TextField { .. }
+            | Kind::SecretField { .. }
+            | Kind::TimeField { .. }
+            | Kind::DropDown { .. }
+            | Kind::Press { .. } => true,
+            Kind::Row { action, .. } => action.is_some(),
+            Kind::Drawing { areas, .. } => !areas.is_empty(),
+            _ => false,
+        }
+    }
+
+    /// A container that's one thing, read as one: it says what it is, and nothing in it is used.
+    pub fn is_whole(&self) -> bool {
+        fn used(node: &Node) -> bool {
+            // (a list that scrolls is a stop too)
+            node.is_used() || matches!(node.kind, Kind::Scroll { .. }) || node.children().iter().any(used)
+        }
+        !self.children().is_empty() && self.spoken.as_ref().is_some_and(|s| !s.is_empty()) && !used(self)
+    }
+
     /// Whether some of it may be left out.
     pub fn has_extra(&self) -> bool {
         self.extra || self.children().iter().any(Self::has_extra)
@@ -72,6 +100,7 @@ impl Node {
             Kind::Column { children, .. }
             | Kind::Line { children, .. }
             | Kind::Grid { children, .. }
+            | Kind::Table { children, .. }
             | Kind::Stack { children }
             | Kind::Group { children, .. } => children,
             Kind::Scroll { child, .. } | Kind::Frame { child, .. } | Kind::Press { child, .. } => {
@@ -86,6 +115,7 @@ impl Node {
             Kind::Column { children, .. }
             | Kind::Line { children, .. }
             | Kind::Grid { children, .. }
+            | Kind::Table { children, .. }
             | Kind::Stack { children }
             | Kind::Group { children, .. } => children,
             Kind::Scroll { child, .. } | Kind::Frame { child, .. } | Kind::Press { child, .. } => {
@@ -251,6 +281,12 @@ pub enum Kind {
     /// Equal columns, filled row by row (a month).
     Grid {
         columns: u16,
+        #[serde(default = "gap")]
+        gap: f32,
+        children: Vec<Node>,
+    },
+    /// Lines one under the other, with their parts under each other too.
+    Table {
         #[serde(default = "gap")]
         gap: f32,
         children: Vec<Node>,

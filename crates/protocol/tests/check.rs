@@ -137,3 +137,17 @@ fn an_update_is_all_or_nothing() {
     assert!(check::update(&mut shown, vec![text("a", "new")]).ok());
     assert!(matches!(&shown.root.children()[0].kind, Kind::Text { text, .. } if text == "new"));
 }
+
+#[test]
+fn a_container_that_says_what_it_is_is_one_thing_unless_somethings_used_in_it() {
+    let node = |json: &str| serde_json::from_str::<ostrobar_protocol::node::Node>(json).unwrap();
+    let line =
+        |spoken: &str, child: &str| node(&format!(r#"{{"type": "line", {spoken} "children": [{child}]}}"#));
+    let (said, text) = (r#""spoken": "Noon, 12 degrees","#, r#"{"type": "text", "text": "12"}"#);
+    assert!(line(said, text).is_whole());
+    assert!(!line("", text).is_whole());
+    assert!(!line(r#""spoken": "","#, text).is_whole());
+    let button = r#"{"type": "column", "children": [{"type": "button", "label": "x", "action": "x"}]}"#;
+    assert!(!line(said, button).is_whole());
+    assert!(!node(r#"{"type": "text", "text": "12", "spoken": "twelve"}"#).is_whole());
+}

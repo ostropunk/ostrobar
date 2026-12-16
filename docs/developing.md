@@ -69,7 +69,7 @@ and the pills say to each other: [the protocol](reference/protocol.md).
   (where cards and panels go), `clock` (times of day), `dates`, `keys`
   (the user's keys), `steps` (where an arrow goes in a card), `share` (what pills
   hand each other), `give` (what gives way on a short bar),
-  `edit` (the user's config changed as text), `manage` (what a managing pill may ask for and change), `about` (a pill's settings with their help, from the comments in its `<Name>Config.json`), `side` (text on a
+  `edit` (the user's config changed as text), `manage` (what a managing pill may ask for and change), `about` (a pill's settings with their help, from the comments in its `<Name>Config.json`), `location` (where the bar is), `keyring` (what's kept there), `side` (text on a
   side bar), `spoken` (what's said for a tab) and `steady` (pauses between
   restarts, and how much a pill may say) are for the bar itself
 - `crates/bar/`: the bar, `ostrobar-rs`, the only crate that knows GTK. `app` (puts it together), `hub` (the pills'
@@ -79,10 +79,14 @@ and the pills say to each other: [the protocol](reference/protocol.md).
   goes), `compositor` (what
   Hyprland is asked, behind a trait), `log`
 - `crates/pill/`: for pills in Rust: the connection to the bar (and waiting for a time, or another thread, meanwhile), the pill's words,
-  how the user says times and dates (`time`), and the events pills send each other (`event`)
+  how the user says times, dates (`time`) and temperatures (`units`), the events pills send each other (`event`), asking a service
+  (`web`), what a pill keeps (`file`), and when the sun's up (`sun`)
 - `python/`: `ostrobar`, the module for pills in Python, in the simple form
 - `pills/clock/`: the time, the timer and the alarms. `main` (what happens), `timer` (how it's going), `alarms` (which, and when), `ring`
   (time's up), `backup` (the systemd timers that ring without the bar), `view` (what's shown)
+- `pills/weather/`: the weather. `main` (what happens), `service` (the five services, and their answers), `fetch` (what's asked for, and
+  when), `forecast` (now, the hours and the days), `symbol` (kinds of weather), `view` (what's shown). `samples/` are made-up answers, and
+  what the QML bar's script made of them
 - `pills/settings/`: ⚙. `main` (what it asks and tells the bar), `pages` (a section each), `dates` (date and time), `own` (the pills' own settings), `parts`
 - `pills/<name>/`: a pill each: its program, `<Name>Config.json` and `languages/`. Templates: `example` (Rust) and
   `pythonExample`
@@ -111,6 +115,8 @@ needs a running bar or a network.
   players are stand-ins (`ringing.sh`); the systemd timer is real.
 - `tests/vm/alarms.sh`, there too: the alarms, the same way, and those that other pills send.
 - `tests/vm/dates.sh`, there too: ⚙'s page for date and time, and the clock following it.
+- `tests/vm/weather.sh`, there too: the weather, with stand-ins for the services and the keyring: what's asked for and when, the place,
+  the card, and what's said when something's wrong.
 - `tests/vm/pills.sh`, there too: the pills' own settings in ⚙, with `sky`, which has one of every kind.
 - `tests/vm/config.sh`, there too: the config changed while a card is open, and by the pills.
 - `tests/vm/narrow.sh`, there too: what gives way as the screen gets narrower, the second row, scrolling, and a side bar's

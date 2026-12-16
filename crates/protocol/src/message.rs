@@ -41,6 +41,22 @@ impl fmt::Debug for Value {
     }
 }
 
+/// Where the user is, or lives: the config's, or the keyring's.
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
+pub struct Location {
+    #[serde(default)]
+    pub name: String,
+    pub lat: f64,
+    pub lon: f64,
+}
+
+/// Never shows it, as with a secret.
+impl fmt::Debug for Location {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("(a place)")
+    }
+}
+
 /// What a pill needs to know to say things the user's way.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -126,6 +142,11 @@ pub enum ToPill {
     },
     Surroundings {
         surroundings: Surroundings,
+    },
+    /// Where the bar is, to a pill whose hello says it needs to know, when that's known and when it's another. None:
+    /// it can't be told (the keyring wasn't unlocked).
+    Location {
+        location: Option<Location>,
     },
     /// On show somewhere, or nowhere: nothing needs polling for then.
     Seen {
@@ -244,6 +265,10 @@ pub enum FromPill {
         /// Changes the bar itself (`manage`). Said here so the user can be told; not a lock.
         #[serde(default, skip_serializing_if = "is_false")]
         manages: bool,
+        /// What of the user's it needs to be told: "location". The bar tells nobody else, and knows who's
+        /// told, so the user can be shown it.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        needs: Vec<String>,
     },
     Show {
         place: Place,

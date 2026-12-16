@@ -28,6 +28,15 @@ pub fn said(minutes: u16, twelve: bool) -> String {
     format!("{of_twelve}:{minute:02} {half}")
 }
 
+/// The hour alone, for a row of them: "18"; with 12 hours "6", and "6PM" `with_half`.
+pub fn hour(hour: u16, twelve: bool, with_half: bool) -> String {
+    match (twelve, with_half) {
+        (false, _) => format!("{hour:02}"),
+        (true, false) => format!("{}", (hour + 11) % 12 + 1),
+        (true, true) => format!("{}{}", (hour + 11) % 12 + 1, if hour < 12 { "AM" } else { "PM" }),
+    }
+}
+
 /// What was typed: "7:40", "7.40", "0740", "7", "7:40 pm".
 pub fn read(text: &str) -> Option<u16> {
     let text = text.trim().to_lowercase();

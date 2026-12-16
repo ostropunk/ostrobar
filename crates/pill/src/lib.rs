@@ -11,15 +11,22 @@
 //! ```
 
 mod event;
+pub mod file;
+mod sun;
 mod time;
+mod units;
+pub mod web;
 
 pub use event::Event;
+pub use ostrobar_core::keyring;
+pub use sun::Sun;
 pub use time::{Clock, days_ahead, minutes, next_at, now, read_time};
+pub use units::Units;
 
 use ostrobar_core::{folders, language::Language, text};
 use ostrobar_protocol::{
     API,
-    message::{FromPill, Receiver, ToPill},
+    message::{FromPill, Receiver, Surroundings, ToPill},
 };
 use rustix::{
     event::{EventfdFlags, PollFd, PollFlags, eventfd, poll},
@@ -179,13 +186,26 @@ impl Bar {
     /// what it takes from other pills and answers them.
     pub fn hello(&self, commands: &[&str], receivers: Vec<Receiver>) -> io::Result<()> {
         let commands = commands.iter().map(|c| (*c).to_owned()).collect();
-        self.send(&FromPill::Hello { api: API, commands, receivers, manages: false })
+        self.send(&FromPill::Hello { api: API, commands, receivers, manages: false, needs: Vec::new() })
+    }
+
+    /// The same, for a pill that has to know where the bar is: it's told with [`ToPill::Location`].
+    pub fn hello_needing_location(&self, commands: &[&str], receivers: Vec<Receiver>) -> io::Result<()> {
+        let commands = commands.iter().map(|c| (*c).to_owned()).collect();
+        let needs = vec!["location".to_owned()];
+        self.send(&FromPill::Hello { api: API, commands, receivers, manages: false, needs })
     }
 
     /// The same, for a pill that manages the bar: it may [`FromPill::Manage`], and hears [`ToPill::Changed`].
     pub fn hello_as_manager(&self, commands: &[&str]) -> io::Result<()> {
         let commands = commands.iter().map(|c| (*c).to_owned()).collect();
-        self.send(&FromPill::Hello { api: API, commands, receivers: Vec::new(), manages: true })
+        self.send(&FromPill::Hello {
+            api: API,
+            commands,
+            receivers: Vec::new(),
+            manages: true,
+            needs: Vec::new(),
+        })
     }
 
     /// The answer to a command.
@@ -206,7 +226,8 @@ fn retry<T>(mut what: impl FnMut() -> rustix::io::Result<T>) -> rustix::io::Resu
 
 /// The pill's words in a language, from its `languages/`: [`Language::t`] by key, English for what's missing.
 /// (The bar starts a pill in its own folder.)
-pub fn words(code: &str) -> Language {
+pub fn words(surroundings: &Surroundings) -> Language {
+    let code = surroundings.language.as_str();
     let file = |code: &str| {
         let path = Path::new("languages").join(format!("{code}.json"));
         let text = folders::read(&path).ok().flatten()?;
@@ -217,5 +238,5 @@ pub fn words(code: &str) -> Language {
         file
     };
     let english = file("en").unwrap_or_default();
-    Language::new(code, &file(code).unwrap_or_default(), &english)
+    Language::new(code, &file(code).unwrap_or_default(), &english).with_locale(&surroundings.locale)
 }

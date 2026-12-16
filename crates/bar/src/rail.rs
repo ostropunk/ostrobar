@@ -6,7 +6,7 @@
 
 use crate::{
     elements::Kit,
-    sheet::Sheet,
+    sheet::{RING, Sheet},
     style::rgba,
     tab::{Cards, Tab, Use},
 };
@@ -1135,8 +1135,10 @@ impl Rail {
         };
         // along the top of a card grown out of its box are the tabs, and its heading beside them
         let on_tabs = sheet.kind == Kind::Card && self.edge() == Edge::Top;
-        let (pad, below) = (px(16.0), px(14.0));
-        let above = if on_tabs { px(10.0) } else { px(36.0) };
+        // (the room for the ring is in what's in it)
+        let ring = RING as f32;
+        let (pad, below) = (px(16.0), px(14.0) - ring);
+        let above = if on_tabs { px(10.0) } else { px(36.0) } - ring;
 
         let wide = theme.card(sheet.view.width) as f32;
         let most =

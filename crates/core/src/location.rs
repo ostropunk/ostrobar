@@ -1,0 +1,187 @@
+//! Where the bar is and where the user lives: the config's `"location"` and `"home"`. Either is written there, or kept
+//! in the keyring (it says `"keyring"` then); `"location": "home"`: they're the same.
+
+use crate::{Object, keyring};
+use ostrobar_protocol::message::Location;
+use serde_json::Value as Json;
+
+/// In the keyring under the same name as the QML bar's.
+const SERVICE: &str = "ostrobar-place";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Which {
+    Bar,
+    Home,
+}
+
+impl Which {
+    fn key(self) -> &'static str {
+        match self {
+            Self::Bar => "location",
+            Self::Home => "home",
+        }
+    }
+
+    /// From the keyring. Waits for the user, when it has to be unlocked; none in the end: it isn't there, or it
+    /// wasn't unlocked.
+    pub fn kept(self) -> Option<Location> {
+        valid(&serde_json::from_str(&keyring::read(SERVICE, self.key(), keyring::UNLOCKED_WITHIN)?).ok()?)
+    }
+}
+
+/// How the config has them.
+#[derive(Clone, Copy)]
+pub struct Places<'a> {
+    config: &'a Object,
+}
+
+impl<'a> Places<'a> {
+    pub fn new(config: &'a Object) -> Self {
+        Self { config }
+    }
+
+    /// The one that says where the bar is.
+    fn bar(self) -> Which {
+        if self.says(Which::Bar, "home") { Which::Home } else { Which::Bar }
+    }
+
+    fn says(self, which: Which, word: &str) -> bool {
+        self.config.get(which.key()).and_then(Json::as_str) == Some(word)
+    }
+
+    fn rounds(self) -> bool {
+        self.config.get("roundHome") == Some(&Json::Bool(true))
+    }
+
+    /// Those that have to come from the keyring before [`Self::told`] can be asked.
+    pub fn in_keyring(self) -> Vec<Which> {
+        let mut all = vec![self.bar()];
+        // (to know whether the bar is at home)
+        if self.rounds() && !all.contains(&Which::Home) {
+            all.push(Which::Home);
+        }
+        all.retain(|which| self.says(*which, "keyring"));
+        all
+    }
+
+    /// Where the bar is, as the pills are told it. `kept`: what was in the keyring.
+    pub fn told(self, kept: impl Fn(Which) -> Option<Location>) -> Option<Location> {
+        let find = |which: Which| {
+            if self.says(which, "keyring") { kept(which) } else { valid(self.config.get(which.key())?) }
+        };
+        let mut place = find(self.bar())?;
+        if !self.rounds() {
+            return Some(place);
+        }
+        let home = find(Which::Home);
+        // (one that can't be read: it may be here)
+        let unknown = home.is_none() && self.says(Which::Home, "keyring");
+        if let Some(square) = home.filter(|home| is_near(home, &place)).or(unknown.then(|| place.clone())) {
+            (place.lat, place.lon) = rounded(&square);
+        }
+        Some(place)
+    }
+}
+
+/// What's written there as a place, if it is one on Earth.
+fn valid(value: &Json) -> Option<Location> {
+    let mut place: Location = serde_json::from_value(value.clone()).ok()?;
+    let is = |number: f64, most: f64| number.is_finite() && number.abs() <= most;
+    if !is(place.lat, 90.0) || !is(place.lon, 180.0) {
+        return None;
+    }
+    place.name = place.name.chars().take(200).collect();
+    Some(place)
+}
+
+/// How much longer a step of longitude is in degrees than one of latitude.
+fn wider(lat: f64) -> f64 {
+    1.0 / lat.to_radians().cos().max(0.1)
+}
+
+/// Within some 50 m.
+fn is_near(a: &Location, b: &Location) -> bool {
+    const NEAR: f64 = 0.0005;
+    (a.lat - b.lat).abs() < NEAR && (a.lon - b.lon).abs() < NEAR * wider(b.lat)
+}
+
+/// The middle of its square, some 200 m wide. (Always the same one, so asking again tells no more.)
+fn rounded(place: &Location) -> (f64, f64) {
+    const STEP: f64 = 0.0018;
+    let middle = |x: f64, step: f64| (((x / step).floor() + 0.5) * step * 1e5).round() / 1e5;
+    (middle(place.lat, STEP), middle(place.lon, STEP * wider(place.lat)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn place(name: &str, lat: f64, lon: f64) -> Location {
+        Location { name: name.into(), lat, lon }
+    }
+
+    /// What has to be read, and what the pills are told, with these in the keyring.
+    fn told(config: &Json, bar: Option<Location>, home: Option<Location>) -> (Vec<Which>, Option<Location>) {
+        let config = config.as_object().cloned().unwrap_or_default();
+        let places = Places::new(&config);
+        let told = places.told(|which| if which == Which::Bar { bar.clone() } else { home.clone() });
+        (places.in_keyring(), told)
+    }
+
+    #[test]
+    fn a_place_is_the_configs_or_the_keyrings() {
+        let (town, house) = (place("Town", 10.0, 20.0), place("House", 10.1, 20.1));
+        let written = json!({ "name": "Here", "lat": 1, "lon": 2.5 });
+        assert_eq!(
+            told(&json!({ "location": written }), None, None),
+            (vec![], Some(place("Here", 1.0, 2.5)))
+        );
+        let both = (Some(town.clone()), Some(house.clone()));
+        assert_eq!(
+            told(&json!({ "location": "keyring", "home": "keyring" }), both.0.clone(), both.1.clone()),
+            (vec![Which::Bar], Some(town))
+        );
+        assert_eq!(
+            told(&json!({ "location": "home", "home": "keyring" }), both.0, both.1),
+            (vec![Which::Home], Some(house))
+        );
+        assert_eq!(told(&json!({ "location": "home", "home": written }), None, None).1.unwrap().name, "Here");
+    }
+
+    #[test]
+    fn what_isnt_a_place_is_none() {
+        for wrong in [
+            json!({ "name": "x" }),
+            json!({ "lat": 91, "lon": 0 }),
+            json!({ "lat": 0, "lon": -181 }),
+            json!({ "lat": "1", "lon": 2 }),
+            json!("home"),
+            json!(null),
+        ] {
+            assert_eq!(told(&json!({ "location": wrong }), None, None).1, None, "{wrong}");
+        }
+        assert_eq!(told(&json!({ "location": "keyring" }), None, None), (vec![Which::Bar], None));
+    }
+
+    #[test]
+    fn home_is_told_to_200_metres_when_thats_wanted_and_nothing_else_is() {
+        let house = place("House", 59.334_56, 18.063_21);
+        let config = |location: Json| json!({ "location": location, "home": "keyring", "roundHome": true });
+        let (read, at_home) = told(&config(json!("home")), None, Some(house.clone()));
+        let at_home = at_home.unwrap();
+        assert_eq!(read, [Which::Home]);
+        let off = ((at_home.lat - house.lat).abs(), (at_home.lon - house.lon).abs());
+        assert!(off.0 <= 0.0009 && off.1 <= 0.0018 && off != (0.0, 0.0), "{off:?}");
+        // a little beside it: the same square, though another is nearer
+        let beside = json!({ "lat": house.lat + 0.0004, "lon": house.lon - 0.0004 });
+        let (read, beside) = told(&config(beside), None, Some(house.clone()));
+        assert_eq!(read, [Which::Home]);
+        assert_eq!(beside.map(|p| (p.lat, p.lon)), Some((at_home.lat, at_home.lon)));
+        // somewhere else: as it is
+        let away = json!({ "name": "Away", "lat": 57.7, "lon": 11.97 });
+        assert_eq!(told(&config(away.clone()), None, Some(house)).1, Some(place("Away", 57.7, 11.97)));
+        // home can't be read, so this may be it
+        assert_ne!(told(&config(away), None, None).1, Some(place("Away", 57.7, 11.97)));
+    }
+}

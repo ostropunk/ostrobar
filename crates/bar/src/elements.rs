@@ -61,6 +61,8 @@ pub struct Live {
     beside: Option<Centred>,
     actions: Rc<Actions>,
     children: Vec<Live>,
+    /// A table's: what makes its parts as wide as each other.
+    columns: Vec<gtk::SizeGroup>,
     kit: Rc<Kit>,
 }
 
@@ -136,6 +138,7 @@ impl Live {
     pub fn new(node: &Node, kit: &Rc<Kit>) -> Self {
         let actions = Actions::new(node);
         let mut children = Vec::new();
+        let mut columns = Vec::new();
         let mut beside = None;
         let mut target = None;
         let look = kit.as_ref();
@@ -350,12 +353,17 @@ impl Live {
             Kind::Column { .. }
             | Kind::Line { .. }
             | Kind::Grid { .. }
+            | Kind::Table { .. }
             | Kind::Stack { .. }
             | Kind::Scroll { .. }
             | Kind::Frame { .. }
             | Kind::Press { .. }
             | Kind::Group { .. } => {
-                let widget = look.container(&node.kind);
+                let whole = node.is_whole();
+                let widget = look.container(&node.kind, whole);
+                if whole {
+                    widget.add_css_class(WHOLE);
+                }
                 if let Some(button) = widget.downcast_ref::<gtk::Button>() {
                     let (kit, actions) = (kit.clone(), actions.clone());
                     button.connect_clicked(move |_| actions.tell(&kit, None));
@@ -368,6 +376,9 @@ impl Live {
                 if let Kind::Group { current, .. } = &node.kind {
                     stand_at(&children, current);
                 }
+                if let Kind::Table { .. } = &node.kind {
+                    line_up(&mut columns, &children);
+                }
                 widget
             }
             // (a surface: when the first pill needs one)
@@ -379,7 +390,7 @@ impl Live {
         };
         let target = target.unwrap_or_else(|| widget.clone());
         let for_show = node.spoken.as_deref() == Some("");
-        if only_read(&node.kind) && !for_show {
+        if (only_read(&node.kind) || node.is_whole()) && !for_show {
             // (come to with the keyboard all the same: to be read aloud, and to scroll a list without buttons)
             target.set_focusable(true);
             target.add_css_class("stop");
@@ -398,7 +409,8 @@ impl Live {
             });
             widget.add_controller(wheel);
         }
-        let live = Self { node: node.clone(), widget, target, beside, actions, children, kit: kit.clone() };
+        let (node, kit) = (node.clone(), kit.clone());
+        let live = Self { node, widget, target, beside, actions, children, columns, kit };
         live.name();
         live
     }
@@ -434,8 +446,8 @@ impl Live {
             return false;
         }
         let same = discriminant(&node.kind) == discriminant(&self.node.kind)
-            && (&node.id, node.grow, node.wheel.is_some())
-                == (&self.node.id, self.node.grow, self.node.wheel.is_some());
+            && (&node.id, node.grow, node.wheel.is_some(), node.is_whole())
+                == (&self.node.id, self.node.grow, self.node.wheel.is_some(), self.node.is_whole());
         if same && self.changed(&node.kind) {
             self.actions.set(node);
             self.node = node.clone();
@@ -524,6 +536,9 @@ impl Live {
                 if let Kind::Group { current, .. } = new {
                     stand_at(&self.children, current);
                 }
+                if let Kind::Table { .. } = new {
+                    line_up(&mut self.columns, &self.children);
+                }
                 true
             }
         }
@@ -558,9 +573,14 @@ impl Live {
         focus.is_some_and(|focus| focus == self.target || focus.is_ancestor(&self.target))
     }
 
-    /// Of all the buttons in it, only this one is a stop. (All are, if it isn't there.)
+    /// What a group is made of: a button, or a part that's read as one.
+    fn in_group(&self) -> bool {
+        self.target.is::<gtk::Button>() || self.node.is_whole()
+    }
+
+    /// Of all the parts in a group, only this one is a stop. (All are, if it isn't there.)
     fn stand_alone(&self, here: Option<&gtk::Widget>) {
-        if self.target.is::<gtk::Button>() {
+        if self.in_group() {
             return self.target.set_focusable(here.is_none_or(|h| *h == self.target));
         }
         self.children.iter().for_each(|c| c.stand_alone(here));
@@ -570,9 +590,9 @@ impl Live {
     pub fn spot(&self, within: &gtk::Widget, grouped: bool) -> Spot {
         let shown = self.widget.is_visible();
         let group = matches!(self.node.kind, Kind::Group { .. });
-        let button = self.target.is::<gtk::Button>();
+        let part = self.in_group();
         let layout = match &self.node.kind {
-            Kind::Column { .. } => Layout::List,
+            Kind::Column { .. } | Kind::Table { .. } => Layout::List,
             Kind::Line { wrap: true, .. } => Layout::Flow,
             Kind::Line { children, .. } if children.iter().any(|c| !c.children().is_empty()) => Layout::Panes,
             Kind::Line { .. } => Layout::Row,
@@ -583,19 +603,20 @@ impl Live {
             .widget
             .compute_bounds(within)
             .map_or_else(Rect::default, |b| Rect::new(b.x(), b.y(), b.width(), b.height()));
-        let stop = shown && self.target.is_sensitive() && !group && (self.can_stand() || grouped && button);
+        let stop = shown && self.target.is_sensitive() && !group && (self.can_stand() || grouped && part);
         let mut children = Vec::new();
         if shown && !stop {
             children.extend(self.children.iter().map(|c| c.spot(within, grouped || group)));
         }
-        Spot { layout, stop, group, here: button && self.target.is_focusable(), at, children }
+        Spot { layout, stop, group, here: part && self.target.is_focusable(), at, children }
     }
 
     /// The keyboard can be on it. (An entry's own text, a drop-down's button and a drawing's areas are what
     /// has it there.)
     fn can_stand(&self) -> bool {
         let it = &self.target;
-        let holds = !matches!(self.node.kind, Kind::Press { .. }) && !self.node.children().is_empty();
+        let one = matches!(self.node.kind, Kind::Press { .. }) || self.node.is_whole();
+        let holds = !one && !self.node.children().is_empty();
         let within = it.is::<gtk::Editable>() || it.is::<gtk::DropDown>() || it.is::<Canvas>();
         !holds && (it.is_focusable() || within)
     }
@@ -716,10 +737,30 @@ fn stand_at(children: &[Live], current: &str) {
     children.iter().for_each(|c| c.stand_alone(here.as_ref()));
 }
 
-/// Within something that's one button, nothing else is a stop.
+/// Within something that's one button, or read as one, nothing else is a stop.
 fn inert(live: &Live) {
     live.target.set_focusable(false);
     live.children.iter().for_each(inert);
+}
+
+/// A container that's read as one.
+const WHOLE: &str = "whole";
+
+fn in_whole(holder: &gtk::Widget) -> bool {
+    std::iter::successors(Some(holder.clone()), gtk::Widget::parent).any(|w| w.has_css_class(WHOLE))
+}
+
+/// The lines' parts under each other: each column is as wide as its widest.
+fn line_up(columns: &mut Vec<gtk::SizeGroup>, lines: &[Live]) {
+    for line in lines {
+        for (i, part) in line.children.iter().enumerate() {
+            if columns.len() <= i {
+                columns.push(gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal));
+            }
+            // (one that's in it already stays there, once)
+            columns[i].add_widget(&part.widget);
+        }
+    }
 }
 
 fn moved(scale: &gtk::Scale, kit: &Rc<Kit>, actions: &Rc<Actions>, said: &Centred) {
@@ -796,6 +837,7 @@ fn same_container(old: &Kind, new: &Kind) -> bool {
             (gap, align, wrap) == (g, a, w)
         }
         (Kind::Grid { columns, gap, .. }, Kind::Grid { columns: c, gap: g, .. }) => (columns, gap) == (c, g),
+        (Kind::Table { gap, .. }, Kind::Table { gap: g, .. }) => gap == g,
         (Kind::Scroll { rows, .. }, Kind::Scroll { rows: r, .. }) => rows == r,
         (Kind::Frame { color, padding, .. }, Kind::Frame { color: c, padding: p, .. }) => {
             (color, padding) == (c, p)
@@ -810,6 +852,10 @@ fn place(holder: &gtk::Widget, kind: &Kind, i: usize, child: &Live, instead_of: 
     let widget = &child.widget;
     if holder.is::<gtk::Button>() || holder.ancestor(gtk::Button::static_type()).is_some() {
         inert(child);
+    } else if in_whole(holder) {
+        inert(child);
+        // (said by the whole)
+        widget.update_state(&[State::Hidden(true)]);
     }
     let to_gtk = |align: Align| match align {
         Align::Start => gtk::Align::Start,
@@ -838,7 +884,7 @@ fn place(holder: &gtk::Widget, kind: &Kind, i: usize, child: &Live, instead_of: 
                 canvas.fix_size();
             }
         }
-        Kind::Group { .. } => widget.set_hexpand(true),
+        Kind::Group { .. } | Kind::Table { .. } => widget.set_hexpand(true),
         _ => {}
     }
     if let Some(grid) = holder.downcast_ref::<gtk::Grid>() {
@@ -1000,20 +1046,25 @@ impl Kit {
         line
     }
 
-    fn container(&self, kind: &Kind) -> gtk::Widget {
+    /// `whole`: it's read as one.
+    fn container(&self, kind: &Kind, whole: bool) -> gtk::Widget {
         let space = |gap: f32| self.theme.space(gap);
+        let role = if whole { AccessibleRole::Label } else { AccessibleRole::Generic };
+        let pane = if whole { AccessibleRole::Label } else { AccessibleRole::Group };
+        let boxed = |way, gap| {
+            gtk::Box::builder().orientation(way).spacing(gap).accessible_role(role).build().upcast()
+        };
         match kind {
-            Kind::Line { gap, wrap: true, .. } => {
-                Pane::new(Form::Flow { gap: space(*gap) }, AccessibleRole::Group).upcast()
-            }
-            Kind::Line { gap, .. } => gtk::Box::new(gtk::Orientation::Horizontal, space(*gap)).upcast(),
+            Kind::Line { gap, wrap: true, .. } => Pane::new(Form::Flow { gap: space(*gap) }, pane).upcast(),
+            Kind::Line { gap, .. } => boxed(gtk::Orientation::Horizontal, space(*gap)),
             Kind::Grid { gap, .. } => gtk::Grid::builder()
                 .row_spacing(space(*gap))
                 .column_spacing(space(*gap))
                 .column_homogeneous(true)
+                .accessible_role(role)
                 .build()
                 .upcast(),
-            Kind::Stack { .. } => gtk::Overlay::new().upcast(),
+            Kind::Stack { .. } => gtk::Overlay::builder().accessible_role(role).build().upcast(),
             Kind::Scroll { rows, .. } => gtk::ScrolledWindow::builder()
                 .focusable(false)
                 .hscrollbar_policy(gtk::PolicyType::Never)
@@ -1025,15 +1076,17 @@ impl Kit {
                 let color = self.color(Some(color.as_ref().unwrap_or(&Color::theme("bgRaised"))));
                 let radius = self.theme.sizes.radius as f32;
                 let form = Form::Frame { padding: space(*padding), radius, color };
-                Pane::new(form, AccessibleRole::Group).upcast()
+                Pane::new(form, pane).upcast()
             }
             Kind::Press { .. } => {
                 let button = gtk::Button::new();
                 button.add_css_class("press");
                 button.upcast()
             }
-            Kind::Column { gap, .. } => gtk::Box::new(gtk::Orientation::Vertical, space(*gap)).upcast(),
-            _ => gtk::Box::new(gtk::Orientation::Vertical, 0).upcast(),
+            Kind::Column { gap, .. } | Kind::Table { gap, .. } => {
+                boxed(gtk::Orientation::Vertical, space(*gap))
+            }
+            _ => boxed(gtk::Orientation::Vertical, 0),
         }
     }
 }

@@ -4,6 +4,7 @@ use crate::{
     Object,
     problem::{Problem, Say},
 };
+use pure_rust_locales::{Locale, locale_match};
 use serde_json::Value as Json;
 use std::{cell::RefCell, collections::HashSet};
 
@@ -39,6 +40,15 @@ impl Language {
             english: text(english),
             missing: RefCell::default(),
         }
+    }
+
+    /// Numbers as they're written there: for words that don't say it themselves (a pill's).
+    pub fn with_locale(mut self, locale: &str) -> Self {
+        if let Ok(found) = Locale::try_from(locale) {
+            self.decimal = locale_match!(found => LC_NUMERIC::DECIMAL_POINT).into();
+            self.locale = locale.into();
+        }
+        self
     }
 
     /// `t("close", &[])`; a text with a number takes it as "count". The key itself when there's no text.
@@ -97,9 +107,14 @@ impl Language {
         match value {
             Say::Text(s) => s.clone(),
             Say::Number(n) if n.fract() == 0.0 => format!("{n:.0}"),
-            Say::Number(n) => format!("{n:.1}").replace('.', &self.decimal),
+            Say::Number(n) => self.number(*n, 1),
             Say::Key(key, values) => self.t(key, values),
         }
+    }
+
+    /// With so many decimals, and the language's mark before them.
+    pub fn number(&self, number: f64, decimals: usize) -> String {
+        format!("{number:.decimals$}").replace('.', &self.decimal)
     }
 }
 

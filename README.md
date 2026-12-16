@@ -3,8 +3,8 @@
 A status bar for Wayland where every pill (widget) is a program of its own, in any language. The
 successor to [ostrobar](https://github.com/ostropunk/ostrobar), without Quickshell and QML.
 
-**It's at its beginning: there's a bar, with your boxes in it, but only an example pill.** The pills that
-have no program yet show their name. Cards open, with the mouse or the keyboard; the rest is to come.
+**It's at its beginning: there's a bar, with your boxes in it, the clock, the weather and the settings.** The pills that
+have no program yet show their name.
 
 - [The protocol](docs/reference/protocol.md): every message and element
 - [Commands](docs/reference/commands.md): what the bar can be told from outside

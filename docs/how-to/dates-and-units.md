@@ -1,4 +1,4 @@
-# Dates and times your way
+# Dates, times and temperatures your way
 
 ⚙ → **Date and time** has it all: the clock, the date, and the week. Each choice is shown as it would look now. One with a star is
 what your language has: choose it and nothing is written, so it follows when you change the language.
@@ -25,6 +25,10 @@ In `~/.config/ostrobar/config.json` it's `"dateTime"`:
 
 Anything else is shown as it is; letters that would be read go within `'`: `d 'de' MMMM`. Where there's little room the year is
 left out.
+
+## Temperatures
+
+`"units": { "temperature": "fahrenheit" }`, or `"celsius"`. Empty: as your language's country has it.
 
 ## Only one pill
 
