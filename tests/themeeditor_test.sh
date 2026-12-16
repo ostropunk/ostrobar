@@ -5,7 +5,7 @@
 # kept as your theme "Current" (current/dark, config.json's theme), the colours stay; every row down to Name
 # reachable. A colour's dot
 # (Error) clicked, a colour typed in its row → set by hand at once, kept in "Current" (made.pins). Its
-# colour square → the colour wheel: a colour typed shows on the wheel (its value), kept only on Set. Then a name
+# colour square → the colour picker: a colour typed shows in it (its value, its name), ↑/→ move it, the strip its hue, kept only on Set. Then a name
 # typed (ydotool), "Set palette" turned on and "Save as a new theme" → ~/.config/ostrobar/themes/<name>/dark.json,
 # config.json's theme switched to it, the apps follow. Picking from the screen (hyprpicker, when installed): ⚙'s panel steps aside meanwhile and comes back. Your theme, config.json and the made theme put back. Needs grim, python-pillow and
 # ydotoold (else: skipped).
@@ -72,16 +72,21 @@ navto "$(say settings.editor_c_error): $(say settings.editor_worked_out)" >/dev/
 [ "$(ipc bar nav)" = off ] || ipc bar nav >/dev/null; ipc settings close >/dev/null; sleep 4
 python3 -c 'import json,re,sys; t=re.sub(r"^\s*//.*$","",open(sys.argv[1]).read(),flags=re.M); d=json.loads(t); sys.exit(0 if d["made"].get("pins",{}).get("error")=="#ff00ff" and d["colors"]["error"]=="#ff00ff" else 1)' "$own/current/dark.json"
 check "a colour set by hand: kept in Current (made.pins, colors.error #ff00ff)" $?
-# its colour square → the wheel; a colour typed → on the wheel, not kept until Set
+# its colour square → the picker; a colour typed → in the picker, not kept until Set
 open_sec
-err=$(say settings.editor_c_error); wheelname="$err: $(say settings.editor_wheel)"
+err=$(say settings.editor_c_error); pickername="$err: $(say settings.editor_picker)"
 navto "$err" && navsays enter >/dev/null; sleep 0.5
-navto "$wheelname" && navsays enter >/dev/null; sleep 0.8
+navto "$pickername" && navsays enter >/dev/null; sleep 0.8
 navon "$err" >/dev/null && ydotool type -d 40 "x00ff00" >/dev/null; ydotool key 28:1 28:0 >/dev/null; sleep 0.5
-w=$(navto "$wheelname" >/dev/null && navsays none)
-[[ "$w" == *00ff00* ]]; check "the colour wheel shows what's typed ($w)" $?
+w=$(navto "$pickername" >/dev/null && navsays none)
+[[ "$w" == *"$(say bar.colour.green)"*00ff00* ]]; check "the colour picker shows what's typed, and its name ($w)" $?
+navsays down >/dev/null; navsays left >/dev/null; w=$(navsays none)
+[[ "$w" == *05fa05* ]]; check "…↓ darker, ← paler ($w)" $?
+navto "$err: $(say settings.editor_hue)" >/dev/null && navsays right >/dev/null; w=$(navsays none)
+[[ "$w" == *125°* ]]; check "…the strip beside it: → the next hue ($w)" $?
+navon "$err" backtab >/dev/null; ydotool type -d 40 "x00ff00" >/dev/null; ydotool key 28:1 28:0 >/dev/null; sleep 0.5
 navto "$err: $(say settings.editor_set)" && navsays enter >/dev/null; sleep 0.5
-after=$(navsays none); [ "$after" = "$wheelname" ]; check "…Set: the keyboard back on the colour's square, not the page's top ($after)" $?
+after=$(navsays none); [ "$after" = "$pickername" ]; check "…Set: the keyboard back on the colour's square, not the page's top ($after)" $?
 [ "$(ipc bar nav)" = off ] || ipc bar nav >/dev/null; ipc settings close >/dev/null; sleep 4
 python3 -c 'import json,re,sys; t=re.sub(r"^\s*//.*$","",open(sys.argv[1]).read(),flags=re.M); d=json.loads(t); sys.exit(0 if d["made"]["pins"].get("error")=="#00ff00" else 1)' "$own/current/dark.json"
 check "…Set: kept (made.pins error #00ff00)" $?

@@ -4,6 +4,9 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- The theme editor's **colour picker** is a square with a strip of hues beside it, as in most drawing programs,
+  instead of the round wheel: greyer to the left, darker downwards. The colour's name ("light green") stands beside
+  it, in all the bar's languages, and a screen reader says it.
 - The bar no longer freezes after ⚙ → Your own theme has been opened a number of times: the colour wheel set
   off a fault in Qt's memory cleaning, which then ran without a pause until the bar was restarted.
 - The keyboard in a card: each key press takes about a third of the work, and when Qt's memory cleaning stalls

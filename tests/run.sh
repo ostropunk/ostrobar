@@ -38,7 +38,7 @@ quick() {
         check python3 "tests/${t}_test.py"
     done
     if command -v node >/dev/null; then
-        for t in alarm ringer lockkeys calendarasks cardnav html clipsecret configtext rowboxes share sharewall shareids automations_conditions notifstreams notifmaps phonestatus atlasplugins brightness cardgrab clipthumbs settingslist mailcompose thememaker cavaplayers datetime units; do check node "tests/${t}_test.js"; done
+        for t in alarm ringer lockkeys calendarasks cardnav html clipsecret configtext rowboxes share sharewall shareids automations_conditions notifstreams notifmaps phonestatus atlasplugins brightness cardgrab clipthumbs settingslist mailcompose thememaker colournames cavaplayers datetime units; do check node "tests/${t}_test.js"; done
     else
         echo 'skip  node tests (node not installed)'
     fi

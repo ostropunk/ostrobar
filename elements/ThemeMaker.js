@@ -100,14 +100,15 @@ function oklch(L, C, H) {
     }
     return rgbToHex(oklchToRgbRaw(L, lo, H));
 }
-// the most chroma the screen can show at that lightness and hue (the colour wheel's rim: ColourWheel.qml)
-function maxChroma(L, H) {
-    var lo = 0, hi = 0.4;
-    for (var i = 0; i < 16; i++) {
-        var mid = (lo + hi) / 2;
-        if (inGamut(oklchToRgbRaw(L, mid, H))) lo = mid; else hi = mid;
-    }
-    return lo;
+// ── HSV, as the colour picker's square has it (pills/settings/ColourSquare.qml): h 0–360, s and v 0–1 ──
+function rgbToHsv(rgb) {
+    var r = rgb[0], g = rgb[1], b = rgb[2], max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+    var h = d === 0 ? 0 : max === r ? (g - b) / d : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return { h: (h * 60 + 360) % 360, s: max === 0 ? 0 : d / max, v: max };
+}
+function hsvToRgb(h, s, v) {
+    var f = function (n) { var k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)) };
+    return [f(5), f(3), f(1)];
 }
 function lightness(hex) { return rgbToOklch(hexToRgb(hex)).l }
 

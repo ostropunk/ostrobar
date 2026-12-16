@@ -13,8 +13,10 @@ keeps to its few hues; errors, warnings and successes move only a little and sta
 Under Colours each dot has its name under it. **Click a dot** to set that colour by hand in the row
 that opens: type its #rrggbb or pick it from the screen. It stays as you set it while you change the
 rest (ringed), until **Worked out** gives it back. **Click the colour square** in that row (or the
-base colour's square) for a **colour wheel**: round it the hue, outwards how colourful, beside it the
-lightness; a #rrggbb you type shows on the wheel. It stays open until **Set** (or Cancel), and the bar
+base colour's square) for a **colour picker**: a square, greyer to the left and darker downwards, and
+a strip beside it with the hues; a #rrggbb you type shows in it, and the colour's name ("light
+green") stands beside it. By the keyboard: ←/→ how strong and ↑/↓ how light in the square, any arrow
+on the strip. It stays open until **Set** (or Cancel), and the bar
 shows the colour meanwhile.
 
 There's nothing to save: closing ⚙ or **Done** keeps it as your theme **Current**

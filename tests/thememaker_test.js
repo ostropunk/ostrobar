@@ -9,7 +9,7 @@
 const fs = require("fs");
 const path = require("path");
 const src = fs.readFileSync(path.join(__dirname, "../elements/ThemeMaker.js"), "utf8").replace(".pragma library", "");
-const M = new Function(src + "return { make, contrast, lightness, rgbToOklch, hexToRgb, oklch, APART, HARMONIES, harmonyHues, toPainter, fromPainter, PAINTER, pulled, HUES, maxChroma };")();
+const M = new Function(src + "return { make, contrast, lightness, rgbToOklch, hexToRgb, oklch, APART, HARMONIES, harmonyHues, toPainter, fromPainter, PAINTER, pulled, HUES, rgbToHsv, hsvToRgb, rgbToHex };")();
 
 let bad = 0;
 function check(name, ok, detail) { console.log(`${ok ? "ok  " : "FAIL"} ${name}${ok || !detail ? "" : ": " + detail}`); if (!ok) bad++; }
@@ -47,11 +47,13 @@ const fails = {};
     check("set: a hue on a harmony hue stays", near(M.pulled(95, [30, 95, 200], 0.5), 95));
     check("set: the nearest one wins, either way round", near(M.pulled(25, [347.5, 145, 250], 0.5), M.fromPainter(11.5)), M.pulled(25, [347.5, 145, 250], 0.5));
 }
-// the colour wheel's rim: the most chroma the screen shows (white and black none; sRGB red about 0.26)
+// the colour picker's HSV: there and back the same colour, and the corners where a picker has them
 {
-    check("maxChroma: none at white; at black the rim is still black", M.maxChroma(1, 30) < 0.01 && M.oklch(0, M.maxChroma(0, 30), 30) === "#000000");
-    const red = M.rgbToOklch(M.hexToRgb("#ff0000"));
-    check("maxChroma: sRGB red is on the rim", Math.abs(M.maxChroma(red.l, red.h) - red.c) < 0.002, `${M.maxChroma(red.l, red.h)} vs ${red.c}`);
+    const back = h => { const o = M.rgbToHsv(M.hexToRgb(h)); return M.rgbToHex(M.hsvToRgb(o.h, o.s, o.v)) };
+    const some = ["#000000", "#ffffff", "#808080", "#83c092", "#e67e80", "#010203", "#ff00ff", "#0165fc", "#fefeff"];
+    check("HSV: there and back", some.every(h => back(h) === h), some.map(back).join(" "));
+    check("HSV: red, green, blue at 0, 120, 240", ["#ff0000", "#00ff00", "#0000ff"].map(h => M.rgbToHsv(M.hexToRgb(h)).h).join() === "0,120,240");
+    check("HSV: a grey has no strength, black no light", M.rgbToHsv([0.5, 0.5, 0.5]).s === 0 && M.rgbToHsv([0, 0, 0]).v === 0);
 }
 // colours set by hand: taken as they are; what follows from them follows; a bad one ignored
 {

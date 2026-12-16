@@ -3,13 +3,14 @@ import Quickshell
 import Quickshell.Io
 import qs.elements
 import "../../elements/ThemeMaker.js" as ThemeMaker
+import "../../elements/ColourNames.js" as ColourNames
 
 // ⚙ → Theme's editor: a whole theme from one colour (elements/ThemeMaker.js works out the rest, readable
 // and told apart by brightness). It starts from the theme on now (how it was made, if the editor made
 // it; else its accent, light or dark). Once you change something the bar shows the new colours at once
 // (Theme.preview) and the other apps a moment later. A colour's dot clicked: its row, to set it by hand
 // (pins: it stays while the rest changes); the colour square in that row (or the base colour's): a
-// colour wheel (ColourWheel.qml), open until Set. What you make is kept, unnamed, as your theme
+// colour picker (ColourSquare.qml), open until Set. What you make is kept, unnamed, as your theme
 // "Current" when ⚙ closes or Done (Theme.keepEdit); Cancel puts back the theme you had. "Save as a new theme" keeps it by a name
 // (~/.config/ostrobar/themes/<name>/, elements/scripts/themesave.py) and switches to it.
 // Its own file: an inline component new in an update isn't found.
@@ -29,14 +30,14 @@ Column {
     property var pins: ({})                 // colours set by hand: { error: "#rrggbb", … }
     // a dot clicked: its row (its #rrggbb, from the screen, Worked out): `editing` is its name ("base":
     // the base colour, whose row is always there). The colour square in that row clicked: the colour box
-    // with the wheel (`wheelOpen`), open until Set (or Cancel). What's in it is the draft: the bar shows
+    // with the picker (`pickerOpen`), open until Set (or Cancel). What's in it is the draft: the bar shows
     // it, nothing's kept until Set
     property string editing: ""
-    property bool wheelOpen: false
+    property bool pickerOpen: false
     property string draft: ""               // #rrggbb in the box; "" = untouched (the colour as it is)
-    property real dl: 0.7                   // the draft on the wheel: lightness, hue, share of the rim
-    property real dh: 0
-    property real dr: 0.5
+    property real dh: 0                     // the draft in the picker (HSV): hue, how strong, how light
+    property real ds: 0.5
+    property real dv: 0.7
     property string before: ""              // the theme on when the editor opened (Cancel: back to it)
     property bool finished: false           // cancelled or saved by a name: nothing more to keep
     property bool changed: false            // nothing previewed until you change something
@@ -45,7 +46,7 @@ Column {
     readonly property string base: ThemeMaker.oklch(lightness, chroma, hue)
     // what's kept (Set, "Current", a name), and what's shown: the same with the box's draft in it
     readonly property var kept: ThemeMaker.make({ base: base, harmony: harmony, light: light, set: set, pins: pins })
-    readonly property var made: !(wheelOpen && draft) ? kept
+    readonly property var made: !(pickerOpen && draft) ? kept
         : editing === "base" ? ThemeMaker.make({ base: draft, harmony: harmony, light: light, set: set, pins: pins })
         : ThemeMaker.make({ base: base, harmony: harmony, light: light, set: set, pins: Object.assign({}, pins, { [editing]: draft }) })
     readonly property var checks: made.checks
@@ -64,52 +65,53 @@ Column {
     function openRow(k) {
         if (editing === k) return;
         editing = k;
-        if (wheelOpen) { draft = ""; toWheel(current()) }
+        if (pickerOpen) { draft = ""; toPicker(current()) }
     }
     function current() { return editing === "base" ? base : kept.colors[editing] }
     // the box: opened on a colour, from where it is now
     property bool changedBefore: false      // (Cancel in the box: as it was before it opened)
-    function openWheel(k) {
-        if (!wheelOpen) changedBefore = changed;
+    function openPicker(k) {
+        if (!pickerOpen) changedBefore = changed;
         editing = k;
         draft = "";
-        toWheel(current());
-        wheelOpen = true;
+        toPicker(current());
+        pickerOpen = true;
     }
-    function toWheel(h) {           // a #rrggbb → where it is on the wheel (a grey keeps the hue it had)
+    function toPicker(h) {          // a #rrggbb → where it is in the picker (a grey keeps the hue it had)
         const rgb = ThemeMaker.hexToRgb(h);
         if (!rgb) return false;
-        const o = ThemeMaker.rgbToOklch(rgb);
-        dl = o.l;
-        if (o.c > 0.005) dh = o.h;
-        const rimC = ThemeMaker.maxChroma(o.l, dh);
-        dr = rimC > 0.0005 ? Math.min(1, o.c / rimC) : 0;
+        const o = ThemeMaker.rgbToHsv(rgb);
+        dv = o.v;
+        if (o.v > 0) ds = o.s;
+        if (o.s > 0) dh = o.h;
         return true;
     }
-    // a #rrggbb written in a dot's row (or picked from the screen): with the box open, exactly that on
-    // the wheel (kept on Set); without it, set by hand at once
+    // a #rrggbb written in a dot's row (or picked from the screen): with the box open, exactly that in
+    // the picker (kept on Set); without it, set by hand at once
     function typed(h) {
         h = h.trim(); if (!h.startsWith("#")) h = "#" + h;
         if (!/^#[0-9a-fA-F]{6}$/.test(h)) return;
-        if (!wheelOpen) { pin(editing, h); return }
-        if (!toWheel(h)) return;
+        if (!pickerOpen) { pin(editing, h); return }
+        if (!toPicker(h)) return;
         draft = h.toLowerCase(); changed = true;
     }
-    function wheeled() { draft = ThemeMaker.oklch(dl, dr * ThemeMaker.maxChroma(dl, dh), dh); changed = true }
+    function fromPicker() { draft = ThemeMaker.rgbToHex(ThemeMaker.hsvToRgb(dh, ds, dv)); changed = true }
+    // the colour's everyday name ("light green")
+    function nameOf(h) { return Language.t("bar.colour." + ColourNames.keyOf(ThemeMaker.rgbToOklch(ThemeMaker.hexToRgb(hex(h))))) }
     // the box closing under the keyboard (Set, Cancel, Worked out): back on the square it was opened
     // from, not the page's top (SettingsPill.navBackTo: where the navigation lands when its stop goes)
     function backToSquare() { if (host?.navBackTo) host.navBackTo(editing === "base" ? baseSquare : rowSquare, "") }
     function setBox() {             // Set: the draft becomes the colour (the base, or one set by hand)
         backToSquare();
         const h = draft || current();
-        draft = ""; wheelOpen = false;
+        draft = ""; pickerOpen = false;
         if (editing === "base") { if (setBase(h)) touch() }
         else pin(editing, h);
     }
     function closeBox() {
-        if (!wheelOpen) return;
+        if (!pickerOpen) return;
         backToSquare();
-        draft = ""; wheelOpen = false;
+        draft = ""; pickerOpen = false;
         changed = changedBefore;
         if (!changed) Theme.preview = null;
     }
@@ -231,14 +233,14 @@ Column {
             id: baseSquare
             text: ""
             toggles: false
-            accessibleName: Language.t("settings.editor_colour") + ": " + Language.t("settings.editor_wheel")
-            selected: ed.wheelOpen && ed.editing === "base"
+            accessibleName: Language.t("settings.editor_colour") + ": " + Language.t("settings.editor_picker")
+            selected: ed.pickerOpen && ed.editing === "base"
             implicitWidth: Theme.px(44)
-            onClicked: ed.openWheel("base")
+            onClicked: ed.openPicker("base")
             Rectangle {
                 anchors.fill: parent; anchors.margins: Theme.px(4)
                 radius: Theme.px(6)
-                color: ed.wheelOpen && ed.editing === "base" && ed.draft ? ed.draft : ed.base
+                color: ed.pickerOpen && ed.editing === "base" && ed.draft ? ed.draft : ed.base
                 border.width: Theme.px(1); border.color: Theme.border
             }
         }
@@ -373,17 +375,17 @@ Column {
         }
     }
     FormRow {     // the dot clicked: its colour by hand (kept while the rest changes) or worked out again;
-                  // written here, it shows on the wheel below (kept on Set)
+                  // written here, it shows in the picker below (kept on Set)
         visible: ed.editing !== "" && ed.editing !== "base"
         label: ed.colourName(ed.editing)
-        Chip {      // its colour: clicked, the colour box with the wheel on it
+        Chip {      // its colour: clicked, the colour box with the picker on it
             id: rowSquare
             text: ""
             toggles: false
-            accessibleName: ed.colourName(ed.editing) + ": " + Language.t("settings.editor_wheel")
-            selected: ed.wheelOpen
+            accessibleName: ed.colourName(ed.editing) + ": " + Language.t("settings.editor_picker")
+            selected: ed.pickerOpen
             implicitWidth: Theme.px(44)
-            onClicked: ed.openWheel(ed.editing)
+            onClicked: ed.openPicker(ed.editing)
             Rectangle {
                 anchors.fill: parent; anchors.margins: Theme.px(4)
                 radius: Theme.px(6)
@@ -414,46 +416,47 @@ Column {
             onClicked: { ed.closeBox(); ed.unpin(ed.editing) }
         }
     }
-    // the colour box: a wheel (hue round it, colourfulness out to the rim) and the lightness; open until
+    // the colour box: the picker (a square of one hue, a strip with the hues), the colour's name; open until
     // Set (or Cancel). The bar shows the draft meanwhile; Set makes it the colour (a dot's: set by hand,
     // ringed). Its #rrggbb, from the screen and Worked out: the row above (the base's: its own row)
     Rectangle {
         id: box
-        visible: ed.wheelOpen
+        visible: ed.pickerOpen
         width: parent.width
         height: visible ? boxRow.implicitHeight + Theme.space(3) * 2 : 0
         radius: Theme.cardRadius
         color: Theme.bgRaised
         border.width: Theme.px(1); border.color: Theme.border
         readonly property color was: !ed.editing ? "transparent" : ed.editing === "base" ? ed.base : ed.kept.colors[ed.editing]
-        readonly property color now: ed.wheelOpen && ed.draft ? ed.draft : was
+        readonly property color now: ed.pickerOpen && ed.draft ? ed.draft : was
         Row {
             id: boxRow
-            // (for the keyboard: a row, the wheel first, then what's beside it; by the screen alone the
-            // wheel's middle, lower than the column's top, put it last)
+            // (for the keyboard: a row, the picker first, then what's beside it; by the screen alone the
+            // square's middle, lower than the column's top, put it last)
             readonly property string cardLayout: "row"
             x: Theme.space(3); y: Theme.space(3)
             spacing: Theme.space(4)
-            ColourWheel {
-                lightness: ed.dl; hue: ed.dh; rim: ed.dr
-                accessibleName: ed.colourName(ed.editing) + ": " + Language.t("settings.editor_wheel")
-                accessibleValue: String(box.now)
-                onPicked: (h, r) => { ed.dh = h; ed.dr = r; ed.wheeled() }
+            ColourSquare {
+                id: square
+                hue: ed.dh; strength: ed.ds; light: ed.dv
+                accessibleName: ed.colourName(ed.editing) + ": " + Language.t("settings.editor_picker")
+                accessibleHue: ed.colourName(ed.editing) + ": " + Language.t("settings.editor_hue")
+                accessibleValue: nowName.text + ", " + String(box.now)
+                onPicked: (h, s, v) => { ed.dh = h; ed.ds = s; ed.dv = v; ed.fromPicker() }
             }
             Column {
                 spacing: Theme.space(2)
-                width: box.width - Theme.space(3) * 2 - Theme.px(170) - Theme.space(4)
+                width: box.width - Theme.space(3) * 2 - square.width - boxRow.spacing
                 Row {       // as it was | as it would be
                     Rectangle { width: Theme.px(48); height: Theme.control; color: box.was; radius: Theme.px(6) }
                     Rectangle { width: Theme.px(48); height: Theme.control; color: box.now; radius: Theme.px(6) }
                 }
-                Slider {
-                    width: Math.max(Theme.px(100), parent.width)
-                    from: 0.05; to: 0.98; stepSize: 0.01
-                    value: ed.dl
-                    accessibleName: ed.colourName(ed.editing) + ": " + Language.t("settings.editor_lightness")
-                    accessibleValue: Units.percent(ed.dl * 100)
-                    onMoved: v => { ed.dl = v; ed.wheeled() }
+                Text {      // the colour in words, for whoever can't tell it by eye
+                    id: nowName
+                    width: parent.width; wrapMode: Text.WordWrap
+                    text: ed.nameOf(box.now)
+                    color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.fs("small")
+                    Accessible.ignored: true        // (the square says it)
                 }
                 Flow {
                     width: parent.width
