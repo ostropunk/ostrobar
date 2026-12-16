@@ -2,6 +2,7 @@
 
 use crate::{
     Got, Size, Theme,
+    own::{self, Wrong},
     parts::{button, chip, choice, column, heading, line, slider, swatch, text, toggle},
 };
 use ostrobar_pill::Words;
@@ -12,22 +13,35 @@ pub enum Page {
     Theme,
     Look,
     Bar,
+    Pills,
 }
 
 impl Page {
     /// With its name in a command and an action, its text and its icon.
-    pub const ALL: [(Self, &'static str, &'static str); 3] =
-        [(Self::Theme, "theme", "moon"), (Self::Look, "look", "monitor"), (Self::Bar, "bar", "window")];
+    pub const ALL: [(Self, &'static str, &'static str); 4] = [
+        (Self::Theme, "theme", "moon"),
+        (Self::Look, "look", "monitor"),
+        (Self::Bar, "bar", "window"),
+        (Self::Pills, "pills", "app"),
+    ];
 
     pub fn named(name: &str) -> Option<Self> {
         Self::ALL.iter().find(|(_, n, _)| *n == name).map(|(page, ..)| *page)
     }
 
-    pub fn view(self, got: &Got, words: &Words, fonts: &[String]) -> Node {
+    pub fn view(
+        self,
+        got: &Got,
+        words: &Words,
+        fonts: &[String],
+        chosen: Option<&str>,
+        wrong: &Wrong,
+    ) -> Node {
         match self {
             Self::Theme => column(1.0, themes(got)),
             Self::Look => look(got, words, fonts),
             Self::Bar => bar(got, words),
+            Self::Pills => own::page(got, words, chosen, wrong),
         }
     }
 }

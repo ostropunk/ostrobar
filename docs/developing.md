@@ -69,7 +69,7 @@ and the pills say to each other: [the protocol](reference/protocol.md).
   (where cards and panels go), `clock` (times of day), `keys`
   (the user's keys), `steps` (where an arrow goes in a card), `share` (what pills
   hand each other), `give` (what gives way on a short bar),
-  `edit` (the user's config changed as text), `manage` (what a managing pill may ask for and change), `side` (text on a
+  `edit` (the user's config changed as text), `manage` (what a managing pill may ask for and change), `about` (a pill's settings with their help, from the comments in its `<Name>Config.json`), `side` (text on a
   side bar), `spoken` (what's said for a tab) and `steady` (pauses between
   restarts, and how much a pill may say) are for the bar itself
 - `crates/bar/`: the bar, `ostrobar-rs`, the only crate that knows GTK. `app` (puts it together), `hub` (the pills'
@@ -80,7 +80,7 @@ and the pills say to each other: [the protocol](reference/protocol.md).
   Hyprland is asked, behind a trait), `log`
 - `crates/pill/`: for pills in Rust: the connection to the bar, and the pill's words
 - `python/`: `ostrobar`, the module for pills in Python, in the simple form
-- `pills/settings/`: ⚙. `main` (what it asks and tells the bar), `pages` (a section each), `parts`
+- `pills/settings/`: ⚙. `main` (what it asks and tells the bar), `pages` (a section each), `own` (the pills' own settings), `parts`
 - `pills/<name>/`: a pill each: its program, `<Name>Config.json` and `languages/`. Templates: `example` (Rust) and
   `pythonExample`
 - `config.default.json`, `themes/`, `languages/`, `keys/`: what comes with the bar, the same files as the QML bar's
@@ -104,6 +104,7 @@ needs a running bar or a network.
 - `tests/vm/bars.sh` runs the bar itself: screens, edges, clicks, files that change, a pill's program from start to
   end, and the text's level. In a test machine with Hyprland only: it stops a bar that runs, and moves the pointer.
 - `tests/vm/settings.sh`, there too: ⚙ used with the keyboard and the mouse, and what becomes of the config.
+- `tests/vm/pills.sh`, there too: the pills' own settings in ⚙, with `sky`, which has one of every kind.
 - `tests/vm/config.sh`, there too: the config changed while a card is open, and by the pills.
 - `tests/vm/narrow.sh`, there too: what gives way as the screen gets narrower, the second row, scrolling, and a side bar's
   fold-out.

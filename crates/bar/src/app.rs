@@ -16,6 +16,8 @@ use crate::{
 use gtk::{gdk, gio, glib, prelude::*};
 use gtk4 as gtk;
 use ostrobar_core::{
+    Object,
+    about::{self, OnBar},
     card::Grow,
     edit,
     folders::{self, Folders},
@@ -442,10 +444,11 @@ impl App {
             "get" => {
                 let what: Vec<String> =
                     serde_json::from_value(data.clone()).map_err(|_| "a list of what to get")?;
-                manage::get(&self.setup.borrow(), &what)
+                manage::get(&self.setup.borrow(), &self.on_bar(), &what)
             }
             "set" => {
-                let Change { key, member, value } = manage::change(&self.setup.borrow(), data)?;
+                let Change { key, member, value } =
+                    manage::change(&self.setup.borrow(), &self.on_bar(), data)?;
                 self.change_config(|text| match &member {
                     Some(member) => {
                         let one = [(member.clone(), value.clone().unwrap_or_default())].into_iter().collect();
@@ -459,12 +462,44 @@ impl App {
                 self.read_soon();
                 Ok(Json::Null)
             }
+            "setPill" => {
+                let said = |key: &str| data.get(key).and_then(Json::as_str).unwrap_or_default();
+                let on_bar = self.on_bar();
+                let its = on_bar.iter().find(|p| p.pill == said("pill") && p.instance == said("instance"));
+                let its = its.ok_or_else(|| format!("no \"{}\" on the bar", said("instance")))?;
+                let value = data.get("value").filter(|v| !v.is_null());
+                let change = about::change(&self.setup.borrow().folders, its, said("key"), value)?;
+                self.change_entry(&its.pill, &its.own, &change)?;
+                Ok(Json::Null)
+            }
             "open" if data == "config" => {
                 open_file(self.setup.borrow().config.path());
                 Ok(Json::Null)
             }
             _ => Err(format!("there's no \"{command}\" like that")),
         }
+    }
+
+    /// The pills on the bars, each entry once.
+    fn on_bar(&self) -> Vec<OnBar> {
+        let (wanted, tabs, hub) = (self.wanted.borrow(), self.tabs.borrow(), self.hub.borrow());
+        let windows = self.windows.borrow();
+        let one = |pill: &String, instance: &String, own: &Object| {
+            let views = hub.unit(pill, instance).and_then(|(unit, _)| tabs.get(unit));
+            let opens = |(place, part): &(Place, Part)| place.instance == *instance && *part != Part::Tab;
+            let mut on_side = false;
+            for (_, bar) in windows.iter().filter(|((_, edge), _)| edge.is_side()) {
+                bar.rail.for_tabs(|tab| on_side |= tab.pill == *pill && tab.instance == *instance);
+            }
+            OnBar {
+                pill: pill.clone(),
+                instance: instance.clone(),
+                own: own.clone(),
+                opens: views.is_some_and(|v| v.at.keys().any(opens)),
+                on_side,
+            }
+        };
+        wanted.iter().flat_map(|(pill, all)| all.iter().map(move |(i, own)| one(pill, i, own))).collect()
     }
 
     // ── the user's config ──
@@ -482,10 +517,14 @@ impl App {
         if self.hub.borrow().setting(pill, instance, setting).is_none() {
             return Err("it isn't one of its settings".into());
         }
-        let change = [(setting.to_owned(), value)].into_iter().collect();
+        self.change_entry(pill, &own, &[(setting.to_owned(), value)].into_iter().collect())
+    }
+
+    /// Changes the settings of a pill's entry: the one that has just `own` now.
+    fn change_entry(self: &Rc<Self>, pill: &str, own: &Object, change: &Object) -> Result<(), String> {
         let defaults = folders::read(&self.setup.borrow().folders.default_config());
         let defaults = defaults.ok().flatten().unwrap_or_default();
-        self.change_config(|text| edit::pill(text, &defaults, pill, Some(&own), &change))
+        self.change_config(|text| edit::pill(text, &defaults, pill, Some(own), change))
     }
 
     /// Changes the user's config: the file as it is at this moment, so nothing written meanwhile is lost.

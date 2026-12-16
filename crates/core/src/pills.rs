@@ -140,7 +140,7 @@ impl Found {
         let folder = folders.pill(name).into_iter().find(|f| f.is_dir()).ok_or(none)?;
         let program = Self::programs(folders, &folder, name).into_iter().find(|p| p.is_file());
         let program = program.ok_or(Missing::Program)?;
-        let path = folder.join(format!("{}Config.json", capitalized(name)));
+        let path = config_path(&folder, name);
         let about = match folders::read(&path) {
             Ok(Some(text)) => config::object(&text).unwrap_or_else(|mistake| {
                 log::warn!("{}: can't be read at line {}", path.display(), mistake.line);
@@ -189,6 +189,11 @@ impl Found {
         Limits { memory: own("memory").unwrap_or(usual.memory), cpu: own("cpu").unwrap_or(usual.cpu) }
     }
 
+    /// Where its `<Name>Config.json` is.
+    pub fn config_path(&self, name: &str) -> PathBuf {
+        config_path(&self.folder, name)
+    }
+
     /// Its entries with the defaults filled in, as it's told them.
     pub fn filled(&self, entries: &Instances) -> Instances {
         let defaults = self.about.get("settings").and_then(Json::as_object).cloned().unwrap_or_default();
@@ -200,6 +205,10 @@ impl Found {
     pub fn side_text(&self, settings: &Object) -> bool {
         settings.get("sideText").or_else(|| self.about.get("sideText")) == Some(&Json::Bool(true))
     }
+}
+
+fn config_path(folder: &Path, name: &str) -> PathBuf {
+    folder.join(format!("{}Config.json", capitalized(name)))
 }
 
 /// "lockKey" → "LockKey".

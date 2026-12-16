@@ -3,6 +3,7 @@
 #![allow(clippy::unwrap_used)]
 
 use ostrobar_core::{
+    about::{OnBar, about, change as pill_change},
     folders::Folders,
     manage::{Change, change, get},
     setup::Setup,
@@ -19,7 +20,7 @@ fn setup() -> Setup {
 #[test]
 fn what_is_asked_for_is_given() {
     let names = ["settings", "own", "theme", "themes", "language", "languages", "sizes"].map(Into::into);
-    let got = get(&setup(), &names).unwrap();
+    let got = get(&setup(), &[], &names).unwrap();
     assert_eq!(
         (got["theme"]["name"].as_str(), got["language"].as_str()),
         (Some("everforest/dark"), Some("en"))
@@ -35,7 +36,7 @@ fn what_is_asked_for_is_given() {
     assert!(got["languages"].as_array().unwrap().contains(&json!({ "code": "sv", "name": "Svenska" })));
     let radius = got["sizes"].as_array().unwrap().iter().find(|s| s["key"] == "radius").unwrap();
     assert_eq!(*radius, json!({ "key": "radius", "least": 0.0, "most": 12.0, "value": 5.0, "own": false }));
-    assert!(get(&setup(), &["passwords".into()]).is_err());
+    assert!(get(&setup(), &[], &["passwords".into()]).is_err());
 }
 
 #[test]
@@ -46,7 +47,7 @@ fn only_what_the_bar_has_and_of_its_kind() {
         if let Some(member) = member {
             data["member"] = json!(member);
         }
-        change(&setup, &data)
+        change(&setup, &[], &data)
     };
     let right = Change { key: "look".into(), member: Some("radius".into()), value: Some(json!(8)) };
     assert_eq!(try_it("look", Some("radius"), json!(8)), Ok(right));
@@ -66,5 +67,110 @@ fn only_what_the_bar_has_and_of_its_kind() {
     ] {
         assert!(try_it(key, member, value.clone()).is_err(), "{key} {member:?} {value}");
     }
-    assert!(change(&setup, &json!("theme")).is_err());
+    assert!(change(&setup, &[], &json!("theme")).is_err());
+}
+
+/// A home with a pill of the user's own in it.
+fn with_pill() -> (PathBuf, Folders) {
+    let home = std::env::temp_dir().join(format!("ostrobar-core-about-{}", std::process::id()));
+    let folder = home.join(".config/ostrobar/pills/sky");
+    let _ = std::fs::remove_dir_all(&home);
+    std::fs::create_dir_all(folder.join("languages")).unwrap();
+    std::fs::write(folder.join("pill.py"), "").unwrap();
+    let config = r#"// A pill.
+{
+    "extras": { "sky.now": "The weather, for others." },
+    "settings": {
+        // where it comes from; one of
+        // "smhi"     SMHI (Sweden)
+        // "metno"    MET Norway
+        "provider": "smhi",
+        // who to ask
+        // when it fails
+        "contact": "",
+        "warnAt": 0.85,     // this full (0-1)
+        "mounts": ["/"], "on": true,
+        "stop": { "id": 1 }
+    },
+    "shownWhen": { "contact": { "provider": ["metno"] } }
+}"#;
+    std::fs::write(folder.join("SkyConfig.json"), config).unwrap();
+    let words = r#"{ "text": { "pill_name": "Himlen", "setting.warnAt": "Varna vid", "setting.provider": "Källa",
+        "setting.provider.option.metno": "Norge" } }"#;
+    std::fs::write(folder.join("languages/sv.json"), words).unwrap();
+    let shipped = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let at = home.display().to_string();
+    let folders = Folders::new(shipped, PathBuf::new(), |name| (name == "HOME").then(|| at.clone())).unwrap();
+    (home, folders)
+}
+
+fn on_bar(own: serde_json::Value) -> OnBar {
+    OnBar {
+        pill: "sky".into(),
+        instance: "sky".into(),
+        own: own.as_object().cloned().unwrap(),
+        opens: true,
+        on_side: true,
+    }
+}
+
+#[test]
+fn a_pills_settings_with_their_help() {
+    let (home, folders) = with_pill();
+    let extras = json!({ "extras": { "sky.now": true } }).as_object().cloned().unwrap();
+    let sky = about(&folders, "sv", &extras, &on_bar(json!({ "warnAt": 0.5, "yields": true }))).unwrap();
+    assert_eq!(
+        (sky.title.as_str(), sky.extras[0].on, sky.extras[0].says.as_str()),
+        ("Himlen", true, "The weather, for others.")
+    );
+    let keys: Vec<_> = sky.settings.iter().map(|s| (s.key.as_str(), s.kind)).collect();
+    let kinds = [
+        ("provider", "text"),
+        ("warnAt", "number"),
+        ("mounts", "list"),
+        ("on", "boolean"),
+        ("stop", "object"),
+    ];
+    assert_eq!(keys, kinds, "in their order, and not the one that doesn't apply");
+    let provider = &sky.settings[0];
+    assert_eq!(
+        (provider.name.as_str(), provider.note.as_str(), provider.own),
+        ("Källa", "where it comes from; one of", false)
+    );
+    let options: Vec<_> = provider.options.iter().map(|o| [o.value.as_str(), &o.name, &o.note]).collect();
+    assert_eq!(options, [["smhi", "smhi", "SMHI (Sweden)"], ["metno", "Norge", "MET Norway"]]);
+    let warn = &sky.settings[1];
+    assert_eq!(
+        (warn.name.as_str(), warn.note.as_str(), &warn.value, warn.own),
+        ("Varna vid", "this full (0-1)", &json!(0.5), true)
+    );
+    let sky = about(&folders, "sv", &extras, &on_bar(json!({ "provider": "metno" }))).unwrap();
+    assert_eq!(
+        (sky.settings[1].key.as_str(), sky.settings[1].note.as_str()),
+        ("contact", "who to ask when it fails")
+    );
+
+    // changing one
+    let of = |own, key: &str, value: Option<serde_json::Value>| {
+        let changes = pill_change(&folders, &on_bar(own), key, value.as_ref());
+        changes.map(serde_json::Value::Object)
+    };
+    assert_eq!(of(json!({}), "warnAt", Some(json!(0.9))), Ok(json!({ "warnAt": 0.9 })));
+    let own = json!({ "provider": "metno", "contact": "me", "yields": true });
+    assert_eq!(
+        of(own.clone(), "provider", Some(json!("smhi"))),
+        Ok(json!({ "provider": null, "contact": null }))
+    );
+    assert_eq!(
+        of(own, "provider", None),
+        Ok(json!({ "provider": null, "contact": null })),
+        "the default is smhi too"
+    );
+    assert_eq!(of(json!({}), "opensAs", Some(json!("panel"))), Ok(json!({ "opensAs": "panel" })));
+    for (key, value) in
+        [("nope", json!(1)), ("warnAt", json!("0.9")), ("opensAs", json!("window")), ("sideText", json!(1))]
+    {
+        assert!(of(json!({}), key, Some(value)).is_err(), "{key}");
+    }
+    std::fs::remove_dir_all(home).unwrap();
 }

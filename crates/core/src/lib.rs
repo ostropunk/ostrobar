@@ -3,6 +3,7 @@
 //!
 //! [`setup::Setup`] reads it all; the rest is its parts.
 
+pub mod about;
 pub mod card;
 pub mod clock;
 pub mod config;

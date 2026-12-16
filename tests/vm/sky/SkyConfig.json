@@ -1,0 +1,16 @@
+// A pill with a setting of every kind.
+{
+    "extras": { "sky.now": "The weather now, for other pills." },
+    "settings": {
+        // where the weather comes from
+        // "smhi"     SMHI (Sweden): the Nordics
+        // "metno"    MET Norway: the whole world
+        "provider": "smhi",
+        "contact": "",      // a website of yours, for MET Norway
+        "warnAt": 85,       // this windy, in per cent
+        "mounts": ["/"],    // which to show
+        "dots": true,       // a dot for each hour
+        "stop": { "name": "T-Centralen", "id": 1 }
+    },
+    "shownWhen": { "contact": { "provider": "metno" } }
+}

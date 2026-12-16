@@ -24,6 +24,27 @@ pub fn text(text: String, color: &str, bold: bool) -> Node {
     Kind::Text { text, size: TextSize::Body, color, bold, wrap: false }.into()
 }
 
+/// Help under a setting.
+pub fn faint(said: String) -> Node {
+    small(said, "textFaint")
+}
+
+pub fn small(text: String, color: &str) -> Node {
+    let color = Some(Color::theme(color));
+    Kind::Text { text, size: TextSize::Small, color, bold: false, wrap: true }.into()
+}
+
+/// A line with something at its end; one to click when it has an action.
+pub fn row(label: &str, value: String, icon: &str, action: String) -> Node {
+    let id = format!("row {label} {action}");
+    let action = Some(action).filter(|a| !a.is_empty());
+    Node::from(Kind::Row { label: label.into(), value, icon: icon.into(), color: None, action }).id(id)
+}
+
+pub fn field(label: String, placeholder: String, text: String, action: &str) -> Node {
+    Node::from(Kind::TextField { label, placeholder, text, action: action.into(), edited: None }).id(action)
+}
+
 pub fn button(label: String, icon: &str, action: &str) -> Node {
     Kind::Button { label, icon: icon.into(), action: action.into(), accent: false }.into()
 }
@@ -58,7 +79,7 @@ pub fn slider(words: &Words, label: String, at: &crate::Size, unit: &str, step: 
     let mut parts = vec![Node::from(slider).id(action).grow()];
     if at.own {
         let said = format!("{label}: {}", words.t("reset", &[]));
-        parts.push(button("↺".into(), "", &format!("reset:{}", at.key)).spoken(said));
+        parts.push(button(String::new(), "restart", &format!("reset:{}", at.key)).spoken(said));
     }
     line(1.0, parts).id(format!("row:{}", at.key))
 }

@@ -130,7 +130,7 @@ fn checked(
 }
 
 /// A number without decimals as one: 90 isn't 90.0 to who compares them.
-fn whole(value: &Json) -> Json {
+pub(crate) fn whole(value: &Json) -> Json {
     match value {
         Json::Number(n) => match n.as_f64().filter(|n| n.fract() == 0.0 && n.abs() < 1e15) {
             Some(n) => Json::from(n as i64),
@@ -147,6 +147,21 @@ fn put(object: &mut Object, key: &str, value: Option<&Json>) {
         Some(value) => _ = object.insert(key.into(), whole(value)),
         None => _ = object.shift_remove(key),
     }
+}
+
+/// The comment lines right over each entry of a top-level object, and the one after it on its line.
+pub fn comments(src: &str, key: &str) -> Vec<(String, Vec<String>)> {
+    let Some(at) = find(src, &[key]) else { return Vec::new() };
+    let said = |line: &str| line.trim().strip_prefix("//").map(|c| c.trim().to_owned());
+    let one = |entry: Entry| {
+        let line = src[..entry.start].rfind('\n').map_or(0, |i| i + 1);
+        let mut lines: Vec<_> = src[..line].lines().rev().map_while(said).collect();
+        lines.reverse();
+        let rest = src[entry.end..].lines().next().unwrap_or_default();
+        lines.extend(rest.find("//").and_then(|i| said(&rest[i..])));
+        Some((entry.key?, lines))
+    };
+    entries(src, at.value).into_iter().filter_map(one).collect()
 }
 
 // ── writing ──

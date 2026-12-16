@@ -1,6 +1,7 @@
 //! ⚙: the bar's settings. The quick ones (the themes) on hovering, all of them when it's pinned. It's a pill like
 //! any other: what it knows and changes of the bar goes through the protocol's `manage`.
 
+mod own;
 mod pages;
 mod parts;
 
@@ -27,6 +28,7 @@ pub struct Got {
     language: String,
     languages: Vec<Tongue>,
     sizes: Vec<Size>,
+    pills: Vec<own::Pill>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -61,7 +63,7 @@ pub struct Size {
     own: bool,
 }
 
-const WHAT: [&str; 6] = ["settings", "theme", "themes", "language", "languages", "sizes"];
+const WHAT: [&str; 7] = ["settings", "theme", "themes", "language", "languages", "sizes", "pills"];
 
 impl Got {
     fn is_on(&self, key: &str) -> bool {
@@ -81,6 +83,9 @@ struct Settings {
     words: Words,
     got: Got,
     page: Page,
+    /// The pill whose settings are shown, by its instance.
+    chosen: Option<String>,
+    wrong: own::Wrong,
     /// The fonts the bar can have, once they've been looked for.
     fonts: Option<Vec<String>>,
     request: u64,
@@ -94,6 +99,8 @@ fn main() -> io::Result<()> {
         words: words("en"),
         got: Got::default(),
         page: Page::Theme,
+        chosen: None,
+        wrong: None,
         fonts: None,
         request: 0,
         asked: 0,
@@ -110,7 +117,8 @@ fn main() -> io::Result<()> {
                 pill.words = words(&surroundings.language);
                 pill.show_tab(&bar)?;
             }
-            ToPill::Changed => pill.ask(&bar)?,
+            // (which pills have a card isn't told as it changes)
+            ToPill::Changed | ToPill::Opened { part: Part::Full, .. } => pill.ask(&bar)?,
             ToPill::Managed { request, result } => match result {
                 Ok(got) if request == pill.asked => {
                     pill.got = serde_json::from_value(got).unwrap_or_default();
@@ -139,7 +147,35 @@ impl Settings {
         Ok(())
     }
 
+    /// One of a pill's own settings, as it was chosen or typed.
+    fn set_own(&mut self, bar: &Bar, action: &str, name: &str, said: &Json) -> io::Result<()> {
+        let Some((pill, key)) = own::find(&self.got.pills, name) else { return Ok(()) };
+        let change = pill.read(key, said).map(|value| own::change(pill, key, value));
+        let wrong = change.is_none().then(|| action.to_owned());
+        if wrong != self.wrong {
+            self.wrong = wrong;
+            self.show(bar)?;
+        }
+        match change {
+            Some(change) => self.manage(bar, "setPill", change).map(drop),
+            None => Ok(()),
+        }
+    }
+
     fn act(&mut self, bar: &Bar, action: &str, value: Option<Value>) -> io::Result<()> {
+        if let Some(name) = action.strip_prefix("own:") {
+            let said = match value {
+                Some(Value::Bool(on)) => json!(on),
+                Some(Value::Text(text)) => json!(text),
+                _ => return Ok(()),
+            };
+            return self.set_own(bar, action, name, &said);
+        }
+        if let Some(name) = action.strip_prefix("default:") {
+            let Some((pill, key)) = own::find(&self.got.pills, name) else { return Ok(()) };
+            let change = own::change(pill, key, Json::Null);
+            return self.manage(bar, "setPill", change).map(drop);
+        }
         let value = match value {
             Some(Value::Bool(on)) => json!(on),
             Some(Value::Number(n)) => json!(n),
@@ -152,6 +188,14 @@ impl Settings {
             "page" => {
                 self.page = Page::named(name).unwrap_or(self.page);
                 return self.show(bar);
+            }
+            "pill" => {
+                self.chosen = if self.chosen.as_deref() == Some(name) { None } else { Some(name.into()) };
+                self.wrong = None;
+                return self.show(bar);
+            }
+            "extra" => {
+                json!({ "key": "extras", "member": name, "value": if value == true { value } else { Json::Null } })
             }
             "open" => return bar.send(&FromPill::Open { place: place(), part: Part::Full }),
             "config" => {
@@ -213,7 +257,16 @@ impl Settings {
             _ => Vec::new(),
         };
         // (a page is another, not the one before changed)
-        let page = Kind::Scroll { rows: 22, child: Box::new(self.page.view(&self.got, &self.words, &fonts)) };
+        let page = Kind::Scroll {
+            rows: 22,
+            child: Box::new(self.page.view(
+                &self.got,
+                &self.words,
+                &fonts,
+                self.chosen.as_deref(),
+                &self.wrong,
+            )),
+        };
         let page = Node::from(page).id(format!("page {:?}", self.page)).grow();
         let both = Kind::Line {
             gap: 4.0,

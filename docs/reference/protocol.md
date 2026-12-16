@@ -151,8 +151,9 @@ that another can't.
 
 | `command` | `data` | What it gives |
 |---|---|---|
-| `get` | a list of names | An object with each: `settings` (what holds now), `own` (the user's), `theme` (`name`, `light`), `themes` (each with `name`, `scheme`, `title`, `variant`, `light`, `order`, `colors`), `language`, `languages` (`code`, `name`), `sizes` (those of `"look"`: `key`, `least`, `most`, `value`, `own`) |
+| `get` | a list of names | An object with each: `settings` (what holds now), `own` (the user's), `theme` (`name`, `light`), `themes` (each with `name`, `scheme`, `title`, `variant`, `light`, `order`, `colors`), `language`, `languages` (`code`, `name`), `sizes` (those of `"look"`: `key`, `least`, `most`, `value`, `own`), `pills` (those on the bar, an object for each entry: `pill`, `instance`, `title`, `opens`, `opensAs`, `sideText` (null when it isn't on a side bar), `settings` with `key`, `name`, `note`, `kind`, `value`, `default`, `own`, `options`, and `extras` with `id`, `says`, `on`) |
 | `set` | `key`, `member`?, `value` | null. One setting written into the user's `config.json`, or one entry of an object there; `value` null: back to the default. One the bar doesn't have, or of another kind, isn't written |
+| `setPill` | `pill`, `instance`, `key`, `value` | null. One setting in that entry of the pill's, or `opensAs` (`"card"`, `"panel"`) or `sideText`; `value` null or the default itself: taken out. Settings that don't apply any more with it (`"shownWhen"`) go too |
 | `open` | `"config"` | null. The config, in the user's editor |
 
 ```json pill

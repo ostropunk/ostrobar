@@ -1,0 +1,224 @@
+//! A pill's settings as a person is shown them: from its `<Name>Config.json`, with the comments there as the help,
+//! or its languages' own words for them.
+
+use crate::{
+    Object, config, edit,
+    folders::{self, Folders},
+    layout::own_settings,
+    pills::Found,
+};
+use serde::Serialize;
+use serde_json::Value as Json;
+
+/// A pill that's on the bar, once for each set of settings.
+#[derive(Debug, Clone)]
+pub struct OnBar {
+    pub pill: String,
+    pub instance: String,
+    /// What the user has in its entry.
+    pub own: Object,
+    /// It opens something.
+    pub opens: bool,
+    /// It's on a bar at a side.
+    pub on_side: bool,
+}
+
+/// Its page.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct About {
+    pub pill: String,
+    pub instance: String,
+    pub title: String,
+    pub opens: bool,
+    /// "card" or "panel", when the user has said.
+    pub opens_as: Option<String>,
+    /// Its text on a side bar, when it's on one.
+    pub side_text: Option<bool>,
+    pub settings: Vec<Setting>,
+    pub extras: Vec<Extra>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Setting {
+    pub key: String,
+    pub name: String,
+    pub note: String,
+    /// "boolean", "number", "text", "list" or "object": [`config::kind`].
+    pub kind: &'static str,
+    pub value: Json,
+    pub default: Json,
+    /// The user's own.
+    pub own: bool,
+    /// The values there are, when they're listed.
+    pub options: Vec<Choice>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Choice {
+    pub value: String,
+    pub name: String,
+    pub note: String,
+}
+
+/// Something it gives other pills, when the user has it on (`"extras"`).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Extra {
+    pub id: String,
+    pub says: String,
+    pub on: bool,
+}
+
+/// The settings every pill has, whatever it is: how it opens, and its text on a side bar.
+const OF_THE_BAR: [&str; 2] = ["opensAs", "sideText"];
+
+pub fn about(folders: &Folders, language: &str, config: &Object, on_bar: &OnBar) -> Option<About> {
+    let found = Found::new(folders, &on_bar.pill).ok()?;
+    let words = Words::read(&found, language);
+    let defaults = settings(&found);
+    let notes = notes(&found, &on_bar.pill);
+    let filled: Object = defaults.clone().into_iter().chain(own_settings(&on_bar.own)).collect();
+    let one = |(key, default): (&String, &Json)| {
+        let (note, listed) = notes
+            .iter()
+            .find(|(k, ..)| k == key)
+            .map(|(_, n, l)| (n.as_str(), l.as_slice()))
+            .unwrap_or_default();
+        let said = words.setting(key, "note");
+        let option = |(value, what): &(String, String)| {
+            let at = if value.is_empty() {
+                "empty".into()
+            } else {
+                value.replace(|c: char| !c.is_ascii_alphanumeric() && c != '_', "_")
+            };
+            Choice {
+                value: value.clone(),
+                name: words.setting(key, &format!("option.{at}")).unwrap_or_else(|| value.clone()),
+                note: words
+                    .setting(key, &format!("option.{at}.note"))
+                    .unwrap_or_else(|| if said.is_none() { what.clone() } else { String::new() }),
+            }
+        };
+        Setting {
+            key: key.clone(),
+            name: words.setting(key, "").unwrap_or_else(|| key.clone()),
+            note: said.clone().unwrap_or_else(|| note.to_owned()),
+            kind: config::kind(default),
+            value: filled.get(key).unwrap_or(default).clone(),
+            default: default.clone(),
+            own: on_bar.own.contains_key(key),
+            options: listed.iter().map(option).collect(),
+        }
+    };
+    let shown = defaults.iter().filter(|(key, _)| applies(&found, key, &filled)).map(one).collect();
+    let on = |id: &str| config.get("extras").and_then(|e| e.get(id)) == Some(&Json::Bool(true));
+    let extras = found.about.get("extras").and_then(Json::as_object).into_iter().flatten();
+    let extras = extras.map(|(id, says)| Extra {
+        id: id.clone(),
+        says: words
+            .of(&format!("config.extra.{id}"))
+            .unwrap_or_else(|| says.as_str().unwrap_or_default().into()),
+        on: on(id),
+    });
+    Some(About {
+        pill: on_bar.pill.clone(),
+        instance: on_bar.instance.clone(),
+        opens: on_bar.opens,
+        opens_as: on_bar.own.get("opensAs").and_then(Json::as_str).map(Into::into),
+        side_text: on_bar.on_side.then(|| found.side_text(&on_bar.own)),
+        title: words.of("pill_name").unwrap_or_else(|| on_bar.pill.clone()),
+        settings: shown,
+        extras: extras.collect(),
+    })
+}
+
+/// What to change in a pill's entry for one setting: that, and those that don't apply any more with it. None
+/// (or the default itself) is back to the default.
+pub fn change(folders: &Folders, on_bar: &OnBar, key: &str, value: Option<&Json>) -> Result<Object, String> {
+    let found = Found::new(folders, &on_bar.pill).map_err(|_| format!("no pill \"{}\"", on_bar.pill))?;
+    let defaults = settings(&found);
+    let right = match (key, value) {
+        (_, None) => true,
+        ("opensAs", Some(v)) => v == "card" || v == "panel",
+        ("sideText", Some(v)) => v.is_boolean(),
+        (key, Some(v)) => defaults.get(key).is_some_and(|d| config::kind(d) == config::kind(v)),
+    };
+    if !right || !defaults.contains_key(key) && !OF_THE_BAR.contains(&key) {
+        return Err(format!("\"{}\" has no \"{key}\" like that", on_bar.pill));
+    }
+    let default = match key {
+        "sideText" => Some(Json::Bool(found.side_text(&Object::new()))),
+        _ => defaults.get(key).cloned(),
+    };
+    let value = value.filter(|v| default.as_ref().map(edit::whole) != Some(edit::whole(v)));
+    let mut filled: Object = defaults.into_iter().chain(own_settings(&on_bar.own)).collect();
+    if let Some(now) = value.cloned().or(default) {
+        filled.insert(key.into(), now);
+    }
+    let mut changes: Object = [(key.to_owned(), value.cloned().unwrap_or_default())].into_iter().collect();
+    for other in on_bar.own.keys().filter(|other| *other != key && !applies(&found, other, &filled)) {
+        changes.insert(other.clone(), Json::Null);
+    }
+    Ok(changes)
+}
+
+fn settings(found: &Found) -> Object {
+    found.about.get("settings").and_then(Json::as_object).cloned().unwrap_or_default()
+}
+
+/// `"shownWhen": { "model": { "provider": "openmeteo" } }`: one that only means something with another's value.
+fn applies(found: &Found, key: &str, filled: &Object) -> bool {
+    let when = found.about.get("shownWhen").and_then(|w| w.get(key)).and_then(Json::as_object);
+    when.into_iter().flatten().all(|(other, wanted)| {
+        let now = filled.get(other).unwrap_or(&Json::Null);
+        wanted.as_array().map_or_else(|| wanted == now, |any| any.contains(now))
+    })
+}
+
+/// Each setting's help in the file: the comment over it and the one after it. Lines that list its values, one
+/// each (`// "smhi"   SMHI (Sweden)`), are those.
+type Note = (String, String, Vec<(String, String)>);
+
+fn notes(found: &Found, pill: &str) -> Vec<Note> {
+    let text = folders::read(&found.config_path(pill)).ok().flatten().unwrap_or_default();
+    let listed = |line: &String| {
+        let (value, what) = line.strip_prefix('"')?.split_once('"')?;
+        what.starts_with("  ").then(|| (value.to_owned(), what.trim().to_owned()))
+    };
+    let one = |(key, lines): (String, Vec<String>)| {
+        let values: Vec<_> = lines.iter().filter_map(listed).collect();
+        let many = values.len() >= 2;
+        let note: Vec<_> =
+            lines.iter().filter(|l| !many || listed(l).is_none()).map(String::as_str).collect();
+        (key, note.join(" "), if many { values } else { Vec::new() })
+    };
+    edit::comments(&text, "settings").into_iter().map(one).collect()
+}
+
+/// A pill's words: in the language, else in English.
+struct Words {
+    here: Object,
+    english: Object,
+}
+
+impl Words {
+    fn read(found: &Found, code: &str) -> Self {
+        let file = |code: &str| {
+            let text =
+                folders::read(&found.folder.join("languages").join(format!("{code}.json"))).ok().flatten();
+            let file = text.and_then(|t| config::object(&t).ok());
+            file.and_then(|f| f.get("text")?.as_object().cloned()).unwrap_or_default()
+        };
+        let code = if crate::language::is_code(code) { code } else { "en" };
+        Self { here: file(code), english: file("en") }
+    }
+
+    fn of(&self, key: &str) -> Option<String> {
+        let said = |words: &Object| words.get(key)?.as_str().filter(|s| !s.is_empty()).map(ToOwned::to_owned);
+        said(&self.here).or_else(|| said(&self.english))
+    }
+
+    fn setting(&self, key: &str, part: &str) -> Option<String> {
+        self.of(&if part.is_empty() { format!("setting.{key}") } else { format!("setting.{key}.{part}") })
+    }
+}

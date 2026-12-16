@@ -32,7 +32,7 @@ A pill says its commands itself, and has 10 s to answer one.
 | Pill | Functions |
 |---|---|
 | `example` | `count` (how many times it's been clicked), `reset` |
-| `settings` | `open`, `close`, `section theme`, `look` or `bar` |
+| `settings` | `open`, `close`, `section theme`, `look`, `bar` or `pills` |
 
 ## From a key
 

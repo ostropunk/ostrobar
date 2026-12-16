@@ -2,8 +2,10 @@
 
 use crate::{
     Object,
+    about::{self, OnBar},
     config::{self, Config},
     folders::{self, Folders},
+    pills::Found,
     setup::{self, Setup},
     theme,
 };
@@ -14,8 +16,8 @@ const SHOWN: [&str; 10] =
     ["bg", "border", "text", "accent", "red", "yellow", "green", "aqua", "blue", "purple"];
 
 /// What's asked for by name, in one object: "settings" (what holds now), "own" (the user's), "theme", "themes",
-/// "language", "languages", "sizes", "problems" (how many).
-pub fn get(setup: &Setup, what: &[String]) -> Result<Json, String> {
+/// "language", "languages", "sizes", "pills" (those on the bar, with their settings).
+pub fn get(setup: &Setup, on_bar: &[OnBar], what: &[String]) -> Result<Json, String> {
     let mut all = Object::new();
     for name in what {
         let value = match name.as_str() {
@@ -26,6 +28,11 @@ pub fn get(setup: &Setup, what: &[String]) -> Result<Json, String> {
             "language" => json!(setup.language.code),
             "languages" => languages(&setup.folders),
             "sizes" => json!(setup.sizes()),
+            "pills" => {
+                let one =
+                    |p: &OnBar| about::about(&setup.folders, &setup.language.code, setup.config.data(), p);
+                json!(on_bar.iter().filter_map(one).collect::<Vec<_>>())
+            }
             _ => return Err(format!("there's no \"{name}\" to get")),
         };
         all.insert(name.clone(), value);
@@ -72,7 +79,8 @@ pub struct Change {
 }
 
 /// `{ "key": "look", "member": "radius", "value": 8 }`: only settings the bar has, each of its own kind.
-pub fn change(setup: &Setup, data: &Json) -> Result<Change, String> {
+/// And of "extras", those that the pills on the bar have.
+pub fn change(setup: &Setup, on_bar: &[OnBar], data: &Json) -> Result<Change, String> {
     let text = |key: &str| data.get(key).and_then(Json::as_str).map(ToOwned::to_owned);
     let key = text("key").ok_or("which setting? (\"key\")")?;
     let member = text("member");
@@ -90,7 +98,9 @@ pub fn change(setup: &Setup, data: &Json) -> Result<Change, String> {
         (Some(member), value) => {
             let object = default.as_object().ok_or_else(|| format!("\"{key}\" has nothing in it"))?;
             let size = setup.sizes().into_iter().find(|s| key == "look" && s.key == member);
-            match (size, object.get(member), value) {
+            let extra = key == "extras" && on_bar.iter().any(|p| has_extra(&setup.folders, &p.pill, member));
+            let yes = Json::Bool(true);
+            match (size, object.get(member).or(extra.then_some(&yes)), value) {
                 (Some(size), _, Some(value)) => {
                     let right = value.as_f64().is_some_and(|v| (size.least..=size.most).contains(&v));
                     if !right {
@@ -105,4 +115,8 @@ pub fn change(setup: &Setup, data: &Json) -> Result<Change, String> {
         (None, None) => {}
     }
     Ok(Change { key, member, value })
+}
+
+fn has_extra(folders: &Folders, pill: &str, id: &str) -> bool {
+    Found::new(folders, pill).is_ok_and(|f| f.about.get("extras").and_then(|e| e.get(id)).is_some())
 }

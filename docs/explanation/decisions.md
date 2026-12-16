@@ -102,6 +102,8 @@ What the QML bar decided still holds where nothing here says otherwise:
   manages the bar. So others can make their own, and the protocol is shown to be enough.
 - **The bar decides what may be written** (2026-12-16): only settings it has, each of its own kind and within its range.
 - **A slider tells its value when it's let go** (2026-12-16): what it changes may be the whole bar, and the card it's in with it.
+- **A pill's settings open under its name** (2026-12-16): one at a time, so the page stays short with many pills.
+- **A value that's the default isn't written** (2026-12-16): the config has only what's the user's own.
 - **A page comes with its function** (2026-12-16): dates with the clock, units with the weather, never an empty one before.
 
 ## The user's files
