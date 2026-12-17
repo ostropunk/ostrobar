@@ -3,12 +3,7 @@
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png; . "$(dirname "$0")/ringing.sh"
 trap 'end; kill $LISTENS $PLAYERS 2>/dev/null; nounits; rm -rf "${T:?}"' EXIT
-gsettings set org.gnome.desktop.interface toolkit-accessibility true 2>/dev/null; busctl --user set-property org.a11y.Bus /org/a11y/bus org.a11y.Status IsEnabled b true
 mkdir -p "$T/config/ostrobar/pills"; cp -r "$(dirname "$0")"/{giver,taker} "$T/config/ostrobar/pills/"; export HEARD=$T/heard; : >"$HEARD"
-o() { timeout 20 "$BIN" "$@" 2>&1; }
-key() { for k in "$@"; do ydotool key $k:1 $k:0; sleep 0.12; done; sleep 0.4; }
-on() { tail -1 "$T/focus"; }
-to() { n=0; until [[ "$(on)" == $1 ]] || [ $((n += 1)) -gt 30 ]; do key $TAB; done; [[ "$(on)" == $1 ]] && echo "ok   to $1" || { echo "FAIL to $1: $(on)"; BAD=$((BAD + 1)); }; }
 STATE=$T/state/ostrobar-rs/pills/clock
 # each: its time, whether it's daily and on, and its label
 kept() { python3 -c "import json; print(' '.join('%02d:%02d%s%s%s%s' % (*divmod(a['minutes'], 60), '*' if a['daily'] else '', '' if a['on'] else '-', 'z' if a['snoozed'] else '', a['label'] and '=' + a['label']) for a in json.load(open('$STATE/alarms.json'))))"; }
@@ -20,11 +15,10 @@ one = lambda i, s, daily, label: {"id": str(i + 1), "minutes": (t := time.localt
 print(json.dumps([one(i, *args[i * 3:i * 3 + 3]) for i in range(len(args) // 3)]))
 P
 }
-ESC=1 TAB=15 SPACE=57 ENTER=28
 extras='"extras": { "clock.alarm": true, "taker.note": true }'
 setup() { config <<<"{ \"language\": \"en\", ${2:+$2,} \"bar\": { \"left\": [\"example\", \"giver\", \"taker\"], \"center\": [{ \"clock\": { ${1} } }] }, $extras }"; }
 standins; players; setup
-begin; point 600 600; sleep 0.5; python3 "$(dirname "$0")/focus.py" >"$T/focus" 2>&1 & LISTENS=$!; sleep 2.5
+begin; listen
 X=$(o bar pills | python3 -c "import json, sys; print(next(round(p['x']) for p in json.load(sys.stdin) if p['pill'] == 'clock') + 20)")
 
 echo "== made with the keyboard"

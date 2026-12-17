@@ -20,5 +20,4 @@ players() { for p in "one Playing" "two Paused" "playerctld Playing"; do python3
 units() { systemctl --user list-units --all --plain --no-legend 'ostrobar-rs-*' | awk '$1 ~ /timer$/ && $4 == "waiting" || $1 ~ /service$/ && $3 != "inactive" { print $1, $4 }' | sed 's/-[0-9]*\././' | paste -sd';'; }
 nounits() { systemctl --user stop 'ostrobar-rs-timer-*' 'ostrobar-rs-alarm-*' 2>/dev/null; }
 sounds() { pgrep -fc "$T/bin/pw-play" | sed 's/[1-9]/on/'; }
-open() { "$BIN" bar pills | grep -o '"open":"[a-z]*"' | paste -sd,; }
 said() { paste -sd';' "$1"; : >"$1"; }

@@ -2,22 +2,19 @@
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
 trap 'end; noscreen BIG; kill $UNDER $LISTENS 2>/dev/null; rm -rf "${T:?}"' EXIT
-gsettings set org.gnome.desktop.interface toolkit-accessibility true 2>/dev/null
 busctl --user set-property org.a11y.Bus /org/a11y/bus org.a11y.Status IsEnabled b true
 mkdir -p "$T/config/ostrobar/pills"; cp -r "$(dirname "$0")"/{recorded,simple,grid} "$T/config/ostrobar/pills/"
 export HEARD=$T/heard RECORDINGS=$REPO/recordings/trial
 three='{ "a": [{ "recorded": { "play": "list" } }, { "recorded": { "play": "drawing" } }, { "recorded": { "play": "fields" } }] }'
 bar="\"left\": [\"example\", $three], \"right\": [\"grid\", \"atlas\", \"simple\"]"
 with() { config <<<"{ \"bar\": { $bar }, \"keyboardStart\": \"left\" ${1:+, $1} }"; sleep 1.6; : >"$HEARD"; }
-key() { for k in "$@"; do case $k in *+*) ydotool key ${k%+*}:1 ${k#*+}:1 ${k#*+}:0 ${k%+*}:0;; *) ydotool key $k:1 $k:0;; esac; sleep 0.12; done; sleep 0.35; }
 nav() { timeout 3 "$BIN" bar nav; sleep 0.5; }
-on() { tail -1 "$T/focus"; }
 is() { ok "$1" "$(on)" "$2"; }
 told() { grep -v prepare "$HEARD" | sed -E 's/^recorded ([23]) \S+ /\1 /; s/^recorded \S+ /1 /; s/^simple /s /; s/[{}"'"'"']//g; s/(msg|part|event): //g; s/  +/ /g' | paste -sd';'; : >"$HEARD"; }
 ESC=1 TAB=15 SHIFT=42 ENTER=28 SPACE=57 LEFT=105 RIGHT=106 UP=103 DOWN=108 F6=64
 kitty --class under sh -c "cat >$T/under" >/dev/null 2>&1 & UNDER=$!
 : >"$HEARD"; config <<<"{ \"bar\": { $bar }, \"keyboardStart\": \"left\" }"; timeout 3 "$BIN" bar nav; ok "a command with no bar says so" $? 1; "$BIN" bar fly 2>/dev/null; ok "whatever it is" $? 1
-begin; point 600 600; sleep 1; python3 "$(dirname "$0")/focus.py" >"$T/focus" 2>&1 & LISTENS=$!; sleep 2.5
+begin; listen
 
 echo "== on the bar"
 nav; is "it starts at the left" "button: Example"; shot Virtual-1 ring

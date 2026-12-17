@@ -33,7 +33,7 @@ for line in sys.stdin:
         elif command == "state":
             say(msg="state", request=number, to=args[0], id=args[1])
         elif command == "ask":
-            say(msg="ask", request=number, question=args[0], data={})
+            say(msg="ask", request=number, question=args[0], data=json.loads(args[1]) if len(args) > 1 else {})
         elif command == "manage":
             say(msg="manage", request=number, command="x", data=None)
         else:

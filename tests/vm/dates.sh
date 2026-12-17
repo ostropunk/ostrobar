@@ -2,13 +2,8 @@
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
 trap 'end; kill $LISTENS 2>/dev/null; systemctl --user stop "ostrobar-rs-alarm-*" 2>/dev/null; rm -rf "${T:?}"' EXIT
-gsettings set org.gnome.desktop.interface toolkit-accessibility true 2>/dev/null; busctl --user set-property org.a11y.Bus /org/a11y/bus org.a11y.Status IsEnabled b true
-o() { timeout 20 "$BIN" "$@" 2>&1; }
-key() { for k in "$@"; do ydotool key $k:1 $k:0; sleep 0.12; done; sleep 0.4; }
-on() { tail -1 "$T/focus"; }
 # what has the keyboard, by the name it has now: away, and back
 still() { key $TAB; ydotool key 42:1 $TAB:1 $TAB:0 42:0; sleep 0.4; on; }
-to() { n=0; until [[ "$(on)" == $1 ]] || [ $((n += 1)) -gt 25 ]; do key $TAB; done; [[ "$(on)" == $1 ]] && echo "ok   to $1" || { echo "FAIL to $1: $(on)"; BAD=$((BAD + 1)); }; }
 # the config's "dateTime"
 own() { grep -o '"dateTime": {[^}]*}' "$CONFIG"; }
 TAB=15 SPACE=57 ENTER=28 UP=103 DOWN=108 HOME=102 ESC=1
@@ -19,7 +14,7 @@ cat >"$CONFIG" <<'C'
     "bar": { "left": ["clock"], "right": ["settings"] }
 }
 C
-begin; point 600 600; sleep 0.5; python3 "$(dirname "$0")/focus.py" >"$T/focus" 2>&1 & LISTENS=$!; sleep 2.5
+begin; listen
 face() { o bar navTo clock >/dev/null; sleep 0.5; on; key $ESC; }
 
 echo "== as the language has it"

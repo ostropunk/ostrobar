@@ -4,20 +4,14 @@
 . "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
 . "$(dirname "$0")/ringing.sh"
 trap 'end; kill $LISTENS $PLAYERS 2>/dev/null; nounits; rm -rf "${T:?}"' EXIT
-gsettings set org.gnome.desktop.interface toolkit-accessibility true 2>/dev/null; busctl --user set-property org.a11y.Bus /org/a11y/bus org.a11y.Status IsEnabled b true
-o() { timeout 20 "$BIN" "$@" 2>&1; }
-key() { for k in "$@"; do ydotool key $k:1 $k:0; sleep 0.12; done; sleep 0.4; }
-on() { tail -1 "$T/focus"; }
-to() { n=0; until [[ "$(on)" == $1 ]] || [ $((n += 1)) -gt 25 ]; do key $TAB; done; [[ "$(on)" == $1 ]] && echo "ok   to $1" || { echo "FAIL to $1: $(on)"; BAD=$((BAD + 1)); }; }
 kept() { cat "$T/state/ostrobar-rs/pills/clock/timer.json"; }
 # one that has N seconds left, as if the bar had been started again
 left() { mkdir -p "$T/state/ostrobar-rs/pills/clock"; echo "{\"set\":300,\"state\":{\"running\":{\"ends\":$(($(date +%s%3N) + $1 * 1000))}}}" >"$T/state/ostrobar-rs/pills/clock/timer.json"; }
-ESC=1 TAB=15 SPACE=57
 standins; players
 with() { config <<<"{ \"language\": \"en\", \"bar\": { \"left\": [\"example\"], \"center\": [{ \"clock\": { $1 } }], \"right\": [{ \"clock\": { \"dateTime\": { \"clock\": \"12h\" } } }] } }"; }
 with ''
 [ $(date +%S) -gt 50 ] && sleep 11
-begin; point 600 600; sleep 0.5; python3 "$(dirname "$0")/focus.py" >"$T/focus" 2>&1 & LISTENS=$!; sleep 2.5
+begin; listen
 at() { o bar pills | python3 -c "import json, sys; p = [p for p in json.load(sys.stdin) if p['pill'] == 'clock'][$1]; print(round(p['$2']))"; }
 X=$(($(at 0 x) + 20))
 

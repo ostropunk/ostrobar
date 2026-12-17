@@ -2,14 +2,8 @@
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
 trap 'end; kill $LISTENS 2>/dev/null; rm -rf "${T:?}"' EXIT
-gsettings set org.gnome.desktop.interface toolkit-accessibility true 2>/dev/null; busctl --user set-property org.a11y.Bus /org/a11y/bus org.a11y.Status IsEnabled b true
 mkdir -p "$T/config/ostrobar/pills"; cp -r "$(dirname "$0")"/giver "$T/config/ostrobar/pills/"
-o() { timeout 20 "$BIN" "$@" 2>&1; }
-key() { for k in "$@"; do ydotool key $k:1 $k:0; sleep 0.12; done; sleep 0.4; }
-on() { tail -1 "$T/focus"; }
 changed() { diff "$T/was" "$CONFIG" | grep '^[<>]' | sed 's/  */ /g' | paste -sd' '; cp "$CONFIG" "$T/was"; }
-open() { o bar pills | grep -o '"open":"[a-z]*"' | paste -sd,; }
-ESC=1 TAB=15 SPACE=57 LEFT=105 RIGHT=106 UP=103 DOWN=108
 cat >"$CONFIG" <<'C'
 // mine
 {
@@ -22,7 +16,7 @@ cat >"$CONFIG" <<'C'
     "bar": { "left": ["example", "giver"], "right": ["settings"] }
 }
 C
-cp "$CONFIG" "$T/was"; begin; point 600 600; sleep 0.5; python3 "$(dirname "$0")/focus.py" >"$T/focus" 2>&1 & LISTENS=$!; sleep 2.5
+cp "$CONFIG" "$T/was"; begin; listen
 X=$(o bar pills | python3 -c 'import json, sys; print(next(round(p["x"] + p["width"] / 2) for p in json.load(sys.stdin) if p["pill"] == "settings"))')
 
 echo "== looking"

@@ -2,15 +2,9 @@
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
 trap 'end; kill $LISTENS 2>/dev/null; rm -rf "${T:?}"' EXIT
-gsettings set org.gnome.desktop.interface toolkit-accessibility true 2>/dev/null; busctl --user set-property org.a11y.Bus /org/a11y/bus org.a11y.Status IsEnabled b true
 mkdir -p "$T/config/ostrobar/pills"; cp -r "$(dirname "$0")"/sky "$T/config/ostrobar/pills/"
-o() { timeout 20 "$BIN" "$@" 2>&1; }
-key() { for k in "$@"; do ydotool key $k:1 $k:0; sleep 0.12; done; sleep 0.4; }
 type() { ydotool key 29:1 30:1 30:0 29:0; key "$@" 28; sleep 1; }
-on() { tail -1 "$T/focus"; }
-to() { n=0; until [[ "$(on)" == $1 ]] || [ $((n += 1)) -gt 25 ]; do key $TAB; done; [[ "$(on)" == $1 ]] && echo "ok   to $1" || { echo "FAIL to $1: $(on)"; BAD=$((BAD + 1)); }; }
 changed() { diff "$T/was" "$CONFIG" | grep '^[<>]' | sed 's/  */ /g' | paste -sd' '; cp "$CONFIG" "$T/was"; }
-ESC=1 TAB=15 SPACE=57 UP=103 DOWN=108
 cat >"$CONFIG" <<'C'
 {
     "bar": {
@@ -19,7 +13,7 @@ cat >"$CONFIG" <<'C'
     }
 }
 C
-cp "$CONFIG" "$T/was"; begin; point 600 600; sleep 0.5; python3 "$(dirname "$0")/focus.py" >"$T/focus" 2>&1 & LISTENS=$!; sleep 2.5
+cp "$CONFIG" "$T/was"; begin; listen
 
 o settings section pills; sleep 0.8; shot Virtual-1 pills
 to "button: Sky"; key $SPACE; sleep 0.5; shot Virtual-1 sky

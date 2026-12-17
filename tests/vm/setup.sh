@@ -3,7 +3,6 @@
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
 trap 'end; kill $LISTENS 2>/dev/null; rm -rf "${T:?}"' EXIT
-gsettings set org.gnome.desktop.interface toolkit-accessibility true 2>/dev/null; busctl --user set-property org.a11y.Bus /org/a11y/bus org.a11y.Status IsEnabled b true
 mkdir "$T/bin" "$T/keyring"; : >"$T/asked"
 # curl: $T/mode: ok, away (the search), outside (FMI)
 cat >"$T/bin/curl" <<C
@@ -53,20 +52,10 @@ for account; do :; done
 if [ -e "$T/keyring/\$account" ]; then echo 'aoao 0 1 "/org/7"'; else echo 'aoao 0 0'; fi
 B
 chmod +x "$T"/bin/*; export PATH=$T/bin:$PATH
-o() { timeout 20 "$BIN" "$@" 2>&1; }
-key() { for k in "$@"; do ydotool key $k:1 $k:0; sleep 0.12; done; sleep 0.4; }
-on() { tail -1 "$T/focus"; }
-says() { python3 - "$CONFIG" "$1" <<'P'
-import json, re, sys
-print(json.dumps(json.loads(re.sub(r"//.*$", "", open(sys.argv[1]).read(), flags=re.M)).get(sys.argv[2])))
-P
-}
-to() { n=0; until on | grep -q "$1" || [ $((n += 1)) -gt 14 ]; do key ${2:-$DOWN}; done; on; }
 # (up to the line with the place, and to its start)
-top() { to 'Change place\|Testby, FMI' $UP >/dev/null; on | grep -q Change && key $LEFT; on; }
+top() { reach 'Change place\|Testby, FMI' $UP >/dev/null; on | grep -q Change && key $LEFT; on; }
 asked() { grep -c "$1" "$T/asked"; }
 search() { o weather setup >/dev/null; sleep 0.8; wtype "$1"; key $ENTER; sleep 1; }
-TAB=15 ENTER=28 SPACE=57 UP=103 DOWN=108 LEFT=105 RIGHT=106 ESC=1
 cat >"$T/first" <<'C'
 // mine
 {
@@ -74,51 +63,51 @@ cat >"$T/first" <<'C'
     "location": { "name": "Teststad", "lat": 10.5, "lon": 20.25 }
 }
 C
-cp "$T/first" "$CONFIG"; begin; point 600 600; sleep 0.5; python3 "$(dirname "$0")/focus.py" >"$T/focus" 2>&1 & LISTENS=$!; sleep 3
+cp "$T/first" "$CONFIG"; begin; listen
 
 echo "== with the keyboard"
-o bar navTo weather >/dev/null; sleep 0.5; key $ENTER; shot Virtual-1 setup-card; to "label: Teststad" $UP >/dev/null; key $RIGHT $LEFT; sleep 1; shot Virtual-1 setup-place; ok "the ring's around the text" "$(python3 "$(dirname "$0")/ring.py" "$SHOTS/setup-place.png" 440 455)" level; key $RIGHT; ok "the marker says what it is" "$(on)" "button: Change place or service"
+o bar navTo weather >/dev/null; sleep 0.5; key $ENTER; shot Virtual-1 setup-card; reach "label: Teststad" $UP >/dev/null; key $RIGHT $LEFT; sleep 1; shot Virtual-1 setup-place; ok "the ring's around the text" "$(python3 "$(dirname "$0")/ring.py" "$SHOTS/setup-place.png" 440 455)" level; key $RIGHT; ok "the marker says what it is" "$(on)" "button: Change place or service"
 key $SPACE; sleep 0.5; shot Virtual-1 setup-start; ok "the keyboard's in the field" "$(on)" "text: Place"; : >"$T/asked"
 wtype "Test & by"; ok "nothing's sent as it's typed" "$(wc -l <"$T/asked")" 0; key $ENTER; sleep 1; shot Virtual-1 setup-found
 ok "it's sent as it is" "$(asked 'name=Test%20%26%20by&count=8&language=en')" 1
-ok "two by that name, told apart" "$(to Nyland)" "button: Testby, Nyland, Finland"; key $SPACE; sleep 1.2; shot Virtual-1 setup-picked
-ok "the keyboard's on it" "$(on)" "label: Testby, Nyland, Finland"; ok "the country's service is suggested" "$(to 'Weather service' | grep -c 'Weather service: FMI (made for that country)')" 1; ok "and tried, there" "$(asked 'fmi.fi.*latlon=60.1700,24.9400')" 1
-ok "it works" "$(to 'Forecast found')" "label: Forecast found: 7°, Clear sky now."; ok "nothing's written yet" "$(cmp "$CONFIG" "$T/first" && echo same)$(ls "$T/keyring")" same
-to Save >/dev/null; ok "save" "$(on)" "button: Save"; key $SPACE; sleep 1.5; shot Virtual-1 setup-saved
+ok "two by that name, told apart" "$(reach Nyland)" "button: Testby, Nyland, Finland"; key $SPACE; sleep 1.2; shot Virtual-1 setup-picked
+ok "the keyboard's on it" "$(on)" "label: Testby, Nyland, Finland"; ok "the country's service is suggested" "$(reach 'Weather service' | grep -c 'Weather service: FMI (made for that country)')" 1; ok "and tried, there" "$(asked 'fmi.fi.*latlon=60.1700,24.9400')" 1
+ok "it works" "$(reach 'Forecast found')" "label: Forecast found: 7°, Clear sky now."; ok "nothing's written yet" "$(cmp "$CONFIG" "$T/first" && echo same)$(ls "$T/keyring")" same
+reach Save >/dev/null; ok "save" "$(on)" "button: Save"; key $SPACE; sleep 1.5; shot Virtual-1 setup-saved
 ok "the place is in the keyring" "$(says location) $(cat "$T/keyring/location")" '"keyring" {"name":"Testby","lat":60.17,"lon":24.94}'
 ok "the service in the config, without the other's model" "$(says bar)" '{"left": ["clock", {"weather": {"provider": "fmi"}}]}'; ok "the comments are there" "$(grep -c '// mine\|// two' "$CONFIG")" 2
 ok "the card's open, with the weather there" "$(o bar pills | grep -c '"open":"full"') $(top)" "1 label: Testby, FMI"
 ok "the one that was tried is the one that's shown" "$(asked fmi.fi) $(wc -l <"$T/asked")" "1 2"; key $ESC $ESC
 
 echo "== what doesn't work"
-search Nothing; shot Virtual-1 setup-nothing; ok "nothing by that name" "$(to 'Nothing by')" "label: Nothing by that name; another spelling, or a bigger place nearby?"; key $ESC $ESC
-echo away >"$T/mode"; search Testby; ok "no search" "$(to "Can't reach")" "label: Can't reach the place search. Try again later."; key $ESC $ESC
-echo outside >"$T/mode"; o location set Testby 1 1 >/dev/null; sleep 1; cp "$CONFIG" "$T/was"; search Testby; to Nyland >/dev/null; key $SPACE; sleep 1.2; shot Virtual-1 setup-outside
-ok "no forecast there" "$(to 'has no')" "label: FMI has no forecast for Testby: choose another service"; ok "can't be saved" "$(for _ in 1 2 3 4 5; do key $DOWN; on; done | grep -c Save)" 0
+search Nothing; shot Virtual-1 setup-nothing; ok "nothing by that name" "$(reach 'Nothing by')" "label: Nothing by that name; another spelling, or a bigger place nearby?"; key $ESC $ESC
+echo away >"$T/mode"; search Testby; ok "no search" "$(reach "Can't reach")" "label: Can't reach the place search. Try again later."; key $ESC $ESC
+echo outside >"$T/mode"; o location set Testby 1 1 >/dev/null; sleep 1; cp "$CONFIG" "$T/was"; search Testby; reach Nyland >/dev/null; key $SPACE; sleep 1.2; shot Virtual-1 setup-outside
+ok "no forecast there" "$(reach 'has no')" "label: FMI has no forecast for Testby: choose another service"; ok "can't be saved" "$(for _ in 1 2 3 4 5; do key $DOWN; on; done | grep -c Save)" 0
 rm "$T/mode"; o weather setup >/dev/null; sleep 0.5; key $ESC $ESC; ok "closed: nothing's changed" "$(cmp "$CONFIG" "$T/was" && echo same)" same
 
 echo "== a keyring that stays locked, and none"
-touch "$T/locked"; search Testby; to France >/dev/null; key $SPACE; sleep 1.2; to Save >/dev/null; key $SPACE; sleep 1.5; shot Virtual-1 setup-locked
-ok "locked" "$(to "keyring wasn")" "label: The keyring wasn't unlocked: nothing is changed."; ok "nor is it" "$(cmp "$CONFIG" "$T/was" && echo same)" same
-rm "$T/locked"; to Save >/dev/null; key $SPACE; sleep 1.5; ok "unlocked, the second time" "$(grep -c '45.5' "$T/keyring/location") $(says bar)" '1 {"left": ["clock", {"weather": {"provider": "openmeteo"}}]}'; key $ESC $ESC
-rm "$T/keyring/location"; cp "$T/first" "$CONFIG"; touch "$T/none"; sleep 1.5; search Testby; to Nyland >/dev/null; key $SPACE; sleep 1.2; to Save >/dev/null; key $SPACE; sleep 1.5; shot Virtual-1 setup-text
-ok "none: as text, and it's said" "$(says location) $(to 'Saved as' $UP)" '{"name": "Testby", "lat": 60.17, "lon": 24.94} label: Saved as text in config.json: there'"'"'s no keyring.'
-to Back >/dev/null; key $SPACE; sleep 0.5; ok "back to the weather" "$(top)" "label: Testby, FMI"; key $ESC $ESC; rm "$T/none"
+touch "$T/locked"; search Testby; reach France >/dev/null; key $SPACE; sleep 1.2; reach Save >/dev/null; key $SPACE; sleep 1.5; shot Virtual-1 setup-locked
+ok "locked" "$(reach "keyring wasn")" "label: The keyring wasn't unlocked: nothing is changed."; ok "nor is it" "$(cmp "$CONFIG" "$T/was" && echo same)" same
+rm "$T/locked"; reach Save >/dev/null; key $SPACE; sleep 1.5; ok "unlocked, the second time" "$(grep -c '45.5' "$T/keyring/location") $(says bar)" '1 {"left": ["clock", {"weather": {"provider": "openmeteo"}}]}'; key $ESC $ESC
+rm "$T/keyring/location"; cp "$T/first" "$CONFIG"; touch "$T/none"; sleep 1.5; search Testby; reach Nyland >/dev/null; key $SPACE; sleep 1.2; reach Save >/dev/null; key $SPACE; sleep 1.5; shot Virtual-1 setup-text
+ok "none: as text, and it's said" "$(says location) $(reach 'Saved as' $UP)" '{"name": "Testby", "lat": 60.17, "lon": 24.94} label: Saved as text in config.json: there'"'"'s no keyring.'
+reach Back >/dev/null; key $SPACE; sleep 0.5; ok "back to the weather" "$(top)" "label: Testby, FMI"; key $ESC $ESC; rm "$T/none"
 
 echo "== MET Norway's contact"
-contact() { o weather setup >/dev/null; sleep 1.2; to "text: $1" >/dev/null; }
+contact() { o weather setup >/dev/null; sleep 1.2; reach "text: $1" >/dev/null; }
 rm -f "$T"/keyring/*; config <<<'{ "bar": { "left": ["clock", { "weather": { "provider": "fmi" } }], "right": ["settings"] }, "location": { "name": "Teststad", "lat": 10.5, "lon": 20.25 } }'; sleep 2
 o weather setup >/dev/null; sleep 0.8; ok "not for another service" "$(for _ in 1 2 3 4; do key $DOWN; on; done | grep -c Contact)" 0
-to "Weather service" $UP >/dev/null; key $SPACE; key $UP; key $UP; key $ENTER; sleep 2; shot Virtual-1 setup-metno; to "text: Contact" >/dev/null; key $ENTER; wtype me@example.org; key $ENTER; to Save >/dev/null; shot Virtual-1 setup-contact; key $SPACE; sleep 2
+reach "Weather service" $UP >/dev/null; key $SPACE; key $UP; key $UP; key $ENTER; sleep 2; shot Virtual-1 setup-metno; reach "text: Contact" >/dev/null; key $ENTER; wtype me@example.org; key $ENTER; reach Save >/dev/null; shot Virtual-1 setup-contact; key $SPACE; sleep 2
 ok "in the keyring, and not in the config" "$(cat "$T/keyring/contact") $(says bar)" 'me@example.org {"left": ["clock", {"weather": {"provider": "metno", "contact": "keyring"}}], "right": ["settings"]}'; key $ESC $ESC
 end; : >"$T/agents"; find "$T/state" -name "*weather*" -exec rm -rf {} +; begin; sleep 3; ok "sent to them" "$(grep -c 'me@example.org' "$T/agents")" 1
-o settings section pills >/dev/null; sleep 1; to "button: Weather" $TAB >/dev/null; key $SPACE; sleep 0.5; : >"$T/focus"; for _ in $(seq 12); do key $TAB; done; shot Virtual-1 setup-settings
+o settings section pills >/dev/null; sleep 1; reach "button: Weather" $TAB >/dev/null; key $SPACE; sleep 0.5; : >"$T/focus"; for _ in $(seq 12); do key $TAB; done; shot Virtual-1 setup-settings
 ok "⚙ shows the service, not the contact" "$(grep -c 'Weather service: MET' "$T/focus") $(grep -ci contact "$T/focus")" "1 0"; key $ESC $ESC
-touch "$T/locked"; cp "$CONFIG" "$T/was"; contact Contact; key $ENTER; wtype x; key $ENTER; to Save >/dev/null; key $SPACE; sleep 1.5; ok "locked: nothing's changed" "$(to "keyring wasn") $(cmp "$CONFIG" "$T/was" && echo same)" "label: The keyring wasn't unlocked: nothing is changed. same"; rm "$T/locked"; key $ESC $ESC
-o weather setup >/dev/null; sleep 1; to "Weather service" >/dev/null; key $SPACE; key $DOWN; key $DOWN; key $ENTER; sleep 2; to Save >/dev/null; key $SPACE; sleep 2
+touch "$T/locked"; cp "$CONFIG" "$T/was"; contact Contact; key $ENTER; wtype x; key $ENTER; reach Save >/dev/null; key $SPACE; sleep 1.5; ok "locked: nothing's changed" "$(reach "keyring wasn") $(cmp "$CONFIG" "$T/was" && echo same)" "label: The keyring wasn't unlocked: nothing is changed. same"; rm "$T/locked"; key $ESC $ESC
+o weather setup >/dev/null; sleep 1; reach "Weather service" >/dev/null; key $SPACE; key $DOWN; key $DOWN; key $ENTER; sleep 2; reach Save >/dev/null; key $SPACE; sleep 2
 ok "another service: it's forgotten" "$(ls "$T/keyring") $(says bar)" ' {"left": ["clock", {"weather": {"provider": "fmi"}}], "right": ["settings"]}'; key $ESC $ESC
 config <<<'{ "bar": { "left": ["clock", { "weather": { "provider": "metno", "contact": "keyring" } }], "right": ["settings"] }, "location": { "name": "Teststad", "lat": 10.5, "lon": 20.25 } }'; printf me@example.org >"$T/keyring/contact"; sleep 2
-o settings section privacy >/dev/null; sleep 1; n=0; until on | grep -q "^button: Forget everything" || [ $((n += 1)) -gt 40 ]; do key $TAB; done; key $SPACE; n=0; until on | grep -q Yes || [ $((n += 1)) -gt 40 ]; do key $TAB; done; key $SPACE; sleep 2
+o settings section privacy >/dev/null; sleep 1; reach "^button: Forget everything" $TAB >/dev/null; key $SPACE; reach Yes $TAB >/dev/null; key $SPACE; sleep 2
 ok "Forget everything takes it too" "$(ls "$T/keyring") $(says bar) $(says location)" ' {"left": ["clock", {"weather": {"provider": "metno"}}], "right": ["settings"]} null'; key $ESC $ESC
 
 echo "== with the mouse"

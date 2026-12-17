@@ -5,7 +5,6 @@ trap 'end; rm -rf "${T:?}"' EXIT
 mkdir -p "$T/config/ostrobar/pills"; cp -r "$(dirname "$0")"/{giver,taker} "$T/config/ostrobar/pills/"; export HEARD=$T/heard; : >"$HEARD"
 extras='"extras": { "taker.good": true, "taker.silent": true, "taker.dies": true, "taker.show": true, "taker.note": true, "taker.off": false }'
 config <<<"{ \"theme\": \"gruvbox/dark\", \"bar\": { \"left\": [\"example\", \"giver\", \"taker\", \"nopill\"] }, $extras }"
-o() { timeout 20 "$BIN" "$@" 2>&1; }
 heard() { ok "$1" "$(paste -sd';' "$HEARD")" "$2"; : >"$HEARD"; }
 "$BIN" bar nav >/dev/null 2>&1; ok "no bar: it says so, and fails" "$? $(o theme get)" "1 ostrobar-rs: the bar isn't running"
 # (a stand-in for notify-send: what it's given, and an answer once there is one)

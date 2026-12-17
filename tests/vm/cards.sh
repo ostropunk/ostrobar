@@ -11,7 +11,6 @@ with() { config <<<"{ \"bar\": { $bar }, \"reduceMotion\": ${1:-false} ${2:+, $2
 new() { : >"$HEARD"; }
 told() { sed -E 's/^(recorded[ 0-9]*|simple) ([A-Za-z]+-?[0-9]* )?/\1 /' "$HEARD" | grep -v prepare | sed -E 's/recorded /1 /; s/^(1 )?([23]) /\2 /; s/[{}"'"'"']//g; s/(msg|part): //g; s/  +/ /g' | paste -sd';'; }
 heard() { ok "$1" "$(told)" "$2"; new; }
-key() { for k in "$@"; do ydotool key $k:1 $k:0; sleep 0.08; done; sleep 0.25; }
 ESC=1; TAB=15; ENTER=28; SPACE=57; RIGHT=106; DOWN=108
 same() { [ "$(magick "$SHOTS/$1.png" -crop "$3" +repage rgb:- | md5sum)" = "$(magick "$SHOTS/$2.png" -crop "$3" +repage rgb:- | md5sum)" ] && echo same || echo other; }
 
@@ -46,7 +45,7 @@ ok "and gone from the field" "$(same fresh typed 380x12+180+146)" same
 key $TAB; wtype -M ctrl a -m ctrl; wtype '6.15'; wtype -k Return; sleep 0.3; heard "a time" "3 action, action: at, value: 375.0"
 key $TAB $SPACE $DOWN $ENTER; sleep 0.4; heard "a drop-down, with the keyboard" "3 action, action: server, value: b"
 key $TAB $SPACE; heard "a switch" "3 action, action: keep, value: false"
-key $TAB $RIGHT $RIGHT $RIGHT; sleep 0.4; heard "a slider tells where it stops, once" "3 action, action: size, value: 43.0"
+PAUSE=0.08 key $TAB $RIGHT $RIGHT $RIGHT; sleep 0.4; heard "a slider tells where it stops, once" "3 action, action: size, value: 43.0"
 key $TAB $SPACE; heard "a button" "3 action, action: signIn"; shot Virtual-1 used
 key $TAB $TAB; wtype "B"; sleep 0.3; heard "and Tab goes round in the card, past its heading" "3 action, action: userTyped, value: B"; wtype -M ctrl a -m ctrl; wtype "Anna"; for _ in 1 2; do ydotool key 42:1 15:1 15:0 42:0; sleep 0.2; done
 ydotool key 42:1 15:1 15:0 42:0; sleep 0.3; click $FIELDS 17 0xC2; sleep 0.6; shot Virtual-1 changed; new; key $RIGHT; sleep 0.4; heard "the pill moves the slider, and the keyboard is still on it" "3 action, action: size, value: 61.0"
