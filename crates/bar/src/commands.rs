@@ -11,9 +11,11 @@ const INTERFACE: &str = "<node><interface name='io.github.ostropunk.OstrobarRs.B
     <arg name='text' type='s' direction='out'/></method></interface></node>";
 /// Longer than a pill has to answer.
 const PATIENCE: i32 = 15_000;
+/// Where the user may have to unlock the keyring, and more than once.
+const LONG_PATIENCE: i32 = 400_000;
 
 /// The bar's own, and what they take.
-pub const OWN: [(&str, &str, &str); 14] = [
+pub const OWN: [(&str, &str, &str); 20] = [
     ("bar", "nav", ""),
     ("bar", "navTo", "<pill>"),
     ("bar", "pills", ""),
@@ -26,6 +28,12 @@ pub const OWN: [(&str, &str, &str); 14] = [
     ("theme", "toggle", ""),
     ("lang", "get", ""),
     ("lang", "set", "<code>"),
+    ("location", "get", ""),
+    ("location", "set", "<name> <lat> <lon>"),
+    ("location", "home", ""),
+    ("location", "setHome", "<name> <lat> <lon>"),
+    ("location", "clearHome", ""),
+    ("location", "atHome", "true | false"),
     ("share", "catalog", ""),
     ("share", "send", "<type> <data> [label]"),
 ];
@@ -59,6 +67,7 @@ pub fn serve(
 /// Gives one to the bar that runs, and says what it answers.
 pub fn give(words: &[String]) -> glib::ExitCode {
     let none = gio::Cancellable::NONE;
+    let patience = if words.first().is_some_and(|w| w == "location") { LONG_PATIENCE } else { PATIENCE };
     let given = gio::bus_get_sync(gio::BusType::Session, none).and_then(|bus| {
         let interface = "io.github.ostropunk.OstrobarRs.Bar";
         let flags = gio::DBusCallFlags::NO_AUTO_START;
@@ -70,7 +79,7 @@ pub fn give(words: &[String]) -> glib::ExitCode {
             Some(&(words,).to_variant()),
             None,
             flags,
-            PATIENCE,
+            patience,
             none,
         )
     });

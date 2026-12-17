@@ -1,4 +1,4 @@
-//! Date and time: how all pills say them. Each choice is shown as it would look now. (Not kept up by the
+//! Date and time, and units: how all pills say them. Each choice is shown as it would look now. (Not kept up by the
 //! minute: a list that's open would close.)
 
 use crate::{
@@ -6,7 +6,7 @@ use crate::{
     pages::cap,
     parts::{choice, column, faint, small, toggle},
 };
-use ostrobar_pill::{Clock, Words, now};
+use ostrobar_pill::{Clock, Units, Words, now};
 use ostrobar_protocol::{
     message::Surroundings,
     node::{Kind, Node},
@@ -38,7 +38,11 @@ pub fn pattern(typed: &str) -> Option<String> {
 
 impl Dates {
     pub fn set(&mut self, surroundings: &Surroundings) {
-        self.plain = Surroundings { date_time: serde_json::Map::new(), ..surroundings.clone() };
+        self.plain = Surroundings {
+            date_time: serde_json::Map::new(),
+            units: serde_json::Map::new(),
+            ..surroundings.clone()
+        };
     }
 
     pub fn forget(&mut self) {
@@ -66,7 +70,7 @@ impl Dates {
         };
         let faces = vec![face("24h", "24_hour"), face("12h", "12_hour")];
         let language = if usual.twelve { "12h" } else { "24h" };
-        let clock = follows(t("clock"), faces, language, got, "clock");
+        let clock = follows(t("clock"), faces, language, got, ("dateTime", "clock"));
 
         // (the language's own, unless it looks as one of the others)
         let like =
@@ -102,27 +106,39 @@ impl Dates {
             days.iter().find(|(_, day)| *day == usual.week_start).map_or("monday", |(name, _)| name);
         let days = days.iter().map(|(name, day)| (*name, cap(usual.weekday(*day)))).collect();
         let week = vec![
-            follows(t("week_starts_on"), days, language, got, "weekStart"),
+            follows(t("week_starts_on"), days, language, got, ("dateTime", "weekStart")),
             toggle(
                 t("week_numbers_in_the_calendar"),
                 got.has("dateTime", "weekNumbers"),
                 "set:dateTime.weekNumbers",
             ),
         ];
-        let about = vec![
-            faint(format!("* {}", t("the_default_for_the_chosen_language"))),
-            faint(t("a_pill_can_have_its_own")),
-        ];
-        column(3.0, vec![column(1.0, all), column(1.0, week), column(1.0, about)])
+        column(3.0, vec![column(1.0, all), column(1.0, week), about(words)])
+    }
+
+    /// The units, which the language's country has its own of too.
+    pub fn units(&self, got: &Got, words: &Words) -> Node {
+        let t = |key: &str| words.t(key, &[]);
+        let usual = Units::new(&self.plain, &serde_json::Map::new());
+        let language = if usual.fahrenheit { "fahrenheit" } else { "celsius" };
+        let both = vec![("celsius", t("celsius_c")), ("fahrenheit", t("fahrenheit_f"))];
+        let temperature = follows(t("temperature"), both, language, got, ("units", "temperature"));
+        column(3.0, vec![temperature, about(words)])
     }
 }
 
+fn about(words: &Words) -> Node {
+    let star = format!("* {}", words.t("the_default_for_the_chosen_language", &[]));
+    column(1.0, vec![faint(star), faint(words.t("a_pill_can_have_its_own", &[]))])
+}
+
 /// One of some, where the language has its own: that has a star, and choosing it leaves nothing in the config.
-fn follows(label: String, all: Vec<(&str, String)>, language: &str, got: &Got, key: &str) -> Node {
-    let set = got.text("dateTime", key);
+fn follows(label: String, all: Vec<(&str, String)>, language: &str, got: &Got, key: (&str, &str)) -> Node {
+    let (group, key) = key;
+    let set = got.text(group, key);
     let known = set != language && all.iter().any(|(value, _)| *value == set);
     let options = all.into_iter().map(|(value, name)| {
         if value == language { (String::new(), format!("{name} *")) } else { (value.into(), name) }
     });
-    choice(label, options.collect(), if known { &set } else { "" }, &format!("set:dateTime.{key}"))
+    choice(label, options.collect(), if known { &set } else { "" }, &format!("set:{group}.{key}"))
 }

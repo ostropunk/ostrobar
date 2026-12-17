@@ -239,6 +239,8 @@ pub enum ToPill {
         last: bool,
     },
 
+    /// The user wants nothing kept about them: what the pill's `<Name>Config.json` says it `"keeps"` is to go.
+    Forget,
     /// To a pill that manages the bar: something `manage` gives may be another now.
     Changed,
     /// What `manage` gave, or why not.

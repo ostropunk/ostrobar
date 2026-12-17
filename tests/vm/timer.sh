@@ -26,7 +26,7 @@ W=$(at 0 width); ok "nothing kept, no unit" "$(units)" ""
 
 echo "== used with the keyboard"
 o bar navTo clock; sleep 0.4; key $SPACE; ok "it starts at Start" "$(on)" "button: Start"; shot Virtual-1 ready
-key $SPACE; sleep 1.2; ok "running, and the keyboard's where it was" "$(o clock timer state) $(on)" "running button: Start"; ok "a unit for the same end" "$(units)" "ostrobar-rs-timer.timer waiting"; shot Virtual-1 running
+key $SPACE; sleep 1.2; ok "running, and the keyboard's where it was" "$(o clock timer state) $(on)" "running button: Pause"; ok "a unit for the same end" "$(units)" "ostrobar-rs-timer.timer waiting"; shot Virtual-1 running
 ok "it's kept" "$(kept | grep -c running)" 1; key $SPACE; sleep 1; ok "paused: no unit" "$(o clock timer state) $(units)" "paused "; shot Virtual-1 paused
 to "button: 5 minutes more"; key $SPACE; to "toggle button: 10 minutes"; key $SPACE; ok "a set time" "$(o clock timer state) $(kept)" 'stopped {"set":600,"state":"ready"}'; shot Virtual-1 ten
 to "label: Timer 10:00"; key $ESC $ESC; point 600 600

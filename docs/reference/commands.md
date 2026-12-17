@@ -22,6 +22,10 @@ printed. It ends with 0 when it went well, and with 1, and why on stderr, when i
 | | `set <scheme>/<variant>` or `set <scheme>` | Another for now: until your config's `theme` changes. A scheme alone: its variant that's light or dark as now |
 | | `light`, `dark`, `toggle` | The same scheme's light or dark variant |
 | `lang` | `get`, `set <code>` | The language, for now in the same way |
+| `location` | `get`, `home` | The bar's place, and your home: name, latitude, longitude. Nothing when there's none |
+| | `set <name> <lat> <lon>`, `setHome <name> <lat> <lon>` | Another: `setHome "Storgatan 1" 59.33 18.06`. Kept in the keyring. Without one it's written in `config.json`, and the answer says so. A keyring that isn't unlocked, or that has a place of yours and isn't running: nothing's changed |
+| | `clearHome` | Your home is forgotten. A bar that was at home stays where it is |
+| | `atHome true` or `false` | Whether the bar's place is your home: one place kept, not two |
 | `share` | `catalog` | What the pills on the bar take and answer, and whether you have it on, as JSON |
 | | `send <type> <data> [label]` | Something for a pill to show, `geo` `geo:59.33,18.07`. With more than one that takes it you're asked which |
 
@@ -34,7 +38,7 @@ A pill says its commands itself, and has 10 s to answer one.
 | `clock` | `timer`: its panel, and away again. `timer start <minutes>`, `timer toggle`, `timer setRunning true` or `false`, `timer reset`, `timer state`: each answers `running`, `paused` or `stopped` (`fire` is for its systemd timers). `alarm`: the page with the alarms, and away again. `alarm add 07:30` (once), `alarm remove 07:30`, `alarm stop`, `alarm snooze` |
 | `example` | `count` (how many times it's been clicked), `reset` |
 | `weather` | `refresh`: a new forecast, if the one there is is older than 10 minutes |
-| `settings` | `open`, `close`, `section theme`, `look`, `bar`, `dateTime` or `pills` |
+| `settings` | `open`, `close`, `section theme`, `look`, `bar`, `dateTime`, `units`, `privacy` or `pills` |
 
 ## From a key
 

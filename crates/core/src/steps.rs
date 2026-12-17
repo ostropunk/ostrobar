@@ -77,6 +77,24 @@ pub fn step(root: &Spot, from: &[usize], way: Way) -> Option<Vec<usize>> {
     None
 }
 
+/// The stop nearest to where one was that's gone: in what it was in, else in what that was in. `there`: how much of
+/// its way down is still the same. None: nothing of it is, and it's another card.
+pub fn left(root: &Spot, gone: &[usize], there: usize) -> Option<Vec<usize>> {
+    for depth in (1..=there.min(gone.len().saturating_sub(1))).rev() {
+        let Some(holder) = root.down(&gone[..depth]) else { continue };
+        let cells = holder.children.iter().enumerate().filter(|(_, cell)| cell.has_stop());
+        // (as near: the one before it)
+        if let Some((i, cell)) = cells.min_by_key(|(i, _)| i.abs_diff(gone[depth])) {
+            let way = if i < gone[depth] { Way::Up } else { Way::Down };
+            let mut path = gone[..depth].to_vec();
+            path.push(i);
+            path.extend(cell.enter(way, cell.at));
+            return Some(path);
+        }
+    }
+    None
+}
+
 /// The cell next to one that way, in its holder's own terms.
 fn beside(holder: &Spot, i: usize, way: Way) -> Option<usize> {
     let cells = &holder.children;

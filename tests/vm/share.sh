@@ -21,7 +21,7 @@ config <<<"{ \"theme\": \"dracula/dark\", \"bar\": { \"left\": [\"example\", \"g
 ok "a pill's own" "$(o example count)" 0; point 600 600; click 30 17; ok "after a click" "$(o example count) $(o example reset)" "1 0"
 o giver fail >/dev/null; ok "one that fails: not 0" "$?" 1; ok "with its words" "$(o giver fail)" "ostrobar-rs: failed"
 ok "where the pills are" "$(o bar pills | python3 -c 'import json, sys; print([(p["pill"], p["edge"], p["open"]) for p in json.load(sys.stdin)])')" "[('example', 'top', None), ('giver', 'top', None), ('taker', 'top', None)]"
-ok "what there is for one" "$(o example | paste -sd,)" "example count,example reset"; ok "all" "$(o commands | grep -c .)" 29; o fly away >/dev/null; ok "one there isn't" "$?" 1
+ok "what there is for one" "$(o example | paste -sd,)" "example count,example reset"; ok "all" "$(o commands | grep -c .)" 35; o fly away >/dev/null; ok "one there isn't" "$?" 1
 a=$(date +%s); o taker never; b=$(date +%s); ok "one that's never answered ends" "$((b - a >= 9 && b - a < 13))" 1
 ok "one that dies with it" "$(o taker die)" "ostrobar-rs: it stopped"; sleep 2.5
 o giver open >/dev/null; sleep 0.5; ok "a pill opens its own card" "$(o bar pills | grep -o '"open":"full"')" '"open":"full"'; shot Virtual-1 own; o giver close >/dev/null; sleep 0.4; ok "and closes it" "$(o bar pills | grep -c '"open":"full"')" 0

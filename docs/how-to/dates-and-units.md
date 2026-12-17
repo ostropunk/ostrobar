@@ -28,6 +28,8 @@ left out.
 
 ## Temperatures
 
+⚙ → Units, or in `config.json`:
+
 `"units": { "temperature": "fahrenheit" }`, or `"celsius"`. Empty: as your language's country has it.
 
 ## Only one pill

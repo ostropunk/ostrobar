@@ -21,6 +21,8 @@ pub struct OnBar {
     pub opens: bool,
     /// It's on a bar at a side.
     pub on_side: bool,
+    /// It's told where the bar is.
+    pub told: bool,
 }
 
 /// Its page.
@@ -37,6 +39,10 @@ pub struct About {
     pub side_text: Option<bool>,
     pub settings: Vec<Setting>,
     pub extras: Vec<Extra>,
+    /// It's told where the bar is.
+    pub told: bool,
+    /// What it keeps about the user, in their words (`"keeps"`); "" for nothing.
+    pub keeps: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -120,6 +126,7 @@ pub fn about(folders: &Folders, language: &str, config: &Object, on_bar: &OnBar)
             .unwrap_or_else(|| says.as_str().unwrap_or_default().into()),
         on: on(id),
     });
+    let keeps = found.about.get("keeps").and_then(Json::as_str).unwrap_or_default();
     Some(About {
         pill: on_bar.pill.clone(),
         instance: on_bar.instance.clone(),
@@ -129,6 +136,8 @@ pub fn about(folders: &Folders, language: &str, config: &Object, on_bar: &OnBar)
         title: words.of("pill_name").unwrap_or_else(|| on_bar.pill.clone()),
         settings: shown,
         extras: extras.collect(),
+        told: on_bar.told,
+        keeps: words.of(keeps).unwrap_or_else(|| keeps.into()),
     })
 }
 

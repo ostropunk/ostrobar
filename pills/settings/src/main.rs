@@ -5,9 +5,10 @@ mod dates;
 mod own;
 mod pages;
 mod parts;
+mod privacy;
 
 use dates::Dates;
-use ostrobar_pill::{Bar, Words, words};
+use ostrobar_pill::{Bar, Hello, Words, words};
 use ostrobar_protocol::{
     look::{CardWidth, TextSize},
     message::{FromPill, Place, Surroundings, ToPill, Value},
@@ -16,6 +17,7 @@ use ostrobar_protocol::{
 };
 use pages::Page;
 use parts::{button, chip, column, line};
+use privacy::Privacy;
 use serde::Deserialize;
 use serde_json::{Map, Value as Json, json};
 use std::{collections::BTreeMap, io, process::Command};
@@ -31,6 +33,7 @@ pub struct Got {
     languages: Vec<Tongue>,
     sizes: Vec<Size>,
     pills: Vec<own::Pill>,
+    places: privacy::Places,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -65,7 +68,7 @@ pub struct Size {
     own: bool,
 }
 
-const WHAT: [&str; 7] = ["settings", "theme", "themes", "language", "languages", "sizes", "pills"];
+const WHAT: [&str; 8] = ["settings", "theme", "themes", "language", "languages", "sizes", "pills", "places"];
 
 impl Got {
     fn is_on(&self, key: &str) -> bool {
@@ -94,6 +97,9 @@ struct Settings {
     chosen: Option<String>,
     wrong: own::Wrong,
     dates: Dates,
+    privacy: Privacy,
+    /// What was asked of the places, and is waited for; and what's said when it can't be done.
+    waited: Option<(u64, &'static str)>,
     /// The fonts the bar can have, once they've been looked for.
     fonts: Option<Vec<String>>,
     request: u64,
@@ -110,6 +116,8 @@ fn main() -> io::Result<()> {
         chosen: None,
         wrong: None,
         dates: Dates::default(),
+        privacy: Privacy::default(),
+        waited: None,
         fonts: None,
         request: 0,
         asked: 0,
@@ -117,7 +125,11 @@ fn main() -> io::Result<()> {
     while let Some(message) = bar.next()? {
         match message {
             ToPill::Hello { surroundings, .. } => {
-                bar.hello_as_manager(&["open", "close", "section"])?;
+                bar.hello_with(Hello {
+                    commands: &["open", "close", "section"],
+                    manages: true,
+                    ..Hello::default()
+                })?;
                 pill.words = words(&surroundings);
                 pill.dates.set(&surroundings);
                 pill.show_tab(&bar)?;
@@ -130,7 +142,13 @@ fn main() -> io::Result<()> {
             }
             // (which pills have a card isn't told as it changes)
             ToPill::Changed | ToPill::Opened { part: Part::Full, .. } => pill.ask(&bar)?,
-            ToPill::Closed { .. } => pill.dates.forget(),
+            ToPill::Closed { .. } => {
+                pill.dates.forget();
+                pill.privacy = Privacy::default();
+            }
+            ToPill::Managed { request, result } if pill.waited.is_some_and(|(asked, _)| asked == request) => {
+                pill.placed(&bar, result.is_ok())?;
+            }
             ToPill::Managed { request, result } => match result {
                 Ok(got) if request == pill.asked => {
                     pill.got = serde_json::from_value(got).unwrap_or_default();
@@ -174,6 +192,22 @@ impl Settings {
         }
     }
 
+    /// Something about the places, which may wait for the user to unlock the keyring.
+    fn place(&mut self, bar: &Bar, command: &str, data: Json, otherwise: &'static str) -> io::Result<()> {
+        self.privacy = Privacy::default();
+        self.waited = Some((self.manage(bar, command, data)?, otherwise));
+        self.show(bar)
+    }
+
+    /// And what became of it.
+    fn placed(&mut self, bar: &Bar, done: bool) -> io::Result<()> {
+        let Some((_, otherwise)) = self.waited.take() else { return Ok(()) };
+        let forgotten = otherwise == privacy::NOT_PLACES;
+        self.privacy.said = if done { forgotten.then_some(privacy::FORGOTTEN) } else { Some(otherwise) };
+        self.show(bar)?;
+        self.ask(bar)
+    }
+
     fn act(&mut self, bar: &Bar, action: &str, value: Option<Value>) -> io::Result<()> {
         if let Some(name) = action.strip_prefix("own:") {
             let said = match value {
@@ -205,6 +239,15 @@ impl Settings {
                     return self.show(bar);
                 }
             }
+            ("atHome", Some(Value::Text(on))) => {
+                return self.place(bar, "place", json!({ "atHome": on == "true" }), privacy::LOCKED);
+            }
+            ("intoKeyring", _) => return self.place(bar, "place", json!(action), privacy::LOCKED),
+            ("forget", _) => return self.place(bar, "forget", Json::Null, privacy::NOT_PLACES),
+            ("askForget" | "keepIt", _) => {
+                self.privacy = Privacy { asking: action == "askForget", said: None };
+                return self.show(bar);
+            }
             // (on is the default)
             ("set:dateTime.weekNumbers", Some(Value::Bool(true))) => {
                 let change = json!({ "key": "dateTime", "member": "weekNumbers", "value": null });
@@ -234,8 +277,8 @@ impl Settings {
                 json!({ "key": "extras", "member": name, "value": if value == true { value } else { Json::Null } })
             }
             "open" => return bar.send(&FromPill::Open { place: place(), part: Part::Full }),
-            "config" => {
-                self.manage(bar, "open", json!("config"))?;
+            "config" | "privacy" => {
+                self.manage(bar, "open", json!(what))?;
                 return bar.send(&FromPill::Close { place: place() });
             }
             "theme" => json!({ "key": "theme", "value": name }),
@@ -288,22 +331,18 @@ impl Settings {
             line(0.0, vec![chip.id(format!("page:{name}")).grow()])
         };
         let sections = column(0.5, Page::ALL.iter().map(section).collect()).id("sections");
-        let fonts = match self.page {
-            Page::Look => self.fonts.get_or_insert_with(fonts).clone(),
-            _ => Vec::new(),
+        let (got, words) = (&self.got, &self.words);
+        let page = match self.page {
+            Page::Theme => column(1.0, pages::themes(got)),
+            Page::Look => pages::look(got, words, self.fonts.get_or_insert_with(fonts)),
+            Page::Bar => pages::bar(got, words),
+            Page::Dates => self.dates.page(got, words),
+            Page::Units => self.dates.units(got, words),
+            Page::Privacy => self.privacy.page(got, words),
+            Page::Pills => own::page(got, words, self.chosen.as_deref(), &self.wrong),
         };
         // (a page is another, not the one before changed)
-        let page = Kind::Scroll {
-            rows: 22,
-            child: Box::new(self.page.view(
-                &self.got,
-                &self.words,
-                &fonts,
-                self.chosen.as_deref(),
-                &self.wrong,
-                &self.dates,
-            )),
-        };
+        let page = Kind::Scroll { rows: 22, child: Box::new(page) };
         let page = Node::from(page).id(format!("page {:?}", self.page)).grow();
         let both = Kind::Line {
             gap: 4.0,

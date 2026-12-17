@@ -23,7 +23,7 @@ use ostrobar_core::{
     folders::{self, Folders},
     give,
     layout::{Bar, Edge, PillBox},
-    location::{Places, Which},
+    location::Which,
     manage::{self, Change},
     pills::{self, Instances, Missing},
     problem::{Problem, Say},
@@ -38,12 +38,15 @@ use ostrobar_protocol::{
 use serde_json::{Value as Json, json};
 use std::{
     cell::{Cell, RefCell},
-    collections::{BTreeMap, BTreeSet, HashMap},
+    collections::{BTreeMap, BTreeSet, HashMap, VecDeque},
     io,
     path::Path,
     rc::Rc,
     time::{Duration, Instant},
 };
+
+mod places;
+use places::Task;
 
 /// How often the pills are asked whether they're there. (One that's used is asked then.)
 const ASKED_EVERY: u32 = 60;
@@ -89,6 +92,8 @@ pub struct App {
     told: RefCell<BTreeMap<String, Option<Option<Location>>>>,
     /// The places read from the keyring; none while one is being read.
     kept: RefCell<BTreeMap<Which, Option<Option<Location>>>>,
+    /// What's to be done with the places: one at a time, the first is being done.
+    tasks: RefCell<VecDeque<(Task, Answer)>>,
     reading: Cell<bool>,
 }
 
@@ -130,6 +135,7 @@ impl App {
             managers: RefCell::default(),
             told: RefCell::default(),
             kept: RefCell::default(),
+            tasks: RefCell::default(),
             reading: Cell::new(false),
         });
         // (kept while no screen is on: the application ends with its last window otherwise)
@@ -291,6 +297,10 @@ impl App {
             ["lang", "set", code] => {
                 self.change(|setup| setup.speak(code), |setup| setup.language.code.clone())
             }
+            ["location", ref what @ ..] if !what.is_empty() => match Task::of(what) {
+                Some(task) => return self.place(task, answer),
+                None => Err(format!("that isn't one of:\n{}", self.all_commands(Some("location")))),
+            },
             ["share", "catalog"] => Ok(self.catalog()),
             ["share", "send", kind, data, ref label @ ..] if label.len() < 2 => {
                 let label = label.first().copied().unwrap_or_default().into();
@@ -427,8 +437,19 @@ impl App {
                 rails.iter().for_each(|rail| rail.close_for(pill, &place.instance));
             }
             FromPill::Manage { request, command, data } => {
-                let result = self.managed(pill, &command, &data);
-                self.hub.borrow().tell(pill, ToPill::Managed { request, result });
+                let (this, whose) = (Rc::downgrade(self), pill.to_owned());
+                let answer = move |result| {
+                    if let Some(this) = this.upgrade() {
+                        this.hub.borrow().tell(&whose, ToPill::Managed { request, result });
+                    }
+                };
+                match Task::managed(&command, &data) {
+                    // (it may wait for the user)
+                    Some(task) if self.managers.borrow().contains(pill) => {
+                        self.place(task, Box::new(move |given| answer(given.map(Json::String))));
+                    }
+                    _ => answer(self.managed(pill, &command, &data)),
+                }
             }
             FromPill::Set { instance, setting, value } => {
                 if let Err(why) = self.keep_setting(pill, &instance, &setting, value) {
@@ -439,76 +460,6 @@ impl App {
                 let out = self.share.borrow_mut().heard(pill, message, Instant::now());
                 self.pass(out);
             }
-        }
-    }
-
-    // ── where the bar is ──
-
-    fn needs(self: &Rc<Self>, pill: &str, needs: &[String]) {
-        for other in needs.iter().filter(|n| *n != "location") {
-            log::warn!("{pill}: needs \"{other}\", which this bar doesn't have");
-        }
-        if !needs.iter().any(|n| n == "location") {
-            self.told.borrow_mut().remove(pill);
-            return;
-        }
-        // (one that says hello again may be another run of it, that hasn't been told)
-        if self.told.borrow_mut().insert(pill.into(), None).is_none() {
-            log::info!("{pill}: is told where the bar is");
-        }
-        self.locate();
-    }
-
-    /// Tells those that need it where the bar is, once that's known and each time it's another. What's in the
-    /// keyring is read when the first of them comes, and once.
-    fn locate(self: &Rc<Self>) {
-        if self.told.borrow().is_empty() {
-            return;
-        }
-        let setup = self.setup.borrow();
-        let places = Places::new(setup.config.data());
-        let wanted = places.in_keyring();
-        let mut kept = self.kept.borrow_mut();
-        kept.retain(|which, _| wanted.contains(which));
-        for which in wanted {
-            kept.entry(which).or_insert_with(|| {
-                self.read_kept(which);
-                None
-            });
-        }
-        if kept.values().any(Option::is_none) {
-            return;
-        }
-        let place = places.told(|which| kept.get(&which).cloned().flatten().flatten());
-        for (pill, told) in self.told.borrow_mut().iter_mut() {
-            if told.as_ref() != Some(&place) {
-                self.hub.borrow().tell(pill, ToPill::Location { location: place.clone() });
-                *told = Some(place.clone());
-            }
-        }
-    }
-
-    fn read_kept(self: &Rc<Self>, which: Which) {
-        let this = Rc::downgrade(self);
-        glib::spawn_future_local(async move {
-            // (it may wait for the user to unlock the keyring)
-            let found = gio::spawn_blocking(move || which.kept()).await.ok().flatten();
-            let Some(this) = this.upgrade() else { return };
-            if found.is_none() {
-                log::warn!("the place isn't in the keyring, or the keyring wasn't unlocked");
-            }
-            if let Some(kept) = this.kept.borrow_mut().get_mut(&which) {
-                *kept = Some(found);
-            }
-            this.locate();
-        });
-    }
-
-    /// A card that couldn't be told where the bar is was opened: the user may unlock the keyring now.
-    fn look_again(self: &Rc<Self>, pill: &str) {
-        if self.told.borrow().get(pill).is_some_and(|told| *told == Some(None)) {
-            self.kept.borrow_mut().retain(|_, kept| *kept != Some(None));
-            self.locate();
         }
     }
 
@@ -551,8 +502,13 @@ impl App {
                 self.change_entry(&its.pill, &its.own, &change)?;
                 Ok(Json::Null)
             }
-            "open" if data == "config" => {
-                open_file(self.setup.borrow().config.path());
+            "open" if data == "config" || data == "privacy" => {
+                let setup = self.setup.borrow();
+                open_file(&if data == "config" {
+                    setup.config.path().into()
+                } else {
+                    setup.folders.privacy()
+                });
                 Ok(Json::Null)
             }
             _ => Err(format!("there's no \"{command}\" like that")),
@@ -562,7 +518,7 @@ impl App {
     /// The pills on the bars, each entry once.
     fn on_bar(&self) -> Vec<OnBar> {
         let (wanted, tabs, hub) = (self.wanted.borrow(), self.tabs.borrow(), self.hub.borrow());
-        let windows = self.windows.borrow();
+        let (windows, told) = (self.windows.borrow(), self.told.borrow());
         let one = |pill: &String, instance: &String, own: &Object| {
             let views = hub.unit(pill, instance).and_then(|(unit, _)| tabs.get(unit));
             let opens = |(place, part): &(Place, Part)| place.instance == *instance && *part != Part::Tab;
@@ -574,6 +530,7 @@ impl App {
                 pill: pill.clone(),
                 instance: instance.clone(),
                 own: own.clone(),
+                told: told.contains_key(pill),
                 opens: views.is_some_and(|v| v.at.keys().any(opens)),
                 on_side,
             }

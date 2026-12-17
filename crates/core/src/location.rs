@@ -1,9 +1,12 @@
 //! Where the bar is and where the user lives: the config's `"location"` and `"home"`. Either is written there, or kept
 //! in the keyring (it says `"keyring"` then); `"location": "home"`: they're the same.
 
-use crate::{Object, keyring};
+use crate::{
+    Object,
+    keyring::{self, Unkept},
+};
 use ostrobar_protocol::message::Location;
-use serde_json::Value as Json;
+use serde_json::{Value as Json, json};
 
 /// In the keyring under the same name as the QML bar's.
 const SERVICE: &str = "ostrobar-place";
@@ -15,7 +18,10 @@ pub enum Which {
 }
 
 impl Which {
-    fn key(self) -> &'static str {
+    pub const ALL: [Self; 2] = [Self::Bar, Self::Home];
+
+    /// Its key in the config, and its name in the keyring.
+    pub fn key(self) -> &'static str {
         match self {
             Self::Bar => "location",
             Self::Home => "home",
@@ -27,6 +33,40 @@ impl Which {
     pub fn kept(self) -> Option<Location> {
         valid(&serde_json::from_str(&keyring::read(SERVICE, self.key(), keyring::UNLOCKED_WITHIN)?).ok()?)
     }
+
+    /// Into the keyring, instead of the one that's there.
+    pub fn keep(self, place: &Location) -> Result<(), Unkept> {
+        let label = match self {
+            Self::Bar => "ostrobar: the bar's place",
+            Self::Home => "ostrobar: your home",
+        };
+        let place = written(place).to_string();
+        keyring::store(SERVICE, self.key(), label, &place, keyring::UNLOCKED_WITHIN)
+    }
+
+    /// Out of the keyring, if it's there.
+    pub fn forget(self) -> Result<(), Unkept> {
+        keyring::clear(SERVICE, self.key(), keyring::UNLOCKED_WITHIN)
+    }
+}
+
+/// What the config says one is.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Says {
+    Place(Location),
+    InKeyring,
+    Nothing,
+}
+
+/// A place, if there's one like that on Earth.
+pub fn place(name: &str, lat: f64, lon: f64) -> Option<Location> {
+    valid(&json!({ "name": name, "lat": lat, "lon": lon }))
+}
+
+/// As it's kept: to a tenth of a metre.
+pub fn written(place: &Location) -> Json {
+    let short = |degrees: f64| (degrees * 1e6).round() / 1e6;
+    json!({ "name": place.name, "lat": short(place.lat), "lon": short(place.lon) })
 }
 
 /// How the config has them.
@@ -41,8 +81,15 @@ impl<'a> Places<'a> {
     }
 
     /// The one that says where the bar is.
-    fn bar(self) -> Which {
+    pub fn bar(self) -> Which {
         if self.says(Which::Bar, "home") { Which::Home } else { Which::Bar }
+    }
+
+    pub fn find(self, which: Which) -> Says {
+        if self.says(which, "keyring") {
+            return Says::InKeyring;
+        }
+        self.config.get(which.key()).and_then(valid).map_or(Says::Nothing, Says::Place)
     }
 
     fn says(self, which: Which, word: &str) -> bool {
@@ -66,8 +113,10 @@ impl<'a> Places<'a> {
 
     /// Where the bar is, as the pills are told it. `kept`: what was in the keyring.
     pub fn told(self, kept: impl Fn(Which) -> Option<Location>) -> Option<Location> {
-        let find = |which: Which| {
-            if self.says(which, "keyring") { kept(which) } else { valid(self.config.get(which.key())?) }
+        let find = |which: Which| match self.find(which) {
+            Says::Place(place) => Some(place),
+            Says::InKeyring => kept(which),
+            Says::Nothing => None,
         };
         let mut place = find(self.bar())?;
         if !self.rounds() {

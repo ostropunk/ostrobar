@@ -5,6 +5,7 @@ use crate::{
     about::{self, OnBar},
     config::{self, Config},
     folders::{self, Folders},
+    location::{Places, Says, Which},
     pills::Found,
     setup::{self, Setup},
     theme,
@@ -16,13 +17,15 @@ const SHOWN: [&str; 10] =
     ["bg", "border", "text", "accent", "red", "yellow", "green", "aqua", "blue", "purple"];
 
 /// What's asked for by name, in one object: "settings" (what holds now), "own" (the user's), "theme", "themes",
-/// "language", "languages", "sizes", "pills" (those on the bar, with their settings).
+/// "language", "languages", "sizes", "pills" (those on the bar, with their settings), "places" (which of the user's
+/// there are, and where they're kept). Where the places are isn't in any of it.
 pub fn get(setup: &Setup, on_bar: &[OnBar], what: &[String]) -> Result<Json, String> {
     let mut all = Object::new();
     for name in what {
         let value = match name.as_str() {
-            "settings" => Json::Object(setup.config.data().clone()),
-            "own" => Json::Object(setup.config.own().clone()),
+            "settings" => without_places(setup.config.data()),
+            "own" => without_places(setup.config.own()),
+            "places" => places(setup.config.own()),
             "theme" => json!({ "name": setup.theme.name, "light": setup.theme.light }),
             "themes" => themes(&setup.folders),
             "language" => json!(setup.language.code),
@@ -38,6 +41,24 @@ pub fn get(setup: &Setup, on_bar: &[OnBar], what: &[String]) -> Result<Json, Str
         all.insert(name.clone(), value);
     }
     Ok(Json::Object(all))
+}
+
+fn without_places(config: &Object) -> Json {
+    let is_place = |key: &String| Which::ALL.iter().any(|which| which.key() == key);
+    Json::Object(
+        config.iter().filter(|(key, _)| !is_place(key)).map(|(k, v)| (k.clone(), v.clone())).collect(),
+    )
+}
+
+/// Each "keyring", "config" (written there as text), or "" when the user has none.
+fn places(own: &Object) -> Json {
+    let places = Places::new(own);
+    let kept = |which| match places.find(which) {
+        Says::Place(_) => "config",
+        Says::InKeyring => "keyring",
+        Says::Nothing => "",
+    };
+    json!({ "bar": kept(Which::Bar), "home": kept(Which::Home), "atHome": places.bar() == Which::Home })
 }
 
 fn themes(folders: &Folders) -> Json {
@@ -83,6 +104,9 @@ pub struct Change {
 pub fn change(setup: &Setup, on_bar: &[OnBar], data: &Json) -> Result<Change, String> {
     let text = |key: &str| data.get(key).and_then(Json::as_str).map(ToOwned::to_owned);
     let key = text("key").ok_or("which setting? (\"key\")")?;
+    if Which::ALL.iter().any(|which| which.key() == key) {
+        return Err(format!("\"{key}\" is set with `place`"));
+    }
     let member = text("member");
     let value = data.get("value").filter(|v| !v.is_null()).cloned();
     let default = setup.config.default_of(&key).ok_or_else(|| format!("the bar has no \"{key}\""))?;

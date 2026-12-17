@@ -14,12 +14,16 @@ use serde_json::{Map, Value as Json, json};
 pub struct Pill {
     pub pill: String,
     pub instance: String,
-    title: String,
+    pub title: String,
     opens: bool,
     opens_as: Option<String>,
     side_text: Option<bool>,
     settings: Vec<Setting>,
     extras: Vec<Extra>,
+    /// It's told where the bar is.
+    pub told: bool,
+    /// What it keeps about the user.
+    pub keeps: String,
 }
 
 #[derive(Debug, Deserialize)]

@@ -16,6 +16,8 @@ Your config's `"location"`: `{ "name": "Stockholm", "lat": 59.33, "lon": 18.07 }
 kept in the keyring: it says `"keyring"` then. If it's locked you're asked to unlock it when the bar starts; if you don't, click the pill to
 be asked again. With `"roundHome": true` the service is told your home only to about 200 m.
 
+To set it: `ostrobar-rs location set Stockholm 59.33 18.07` ([commands](../../docs/reference/commands.md)). The rest is in ⚙ → Privacy.
+
 ## The service
 
 `"provider"`, in ⚙ → Pills or your config (`{ "weather": { "provider": "openmeteo" } }`):
@@ -37,7 +39,7 @@ They can ask what the weather is, when you allow it: `"extras": { "weather.now":
 ## What goes out
 
 To the service you chose, and no other: your place to four decimals, and that it's ostrobar that asks. What's kept: the last forecast, in
-the bar's state folder.
+the bar's state folder, until you move or say "Forget everything" in ⚙ → Privacy.
 
 ## Requirements
 

@@ -20,6 +20,15 @@ pub fn agent(part: &str) -> String {
     format!("ostrobar-{part} (+{})", page.as_deref().unwrap_or(PAGE))
 }
 
+/// A text as a part of an address.
+pub fn escaped(text: &str) -> String {
+    let one = |b: u8| match b {
+        b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'_' | b'-' | b',' => char::from(b).to_string(),
+        _ => format!("%{b:02X}"),
+    };
+    text.bytes().map(one).collect()
+}
+
 #[derive(Debug)]
 pub enum Trouble {
     /// There's no `curl`.

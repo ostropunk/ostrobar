@@ -8,6 +8,8 @@
     "extras": {
         "weather.now": "The automations can follow the weather and the forecast, and the calendar shows each day's weather."
     },
+    // what it keeps about the user, which "Forget everything" deletes: a text of its languages'
+    "keeps": "the_forecasts_kept_for_a_while",
     "settings": {
         // "smhi"       SMHI (Sweden): the Nordics
         // "openmeteo"  Open-Meteo: the whole world ("model" below picks a national weather service's model)

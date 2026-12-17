@@ -222,6 +222,12 @@ impl Fetches {
         }
     }
 
+    /// All of them. (One that's on its way is for nobody then.)
+    pub fn forget(&mut self) {
+        self.all.clear();
+        self.keep();
+    }
+
     fn keep(&self) {
         let there: Vec<_> = self.all.iter().filter(|got| !got.steps.is_empty()).collect();
         file::keep(&self.file, &there);

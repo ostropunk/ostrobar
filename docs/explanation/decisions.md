@@ -135,7 +135,17 @@ What the QML bar decided still holds where nothing here says otherwise:
   be read, the place is rounded whatever it is, as it may be home.
 - **A place that can't be read is said to be that** (2026-12-17): the QML bar showed Stockholm's weather then. Opening the card tries
   again.
-- **Coordinates are never logged, nor on a command line** (2026-12-17), where every program of yours could read them.
+- **Coordinates are never logged, nor on a command line** (2026-12-17), where every program of yours could read them. (But for `location set`,
+  which you type yourself.)
+- **⚙ isn't told where you are** (2026-12-17): only whether there's a place, and where it's kept. Any pill may say that it manages the bar,
+  so what that gives can't hold your home.
+- **A keyring that stays locked means nothing's changed** (2026-12-17). The QML bar wrote the place into `config.json` as text then, and
+  many keep that file in a public repository. Only with no keyring at all is it written there, and you're told.
+- **Places in `config.json` go into the keyring when you say so** (2026-12-17), in ⚙. The QML bar moved them at its start.
+- **What's taken out of the keyring is looked for again** (2026-12-17): `secret-tool clear` leaves what's locked and says nothing, and
+  "forgotten" has to be true.
+- **What a pill keeps about you is in its `<Name>Config.json`** (2026-12-17), by a text's key: ⚙ shows it in your language before the pill
+  has even started.
 - **The weather is asked for by `curl`** (2026-12-17): the system's own certificates and fixes, no library for it in the pills, and a
   test can stand in for it.
 - **A service that says no is left in peace for half an hour** (2026-12-17). One that doesn't answer is tried again after 1 minute, then

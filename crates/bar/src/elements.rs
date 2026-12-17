@@ -621,6 +621,15 @@ impl Live {
         !holds && (it.is_focusable() || within)
     }
 
+    /// The names of the parts on a way down, as far as it goes.
+    pub fn names(&self, way: &[usize]) -> Vec<String> {
+        let down = |at: &mut &Self, i: &usize| {
+            *at = at.children.get(*i)?;
+            Some(at.node.id.clone().unwrap_or_default())
+        };
+        way.iter().scan(self, down).collect()
+    }
+
     /// The way down to the part a widget is in.
     pub fn way_to(&self, widget: &gtk::Widget) -> Option<Vec<usize>> {
         if *widget != self.widget && !widget.is_ancestor(&self.widget) {

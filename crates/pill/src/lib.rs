@@ -58,6 +58,19 @@ pub struct Bar {
     waker: Option<Arc<OwnedFd>>,
 }
 
+/// What a pill says of itself ([`Bar::hello_with`]).
+#[derive(Debug, Default)]
+pub struct Hello<'a> {
+    /// From outside: `ostrobar-rs <pill> <command>`.
+    pub commands: &'a [&'a str],
+    /// What it takes from other pills and answers them.
+    pub receivers: Vec<Receiver>,
+    /// It manages the bar: it may [`FromPill::Manage`], and hears [`ToPill::Changed`].
+    pub manages: bool,
+    /// It has to know where the bar is: it's told with [`ToPill::Location`].
+    pub location: bool,
+}
+
 /// Wakes the pill from another thread ([`Bar::waker`]).
 #[derive(Debug, Clone)]
 pub struct Waker(Arc<OwnedFd>);
@@ -185,27 +198,15 @@ impl Bar {
     /// The answer to the bar's own hello: the pill's commands from outside (`ostrobar-rs <pill> <command>`), and
     /// what it takes from other pills and answers them.
     pub fn hello(&self, commands: &[&str], receivers: Vec<Receiver>) -> io::Result<()> {
-        let commands = commands.iter().map(|c| (*c).to_owned()).collect();
-        self.send(&FromPill::Hello { api: API, commands, receivers, manages: false, needs: Vec::new() })
+        self.hello_with(Hello { commands, receivers, ..Hello::default() })
     }
 
-    /// The same, for a pill that has to know where the bar is: it's told with [`ToPill::Location`].
-    pub fn hello_needing_location(&self, commands: &[&str], receivers: Vec<Receiver>) -> io::Result<()> {
+    /// The same, with more to say.
+    pub fn hello_with(&self, hello: Hello) -> io::Result<()> {
+        let Hello { commands, receivers, manages, location } = hello;
         let commands = commands.iter().map(|c| (*c).to_owned()).collect();
-        let needs = vec!["location".to_owned()];
-        self.send(&FromPill::Hello { api: API, commands, receivers, manages: false, needs })
-    }
-
-    /// The same, for a pill that manages the bar: it may [`FromPill::Manage`], and hears [`ToPill::Changed`].
-    pub fn hello_as_manager(&self, commands: &[&str]) -> io::Result<()> {
-        let commands = commands.iter().map(|c| (*c).to_owned()).collect();
-        self.send(&FromPill::Hello {
-            api: API,
-            commands,
-            receivers: Vec::new(),
-            manages: true,
-            needs: Vec::new(),
-        })
+        let needs = if location { vec!["location".to_owned()] } else { Vec::new() };
+        self.send(&FromPill::Hello { api: API, commands, receivers, manages, needs })
     }
 
     /// The answer to a command.

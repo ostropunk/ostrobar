@@ -4,7 +4,7 @@
 
 use ostrobar_core::{
     card::Rect,
-    steps::{Layout, Spot, Way, step},
+    steps::{Layout, Spot, Way, left, step},
 };
 
 fn stop() -> Spot {
@@ -102,4 +102,19 @@ fn chips_over_several_lines() {
     assert_eq!(go(&card, &[0, 5], &[Down]), [0, 7], "the nearest on a shorter line");
     assert_eq!(go(&card, &[0, 7], &[Down]), [1]);
     assert_eq!(go(&card, &[1], &[Up]), [0, 6], "its last line's start");
+}
+
+#[test]
+fn what_takes_the_place_of_one_thats_gone() {
+    let text = Spot::default;
+    let card = |buttons: usize| {
+        let rows = vec![stop(), text(), of(Layout::Row, (0..buttons).map(|_| stop()).collect()), text()];
+        of(Layout::List, vec![of(Layout::List, vec![stop(), text()]), of(Layout::List, rows), stop()])
+    };
+    assert_eq!(left(&card(1), &[1, 2, 1], 2), Some(vec![1, 2, 0]), "the one that's left beside it");
+    assert_eq!(left(&card(0), &[1, 2, 0], 2), Some(vec![1, 0]), "its row is gone too");
+    assert_eq!(left(&card(2), &[1, 2, 0], 3), Some(vec![1, 2, 0]), "there, but another");
+    assert_eq!(left(&card(1), &[1, 2, 1], 0), None, "another card");
+    let empty = of(Layout::List, vec![stop(), of(Layout::List, vec![text()])]);
+    assert_eq!(left(&empty, &[1, 0], 1), None);
 }

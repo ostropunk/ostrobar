@@ -61,6 +61,7 @@ the answer carries it back.
 | `key` | `place`, `action` | One of the pill's own keys, in its pinned card: the `"keys"` of its `<Name>Config.json` (`{"mail.reply": ["r"]}`), or what the user has for them in `keys.json`. Only what nothing in the card takes: a letter typed in a field isn't one |
 | `call` | `request`, `command`, `args` | A command from outside ([commands](commands.md)), one of those in its `hello`. Answer: `reply`, within 10 s |
 | `ping` | `request` | Answer with `pong`, or the pill counts as hung |
+| `forget` | | The user wants nothing kept about them: what the pill's `<Name>Config.json` names in `"keeps"` is to be deleted |
 | `changed` | | To a pill that `manages`: something `manage` gives may be another now. Ask again |
 | `managed` | `request`, `result` | What `manage` gave: `{"Ok": …}` or `{"Err": "why"}` |
 | `bye` | | The bar closes, or the pill was taken off it: end by yourself |
@@ -152,10 +153,12 @@ that another can't.
 
 | `command` | `data` | What it gives |
 |---|---|---|
-| `get` | a list of names | An object with each: `settings` (what holds now), `own` (the user's), `theme` (`name`, `light`), `themes` (each with `name`, `scheme`, `title`, `variant`, `light`, `order`, `colors`), `language`, `languages` (`code`, `name`), `sizes` (those of `"look"`: `key`, `least`, `most`, `value`, `own`), `pills` (those on the bar, an object for each entry: `pill`, `instance`, `title`, `opens`, `opensAs`, `sideText` (null when it isn't on a side bar), `settings` with `key`, `name`, `note`, `kind`, `value`, `default`, `own`, `options`, and `extras` with `id`, `says`, `on`) |
+| `get` | a list of names | An object with each: `settings` (what holds now) and `own` (the user's), both without `location` and `home`, `places` (`bar` and `home`, each `keyring`, `config` or empty, and `atHome`), `theme` (`name`, `light`), `themes` (each with `name`, `scheme`, `title`, `variant`, `light`, `order`, `colors`), `language`, `languages` (`code`, `name`), `sizes` (those of `"look"`: `key`, `least`, `most`, `value`, `own`), `pills` (those on the bar, an object for each entry: `pill`, `instance`, `title`, `opens`, `opensAs`, `sideText` (null when it isn't on a side bar), `settings` with `key`, `name`, `note`, `kind`, `value`, `default`, `own`, `options`, `extras` with `id`, `says`, `on`, `told` (where the bar is) and `keeps` (what it keeps about the user, in their words)) |
 | `set` | `key`, `member`?, `value` | null. One setting written into the user's `config.json`, or one entry of an object there; `value` null: back to the default. One the bar doesn't have, or of another kind, isn't written |
 | `setPill` | `pill`, `instance`, `key`, `value` | null. One setting in that entry of the pill's, or `opensAs` (`"card"`, `"panel"`) or `sideText`; `value` null or the default itself: taken out. Settings that don't apply any more with it (`"shownWhen"`) go too |
-| `open` | `"config"` | null. The config, in the user's editor |
+| `place` | `{"atHome": true}` or `false`, or `"intoKeyring"` | Where it's kept. The bar's place is the user's home, or its own again; or the places written in `config.json` go into the keyring. It may wait for the user to unlock that. A pill can't ask where the places are, or set them |
+| `forget` | | An empty text. The places go, and what the bar remembers; every pill on the bar gets `forget` |
+| `open` | `"config"`, `"privacy"` | null. The config in the user's editor, or what's kept and sent |
 
 ```json pill
 {"msg": "manage", "request": 1, "command": "get", "data": ["theme", "sizes"]}

@@ -80,6 +80,7 @@ fn with_pill() -> (PathBuf, Folders) {
     let config = r#"// A pill.
 {
     "extras": { "sky.now": "The weather, for others." },
+    "keeps": "the_clouds",
     "settings": {
         // where it comes from; one of
         // "smhi"     SMHI (Sweden)
@@ -95,7 +96,7 @@ fn with_pill() -> (PathBuf, Folders) {
     "shownWhen": { "contact": { "provider": ["metno"] } }
 }"#;
     std::fs::write(folder.join("SkyConfig.json"), config).unwrap();
-    let words = r#"{ "text": { "pill_name": "Himlen", "setting.warnAt": "Varna vid", "setting.provider": "Källa",
+    let words = r#"{ "text": { "pill_name": "Himlen", "setting.warnAt": "Varna vid", "setting.provider": "Källa", "the_clouds": "molnen",
         "setting.provider.option.metno": "Norge" } }"#;
     std::fs::write(folder.join("languages/sv.json"), words).unwrap();
     let shipped = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -111,6 +112,30 @@ fn on_bar(own: serde_json::Value) -> OnBar {
         own: own.as_object().cloned().unwrap(),
         opens: true,
         on_side: true,
+        told: true,
+    }
+}
+
+#[test]
+fn where_the_user_is_isnt_given_or_changed() {
+    let home = std::env::temp_dir().join(format!("ostrobar-places-{}", std::process::id()));
+    std::fs::create_dir_all(home.join(".config/ostrobar")).unwrap();
+    let config = r#"{ "location": { "name": "Here", "lat": 12.25, "lon": 34.5 }, "home": "keyring" }"#;
+    std::fs::write(home.join(".config/ostrobar/config.json"), config).unwrap();
+    let shipped = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let at = home.display().to_string();
+    let folders = Folders::new(shipped, PathBuf::new(), |name| (name == "HOME").then(|| at.clone())).unwrap();
+    let mine = Setup::read(folders);
+    let got = get(&mine, &[], &["settings", "own", "places"].map(Into::into)).unwrap();
+    std::fs::remove_dir_all(home).unwrap();
+    assert_eq!(got["places"], json!({ "bar": "config", "home": "keyring", "atHome": false }));
+    let all = got.to_string();
+    assert!(!all.contains("Here") && !all.contains("12.25"), "{all}");
+    // (the one the bar comes with isn't the user's)
+    let got = get(&setup(), &[], &["places".into()]).unwrap();
+    assert_eq!(got["places"], json!({ "bar": "", "home": "", "atHome": false }));
+    for key in ["location", "home"] {
+        assert!(change(&setup(), &[], &json!({ "key": key, "value": null })).is_err(), "{key}");
     }
 }
 
@@ -123,6 +148,7 @@ fn a_pills_settings_with_their_help() {
         (sky.title.as_str(), sky.extras[0].on, sky.extras[0].says.as_str()),
         ("Himlen", true, "The weather, for others.")
     );
+    assert_eq!((sky.told, sky.keeps.as_str()), (true, "molnen"));
     let keys: Vec<_> = sky.settings.iter().map(|s| (s.key.as_str(), s.kind)).collect();
     let kinds = [
         ("provider", "text"),

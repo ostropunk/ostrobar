@@ -1,0 +1,38 @@
+# Privacy
+
+What the bar keeps about you, where, and what it sends to whom. It says what the program does; it isn't legal advice.
+
+There's no account, no server of ours, no statistics and no crash reports. Those who make the bar receive nothing from it.
+
+## What's kept, on your computer
+
+| What | Where | Until |
+|---|---|---|
+| Your settings | `~/.config/ostrobar/config.json`, and the last one that worked in the state folder | you delete them |
+| The bar's place and your home | the keyring (service `ostrobar-place`, accounts `location` and `home`), or `config.json` as text when there's no keyring | "Forget everything", or `ostrobar-rs location clearHome` for your home |
+| Which pill each kind of thing was last sent to (not what was sent) | `share-last.json` in the state folder | "Forget everything" |
+| The last forecast, with the place it's for | `pills/weather/` in the state folder | you move, or "Forget everything" |
+| Timers and alarms | `pills/clock/` in the state folder, and your systemd timers | you remove them |
+
+The state folder is `~/.local/state/ostrobar-rs`. The QML bar keeps its places in the same spot in the keyring, so what you change or forget here
+is changed there too.
+
+**⚙ → Privacy → Forget everything** deletes the places, what was last sent where, and the forecast. Settings and alarms stay. If the keyring
+isn't unlocked your places stay in it, and you're told so.
+
+If you keep `config.json` in a public repository: move your places into the keyring first (⚙ → Privacy).
+
+## Who's told where you are
+
+Only the pills that say they need it: ⚙ → Privacy lists them. Now that's the weather. A pill is a program, and one you've added yourself can
+do what any program can; the bar only decides what it's told.
+
+With `"roundHome": true` they're told the middle of a 200 m square, always the same one, instead of your home.
+
+## What's sent
+
+| To | What | When |
+|---|---|---|
+| The forecast service you chose: SMHI (opendata-download-metfcst.smhi.se), MET Norway (api.met.no), Open-Meteo (api.open-meteo.com), Bright Sky for DWD (api.brightsky.dev) or FMI (opendata.fmi.fi) | The bar's place to four decimals, the name `ostrobar-weather`, and for MET Norway the contact you gave | Every half hour while the weather's on screen, and when you open it |
+
+As with every connection, they see your IP address. What they do with it is in their own privacy policies.

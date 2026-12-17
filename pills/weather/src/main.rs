@@ -10,7 +10,7 @@ mod view;
 use fetch::{Ask, Fetches, Got};
 use forecast::Forecast;
 use jiff::tz::TimeZone;
-use ostrobar_pill::{Bar, Clock, Next, Settings, Units, Waker, Words, now, words};
+use ostrobar_pill::{Bar, Clock, Hello, Next, Settings, Units, Waker, Words, now, words};
 use ostrobar_protocol::{
     message::{FromPill, Location, Place, Receiver, Surroundings, ToPill},
     view::{Part, View},
@@ -130,7 +130,12 @@ impl Pill {
             icon: "weatherPartlyCloudy".into(),
             shows: false,
         };
-        bar.hello_needing_location(&["refresh"], vec![weather])
+        bar.hello_with(Hello {
+            commands: &["refresh"],
+            receivers: vec![weather],
+            location: true,
+            ..Hello::default()
+        })
     }
 
     fn knows_where(&self) -> bool {
@@ -173,6 +178,10 @@ impl Pill {
                 }
             }
             ToPill::Seen { seen } => self.seen = seen,
+            ToPill::Forget => {
+                self.fetches.forget();
+                self.want();
+            }
             ToPill::Opened { .. } => self.renew(),
             ToPill::Call { request, command, .. } if command == "refresh" => {
                 self.renew();

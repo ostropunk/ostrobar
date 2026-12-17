@@ -2,8 +2,6 @@
 
 use crate::{
     Got, Size, Theme,
-    dates::Dates,
-    own::{self, Wrong},
     parts::{button, chip, choice, column, heading, line, slider, swatch, text, toggle},
 };
 use ostrobar_pill::Words;
@@ -15,39 +13,25 @@ pub enum Page {
     Look,
     Bar,
     Dates,
+    Units,
+    Privacy,
     Pills,
 }
 
 impl Page {
     /// With its name in a command and an action, its text's key and its icon.
-    pub const ALL: [(Self, &'static str, &'static str, &'static str); 5] = [
+    pub const ALL: [(Self, &'static str, &'static str, &'static str); 7] = [
         (Self::Theme, "theme", "theme", "moon"),
         (Self::Look, "look", "look", "monitor"),
         (Self::Bar, "bar", "bar", "window"),
         (Self::Dates, "dateTime", "date_and_time", "calendar"),
+        (Self::Units, "units", "units", "temperature"),
+        (Self::Privacy, "privacy", "privacy", "locked"),
         (Self::Pills, "pills", "pills", "app"),
     ];
 
     pub fn named(name: &str) -> Option<Self> {
         Self::ALL.iter().find(|(_, n, ..)| *n == name).map(|(page, ..)| *page)
-    }
-
-    pub fn view(
-        self,
-        got: &Got,
-        words: &Words,
-        fonts: &[String],
-        chosen: Option<&str>,
-        wrong: &Wrong,
-        dates: &Dates,
-    ) -> Node {
-        match self {
-            Self::Theme => column(1.0, themes(got)),
-            Self::Look => look(got, words, fonts),
-            Self::Bar => bar(got, words),
-            Self::Dates => dates.page(got, words),
-            Self::Pills => own::page(got, words, chosen, wrong),
-        }
     }
 }
 
@@ -99,7 +83,7 @@ const SIZES: [(&str, &str, f64); 6] = [
     ("opacity", "%", 5.0),
 ];
 
-fn look(got: &Got, words: &Words, fonts: &[String]) -> Node {
+pub fn look(got: &Got, words: &Words, fonts: &[String]) -> Node {
     let t = |key: &str| words.t(key, &[]);
     let size = |key: &str| got.sizes.iter().find(|s| s.key == key);
     let row = |key: &str, label: String, unit: &str, step: f64| {
@@ -130,7 +114,7 @@ fn look(got: &Got, words: &Words, fonts: &[String]) -> Node {
     parts(vec![sizes, font, motion])
 }
 
-fn bar(got: &Got, words: &Words) -> Node {
+pub fn bar(got: &Got, words: &Words) -> Node {
     let t = |key: &str| words.t(key, &[]);
     let one = |key: &str, label: &str, options: &[(&str, String)], now: String| {
         let options = options.iter().map(|(value, name)| ((*value).to_owned(), name.clone())).collect();

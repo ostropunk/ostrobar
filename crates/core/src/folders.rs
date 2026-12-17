@@ -45,6 +45,11 @@ impl Folders {
         self.state.join("config.last-good.json")
     }
 
+    /// What's kept and what's sent, to be read.
+    pub fn privacy(&self) -> PathBuf {
+        self.shipped.join("docs/reference/privacy.md")
+    }
+
     pub fn language(&self, code: &str) -> PathBuf {
         self.shipped.join("languages").join(format!("{code}.json"))
     }

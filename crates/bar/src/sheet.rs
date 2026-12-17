@@ -126,14 +126,26 @@ impl Sheet {
             }
             self.body.update_property(&[Property::Label(&view.name)]);
         }
-        let had = self.has_keyboard();
+        let focus = self.body.root().and_then(|root| root.focus());
+        let had =
+            focus.filter(|_| self.has_keyboard()).map(|focus| self.live.way_to(&focus).unwrap_or_default());
+        let names = had.as_ref().map(|way| self.live.names(way));
+        let wants = view.focus != self.view.focus;
         if self.live.set(&view.root) {
             hold(&self.body, &self.live);
         }
         self.view = view.clone();
-        // what had the keyboard is gone: it goes where it starts, not to wherever GTK would put it
-        if had && !self.has_keyboard() {
-            self.focus(false);
+        // what had the keyboard is gone: it goes to what's nearest there, else where it starts; not to wherever GTK
+        // would put it
+        if let (Some(way), Some(names)) = (had, names)
+            && !self.has_keyboard()
+        {
+            let same = self.live.names(&way).iter().zip(&names).take_while(|(now, was)| now == was).count();
+            let spot = self.live.spot(self.body.upcast_ref(), false);
+            let near = steps::left(&spot, &way, same).filter(|_| !wants);
+            if !near.is_some_and(|near| self.live.stand_on(&near)) {
+                self.focus(false);
+            }
         }
     }
 

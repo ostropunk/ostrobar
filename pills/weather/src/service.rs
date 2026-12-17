@@ -2,6 +2,7 @@
 
 use crate::{forecast::Step, symbol::Symbol};
 use jiff::Timestamp;
+use ostrobar_pill::web;
 use serde::{Deserialize, Serialize};
 use serde_json::Value as Json;
 use std::collections::BTreeMap;
@@ -60,7 +61,7 @@ impl Service {
             ),
             Self::OpenMeteo => {
                 let model =
-                    if model.is_empty() { String::new() } else { format!("&models={}", escaped(model)) };
+                    if model.is_empty() { String::new() } else { format!("&models={}", web::escaped(model)) };
                 format!(
                     "https://api.open-meteo.com/v1/forecast?latitude={lat:.4}&longitude={lon:.4}&forecast_days=8\
                      &timezone=UTC&wind_speed_unit=ms&timeformat=unixtime&hourly=temperature_2m,\
@@ -106,14 +107,6 @@ impl Service {
         steps.sort_by_key(|s| s.at);
         Some(steps).filter(|s| !s.is_empty())
     }
-}
-
-fn escaped(text: &str) -> String {
-    let one = |b: u8| match b {
-        b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'_' | b'-' | b',' => char::from(b).to_string(),
-        _ => format!("%{b:02X}"),
-    };
-    text.bytes().map(one).collect()
 }
 
 fn time(at: &Json) -> Option<i64> {
