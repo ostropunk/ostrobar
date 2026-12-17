@@ -190,6 +190,7 @@ Every node has a `type`, and can have:
 | `extra`? | On a tab: left out when the bar is short of room (the user's `"giveWay": ["shrink <pill>"]`). What's left has to say the most important |
 | `only`? | On a tab, in a `line` or `column`: shown only there. `across`: a bar along the top or bottom. `side`: upright on a side bar. `folded`: folded out from one |
 | `wheel`? | In a card: an action for the wheel over it. Its `value` is how many steps, up is more. Only a shorter way: the same has to be there for the keyboard |
+| `back`? | In a card: the action Esc sends while the keyboard is in it, instead of closing the card: a step back (an event → its day). The nearest around the keyboard wins; none: Esc closes |
 
 ## Elements
 

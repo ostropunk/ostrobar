@@ -531,6 +531,11 @@ impl Pill {
                     self.change(|kept| kept.reminders.notify(&subject));
                 }
             }
+            // (Esc while it's chosen how: back to the bell)
+            ("unchoose", _) => {
+                self.choosing = None;
+                self.focus(bar, place)?;
+            }
             ("send", _) => self.send_reminder(bar, which)?,
             ("map", _) => self.show_trip(bar, which.parse().unwrap_or_default())?,
             ("home", _) => self.make_home(bar, place.instance)?,

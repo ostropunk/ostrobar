@@ -164,6 +164,11 @@ impl Sheet {
     }
 
     /// The keyboard from a part to the next that way. False: there's none.
+    /// What Esc sends with the keyboard on `focus`, instead of closing.
+    pub fn back(&self, focus: &gtk::Widget) -> Option<String> {
+        self.live.back(focus).map(Into::into)
+    }
+
     pub fn walk(&self, from: &gtk::Widget, way: Way) -> bool {
         let Some(from) = self.live.way_to(from) else { return false };
         if self.live.tell_arrow(&from, way) {

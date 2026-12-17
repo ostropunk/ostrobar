@@ -32,6 +32,10 @@ pub struct Node {
     /// the keyboard needs another to the same.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wheel: Option<String>,
+    /// In a card: the action Esc sends while the keyboard is in it, instead of closing the card. A step back
+    /// (from an event to its day); the nearest around the keyboard wins.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub back: Option<String>,
     #[serde(flatten)]
     pub kind: Kind,
 }
@@ -50,7 +54,7 @@ pub enum Only {
 
 impl From<Kind> for Node {
     fn from(kind: Kind) -> Self {
-        Self { id: None, spoken: None, grow: false, extra: false, only: None, wheel: None, kind }
+        Self { id: None, spoken: None, grow: false, extra: false, only: None, wheel: None, back: None, kind }
     }
 }
 
@@ -80,6 +84,10 @@ impl Node {
 
     pub fn wheel(mut self, action: impl Into<String>) -> Self {
         self.wheel = Some(action.into());
+        self
+    }
+    pub fn back(mut self, action: impl Into<String>) -> Self {
+        self.back = Some(action.into());
         self
     }
 

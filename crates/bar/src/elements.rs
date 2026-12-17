@@ -704,6 +704,14 @@ impl Live {
         if used { Some(&self.target) } else { self.children.iter().find_map(Self::first_used) }
     }
 
+    /// What Esc sends with the keyboard on `focus`: the nearest `back` around it.
+    pub fn back(&self, focus: &gtk::Widget) -> Option<&str> {
+        if !focus.is_ancestor(&self.widget) && focus != &self.widget {
+            return None;
+        }
+        self.children.iter().find_map(|c| c.back(focus)).or(self.node.back.as_deref())
+    }
+
     /// What the keyboard goes to for an id: of a group, the part it's on.
     pub fn find(&self, id: &str) -> Option<&gtk::Widget> {
         if self.node.id.as_deref() == Some(id) {

@@ -270,7 +270,9 @@ impl Now<'_> {
             (None, None) => self.agenda(),
         };
         // (in halves: the days stay where they are whatever's beside them)
-        Kind::Grid { columns: 2, gap: 4.0, children: vec![self.month(true), beside] }.into()
+        let full = Node::from(Kind::Grid { columns: 2, gap: 4.0, children: vec![self.month(true), beside] });
+        // (Esc: from an event or the keys back to the day)
+        if self.event.is_some() || self.lists_keys { full.back("back") } else { full }
     }
 
     fn agenda(&self) -> Node {

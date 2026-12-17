@@ -77,7 +77,8 @@ reach "Trafiklab" $TAB >/dev/null; key $SPACE; sleep 0.3; ok "where it's from" "
 echo "== reminders, and other pills"
 key $ESC $ESC; o departures toggle; sleep 0.5; reach "Departures$\|Departures \*\|: Departures" "42+15" >/dev/null; key $SPACE; sleep 0.5
 reach "Remind me: 43" $TAB; key $SPACE; sleep 0.8; shot Virtual-1 departures-bell; echo "     $(on)"
-ok "on the first choice" "$(on)" "button: notify"; key $SPACE; sleep 0.5; ok "a notification, kept" "$(kept reminders | grep -c "'receipts': \[\]")" 1
+ok "on the first choice" "$(on)" "button: notify"
+key $ESC; sleep 0.5; ok "Esc: back to the bell, none chosen" "$(on | grep -c 'Remind me: 43')$(kept reminders)" '1[]'; key $SPACE; sleep 0.8; key $SPACE; sleep 0.5; ok "a notification, kept" "$(kept reminders | grep -c "'receipts': \[\]")" 1
 ok "back on the bell" "$(on | grep -c "Remove the reminder: 43")" 1; key $SPACE; sleep 0.4; ok "and taken back" "$(kept reminders)" "[]"
 key $SPACE; sleep 0.6; reach "The good" $TAB; key $SPACE; sleep 0.8; ok "sent as an event" "$(grep -c 'taker.good from departures: text/calendar BEGIN:VCALENDAR' "$HEARD")" 1; shot Virtual-1 departures-sent
 reach "Remove the reminder: 43" $TAB >/dev/null; key $SPACE; sleep 0.5; ok "taken back from there" "$(grep -c '^withdrawn' "$HEARD")" 1

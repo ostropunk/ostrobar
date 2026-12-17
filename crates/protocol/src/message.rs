@@ -283,6 +283,8 @@ pub enum ToPill {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "msg", rename_all = "camelCase", rename_all_fields = "camelCase")]
+// (a message lives only while it's read or written: its size doesn't matter)
+#[allow(clippy::large_enum_variant)]
 pub enum FromPill {
     Hello {
         api: u32,

@@ -60,6 +60,7 @@ key $ENTER; ok "Enter: on to the day's events" "$(on | grep -c 'all day, Trip')"
 echo "     $(reach 'Dentist, Main')"; ok "the day's events" "$(on | grep -c '14:00–14:45, Dentist, Main street 1, Town')" 1
 key $ENTER; sleep 0.5; shot Virtual-1 calendar-event; ok "one in full, with a way back" "$(on)" "button: Back"
 key $SPACE; sleep 0.5; ok "back to its row" "$(on | grep -c 'Dentist, Main')" 1
+key $ENTER; sleep 0.5; key $ESC; sleep 0.5; ok "Esc: back to its row too" "$(on | grep -c 'Dentist, Main')" 1; ok "and it's still open" "$(open)" '"open":"full"'
 
 echo "== its keys"
 key 17; sleep 0.4; shot Virtual-1 calendar-week; echo "     $(on)"; ok "w: the week" "$(on | grep -cE '^button: Week [0-9]+$')" 1
@@ -67,6 +68,7 @@ before=$(reads); key 49; sleep 1.2; shot Virtual-1 calendar-next; echo "     $(o
 key 32; key 49; sleep 1.2; ok "n: another month is read" "$([ "$(reads)" -gt "$before" ] && echo yes)" yes; shot Virtual-1 calendar-month
 key 20; sleep 1; ok "t: today" "$(on | grep -c "$(day today)")" 1
 key 42+12; sleep 0.5; shot Virtual-1 calendar-keys; echo "     $(on)"
+key $ESC; sleep 0.5; ok "Esc: the keys go, the card stays" "$(on | grep -c "$(day today)")$(open)" '1"open":"full"'
 
 echo "== on a side bar"
 key $ESC $ESC; cp "$CONFIG" "$T/across"; python3 - "$CONFIG" <<'P'

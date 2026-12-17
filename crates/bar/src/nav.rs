@@ -238,6 +238,12 @@ impl Rail {
             return true;
         }
         match act {
+            // a step back inside the card, if the pill has one there
+            Act::Back if let Some(back) = focus.as_ref().and_then(|f| self.back(f)) => {
+                if let Some(tab) = self.open_full().and_then(|at| self.tab(at)) {
+                    tab.tell(Use::Action(back, None));
+                }
+            }
             // (from the bar: back there. One opened with the mouse closes)
             Act::Back if self.imp().nav.get().is_some() => self.nav_out(),
             Act::Back => self.leave(),
@@ -267,10 +273,19 @@ impl Rail {
 
     /// A key nothing in the card took: it may be one of the pill's own.
     pub fn own_key(&self, key: Key) {
-        let at = self.imp().open.borrow().as_ref().filter(|s| s.part == Part::Full).map(|s| s.at);
-        if let Some(tab) = at.and_then(|at| self.tab(at)) {
+        if let Some(tab) = self.open_full().and_then(|at| self.tab(at)) {
             tab.tell(Use::Key(key));
         }
+    }
+
+    /// The pinned card's tab.
+    fn open_full(&self) -> Option<TabAt> {
+        self.imp().open.borrow().as_ref().filter(|s| s.part == Part::Full).map(|s| s.at)
+    }
+
+    /// What Esc sends with the keyboard on `focus`, in the pinned card.
+    fn back(&self, focus: &gtk::Widget) -> Option<String> {
+        self.imp().open.borrow().as_ref().filter(|s| s.part == Part::Full).and_then(|s| s.back(focus))
     }
 
     fn body(&self) -> Option<gtk::Widget> {

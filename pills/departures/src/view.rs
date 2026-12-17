@@ -483,7 +483,7 @@ impl Now<'_> {
             };
             Node::from(chip).id(action)
         }));
-        Some(wrapped(all))
+        Some(wrapped(all).back("unchoose"))
     }
 
     // ── finding a stop ──

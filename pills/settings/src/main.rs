@@ -268,6 +268,8 @@ impl Settings {
                 self.page = Page::named(name).unwrap_or(self.page);
                 return self.show(bar);
             }
+            // Esc in a page: back to its section
+            "sections" => return bar.send(&FromPill::Open { place: place(), part: Part::Full }),
             "pill" => {
                 self.chosen = if self.chosen.as_deref() == Some(name) { None } else { Some(name.into()) };
                 self.wrong = None;
@@ -343,7 +345,7 @@ impl Settings {
         };
         // (a page is another, not the one before changed)
         let page = Kind::Scroll { rows: 22, child: Box::new(page) };
-        let page = Node::from(page).id(format!("page {:?}", self.page)).grow();
+        let page = Node::from(page).id(format!("page {:?}", self.page)).grow().back("sections");
         let both = Kind::Line {
             gap: 4.0,
             align: ostrobar_protocol::look::Align::Start,
@@ -353,13 +355,20 @@ impl Settings {
         self.send(bar, Part::Full, both.into(), CardWidth::L)
     }
 
+    /// The chip of the page that's shown, by id.
+    fn section(&self) -> String {
+        let name = Page::ALL.iter().find(|(page, ..)| *page == self.page).map_or("", |(_, name, ..)| name);
+        format!("page:{name}")
+    }
+
     fn send(&self, bar: &Bar, part: Part, root: Node, width: CardWidth) -> io::Result<()> {
         let name = self.words.t("settings", &[]);
         let style = if part == Part::Full { Style::Panel } else { Style::Card };
         bar.send(&FromPill::Show {
             place: place(),
             part,
-            view: View { root, name, width, style, focus: None },
+            // (in the whole card: the section that's shown)
+            view: View { root, name, width, style, focus: (part == Part::Full).then(|| self.section()) },
         })
     }
 }
