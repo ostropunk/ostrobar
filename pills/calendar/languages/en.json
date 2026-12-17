@@ -77,6 +77,25 @@
         "setting.defaultCalendar.note": "The calendar a new event goes in, as khal names it; empty: the first one you can write to.",
         "calendar": "Calendar",
         "not_added_to_the_calendar": "Not added to the calendar",
-        "in_the_calendar": "In the calendar"
+        "in_the_calendar": "In the calendar",
+        "by_public_transport": "by public transport",
+        "on_foot": "on foot",
+        "by_bike": "by bike",
+        "by_car": "by car",
+        "finding_the_place": "finding the place…",
+        "not_found_on_the_map": "not found on the map",
+        "minutes": {"one": "{count} minute", "other": "{count} minutes"},
+        "leave_home_at": "Leave home at {time} ({minutes} {mode})",
+        "finding_the_way_from_home": "finding the way from home…",
+        "no_way_there_in_time_from": "no way there in time from home",
+        "reminder_then": "Reminder then",
+        "place_to": "Place to",
+        "event_to": "Event to",
+        "sent_to": "Sent to {sent_to}",
+        "setting.alarmBefore": "Alarm before (min)",
+        "setting.alarmBefore.note": "An event sent on (to the clock's alarm, the phone) rings this many minutes before it starts.",
+        "setting.travelBy": "Travel by",
+        "setting.travelBy.note": "Leave in time (an event with a place, your home set): how you go there: transit (public transport), walk, bike or car. The map and departures answer it.",
+        "the_events_places_found_while_the": "the events' places found while the bar runs"
     }
 }

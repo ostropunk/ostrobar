@@ -4,21 +4,22 @@ use crate::{
     agenda::{Agenda, Event, Trouble},
     calendars::{Calendar, Colors},
     month,
+    place::Spot,
 };
 use jiff::{ToSpan, civil::Date};
 use ostrobar_pill::{
-    Clock, Settings, Sun, Units, Words, number,
+    Clock, Event as Sent, Settings, Sun, Units, Words, moment, now, number,
     parts::{aligned, bold, button, capital, column, glyph, line, small, text},
 };
 use ostrobar_protocol::{
     drawing::{Anchor, Fill, Paint, Shape},
     look::{Align, CardWidth, Color, TextSize},
-    message::Location,
+    message::{Location, Parcel, Receiver},
     node::{Kind, Node, Only},
     view::{Part, Style, View},
 };
 use serde_json::Value as Json;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 /// The marks under a day's number: a line for a holiday, a dot for each calendar with something on.
 const MARKS: (f32, f32) = (24.0, 9.0);
@@ -97,6 +98,67 @@ pub fn why_not(event: &Event, calendars: &[Calendar]) -> Option<&'static str> {
 /// Minutes in a day.
 const DAY: u16 = 24 * 60;
 
+/// A way to get to the open event in time, as one answer to "leave-by" gives it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Way {
+    /// "transit", "walk", "bike", "car".
+    pub mode: String,
+    /// When to go, in milliseconds since 1970.
+    pub leave: i64,
+    /// How long it takes, in seconds.
+    pub duration: i64,
+    /// The answer's own words for it ("bus 4"), and who answered.
+    pub label: String,
+    pub by: String,
+}
+
+/// The ways in an answer (one, or a list) that are still ahead.
+pub fn ways(answer: &Json, by: &str, now: i64) -> Vec<Way> {
+    let all = answer.as_array().cloned().unwrap_or_else(|| vec![answer.clone()]);
+    let way = |one: &Json| {
+        let leave = one["leave"].as_i64().filter(|leave| *leave > now)?;
+        let text = |key: &str| one[key].as_str().unwrap_or_default().to_owned();
+        let duration = one["duration"].as_i64().unwrap_or_default();
+        Some(Way { mode: text("mode"), leave, duration, label: text("label"), by: by.into() })
+    };
+    all.iter().filter_map(way).collect()
+}
+
+/// The event as a parcel for another pill: one with a time only (an all-day one has nothing to ring at); a reminder
+/// `alarm` minutes before. `part`: what it's for ("leave"), so sending it again moves what's there. A repeating one's
+/// day is an event of its own.
+pub fn parcel(event: &Event, alarm: i64, part: Option<&str>) -> Option<Parcel> {
+    let (start, end) = event.times?;
+    let mut uid = if event.repeats { format!("{}-{}", event.uid, event.first) } else { event.uid.clone() };
+    let key = part.map_or_else(|| uid.clone(), |part| format!("{uid}|{part}"));
+    if let Some(part) = part {
+        uid = format!("{uid}-{part}");
+    }
+    let start = moment(event.first, start);
+    let end = moment(event.last, end).max(start);
+    let sent = Sent {
+        uid,
+        title: event.title.clone(),
+        start,
+        end,
+        all_day: false,
+        location: event.location.clone(),
+        alarm: Some(alarm.max(0)),
+    };
+    let data = sent.write(now());
+    Some(Parcel { kind: "text/calendar".into(), data, label: event.title.clone(), key: Some(key) })
+}
+
+/// What's around the open event: [`crate::Around`], to be shown.
+pub struct Around<'a> {
+    pub ways: &'a [Way],
+    /// Asked when to leave, and not every answer's in.
+    pub finding: bool,
+    pub asked: bool,
+    pub takers: &'a HashMap<&'static str, Vec<Receiver>>,
+    pub sent_to: &'a [String],
+}
+
 /// Everything that's shown, for one entry.
 pub struct Now<'a> {
     pub words: &'a Words,
@@ -131,6 +193,9 @@ pub struct Now<'a> {
     /// Each day's weather, from who has it.
     pub weather: &'a [Json],
     pub location: Option<&'a Location>,
+    /// The open event's place, as far as it's found.
+    pub place: Option<&'a Spot>,
+    pub around: Option<Around<'a>>,
 }
 
 impl Now<'_> {
@@ -510,7 +575,19 @@ impl Now<'_> {
         };
         let mut about = vec![small(when, "textSoft")];
         if !event.location.is_empty() {
-            about.push(small(event.location.clone(), "text"));
+            let state = match self.place {
+                Some(Spot::Finding) => format!("  ·  {}", self.t("finding_the_place")),
+                Some(Spot::Nowhere) => format!("  ·  {}", self.t("not_found_on_the_map")),
+                _ => String::new(),
+            };
+            let place = vec![
+                glyph("location", TextSize::Body, "textSoft"),
+                small(format!("{}{state}", event.location), "text").grow(),
+            ];
+            about.push(line(1.0, place));
+        }
+        if let Some(around) = &self.around {
+            about.extend(self.sharing(event, around));
         }
         let mut of = event.calendar.clone();
         if event.repeats {
@@ -524,6 +601,68 @@ impl Now<'_> {
         let rows = number(self.settings, "rows", 6..=40) as u16;
         let about = Node::from(Kind::Scroll { rows, child: Box::new(column(1.5, about)) }).id("about");
         column(2.0, vec![title, about, self.event_buttons(event)])
+    }
+
+    /// When to leave home for it, and where it can be sent: a reminder then, its place, the event itself.
+    fn sharing(&self, event: &Event, around: &Around) -> Vec<Node> {
+        let by = self.settings.get("travelBy").and_then(Json::as_str).unwrap_or("transit");
+        let mut rows: Vec<Node> = around.ways.iter().map(|way| self.way(way)).collect();
+        if rows.is_empty() && around.asked {
+            let said = if around.finding { "finding_the_way_from_home" } else { "no_way_there_in_time_from" };
+            rows.push(line(
+                1.0,
+                vec![glyph(travel(by).1, TextSize::Body, "textSoft"), small(self.t(said), "textSoft").grow()],
+            ));
+        }
+        let takers = |kind: &str| around.takers.get(kind).map_or(&[][..], Vec::as_slice);
+        let mut send = |label: &str, what: &str, kind: &str, can: bool| {
+            if can && !takers(kind).is_empty() {
+                rows.push(self.send_row(label, what, takers(kind)));
+            }
+        };
+        send("reminder_then", "leave", "text/calendar", event.times.is_some() && !around.ways.is_empty());
+        send("place_to", "place", "geo", matches!(self.place, Some(Spot::Found(_))));
+        send("event_to", "event", "text/calendar", event.times.is_some());
+        if !around.sent_to.is_empty() {
+            let said = self.words.t("sent_to", &[("sent_to", around.sent_to.join(", ").into())]);
+            rows.push(line(
+                1.0,
+                vec![glyph("check", TextSize::Small, "textFaint"), small(said, "textFaint").grow()],
+            ));
+        }
+        rows
+    }
+
+    /// "Leave home at 13:20 (25 minutes by public transport), bus 4".
+    fn way(&self, way: &Way) -> Node {
+        let minutes = (way.duration as f64 / 60.0).round().max(1.0);
+        let (words, icon) = travel(&way.mode);
+        let values = [
+            ("time", self.clock.time(way.leave).into()),
+            ("minutes", self.words.t("minutes", &[("count", minutes.into())]).into()),
+            ("mode", self.t(words).into()),
+        ];
+        let mut said = self.words.t("leave_home_at", &values);
+        if !way.label.is_empty() {
+            said = format!("{said}, {}", way.label);
+        }
+        line(1.0, vec![glyph(icon, TextSize::Body, "textSoft"), small(said, "text").grow()])
+    }
+
+    /// "Event to" and a chip for each pill that takes it.
+    fn send_row(&self, label: &str, what: &str, takers: &[Receiver]) -> Node {
+        let mut all = vec![small(self.t(label), "textSoft")];
+        all.extend(takers.iter().map(|one| {
+            let action = format!("send:{what}:{}", one.id);
+            let chip = Kind::Chip {
+                label: one.label.clone(),
+                icon: one.icon.clone(),
+                on: false,
+                action: action.clone(),
+            };
+            Node::from(chip).id(action)
+        }));
+        Node::from(Kind::Line { gap: 1.0, align: Align::Center, wrap: true, children: all })
     }
 
     /// Back · Edit · Delete; Delete asks first. Why not, for one that can't be changed here.
@@ -668,6 +807,16 @@ impl Now<'_> {
     }
 }
 
+/// How one travels, in words, and its icon.
+fn travel(mode: &str) -> (&'static str, &'static str) {
+    match mode {
+        "walk" => ("on_foot", "walk"),
+        "bike" => ("by_bike", "bike"),
+        "car" => ("by_car", "car"),
+        _ => ("by_public_transport", "bus"),
+    }
+}
+
 /// An event among those that are read: a repeating one is there many times.
 pub fn key(event: &Event) -> String {
     format!("{}:{}", event.first, event.uid)
@@ -727,6 +876,9 @@ mod tests {
     use ostrobar_protocol::{check, message::Surroundings};
     use serde_json::json;
 
+    /// Who takes what, by type.
+    type Takers = HashMap<&'static str, Vec<Receiver>>;
+
     struct Show {
         language: &'static str,
         page: Page,
@@ -736,6 +888,8 @@ mod tests {
         trouble: Option<Trouble>,
         form: Option<Editing>,
         asks_delete: bool,
+        place: Option<Spot>,
+        around: Option<(Vec<Way>, Takers)>,
     }
 
     const THURSDAY: Show = Show {
@@ -747,6 +901,8 @@ mod tests {
         trouble: None,
         form: None,
         asks_delete: false,
+        place: None,
+        around: None,
     };
 
     /// What's read out, in order, of the whole card and of its parts.
@@ -803,6 +959,14 @@ mod tests {
             keys: &[("calendar.next".into(), vec!["n".into(), "l".into()])].into(),
             weather: &[json!({ "date": "2026-12-03", "condition": "snow", "min": -3.6, "max": 1.2 })],
             location: None,
+            place: show.place.as_ref(),
+            around: show.around.as_ref().map(|(ways, takers)| Around {
+                ways,
+                finding: false,
+                asked: true,
+                takers,
+                sent_to: &[],
+            }),
         };
         let view = now.view(part);
         assert_eq!(check::view(&view), check::Report::default());
@@ -871,6 +1035,46 @@ mod tests {
         assert_eq!(of("trip", 1).as_deref(), Some("Over several days: change it in your calendar app"));
         assert_eq!(of("standup", 2).as_deref(), Some("Work  ·  repeats"));
         assert_eq!(of("standup", 1).as_deref(), Some("A repeating event: change it in your calendar app"));
+    }
+
+    #[test]
+    fn when_to_leave_and_where_it_goes() {
+        let answer = json!([{ "mode": "transit", "leave": 2_000, "duration": 1500, "label": "bus 4" }, { "leave": 500 }]);
+        let ways = ways(&answer, "Departures", 1_000);
+        assert_eq!(ways.len(), 1, "one that's gone isn't shown");
+        let taker = |id: &str, label: &str| Receiver {
+            id: id.into(),
+            types: Vec::new(),
+            questions: Vec::new(),
+            label: label.into(),
+            icon: String::new(),
+            shows: false,
+        };
+        let takers =
+            [("text/calendar", vec![taker("clock.alarm", "Alarm")]), ("geo", vec![taker("map.show", "Map")])];
+        let place = Spot::Found(ostrobar_pill::Geo { lat: 59.3, lon: 18.1, name: "Main street 1".into() });
+        let show = Show {
+            event: Some("dentist"),
+            place: Some(place),
+            around: Some((ways, takers.into())),
+            ..THURSDAY
+        };
+        let said = said(&show, Part::Full);
+        let at = said.iter().position(|one| one.starts_with("Leave home at")).expect("the way");
+        assert!(said[at].ends_with(" (25 minutes by public transport), bus 4"), "{}", said[at]);
+        assert_eq!(said[at + 1..at + 7], ["Reminder then", "Alarm", "Place to", "Map", "Event to", "Alarm"]);
+    }
+
+    #[test]
+    fn an_event_as_a_parcel() {
+        let agenda = Agenda::new(include_str!("../samples/khal.txt"), date(2026, 11, 30), date(2027, 1, 10));
+        let event = |uid: &str| agenda.events().iter().find(|event| event.uid == uid).unwrap();
+        let leave = parcel(event("dentist"), 40, Some("leave")).unwrap();
+        assert_eq!(leave.key.as_deref(), Some("dentist|leave"));
+        assert!(leave.data.contains("UID:dentist-leave\r\n") && leave.data.contains("TRIGGER:-PT40M\r\n"));
+        assert!(parcel(event("trip"), 15, None).is_none(), "all day: nothing to ring at");
+        let standup = parcel(event("standup"), 15, None).unwrap();
+        assert!(standup.key.unwrap().starts_with("standup-2026-"), "a repeating one's day is its own");
     }
 
     #[test]

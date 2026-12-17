@@ -4,6 +4,7 @@ mod agenda;
 mod calendars;
 mod change;
 mod month;
+mod place;
 mod share;
 mod view;
 
@@ -12,13 +13,14 @@ use calendars::{Calendar, Colors};
 use change::{Change, Failed, Form};
 use jiff::{ToSpan, civil::Date};
 use ostrobar_pill::{
-    Bar, Clock, Event as Sent, Hello, Next, Settings, Units, Waker, Words, Work, minutes, moment, notice,
-    now, number, today, words,
+    Bar, Clock, Event as Sent, Geo, Hello, Next, Settings, Units, Waker, Words, Work, minutes, moment,
+    notice, now, number, today, words,
 };
 use ostrobar_protocol::{
     message::{FromPill, Location, Parcel, ParcelState, Place, Receiver, Surroundings, ToPill, Value},
     view::{Part, View},
 };
+use place::{Places, Spot};
 use serde_json::{Value as Json, json};
 use share::{Ledger, Shared};
 use std::{
@@ -28,11 +30,14 @@ use std::{
     process::ExitCode,
     sync::LazyLock,
 };
-use view::{Doing, Editing, Page};
+use view::{Doing, Editing, Page, Way};
 
 const MINUTE: i64 = 60_000;
 /// What it takes from other pills.
 const EVENT: &str = "text/calendar";
+const GEO: &str = "geo";
+/// When to go, to be somewhere in time: what departures and the map answer.
+const LEAVE_BY: &str = "leave-by";
 /// A notification's, of the desktop's icon theme.
 const ICON: &str = "x-office-calendar";
 /// What the weather pill answers.
@@ -46,8 +51,34 @@ struct Came {
     calendars: Vec<Calendar>,
 }
 
+/// What a request to the bar was for.
+enum Asked {
+    Weather,
+    Leave,
+    /// Who takes what's sent, by its type.
+    Takers(&'static str),
+    /// What a receiver is called, if its receipt doesn't say.
+    Sent(String),
+}
+
+/// What's around the open event: its place, when to leave for it, where it can be sent.
+#[derive(Default)]
+struct Around {
+    /// The event, by [`view::key`].
+    key: String,
+    ways: Vec<Way>,
+    /// Asked when to leave; and every answer's in.
+    leave: Option<u64>,
+    answered: bool,
+    takers: HashMap<&'static str, Vec<Receiver>>,
+    /// Where it was sent while it's open: each once.
+    sent_to: Vec<String>,
+}
+
 /// What's done beside the pill's own thread.
 enum Done {
+    /// An event's place, searched.
+    Place(String, Result<Spot, ()>),
     Changed(Changed),
     /// Sent from another pill (its title, to say it failed), or taken back (none).
     Received(Result<(), Failed>, Option<String>),
@@ -105,6 +136,9 @@ struct Pill {
     weather: Vec<Json>,
     location: Option<Location>,
     request: u64,
+    asked: HashMap<u64, Asked>,
+    places: Places,
+    around: Around,
     open: HashMap<Place, Part>,
     sent: HashMap<(String, Part), View>,
 }
@@ -195,6 +229,9 @@ impl Pill {
             weather: Vec::new(),
             location: None,
             request: 0,
+            asked: HashMap::new(),
+            places: Places::default(),
+            around: Around::default(),
             open: HashMap::new(),
             sent: HashMap::new(),
         }
@@ -265,6 +302,8 @@ impl Pill {
                 self.surroundings = surroundings;
             }
             ToPill::Location { location } => self.location = location,
+            // (what it keeps about the user: the places found)
+            ToPill::Forget => self.places = Places::default(),
             ToPill::Opened { place, part } => {
                 if self.open.is_empty() {
                     self.start_over(bar)?;
@@ -272,9 +311,38 @@ impl Pill {
                 self.open.insert(place, part);
             }
             ToPill::Closed { place, .. } => _ = self.open.remove(&place),
-            ToPill::Answer { answer, .. } => {
-                if let Some(days) = answer["days"].as_array() {
-                    self.weather.clone_from(days);
+            ToPill::Answer { request, by, answer, last } => {
+                match self.asked.get(&request) {
+                    Some(Asked::Weather) => {
+                        if let Some(days) = answer["days"].as_array() {
+                            self.weather.clone_from(days);
+                        }
+                    }
+                    Some(Asked::Leave) if self.around.leave == Some(request) => {
+                        let by = by.map(|by| by.label).unwrap_or_default();
+                        self.around.ways.extend(view::ways(&answer, &by, now()));
+                        self.around.ways.sort_by_key(|way| -way.leave);
+                        self.around.ways.truncate(3);
+                        self.around.answered = last;
+                    }
+                    _ => {}
+                }
+                if last {
+                    self.asked.remove(&request);
+                }
+            }
+            ToPill::Targets { request, targets } => {
+                if let Some(Asked::Takers(kind)) = self.asked.remove(&request) {
+                    let others = targets.into_iter().filter(|one| one.id != share::RECEIVER).collect();
+                    self.around.takers.insert(kind, others);
+                }
+            }
+            ToPill::Sent { request, id, info } => {
+                if let (Some(Asked::Sent(label)), Some(_)) = (self.asked.remove(&request), id) {
+                    let name = if info.is_empty() { label } else { info };
+                    if !self.around.sent_to.contains(&name) {
+                        self.around.sent_to.push(name);
+                    }
                 }
             }
             ToPill::Action { place, action, value } => self.act(bar, place, &action, value)?,
@@ -347,8 +415,87 @@ impl Pill {
         if self.trouble.is_some() {
             self.read = None;
         }
+        self.ask(bar, Asked::Weather, |request| FromPill::Ask {
+            request,
+            question: WEATHER.into(),
+            data: json!({}),
+        })
+    }
+
+    fn ask(&mut self, bar: &Bar, asked: Asked, message: impl FnOnce(u64) -> FromPill) -> io::Result<()> {
         self.request += 1;
-        bar.send(&FromPill::Ask { request: self.request, question: WEATHER.into(), data: json!({}) })
+        self.asked.insert(self.request, asked);
+        bar.send(&message(self.request))
+    }
+
+    /// For the open event: its place searched, who takes it asked, and when to leave asked once the place is known.
+    fn look_around(&mut self, bar: &Bar) -> io::Result<()> {
+        let Some(event) = self.open_event().filter(|_| self.form.is_none()).cloned() else { return Ok(()) };
+        let key = view::key(&event);
+        if self.around.key != key {
+            self.around = Around { key, ..Around::default() };
+            for kind in [EVENT, GEO] {
+                self.ask(bar, Asked::Takers(kind), |request| FromPill::Targets {
+                    request,
+                    kind: kind.into(),
+                })?;
+            }
+        }
+        if self.places.wants(&event.location) {
+            let (text, near) =
+                (event.location.clone(), self.location.as_ref().map(|home| (home.lat, home.lon)));
+            let language = self.surroundings.language.clone();
+            self.jobs.start(move || Done::Place(text.clone(), place::find(&text, near, &language)));
+        }
+        let start = event.times.map(|(start, _)| moment(event.first, start)).filter(|start| *start > now());
+        let place = match self.places.get(&event.location) {
+            Some(Spot::Found(geo)) => Some(geo.clone()),
+            _ => None,
+        };
+        let (Some(start), Some(to), Some(home)) = (start, place, self.location.as_ref()) else {
+            return Ok(());
+        };
+        if self.around.leave.is_some() || place::same((to.lat, to.lon), (home.lat, home.lon)) {
+            return Ok(());
+        }
+        let from = Geo { lat: home.lat, lon: home.lon, name: String::new() };
+        let by = self.settings().get("travelBy").and_then(Json::as_str).unwrap_or("transit").to_owned();
+        let data = json!({ "to": to.write(), "from": from.write(), "arrive": start, "modes": [by] });
+        self.ask(bar, Asked::Leave, |request| FromPill::Ask { request, question: LEAVE_BY.into(), data })?;
+        self.around.leave = Some(self.request);
+        Ok(())
+    }
+
+    /// The open event, its place, or a reminder when it's time to leave, to another pill.
+    fn send(&mut self, bar: &Bar, what: &str, to: &str) -> io::Result<()> {
+        let Some(event) = self.open_event().cloned() else { return Ok(()) };
+        let alarm = number(self.settings(), "alarmBefore", 0..=1440);
+        let (kind, parcel) = match what {
+            "event" => (EVENT, view::parcel(&event, alarm, None)),
+            "leave" => {
+                let way = self.around.ways.first();
+                let before = way
+                    .zip(event.times)
+                    .map(|(way, (start, _))| (moment(event.first, start) - way.leave) / MINUTE);
+                (EVENT, before.and_then(|before| view::parcel(&event, before, Some("leave"))))
+            }
+            _ => match self.places.get(&event.location) {
+                Some(Spot::Found(geo)) => {
+                    let parcel =
+                        Parcel { kind: GEO.into(), data: geo.write(), label: geo.name.clone(), key: None };
+                    (GEO, Some(parcel))
+                }
+                _ => (GEO, None),
+            },
+        };
+        let Some(parcel) = parcel else { return Ok(()) };
+        let takers = self.around.takers.get(kind).into_iter().flatten();
+        let label = takers
+            .into_iter()
+            .find(|one| one.id == to)
+            .map_or_else(|| to.to_owned(), |one| one.label.clone());
+        let to = to.to_owned();
+        self.ask(bar, Asked::Sent(label), |request| FromPill::Send { request, to, parcel })
     }
 
     fn go_to(&mut self, day: Date) {
@@ -431,6 +578,10 @@ impl Pill {
             }
             ("calendar", _) => _ = self.form.as_mut().map(|form| form.calendar = which.into()),
             ("save", _) => self.save(place),
+            ("send", _) => {
+                let (what, to) = which.split_once(':').unwrap_or_default();
+                self.send(bar, what, to)?;
+            }
             _ => {}
         }
         Ok(())
@@ -640,6 +791,9 @@ impl Pill {
         while let Some(done) = self.jobs.take() {
             match done {
                 Done::Changed(changed) => self.changed(bar, changed)?,
+                Done::Place(text, Ok(spot)) => self.places.put(&text, spot),
+                // (asked again the next time)
+                Done::Place(text, Err(())) => self.places.forget(&text),
                 Done::Received(done, title) => {
                     self.read = None;
                     if let (Err(_), Some(title)) = (done, title) {
@@ -665,6 +819,7 @@ impl Pill {
             self.read();
         }
         self.today = today(now);
+        self.look_around(bar)?;
         self.show(bar)
     }
 
@@ -696,6 +851,14 @@ impl Pill {
                 focus: self.focus.as_deref(),
                 keys: &self.surroundings.keys,
                 weather: &self.weather,
+                place: self.open_event().and_then(|event| self.places.get(&event.location)),
+                around: (self.around.key == self.event.clone().unwrap_or_default()).then_some(view::Around {
+                    ways: &self.around.ways,
+                    finding: self.around.leave.is_some() && !self.around.answered,
+                    asked: self.around.leave.is_some(),
+                    takers: &self.around.takers,
+                    sent_to: &self.around.sent_to,
+                }),
                 location: self.location.as_ref(),
             };
             for part in [Part::Tab, Part::Peek, Part::Full] {

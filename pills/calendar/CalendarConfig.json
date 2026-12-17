@@ -14,9 +14,16 @@
         // the same day in the month before and after; the first and last day of the week
         "calendar.monthBefore": ["PageUp"], "calendar.monthAfter": ["PageDown"], "calendar.weekFirst": ["Home"], "calendar.weekLast": ["End"]
     },
+    // what it keeps about the user, which "Forget everything" deletes: a text of its languages'
+    "keeps": "the_events_places_found_while_the",
     "settings": {
         // the calendar a new event goes in, by its name; "": the first one that can be written to
         "defaultCalendar": "",
+        // an event sent on (to the clock's alarm, the phone) rings that many minutes before it starts (0–1440)
+        "alarmBefore": 15,
+        // when to leave for an event's place, from your home: how you go there. "transit" (public transport), "walk",
+        // "bike" or "car"; departures and the map answer it
+        "travelBy": "transit",
         // where the calendars are: a folder each, as vdirsyncer keeps them and khal reads them
         "folder": "~/.local/share/calendars",
         // the calendars are read again after this many minutes with the card open (1–1440)

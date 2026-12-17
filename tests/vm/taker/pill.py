@@ -17,7 +17,7 @@ for line in sys.stdin:
     what = said["msg"]
     if what == "hello":
         say(msg="hello", api=1, commands=["never", "die"], receivers=[
-            takes("good", types=["text/plain", "text/calendar"], questions=["weather"]), takes("silent", types=["text/plain"], questions=["weather"]),
+            takes("good", types=["text/plain", "text/calendar"], questions=["weather", "leave-by"]), takes("silent", types=["text/plain"], questions=["weather"]),
             takes("dies", types=["text/plain"]), takes("show", types=["geo"], shows=True), takes("off", types=["text/plain"]), takes("note", types=["notification"]),
             {"id": "giver.stolen", "label": "No", "types": ["text/plain"]}])
         say(msg="show", place={"instance": "taker"}, part="tab", view={"name": "Taker", "root": {"type": "text", "text": "taker"}})
@@ -42,5 +42,7 @@ for line in sys.stdin:
     elif what == "parcelState":
         say(msg="parcelState", request=said["request"], state="done")
     elif what == "question" and said["receiver"] == "taker.good":
-        heard.write("asked\n")
-        say(msg="answer", request=said["request"], answer=json.loads(os.environ.get("WEATHER", '{"temp": 14}')))
+        heard.write("asked\n" if said["question"] == "weather" else f'asked {said["question"]} {json.dumps(said["data"])}\n')
+        # (the answer to "leave-by" is $LEAVE_BY's)
+        own = os.environ.get(said["question"].upper().replace("-", "_"))
+        say(msg="answer", request=said["request"], answer=json.loads(own or os.environ.get("WEATHER", '{"temp": 14}')))

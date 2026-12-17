@@ -8,6 +8,14 @@ printf '#!/bin/sh\necho "$*" >>"%s/khal"\n[ "$(cat "%s/mode")" = ok ] || exit 1\
 # vdirsyncer: each sync noted; its config names the pair that keeps the calendars
 printf '#!/bin/sh\necho "$*" >>"%s/synced"\n' "$T" >"$T/bin/vdirsyncer"; chmod +x "$T/bin/vdirsyncer"; : >"$T/synced"
 printf '[pair calendar]\na = "google"\nb = "local"\n[storage local]\ntype = "filesystem"\npath = "%s/calendars/"\n' "$T" >"$T/vdirsyncer"
+# curl: the place search's; what it was asked goes to $T/asked
+cat >"$T/bin/curl" <<C
+#!/bin/sh
+grep -E '^url' >>"$T/asked"; printf '{"features": [{"geometry": {"coordinates": [18.07, 59.33]}, "properties": {"name": "X"}}]}\n200'
+C
+chmod +x "$T/bin/curl"; : >"$T/asked"
+# when to leave for the concert: half an hour before, by bus
+START=$(date -d '4 days 19:00' +%s000); LEAVE_BY="[{\"mode\": \"transit\", \"leave\": $((START - 1800000)), \"duration\": 1500, \"label\": \"bus 4\"}]"; export LEAVE_BY
 export PATH=$T/bin:$PATH HEARD=$T/heard VDIRSYNCER_CONFIG=$T/vdirsyncer
 cat >"$T/config/khal/config" <<K
 [calendars]
@@ -38,11 +46,11 @@ P
 calendar() { mkdir -p "$T/calendars/$1"; echo "$2" >"$T/calendars/$1/displayname"; echo "$3" >"$T/calendars/$1/color"; }
 calendar home Home "#4986E7FF"; calendar work Work "#F83A22FF"; calendar x@virtual Holidays "#16A765FF"
 event home soon 2T1800 2T1900 SUMMARY:Choir; event home dentist 0T1400 0T1445 SUMMARY:Dentist "LOCATION:Main street 1\\, Town" "DESCRIPTION:Bring the card."
-event home yearly 5T1200 5T1300 SUMMARY:Shared RRULE:FREQ=YEARLY; event work meeting 0T0900 0T1000 SUMMARY:Meeting; event home trip 0 3 SUMMARY:Trip; event x@virtual day 1 2 "SUMMARY:Test Day" "DESCRIPTION:Public holiday"
+event home concert 4T1900 4T2100 SUMMARY:Concert "LOCATION:Main street 1"; event home yearly 5T1200 5T1300 SUMMARY:Shared RRULE:FREQ=YEARLY; event work meeting 0T0900 0T1000 SUMMARY:Meeting; event home trip 0 3 SUMMARY:Trip; event x@virtual day 1 2 "SUMMARY:Test Day" "DESCRIPTION:Public holiday"
 reads() { wc -l <"$T/khal"; }
 day() { LC_ALL=C date -d "$1" "+${2:-%A %-d %B %Y}"; }
 WEATHER="{\"days\": [{\"date\": \"$(date +%F)\", \"condition\": \"snow\", \"min\": -3.6, \"max\": 1.2}]}"; export WEATHER
-config <<<"{ \"language\": \"en\", \"location\": { \"name\": \"Teststad\", \"lat\": 59.3, \"lon\": 18.1 }, \"bar\": { \"left\": [\"clock\", { \"calendar\": { \"folder\": \"$T/calendars\" } }], \"right\": [\"taker\", \"giver\"] }, \"extras\": { \"taker.good\": true, \"calendar.add\": true }}"; begin; listen
+config <<<"{ \"language\": \"en\", \"location\": { \"name\": \"Teststad\", \"lat\": 59.3, \"lon\": 18.1 }, \"bar\": { \"left\": [\"clock\", { \"calendar\": { \"folder\": \"$T/calendars\" } }], \"right\": [\"taker\", \"giver\"] }, \"extras\": { \"taker.good\": true, \"taker.show\": true, \"calendar.add\": true }}"; begin; listen
 
 echo "== the tab, and the month under it"
 ok "read once" "$(reads)" 1
@@ -121,4 +129,15 @@ a=$(o giver ask events "{\"from\": $from, \"to\": $to}"); echo "     $a" | cut -
 ok "the events question: today's" "$(echo "$a" | grep -o '"title": "[^"]*"' | paste -sd,)" '"title": "Trip","title": "Meeting","title": "Dentist","title": "Later ferry","title": "New"'
 ok "too long a question isn't answered" "$(o giver ask events "{\"from\": $from, \"to\": $((to + 40 * 86400000))}")" nothing
 o giver withdraw calendar.add "${r%% *}" >/dev/null; sleep 1.5; ok "taken back: deleted" "$(ls "$T/calendars/home" | grep -c sent2)" 0
+
+echo "== an event's place, when to leave, where it goes"
+o calendar open >/dev/null; sleep 0.8; : >"$HEARD"
+key $RIGHT $RIGHT $RIGHT $RIGHT $ENTER; echo "     $(reach 'Concert')"; key $ENTER; sleep 2; shot Virtual-1 calendar-around
+ok "its place searched, near the bar's" "$(grep -c 'photon.komoot.io/api/?q=Main%20street%201&limit=1&lang=en&lat=59.3&lon=18.1' "$T/asked")" 1
+ok "when to leave, asked from home" "$(grep -c '^asked leave-by .*"arrive": '"$START"'.*"modes": \["transit"\]' "$HEARD")" 1
+echo "     $(reach 'The good' $TAB)"; key $SPACE; sleep 0.8
+ok "a reminder when it's time to go" "$(grep -c 'taker.good from calendar: text/calendar .*UID:concert-leave.*TRIGGER:-PT30M' <<<"$(tr -d '\r\n' <"$HEARD")")" 1
+echo "     $(reach 'The show' $TAB)"; key $SPACE; sleep 0.8; shot Virtual-1 calendar-sent
+ok "the place" "$(grep -c 'taker.show from calendar: geo geo:59.33,18.07?q=Main%20street%201' "$HEARD")" 1
+o calendar open >/dev/null; sleep 0.3; ok "searched once" "$(grep -c 'q=Main%20street%201&' "$T/asked")" 1
 key $ESC $ESC; grep -iE "refused|warn|error" "$LOG" | grep -v khal | head; echo "$BAD failed"
