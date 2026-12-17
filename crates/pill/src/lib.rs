@@ -12,17 +12,22 @@
 
 mod event;
 pub mod file;
+pub mod gpx;
+pub mod notice;
 pub mod parts;
 mod sun;
 mod time;
 mod units;
 pub mod web;
+mod work;
 
 pub use event::Event;
 pub use ostrobar_core::keyring;
+pub use ostrobar_protocol::geo::Geo;
 pub use sun::Sun;
 pub use time::{Clock, days_ahead, minutes, next_at, now, read_time};
 pub use units::Units;
+pub use work::Work;
 
 use ostrobar_core::{folders, language::Language, text};
 use ostrobar_protocol::{

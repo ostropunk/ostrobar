@@ -14,10 +14,20 @@ const PATIENCE: u32 = 20;
 /// In bytes.
 const MOST: u32 = 16 * 1024 * 1024;
 
-/// Who asks: "ostrobar-weather (+https://…)". `OSTROBAR_CONTACT` stands in for the page.
+/// Who asks: "ostrobar-weather/0.1.0 (+https://…)". `OSTROBAR_CONTACT` stands in for the page.
 pub fn agent(part: &str) -> String {
     let page = std::env::var("OSTROBAR_CONTACT").ok().filter(|page| !page.is_empty());
-    format!("ostrobar-{part} (+{})", page.as_deref().unwrap_or(PAGE))
+    format!("ostrobar-{part}/{} (+{})", env!("CARGO_PKG_VERSION"), page.as_deref().unwrap_or(PAGE))
+}
+
+/// Opens a page in the user's browser, which lives on without the pill.
+pub fn open(page: &str) {
+    let mut command = Command::new("systemd-run");
+    command.args(["--user", "--scope", "--quiet", "--collect", "--", "xdg-open", page]);
+    match command.stdin(Stdio::null()).stdout(Stdio::null()).spawn() {
+        Ok(mut child) => _ = std::thread::spawn(move || child.wait()),
+        Err(e) => eprintln!("the browser can't be opened: {e}"),
+    }
 }
 
 /// A text as a part of an address.
@@ -50,14 +60,28 @@ impl fmt::Display for Trouble {
     }
 }
 
-/// What's at an https address. It takes a while: not for the pill's own thread.
+/// What's asked for, at an https address.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Request {
+    pub address: String,
+    /// More of them: "ET-Client-Name: ostrobar-departures".
+    pub headers: Vec<String>,
+    /// Sent as JSON; none: it only asks.
+    pub body: Option<String>,
+}
+
 pub fn get(address: &str, agent: &str) -> Result<String, Trouble> {
+    ask(&Request { address: address.into(), ..Request::default() }, agent)
+}
+
+/// It takes a while: not for the pill's own thread.
+pub fn ask(request: &Request, agent: &str) -> Result<String, Trouble> {
     let mut curl = Command::new("curl");
     // (what it asks for comes on its input: what's on its command line, every program here can read)
     curl.args(["--disable", "--config", "-"]);
     curl.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
     let mut child = curl.spawn().map_err(Trouble::Tool)?;
-    let asked = child.stdin.take().map_or(Ok(()), |mut to| to.write_all(config(address, agent).as_bytes()));
+    let asked = child.stdin.take().map_or(Ok(()), |mut to| to.write_all(config(request, agent).as_bytes()));
     // (one that ended before it read all says why itself)
     if let Err(e) = asked.or_else(|e| if e.kind() == io::ErrorKind::BrokenPipe { Ok(()) } else { Err(e) }) {
         let _ = child.kill();
@@ -72,11 +96,15 @@ pub fn get(address: &str, agent: &str) -> Result<String, Trouble> {
     read(&String::from_utf8_lossy(&given.stdout))
 }
 
-fn config(address: &str, agent: &str) -> String {
+fn config(request: &Request, agent: &str) -> String {
+    let mut more: String = request.headers.iter().map(|h| format!("header = {}\n", quoted(h))).collect();
+    if let Some(body) = &request.body {
+        more += &format!("header = \"Content-Type: application/json\"\ndata-raw = {}\n", quoted(body));
+    }
     format!(
         "url = {}\nuser-agent = {}\nproto = \"=https\"\nmax-time = {PATIENCE}\nmax-filesize = {MOST}\n\
-         silent\nshow-error\ncompressed\ngloboff\nwrite-out = \"\\n%{{http_code}}\"\n",
-        quoted(address),
+         silent\nshow-error\ncompressed\ngloboff\nwrite-out = \"\\n%{{http_code}}\"\n{more}",
+        quoted(&request.address),
         quoted(agent)
     )
 }
@@ -102,10 +130,19 @@ mod tests {
 
     #[test]
     fn nothing_in_a_text_becomes_another_setting() {
-        let config = config("https://x/?a=\"b\"", "me \\ \"you\"\nurl = \"https://y\"");
+        let request = Request {
+            address: "https://x/?a=\"b\"".into(),
+            headers: vec!["A: b\nurl = c".into()],
+            body: Some("{\"a\": \"@b\"}".into()),
+        };
+        let config = config(&request, "me \\ \"you\"\nurl = \"https://y\"");
         let lines: Vec<_> = config.lines().collect();
         assert_eq!(lines[0], r#"url = "https://x/?a=\"b\"""#);
         assert_eq!(lines[1], r#"user-agent = "me \\ \"you\"url = \"https://y\"""#);
+        assert!(
+            lines.contains(&r#"header = "A: burl = c""#)
+                && lines.contains(&r#"data-raw = "{\"a\": \"@b\"}""#)
+        );
         assert_eq!(lines.iter().filter(|line| line.starts_with("url")).count(), 1);
     }
 

@@ -1,6 +1,6 @@
 //! An event as pills hand it to each other (`text/calendar`, RFC 5545): the first one in the text.
 
-use jiff::{civil::Date, tz::TimeZone};
+use jiff::{Timestamp, civil::Date, tz::TimeZone};
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Event {
@@ -62,6 +62,60 @@ impl Event {
         }
         None
     }
+
+    /// With its times in UTC; not for a whole day. `now`: when it's made.
+    pub fn write(&self, now: i64) -> String {
+        let utc = |ms: i64| {
+            let at = Timestamp::from_millisecond(ms).unwrap_or_default();
+            at.strftime("%Y%m%dT%H%M%SZ").to_string()
+        };
+        let title = escaped(&self.title);
+        let mut lines = vec![
+            "BEGIN:VCALENDAR".to_owned(),
+            "VERSION:2.0".into(),
+            "PRODID:-//ostrobar//share//EN".into(),
+            "BEGIN:VEVENT".into(),
+            format!("UID:{}", self.uid),
+            format!("DTSTAMP:{}", utc(now)),
+            format!("DTSTART:{}", utc(self.start)),
+            format!("DTEND:{}", utc(self.end)),
+            format!("SUMMARY:{title}"),
+        ];
+        if !self.location.is_empty() {
+            lines.push(format!("LOCATION:{}", escaped(&self.location)));
+        }
+        if let Some(minutes) = self.alarm {
+            let trigger = if minutes > 0 { format!("-PT{minutes}M") } else { "PT0S".into() };
+            lines.extend([
+                "BEGIN:VALARM".into(),
+                "ACTION:DISPLAY".into(),
+                format!("DESCRIPTION:{title}"),
+                format!("TRIGGER:{trigger}"),
+                "END:VALARM".into(),
+            ]);
+        }
+        lines.extend(["END:VEVENT".into(), "END:VCALENDAR".into()]);
+        lines.iter().map(|line| folded(line) + "\r\n").collect()
+    }
+}
+
+fn escaped(text: &str) -> String {
+    text.replace('\\', "\\\\").replace(';', "\\;").replace(',', "\\,").replace('\n', "\\n")
+}
+
+/// No line is longer than 75 bytes.
+fn folded(line: &str) -> String {
+    const MOST: usize = 72;
+    let (mut all, mut length) = (String::new(), 0);
+    for sign in line.chars() {
+        if length + sign.len_utf8() > MOST {
+            all += "\r\n ";
+            length = 0;
+        }
+        all.push(sign);
+        length += sign.len_utf8();
+    }
+    all
 }
 
 /// `NAME;PARAM=…:value`; a colon within quotes is the parameter's.
@@ -184,6 +238,24 @@ mod tests {
                 alarm: Some(65),
             })
         );
+    }
+
+    #[test]
+    fn what_is_written_is_read_again() {
+        let event = Event {
+            uid: "ostrobar-1".into(),
+            title:
+                "🚆 19, towards \\Åkeshov;\nand on and on and on and on and on and on and on and on and on"
+                    .into(),
+            start: 1_796_369_400_000,
+            end: 1_796_369_700_000,
+            all_day: false,
+            location: "Slussen".into(),
+            alarm: Some(0),
+        };
+        let written = event.write(event.start);
+        assert!(written.lines().all(|line| line.len() <= 75));
+        assert_eq!(Event::read(&written), Some(event));
     }
 
     #[test]

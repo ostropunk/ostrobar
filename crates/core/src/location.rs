@@ -5,7 +5,10 @@ use crate::{
     Object,
     keyring::{self, Unkept},
 };
-use ostrobar_protocol::message::Location;
+use ostrobar_protocol::{
+    geo::Geo,
+    message::{Location, ToPill},
+};
 use serde_json::{Value as Json, json};
 
 /// In the keyring under the same name as the QML bar's.
@@ -123,17 +126,49 @@ impl<'a> Places<'a> {
             Says::InKeyring => kept(which),
             Says::Nothing => None,
         };
-        let mut place = find(self.bar())?;
+        Some(self.hide_home(find(self.bar())?, find(Which::Home)))
+    }
+
+    /// A place as the pills may know it. `home`: None when it couldn't be read.
+    fn hide_home(self, mut place: Location, home: Option<Location>) -> Location {
         if !self.rounds() {
-            return Some(place);
+            return place;
         }
-        let home = find(Which::Home);
         // (one that can't be read: it may be here)
         let unknown = home.is_none() && self.says(Which::Home, "keyring");
         if let Some(square) = home.filter(|home| is_near(home, &place)).or(unknown.then(|| place.clone())) {
             (place.lat, place.lon) = rounded(&square, self.square());
         }
-        Some(place)
+        place
+    }
+
+    /// The same for what one pill gives another: the places in a parcel and in a question.
+    pub fn hide_in(self, message: &mut ToPill, kept: impl Fn(Which) -> Option<Location>) {
+        if !self.rounds() {
+            return;
+        }
+        let home = match self.find(Which::Home) {
+            Says::Place(home) => Some(home),
+            Says::InKeyring => kept(Which::Home),
+            Says::Nothing => None,
+        };
+        let hide = |text: &mut String| {
+            if let Some(Geo { lat, lon, name }) = Geo::read(text) {
+                let place = self.hide_home(Location { name, lat, lon }, home.clone());
+                *text = Geo { lat: place.lat, lon: place.lon, name: place.name }.write();
+            }
+        };
+        match message {
+            ToPill::Parcel { parcel, .. } if parcel.kind == "geo" => hide(&mut parcel.data),
+            ToPill::Question { data: Json::Object(data), .. } => {
+                for value in data.values_mut() {
+                    if let Json::String(text) = value {
+                        hide(text);
+                    }
+                }
+            }
+            _ => {}
+        }
     }
 }
 
@@ -240,6 +275,18 @@ mod tests {
         // somewhere else: as it is
         let away = json!({ "name": "Away", "lat": 57.7, "lon": 11.97 });
         assert_eq!(told(&config(away.clone()), None, Some(house)).1, Some(place("Away", 57.7, 11.97)));
+        // what pills give each other is told the same way
+        let there = json!({ "home": { "lat": 59.334_56, "lon": 18.063_21 }, "roundHome": true });
+        let asked = |to: &str| {
+            let data = json!({ "to": to, "arrive": 1 });
+            let mut question =
+                ToPill::Question { request: 1, receiver: "a.b".into(), question: "leave-by".into(), data };
+            Places::new(there.as_object().unwrap()).hide_in(&mut question, |_| None);
+            let ToPill::Question { data, .. } = question else { return String::new() };
+            data["to"].as_str().unwrap_or_default().to_owned()
+        };
+        assert_eq!(asked("geo:59.33456,18.06321?q=Us"), format!("geo:{},{}?q=Us", at_home.lat, at_home.lon));
+        assert_eq!(asked("geo:57.7,11.97"), "geo:57.7,11.97");
         // home can't be read, so this may be it
         assert_ne!(told(&config(away), None, None).1, Some(place("Away", 57.7, 11.97)));
     }

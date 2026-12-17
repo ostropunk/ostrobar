@@ -619,7 +619,8 @@ impl App {
 
     /// Passes on what the broker has for the pills.
     fn pass(self: &Rc<Self>, out: Out) {
-        for (pill, message) in out {
+        for (pill, mut message) in out {
+            self.hide_home(&mut message);
             self.hub.borrow().tell(&pill, message);
         }
         self.share_kept();

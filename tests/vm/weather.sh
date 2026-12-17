@@ -3,7 +3,6 @@
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
 trap 'end; kill $LISTENS 2>/dev/null; rm -rf "${T:?}"' EXIT
-gsettings set org.gnome.desktop.interface toolkit-accessibility true 2>/dev/null; busctl --user set-property org.a11y.Bus /org/a11y/bus org.a11y.Status IsEnabled b true
 mkdir "$T/bin" "$T/keyring"; : >"$T/asked"; : >"$T/looked"; : >"$T/line"; echo ok >"$T/mode"; echo 12 >"$T/warm"
 # curl: what it was asked goes to $T/asked; $T/mode: ok, away, outside, many, slow
 cat >"$T/bin/curl" <<C
@@ -39,22 +38,18 @@ cat >"$T/bin/busctl" <<B
 case "\$*" in *Collection*) [ -e "$T/locked" ] && echo "b true" || echo "b false" ;; *) exec /usr/bin/busctl "\$@" ;; esac
 B
 chmod +x "$T"/bin/*; export PATH=$T/bin:$PATH
-o() { timeout 20 "$BIN" "$@" 2>&1; }
-key() { for k in "$@"; do ydotool key $k:1 $k:0; sleep 0.12; done; sleep 0.4; }
-on() { tail -1 "$T/focus"; }
 asked() { grep -c '^url' "$T/asked"; }
 where() { grep '^url' "$T/asked" | tail -1 | grep -oE 'lon/[^/]*/lat/[^/]*|lat=[^&]*&lon=[^&"]*|latitude=[^&]*&longitude=[^&]*'; }
 tab() { o bar navTo weather >/dev/null; sleep 0.6; on; key $ESC; }
 until_asked() { n=0; until [ "$(asked)" -ge "$1" ] || [ $((n += 1)) -gt 50 ]; do sleep 0.1; done; sleep 0.8; }
 with() { config <<<"{ \"language\": \"sv\", \"bar\": { \"left\": [\"clock\", ${2:-\"weather\"}] }, $1 }"; sleep 1.8; }
-TAB=15 ENTER=28 UP=103 DOWN=108 LEFT=105 RIGHT=106 ESC=1
-start() { begin; point 600 600; sleep 0.5; kill $LISTENS 2>/dev/null; python3 "$(dirname "$0")/focus.py" >"$T/focus" 2>&1 & LISTENS=$!; sleep 2.5; }
+start() { begin; point 600 600; sleep 0.5; listen; }
 HERE='"location": { "name": "Teststad", "lat": 10.5, "lon": 20.25 }'
 
 echo "== a place written in the config"
 config <<<"{ \"language\": \"sv\", \"bar\": { \"left\": [\"clock\", \"weather\"] }, $HERE }"; start; until_asked 1
 ok "asked once" "$(asked)" 1; ok "for that place" "$(where)" "lon/20.2500/lat/10.5000"
-ok "it says who asks" "$(grep -c 'user-agent = "ostrobar-weather (+https://' "$T/asked")" 1
+ok "it says who asks" "$(grep -c 'user-agent = "ostrobar-weather/[0-9.]* (+https://' "$T/asked")" 1
 ok "and where isn't on its command line" "$(grep -c '20\.25' "$T/line")" 0
 ok "the keyring's left alone" "$(wc -l <"$T/looked")" 0
 tab; ok "the tab, in words" "$(tab | grep -cE '^button: Väder: .*, 1[0-9]°$')" 1

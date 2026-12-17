@@ -118,6 +118,13 @@ impl App {
         }
     }
 
+    /// What a pill gives another says no more of where home is than the bar does.
+    pub(super) fn hide_home(&self, message: &mut ToPill) {
+        let kept = self.kept.borrow();
+        let find = |which| kept.get(&which).cloned().flatten().flatten();
+        Places::new(self.setup.borrow().config.data()).hide_in(message, find);
+    }
+
     /// The user may be asked to unlock the keyring, in a window of its own: a pinned card has the keyboard and the
     /// pointer everywhere, and they couldn't answer.
     async fn keyring_waits(&self) {

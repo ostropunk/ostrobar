@@ -2,13 +2,9 @@
 //! entries and screens the pill has.
 
 use crate::{forecast::Step, service::Service};
-use ostrobar_pill::{Waker, file, keyring, web};
+use ostrobar_pill::{Waker, Work, file, keyring, web};
 use serde::{Deserialize, Serialize};
-use std::{
-    path::PathBuf,
-    sync::mpsc::{Receiver, Sender, channel},
-    thread,
-};
+use std::path::PathBuf;
 
 const MINUTE: i64 = 60_000;
 /// When the card opens, one older than this is.
@@ -151,15 +147,14 @@ pub struct Fetches {
     all: Vec<Got>,
     /// What's kept, so there's something to show at the next start.
     file: PathBuf,
-    come: (Sender<Came>, Receiver<Came>),
-    waker: Waker,
+    work: Work<Came>,
 }
 
 impl Fetches {
     pub fn new(file: PathBuf, waker: Waker, now: i64) -> Self {
         let mut all: Vec<Got> = file::read(&file);
         all.retain(|got| (now - LAST..=now).contains(&got.at));
-        Self { all, file, come: channel(), waker }
+        Self { all, file, work: Work::new(waker) }
     }
 
     pub fn get(&self, ask: &Ask) -> Option<&Got> {
@@ -205,12 +200,9 @@ impl Fetches {
         for got in self.all.iter_mut().filter(|got| which(got)) {
             got.runs = true;
             let (ask, contact) = (got.ask.clone(), got.contact.clone());
-            let (come, waker) = (self.come.0.clone(), self.waker.clone());
-            thread::spawn(move || {
+            self.work.start(move || {
                 let came = fetch(&ask, &contact, now);
-                // (nobody's there to take it: the pill has ended)
-                let _ = come.send((ask, came));
-                waker.wake();
+                (ask, came)
             });
         }
     }
@@ -218,7 +210,7 @@ impl Fetches {
     /// Takes what has come. (For what isn't wanted any more, nothing.)
     pub fn take(&mut self, now: i64) {
         let mut new = false;
-        while let Ok((ask, came)) = self.come.1.try_recv() {
+        while let Some((ask, came)) = self.work.take() {
             if let Some(got) = self.all.iter_mut().find(|got| got.ask == ask) {
                 new |= came.is_ok();
                 got.came(came, now);

@@ -1,6 +1,6 @@
 //! What happens when time's up: a sound, a notification that can be answered, and what plays falls silent until it is.
 
-use ostrobar_pill::Waker;
+use ostrobar_pill::{Waker, notice};
 use rustix::process::{Pid, Signal, kill_process};
 use serde_json::Value as Json;
 use std::{
@@ -94,27 +94,11 @@ fn sound() -> Option<Child> {
     command.spawn().map_err(|e| eprintln!("the sound can't be played: {e}")).ok()
 }
 
+const ICON: &str = "alarm-symbolic";
+
 /// A notification that only says something.
 pub fn tell(title: &str, text: &str) {
-    let mut command = notify();
-    command.args(["--", title, &plain(text)]).stdout(Stdio::null());
-    thread::spawn(move || {
-        if let Err(e) = command.status() {
-            eprintln!("no notification: {e}");
-        }
-    });
-}
-
-fn notify() -> Command {
-    let mut command = Command::new("notify-send");
-    command.args(["-a", "ostrobar", "-i", "alarm-symbolic"]).stdin(Stdio::null());
-    command
-}
-
-/// A notification's text may have markup, and what's shown here comes from others.
-fn plain(text: &str) -> String {
-    let text: String = text.chars().take(300).collect();
-    text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+    notice::tell(ICON, false, title, text);
 }
 
 /// One on the screen, with its answers. It goes with what rings.
@@ -130,12 +114,12 @@ impl Notice {
     /// `to`: none when there's nobody to answer to.
     fn show(says: &Says, to: Option<To>) -> Self {
         let shown = Arc::new(Mutex::new(Shown::default()));
-        let mut command = notify();
+        let mut command = notice::command(ICON);
         command.args(["-u", "critical", "-p"]);
         if to.is_some() {
             command.args(["-A", &format!("again={}", says.again), "-A", &format!("stop={}", says.stop)]);
         }
-        command.args(["--", &says.title, &plain(&says.text)]).stdout(Stdio::piped());
+        command.args(["--", &says.title, &notice::plain(&says.text)]).stdout(Stdio::piped());
         let own = shown.clone();
         // (on a thread of its own: it waits for an answer)
         thread::spawn(move || follow(command, &own, to));

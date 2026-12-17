@@ -131,7 +131,8 @@ What the QML bar decided still holds where nothing here says otherwise:
 
 - **The bar reads your place, and tells only the pills that say they need it** (2026-12-17): the keyring is asked once, not by each
   pill, and the bar knows which pills that is, so ⚙ can show it. A pill that hasn't said it needs it isn't told.
-- **Your home is rounded in one spot** (2026-12-17), before any pill sees it, with `"roundHome"`. No pill can forget to. When home can't
+- **Your home is rounded in one spot** (2026-12-17), before any pill sees it, with `"roundHome"`. No pill can forget to. A place
+  one pill gives another is rounded the same way. When home can't
   be read, the place is rounded whatever it is, as it may be home.
 - **A place that can't be read is said to be that** (2026-12-17): the QML bar showed Stockholm's weather then. Opening the card tries
   again.

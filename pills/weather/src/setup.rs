@@ -9,7 +9,7 @@ use crate::{
 };
 use jiff::tz::TimeZone;
 use ostrobar_pill::{
-    Units, Waker, Words,
+    Units, Waker, Words, Work,
     parts::{aligned, button, column, line, small, text},
     web,
 };
@@ -20,11 +20,6 @@ use ostrobar_protocol::{
     view::{Style, View},
 };
 use serde_json::Value as Json;
-use std::{
-    sync::mpsc::{Receiver, Sender, channel},
-    thread,
-};
-
 /// What's typed is looked for from this many letters on, and no more than so many of them are sent.
 const SHORTEST: usize = 2;
 const LONGEST: usize = 100;
@@ -95,8 +90,7 @@ pub struct Setup {
     saving: Saving,
     /// The key of a text about it.
     said: Option<&'static str>,
-    news: (Sender<News>, Receiver<News>),
-    waker: Waker,
+    work: Work<News>,
 }
 
 /// What there is to do in the bar after something was done here.
@@ -130,8 +124,7 @@ impl Setup {
             as_text: false,
             saving: Saving::Not,
             said: None,
-            news: channel(),
-            waker,
+            work: Work::new(waker),
         };
         new.read_contact();
         new
@@ -184,7 +177,7 @@ impl Setup {
     fn read_contact(&mut self) {
         if self.service == Service::MetNorway && self.contact.is_empty() && !self.current.contact.is_empty() {
             let said = self.current.contact.clone();
-            self.ask(move || News::Contact(fetch::contact_of(&said).unwrap_or_default()));
+            self.work.start(move || News::Contact(fetch::contact_of(&said).unwrap_or_default()));
         }
     }
 
@@ -216,7 +209,7 @@ impl Setup {
         self.searches += 1;
         (self.search, self.said) = (Search::Runs, None);
         let (number, address) = (self.searches, address(&name, language));
-        self.ask(move || {
+        self.work.start(move || {
             let answer = web::get(&address, &web::agent("weather"));
             let towns = answer.map_err(|why| eprintln!("the place search: {why}")).ok();
             News::Towns(number, towns.and_then(|answer| read(&answer)))
@@ -233,7 +226,7 @@ impl Setup {
         let Some(ask) = self.asks() else { return };
         self.trial = Some((ask.clone(), None));
         let contact = self.current.contact.clone();
-        self.ask(move || {
+        self.work.start(move || {
             let came = fetch::fetch(&ask, &contact, now);
             News::Tried(ask, came)
         });
@@ -246,32 +239,27 @@ impl Setup {
         Some(Ask::new(self.service, model, place.lat, place.lon))
     }
 
-    fn ask(&self, what: impl FnOnce() -> News + Send + 'static) {
-        let (news, waker) = (self.news.0.clone(), self.waker.clone());
-        thread::spawn(move || {
-            // (nobody's there to take it: the card was closed)
-            let _ = news.send(what());
-            waker.wake();
-        });
-    }
-
     /// Takes what has come, if it's still what's wanted.
     pub fn take(&mut self) {
-        while let Ok(news) = self.news.1.try_recv() {
-            match news {
-                News::Towns(number, towns) if number == self.searches && self.search == Search::Runs => {
-                    self.search = towns.map_or(Search::Away, Search::Found);
-                }
-                News::Tried(ask, came) => {
-                    if let Some((wanted, got @ None)) = &mut self.trial
-                        && *wanted == ask
-                    {
-                        *got = Some(came);
-                    }
-                }
-                News::Contact(contact) => self.contact = contact,
-                News::Towns(..) => {}
+        while let Some(news) = self.work.take() {
+            self.came(news);
+        }
+    }
+
+    fn came(&mut self, news: News) {
+        match news {
+            News::Towns(number, towns) if number == self.searches && self.search == Search::Runs => {
+                self.search = towns.map_or(Search::Away, Search::Found);
             }
+            News::Tried(ask, came) => {
+                if let Some((wanted, got @ None)) = &mut self.trial
+                    && *wanted == ask
+                {
+                    *got = Some(came);
+                }
+            }
+            News::Contact(contact) => self.contact = contact,
+            News::Towns(..) => {}
         }
     }
 
@@ -674,10 +662,10 @@ mod tests {
     fn an_answer_to_an_earlier_search_is_passed_by() {
         let mut setup = setup();
         (setup.searches, setup.search) = (2, Search::Runs);
-        let _ = setup.news.0.send(News::Towns(1, Some(vec![town("Old", "SE")])));
+        setup.came(News::Towns(1, Some(vec![town("Old", "SE")])));
         setup.take();
         assert_eq!(setup.search, Search::Runs);
-        let _ = setup.news.0.send(News::Towns(2, Some(vec![town("New", "SE")])));
+        setup.came(News::Towns(2, Some(vec![town("New", "SE")])));
         setup.take();
         assert!(has(&setup, "town:0"));
     }

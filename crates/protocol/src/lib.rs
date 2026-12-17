@@ -5,6 +5,7 @@
 
 pub mod check;
 pub mod drawing;
+pub mod geo;
 pub mod line;
 pub mod look;
 pub mod message;

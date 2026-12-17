@@ -55,8 +55,9 @@ mod imp {
             }
             let layout = self.layout(&text);
             if orientation == gtk::Orientation::Vertical {
-                // (it may be lower than its line: a pill's height is the theme's, whatever the font)
-                return (0, layout.pixel_size().1, -1, -1);
+                // (in a tab it may be lower than its line: a pill's height is the theme's, whatever the font)
+                let line = layout.pixel_size().1;
+                return (if self.cut.get() { line } else { 0 }, line, -1, -1);
             }
             let width =
                 if self.icon.get() { layout.pixel_extents().0.width() } else { layout.pixel_size().0 };

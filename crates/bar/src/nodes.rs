@@ -1,6 +1,10 @@
 //! A view's nodes as GTK widgets. So far what a tab is made of; the rest comes with the cards.
 
-use crate::{centred::Centred, style::rgba};
+use crate::{
+    centred::Centred,
+    pane::{Form, Pane},
+    style::rgba,
+};
 use gtk::{gdk, prelude::*};
 use gtk4 as gtk;
 use ostrobar_core::{side, theme::Theme};
@@ -80,6 +84,16 @@ pub fn tab(node: &Node, look: &Look, short: bool) -> gtk::Widget {
         }
         Kind::Column { gap, align, children } => {
             lay(gtk::Orientation::Vertical, *gap, *align, children, look, short)
+        }
+        Kind::Frame { color, padding, child } => {
+            let form = Form::Frame {
+                padding: look.theme.space(*padding),
+                radius: look.theme.sizes.radius as f32,
+                color: look.color(Some(color.as_ref().unwrap_or(&Color::theme("bgRaised")))),
+            };
+            let frame = Pane::new(form, gtk::AccessibleRole::Generic);
+            tab(child, look, short).set_parent(&frame);
+            frame.upcast()
         }
         Kind::Unknown => gtk::Box::new(gtk::Orientation::Horizontal, 0).upcast(),
         _ => {
