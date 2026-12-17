@@ -18,7 +18,7 @@
         "missed_alarm": "Missed alarm",
         "the_computer_was_off": "(the computer was off)",
         "the_computer_was_asleep": "(the computer was asleep)",
-        "snooze_5_min": "Snooze 5 min",
+        "snooze_min": "Snooze {n} min",
         "stop": "Stop",
         "clock": "Clock",
         "timer": "Timer",
@@ -36,7 +36,7 @@
         "wake_up": "wake up!",
         "scroll_the_hours_or_minutes_then": "scroll the hours or minutes, then +",
         "add_the_alarm": "Add the alarm",
-        "snooze_5_min_2": "snooze 5 min",
+        "snooze_min_2": "snooze {n} min",
         "no_alarms_yet": "No alarms yet",
         "alarms": {
             "one": "{count} alarm",
@@ -60,6 +60,10 @@
         "pill_name": "Clock",
         "description": "The time, a running timer and the next alarm. Its card holds the timer and the alarms.",
         "setting.ringElsewhere": "Ring elsewhere too",
-        "setting.ringElsewhere.note": "A ringing alarm is also sent to what on the bar takes a notification (the phone pill: a ping on your phone); off: it rings on the computer only."
+        "setting.ringElsewhere.note": "A ringing alarm is also sent to what on the bar takes a notification (the phone pill: a ping on your phone); off: it rings on the computer only.",
+        "setting.ringFor": "Ring for (seconds)",
+        "setting.snooze": "Snooze (minutes)",
+        "setting.ringLate": "Longest delay for an alarm (minutes)",
+        "setting.ringLate.note": "A later alarm, as after sleep, doesn't ring: a notification says it was missed."
     }
 }

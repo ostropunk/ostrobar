@@ -10,9 +10,6 @@ use std::{
     thread::{self, JoinHandle},
 };
 
-/// It rings this long when nobody answers.
-pub const PATIENCE: i64 = 60_000;
-
 /// (what plays the clip runs beside the loop, so ending the loop ends the clip too)
 const SOUND: &str = "trap 'kill $p 2>/dev/null; exit 0' TERM
     for i in $(seq 40); do
@@ -48,14 +45,15 @@ pub struct Ring {
 }
 
 impl Ring {
-    pub fn start(now: i64, says: &Says, to: Option<To>) -> Self {
+    /// `until`: when it's silent by itself.
+    pub fn start(until: i64, says: &Says, to: Option<To>) -> Self {
         let music = Some(thread::spawn(silence));
-        Self { until: now + PATIENCE, sound: sound(), music, notices: vec![Notice::show(says, to)] }
+        Self { until, sound: sound(), music, notices: vec![Notice::show(says, to)] }
     }
 
     /// Something else rings too, before this is answered: one answer is for both.
-    pub fn also(&mut self, now: i64, says: &Says, to: Option<To>) {
-        self.until = now + PATIENCE;
+    pub fn also(&mut self, until: i64, says: &Says, to: Option<To>) {
+        self.until = until;
         self.notices.push(Notice::show(says, to));
     }
 

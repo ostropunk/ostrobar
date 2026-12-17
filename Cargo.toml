@@ -1,6 +1,8 @@
 [workspace]
 resolver = "3"
-members = ["crates/*", "pills/clock", "pills/example", "pills/settings", "pills/weather"]
+members = ["crates/*", "pills/*"]
+# (pills that aren't in Rust)
+exclude = ["pills/pythonExample"]
 
 [workspace.package]
 version = "0.1.0"

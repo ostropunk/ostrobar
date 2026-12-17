@@ -3,8 +3,6 @@
 use ostrobar_pill::{minutes, next_at};
 use serde::{Deserialize, Serialize};
 
-pub const SNOOZE: i64 = 5 * 60_000;
-
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Alarm {
@@ -113,9 +111,9 @@ impl Alarms {
         }
     }
 
-    pub fn snooze(&mut self, id: &str, now: i64) {
+    pub fn snooze(&mut self, id: &str, until: i64) {
         if let Some(alarm) = self.find(id) {
-            alarm.snoozed = Some(now + SNOOZE);
+            alarm.snoozed = Some(until);
         }
     }
 
@@ -211,9 +209,9 @@ mod tests {
             let at = alarms.0[0].at;
             let id = alarms.take_due(at)[0].id.clone();
             let next = alarms.0[0].at;
-            alarms.snooze(&id, at + 1000);
-            assert_eq!(alarms.next().and_then(Alarm::due), Some(at + 1000 + SNOOZE));
-            assert_eq!(alarms.take_due(at + 1000 + SNOOZE).len(), 1);
+            alarms.snooze(&id, at + 2000);
+            assert_eq!(alarms.next().and_then(Alarm::due), Some(at + 2000));
+            assert_eq!(alarms.take_due(at + 2000).len(), 1);
             assert_eq!((alarms.0[0].on, alarms.0[0].at, alarms.0[0].snoozed), (daily, next, None));
         }
     }

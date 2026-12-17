@@ -31,6 +31,8 @@ pub struct New {
 pub struct Now<'a> {
     pub words: &'a Words,
     pub page: Page,
+    /// An alarm's, in minutes.
+    pub snooze: i64,
     pub timer: &'a Timer,
     pub alarms: &'a Alarms,
     /// Those that ring now.
@@ -228,7 +230,14 @@ impl Now<'_> {
         };
         let presets = [360, 390, 420, 450, 480].map(preset);
         let last = if rings.is_some() {
-            vec![button(self.t("snooze_5_min_2"), "snooze", "again"), main(self.t("stop"), "check", "stop")]
+            vec![
+                button(
+                    self.words.t("snooze_min_2", &[("n", self.snooze.to_string().into())]),
+                    "snooze",
+                    "again",
+                ),
+                main(self.t("stop"), "check", "stop"),
+            ]
         } else {
             let field = Kind::TimeField { label: String::new(), minutes, action: "newTime".into() };
             let daily = Kind::Chip {

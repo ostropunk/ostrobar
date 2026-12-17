@@ -3,7 +3,7 @@
 
 use crate::{
     fetch::{self, Ask, Trouble},
-    forecast::{Forecast, Step},
+    forecast::{Forecast, Shown, Step},
     service::Service,
     view::all,
 };
@@ -465,7 +465,8 @@ impl Setup {
             Some(Err(Trouble::Outside)) => (words.t("has_no_forecast_for_choose_another", &values), "text"),
             Some(Err(_)) => (words.t("can_t_be_reached", &values), "text"),
             Some(Ok(steps)) => {
-                let there = Forecast::new(steps, ask.place(), now, &TimeZone::system());
+                let there =
+                    Forecast::new(steps, ask.place(), now, &TimeZone::system(), Shown { hours: 1, days: 1 });
                 let there = there.map(|forecast| forecast.now.step);
                 let weather = there.map(|s| s.symbol.number()).filter(|n| *n > 0);
                 let parts = [

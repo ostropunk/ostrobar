@@ -111,7 +111,11 @@
         "setting.model": "Líkan (Open-Meteo)",
         "setting.model.note": "Aðeins með Open-Meteo: tómt fyrir bestu samsvörun, eða líkan eins og icon_seamless (DWD), meteofrance_seamless, knmi_seamless, dmi_seamless, ukmo_seamless, metno_seamless.",
         "setting.contact": "Tengiliður fyrir MET Norway",
-        "setting.contact.note": "Vefsíða eða netfang þitt, sem MET Norway biður um. Aðeins sent til þeirra."
+        "setting.contact.note": "Vefsíða eða netfang þitt, sem MET Norway biður um. Aðeins sent til þeirra.",
+        "setting.refresh": "Ný spá á (mínútna) fresti",
+        "setting.refresh.note": "Minnst 10.",
+        "setting.hours": "Sýndar klukkustundir",
+        "setting.days": "Sýndir dagar"
     },
     "from": {
         "optional": "ed518ebf",
@@ -167,6 +171,10 @@
         "rain": "6bc08a71",
         "setting.contact": "bff85be5",
         "setting.contact.note": "baa9e3de",
+        "setting.refresh": "914edc9e",
+        "setting.refresh.note": "db287276",
+        "setting.hours": "851dcedd",
+        "setting.days": "92d57150",
         "setting.model": "50cf0dbe",
         "setting.model.note": "af6d7010",
         "setting.provider": "9166b7b3",

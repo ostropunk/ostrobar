@@ -28,7 +28,7 @@ If you keep `config.json` in a public repository: move your places into the keyr
 Only the pills that say they need it: ⚙ → Privacy lists them. Now that's the weather. A pill is a program, and one you've added yourself can
 do what any program can; the bar only decides what it's told.
 
-With `"roundHome": true` they're told the middle of a 200 m square, always the same one, instead of your home.
+With `"roundHome": true` they're told the middle of a square, always the same one, instead of your home.
 
 ## What's sent
 

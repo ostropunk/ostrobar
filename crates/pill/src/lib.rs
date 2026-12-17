@@ -38,6 +38,7 @@ use rustix::{
 };
 use std::{
     io::{self, Write},
+    ops::RangeInclusive,
     os::fd::OwnedFd,
     path::Path,
     sync::Arc,
@@ -48,6 +49,12 @@ pub use ostrobar_core::{language::Language as Words, problem::Say};
 
 /// An entry's settings in config.json, the defaults filled in.
 pub type Settings = ostrobar_core::Object;
+
+/// A whole number among them, held within what makes sense for it.
+pub fn number(settings: &Settings, key: &str, within: RangeInclusive<i64>) -> i64 {
+    let number = settings.get(key).and_then(serde_json::Value::as_f64).unwrap_or_default();
+    (number as i64).clamp(*within.start(), *within.end())
+}
 
 /// The bar, over this program's own input and output. So nothing else may be printed: say it on
 /// stderr, and it's in the bar's log.

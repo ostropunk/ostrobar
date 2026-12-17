@@ -96,6 +96,17 @@ and the pills say to each other: [the protocol](reference/protocol.md).
   with fields
 - `docs/`: `how-to/` (for who uses it), `reference/` (facts), `explanation/` (why) and this file
 
+## Building one pill
+
+`cargo build --release -p ostrobar-<name>` builds a pill without the bar. A running bar starts the new program; the bar and the other
+pills run on. Pills are built in any order, and the bar builds and runs without them.
+
+- **In this repository**: a Rust pill is a folder in `pills/`, with nothing to register. One in another language needs a line in `exclude` in
+  `Cargo.toml`.
+- **Anywhere else**: a project that depends on `crates/pill` and `crates/protocol`. Put its program, named `pill`, with its
+  `<Name>Config.json` in `~/.config/ostrobar/pills/<name>/`.
+- **The bar and a pill can be of different ages**: they only share the protocol, and `"api"` is its version.
+
 ## Testing
 
 `cargo run -p ostrobar-bar` runs the bar from here (`ostrobar-rs bar nav` then puts the keyboard on it) (build all first, the pills are programs too: `cargo build`). It
@@ -118,6 +129,7 @@ needs a running bar or a network.
 - `tests/vm/dates.sh`, there too: ⚙'s page for date and time, and the clock following it.
 - `tests/vm/weather.sh`, there too: the weather, with stand-ins for the services and the keyring: what's asked for and when, the place,
   the card, and what's said when something's wrong.
+- `tests/vm/live.sh`, there too: a pill built, replaced, removed and added while the bar runs, one of them built outside this repository.
 - `tests/vm/setup.sh`, there too: changing place and service in the weather's card, with the keyring open, locked and missing, and a pill that
   moves the bar without permission.
 - `tests/vm/keyring.sh`, there too: the real GNOME Keyring (`gnome-keyring`), open and locked, and its password window.

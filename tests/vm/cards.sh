@@ -61,6 +61,7 @@ point 1230 17; sleep 0.6; click 1140 73; sleep 0.4; heard "a slider used on a ho
 
 echo "== settings"
 with false '"hoverPeek": false'; point $LIST 17; sleep 0.6; heard "no hovering" ""; click $LIST 17; sleep 0.4; heard "but a click" "1 opened, full"; key $ESC
+point $AWAY; with false '"cardTimes": { "opens": 1500, "closes": 50 }'; point $LIST 17; sleep 0.8; heard "your own times: not yet" ""; sleep 1.2; heard "now" "1 opened, peek"; point $AWAY; sleep 0.5; shot Virtual-1 timed
 with true; point $AWAY; click $DRAWING 17; sleep 0.12; shot Virtual-1 still; sleep 0.5; shot Virtual-1 stiller; ok "with no motion it's there at once" "$(same still stiller 700x400+0+60)" same; key $ESC; point $AWAY; sleep 0.6
 
 echo "== the bar's own"

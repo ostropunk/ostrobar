@@ -111,7 +111,11 @@
         "setting.model": "Modelo (Open-Meteo)",
         "setting.model.note": "Solo con Open-Meteo: vacío para su mejor opción, o un modelo como icon_seamless (DWD), meteofrance_seamless, knmi_seamless, dmi_seamless, ukmo_seamless, metno_seamless.",
         "setting.contact": "Contacto para MET Norway",
-        "setting.contact.note": "Un sitio web o una dirección tuya, como pide MET Norway. Solo se les envía a ellos."
+        "setting.contact.note": "Un sitio web o una dirección tuya, como pide MET Norway. Solo se les envía a ellos.",
+        "setting.refresh": "Nueva previsión cada (minutos)",
+        "setting.refresh.note": "Al menos 10.",
+        "setting.hours": "Horas mostradas",
+        "setting.days": "Días mostrados"
     },
     "from": {
         "optional": "ed518ebf",
@@ -167,6 +171,10 @@
         "rain": "6bc08a71",
         "setting.contact": "bff85be5",
         "setting.contact.note": "baa9e3de",
+        "setting.refresh": "914edc9e",
+        "setting.refresh.note": "db287276",
+        "setting.hours": "851dcedd",
+        "setting.days": "92d57150",
         "setting.model": "50cf0dbe",
         "setting.model.note": "af6d7010",
         "setting.provider": "9166b7b3",

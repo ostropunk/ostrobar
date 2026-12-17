@@ -20,7 +20,7 @@ To change it, press the marker beside the place's name in the card, or run `ostr
 
 It's your config's `"location"`: `{ "name": "Stockholm", "lat": 59.33, "lon": 18.07 }`, or `"home"` when the computer stays there. Either can be
 kept in the keyring: it says `"keyring"` then. If it's locked you're asked to unlock it when the bar starts; if you don't, click the pill to
-be asked again. With `"roundHome": true` the service is told your home only to about 200 m.
+be asked again. With `"roundHome": true` the service is told your home only to about 200 m (`"roundHomeTo"`).
 
 From a script: `ostrobar-rs location set Stockholm 59.33 18.07` ([commands](../../docs/reference/commands.md)). The rest is in ⚙ → Privacy.
 
@@ -35,6 +35,8 @@ Beside the place in the card, or `"provider"` in ⚙ → Pills or your config (`
 | `metno` | The whole world, best in the Nordics. They ask for a contact: optional, a website or an address, set in the card, kept in the keyring and sent only to them |
 | `brightsky` | Germany, and Europe from DWD's stations |
 | `fmi` | Scandinavia, Finland and the Baltics |
+
+How often it's fetched, and how many hours and days are shown: `"refresh"`, `"hours"` and `"days"`, in the same places.
 
 Celsius or Fahrenheit: [dates and units](../../docs/how-to/dates-and-units.md).
 

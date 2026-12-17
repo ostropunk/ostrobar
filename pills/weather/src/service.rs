@@ -357,7 +357,7 @@ fn fmi_symbol(code: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::forecast::{Forecast, Hour};
+    use crate::forecast::{Forecast, Hour, Shown};
     use jiff::tz::TimeZone;
     use ostrobar_pill::Sun;
 
@@ -380,7 +380,7 @@ mod tests {
         let zone = TimeZone::get("Europe/Stockholm")?;
         for (name, answer) in SAMPLES {
             let steps = Service::named(name).and_then(|s| s.read(answer)).ok_or(name)?;
-            let got = Forecast::new(&steps, PLACE, NOW, &zone).ok_or(name)?;
+            let got = Forecast::new(&steps, PLACE, NOW, &zone, Shown { hours: 12, days: 7 }).ok_or(name)?;
             let right = &expected[name];
             let near = |got: f64, right: &Json, what: &str| {
                 let off = right.as_f64().map_or(f64::INFINITY, |r| (r - got).abs());

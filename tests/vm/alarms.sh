@@ -44,6 +44,7 @@ again() { end; nounits; alarms "$@"; begin; : >"$T/notes"; : >"$T/music"; : >"$H
 again 4 once Dentist 400 daily ""; now=$(date +%H:%M); ok "it rings" "$(open) $(sounds)" '"open":"full" on'; shot Virtual-1 rings; ok "said" "$(said "$T/notes" | sed 's/[0-9:]\{5\}/T/')" "Alarm T Dentist"; ok "elsewhere too" "$(grep -c 'taker.note from clock: notification ⏰ Alarm .* · Dentist' "$HEARD")" 1
 ok "on Stop" "$(on)" "button: Stop"; key $SPACE; sleep 0.5; ok "stopped: it stays, off" "$(open) $(sounds) $(kept | grep -o '[^ ]*Dentist' | cut -c6-) $(said "$T/music")" " 0 -=Dentist one Pause;one Play"
 again 4 daily ""; to "button: snooze 5 min"; key $SPACE; sleep 0.8; ok "snoozed" "$(open) $(sounds) $(kept | cut -c6-) $(units)" ' 0 *z ostrobar-rs-alarm-1.timer waiting'; point 600 600; shot Virtual-1 snoozed
+setup '"snooze": 9'; again 4 daily ""; to "button: snooze 9 min"; key $SPACE; sleep 0.8; ok "as long as you say" "$(on | grep -c 'snooze 9')" 1; setup
 again 4 once ""; choose again; ok "snoozed in its notification" "$(open) $(sounds) $(kept | cut -c6-)" " 0 -z"
 again 4 once ""; choose stop; ok "stopped there" "$(open) $(sounds) $(kept | cut -c6-)" " 0 -"
 again 4 once ""; o clock alarm snooze; sleep 0.4; ok "by a command" "$(sounds) $(kept | cut -c6-)" "0 -z"

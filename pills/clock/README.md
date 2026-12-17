@@ -8,10 +8,10 @@ The time, a running timer and the next alarm. Its panel has a page for the timer
 - **An alarm**: set its time with the wheel, the buttons, or by typing it (`7:30`, `0730`, `7:30 pm`), then +. It rings once, or
   every day. In the list it can be turned off, repeated and deleted; one that has rung once stays, off.
 - When something rings the panel opens, and a notification with the same two answers: Restart (a timer) or Snooze, 5 minutes
-  (an alarm), and Stop. Click the time, or Stop, to silence it. Esc closes the panel and it rings on. After a minute
-  it's silent by itself.
+  (an alarm; `"snooze"`), and Stop. Click the time, or Stop, to silence it. Esc closes the panel and it rings on. After a minute
+  it's silent by itself (`"ringFor"`, in seconds).
 - What plays is paused while it rings, and goes on when you've answered.
-- It rings with the bar down too. An alarm whose time passed while the computer slept (by 10 minutes or more) or was off is
+- It rings with the bar down too. An alarm whose time passed while the computer slept (by 10 minutes or more; `"ringLate"`) or was off is
   told of in a notification.
 - A 12- or 24-hour clock: `"dateTime"` in your config, or the pill's own:
   `{ "clock": { "dateTime": { "clock": "12h" } } }`.

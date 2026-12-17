@@ -28,9 +28,10 @@
     // it out). Kept in the keyring like "location".
     // "home": { "name": "Storgatan 1", "lat": 59.33, "lon": 18.06 },
 
-    // true: your home is sent to the services the bar asks (routes, place search) only to about 200 m,
-    // not where it is exactly (docs/reference/privacy.md)
+    // true: your home is sent to the services the bar asks (routes, place search) only to about
+    // "roundHomeTo" metres (50–10000), not where it is exactly (docs/reference/privacy.md)
     "roundHome": false,
+    "roundHomeTo": 200,
 
     // exact sizes over the theme's, e.g. { "animation": 200, "cardRadius": 16 }: "animation" (ms),
     // "radius", "cardRadius", "boxGap", "panelGap" and the other sizes in docs/reference/theme-files.md, "Sizes" (px);
@@ -63,6 +64,9 @@
     // true: resting the pointer on a pill opens its card for a look (it closes as you move away);
     // false: cards open only on a click. Also in the ⚙ settings card.
     "hoverPeek": true,
+    // a card's times, in ms: how long the pointer rests before it opens, how long after the pointer has left
+    // it closes, and how long its content takes to fade in and out
+    "cardTimes": { "opens": 180, "closes": 400, "fadeIn": 200, "fadeOut": 80 },
 
     // the login screen in the bar's look (themeApps "sddm"): "welcome" over its card. Left out: "Welcome,
     // buddy!" in the bar's language; "": none; any other text: that one.

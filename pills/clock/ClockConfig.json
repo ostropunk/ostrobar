@@ -12,6 +12,13 @@
     "settings": {
         // true: a ringing alarm is also sent to whatever on the bar takes a notification (a ping on your phone);
         // false: it rings on the computer only
-        "ringElsewhere": true
+        "ringElsewhere": true,
+        // how long it rings when nobody answers, in seconds (1–600)
+        "ringFor": 60,
+        // an alarm's snooze, in minutes (1–60)
+        "snooze": 5,
+        // an alarm that's this many minutes late or more (the computer slept) doesn't ring: a notification
+        // says it was missed (1–1440)
+        "ringLate": 10
     }
 }

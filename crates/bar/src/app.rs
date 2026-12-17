@@ -7,7 +7,7 @@ use crate::{
     hub::{Hub, LEAVES, Said, State, What},
     nodes::{Look, Side},
     own,
-    rail::{MORE, Manner, Rail, Shared, TabBox},
+    rail::{MORE, Manner, Rail, Shared, TabBox, Times},
     style,
     tab::{Cards, Tab, Use},
     watch::Watch,
@@ -880,9 +880,20 @@ impl App {
                     rows[2].insert(0, self.check(bar, &theme, &setup));
                 }
                 let screen = monitor.geometry();
+                let ms = |key| {
+                    let ms = setup.config.get("cardTimes", key).and_then(Json::as_f64).unwrap_or_default();
+                    Duration::from_millis(ms.clamp(0.0, 10_000.0) as u64)
+                };
+                let times = Times {
+                    opens: ms("opens"),
+                    closes: ms("closes"),
+                    fade_in: ms("fadeIn"),
+                    fade_out: ms("fadeOut"),
+                };
                 let manner = Manner {
                     theme: theme.clone(),
                     hover: setup.config.is_on("hoverPeek"),
+                    times,
                     screen: (screen.width(), screen.height()),
                     screen_name: name.clone(),
                     keys: keys.clone(),

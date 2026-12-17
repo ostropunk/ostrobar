@@ -113,7 +113,11 @@
         "setting.model": "Model (Open-Meteo)",
         "setting.model.note": "Doar cu Open-Meteo: gol pentru cea mai bună potrivire, sau un model ca icon_seamless (DWD), meteofrance_seamless, knmi_seamless, dmi_seamless, ukmo_seamless, metno_seamless.",
         "setting.contact": "Contact pentru MET Norway",
-        "setting.contact.note": "Un site web sau o adresă a ta, cum cere MET Norway. Se trimite doar către ei."
+        "setting.contact.note": "Un site web sau o adresă a ta, cum cere MET Norway. Se trimite doar către ei.",
+        "setting.refresh": "Prognoză nouă la fiecare (minute)",
+        "setting.refresh.note": "Cel puțin 10.",
+        "setting.hours": "Ore afișate",
+        "setting.days": "Zile afișate"
     },
     "from": {
         "optional": "ed518ebf",
@@ -169,6 +173,10 @@
         "rain": "6bc08a71",
         "setting.contact": "bff85be5",
         "setting.contact.note": "baa9e3de",
+        "setting.refresh": "914edc9e",
+        "setting.refresh.note": "db287276",
+        "setting.hours": "851dcedd",
+        "setting.days": "92d57150",
         "setting.model": "50cf0dbe",
         "setting.model.note": "af6d7010",
         "setting.provider": "9166b7b3",

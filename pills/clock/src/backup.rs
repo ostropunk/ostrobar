@@ -1,11 +1,11 @@
 //! A systemd timer for each thing that's to ring, so it does with the bar down too. It runs this very program, as
-//! `ostrobar-clock fire <which> <due> <title> <text> <rang>`: the bar is asked to ring, and only if it can't, this
+//! `ostrobar-clock fire <which> <due> <seconds> <title> <text> <rang>`: the bar is asked to ring, and only if it can't, this
 //! rings by itself, and notes in the file `<rang>` that it did. The units are gone after a logout; the pill makes them
 //! again when it starts.
 //!
 //! `systemctl --user list-timers 'ostrobar-rs-*'` shows them.
 
-use crate::ring::{PATIENCE, Ring, Says};
+use crate::ring::{Ring, Says};
 use std::{
     fs::{self, File},
     io::Write,
@@ -20,11 +20,12 @@ const UNITS: &str = "ostrobar-rs-";
 /// Changes in a row (the wheel) are made as one.
 const SETTLED: Duration = Duration::from_millis(300);
 
-/// What's to ring (`timer`, or `alarm-<id>`) and when, in seconds since 1970, and what's said then.
+/// What's to ring (`timer`, or `alarm-<id>`) and when, in seconds since 1970, for how many seconds, and what's said then.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Wanted {
     pub which: String,
     pub due: i64,
+    pub rings: i64,
     pub title: String,
     pub text: String,
 }
@@ -104,7 +105,14 @@ fn set(wanted: &[Wanted], rang: &Path) {
         command.arg(format!("--on-calendar=@{}", one.due)).arg("--").arg(&program);
         // (systemd reads % and $ in what it runs)
         let plain = |text: &str| text.replace('%', "%%").replace('$', "$$");
-        command.args(["fire", &one.which, &one.due.to_string(), &plain(&one.title), &plain(&one.text)]);
+        command.args([
+            "fire",
+            &one.which,
+            &one.due.to_string(),
+            &one.rings.to_string(),
+            &plain(&one.title),
+            &plain(&one.text),
+        ]);
         command.arg(plain(&rang.display().to_string()));
         match command.stdin(Stdio::null()).status() {
             Ok(status) if status.success() => {}
@@ -131,8 +139,8 @@ pub fn rang(file: &Path) -> Vec<(String, i64)> {
 
 /// What a systemd timer runs.
 pub fn fire(args: &[String]) -> ExitCode {
-    let [which, due, title, text, rang] = args else {
-        eprintln!("fire <which> <due> <title> <text> <rang>");
+    let [which, due, rings, title, text, rang] = args else {
+        eprintln!("fire <which> <due> <seconds> <title> <text> <rang>");
         return ExitCode::FAILURE;
     };
     let bar = own().as_deref().and_then(Path::parent).map(|folder| folder.join("ostrobar-rs"));
@@ -147,7 +155,7 @@ pub fn fire(args: &[String]) -> ExitCode {
     }
     let says = Says { title: title.clone(), text: text.clone(), again: String::new(), stop: String::new() };
     let ring = Ring::start(0, &says, None);
-    thread::sleep(Duration::from_millis(PATIENCE.unsigned_abs()));
+    thread::sleep(Duration::from_secs(rings.parse().unwrap_or(60)));
     // (nobody answered: what played stays silent. The notification stays too: it's all there is to tell of it)
     ring.leave();
     ExitCode::SUCCESS

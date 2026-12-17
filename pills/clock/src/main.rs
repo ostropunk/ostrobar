@@ -9,7 +9,7 @@ mod view;
 
 use alarms::{Alarm, Alarms};
 use backup::{Backup, Wanted};
-use ostrobar_pill::{Bar, Clock, Event, Next, Settings, Waker, Words, file, now, read_time, words};
+use ostrobar_pill::{Bar, Clock, Event, Next, Settings, Waker, Words, file, now, number, read_time, words};
 use ostrobar_protocol::{
     message::{FromPill, Parcel, ParcelState, Place, Receiver, Surroundings, ToPill, Value},
     view::{Part, View},
@@ -18,6 +18,7 @@ use ring::{Answer, Ring, Says};
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
     io,
+    ops::RangeInclusive,
     path::PathBuf,
     process::ExitCode,
     sync::mpsc::{Receiver as Come, Sender, channel},
@@ -27,8 +28,6 @@ use view::{New, Page};
 
 /// Ringing, its sign changes this often.
 const BLINK: i64 = 450;
-/// An alarm this late (the computer slept) is told of, not rung.
-const TOO_LATE: i64 = 10 * 60_000;
 /// And one whose time passed this long before the pill started was missed. Until then its systemd timer may be on
 /// its way here.
 const JUST_NOW: i64 = 30_000;
@@ -433,9 +432,10 @@ impl Pill {
             self.page = Page::Timer;
             self.begin(bar, &self.timer_says())?;
         }
+        let late = self.number("ringLate", 1..=24 * 60) * 60_000;
         for alarm in self.alarms.take_due(at) {
             self.rang.insert((which(&alarm), due_of(&alarm)));
-            if at - alarm.due().unwrap_or(at) >= TOO_LATE {
+            if at - alarm.due().unwrap_or(at) >= late {
                 let text = format!("{} {}", self.calls(&alarm), self.t("the_computer_was_asleep"));
                 ring::tell(&self.t("missed_alarm"), &text);
                 continue;
@@ -451,12 +451,13 @@ impl Pill {
 
     fn begin(&mut self, bar: &Bar, says: &Says) -> io::Result<()> {
         let to = Some((self.answers.0.clone(), self.waker.clone()));
+        let until = now() + self.rings() * 1000;
         match &mut self.ring {
-            Some(ring) => ring.also(now(), says, to),
+            Some(ring) => ring.also(until, says, to),
             None => {
                 // (one that came too late for the last)
                 while self.answers.1.try_recv().is_ok() {}
-                self.ring = Some(Ring::start(now(), says, to));
+                self.ring = Some(Ring::start(until, says, to));
             }
         }
         if !self.open.is_empty() || self.asked {
@@ -501,9 +502,23 @@ impl Pill {
         Says {
             title: self.words.t("alarm_2", &[("time", time.as_str().into())]),
             text: if alarm.label.is_empty() { time } else { alarm.label.clone() },
-            again: self.t("snooze_5_min"),
+            again: self.words.t("snooze_min", &[("n", self.snooze().to_string().into())]),
             stop: self.t("stop"),
         }
+    }
+
+    /// The first entry's setting: there's one timer and one list of alarms.
+    fn number(&self, key: &str, within: RangeInclusive<i64>) -> i64 {
+        self.instances.values().next().map_or(*within.start(), |settings| number(settings, key, within))
+    }
+
+    fn snooze(&self) -> i64 {
+        self.number("snooze", 1..=60)
+    }
+
+    /// For how many seconds, when nobody answers.
+    fn rings(&self) -> i64 {
+        self.number("ringFor", 1..=600)
     }
 
     /// "07:40 · Dentist".
@@ -521,7 +536,8 @@ impl Pill {
             if timer {
                 self.timer.run(true, now());
             }
-            alarms.iter().for_each(|alarm| self.alarms.snooze(&alarm.id, now()));
+            let until = now() + self.snooze() * 60_000;
+            alarms.iter().for_each(|alarm| self.alarms.snooze(&alarm.id, until));
         }
         self.close(bar)
     }
@@ -582,7 +598,8 @@ impl Pill {
 
     /// The systemd timers there should be.
     fn wanted(&self) -> Vec<Wanted> {
-        let one = |which, due, Says { title, text, .. }| Wanted { which, due, title, text };
+        let one =
+            |which, due, Says { title, text, .. }| Wanted { which, due, rings: self.rings(), title, text };
         let timer = self.timer.ends().map(|ends| one("timer".into(), seconds(ends), self.timer_says()));
         let alarms = self.alarms.0.iter().filter(|a| a.due().is_some());
         let alarms = alarms.map(|a| one(which(a), due_of(a), self.alarm_says(a)));
@@ -600,6 +617,7 @@ impl Pill {
             alarms: &self.alarms,
             ringing: &self.ringing,
             new: self.new,
+            snooze: self.snooze(),
             now: at,
             rings,
             dimmed: blinks && rings.is_some_and(|until| (until - at).div_euclid(BLINK) % 2 == 0),

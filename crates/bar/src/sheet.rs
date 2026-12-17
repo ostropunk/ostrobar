@@ -2,7 +2,7 @@
 
 use crate::{
     elements::{Kit, Live},
-    rail::TabAt,
+    rail::{TabAt, Times},
 };
 use gtk::{accessible::Property, prelude::*};
 use gtk4 as gtk;
@@ -12,10 +12,6 @@ use ostrobar_core::{
 };
 use ostrobar_protocol::view::{Part, View};
 use std::rc::Rc;
-
-/// How long what's in a card takes to come, and to go. (The frame's time is the theme's.)
-const FADE_IN: f32 = 200.0;
-const FADE_OUT: f32 = 80.0;
 
 pub struct Sheet {
     pub at: TabAt,
@@ -195,7 +191,7 @@ impl Sheet {
     }
 
     /// A step on its way. False once it's there.
-    pub fn step(&mut self, time: i64, takes: f32) -> bool {
+    pub fn step(&mut self, time: i64, takes: f32, times: Times) -> bool {
         let ms = |since: &mut Option<i64>| (time - *since.get_or_insert(time)) as f32 / 1000.0;
         if self.moving {
             let t = ease(ms(&mut self.since), takes);
@@ -204,8 +200,9 @@ impl Sheet {
         }
         let goal = if self.closing { 0.0 } else { 1.0 };
         if self.seen != goal {
-            let fade = if self.closing { FADE_OUT } else { FADE_IN };
-            let t = if takes == 0.0 { 1.0 } else { (ms(&mut self.fading_since) / fade).min(1.0) };
+            let fade = if self.closing { times.fade_out } else { times.fade_in }.as_millis() as f32;
+            let t =
+                if takes == 0.0 || fade == 0.0 { 1.0 } else { (ms(&mut self.fading_since) / fade).min(1.0) };
             self.seen = self.faded_from + (goal - self.faded_from) * t;
         }
         self.moving || self.seen != goal

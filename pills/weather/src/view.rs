@@ -367,6 +367,7 @@ fn rounded(x: f32, y: f32, width: f32, height: f32, color: &str) -> Shape {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::forecast::Shown;
     use ostrobar_pill::{Settings, words};
     use ostrobar_protocol::{check, message::Surroundings};
 
@@ -385,7 +386,13 @@ mod tests {
             place: Place::Named("Stockholm"),
             service: Service::Smhi,
             model: "",
-            forecast: Forecast::new(&steps, (59.33, 18.07), NOW, &TimeZone::UTC),
+            forecast: Forecast::new(
+                &steps,
+                (59.33, 18.07),
+                NOW,
+                &TimeZone::UTC,
+                Shown { hours: 12, days: 7 },
+            ),
             trouble: None,
         };
         change(&mut now);

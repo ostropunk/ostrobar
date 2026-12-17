@@ -30,10 +30,6 @@ use std::{
     time::Duration,
 };
 
-/// How long the pointer rests on a tab before its card opens, and is away before it closes.
-const OPENS: Duration = Duration::from_millis(180);
-const CLOSES: Duration = Duration::from_millis(400);
-
 /// A box: its tabs, in order.
 #[derive(Clone)]
 pub struct TabBox {
@@ -73,6 +69,16 @@ impl Shared {
     }
 }
 
+/// How long the pointer rests on a tab before its card opens, and is away before it closes; how long what's in a card
+/// takes to come, and to go. (The frame's time is the theme's.)
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Times {
+    pub opens: Duration,
+    pub closes: Duration,
+    pub fade_in: Duration,
+    pub fade_out: Duration,
+}
+
 /// How the cards behave, and what's drawn with.
 #[derive(Clone)]
 pub struct Manner {
@@ -81,6 +87,7 @@ pub struct Manner {
     pub hover: bool,
     /// The keyboard: its keys, whether moving on the bar opens the cards, and where it starts.
     pub keys: Rc<Keys>,
+    pub times: Times,
     pub keyboard_peek: bool,
     pub start: String,
     pub screen_name: String,
@@ -728,7 +735,7 @@ impl Rail {
         if within || open.is_none() {
             stop(&imp.closing);
         } else if imp.closing.borrow().is_none() {
-            self.later(&imp.closing, CLOSES, |rail| {
+            self.later(&imp.closing, self.times().closes, |rail| {
                 rail.imp().closing.take();
                 rail.close();
             });
@@ -739,7 +746,7 @@ impl Rail {
         match on.filter(|on| opens && self.may_peek(*on)) {
             Some(on) if came || imp.opening.borrow().is_none() => {
                 stop(&imp.opening);
-                self.later(&imp.opening, OPENS, move |rail| {
+                self.later(&imp.opening, self.times().opens, move |rail| {
                     rail.imp().opening.take();
                     if rail.may_peek(on) {
                         rail.open(on, Part::Peek);
@@ -993,7 +1000,7 @@ impl Rail {
                 self.queue_allocate();
             }
         } else if imp.more_held.get() && imp.more_closing.borrow().is_none() {
-            self.later(&imp.more_closing, CLOSES, |rail| {
+            self.later(&imp.more_closing, self.times().closes, |rail| {
                 rail.imp().more_closing.take();
                 rail.imp().more_held.set(false);
                 rail.queue_allocate();
@@ -1211,6 +1218,10 @@ impl Rail {
         surface.set_input_region(Some(&region));
     }
 
+    fn times(&self) -> Times {
+        self.imp().manner.borrow().as_ref().map(|m| m.times).unwrap_or_default()
+    }
+
     /// Moves what's on its way, a step for each frame.
     fn step(&self) {
         if self.imp().stepping.replace(true) {
@@ -1220,13 +1231,14 @@ impl Rail {
             let imp = rail.imp();
             let time = clock.frame_time();
             let takes = imp.manner.borrow().as_ref().map_or(0.0, |m| m.theme.animation as f32);
+            let times = rail.times();
             let mut on = false;
             if let Some(sheet) = imp.open.borrow_mut().as_mut() {
-                on |= sheet.step(time, takes);
+                on |= sheet.step(time, takes, times);
             }
             let mut gone = Vec::new();
             for sheet in imp.leaving.borrow_mut().iter_mut() {
-                on |= sheet.step(time, takes);
+                on |= sheet.step(time, takes, times);
             }
             imp.leaving.borrow_mut().retain_mut(|sheet| {
                 let stays = !sheet.gone();

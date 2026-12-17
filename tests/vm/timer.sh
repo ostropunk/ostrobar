@@ -14,7 +14,8 @@ kept() { cat "$T/state/ostrobar-rs/pills/clock/timer.json"; }
 left() { mkdir -p "$T/state/ostrobar-rs/pills/clock"; echo "{\"set\":300,\"state\":{\"running\":{\"ends\":$(($(date +%s%3N) + $1 * 1000))}}}" >"$T/state/ostrobar-rs/pills/clock/timer.json"; }
 ESC=1 TAB=15 SPACE=57
 standins; players
-config <<<'{ "language": "en", "bar": { "left": ["example"], "center": ["clock"], "right": [{ "clock": { "dateTime": { "clock": "12h" } } }] } }'
+with() { config <<<"{ \"language\": \"en\", \"bar\": { \"left\": [\"example\"], \"center\": [{ \"clock\": { $1 } }], \"right\": [{ \"clock\": { \"dateTime\": { \"clock\": \"12h\" } } }] } }"; }
+with ''
 [ $(date +%S) -gt 50 ] && sleep 11
 begin; point 600 600; sleep 0.5; python3 "$(dirname "$0")/focus.py" >"$T/focus" 2>&1 & LISTENS=$!; sleep 2.5
 at() { o bar pills | python3 -c "import json, sys; p = [p for p in json.load(sys.stdin) if p['pill'] == 'clock'][$1]; print(round(p['$2']))"; }
@@ -57,15 +58,15 @@ again; click $X 17; sleep 0.8; ok "so does one while it's open" "$(open) $(pgrep
 end; left 5; begin; point $X 17; sleep 0.5; point 600 600; sleep 4; ok "hovered before it rings: it rings all the same" "$(open) $(sounds)" '"open":"full" on'; key $SPACE
 end; left 6; begin; click $X 17; point 600 600; sleep 5; ok "and with its panel open" "$(open) $(sounds)" '"open":"full" on'; o clock timer reset >/dev/null; sleep 0.4; ok "a command silences it too" "$(pgrep -fc "$T/bin/pw-play")" 0; key $ESC
 point $X 17; sleep 0.4; point 600 600; sleep 0.4; o clock timer; sleep 0.5; ok "hovered, a command still opens it" "$(open)" '"open":"full"'; key $ESC
-again; sleep 61; ok "nobody there: after a minute it's silent, and so is the music" "$(open) $(pgrep -fc "$T/bin/pw-play") $(said "$T/music")" " 0 "
+with '"ringFor": 4'; again; sleep 4; ok "nobody there: after a while it's silent, and so is the music" "$(open) $(pgrep -fc "$T/bin/pw-play") $(said "$T/music")" " 0 "
 
 echo "== the clock is set"
 o clock timer start 30 >/dev/null; sleep 1; sudo date -s '+1 hour' >/dev/null; sleep 1.2; ok "it rings at once" "$(open)" '"open":"full"'; o bar nav >/dev/null; sudo date -s '-1 hour' >/dev/null; sleep 0.5; key $ESC; click $X 17; point 600 600; sleep 0.6
 o bar navTo clock; sleep 0.5; ok "and back it shows the time" "$(on | cut -d: -f2-)" " Clock: $(date +%H:%M)"; key $ESC
 
 echo "== without the bar"
-export PATH=$WAS; o clock timer reset >/dev/null; o clock timer start 1 >/dev/null; sleep 1; end; ok "the bar's gone, its unit is there" "$(units)" "ostrobar-rs-timer.timer waiting"
-sleep 61; ok "and rings" "$(units) $(pgrep -f 'pw-play /usr' | wc -l | sed 's/[1-9]/on/')" "ostrobar-rs-timer.service running on"
+export PATH=$WAS; end; nounits; left 8; begin; sleep 1; end; ok "the bar's gone, its unit is there" "$(units)" "ostrobar-rs-timer.timer waiting"
+n=0; until pgrep -f "pw-play /usr" >/dev/null || [ $((n += 1)) -gt 55 ]; do sleep 0.2; done; ok "and rings" "$(units) $(pgrep -f 'pw-play /usr' | wc -l | sed 's/[1-9]/on/')" "ostrobar-rs-timer.service running on"
 begin; sleep 1; ok "the bar's back: it's at rest" "$(o clock timer state)" stopped; nounits; sleep 0.5; ok "nothing left" "$(pgrep -f 'pw-play /usr' | wc -l)" 0
 ok "no words missing" "$(grep -c "isn't in languages" "$LOG")" 0
 grep -E "WARN|warn|CRITICAL|panick|error|clock" "$LOG" | cut -c1-160 | sort | uniq -c | head -8

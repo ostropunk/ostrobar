@@ -8,10 +8,10 @@ mod setup;
 mod symbol;
 mod view;
 
-use fetch::{Ask, Fetches, Got};
-use forecast::Forecast;
+use fetch::{Ask, Fetches, Got, Wanted};
+use forecast::{Forecast, Shown};
 use jiff::tz::TimeZone;
-use ostrobar_pill::{Bar, Clock, Hello, Next, Settings, Units, Waker, Words, now, words};
+use ostrobar_pill::{Bar, Clock, Hello, Next, Settings, Units, Waker, Words, now, number, words};
 use ostrobar_protocol::{
     message::{FromPill, Location, Place, Receiver, Surroundings, ToPill, Value},
     view::{Part, View},
@@ -310,7 +310,11 @@ impl Pill {
         let Some(Some(place)) = &self.location else { return };
         let one = |settings: &Settings| {
             let (service, model, contact) = source(settings);
-            (Ask::new(service, model, place.lat, place.lon), contact.to_owned())
+            Wanted {
+                ask: Ask::new(service, model, place.lat, place.lon),
+                contact: contact.into(),
+                every: number(settings, "refresh", 10..=360) * 60_000,
+            }
         };
         let wanted: Vec<_> = self.instances.values().map(one).collect();
         self.fetches.want(&wanted);
@@ -326,8 +330,9 @@ impl Pill {
             if got.is_some_and(Got::runs) {
                 return Ok(());
             }
-            let forecast =
-                got.and_then(|got| Forecast::new(&got.steps, got.ask.place(), now, &TimeZone::system()));
+            let forecast = got.and_then(|got| {
+                Forecast::new(&got.steps, got.ask.place(), now, &TimeZone::system(), Shown::new(settings))
+            });
             answer = forecast.map_or(Json::Null, |forecast| told(&forecast));
         }
         for request in self.asked.drain(..) {
@@ -371,7 +376,9 @@ impl Pill {
                 place,
                 service,
                 model,
-                forecast: got.and_then(|got| Forecast::new(&got.steps, got.ask.place(), now, &zone)),
+                forecast: got.and_then(|got| {
+                    Forecast::new(&got.steps, got.ask.place(), now, &zone, Shown::new(settings))
+                }),
                 trouble: got.and_then(|got| got.trouble),
             };
             let setup = self.setup.as_ref().filter(|setup| setup.place.instance == *instance);

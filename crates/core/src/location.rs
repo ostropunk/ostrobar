@@ -100,6 +100,11 @@ impl<'a> Places<'a> {
         self.config.get("roundHome") == Some(&Json::Bool(true))
     }
 
+    /// How wide home's square is, in metres.
+    fn square(self) -> f64 {
+        self.config.get("roundHomeTo").and_then(Json::as_f64).unwrap_or(200.0).clamp(50.0, 10_000.0)
+    }
+
     /// Those that have to come from the keyring before [`Self::told`] can be asked.
     pub fn in_keyring(self) -> Vec<Which> {
         let mut all = vec![self.bar()];
@@ -126,7 +131,7 @@ impl<'a> Places<'a> {
         // (one that can't be read: it may be here)
         let unknown = home.is_none() && self.says(Which::Home, "keyring");
         if let Some(square) = home.filter(|home| is_near(home, &place)).or(unknown.then(|| place.clone())) {
-            (place.lat, place.lon) = rounded(&square);
+            (place.lat, place.lon) = rounded(&square, self.square());
         }
         Some(place)
     }
@@ -154,11 +159,12 @@ fn is_near(a: &Location, b: &Location) -> bool {
     (a.lat - b.lat).abs() < NEAR && (a.lon - b.lon).abs() < NEAR * wider(b.lat)
 }
 
-/// The middle of its square, some 200 m wide. (Always the same one, so asking again tells no more.)
-fn rounded(place: &Location) -> (f64, f64) {
-    const STEP: f64 = 0.0018;
+/// The middle of its square, so many metres wide. (Always the same one, so asking again tells no more.)
+fn rounded(place: &Location, metres: f64) -> (f64, f64) {
+    // (a degree of latitude is some 111 km)
+    let step = metres * 0.000_009;
     let middle = |x: f64, step: f64| (((x / step).floor() + 0.5) * step * 1e5).round() / 1e5;
-    (middle(place.lat, STEP), middle(place.lon, STEP * wider(place.lat)))
+    (middle(place.lat, step), middle(place.lon, step * wider(place.lat)))
 }
 
 #[cfg(test)]
@@ -222,6 +228,10 @@ mod tests {
         assert_eq!(read, [Which::Home]);
         let off = ((at_home.lat - house.lat).abs(), (at_home.lon - house.lon).abs());
         assert!(off.0 <= 0.0009 && off.1 <= 0.0018 && off != (0.0, 0.0), "{off:?}");
+        let mut wide = config(json!("home"));
+        wide["roundHomeTo"] = json!(2000);
+        let wide = told(&wide, None, Some(house.clone())).1.unwrap();
+        assert!((wide.lat - house.lat).abs() <= 0.009 && wide.lat != at_home.lat);
         // a little beside it: the same square, though another is nearer
         let beside = json!({ "lat": house.lat + 0.0004, "lon": house.lon - 0.0004 });
         let (read, beside) = told(&config(beside), None, Some(house.clone()));

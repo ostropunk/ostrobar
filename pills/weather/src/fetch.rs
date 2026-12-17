@@ -11,8 +11,6 @@ use std::{
 };
 
 const MINUTE: i64 = 60_000;
-/// A forecast is fetched again this often, while the pill is seen.
-const EVERY: i64 = 30 * MINUTE;
 /// When the card opens, one older than this is.
 const OLD: i64 = 10 * MINUTE;
 /// One that can't be renewed isn't shown for longer than this.
@@ -65,6 +63,9 @@ pub struct Got {
     /// MET Norway is told it, when the user wants that.
     #[serde(skip)]
     contact: String,
+    /// Fetched again this often, while the pill is seen.
+    #[serde(skip)]
+    every: i64,
     #[serde(skip)]
     runs: bool,
     /// Those in a row that came to nothing, and when the last one was.
@@ -82,6 +83,7 @@ impl Got {
             steps: Vec::new(),
             trouble: None,
             contact: String::new(),
+            every: 0,
             runs: false,
             tries: 0,
             tried: 0,
@@ -99,11 +101,11 @@ impl Got {
             return None;
         }
         let (from, pause) = match self.trouble {
-            None => (self.at, EVERY),
+            None => (self.at, self.every),
             Some(Trouble::Away) => {
-                (self.tried, PAUSES.get(self.tries.saturating_sub(1)).map_or(EVERY, |m| m * MINUTE))
+                (self.tried, PAUSES.get(self.tries.saturating_sub(1)).map_or(self.every, |m| m * MINUTE))
             }
-            Some(_) => (self.tried, EVERY),
+            Some(_) => (self.tried, self.every),
         };
         Some(if from > now { now } else { from + pause })
     }
@@ -136,6 +138,13 @@ impl Got {
     }
 }
 
+/// What an entry of the pill needs.
+pub struct Wanted {
+    pub ask: Ask,
+    pub contact: String,
+    pub every: i64,
+}
+
 type Came = (Ask, Result<Vec<Step>, Trouble>);
 
 pub struct Fetches {
@@ -157,14 +166,14 @@ impl Fetches {
         self.all.iter().find(|got| got.ask == *ask)
     }
 
-    /// These, with a contact each, and no others: a place the user has left isn't kept.
-    pub fn want(&mut self, wanted: &[(Ask, String)]) {
+    /// These, and no others: a place the user has left isn't kept.
+    pub fn want(&mut self, wanted: &[Wanted]) {
         let before = self.all.len();
-        self.all.retain(|got| wanted.iter().any(|(ask, _)| *ask == got.ask));
+        self.all.retain(|got| wanted.iter().any(|wanted| wanted.ask == got.ask));
         if self.all.len() != before {
             self.keep();
         }
-        for (ask, contact) in wanted {
+        for Wanted { ask, contact, every } in wanted {
             let got = match self.all.iter_mut().position(|got| got.ask == *ask) {
                 Some(there) => &mut self.all[there],
                 None => {
@@ -174,6 +183,7 @@ impl Fetches {
                 }
             };
             got.contact.clone_from(contact);
+            got.every = *every;
         }
     }
 
@@ -277,8 +287,10 @@ mod tests {
 
     const NOW: i64 = 1_795_617_600_000;
 
+    const EVERY: i64 = 30 * MINUTE;
+
     fn got() -> Got {
-        Got::new(Ask::new(Service::Smhi, "", 59.33, 18.07))
+        Got { every: EVERY, ..Got::new(Ask::new(Service::Smhi, "", 59.33, 18.07)) }
     }
 
     #[test]

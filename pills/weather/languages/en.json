@@ -111,6 +111,10 @@
         "setting.model": "Model (Open-Meteo)",
         "setting.model.note": "Only with Open-Meteo: empty for its best match, or a model such as icon_seamless (DWD), meteofrance_seamless, knmi_seamless, dmi_seamless, ukmo_seamless, metno_seamless.",
         "setting.contact": "Contact for MET Norway",
-        "setting.contact.note": "A website or an address of yours, as MET Norway asks for. Sent only to them."
+        "setting.contact.note": "A website or an address of yours, as MET Norway asks for. Sent only to them.",
+        "setting.refresh": "New forecast every (minutes)",
+        "setting.refresh.note": "At least 10.",
+        "setting.hours": "Hours shown",
+        "setting.days": "Days shown"
     }
 }

@@ -17,6 +17,11 @@
         // "brightsky"  DWD (Germany) through Bright Sky: Germany, Europe from DWD's stations
         // "fmi"        FMI (Finland): Scandinavia, Finland and the Baltics
         "provider": "smhi",
+        // a new forecast this often, in minutes (10–360)
+        "refresh": 30,
+        // how many hours (1–24) and days (1–14) the card shows; the service may have fewer
+        "hours": 12,
+        "days": 7,
         // Open-Meteo only: "" (its best match), or e.g. "icon_seamless" (DWD), "meteofrance_seamless",
         // "knmi_seamless", "dmi_seamless", "ukmo_seamless", "metno_seamless"
         "model": "",

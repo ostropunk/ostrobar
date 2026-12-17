@@ -109,7 +109,11 @@
         "setting.model": "モデル（Open-Meteo）",
         "setting.model.note": "Open-Meteo のときのみ：空欄で最適なもの、または icon_seamless（DWD）、meteofrance_seamless、knmi_seamless、dmi_seamless、ukmo_seamless、metno_seamless などのモデル。",
         "setting.contact": "MET Norway への連絡先",
-        "setting.contact.note": "MET Norway が求める、あなたのウェブサイトまたはアドレス。MET Norway にだけ送信されます。"
+        "setting.contact.note": "MET Norway が求める、あなたのウェブサイトまたはアドレス。MET Norway にだけ送信されます。",
+        "setting.refresh": "予報の更新間隔（分）",
+        "setting.refresh.note": "10 以上。",
+        "setting.hours": "表示する時間数",
+        "setting.days": "表示する日数"
     },
     "from": {
         "optional": "ed518ebf",
@@ -165,6 +169,10 @@
         "rain": "6bc08a71",
         "setting.contact": "bff85be5",
         "setting.contact.note": "baa9e3de",
+        "setting.refresh": "914edc9e",
+        "setting.refresh.note": "db287276",
+        "setting.hours": "851dcedd",
+        "setting.days": "92d57150",
         "setting.model": "50cf0dbe",
         "setting.model.note": "af6d7010",
         "setting.provider": "9166b7b3",

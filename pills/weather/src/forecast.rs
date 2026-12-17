@@ -2,12 +2,10 @@
 
 use crate::symbol::Symbol;
 use jiff::{Timestamp, civil::Date, tz::TimeZone};
-use ostrobar_pill::Sun;
+use ostrobar_pill::{Settings, Sun, number};
 use serde::{Deserialize, Serialize};
 
 const HOUR: i64 = 60 * 60_000;
-const HOURS: usize = 12;
-const DAYS: usize = 7;
 
 /// The weather at a moment, as any service has it. Degrees Celsius, metres a second, millimetres, per cent.
 #[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
@@ -62,21 +60,41 @@ pub struct Forecast {
     pub sun: Sun,
 }
 
+/// How much of it is shown.
+#[derive(Debug, Clone, Copy)]
+pub struct Shown {
+    pub hours: usize,
+    pub days: usize,
+}
+
+impl Shown {
+    pub fn new(settings: &Settings) -> Self {
+        let many = |key, most| number(settings, key, 1..=most) as usize;
+        Self { hours: many("hours", 24), days: many("days", 14) }
+    }
+}
+
 impl Forecast {
     /// None when it has come to its end. `zone`: the days are the computer's.
-    pub fn new(steps: &[Step], (lat, lon): (f64, f64), now: i64, zone: &TimeZone) -> Option<Self> {
+    pub fn new(
+        steps: &[Step],
+        (lat, lon): (f64, f64),
+        now: i64,
+        zone: &TimeZone,
+        shown: Shown,
+    ) -> Option<Self> {
         let hour = |step: &Step| Hour { step: *step, night: Sun::is_night(step.at, lat, lon) };
         // the step nearest now
         let first = steps.iter().position(|s| s.at > now - HOUR / 2)?;
         let (current, next) = steps.get(first..)?.split_first()?;
-        let next = next.iter().take_while(|s| s.at - current.at <= 13 * HOUR);
+        let next = next.iter().take_while(|s| s.at - current.at <= (shown.hours as i64 + 1) * HOUR);
 
         let local = |ms| Timestamp::from_millisecond(ms).unwrap_or_default().to_zoned_datetime(zone.clone());
         let today = local(now).date();
         let mut days: Vec<(Date, Vec<(i8, Step)>)> = Vec::new();
         for step in steps {
             let at = local(step.at);
-            let full = days.len() == DAYS;
+            let full = days.len() == shown.days;
             match days.last_mut() {
                 _ if at.date() < today => {}
                 Some((date, all)) if *date == at.date() => all.push((at.hour(), *step)),
@@ -87,7 +105,7 @@ impl Forecast {
         let days = days.into_iter().map(|(date, steps)| day(date, &steps)).collect();
         Some(Self {
             now: hour(current),
-            hours: next.take(HOURS).map(hour).collect(),
+            hours: next.take(shown.hours).map(hour).collect(),
             days,
             sun: Sun::on(today, lat, lon),
         })
@@ -118,11 +136,29 @@ mod tests {
 
     #[test]
     fn without_steps_or_with_old_ones_theres_no_forecast() {
-        let forecast = |steps: &[Step], now| Forecast::new(steps, (59.33, 18.07), now, &TimeZone::UTC);
+        let forecast = |steps: &[Step], now| {
+            Forecast::new(steps, (59.33, 18.07), now, &TimeZone::UTC, Shown { hours: 12, days: 7 })
+        };
         assert_eq!(forecast(&[], 0), None);
         let steps = [1, 2].map(|h| Step { at: h * HOUR, ..Step::default() });
         assert_eq!(forecast(&steps, 2 * HOUR).map(|f| (f.now.step.at, f.hours.len())), Some((2 * HOUR, 0)));
         assert_eq!(forecast(&steps, 9 * HOUR), None);
+    }
+
+    #[test]
+    fn as_many_hours_and_days_as_the_settings_say() {
+        let steps: Vec<_> = (0..240).map(|h| Step { at: h * HOUR, ..Step::default() }).collect();
+        let long = |settings: serde_json::Value| {
+            let shown = Shown::new(&settings.as_object().cloned().unwrap_or_default());
+            let forecast = Forecast::new(&steps, (59.33, 18.07), 0, &TimeZone::UTC, shown);
+            forecast.map(|f| (f.hours.len(), f.days.len()))
+        };
+        assert_eq!(long(serde_json::json!({ "hours": 18, "days": 3 })), Some((18, 3)));
+        assert_eq!(
+            long(serde_json::json!({ "hours": 0, "days": 99 })),
+            Some((1, 10)),
+            "held within, and what there is"
+        );
     }
 
     #[test]

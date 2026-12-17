@@ -38,9 +38,17 @@ impl Privacy {
         };
 
         let rounded = got.is_on("roundHome");
+        let metres = got.settings.get("roundHomeTo").and_then(|m| m.as_f64()).unwrap_or_default();
+        let metres = [("metres", (metres as i64).to_string().into())];
         let mut places = vec![
-            two("your_home_sent_to_a_service", t("to_about_200_m"), t("exactly"), rounded, "set:roundHome"),
-            faint(t("routes_and_place_searches_from_your")),
+            two(
+                "your_home_sent_to_a_service",
+                words.t("to_about", &metres),
+                t("exactly"),
+                rounded,
+                "set:roundHome",
+            ),
+            faint(words.t("routes_and_place_searches_from_your", &metres)),
         ];
         if !home.is_empty() || *at_home {
             places.push(two("the_bar_s_place", t("your_home"), t("a_place_of_its_own"), *at_home, "atHome"));
