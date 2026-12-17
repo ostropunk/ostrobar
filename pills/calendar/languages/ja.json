@@ -74,7 +74,10 @@
         "key_edit": "予定を編集",
         "key_delete": "予定を削除",
         "setting.defaultCalendar": "新しい予定のカレンダー",
-        "setting.defaultCalendar.note": "新しい予定を入れるカレンダー（khal での名前）。空欄：書き込める最初のもの。"
+        "setting.defaultCalendar.note": "新しい予定を入れるカレンダー（khal での名前）。空欄：書き込める最初のもの。",
+        "calendar": "カレンダー",
+        "not_added_to_the_calendar": "カレンダーに追加されませんでした",
+        "in_the_calendar": "カレンダーに追加"
     },
     "from": {
         "pill_name": "24108aa7",
@@ -150,6 +153,9 @@
         "key_edit": "2a4b5a76",
         "key_delete": "07c1c253",
         "setting.defaultCalendar": "bc7774d0",
-        "setting.defaultCalendar.note": "aed813f6"
+        "setting.defaultCalendar.note": "aed813f6",
+        "calendar": "24108aa7",
+        "not_added_to_the_calendar": "96014fcf",
+        "in_the_calendar": "51bfe651"
     }
 }

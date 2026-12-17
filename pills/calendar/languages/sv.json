@@ -74,7 +74,10 @@
         "key_edit": "Redigera händelsen",
         "key_delete": "Ta bort händelsen",
         "setting.defaultCalendar": "Kalender för nya händelser",
-        "setting.defaultCalendar.note": "Kalendern en ny händelse hamnar i, med khals namn; tom: den första du kan skriva till."
+        "setting.defaultCalendar.note": "Kalendern en ny händelse hamnar i, med khals namn; tom: den första du kan skriva till.",
+        "calendar": "Kalender",
+        "not_added_to_the_calendar": "Inte tillagd i kalendern",
+        "in_the_calendar": "I kalendern"
     },
     "from": {
         "pill_name": "24108aa7",
@@ -150,6 +153,9 @@
         "key_edit": "2a4b5a76",
         "key_delete": "07c1c253",
         "setting.defaultCalendar": "bc7774d0",
-        "setting.defaultCalendar.note": "aed813f6"
+        "setting.defaultCalendar.note": "aed813f6",
+        "calendar": "24108aa7",
+        "not_added_to_the_calendar": "96014fcf",
+        "in_the_calendar": "51bfe651"
     }
 }

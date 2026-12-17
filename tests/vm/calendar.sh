@@ -2,7 +2,7 @@
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
 trap 'end; kill $LISTENS 2>/dev/null; rm -rf "${T:?}"' EXIT
-mkdir -p "$T/bin" "$T/config/khal" "$T/config/ostrobar/pills"; cp -r "$REPO/tests/vm/taker" "$T/config/ostrobar/pills/"
+mkdir -p "$T/bin" "$T/config/khal" "$T/config/ostrobar/pills"; cp -r "$REPO"/tests/vm/{taker,giver} "$T/config/ostrobar/pills/"
 # each run of khal is noted; $T/mode: ok, broken
 printf '#!/bin/sh\necho "$*" >>"%s/khal"\n[ "$(cat "%s/mode")" = ok ] || exit 1\nexec /usr/bin/khal "$@"\n' "$T" "$T" >"$T/bin/khal"; chmod +x "$T/bin/khal"; echo ok >"$T/mode"; : >"$T/khal"
 # vdirsyncer: each sync noted; its config names the pair that keeps the calendars
@@ -42,7 +42,7 @@ event home yearly 5T1200 5T1300 SUMMARY:Shared RRULE:FREQ=YEARLY; event work mee
 reads() { wc -l <"$T/khal"; }
 day() { LC_ALL=C date -d "$1" "+${2:-%A %-d %B %Y}"; }
 WEATHER="{\"days\": [{\"date\": \"$(date +%F)\", \"condition\": \"snow\", \"min\": -3.6, \"max\": 1.2}]}"; export WEATHER
-config <<<"{ \"language\": \"en\", \"location\": { \"name\": \"Teststad\", \"lat\": 59.3, \"lon\": 18.1 }, \"bar\": { \"left\": [\"clock\", { \"calendar\": { \"folder\": \"$T/calendars\" } }], \"right\": [\"taker\"] }, \"extras\": { \"taker.good\": true }}"; begin; listen
+config <<<"{ \"language\": \"en\", \"location\": { \"name\": \"Teststad\", \"lat\": 59.3, \"lon\": 18.1 }, \"bar\": { \"left\": [\"clock\", { \"calendar\": { \"folder\": \"$T/calendars\" } }], \"right\": [\"taker\", \"giver\"] }, \"extras\": { \"taker.good\": true, \"calendar.add\": true }}"; begin; listen
 
 echo "== the tab, and the month under it"
 ok "read once" "$(reads)" 1
@@ -107,4 +107,18 @@ c = json.load(open(sys.argv[1])); c["bar"]["left"][1]["calendar"]["rows"] = 12; 
 P
 sleep 1.5; o calendar open >/dev/null; sleep 1; shot Virtual-1 calendar-broken; ok "said on the bar's side too" "$(grep -c panicked "$LOG")" 0
 key $ESC $ESC; echo ok >"$T/mode"; o calendar open >/dev/null; sleep 1.2; ok "opened again it's read again" "$(on | grep -c '20:00 New')" 1
+key $ESC $ESC
+echo "== from other pills"
+# ics UID TITLE: today 15:00–16:00, a reminder 10 minutes before
+ics() { python3 -c 'import datetime as d, sys; t = d.datetime.now().astimezone().replace(hour=15, minute=0, second=0, microsecond=0); z = lambda x: x.astimezone(d.timezone.utc).strftime("%Y%m%dT%H%M%SZ"); print("\r\n".join(["BEGIN:VCALENDAR", "VERSION:2.0", "BEGIN:VEVENT", "UID:" + sys.argv[1], "SUMMARY:" + sys.argv[2], "DTSTART:" + z(t), "DTEND:" + z(t + d.timedelta(hours=1)), "BEGIN:VALARM", "TRIGGER:-PT10M", "END:VALARM", "END:VEVENT", "END:VCALENDAR"]))' "$@"; }
+r=$(o giver send calendar.add text/calendar "$(ics sent1 Ferry)"); ok "taken" "${r#* }" "In the calendar"; sleep 1.5
+ok "into the first calendar, under its own UID, with its reminder" "$(grep -c 'SUMMARY:Ferry\|TRIGGER:-PT10M' "$T/calendars/home/sent1.ics")" 2
+r2=$(o giver send calendar.add text/calendar "$(ics sent2 'Later ferry')"); sleep 1.5
+ok "sent again: the same id, and it replaces the first" "${r2%% *} $(ls "$T/calendars/home" | grep -c sent1) $(ls "$T/calendars/home" | grep -c sent2)" "${r%% *} 0 1"
+ok "what became of it" "$(o giver state calendar.add "${r%% *}")" active
+from=$(date -d 'today 00:00' +%s000); to=$(date -d 'tomorrow 00:00' +%s000)
+a=$(o giver ask events "{\"from\": $from, \"to\": $to}"); echo "     $a" | cut -c1-200
+ok "the events question: today's" "$(echo "$a" | grep -o '"title": "[^"]*"' | paste -sd,)" '"title": "Trip","title": "Meeting","title": "Dentist","title": "Later ferry","title": "New"'
+ok "too long a question isn't answered" "$(o giver ask events "{\"from\": $from, \"to\": $((to + 40 * 86400000))}")" nothing
+o giver withdraw calendar.add "${r%% *}" >/dev/null; sleep 1.5; ok "taken back: deleted" "$(ls "$T/calendars/home" | grep -c sent2)" 0
 key $ESC $ESC; grep -iE "refused|warn|error" "$LOG" | grep -v khal | head; echo "$BAD failed"

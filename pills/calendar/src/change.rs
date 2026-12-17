@@ -27,12 +27,14 @@ pub struct Form {
     /// Minutes after midnight; None: all day. An end before the start is the next day.
     pub times: Option<(u16, u16)>,
     pub location: String,
+    /// A reminder so many minutes before the start (one from another pill's).
+    pub alarm: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Change {
-    /// Into this calendar's folder.
-    Add(PathBuf),
+    /// Into this calendar's folder; under its own UID (one sent from another pill), else a new one.
+    Add(PathBuf, Option<String>),
     /// The event with this UID.
     Edit(String),
     Delete(String),
@@ -49,8 +51,8 @@ pub enum Failed {
 
 pub fn make(root: &Path, change: &Change, form: &Form) -> Result<(), Failed> {
     match change {
-        Change::Add(folder) => {
-            let uid = new_uid();
+        Change::Add(folder, uid) => {
+            let uid = uid.clone().unwrap_or_else(new_uid);
             let text = new(&uid, form, Timestamp::now());
             write(&folder.join(format!("{uid}.ics")), &text).map_err(|e| log("written", folder, &e))?;
             sync(&[folder]);
@@ -127,6 +129,17 @@ fn new(uid: &str, form: &Form, now: Timestamp) -> String {
         format!("UID:{uid}"),
     ];
     lines.extend(said(form, now, 0));
+    if let Some(minutes) = form.alarm {
+        let trigger = if minutes > 0 { format!("-PT{minutes}M") } else { "PT0S".into() };
+        let title = escaped(form.title.trim());
+        lines.extend([
+            "BEGIN:VALARM".into(),
+            "ACTION:DISPLAY".into(),
+            format!("DESCRIPTION:{title}"),
+            format!("TRIGGER:{trigger}"),
+            "END:VALARM".into(),
+        ]);
+    }
     lines.extend(["END:VEVENT".into(), "END:VCALENDAR".into()]);
     lines.iter().map(|line| folded(line) + "\r\n").collect()
 }
@@ -324,6 +337,7 @@ mod tests {
             day: "2026-12-18".parse().unwrap(),
             times,
             location: "Main street 1".into(),
+            alarm: Some(15),
         }
     }
 
@@ -334,6 +348,9 @@ mod tests {
         assert!(text.contains("SUMMARY:Dentist\\, again\r\n"));
         assert!(text.contains("DTSTART;VALUE=DATE:20261218\r\nDTEND;VALUE=DATE:20261219\r\n"));
         assert!(!text.contains("SEQUENCE"));
+        assert!(text.contains(
+            "BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Dentist\\, again\r\nTRIGGER:-PT15M\r\n"
+        ));
         let uid = new_uid();
         assert_eq!((uid.len(), &uid[14..15]), (36, "4"));
     }

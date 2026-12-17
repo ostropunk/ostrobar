@@ -74,6 +74,9 @@
         "key_edit": "Edit the event",
         "key_delete": "Delete the event",
         "setting.defaultCalendar": "Calendar for new events",
-        "setting.defaultCalendar.note": "The calendar a new event goes in, as khal names it; empty: the first one you can write to."
+        "setting.defaultCalendar.note": "The calendar a new event goes in, as khal names it; empty: the first one you can write to.",
+        "calendar": "Calendar",
+        "not_added_to_the_calendar": "Not added to the calendar",
+        "in_the_calendar": "In the calendar"
     }
 }

@@ -91,7 +91,7 @@ and the pills say to each other: [the protocol](reference/protocol.md).
 - `pills/departures/`: the departures. `main` (what happens), `board` (what a provider gives), `source` (the providers, a file each in
   `source/`), `timetable` (when the board is fetched), `trip` (the planner), `search` (stops by name), `kept` (what's chosen), `view` (what's
   shown). `samples/` as for the weather
-- `pills/calendar/`: the calendar. `main` (what happens), `agenda` (what khal lists), `calendars` (their folders and colours), `change` (events added, changed, deleted; vdirsyncer), `month` (which days it shows), `view`
+- `pills/calendar/`: the calendar. `main` (what happens), `agenda` (what khal lists), `calendars` (their folders and colours), `change` (events added, changed, deleted; vdirsyncer), `share` (what other pills send, the `events` question), `month` (which days it shows), `view`
   (what's shown). `samples/`: what khal says of made-up calendars, and what the QML bar's script made of that
 - `pills/settings/`: ⚙. `main` (what it asks and tells the bar), `pages` (a section each), `dates` (date and time), `own` (the pills' own settings), `parts`
 - `pills/<name>/`: a pill each: its program, `<Name>Config.json` and `languages/`. Templates: `example` (Rust) and

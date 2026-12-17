@@ -74,7 +74,10 @@
         "key_edit": "Editează evenimentul",
         "key_delete": "Șterge evenimentul",
         "setting.defaultCalendar": "Calendar pentru evenimente noi",
-        "setting.defaultCalendar.note": "Calendarul în care intră un eveniment nou, cum îl numește khal; gol: primul în care poți scrie."
+        "setting.defaultCalendar.note": "Calendarul în care intră un eveniment nou, cum îl numește khal; gol: primul în care poți scrie.",
+        "calendar": "Calendar",
+        "not_added_to_the_calendar": "Nu a fost adăugat în calendar",
+        "in_the_calendar": "În calendar"
     },
     "from": {
         "pill_name": "24108aa7",
@@ -150,6 +153,9 @@
         "key_edit": "2a4b5a76",
         "key_delete": "07c1c253",
         "setting.defaultCalendar": "bc7774d0",
-        "setting.defaultCalendar.note": "aed813f6"
+        "setting.defaultCalendar.note": "aed813f6",
+        "calendar": "24108aa7",
+        "not_added_to_the_calendar": "96014fcf",
+        "in_the_calendar": "51bfe651"
     }
 }

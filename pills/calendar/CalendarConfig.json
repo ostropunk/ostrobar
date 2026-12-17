@@ -2,6 +2,10 @@
 // Its settings with their defaults. Change a setting in config.json, not here: { "calendar": { "rows": 24 } }.
 {
     "api": 1,
+    // what it gives other pills, turned on in config.json "extras": { "calendar.add": true }
+    "extras": {
+        "calendar.add": "Events from other pills can go into your calendar (Send to → Calendar), and the automations can follow your events."
+    },
     // its card's keys: your own in ~/.config/ostrobar/keys.json "calendar", which replaces all of these
     "keys": {
         "calendar.keys": ["?"], "calendar.new": ["c"], "calendar.edit": ["e"], "calendar.delete": ["Delete", "Backspace"],

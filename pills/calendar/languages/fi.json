@@ -74,7 +74,10 @@
         "key_edit": "Muokkaa tapahtumaa",
         "key_delete": "Poista tapahtuma",
         "setting.defaultCalendar": "Uusien tapahtumien kalenteri",
-        "setting.defaultCalendar.note": "Kalenteri, johon uusi tapahtuma menee, khalin nimellä; tyhjä: ensimmäinen, johon voit kirjoittaa."
+        "setting.defaultCalendar.note": "Kalenteri, johon uusi tapahtuma menee, khalin nimellä; tyhjä: ensimmäinen, johon voit kirjoittaa.",
+        "calendar": "Kalenteri",
+        "not_added_to_the_calendar": "Ei lisätty kalenteriin",
+        "in_the_calendar": "Kalenterissa"
     },
     "from": {
         "pill_name": "24108aa7",
@@ -150,6 +153,9 @@
         "key_edit": "2a4b5a76",
         "key_delete": "07c1c253",
         "setting.defaultCalendar": "bc7774d0",
-        "setting.defaultCalendar.note": "aed813f6"
+        "setting.defaultCalendar.note": "aed813f6",
+        "calendar": "24108aa7",
+        "not_added_to_the_calendar": "96014fcf",
+        "in_the_calendar": "51bfe651"
     }
 }

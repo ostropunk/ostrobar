@@ -29,6 +29,15 @@ The card's keys, here as they come (your own: `"calendar"` in `~/.config/ostroba
 | `e` `Delete` | change, delete the event that's open, or the one the keyboard is on |
 | `?` | these keys |
 
+## Other pills
+
+Turned on with `"extras": { "calendar.add": true }`, in ⚙ → Pills or your config:
+
+- an event sent here (`text/calendar`) goes into `"defaultCalendar"`, under its own UID and with its reminder; sent
+  again it replaces what it put there, taken back it's deleted
+- `events` is answered: the events between `from` and `to` (milliseconds, at most 31 days), each with its title,
+  calendar, `allDay`, `start` and `end`
+
 ## What it needs
 
 - [khal](https://github.com/pimutils/khal), which reads the calendars. Its config must write dates as `%Y-%m-%d` and times as `%H:%M`.
