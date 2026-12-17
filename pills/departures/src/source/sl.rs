@@ -189,6 +189,13 @@ fn mode(class: &Json) -> Mode {
     }
 }
 
+/// Each once: SL may send the same one twice.
 fn messages(of: &Json) -> Vec<String> {
-    items(of).map(|x| text(&x["message"])).filter(|message| !message.is_empty()).collect()
+    let mut all: Vec<String> = Vec::new();
+    for message in items(of).map(|x| text(&x["message"])) {
+        if !message.is_empty() && !all.contains(&message) {
+            all.push(message);
+        }
+    }
+    all
 }

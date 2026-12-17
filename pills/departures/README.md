@@ -38,7 +38,7 @@ The other settings, with their defaults, are in [DeparturesConfig.json](Departur
 
 ## When it's fetched
 
-Each fetch is a call to the provider, so only while the pill is seen, and when:
+Each fetch is a call to the provider, so only while the pill is seen and you're at the computer (`"awayAfter"` in your config), and when:
 
 - half of the board's time is left, at the latest 30 minutes of it (`"boardLow"`), or it's an hour old (`"boardOld"`)
 - the card is opened and the board is over 2 minutes old (`"openAfter"`)

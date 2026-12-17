@@ -8,6 +8,7 @@ mod commands;
 mod compositor;
 mod elements;
 mod hub;
+mod idle;
 mod log;
 mod nav;
 mod nodes;

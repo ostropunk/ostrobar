@@ -5,6 +5,7 @@ use crate::{
     commands::{self, Answer, Given, OWN},
     compositor::{self, Compositor},
     hub::{Hub, LEAVES, Said, State, What},
+    idle::Idle,
     nodes::{Look, Side},
     own,
     rail::{MORE, Manner, Rail, Shared, TabBox, Times},
@@ -99,6 +100,15 @@ pub struct App {
     reading: Cell<bool>,
     /// When something was last used in a pill's card, by its unit: it may move the bar once for that.
     pressed: RefCell<HashMap<String, Instant>>,
+    idle: Option<Idle>,
+    /// No input for a while: nobody sees the bar.
+    away: Cell<bool>,
+}
+
+/// `"awayAfter"`, in minutes; 0: never.
+fn away_after(setup: &Setup) -> Option<Duration> {
+    let minutes = setup.config.data().get("awayAfter").and_then(Json::as_f64).unwrap_or_default();
+    (minutes > 0.0).then(|| Duration::from_secs_f64(minutes.min(24.0 * 60.0) * 60.0))
 }
 
 /// What a pill shows.
@@ -116,6 +126,7 @@ impl App {
         let css = gtk::CssProvider::new();
         gtk::style_context_add_provider_for_display(&display, &css, gtk::STYLE_PROVIDER_PRIORITY_USER);
         let (hub, said, ends) = Hub::new(folders.clone());
+        let (leaves, left) = async_channel::unbounded();
         let this = Rc::new(Self {
             app: app.clone(),
             display,
@@ -143,6 +154,8 @@ impl App {
             waiting: Cell::new(0),
             reading: Cell::new(false),
             pressed: RefCell::default(),
+            idle: Idle::new(leaves),
+            away: Cell::new(false),
         });
         // (kept while no screen is on: the application ends with its last window otherwise)
         let hold = app.hold();
@@ -182,6 +195,15 @@ impl App {
                             this.redraw(&ended.unit);
                         });
                     }
+                }
+            }
+        });
+        glib::spawn_future_local({
+            let this = this.clone();
+            async move {
+                while let Ok(away) = left.recv().await {
+                    this.away.set(away);
+                    this.tell_who_is_seen();
                 }
             }
         });
@@ -250,6 +272,9 @@ impl App {
         }
         self.rebuild();
         self.locate();
+        if let Some(idle) = &self.idle {
+            idle.set(away_after(&self.setup.borrow()));
+        }
         for pill in self.managers.borrow().iter() {
             self.hub.borrow().tell(pill, ToPill::Changed);
         }
@@ -870,9 +895,16 @@ impl App {
         for (bars, name, monitor) in &screens {
             for (i, bar) in bars.iter().enumerate() {
                 let mut windows = self.windows.borrow_mut();
-                let window = windows
-                    .entry((name.clone(), bar.edge))
-                    .or_insert_with(|| BarWindow::new(&self.app, monitor, bar.edge, self.shared.clone()));
+                let window = windows.entry((name.clone(), bar.edge)).or_insert_with(|| {
+                    let window = BarWindow::new(&self.app, monitor, bar.edge, self.shared.clone());
+                    let this = Rc::downgrade(self);
+                    window.rail.connect_hidden(move || {
+                        if let Some(this) = this.upgrade() {
+                            this.tell_who_is_seen();
+                        }
+                    });
+                    window
+                });
                 let thickness = window.thickness(&theme, bar.wide);
                 window.set_thickness(thickness);
                 let mut rows = self.rows(name, bar, &theme);
@@ -910,6 +942,14 @@ impl App {
                 window.window.present();
             }
         }
+        self.tell_who_is_seen();
+    }
+
+    /// A pill that nobody sees needn't fetch anything.
+    fn tell_who_is_seen(&self) {
+        let (windows, here) = (self.windows.borrow(), !self.away.get());
+        let shows = |pill: &str, instance: &str| windows.values().any(|bar| bar.rail.shows(pill, instance));
+        self.hub.borrow_mut().see(|pill, instance| here && shows(pill, instance));
     }
 
     fn rows(self: &Rc<Self>, screen: &str, bar: &Bar, theme: &Rc<Theme>) -> [Vec<TabBox>; 3] {

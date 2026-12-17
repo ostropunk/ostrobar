@@ -53,7 +53,7 @@ the answer carries it back.
 | `surroundings` | `surroundings` | They changed: `language`, `locale` (`sv_SE`), `dateTime`, `units`, `theme`, `light`, `reduceMotion`, `colors` (the theme's, as `#rrggbb`) |
 | `location` | `location` | Where the bar is, `{"name", "lat", "lon"}`, to a pill whose `hello` `needs` it: when it's known (it may have to come from the keyring first) and each time it's another. null: it can't be read. With the user's `"roundHome"` their home is told only to about 200 m |
 | `kept` | `request`, `outcome` | The result of `move` or `keep`. Done, and where it's kept: `keyring` or `config` (as text: there's no keyring). Not done: `locked`, `away` (the keyring isn't running), `refused` or `failed`. The new `location` or `settings` are sent first |
-| `seen` | `seen` | On show somewhere, or nowhere: nothing needs polling for then |
+| `seen` | `seen` | Whether anybody can see it. False: it's hidden for room on every bar, or the user is away (`"awayAfter"` in config.json). Fetch nothing then |
 | `prepare` | `place` | The pointer or keyboard came to the tab: a card may open in a moment |
 | `opened` | `place`, `part` | Its card is open: `peek` while hovered, `full` when it's pinned. A pill with only a peek shows that pinned too |
 | `closed` | `place`, `byTab`? | `byTab`: by a click on its tab, not by one elsewhere, Esc or another card |

@@ -111,6 +111,8 @@ struct Unit {
     asked: Option<u64>,
     /// The last it said on stderr, for its card when it has stopped.
     errors: Errors,
+    /// Somebody can see it, as it's been told.
+    seen: bool,
 }
 
 type Errors = Arc<Mutex<VecDeque<String>>>;
@@ -214,6 +216,7 @@ impl Hub {
                 crashes: 0,
                 asked: None,
                 errors: Errors::default(),
+                seen: true,
             };
             self.units.insert(name.clone(), unit);
             self.start(&name);
@@ -266,6 +269,17 @@ impl Hub {
     pub fn tell(&self, unit: &str, message: ToPill) {
         if let Some(unit) = self.units.get(unit) {
             unit.tell(message);
+        }
+    }
+
+    /// Tells each pill whether any of its instances can be seen, when that's another than it was.
+    pub fn see(&mut self, seen: impl Fn(&str, &str) -> bool) {
+        for unit in self.units.values_mut() {
+            let now = unit.instances.keys().any(|instance| seen(&unit.pill, instance));
+            if now != unit.seen {
+                unit.seen = now;
+                unit.tell(ToPill::Seen { seen: now });
+            }
         }
     }
 
@@ -519,7 +533,7 @@ impl Started<'_> {
                 surroundings: unit.surroundings.clone(),
                 state_dir: state.display().to_string(),
             },
-            ToPill::Seen { seen: true },
+            ToPill::Seen { seen: unit.seen },
         ] {
             _ = program.to.try_send(message);
         }

@@ -19,6 +19,8 @@ These crates are fetched when it's built, and end up in the programs:
 | [gtk4, gdk4, gsk4](https://github.com/gtk-rs/gtk4-rs) and their `-sys` | MIT |
 | [glib, gio, gobject, glib-unix, cairo-rs, gdk-pixbuf, graphene-rs, pango](https://github.com/gtk-rs/gtk-rs-core) and their `-sys` | MIT |
 | [gtk4-layer-shell](https://github.com/pentamassiv/gtk4-layer-shell-gir) and its `-sys` | MIT |
+| [wayland-client, -backend, -protocols, -sys](https://github.com/smithay/wayland-rs) | MIT |
+| [downcast-rs](https://github.com/marcianx/downcast-rs) | MIT or Apache-2.0 |
 | [async-channel, concurrent-queue, event-listener, event-listener-strategy, parking](https://github.com/smol-rs) | Apache-2.0 or MIT |
 | [futures-channel, -core, -executor, -io, -task, -util](https://github.com/rust-lang/futures-rs) | MIT or Apache-2.0 |
 | [bitflags](https://github.com/bitflags/bitflags), [crossbeam-utils](https://github.com/crossbeam-rs/crossbeam), [field-offset](https://github.com/Diggsey/rust-field-offset), [libc](https://github.com/rust-lang/libc), [smallvec](https://github.com/servo/rust-smallvec) | MIT or Apache-2.0 |

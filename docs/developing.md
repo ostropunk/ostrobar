@@ -76,7 +76,7 @@ and the pills say to each other: [the protocol](reference/protocol.md).
   programs), `scope` (their limits), `window` (a layer window per screen and edge), `rail` (the boxes in it, what's open and the
   pointer), `tab`, `nodes` (what a tab shows), `nav` (the keyboard), `sheet` (an open card or panel), `elements` (what's in one, changed in
   place), `canvas` (drawings), `pane` (small containers), `own` (the bar's own cards), `centred` (text in the middle of what's seen), `style` (the theme as CSS), `watch` (files that change), `commands` (from outside), `ask` (where something from outside
-  goes), `compositor` (what
+  goes), `idle` (whether the user is away), `compositor` (what
   Hyprland is asked, behind a trait), `log`
 - `crates/pill/`: for pills in Rust: the connection to the bar (and waiting for a time, or another thread, meanwhile), the pill's words,
   how the user says times, dates (`time`) and temperatures (`units`), the events pills send each other (`event`), asking a service
@@ -141,6 +141,7 @@ needs a running bar or a network.
 - `tests/vm/config.sh`, there too: the config changed while a card is open, and by the pills.
 - `tests/vm/narrow.sh`, there too: what gives way as the screen gets narrower, the second row, scrolling, and a side bar's
   fold-out.
+- `tests/vm/seen.sh`, there too: a pill is told when the user is away, and when there's no room for it.
 - `tests/vm/share.sh`, there too: commands from outside, and two pills (`giver`, `taker`) that send to and ask each other.
 - `tests/vm/keys.sh`, there too: the bar driven by the keyboard alone, and what a screen reader is told at each step.
   `orca.sh` writes out what Orca says (read it), `im.sh` types Japanese through an input method.

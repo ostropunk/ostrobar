@@ -26,6 +26,7 @@ use ostrobar_protocol::{
 };
 use std::{
     cell::{Cell, RefCell},
+    collections::BTreeSet,
     rc::Rc,
     time::Duration,
 };
@@ -144,6 +145,9 @@ pub(crate) mod imp {
         pub stepping: Cell<bool>,
         pub shared: RefCell<Rc<Shared>>,
         pub on_pinned: Tell,
+        /// The tabs there's no room for now, by pill and instance, and who's told when it's others.
+        pub hidden: RefCell<BTreeSet<(String, String)>>,
+        pub on_hidden: RefCell<Option<Rc<dyn Fn()>>>,
     }
 
     #[glib::object_subclass]
@@ -216,6 +220,19 @@ impl Rail {
 
     pub fn connect_pinned(&self, f: impl Fn(bool) + 'static) {
         self.imp().on_pinned.replace(Some(Box::new(f)));
+    }
+
+    /// `f` is called when other tabs than before are hidden for room.
+    pub fn connect_hidden(&self, f: impl Fn() + 'static) {
+        self.imp().on_hidden.replace(Some(Rc::new(f)));
+    }
+
+    /// Whether an instance has a tab here that isn't hidden for room.
+    pub fn shows(&self, pill: &str, instance: &str) -> bool {
+        let hidden = self.imp().hidden.borrow().iter().any(|(p, i)| p == pill && i == instance);
+        let mut there = false;
+        self.for_tabs(|tab| there |= tab.pill == pill && tab.instance == instance);
+        there && !hidden
     }
 
     /// The bar as it's to be. What's open stays, if its pill does, and so does the keyboard's place: it may well be
@@ -961,14 +978,25 @@ impl Rail {
         }
         imp.more_at.set(area.filter(|_| !imp.moved.borrow().is_empty()));
         // (only those that aren't shown: hidden even for a moment, one loses the keyboard, or a click on its way)
+        let mut hidden = BTreeSet::new();
         for (r, row) in rows.iter().enumerate() {
             for (b, one) in row.iter().enumerate() {
                 for (t, tab) in one.tabs.iter().enumerate() {
                     if !placed.tabs.iter().any(|(at, _)| *at == (r, b, t)) {
                         tab.button.set_child_visible(false);
+                        // (one with nothing to show isn't hidden: it may be waiting for what it's to show)
+                        if tab.lengths().0 > 0 {
+                            hidden.insert((tab.pill.clone(), tab.instance.clone()));
+                        }
                     }
                 }
             }
+        }
+        if imp.hidden.replace(hidden.clone()) != hidden
+            && let Some(tell) = imp.on_hidden.borrow().clone()
+        {
+            // (not while the tabs are being placed)
+            glib::idle_add_local_once(move || tell());
         }
         imp.tabs_at.replace(placed.tabs);
         imp.boxes_at.replace(placed.boxes);

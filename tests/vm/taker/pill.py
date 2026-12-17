@@ -21,6 +21,8 @@ for line in sys.stdin:
             takes("dies", types=["text/plain"]), takes("show", types=["geo"], shows=True), takes("off", types=["text/plain"]), takes("note", types=["notification"]),
             {"id": "giver.stolen", "label": "No", "types": ["text/plain"]}])
         say(msg="show", place={"instance": "taker"}, part="tab", view={"name": "Taker", "root": {"type": "text", "text": "taker"}})
+    elif what == "seen" and "SEEN" in os.environ:
+        open(os.environ["SEEN"], "a").write(f'{said["seen"]}\n')
     elif what == "ping":
         say(msg="pong", request=said["request"])
     elif what == "bye":

@@ -64,6 +64,9 @@
     // true: resting the pointer on a pill opens its card for a look (it closes as you move away);
     // false: cards open only on a click. Also in the ⚙ settings card.
     "hoverPeek": true,
+    // no key or pointer used for this many minutes: you're away, and the pills fetch nothing until you're back
+    // (a video playing isn't away; alarms and reminders go on). 0: never away.
+    "awayAfter": 5,
     // a card's times, in ms: how long the pointer rests before it opens, how long after the pointer has left
     // it closes, and how long its content takes to fade in and out
     "cardTimes": { "opens": 180, "closes": 400, "fadeIn": 200, "fadeOut": 80 },

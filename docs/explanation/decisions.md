@@ -44,6 +44,8 @@ What the QML bar decided still holds where nothing here says otherwise:
   always has, so `pill.py`s made for the QML bar run unchanged.
 - **The files that come with the bar** (2026-12-16) are in `share/ostrobar-rs` beside the `bin` its program is in, or
   in the folder it was built in, or where `OSTROBAR_SHIPPED` says.
+- **A pill is told when nobody can see it** (2026-12-17): the user is away (`"awayAfter"`), or there's no room for its tab. The bar works it
+  out once for all. A tab with nothing in it counts as seen, as it may be waiting for what it's to show.
 
 ## Cards
 

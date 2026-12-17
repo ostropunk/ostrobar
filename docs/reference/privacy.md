@@ -43,4 +43,6 @@ With `"roundHome": true` they're told the middle of a square, always the same on
 | The departures' provider you chose: SL (transport.integration.sl.se, journeyplanner.integration.sl.se), transport.opendata.ch, Entur (api.entur.io) or Transitous (api.transitous.org) | The stop's id, and the name `ostrobar-departures` | While the pill is on screen and the board runs low, and when you open it or pick a line |
 | The same | The text you typed; a trip's ends and time | When you search for a stop or plan a trip |
 
+Nothing is fetched for the screen while you're away: after 5 minutes without input (`"awayAfter"`, in minutes).
+
 As with every connection, they see your IP address. What they do with it is in their own privacy policies.
