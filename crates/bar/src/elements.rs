@@ -705,19 +705,25 @@ fn start_on_chosen(list: &gtk::DropDown) {
     let Some(view) = inside(list.upcast_ref()) else { return };
     let list = list.downgrade();
     view.connect_map(move |view| {
-        // (after GTK has put it where it does)
-        glib::idle_add_local_once(glib::clone!(
-            #[weak]
-            view,
-            #[strong]
-            list,
-            move || {
-                let chosen = list.upgrade().map(|list| list.selected());
-                if let Some(chosen) = chosen.filter(|at| *at != gtk::INVALID_LIST_POSITION) {
-                    view.scroll_to(chosen, gtk::ListScrollFlags::FOCUS, None);
+        // (after GTK has put it where it does, but before anything that waits: a key pressed meanwhile would be undone)
+        glib::idle_add_local_full(
+            glib::Priority::HIGH,
+            glib::clone!(
+                #[weak]
+                view,
+                #[strong]
+                list,
+                #[upgrade_or]
+                glib::ControlFlow::Break,
+                move || {
+                    let chosen = list.upgrade().map(|list| list.selected());
+                    if let Some(chosen) = chosen.filter(|at| *at != gtk::INVALID_LIST_POSITION) {
+                        view.scroll_to(chosen, gtk::ListScrollFlags::FOCUS, None);
+                    }
+                    glib::ControlFlow::Break
                 }
-            }
-        ));
+            ),
+        );
     });
 }
 
