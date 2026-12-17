@@ -7,7 +7,10 @@ use crate::{
     symbol::Symbol,
 };
 use jiff::{civil::Date, tz::TimeZone};
-use ostrobar_pill::{Clock, Sun, Units, Words};
+use ostrobar_pill::{
+    Clock, Sun, Units, Words,
+    parts::{aligned, bold, button, capital, column, glyph, line, text},
+};
 use ostrobar_protocol::{
     drawing::{Fill, Paint, Shape},
     look::{Align, CardWidth, Color, TextSize},
@@ -48,7 +51,7 @@ impl Now<'_> {
     }
 
     pub fn tab(&self) -> View {
-        let (icon, color, text, text_color, spoken) = match &self.forecast {
+        let (icon, color, said, text_color, spoken) = match &self.forecast {
             Some(Forecast { now: Hour { step, night }, .. }) => {
                 let temperature = self.units.temperature(step.temperature);
                 let spoken = all(&[self.weather(step.symbol), temperature.clone()]);
@@ -60,7 +63,7 @@ impl Now<'_> {
             }
         };
         let pair =
-            line(1.5, vec![glyph(icon, TextSize::Body, color), text_in(text, TextSize::Body, text_color)]);
+            line(1.5, vec![glyph(icon, TextSize::Body, color), text(said, TextSize::Body, text_color)]);
         self.view(pair.spoken(spoken))
     }
 
@@ -110,7 +113,7 @@ impl Now<'_> {
                 rows.push(line(0.0, vec![change]));
             }
         }
-        self.view(column(2.0, Align::Fill, rows))
+        self.view(column(2.0, rows))
     }
 
     /// "Stockholm · SMHI", and that it's the last one there was, when a new one can't be had.
@@ -140,13 +143,13 @@ impl Now<'_> {
         let feels = self.words.t("feels_like", &[("temp", feels.into())]);
         let spoken = all(&[temperature.clone(), weather.clone(), feels.clone()]);
         let mut middle = vec![
-            column(
+            aligned(
                 0.5,
                 Align::Start,
                 vec![
-                    text(temperature, TextSize::Display, "text", true),
-                    text_in(weather, TextSize::Body, "text"),
-                    text_in(feels, TextSize::Small, "textDim"),
+                    bold(temperature, TextSize::Display, "text"),
+                    text(weather, TextSize::Body, "text"),
+                    text(feels, TextSize::Small, "textDim"),
                 ],
             )
             .id("now")
@@ -180,7 +183,7 @@ impl Now<'_> {
         let humidity = step.humidity.round();
         let detail = |id: &str, icon: &str, shown: String, spoken: String| {
             let parts =
-                vec![text_in(shown, TextSize::Small, "textSoft"), glyph(icon, TextSize::Small, "textDim")];
+                vec![text(shown, TextSize::Small, "textSoft"), glyph(icon, TextSize::Small, "textDim")];
             line(1.5, parts).id(id).spoken(capital(&spoken))
         };
         let details = vec![
@@ -195,13 +198,13 @@ impl Now<'_> {
         ];
         let parts = vec![
             // (level with the temperature)
-            column(
+            aligned(
                 0.0,
                 Align::Start,
                 vec![glyph(step.symbol.icon(*night), TextSize::Display, step.symbol.color(*night))],
             ),
-            column(1.0, Align::Start, middle).grow(),
-            column(0.5, Align::End, details),
+            aligned(1.0, Align::Start, middle).grow(),
+            aligned(0.5, Align::End, details),
         ];
         Kind::Line { gap: 3.0, align: Align::Start, wrap: false, children: parts }.into()
     }
@@ -213,10 +216,7 @@ impl Now<'_> {
         let values = [("sunrise", rise.as_str().into()), ("sunset", set.as_str().into())];
         let spoken = capital(&self.words.t("sunrise_sunset", &values));
         let parts = [("sunrise", rise), ("sunset", set)].map(|(icon, time)| {
-            line(
-                1.0,
-                vec![glyph(icon, TextSize::Body, "textDim"), text_in(time, TextSize::Small, "textSoft")],
-            )
+            line(1.0, vec![glyph(icon, TextSize::Body, "textDim"), text(time, TextSize::Small, "textSoft")])
         });
         Some(line(2.0, parts.into()).id("sun").spoken(spoken))
     }
@@ -245,9 +245,9 @@ impl Now<'_> {
                 if chance.is_empty() { String::new() } else { format!("{} {chance}", self.t("rain")) },
             ]);
             let mut parts = vec![
-                text_in(self.clock.hour(step.at, i == 0), TextSize::Tiny, "textDim"),
+                text(self.clock.hour(step.at, i == 0), TextSize::Tiny, "textDim"),
                 glyph(step.symbol.icon(*night), TextSize::Title, step.symbol.color(*night)),
-                text_in(temperature, TextSize::Small, "text"),
+                text(temperature, TextSize::Small, "text"),
             ];
             if rains {
                 parts.push(line(0.0, vec![bar(rain)]));
@@ -255,9 +255,9 @@ impl Now<'_> {
             if likely {
                 // (a space stands for it, so the rows are as high)
                 let chance = if chance.is_empty() { " ".into() } else { chance };
-                parts.push(text_in(chance, TextSize::Tiny, "blue"));
+                parts.push(text(chance, TextSize::Tiny, "blue"));
             }
-            column(1.0, Align::Center, parts).id(format!("hour:{i}")).spoken(spoken)
+            aligned(1.0, Align::Center, parts).id(format!("hour:{i}")).spoken(spoken)
         };
         let children: Vec<_> = hours.iter().enumerate().map(one).collect();
         let columns = u16::try_from(children.len()).unwrap_or(1);
@@ -295,16 +295,16 @@ impl Now<'_> {
             };
             let color = if i == 0 { "text" } else { "textSoft" };
             let parts = vec![
-                text(name, TextSize::Body, color, i == 0),
-                column(
+                if i == 0 { bold(name, TextSize::Body, color) } else { text(name, TextSize::Body, color) },
+                aligned(
                     0.0,
                     Align::Center,
                     vec![glyph(day.symbol.icon(false), TextSize::Medium, day.symbol.color(false))],
                 ),
-                column(0.0, Align::End, vec![text_in(from, TextSize::Small, "textDim")]),
+                aligned(0.0, Align::End, vec![text(from, TextSize::Small, "textDim")]),
                 range_of(day, low, high).grow(),
-                text_in(to, TextSize::Small, "text"),
-                column(0.0, Align::End, vec![text_in(fallen, TextSize::Small, "blue")]),
+                text(to, TextSize::Small, "text"),
+                aligned(0.0, Align::End, vec![text(fallen, TextSize::Small, "blue")]),
             ];
             line(2.0, parts).id(format!("day:{i}")).spoken(spoken)
         };
@@ -331,11 +331,6 @@ fn compass(degrees: f64) -> &'static str {
 /// Those that say something, one after the other.
 pub fn all(parts: &[String]) -> String {
     parts.iter().filter(|part| !part.is_empty()).map(String::as_str).collect::<Vec<_>>().join(", ")
-}
-
-fn capital(text: &str) -> String {
-    let mut letters = text.chars();
-    letters.next().map(|first| first.to_uppercase().chain(letters).collect()).unwrap_or_default()
 }
 
 /// What falls in an hour.
@@ -367,36 +362,6 @@ fn range_of(day: &Day, low: f64, high: f64) -> Node {
 fn rounded(x: f32, y: f32, width: f32, height: f32, color: &str) -> Shape {
     let paint = Paint { fill: Some(Fill::Color(Color::theme(color))), ..Paint::default() };
     Shape::Rect { x, y, width, height, radius: 2.0, paint }
-}
-
-fn text(text: String, size: TextSize, color: &str, bold: bool) -> Node {
-    Kind::Text { text, size, color: Some(Color::theme(color)), bold, wrap: false }.into()
-}
-
-pub fn text_in(words: String, size: TextSize, color: &str) -> Node {
-    text(words, size, color, false)
-}
-
-/// Goes on over several lines.
-pub fn small(text: String, color: &str) -> Node {
-    let color = Some(Color::theme(color));
-    Kind::Text { text, size: TextSize::Small, color, bold: false, wrap: true }.into()
-}
-
-pub fn button(label: String, icon: &str, action: &str) -> Node {
-    Kind::Button { label, icon: icon.into(), action: action.into(), accent: false }.into()
-}
-
-fn glyph(icon: &str, size: TextSize, color: &str) -> Node {
-    Kind::Glyph { icon: icon.into(), size, color: Some(Color::theme(color)) }.into()
-}
-
-pub fn column(gap: f32, align: Align, children: Vec<Node>) -> Node {
-    Kind::Column { gap, align, children }.into()
-}
-
-pub fn line(gap: f32, children: Vec<Node>) -> Node {
-    Kind::Line { gap, align: Align::Center, wrap: false, children }.into()
 }
 
 #[cfg(test)]

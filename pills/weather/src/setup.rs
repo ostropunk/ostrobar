@@ -5,10 +5,14 @@ use crate::{
     fetch::{self, Ask, Trouble},
     forecast::{Forecast, Step},
     service::Service,
-    view::{all, button, column, line, small, text_in},
+    view::all,
 };
 use jiff::tz::TimeZone;
-use ostrobar_pill::{Units, Waker, Words, web};
+use ostrobar_pill::{
+    Units, Waker, Words,
+    parts::{aligned, button, column, line, small, text},
+    web,
+};
 use ostrobar_protocol::{
     look::{Align, CardWidth, TextSize},
     message::{Kept, Location, Place},
@@ -335,10 +339,10 @@ impl Setup {
             rows.push(self.field(words));
             rows.extend(self.found(words));
             if let Some(town) = &self.town {
-                let name = text_in(town.location.name.clone(), TextSize::Title, "text");
+                let name = text(town.location.name.clone(), TextSize::Title, "text");
                 let place = vec![name, small(town.region.clone(), "textDim")];
                 let spoken = all(&[town.location.name.clone(), town.region.clone()]);
-                rows.push(column(0.5, Align::Start, place).id("town").spoken(spoken));
+                rows.push(aligned(0.5, Align::Start, place).id("town").spoken(spoken));
             }
             if self.town.is_some() || self.current.location.is_some() {
                 rows.push(self.services(words));
@@ -358,7 +362,7 @@ impl Setup {
         rows.push(line(1.0, if can { vec![save, back] } else { vec![back] }));
         let focus = if self.saving == Saving::Not { "search" } else { "back" };
         View {
-            root: column(2.0, Align::Fill, rows),
+            root: column(2.0, rows),
             name: t("change_place"),
             width: CardWidth::M,
             style: Style::Card,
@@ -388,7 +392,7 @@ impl Setup {
             edited: Some("contact".into()),
         };
         let note = small(words.t("setting.contact.note", &[]), "textFaint");
-        column(0.5, Align::Fill, vec![Node::from(field).id("contact"), note])
+        column(0.5, vec![Node::from(field).id("contact"), note])
     }
 
     fn found(&self, words: &Words) -> Vec<Node> {
@@ -413,7 +417,7 @@ impl Setup {
                 };
                 let towns = towns.iter().enumerate().map(one).collect();
                 // (where they're from, as both want it said)
-                vec![column(0.5, Align::Fill, towns), small("Open-Meteo  ·  GeoNames".into(), "textFaint")]
+                vec![column(0.5, towns), small("Open-Meteo  ·  GeoNames", "textFaint")]
             }
         }
     }
@@ -443,7 +447,7 @@ impl Setup {
             return list;
         }
         let note = small(t(&format!("setting.provider.option.{name}.note")), "textFaint");
-        column(0.5, Align::Fill, vec![list, note])
+        column(0.5, vec![list, note])
     }
 
     /// How the forecast for it went.

@@ -3,8 +3,7 @@
 
 use crate::{
     Got,
-    pages::cap,
-    parts::{choice, column, faint, small, toggle},
+    parts::{capital, choice, column, faint, small, toggle},
 };
 use ostrobar_pill::{Clock, Units, Words, now};
 use ostrobar_protocol::{
@@ -77,7 +76,7 @@ impl Dates {
             PRESETS.iter().find(|p| **p != "language" && self.date(p, at) == self.date("language", at));
         let presets = PRESETS.iter().filter(|p| **p != "language" || like.is_none());
         let mut options: Vec<_> = presets.map(|p| ((*p).to_owned(), self.date(p, at))).collect();
-        options.push((OWN.into(), cap(t("your_own"))));
+        options.push((OWN.into(), capital(&t("your_own"))));
         let set = got.text("dateTime", "date");
         let preset = match set.as_str() {
             "iso" => Some(""),
@@ -91,7 +90,7 @@ impl Dates {
             let shown = self.typed.as_deref().unwrap_or(&kept);
             let shown = pattern(shown).map(|p| format!("→ {}", self.date(&p, at)));
             let field = Kind::TextField {
-                label: cap(t("your_own")),
+                label: capital(&t("your_own")),
                 placeholder: "ddd d MMM yyyy".into(),
                 text: kept,
                 action: "pattern".into(),
@@ -104,7 +103,7 @@ impl Dates {
         let days = [("monday", 1), ("sunday", 0), ("saturday", 6)];
         let language =
             days.iter().find(|(_, day)| *day == usual.week_start).map_or("monday", |(name, _)| name);
-        let days = days.iter().map(|(name, day)| (*name, cap(usual.weekday(*day)))).collect();
+        let days = days.iter().map(|(name, day)| (*name, capital(&usual.weekday(*day)))).collect();
         let week = vec![
             follows(t("week_starts_on"), days, language, got, ("dateTime", "weekStart")),
             toggle(

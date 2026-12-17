@@ -2,10 +2,13 @@
 
 use crate::{
     Got, Size, Theme,
-    parts::{button, chip, choice, column, heading, line, slider, swatch, text, toggle},
+    parts::{button, capital, chip, choice, column, heading, line, slider, swatch, toggle},
 };
-use ostrobar_pill::Words;
-use ostrobar_protocol::node::Node;
+use ostrobar_pill::{
+    Words,
+    parts::{bold, text},
+};
+use ostrobar_protocol::{look::TextSize, node::Node};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Page {
@@ -56,7 +59,11 @@ pub fn themes(got: &Got) -> Vec<Node> {
         // shown as it is, else as it would be: as light or dark as now
         let shown = on.or_else(|| all.iter().find(|t| t.light == got.theme.light)).or(all.first());
         let title = shown.map(|t| t.title.clone()).unwrap_or_default();
-        let name = text(title.clone(), if on.is_some() { "accent" } else { "text" }, on.is_some());
+        let name = if on.is_some() {
+            bold(title.clone(), TextSize::Body, "accent")
+        } else {
+            text(title.clone(), TextSize::Body, "text")
+        };
         let mut parts: Vec<_> = shown.map(|t| swatch(&t.colors)).into_iter().collect();
         parts.push(name.grow());
         parts.extend(all.iter().map(|theme| {
@@ -104,8 +111,10 @@ pub fn look(got: &Got, words: &Words, fonts: &[String]) -> Node {
         font = vec![heading(t("fonts")), choice(t("option.bar"), options, &now, "set:fonts.bar")];
     }
     let still = got.is_on("reduceMotion");
-    let options =
-        vec![("false".into(), cap(t("animated"))), ("true".into(), cap(t("reduced_nothing_moves")))];
+    let options = vec![
+        ("false".into(), capital(&t("animated"))),
+        ("true".into(), capital(&t("reduced_nothing_moves"))),
+    ];
     let mode = choice(t("motion_mode"), options, &still.to_string(), "set:reduceMotion");
     let mut motion = vec![heading(t("motion")), mode];
     if !still {
@@ -128,22 +137,16 @@ pub fn bar(got: &Got, words: &Words) -> Node {
         let widths = [("compact", t("compact")), ("wide", t("wide"))];
         all.push(one("barWidth", "bar_width", &widths, got.setting("barWidth")));
     }
-    let opens = [("true", cap(t("on_hover"))), ("false", cap(t("on_click_only")))];
+    let opens = [("true", capital(&t("on_hover"))), ("false", capital(&t("on_click_only")))];
     all.push(one("hoverPeek", "cards_open", &opens, yes("hoverPeek")));
     let languages = got.languages.iter().map(|l| (l.code.clone(), l.name.clone())).collect();
     all.push(choice(t("language"), languages, &got.language, "set:language"));
     let mut keyboard = Vec::new();
-    let shows = [("true", cap(t("peek_at_the_card"))), ("false", cap(t("focus_ring")))];
+    let shows = [("true", capital(&t("peek_at_the_card"))), ("false", capital(&t("focus_ring")))];
     keyboard.push(one("keyboardPeek", "keyboard_super_b", &shows, yes("keyboardPeek")));
-    let starts = ["last", "left", "center", "right"].map(|at| (at, cap(t(&format!("start.{at}")))));
+    let starts = ["last", "left", "center", "right"].map(|at| (at, capital(&t(&format!("start.{at}")))));
     keyboard.push(one("keyboardStart", "starts_at", &starts, got.setting("keyboardStart")));
     keyboard.push(toggle(t("vim_keys_hjkl"), got.is_on("keyboardVim"), "set:keyboardVim"));
     let file = vec![heading(t("your_config")), button(t("open"), "", "config")];
     parts(vec![all, keyboard, file])
-}
-
-/// A sentence's start: the texts have them small, for within one.
-pub fn cap(text: String) -> String {
-    let mut letters = text.chars();
-    letters.next().map(|first| first.to_uppercase().chain(letters).collect()).unwrap_or_default()
 }

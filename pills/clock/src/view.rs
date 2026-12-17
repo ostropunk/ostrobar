@@ -4,7 +4,10 @@ use crate::{
     alarms::{Alarm, Alarms},
     timer::{State, Timer, said},
 };
-use ostrobar_pill::{Clock, Words, days_ahead};
+use ostrobar_pill::{
+    Clock, Words, days_ahead,
+    parts::{aligned, bold, button, column, line, text},
+};
 use ostrobar_protocol::{
     look::{Align, CardWidth, Color, TextSize},
     node::{Kind, Node},
@@ -120,9 +123,9 @@ impl Now<'_> {
                 under = self.list(clock);
             }
         }
-        let mut all = vec![column(3.0, Align::Center, rows)];
+        let mut all = vec![aligned(3.0, Align::Center, rows)];
         all.extend(under);
-        self.view(column(2.0, Align::Fill, all), Some("main"))
+        self.view(column(2.0, all), Some("main"))
     }
 
     /// Until it closes by itself, while it rings.
@@ -281,11 +284,11 @@ impl Now<'_> {
             ];
             let color = if rings { "error" } else { "textFaint" };
             // (said with the time already)
-            let how = small(how, color).spoken("");
-            column(0.0, Align::Fill, vec![line(2.0, parts), how]).id(format!("alarm:{id}"))
+            let how = text(how, TextSize::Small, color).spoken("");
+            column(0.0, vec![line(2.0, parts), how]).id(format!("alarm:{id}"))
         };
         let count = self.words.t("alarms", &[("count", alarms.len().into())]);
-        let list = column(2.0, Align::Fill, alarms.iter().map(one).collect());
+        let list = column(2.0, alarms.iter().map(one).collect());
         let list = if alarms.len() > 4 {
             Node::from(Kind::Scroll { rows: 12, child: Box::new(list) }).id("list")
         } else {
@@ -330,22 +333,12 @@ impl Now<'_> {
     }
 }
 
-fn digits(text: String, color: &str) -> Node {
-    let color = Some(Color::theme(color));
-    Kind::Text { text, size: TextSize::Display, color, bold: true, wrap: false }.into()
+fn digits(digits: String, color: &str) -> Node {
+    bold(digits, TextSize::Display, color)
 }
 
-fn small(text: String, color: &str) -> Node {
-    let color = Some(Color::theme(color));
-    Kind::Text { text, size: TextSize::Small, color, bold: false, wrap: false }.into()
-}
-
-fn faint(text: String) -> Node {
-    small(text, "textFaint")
-}
-
-fn column(gap: f32, align: Align, children: Vec<Node>) -> Node {
-    Kind::Column { gap, align, children }.into()
+fn faint(said: String) -> Node {
+    text(said, TextSize::Small, "textFaint")
 }
 
 fn pair(icon: &str, text: String, color: Option<&str>) -> Node {
@@ -353,14 +346,6 @@ fn pair(icon: &str, text: String, color: Option<&str>) -> Node {
     let glyph = Kind::Glyph { icon: icon.into(), size: TextSize::Body, color: color.clone() }.into();
     let text = Kind::Text { text, size: TextSize::Body, color, bold: false, wrap: false }.into();
     line(1.0, vec![glyph, text])
-}
-
-fn line(gap: f32, children: Vec<Node>) -> Node {
-    Kind::Line { gap, align: Align::Center, wrap: false, children }.into()
-}
-
-fn button(label: String, icon: &str, action: &str) -> Node {
-    Kind::Button { label, icon: icon.into(), action: action.into(), accent: false }.into()
 }
 
 fn main(label: String, icon: &str, action: &str) -> Node {

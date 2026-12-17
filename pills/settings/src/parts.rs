@@ -1,37 +1,20 @@
 //! The parts the pages are made of.
 
 use ostrobar_pill::Words;
+pub use ostrobar_pill::parts::{button, capital, column, line, small};
 use ostrobar_protocol::{
     drawing::{Fill, Paint, Shape},
-    look::{Align, Color, TextSize},
+    look::Color,
     node::{Choice, Kind, Node},
 };
-
-pub fn column(gap: f32, children: Vec<Node>) -> Node {
-    Kind::Column { gap, align: Align::Fill, children }.into()
-}
-
-pub fn line(gap: f32, children: Vec<Node>) -> Node {
-    Kind::Line { gap, align: Align::Center, wrap: false, children }.into()
-}
 
 pub fn heading(text: String) -> Node {
     Kind::Heading { text }.into()
 }
 
-pub fn text(text: String, color: &str, bold: bool) -> Node {
-    let color = Some(Color::theme(color));
-    Kind::Text { text, size: TextSize::Body, color, bold, wrap: false }.into()
-}
-
 /// Help under a setting.
 pub fn faint(said: String) -> Node {
     small(said, "textFaint")
-}
-
-pub fn small(text: String, color: &str) -> Node {
-    let color = Some(Color::theme(color));
-    Kind::Text { text, size: TextSize::Small, color, bold: false, wrap: true }.into()
 }
 
 /// A line with something at its end; one to click when it has an action.
@@ -43,10 +26,6 @@ pub fn row(label: &str, value: String, icon: &str, action: String) -> Node {
 
 pub fn field(label: String, placeholder: String, text: String, action: &str) -> Node {
     Node::from(Kind::TextField { label, placeholder, text, action: action.into(), edited: None }).id(action)
-}
-
-pub fn button(label: String, icon: &str, action: &str) -> Node {
-    Kind::Button { label, icon: icon.into(), action: action.into(), accent: false }.into()
 }
 
 pub fn chip(label: String, icon: &str, on: bool, action: String) -> Node {
