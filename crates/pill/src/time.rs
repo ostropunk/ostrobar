@@ -66,6 +66,8 @@ pub struct Clock {
     pub twelve: bool,
     /// The day a week starts on, 0 is Sunday.
     pub week_start: u8,
+    /// Whether weeks are numbered.
+    pub week_numbers: bool,
     dates: Dates,
 }
 
@@ -76,6 +78,7 @@ impl Clock {
         Self {
             twelve: clock::is_twelve(&both, &surroundings.locale),
             week_start: dates::week_start(&both, &surroundings.locale),
+            week_numbers: both.iter().find_map(|d| d.get("weekNumbers")?.as_bool()).unwrap_or(true),
             dates: Dates::new(&both, &surroundings.locale),
         }
     }
@@ -110,6 +113,21 @@ impl Clock {
         self.dates.short(day(ms))
     }
 
+    /// A date as a pattern has it, whatever the user's dates look like: "dddd d MMMM"; "LLLL" is a month by itself.
+    pub fn written(&self, date: Date, pattern: &str) -> String {
+        self.dates.filled(pattern, whole(date))
+    }
+
+    /// As the user's dates are, with the year.
+    pub fn whole_day(&self, date: Date) -> String {
+        self.dates.said(whole(date))
+    }
+
+    /// Without it.
+    pub fn day(&self, date: Date) -> String {
+        self.dates.short(whole(date))
+    }
+
     /// A weekday's name, 0 is Sunday.
     pub fn weekday(&self, day: u8) -> String {
         self.dates.weekday(day)
@@ -118,9 +136,24 @@ impl Clock {
 
 /// Its date where the computer is.
 fn day(ms: i64) -> Day {
-    let at = at(ms, TimeZone::system());
-    let weekday = at.weekday().to_sunday_zero_offset() as u8;
-    Day { year: at.year(), month: at.month() as u8, day: at.day() as u8, weekday }
+    whole(today(ms))
+}
+
+/// The date it is then, where the computer is.
+pub fn today(ms: i64) -> Date {
+    at(ms, TimeZone::system()).date()
+}
+
+/// When a day's minute is (one that's skipped in spring is as much later).
+pub fn moment(date: Date, minutes: u16) -> i64 {
+    let at =
+        date.at((minutes / 60 % 24) as i8, (minutes % 60) as i8, 0, 0).to_zoned_datetime(TimeZone::system());
+    at.map_or(0, |at| at.timestamp().as_millisecond())
+}
+
+fn whole(date: Date) -> Day {
+    let weekday = date.weekday().to_sunday_zero_offset() as u8;
+    Day { year: date.year(), month: date.month() as u8, day: date.day() as u8, weekday }
 }
 
 #[cfg(test)]

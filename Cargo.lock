@@ -644,6 +644,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "ostrobar-calendar"
+version = "0.1.0"
+dependencies = [
+ "jiff",
+ "ostrobar-pill",
+ "ostrobar-protocol",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "ostrobar-clock"
 version = "0.1.0"
 dependencies = [

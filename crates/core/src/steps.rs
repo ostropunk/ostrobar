@@ -42,6 +42,16 @@ pub enum Way {
 }
 
 impl Way {
+    /// As a pill is told it.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Left => "left",
+            Self::Right => "right",
+            Self::Up => "up",
+            Self::Down => "down",
+        }
+    }
+
     fn is_across(self) -> bool {
         matches!(self, Self::Left | Self::Right)
     }

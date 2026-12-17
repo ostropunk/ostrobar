@@ -1,0 +1,88 @@
+# bash tests/vm/calendar.sh: the calendar pill: the month, a day, a week, an event, its keys. khal is the real one, with made-up calendars.
+(cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
+. "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
+trap 'end; kill $LISTENS 2>/dev/null; rm -rf "${T:?}"' EXIT
+mkdir -p "$T/bin" "$T/config/khal" "$T/config/ostrobar/pills"; cp -r "$REPO/tests/vm/taker" "$T/config/ostrobar/pills/"
+# each run of khal is noted; $T/mode: ok, broken
+printf '#!/bin/sh\necho "$*" >>"%s/khal"\n[ "$(cat "%s/mode")" = ok ] || exit 1\nexec /usr/bin/khal "$@"\n' "$T" "$T" >"$T/bin/khal"; chmod +x "$T/bin/khal"; echo ok >"$T/mode"; : >"$T/khal"
+export PATH=$T/bin:$PATH HEARD=$T/heard
+cat >"$T/config/khal/config" <<K
+[calendars]
+[[all]]
+path = $T/calendars/*
+type = discover
+[sqlite]
+path = $T/khal.db
+[locale]
+timeformat = %H:%M
+dateformat = %Y-%m-%d
+longdateformat = %Y-%m-%d
+datetimeformat = %Y-%m-%d %H:%M
+longdatetimeformat = %Y-%m-%d %H:%M
+K
+# event CALENDAR UID START END [LINE…]: days from today, with a time or without one
+event() { python3 - "$T/calendars" "$@" <<'P'
+import datetime as dt, pathlib, sys
+root, calendar, uid, start, end, *more = sys.argv[1:]
+def at(name, said):
+    days, _, time = said.partition("T")
+    day = (dt.date.today() + dt.timedelta(days=int(days))).strftime("%Y%m%d")
+    return f"{name}:{day}T{time}00" if time else f"{name};VALUE=DATE:{day}"
+lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//test//EN", "BEGIN:VEVENT", f"UID:{uid}", "DTSTAMP:20260101T000000Z", at("DTSTART", start), at("DTEND", end), *more, "END:VEVENT", "END:VCALENDAR", ""]
+(pathlib.Path(root) / calendar / f"{uid}.ics").write_text("\r\n".join(lines))
+P
+}
+calendar() { mkdir -p "$T/calendars/$1"; echo "$2" >"$T/calendars/$1/displayname"; echo "$3" >"$T/calendars/$1/color"; }
+calendar home Home "#4986E7FF"; calendar work Work "#F83A22FF"; calendar x@virtual Holidays "#16A765FF"
+event home soon 2T1800 2T1900 SUMMARY:Choir; event home dentist 0T1400 0T1445 SUMMARY:Dentist "LOCATION:Main street 1\\, Town" "DESCRIPTION:Bring the card."
+event work meeting 0T0900 0T1000 SUMMARY:Meeting; event home trip 0 3 SUMMARY:Trip; event x@virtual day 1 2 "SUMMARY:Test Day" "DESCRIPTION:Public holiday"
+reads() { wc -l <"$T/khal"; }
+day() { LC_ALL=C date -d "$1" "+${2:-%A %-d %B %Y}"; }
+WEATHER="{\"days\": [{\"date\": \"$(date +%F)\", \"condition\": \"snow\", \"min\": -3.6, \"max\": 1.2}]}"; export WEATHER
+config <<<"{ \"language\": \"en\", \"location\": { \"name\": \"Teststad\", \"lat\": 59.3, \"lon\": 18.1 }, \"bar\": { \"left\": [\"clock\", { \"calendar\": { \"folder\": \"$T/calendars\" } }], \"right\": [\"taker\"] }, \"extras\": { \"taker.good\": true }}"; begin; listen
+
+echo "== the tab, and the month under it"
+ok "read once" "$(reads)" 1
+o bar navTo calendar >/dev/null; sleep 0.6; ok "the date" "$(on)" "button: Calendar: $(day today)"; shot Virtual-1 calendar-tab
+o calendar peek >/dev/null; sleep 1; shot Virtual-1 calendar-peek; ok "nothing new to read" "$(reads)" 1
+key $ESC $ESC
+
+echo "== the whole calendar"
+o calendar open >/dev/null; sleep 1; echo "     $(on)"
+ok "the keyboard is on today, which says what's on" "$(on)" "button: $(day today), today, all day Trip, 09:00 Meeting, 14:00 Dentist"; shot Virtual-1 calendar-day
+key $RIGHT; ok "→ the day after" "$(on | grep -c "$(day tomorrow), all day Trip, Test Day")" 1
+sleep 0.4; shot Virtual-1 calendar-other; key $LEFT
+key $DOWN; ok "↓ the week after" "$(on | grep -c "$(day '7 days')")" 1; key $UP $UP; ok "↑ and the one before" "$(on | grep -c "$(day '7 days ago')")" 1; key $DOWN
+key 102; ok "Home: the week's first day" "$(on | grep -c ' Monday\| Monday ')" 1; key 107; ok "End: its last" "$(on | grep -c ' Sunday ')" 1; key 20
+key 109; sleep 1; ok "PageDown: the same day a month later" "$(on | grep -c "$(python3 -c 'import datetime as d, calendar as c
+t = d.date.today(); y, m = t.year + t.month // 12, t.month % 12 + 1; n = t.replace(year=y, month=m, day=min(t.day, c.monthrange(y, m)[1])); print(f"{n:%A} {n.day} {n:%B} {n.year}")')")" 1; key 104; sleep 1; key 20; sleep 0.5
+key $ENTER; ok "Enter: on to the day's events" "$(on | grep -c 'all day, Trip')" 1
+echo "     $(reach 'Dentist, Main')"; ok "the day's events" "$(on | grep -c '14:00–14:45, Dentist, Main street 1, Town')" 1
+key $ENTER; sleep 0.5; shot Virtual-1 calendar-event; ok "one in full, with a way back" "$(on)" "button: Back"
+key $SPACE; sleep 0.5; ok "back to its row" "$(on | grep -c 'Dentist, Main')" 1
+
+echo "== its keys"
+key 17; sleep 0.4; shot Virtual-1 calendar-week; echo "     $(on)"; ok "w: the week" "$(on | grep -cE '^button: Week [0-9]+$')" 1
+before=$(reads); key 49; sleep 1.2; shot Virtual-1 calendar-next; echo "     $(on)"
+key 32; key 49; sleep 1.2; ok "n: another month is read" "$([ "$(reads)" -gt "$before" ] && echo yes)" yes; shot Virtual-1 calendar-month
+key 20; sleep 1; ok "t: today" "$(on | grep -c "$(day today)")" 1
+key 42+12; sleep 0.5; shot Virtual-1 calendar-keys; echo "     $(on)"
+
+echo "== on a side bar"
+key $ESC $ESC; cp "$CONFIG" "$T/across"; python3 - "$CONFIG" <<'P'
+import json, sys
+c = json.load(open(sys.argv[1])); c["bar"] = {"side": {"left": {"top": [c["bar"]["left"][1]]}}}; json.dump(c, open(sys.argv[1], "w"))
+P
+sleep 2.5; read -r x y < <("$BIN" bar pills | python3 -c 'import json, sys
+p = json.load(sys.stdin)[0]; print(round(p["x"] + p["width"] / 2), round(p["y"] + p["height"] / 2))')
+point "$x" "$y"; sleep 0.8; shot Virtual-1 calendar-fold; point 600 600; sleep 1; cp "$T/across" "$CONFIG"; sleep 2.5
+
+echo "== when khal can't"
+key $ESC $ESC; echo broken >"$T/mode"; event home new 0T2000 0T2100 SUMMARY:New
+python3 - "$CONFIG" <<'P'
+import json, sys
+c = json.load(open(sys.argv[1])); c["bar"]["left"][1]["calendar"]["rows"] = 12; json.dump(c, open(sys.argv[1], "w"))
+P
+sleep 1.5; o calendar open >/dev/null; sleep 1; shot Virtual-1 calendar-broken; ok "said on the bar's side too" "$(grep -c panicked "$LOG")" 0
+key $ESC $ESC; echo ok >"$T/mode"; o calendar open >/dev/null; sleep 1.2; ok "opened again it's read again" "$(on | grep -c '20:00 New')" 1
+key $ESC $ESC; grep -iE "refused|warn|error" "$LOG" | grep -v khal | head; echo "$BAD failed"

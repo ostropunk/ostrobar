@@ -89,6 +89,8 @@ fn yours_go_first_and_whats_wrong_is_said() {
     let of = |keys: &Keys, pill: &str, k| keys.of_pill(pill, Some(&own), &Key::written(k).unwrap());
     assert_eq!((of(&keys, "mail", "x").as_deref(), of(&keys, "mail", "r")), (Some("mail.reply"), None));
     assert_eq!(of(&keys, "other", "s").as_deref(), Some("mail.star"), "as the pill has them");
+    let all = |pill: &str| keys.all_of_pill(pill, Some(&own));
+    assert_eq!((all("mail")["mail.reply"].as_slice(), all("other").len()), (["x".to_owned()].as_slice(), 2));
 
     keys.read("{ broken", &preset("arrows"), Path::new("k"));
     assert_eq!(

@@ -229,7 +229,7 @@ impl Tab {
 
     /// Its content as on a top bar, for a side bar's fold-out.
     pub fn unfolded(&self) -> Option<gtk::Widget> {
-        let look = Look { theme: self.look.theme.clone(), side: None };
+        let look = Look { theme: self.look.theme.clone(), side: None, folded: true };
         match self.shown.borrow().as_ref()? {
             Shown::View(Some(view), None) => Some(nodes::tab(&view.root, &look, false)),
             Shown::Nothing => Some(look.text(&self.pill, Some(&Color::theme("textFaint")))),

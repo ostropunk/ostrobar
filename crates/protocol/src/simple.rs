@@ -141,7 +141,7 @@ fn item(d: &Map<String, Json>, fallback: &str, id: &str) -> Node {
         }
         _ => paragraph(d),
     };
-    Node { id: Some(id.into()), spoken: given(d, "spoken"), grow: false, extra: false, wheel: None, kind }
+    Node { id: Some(id.into()), spoken: given(d, "spoken"), ..kind.into() }
 }
 
 fn plain(text: String) -> Kind {
@@ -179,7 +179,7 @@ fn button(d: &Map<String, Json>) -> Node {
     let (label, icon) = (text(d, "label"), text(d, "icon"));
     let action = given(d, "action").unwrap_or_else(|| label.clone());
     let kind = Kind::Button { label, icon, action, accent: truthy(d, "accent") };
-    Node { id: None, spoken: given(d, "spoken"), grow: false, extra: false, wheel: None, kind }
+    Node { spoken: given(d, "spoken"), ..kind.into() }
 }
 
 /// A theme colour by name, or "#rrggbb", which the full API only takes as data. One that's neither

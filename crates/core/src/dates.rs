@@ -71,7 +71,8 @@ impl Dates {
         self.filled("dddd", Day { year: 0, month: 1, day: 1, weekday: day })
     }
 
-    fn filled(&self, pattern: &str, day: Day) -> String {
+    /// As a pattern has it. `LLLL`: the month's name by itself, which some languages write in another way.
+    pub fn filled(&self, pattern: &str, day: Day) -> String {
         let locale = self.locale;
         let of = |names: &[&str], at: u8| names.get(usize::from(at)).map_or("", |n| n.trim()).to_owned();
         let month = day.month.saturating_sub(1);
@@ -87,7 +88,7 @@ impl Dates {
                 continue;
             }
             let most = match first {
-                'd' | 'M' | 'y' => 4,
+                'd' | 'M' | 'L' | 'y' => 4,
                 _ => 1,
             };
             let length = rest.chars().take(most).take_while(|c| *c == first).count();
@@ -100,6 +101,10 @@ impl Dates {
                 ('M', 2) => format!("{:02}", day.month),
                 ('M', 3) => of(locale_match!(locale => LC_TIME::ABMON), month),
                 ('M', _) => of(locale_match!(locale => LC_TIME::MON), month),
+                ('L', _) => {
+                    let alone: Option<&[&str]> = locale_match!(locale => LC_TIME::ALT_MON);
+                    of(alone.unwrap_or(locale_match!(locale => LC_TIME::MON)), month)
+                }
                 ('y', 2) => format!("{:02}", day.year.rem_euclid(100)),
                 ('y', 3 | 4) => day.year.to_string(),
                 _ => rest.chars().take(length).collect(),

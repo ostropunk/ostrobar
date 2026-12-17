@@ -50,7 +50,7 @@ the answer carries it back.
 |---|---|---|
 | `hello` | `api`, `pill`, `instances`, `surroundings`, `stateDir` | The first message. `instances`: each entry's settings, defaults filled in. `stateDir`: the pill's own folder |
 | `settings` | `instances` | They changed |
-| `surroundings` | `surroundings` | They changed: `language`, `locale` (`sv_SE`), `dateTime`, `units`, `theme`, `light`, `reduceMotion`, `colors` (the theme's, as `#rrggbb`) |
+| `surroundings` | `surroundings` | They changed: `language`, `locale` (`sv_SE`), `dateTime`, `units`, `theme`, `light`, `reduceMotion`, `colors` (the theme's, as `#rrggbb`), `keys` (the pill's own, each action with its keys as they are now) |
 | `location` | `location` | Where the bar is, `{"name", "lat", "lon"}`, to a pill whose `hello` `needs` it: when it's known (it may have to come from the keyring first) and each time it's another. null: it can't be read. With the user's `"roundHome"` their home is told only to about 200 m |
 | `kept` | `request`, `outcome` | The result of `move` or `keep`. Done, and where it's kept: `keyring` or `config` (as text: there's no keyring). Not done: `locked`, `away` (the keyring isn't running), `refused` or `failed`. The new `location` or `settings` are sent first |
 | `seen` | `seen` | Whether anybody can see it. False: it's hidden for room on every bar, or the user is away (`"awayAfter"` in config.json). Fetch nothing then |
@@ -188,6 +188,7 @@ Every node has a `type`, and can have:
 | `spoken`? | What a screen reader says instead of what it shows. `""` on what only shows something: passed by. On a container with nothing to use in it: all of it is one thing (an hour's weather), one stop for the keyboard and said as one |
 | `grow`? | Takes the room that's left in its container |
 | `extra`? | On a tab: left out when the bar is short of room (the user's `"giveWay": ["shrink <pill>"]`). What's left has to say the most important |
+| `only`? | On a tab, in a `line` or `column`: shown only there. `across`: a bar along the top or bottom. `side`: upright on a side bar. `folded`: folded out from one |
 | `wheel`? | In a card: an action for the wheel over it. Its `value` is how many steps, up is more. Only a shorter way: the same has to be there for the keyboard |
 
 ## Elements
@@ -226,7 +227,7 @@ by name, or a character of the icon font.
 | `scroll` | `rows`, `child` | Scrolls when it's higher than that many rows of text |
 | `frame` | `color`?, `padding`?, `child` | A background |
 | `press` | `action`, `child` | Anything, made clickable |
-| `group` | `current`, `children` | One keyboard stop: the arrows move inside it, `current` is the `id` it's on |
+| `group` | `current`, `arrows`?, `children` | One keyboard stop: the arrows move inside it, `current` is the `id` it's on. With `arrows`, an action, they're told to the pill instead (`left`, `right`, `up`, `down`), which says what's `current` then; the keyboard goes along. A view's `focus` on the group is on that part |
 
 `gap` and `padding` are 2 when left out. `align` is `start` (the default), `center`, `end` or `fill`.
 

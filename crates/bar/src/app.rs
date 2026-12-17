@@ -858,7 +858,7 @@ impl App {
             stays
         });
         let wanted = pills::wanted(screens.iter().flat_map(|(bars, ..)| bars));
-        self.hub.borrow_mut().set(&wanted, &surroundings(&setup));
+        self.hub.borrow_mut().set(&wanted, &surroundings(&setup), &setup.keys);
         let leaving = self.hub.borrow().leaving();
         if !leaving.is_empty() {
             let this = self.clone();
@@ -1136,7 +1136,7 @@ fn more(bar: &Bar, theme: &Rc<Theme>, setup: &Setup) -> TabBox {
 
 fn look(bar: &Bar, theme: &Rc<Theme>, text: bool) -> Look {
     let side = bar.edge.is_side().then_some(Side { characters: if bar.wide { 4 } else { 2 }, text });
-    Look { theme: theme.clone(), side }
+    Look { theme: theme.clone(), side, folded: false }
 }
 
 /// In the user's own editor.
@@ -1167,6 +1167,8 @@ fn surroundings(setup: &Setup) -> Surroundings {
         light: setup.theme.light,
         reduce_motion: setup.theme.reduce_motion,
         colors: setup.theme.hexes(),
+        // (each pill is told its own)
+        keys: BTreeMap::new(),
     }
 }
 

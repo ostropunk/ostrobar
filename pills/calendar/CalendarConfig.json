@@ -1,0 +1,20 @@
+// The date; hover: the month, click: the calendar with its agenda, read from khal.
+// Its settings with their defaults. Change a setting in config.json, not here: { "calendar": { "rows": 24 } }.
+{
+    "api": 1,
+    // its card's keys: your own in ~/.config/ostrobar/keys.json "calendar", which replaces all of these
+    "keys": {
+        "calendar.keys": ["?"], "calendar.dayView": ["d"], "calendar.weekView": ["w"], "calendar.next": ["n"],
+        "calendar.previous": ["p"], "calendar.today": ["t"],
+        // the same day in the month before and after; the first and last day of the week
+        "calendar.monthBefore": ["PageUp"], "calendar.monthAfter": ["PageDown"], "calendar.weekFirst": ["Home"], "calendar.weekLast": ["End"]
+    },
+    "settings": {
+        // where the calendars are: a folder each, as vdirsyncer keeps them and khal reads them
+        "folder": "~/.local/share/calendars",
+        // the calendars are read again after this many minutes with the card open (1–1440)
+        "refreshAfter": 15,
+        // how much the agenda shows before it scrolls, in rows of text (6–40)
+        "rows": 16
+    }
+}

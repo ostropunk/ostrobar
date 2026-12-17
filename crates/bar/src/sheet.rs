@@ -166,6 +166,9 @@ impl Sheet {
     /// The keyboard from a part to the next that way. False: there's none.
     pub fn walk(&self, from: &gtk::Widget, way: Way) -> bool {
         let Some(from) = self.live.way_to(from) else { return false };
+        if self.live.tell_arrow(&from, way) {
+            return true;
+        }
         let to = steps::step(&self.live.spot(self.body.upcast_ref(), false), &from, way);
         to.is_some_and(|to| self.live.stand_on(&to))
     }

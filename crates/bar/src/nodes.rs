@@ -1,6 +1,7 @@
 //! A view's nodes as GTK widgets. So far what a tab is made of; the rest comes with the cards.
 
 use crate::{
+    canvas::Canvas,
     centred::Centred,
     pane::{Form, Pane},
     style::rgba,
@@ -10,7 +11,7 @@ use gtk4 as gtk;
 use ostrobar_core::{side, theme::Theme};
 use ostrobar_protocol::{
     look::{Align, Color},
-    node::{Kind, Node},
+    node::{Kind, Node, Only},
 };
 use std::rc::Rc;
 
@@ -20,6 +21,8 @@ pub struct Look {
     pub theme: Rc<Theme>,
     /// On a side bar: how many characters there's room for across it.
     pub side: Option<Side>,
+    /// Folded out from a side bar.
+    pub folded: bool,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -30,6 +33,15 @@ pub struct Side {
 }
 
 impl Look {
+    fn shows(&self, node: &Node) -> bool {
+        let here = match self.side {
+            Some(_) => Only::Side,
+            None if self.folded => Only::Folded,
+            None => Only::Across,
+        };
+        node.only.is_none_or(|only| only == here)
+    }
+
     fn color(&self, color: Option<&Color>) -> gdk::RGBA {
         let color = color.map_or(Some(self.theme.role("text")), |c| self.theme.color(c));
         color.map_or(gdk::RGBA::TRANSPARENT, |c| rgba(c, 1.0))
@@ -95,6 +107,12 @@ pub fn tab(node: &Node, look: &Look, short: bool) -> gtk::Widget {
             tab(child, look, short).set_parent(&frame);
             frame.upcast()
         }
+        // (nothing in a tab is used by itself)
+        Kind::Drawing { width, height, shapes, .. } => {
+            let canvas = Canvas::new(*width, *height, shapes, &[], &look.theme, |_: &str| {});
+            canvas.fix_size();
+            canvas.upcast()
+        }
         Kind::Unknown => gtk::Box::new(gtk::Orientation::Horizontal, 0).upcast(),
         _ => {
             log::warn!("a tab can't show this yet: {:?}", std::mem::discriminant(&node.kind));
@@ -119,7 +137,7 @@ fn lay(
         Align::End => gtk::Align::End,
         Align::Fill => gtk::Align::Fill,
     };
-    for child in children.iter().filter(|c| !(short && c.extra)) {
+    for child in children.iter().filter(|c| look.shows(c) && !(short && c.extra)) {
         let widget = tab(child, look, short);
         if way == gtk::Orientation::Vertical {
             widget.set_halign(align);

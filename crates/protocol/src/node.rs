@@ -25,6 +25,9 @@ pub struct Node {
     /// departure's minutes, not where it goes).
     #[serde(default, skip_serializing_if = "is_false")]
     pub extra: bool,
+    /// On a tab: shown only there.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub only: Option<Only>,
     /// In a card: an action for the wheel over it, with how many steps (up is more). Only a shorter way:
     /// the keyboard needs another to the same.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -33,9 +36,21 @@ pub struct Node {
     pub kind: Kind,
 }
 
+/// The ways a tab is shown.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Only {
+    /// On a bar along the top or bottom.
+    Across,
+    /// On a side bar, upright.
+    Side,
+    /// Folded out from a side bar.
+    Folded,
+}
+
 impl From<Kind> for Node {
     fn from(kind: Kind) -> Self {
-        Self { id: None, spoken: None, grow: false, extra: false, wheel: None, kind }
+        Self { id: None, spoken: None, grow: false, extra: false, only: None, wheel: None, kind }
     }
 }
 
@@ -55,6 +70,11 @@ impl Node {
 
     pub fn extra(mut self) -> Self {
         self.extra = true;
+        self
+    }
+
+    pub fn only(mut self, at: Only) -> Self {
+        self.only = Some(at);
         self
     }
 
@@ -317,6 +337,10 @@ pub enum Kind {
     /// `current` is the id of the one it's on.
     Group {
         current: String,
+        /// With an action, the arrows are told to the pill ("left", "right", "up", "down"), which says what's
+        /// `current` then: the keyboard goes along.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        arrows: Option<String>,
         children: Vec<Node>,
     },
 

@@ -92,6 +92,9 @@ pub struct Surroundings {
     pub reduce_motion: bool,
     /// The theme's colours as #rrggbb, for a pill that draws its own pixels.
     pub colors: BTreeMap<String, String>,
+    /// The pill's own keys, by action: the user's, else its "keys".
+    #[serde(default)]
+    pub keys: BTreeMap<String, Vec<String>>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

@@ -43,4 +43,4 @@ for line in sys.stdin:
         say(msg="parcelState", request=said["request"], state="done")
     elif what == "question" and said["receiver"] == "taker.good":
         heard.write("asked\n")
-        say(msg="answer", request=said["request"], answer={"temp": 14})
+        say(msg="answer", request=said["request"], answer=json.loads(os.environ.get("WEATHER", '{"temp": 14}')))

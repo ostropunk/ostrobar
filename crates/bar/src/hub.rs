@@ -10,6 +10,7 @@ use gtk4::glib;
 use ostrobar_core::{
     Object,
     folders::Folders,
+    keys::Keys,
     pills::{Form, Found, Instances, Limits, Missing},
     steady::{self, Throttle},
 };
@@ -158,7 +159,7 @@ impl Hub {
     }
 
     /// The pills that are to run, with their entries: starts, stops and tells them what's changed.
-    pub fn set(&mut self, wanted: &BTreeMap<String, Instances>, surroundings: &Surroundings) {
+    pub fn set(&mut self, wanted: &BTreeMap<String, Instances>, surroundings: &Surroundings, keys: &Keys) {
         self.missing.clear();
         let mut units = BTreeMap::new();
         for (pill, entries) in wanted {
@@ -182,6 +183,8 @@ impl Hub {
             self.stop(&unit);
         }
         for (name, (pill, found, instances)) in units {
+            let keys = keys.all_of_pill(pill, found.about.get("keys"));
+            let surroundings = Surroundings { keys, ..surroundings.clone() };
             if let Some(unit) = self.units.get_mut(&name) {
                 let anew = match found.form() {
                     Form::Full => false,
@@ -197,7 +200,7 @@ impl Hub {
                         unit.instances = instances;
                         unit.tell(ToPill::Settings { instances: unit.instances.clone() });
                     }
-                    if unit.surroundings != *surroundings {
+                    if unit.surroundings != surroundings {
                         unit.surroundings = surroundings.clone();
                         unit.tell(ToPill::Surroundings { surroundings: surroundings.clone() });
                     }
@@ -209,7 +212,7 @@ impl Hub {
                 pill: pill.clone(),
                 found,
                 instances,
-                surroundings: surroundings.clone(),
+                surroundings,
                 state: State::Runs,
                 run: 0,
                 program: None,

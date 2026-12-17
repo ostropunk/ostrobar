@@ -167,7 +167,7 @@ impl<'a> Check<'a> {
                 self.step("padding", *padding);
             }
             Kind::Press { action, .. } => self.needs_spoken(node, &format!("press \"{action}\"")),
-            Kind::Group { current, children } => {
+            Kind::Group { current, children, .. } => {
                 if !children.iter().any(|child| has(child, current)) {
                     self.report.report(format!("group: no \"{current}\" in it"));
                 }

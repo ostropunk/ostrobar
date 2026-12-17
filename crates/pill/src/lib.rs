@@ -25,7 +25,7 @@ pub use event::Event;
 pub use ostrobar_core::keyring;
 pub use ostrobar_protocol::geo::Geo;
 pub use sun::Sun;
-pub use time::{Clock, days_ahead, minutes, next_at, now, read_time};
+pub use time::{Clock, days_ahead, minutes, moment, next_at, now, read_time, today};
 pub use units::Units;
 pub use work::Work;
 

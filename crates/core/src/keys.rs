@@ -7,7 +7,7 @@ use crate::{
     text,
 };
 use serde_json::Value as Json;
-use std::path::Path;
+use std::{collections::BTreeMap, path::Path};
 
 /// What the bar itself does on a key.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -190,9 +190,19 @@ impl Keys {
 
     /// One of a pill's own ("mail.reply"): by the user's file, else as the pill has them (its "keys").
     pub fn of_pill(&self, pill: &str, own: Option<&Json>, key: &Key) -> Option<String> {
-        let keys = self.yours.get(pill).filter(|k| k.is_object()).or(own)?.as_object()?;
+        let keys = self.pills(pill, own)?;
         let is = |keys: &Json| texts(keys).any(|k| Key::written(k).as_ref() == Some(key));
         keys.iter().find(|(_, keys)| is(keys)).map(|(action, _)| action.clone())
+    }
+
+    /// All of a pill's own, for it to show.
+    pub fn all_of_pill(&self, pill: &str, own: Option<&Json>) -> BTreeMap<String, Vec<String>> {
+        let keys = self.pills(pill, own).into_iter().flatten();
+        keys.map(|(action, keys)| (action.clone(), texts(keys).map(Into::into).collect())).collect()
+    }
+
+    fn pills<'a>(&'a self, pill: &str, own: Option<&'a Json>) -> Option<&'a Object> {
+        self.yours.get(pill).filter(|k| k.is_object()).or(own)?.as_object()
     }
 }
 

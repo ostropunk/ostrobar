@@ -17,7 +17,7 @@ use gtk4 as gtk;
 use ostrobar_core::{
     card::Rect,
     clock,
-    steps::{Layout, Spot},
+    steps::{Layout, Spot, Way},
     theme::Theme,
 };
 use ostrobar_protocol::{
@@ -101,6 +101,7 @@ impl Actions {
             | Kind::TimeField { action, .. }
             | Kind::DropDown { action, .. }
             | Kind::Press { action, .. }
+            | Kind::Group { arrows: Some(action), .. }
             | Kind::Row { action: Some(action), .. } => action,
             _ => return,
         };
@@ -533,8 +534,15 @@ impl Live {
             (old, _) if self.children.is_empty() || !same_container(old, new) => false,
             _ => {
                 self.set_children(new);
-                if let Kind::Group { current, .. } = new {
+                if let Kind::Group { current, arrows, .. } = new {
                     stand_at(&self.children, current);
+                    // (the pill moved it there)
+                    if arrows.is_some()
+                        && self.has_keyboard()
+                        && let Some(here) = self.children.iter().find_map(|c| c.find(current))
+                    {
+                        here.grab_focus();
+                    }
                 }
                 if let Kind::Table { .. } = new {
                     line_up(&mut self.columns, &self.children);
@@ -594,7 +602,13 @@ impl Live {
         let layout = match &self.node.kind {
             Kind::Column { .. } | Kind::Table { .. } => Layout::List,
             Kind::Line { wrap: true, .. } => Layout::Flow,
-            Kind::Line { children, .. } if children.iter().any(|c| !c.children().is_empty()) => Layout::Panes,
+            // (a grid of one row is a line with equal parts)
+            Kind::Line { children, .. } if panes(children) => Layout::Panes,
+            Kind::Grid { columns, children, .. }
+                if children.len() <= usize::from(*columns) && panes(children) =>
+            {
+                Layout::Panes
+            }
             Kind::Line { .. } => Layout::Row,
             Kind::Grid { columns, .. } => Layout::Grid(usize::from(*columns).max(1)),
             _ => Layout::Plain,
@@ -660,6 +674,16 @@ impl Live {
         self.children.iter().zip(&other.children).for_each(|(here, there)| here.take_typed(there));
     }
 
+    /// On the way there's a group whose pill wants the arrows: it's told.
+    pub fn tell_arrow(&self, path: &[usize], way: Way) -> bool {
+        if let Kind::Group { arrows: Some(_), .. } = self.node.kind {
+            self.actions.tell(&self.kit, Some(Value::Text(way.name().into())));
+            return true;
+        }
+        let Some((i, rest)) = path.split_first() else { return false };
+        self.children.get(*i).is_some_and(|c| c.tell_arrow(rest, way))
+    }
+
     /// Puts the keyboard there.
     pub fn stand_on(&self, path: &[usize]) -> bool {
         if let Kind::Group { .. } = self.node.kind
@@ -680,10 +704,11 @@ impl Live {
         if used { Some(&self.target) } else { self.children.iter().find_map(Self::first_used) }
     }
 
-    /// What the keyboard goes to for an id.
+    /// What the keyboard goes to for an id: of a group, the part it's on.
     pub fn find(&self, id: &str) -> Option<&gtk::Widget> {
         if self.node.id.as_deref() == Some(id) {
-            return Some(&self.target);
+            let Kind::Group { current, .. } = &self.node.kind else { return Some(&self.target) };
+            return self.children.iter().find_map(|c| c.find(current));
         }
         self.children.iter().find_map(|c| c.find(id))
     }
@@ -860,6 +885,11 @@ fn same_container(old: &Kind, new: &Kind) -> bool {
         (Kind::Press { .. }, Kind::Press { .. }) | (Kind::Group { .. }, Kind::Group { .. }) => true,
         _ => false,
     }
+}
+
+/// Whether they have parts of their own, beside each other.
+fn panes(children: &[Node]) -> bool {
+    children.iter().any(|c| !c.children().is_empty())
 }
 
 /// Puts a child in its container, in another's place if there is one.

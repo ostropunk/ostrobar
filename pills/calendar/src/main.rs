@@ -1,0 +1,410 @@
+//! The date. Its card is a calendar with an agenda: khal reads the calendars, vdirsyncer keeps them in step.
+
+mod agenda;
+mod calendars;
+mod month;
+mod view;
+
+use agenda::{Agenda, Trouble};
+use calendars::Colors;
+use jiff::{ToSpan, civil::Date};
+use ostrobar_pill::{
+    Bar, Clock, Hello, Next, Settings, Units, Waker, Words, Work, minutes, moment, now, number, today, words,
+};
+use ostrobar_protocol::{
+    message::{FromPill, Location, Place, Surroundings, ToPill, Value},
+    view::{Part, View},
+};
+use serde_json::{Value as Json, json};
+use std::{
+    collections::{BTreeMap, HashMap},
+    io,
+    path::PathBuf,
+    process::ExitCode,
+    sync::LazyLock,
+};
+use view::Page;
+
+const MINUTE: i64 = 60_000;
+/// What the weather pill answers.
+const WEATHER: &str = "weather";
+
+/// The calendars, read for a month.
+struct Came {
+    days: (Date, Date),
+    agenda: Result<Agenda, Trouble>,
+    colors: Colors,
+}
+
+struct Pill {
+    words: Words,
+    surroundings: Surroundings,
+    /// Each entry in config.json. The first one's calendars are the pill's.
+    instances: BTreeMap<String, Settings>,
+    agenda: Agenda,
+    trouble: Option<Trouble>,
+    colors: Colors,
+    /// The days the agenda is for, and when it was read.
+    read: Option<((Date, Date), i64)>,
+    reading: bool,
+    work: Work<Came>,
+    today: Date,
+    /// A day in the month that's shown, the day that's chosen, and how it's shown.
+    month: Date,
+    selected: Date,
+    page: Page,
+    /// The event that's open, by [`view::key`].
+    event: Option<String>,
+    lists_keys: bool,
+    /// What's to have the keyboard, when that isn't the month: an event's row.
+    focus: Option<String>,
+    weather: Vec<Json>,
+    location: Option<Location>,
+    request: u64,
+    open: HashMap<Place, Part>,
+    sent: HashMap<(String, Part), View>,
+}
+
+fn main() -> ExitCode {
+    match run() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("{e}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn run() -> io::Result<()> {
+    let mut bar = Bar::connect();
+    let mut pill: Option<Pill> = None;
+    loop {
+        let wake = pill.as_ref().map(Pill::wakes);
+        let message = match bar.next_by(wake)? {
+            Next::Message(message) => Some(*message),
+            Next::Time => None,
+            Next::End => return Ok(()),
+        };
+        match (&mut pill, message) {
+            (_, Some(ToPill::Hello { instances, surroundings, .. })) => {
+                let new = Pill::new(instances, surroundings, bar.waker()?);
+                bar.hello_with(Hello { commands: &["peek", "open"], location: true, ..Hello::default() })?;
+                pill = Some(new);
+            }
+            (Some(pill), Some(message)) => pill.hear(&bar, message)?,
+            _ => {}
+        }
+        if let Some(pill) = &mut pill {
+            pill.follow(&bar)?;
+        }
+    }
+}
+
+impl Pill {
+    fn new(instances: BTreeMap<String, Settings>, surroundings: Surroundings, waker: Waker) -> Self {
+        let today = today(now());
+        Self {
+            words: words(&surroundings),
+            surroundings,
+            instances,
+            agenda: Agenda::default(),
+            trouble: None,
+            colors: Colors::default(),
+            read: None,
+            reading: false,
+            work: Work::new(waker),
+            today,
+            month: today,
+            selected: today,
+            page: Page::Day,
+            event: None,
+            lists_keys: false,
+            focus: None,
+            weather: Vec::new(),
+            location: None,
+            request: 0,
+            open: HashMap::new(),
+            sent: HashMap::new(),
+        }
+    }
+
+    fn settings(&self) -> &Settings {
+        static NONE: LazyLock<Settings> = LazyLock::new(Settings::new);
+        self.instances.values().next().unwrap_or(&NONE)
+    }
+
+    fn clock(&self) -> Clock {
+        Clock::new(&self.surroundings, self.settings())
+    }
+
+    /// The first day the month shows, and the last.
+    fn days(&self) -> (Date, Date) {
+        let days = month::days(self.month, self.clock().week_start);
+        (days[0], days[days.len() - 1])
+    }
+
+    /// When the calendars are to be read again: at once for another month, and while it's open after a while.
+    fn due(&self) -> Option<i64> {
+        match self.read {
+            _ if self.reading => None,
+            Some((days, at)) if days == self.days() => {
+                let after = number(self.settings(), "refreshAfter", 1..=1440) * MINUTE;
+                (!self.open.is_empty()).then_some(at + after)
+            }
+            _ => Some(0),
+        }
+    }
+
+    /// For what's due, when the next event starts, and at midnight.
+    fn wakes(&self) -> i64 {
+        let midnight = moment(self.today.saturating_add(1.day()), 0);
+        let next = self.agenda.next(self.today, minutes(now()));
+        let next = next.and_then(|event| Some(moment(event.first, event.times?.0)));
+        [self.due(), next].into_iter().flatten().fold(midnight, i64::min)
+    }
+
+    fn read(&mut self) {
+        self.reading = true;
+        let days = self.days();
+        let folder = folder(self.settings());
+        let theme = self.surroundings.colors.clone();
+        self.work.start(move || {
+            let colors =
+                Colors::new(&calendars::all(&folder), |name| theme.get(name).map(|c| calendars::hue(c)));
+            Came { days, agenda: agenda::read(days.0, days.1), colors }
+        });
+    }
+
+    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
+        match message {
+            ToPill::Settings { instances } => {
+                self.instances = instances;
+                self.sent.retain(|(instance, _), _| self.instances.contains_key(instance));
+                self.read = None;
+            }
+            ToPill::Surroundings { surroundings } => {
+                if surroundings.language != self.surroundings.language {
+                    self.words = words(&surroundings);
+                }
+                // (the calendars' colours are the theme's)
+                if surroundings.colors != self.surroundings.colors {
+                    self.read = None;
+                }
+                self.surroundings = surroundings;
+            }
+            ToPill::Location { location } => self.location = location,
+            ToPill::Opened { place, part } => {
+                if self.open.is_empty() {
+                    self.start_over(bar)?;
+                }
+                self.open.insert(place, part);
+            }
+            ToPill::Closed { place, .. } => _ = self.open.remove(&place),
+            ToPill::Answer { answer, .. } => {
+                if let Some(days) = answer["days"].as_array() {
+                    self.weather.clone_from(days);
+                }
+            }
+            ToPill::Action { place, action, value } => self.act(bar, place, &action, value)?,
+            ToPill::Key { place, action } => {
+                let action = action.strip_prefix("calendar.").unwrap_or_default();
+                self.key(bar, place, action)?;
+            }
+            ToPill::Call { request, command, .. } => {
+                let part = match command.as_str() {
+                    "peek" => Some(Part::Peek),
+                    "open" => Some(Part::Full),
+                    _ => None,
+                };
+                if let Some(part) = part {
+                    let instance = self.instances.keys().next().cloned().unwrap_or_default();
+                    bar.send(&FromPill::Open { place: Place { instance, screen: None }, part })?;
+                }
+                bar.reply(request, part.is_some(), "")?;
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    /// Each time it opens: today, and what's new.
+    fn start_over(&mut self, bar: &Bar) -> io::Result<()> {
+        self.go_to(self.today);
+        self.page = Page::Day;
+        if self.trouble.is_some() {
+            self.read = None;
+        }
+        self.request += 1;
+        bar.send(&FromPill::Ask { request: self.request, question: WEATHER.into(), data: json!({}) })
+    }
+
+    fn go_to(&mut self, day: Date) {
+        self.month = day;
+        self.selected = day;
+        self.event = None;
+        self.lists_keys = false;
+        self.focus = None;
+    }
+
+    /// Months on: this one from today, another from its first day.
+    fn step(&mut self, months: i64) {
+        let first = self.month.first_of_month().saturating_add(months.months());
+        let here = first == self.today.first_of_month();
+        self.go_to(if here { self.today } else { first });
+    }
+
+    fn act(&mut self, bar: &Bar, place: Place, action: &str, value: Option<Value>) -> io::Result<()> {
+        let (what, which) = action.split_once(':').unwrap_or((action, ""));
+        let day = || which.parse::<Date>().ok();
+        match (what, value) {
+            ("wheel", Some(Value::Number(steps))) => self.step(-steps as i64),
+            ("month", _) => self.step(which.parse().unwrap_or_default()),
+            ("today", _) => self.go_to(self.today),
+            ("day" | "show", _) if let Some(day) = day() => {
+                self.go_to(day);
+                self.page = Page::Day;
+                self.enter(bar, place, day, day)?;
+            }
+            ("week", _) if let Some(first) = day() => {
+                self.go_to(first);
+                self.page = Page::Week;
+                self.enter(bar, place, first, first.saturating_add(6.days()))?;
+            }
+            ("day", _) => self.page = Page::Day,
+            ("week", _) => self.page = Page::Week,
+            ("arrow", Some(Value::Text(way))) => self.arrow(&way),
+            ("event", _) => {
+                self.focus = Some(action.into());
+                // ("2026-12-17:…": the row's day, for its id alone)
+                self.event = which.split_once(':').map(|(_, key)| key.into());
+                self.focus(bar, place)?;
+            }
+            ("back", _) => {
+                self.event = None;
+                self.lists_keys = false;
+                self.focus(bar, place)?;
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    fn key(&mut self, bar: &Bar, place: Place, action: &str) -> io::Result<()> {
+        self.focus = None;
+        match action {
+            "keys" if self.lists_keys => return self.act(bar, place, "back", None),
+            "keys" => self.lists_keys = true,
+            "today" => self.go_to(self.today),
+            "dayView" => self.page = Page::Day,
+            "weekView" => self.page = Page::Week,
+            "weekFirst" | "weekLast" => {
+                let first = month::week_of(self.selected, self.clock().week_start);
+                self.go_to(if action == "weekFirst" { first } else { first.saturating_add(6.days()) });
+                self.page = Page::Day;
+            }
+            "monthBefore" => self.go_to(self.selected.saturating_sub(1.month())),
+            "monthAfter" => self.go_to(self.selected.saturating_add(1.month())),
+            "next" | "previous" => {
+                let way = if action == "next" { 1 } else { -1 };
+                match self.page {
+                    Page::Day => self.step(way),
+                    Page::Week => self.go_to(self.selected.saturating_add((way * 7).days())),
+                }
+            }
+            _ => return Ok(()),
+        }
+        self.focus(bar, place)
+    }
+
+    /// The arrows choose the day, or with a week shown, the week.
+    fn arrow(&mut self, way: &str) {
+        let days = match (way, self.page) {
+            ("up", _) => -7,
+            ("down", _) => 7,
+            ("left", Page::Day) => -1,
+            ("right", Page::Day) => 1,
+            _ => return,
+        };
+        self.go_to(self.selected.saturating_add(days.days()));
+    }
+
+    /// Chosen in the peek: the whole calendar. Chosen there: on to the first event of those days.
+    fn enter(&mut self, bar: &Bar, place: Place, first: Date, last: Date) -> io::Result<()> {
+        if self.open.get(&place) == Some(&Part::Full) {
+            let mut days = first.series(1.day()).take_while(|day| *day <= last);
+            self.focus = days.find_map(|day| Some(view::row_id(self.agenda.on(day).next()?, day)));
+        }
+        self.focus(bar, place)
+    }
+
+    /// What's on the card is another now: the keyboard goes where it's needed.
+    fn focus(&mut self, bar: &Bar, place: Place) -> io::Result<()> {
+        self.show(bar)?;
+        bar.send(&FromPill::Open { place, part: Part::Full })
+    }
+
+    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+        let now = now();
+        while let Some(came) = self.work.take() {
+            self.reading = false;
+            self.read = Some((came.days, now));
+            self.colors = came.colors;
+            self.trouble = came.agenda.as_ref().err().copied();
+            self.agenda = came.agenda.unwrap_or_default();
+        }
+        if self.due().is_some_and(|due| due <= now) {
+            self.read();
+        }
+        self.today = today(now);
+        self.show(bar)
+    }
+
+    fn show(&mut self, bar: &Bar) -> io::Result<()> {
+        let event = self.agenda.events().iter().find(|event| self.event.as_ref() == Some(&view::key(event)));
+        let minutes = minutes(now());
+        let mut new = Vec::new();
+        for (instance, settings) in &self.instances {
+            let shown = view::Now {
+                words: &self.words,
+                clock: Clock::new(&self.surroundings, settings),
+                units: Units::new(&self.surroundings, settings),
+                settings,
+                agenda: &self.agenda,
+                trouble: self.trouble,
+                colors: &self.colors,
+                today: self.today,
+                minutes,
+                selected: self.selected,
+                month: self.month,
+                page: self.page,
+                event,
+                lists_keys: self.lists_keys,
+                focus: self.focus.as_deref(),
+                keys: &self.surroundings.keys,
+                weather: &self.weather,
+                location: self.location.as_ref(),
+            };
+            for part in [Part::Tab, Part::Peek, Part::Full] {
+                let view = shown.view(part);
+                if self.sent.get(&(instance.clone(), part)) != Some(&view) {
+                    new.push((instance.clone(), part, view));
+                }
+            }
+        }
+        for (instance, part, view) in new {
+            let place = Place { instance: instance.clone(), screen: None };
+            bar.send(&FromPill::Show { place, part, view: view.clone() })?;
+            self.sent.insert((instance, part), view);
+        }
+        Ok(())
+    }
+}
+
+/// Where the calendars are. "~/" is the user's home.
+fn folder(settings: &Settings) -> PathBuf {
+    let said = settings.get("folder").and_then(Json::as_str).unwrap_or_default();
+    match (said.strip_prefix("~/"), std::env::home_dir()) {
+        (Some(rest), Some(home)) => home.join(rest),
+        _ => said.into(),
+    }
+}
