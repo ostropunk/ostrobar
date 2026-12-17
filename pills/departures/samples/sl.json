@@ -1,0 +1,33 @@
+{
+  "board": {
+    "departures": [
+      { "direction": "Hässelby strand", "direction_code": 1, "destination": "Åkeshov", "state": "EXPECTED", "scheduled": "2026-12-17T13:12:00", "expected": "2026-12-17T13:15:30", "journey": { "state": "NORMALPROGRESS" }, "stop_area": { "name": "T-Centralen" }, "stop_point": { "designation": "3" }, "line": { "designation": "19", "transport_mode": "METRO", "group_of_lines": "Gröna linjen" }, "deviations": [{ "message": " Short trains " }, { "importance": 1 }] },
+      { "direction": "Kungsträdgården", "direction_code": 2, "destination": "Kungsträdgården", "state": "ATSTOP", "scheduled": "2026-12-17T13:05:00", "journey": { "state": "EXPECTED" }, "stop_area": { "name": "T-Centralen" }, "stop_point": {}, "line": { "designation": "10", "transport_mode": "METRO" } },
+      { "direction_code": 1, "destination": "Norsborg", "state": "CANCELLED", "scheduled": "2026-12-17T13:08:00", "expected": "2026-12-17T13:08:00", "line": { "designation": "13", "transport_mode": "METRO" } },
+      { "direction": "Bålsta", "direction_code": 1, "destination": "Bålsta", "state": "EXPECTED", "scheduled": "2026-12-17T13:20:00", "expected": "2026-12-17T13:19:00", "stop_point": { "designation": "14" }, "line": { "designation": "43", "transport_mode": "TRAIN" } }
+    ],
+    "stop_deviations": [{ "message": "The lift is out of order" }]
+  },
+  "stops": {
+    "locations": [
+      { "type": "stop", "id": "9091001000009001", "name": "Stockholm, T-Centralen", "productClasses": [2, 5, 7, 99], "properties": { "stopId": "18009001", "mainLocality": "Stockholm" } },
+      { "type": "street", "id": "x", "name": "Centralvägen" },
+      { "type": "stop", "id": "9091001000001234", "name": "Centralen", "productClasses": [9], "properties": { "stopId": "123" } }
+    ]
+  },
+  "trip": {
+    "journeys": [
+      { "legs": [
+        { "origin": { "name": "T-Centralen, Stockholm", "parent": { "disassembledName": "T-Centralen" }, "departureTimePlanned": "2026-12-17T12:10:00Z", "departureTimeEstimated": "2026-12-17T12:12:00Z" }, "destination": { "disassembledName": "Slussen", "arrivalTimePlanned": "2026-12-17T12:14:00Z", "arrivalTimeEstimated": "2026-12-17T12:16:00Z" }, "transportation": { "disassembledName": "14", "product": { "class": 2 } }, "coords": [[59.331, 18.0593], [59.3195, 18.0723]] },
+        { "origin": { "name": "Slussen", "departureTimePlanned": "2026-12-17T12:16:00Z" }, "destination": { "name": "Slussen bus", "arrivalTimePlanned": "2026-12-17T12:20:00Z" }, "transportation": { "product": { "class": 100 } } },
+        { "origin": { "name": "Slussen bus", "departureTimePlanned": "2026-12-17T12:22:00Z" }, "destination": { "name": "END", "arrivalTimePlanned": "2026-12-17T12:40:30Z" }, "transportation": { "number": "474", "product": { "class": 5 } } }
+      ] },
+      { "legs": [
+        { "origin": { "name": "T-Centralen", "departureTimePlanned": "2026-12-17T11:50:00Z" }, "destination": { "name": "END", "arrivalTimePlanned": "2026-12-17T12:20:00Z" }, "transportation": { "number": "474", "product": { "class": 5 } } }
+      ] },
+      { "legs": [
+        { "origin": { "name": "T-Centralen", "departureTimePlanned": "2026-12-17T12:30:00Z" }, "destination": { "name": "END", "arrivalTimePlanned": "2026-12-17T13:10:00Z" } }
+      ] }
+    ]
+  }
+}

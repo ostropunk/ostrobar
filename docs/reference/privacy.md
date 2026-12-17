@@ -13,12 +13,15 @@ There's no account, no server of ours, no statistics and no crash reports. Those
 | The contact for MET Norway | the keyring (service `ostrobar-weather`, account `contact`), or `config.json` as text when there's no keyring | you empty its field, choose another service, or "Forget everything" |
 | Which pill each kind of thing was last sent to (not what was sent) | `share-last.json` in the state folder | "Forget everything" |
 | The last forecast, with the place it's for | `pills/weather/` in the state folder | you move, or "Forget everything" |
+| The stop, line and walk chosen in the departures' card | `pills/departures/` in the state folder | you delete it |
+| Reminders to go | the same place | you remove them, or an hour after the departure |
+| Your last five destinations there | the same place | "Forget everything" |
 | Timers and alarms | `pills/clock/` in the state folder, and your systemd timers | you remove them |
 
 The state folder is `~/.local/state/ostrobar-rs`. The QML bar keeps its places and the contact in the same spot in the keyring, so what you change or forget here
 is changed there too.
 
-**⚙ → Privacy → Forget everything** deletes the places, the contact, what was last sent where, and the forecast. Settings and alarms stay. If the keyring
+**⚙ → Privacy → Forget everything** deletes the places, the contact, what was last sent where, the forecast and your last destinations. Settings and alarms stay. If the keyring
 isn't unlocked your places stay in it, and you're told so.
 
 If you keep `config.json` in a public repository: move your places into the keyring first (⚙ → Privacy).
@@ -28,7 +31,7 @@ If you keep `config.json` in a public repository: move your places into the keyr
 Only the pills that say they need it: ⚙ → Privacy lists them. Now that's the weather. A pill is a program, and one you've added yourself can
 do what any program can; the bar only decides what it's told.
 
-With `"roundHome": true` they're told the middle of a square, always the same one, instead of your home.
+With `"roundHome": true` they're told the middle of a square, always the same one, instead of your home. So is a pill that gets your home from another pill.
 
 ## What's sent
 
@@ -37,5 +40,7 @@ With `"roundHome": true` they're told the middle of a square, always the same on
 | The forecast service you chose: SMHI (opendata-download-metfcst.smhi.se), MET Norway (api.met.no), Open-Meteo (api.open-meteo.com), Bright Sky for DWD (api.brightsky.dev) or FMI (opendata.fmi.fi) | The bar's place to four decimals, the name `ostrobar-weather`, and for MET Norway the contact you gave | Every half hour while the weather's on screen, and when you open it |
 | Open-Meteo's place search (geocoding-api.open-meteo.com) | The text you typed, your language, and the name `ostrobar-weather` | When you search for a place in the weather's card |
 | The forecast service chosen there | The place you picked, as above | When you pick a place or a service |
+| The departures' provider you chose: SL (transport.integration.sl.se, journeyplanner.integration.sl.se), transport.opendata.ch, Entur (api.entur.io) or Transitous (api.transitous.org) | The stop's id, and the name `ostrobar-departures` | While the pill is on screen and the board runs low, and when you open it or pick a line |
+| The same | The text you typed; a trip's ends and time | When you search for a stop or plan a trip |
 
 As with every connection, they see your IP address. What they do with it is in their own privacy policies.

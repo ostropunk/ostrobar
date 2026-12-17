@@ -1,0 +1,44 @@
+// A departure board and trip planner for your stop, from a public transport provider.
+// Its settings with their defaults. Change a setting in config.json, not here: { "departures": { "provider": "swiss" } }.
+{
+    "api": 1,
+    // on a side bar: its text too, not its icon alone (config.json { "departures": { "sideText": false } })
+    "sideText": true,
+    // what it gives other pills, turned on in config.json "extras": { "departures.trip": true }
+    "extras": {
+        "departures.trip": "Places from other pills can be planned as a trip (Send to → Plan a trip), and the calendar learns when to leave by public transport."
+    },
+    // what it keeps about the user, which "Forget everything" deletes: a text of its languages'
+    "keeps": "the_trips_you_planned_last",
+    "settings": {
+        // "sl"          Stockholm (SL)
+        // "swiss"       Switzerland (transport.opendata.ch)
+        // "entur"       Norway (Entur)
+        // "transitous"  many countries (Transitous, run by volunteers)
+        "provider": "sl",
+        // the home stop. The board starts there, and returns there when this changes. Set with ⌂ in the card
+        "stop": { "provider": "sl", "id": "9001", "tripId": "9091001000009001", "name": "T-Centralen" },
+        // the walk to the stop, in minutes (0–60). Changed in the card, that holds until this changes
+        "walk": 5,
+        // how much the lists show before they scroll, in rows of text (6–40)
+        "rows": 18,
+        // "official": a line's own colour, when the provider sends one; "theme": always by kind of transport
+        "lineColors": "official",
+        // by kind of transport, the theme's colours
+        "colors": { "metro": "blue", "train": "purple", "tram": "yellow", "bus": "red", "ship": "aqua" },
+        // When the board is fetched again. Each fetch is a call to the provider; the minutes are counted here.
+        // when less than half of the time it covered is left, at the latest with this many minutes left
+        "boardLow": 30,
+        // when it's this many minutes old
+        "boardOld": 60,
+        // when the card is opened and it's older than this many seconds
+        "openAfter": 120,
+        // when a line is picked and it's older than this many seconds
+        "lineAfter": 90
+    },
+    // settings that only apply with another one's value: hidden otherwise (⚙), and taken out of config.json when that
+    // value changes
+    "shownWhen": {
+        "lineColors": { "provider": ["entur", "transitous"] }
+    }
+}

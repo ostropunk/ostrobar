@@ -88,6 +88,9 @@ and the pills say to each other: [the protocol](reference/protocol.md).
   when), `forecast` (now, the hours and the days), `symbol` (kinds of weather), `setup` (another
   place or service), `view` (what's shown). `samples/` are made-up answers, and
   what the QML bar's script made of them
+- `pills/departures/`: the departures. `main` (what happens), `board` (what a provider gives), `source` (the providers, a file each in
+  `source/`), `timetable` (when the board is fetched), `trip` (the planner), `search` (stops by name), `kept` (what's chosen), `view` (what's
+  shown). `samples/` as for the weather
 - `pills/settings/`: ⚙. `main` (what it asks and tells the bar), `pages` (a section each), `dates` (date and time), `own` (the pills' own settings), `parts`
 - `pills/<name>/`: a pill each: its program, `<Name>Config.json` and `languages/`. Templates: `example` (Rust) and
   `pythonExample`
@@ -129,6 +132,7 @@ needs a running bar or a network.
 - `tests/vm/dates.sh`, there too: ⚙'s page for date and time, and the clock following it.
 - `tests/vm/weather.sh`, there too: the weather, with stand-ins for the services and the keyring: what's asked for and when, the place,
   the card, and what's said when something's wrong.
+- `tests/vm/departures.sh`, there too: the departures, with a stand-in for the provider: what's asked for and when, the board, another stop, a trip, reminders.
 - `tests/vm/live.sh`, there too: a pill built, replaced, removed and added while the bar runs, one of them built outside this repository.
 - `tests/vm/setup.sh`, there too: changing place and service in the weather's card, with the keyring open, locked and missing, and a pill that
   moves the bar without permission.

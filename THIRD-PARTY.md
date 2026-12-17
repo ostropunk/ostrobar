@@ -36,6 +36,17 @@ GTK 4, gtk4-layer-shell and the libraries under them (LGPL, MIT) aren't in the p
 
 A program that's given out built has to bring these licences' texts along.
 
+## Departures
+
+The departures pill shows data from the provider that's chosen, under its terms. The card names the source, with a link.
+
+| Provider | Data from | Terms |
+|---|---|---|
+| `sl` | SL's open APIs on [Trafiklab.se](https://www.trafiklab.se/) | [Terms](https://www.trafiklab.se/api/other-apis/sl/licence/): say the data is based on information from Trafiklab.se, with a link; no copies beyond a cache |
+| `swiss` | [transport.opendata.ch](https://transport.opendata.ch/), serving [opentransportdata.swiss](https://opentransportdata.swiss/) | [Docs](https://transport.opendata.ch/docs.html): name the source; don't ask the same thing every few seconds. The data: [terms of use](https://opentransportdata.swiss/en/terms-of-use/) |
+| `entur` | [Entur](https://entur.no) | [Terms](https://developer.entur.no/terms-of-service): [NLOD](https://data.norge.no/nlod/no/2.0), credit Entur; the app named in every request, in `ET-Client-Name` |
+| `transitous` | [Transitous](https://transitous.org), from the operators' [open data](https://transitous.org/sources/), and [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL) | [Usage policy](https://transitous.org/api/): open source and non-commercial only, light on its resources; the app, its version and a contact in every request; links to the sources and to OpenStreetMap |
+
 ## The themes' palettes
 
 Those in `themes/` come from these projects, under their own licences. Their names only say where the colours

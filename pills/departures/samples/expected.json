@@ -1,0 +1,645 @@
+{
+ "sl": {
+  "board": {
+   "stopName": "T-Centralen",
+   "departures": [
+    {
+     "line": "10",
+     "mode": "METRO",
+     "look": "metroBlue",
+     "group": "",
+     "destination": "Kungsträdgården",
+     "direction": 2,
+     "directionName": "Kungsträdgården",
+     "scheduled": 1797509100000,
+     "expected": 1797509100000,
+     "delay": 0,
+     "cancelled": false,
+     "state": "ATSTOP",
+     "platform": "",
+     "deviations": []
+    },
+    {
+     "line": "13",
+     "mode": "METRO",
+     "look": "metroRed",
+     "group": "",
+     "destination": "Norsborg",
+     "direction": 1,
+     "directionName": "Norsborg",
+     "scheduled": 1797509280000,
+     "expected": 1797509280000,
+     "delay": 0,
+     "cancelled": true,
+     "state": "CANCELLED",
+     "platform": "",
+     "deviations": []
+    },
+    {
+     "line": "19",
+     "mode": "METRO",
+     "look": "metroGreen",
+     "group": "Gröna linjen",
+     "destination": "Åkeshov",
+     "direction": 1,
+     "directionName": "Hässelby strand",
+     "scheduled": 1797509520000,
+     "expected": 1797509730000,
+     "delay": 4,
+     "cancelled": false,
+     "state": "EXPECTED",
+     "platform": "3",
+     "deviations": [
+      "Short trains"
+     ]
+    },
+    {
+     "line": "43",
+     "mode": "TRAIN",
+     "look": "",
+     "group": "",
+     "destination": "Bålsta",
+     "direction": 1,
+     "directionName": "Bålsta",
+     "scheduled": 1797510000000,
+     "expected": 1797509940000,
+     "delay": -1,
+     "cancelled": false,
+     "state": "EXPECTED",
+     "platform": "14",
+     "deviations": []
+    }
+   ],
+   "directions": [
+    {
+     "code": 1,
+     "name": "Hässelby strand"
+    },
+    {
+     "code": 2,
+     "name": "Kungsträdgården"
+    }
+   ],
+   "stopDeviations": [
+    "The lift is out of order"
+   ]
+  },
+  "stops": [
+   {
+    "name": "T-Centralen",
+    "locality": "Stockholm",
+    "id": "9001",
+    "tripId": "9091001000009001",
+    "modes": [
+     "BUS",
+     "METRO"
+    ]
+   },
+   {
+    "name": "Centralen",
+    "locality": "",
+    "id": "",
+    "tripId": "9091001000001234",
+    "modes": [
+     "SHIP"
+    ]
+   }
+  ],
+  "trip": [
+   {
+    "dep": 1797509520000,
+    "arr": 1797511230000,
+    "changes": 1,
+    "duration": 28,
+    "legs": [
+     {
+      "walk": false,
+      "line": "14",
+      "mode": "METRO",
+      "look": "metroRed",
+      "from": "T-Centralen",
+      "to": "Slussen",
+      "dep": 1797509520000,
+      "arr": 1797509760000,
+      "delay": 2,
+      "shape": [
+       [
+        59.331,
+        18.0593
+       ],
+       [
+        59.3195,
+        18.0723
+       ]
+      ]
+     },
+     {
+      "walk": true,
+      "line": "",
+      "mode": "",
+      "look": "",
+      "from": "Slussen",
+      "to": "Slussen bus",
+      "dep": 1797509760000,
+      "arr": 1797510000000,
+      "delay": 0,
+      "shape": []
+     },
+     {
+      "walk": false,
+      "line": "474",
+      "mode": "BUS",
+      "look": "",
+      "from": "Slussen bus",
+      "to": "END",
+      "dep": 1797510120000,
+      "arr": 1797511230000,
+      "delay": 0,
+      "shape": []
+     }
+    ]
+   },
+   {
+    "dep": 1797510600000,
+    "arr": 1797513000000,
+    "changes": 0,
+    "duration": 40,
+    "legs": [
+     {
+      "walk": true,
+      "line": "",
+      "mode": "",
+      "look": "",
+      "from": "T-Centralen",
+      "to": "END",
+      "dep": 1797510600000,
+      "arr": 1797513000000,
+      "delay": 0,
+      "shape": []
+     }
+    ]
+   }
+  ]
+ },
+ "swiss": {
+  "board": {
+   "stopName": "Zürich HB",
+   "departures": [
+    {
+     "line": "6",
+     "mode": "TRAM",
+     "group": "",
+     "destination": "Zürich, Zoo",
+     "direction": 146814,
+     "directionName": "Zürich, Zoo",
+     "scheduled": 1797509400000,
+     "expected": 1797509400000,
+     "delay": 0,
+     "cancelled": false,
+     "state": "SCHEDULED",
+     "platform": "",
+     "deviations": []
+    },
+    {
+     "line": "S",
+     "mode": "TRAIN",
+     "group": "SBB",
+     "destination": "Rapperswil",
+     "direction": 134317,
+     "directionName": "Rapperswil",
+     "scheduled": 1797509760000,
+     "expected": 1797509880000,
+     "delay": 2,
+     "cancelled": false,
+     "state": "EXPECTED",
+     "platform": "44",
+     "deviations": []
+    },
+    {
+     "line": "IR 13",
+     "mode": "TRAIN",
+     "group": "",
+     "destination": "Chur",
+     "direction": 989246,
+     "directionName": "Chur",
+     "scheduled": 1797510600000,
+     "expected": 1797510600000,
+     "delay": 0,
+     "cancelled": false,
+     "state": "SCHEDULED",
+     "platform": "9",
+     "deviations": []
+    },
+    {
+     "line": "BAT",
+     "mode": "SHIP",
+     "group": "",
+     "destination": "Küsnacht",
+     "direction": 792364,
+     "directionName": "Küsnacht",
+     "scheduled": 1797510660000,
+     "expected": 1797510660000,
+     "delay": 0,
+     "cancelled": false,
+     "state": "SCHEDULED",
+     "platform": "",
+     "deviations": []
+    }
+   ],
+   "directions": [
+    {
+     "code": 134317,
+     "name": "Rapperswil"
+    },
+    {
+     "code": 146814,
+     "name": "Zürich, Zoo"
+    },
+    {
+     "code": 792364,
+     "name": "Küsnacht"
+    },
+    {
+     "code": 989246,
+     "name": "Chur"
+    }
+   ],
+   "stopDeviations": []
+  },
+  "stops": [
+   {
+    "name": "Zürich HB",
+    "locality": "",
+    "id": "8503000",
+    "tripId": "8503000",
+    "modes": [
+     "TRAIN"
+    ]
+   },
+   {
+    "name": "Zoo",
+    "locality": "Zürich",
+    "id": "8591451",
+    "tripId": "8591451",
+    "modes": [
+     "TRAM"
+    ]
+   }
+  ],
+  "trip": [
+   {
+    "dep": 1797509100000,
+    "arr": 1797510600000,
+    "changes": 0,
+    "duration": 25,
+    "legs": [
+     {
+      "walk": false,
+      "line": "S 12",
+      "mode": "TRAIN",
+      "from": "Zürich HB",
+      "to": "Winterthur",
+      "dep": 1797509100000,
+      "arr": 1797510600000,
+      "delay": 0,
+      "shape": []
+     }
+    ]
+   },
+   {
+    "dep": 1797510240000,
+    "arr": 1797510960000,
+    "changes": 1,
+    "duration": 21,
+    "legs": [
+     {
+      "walk": true,
+      "line": "",
+      "mode": "",
+      "from": "Zürich HB",
+      "to": "Zürich, Central",
+      "dep": 1797509700000,
+      "arr": 1797510000000,
+      "delay": 0,
+      "shape": [
+       [
+        47.37785,
+        8.5405
+       ]
+      ]
+     },
+     {
+      "walk": false,
+      "line": "6",
+      "mode": "TRAM",
+      "from": "Zürich, Central",
+      "to": "Zürich, Zoo",
+      "dep": 1797510240000,
+      "arr": 1797510960000,
+      "delay": 3,
+      "shape": [
+       [
+        47.376,
+        8.544
+       ],
+       [
+        47.381,
+        8.57
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "entur": {
+  "board": {
+   "stopName": "Jernbanetorget",
+   "departures": [
+    {
+     "line": "1",
+     "mode": "METRO",
+     "color": "",
+     "textColor": "",
+     "group": "",
+     "destination": "Frognerseteren",
+     "direction": 437812,
+     "directionName": "Frognerseteren",
+     "scheduled": 1797509400000,
+     "expected": 1797509460000,
+     "delay": 0,
+     "cancelled": true,
+     "state": "SCHEDULED",
+     "platform": "",
+     "deviations": []
+    },
+    {
+     "line": "18",
+     "mode": "TRAM",
+     "color": "#0b91ef",
+     "textColor": "#ffffff",
+     "group": "",
+     "destination": "Ljabru",
+     "direction": 1,
+     "directionName": "Ljabru",
+     "scheduled": 1797509520000,
+     "expected": 1797509611000,
+     "delay": 2,
+     "cancelled": false,
+     "state": "EXPECTED",
+     "platform": "C",
+     "deviations": [
+      "Fewer trams"
+     ]
+    }
+   ],
+   "directions": [
+    {
+     "code": 1,
+     "name": "Ljabru"
+    },
+    {
+     "code": 437812,
+     "name": "Frognerseteren"
+    }
+   ],
+   "stopDeviations": [
+    "Works at the stop"
+   ]
+  },
+  "stops": [
+   {
+    "name": "Jernbanetorget",
+    "locality": "Oslo",
+    "id": "NSR:StopPlace:4000",
+    "tripId": "NSR:StopPlace:4000",
+    "modes": [
+     "BUS",
+     "METRO",
+     "TRAM"
+    ]
+   },
+   {
+    "name": "Flåm",
+    "locality": "Vestland",
+    "id": "NSR:StopPlace:5",
+    "tripId": "NSR:StopPlace:5",
+    "modes": [
+     "SHIP",
+     "TRAIN"
+    ]
+   }
+  ],
+  "trip": [
+   {
+    "dep": 1797509640000,
+    "arr": 1797511200000,
+    "changes": 0,
+    "duration": 35,
+    "legs": [
+     {
+      "walk": true,
+      "line": "",
+      "mode": "",
+      "color": "",
+      "from": "Origin",
+      "to": "Jernbanetorget",
+      "dep": 1797509100000,
+      "arr": 1797509340000,
+      "delay": 0,
+      "shape": [
+       [
+        38.5,
+        -120.2
+       ],
+       [
+        40.7,
+        -120.95
+       ],
+       [
+        43.252,
+        -126.453
+       ]
+      ]
+     },
+     {
+      "walk": false,
+      "line": "R10",
+      "mode": "TRAIN",
+      "color": "#e60000",
+      "from": "Oslo S",
+      "to": "Lillestrøm",
+      "dep": 1797509640000,
+      "arr": 1797511200000,
+      "delay": 4,
+      "shape": []
+     }
+    ]
+   }
+  ]
+ },
+ "transitous": {
+  "board": {
+   "stopName": "Berlin Hbf",
+   "departures": [
+    {
+     "line": "M85",
+     "mode": "BUS",
+     "color": "",
+     "textColor": "",
+     "group": "",
+     "destination": "Zoo",
+     "direction": 294047,
+     "directionName": "Zoo",
+     "scheduled": 1797509400000,
+     "expected": 1797509400000,
+     "delay": 0,
+     "cancelled": true,
+     "state": "SCHEDULED",
+     "platform": "12",
+     "deviations": []
+    },
+    {
+     "line": "S7",
+     "mode": "TRAIN",
+     "color": "#816da6",
+     "textColor": "#ffffff",
+     "group": "S-Bahn Berlin",
+     "destination": "Ahrensfelde",
+     "direction": 1,
+     "directionName": "Ahrensfelde",
+     "scheduled": 1797509520000,
+     "expected": 1797509760000,
+     "delay": 4,
+     "cancelled": false,
+     "state": "EXPECTED",
+     "platform": "5",
+     "deviations": [
+      "Crowded"
+     ]
+    },
+    {
+     "line": "ICE 1001",
+     "mode": "TRAIN",
+     "color": "",
+     "textColor": "",
+     "group": "",
+     "destination": "München Hbf",
+     "direction": 2,
+     "directionName": "München Hbf",
+     "scheduled": 1797510060000,
+     "expected": 1797510000000,
+     "delay": 0,
+     "cancelled": false,
+     "state": "SCHEDULED",
+     "platform": "",
+     "deviations": []
+    }
+   ],
+   "directions": [
+    {
+     "code": 1,
+     "name": "Ahrensfelde"
+    },
+    {
+     "code": 2,
+     "name": "München Hbf"
+    },
+    {
+     "code": 294047,
+     "name": "Zoo"
+    }
+   ],
+   "stopDeviations": [
+    "Lift out of order"
+   ]
+  },
+  "stops": [
+   {
+    "name": "Zoologischer Garten",
+    "locality": "Berlin",
+    "id": "de_1",
+    "tripId": "de_1",
+    "modes": [
+     "BUS",
+     "METRO"
+    ]
+   },
+   {
+    "name": "Zoo",
+    "locality": "Eskilstuna",
+    "id": "se_2",
+    "tripId": "se_2",
+    "modes": []
+   }
+  ],
+  "trip": [
+   {
+    "dep": 1797509610000,
+    "arr": 1797512400000,
+    "changes": 1,
+    "duration": 55,
+    "legs": [
+     {
+      "walk": true,
+      "line": "",
+      "mode": "",
+      "color": "",
+      "from": "START",
+      "to": "Berlin Hbf",
+      "dep": 1797509100000,
+      "arr": 1797509400000,
+      "delay": 0,
+      "shape": [
+       [
+        38.5,
+        -120.2
+       ],
+       [
+        40.7,
+        -120.95
+       ],
+       [
+        43.252,
+        -126.453
+       ]
+      ]
+     },
+     {
+      "walk": false,
+      "line": "RE1",
+      "mode": "TRAIN",
+      "color": "#dc281e",
+      "from": "Berlin Hbf",
+      "to": "Potsdam",
+      "dep": 1797509610000,
+      "arr": 1797511200000,
+      "delay": 2,
+      "shape": [
+       [
+        38.5,
+        -120.2
+       ],
+       [
+        40.7,
+        -120.95
+       ]
+      ]
+     },
+     {
+      "walk": false,
+      "line": "F1",
+      "mode": "SHIP",
+      "color": "",
+      "from": "Potsdam",
+      "to": "END",
+      "dep": 1797511800000,
+      "arr": 1797512400000,
+      "delay": 0,
+      "shape": []
+     }
+    ]
+   }
+  ]
+ }
+}
