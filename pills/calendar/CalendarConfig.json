@@ -4,12 +4,15 @@
     "api": 1,
     // its card's keys: your own in ~/.config/ostrobar/keys.json "calendar", which replaces all of these
     "keys": {
-        "calendar.keys": ["?"], "calendar.dayView": ["d"], "calendar.weekView": ["w"], "calendar.next": ["n"],
+        "calendar.keys": ["?"], "calendar.new": ["c"], "calendar.edit": ["e"], "calendar.delete": ["Delete", "Backspace"],
+        "calendar.dayView": ["d"], "calendar.weekView": ["w"], "calendar.next": ["n"],
         "calendar.previous": ["p"], "calendar.today": ["t"],
         // the same day in the month before and after; the first and last day of the week
         "calendar.monthBefore": ["PageUp"], "calendar.monthAfter": ["PageDown"], "calendar.weekFirst": ["Home"], "calendar.weekLast": ["End"]
     },
     "settings": {
+        // the calendar a new event goes in, by its name; "": the first one that can be written to
+        "defaultCalendar": "",
         // where the calendars are: a folder each, as vdirsyncer keeps them and khal reads them
         "folder": "~/.local/share/calendars",
         // the calendars are read again after this many minutes with the card open (1–1440)

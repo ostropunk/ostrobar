@@ -807,10 +807,10 @@ impl App {
             }
             Some((unit, _)) => {
                 let place = place.clone();
-                if let Use::Key(key) = &what {
+                if let Use::Key(key, at) = what {
                     let hub = self.hub.borrow();
-                    if let Some(action) = self.setup.borrow().keys.of_pill(pill, hub.keys(pill), key) {
-                        hub.tell(&unit, ToPill::Key { place, action });
+                    if let Some(action) = self.setup.borrow().keys.of_pill(pill, hub.keys(pill), &key) {
+                        hub.tell(&unit, ToPill::Key { place, action, at });
                     }
                     return;
                 }
@@ -827,7 +827,7 @@ impl App {
                     Use::Opened(part) => ToPill::Opened { place, part },
                     Use::Closed { by_tab } => ToPill::Closed { place, by_tab },
                     Use::Action(action, value) => ToPill::Action { place, action, value },
-                    Use::Key(_) => return,
+                    Use::Key(..) => return,
                 };
                 self.hub.borrow().tell(&unit, message);
                 if asks {

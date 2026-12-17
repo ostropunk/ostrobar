@@ -26,8 +26,8 @@ pub enum Use {
         by_tab: bool,
     },
     Action(String, Option<Value>),
-    /// A key in its card that nothing else there took.
-    Key(Key),
+    /// A key in its card that nothing else there took, and the id of what has the keyboard.
+    Key(Key, Option<String>),
 }
 
 /// What opens from a pill.

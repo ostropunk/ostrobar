@@ -59,7 +59,7 @@ the answer carries it back.
 | `closed` | `place`, `byTab`? | `byTab`: by a click on its tab, not by one elsewhere, Esc or another card |
 | `action` | `place`, `action`, `value`? | An element was used. `value`: true or false, a number, a text, or `{"secret": "…"}` from a `secretField` |
 | `click` | `place`, `button` | A click on the tab that doesn't open or close a card: `left`, `middle`, `right` |
-| `key` | `place`, `action` | One of the pill's own keys, in its pinned card: the `"keys"` of its `<Name>Config.json` (`{"mail.reply": ["r"]}`), or what the user has for them in `keys.json`. Only what nothing in the card takes: a letter typed in a field isn't one |
+| `key` | `place`, `action`, `at`? | One of the pill's own keys, in its pinned card: the `"keys"` of its `<Name>Config.json` (`{"mail.reply": ["r"]}`), or what the user has for them in `keys.json`. Only what nothing in the card takes: a letter typed in a field isn't one. `at`: the `id` of the part the keyboard is on (the nearest around it that has one) |
 | `call` | `request`, `command`, `args` | A command from outside ([commands](commands.md)), one of those in its `hello`. Answer: `reply`, within 10 s |
 | `ping` | `request` | Answer with `pong`, or the pill counts as hung |
 | `forget` | | The user wants nothing kept about them: what the pill's `<Name>Config.json` names in `"keeps"` is to be deleted |

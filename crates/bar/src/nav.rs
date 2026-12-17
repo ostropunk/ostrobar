@@ -273,8 +273,10 @@ impl Rail {
 
     /// A key nothing in the card took: it may be one of the pill's own.
     pub fn own_key(&self, key: Key) {
+        let focus = self.root().and_then(|r| r.focus());
+        let on = self.imp().open.borrow().as_ref().zip(focus).and_then(|(s, f)| s.id_at(&f));
         if let Some(tab) = self.open_full().and_then(|at| self.tab(at)) {
-            tab.tell(Use::Key(key));
+            tab.tell(Use::Key(key, on));
         }
     }
 

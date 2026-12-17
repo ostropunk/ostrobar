@@ -10,7 +10,7 @@
 //! # }
 //! ```
 
-mod event;
+pub mod event;
 pub mod file;
 pub mod gpx;
 pub mod notice;

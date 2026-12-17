@@ -2,11 +2,13 @@
 
 mod agenda;
 mod calendars;
+mod change;
 mod month;
 mod view;
 
-use agenda::{Agenda, Trouble};
-use calendars::Colors;
+use agenda::{Agenda, Event, Trouble};
+use calendars::{Calendar, Colors};
+use change::{Change, Failed, Form};
 use jiff::{ToSpan, civil::Date};
 use ostrobar_pill::{
     Bar, Clock, Hello, Next, Settings, Units, Waker, Words, Work, minutes, moment, now, number, today, words,
@@ -23,7 +25,7 @@ use std::{
     process::ExitCode,
     sync::LazyLock,
 };
-use view::Page;
+use view::{Doing, Editing, Page};
 
 const MINUTE: i64 = 60_000;
 /// What the weather pill answers.
@@ -34,6 +36,14 @@ struct Came {
     days: (Date, Date),
     agenda: Result<Agenda, Trouble>,
     colors: Colors,
+    calendars: Vec<Calendar>,
+}
+
+/// An event added, changed or deleted, and where the keyboard is to go after.
+struct Changed {
+    done: Result<(), Failed>,
+    doing: Doing,
+    place: Place,
 }
 
 struct Pill {
@@ -44,6 +54,7 @@ struct Pill {
     agenda: Agenda,
     trouble: Option<Trouble>,
     colors: Colors,
+    calendars: Vec<Calendar>,
     /// The days the agenda is for, and when it was read.
     read: Option<((Date, Date), i64)>,
     reading: bool,
@@ -58,6 +69,16 @@ struct Pill {
     lists_keys: bool,
     /// What's to have the keyboard, when that isn't the month: an event's row.
     focus: Option<String>,
+    /// The form, for a new event or the open one.
+    form: Option<Editing>,
+    /// How many forms there have been: a new one's fields start empty.
+    forms: u64,
+    /// The open event is to be deleted, when that's said again.
+    asks_delete: bool,
+    changes: Work<Changed>,
+    doing: Option<Doing>,
+    /// How the last change went, as a word's key.
+    said: Option<&'static str>,
     weather: Vec<Json>,
     location: Option<Location>,
     request: u64,
@@ -110,9 +131,16 @@ impl Pill {
             agenda: Agenda::default(),
             trouble: None,
             colors: Colors::default(),
+            calendars: Vec::new(),
             read: None,
             reading: false,
-            work: Work::new(waker),
+            work: Work::new(waker.clone()),
+            form: None,
+            forms: 0,
+            asks_delete: false,
+            changes: Work::new(waker),
+            doing: None,
+            said: None,
             today,
             month: today,
             selected: today,
@@ -169,9 +197,9 @@ impl Pill {
         let folder = folder(self.settings());
         let theme = self.surroundings.colors.clone();
         self.work.start(move || {
-            let colors =
-                Colors::new(&calendars::all(&folder), |name| theme.get(name).map(|c| calendars::hue(c)));
-            Came { days, agenda: agenda::read(days.0, days.1), colors }
+            let calendars = calendars::all(&folder);
+            let colors = Colors::new(&calendars, |name| theme.get(name).map(|c| calendars::hue(c)));
+            Came { days, agenda: agenda::read(days.0, days.1), colors, calendars }
         });
     }
 
@@ -206,9 +234,15 @@ impl Pill {
                 }
             }
             ToPill::Action { place, action, value } => self.act(bar, place, &action, value)?,
-            ToPill::Key { place, action } => {
+            ToPill::Key { place, action, at } => {
                 let action = action.strip_prefix("calendar.").unwrap_or_default();
-                self.key(bar, place, action)?;
+                // (the event the keyboard is on, in the agenda)
+                let on = at
+                    .as_deref()
+                    .and_then(|at| at.strip_prefix("event:")?.split_once(':'))
+                    .map(|(_, key)| key);
+                let on = self.event.clone().or_else(|| on.map(Into::into));
+                self.key(bar, place, action, on)?;
             }
             ToPill::Call { request, command, .. } => {
                 let part = match command.as_str() {
@@ -244,6 +278,9 @@ impl Pill {
         self.event = None;
         self.lists_keys = false;
         self.focus = None;
+        self.form = None;
+        self.asks_delete = false;
+        self.said = None;
     }
 
     /// Months on: this one from today, another from its first day.
@@ -274,6 +311,7 @@ impl Pill {
             ("week", _) => self.page = Page::Week,
             ("arrow", Some(Value::Text(way))) => self.arrow(&way),
             ("event", _) => {
+                (self.form, self.asks_delete, self.said) = (None, false, None);
                 self.focus = Some(action.into());
                 // ("2026-12-17:…": the row's day, for its id alone)
                 self.event = which.split_once(':').map(|(_, key)| key.into());
@@ -282,14 +320,156 @@ impl Pill {
             ("back", _) => {
                 self.event = None;
                 self.lists_keys = false;
+                self.said = None;
                 self.focus(bar, place)?;
             }
+            ("new", _) => self.new_event(bar, place)?,
+            ("edit", _) => self.edit(bar, place, self.event.clone())?,
+            ("delete", _) => self.ask_delete(bar, place, self.event.clone())?,
+            ("unconfirm", _) => {
+                self.asks_delete = false;
+                self.focus(bar, place)?;
+            }
+            ("confirm", _) => {
+                let uid = self.open_event().map(|event| event.uid.clone());
+                if let Some(uid) = uid.filter(|_| self.doing.is_none()) {
+                    self.change(place, Doing::Deleting, Change::Delete(uid), Form::default());
+                }
+            }
+            ("cancel", _) => {
+                self.form = None;
+                self.said = None;
+                self.focus(bar, place)?;
+            }
+            ("title", Some(Value::Text(text))) => _ = self.form.as_mut().map(|form| form.title = text),
+            ("location", Some(Value::Text(text))) => _ = self.form.as_mut().map(|form| form.location = text),
+            ("allDay", _) => _ = self.form.as_mut().map(|form| form.all_day = !form.all_day),
+            ("start", Some(Value::Number(minutes))) => {
+                _ = self.form.as_mut().map(|form| form.start_at(minutes as u16))
+            }
+            ("end", Some(Value::Number(minutes))) => {
+                _ = self.form.as_mut().map(|form| form.end = minutes as u16)
+            }
+            ("calendar", _) => _ = self.form.as_mut().map(|form| form.calendar = which.into()),
+            ("save", _) => self.save(place),
             _ => {}
         }
         Ok(())
     }
 
-    fn key(&mut self, bar: &Bar, place: Place, action: &str) -> io::Result<()> {
+    fn open_event(&self) -> Option<&Event> {
+        self.agenda.events().iter().find(|event| self.event.as_ref() == Some(&view::key(event)))
+    }
+
+    /// The form for a new event on the chosen day, in the calendar new ones go in.
+    fn new_event(&mut self, bar: &Bar, place: Place) -> io::Result<()> {
+        let writable: Vec<_> = self.calendars.iter().filter(|one| !one.read_only).collect();
+        let Some(first) = writable.first() else { return Ok(()) };
+        let wanted = self.settings().get("defaultCalendar").and_then(Json::as_str).unwrap_or_default();
+        let calendar = writable.iter().find(|one| one.name == wanted).unwrap_or(first).name.clone();
+        // (today: from the next hour on)
+        let hour = if self.selected == self.today { (minutes(now()) / 60 + 1).min(23) } else { 9 };
+        self.event = None;
+        self.lists_keys = false;
+        self.open_form(Editing::new(None, calendar, hour * 60), bar, place)
+    }
+
+    /// The form for this event, filled in from it; or why it can't be changed.
+    fn edit(&mut self, bar: &Bar, place: Place, key: Option<String>) -> io::Result<()> {
+        self.event = key;
+        let Some(event) = self.open_event().cloned() else { return Ok(()) };
+        self.said = view::why_not(&event, &self.calendars);
+        if self.said.is_some() {
+            return self.focus(bar, place);
+        }
+        let mut form = Editing::new(Some(event.uid.clone()), event.calendar.clone(), 9 * 60);
+        form.title.clone_from(&event.title);
+        form.location.clone_from(&event.location);
+        form.opened = (event.title.clone(), event.location.clone());
+        form.all_day = event.times.is_none();
+        if let Some((start, end)) = event.times {
+            (form.start, form.end) = (start, end);
+        }
+        (self.month, self.selected) = (event.first, event.first);
+        self.open_form(form, bar, place)
+    }
+
+    fn open_form(&mut self, form: Editing, bar: &Bar, place: Place) -> io::Result<()> {
+        self.forms += 1;
+        self.form = Some(Editing { round: self.forms, ..form });
+        self.asks_delete = false;
+        self.said = None;
+        self.focus(bar, place)
+    }
+
+    /// Asked first, in the event's view.
+    fn ask_delete(&mut self, bar: &Bar, place: Place, key: Option<String>) -> io::Result<()> {
+        self.event = key;
+        let Some(event) = self.open_event() else { return Ok(()) };
+        self.said = view::why_not(event, &self.calendars);
+        self.asks_delete = self.said.is_none();
+        self.form = None;
+        self.focus(bar, place)
+    }
+
+    fn save(&mut self, place: Place) {
+        let Some(form) = self.form.as_ref().filter(|form| !form.title.trim().is_empty()) else { return };
+        if self.doing.is_some() {
+            return;
+        }
+        let said = Form {
+            title: form.title.clone(),
+            day: self.selected,
+            times: (!form.all_day).then_some((form.start, form.end)),
+            location: form.location.clone(),
+        };
+        let change = match &form.uid {
+            Some(uid) => Change::Edit(uid.clone()),
+            None => {
+                let calendar = self.calendars.iter().find(|one| one.name == form.calendar && !one.read_only);
+                let Some(calendar) = calendar else { return };
+                Change::Add(calendar.folder.clone())
+            }
+        };
+        self.change(place, Doing::Saving, change, said);
+    }
+
+    fn change(&mut self, place: Place, doing: Doing, change: Change, form: Form) {
+        self.doing = Some(doing);
+        self.said = None;
+        let root = folder(self.settings());
+        self.changes.start(move || Changed { done: change::make(&root, &change, &form), doing, place });
+    }
+
+    /// A change is done: the calendars are read again, and the keyboard goes back to the day. One that failed
+    /// leaves the form or the event as it was, with why.
+    fn changed(&mut self, bar: &Bar, changed: Changed) -> io::Result<()> {
+        self.doing = None;
+        let deleting = changed.doing == Doing::Deleting;
+        self.said = match changed.done {
+            Ok(()) => {
+                self.read = None;
+                self.form = None;
+                self.asks_delete = false;
+                self.event = None;
+                self.focus = None;
+                deleting.then_some("deleted")
+            }
+            Err(Failed::Repeats) => Some("a_repeating_event_change_it_in"),
+            Err(Failed::Not) if deleting => Some("couldn_t_delete_the_event"),
+            Err(Failed::Not) => Some("couldn_t_save_the_event"),
+        };
+        self.focus(bar, changed.place)
+    }
+
+    /// `on`: the event at hand, the open one or the one the keyboard is on.
+    fn key(&mut self, bar: &Bar, place: Place, action: &str, on: Option<String>) -> io::Result<()> {
+        match action {
+            "new" => return self.new_event(bar, place),
+            "edit" if on.is_some() => return self.edit(bar, place, on),
+            "delete" if on.is_some() => return self.ask_delete(bar, place, on),
+            _ => {}
+        }
         self.focus = None;
         match action {
             "keys" if self.lists_keys => return self.act(bar, place, "back", None),
@@ -345,10 +525,14 @@ impl Pill {
 
     fn follow(&mut self, bar: &Bar) -> io::Result<()> {
         let now = now();
+        while let Some(changed) = self.changes.take() {
+            self.changed(bar, changed)?;
+        }
         while let Some(came) = self.work.take() {
             self.reading = false;
             self.read = Some((came.days, now));
             self.colors = came.colors;
+            self.calendars = came.calendars;
             self.trouble = came.agenda.as_ref().err().copied();
             self.agenda = came.agenda.unwrap_or_default();
         }
@@ -360,7 +544,7 @@ impl Pill {
     }
 
     fn show(&mut self, bar: &Bar) -> io::Result<()> {
-        let event = self.agenda.events().iter().find(|event| self.event.as_ref() == Some(&view::key(event)));
+        let event = self.open_event();
         let minutes = minutes(now());
         let mut new = Vec::new();
         for (instance, settings) in &self.instances {
@@ -378,6 +562,11 @@ impl Pill {
                 month: self.month,
                 page: self.page,
                 event,
+                form: self.form.as_ref(),
+                asks_delete: self.asks_delete,
+                doing: self.doing,
+                said: self.said,
+                calendars: &self.calendars,
                 lists_keys: self.lists_keys,
                 focus: self.focus.as_deref(),
                 keys: &self.surroundings.keys,

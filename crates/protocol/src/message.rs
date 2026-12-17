@@ -208,6 +208,9 @@ pub enum ToPill {
     Key {
         place: Place,
         action: String,
+        /// The `id` of the part the keyboard is on (the nearest around it that has one).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        at: Option<String>,
     },
     /// A command from outside (`ostrobar call weather refresh`).
     Call {

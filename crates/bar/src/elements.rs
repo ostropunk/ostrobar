@@ -706,10 +706,24 @@ impl Live {
 
     /// What Esc sends with the keyboard on `focus`: the nearest `back` around it.
     pub fn back(&self, focus: &gtk::Widget) -> Option<&str> {
+        self.around(focus, &|node| node.back.as_deref())
+    }
+
+    /// The id of the part the keyboard is on: the nearest around it that has one.
+    pub fn id_at(&self, focus: &gtk::Widget) -> Option<&str> {
+        self.around(focus, &|node| node.id.as_deref())
+    }
+
+    /// From the part with the keyboard out, the first that has it.
+    fn around<'a>(
+        &'a self,
+        focus: &gtk::Widget,
+        has: &impl Fn(&'a Node) -> Option<&'a str>,
+    ) -> Option<&'a str> {
         if !focus.is_ancestor(&self.widget) && focus != &self.widget {
             return None;
         }
-        self.children.iter().find_map(|c| c.back(focus)).or(self.node.back.as_deref())
+        self.children.iter().find_map(|c| c.around(focus, has)).or_else(|| has(&self.node))
     }
 
     /// What the keyboard goes to for an id: of a group, the part it's on.
@@ -1088,12 +1102,15 @@ impl Kit {
     }
 
     /// A field beside its name.
+    /// Its label before it; without one (named by `spoken`), the field alone.
     fn field(&self, name: &str, what: &impl IsA<gtk::Widget>) -> gtk::Box {
         let line = self.line();
-        let label = self.text(name, TextSize::Body, Some(&Color::theme("textSoft")), false, false);
-        label.set_width_request(self.theme.px(110.0));
-        self.names.add_widget(&label);
-        line.append(&label);
+        if !name.is_empty() {
+            let label = self.text(name, TextSize::Body, Some(&Color::theme("textSoft")), false, false);
+            label.set_width_request(self.theme.px(110.0));
+            self.names.add_widget(&label);
+            line.append(&label);
+        }
         what.set_hexpand(true);
         line.append(what);
         line

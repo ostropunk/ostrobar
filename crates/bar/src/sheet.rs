@@ -164,6 +164,11 @@ impl Sheet {
     }
 
     /// The keyboard from a part to the next that way. False: there's none.
+    /// The id of the part the keyboard is on: the nearest around it that has one.
+    pub fn id_at(&self, focus: &gtk::Widget) -> Option<String> {
+        self.live.id_at(focus).map(Into::into)
+    }
+
     /// What Esc sends with the keyboard on `focus`, instead of closing.
     pub fn back(&self, focus: &gtk::Widget) -> Option<String> {
         self.live.back(focus).map(Into::into)

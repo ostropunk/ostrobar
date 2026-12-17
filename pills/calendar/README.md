@@ -1,13 +1,18 @@
 # calendar
 
-The date. Its card is a calendar with an agenda.
+The date. Its card is a calendar with an agenda, where you add, change and delete events.
 
 ## Using it
 
 - **The tab**: today's date. On a side bar the day's number; folded out, the date and what's on next.
 - **The month**: today is marked, a dot is a calendar with something on, a holiday is red and underlined. ‹ › or the wheel: another month.
 - **A day**: its events, the weather if a pill gives it, sunrise and sunset. Press a week number, or Week, for a whole week.
-- **An event**: press it to see all of it.
+- **An event**: press it to see all of it. Edit and Delete are there; Delete asks first. One that repeats, lasts
+  several days or is in a calendar that can't be written to is changed in your calendar app.
+- **A new one**: + beside Day and Week, or `c`: title, all day or its times, which calendar, the place. It goes in
+  `"defaultCalendar"`, else the first calendar that can be written to. An event that's changed keeps its UID, its
+  alarms and its guests.
+- **Esc** steps back: from the form or an event to the day, then closes the card.
 
 The card's keys, here as they come (your own: `"calendar"` in `~/.config/ostrobar/keys.json`):
 
@@ -20,12 +25,16 @@ The card's keys, here as they come (your own: `"calendar"` in `~/.config/ostroba
 | `n` `p` | the next month and the one before; a week in week view |
 | `t` | today |
 | `d` `w` | a day, a week |
+| `c` | a new event |
+| `e` `Delete` | change, delete the event that's open, or the one the keyboard is on |
 | `?` | these keys |
 
 ## What it needs
 
 - [khal](https://github.com/pimutils/khal), which reads the calendars. Its config must write dates as `%Y-%m-%d` and times as `%H:%M`.
-- [vdirsyncer](https://github.com/pimutils/vdirsyncer), if they're to be kept in step with a server.
+- [vdirsyncer](https://github.com/pimutils/vdirsyncer), if they're to be kept in step with a server. An event's
+  calendar is synced before it's changed or deleted (a server's own late change would win otherwise) and after; the
+  pairs are those in vdirsyncer's config whose storage is the calendars' folder.
 
 A calendar's colour is the colour of the theme that's nearest its own, a different one for each of up to seven calendars.
 

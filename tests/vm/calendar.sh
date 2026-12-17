@@ -5,7 +5,10 @@ trap 'end; kill $LISTENS 2>/dev/null; rm -rf "${T:?}"' EXIT
 mkdir -p "$T/bin" "$T/config/khal" "$T/config/ostrobar/pills"; cp -r "$REPO/tests/vm/taker" "$T/config/ostrobar/pills/"
 # each run of khal is noted; $T/mode: ok, broken
 printf '#!/bin/sh\necho "$*" >>"%s/khal"\n[ "$(cat "%s/mode")" = ok ] || exit 1\nexec /usr/bin/khal "$@"\n' "$T" "$T" >"$T/bin/khal"; chmod +x "$T/bin/khal"; echo ok >"$T/mode"; : >"$T/khal"
-export PATH=$T/bin:$PATH HEARD=$T/heard
+# vdirsyncer: each sync noted; its config names the pair that keeps the calendars
+printf '#!/bin/sh\necho "$*" >>"%s/synced"\n' "$T" >"$T/bin/vdirsyncer"; chmod +x "$T/bin/vdirsyncer"; : >"$T/synced"
+printf '[pair calendar]\na = "google"\nb = "local"\n[storage local]\ntype = "filesystem"\npath = "%s/calendars/"\n' "$T" >"$T/vdirsyncer"
+export PATH=$T/bin:$PATH HEARD=$T/heard VDIRSYNCER_CONFIG=$T/vdirsyncer
 cat >"$T/config/khal/config" <<K
 [calendars]
 [[all]]
@@ -35,7 +38,7 @@ P
 calendar() { mkdir -p "$T/calendars/$1"; echo "$2" >"$T/calendars/$1/displayname"; echo "$3" >"$T/calendars/$1/color"; }
 calendar home Home "#4986E7FF"; calendar work Work "#F83A22FF"; calendar x@virtual Holidays "#16A765FF"
 event home soon 2T1800 2T1900 SUMMARY:Choir; event home dentist 0T1400 0T1445 SUMMARY:Dentist "LOCATION:Main street 1\\, Town" "DESCRIPTION:Bring the card."
-event work meeting 0T0900 0T1000 SUMMARY:Meeting; event home trip 0 3 SUMMARY:Trip; event x@virtual day 1 2 "SUMMARY:Test Day" "DESCRIPTION:Public holiday"
+event home yearly 5T1200 5T1300 SUMMARY:Shared RRULE:FREQ=YEARLY; event work meeting 0T0900 0T1000 SUMMARY:Meeting; event home trip 0 3 SUMMARY:Trip; event x@virtual day 1 2 "SUMMARY:Test Day" "DESCRIPTION:Public holiday"
 reads() { wc -l <"$T/khal"; }
 day() { LC_ALL=C date -d "$1" "+${2:-%A %-d %B %Y}"; }
 WEATHER="{\"days\": [{\"date\": \"$(date +%F)\", \"condition\": \"snow\", \"min\": -3.6, \"max\": 1.2}]}"; export WEATHER
@@ -69,6 +72,23 @@ key 32; key 49; sleep 1.2; ok "n: another month is read" "$([ "$(reads)" -gt "$b
 key 20; sleep 1; ok "t: today" "$(on | grep -c "$(day today)")" 1
 key 42+12; sleep 0.5; shot Virtual-1 calendar-keys; echo "     $(on)"
 key $ESC; sleep 0.5; ok "Esc: the keys go, the card stays" "$(on | grep -c "$(day today)")$(open)" '1"open":"full"'
+
+echo "== adding, changing, deleting"
+key 46; sleep 0.5; shot Virtual-1 calendar-new; ok "c: a new event, the keyboard in its title" "$(on | grep -c 'Title')" 1
+key $ESC; sleep 0.5; ok "Esc: the form goes, the card stays" "$(on | grep -c "$(day today)")$(open)" '1"open":"full"'
+key 46; sleep 0.5; wtype 'Lunch'; reach Location $TAB >/dev/null; wtype 'Café 9'; wtype -k Return; sleep 1.5
+new=$(grep -l 'SUMMARY:Lunch' "$T"/calendars/*/*.ics); ok "written into the first calendar" "$(dirname "$new")" "$T/calendars/home"; cat "$new"
+ok "with the place" "$(grep -c 'LOCATION:Café 9' "$new")" 1; ok "and synced" "$(cat "$T/synced")" "sync calendar/home"
+sleep 1; ok "it's read again, the keyboard on the day" "$(on | grep -c 'Lunch')" 1
+key $ENTER; echo "     $(reach 'Lunch')"; key 18; sleep 0.5; shot Virtual-1 calendar-edit; ok "e: the form, filled in" "$(on | grep -c 'Title')" 1
+key 29+30; wtype 'Lunch with Ann'; wtype -k Return; sleep 1.5
+ok "changed in place" "$(grep -c 'SUMMARY:Lunch with Ann' "$new")$(grep -c 'SEQUENCE:1' "$new")$(grep -c 'LOCATION:Café 9' "$new")" 111
+ok "synced before and after" "$(tail -2 "$T/synced" | paste -sd,)" "sync calendar/home,sync calendar/home"
+key $ENTER; echo "     $(reach 'Lunch with Ann')"; key 111; sleep 0.5; shot Virtual-1 calendar-delete; ok "Delete: asked first" "$(on)" "button: cancel"
+key $ESC; sleep 0.5; ok "Esc: not deleted, back on the event" "$(on)$([ -f "$new" ] && echo kept)" "button: Backkept"
+key 111; sleep 0.5; key $TAB; key $SPACE; sleep 1.5; ok "deleted, and said so" "$([ -f "$new" ] || echo gone)$(on | grep -c "$(day today)")" gone1
+key $RIGHT $RIGHT $RIGHT $RIGHT $RIGHT $ENTER; echo "     $(reach 'Shared')"; key 18; sleep 0.5; shot Virtual-1 calendar-repeats
+ok "e on one that repeats: why not, and no form" "$(on)$(grep -c 'SUMMARY:Shared' "$T/calendars/home/yearly.ics")" "button: Back1"
 
 echo "== on a side bar"
 key $ESC $ESC; cp "$CONFIG" "$T/across"; python3 - "$CONFIG" <<'P'

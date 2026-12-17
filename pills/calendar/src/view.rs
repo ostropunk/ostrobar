@@ -2,7 +2,7 @@
 
 use crate::{
     agenda::{Agenda, Event, Trouble},
-    calendars::Colors,
+    calendars::{Calendar, Colors},
     month,
 };
 use jiff::{ToSpan, civil::Date};
@@ -37,6 +37,66 @@ pub enum Page {
     Week,
 }
 
+/// What the form says so far.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Editing {
+    /// The event it changes; None: a new one.
+    pub uid: Option<String>,
+    /// The calendar a new one goes in, by name.
+    pub calendar: String,
+    pub title: String,
+    pub location: String,
+    pub all_day: bool,
+    /// Minutes after midnight.
+    pub start: u16,
+    pub end: u16,
+    /// What its fields started with (the bar keeps what's typed): the title and the place.
+    pub opened: (String, String),
+    /// Which form it is: another one's fields are new.
+    pub round: u64,
+}
+
+impl Editing {
+    /// An hour from `start`, nothing written yet.
+    pub fn new(uid: Option<String>, calendar: String, start: u16) -> Self {
+        let (title, location, opened, round) = (String::new(), String::new(), Default::default(), 0);
+        Self { uid, calendar, title, location, all_day: false, start, end: (start + 60) % DAY, opened, round }
+    }
+
+    /// Another start: the end moves along, so it lasts as long.
+    pub fn start_at(&mut self, start: u16) {
+        let lasts = (self.end + DAY - self.start) % DAY;
+        self.start = start % DAY;
+        self.end = (self.start + lasts) % DAY;
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Doing {
+    Saving,
+    Deleting,
+}
+
+/// Why it can't be changed here, as a word's key: None, it can.
+pub fn why_not(event: &Event, calendars: &[Calendar]) -> Option<&'static str> {
+    let writable = calendars.iter().any(|one| one.name == event.calendar && !one.read_only);
+    // (one into the night is still one day's)
+    let overnight =
+        event.times.is_some_and(|(start, end)| end <= start) && event.last == event.first.tomorrow().ok()?;
+    if event.repeats {
+        Some("a_repeating_event_change_it_in")
+    } else if !writable {
+        Some("this_calendar_is_read_only")
+    } else if event.first != event.last && !overnight {
+        Some("over_several_days_change_it_in")
+    } else {
+        None
+    }
+}
+
+/// Minutes in a day.
+const DAY: u16 = 24 * 60;
+
 /// Everything that's shown, for one entry.
 pub struct Now<'a> {
     pub words: &'a Words,
@@ -55,6 +115,14 @@ pub struct Now<'a> {
     pub page: Page,
     /// The one that's open, over the agenda.
     pub event: Option<&'a Event>,
+    /// The form, over the agenda and the event.
+    pub form: Option<&'a Editing>,
+    /// The open event is to be deleted, if that's said again.
+    pub asks_delete: bool,
+    pub doing: Option<Doing>,
+    /// How the last change went, as a word's key.
+    pub said: Option<&'a str>,
+    pub calendars: &'a [Calendar],
     /// The keys are listed there instead.
     pub lists_keys: bool,
     /// What gets the keyboard, when that isn't the month.
@@ -76,7 +144,10 @@ impl Now<'_> {
             Part::Peek => (self.month(false), CardWidth::S),
             Part::Full => (self.full(), CardWidth::L),
         };
+        let round = self.form.map(|form| format!("title:{}", form.round));
         let focus = match part {
+            Part::Full if self.form.is_some() => round.as_deref().unwrap_or("month"),
+            Part::Full if self.asks_delete => "unconfirm",
             Part::Full if self.event.is_some() || self.lists_keys => "back",
             Part::Full => self.focus.unwrap_or("month"),
             _ => "month",
@@ -263,16 +334,23 @@ impl Now<'_> {
     // ── beside it ──
 
     fn full(&self) -> Node {
-        let beside = match (self.trouble, self.event) {
+        let beside = match (self.trouble, self.event, self.form) {
             _ if self.lists_keys => self.key_list(),
-            (Some(trouble), _) => self.trouble(trouble),
-            (None, Some(event)) => self.open_event(event),
-            (None, None) => self.agenda(),
+            (Some(trouble), ..) => self.trouble(trouble),
+            (None, _, Some(form)) => self.form(form),
+            (None, Some(event), None) => self.open_event(event),
+            (None, None, None) => self.agenda(),
         };
         // (in halves: the days stay where they are whatever's beside them)
         let full = Node::from(Kind::Grid { columns: 2, gap: 4.0, children: vec![self.month(true), beside] });
-        // (Esc: from an event or the keys back to the day)
-        if self.event.is_some() || self.lists_keys { full.back("back") } else { full }
+        // Esc: a step back. From the form to where it was opened, from the question to the event, from an
+        // event or the keys to the day
+        match () {
+            () if self.form.is_some() && !self.lists_keys => full.back("cancel"),
+            () if self.asks_delete => full.back("unconfirm"),
+            () if self.event.is_some() || self.lists_keys => full.back("back"),
+            () => full,
+        }
     }
 
     fn agenda(&self) -> Node {
@@ -284,11 +362,24 @@ impl Now<'_> {
             Page::Day => (capital(&self.clock.written(self.selected, "dddd d MMMM")), self.one_day()),
             Page::Week => self.week(),
         };
-        let heading = vec![
+        let mut heading = vec![
             bold(name, TextSize::Body, "text").grow(),
             chip("day", "day", self.page == Page::Day),
             chip("week", "week", self.page == Page::Week),
         ];
+        if self.calendars.iter().any(|one| !one.read_only) {
+            let new = Kind::Button {
+                label: String::new(),
+                icon: "plus".into(),
+                action: "new".into(),
+                accent: false,
+            };
+            heading.push(Node::from(new).id("new").spoken(self.t("key_new")));
+        }
+        let mut list = list;
+        if let Some(said) = self.said {
+            list.insert(0, small(self.t(said), "textSoft"));
+        }
         // (another day's list starts at its top)
         let rows = number(self.settings, "rows", 6..=40) as u16;
         let list = Node::from(Kind::Scroll { rows, child: Box::new(column(1.0, list)) });
@@ -432,7 +523,104 @@ impl Now<'_> {
         let title = line(2.0, vec![self.bar(event), Node::from(title).grow()]);
         let rows = number(self.settings, "rows", 6..=40) as u16;
         let about = Node::from(Kind::Scroll { rows, child: Box::new(column(1.5, about)) }).id("about");
-        column(2.0, vec![title, about, self.back()])
+        column(2.0, vec![title, about, self.event_buttons(event)])
+    }
+
+    /// Back · Edit · Delete; Delete asks first. Why not, for one that can't be changed here.
+    fn event_buttons(&self, event: &Event) -> Node {
+        let doing =
+            self.doing.map(|doing| self.t(if doing == Doing::Saving { "saving" } else { "deleting" }));
+        let why = self
+            .said
+            .map(|said| self.t(said))
+            .or_else(|| why_not(event, self.calendars).map(|why| self.t(why)));
+        let said = doing.or(why).map(|said| small(said, "textSoft"));
+        if self.asks_delete && self.doing.is_none() {
+            let buttons = vec![
+                bold(self.t("delete_this_event"), TextSize::Body, "text").grow(),
+                button(self.t("cancel_2"), "", "unconfirm").id("unconfirm"),
+                Node::from(Kind::Button {
+                    label: self.t("delete"),
+                    icon: "trash".into(),
+                    action: "confirm".into(),
+                    accent: true,
+                })
+                .id("confirm"),
+            ];
+            return line(1.0, buttons);
+        }
+        let mut buttons = vec![button(self.t("back_2"), "chevronLeft", "back").id("back")];
+        if why_not(event, self.calendars).is_none() && self.doing.is_none() {
+            buttons.push(button(self.t("edit"), "", "edit").id("edit"));
+            buttons.push(button(self.t("delete"), "trash", "delete").id("delete"));
+        }
+        column(1.0, said.into_iter().chain([line(1.0, buttons)]).collect())
+    }
+
+    /// A new event on the chosen day, or the open one changed: title, all day or its times, the calendar (a new
+    /// one's), the place.
+    fn form(&self, form: &Editing) -> Node {
+        let day = self.clock.written(self.selected, "ddd d MMM");
+        let heading = if form.uid.is_some() { "edit_event" } else { "new_event" };
+        let heading = self.words.t(heading, &[("day", day.into())]);
+        let field = |label: &str, what: &str, text: &str| {
+            let field = Kind::TextField {
+                label: self.t(label),
+                placeholder: self.t(label),
+                text: text.into(),
+                action: "save".into(),
+                edited: Some(what.into()),
+            };
+            Node::from(field).id(format!("{what}:{}", form.round))
+        };
+        let (title, location) = &form.opened;
+        let mut rows = vec![bold(heading, TextSize::Body, "text"), field("title", "title", title)];
+        let all_day = Kind::Chip {
+            label: self.t("all_day"),
+            icon: String::new(),
+            on: form.all_day,
+            action: "allDay".into(),
+        };
+        let mut times = vec![Node::from(all_day).id("allDay")];
+        if !form.all_day {
+            let time = |label: &str, minutes: u16, action: &str| {
+                // (the times alone: their names are only read out)
+                let said = self.words.t(label, &[("time", self.clock.time_of_day(minutes).into())]);
+                Node::from(Kind::TimeField { label: String::new(), minutes, action: action.into() })
+                    .id(action)
+                    .spoken(said)
+            };
+            times.extend([
+                time("starts_at", form.start, "start"),
+                small("–", "textSoft").spoken(""),
+                time("ends_at", form.end, "end"),
+            ]);
+        }
+        rows.push(line(1.0, times));
+        // (one that's changed stays in its calendar)
+        if form.uid.is_none() {
+            let chip = |one: &Calendar| {
+                let action = format!("calendar:{}", one.name);
+                let chip = Kind::Chip {
+                    label: one.name.clone(),
+                    icon: String::new(),
+                    on: one.name == form.calendar,
+                    action: action.clone(),
+                };
+                Node::from(chip).id(action)
+            };
+            let chips = self.calendars.iter().filter(|one| !one.read_only).map(chip).collect();
+            rows.push(Node::from(Kind::Line { gap: 1.0, align: Align::Center, wrap: true, children: chips }));
+        }
+        rows.push(field("location_optional", "location", location));
+        let doing = self.doing.map(|_| self.t("saving"));
+        let said = doing.or_else(|| self.said.map(|said| self.t(said)));
+        let save =
+            Kind::Button { label: self.t("save"), icon: "check".into(), action: "save".into(), accent: true };
+        let mut end = vec![small(said.unwrap_or_default(), "textSoft").grow()];
+        end.extend([button(self.t("cancel_2"), "", "cancel").id("cancel"), Node::from(save).id("save")]);
+        rows.push(line(1.0, end));
+        column(2.0, rows)
     }
 
     fn back(&self) -> Node {
@@ -452,6 +640,11 @@ impl Now<'_> {
             row(self.keys_of("monthBefore monthAfter previous next"), "a_month_in_week_view_a"),
             row(self.keys_of("today"), "today"),
             row(self.keys_of("dayView weekView"), "day_week_view"),
+            row(self.keys_of("new"), "key_new"),
+            row("Enter".into(), "open_the_event"),
+            row(self.keys_of("edit"), "edit_the_event"),
+            row(self.keys_of("delete"), "delete_the_event"),
+            row("Esc".into(), "back"),
             row(self.keys_of("keys"), "these_keys"),
             self.back(),
         ];
@@ -541,6 +734,8 @@ mod tests {
         event: Option<&'static str>,
         lists_keys: bool,
         trouble: Option<Trouble>,
+        form: Option<Editing>,
+        asks_delete: bool,
     }
 
     const THURSDAY: Show = Show {
@@ -550,6 +745,8 @@ mod tests {
         event: None,
         lists_keys: false,
         trouble: None,
+        form: None,
+        asks_delete: false,
     };
 
     /// What's read out, in order, of the whole card and of its parts.
@@ -575,6 +772,13 @@ mod tests {
         let surroundings =
             Surroundings { language: show.language.into(), locale: locale.into(), ..Surroundings::default() };
         let settings = Settings::new();
+        let calendar = |name: &str, read_only| Calendar {
+            folder: name.into(),
+            name: name.into(),
+            color: String::new(),
+            read_only,
+        };
+        let calendars = [calendar("Holidays", true), calendar("Home", false), calendar("Work", false)];
         let now = Now {
             words: &words(&surroundings),
             clock: Clock::new(&surroundings, &settings),
@@ -590,6 +794,11 @@ mod tests {
             page: show.page,
             event: agenda.events().iter().find(|event| Some(event.uid.as_str()) == show.event),
             lists_keys: show.lists_keys,
+            form: show.form.as_ref(),
+            asks_delete: show.asks_delete,
+            doing: None,
+            said: None,
+            calendars: &calendars,
             focus: None,
             keys: &[("calendar.next".into(), vec!["n".into(), "l".into()])].into(),
             weather: &[json!({ "date": "2026-12-03", "condition": "snow", "min": -3.6, "max": 1.2 })],
@@ -630,6 +839,7 @@ mod tests {
                 "Thursday 3 December",
                 "Day",
                 "Week",
+                "New event",
                 "snow, -4° to 1°",
                 "14:00–14:45, Dentist, Main street 1, Town",
                 "18:00–19:00, (no title)"
@@ -641,7 +851,7 @@ mod tests {
     fn a_week_has_all_its_days() {
         let said = said(&Show { page: Page::Week, selected: date(2026, 12, 10), ..THURSDAY }, Part::Full);
         let at = said.iter().position(|one| one == "Week 50  ·  7 Dec – 13 Dec").unwrap();
-        assert_eq!(said[at + 3..at + 5], ["Monday 7 December 2026, 09:00 Stand-up", "09:00–09:15, Stand-up"]);
+        assert_eq!(said[at + 4..at + 6], ["Monday 7 December 2026, 09:00 Stand-up", "09:00–09:15, Stand-up"]);
         assert!(said.iter().any(|one| one == "22:30–…, Night train"));
         assert!(said.iter().any(|one| one == "…–07:10, Night train"), "the day after too");
     }
@@ -651,11 +861,42 @@ mod tests {
         let of = |event, part: usize| {
             said(&Show { event: Some(event), ..THURSDAY }, Part::Full).into_iter().rev().nth(part)
         };
-        assert_eq!(of("dentist", 1).as_deref(), Some("Bring the card.\nSecond floor"));
-        assert_eq!(of("dentist", 4).as_deref(), Some("Thursday 3 December, 14:00–14:45"));
-        assert_eq!(of("night", 2).as_deref(), Some("Thursday 10 December 22:30 – Friday 11 December 07:10"));
-        assert_eq!(of("trip", 2).as_deref(), Some("Friday 11 December – Sunday 13 December"));
-        assert_eq!(of("standup", 1).as_deref(), Some("Work  ·  repeats"));
+        // (the last: Back, Edit, Delete)
+        assert_eq!(of("dentist", 3).as_deref(), Some("Bring the card.\nSecond floor"));
+        assert_eq!(of("dentist", 6).as_deref(), Some("Thursday 3 December, 14:00–14:45"));
+        assert_eq!(of("dentist", 0).as_deref(), Some("Delete"));
+        // (one into the night can be changed; one over days, or that repeats, can't)
+        assert_eq!(of("night", 4).as_deref(), Some("Thursday 10 December 22:30 – Friday 11 December 07:10"));
+        assert_eq!(of("trip", 3).as_deref(), Some("Friday 11 December – Sunday 13 December"));
+        assert_eq!(of("trip", 1).as_deref(), Some("Over several days: change it in your calendar app"));
+        assert_eq!(of("standup", 2).as_deref(), Some("Work  ·  repeats"));
+        assert_eq!(of("standup", 1).as_deref(), Some("A repeating event: change it in your calendar app"));
+    }
+
+    #[test]
+    fn deleting_is_asked_first() {
+        let said = said(&Show { event: Some("dentist"), asks_delete: true, ..THURSDAY }, Part::Full);
+        assert_eq!(said[said.len() - 3..], ["Delete this event?", "cancel", "Delete"]);
+    }
+
+    #[test]
+    fn the_form() {
+        let new = Editing::new(None, "Work".into(), 23 * 60 + 30);
+        assert_eq!(new.end, 30, "an hour on, past midnight");
+        let shown = said(&Show { form: Some(new.clone()), ..THURSDAY }, Part::Full);
+        let at = shown.iter().position(|one| one == "New event · Thu 3 Dec").expect("its heading");
+        // (the fields are named by their labels, which the bar reads; the chips: all day, then the calendars)
+        assert_eq!(
+            shown[at + 1..],
+            ["all day", "Starts 23:30", "Ends 00:30", "Home", "Work", "cancel", "Save"]
+        );
+        let mut moved = new;
+        moved.start_at(10 * 60);
+        assert_eq!((moved.start, moved.end), (600, 660), "it lasts as long");
+        let edits = Editing { uid: Some("dentist".into()), ..moved };
+        let shown = said(&Show { event: Some("dentist"), form: Some(edits), ..THURSDAY }, Part::Full);
+        assert!(shown.iter().any(|one| one == "Edit event · Thu 3 Dec"), "{shown:?}");
+        assert!(!shown.iter().any(|one| one == "Home"), "it stays in its calendar: {shown:?}");
     }
 
     #[test]

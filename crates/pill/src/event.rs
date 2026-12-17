@@ -99,12 +99,13 @@ impl Event {
     }
 }
 
-fn escaped(text: &str) -> String {
+/// A text value, with what iCalendar reads otherwise made plain.
+pub fn escaped(text: &str) -> String {
     text.replace('\\', "\\\\").replace(';', "\\;").replace(',', "\\,").replace('\n', "\\n")
 }
 
 /// No line is longer than 75 bytes.
-fn folded(line: &str) -> String {
+pub fn folded(line: &str) -> String {
     const MOST: usize = 72;
     let (mut all, mut length) = (String::new(), 0);
     for sign in line.chars() {
