@@ -116,7 +116,11 @@ pub fn about(folders: &Folders, language: &str, config: &Object, on_bar: &OnBar)
             options: listed.iter().map(option).collect(),
         }
     };
-    let shown = defaults.iter().filter(|(key, _)| applies(&found, key, &filled)).map(one).collect();
+    let shown = defaults
+        .iter()
+        .filter(|(key, _)| applies(&found, key, &filled) && !secret(&found).contains(key))
+        .map(one)
+        .collect();
     let on = |id: &str| config.get("extras").and_then(|e| e.get(id)) == Some(&Json::Bool(true));
     let extras = found.about.get("extras").and_then(Json::as_object).into_iter().flatten();
     let extras = extras.map(|(id, says)| Extra {
@@ -173,6 +177,16 @@ pub fn change(folders: &Folders, on_bar: &OnBar, key: &str, value: Option<&Json>
 
 fn settings(found: &Found) -> Object {
     found.about.get("settings").and_then(Json::as_object).cloned().unwrap_or_default()
+}
+
+/// `"secrets": ["contact"]`: the settings that are set in the pill's own card and kept in the keyring.
+pub fn secrets(folders: &Folders, pill: &str) -> Vec<String> {
+    Found::new(folders, pill).map(|found| secret(&found)).unwrap_or_default()
+}
+
+fn secret(found: &Found) -> Vec<String> {
+    let all = found.about.get("secrets").and_then(Json::as_array);
+    all.into_iter().flatten().filter_map(Json::as_str).map(String::from).collect()
 }
 
 /// `"shownWhen": { "model": { "provider": "openmeteo" } }`: one that only means something with another's value.

@@ -34,6 +34,10 @@ echo "\$*" >>"$T/looked"
 while [ -e "$T/locked" ]; do sleep 0.1; done
 cat "$T/keyring/\$5" 2>/dev/null
 K
+cat >"$T/bin/busctl" <<B
+#!/bin/sh
+case "\$*" in *Collection*) [ -e "$T/locked" ] && echo "b true" || echo "b false" ;; *) exec /usr/bin/busctl "\$@" ;; esac
+B
 chmod +x "$T"/bin/*; export PATH=$T/bin:$PATH
 o() { timeout 20 "$BIN" "$@" 2>&1; }
 key() { for k in "$@"; do ydotool key $k:1 $k:0; sleep 0.12; done; sleep 0.4; }

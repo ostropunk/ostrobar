@@ -105,6 +105,10 @@ impl Now<'_> {
             let color = Some(Color::theme("textSoft"));
             let why = self.why_none();
             rows.push(Kind::Text { text: why, size: TextSize::Body, color, bold: false, wrap: true }.into());
+            if matches!(self.place, Place::Unknown) || self.trouble.is_some() {
+                let change = button(self.t("change_place"), "mapMarker", "setup").id("setup");
+                rows.push(line(0.0, vec![change]));
+            }
         }
         self.view(column(2.0, Align::Fill, rows))
     }
@@ -120,7 +124,12 @@ impl Now<'_> {
         let text = parts.join("  ·  ");
         let color = Some(Color::theme(if old { "error" } else { "textDim" }));
         let text = Kind::Text { text, size: TextSize::Body, color, bold: true, wrap: false };
-        Node::from(text).id("place").spoken(all(&parts))
+        let place = Node::from(text).id("place").spoken(all(&parts)).grow();
+        if self.forecast.is_none() {
+            return place;
+        }
+        let change = button(String::new(), "mapMarker", "setup").id("setup");
+        line(1.0, vec![place, change.spoken(self.t("change_place"))])
     }
 
     fn now(&self, forecast: &Forecast) -> Node {
@@ -320,7 +329,7 @@ fn compass(degrees: f64) -> &'static str {
 }
 
 /// Those that say something, one after the other.
-fn all(parts: &[String]) -> String {
+pub fn all(parts: &[String]) -> String {
     parts.iter().filter(|part| !part.is_empty()).map(String::as_str).collect::<Vec<_>>().join(", ")
 }
 
@@ -364,19 +373,29 @@ fn text(text: String, size: TextSize, color: &str, bold: bool) -> Node {
     Kind::Text { text, size, color: Some(Color::theme(color)), bold, wrap: false }.into()
 }
 
-fn text_in(words: String, size: TextSize, color: &str) -> Node {
+pub fn text_in(words: String, size: TextSize, color: &str) -> Node {
     text(words, size, color, false)
+}
+
+/// Goes on over several lines.
+pub fn small(text: String, color: &str) -> Node {
+    let color = Some(Color::theme(color));
+    Kind::Text { text, size: TextSize::Small, color, bold: false, wrap: true }.into()
+}
+
+pub fn button(label: String, icon: &str, action: &str) -> Node {
+    Kind::Button { label, icon: icon.into(), action: action.into(), accent: false }.into()
 }
 
 fn glyph(icon: &str, size: TextSize, color: &str) -> Node {
     Kind::Glyph { icon: icon.into(), size, color: Some(Color::theme(color)) }.into()
 }
 
-fn column(gap: f32, align: Align, children: Vec<Node>) -> Node {
+pub fn column(gap: f32, align: Align, children: Vec<Node>) -> Node {
     Kind::Column { gap, align, children }.into()
 }
 
-fn line(gap: f32, children: Vec<Node>) -> Node {
+pub fn line(gap: f32, children: Vec<Node>) -> Node {
     Kind::Line { gap, align: Align::Center, wrap: false, children }.into()
 }
 
@@ -432,12 +451,12 @@ mod tests {
         let [tab, card] = views("sv", |_| {});
         assert!(tab.root.is_whole());
         let said = all_said(&card);
-        // the place, now, the sun, three details, twelve hours and seven days
-        assert_eq!(said.len(), 1 + 1 + 1 + 3 + 12 + 7, "{said:#?}");
+        // the place and what changes it, now, the sun, three details, twelve hours and seven days
+        assert_eq!(said.len(), 2 + 1 + 1 + 3 + 12 + 7, "{said:#?}");
         assert_eq!(said[0], "Stockholm, SMHI");
         assert!(said.iter().all(|words| !words.contains('.')), "a decimal comma: {said:#?}");
-        assert!(said[3].starts_with("Vind: ") && said[3].contains("per sekund"), "{}", said[3]);
-        assert!(said[18].starts_with("Idag: ") && said[18].contains(" till "), "{}", said[18]);
+        assert!(said[4].starts_with("Vind: ") && said[4].contains("per sekund"), "{}", said[4]);
+        assert!(said[19].starts_with("Idag: ") && said[19].contains(" till "), "{}", said[19]);
         assert!(said.iter().all(|words| !words.contains(" mm") && !words.contains("m/s")), "{said:#?}");
     }
 

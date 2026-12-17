@@ -76,6 +76,15 @@ pub fn clear(service: &str, account: &str, seconds: u32) -> Result<(), Unkept> {
     if has(service, account) == Some(false) { Ok(()) } else { Err(Unkept::Closed) }
 }
 
+/// It's unlocked: nothing that's done with it now asks the user for the password.
+pub fn is_open() -> bool {
+    let mut ask = Command::new("busctl");
+    ask.args(["--user", "--timeout=10", "get-property", "org.freedesktop.secrets"]);
+    ask.args(["/org/freedesktop/secrets/aliases/default", "org.freedesktop.Secret.Collection", "Locked"]);
+    let given = ask.stdin(Stdio::null()).stderr(Stdio::null()).output();
+    given.is_ok_and(|given| given.stdout.starts_with(b"b false"))
+}
+
 /// Whether it's there, locked or not, without reading it. None: there's no keyring.
 fn has(service: &str, account: &str) -> Option<bool> {
     let mut ask = Command::new("busctl");

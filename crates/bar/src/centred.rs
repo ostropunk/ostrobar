@@ -91,8 +91,11 @@ mod imp {
                 true => 0.0,
                 false => (self.obj().width() - ink.width()) as f32 / 2.0 - ink.x() as f32,
             };
+            // (and back: the keyboard's ring is drawn after it, by GTK)
+            snapshot.save();
             snapshot.translate(&graphene::Point::new(x.floor(), y));
             snapshot.append_layout(&layout, &self.color.get().unwrap_or(self.obj().color()));
+            snapshot.restore();
         }
     }
 }

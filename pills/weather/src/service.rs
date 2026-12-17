@@ -37,6 +37,21 @@ impl Service {
         Self::ALL.iter().find(|(_, n)| *n == name).map(|(service, _)| *service)
     }
 
+    pub fn name(self) -> &'static str {
+        Self::ALL.iter().find(|(service, _)| *service == self).map_or("", |(_, name)| name)
+    }
+
+    /// The one made for a country ("SE"), else one that covers everywhere.
+    pub fn of(country: &str) -> Self {
+        match country {
+            "SE" => Self::Smhi,
+            "NO" => Self::MetNorway,
+            "FI" | "EE" | "LV" | "LT" => Self::Fmi,
+            "DE" => Self::BrightSky,
+            _ => Self::OpenMeteo,
+        }
+    }
+
     /// What it calls itself.
     pub fn title(self) -> &'static str {
         match self {

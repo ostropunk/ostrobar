@@ -222,6 +222,15 @@ impl Fetches {
         }
     }
 
+    /// One that came another way: it needn't be asked for again.
+    pub fn have(&mut self, ask: Ask, steps: Vec<Step>, now: i64) {
+        self.all.retain(|got| got.ask != ask);
+        let mut got = Got::new(ask);
+        got.came(Ok(steps), now);
+        self.all.push(got);
+        self.keep();
+    }
+
     /// All of them. (One that's on its way is for nobody then.)
     pub fn forget(&mut self) {
         self.all.clear();
@@ -234,11 +243,15 @@ impl Fetches {
     }
 }
 
-fn fetch(ask: &Ask, contact: &str, now: i64) -> Result<Vec<Step>, Trouble> {
+/// The contact itself: the config may say it's in the keyring. None: it can't be read there.
+pub fn contact_of(said: &str) -> Option<String> {
+    if said == "keyring" { keyring::read("ostrobar-weather", "contact", 3) } else { Some(said.into()) }
+}
+
+pub fn fetch(ask: &Ask, contact: &str, now: i64) -> Result<Vec<Step>, Trouble> {
     let mut agent = web::agent("weather");
     if ask.service == Service::MetNorway {
-        let kept = || keyring::read("ostrobar-weather", "contact", 3).unwrap_or_default();
-        let contact = if contact == "keyring" { kept() } else { contact.into() };
+        let contact = contact_of(contact).unwrap_or_default();
         agent = format!("{agent} {}", contact.trim()).trim_end().into();
     }
     let answer = web::get(&ask.service.address(ask.place(), &ask.model, now), &agent).map_err(|why| {

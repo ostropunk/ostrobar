@@ -52,6 +52,7 @@ the answer carries it back.
 | `settings` | `instances` | They changed |
 | `surroundings` | `surroundings` | They changed: `language`, `locale` (`sv_SE`), `dateTime`, `units`, `theme`, `light`, `reduceMotion`, `colors` (the theme's, as `#rrggbb`) |
 | `location` | `location` | Where the bar is, `{"name", "lat", "lon"}`, to a pill whose `hello` `needs` it: when it's known (it may have to come from the keyring first) and each time it's another. null: it can't be read. With the user's `"roundHome"` their home is told only to about 200 m |
+| `kept` | `request`, `outcome` | The result of `move` or `keep`. Done, and where it's kept: `keyring` or `config` (as text: there's no keyring). Not done: `locked`, `away` (the keyring isn't running), `refused` or `failed`. The new `location` or `settings` are sent first |
 | `seen` | `seen` | On show somewhere, or nowhere: nothing needs polling for then |
 | `prepare` | `place` | The pointer or keyboard came to the tab: a card may open in a moment |
 | `opened` | `place`, `part` | Its card is open: `peek` while hovered, `full` when it's pinned. A pill with only a peek shows that pinned too |
@@ -96,7 +97,9 @@ A `place` without a `screen` means every screen.
 | `hide` | `place` | Nothing to show: the tab goes until its next `show` |
 | `open` | `place`, `part` | Its card, `peek` or `full`. Without a `screen`: on the one the user is on |
 | `close` | `place` | |
-| `set` | `instance`, `setting`, `value` | Its own setting, one of those in its `<Name>Config.json`, written into that instance's entry in the user's `config.json`; null: back to the default. `settings` comes back when it's there |
+| `set` | `instance`, `setting`, `value` | Its own setting, one of those in its `<Name>Config.json`, written into that instance's entry in the user's `config.json`; null: back to the default. `settings` comes back when it's there. Settings that no longer apply (`"shownWhen"`) are removed |
+| `keep` | `request`, `instance`, `setting`, `value` | Like `set`, for a setting listed in `"secrets"` in its `<Name>Config.json`: `value` is `{"secret": "…"}` and goes into the keyring (service `ostrobar-<pill>`, account the setting); `config.json` then says `"keyring"`. Empty: removed. ⚙ doesn't show these settings. Answer: `kept` |
+| `move` | `request`, `location` | Moves the bar to a place the user chose, `{"name", "lat", "lon"}`. Requires `needs`: `location`, and an action in the pill's card within the last 5 s; each action allows one move. May wait for the user to unlock the keyring. Answer: `kept` |
 | `reply` | `request`, `ok`, `text` | To `call` |
 | `pong` | `request` | To `ping` |
 | `manage` | `request`, `command`, `data` | What the bar knows, and changes to it ([managing the bar](#managing-the-bar)). Answer: `managed` |
@@ -156,7 +159,7 @@ that another can't.
 | `get` | a list of names | An object with each: `settings` (what holds now) and `own` (the user's), both without `location` and `home`, `places` (`bar` and `home`, each `keyring`, `config` or empty, and `atHome`), `theme` (`name`, `light`), `themes` (each with `name`, `scheme`, `title`, `variant`, `light`, `order`, `colors`), `language`, `languages` (`code`, `name`), `sizes` (those of `"look"`: `key`, `least`, `most`, `value`, `own`), `pills` (those on the bar, an object for each entry: `pill`, `instance`, `title`, `opens`, `opensAs`, `sideText` (null when it isn't on a side bar), `settings` with `key`, `name`, `note`, `kind`, `value`, `default`, `own`, `options`, `extras` with `id`, `says`, `on`, `told` (where the bar is) and `keeps` (what it keeps about the user, in their words)) |
 | `set` | `key`, `member`?, `value` | null. One setting written into the user's `config.json`, or one entry of an object there; `value` null: back to the default. One the bar doesn't have, or of another kind, isn't written |
 | `setPill` | `pill`, `instance`, `key`, `value` | null. One setting in that entry of the pill's, or `opensAs` (`"card"`, `"panel"`) or `sideText`; `value` null or the default itself: taken out. Settings that don't apply any more with it (`"shownWhen"`) go too |
-| `place` | `{"atHome": true}` or `false`, or `"intoKeyring"` | Where it's kept. The bar's place is the user's home, or its own again; or the places written in `config.json` go into the keyring. It may wait for the user to unlock that. A pill can't ask where the places are, or set them |
+| `place` | `{"atHome": true}` or `false`, or `"intoKeyring"` | Where it's kept. The bar's place is the user's home, or its own again; or the places written in `config.json` go into the keyring. It may wait for the user to unlock that. Coordinates are neither given nor set here; `move` sets the bar's place |
 | `forget` | | An empty text. The places go, and what the bar remembers; every pill on the bar gets `forget` |
 | `open` | `"config"`, `"privacy"` | null. The config in the user's editor, or what's kept and sent |
 

@@ -59,6 +59,14 @@ fn rows_that_are_alike_keep_the_column() {
 }
 
 #[test]
+fn nothing_is_passed_by_between_lists_that_are_alike() {
+    // settings, each a field with a note under it
+    let card = of(Layout::List, vec![many(Layout::List, 2); 2]);
+    assert_eq!(go(&card, &[0, 1], &[Down]), [1, 0]);
+    assert_eq!(go(&card, &[1, 0], &[Up]), [0, 1]);
+}
+
+#[test]
 fn a_grid_goes_all_four_ways_and_not_round_its_ends() {
     let card = of(Layout::List, vec![stop(), many(Layout::Grid(7), 28), stop()]);
     assert_eq!(go(&card, &[1, 9], &[Right, Down, Left, Up]), [1, 9]);

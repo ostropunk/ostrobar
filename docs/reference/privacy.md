@@ -10,14 +10,15 @@ There's no account, no server of ours, no statistics and no crash reports. Those
 |---|---|---|
 | Your settings | `~/.config/ostrobar/config.json`, and the last one that worked in the state folder | you delete them |
 | The bar's place and your home | the keyring (service `ostrobar-place`, accounts `location` and `home`), or `config.json` as text when there's no keyring | "Forget everything", or `ostrobar-rs location clearHome` for your home |
+| The contact for MET Norway | the keyring (service `ostrobar-weather`, account `contact`), or `config.json` as text when there's no keyring | you empty its field, choose another service, or "Forget everything" |
 | Which pill each kind of thing was last sent to (not what was sent) | `share-last.json` in the state folder | "Forget everything" |
 | The last forecast, with the place it's for | `pills/weather/` in the state folder | you move, or "Forget everything" |
 | Timers and alarms | `pills/clock/` in the state folder, and your systemd timers | you remove them |
 
-The state folder is `~/.local/state/ostrobar-rs`. The QML bar keeps its places in the same spot in the keyring, so what you change or forget here
+The state folder is `~/.local/state/ostrobar-rs`. The QML bar keeps its places and the contact in the same spot in the keyring, so what you change or forget here
 is changed there too.
 
-**⚙ → Privacy → Forget everything** deletes the places, what was last sent where, and the forecast. Settings and alarms stay. If the keyring
+**⚙ → Privacy → Forget everything** deletes the places, the contact, what was last sent where, and the forecast. Settings and alarms stay. If the keyring
 isn't unlocked your places stay in it, and you're told so.
 
 If you keep `config.json` in a public repository: move your places into the keyring first (⚙ → Privacy).
@@ -34,5 +35,7 @@ With `"roundHome": true` they're told the middle of a 200 m square, always the s
 | To | What | When |
 |---|---|---|
 | The forecast service you chose: SMHI (opendata-download-metfcst.smhi.se), MET Norway (api.met.no), Open-Meteo (api.open-meteo.com), Bright Sky for DWD (api.brightsky.dev) or FMI (opendata.fmi.fi) | The bar's place to four decimals, the name `ostrobar-weather`, and for MET Norway the contact you gave | Every half hour while the weather's on screen, and when you open it |
+| Open-Meteo's place search (geocoding-api.open-meteo.com) | The text you typed, your language, and the name `ostrobar-weather` | When you search for a place in the weather's card |
+| The forecast service chosen there | The place you picked, as above | When you pick a place or a service |
 
 As with every connection, they see your IP address. What they do with it is in their own privacy policies.

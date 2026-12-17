@@ -1,17 +1,24 @@
-//! Where the bar is, and where the user lives: read, told to the pills that need it, and changed.
+//! What's kept in the keyring: where the bar is and where the user lives (read, told to the pills that need it, and changed),
+//! and the pills' own secret settings.
 
 use super::{Answer, App, Given, edit};
 use gtk::{gio, glib};
 use gtk4 as gtk;
 use ostrobar_core::{
-    keyring::Unkept,
+    Object,
+    about::{self, OnBar},
+    keyring::{self, Unkept},
     location::{self, Places, Says, Which},
 };
-use ostrobar_protocol::message::{Location, ToPill};
+use ostrobar_protocol::message::{Kept, Location, ToPill, Value};
 use serde_json::{Value as Json, json};
 use std::{rc::Rc, time::Duration};
 
 const LOCKED: &str = "the keyring wasn't unlocked: nothing's changed";
+const IN_KEYRING: &str = "kept in the keyring";
+const IN_CONFIG: &str = "kept in config.json as text: there's no keyring";
+/// How soon after the user did something in its card a pill may move the bar.
+const JUST: Duration = Duration::from_secs(5);
 const AWAY: &str = "the keyring your places are in isn't running: nothing's changed";
 
 /// What can be done with them.
@@ -26,6 +33,17 @@ pub enum Task {
     IntoKeyring,
     /// The places, and whatever else the bar and its pills keep about the user.
     Forget,
+    /// A pill's own setting, as a secret.
+    Keep {
+        pill: String,
+        instance: String,
+        setting: String,
+        value: Value,
+    },
+    Drop {
+        pill: String,
+        setting: String,
+    },
 }
 
 impl Task {
@@ -100,12 +118,34 @@ impl App {
         }
     }
 
+    /// The user may be asked to unlock the keyring, in a window of its own: a pinned card has the keyboard and the
+    /// pointer everywhere, and they couldn't answer.
+    async fn keyring_waits(&self) {
+        // (one that's open asks nothing, and the card keeps the keyboard)
+        let asks = gio::spawn_blocking(|| !keyring::is_open()).await.unwrap_or(true);
+        self.waiting.set(self.waiting.get() + 1);
+        if asks {
+            self.windows.borrow().values().for_each(|bar| bar.let_go(true));
+        }
+    }
+
+    fn keyring_is_done(&self) {
+        self.waiting.set(self.waiting.get().saturating_sub(1));
+        if self.waiting.get() == 0 {
+            self.windows.borrow().values().filter(|bar| bar.rail.away()).for_each(|bar| bar.let_go(false));
+        }
+    }
+
     fn read_kept(self: &Rc<Self>, which: Which) {
         let this = Rc::downgrade(self);
         glib::spawn_future_local(async move {
             // (it may wait for the user to unlock the keyring)
+            if let Some(this) = this.upgrade() {
+                this.keyring_waits().await;
+            }
             let found = gio::spawn_blocking(move || which.kept()).await.ok().flatten();
             let Some(this) = this.upgrade() else { return };
+            this.keyring_is_done();
             if found.is_none() {
                 log::warn!("the place isn't in the keyring, or the keyring wasn't unlocked");
             }
@@ -127,6 +167,45 @@ impl App {
 
     // ── changing them ──
 
+    /// A pill in whose card the user chose another place. Each thing done there is good for one move: so one that's gone
+    /// wrong can't move the bar by itself, or again and again.
+    pub(super) fn moves(self: &Rc<Self>, pill: &str, request: u64, to: &Location) {
+        let just = self.pressed.borrow_mut().remove(pill).is_some_and(|at| at.elapsed() < JUST);
+        let place = location::place(&to.name, to.lat, to.lon);
+        match place.filter(|_| just && self.told.borrow().contains_key(pill)) {
+            Some(place) => self.keep(pill, request, Task::Set(Which::Bar, place)),
+            None => {
+                log::warn!("{pill}: may not move the bar: only to a place, right after its card was used");
+                self.hub.borrow().tell(pill, ToPill::Kept { request, outcome: Kept::Refused });
+            }
+        }
+    }
+
+    /// Does it, and tells the pill the result.
+    pub(super) fn keep(self: &Rc<Self>, pill: &str, request: u64, task: Task) {
+        let (this, whose) = (Rc::downgrade(self), pill.to_owned());
+        let tell = move |given: Given| {
+            let Some(this) = this.upgrade() else { return };
+            // (the new location first)
+            this.locate();
+            this.hub.borrow().tell(&whose, ToPill::Kept { request, outcome: outcome(&given) });
+        };
+        self.place(task, Box::new(tell));
+    }
+
+    /// Secrets whose setting has been taken out of the config go from the keyring too.
+    pub(super) fn drop_secrets(self: &Rc<Self>, its: &OnBar, change: &Object) {
+        let secret = |own: &Object, key: &str| own.get(key).and_then(Json::as_str) == Some("keyring");
+        for (key, _) in change.iter().filter(|(key, value)| value.is_null() && secret(&its.own, key)) {
+            let on_bar = self.on_bar();
+            let mut others = on_bar.iter().filter(|o| o.pill == its.pill && o.instance != its.instance);
+            if !others.any(|other| secret(&other.own, key)) {
+                let task = Task::Drop { pill: its.pill.clone(), setting: key.clone() };
+                self.place(task, Box::new(|given| _ = given.inspect_err(|why| log::warn!("{why}"))));
+            }
+        }
+    }
+
     /// One after the other: two at once, and the one that ended last was kept, not the one asked for last.
     pub(super) fn place(self: &Rc<Self>, task: Task, answer: Answer) {
         self.tasks.borrow_mut().push_back((task, answer));
@@ -137,7 +216,9 @@ impl App {
         glib::spawn_future_local(async move {
             loop {
                 let Some(task) = this.tasks.borrow().front().map(|(task, _)| task.clone()) else { return };
+                this.keyring_waits().await;
                 let given = this.carry_out(task).await;
+                this.keyring_is_done();
                 // (the next goes by what this one wrote, and so does whoever asked)
                 while this.reading.get() {
                     glib::timeout_future(Duration::from_millis(5)).await;
@@ -196,7 +277,41 @@ impl App {
                 Ok(said)
             }
             Task::Forget => self.forget_all().await,
+            Task::Keep { pill, instance, setting, value } => {
+                let Value::Secret { secret } = value else { return Err("it isn't a secret".into()) };
+                // (before anything's kept)
+                let known = self.on_bar().iter().any(|p| p.pill == pill && p.instance == instance);
+                if !known || !self.secrets(&pill).contains(&setting) {
+                    return Err(format!("{pill} has no secret \"{setting}\""));
+                }
+                let (service, account) = (service(&pill), setting.clone());
+                let (value, said) = if secret.is_empty() {
+                    self.remove(move || keyring::clear(&service, &account, keyring::UNLOCKED_WITHIN)).await?;
+                    (Json::Null, "")
+                } else {
+                    let (text, label) = (json!(secret), format!("ostrobar: {pill}, {setting}"));
+                    let wait = keyring::UNLOCKED_WITHIN;
+                    match self
+                        .store(move || keyring::store(&service, &account, &label, &secret, wait))
+                        .await?
+                    {
+                        true => (json!("keyring"), IN_KEYRING),
+                        false => (text, IN_CONFIG),
+                    }
+                };
+                self.keep_setting(&pill, &instance, &setting, value)?;
+                Ok(said.into())
+            }
+            Task::Drop { pill, setting } => {
+                let service = service(&pill);
+                self.remove(move || keyring::clear(&service, &setting, keyring::UNLOCKED_WITHIN)).await?;
+                Ok(String::new())
+            }
         }
+    }
+
+    fn secrets(&self, pill: &str) -> Vec<String> {
+        about::secrets(&self.setup.borrow().folders, pill)
     }
 
     fn places<T>(&self, ask: impl FnOnce(Places) -> T) -> T {
@@ -217,35 +332,47 @@ impl App {
         found.map(Some).ok_or_else(|| "it isn't in the keyring, or the keyring wasn't unlocked".into())
     }
 
-    /// Into the keyring, or the config when there's none. Into neither when the user keeps the keyring locked: what
-    /// was to be a secret isn't written out instead.
+    /// Into the keyring, or the config when there's none.
     async fn put(self: &Rc<Self>, which: Which, place: Location) -> Given {
         let secret = place.clone();
-        let kept = gio::spawn_blocking(move || which.keep(&secret)).await.unwrap_or(Err(Unkept::Closed));
-        match kept {
-            Ok(()) => {
-                self.kept.borrow_mut().insert(which, Some(Some(place)));
-                self.write(which, Some(json!("keyring")))?;
-                Ok("kept in the keyring".into())
-            }
-            // (KeePassXC that isn't started: there is one, but not now)
-            Err(Unkept::None) if Which::ALL.into_iter().any(|which| self.is_in_keyring(which)) => {
-                Err(AWAY.into())
-            }
-            Err(Unkept::None) => {
-                self.write(which, Some(location::written(&place)))?;
-                Ok("kept in config.json as text: there's no keyring".into())
-            }
-            Err(Unkept::Closed) => Err(LOCKED.into()),
+        if self.store(move || which.keep(&secret)).await? {
+            self.kept.borrow_mut().insert(which, Some(Some(place)));
+            self.write(which, Some(json!("keyring")))?;
+            Ok(IN_KEYRING.into())
+        } else {
+            self.write(which, Some(location::written(&place)))?;
+            Ok(IN_CONFIG.into())
         }
     }
 
     async fn take_out(&self, which: Which) -> Result<(), String> {
-        match gio::spawn_blocking(move || which.forget()).await.unwrap_or(Err(Unkept::Closed)) {
+        self.remove(move || which.forget()).await
+    }
+
+    /// False: there's no keyring. An error when the user keeps it locked: what was to be a secret isn't written out
+    /// instead.
+    async fn store(&self, how: impl FnOnce() -> Result<(), Unkept> + Send + 'static) -> Result<bool, String> {
+        match gio::spawn_blocking(how).await.unwrap_or(Err(Unkept::Closed)) {
+            Ok(()) => Ok(true),
+            Err(Unkept::None) if self.has_keyring() => Err(AWAY.into()),
+            Err(Unkept::None) => Ok(false),
             Err(Unkept::Closed) => Err(LOCKED.into()),
-            Err(Unkept::None) if self.is_in_keyring(which) => Err(AWAY.into()),
+        }
+    }
+
+    async fn remove(&self, how: impl FnOnce() -> Result<(), Unkept> + Send + 'static) -> Result<(), String> {
+        match gio::spawn_blocking(how).await.unwrap_or(Err(Unkept::Closed)) {
+            Err(Unkept::Closed) => Err(LOCKED.into()),
+            Err(Unkept::None) if self.has_keyring() => Err(AWAY.into()),
             Err(Unkept::None) | Ok(()) => Ok(()),
         }
+    }
+
+    /// The config says that something's in it, so there is one, running or not (KeePassXC that isn't started).
+    fn has_keyring(&self) -> bool {
+        let marked = |own: &Object| own.values().any(|value| value == "keyring");
+        Which::ALL.into_iter().any(|which| self.is_in_keyring(which))
+            || self.on_bar().iter().any(|pill| marked(&pill.own))
     }
 
     fn is_in_keyring(&self, which: Which) -> bool {
@@ -281,6 +408,21 @@ impl App {
                 Err(why) => given = Err(why),
             }
         }
+        for its in self.on_bar() {
+            let mut secrets = self.secrets(&its.pill);
+            secrets.retain(|key| its.own.contains_key(key));
+            for setting in secrets {
+                let task = Task::Keep {
+                    pill: its.pill.clone(),
+                    instance: its.instance.clone(),
+                    setting,
+                    value: Value::Secret { secret: String::new() },
+                };
+                if let Err(why) = Box::pin(self.carry_out(task)).await {
+                    given = Err(why);
+                }
+            }
+        }
         self.share.borrow_mut().last.clear();
         self.share_kept();
         // (a pill that's told of another place first doesn't ask about the old one again)
@@ -293,9 +435,34 @@ impl App {
     }
 }
 
+/// Where a pill's secrets are in the keyring: as the QML bar has them.
+fn service(pill: &str) -> String {
+    format!("ostrobar-{pill}")
+}
+
+fn outcome(given: &Given) -> Kept {
+    match given.as_deref().map_err(String::as_str) {
+        Ok(IN_CONFIG) => Kept::Config,
+        Ok(_) => Kept::Keyring,
+        Err(LOCKED) => Kept::Locked,
+        Err(AWAY) => Kept::Away,
+        Err(why) => {
+            log::warn!("it can't be kept: {why}");
+            Kept::Failed
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_pill_is_told_what_became_of_a_place() {
+        let said = [Ok(IN_KEYRING), Ok(IN_CONFIG), Err(LOCKED), Err(AWAY), Err("it's read-only")];
+        let told = said.map(|given| outcome(&given.map(Into::into).map_err(Into::into)));
+        assert_eq!(told, [Kept::Keyring, Kept::Config, Kept::Locked, Kept::Away, Kept::Failed]);
+    }
 
     #[test]
     fn a_place_thats_said_is_one_on_earth() {

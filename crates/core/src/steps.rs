@@ -63,7 +63,10 @@ pub fn step(root: &Spot, from: &[usize], way: Way) -> Option<Vec<usize>> {
                 let mut path = from[..depth].to_vec();
                 path.push(next);
                 let old = &holder.children[from[depth]];
-                let same_place = alike(old, cell).then(|| cell.follow(&from[depth + 1..])).flatten();
+                // (one list under another is read from its start)
+                let table = way.is_across() || cell.layout != Layout::List;
+                let same_place =
+                    (table && alike(old, cell)).then(|| cell.follow(&from[depth + 1..])).flatten();
                 path.extend(match same_place {
                     Some(rest) => rest,
                     None if holder.layout == Layout::Panes => level_with(cell, origin),

@@ -57,6 +57,25 @@ impl fmt::Debug for Location {
     }
 }
 
+/// The result of `move` and `keep`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Kept {
+    /// Done, kept in the keyring.
+    Keyring,
+    /// Done, kept as text in config.json: there's no keyring.
+    Config,
+    /// Not done: the keyring wasn't unlocked.
+    Locked,
+    /// Not done: the keyring in use isn't running.
+    Away,
+    /// Not done: the pill may not, or the value isn't valid.
+    Refused,
+    /// Not done: it couldn't be written.
+    #[serde(other)]
+    Failed,
+}
+
 /// What a pill needs to know to say things the user's way.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -147,6 +166,11 @@ pub enum ToPill {
     /// it can't be told (the keyring wasn't unlocked).
     Location {
         location: Option<Location>,
+    },
+    /// The result of its `move` or `keep`. The new location or settings are sent first.
+    Kept {
+        request: u64,
+        outcome: Kept,
     },
     /// On show somewhere, or nowhere: nothing needs polling for then.
     Seen {
@@ -299,6 +323,19 @@ pub enum FromPill {
         instance: String,
         setting: String,
         value: Json,
+    },
+    /// Its own setting, kept in the keyring; config.json then says "keyring". An empty one is removed.
+    Keep {
+        request: u64,
+        instance: String,
+        setting: String,
+        value: Value,
+    },
+    /// The user chose another place for the bar in this pill's card. Only from a pill that's told where the bar is, and
+    /// right after the user did something in its card.
+    Move {
+        request: u64,
+        location: Location,
     },
     Reply {
         request: u64,

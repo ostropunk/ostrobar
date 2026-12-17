@@ -45,6 +45,12 @@ impl BarWindow {
         Self { window, rail, monitor: monitor.clone(), edge }
     }
 
+    /// What's open gives the keyboard and the pointer to a window that asks for something now, or has them again.
+    pub fn let_go(&self, go: bool) {
+        self.rail.set_away(go);
+        take_or_leave(&self.window, &self.rail);
+    }
+
     /// How much of the screen it keeps for itself. The window is as deep as the screen, all the time: growing
     /// with each card, the compositor would stretch or move the whole bar until it's drawn anew. (What's not
     /// the bar's clicks through: `Rail::set_input`.)
@@ -87,6 +93,11 @@ fn guest() -> bool {
     std::env::var_os("OSTROBAR_GUEST").is_some()
 }
 
+fn take_or_leave(window: &gtk::ApplicationWindow, rail: &Rail) {
+    let takes = rail.holds() && !rail.away() && !guest();
+    window.set_keyboard_mode(if takes { KeyboardMode::Exclusive } else { KeyboardMode::None });
+}
+
 /// A pinned card has the keyboard, and holds it until the pointer comes onto the bar: let go of before
 /// that, Hyprland gives it to the window under the pointer. After that a click elsewhere takes it, and
 /// losing it closes the card.
@@ -94,9 +105,12 @@ fn take_the_keyboard(window: &gtk::ApplicationWindow, rail: &Rail) {
     rail.connect_pinned(glib::clone!(
         #[weak]
         window,
-        move |pinned| {
-            let takes = pinned && !guest();
-            window.set_keyboard_mode(if takes { KeyboardMode::Exclusive } else { KeyboardMode::None });
+        #[weak]
+        rail,
+        move |_| {
+            // (opened by the user while another window asks: they want the bar)
+            rail.set_away(false);
+            take_or_leave(&window, &rail);
         }
     ));
     let over = gtk::EventControllerMotion::new();
@@ -122,7 +136,7 @@ fn take_the_keyboard(window: &gtk::ApplicationWindow, rail: &Rail) {
             if list.is_some_and(|n| n.is::<gtk::Popover>()) {
                 return;
             }
-            if had.replace(window.is_active()) && !window.is_active() && rail.holds() {
+            if had.replace(window.is_active()) && !window.is_active() && rail.holds() && !rail.away() {
                 rail.leave();
             }
         }

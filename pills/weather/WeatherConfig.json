@@ -20,10 +20,11 @@
         // Open-Meteo only: "" (its best match), or e.g. "icon_seamless" (DWD), "meteofrance_seamless",
         // "knmi_seamless", "dmi_seamless", "ukmo_seamless", "metno_seamless"
         "model": "",
-        // MET Norway asks apps to name a contact: a website or an address of yours, if you like (sent only
-        // to them); empty: the bar's name only. "keyring": it's kept there
+        // MET Norway only: a website or an address of yours, sent only to them. Set in the card; "keyring": kept there
         "contact": ""
     },
+    // settings that the card keeps in the keyring: not shown in ⚙
+    "secrets": ["contact"],
     // settings that only apply with another one's value: hidden otherwise (⚙), and taken out of config.json when that
     // value changes
     "shownWhen": {

@@ -85,7 +85,8 @@ and the pills say to each other: [the protocol](reference/protocol.md).
 - `pills/clock/`: the time, the timer and the alarms. `main` (what happens), `timer` (how it's going), `alarms` (which, and when), `ring`
   (time's up), `backup` (the systemd timers that ring without the bar), `view` (what's shown)
 - `pills/weather/`: the weather. `main` (what happens), `service` (the five services, and their answers), `fetch` (what's asked for, and
-  when), `forecast` (now, the hours and the days), `symbol` (kinds of weather), `view` (what's shown). `samples/` are made-up answers, and
+  when), `forecast` (now, the hours and the days), `symbol` (kinds of weather), `setup` (another
+  place or service), `view` (what's shown). `samples/` are made-up answers, and
   what the QML bar's script made of them
 - `pills/settings/`: ⚙. `main` (what it asks and tells the bar), `pages` (a section each), `dates` (date and time), `own` (the pills' own settings), `parts`
 - `pills/<name>/`: a pill each: its program, `<Name>Config.json` and `languages/`. Templates: `example` (Rust) and
@@ -117,6 +118,9 @@ needs a running bar or a network.
 - `tests/vm/dates.sh`, there too: ⚙'s page for date and time, and the clock following it.
 - `tests/vm/weather.sh`, there too: the weather, with stand-ins for the services and the keyring: what's asked for and when, the place,
   the card, and what's said when something's wrong.
+- `tests/vm/setup.sh`, there too: changing place and service in the weather's card, with the keyring open, locked and missing, and a pill that
+  moves the bar without permission.
+- `tests/vm/keyring.sh`, there too: the real GNOME Keyring (`gnome-keyring`), open and locked, and its password window.
 - `tests/vm/pills.sh`, there too: the pills' own settings in ⚙, with `sky`, which has one of every kind.
 - `tests/vm/config.sh`, there too: the config changed while a card is open, and by the pills.
 - `tests/vm/narrow.sh`, there too: what gives way as the screen gets narrower, the second row, scrolling, and a side bar's

@@ -94,7 +94,11 @@ pub struct App {
     kept: RefCell<BTreeMap<Which, Option<Option<Location>>>>,
     /// What's to be done with the places: one at a time, the first is being done.
     tasks: RefCell<VecDeque<(Task, Answer)>>,
+    /// How many are waiting for the keyring now.
+    waiting: Cell<u32>,
     reading: Cell<bool>,
+    /// When something was last used in a pill's card, by its unit: it may move the bar once for that.
+    pressed: RefCell<HashMap<String, Instant>>,
 }
 
 /// What a pill shows.
@@ -136,7 +140,9 @@ impl App {
             told: RefCell::default(),
             kept: RefCell::default(),
             tasks: RefCell::default(),
+            waiting: Cell::new(0),
             reading: Cell::new(false),
+            pressed: RefCell::default(),
         });
         // (kept while no screen is on: the application ends with its last window otherwise)
         let hold = app.hold();
@@ -456,6 +462,11 @@ impl App {
                     log::warn!("{pill}: \"{setting}\" can't be kept: {why}");
                 }
             }
+            FromPill::Keep { request, instance, setting, value } => {
+                let task = Task::Keep { pill: pill.into(), instance, setting, value };
+                self.keep(pill, request, task);
+            }
+            FromPill::Move { request, location } => self.moves(pill, request, &location),
             message => {
                 let out = self.share.borrow_mut().heard(pill, message, Instant::now());
                 self.pass(out);
@@ -500,6 +511,7 @@ impl App {
                 let value = data.get("value").filter(|v| !v.is_null());
                 let change = about::change(&self.setup.borrow().folders, its, said("key"), value)?;
                 self.change_entry(&its.pill, &its.own, &change)?;
+                self.drop_secrets(its, &change);
                 Ok(Json::Null)
             }
             "open" if data == "config" || data == "privacy" => {
@@ -548,12 +560,14 @@ impl App {
         setting: &str,
         value: Json,
     ) -> Result<(), String> {
-        let own = self.wanted.borrow().get(pill).and_then(|all| all.get(instance)).cloned();
-        let own = own.ok_or_else(|| format!("no instance \"{instance}\""))?;
-        if self.hub.borrow().setting(pill, instance, setting).is_none() {
-            return Err("it isn't one of its settings".into());
-        }
-        self.change_entry(pill, &own, &[(setting.to_owned(), value)].into_iter().collect())
+        let on_bar = self.on_bar();
+        let its = on_bar.iter().find(|p| p.pill == pill && p.instance == instance);
+        let its = its.ok_or_else(|| format!("no instance \"{instance}\""))?;
+        let value = Some(&value).filter(|v| !v.is_null());
+        let change = about::change(&self.setup.borrow().folders, its, setting, value)?;
+        self.change_entry(pill, &its.own, &change)?;
+        self.drop_secrets(its, &change);
+        Ok(())
     }
 
     /// Changes the settings of a pill's entry: the one that has just `own` now.
@@ -773,6 +787,9 @@ impl App {
                         hub.tell(&unit, ToPill::Key { place, action });
                     }
                     return;
+                }
+                if matches!(what, Use::Action(..)) {
+                    self.pressed.borrow_mut().insert(unit.clone(), Instant::now());
                 }
                 let asks = !matches!(what, Use::Prepare | Use::Closed { .. });
                 if matches!(what, Use::Opened(Part::Full)) {

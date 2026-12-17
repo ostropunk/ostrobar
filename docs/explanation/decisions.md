@@ -139,9 +139,17 @@ What the QML bar decided still holds where nothing here says otherwise:
   which you type yourself.)
 - **⚙ isn't told where you are** (2026-12-17): only whether there's a place, and where it's kept. Any pill may say that it manages the bar,
   so what that gives can't hold your home.
+- **A place is chosen in the weather's card** (2026-12-17), not in a terminal script. A pill may therefore move the bar, but only one that is
+  told its location, and once per use of its card. A faulty pill can't move it by itself.
+- **A forecast is fetched before anything is saved** (2026-12-17): the service may not cover the place, or may be down.
+- **MET Norway's contact is set in the card and kept in the keyring** (2026-12-17): it may be a mail address, and `config.json` is often
+  public. ⚙ doesn't show settings listed in `"secrets"`.
+- **Places are searched for on Enter** (2026-12-17), not while typing: one request per search.
 - **A keyring that stays locked means nothing's changed** (2026-12-17). The QML bar wrote the place into `config.json` as text then, and
   many keep that file in a public repository. Only with no keyring at all is it written there, and you're told.
 - **Places in `config.json` go into the keyring when you say so** (2026-12-17), in ⚙. The QML bar moved them at its start.
+- **An open card releases the keyboard and the pointer while a locked keyring is waited for** (2026-12-17): the keyring's password window
+  can't be used otherwise. Opening something on the bar meanwhile takes them back.
 - **What's taken out of the keyring is looked for again** (2026-12-17): `secret-tool clear` leaves what's locked and says nothing, and
   "forgotten" has to be true.
 - **What a pill keeps about you is in its `<Name>Config.json`** (2026-12-17), by a text's key: ⚙ shows it in your language before the pill

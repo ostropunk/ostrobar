@@ -19,7 +19,7 @@ esac
 K
 cat >"$T/bin/busctl" <<B
 #!/bin/sh
-case "\$*" in *SearchItems*) ;; *) exec /usr/bin/busctl "\$@" ;; esac
+case "\$*" in *Collection*) [ -e "$T/locked" ] && echo "b true" || echo "b false"; exit ;; *SearchItems*) ;; *) exec /usr/bin/busctl "\$@" ;; esac
 [ -e "$T/none" ] && exit 1
 for account; do :; done
 if [ -e "$T/keyring/\$account" ]; then echo 'aoao 0 1 "/org/7"'; else echo 'aoao 0 0'; fi

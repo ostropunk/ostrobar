@@ -37,7 +37,7 @@ A pill says its commands itself, and has 10 s to answer one.
 |---|---|
 | `clock` | `timer`: its panel, and away again. `timer start <minutes>`, `timer toggle`, `timer setRunning true` or `false`, `timer reset`, `timer state`: each answers `running`, `paused` or `stopped` (`fire` is for its systemd timers). `alarm`: the page with the alarms, and away again. `alarm add 07:30` (once), `alarm remove 07:30`, `alarm stop`, `alarm snooze` |
 | `example` | `count` (how many times it's been clicked), `reset` |
-| `weather` | `refresh`: a new forecast, if the one there is is older than 10 minutes |
+| `weather` | `refresh`: a new forecast, if the one there is is older than 10 minutes. `setup`: opens the card to change place or service |
 | `settings` | `open`, `close`, `section theme`, `look`, `bar`, `dateTime`, `units`, `privacy` or `pills` |
 
 ## From a key

@@ -114,6 +114,8 @@ pub(crate) mod imp {
         pub pointer: Cell<Option<(f32, f32)>>,
         /// Closed under the pointer: it stays so until that has been elsewhere.
         pub held: Cell<bool>,
+        /// [`super::Rail::away`].
+        pub away: Cell<bool>,
         /// The keyboard is on the bar: on this tab, or in its card. And where it was last.
         pub nav: Cell<Option<TabAt>>,
         pub last: Cell<Option<TabAt>>,
@@ -344,6 +346,17 @@ impl Rail {
 
     pub fn pinned(&self) -> bool {
         self.imp().open.borrow().as_ref().is_some_and(|s| s.part == Part::Full)
+    }
+
+    /// Another window asks the user for something (the keyring's): what's open here stays, without the keyboard, and
+    /// with the pointer only where it is.
+    pub fn away(&self) -> bool {
+        self.imp().away.get()
+    }
+
+    pub fn set_away(&self, away: bool) {
+        self.imp().away.set(away);
+        self.set_input();
     }
 
     /// Something's pinned on another bar.
@@ -1170,7 +1183,7 @@ impl Rail {
     fn set_input(&self) {
         let Some(surface) = self.native().and_then(|n| n.surface()) else { return };
         let imp = self.imp();
-        if imp.shared.borrow().pinned().is_some() {
+        if imp.shared.borrow().pinned().is_some() && !imp.away.get() {
             let all = cairo::RectangleInt::new(0, 0, self.width(), self.height());
             return surface.set_input_region(Some(&cairo::Region::create_rectangle(&all)));
         }

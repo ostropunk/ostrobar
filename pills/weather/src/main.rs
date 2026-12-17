@@ -4,6 +4,7 @@
 mod fetch;
 mod forecast;
 mod service;
+mod setup;
 mod symbol;
 mod view;
 
@@ -12,11 +13,12 @@ use forecast::Forecast;
 use jiff::tz::TimeZone;
 use ostrobar_pill::{Bar, Clock, Hello, Next, Settings, Units, Waker, Words, now, words};
 use ostrobar_protocol::{
-    message::{FromPill, Location, Place, Receiver, Surroundings, ToPill},
+    message::{FromPill, Location, Place, Receiver, Surroundings, ToPill, Value},
     view::{Part, View},
 };
 use serde_json::{Value as Json, json};
 use service::Service;
+use setup::{Current, Setup, Then};
 use std::{
     collections::{BTreeMap, HashMap},
     io,
@@ -42,6 +44,10 @@ struct Pill {
     /// Questions from others, until there's a forecast fresh enough for an answer.
     asked: Vec<u64>,
     sent: HashMap<(String, Part), View>,
+    /// Another place or service is being chosen, in one entry's card.
+    setup: Option<Setup>,
+    waker: Waker,
+    request: u64,
 }
 
 fn main() -> ExitCode {
@@ -114,9 +120,12 @@ impl Pill {
             instances,
             location: None,
             seen: false,
-            fetches: Fetches::new(folder.join("forecasts.json"), waker, now()),
+            fetches: Fetches::new(folder.join("forecasts.json"), waker.clone(), now()),
             asked: Vec::new(),
             sent: HashMap::new(),
+            setup: None,
+            waker,
+            request: 0,
         }
     }
 
@@ -131,27 +140,28 @@ impl Pill {
             shows: false,
         };
         bar.hello_with(Hello {
-            commands: &["refresh"],
+            commands: &["refresh", "setup"],
             receivers: vec![weather],
             location: true,
             ..Hello::default()
         })
     }
 
-    fn knows_where(&self) -> bool {
-        matches!(self.location, Some(Some(_)))
+    /// It knows where the bar is, and that isn't about to change.
+    fn may_ask(&self) -> bool {
+        matches!(self.location, Some(Some(_))) && !self.setup.as_ref().is_some_and(Setup::saves)
     }
 
     /// Nobody sees it: until the bar has something to say.
     fn wakes(&self, now: i64) -> Option<i64> {
         let turns = (now.div_euclid(HALF_HOUR) + 1) * HALF_HOUR;
-        let due = self.fetches.due(now).filter(|_| self.knows_where());
+        let due = self.fetches.due(now).filter(|_| self.may_ask());
         self.seen.then(|| due.map_or(turns, |due| due.min(turns)))
     }
 
     /// Somebody wants it as it is now.
     fn renew(&mut self) {
-        if self.knows_where() {
+        if self.may_ask() {
             self.fetches.renew(now());
         }
     }
@@ -161,6 +171,7 @@ impl Pill {
             ToPill::Settings { instances } => {
                 self.instances = instances;
                 self.sent.retain(|(instance, _), _| self.instances.contains_key(instance));
+                self.setup.take_if(|setup| !self.instances.contains_key(&setup.place.instance));
                 self.want();
             }
             ToPill::Surroundings { surroundings } => {
@@ -180,9 +191,38 @@ impl Pill {
             ToPill::Seen { seen } => self.seen = seen,
             ToPill::Forget => {
                 self.fetches.forget();
+                self.setup = None;
                 self.want();
             }
             ToPill::Opened { .. } => self.renew(),
+            ToPill::Closed { place, .. } => {
+                let here = |setup: &mut Setup| {
+                    setup.place.instance == place.instance
+                        && (setup.place.screen.is_none() || setup.place.screen == place.screen)
+                        && !setup.saves()
+                };
+                self.setup.take_if(here);
+            }
+            ToPill::Action { place, action, .. } if action == "setup" => self.set_up(bar, place)?,
+            ToPill::Action { action, value, .. } => {
+                let value = match &value {
+                    Some(Value::Text(text)) => Some(text.as_str()),
+                    _ => None,
+                };
+                let Some(setup) = &mut self.setup else { return Ok(()) };
+                let then = setup.act(&action, value, &self.surroundings.language, now());
+                self.then(bar, then)?;
+            }
+            ToPill::Kept { request, outcome } => {
+                let Some(setup) = &mut self.setup else { return Ok(()) };
+                let then = setup.kept(request, outcome);
+                self.then(bar, then)?;
+            }
+            ToPill::Call { request, command, .. } if command == "setup" => {
+                let instance = self.instances.keys().next().cloned().unwrap_or_default();
+                self.set_up(bar, Place { instance, screen: None })?;
+                bar.reply(request, true, "")?;
+            }
             ToPill::Call { request, command, .. } if command == "refresh" => {
                 self.renew();
                 bar.reply(request, true, "")?;
@@ -195,6 +235,71 @@ impl Pill {
                 bar.send(&FromPill::Answer { request, answer: Json::Null })?;
             }
             _ => {}
+        }
+        Ok(())
+    }
+
+    /// Another place or service is to be chosen: there, with the keyboard in it.
+    fn set_up(&mut self, bar: &Bar, place: Place) -> io::Result<()> {
+        // (one that's being saved goes on)
+        if !self.setup.as_ref().is_some_and(Setup::saves) {
+            let Some(settings) = self.instances.get(&place.instance) else { return Ok(()) };
+            let (service, model, contact) = source(settings);
+            let current = Current {
+                location: self.location.clone().flatten(),
+                service,
+                model: model.into(),
+                contact: contact.into(),
+            };
+            self.setup = Some(Setup::new(place.clone(), current, self.waker.clone()));
+        }
+        self.show(bar, now())?;
+        bar.send(&FromPill::Open { place, part: Part::Full })
+    }
+
+    fn then(&mut self, bar: &Bar, then: Then) -> io::Result<()> {
+        let Some(setup) = &mut self.setup else { return Ok(()) };
+        match then {
+            Then::Nothing => {}
+            Then::Leave if setup.saves() => {
+                let place = setup.place.clone();
+                bar.send(&FromPill::Close { place })?;
+            }
+            Then::Leave => self.setup = None,
+            Then::Move(location) => {
+                self.request += 1;
+                setup.asked(self.request);
+                bar.send(&FromPill::Move { request: self.request, location })?;
+            }
+            Then::Contact(secret) => {
+                self.request += 1;
+                setup.asked(self.request);
+                bar.send(&FromPill::Keep {
+                    request: self.request,
+                    instance: setup.place.instance.clone(),
+                    setting: "contact".into(),
+                    value: Value::Secret { secret },
+                })?;
+            }
+            Then::Keep => {
+                let (service, tried) = setup.chosen();
+                let instance = setup.place.instance.clone();
+                if !setup.has_more_to_say() {
+                    self.setup = None;
+                }
+                if let Some((ask, steps)) = tried {
+                    self.fetches.have(ask, steps, now());
+                }
+                let provider = json!(service.name());
+                // (as it will be told it is)
+                if let Some(settings) = self.instances.get_mut(&instance)
+                    && settings.get("provider") != Some(&provider)
+                {
+                    settings.insert("provider".into(), provider.clone());
+                    bar.send(&FromPill::Set { instance, setting: "provider".into(), value: provider })?;
+                }
+                self.want();
+            }
         }
         Ok(())
     }
@@ -235,10 +340,17 @@ impl Pill {
     fn follow(&mut self, bar: &Bar) -> io::Result<()> {
         let now = now();
         self.fetches.take(now);
-        if self.seen && self.knows_where() {
+        if self.seen && self.may_ask() {
             self.fetches.start_due(now);
         }
         self.answer(bar, now)?;
+        if let Some(setup) = &mut self.setup {
+            setup.take();
+        }
+        self.show(bar, now)
+    }
+
+    fn show(&mut self, bar: &Bar, now: i64) -> io::Result<()> {
         let zone = TimeZone::system();
         for (instance, settings) in &self.instances {
             let (service, model, _) = source(settings);
@@ -262,7 +374,9 @@ impl Pill {
                 forecast: got.and_then(|got| Forecast::new(&got.steps, got.ask.place(), now, &zone)),
                 trouble: got.and_then(|got| got.trouble),
             };
-            for (part, view) in [(Part::Tab, shown.tab()), (Part::Peek, shown.card())] {
+            let setup = self.setup.as_ref().filter(|setup| setup.place.instance == *instance);
+            let card = setup.map_or_else(|| shown.card(), |setup| setup.view(&self.words, shown.units, now));
+            for (part, view) in [(Part::Tab, shown.tab()), (Part::Peek, card)] {
                 if self.sent.get(&(instance.clone(), part)) != Some(&view) {
                     let place = Place { instance: instance.clone(), screen: None };
                     bar.send(&FromPill::Show { place, part, view: view.clone() })?;
