@@ -1,0 +1,29 @@
+// The power pill's text in Deutsch. Missing or "": the English (en.json). "from": devtools/language-check.py.
+{
+    "text": {
+        "power": "Energie",
+        "click_again": "{action} — nochmal klicken",
+        "action.lock": "sperren",
+        "action.suspend": "Bereitschaft",
+        "action.hibernate": "Ruhezustand",
+        "action.reboot": "neu starten",
+        "action.shutdown": "herunterfahren",
+        "config.about": "sperren (hyprlock), Bereitschaft, Ruhezustand, neu starten, herunterfahren.",
+        "pill_name": "Energie",
+        "description": "Sperren, Bereitschaft, Ruhezustand, Neustart, Herunterfahren. Ruhezustand, Neustart und Herunterfahren wollen einen zweiten Klick.",
+        "setting.lock": "Sperrbefehl"
+    },
+    "from": {
+        "action.hibernate": "7726a305",
+        "action.lock": "6c1a0b53",
+        "action.reboot": "d02b9527",
+        "action.shutdown": "6e4b052b",
+        "action.suspend": "60659b4e",
+        "click_again": "594f27f0",
+        "power": "9d1f98be",
+        "config.about": "b7be8fbd",
+        "pill_name": "9d1f98be",
+        "description": "002ac183",
+        "setting.lock": "473325fb"
+    }
+}

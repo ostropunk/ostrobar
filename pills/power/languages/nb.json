@@ -1,0 +1,29 @@
+// The power pill's text in Norsk bokmål. Missing or "": the English (en.json). "from": devtools/language-check.py.
+{
+    "text": {
+        "power": "Strøm",
+        "click_again": "{action} — klikk igjen",
+        "action.lock": "lås",
+        "action.suspend": "hvilemodus",
+        "action.hibernate": "dvalemodus",
+        "action.reboot": "start på nytt",
+        "action.shutdown": "slå av",
+        "config.about": "lås (hyprlock), hvilemodus, dvalemodus, omstart, slå av.",
+        "pill_name": "Strøm",
+        "description": "Lås, hvilemodus, dvalemodus, start på nytt, slå av. Dvale, omstart og avslåing ber om et klikk til.",
+        "setting.lock": "Låsekommando"
+    },
+    "from": {
+        "action.hibernate": "7726a305",
+        "action.lock": "6c1a0b53",
+        "action.reboot": "d02b9527",
+        "action.shutdown": "6e4b052b",
+        "action.suspend": "60659b4e",
+        "click_again": "594f27f0",
+        "power": "9d1f98be",
+        "config.about": "b7be8fbd",
+        "pill_name": "9d1f98be",
+        "description": "002ac183",
+        "setting.lock": "473325fb"
+    }
+}

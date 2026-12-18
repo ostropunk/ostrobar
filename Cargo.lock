@@ -864,6 +864,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ostrobar-power"
+version = "0.1.0"
+dependencies = [
+ "ostrobar-pill",
+ "ostrobar-protocol",
+ "serde_json",
+]
+
+[[package]]
 name = "ostrobar-protocol"
 version = "0.1.0"
 dependencies = [

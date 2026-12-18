@@ -105,6 +105,7 @@ and the pills say to each other: [the protocol](reference/protocol.md).
 - `pills/network/`: whether it's online, a file
 - `pills/bluetooth/`: the devices, a file
 - `pills/battery/`: the battery and the power profile, a file
+- `pills/power/`: lock, suspend and the rest, a file
 - `pills/brightness/`: the screen's and the keyboard's light. `main` (what happens, and what's shown), `light` (`brightnessctl`)
 - `pills/settings/`: ⚙. `main` (what it asks and tells the bar), `pages` (a section each), `dates` (date and time), `own` (the pills' own settings), `parts`
 - `pills/<name>/`: a pill each: its program, `<Name>Config.json` and `languages/`. Templates: `example` (Rust) and
@@ -154,6 +155,7 @@ needs a running bar or a network.
 - `tests/vm/network.sh`, there too: online or not, with a bus of its own and a stand-in for NetworkManager (`service.py`).
 - `tests/vm/bluetooth.sh`, there too: the devices, the same way with a stand-in for BlueZ.
 - `tests/vm/battery.sh`, there too: a laptop's battery and power profiles, the same way with stand-ins for UPower and its profiles.
+- `tests/vm/power.sh`, there too: each action, with a stand-in for `systemctl`.
 - `tests/vm/brightness.sh`, there too: the lights, with a stand-in for `brightnessctl`, and the level under a fullscreen window.
 - `tests/vm/held.sh`, there too: when a pinned card keeps the keyboard, and when it gives it up and closes.
 - `tests/vm/live.sh`, there too: a pill built, replaced, removed and added while the bar runs, one of them built outside this repository.
