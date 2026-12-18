@@ -12,7 +12,7 @@ use std::{
     io,
     sync::{Arc, Mutex, PoisonError},
     thread,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 /// How it all is now.
@@ -105,6 +105,8 @@ pub enum Change {
         title: String,
     },
     Active(Option<String>),
+    /// A window opened: the whole state is to be read again.
+    Opened(String),
     Mode(String),
     /// A window asks for attention.
     Urgent(String),
@@ -119,7 +121,7 @@ impl State {
     /// What changed, without asking it again; false: it has to be read again.
     pub fn take(&mut self, change: Change) -> bool {
         match change {
-            Change::Some => return false,
+            Change::Some | Change::Opened(_) => return false,
             Change::Title { window, title } => {
                 let Some(one) = self.windows.iter_mut().find(|one| one.id == window) else { return false };
                 one.title = title;
@@ -174,24 +176,16 @@ impl Watch {
         let compositor = current()?;
         let latest = Arc::new(Mutex::new(None));
         let kept = latest.clone();
-        thread::spawn(move || {
-            let mut tries = 0;
-            loop {
-                let mut state = None;
-                let ran = follow(compositor.as_ref(), |now| {
-                    tries = 0;
-                    if state.as_ref() != Some(&now) {
-                        state = Some(now.clone());
-                        *kept.lock().unwrap_or_else(PoisonError::into_inner) = Some(now);
-                        wake();
-                    }
-                });
-                if let Err(e) = ran {
-                    eprintln!("the compositor: {e}");
+        keep(move |began| {
+            let mut state = None;
+            follow(compositor.as_ref(), |now| {
+                began();
+                if state.as_ref() != Some(&now) {
+                    state = Some(now.clone());
+                    *kept.lock().unwrap_or_else(PoisonError::into_inner) = Some(now);
+                    wake();
                 }
-                thread::sleep(Duration::from_millis(AGAIN[tries.min(AGAIN.len() - 1)]));
-                tries += 1;
-            }
+            })
         });
         Some(Self { latest })
     }
@@ -199,6 +193,74 @@ impl Watch {
     /// The newest, if it's another since it was last taken.
     pub fn take(&self) -> Option<State> {
         self.latest.lock().unwrap_or_else(PoisonError::into_inner).take()
+    }
+}
+
+/// Runs `what` on a thread of its own, and again each time it ends; it calls what it's given once it's under way.
+fn keep(mut what: impl FnMut(&mut dyn FnMut()) -> io::Result<()> + Send + 'static) {
+    thread::spawn(move || {
+        let mut tries = 0;
+        loop {
+            if let Err(e) = what(&mut || tries = 0) {
+                eprintln!("the compositor: {e}");
+            }
+            thread::sleep(Duration::from_millis(AGAIN[tries.min(AGAIN.len() - 1)]));
+            tries += 1;
+        }
+    });
+}
+
+/// When the compositor last gave the keyboard back, by itself, to the window that had it: Hyprland does as a window opens
+/// where the user isn't. Whoever had the keyboard meanwhile lost it, and the user did nothing.
+#[derive(Debug, Clone, Default)]
+pub struct GivenBack(Arc<Mutex<Option<Instant>>>);
+
+impl GivenBack {
+    /// Follows it from now on. With no compositor that's known it never happens.
+    pub fn watch() -> Self {
+        let new = Self::default();
+        let (Some(compositor), last) = (current(), new.0.clone()) else { return new };
+        keep(move |began| {
+            let changes = compositor.changes()?;
+            let mut seen = Seen { active: compositor.state()?.active, opened: None };
+            began();
+            for change in changes {
+                if seen.given_back(change) {
+                    *last.lock().unwrap_or_else(PoisonError::into_inner) = Some(Instant::now());
+                }
+            }
+            Err(io::ErrorKind::UnexpectedEof.into())
+        });
+        new
+    }
+
+    /// It has happened since then.
+    pub fn since(&self, then: Instant) -> bool {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).is_some_and(|at| at >= then)
+    }
+}
+
+/// What [`GivenBack`] knows it by.
+struct Seen {
+    active: Option<String>,
+    /// The change before this one was that it opened.
+    opened: Option<String>,
+}
+
+impl Seen {
+    /// A window opened, and the next that's told is that another one is active: the one that was so already.
+    fn given_back(&mut self, change: Change) -> bool {
+        let opened = self.opened.take();
+        match change {
+            Change::Opened(window) => self.opened = Some(window),
+            Change::Active(window) => {
+                let back = window.is_some() && window == self.active && opened.is_some() && opened != window;
+                self.active = window;
+                return back;
+            }
+            _ => {}
+        }
+        false
     }
 }
 
@@ -215,4 +277,26 @@ fn follow(compositor: &dyn Compositor, mut now: impl FnMut(State)) -> io::Result
         now(state.clone());
     }
     Err(io::Error::new(io::ErrorKind::UnexpectedEof, "it stopped telling"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn given_back_only_by_the_compositor_itself() {
+        let active = |window: &str| Change::Active(Some(window.into()));
+        let opened = |window: &str| Change::Opened(window.into());
+        let seen = || Seen { active: Some("a".into()), opened: None };
+        let last = |changes: Vec<Change>| {
+            let mut seen = seen();
+            changes.into_iter().map(|change| seen.given_back(change)).last()
+        };
+        assert_eq!(last(vec![opened("b"), active("a")]), Some(true), "b opened elsewhere");
+        assert_eq!(last(vec![opened("b"), active("b")]), Some(false), "b opened here");
+        assert_eq!(last(vec![active("a")]), Some(false), "the user went to it");
+        assert_eq!(last(vec![opened("b"), Change::Some, active("a")]), Some(false), "something else between");
+        assert_eq!(last(vec![opened("b"), Change::Active(None)]), Some(false), "to an empty workspace");
+        assert_eq!(last(vec![active("c"), opened("b"), active("a")]), Some(false), "to another than before");
+    }
 }

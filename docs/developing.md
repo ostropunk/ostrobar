@@ -142,6 +142,7 @@ needs a running bar or a network.
 - `tests/vm/departures.sh`, there too: the departures, with a stand-in for the provider: what's asked for and when, the board, another stop, a trip, reminders.
 - `tests/vm/calendar.sh`, there too: the calendar, with the real khal and made-up calendars: the month, a day, a week, an event, the keys, and khal failing.
 - `tests/vm/icons.sh`, there too: the apps' own icons in a tab and a card (look at the picture), and that they're level with the rest.
+- `tests/vm/held.sh`, there too: when a pinned card keeps the keyboard, and when it gives it up and closes.
 - `tests/vm/live.sh`, there too: a pill built, replaced, removed and added while the bar runs, one of them built outside this repository.
 - `tests/vm/setup.sh`, there too: changing place and service in the weather's card, with the keyring open, locked and missing, and a pill that
   moves the bar without permission.

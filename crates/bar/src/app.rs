@@ -140,7 +140,7 @@ impl App {
             tabs: RefCell::default(),
             problems: RefCell::default(),
             watch: RefCell::default(),
-            shared: Rc::default(),
+            shared: Rc::new(Shared::new()),
             compositor: compositor::current(),
             share: RefCell::default(),
             share_timer: RefCell::default(),

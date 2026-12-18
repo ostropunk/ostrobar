@@ -12,6 +12,7 @@ use crate::{
 };
 use gtk::{cairo, gdk, glib, graphene, gsk, prelude::*, subclass::prelude::*};
 use gtk4 as gtk;
+use ostrobar_compositor::GivenBack;
 use ostrobar_core::{
     card::{self, Bridge, Grow, Kind, Measures, Origin, Rect},
     give,
@@ -28,7 +29,7 @@ use std::{
     cell::{Cell, RefCell},
     collections::BTreeSet,
     rc::Rc,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 /// A box: its tabs, in order.
@@ -62,9 +63,14 @@ pub type TabAt = (usize, usize, usize);
 pub struct Shared {
     all: RefCell<Vec<glib::WeakRef<Rail>>>,
     pinned: RefCell<Option<glib::WeakRef<Rail>>>,
+    given_back: GivenBack,
 }
 
 impl Shared {
+    pub fn new() -> Self {
+        Self { given_back: GivenBack::watch(), ..Self::default() }
+    }
+
     fn pinned(&self) -> Option<Rail> {
         self.pinned.borrow().as_ref().and_then(glib::WeakRef::upgrade)
     }
@@ -386,6 +392,11 @@ impl Rail {
     pub fn set_away(&self, away: bool) {
         self.imp().away.set(away);
         self.set_input();
+    }
+
+    /// The compositor has given the keyboard back to a window by itself since then.
+    pub fn given_back(&self, since: Instant) -> bool {
+        self.imp().shared.borrow().given_back.since(since)
     }
 
     /// Something's pinned on another bar.

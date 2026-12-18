@@ -9,7 +9,11 @@ use ostrobar_core::{
     layout::Edge,
     theme::Theme,
 };
-use std::{cell::Cell, rc::Rc};
+use std::{
+    cell::Cell,
+    rc::Rc,
+    time::{Duration, Instant},
+};
 
 #[derive(Debug)]
 pub struct BarWindow {
@@ -98,6 +102,33 @@ fn take_or_leave(window: &gtk::ApplicationWindow, rail: &Rail) {
     window.set_keyboard_mode(if takes { KeyboardMode::Exclusive } else { KeyboardMode::None });
 }
 
+/// What the compositor did is told by another way than that the keyboard is gone: it's here by then.
+const TOLD: Duration = Duration::from_millis(50);
+/// How long after it happened the bar may notice, busy drawing.
+const LATE: Duration = Duration::from_secs(1);
+
+/// The user went elsewhere, and the card closes; or a window opened where they aren't, and the compositor gave the
+/// keyboard back to the one before: then it's taken again. `had`: since when the card had it.
+fn lost_the_keyboard(window: &gtk::ApplicationWindow, rail: &Rail, had: Instant) {
+    // (counted from now: the check itself may come late)
+    let since = Instant::now().checked_sub(LATE).map_or(had, |late| late.max(had));
+    glib::timeout_add_local_once(
+        TOLD,
+        glib::clone!(
+            #[weak]
+            window,
+            #[weak]
+            rail,
+            move || {
+                if window.is_active() || !rail.holds() || rail.away() {
+                    return;
+                }
+                if rail.given_back(since) { take_or_leave(&window, &rail) } else { rail.leave() }
+            }
+        ),
+    );
+}
+
 /// A pinned card has the keyboard, and holds it until the pointer comes onto the bar: let go of before
 /// that, Hyprland gives it to the window under the pointer. After that a click elsewhere takes it, and
 /// losing it closes the card.
@@ -126,7 +157,7 @@ fn take_the_keyboard(window: &gtk::ApplicationWindow, rail: &Rail) {
         }
     ));
     window.add_controller(over);
-    let had = Cell::new(false);
+    let had = Cell::new(None);
     window.connect_is_active_notify(glib::clone!(
         #[weak]
         rail,
@@ -136,8 +167,9 @@ fn take_the_keyboard(window: &gtk::ApplicationWindow, rail: &Rail) {
             if list.is_some_and(|n| n.is::<gtk::Popover>()) {
                 return;
             }
-            if had.replace(window.is_active()) && !window.is_active() && rail.holds() && !rail.away() {
-                rail.leave();
+            let before = had.replace(window.is_active().then(Instant::now));
+            if let Some(before) = before.filter(|_| !window.is_active() && rail.holds() && !rail.away()) {
+                lost_the_keyboard(window, &rail, before);
             }
         }
     ));

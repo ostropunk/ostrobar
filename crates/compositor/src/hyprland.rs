@@ -145,11 +145,12 @@ fn change(line: &str) -> Option<Change> {
             Change::Title { window: address(window), title: title.into() }
         }
         "activewindowv2" => Change::Active(Some(address(data)).filter(|id| !id.is_empty() && id != ",")),
+        "openwindow" => Change::Opened(address(data.split(',').next()?)),
         "submap" => Change::Mode(data.into()),
         "urgent" => Change::Urgent(address(data)),
         "workspacev2" | "focusedmonv2" | "createworkspacev2" | "destroyworkspacev2" | "moveworkspacev2"
-        | "renameworkspace" | "activespecialv2" | "openwindow" | "closewindow" | "movewindowv2"
-        | "monitoraddedv2" | "monitorremovedv2" | "configreloaded" => Change::Some,
+        | "renameworkspace" | "activespecialv2" | "closewindow" | "movewindowv2" | "monitoraddedv2"
+        | "monitorremovedv2" | "configreloaded" => Change::Some,
         _ => return None,
     })
 }
@@ -210,6 +211,7 @@ mod tests {
         assert_eq!(change("activewindowv2>>"), Some(Change::Active(None)));
         assert_eq!(change("submap>>resize"), Some(Change::Mode("resize".into())));
         assert_eq!(change("workspacev2>>2,2"), Some(Change::Some));
+        assert_eq!(change("openwindow>>abc,3,kitty,a, b"), Some(Change::Opened("abc".into())));
         assert_eq!(change("bell>>x"), None);
     }
 

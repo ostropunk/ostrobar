@@ -58,15 +58,13 @@ opens() { timeout 5 hyprctl eval "hl.exec_cmd(\"kitty -o background=$2 --title $
 seen() { for one in "$K"/*.png; do magick "$one" -gravity center -crop 40x40+0+0 +repage -scale 1x1 -format '%[fx:int(255*r)] %[fx:int(255*g)] %[fx:int(255*b)]\n' info:; done |
     awk -v c="$1" 'BEGIN { split(c, want, ",") } { if (($1-want[1])^2 + ($2-want[2])^2 + ($3-want[3])^2 < 300) n = 1 } END { print n + 0 }'; }
 go 1; ok "none before" "$(pictures)" 0
-opens Orange '#ff8800' 3; opens Blue '#0044ff' 4; sleep 0.5
+opens Orange '#ff8800' 3; sleep 0.5
 click $(at 3) 0xC1; ok "one of each window, as it opens" "$(there 4)" 4
 ok "for the user alone" "$(stat -c %a "$K")" 700
 ok "they show the window" "$(seen 255,136,0)" 1
 ok "none over 512 × 320" "$(magick identify -format '%w %h\n' "$K"/*.png | awk '$1 > 512 || $2 > 320' | wc -l)" 0
 sleep 0.5; shot Virtual-1 workspaces-pictures
-# (moved there: one opened there by itself makes Hyprland take the keyboard, and the card closes)
-timeout 5 hyprctl dispatch 'hl.dsp.window.move({ workspace = "3", follow = false, window = "title:Blue" })'
-ok "one that comes meanwhile" "$(there 5)" 5
+opens Blue '#0044ff' 3; ok "one that comes meanwhile" "$(there 5)" 5
 ok "it has drawn itself" "$(seen 0,68,255)" 1
 sleep 0.5; shot Virtual-1 workspaces-pictures-five
 pkill -f 'title Orange'; for _ in $(seq 50); do [ "$(seen 255,136,0)" = 0 ] && break; sleep 0.1; done

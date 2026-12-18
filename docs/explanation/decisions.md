@@ -55,6 +55,9 @@ What the QML bar decided still holds where nothing here says otherwise:
 - **While a card is pinned, the pointer is the bar's everywhere** (2026-12-16). Else the window it passes over takes the
   keyboard, and the card would close. A click elsewhere closes the card and does nothing more, as with a menu. The QML
   bar used a grab only Hyprland has; this works in any compositor.
+- **A window that opens elsewhere doesn't close a pinned card** (2026-12-18): Hyprland gives the keyboard back to the window that had it
+  then, which looks like the user going there. Told apart by the compositor's own events (a window opened, then the same one as before is
+  active), and the keyboard is taken again. Never in any other case: a launcher or a lock screen takes it without such an event.
 - **What opens is built while the pointer rests** (2026-12-16), in the moment before it opens, so it doesn't stutter.
 - **A new version of a view changes the widgets that are there** (2026-12-16): what's typed, a slider on its way, the
   keyboard's place and how far it's scrolled are the user's, not the pill's.
