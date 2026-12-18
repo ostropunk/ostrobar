@@ -61,6 +61,7 @@ pub fn slider(words: &Words, label: String, at: &crate::Size, unit: &str, step: 
         step,
         text: Some(format!("{} {unit}", at.value)),
         color: None,
+        live: false,
         action: action.clone(),
     };
     let mut parts = vec![Node::from(slider).id(action).grow()];

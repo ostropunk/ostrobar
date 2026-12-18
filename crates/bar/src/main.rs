@@ -9,6 +9,7 @@ mod commands;
 mod elements;
 mod hub;
 mod idle;
+mod indicator;
 mod log;
 mod nav;
 mod nodes;

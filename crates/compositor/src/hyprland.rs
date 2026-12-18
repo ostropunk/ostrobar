@@ -16,6 +16,8 @@ const PATIENCE: Duration = Duration::from_millis(100);
 /// More of an answer isn't read.
 const MOST: u64 = 4 << 20;
 const SPECIAL: &str = "special:";
+/// In a window's "fullscreen": 1 is maximised, 2 fullscreen, 3 both.
+const FULLSCREEN: i64 = 2;
 
 pub struct Hyprland(PathBuf);
 
@@ -104,6 +106,7 @@ fn read(screens: &Json, workspaces: &Json, windows: &Json, active: &Json, submap
             app: text(&one["class"]),
             workspace: text(&one["workspace"]["name"]),
             identifier: text(&one["stableId"]),
+            fullscreen: one["fullscreen"].as_i64().is_some_and(|how| how & FULLSCREEN != 0),
             urgent: false,
         });
     let active = Some(address(&text(&active["address"]))).filter(|id| !id.is_empty());
@@ -148,6 +151,7 @@ fn change(line: &str) -> Option<Change> {
         "openwindow" => Change::Opened(address(data.split(',').next()?)),
         "submap" => Change::Mode(data.into()),
         "urgent" => Change::Urgent(address(data)),
+        "fullscreen" => Change::Some,
         "workspacev2" | "focusedmonv2" | "createworkspacev2" | "destroyworkspacev2" | "moveworkspacev2"
         | "renameworkspace" | "activespecialv2" | "closewindow" | "movewindowv2" | "monitoraddedv2"
         | "monitorremovedv2" | "configreloaded" => Change::Some,

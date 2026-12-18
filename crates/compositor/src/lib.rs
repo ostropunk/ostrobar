@@ -61,6 +61,8 @@ pub struct Window {
     pub workspace: String,
     /// What ext-foreign-toplevel-list calls it: how [`picture::take`] finds it.
     pub identifier: String,
+    /// It covers its screen, the bar too. (Not one that's only maximised.)
+    pub fullscreen: bool,
     /// It asks for attention, until it's looked at.
     pub urgent: bool,
 }
@@ -157,6 +159,12 @@ impl State {
         }
     }
 
+    /// Whether a fullscreen window covers the screen.
+    pub fn covered(&self, screen: &Screen) -> bool {
+        let shown = [Some(&screen.shown), screen.special.as_ref()];
+        self.windows.iter().any(|one| one.fullscreen && shown.contains(&Some(&one.workspace)))
+    }
+
     pub fn active_window(&self) -> Option<&Window> {
         let id = self.active.as_ref()?;
         self.windows.iter().find(|one| &one.id == id)
@@ -176,7 +184,7 @@ impl Watch {
         let compositor = current()?;
         let latest = Arc::new(Mutex::new(None));
         let kept = latest.clone();
-        keep(move |began| {
+        keep("the compositor", move |began| {
             let mut state = None;
             follow(compositor.as_ref(), |now| {
                 began();
@@ -197,12 +205,13 @@ impl Watch {
 }
 
 /// Runs `what` on a thread of its own, and again each time it ends; it calls what it's given once it's under way.
-fn keep(mut what: impl FnMut(&mut dyn FnMut()) -> io::Result<()> + Send + 'static) {
+/// `name`: what's said to have failed.
+pub fn keep(name: &'static str, mut what: impl FnMut(&mut dyn FnMut()) -> io::Result<()> + Send + 'static) {
     thread::spawn(move || {
         let mut tries = 0;
         loop {
             if let Err(e) = what(&mut || tries = 0) {
-                eprintln!("the compositor: {e}");
+                eprintln!("{name}: {e}");
             }
             thread::sleep(Duration::from_millis(AGAIN[tries.min(AGAIN.len() - 1)]));
             tries += 1;
@@ -220,7 +229,7 @@ impl GivenBack {
     pub fn watch() -> Self {
         let new = Self::default();
         let (Some(compositor), last) = (current(), new.0.clone()) else { return new };
-        keep(move |began| {
+        keep("the compositor", move |began| {
             let changes = compositor.changes()?;
             let mut seen = Seen { active: compositor.state()?.active, opened: None };
             began();

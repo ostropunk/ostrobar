@@ -174,6 +174,11 @@ impl Sheet {
         self.live.back(focus).map(Into::into)
     }
 
+    /// What ← and → send there, instead of moving the slider.
+    pub fn steps(&self, focus: &gtk::Widget) -> Option<String> {
+        self.live.steps(focus).map(Into::into)
+    }
+
     pub fn walk(&self, from: &gtk::Widget, way: Way) -> bool {
         let Some(from) = self.live.way_to(from) else { return false };
         if self.live.tell_arrow(&from, way) {

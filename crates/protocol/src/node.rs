@@ -29,7 +29,7 @@ pub struct Node {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub only: Option<Only>,
     /// In a card: an action for the wheel over it, with how many steps (up is more). Only a shorter way:
-    /// the keyboard needs another to the same.
+    /// the keyboard needs another to the same. On a slider ← and → send it too, so they may go past its end.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wheel: Option<String>,
     /// In a card: the action Esc sends while the keyboard is in it, instead of closing the card. A step back
@@ -243,6 +243,9 @@ pub enum Kind {
         text: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         color: Option<Color>,
+        /// Tells its value all the way as it's moved, not only where it stops.
+        #[serde(default, skip_serializing_if = "is_false")]
+        live: bool,
         action: String,
     },
     /// The bar keeps what's typed; a new `text` from the pill replaces it. `action` on Enter, `edited`
@@ -277,7 +280,7 @@ pub enum Kind {
         value: String,
         action: String,
     },
-    /// A value from 0 to 1.
+    /// A value from 0 to 1. Without `label` and `text` it's the line alone, and needs `spoken`.
     Meter {
         label: String,
         value: f64,

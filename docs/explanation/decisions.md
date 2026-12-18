@@ -107,6 +107,7 @@ What the QML bar decided still holds where nothing here says otherwise:
   manages the bar. So others can make their own, and the protocol is shown to be enough.
 - **The bar decides what may be written** (2026-12-16): only settings it has, each of its own kind and within its range.
 - **A slider tells its value when it's let go** (2026-12-16): what it changes may be the whole bar, and the card it's in with it.
+  One that's `live` (2026-12-18) tells it all the way: a volume is heard as it's set.
 - **A pill's settings open under its name** (2026-12-16): one at a time, so the page stays short with many pills.
 - **A value that's the default isn't written** (2026-12-16): the config has only what's the user's own.
 - **A time field tells its time when it's left too** (2026-12-16): the button that uses it is the next thing pressed, and what was
@@ -167,6 +168,16 @@ What the QML bar decided still holds where nothing here says otherwise:
 - **The forecast of a place you've left is deleted** (2026-12-17), and other pills that ask about the weather aren't told where it is.
 - **A container that's one thing is read as one** (2026-12-17): an hour is a time, an icon and a temperature to the eye, and one
   sentence to the ear.
+
+## The sound
+
+- **PipeWire is asked by its own tools** (2026-12-18): `pw-dump` tells each change by itself. A library of its own would need C headers
+  and a C compiler for every build of the bar.
+- **A volume is set with `pw-cli`, not `wpctl`** (2026-12-18): `wpctl` gives every channel the same volume, and the balance is lost.
+- **What was just asked for is what's shown** (2026-12-18), for 0.3 s: PipeWire's answers to a slider on its way come late, and it
+  would jump back.
+- **The bar decides when a level shows on the screen** (2026-12-18): the pill tells of every change, and only the bar knows whether it's seen.
+  A maximised window leaves the bar in view, so nothing shows; the QML bar showed it there too.
 
 ## The compositor
 

@@ -76,7 +76,7 @@ and the pills say to each other: [the protocol](reference/protocol.md).
   programs), `scope` (their limits), `window` (a layer window per screen and edge), `rail` (the boxes in it, what's open and the
   pointer), `tab`, `nodes` (what a tab shows), `nav` (the keyboard), `sheet` (an open card or panel), `apps` (the apps' own icons), `elements` (what's in one, changed in
   place), `canvas` (drawings), `pane` (small containers), `own` (the bar's own cards), `centred` (text in the middle of what's seen), `style` (the theme as CSS), `watch` (files that change), `commands` (from outside), `ask` (where something from outside
-  goes), `idle` (whether the user is away), `log`
+  goes), `idle` (whether the user is away), `indicator` (a level on the screen where the bar can't be seen), `log`
 - `crates/compositor/`: what the bar and its pills ask of the compositor, the same for each: screens, workspaces, windows,
   its mode, keyboards, commands, and each change (`Watch` follows them on a thread of its own). An adapter for each
   compositor; `hyprland` now. `picture`: still pictures of windows, by Wayland's own protocols. `cargo run -p ostrobar-compositor --example state` shows what it says
@@ -98,6 +98,7 @@ and the pills say to each other: [the protocol](reference/protocol.md).
 - `pills/lockKey/`: Num Lock or Caps Lock. `main` (what's shown), `keys` (the lights, and pressing the key on the keyboards)
 - `pills/windowTitle/`, `pills/submap/`: a file each
 - `pills/workspaces/`: the workspaces. `main` (the tabs and cards), `pictures` (the windows' pictures, while a card is open)
+- `pills/sound/`: the volume. `main` (what happens), `pipewire` (what there is, and changing it, by PipeWire's own tools), `view` (what's shown)
 - `pills/settings/`: ⚙. `main` (what it asks and tells the bar), `pages` (a section each), `dates` (date and time), `own` (the pills' own settings), `parts`
 - `pills/<name>/`: a pill each: its program, `<Name>Config.json` and `languages/`. Templates: `example` (Rust) and
   `pythonExample`
@@ -142,6 +143,7 @@ needs a running bar or a network.
 - `tests/vm/departures.sh`, there too: the departures, with a stand-in for the provider: what's asked for and when, the board, another stop, a trip, reminders.
 - `tests/vm/calendar.sh`, there too: the calendar, with the real khal and made-up calendars: the month, a day, a week, an event, the keys, and khal failing.
 - `tests/vm/icons.sh`, there too: the apps' own icons in a tab and a card (look at the picture), and that they're level with the rest.
+- `tests/vm/sound.sh`, there too: the volume, the devices and the apps, with outputs nobody hears, and the level on the screen.
 - `tests/vm/held.sh`, there too: when a pinned card keeps the keyboard, and when it gives it up and closes.
 - `tests/vm/live.sh`, there too: a pill built, replaced, removed and added while the bar runs, one of them built outside this repository.
 - `tests/vm/setup.sh`, there too: changing place and service in the weather's card, with the keyring open, locked and missing, and a pill that

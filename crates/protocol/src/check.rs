@@ -134,6 +134,9 @@ impl<'a> Check<'a> {
                 if !(0.0..=1.0).contains(value) {
                     self.report.refuse(format!("meter \"{label}\": {value} is not from 0 to 1"));
                 }
+                if label.is_empty() && node.spoken.is_none() {
+                    self.needs_spoken(node, "a meter without a label");
+                }
             }
             Kind::TextField { label, .. } | Kind::SecretField { label, .. } => {
                 self.needs_id(node, &format!("field \"{label}\""));

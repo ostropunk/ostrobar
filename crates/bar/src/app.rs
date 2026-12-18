@@ -5,6 +5,7 @@ use crate::{
     commands::{self, Answer, Given, OWN},
     hub::{Hub, LEAVES, Said, State, What},
     idle::Idle,
+    indicator::{self, Indicator},
     nodes::{Look, Side},
     own,
     rail::{MORE, Manner, Rail, Shared, TabBox, Times},
@@ -34,6 +35,7 @@ use ostrobar_core::{
 };
 use ostrobar_protocol::{
     message::{FromPill, Location, Parcel, Place, Receiver, Surroundings, ToPill},
+    node::Node,
     view::{Part, Style, View},
 };
 use serde_json::{Value as Json, json};
@@ -101,6 +103,7 @@ pub struct App {
     /// When something was last used in a pill's card, by its unit: it may move the bar once for that.
     pressed: RefCell<HashMap<String, Instant>>,
     idle: Option<Idle>,
+    indicator: RefCell<Option<Indicator>>,
     /// No input for a while: nobody sees the bar.
     away: Cell<bool>,
 }
@@ -156,6 +159,7 @@ impl App {
             waiting: Cell::new(0),
             reading: Cell::new(false),
             pressed: RefCell::default(),
+            indicator: RefCell::default(),
             idle: Idle::new(leaves),
             away: Cell::new(false),
         });
@@ -461,6 +465,9 @@ impl App {
                     log::info!("{pill}: has no card to open there");
                 }
             }
+            FromPill::Indicate { icon, level, text, off } => {
+                self.indicate(&indicator::node(icon, level, text, off));
+            }
             FromPill::Close { place } => {
                 let rails = if place.screen.is_some() {
                     self.rails_of(place.screen.as_deref())
@@ -743,7 +750,50 @@ impl App {
         serde_json::to_string_pretty(&all).unwrap_or_default()
     }
 
+    /// On the screen the user is on, if the bar can't be seen there: a fullscreen window covers it, or there's none.
+    fn indicate(self: &Rc<Self>, node: &Node) {
+        let Some(state) = self.compositor.as_ref().and_then(|c| c.state().ok()) else { return };
+        let Some(screen) = state.screens.iter().find(|screen| screen.focused) else { return };
+        let edges: Vec<Edge> = self
+            .windows
+            .borrow()
+            .keys()
+            .filter(|(name, _)| *name == screen.name)
+            .map(|(_, edge)| *edge)
+            .collect();
+        let Some(monitor) =
+            self.monitors().into_iter().find(|m| m.connector().is_some_and(|c| c == screen.name))
+        else {
+            return;
+        };
+        if !edges.is_empty() && !state.covered(screen) {
+            return;
+        }
+        let setup = self.setup.borrow();
+        let stays = card_time(&setup, "indicator");
+        let mut shown = self.indicator.borrow_mut();
+        if !shown.as_mut().is_some_and(|now| now.set(&monitor, node)) {
+            let below = edges.contains(&Edge::Bottom) && !edges.contains(&Edge::Top);
+            *shown = Some(Indicator::new(&self.app, &monitor, below, Rc::new(setup.theme.clone()), node));
+        }
+        let this = Rc::downgrade(self);
+        let goes = glib::timeout_add_local_once(stays, move || {
+            if let Some(mut gone) = this.upgrade().and_then(|this| this.indicator.take()) {
+                // (it has run)
+                gone.goes = None;
+            }
+        });
+        if let Some(before) = shown.as_mut().and_then(|now| now.goes.replace(goes)) {
+            before.remove();
+        }
+    }
+
     // ── the bars ──
+
+    fn monitors(&self) -> Vec<gdk::Monitor> {
+        let all = self.display.monitors();
+        (0..all.n_items()).filter_map(|i| all.item(i).and_downcast()).collect()
+    }
 
     /// All of them: the one with the keyboard first, then those of the screen the user is on.
     fn rails(&self) -> Vec<Rail> {
@@ -857,9 +907,9 @@ impl App {
     /// Every screen's bars as the config has them now.
     fn rebuild(self: &Rc<Self>) {
         let setup = self.setup.borrow();
-        let monitors = self.display.monitors();
-        let screens: Vec<_> = (0..monitors.n_items())
-            .filter_map(|i| monitors.item(i).and_downcast::<gdk::Monitor>())
+        let screens: Vec<_> = self
+            .monitors()
+            .into_iter()
             .filter_map(|m| Some((m.connector()?.to_string(), m)))
             .map(|(name, monitor)| (setup.config.bars(&name), name, monitor))
             .collect();
@@ -925,10 +975,7 @@ impl App {
                 window.set_thickness(thickness);
                 let rows = self.all_rows(name, i == 0, bar, &theme);
                 let screen = monitor.geometry();
-                let ms = |key| {
-                    let ms = setup.config.get("cardTimes", key).and_then(Json::as_f64).unwrap_or_default();
-                    Duration::from_millis(ms.clamp(0.0, 10_000.0) as u64)
-                };
+                let ms = |key| card_time(&setup, key);
                 let times = Times {
                     opens: ms("opens"),
                     closes: ms("closes"),
@@ -1199,6 +1246,12 @@ fn more(bar: &Bar, theme: &Rc<Theme>, setup: &Setup) -> TabBox {
     let tab = Tab::new(MORE, MORE, false, look(bar, theme, true), |_| {});
     tab.more(&setup.language.t("more", &[]));
     TabBox { name: MORE.into(), stays: true, anchor: false, grow: None, tabs: vec![tab] }
+}
+
+/// One of `"cardTimes"`.
+fn card_time(setup: &Setup, key: &str) -> Duration {
+    let ms = setup.config.get("cardTimes", key).and_then(Json::as_f64).unwrap_or_default();
+    Duration::from_millis(ms.clamp(0.0, 10_000.0) as u64)
 }
 
 fn look(bar: &Bar, theme: &Rc<Theme>, text: bool) -> Look {

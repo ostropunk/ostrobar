@@ -3,6 +3,7 @@
 
 use crate::{
     rail::{MORE, Rail, TabAt},
+    sheet::Sheet,
     tab::Use,
 };
 use gtk::{prelude::*, subclass::prelude::*};
@@ -13,7 +14,10 @@ use ostrobar_core::{
     layout::Edge,
     steps::Way,
 };
-use ostrobar_protocol::{message::PointerButton, view::Part};
+use ostrobar_protocol::{
+    message::{PointerButton, Value},
+    view::Part,
+};
 
 impl Rail {
     /// The keyboard to the bar, and back.
@@ -228,8 +232,12 @@ impl Rail {
             return false;
         }
         if let (Some(scale), Act::Left | Act::Right) = (focus.and_downcast_ref::<gtk::Scale>(), act) {
-            let step = scale.adjustment().step_increment();
-            scale.set_value(scale.value() + if act == Act::Left { -step } else { step });
+            let way = if act == Act::Left { -1.0 } else { 1.0 };
+            let steps = self.in_pinned(|sheet| sheet.steps(scale.upcast_ref()));
+            match steps.zip(self.open_full().and_then(|at| self.tab(at))) {
+                Some((action, tab)) => tab.tell(Use::Action(action, Some(Value::Number(way)))),
+                None => scale.set_value(scale.value() + way * scale.adjustment().step_increment()),
+            }
             return true;
         }
         if let Some(way) = direction(act) {
@@ -287,7 +295,11 @@ impl Rail {
 
     /// What Esc sends with the keyboard on `focus`, in the pinned card.
     fn back(&self, focus: &gtk::Widget) -> Option<String> {
-        self.imp().open.borrow().as_ref().filter(|s| s.part == Part::Full).and_then(|s| s.back(focus))
+        self.in_pinned(|sheet| sheet.back(focus))
+    }
+
+    fn in_pinned<T>(&self, what: impl FnOnce(&Sheet) -> Option<T>) -> Option<T> {
+        self.imp().open.borrow().as_ref().filter(|s| s.part == Part::Full).and_then(what)
     }
 
     fn body(&self) -> Option<gtk::Widget> {

@@ -99,6 +99,7 @@ A `place` without a `screen` means every screen. Its `tab` is one of an entry's 
 | `tabs` | `place`, `tabs` | An entry with several tabs (a workspace each), their ids in order: each is shown with a `place` with its `tab`, and has its own cards. Those left out go. At most 64, each once, an id at most 64 bytes |
 | `open` | `place`, `part` | Its card, `peek` or `full`. Without a `screen`: on the one the user is on |
 | `close` | `place` | |
+| `indicate` | `icon`, `level` (0 to 1), `text`, `off`? | A level that was changed (the volume). Shown on the screen for a moment where the bar can't be seen: under a fullscreen window, or on a screen without one. `off`: faint |
 | `set` | `instance`, `setting`, `value` | Its own setting, one of those in its `<Name>Config.json`, written into that instance's entry in the user's `config.json`; null: back to the default. `settings` comes back when it's there. Settings that no longer apply (`"shownWhen"`) are removed |
 | `keep` | `request`, `instance`, `setting`, `value` | Like `set`, for a setting listed in `"secrets"` in its `<Name>Config.json`: `value` is `{"secret": "…"}` and goes into the keyring (service `ostrobar-<pill>`, account the setting); `config.json` then says `"keyring"`. Empty: removed. ⚙ doesn't show these settings. Answer: `kept` |
 | `move` | `request`, `location` | Moves the bar to a place the user chose, `{"name", "lat", "lon"}`. Requires `needs`: `location`, and an action in the pill's card within the last 5 s; each action allows one move. May wait for the user to unlock the keyring. Answer: `kept` |
@@ -191,7 +192,7 @@ Every node has a `type`, and can have:
 | `grow`? | Takes the room that's left in its container |
 | `extra`? | On a tab: left out when the bar is short of room (the user's `"giveWay": ["shrink <pill>"]`). What's left has to say the most important |
 | `only`? | On a tab, in a `line` or `column`: shown only there. `across`: a bar along the top or bottom. `side`: upright on a side bar. `folded`: folded out from one |
-| `wheel`? | In a card, or a tab's root: an action for the wheel over it. Its `value` is how many steps, up is more. Only a shorter way: the same has to be there for the keyboard |
+| `wheel`? | In a card, or a tab's root: an action for the wheel over it. Its `value` is how many steps, up is more. Only a shorter way: the same has to be there for the keyboard. On a `slider`, ← and → send it too (1 or -1) instead of moving it, so they can go past its end |
 | `back`? | In a card: the action Esc sends while the keyboard is in it, instead of closing the card: a step back (an event → its day). The nearest around the keyboard wins; none: Esc closes |
 
 ## Elements
@@ -209,12 +210,12 @@ by name, or a character of the icon font; one of a family the theme hasn't (`wor
 | `chip` | `label`, `icon`?, `on`, `action`: a choice among several | true or false |
 | `row` | `label`, `value`?, `icon`?, `app`?, `color`?, `action`?: clickable with an `action`. `app`: as in `appIcon`, shown instead of `icon` when there is one | nothing |
 | `toggle` | `label`, `icon`?, `on`, `action` | true or false |
-| `slider` | `label`, `value`, `min`? (0), `max`? (100), `step`? (1), `text`?, `color`?, `action` | the number, in whole `step`s, when it's let go or has rested a moment. A `text` that starts with the value (`"8 px"`) follows it meanwhile |
+| `slider` | `label`, `value`, `min`? (0), `max`? (100), `step`? (1), `text`?, `color`?, `live`?, `action` | the number, in whole `step`s, when it's let go or has rested a moment; with `live`, all the way as it's moved. A `text` that starts with the value (`"8 px"`) follows it meanwhile |
 | `textField` | `label`, `placeholder`?, `text`?, `action` (on Enter), `edited`? (an action as it's typed) | the text |
 | `secretField` | `label`, `placeholder`?, `action`: never shown, spoken or logged | `{"secret": "…"}` |
 | `timeField` | `label`, `minutes` (after midnight), `action` (on Enter, and when it's left with another time) | the minutes |
 | `dropDown` | `label`, `options` (`[{"value", "label"}]`), `value`, `action` | the option's `value` |
-| `meter` | `label`, `value` (0 to 1), `text`?, `color`? | |
+| `meter` | `label`, `value` (0 to 1), `text`?, `color`? | With `label` `""` and no `text` it's the line alone, and needs `spoken` |
 | `badge` | `count`: on the corner of what it's stacked on | |
 | `picture` | `path`, `ratio`?: with one (its width for a height of 1, 0.1 to 10) it's as wide as there's room for, with the whole picture in the middle, and takes that room before there's a picture too (`path` `""`). Without: as big as the file says, or smaller | |
 | `separator` | | |

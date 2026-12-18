@@ -68,8 +68,9 @@
     // (a video playing isn't away; alarms and reminders go on). 0: never away.
     "awayAfter": 5,
     // a card's times, in ms: how long the pointer rests before it opens, how long after the pointer has left
-    // it closes, and how long its content takes to fade in and out
-    "cardTimes": { "opens": 180, "closes": 400, "fadeIn": 200, "fadeOut": 80 },
+    // it closes, and how long its content takes to fade in and out; "indicator": how long a changed level (the
+    // volume) shows on the screen where the bar can't be seen
+    "cardTimes": { "opens": 180, "closes": 400, "fadeIn": 200, "fadeOut": 80, "indicator": 1500 },
 
     // the login screen in the bar's look (themeApps "sddm"): "welcome" over its card. Left out: "Welcome,
     // buddy!" in the bar's language; "": none; any other text: that one.

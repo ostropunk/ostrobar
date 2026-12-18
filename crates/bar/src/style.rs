@@ -78,6 +78,7 @@ pub fn css(theme: &Theme) -> String {
          .ostrobar popover row:hover, .ostrobar popover row:selected {{ background: {high}; color: {text}; }}
          .ostrobar button:focus-visible, .ostrobar entry:focus-within, .ostrobar scale:focus-visible, .ostrobar switch:focus-visible, .ostrobar .stop:focus-visible {{
              outline: 2px solid {accent}; outline-offset: -1px; }}
+         .ostrobar .indicator {{ background: {bg}; border: 1px solid {border}; border-radius: {card}px; padding: 0 {pad_wide}px; }}
          .ostrobar .stop:focus-visible {{ outline-offset: 2px; border-radius: {radius}px; }}
         ",
         raised = hex("bgRaised"),
@@ -94,6 +95,8 @@ pub fn css(theme: &Theme) -> String {
         body = theme.text(TextSize::Body),
         tab = theme.sizes.tab_radius.min(theme.sizes.pill_height / 2),
         radius = theme.sizes.radius,
+        card = theme.sizes.card_radius,
+        pad_wide = theme.px(16.0),
         pad = theme.px(10.0),
         half = theme.px(6.0),
         row = theme.px(ROW),

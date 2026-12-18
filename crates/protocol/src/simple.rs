@@ -125,6 +125,7 @@ fn item(d: &Map<String, Json>, fallback: &str, id: &str) -> Node {
             step: Some(float(d, "step", 1.0)).filter(|step| *step != 0.0).unwrap_or(1.0),
             text: given(d, "text"),
             color: color(d),
+            live: false,
             action: text(d, "action"),
         },
         "list" => {

@@ -79,6 +79,8 @@ struct Actions {
     quiet: Cell<bool>,
     /// What follows a slider's number in its words (" px"), when they start with that: they follow it then.
     unit: RefCell<Option<String>>,
+    /// A slider that tells its value as it moves.
+    live: Cell<bool>,
     /// A slider that hasn't told its value yet.
     resting: RefCell<Option<glib::SourceId>>,
 }
@@ -110,7 +112,8 @@ impl Actions {
         if let Kind::TimeField { minutes, .. } = &node.kind {
             self.minutes.set(*minutes);
         }
-        if let Kind::Slider { value, text, .. } = &node.kind {
+        if let Kind::Slider { value, text, live, .. } = &node.kind {
+            self.live.set(*live);
             let number = shown(None, *value);
             self.unit.replace(match text {
                 Some(text) => text.strip_prefix(&number).map(ToOwned::to_owned),
@@ -304,6 +307,12 @@ impl Live {
                 target = Some(list.upcast());
                 line.upcast()
             }
+            Kind::Meter { label, value, text: None, color } if label.is_empty() => {
+                let share = Pane::new(look.share(*value, color.as_ref()), AccessibleRole::Meter);
+                share.set_valign(gtk::Align::Center);
+                measure(&share, *value, None);
+                share.upcast()
+            }
             Kind::Meter { label, value, text, color } => {
                 let names = look.line();
                 let name = look.text(label, TextSize::Body, Some(&Color::theme("textSoft")), false, false);
@@ -311,19 +320,9 @@ impl Live {
                 names.append(&name);
                 let said = text.clone().unwrap_or_else(|| format!("{:.0} %", value * 100.0));
                 names.append(&look.text(&said, TextSize::Body, None, false, false));
-                let form = Form::Share {
-                    share: *value as f32,
-                    track: look.color(Some(&Color::theme("bgHigh"))),
-                    color: look.color(Some(color.as_ref().unwrap_or(&Color::theme("accent")))),
-                };
-                let share = Pane::new(form, AccessibleRole::Meter);
-                share.update_property(&[
-                    Property::Label(label),
-                    Property::ValueMin(0.0),
-                    Property::ValueMax(1.0),
-                    Property::ValueNow(*value),
-                    Property::ValueText(&said),
-                ]);
+                let share = Pane::new(look.share(*value, color.as_ref()), AccessibleRole::Meter);
+                share.update_property(&[Property::Label(label)]);
+                measure(&share, *value, Some(&said));
                 let both = gtk::Box::new(gtk::Orientation::Vertical, look.theme.space(0.5));
                 both.append(&names);
                 both.append(&share);
@@ -409,6 +408,8 @@ impl Live {
             let wheel = gtk::EventControllerScroll::new(
                 gtk::EventControllerScrollFlags::VERTICAL | gtk::EventControllerScrollFlags::DISCRETE,
             );
+            // (before GTK's own, which a slider has)
+            wheel.set_propagation_phase(gtk::PropagationPhase::Capture);
             let (kit, actions) = (kit.clone(), actions.clone());
             wheel.connect_scroll(move |_, _, down| {
                 let action = actions.wheel.borrow().clone();
@@ -501,8 +502,17 @@ impl Live {
             (
                 Kind::Slider { label, min, max, step, color, text: before, .. },
                 Kind::Slider { label: l, min: a, max: b, step: s, color: c, value, text, .. },
-            ) if (label, min, max, step, color, before.is_some()) == (l, a, b, s, c, text.is_some()) => {
+            ) if (label, min, max, step, before.is_some()) == (l, a, b, s, text.is_some()) => {
                 let Some(scale) = self.target.downcast_ref::<gtk::Scale>() else { return false };
+                if color != c {
+                    // (the same widget: it may be on its way)
+                    let class = |color: &Option<Color>| match color {
+                        Some(Color::Theme(name)) => Some(name.clone()),
+                        _ => None,
+                    };
+                    class(color).iter().for_each(|name| scale.remove_css_class(name));
+                    class(c).iter().for_each(|name| scale.add_css_class(name));
+                }
                 // (the user's hand goes before the pill's word)
                 let busy = actions.resting.borrow().is_some()
                     || scale.state_flags().contains(gtk::StateFlags::ACTIVE);
@@ -540,6 +550,14 @@ impl Live {
                 if let Some(list) = self.target.downcast_ref::<gtk::DropDown>() {
                     actions.quietly(|| list.set_selected(chosen(options, value)));
                 }
+                true
+            }
+            (Kind::Meter { label, text: None, .. }, Kind::Meter { label: now, value, text: None, color })
+                if label.is_empty() && now.is_empty() =>
+            {
+                let Some(share) = self.target.downcast_ref::<Pane>() else { return false };
+                share.set_form(self.kit.share(*value, color.as_ref()));
+                measure(share, *value, None);
                 true
             }
             (Kind::Stack { .. }, _) => false,
@@ -721,6 +739,11 @@ impl Live {
         self.around(focus, &|node| node.back.as_deref())
     }
 
+    /// What ← and → send on a slider that has the keyboard, when the pill takes its steps itself.
+    pub fn steps(&self, focus: &gtk::Widget) -> Option<&str> {
+        self.around(focus, &|node| node.wheel.as_deref().filter(|_| matches!(node.kind, Kind::Slider { .. })))
+    }
+
     /// The id of the part the keyboard is on: the nearest around it that has one.
     pub fn id_at(&self, focus: &gtk::Widget) -> Option<&str> {
         self.around(focus, &|node| node.id.as_deref())
@@ -851,7 +874,20 @@ fn moved(scale: &gtk::Scale, kit: &Rc<Kit>, actions: &Rc<Actions>, said: &Centre
     if actions.quiet.get() {
         return;
     }
+    if actions.live.get() {
+        return actions.tell(kit, Some(Value::Number(scale.value())));
+    }
     rest(scale, kit, actions);
+}
+
+/// What a meter tells a screen reader.
+fn measure(share: &Pane, value: f64, said: Option<&str>) {
+    share.update_property(&[
+        Property::ValueMin(0.0),
+        Property::ValueMax(1.0),
+        Property::ValueNow(value),
+        Property::ValueText(said.unwrap_or(&format!("{:.0} %", value * 100.0))),
+    ]);
 }
 
 /// Tells its value once it has rested, and the pointer has let it go: what it changes may be the bar itself, and the
@@ -1050,6 +1086,15 @@ impl Kit {
         // (said as it's written, not letter by letter)
         label.update_property(&[Property::Label(text)]);
         label.upcast()
+    }
+
+    /// A meter's line.
+    fn share(&self, value: f64, color: Option<&Color>) -> Form {
+        Form::Share {
+            share: value as f32,
+            track: self.color(Some(&Color::theme("bgHigh"))),
+            color: self.color(Some(color.unwrap_or(&Color::theme("accent")))),
+        }
     }
 
     fn glyph(&self, icon: &str, size: TextSize, color: Option<&Color>) -> gtk::Widget {

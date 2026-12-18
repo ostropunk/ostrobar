@@ -834,6 +834,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "ostrobar-sound"
+version = "0.1.0"
+dependencies = [
+ "ostrobar-pill",
+ "ostrobar-protocol",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "ostrobar-submap"
 version = "0.1.0"
 dependencies = [

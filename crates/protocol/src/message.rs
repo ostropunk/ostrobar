@@ -342,6 +342,17 @@ pub enum FromPill {
     Close {
         place: Place,
     },
+    /// A level that was changed (the volume), for where the bar can't be seen, as under a fullscreen window: it's shown
+    /// on the screen for a moment. Where the bar is seen, nothing is.
+    Indicate {
+        icon: String,
+        /// 0 to 1; more is shown as full.
+        level: f64,
+        text: String,
+        /// It's off (muted): shown faint.
+        #[serde(default, skip_serializing_if = "is_false")]
+        off: bool,
+    },
     /// Its own setting, kept in the user's config.json.
     Set {
         instance: String,
