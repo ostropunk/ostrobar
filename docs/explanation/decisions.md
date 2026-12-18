@@ -176,6 +176,11 @@ What the QML bar decided still holds where nothing here says otherwise:
   needed it (a tab and a card each, as in the QML bar), and the tray will. A tab whose root is a `press` keeps its click
   for the pill, and its `wheel` too: its card then opens on hover.
 
+- **Windows' pictures by Wayland's own protocols** (2026-12-18), not Hyprland's: another compositor only has to say which window is
+  which. The pill takes them on a connection of its own, so a window that closes that moment breaks nothing else (in the QML bar it
+  ended the bar's). They're files in the session's runtime folder (memory), deleted when the card closes: the bar needs no new way to get a
+  picture.
+
 ## The apps' icons
 
 - **The bar finds an app's icon, the pill names the app** (2026-12-18): the size, the scale and the icon theme are the bar's to know,

@@ -6,9 +6,7 @@ attention shows ⚠ in the urgent colour.
 
 - **A click** goes there. **The wheel** steps to the one before or after, special ones left out.
 - **Hovering** one that isn't on a screen shows its windows, each with its app's icon; a click on one goes to it. **A right click** keeps that
-  card open. `"preview": false`: no card.
+  card open, with the first six windows as still pictures, taken as it opens. `"thumbnails": false`: without them. `"preview": false`: no card.
 - `"hidden"`: workspaces left out, by name (`"special:music"`).
-
-Not yet: the card's pictures of the windows (the QML bar's right click).
 
 Needs a compositor the bar knows: Hyprland.

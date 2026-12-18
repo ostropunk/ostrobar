@@ -22,11 +22,14 @@ ostrobar-compositor = { path = "crates/compositor" }
 ostrobar-core = { path = "crates/core" }
 ostrobar-pill = { path = "crates/pill" }
 ostrobar-protocol = { path = "crates/protocol" }
+png = "0.18"
 pure-rust-locales = "0.8"
 rustix = { version = "1", features = ["event", "process", "time"] }
 serde = { version = "1", features = ["derive"] }
 # (a user's file keeps its order when a part of it is written anew)
 serde_json = { version = "1", features = ["preserve_order"] }
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client", "staging"] }
 
 [workspace.lints.rust]
 unsafe_code = "deny"

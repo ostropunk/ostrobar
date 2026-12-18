@@ -22,8 +22,8 @@ ostrobar-core.workspace = true
 ostrobar-protocol.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-wayland-client = "0.31"
-wayland-protocols = { version = "0.32", features = ["client", "staging"] }
+wayland-client.workspace = true
+wayland-protocols.workspace = true
 
 [lints]
 workspace = true

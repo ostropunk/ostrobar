@@ -103,6 +103,7 @@ fn read(screens: &Json, workspaces: &Json, windows: &Json, active: &Json, submap
             title: text(&one["title"]),
             app: text(&one["class"]),
             workspace: text(&one["workspace"]["name"]),
+            identifier: text(&one["stableId"]),
             urgent: false,
         });
     let active = Some(address(&text(&active["address"]))).filter(|id| !id.is_empty());
@@ -181,12 +182,13 @@ mod tests {
             "specialWorkspace": { "name": "special:music" } }]);
         let workspaces = json!([{ "id": 1, "name": "1", "monitor": "DP-2" }, { "name": "special:music", "monitor": "DP-2" },
             { "id": -1337, "name": "steam", "monitor": "DP-2" }]);
-        let windows = json!([{ "address": "0xabc", "title": "~", "class": "kitty", "workspace": { "name": "1" } },
+        let windows = json!([{ "address": "0xabc", "title": "~", "class": "kitty", "stableId": "1800000d", "workspace": { "name": "1" } },
             { "address": "0xdef", "mapped": false, "workspace": { "name": "1" } }]);
         let state = read(&screens, &workspaces, &windows, &json!({ "address": "0xabc" }), "default\n");
         assert_eq!(state.screens[0].special.as_deref(), Some("special:music"));
         let named: Vec<_> = state.workspaces.iter().map(|w| (w.name.as_str(), w.number, w.special)).collect();
         assert_eq!(named, [("1", Some(1), false), ("music", None, true), ("steam", None, false)]);
+        assert_eq!(state.windows[0].identifier, "1800000d");
         assert_eq!(state.windows.len(), 1, "one that isn't mapped isn't there");
         assert_eq!(state.active_window().map(|w| w.app.as_str()), Some("kitty"));
         assert_eq!(state.mode, "");

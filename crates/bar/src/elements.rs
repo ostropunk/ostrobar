@@ -342,10 +342,17 @@ impl Live {
                 badge.set_valign(gtk::Align::Start);
                 badge.upcast()
             }
-            Kind::Picture { path } => {
+            Kind::Picture { path, ratio } => {
                 let picture = gtk::Picture::for_filename(path);
-                picture.set_content_fit(gtk::ContentFit::ScaleDown);
-                picture.upcast()
+                if let Some(ratio) = ratio {
+                    picture.set_content_fit(gtk::ContentFit::Contain);
+                    let room = Pane::new(Form::Ratio(*ratio), AccessibleRole::Generic);
+                    picture.set_parent(&room);
+                    room.upcast()
+                } else {
+                    picture.set_content_fit(gtk::ContentFit::ScaleDown);
+                    picture.upcast()
+                }
             }
             Kind::Separator => gtk::Separator::new(gtk::Orientation::Horizontal).upcast(),
             Kind::Drawing { width, height, shapes, areas } => {

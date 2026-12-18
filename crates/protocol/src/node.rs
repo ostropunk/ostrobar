@@ -290,9 +290,13 @@ pub enum Kind {
     Badge {
         count: u32,
     },
-    /// A picture file. Needs `spoken`.
+    /// A picture file. Needs `spoken`, or "" when it's only for show.
     Picture {
         path: String,
+        /// Its width for a height of 1: it's as wide as there's room for, with all of the picture in the middle. The room
+        /// is taken before there's a picture too (`path` ""). Else it's as big as the file says, or smaller.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        ratio: Option<f32>,
     },
     Separator,
 

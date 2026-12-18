@@ -12,6 +12,8 @@ pub enum Form {
     Frame { padding: i32, radius: f32, color: gdk::RGBA },
     /// No child: a share of a track, filled.
     Share { share: f32, track: gdk::RGBA, color: gdk::RGBA },
+    /// One child, in room of this width for a height of 1.
+    Ratio(f32),
     /// Two children, one of them shown: a tab in full, and short.
     Either { second: bool },
     #[default]
@@ -75,6 +77,12 @@ mod imp {
                 }
                 Form::Share { .. } if across => (1, 60),
                 Form::Share { .. } => (6, 6),
+                Form::Ratio(_) if across => (1, 60),
+                Form::Ratio(ratio) => {
+                    let width = if for_size < 0 { 60 } else { for_size };
+                    let height = (width as f32 / ratio).round() as i32;
+                    (height, height)
+                }
                 Form::Frame { padding, .. } => {
                     let inner = if for_size < 0 { -1 } else { (for_size - 2 * padding).max(0) };
                     let child = self.obj().first_child().map_or((0, 0, -1, -1), |c| c.measure(way, inner));
@@ -107,6 +115,13 @@ mod imp {
                 Form::Frame { padding: p, .. } => {
                     if let Some(child) = self.obj().first_child() {
                         place(&child, [p, p, (width - 2 * p).max(0), (height - 2 * p).max(0)]);
+                    }
+                }
+                Form::Ratio(_) => {
+                    if let Some(child) = self.obj().first_child() {
+                        // (GTK wants each child measured before it's placed)
+                        child.measure(gtk::Orientation::Horizontal, -1);
+                        place(&child, [0, 0, width, height]);
                     }
                 }
                 _ => {}

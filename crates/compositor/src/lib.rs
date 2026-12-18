@@ -6,6 +6,7 @@
 //! (Hyprland's; Sway's scratchpad), a mode (Hyprland's submap, Sway's mode; niri has none).
 
 mod hyprland;
+pub mod picture;
 
 use std::{
     io,
@@ -58,6 +59,8 @@ pub struct Window {
     /// The app's id ("firefox"): what its desktop entry and icon are found by.
     pub app: String,
     pub workspace: String,
+    /// What ext-foreign-toplevel-list calls it: how [`picture::take`] finds it.
+    pub identifier: String,
     /// It asks for attention, until it's looked at.
     pub urgent: bool,
 }

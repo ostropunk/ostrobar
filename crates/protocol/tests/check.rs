@@ -37,6 +37,13 @@ fn a_good_view_has_no_problems() {
 }
 
 #[test]
+fn a_pictures_ratio_and_one_only_for_show() {
+    let picture = |ratio: f64| json!({"type": "picture", "path": "", "spoken": "", "ratio": ratio});
+    assert_eq!(reported(picture(1.6)), "");
+    assert!(refused(picture(0.0)).contains("ratio"));
+}
+
+#[test]
 fn looks_come_from_the_theme() {
     assert!(refused(json!({"type": "text", "text": "x", "color": "#ff0000"})).contains("theme colour"));
     assert!(refused(json!({"type": "text", "text": "x", "color": {"data": "red"}})).contains("#rrggbb"));

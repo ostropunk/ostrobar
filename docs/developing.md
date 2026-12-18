@@ -79,7 +79,7 @@ and the pills say to each other: [the protocol](reference/protocol.md).
   goes), `idle` (whether the user is away), `log`
 - `crates/compositor/`: what the bar and its pills ask of the compositor, the same for each: screens, workspaces, windows,
   its mode, keyboards, commands, and each change (`Watch` follows them on a thread of its own). An adapter for each
-  compositor; `hyprland` now. `cargo run -p ostrobar-compositor --example state` shows what it says
+  compositor; `hyprland` now. `picture`: still pictures of windows, by Wayland's own protocols. `cargo run -p ostrobar-compositor --example state` shows what it says
 - `crates/pill/`: for pills in Rust: the connection to the bar (and waiting for a time, or another thread, meanwhile), the pill's words,
   how the user says times, dates (`time`) and temperatures (`units`), the events pills send each other (`event`), asking a service
   (`web`), what a pill keeps (`file`), and when the sun's up (`sun`); `compositor` is `crates/compositor`
@@ -96,7 +96,8 @@ and the pills say to each other: [the protocol](reference/protocol.md).
 - `pills/calendar/`: the calendar. `main` (what happens), `agenda` (what khal lists), `calendars` (their folders and colours), `change` (events added, changed, deleted; vdirsyncer), `share` (what other pills send, the `events` question), `place` (an event's place on the map), `month` (which days it shows), `view`
   (what's shown). `samples/`: what khal says of made-up calendars, and what the QML bar's script made of that
 - `pills/lockKey/`: Num Lock or Caps Lock. `main` (what's shown), `keys` (the lights, and pressing the key on the keyboards)
-- `pills/windowTitle/`, `pills/submap/`, `pills/workspaces/`: a file each
+- `pills/windowTitle/`, `pills/submap/`: a file each
+- `pills/workspaces/`: the workspaces. `main` (the tabs and cards), `pictures` (the windows' pictures, while a card is open)
 - `pills/settings/`: ⚙. `main` (what it asks and tells the bar), `pages` (a section each), `dates` (date and time), `own` (the pills' own settings), `parts`
 - `pills/<name>/`: a pill each: its program, `<Name>Config.json` and `languages/`. Templates: `example` (Rust) and
   `pythonExample`

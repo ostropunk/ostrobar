@@ -146,7 +146,17 @@ impl<'a> Check<'a> {
                     self.report.refuse(format!("field \"{label}\": {minutes} minutes is past midnight"));
                 }
             }
-            Kind::Picture { path } => self.needs_spoken(node, &format!("picture \"{path}\"")),
+            Kind::Picture { path, ratio } => {
+                if node.spoken.is_none() {
+                    self.needs_spoken(node, &format!("picture \"{path}\""));
+                }
+                if let Some(ratio) = ratio
+                    && !(0.1..=10.0).contains(ratio)
+                {
+                    self.report
+                        .refuse(format!("picture \"{path}\": the ratio {ratio} is not from 0.1 to 10"));
+                }
+            }
             Kind::Column { gap, .. } | Kind::Line { gap, .. } | Kind::Table { gap, .. } => {
                 self.step("gap", *gap)
             }

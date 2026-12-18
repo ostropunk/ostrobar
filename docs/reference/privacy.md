@@ -16,6 +16,7 @@ There's no account, no server of ours, no statistics and no crash reports. Those
 | The stop, line and walk chosen in the departures' card | `pills/departures/` in the state folder | you delete it |
 | Reminders to go | the same place | you remove them, or an hour after the departure |
 | Your last five destinations there | the same place | "Forget everything" |
+| Pictures of a workspace's windows, while its card is kept open (`"thumbnails"`) | memory only (`$XDG_RUNTIME_DIR/ostrobar-rs/workspaces`, for you alone) | the card closes |
 | Timers and alarms | `pills/clock/` in the state folder, and your systemd timers | you remove them |
 
 The state folder is `~/.local/state/ostrobar-rs`. The QML bar keeps its places and the contact in the same spot in the keyring, so what you change or forget here

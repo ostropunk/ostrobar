@@ -46,7 +46,39 @@ click $(at 1) 0xC1; sleep 1; ok "pinned" "$(open_on 1)" "full"
 shot Virtual-1 workspaces-pinned
 reach Here $TAB >/dev/null; key $ENTER; sleep 1; ok "a window there, chosen" "$(here)" 1
 
+echo "== the windows' pictures"
+K=$XDG_RUNTIME_DIR/ostrobar-rs/workspaces
+pictures() { ls "$K" 2>/dev/null | wc -l; }
+# there NUMBER: that many pictures, within 5 s
+there() { for _ in $(seq 50); do [ "$(pictures)" = "$1" ] && break; sleep 0.1; done; pictures; }
+# opens TITLE COLOUR WORKSPACE, beside the user
+opens() { timeout 5 hyprctl eval "hl.exec_cmd(\"kitty -o background=$2 --title $1\", { workspace = \"$3 silent\" })" >/dev/null
+    for _ in $(seq 50); do timeout 5 hyprctl -j clients | grep -q "\"$1\"" && break; sleep 0.1; done; }
+# seen COLOUR: a picture has that in its middle, or nearly (its text aside)
+seen() { for one in "$K"/*.png; do magick "$one" -gravity center -crop 40x40+0+0 +repage -scale 1x1 -format '%[fx:int(255*r)] %[fx:int(255*g)] %[fx:int(255*b)]\n' info:; done |
+    awk -v c="$1" 'BEGIN { split(c, want, ",") } { if (($1-want[1])^2 + ($2-want[2])^2 + ($3-want[3])^2 < 300) n = 1 } END { print n + 0 }'; }
+go 1; ok "none before" "$(pictures)" 0
+opens Orange '#ff8800' 3; opens Blue '#0044ff' 4; sleep 0.5
+click $(at 3) 0xC1; ok "one of each window, as it opens" "$(there 4)" 4
+ok "for the user alone" "$(stat -c %a "$K")" 700
+ok "they show the window" "$(seen 255,136,0)" 1
+ok "none over 512 × 320" "$(magick identify -format '%w %h\n' "$K"/*.png | awk '$1 > 512 || $2 > 320' | wc -l)" 0
+sleep 0.5; shot Virtual-1 workspaces-pictures
+# (moved there: one opened there by itself makes Hyprland take the keyboard, and the card closes)
+timeout 5 hyprctl dispatch 'hl.dsp.window.move({ workspace = "3", follow = false, window = "title:Blue" })'
+ok "one that comes meanwhile" "$(there 5)" 5
+ok "it has drawn itself" "$(seen 0,68,255)" 1
+sleep 0.5; shot Virtual-1 workspaces-pictures-five
+pkill -f 'title Orange'; for _ in $(seq 50); do [ "$(seen 255,136,0)" = 0 ] && break; sleep 0.1; done
+ok "one that goes" "$(seen 255,136,0) $(pictures)" "0 4"
+ok "the card is still open" "$(open_on 3)" "full"
+ok "a tile, in words" "$(reach Blue $TAB)" "button: Blue"
+key $ESC; ok "gone with the card" "$(there 0)" 0
+config <<<'{ "bar": { "left": [{ "workspaces": { "thumbnails": false } }] }, "hoverPeek": true }'
+sleep 1.5; click $(at 3) 0xC1; sleep 1.5; ok "\"thumbnails\": false: none" "$(open_on 3) $(pictures)" "full 0"
+key $ESC; pkill -f 'title Blue'; point 600 600; sleep 1
+
 echo "== gone with its last window"
 pkill -f 'kitty --(title Over|class)'; sleep 1.5; ok "3 isn't there" "$(tabs)" "1"
-grep -iE 'warn|error|panick' "$LOG" | sort | uniq -c | cut -c1-170 | head
+grep -iE 'warn|error|panick|picture' "$LOG" | sort | uniq -c | cut -c1-170 | head
 echo "$BAD failed"

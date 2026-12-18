@@ -216,7 +216,7 @@ by name, or a character of the icon font; one of a family the theme hasn't (`wor
 | `dropDown` | `label`, `options` (`[{"value", "label"}]`), `value`, `action` | the option's `value` |
 | `meter` | `label`, `value` (0 to 1), `text`?, `color`? | |
 | `badge` | `count`: on the corner of what it's stacked on | |
-| `picture` | `path` | |
+| `picture` | `path`, `ratio`?: with one (its width for a height of 1, 0.1 to 10) it's as wide as there's room for, with the whole picture in the middle, and takes that room before there's a picture too (`path` `""`). Without: as big as the file says, or smaller | |
 | `separator` | | |
 
 ## Containers
@@ -274,12 +274,12 @@ A refused view isn't drawn: the last good one stays, and the log says why. A rep
 | Too big | Over 2000 parts, 32 inside each other, or 5000 shapes and areas; a line over 1 MiB |
 | Ids | One that's there twice; a field or a scroll without one; an update of one that isn't there |
 | Looks | A bare `#rrggbb`, a data colour that isn't one, a gap or padding that's no step |
-| Numbers | A meter or opacity outside 0 to 1, a slider whose `min` isn't below its `max` or whose `step` isn't above 0, `minutes` of 1440 or more, no columns or rows, a drawing or surface without a size, a number too big to draw with |
+| Numbers | A meter or opacity outside 0 to 1, a picture's `ratio` outside 0.1 to 10, a slider whose `min` isn't below its `max` or whose `step` isn't above 0, `minutes` of 1440 or more, no columns or rows, a drawing or surface without a size, a number too big to draw with |
 | Empty | A button with neither label nor icon, a gradient of fewer than two colours |
 
 | Reported | |
 |---|---|
-| No `spoken` | A button with only an icon, a `picture`, `surface`, `press`, `drawing` (`""` when it's only for show) or area; a field without a label |
+| No `spoken` | A button with only an icon, a `surface`, `press`, `picture` or `drawing` (`""` when it's only for show) or area; a field without a label |
 | No `name` | On the view |
 | Names that aren't there | A colour the theme doesn't have, `focus` or `current` of an unknown `id` |
 

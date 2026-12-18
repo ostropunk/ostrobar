@@ -29,6 +29,10 @@ These crates are fetched when it's built, and end up in the programs:
 | [portable-atomic, portable-atomic-util](https://github.com/taiki-e/portable-atomic) | Apache-2.0 or MIT |
 | [pure-rust-locales](https://github.com/cecton/pure-rust-locales), [errno](https://github.com/lambda-fairy/rust-errno) | MIT or Apache-2.0 |
 | [rustix](https://github.com/bytecodealliance/rustix), [linux-raw-sys](https://github.com/sunfishcode/linux-raw-sys) | Apache-2.0 (with the LLVM exception or not) or MIT |
+| [png](https://github.com/image-rs/image-png), [flate2](https://github.com/rust-lang/flate2-rs), [crc32fast](https://github.com/srijs/rust-crc32fast), [fdeflate](https://github.com/image-rs/fdeflate), [cfg-if](https://github.com/rust-lang/cfg-if) | MIT or Apache-2.0 |
+| [miniz_oxide](https://github.com/Frommi/miniz_oxide) | MIT, Zlib or Apache-2.0 |
+| [adler2](https://github.com/oyvindln/adler2) | 0BSD, MIT or Apache-2.0 |
+| [simd-adler32](https://github.com/mcountryman/simd-adler32) | MIT |
 | [memoffset](https://github.com/Gilnaa/memoffset), [slab](https://github.com/tokio-rs/slab) | MIT |
 
 The rest only help to build it. They're under MIT or Apache-2.0 too, but for unicode-ident (Unicode-3.0 as

@@ -143,7 +143,7 @@ mod tests {
             title: "~".into(),
             app: "kitty".into(),
             workspace: "1".into(),
-            urgent: false,
+            ..Window::default()
         };
         let mut state = State { windows: vec![window], active: Some("a".into()), ..State::default() };
         state.screens = vec![screen("1", None)];

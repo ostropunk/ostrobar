@@ -1,38 +1,49 @@
 //! The workspaces: a tab each, on every screen, numbered ones first, then named ones, then special ones. A click
 //! goes there, the wheel steps through the ones that aren't special. Hovering one that isn't on a screen shows its
-//! windows (a click goes to one); a right click keeps that card open.
+//! windows (a click goes to one); a right click keeps that card open, with the windows' pictures.
+
+mod pictures;
 
 use ostrobar_pill::{
     Bar, Next, Settings,
-    compositor::{self, Command, Compositor, State, Watch, Workspace},
-    parts::line,
+    compositor::{self, Command, Compositor, State, Watch, Window, Workspace},
+    parts::{column, line, text},
     words,
 };
 use ostrobar_protocol::{
-    look::{CardWidth, Color, TextSize},
+    look::{Align, CardWidth, Color, TextSize},
     message::{FromPill, Place, PointerButton, Surroundings, ToPill, Value},
     node::{Kind, Node},
     view::{Part, Style, View},
 };
+use pictures::Pictures;
 use std::{collections::BTreeMap, io};
 
 /// How many window rows show before they scroll.
 const ROWS: u16 = 12;
+/// How many windows have a picture; the rest are rows.
+const TILES: usize = 6;
+/// A picture's room: its width for a height of 1.
+const RATIO: f32 = 1.6;
 
 #[derive(Default, Clone, PartialEq)]
 struct Entry {
     hidden: Vec<String>,
     preview: bool,
+    thumbnails: bool,
 }
 
-/// An entry's tabs, and each tab's view and card, as last sent.
-type Sent = (Vec<String>, BTreeMap<String, (View, Option<View>)>);
+/// A tab's view, and its card's: hovered, and kept open.
+type Views = (View, Option<View>, Option<View>);
+/// An entry's tabs, and each tab's views, as last sent.
+type Sent = (Vec<String>, BTreeMap<String, Views>);
 
 struct Workspaces {
     surroundings: Surroundings,
     entries: BTreeMap<String, Entry>,
     compositor: Option<Box<dyn Compositor>>,
     state: State,
+    pictures: Pictures,
     /// What each entry was last sent, so only what changed is sent again: its tabs, and each tab's views.
     sent: BTreeMap<String, Sent>,
 }
@@ -40,20 +51,35 @@ struct Workspaces {
 fn main() -> io::Result<()> {
     let mut bar = Bar::connect();
     let waker = bar.waker()?;
+    let pictures = Pictures::new(waker.clone());
     let watch = Watch::start(move || waker.wake());
     let mut pill = Workspaces {
         surroundings: Surroundings::default(),
         entries: BTreeMap::new(),
         compositor: compositor::current(),
         state: State::default(),
+        pictures,
         sent: BTreeMap::new(),
     };
     loop {
-        match bar.next_by(None)? {
+        match bar.next_by(pill.pictures.again())? {
             Next::End => return Ok(()),
             Next::Time => {
-                if let Some(state) = watch.as_ref().and_then(Watch::take) {
+                let state = watch.as_ref().and_then(Watch::take);
+                let changed = state.is_some();
+                if let Some(state) = state {
                     pill.state = state;
+                    if let Some(open) = pill.pictures.open() {
+                        let windows = pill.tiled(open);
+                        pill.pictures.changed(&windows);
+                    }
+                }
+                if let Some(open) = pill.pictures.open() {
+                    let windows = pill.tiled(open);
+                    pill.pictures.look(windows);
+                }
+                // (both are taken, whichever woke it)
+                if pill.pictures.take() || changed {
                     pill.show(&bar)?;
                 }
             }
@@ -77,9 +103,20 @@ fn main() -> io::Result<()> {
                 ToPill::Click { place, button: PointerButton::Right } => {
                     let opens =
                         pill.sent.get(&place.instance).and_then(|(_, tabs)| tabs.get(place.tab.as_ref()?));
-                    if opens.is_some_and(|(_, peek)| peek.is_some()) {
+                    if opens.is_some_and(|(_, peek, _)| peek.is_some()) {
                         bar.send(&FromPill::Open { place, part: Part::Full })?;
                     }
+                }
+                ToPill::Opened { place, part: Part::Full } => {
+                    let pictures = pill.entries.get(&place.instance).is_some_and(|entry| entry.thumbnails);
+                    if let Some(tab) = place.tab.filter(|_| pictures) {
+                        let windows = pill.tiled(&tab);
+                        pill.pictures.opened(&tab, windows);
+                    }
+                }
+                ToPill::Closed { place, .. } if pill.pictures.open() == place.tab.as_deref() => {
+                    pill.pictures.closed();
+                    pill.show(&bar)?;
                 }
                 _ => {}
             },
@@ -98,9 +135,15 @@ impl Workspaces {
                 .filter_map(|name| name.as_str().map(Into::into))
                 .collect(),
             preview: settings.get("preview").and_then(|p| p.as_bool()).unwrap_or(true),
+            thumbnails: settings.get("thumbnails").and_then(|t| t.as_bool()).unwrap_or(true),
         };
         self.entries = instances.iter().map(|(name, settings)| (name.clone(), entry(settings))).collect();
         self.sent.retain(|name, _| instances.contains_key(name));
+    }
+
+    /// The windows there that have a picture.
+    fn tiled(&self, workspace: &str) -> Vec<String> {
+        on(&self.state, workspace).take(TILES).map(|w| w.id.clone()).collect()
     }
 
     fn act(&self, bar: &Bar, place: Place, action: &str, value: Option<Value>) -> io::Result<()> {
@@ -149,22 +192,24 @@ impl Workspaces {
                 *tabs = ids;
             }
             for workspace in listed {
-                let now = (
-                    tab(&self.state, workspace, &self.surroundings),
-                    peek(&self.state, workspace, entry, &self.surroundings),
-                );
+                let peek = peek(&self.state, workspace, entry, &self.surroundings);
+                let full = (peek.is_some() && entry.thumbnails)
+                    .then(|| full(&self.state, workspace, &self.pictures, &self.surroundings));
+                let now = (tab(&self.state, workspace, &self.surroundings), peek, full);
                 if views.get(&workspace.id) == Some(&now) {
                     continue;
                 }
                 let place = Place { tab: Some(workspace.id.clone()), ..Place::of(instance.clone()) };
-                let had_peek = views.get(&workspace.id).is_some_and(|(_, peek)| peek.is_some());
+                let had = views.get(&workspace.id).map(|(_, peek, full)| (peek.is_some(), full.is_some()));
                 // (a card that's no more: the tab is shown anew without it)
-                if had_peek && now.1.is_none() {
+                if had.is_some_and(|(peek, full)| peek && now.1.is_none() || full && now.2.is_none()) {
                     bar.send(&FromPill::Hide { place: place.clone() })?;
                 }
                 bar.send(&FromPill::Show { place: place.clone(), part: Part::Tab, view: now.0.clone() })?;
-                if let Some(peek) = &now.1 {
-                    bar.send(&FromPill::Show { place, part: Part::Peek, view: peek.clone() })?;
+                for (part, view) in [(Part::Peek, &now.1), (Part::Full, &now.2)] {
+                    if let Some(view) = view {
+                        bar.send(&FromPill::Show { place: place.clone(), part, view: view.clone() })?;
+                    }
                 }
                 views.insert(workspace.id.clone(), now);
             }
@@ -207,8 +252,13 @@ fn shown(state: &State, workspace: &Workspace) -> (bool, bool) {
     (shown, focused)
 }
 
+/// The windows there, by the workspace's id.
+fn on<'a>(state: &'a State, workspace: &'a str) -> impl Iterator<Item = &'a Window> {
+    state.windows.iter().filter(move |w| w.workspace == workspace)
+}
+
 fn urgent(state: &State, workspace: &Workspace) -> bool {
-    state.windows.iter().any(|w| w.workspace == workspace.id && w.urgent)
+    on(state, &workspace.id).any(|w| w.urgent)
 }
 
 fn tab(state: &State, workspace: &Workspace, surroundings: &Surroundings) -> View {
@@ -251,32 +301,78 @@ fn tab(state: &State, workspace: &Workspace, surroundings: &Surroundings) -> Vie
 
 /// Its windows, for one that isn't on a screen and has some.
 fn peek(state: &State, workspace: &Workspace, entry: &Entry, surroundings: &Surroundings) -> Option<View> {
-    let windows: Vec<_> = state.windows.iter().filter(|w| w.workspace == workspace.id).collect();
+    let windows: Vec<_> = on(state, &workspace.id).collect();
     if !entry.preview || shown(state, workspace).0 || windows.is_empty() {
         return None;
     }
-    let rows = windows.iter().map(|w| {
-        let label = if w.title.is_empty() { w.app.clone() } else { w.title.clone() };
-        let action = Some(format!("window:{}", w.id));
-        Node::from(Kind::Row {
-            label,
-            value: String::new(),
-            icon: "app".into(),
-            app: w.app.clone(),
-            color: None,
-            action,
-        })
-    });
-    let column = Kind::Column { gap: 0.0, align: Default::default(), children: rows.collect() };
-    let root = Node::from(Kind::Scroll { rows: ROWS, child: Box::new(column.into()) }).id("windows");
+    let rows =
+        Kind::Column { gap: 0.0, align: Align::default(), children: windows.into_iter().map(row).collect() };
+    let root = Node::from(Kind::Scroll { rows: ROWS, child: Box::new(rows.into()) }).id("windows");
+    Some(card(root, CardWidth::S, workspace, surroundings))
+}
+
+/// Kept open: the first as pictures of themselves (wider for more of them), the rest as rows.
+fn full(state: &State, workspace: &Workspace, pictures: &Pictures, surroundings: &Surroundings) -> View {
+    let windows: Vec<_> = on(state, &workspace.id).collect();
+    let (tiled, listed) = windows.split_at(windows.len().min(TILES));
+    let (columns, width) = match tiled.len() {
+        0..=1 => (1, CardWidth::S),
+        2..=4 => (2, CardWidth::M),
+        _ => (3, CardWidth::L),
+    };
+    let tiles = tiled.iter().map(|w| tile(w, pictures)).collect();
+    let mut all = vec![Kind::Grid { columns, gap: 1.0, children: tiles }.into()];
+    all.extend(listed.iter().copied().map(row));
+    card(column(1.0, all), width, workspace, surroundings)
+}
+
+fn card(root: Node, width: CardWidth, workspace: &Workspace, surroundings: &Surroundings) -> View {
     let name = words(surroundings).t("workspace", &[("short_name", workspace.name.as_str().into())]);
-    Some(View { root, name, width: CardWidth::S, style: Style::Card, focus: None })
+    View { root, name, width, style: Style::Card, focus: None }
+}
+
+fn title(window: &Window) -> String {
+    if window.title.is_empty() { window.app.clone() } else { window.title.clone() }
+}
+
+fn row(window: &Window) -> Node {
+    Kind::Row {
+        label: title(window),
+        value: String::new(),
+        icon: "app".into(),
+        app: window.app.clone(),
+        color: None,
+        action: Some(format!("window:{}", window.id)),
+    }
+    .into()
+}
+
+/// Its picture over its title; until there's one, its app's icon in the same room.
+fn tile(window: &Window, pictures: &Pictures) -> Node {
+    let taken = pictures.of(&window.id);
+    let path = taken.map(|path| path.to_string_lossy().into_owned()).unwrap_or_default();
+    let mut shown = vec![Node::from(Kind::Picture { path, ratio: Some(RATIO) }).spoken("")];
+    if taken.is_none() {
+        shown.push(Kind::AppIcon { app: window.app.clone(), size: TextSize::Display }.into());
+    }
+    let name = line(
+        1.5,
+        vec![
+            Kind::AppIcon { app: window.app.clone(), size: TextSize::Body }.into(),
+            text(title(window), TextSize::Body, "text").grow(),
+        ],
+    );
+    let child = Box::new(column(1.0, vec![Kind::Stack { children: shown }.into(), name]));
+    let frame = Kind::Frame { color: Some(Color::theme("clear")), padding: 1.0, child };
+    Node::from(Kind::Press { action: format!("window:{}", window.id), child: Box::new(frame.into()) })
+        .id(format!("window:{}", window.id))
+        .spoken(title(window))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ostrobar_pill::compositor::{Screen, Window};
+    use ostrobar_pill::compositor::Screen;
 
     fn workspace(id: &str, number: Option<i64>) -> Workspace {
         let special = id.starts_with("special:");
@@ -299,7 +395,7 @@ mod tests {
                 title: "~".into(),
                 app: "kitty".into(),
                 workspace: "1".into(),
-                urgent: false,
+                ..Window::default()
             }],
             ..State::default()
         }
@@ -307,17 +403,17 @@ mod tests {
 
     #[test]
     fn numbered_then_named_then_special() {
-        let entry = Entry { hidden: Vec::new(), preview: true };
+        let entry = Entry { hidden: Vec::new(), preview: true, thumbnails: true };
         let all = state();
         let ids: Vec<_> = sorted(&all, &entry).iter().map(|w| w.id.as_str()).collect();
         assert_eq!(ids, ["1", "2", "10", "steam", "special:music"]);
-        let hidden = Entry { hidden: vec!["special:music".into()], preview: true };
+        let hidden = Entry { hidden: vec!["special:music".into()], preview: true, thumbnails: true };
         assert_eq!(sorted(&state(), &hidden).len(), 4);
     }
 
     #[test]
     fn the_wheel_steps_but_not_past_the_ends() {
-        let entry = Entry { hidden: Vec::new(), preview: true };
+        let entry = Entry { hidden: Vec::new(), preview: true, thumbnails: true };
         let state = state();
         assert_eq!(step(&state, &entry, 1.0).map(|w| w.id.as_str()), Some("1"));
         assert_eq!(step(&state, &entry, -1.0).map(|w| w.id.as_str()), Some("10"));
@@ -331,7 +427,7 @@ mod tests {
 
     #[test]
     fn a_card_only_for_one_not_shown_with_windows() {
-        let (state, entry) = (state(), Entry { hidden: Vec::new(), preview: true });
+        let (state, entry) = (state(), Entry { hidden: Vec::new(), preview: true, thumbnails: true });
         let surroundings = Surroundings::default();
         assert!(
             peek(&state, &state.workspaces[4], &entry, &surroundings).is_some(),
