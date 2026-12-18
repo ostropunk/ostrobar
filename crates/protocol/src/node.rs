@@ -182,6 +182,13 @@ pub enum Kind {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         color: Option<Color>,
     },
+    /// An app's own icon, as the desktop has it: by the app's id ("firefox"), an icon's name or a picture's path.
+    /// Half again as big as text of its `size`. None there: the theme's "app".
+    AppIcon {
+        app: String,
+        #[serde(default)]
+        size: TextSize,
+    },
     /// A label, an icon, or both. An icon alone needs `spoken`.
     Button {
         #[serde(default, skip_serializing_if = "String::is_empty")]
@@ -207,6 +214,9 @@ pub enum Kind {
         value: String,
         #[serde(default, skip_serializing_if = "String::is_empty")]
         icon: String,
+        /// An app's own icon (as in `AppIcon`) instead of `icon`, which is shown when there's none.
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        app: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         color: Option<Color>,
         #[serde(default, skip_serializing_if = "Option::is_none")]

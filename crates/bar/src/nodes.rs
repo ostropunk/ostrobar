@@ -1,6 +1,7 @@
 //! A view's nodes as GTK widgets. So far what a tab is made of; the rest comes with the cards.
 
 use crate::{
+    apps,
     canvas::Canvas,
     centred::Centred,
     pane::{Form, Pane},
@@ -88,6 +89,8 @@ pub fn tab(node: &Node, look: &Look, short: bool) -> gtk::Widget {
     match &node.kind {
         Kind::Text { text, color, .. } => look.text(text, color.as_ref()),
         Kind::Glyph { icon, color, .. } => look.glyph(look.icon(icon), color.as_ref()),
+        Kind::AppIcon { app, .. } => apps::icon(app, look.theme.tab_icon())
+            .map_or_else(|| look.glyph(look.icon("app"), None), Cast::upcast),
         Kind::Badge { count } => look.text(&if *count > 99 { "99+".into() } else { count.to_string() }, None),
         Kind::Line { gap, align, children, .. } => {
             let way =
@@ -144,8 +147,9 @@ fn lay(
         if way == gtk::Orientation::Vertical {
             widget.set_halign(align);
         } else {
-            // (centred text does it itself, in all the height there is: no rounding twice)
-            widget.set_valign(if widget.is::<Centred>() { gtk::Align::Fill } else { align });
+            // (centred text does it itself, in all the height there is: no rounding twice; so does an app's icon)
+            let centres = widget.is::<Centred>() || widget.is::<gtk::Image>();
+            widget.set_valign(if centres { gtk::Align::Fill } else { align });
         }
         // nothing to show takes no room, and no gap
         let size = |way| widget.measure(way, -1).1;

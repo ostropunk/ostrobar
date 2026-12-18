@@ -14,6 +14,12 @@ config <<<'{ "bar": { "left": ["workspaces"] }, "hoverPeek": true }'
 pkill -x kitty; go 1
 kitty --title Here >/dev/null 2>&1 & sleep 1.5
 timeout 5 hyprctl eval 'hl.exec_cmd("kitty --title Over", { workspace = "3 silent" })' >/dev/null; sleep 1.5
+# an app known only by its window class, and one nobody knows: the theme's own icon
+mkdir -p "$T/data/applications"
+printf '[Desktop Entry]\nType=Application\nName=Classy\nExec=true\nIcon=kitty\nStartupWMClass=ByClass\n' >"$T/data/applications/other.desktop"
+export XDG_DATA_HOME=$T/data
+timeout 5 hyprctl eval 'hl.exec_cmd("kitty --class byclass --title Classy", { workspace = "3 silent" })' >/dev/null; sleep 1
+timeout 5 hyprctl eval 'hl.exec_cmd("kitty --class nobody --title Unknown", { workspace = "3 silent" })' >/dev/null; sleep 1
 listen; begin
 
 echo "== a tab each"
@@ -41,6 +47,6 @@ shot Virtual-1 workspaces-pinned
 reach Here $TAB >/dev/null; key $ENTER; sleep 1; ok "a window there, chosen" "$(here)" 1
 
 echo "== gone with its last window"
-pkill -f 'kitty --title Over'; sleep 1.5; ok "3 isn't there" "$(tabs)" "1"
+pkill -f 'kitty --(title Over|class)'; sleep 1.5; ok "3 isn't there" "$(tabs)" "1"
 grep -iE 'warn|error|panick' "$LOG" | sort | uniq -c | cut -c1-170 | head
 echo "$BAD failed"

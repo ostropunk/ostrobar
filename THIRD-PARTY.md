@@ -17,7 +17,7 @@ These crates are fetched when it's built, and end up in the programs:
 | [memchr](https://github.com/BurntSushi/memchr) | Unlicense or MIT |
 | [zmij](https://github.com/dtolnay/zmij) | MIT |
 | [gtk4, gdk4, gsk4](https://github.com/gtk-rs/gtk4-rs) and their `-sys` | MIT |
-| [glib, gio, gobject, glib-unix, cairo-rs, gdk-pixbuf, graphene-rs, pango](https://github.com/gtk-rs/gtk-rs-core) and their `-sys` | MIT |
+| [glib, gio, gobject, gio-unix, glib-unix, cairo-rs, gdk-pixbuf, graphene-rs, pango](https://github.com/gtk-rs/gtk-rs-core) and their `-sys` | MIT |
 | [gtk4-layer-shell](https://github.com/pentamassiv/gtk4-layer-shell-gir) and its `-sys` | MIT |
 | [wayland-client, -backend, -protocols, -sys](https://github.com/smithay/wayland-rs) | MIT |
 | [downcast-rs](https://github.com/marcianx/downcast-rs) | MIT or Apache-2.0 |

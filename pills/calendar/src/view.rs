@@ -769,7 +769,14 @@ impl Now<'_> {
     fn key_list(&self) -> Node {
         let row = |keys: String, what: &str| {
             let label = self.t(what);
-            Node::from(Kind::Row { label, value: keys, icon: String::new(), color: None, action: None })
+            Node::from(Kind::Row {
+                label,
+                value: keys,
+                icon: String::new(),
+                app: String::new(),
+                color: None,
+                action: None,
+            })
         };
         let list = vec![
             bold(self.t("keyboard_shortcuts"), TextSize::Title, "text"),

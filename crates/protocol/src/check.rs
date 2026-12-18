@@ -196,6 +196,7 @@ impl<'a> Check<'a> {
                 self.needs_spoken(node, &format!("surface \"{name}\""));
             }
             Kind::Heading { .. }
+            | Kind::AppIcon { .. }
             | Kind::Button { .. }
             | Kind::Chip { .. }
             | Kind::Toggle { .. }

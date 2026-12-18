@@ -74,7 +74,7 @@ and the pills say to each other: [the protocol](reference/protocol.md).
   restarts, and how much a pill may say) are for the bar itself
 - `crates/bar/`: the bar, `ostrobar-rs`, the only crate that knows GTK. `app` (puts it together), `hub` (the pills'
   programs), `scope` (their limits), `window` (a layer window per screen and edge), `rail` (the boxes in it, what's open and the
-  pointer), `tab`, `nodes` (what a tab shows), `nav` (the keyboard), `sheet` (an open card or panel), `elements` (what's in one, changed in
+  pointer), `tab`, `nodes` (what a tab shows), `nav` (the keyboard), `sheet` (an open card or panel), `apps` (the apps' own icons), `elements` (what's in one, changed in
   place), `canvas` (drawings), `pane` (small containers), `own` (the bar's own cards), `centred` (text in the middle of what's seen), `style` (the theme as CSS), `watch` (files that change), `commands` (from outside), `ask` (where something from outside
   goes), `idle` (whether the user is away), `log`
 - `crates/compositor/`: what the bar and its pills ask of the compositor, the same for each: screens, workspaces, windows,
@@ -140,6 +140,7 @@ needs a running bar or a network.
   the card, and what's said when something's wrong.
 - `tests/vm/departures.sh`, there too: the departures, with a stand-in for the provider: what's asked for and when, the board, another stop, a trip, reminders.
 - `tests/vm/calendar.sh`, there too: the calendar, with the real khal and made-up calendars: the month, a day, a week, an event, the keys, and khal failing.
+- `tests/vm/icons.sh`, there too: the apps' own icons in a tab and a card (look at the picture), and that they're level with the rest.
 - `tests/vm/live.sh`, there too: a pill built, replaced, removed and added while the bar runs, one of them built outside this repository.
 - `tests/vm/setup.sh`, there too: changing place and service in the weather's card, with the keyring open, locked and missing, and a pill that
   moves the bar without permission.

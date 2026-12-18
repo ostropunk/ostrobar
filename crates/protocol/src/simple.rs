@@ -169,6 +169,7 @@ fn row(d: &Map<String, Json>) -> Kind {
         label: text(d, "label"),
         value: text(d, "value"),
         icon: text(d, "icon"),
+        app: String::new(),
         color: color(d),
         action: given(d, "action").filter(|action| !action.is_empty()),
     }

@@ -258,7 +258,14 @@ fn peek(state: &State, workspace: &Workspace, entry: &Entry, surroundings: &Surr
     let rows = windows.iter().map(|w| {
         let label = if w.title.is_empty() { w.app.clone() } else { w.title.clone() };
         let action = Some(format!("window:{}", w.id));
-        Node::from(Kind::Row { label, value: String::new(), icon: "app".into(), color: None, action })
+        Node::from(Kind::Row {
+            label,
+            value: String::new(),
+            icon: "app".into(),
+            app: w.app.clone(),
+            color: None,
+            action,
+        })
     });
     let column = Kind::Column { gap: 0.0, align: Default::default(), children: rows.collect() };
     let root = Node::from(Kind::Scroll { rows: ROWS, child: Box::new(column.into()) }).id("windows");

@@ -204,9 +204,10 @@ by name, or a character of the icon font; one of a family the theme hasn't (`wor
 | `text` | `text`, `size`?, `color`?, `bold`?, `wrap`? | |
 | `heading` | `text` | |
 | `glyph` | `icon`, `size`?, `color`? | |
+| `appIcon` | `app`, `size`?: an app's own icon from the desktop's icon theme, half again as big as text of that size. `app`: the app's id (`firefox`), an icon's name or a picture's path. None there: the theme's `app` icon | |
 | `button` | `label`?, `icon`?, `action`, `accent`? | nothing |
 | `chip` | `label`, `icon`?, `on`, `action`: a choice among several | true or false |
-| `row` | `label`, `value`?, `icon`?, `color`?, `action`?: clickable with an `action` | nothing |
+| `row` | `label`, `value`?, `icon`?, `app`?, `color`?, `action`?: clickable with an `action`. `app`: as in `appIcon`, shown instead of `icon` when there is one | nothing |
 | `toggle` | `label`, `icon`?, `on`, `action` | true or false |
 | `slider` | `label`, `value`, `min`? (0), `max`? (100), `step`? (1), `text`?, `color`?, `action` | the number, in whole `step`s, when it's let go or has rested a moment. A `text` that starts with the value (`"8 px"`) follows it meanwhile |
 | `textField` | `label`, `placeholder`?, `text`?, `action` (on Enter), `edited`? (an action as it's typed) | the text |

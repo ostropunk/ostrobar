@@ -2,6 +2,7 @@
 //! use stays as it is: a slider on its way, what's typed, the keyboard's place, how far it's scrolled.
 
 use crate::{
+    apps,
     canvas::Canvas,
     centred::Centred,
     pane::{Form, Pane},
@@ -150,6 +151,7 @@ impl Live {
             }
             Kind::Heading { text } => held(&look.heading(text), text, AccessibleRole::Heading),
             Kind::Glyph { icon, size, color } => look.glyph(icon, *size, color.as_ref()),
+            Kind::AppIcon { app, size } => look.app_icon(app, "app", *size, None),
             Kind::Button { .. } | Kind::Chip { .. } => {
                 let button = if matches!(node.kind, Kind::Chip { .. }) {
                     gtk::ToggleButton::new().upcast::<gtk::Button>()
@@ -435,7 +437,10 @@ impl Live {
         if !said.is_empty() {
             self.target.update_property(&[Property::Label(said)]);
         } else if self.node.spoken.is_some()
-            || matches!(self.node.kind, Kind::Glyph { .. } | Kind::Picture { .. } | Kind::Drawing { .. })
+            || matches!(
+                self.node.kind,
+                Kind::Glyph { .. } | Kind::AppIcon { .. } | Kind::Picture { .. } | Kind::Drawing { .. }
+            )
         {
             self.widget.update_state(&[State::Hidden(true)]);
         }
@@ -1045,6 +1050,19 @@ impl Kit {
         Centred::new(shown, self.theme.text(size) as f32, true, Some(self.color(color))).upcast()
     }
 
+    /// An app's own icon, half again as big as text of that size; with none, a glyph in the same room.
+    fn app_icon(&self, app: &str, otherwise: &str, size: TextSize, color: Option<&Color>) -> gtk::Widget {
+        let room = self.theme.text(size) * 3 / 2;
+        apps::icon(app, room).map_or_else(
+            || {
+                let glyph = self.glyph(otherwise, size, color);
+                glyph.set_size_request(room, room);
+                glyph
+            },
+            Cast::upcast,
+        )
+    }
+
     fn line(&self) -> gtk::Box {
         gtk::Box::new(gtk::Orientation::Horizontal, self.theme.space(2.0))
     }
@@ -1083,10 +1101,18 @@ impl Kit {
         };
         let line = gtk::Box::builder().spacing(self.theme.space(2.0)).accessible_role(role).build();
         line.set_height_request(self.theme.px(ROW));
-        let Kind::Row { label, value, icon, color, .. } = kind else { return line.upcast() };
+        let Kind::Row { label, value, icon, app, color, .. } = kind else { return line.upcast() };
         let soft = Color::theme("textSoft");
-        if !icon.is_empty() {
-            line.append(&self.glyph(icon, TextSize::Medium, Some(color.as_ref().unwrap_or(&soft))));
+        let tint = Some(color.as_ref().unwrap_or(&soft));
+        if !app.is_empty() {
+            line.append(&self.app_icon(
+                app,
+                if icon.is_empty() { "app" } else { icon },
+                TextSize::Body,
+                tint,
+            ));
+        } else if !icon.is_empty() {
+            line.append(&self.glyph(icon, TextSize::Medium, tint));
         }
         let name = self.text(label, TextSize::Body, Some(&soft), false, false);
         name.set_hexpand(true);

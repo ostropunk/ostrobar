@@ -176,6 +176,12 @@ What the QML bar decided still holds where nothing here says otherwise:
   needed it (a tab and a card each, as in the QML bar), and the tray will. A tab whose root is a `press` keeps its click
   for the pill, and its `wheel` too: its card then opens on hover.
 
+## The apps' icons
+
+- **The bar finds an app's icon, the pill names the app** (2026-12-18): the size, the scale and the icon theme are the bar's to know,
+  and a pill in any language gets it. The icons are the desktop's, GTK's icon theme, not the bar's theme's: an app
+  looks as it does everywhere else.
+
 ## The user's files
 
 - **The QML bar's files, copied as they are** (2026-12-16): `config.default.json`, `themes/` and `languages/`.

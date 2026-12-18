@@ -711,8 +711,14 @@ impl Now<'_> {
 }
 
 fn row(action: &str, label: &str, value: String, icon: &str) -> Node {
-    let row =
-        Kind::Row { label: label.into(), value, icon: icon.into(), color: None, action: Some(action.into()) };
+    let row = Kind::Row {
+        label: label.into(),
+        value,
+        icon: icon.into(),
+        app: String::new(),
+        color: None,
+        action: Some(action.into()),
+    };
     Node::from(row).id(action)
 }
 

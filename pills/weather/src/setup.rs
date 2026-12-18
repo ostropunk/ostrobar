@@ -398,6 +398,7 @@ impl Setup {
                         label: town.location.name.clone(),
                         value: town.region.clone(),
                         icon: "mapMarker".into(),
+                        app: String::new(),
                         color: None,
                         action: Some(action.clone()),
                     })

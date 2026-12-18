@@ -21,7 +21,15 @@ pub fn faint(said: String) -> Node {
 pub fn row(label: &str, value: String, icon: &str, action: String) -> Node {
     let id = format!("row {label} {action}");
     let action = Some(action).filter(|a| !a.is_empty());
-    Node::from(Kind::Row { label: label.into(), value, icon: icon.into(), color: None, action }).id(id)
+    Node::from(Kind::Row {
+        label: label.into(),
+        value,
+        icon: icon.into(),
+        app: String::new(),
+        color: None,
+        action,
+    })
+    .id(id)
 }
 
 pub fn field(label: String, placeholder: String, text: String, action: &str) -> Node {
