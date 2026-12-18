@@ -1,0 +1,16 @@
+[package]
+name = "ostrobar-tray"
+description = "The apps' tray icons, a tab each, with their menus."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+async-channel.workspace = true
+gio.workspace = true
+ostrobar-pill.workspace = true
+ostrobar-protocol.workspace = true
+
+[lints]
+workspace = true

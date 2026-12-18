@@ -154,7 +154,7 @@ impl Live {
             }
             Kind::Heading { text } => held(&look.heading(text), text, AccessibleRole::Heading),
             Kind::Glyph { icon, size, color } => look.glyph(icon, *size, color.as_ref()),
-            Kind::AppIcon { app, size } => look.app_icon(app, "app", *size, None),
+            Kind::AppIcon { app, size, faint } => apps::faint(look.app_icon(app, "app", *size, None), *faint),
             Kind::Button { .. } | Kind::Chip { .. } => {
                 let button = if matches!(node.kind, Kind::Chip { .. }) {
                     gtk::ToggleButton::new().upcast::<gtk::Button>()

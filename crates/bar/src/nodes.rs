@@ -89,8 +89,11 @@ pub fn tab(node: &Node, look: &Look, short: bool) -> gtk::Widget {
     match &node.kind {
         Kind::Text { text, color, .. } => look.text(text, color.as_ref()),
         Kind::Glyph { icon, color, .. } => look.glyph(look.icon(icon), color.as_ref()),
-        Kind::AppIcon { app, .. } => apps::icon(app, look.theme.tab_icon())
-            .map_or_else(|| look.glyph(look.icon("app"), None), Cast::upcast),
+        Kind::AppIcon { app, faint, .. } => {
+            let icon = apps::icon(app, look.theme.tab_icon())
+                .map_or_else(|| look.glyph(look.icon("app"), None), Cast::upcast);
+            apps::faint(icon, *faint)
+        }
         Kind::Badge { count } => look.text(&if *count > 99 { "99+".into() } else { count.to_string() }, None),
         Kind::Line { gap, align, children, .. } => {
             let way =

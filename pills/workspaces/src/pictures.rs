@@ -1,13 +1,7 @@
 //! The windows' pictures for the card that's kept open: in memory (the session's runtime folder), and gone with the card.
 
-use ostrobar_pill::{Waker, Work, compositor, now};
-use std::{
-    collections::BTreeMap,
-    fs::{self, DirBuilder},
-    io,
-    os::unix::fs::DirBuilderExt,
-    path::PathBuf,
-};
+use ostrobar_pill::{Shelf, Waker, Work, compositor, now};
+use std::{collections::BTreeMap, fs, io, path::PathBuf};
 
 /// What they're made to fit in: twice a tile's size, for a screen at 200 %.
 const SIZE: (u32, u32) = (512, 320);
@@ -17,8 +11,7 @@ const SETTLED: i64 = 500;
 type Taken = (u64, Vec<(String, PathBuf)>);
 
 pub struct Pictures {
-    /// None: there's no runtime folder, so no pictures.
-    folder: Option<PathBuf>,
+    shelf: Shelf,
     work: Work<Taken>,
     /// Each time a card opens is another: what's taken for an earlier one is thrown away.
     opening: u64,
@@ -32,20 +25,15 @@ pub struct Pictures {
 
 impl Pictures {
     pub fn new(waker: Waker) -> Self {
-        let folder = std::env::var_os("XDG_RUNTIME_DIR")
-            .map(|runtime| PathBuf::from(runtime).join("ostrobar-rs").join("workspaces"));
-        let new = Self {
-            folder,
+        Self {
+            shelf: Shelf::new("workspaces"),
             work: Work::new(waker),
             opening: 0,
             open: None,
             taken: BTreeMap::new(),
             asked: Vec::new(),
             again: None,
-        };
-        // (one that crashed left its own)
-        new.clear();
-        new
+        }
     }
 
     pub fn of(&self, window: &str) -> Option<&PathBuf> {
@@ -72,7 +60,7 @@ impl Pictures {
         (self.open, self.again) = (None, None);
         self.asked.clear();
         self.taken.clear();
-        self.clear();
+        self.shelf.clear();
     }
 
     /// The windows may be others now.
@@ -100,12 +88,14 @@ impl Pictures {
 
     fn ask(&mut self, mut windows: Vec<String>) {
         windows.retain(|one| !self.asked.contains(one));
-        let Some(folder) = self.folder.clone().filter(|_| !windows.is_empty()) else { return };
+        if windows.is_empty() {
+            return;
+        }
         self.asked.extend(windows.iter().cloned());
-        let opening = self.opening;
+        let (opening, shelf) = (self.opening, self.shelf.clone());
         self.work.start(move || {
             let mut all = Vec::new();
-            if let Err(e) = take(&folder, opening, &windows, &mut all) {
+            if let Err(e) = take(&shelf, opening, &windows, &mut all) {
                 eprintln!("the windows' pictures: {e}");
             }
             (opening, all)
@@ -127,18 +117,11 @@ impl Pictures {
         }
         some
     }
-
-    fn clear(&self) {
-        let gone = self.folder.as_ref().map_or(Ok(()), fs::remove_dir_all);
-        if let Err(e) = gone.or_else(|e| if e.kind() == io::ErrorKind::NotFound { Ok(()) } else { Err(e) }) {
-            eprintln!("the windows' pictures aren't removed: {e}");
-        }
-    }
 }
 
 impl Drop for Pictures {
     fn drop(&mut self) {
-        self.clear();
+        self.shelf.clear();
     }
 }
 
@@ -147,20 +130,12 @@ fn remove(path: &PathBuf) {
     let _ = fs::remove_file(path);
 }
 
-fn take(
-    folder: &PathBuf,
-    opening: u64,
-    windows: &[String],
-    all: &mut Vec<(String, PathBuf)>,
-) -> io::Result<()> {
+fn take(shelf: &Shelf, opening: u64, windows: &[String], all: &mut Vec<(String, PathBuf)>) -> io::Result<()> {
     let Some(compositor) = compositor::current() else { return Ok(()) };
     let mut failed = Ok(());
     compositor::picture::take(compositor.as_ref(), windows, SIZE, |window, picture| {
-        let path = folder.join(format!("{opening}-{window}.png"));
-        // (only the user's own to read)
-        let saved = DirBuilder::new().recursive(true).mode(0o700).create(folder);
-        match saved.and_then(|()| picture.save(&path)) {
-            Ok(()) => all.push((window.into(), path)),
+        match shelf.put(&format!("{opening}-{window}.png"), |path| picture.save(path)) {
+            Ok(path) => all.push((window.into(), path)),
             Err(e) => failed = Err(e),
         }
     })?;

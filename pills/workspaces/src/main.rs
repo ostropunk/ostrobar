@@ -5,7 +5,7 @@
 mod pictures;
 
 use ostrobar_pill::{
-    Bar, Next, Settings,
+    Bar, Next, Settings, Tabs,
     compositor::{self, Command, Compositor, State, Watch, Window, Workspace},
     parts::{column, line, text},
     words,
@@ -33,19 +33,13 @@ struct Entry {
     thumbnails: bool,
 }
 
-/// A tab's view, and its card's: hovered, and kept open.
-type Views = (View, Option<View>, Option<View>);
-/// An entry's tabs, and each tab's views, as last sent.
-type Sent = (Vec<String>, BTreeMap<String, Views>);
-
 struct Workspaces {
     surroundings: Surroundings,
     entries: BTreeMap<String, Entry>,
     compositor: Option<Box<dyn Compositor>>,
     state: State,
     pictures: Pictures,
-    /// What each entry was last sent, so only what changed is sent again: its tabs, and each tab's views.
-    sent: BTreeMap<String, Sent>,
+    tabs: Tabs,
 }
 
 fn main() -> io::Result<()> {
@@ -59,7 +53,7 @@ fn main() -> io::Result<()> {
         compositor: compositor::current(),
         state: State::default(),
         pictures,
-        sent: BTreeMap::new(),
+        tabs: Tabs::default(),
     };
     loop {
         match bar.next_by(pill.pictures.again())? {
@@ -96,14 +90,11 @@ fn main() -> io::Result<()> {
                 }
                 ToPill::Surroundings { surroundings } if surroundings != pill.surroundings => {
                     pill.surroundings = surroundings;
-                    pill.sent.clear();
                     pill.show(&bar)?;
                 }
                 ToPill::Action { place, action, value } => pill.act(&bar, place, &action, value)?,
                 ToPill::Click { place, button: PointerButton::Right } => {
-                    let opens =
-                        pill.sent.get(&place.instance).and_then(|(_, tabs)| tabs.get(place.tab.as_ref()?));
-                    if opens.is_some_and(|(_, peek, _)| peek.is_some()) {
+                    if pill.opens(&place) {
                         bar.send(&FromPill::Open { place, part: Part::Full })?;
                     }
                 }
@@ -138,7 +129,16 @@ impl Workspaces {
             thumbnails: settings.get("thumbnails").and_then(|t| t.as_bool()).unwrap_or(true),
         };
         self.entries = instances.iter().map(|(name, settings)| (name.clone(), entry(settings))).collect();
-        self.sent.retain(|name, _| instances.contains_key(name));
+        self.tabs.retain(|name| instances.contains_key(name));
+    }
+
+    /// Whether that tab has a card.
+    fn opens(&self, place: &Place) -> bool {
+        let workspace = self.state.workspaces.iter().find(|w| Some(&w.id) == place.tab.as_ref());
+        let entry = self.entries.get(&place.instance);
+        workspace
+            .zip(entry)
+            .is_some_and(|(w, entry)| peek(&self.state, w, entry, &self.surroundings).is_some())
     }
 
     /// The windows there that have a picture.
@@ -180,39 +180,16 @@ impl Workspaces {
         Ok(())
     }
 
-    /// Each entry's tabs, and of each tab only what changed.
     fn show(&mut self, bar: &Bar) -> io::Result<()> {
         for (instance, entry) in &self.entries {
-            let listed = sorted(&self.state, entry);
-            let (tabs, views) = self.sent.entry(instance.clone()).or_default();
-            let ids: Vec<String> = listed.iter().map(|w| w.id.clone()).collect();
-            if *tabs != ids {
-                bar.send(&FromPill::Tabs { place: Place::of(instance.clone()), tabs: ids.clone() })?;
-                views.retain(|id, _| ids.contains(id));
-                *tabs = ids;
-            }
-            for workspace in listed {
+            let one = |workspace: &Workspace| {
                 let peek = peek(&self.state, workspace, entry, &self.surroundings);
                 let full = (peek.is_some() && entry.thumbnails)
                     .then(|| full(&self.state, workspace, &self.pictures, &self.surroundings));
-                let now = (tab(&self.state, workspace, &self.surroundings), peek, full);
-                if views.get(&workspace.id) == Some(&now) {
-                    continue;
-                }
-                let place = Place { tab: Some(workspace.id.clone()), ..Place::of(instance.clone()) };
-                let had = views.get(&workspace.id).map(|(_, peek, full)| (peek.is_some(), full.is_some()));
-                // (a card that's no more: the tab is shown anew without it)
-                if had.is_some_and(|(peek, full)| peek && now.1.is_none() || full && now.2.is_none()) {
-                    bar.send(&FromPill::Hide { place: place.clone() })?;
-                }
-                bar.send(&FromPill::Show { place: place.clone(), part: Part::Tab, view: now.0.clone() })?;
-                for (part, view) in [(Part::Peek, &now.1), (Part::Full, &now.2)] {
-                    if let Some(view) = view {
-                        bar.send(&FromPill::Show { place: place.clone(), part, view: view.clone() })?;
-                    }
-                }
-                views.insert(workspace.id.clone(), now);
-            }
+                (workspace.id.clone(), tab(&self.state, workspace, &self.surroundings), peek, full)
+            };
+            let now = sorted(&self.state, entry).into_iter().map(one).collect();
+            self.tabs.show(bar, instance, now)?;
         }
         Ok(())
     }
@@ -294,8 +271,7 @@ fn tab(state: &State, workspace: &Workspace, surroundings: &Surroundings) -> Vie
     }
     let root = Node::from(Kind::Press { action: "go".into(), child: Box::new(content) })
         .wheel("step")
-        // (its name says it all: "Workspace 3, shown")
-        .spoken("");
+        .spoken(spoken.clone());
     View { root, name: spoken, width: CardWidth::S, style: Style::Card, focus: None }
 }
 
@@ -353,12 +329,12 @@ fn tile(window: &Window, pictures: &Pictures) -> Node {
     let path = taken.map(|path| path.to_string_lossy().into_owned()).unwrap_or_default();
     let mut shown = vec![Node::from(Kind::Picture { path, ratio: Some(RATIO) }).spoken("")];
     if taken.is_none() {
-        shown.push(Kind::AppIcon { app: window.app.clone(), size: TextSize::Display }.into());
+        shown.push(Kind::AppIcon { app: window.app.clone(), size: TextSize::Display, faint: false }.into());
     }
     let name = line(
         1.5,
         vec![
-            Kind::AppIcon { app: window.app.clone(), size: TextSize::Body }.into(),
+            Kind::AppIcon { app: window.app.clone(), size: TextSize::Body, faint: false }.into(),
             text(title(window), TextSize::Body, "text").grow(),
         ],
     );

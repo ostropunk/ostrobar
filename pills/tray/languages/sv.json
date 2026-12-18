@@ -1,0 +1,19 @@
+// The tray pill's text in Svenska. Missing or "": the English (en.json). "from": devtools/language-check.py.
+{
+    "text": {
+        "config.about": "systemfältet, en knapp per ikon.",
+        "back": "Tillbaka",
+        "pill_name": "Systemfält",
+        "description": "Apparnas ikoner i systemfältet. Vänsterklick: appens åtgärd; mitten: dess andra åtgärd; höger: dess meny.",
+        "setting.hiddenIds": "Dolda ikoner",
+        "setting.hiddenIds.note": "Ikoner som utelämnas, efter deras id (baren har egna piller för nätverk och Bluetooth)."
+    },
+    "from": {
+        "back": "357885fe",
+        "config.about": "0989c9f1",
+        "description": "abe5525d",
+        "pill_name": "461d53c5",
+        "setting.hiddenIds": "1c66d97b",
+        "setting.hiddenIds.note": "be632d00"
+    }
+}

@@ -100,6 +100,8 @@ and the pills say to each other: [the protocol](reference/protocol.md).
   (what's shown). `samples/`: what khal says of made-up calendars, and what the QML bar's script made of that
 - `pills/lockKey/`: Num Lock or Caps Lock. `main` (what's shown), `keys` (the lights, and pressing the key on the keyboards)
 - `pills/windowTitle/`, `pills/submap/`: a file each
+- `pills/tray/`: the tray. `host` (the apps' icons, followed on the session's bus), `watcher` (the list they register in, when no other
+  program has it), `menu` (an app's menu), `main` (the tabs and cards)
 - `pills/workspaces/`: the workspaces. `main` (the tabs and cards), `pictures` (the windows' pictures, while a card is open)
 - `pills/sound/`: the volume. `main` (what happens), `pipewire` (what there is, and changing it, by PipeWire's own tools), `view` (what's shown)
 - `pills/network/`: whether it's online, a file
@@ -155,6 +157,7 @@ needs a running bar or a network.
 - `tests/vm/network.sh`, there too: online or not, with a bus of its own and a stand-in for NetworkManager (`service.py`).
 - `tests/vm/bluetooth.sh`, there too: the devices, the same way with a stand-in for BlueZ.
 - `tests/vm/battery.sh`, there too: a laptop's battery and power profiles, the same way with stand-ins for UPower and its profiles.
+- `tests/vm/tray.sh`, there too: apps with tray icons (`trayapp.py`, a stand-in), their clicks and their menus.
 - `tests/vm/services.sh`, there too: pills that run without being on the bar, and their choice in ⚙.
 - `tests/vm/power.sh`, there too: each action, with a stand-in for `systemctl`.
 - `tests/vm/brightness.sh`, there too: the lights, with a stand-in for `brightnessctl`, and the level under a fullscreen window.

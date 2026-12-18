@@ -57,6 +57,12 @@ pub struct Picture {
 }
 
 impl Picture {
+    /// Red, green, blue and how solid, a byte each. None: that's not as many as there should be.
+    pub fn new(width: u32, height: u32, pixels: Vec<u8>) -> Option<Self> {
+        let bytes = u64::from(width) * u64::from(height) * 4;
+        (bytes == pixels.len() as u64).then_some(Self { width, height, pixels })
+    }
+
     /// As a PNG.
     pub fn save(&self, path: &Path) -> io::Result<()> {
         let mut file = BufWriter::new(File::create(path)?);

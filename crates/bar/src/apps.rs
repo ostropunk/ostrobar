@@ -52,6 +52,14 @@ pub fn icon(app: &str, size: i32) -> Option<gtk::Image> {
     Some(image)
 }
 
+/// Less of it, when there's nothing about it now.
+pub fn faint(icon: gtk::Widget, faint: bool) -> gtk::Widget {
+    if faint {
+        icon.set_opacity(0.6);
+    }
+    icon
+}
+
 fn find(app: &str) -> Option<gio::Icon> {
     if app.is_empty() {
         return None;

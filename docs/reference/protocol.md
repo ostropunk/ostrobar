@@ -214,7 +214,7 @@ steps (`battery`, `batteryCharging`, `brightness`) is followed by how far, in %:
 | `text` | `text`, `size`?, `color`?, `bold`?, `wrap`? | |
 | `heading` | `text` | |
 | `glyph` | `icon`, `size`?, `color`? | |
-| `appIcon` | `app`, `size`?: an app's own icon from the desktop's icon theme, half again as big as text of that size. `app`: the app's id (`firefox`), an icon's name or a picture's path. None there: the theme's `app` icon | |
+| `appIcon` | `app`, `size`?, `faint`?: an app's own icon from the desktop's icon theme, half again as big as text of that size. `app`: the app's id (`firefox`), an icon's name or a picture's path. None there: the theme's `app` icon | |
 | `button` | `label`?, `icon`?, `action`, `accent`? | nothing |
 | `chip` | `label`, `icon`?, `on`, `action`: a choice among several | true or false |
 | `row` | `label`, `value`?, `icon`?, `app`?, `color`?, `action`?: clickable with an `action`. `app`: as in `appIcon`, shown instead of `icon` when there is one | nothing |

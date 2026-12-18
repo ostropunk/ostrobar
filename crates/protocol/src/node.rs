@@ -188,6 +188,9 @@ pub enum Kind {
         app: String,
         #[serde(default)]
         size: TextSize,
+        /// Less of it: there's nothing about it now.
+        #[serde(default, skip_serializing_if = "is_false")]
+        faint: bool,
     },
     /// A label, an icon, or both. An icon alone needs `spoken`.
     Button {
