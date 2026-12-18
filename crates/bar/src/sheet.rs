@@ -131,6 +131,17 @@ impl Sheet {
             hold(&self.body, &self.live);
         }
         self.view = view.clone();
+        // what had the keyboard is in another place (a list that's sorted anew): it goes along
+        if let (Some(way), Some(names)) = (&had, &names)
+            && !wants
+            && self.live.names(way) != *names
+            && let Some(id) = names.last().filter(|id| !id.is_empty())
+            && !self.live.grouped(way)
+            && let Some(there) = self.live.find(id)
+        {
+            there.grab_focus();
+            return;
+        }
         // what had the keyboard is gone: it goes to what's nearest there, else where it starts; not to wherever GTK
         // would put it
         if let (Some(way), Some(names)) = (had, names)

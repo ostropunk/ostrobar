@@ -1,0 +1,47 @@
+// The bluetooth pill's text in Français. Missing or "": the English (en.json). "from": devtools/language-check.py.
+{
+    "text": {
+        "bluetooth": "Bluetooth",
+        "on": "activée",
+        "off": "désactivée",
+        "bluetooth_settings": "Réglages Bluetooth",
+        "no_paired_devices_pair_one_in": "Aucun appareil appairé · appairez-en un dans Blueman",
+        "bluetooth_is_off": "Le Bluetooth est désactivé",
+        "connecting": "connexion…",
+        "disconnecting": "déconnexion…",
+        "connected": "connecté",
+        "not_connected": "non connecté",
+        "new": "nouveau: {name}",
+        "disconnect": "déconnecter",
+        "connect": "connecter",
+        "config.about": "Appareils Bluetooth.",
+        "pill_name": "Bluetooth",
+        "description": "Le Bluetooth, avec la batterie d'un appareil connecté.",
+        "percent": "{n} %",
+        "setting.manager": "Programme Bluetooth",
+        "setting.manager.note": "Lancé par le bouton de la carte, pour l'appairage et les réglages. Vide : pas de bouton.",
+        "setting.low": "Batterie faible (%)"
+    },
+    "from": {
+        "bluetooth": "58bdc07c",
+        "on": "eb7a1e39",
+        "off": "17838f45",
+        "bluetooth_settings": "67019ee2",
+        "no_paired_devices_pair_one_in": "ee671908",
+        "bluetooth_is_off": "3a03145d",
+        "connecting": "098971d3",
+        "disconnecting": "19a80f41",
+        "connected": "d366b990",
+        "not_connected": "4202d26c",
+        "new": "69876bb1",
+        "disconnect": "df96e053",
+        "connect": "fe907aa1",
+        "config.about": "95ba299f",
+        "pill_name": "58bdc07c",
+        "description": "ef99d5a8",
+        "percent": "648eeef5",
+        "setting.manager": "aec62c49",
+        "setting.manager.note": "0b6b8371",
+        "setting.low": "5fb5c546"
+    }
+}

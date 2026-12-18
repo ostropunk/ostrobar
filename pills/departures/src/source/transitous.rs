@@ -57,6 +57,7 @@ impl Source for Transitous {
                 cancelled: x["cancelled"] == true || x["tripCancelled"] == true,
                 platform: first([&place["track"], &place["scheduledTrack"]]),
                 notes: alerts(&place["alerts"]),
+                gone: false,
             }
         };
         let all = answer["stopTimes"].as_array()?;

@@ -100,6 +100,7 @@ A `place` without a `screen` means every screen. Its `tab` is one of an entry's 
 | `open` | `place`, `part` | Its card, `peek` or `full`. Without a `screen`: on the one the user is on |
 | `close` | `place` | |
 | `indicate` | `icon`, `level` (0 to 1), `text`, `off`? | A level that was changed (the volume). Shown on the screen for a moment where the bar can't be seen: under a fullscreen window, or on a screen without one. `off`: faint |
+| `announce` | `place`, `text` | Something on its open card that the keyboard isn't on has changed, such as a new row: a screen reader says it. Nothing is shown, and without an open card nothing is said. Only what the user would want to be told |
 | `set` | `instance`, `setting`, `value` | Its own setting, one of those in its `<Name>Config.json`, written into that instance's entry in the user's `config.json`; null: back to the default. `settings` comes back when it's there. Settings that no longer apply (`"shownWhen"`) are removed |
 | `keep` | `request`, `instance`, `setting`, `value` | Like `set`, for a setting listed in `"secrets"` in its `<Name>Config.json`: `value` is `{"secret": "…"}` and goes into the keyring (service `ostrobar-<pill>`, account the setting); `config.json` then says `"keyring"`. Empty: removed. ⚙ doesn't show these settings. Answer: `kept` |
 | `move` | `request`, `location` | Moves the bar to a place the user chose, `{"name", "lat", "lon"}`. Requires `needs`: `location`, and an action in the pill's card within the last 5 s; each action allows one move. May wait for the user to unlock the keyring. Answer: `kept` |
@@ -198,7 +199,8 @@ Every node has a `type`, and can have:
 ## Elements
 
 `action` is a name of the pill's own: it comes back in an `action` message. `icon` is one of the theme's
-by name, or a character of the icon font; one of a family the theme hasn't (`workspace.steam`) is the family's (`workspace`).
+by name, or a character of the icon font; one of a family the theme hasn't (`workspace.steam`) is the family's (`workspace`). One with
+steps (`battery`, `batteryCharging`, `brightness`) is followed by how far, in %: `battery.45`.
 
 | `type` | Fields | `action` comes with |
 |---|---|---|

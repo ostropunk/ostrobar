@@ -37,6 +37,7 @@
         },
         "best": "best",
         "won_t_make_it": "won't make it",
+        "departed": "departed",
         "leave": "leave {time}",
         "towards": "{line} towards {destination}",
         "cancelled": "Cancelled",

@@ -30,7 +30,9 @@ key() { for k in "$@"; do case $k in *+*) ydotool key ${k%+*}:1 ${k#*+}:1 ${k#*+
 # after begin: what the keyboard comes to goes into $T/focus, as a screen reader is told it
 gsettings set org.gnome.desktop.interface toolkit-accessibility true 2>/dev/null; busctl --user set-property org.a11y.Bus /org/a11y/bus org.a11y.Status IsEnabled b true
 listen() { point 600 600; sleep 0.5; kill $LISTENS 2>/dev/null; python3 "$REPO/tests/vm/focus.py" >"$T/focus" 2>&1 & LISTENS=$!; sleep 2.5; }
-on() { tail -1 "$T/focus"; }
+on() { grep -av "^said: " "$T/focus" | tail -1; }
+# what was announced, since the last time this was asked
+announced() { grep -a "^said: " "$T/focus" | tail -n +$(($(cat "$T/said_n" 2>/dev/null || echo 0) + 1)) | cut -c7- | paste -sd';'; grep -ac "^said: " "$T/focus" >"$T/said_n"; }
 # to PATTERN: with Tab; a test of its own. (A button is used with Space, a field is typed in after Enter.)
 to() { n=0; until [[ "$(on)" == $1 ]] || [ $((n += 1)) -gt 30 ]; do key $TAB; done; [[ "$(on)" == $1 ]] && echo "ok   to $1" || { echo "FAIL to $1: $(on)"; BAD=$((BAD + 1)); }; }
 # reach TEXT [KEY]: the first that has it, with that key; says what it came to

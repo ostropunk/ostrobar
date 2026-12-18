@@ -78,6 +78,8 @@ What the QML bar decided still holds where nothing here says otherwise:
 
 ## The keyboard
 
+- **The keyboard follows a part by its `id`** (2026-12-18): when a pill moves it, the next press would else be for another.
+  Lists don't move by themselves while they're open; this is for when one does.
 - **It's GTK's own focus that moves** (2026-12-16), not a mark of ours: a screen reader, an input method and the
   fields themselves follow by themselves. The QML bar had to say everything aloud itself.
 - **The arrows go by how a card is built** (2026-12-16), as in the QML bar. GTK's own go by distance, so ↑ from a list led to

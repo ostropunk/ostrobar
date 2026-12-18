@@ -243,10 +243,13 @@ impl Theme {
     /// An icon's character by name; none when the theme doesn't have it.
     /// One of a family ("workspace.steam") the theme hasn't: the family's ("workspace").
     pub fn icon(&self, name: &str) -> Option<&str> {
-        match self.icons.get(name).and_then(Json::as_str) {
-            Some(icon) => Some(icon),
-            None => self.icon(name.rsplit_once('.')?.0),
+        if let Some(icon) = self.icons.get(name).and_then(Json::as_str) {
+            return Some(icon);
         }
+        let (family, which) = name.rsplit_once('.')?;
+        let step =
+            which.parse::<u8>().ok().and_then(|percent| self.icon_at(family, f64::from(percent) / 100.0));
+        step.or_else(|| self.icon(family))
     }
 
     /// Of an icon with steps ("battery": empty to full), the one for a share of 0 to 1.

@@ -125,14 +125,14 @@ impl Kept {
         self.walk = (self.walk + by).clamp(0, LONGEST_WALK);
     }
 
-    /// Those of the chosen line and direction that haven't left.
+    /// Those of the chosen line and direction that hadn't left then.
     pub fn chosen<'a>(
         &'a self,
         departures: &'a [Departure],
-        now: i64,
+        since: i64,
     ) -> impl Iterator<Item = &'a Departure> {
         departures.iter().filter(move |d| {
-            d.expected > now - GRACE
+            d.expected > since - GRACE
                 && (self.line.is_empty()
                     || self.line == d.line.name && (self.direction == 0 || self.direction == d.direction))
         })
@@ -140,7 +140,7 @@ impl Kept {
 
     /// It can still be made, with the walk.
     pub fn can_make(&self, departure: &Departure, now: i64) -> bool {
-        !departure.cancelled && departure.expected - now >= self.walk * 60_000 - GRACE
+        !departure.cancelled && !departure.gone && departure.expected - now >= self.walk * 60_000 - GRACE
     }
 }
 

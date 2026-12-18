@@ -80,6 +80,7 @@ impl Source for Entur {
                 cancelled: x["cancellation"] == true,
                 platform: text(&x["quay"]["publicCode"]),
                 notes: own,
+                gone: false,
             }
         };
         // (a stop that isn't there is null, with data)

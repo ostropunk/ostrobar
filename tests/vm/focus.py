@@ -1,4 +1,5 @@
-"""What a screen reader is told has the keyboard, a line each time it moves or is called something else. focus.py >FILE"""
+"""What a screen reader is told has the keyboard, a line each time it moves or is called something else; and what's announced,
+"said: …". focus.py >FILE"""
 import gi
 gi.require_version("Atspi", "2.0")
 from gi.repository import Atspi, GLib
@@ -19,7 +20,13 @@ def on(event):
         print("error:", e.message, flush=True)
 
 
+def announced(event):
+    print("said", event.any_data, sep=": ", flush=True)
+
+
 listener = Atspi.EventListener.new(on)
 listener.register("object:state-changed:focused")
 listener.register("object:property-change:accessible-name")
+others = Atspi.EventListener.new(announced)
+others.register("object:announcement")
 Atspi.event_main()

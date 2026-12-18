@@ -1,0 +1,47 @@
+// The bluetooth pill's text in Română. Missing or "": the English (en.json). "from": devtools/language-check.py.
+{
+    "text": {
+        "bluetooth": "Bluetooth",
+        "on": "pornită",
+        "off": "oprită",
+        "bluetooth_settings": "Setări Bluetooth",
+        "no_paired_devices_pair_one_in": "Niciun dispozitiv asociat · asociază unul în Blueman",
+        "bluetooth_is_off": "Bluetooth este oprit",
+        "connecting": "se conectează…",
+        "disconnecting": "se deconectează…",
+        "connected": "conectat",
+        "not_connected": "neconectat",
+        "new": "nou: {name}",
+        "disconnect": "deconectează",
+        "connect": "conectează",
+        "config.about": "Dispozitive Bluetooth.",
+        "pill_name": "Bluetooth",
+        "description": "Bluetooth, cu bateria unui dispozitiv conectat.",
+        "percent": "{n}%",
+        "setting.manager": "Program Bluetooth",
+        "setting.manager.note": "Pornit cu butonul din card, pentru asociere și setări. Gol: fără buton.",
+        "setting.low": "Baterie descărcată (%)"
+    },
+    "from": {
+        "bluetooth": "58bdc07c",
+        "on": "eb7a1e39",
+        "off": "17838f45",
+        "bluetooth_settings": "67019ee2",
+        "no_paired_devices_pair_one_in": "ee671908",
+        "bluetooth_is_off": "3a03145d",
+        "connecting": "098971d3",
+        "disconnecting": "19a80f41",
+        "connected": "d366b990",
+        "not_connected": "4202d26c",
+        "new": "69876bb1",
+        "disconnect": "df96e053",
+        "connect": "fe907aa1",
+        "config.about": "95ba299f",
+        "pill_name": "58bdc07c",
+        "description": "ef99d5a8",
+        "percent": "648eeef5",
+        "setting.manager": "aec62c49",
+        "setting.manager.note": "0b6b8371",
+        "setting.low": "5fb5c546"
+    }
+}

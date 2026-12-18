@@ -1,6 +1,6 @@
 //! Whether the computer is online, by NetworkManager's own connectivity check.
 
-use ostrobar_bus::{Objects, Watch};
+use ostrobar_bus::{Objects, Wanted, Watch};
 use ostrobar_pill::{
     Bar, Next,
     parts::{capital, glyph, line, text},
@@ -15,7 +15,7 @@ use ostrobar_protocol::{
 use std::{collections::BTreeMap, io};
 
 const SERVICE: &str = "org.freedesktop.NetworkManager";
-const WANTED: &[(&str, &str)] = &[("/org/freedesktop/NetworkManager", SERVICE)];
+const WANTED: Wanted = Wanted::These(&[("/org/freedesktop/NetworkManager", SERVICE)]);
 
 /// NetworkManager's numbers for it.
 #[derive(Clone, Copy, PartialEq, Eq)]

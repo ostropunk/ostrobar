@@ -13,8 +13,10 @@
 pub mod event;
 pub mod file;
 pub mod gpx;
+mod launch;
 pub mod notice;
 pub mod parts;
+mod steady;
 mod sun;
 mod time;
 mod units;
@@ -22,10 +24,12 @@ pub mod web;
 mod work;
 
 pub use event::Event;
+pub use launch::launch;
 /// The compositor's screens, workspaces and windows ([`compositor::Watch`] follows them).
 pub use ostrobar_compositor as compositor;
 pub use ostrobar_core::{keep, keyring};
 pub use ostrobar_protocol::geo::Geo;
+pub use steady::steady;
 pub use sun::Sun;
 pub use time::{Clock, days_ahead, minutes, moment, next_at, now, read_time, today};
 pub use units::Units;

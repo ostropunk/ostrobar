@@ -84,6 +84,7 @@ fn motion_and_font_are_the_users() {
 fn icons_by_name_and_by_share() {
     let t = theme(&json!({}));
     assert_eq!((t.icon("bell"), t.icon("nope"), t.icon("battery")), (Some("B"), None, None));
+    assert_eq!((t.icon("battery.100"), t.icon("battery.x")), (t.icon_at("battery", 1.0), None));
     let at = |share| t.icon_at("battery", share);
     assert_eq!([at(-1.0), at(0.5), at(1.0), at(7.0)], [Some("0"), Some("1"), Some("2"), Some("2")]);
 }

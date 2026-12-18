@@ -732,6 +732,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "ostrobar-bluetooth"
+version = "0.1.0"
+dependencies = [
+ "ostrobar-bus",
+ "ostrobar-pill",
+ "ostrobar-protocol",
+ "serde_json",
+]
+
+[[package]]
 name = "ostrobar-bus"
 version = "0.1.0"
 dependencies = [

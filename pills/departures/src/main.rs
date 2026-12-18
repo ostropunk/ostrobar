@@ -89,6 +89,8 @@ struct Pill {
     work: Work<Came>,
     seen: bool,
     open: HashSet<Place>,
+    /// Since then a card has been: what leaves meanwhile stays on it.
+    opened: Option<i64>,
     sent: HashMap<(String, Part), View>,
 }
 
@@ -162,6 +164,7 @@ impl Pill {
             work: Work::new(waker),
             seen: false,
             open: HashSet::new(),
+            opened: None,
             sent: HashMap::new(),
         };
         new.take_settings();
@@ -294,6 +297,7 @@ impl Pill {
             ToPill::Seen { seen } => self.seen = seen,
             ToPill::Opened { place, .. } => {
                 self.open.insert(place);
+                self.opened.get_or_insert(now());
                 self.ask(bar, Asked::Showers, |request| FromPill::Targets { request, kind: TRIP.into() })?;
                 self.ask_states(bar)?;
                 self.fetch_if_older(|limits| limits.open);
@@ -305,6 +309,10 @@ impl Pill {
                 self.open.remove(&place);
                 self.choosing = None;
                 self.rung = None;
+                if self.open.is_empty() {
+                    self.opened = None;
+                    self.table.closed();
+                }
                 if self.open.is_empty() && self.page == Page::Stop {
                     self.turn(Page::Board);
                 }
@@ -649,7 +657,7 @@ impl Pill {
                 // (one for a stop it has left is passed by)
                 Came::Board(id, board) if self.stop().is_some_and(|stop| stop.id == id) => {
                     let name = board.as_ref().map(|board| board.stop.clone()).filter(|name| !name.is_empty());
-                    self.table.came(board, now);
+                    self.table.came(board, !self.open.is_empty(), now);
                     if let Some(name) = name {
                         self.change(|kept| _ = kept.stop.as_mut().map(|stop| stop.name = name));
                     }
@@ -698,6 +706,8 @@ impl Pill {
             takers: &self.takers,
             rung: self.rung.as_deref(),
             shows_trips: self.shower.is_some(),
+            // (not after now: the clock may be set back)
+            since: self.opened.map_or(now, |opened| opened.min(now)),
             now,
         }
     }

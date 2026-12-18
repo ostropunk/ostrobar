@@ -13,23 +13,31 @@ use std::{
 };
 
 const PROPERTIES: &str = "org.freedesktop.DBus.Properties";
+const MANAGER: &str = "org.freedesktop.DBus.ObjectManager";
 /// How long a service may take to answer, in ms.
 const PATIENCE: i32 = 5_000;
+/// And to do something: a headset that's off is looked for a while.
+const LONG: i32 = 60_000;
 
 /// What a service says: by object and interface, its properties. Empty: it isn't running.
 pub type Objects = BTreeMap<(String, String), Map<String, Json>>;
+
+/// What of a service is followed.
+#[derive(Debug, Clone, Copy)]
+pub enum Wanted {
+    /// These objects, and an interface of each.
+    These(&'static [(&'static str, &'static str)]),
+    /// These interfaces of every object it has, as they come and go: the object that manages them, then the interfaces.
+    All(&'static str, &'static [&'static str]),
+}
 
 /// A service, followed beside the caller's thread: `wake` is called each time it says something else.
 #[derive(Debug)]
 pub struct Watch(Arc<Mutex<Option<Objects>>>);
 
 impl Watch {
-    /// `wanted`: the objects and their interfaces. The service is started if it can be and isn't running.
-    pub fn start(
-        service: &'static str,
-        wanted: &'static [(&'static str, &'static str)],
-        wake: impl Fn() + Send + Sync + 'static,
-    ) -> Self {
+    /// The service is started if it can be and isn't running.
+    pub fn start(service: &'static str, wanted: Wanted, wake: impl Fn() + Send + Sync + 'static) -> Self {
         let latest = Arc::new(Mutex::new(None));
         let (its, wake) = (latest.clone(), Arc::new(wake));
         keep(service, move |began| {
@@ -52,7 +60,7 @@ impl Watch {
 /// Until the bus is gone.
 fn follow(
     service: &'static str,
-    wanted: &'static [(&'static str, &'static str)],
+    wanted: Wanted,
     tell: impl Fn(&Objects) + Clone + 'static,
     began: &mut dyn FnMut(),
 ) -> Result<(), glib::Error> {
@@ -67,6 +75,28 @@ fn follow(
             let main = main.clone();
             move |_, _, _| main.quit()
         });
+        let comes_and_goes = match wanted {
+            Wanted::These(_) => None,
+            Wanted::All(manager, interfaces) => {
+                let (now, tell) = (now.clone(), tell.clone());
+                let hear = move |signal: gio::DBusSignalRef| {
+                    let mut now = now.borrow_mut();
+                    if came_or_went(&mut now, signal.signal_name, signal.parameters, interfaces) {
+                        tell(&now);
+                    }
+                };
+                let flags = DBusSignalFlags::NONE;
+                Some(bus.subscribe_to_signal(
+                    Some(service),
+                    Some(MANAGER),
+                    None,
+                    Some(manager),
+                    None,
+                    flags,
+                    hear,
+                ))
+            }
+        };
         let changes = bus.subscribe_to_signal(
             Some(service),
             Some(PROPERTIES),
@@ -93,15 +123,7 @@ fn follow(
             {
                 let (now, tell) = (now.clone(), tell.clone());
                 move |bus, _, _| {
-                    let ask =
-                        |(path, interface): &(&str, &str)| match properties(&bus, service, path, interface) {
-                            Ok(all) => Some((((*path).into(), (*interface).into()), all)),
-                            Err(e) => {
-                                eprintln!("{service}: {interface}: {e}");
-                                None
-                            }
-                        };
-                    now.replace(wanted.iter().filter_map(ask).collect());
+                    now.replace(all(&bus, service, wanted));
                     tell(&now.borrow());
                 }
             },
@@ -112,13 +134,107 @@ fn follow(
         );
         main.run();
         gio::bus_unwatch_name(watcher);
-        drop(changes);
+        drop((changes, comes_and_goes));
         bus.disconnect(gone);
         Err(glib::Error::new(gio::IOErrorEnum::Closed, "the system bus is gone"))
     };
     context
         .with_thread_default(run)
         .unwrap_or_else(|e| Err(glib::Error::new(gio::IOErrorEnum::Failed, &e.to_string())))
+}
+
+/// All that's followed, asked for.
+fn all(bus: &DBusConnection, service: &str, wanted: Wanted) -> Objects {
+    let failed = |what: &str, e: glib::Error| eprintln!("{service}: {what}: {e}");
+    match wanted {
+        Wanted::These(these) => {
+            let ask = |(path, interface): &(&str, &str)| {
+                let its = properties(bus, service, path, interface).map_err(|e| failed(interface, e)).ok()?;
+                Some((((*path).into(), (*interface).into()), its))
+            };
+            these.iter().filter_map(ask).collect()
+        }
+        Wanted::All(manager, interfaces) => {
+            let mut all = Objects::new();
+            match ask(bus, service, manager, MANAGER, "GetManagedObjects", None) {
+                Ok(answer) => {
+                    for object in answer.try_child_value(0).iter().flat_map(Variant::iter) {
+                        add(&mut all, &object, interfaces);
+                    }
+                }
+                Err(e) => failed("its objects", e),
+            }
+            all
+        }
+    }
+}
+
+/// An object's path and its interfaces, as `GetManagedObjects` and `InterfacesAdded` say them. False: none is followed.
+fn add(now: &mut Objects, said: &Variant, interfaces: &[&str]) -> bool {
+    let mut any = false;
+    let path = said.try_child_value(0).and_then(|path| Some(path.str()?.to_owned())).unwrap_or_default();
+    for one in said.try_child_value(1).iter().flat_map(Variant::iter) {
+        let name = one.try_child_value(0).and_then(|name| name.get::<String>()).unwrap_or_default();
+        if interfaces.contains(&name.as_str()) {
+            let its = one.try_child_value(1).and_then(|its| object(&its)).unwrap_or_default();
+            now.insert((path.clone(), name), its);
+            any = true;
+        }
+    }
+    any
+}
+
+fn came_or_went(now: &mut Objects, signal: &str, said: &Variant, interfaces: &[&str]) -> bool {
+    match signal {
+        "InterfacesAdded" => add(now, said, interfaces),
+        "InterfacesRemoved" => {
+            let Some((path, gone)) = said.try_child_value(0).zip(said.try_child_value(1)) else {
+                return false;
+            };
+            let path = path.str().unwrap_or_default().to_owned();
+            let before = now.len();
+            for name in gone.get::<Vec<String>>().unwrap_or_default() {
+                now.remove(&(path.clone(), name));
+            }
+            now.len() < before
+        }
+        _ => false,
+    }
+}
+
+/// Has it do something, and waits for that: not on the pill's own thread.
+pub fn call(service: &str, path: &str, interface: &str, method: &str) -> Result<(), String> {
+    on_bus(|bus| ask(bus, service, path, interface, method, None))
+}
+
+/// Sets one of its properties, and waits for that.
+pub fn set(
+    service: &str,
+    path: &str,
+    interface: &str,
+    property: &str,
+    value: impl ToVariant,
+) -> Result<(), String> {
+    let about = (interface, property, value.to_variant()).to_variant();
+    on_bus(|bus| ask(bus, service, path, PROPERTIES, "Set", Some(&about)))
+}
+
+fn on_bus(what: impl FnOnce(&DBusConnection) -> Result<Variant, glib::Error>) -> Result<(), String> {
+    let bus = gio::bus_get_sync(BusType::System, Cancellable::NONE);
+    bus.and_then(|bus| what(&bus)).map(|_| ()).map_err(|e| e.message().to_owned())
+}
+
+fn ask(
+    bus: &DBusConnection,
+    service: &str,
+    path: &str,
+    interface: &str,
+    method: &str,
+    about: Option<&Variant>,
+) -> Result<Variant, glib::Error> {
+    let patience = if [PROPERTIES, MANAGER].contains(&interface) { PATIENCE } else { LONG };
+    let flags = DBusCallFlags::NONE;
+    bus.call_sync(Some(service), path, interface, method, about, None, flags, patience, Cancellable::NONE)
 }
 
 fn properties(
@@ -128,18 +244,7 @@ fn properties(
     interface: &str,
 ) -> Result<Map<String, Json>, glib::Error> {
     let about = (interface,).to_variant();
-    let flags = DBusCallFlags::NONE;
-    let answer = bus.call_sync(
-        Some(service),
-        path,
-        PROPERTIES,
-        "GetAll",
-        Some(&about),
-        None,
-        flags,
-        PATIENCE,
-        Cancellable::NONE,
-    )?;
+    let answer = ask(bus, service, path, PROPERTIES, "GetAll", Some(&about))?;
     Ok(answer.try_child_value(0).and_then(|all| object(&all)).unwrap_or_default())
 }
 
@@ -211,6 +316,19 @@ mod tests {
             "{'a': <uint32 4>, 'b': <['x', 'y']>, 'c': <(true, 1.5)>, 'd': <objectpath '/a'>, 'e': <@a{sv} {}>}",
         );
         assert_eq!(json(&all), json!({ "a": 4, "b": ["x", "y"], "c": [true, 1.5], "d": "/a", "e": {} }));
+    }
+
+    #[test]
+    fn objects_come_and_go() {
+        let mut now = Objects::new();
+        let came = said("(objectpath '/a', {'org.A': {'Name': <'x'>}, 'org.B': @a{sv} {}})");
+        assert!(!came_or_went(&mut now, "InterfacesAdded", &came, &["org.C"]));
+        assert!(came_or_went(&mut now, "InterfacesAdded", &came, &["org.A"]));
+        assert_eq!(now.keys().collect::<Vec<_>>(), [&("/a".to_owned(), "org.A".to_owned())]);
+        assert_eq!(now.values().next().map(|its| json!(its)), Some(json!({ "Name": "x" })));
+        let went = said("(objectpath '/a', ['org.B', 'org.A'])");
+        assert!(came_or_went(&mut now, "InterfacesRemoved", &went, &["org.A"]) && now.is_empty());
+        assert!(!came_or_went(&mut now, "InterfacesRemoved", &went, &["org.A"]));
     }
 
     #[test]

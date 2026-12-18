@@ -674,6 +674,14 @@ impl Live {
         way.iter().scan(self, down).collect()
     }
 
+    /// On that way there's a group, which has its own say of where the keyboard is.
+    pub fn grouped(&self, way: &[usize]) -> bool {
+        matches!(self.node.kind, Kind::Group { .. })
+            || way
+                .split_first()
+                .is_some_and(|(i, rest)| self.children.get(*i).is_some_and(|c| c.grouped(rest)))
+    }
+
     /// The way down to the part a widget is in.
     pub fn way_to(&self, widget: &gtk::Widget) -> Option<Vec<usize>> {
         if *widget != self.widget && !widget.is_ancestor(&self.widget) {

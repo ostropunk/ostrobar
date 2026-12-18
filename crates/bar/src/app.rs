@@ -468,6 +468,10 @@ impl App {
             FromPill::Indicate { icon, level, text, off } => {
                 self.indicate(&indicator::node(icon, level, text, off));
             }
+            FromPill::Announce { place, text } => {
+                let rails = self.rails_of(place.screen.as_deref());
+                rails.iter().for_each(|rail| rail.announce_for(pill, &place, &text));
+            }
             FromPill::Close { place } => {
                 let rails = if place.screen.is_some() {
                     self.rails_of(place.screen.as_deref())

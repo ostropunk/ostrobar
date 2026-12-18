@@ -589,6 +589,15 @@ impl Rail {
         }
     }
 
+    /// Said by a screen reader, while the pill's card is open.
+    pub fn announce_for(&self, pill: &str, place: &Place, text: &str) {
+        if let Some(sheet) = self.imp().open.borrow().as_ref()
+            && self.tab(sheet.at).is_some_and(|t| t.at(pill, place))
+        {
+            sheet.body.announce(text, gtk::AccessibleAnnouncementPriority::Medium);
+        }
+    }
+
     /// Each shown pill: where it is on the window, and whether its card is open (`peek`, `full`).
     pub fn all(&self) -> Vec<(Tab, Rect, Option<Part>)> {
         let open = self.imp().open.borrow().as_ref().map(|s| (s.at, s.part));

@@ -2,6 +2,7 @@
 //! services' terms want, and it has only so long to answer. Through the `curl` program: the system's own certificates
 //! and fixes, and nothing of it in the pills.
 
+use crate::launch;
 use std::{
     fmt,
     io::{self, Write},
@@ -22,12 +23,7 @@ pub fn agent(part: &str) -> String {
 
 /// Opens a page in the user's browser, which lives on without the pill.
 pub fn open(page: &str) {
-    let mut command = Command::new("systemd-run");
-    command.args(["--user", "--scope", "--quiet", "--collect", "--", "xdg-open", page]);
-    match command.stdin(Stdio::null()).stdout(Stdio::null()).spawn() {
-        Ok(mut child) => _ = std::thread::spawn(move || child.wait()),
-        Err(e) => eprintln!("the browser can't be opened: {e}"),
-    }
+    launch(&["xdg-open", page]);
 }
 
 /// A text as a part of an address.

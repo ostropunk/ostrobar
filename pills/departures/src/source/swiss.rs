@@ -43,6 +43,7 @@ impl Source for Swiss {
                 cancelled: false,
                 platform: first([&stop["prognosis"]["platform"], &stop["platform"]]),
                 notes: Vec::new(),
+                gone: false,
             }
         };
         Some(Board {

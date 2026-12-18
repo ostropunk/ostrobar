@@ -119,10 +119,10 @@ impl Trip {
         format!("trip|{to}|{}", journey.dep)
     }
 
-    /// Those that haven't left.
-    pub fn journeys(&self, now: i64) -> impl Iterator<Item = &Journey> {
+    /// Those that hadn't left then.
+    pub fn journeys(&self, since: i64) -> impl Iterator<Item = &Journey> {
         let all = if let Outcome::Journeys(all) = &self.outcome { all.as_slice() } else { &[] };
-        all.iter().filter(move |journey| journey.dep > now - GRACE)
+        all.iter().filter(move |journey| journey.dep > since - GRACE)
     }
 }
 

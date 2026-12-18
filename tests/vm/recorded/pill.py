@@ -25,7 +25,7 @@ for line in sys.stdin:
     said = json.loads(line)
     what = said["msg"]
     if what == "hello":
-        print('{"msg": "hello", "api": 1, "commands": ["peek", "close"]}', flush=True)
+        print('{"msg": "hello", "api": 1, "commands": ["peek", "close", "turn"]}', flush=True)
         for instance, settings in said["instances"].items():
             play(instance, settings["play"])
     elif what == "ping":
@@ -34,8 +34,14 @@ for line in sys.stdin:
         break
     elif what == "call":
         # recorded peek "recorded 2": as if the pointer rested on it
+        instance = " ".join(said["args"])
         more = {"part": "peek"} if said["command"] == "peek" else {}
-        print(json.dumps({"msg": "open" if more else "close", "place": {"instance": " ".join(said["args"])}, **more}), flush=True)
+        if said["command"] == "turn":
+            # its card's parts in the opposite order
+            full[instance]["view"]["root"]["children"].reverse()
+            print(json.dumps(full[instance]), flush=True)
+        else:
+            print(json.dumps({"msg": "open" if more else "close", "place": {"instance": instance}, **more}), flush=True)
         print(json.dumps({"msg": "reply", "request": said["request"], "ok": True, "text": ""}), flush=True)
         continue
     if what not in ("hello", "ping", "seen", "surroundings", "settings"):

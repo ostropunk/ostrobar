@@ -59,6 +59,7 @@ impl Source for Sl {
                 cancelled,
                 platform: text(&x["stop_point"]["designation"]),
                 notes: messages(&x["deviations"]),
+                gone: false,
             }
         };
         let all = answer["departures"].as_array()?;

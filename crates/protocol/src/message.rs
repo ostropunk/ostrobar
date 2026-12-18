@@ -353,6 +353,11 @@ pub enum FromPill {
         #[serde(default, skip_serializing_if = "is_false")]
         off: bool,
     },
+    /// Something on its open card that the keyboard isn't on has changed (a new row): a screen reader says it.
+    Announce {
+        place: Place,
+        text: String,
+    },
     /// Its own setting, kept in the user's config.json.
     Set {
         instance: String,

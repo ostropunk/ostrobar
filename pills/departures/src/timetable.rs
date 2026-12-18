@@ -5,7 +5,7 @@ use crate::{
     board::{Board, Departure},
     source::Rates,
 };
-use ostrobar_pill::{Settings, number};
+use ostrobar_pill::{Settings, number, steady};
 
 const SECOND: i64 = 1000;
 const MINUTE: i64 = 60 * SECOND;
@@ -60,7 +60,8 @@ impl Timetable {
     }
 
     fn last(&self) -> i64 {
-        self.departures().last().map_or(0, |departure| departure.expected)
+        let all = self.departures().iter().filter(|departure| !departure.gone);
+        all.map(|departure| departure.expected).max().unwrap_or(0)
     }
 
     /// When to ask next.
@@ -99,12 +100,23 @@ impl Timetable {
         !std::mem::replace(&mut self.runs, true)
     }
 
-    /// None: nothing came of it. What there was stays.
-    pub fn came(&mut self, board: Option<Board>, now: i64) {
+    /// None: nothing came of it. What there was stays. `open`: on a card, so nothing there changes places.
+    pub fn came(&mut self, board: Option<Board>, open: bool, now: i64) {
         self.runs = false;
         self.failed = board.is_none();
-        if board.is_some() {
-            (self.board, self.at) = (board, now);
+        let Some(mut board) = board else { return };
+        if let Some(before) = self.board.take().filter(|_| open) {
+            board.departures =
+                steady(before.departures, board.departures, Departure::key, |one| one.gone = true);
+        }
+        (self.board, self.at) = (Some(board), now);
+    }
+
+    /// No card shows it any more: those that are gone go, and it's in order of time again.
+    pub fn closed(&mut self) {
+        if let Some(board) = &mut self.board {
+            board.departures.retain(|departure| !departure.gone);
+            board.departures.sort_by_key(|departure| departure.expected);
         }
     }
 }
@@ -122,7 +134,7 @@ mod tests {
         let mut table = Timetable::default();
         assert!(table.ask(NOW));
         let last = Departure { expected: NOW + minutes * MINUTE, ..Departure::default() };
-        table.came(Some(Board { departures: vec![last], ..Board::default() }), NOW);
+        table.came(Some(Board { departures: vec![last], ..Board::default() }), false, NOW);
         table
     }
 
@@ -146,11 +158,34 @@ mod tests {
     }
 
     #[test]
+    fn on_an_open_card_nothing_changes_places() {
+        let one = |to: &str, minutes: i64| Departure {
+            destination: to.into(),
+            expected: NOW + minutes * MINUTE,
+            ..Departure::default()
+        };
+        let mut table = Timetable::default();
+        let board =
+            |departures: &[Departure]| Some(Board { departures: departures.into(), ..Board::default() });
+        table.came(board(&[one("a", 1), one("b", 5), one("c", 6)]), true, NOW);
+        table.came(board(&[one("d", 3), one("c", 6), one("b", 9)]), true, NOW);
+        let said = |table: &Timetable| -> Vec<_> {
+            table.departures().iter().map(|one| (one.destination.clone(), one.has_left(NOW))).collect()
+        };
+        let all =
+            |all: &[(&str, bool)]| all.iter().map(|(to, left)| ((*to).to_owned(), *left)).collect::<Vec<_>>();
+        assert_eq!(said(&table), all(&[("a", true), ("b", false), ("c", false), ("d", false)]));
+        assert_eq!(table.last(), NOW + 9 * MINUTE);
+        table.closed();
+        assert_eq!(said(&table), all(&[("d", false), ("c", false), ("b", false)]));
+    }
+
+    #[test]
     fn without_an_answer_it_waits_and_keeps_what_there_was() {
         let mut table = came(80);
         assert!(table.ask(NOW) && !table.ask(NOW));
         assert_eq!(due(&table, Need::Reminder), None, "one at a time");
-        table.came(None, NOW);
+        table.came(None, false, NOW);
         assert_eq!(due(&table, Need::Reminder), Some(3));
         assert!(table.is_stale(LIMITS, NOW) && table.board.is_some());
         assert!(!came(80).is_stale(LIMITS, NOW + 60 * MINUTE));

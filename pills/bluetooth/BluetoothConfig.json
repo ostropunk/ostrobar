@@ -1,0 +1,11 @@
+// Bluetooth: the paired devices, connected or not, with their battery.
+// Its settings with their defaults. Change a setting in config.json, not here: { "bluetooth": { "manager": "blueberry" } }.
+{
+    "api": 1,
+    "settings": {
+        // the program for pairing and everything else, started by the card's ⚙; "": no button
+        "manager": "blueman-manager",
+        // a battery at this level (%) or lower is red
+        "low": 20
+    }
+}

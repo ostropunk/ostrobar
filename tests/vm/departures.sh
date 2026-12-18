@@ -14,16 +14,21 @@ import datetime as dt, json, sys
 from zoneinfo import ZoneInfo
 url = next(l for l in open(sys.argv[1]) if l.startswith("url"))
 now = dt.datetime.now(dt.timezone.utc)
+state = "$T"
 local = lambda m: (now + dt.timedelta(minutes=m)).astimezone(ZoneInfo("Europe/Stockholm")).strftime("%Y-%m-%dT%H:%M:%S")
 utc = lambda m: (now + dt.timedelta(minutes=m)).strftime("%Y-%m-%dT%H:%M:%SZ")
 def one(line, mode, to, code, at, late=0, **more):
     return {"line": {"designation": line, "transport_mode": mode}, "destination": to, "direction": to, "direction_code": code, "scheduled": local(at), "expected": local(at + late),
             "state": "EXPECTED", "stop_area": {"name": "Slussen" if "9192" in url else "T-Centralen"}, "stop_point": {"designation": "3"}, **more}
 if "/departures" in url:
+    # the same departures each time it is asked
+    try: now = dt.datetime.fromisoformat(open(state + "/began").read())
+    except OSError: open(state + "/began", "w").write(now.isoformat())
     out = {"departures": [one("19", "METRO", "Åkeshov", 1, 3.5), one("19", "METRO", "Skarpnäck", 2, 9.5, 4), one("13", "METRO", "Norsborg", 1, 12.5, state="CANCELLED"),
                           one("43", "TRAIN", "Bålsta", 1, 14.5, deviations=[{"message": "Short trains"}]), one("4", "BUS", "Gullmarsplan", 1, 16.5), one("7", "TRAM", "Waldemarsudde", 1, 20.5)]
                          + [one("19", "METRO", "Åkeshov", 1, 25.5 + 5 * i) for i in range(12)],
            "stop_deviations": [{"message": "The lift is out of order"}]}
+    if open(state + "/mode").read().strip() == "left": del out["departures"][4]
 elif "/stop-finder" in url:
     stop = lambda name, i, kinds: {"type": "stop", "id": f"909100100000{i}", "name": f"Stockholm, {name}", "productClasses": kinds, "properties": {"stopId": str(18000000 + i), "mainLocality": "Stockholm"}}
     out = {"locations": [stop("Slussen", 9192, [2, 5]), stop("Slussen kaj", 1442, [9])]}
@@ -58,6 +63,11 @@ key $ESC; o departures toggle; sleep 0.6; reach "button: 19\|: 19 \*\|19$" $TAB;
 reach "Åkeshov" $TAB; key $SPACE; ok "its direction" "$(kept direction)" 1
 reach "Walk to the stop: 5 minutes, more" $TAB >/dev/null; key $SPACE $SPACE; ok "the walk" "$(kept walk)" 7; ok "still on it" "$(on | grep -c 'more')" 1
 o departures refresh; sleep 0.8; ok "asked for when told to" "$(asked departures)" 2
+
+reach "button: All\|: All \*\|All$" $TAB; key $SPACE; sleep 0.4; reach "Waldemarsudde, in" >/dev/null; was=$(on)
+echo left >"$T/mode"; o departures refresh; sleep 0.8; shot Virtual-1 departures-left; ok "one leaves: the keyboard's where it was" "$(on)" "$was"
+key $UP; reach "Gullmarsplan" $UP >/dev/null; ok "and it's said to have left" "$(on | grep -c '4 towards Gullmarsplan, departed, ')" 1
+key $ESC $ESC; o departures toggle; sleep 0.6; shot Virtual-1 departures-reopened; ok "the next time it's not there" "$(reach Gullmarsplan | grep -c departed)" 0; echo ok >"$T/mode"
 
 echo "== another stop"
 reach "Find a stop" "42+15" >/dev/null; key $SPACE; sleep 0.4; echo "     $(on)"; key $ENTER; ydotool type "slussen"; sleep 1.5; shot Virtual-1 departures-find

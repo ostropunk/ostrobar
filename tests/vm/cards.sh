@@ -50,6 +50,7 @@ key $TAB $SPACE; heard "a button" "3 action, action: signIn"; shot Virtual-1 use
 key $TAB $TAB; wtype "B"; sleep 0.3; heard "and Tab goes round in the card, past its heading" "3 action, action: userTyped, value: B"; wtype -M ctrl a -m ctrl; wtype "Anna"; for _ in 1 2; do ydotool key 42:1 15:1 15:0 42:0; sleep 0.2; done
 ydotool key 42:1 15:1 15:0 42:0; sleep 0.3; click $FIELDS 17 0xC2; sleep 0.6; shot Virtual-1 changed; new; key $RIGHT; sleep 0.4; heard "the pill moves the slider, and the keyboard is still on it" "3 action, action: size, value: 61.0"
 ok "what was typed is still there" "$(same used changed 300x22+120+64)" same
+o recorded turn "recorded 3" >/dev/null; sleep 0.5; key $RIGHT; sleep 0.4; heard "the parts change places, and the keyboard goes along" "3 action, action: size, value: 61.0"
 key $ESC; point $AWAY; sleep 0.8; new
 click $LIST 17; sleep 0.6; click $LIST 17 0xC2; sleep 0.8; shot Virtual-1 shorter; ok "a row that changed" "$(same pinned shorter 100x20+600+84)" other; key $ESC; point $AWAY; sleep 0.8; new
 

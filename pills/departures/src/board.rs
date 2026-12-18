@@ -1,5 +1,6 @@
 //! What a provider gives, the same from all of them. Moments are milliseconds since 1970.
 
+use crate::timetable::GRACE;
 use serde::{Deserialize, Serialize};
 
 /// The kind of transport, in the order lines are listed.
@@ -49,9 +50,15 @@ pub struct Departure {
     pub platform: String,
     /// Disruptions.
     pub notes: Vec<String>,
+    /// It's on the board no more, on a card that's open since it was.
+    pub gone: bool,
 }
 
 impl Departure {
+    pub fn has_left(&self, now: i64) -> bool {
+        self.gone || self.expected <= now - GRACE
+    }
+
     /// The same for the same departure each time it's fetched, however late it is.
     pub fn key(&self) -> String {
         format!("{}|{}|{}", self.line.name, self.destination, self.scheduled)
@@ -120,6 +127,12 @@ pub struct Journey {
     pub legs: Vec<Leg>,
     /// The last one that's there in time.
     pub best: bool,
+}
+
+impl Journey {
+    pub fn has_left(&self, now: i64) -> bool {
+        self.dep <= now - GRACE
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

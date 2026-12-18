@@ -53,6 +53,8 @@ pub struct Now<'a> {
     pub rung: Option<&'a str>,
     /// Somebody shows a trip on a map.
     pub shows_trips: bool,
+    /// What has left since then is still on the card.
+    pub since: i64,
     pub now: i64,
 }
 
@@ -65,9 +67,10 @@ impl Now<'_> {
         self.words.t(key, &[("count", (count as f64).into())])
     }
 
-    /// The first that can still be made.
+    /// The next that can still be made.
     fn next(&self) -> Option<&Departure> {
-        self.kept.chosen(self.table.departures(), self.now).find(|d| self.kept.can_make(d, self.now))
+        let all = self.kept.chosen(self.table.departures(), self.now);
+        all.filter(|d| self.kept.can_make(d, self.now)).min_by_key(|d| d.expected)
     }
 
     /// When something here changes by itself: a minute has gone, or a departure. `open`: the card is too.
@@ -76,6 +79,7 @@ impl Now<'_> {
         let shown = self.kept.chosen(self.table.departures(), self.now);
         let first = self.next().map(|next| next.expected);
         shown
+            .filter(|departure| !departure.gone)
             .map(|departure| departure.expected)
             .filter(|at| open || Some(*at) == first)
             .chain(self.trip.journeys(self.now).filter(|_| open).map(|journey| journey.dep))
@@ -122,6 +126,8 @@ impl Now<'_> {
         let mut parts = vec![self.words.t("towards", &to)];
         if d.cancelled {
             parts.push(self.t("cancelled"));
+        } else if d.has_left(self.now) {
+            parts.extend([self.t("departed"), self.clock.time(d.scheduled)]);
         } else {
             parts.push(self.countdown_spoken(d.expected));
             if all {
@@ -223,7 +229,10 @@ impl Now<'_> {
     }
 
     fn badge(&self, line: &Line) -> Node {
-        let (fill, ink) = self.colors(line);
+        self.badge_in(line, self.colors(line))
+    }
+
+    fn badge_in(&self, line: &Line, (fill, ink): (Color, Color)) -> Node {
         let name = Kind::Text {
             text: format!(" {} ", line.name),
             size: TextSize::Body,
@@ -345,7 +354,7 @@ impl Now<'_> {
         let mut seen: HashMap<String, usize> = HashMap::new();
         let list: Vec<_> = self
             .kept
-            .chosen(departures, self.now)
+            .chosen(departures, self.since)
             .map(|departure| {
                 // (two of them may be the same in all that names them)
                 let key = departure.key();
@@ -404,6 +413,7 @@ impl Now<'_> {
     fn departure(&self, departure: &Departure, key: &str) -> Node {
         let d = departure;
         let makes = self.kept.can_make(d, self.now);
+        let left = d.has_left(self.now);
         let mut how = if d.cancelled { self.t("cancelled") } else { self.clock.time(d.scheduled) };
         if !d.cancelled {
             if d.delay != 0 {
@@ -414,22 +424,32 @@ impl Now<'_> {
                 how = format!("{how}  ·  {}", self.platform(d));
             }
         }
-        let color = if d.cancelled || d.delay > 1 { "error" } else { "textDim" };
+        let (ink, color) = match () {
+            () if left => ("textFaint", "textFaint"),
+            () if d.cancelled || d.delay > 1 => (if makes { "text" } else { "textDim" }, "error"),
+            () => (if makes { "text" } else { "textDim" }, "textDim"),
+        };
         let subject = self.departure_subject(d);
-        let mut middle = vec![
-            bold(d.destination.clone(), TextSize::Medium, if makes { "text" } else { "textDim" }),
-            text(how, TextSize::Small, color),
-        ];
-        if !d.notes.is_empty() {
+        let mut middle =
+            vec![bold(d.destination.clone(), TextSize::Medium, ink), text(how, TextSize::Small, color)];
+        if !d.notes.is_empty() && !left {
             middle.push(text(d.notes.join(" · "), TextSize::Tiny, "error"));
         }
-        let left = if d.cancelled { "–".into() } else { self.countdown(d.expected) };
+        let (said, size, color) = match () {
+            () if d.cancelled => ("–".into(), TextSize::Title, ink),
+            () if left => (self.t("departed"), TextSize::Body, ink),
+            () => (self.countdown(d.expected), TextSize::Title, if makes { "yellow" } else { ink }),
+        };
+        let badge = if left {
+            self.badge_in(&d.line, (Color::theme("bgHigh"), Color::theme("textFaint")))
+        } else {
+            self.badge(&d.line)
+        };
         let whole =
             aligned(0.0, Align::Start, middle).id(format!("departure:{key}")).spoken(self.spoken(d, true));
         let mut middle = vec![whole];
         middle.extend(self.choices(&subject));
-        let left = bold(left, TextSize::Title, if makes { "yellow" } else { "textDim" });
-        let mut parts = vec![self.badge(&d.line), column(1.0, middle).grow(), left.spoken("")];
+        let mut parts = vec![badge, column(1.0, middle).grow(), bold(said, size, color).spoken("")];
         if makes || self.kept.reminders.get(&subject.key).is_some() {
             parts.push(self.bell(&subject, key));
         }
@@ -582,8 +602,8 @@ impl Now<'_> {
         let said = match &self.trip.outcome {
             Outcome::Nothing | Outcome::Coming => self.t("searching_trips"),
             Outcome::Away => self.words.t("no_contact_with", &[("provider_name", self.source.name().into())]),
-            Outcome::Journeys(_) if self.trip.journeys(self.now).next().is_some() => {
-                let journeys = self.trip.journeys(self.now).enumerate();
+            Outcome::Journeys(_) if self.trip.journeys(self.since).next().is_some() => {
+                let journeys = self.trip.journeys(self.since).enumerate();
                 let list = column(3.0, journeys.map(|(i, journey)| self.journey(i, journey)).collect());
                 rows.push(self.scrolled("journeys", list));
                 return rows;
@@ -619,7 +639,9 @@ impl Now<'_> {
             how = format!("★ {}  ·  {how}", self.t("best"));
         }
         let times = format!("{}  →  {}", self.clock.time(j.dep), self.clock.time(j.arr));
+        let left = j.has_left(self.now);
         let (leave, color) = match self.leaves_in(j.dep) {
+            _ if left => (self.t("departed"), "textFaint"),
             minutes if minutes < -1 => (self.t("won_t_make_it"), "textDim"),
             ..1 => (self.t("go_now"), "error"),
             minutes @ ..=60 => {
@@ -642,22 +664,32 @@ impl Now<'_> {
             line(
                 2.0,
                 vec![
-                    bold(times, TextSize::Title, "yellow").grow(),
-                    text(how, TextSize::Body, if j.best { "yellow" } else { "textDim" }),
+                    bold(times, TextSize::Title, if left { "textFaint" } else { "yellow" }).grow(),
+                    text(
+                        how,
+                        TextSize::Body,
+                        match () {
+                            () if left => "textFaint",
+                            () if j.best => "yellow",
+                            () => "textDim",
+                        },
+                    ),
                 ],
             ),
             line(2.0, vec![line(1.0, legs).grow(), text(leave, TextSize::Small, color)]),
         ];
         let whole = column(1.0, parts).id(format!("journey:{i}")).spoken(self.journey_spoken(j));
         let subject = self.journey_subject(j);
-        let mut left = vec![whole];
-        left.extend(self.choices(&subject));
-        let mut parts = vec![column(1.0, left).grow()];
+        let mut about = vec![whole];
+        about.extend(self.choices(&subject));
+        let mut parts = vec![column(1.0, about).grow()];
         if self.shows_trips && j.legs.iter().any(|leg| leg.shape.len() > 1) {
             let show = button(String::new(), "map", &format!("map:{}", j.dep)).id(format!("map:{i}"));
             parts.push(show.spoken(self.t("show_the_trip_on_the_map")));
         }
-        parts.push(self.bell(&subject, &format!("journey:{i}")));
+        if !left || self.kept.reminders.get(&subject.key).is_some() {
+            parts.push(self.bell(&subject, &format!("journey:{i}")));
+        }
         line(1.0, parts)
     }
 
@@ -680,6 +712,7 @@ impl Now<'_> {
             parts.push(self.t("best"));
         }
         parts.push(match self.leaves_in(j.dep) {
+            _ if j.has_left(self.now) => self.t("departed"),
             minutes if minutes < -1 => self.t("won_t_make_it"),
             ..1 => self.t("go_now"),
             minutes @ ..=60 => self.count("leave_in_minutes", minutes),
@@ -778,7 +811,7 @@ mod tests {
         given.departures.sort_by_key(|departure| departure.expected);
         board(&mut given);
         let mut table = Timetable::default();
-        table.came(Some(given), NOW);
+        table.came(Some(given), false, NOW);
         let stop = sl.and_then(|sl| Place::read(&json!({ "id": "9001", "name": "T-Centralen" }), sl));
         let mut kept = Kept::default();
         kept.take(stop, 5);
@@ -810,6 +843,7 @@ mod tests {
             takers: &[],
             rung: None,
             shows_trips: false,
+            since: NOW,
             now: NOW,
         };
         let views = [now.tab(), now.card()];
@@ -848,6 +882,18 @@ mod tests {
         has("The lift is out of order");
         has("Based on information from Trafiklab.se (SL)");
         has("Walk to the stop: 5 minutes, less");
+    }
+
+    #[test]
+    fn one_that_left_is_said_to_have() {
+        let left = pill(|board| board.departures[0].gone = true);
+        let [tab, card] = views(&left, "en");
+        assert!(!said(&tab.root)[0].contains("Kungsträdgården"));
+        let all = said(&card.root);
+        assert!(
+            all.iter().any(|said| said.starts_with("10 towards Kungsträdgården, departed, ")),
+            "{all:#?}"
+        );
     }
 
     #[test]
@@ -899,6 +945,7 @@ mod tests {
                 takers: &[],
                 rung: None,
                 shows_trips: false,
+                since: NOW,
                 now,
             };
             shown.changes(open).map(|at| at - now)
