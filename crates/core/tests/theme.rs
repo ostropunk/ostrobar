@@ -54,7 +54,7 @@ fn readable_moves_only_what_does_not_read() {
 #[test]
 fn sizes_follow_the_look_and_the_scale() {
     let t = theme(&json!({}));
-    assert_eq!((t.sizes.radius, t.sizes.card_radius, t.space(1.5), t.card(CardWidth::M)), (5, 12, 6, 600));
+    assert_eq!((t.sizes.radius, t.sizes.card_radius, t.space(1.5), t.card(CardWidth::M)), (5, 5, 6, 600));
     assert_eq!((t.text(TextSize::Body), t.tab_text(), t.tab_icon(), t.animation), (12, 14, 15, 280));
     let t = theme(&json!({ "look": { "scale": 150, "cardRadius": 10, "opacity": 80 } }));
     assert_eq!((t.sizes.radius, t.sizes.card_radius, t.space(0.5), t.card(CardWidth::S)), (8, 15, 3, 600));

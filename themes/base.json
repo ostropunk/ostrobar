@@ -71,13 +71,13 @@
               "sizes": { "tiny": 10, "small": 11, "body": 12, "medium": 13, "title": 16 } },
     // radius: a closed box; cardRadius: an open card or panel; tabRadius: the tabs' corners along
     // an open card. boxGap: between the boxes on the bar. panelGap: bar → panel (the bridge's
-    // length); flareTop / flareBottom: the bridge's curves into the box and into the panel;
+    // length); flare: how high the bridge's curves are, at the box and at the panel, at most half its length;
     // panelMargin: a panel's distance from the screen's edges. config.json's "look" (the settings
     // card's sliders) can set any of them, and "animation", over the theme.
     "sizes": {
         "barHeight": 34, "pillHeight": 24, "radius": 5,
-        "cardRadius": 12, "tabRadius": 8, "boxGap": 4,
-        "panelGap": 14, "flareTop": 5, "flareBottom": 9, "panelMargin": 12,
+        "cardRadius": 5, "tabRadius": 5, "boxGap": 4,
+        "panelGap": 14, "flare": 7, "panelMargin": 12,
         // the steps everything else is made of: gaps and margins are ½–8 units, cards and fields
         // columns wide (Theme.space(k), Theme.card("S"), Theme.cols(k))
         "unit": 4, "column": 200

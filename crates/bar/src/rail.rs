@@ -687,6 +687,8 @@ impl Rail {
             depth: depth as f32,
             margin: sizes.panel_margin as f32,
             gap: if kind == Kind::Beside { sizes.box_gap } else { sizes.panel_gap } as f32,
+            flare: sizes.flare as f32,
+            radius: sizes.card_radius as f32,
         }
     }
 
@@ -1512,8 +1514,7 @@ impl Rail {
 
     fn bridge(&self, theme: &Theme, sheet: &Sheet) -> Option<Bridge> {
         let sizes = &theme.sizes;
-        let [radius, top, bottom] = [sizes.radius, sizes.flare_top, sizes.flare_bottom].map(|n| n as f32);
-        Some(Bridge::new(self.from(sheet.at)?, sheet.now, radius, top, bottom))
+        Some(Bridge::new(self.from(sheet.at)?, sheet.now, sizes.radius as f32, sizes.flare as f32))
     }
 
     fn draw_bridge(

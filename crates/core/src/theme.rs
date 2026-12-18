@@ -71,15 +71,14 @@ const TEXT: [&str; 16] = [
 
 /// The sizes the config's "look" may set, with what each may be, in px (ms, %), and what it is when
 /// neither the config nor the theme says.
-const LOOK: [(&str, f64, f64, f64); 13] = [
+const LOOK: [(&str, f64, f64, f64); 12] = [
     ("animation", 0.0, 1000.0, 280.0),
     ("radius", 0.0, 12.0, 5.0), // (at most half the pill's height: Theme::new)
-    ("cardRadius", 0.0, 30.0, 12.0),
-    ("tabRadius", 0.0, 30.0, 8.0),
+    ("cardRadius", 0.0, 30.0, 5.0),
+    ("tabRadius", 0.0, 30.0, 5.0),
     ("boxGap", 0.0, 24.0, 4.0),
     ("panelGap", 6.0, 60.0, 14.0),
-    ("flareTop", 0.0, 20.0, 5.0),
-    ("flareBottom", 0.0, 30.0, 9.0),
+    ("flare", 0.0, 30.0, 7.0),
     ("panelMargin", 0.0, 200.0, 12.0),
     ("barHeight", 20.0, 80.0, 34.0),
     ("pillHeight", 16.0, 60.0, 24.0),
@@ -97,8 +96,7 @@ pub struct Sizes {
     pub tab_radius: i32,
     pub box_gap: i32,
     pub panel_gap: i32,
-    pub flare_top: i32,
-    pub flare_bottom: i32,
+    pub flare: i32,
     pub panel_margin: i32,
 }
 
@@ -152,8 +150,7 @@ impl Theme {
                 tab_radius: px("tabRadius"),
                 box_gap: px("boxGap"),
                 panel_gap: px("panelGap"),
-                flare_top: px("flareTop"),
-                flare_bottom: px("flareBottom"),
+                flare: px("flare"),
                 panel_margin: px("panelMargin"),
             },
             opacity: size("opacity") / 100.0,

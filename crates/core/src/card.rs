@@ -95,6 +95,9 @@ pub struct Measures {
     pub margin: f32,
     /// Origin a panel to its box, and from a card beside a bar to that.
     pub gap: f32,
+    /// How high a bridge's curves are at most, and a panel's corners' radius.
+    pub flare: f32,
+    pub radius: f32,
 }
 
 /// Where it's opened from: its box, and its pill in that.
@@ -126,7 +129,7 @@ pub fn frame(kind: Kind, from: Origin, (width, height): (f32, f32), m: Measures)
             let y = boxed.bottom() + m.gap;
             let x = on_screen((pill.x + (pill.w - width) / 2.0).round(), width, m);
             // (never off its own pill: at the very edge that may be nearer it than the margin)
-            let x = x.min(pill.x).max(pill.right() - width);
+            let x = beside_neck(x.min(pill.x).max(pill.right() - width), width, from, m);
             Rect::new(x, y, width, height.min(m.depth - m.margin - y))
         }
         Kind::Beside => {
@@ -175,39 +178,67 @@ pub fn beside_tabs(card: Rect, tabs: Rect) -> Rect {
     Rect::new(x, card.y, w, tabs.h)
 }
 
-/// The bridge from a pill to its panel. At the box's own end the box's side runs on down into the neck.
+/// At a screen's corner a panel may have no room for the bridge's curve on one side: there its side starts at the neck, which
+/// goes straight on down into it.
+fn beside_neck(x: f32, width: f32, from: Origin, m: Measures) -> f32 {
+    let (flare, left, right) = neck(from, m.gap, m.flare);
+    let room = REACH * flare + m.radius;
+    if left - x < room && left + width <= m.length - m.margin && left + width - right >= room {
+        left
+    } else if x + width - right < room && right - width >= m.margin && left - (right - width) >= room {
+        right - width
+    } else {
+        x
+    }
+}
+
+/// How high a bridge's curves are, and its sides where it's narrowest.
+fn neck(Origin { boxed, pill, .. }: Origin, length: f32, flare: f32) -> (f32, f32, f32) {
+    // (no more than there's room for: half its length each, and a neck left between them)
+    let flare = flare.min(length / 2.0).min(boxed.w / 3.0).max(0.0);
+    (flare, pill.x.max(boxed.x + flare), pill.right().min(boxed.right() - flare))
+}
+
+/// How far a bridge's curve reaches along its panel, for how high it is.
+const REACH: f32 = 2.0;
+
+/// The bridge from a pill to its panel: curves as high at both, so it's narrowest halfway. Those at
+/// the panel reach further out and flow into its edge.
 #[derive(Debug, Clone, Copy)]
 pub struct Bridge {
     pub left: f32,
     pub right: f32,
     pub top: f32,
     pub bottom: f32,
+    /// The box it comes from, and its corners' radius.
+    pub boxed: Rect,
+    pub radius: f32,
+    /// Where a curve starts at the box's corner: the side flows into it.
     pub at_left_end: bool,
     pub at_right_end: bool,
-    /// The box's corners, and the flares into the box and into the panel: at its ends only as far as the panel goes.
-    pub radius: f32,
-    pub flare_top: f32,
+    /// How high the curves are, and how far out they reach on the panel: at its ends only as far as that goes.
+    pub flare: f32,
     pub flare_left: f32,
     pub flare_right: f32,
 }
 
 impl Bridge {
-    pub fn new(from: Origin, panel: Rect, radius: f32, flare_top: f32, flare_bottom: f32) -> Self {
-        let Origin { boxed, pill, .. } = from;
-        let (left, right) = (pill.x.max(boxed.x + flare_top), pill.right().min(boxed.right() - flare_top));
-        // (a short neck has no room for both)
-        let flare = flare_bottom.min(panel.y - boxed.bottom() - flare_top).max(0.0);
+    pub fn new(from: Origin, panel: Rect, radius: f32, flare: f32) -> Self {
+        let boxed = from.boxed;
+        let (top, bottom) = (boxed.bottom(), panel.y);
+        let (flare, left, right) = neck(from, bottom - top, flare);
         Self {
             left,
             right,
-            top: boxed.bottom(),
-            bottom: panel.y,
-            at_left_end: pill.x <= boxed.x + flare_top,
-            at_right_end: pill.right() >= boxed.right() - flare_top,
+            top,
+            bottom,
+            boxed,
             radius,
-            flare_top,
-            flare_left: flare.min(left - panel.x).max(0.0),
-            flare_right: flare.min(panel.right() - right).max(0.0),
+            at_left_end: left - flare < boxed.x + radius,
+            at_right_end: right + flare > boxed.right() - radius,
+            flare,
+            flare_left: (REACH * flare).min(left - panel.x).max(0.0),
+            flare_right: (REACH * flare).min(panel.right() - right).max(0.0),
         }
     }
 
@@ -219,51 +250,76 @@ impl Bridge {
         )
     }
 
-    /// What's filled, and the panel's border carried on up both flares: SVG paths.
+    /// What's filled, and the panel's border carried on up the bridge and around the box: SVG paths.
     pub fn paths(&self) -> (String, String) {
-        let Self { left: l, right: r, top: t, bottom: b, radius, flare_top: ft, .. } = *self;
-        let (fl, fr) = (self.flare_left, self.flare_right);
-        // (a quarter of a circle as a curve)
-        let k = 0.5523 * ft;
-        let s = 0.6 * (radius + ft);
-        let up = |end: bool| if end { t - radius } else { t };
-        let (lt, rt) = (up(self.at_left_end), up(self.at_right_end));
-        let curve = |end: bool, top: f32| if end { (0.0, top + s, s) } else { (k, top, k) };
-        let (lx, ly, ln) = curve(self.at_left_end, lt);
-        let (rx, ry, rn) = curve(self.at_right_end, rt);
+        let Self { left, right, top, bottom, boxed, radius, flare, .. } = *self;
+        let (out_left, out_right) = (left - self.flare_left, right + self.flare_right);
+        // (a bit into the panel and the box, so there's no gap)
+        let (into, over) = (bottom + 1.5, top - 1.0);
+        let across = match (self.at_left_end, self.at_right_end) {
+            (true, true) => String::new(),
+            (true, false) => format!("L{} {over}", right + flare),
+            (false, true) => format!("L{} {over}", left - flare),
+            (false, false) => format!("L{} {over} L{} {over}", left - flare, right + flare),
+        };
         let fill = format!(
-            "M{} {} L{} {lt} C{} {ly} {l} {} {l} {} L{l} {} A{fl} {fl} 0 0 1 {} {b} L{} {} L{} {} L{} {b} \
-             A{fr} {fr} 0 0 1 {r} {} L{r} {} C{r} {} {} {ry} {} {rt} L{} {} Z",
-            l - ft,
-            t - 1.0,
-            l - ft,
-            l - ft + lx,
-            t + ft - ln,
-            t + ft,
-            b - fl,
-            l - fl,
-            l - fl,
-            b + 1.5,
-            r + fr,
-            b + 1.5,
-            r + fr,
-            b - fr,
-            t + ft,
-            t + ft - rn,
-            r + ft - rx,
-            r + ft,
-            r + ft,
-            t - 1.0,
+            "M{out_left} {into} L{} {across} L{} L{out_right} {into} Z",
+            self.left_side(0.0),
+            self.right_side(0.0)
         );
-        let (b, l, r, fl, fr) = (b + 0.5, l - 0.5, r + 0.5, fl + 0.5, fr + 0.5);
+        // (inside the edge, as the panel's)
+        let i = 0.5;
+        let (x, y, end, low) = (boxed.x + i, boxed.y + i, boxed.right() - i, top - radius);
+        let (near, far, r) = (boxed.x + radius, boxed.right() - radius, radius - i);
+        let corner = format!("A{r} {r} 0 0 1");
+        let from =
+            if self.at_left_end { String::new() } else { format!("L{near} {} {corner} {x} {low}", top - i) };
+        let to = if self.at_right_end {
+            String::new()
+        } else {
+            format!("L{end} {low} {corner} {far} {}", top - i)
+        };
+        let high = boxed.y + radius;
         let line = format!(
-            "M{} {b} A{fl} {fl} 0 0 0 {l} {} M{} {b} A{fr} {fr} 0 0 1 {r} {}",
-            l - fl,
-            b - fl,
-            r + fr,
-            b - fr
+            "M{} {from} L{x} {high} {corner} {near} {y} L{far} {y} {corner} {end} {high} {to} L{}",
+            self.left_side(i),
+            self.right_side(i)
         );
         (fill, line)
+    }
+
+    /// Its left side, so far inside its edge, from the panel up to the box.
+    fn left_side(&self, inside: f32) -> String {
+        let (x, b, f) = (self.left + inside, self.bottom + inside, self.flare);
+        // (from flat on the panel to upright at the neck, softer the further out)
+        let out = self.flare_left + inside;
+        // (with none the panel's side starts here: straight on into it)
+        let (b, out) = if self.flare_left > 0.0 { (b, out) } else { (b + 1.0, 0.0) };
+        let low =
+            format!("{} {b} C{} {b} {x} {} {x} {}", x - out, x - 0.35 * out, b - 0.25 * f, self.bottom - f);
+        let (neck, r) = (self.top + f, f + inside);
+        if !self.at_left_end {
+            return format!("{low} L{x} {neck} A{r} {r} 0 0 0 {} {}", self.left - f, self.top - inside);
+        }
+        let (side, end, bend) = (self.boxed.x + inside, self.top - self.radius, 0.4 * (self.radius + f));
+        format!("{low} L{x} {neck} C{x} {} {side} {} {side} {end}", neck - bend, end + bend)
+    }
+
+    /// And its right, from the box down to the panel.
+    fn right_side(&self, inside: f32) -> String {
+        let (x, b, f) = (self.right - inside, self.bottom + inside, self.flare);
+        let out = self.flare_right + inside;
+        // (with none the panel's side starts here: straight on into it)
+        let (b, out) = if self.flare_right > 0.0 { (b, out) } else { (b + 1.0, 0.0) };
+        let low =
+            format!("{x} {} C{x} {} {} {b} {} {b}", self.bottom - f, b - 0.25 * f, x + 0.35 * out, x + out);
+        let (neck, r) = (self.top + f, f + inside);
+        if !self.at_right_end {
+            return format!("{} {} A{r} {r} 0 0 0 {x} {neck} L{low}", self.right + f, self.top - inside);
+        }
+        let (side, end, bend) =
+            (self.boxed.right() - inside, self.top - self.radius, 0.4 * (self.radius + f));
+        format!("{side} {end} C{side} {} {x} {} {x} {neck} L{low}", end + bend, neck - bend)
     }
 }
 

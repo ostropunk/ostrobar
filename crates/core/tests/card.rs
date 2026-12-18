@@ -7,7 +7,8 @@ use ostrobar_core::{
     layout::Edge,
 };
 
-const M: Measures = Measures { length: 1000.0, depth: 700.0, margin: 12.0, gap: 14.0 };
+const M: Measures =
+    Measures { length: 1000.0, depth: 700.0, margin: 12.0, gap: 14.0, flare: 7.0, radius: 5.0 };
 
 fn from(x: f32, w: f32, grow: Grow) -> Origin {
     Origin { boxed: Rect::new(x, 5.0, w, 24.0), pill: Rect::new(x + 20.0, 5.0, 30.0, 24.0), grow }
@@ -36,9 +37,14 @@ fn a_card_stays_on_the_screen_and_on_its_tabs() {
 fn a_panel_is_under_its_pill() {
     let at = |x| frame(Kind::Panel, from(x, 80.0, Grow::Right), (300.0, 200.0), M);
     assert_eq!(at(400.0), Rect::new(285.0, 43.0, 300.0, 200.0));
-    assert_eq!((at(5.0).x, at(920.0).x), (12.0, 688.0));
+    assert_eq!((at(90.0).x, at(820.0).x), (12.0, 688.0), "kept within the margins");
+    assert_eq!(
+        (at(5.0).x, at(920.0).x),
+        (25.0, 670.0),
+        "no room for the bridge's curve there: from its neck"
+    );
     let nearest = Origin { pill: Rect::new(5.0, 5.0, 30.0, 24.0), ..from(5.0, 80.0, Grow::Right) };
-    assert_eq!(frame(Kind::Panel, nearest, (300.0, 200.0), M).x, 5.0, "never off its pill");
+    assert_eq!(frame(Kind::Panel, nearest, (300.0, 200.0), M).x, 12.0, "its side starts at the neck");
 }
 
 #[test]
@@ -72,24 +78,52 @@ fn the_heading_goes_where_theres_room() {
 #[test]
 fn the_bridge_is_under_its_pill_and_within_its_box() {
     let from = from(100.0, 70.0, Grow::Right);
-    let b = Bridge::new(from, Rect::new(50.0, 43.0, 300.0, 100.0), 5.0, 5.0, 9.0);
+    let b = Bridge::new(from, Rect::new(50.0, 43.0, 300.0, 100.0), 5.0, 7.0);
     assert_eq!((b.left, b.right, b.at_left_end, b.at_right_end), (120.0, 150.0, false, false));
     let alone = Origin { pill: from.boxed, ..from };
-    let b = Bridge::new(alone, Rect::new(50.0, 43.0, 300.0, 100.0), 5.0, 5.0, 9.0);
-    assert!(b.at_left_end && b.at_right_end && b.left == 105.0 && b.right == 165.0);
-    assert!(b.paths().0.starts_with("M100 28 L100 24 "));
+    let b = Bridge::new(alone, Rect::new(50.0, 43.0, 300.0, 100.0), 5.0, 7.0);
+    assert_eq!((b.left, b.right), (107.0, 163.0));
+    assert!(b.at_left_end && b.at_right_end);
+    let (fill, line) = b.paths();
+    assert!(fill.contains(" 100 24 "), "the box's side flows into it: {fill}");
+    assert!(
+        line.contains("L100.5 10 A4.5 4.5 0 0 1 105 5.5 L165 5.5 "),
+        "the line goes around the box: {line}"
+    );
+}
+
+#[test]
+fn the_bridge_is_narrowest_halfway() {
+    let from = from(100.0, 70.0, Grow::Right);
+    for (length, flare, curve) in [(14.0, 7.0, 7.0), (14.0, 20.0, 7.0), (40.0, 7.0, 7.0), (3.0, 7.0, 1.5)] {
+        let b = Bridge::new(from, Rect::new(50.0, 29.0 + length, 300.0, 100.0), 5.0, flare);
+        assert_eq!(
+            (b.flare, b.flare_left, b.flare_right),
+            (curve, 2.0 * curve, 2.0 * curve),
+            "{length} long"
+        );
+    }
 }
 
 #[test]
 fn the_bridge_goes_no_further_than_its_panel() {
-    let first = Origin { pill: Rect::new(10.0, 5.0, 60.0, 24.0), ..from(10.0, 60.0, Grow::Right) };
-    let panel = frame(Kind::Panel, first, (300.0, 200.0), M);
-    let b = Bridge::new(first, panel, 5.0, 5.0, 9.0);
-    assert_eq!((panel.x, b.left, b.flare_left, b.flare_right), (10.0, 15.0, 5.0, 9.0));
-    assert_eq!(b.corners(panel, 12.0), (true, false), "and no round corner is under it");
+    let open = |x: f32| {
+        let first = Origin { pill: Rect::new(x, 5.0, 60.0, 24.0), ..from(x, 60.0, Grow::Right) };
+        let panel = frame(Kind::Panel, first, (300.0, 200.0), M);
+        (panel, Bridge::new(first, panel, 5.0, 7.0))
+    };
+    // at a corner of the screen the panel's side goes straight on from the neck
+    let (panel, b) = open(10.0);
+    assert_eq!((panel.x, b.left, b.flare_left, b.flare_right), (17.0, 17.0, 0.0, 14.0));
+    assert_eq!(b.corners(panel, 5.0), (true, false), "and no round corner is under it");
+    let (panel, b) = open(930.0);
+    assert_eq!((panel.right(), b.right, b.flare_left, b.flare_right), (983.0, 983.0, 14.0, 0.0));
+    assert_eq!(b.corners(panel, 5.0), (false, true));
+    let (panel, b) = open(40.0);
+    assert_eq!((panel.x, b.flare_left), (12.0, 14.0), "with room it flares");
     let middle = from(400.0, 80.0, Grow::Right);
     let panel = frame(Kind::Panel, middle, (300.0, 200.0), M);
-    assert_eq!(Bridge::new(middle, panel, 5.0, 5.0, 9.0).corners(panel, 12.0), (false, false));
+    assert_eq!(Bridge::new(middle, panel, 5.0, 7.0).corners(panel, 12.0), (false, false));
 }
 
 #[test]

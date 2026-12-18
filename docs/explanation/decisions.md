@@ -202,6 +202,11 @@ What the QML bar decided still holds where nothing here says otherwise:
   the same, keep clear of the cards and are said by a screen reader. Which show and which wait is the pill's to say. One with a field
   to write in has the keyboard until a click elsewhere, which a clear window under it takes: the compositor says nothing of it.
 
+- **The bridge has one size of curve** (2026-12-19, the user's drawing): as high at the tab as at the card, so it's narrowest halfway;
+  at the card it reaches twice as far out and flows into the edge. Where the tab is at its box's end, the box's side flows on down into it. At a corner of the screen, with no room
+  for that curve, the card's side starts at the neck and goes straight on from it. Cards and panels have the boxes' corners, and an open panel's border goes around the bridge and the box too. The QML bar
+  had two (`flareTop`, `flareBottom`).
+
 - **A field picks in a list without leaving it** (2026-12-18): the keyboard stays in the text and the bar moves in the list, so each key is drawn at
   once, whatever the pill is doing, and a screen reader is told where it is. The list's widgets are made only for what's seen: 1500 emoji
   are one element. What's on is the bar's to know; the pill is told.
