@@ -202,9 +202,14 @@ fn came_or_went(now: &mut Objects, signal: &str, said: &Variant, interfaces: &[&
     }
 }
 
-/// Has it do something, and waits for that: not on the pill's own thread.
-pub fn call(service: &str, path: &str, interface: &str, method: &str) -> Result<(), String> {
-    on_bus(|bus| ask(bus, service, path, interface, method, None))
+/// Has it do something, and waits for its answer, a list: not on the pill's own thread.
+pub fn call(service: &str, path: &str, interface: &str, method: &str) -> Result<Json, String> {
+    on_bus(|bus| ask(bus, service, path, interface, method, None)).map(|answer| json(&answer))
+}
+
+/// What an object says of itself now, for what needn't be followed.
+pub fn get(service: &str, path: &str, interface: &str) -> Result<Map<String, Json>, String> {
+    on_bus(|bus| properties(bus, service, path, interface))
 }
 
 /// Sets one of its properties, and waits for that.
@@ -216,12 +221,12 @@ pub fn set(
     value: impl ToVariant,
 ) -> Result<(), String> {
     let about = (interface, property, value.to_variant()).to_variant();
-    on_bus(|bus| ask(bus, service, path, PROPERTIES, "Set", Some(&about)))
+    on_bus(|bus| ask(bus, service, path, PROPERTIES, "Set", Some(&about))).map(|_| ())
 }
 
-fn on_bus(what: impl FnOnce(&DBusConnection) -> Result<Variant, glib::Error>) -> Result<(), String> {
+fn on_bus<T>(what: impl FnOnce(&DBusConnection) -> Result<T, glib::Error>) -> Result<T, String> {
     let bus = gio::bus_get_sync(BusType::System, Cancellable::NONE);
-    bus.and_then(|bus| what(&bus)).map(|_| ()).map_err(|e| e.message().to_owned())
+    bus.and_then(|bus| what(&bus)).map_err(|e| e.message().to_owned())
 }
 
 fn ask(

@@ -344,7 +344,7 @@ fn view(root: Node, name: String) -> View {
     View { root, name, width: CardWidth::S, style: Style::Card, focus: None }
 }
 
-fn tell(what: &str, done: Result<(), String>) {
+fn tell<T>(what: &str, done: Result<T, String>) {
     if let Err(e) = done {
         eprintln!("{what}: {e}");
     }

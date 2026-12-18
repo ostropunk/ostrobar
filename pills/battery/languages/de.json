@@ -1,0 +1,64 @@
+// The battery pill's text in Deutsch. Missing or "": the English (en.json). "from": devtools/language-check.py.
+{
+    "text": {
+        "full": "voll",
+        "charging": "lädt",
+        "on_battery": "im Akkubetrieb",
+        "plugged_in_not_charging": "angeschlossen, lädt nicht",
+        "hours": {
+            "one": "{count} Stunde",
+            "other": "{count} Stunden"
+        },
+        "minutes": {
+            "one": "{count} Minute",
+            "other": "{count} Minuten"
+        },
+        "full_in": "voll in {span}",
+        "left": "noch {span}",
+        "health": "Zustand {value}",
+        "battery_low": "Akku schwach",
+        "left_plug_in_the_charger": "{pct} übrig. Schließ das Ladegerät an.",
+        "battery": "Akku",
+        "power_saver": "Energiesparen",
+        "balanced": "Ausgeglichen",
+        "performance": "Leistung",
+        "watts": {
+            "one": "{count} Watt",
+            "other": "{count} Watt"
+        },
+        "power_profile": "Energieprofil",
+        "config.about": "der Akku des Laptops, nur auf einem Rechner zu sehen, der einen hat.",
+        "config.gives": "Eine Benachrichtigung, wenn der Akku fast leer ist.",
+        "pill_name": "Akku",
+        "description": "Der Akku des Laptops; auf einem Rechner ohne Akku erscheint sie nicht.",
+        "setting.warnAt": "Warnen bei (%)",
+        "setting.warnAt.note": "Eine Benachrichtigung, wenn der Akku so leer ist, im Akkubetrieb; 0: keine.",
+        "percent": "{n} %"
+    },
+    "from": {
+        "full": "56d5bffb",
+        "charging": "de00b5ef",
+        "on_battery": "66b74637",
+        "plugged_in_not_charging": "2e8e4ffe",
+        "hours": "5324d7d6",
+        "minutes": "f45c2936",
+        "full_in": "7069cadb",
+        "left": "999e913b",
+        "health": "a94f4f0a",
+        "battery_low": "8afc68cf",
+        "left_plug_in_the_charger": "0511655d",
+        "battery": "a6f4c0f2",
+        "power_saver": "cf583802",
+        "balanced": "818d0346",
+        "performance": "f0840050",
+        "watts": "12252036",
+        "power_profile": "9b967f5a",
+        "config.about": "0d4176a9",
+        "config.gives": "470fe976",
+        "pill_name": "a6f4c0f2",
+        "description": "d1dc85dd",
+        "setting.warnAt": "ec8e7623",
+        "setting.warnAt.note": "592b1eae",
+        "percent": "648eeef5"
+    }
+}

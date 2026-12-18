@@ -1,0 +1,64 @@
+// The battery pill's text in Norsk bokmål. Missing or "": the English (en.json). "from": devtools/language-check.py.
+{
+    "text": {
+        "full": "fullt",
+        "charging": "lader",
+        "on_battery": "på batteri",
+        "plugged_in_not_charging": "tilkoblet, lader ikke",
+        "hours": {
+            "one": "{count} time",
+            "other": "{count} timer"
+        },
+        "minutes": {
+            "one": "{count} minutt",
+            "other": "{count} minutter"
+        },
+        "full_in": "fullt om {span}",
+        "left": "{span} igjen",
+        "health": "helse {value}",
+        "battery_low": "Lavt batteri",
+        "left_plug_in_the_charger": "{pct} igjen. Koble til laderen.",
+        "battery": "Batteri",
+        "power_saver": "Strømsparing",
+        "balanced": "Balansert",
+        "performance": "Ytelse",
+        "watts": {
+            "one": "{count} watt",
+            "other": "{count} watt"
+        },
+        "power_profile": "Strømprofil",
+        "config.about": "den bærbares batteri, vises bare på en datamaskin som har et.",
+        "config.gives": "Et varsel når batteriet holder på å gå tomt.",
+        "pill_name": "Batteri",
+        "description": "Den bærbare datamaskinens batteri; på en datamaskin uten batteri vises den ikke.",
+        "setting.warnAt": "Varsle ved (%)",
+        "setting.warnAt.note": "Et varsel når batteriet er så lavt, på batteri; 0: ingen.",
+        "percent": "{n} %"
+    },
+    "from": {
+        "full": "56d5bffb",
+        "charging": "de00b5ef",
+        "on_battery": "66b74637",
+        "plugged_in_not_charging": "2e8e4ffe",
+        "hours": "5324d7d6",
+        "minutes": "f45c2936",
+        "full_in": "7069cadb",
+        "left": "999e913b",
+        "health": "a94f4f0a",
+        "battery_low": "8afc68cf",
+        "left_plug_in_the_charger": "0511655d",
+        "battery": "a6f4c0f2",
+        "power_saver": "cf583802",
+        "balanced": "818d0346",
+        "performance": "f0840050",
+        "watts": "12252036",
+        "power_profile": "9b967f5a",
+        "config.about": "0d4176a9",
+        "config.gives": "470fe976",
+        "pill_name": "a6f4c0f2",
+        "description": "d1dc85dd",
+        "setting.warnAt": "ec8e7623",
+        "setting.warnAt.note": "592b1eae",
+        "percent": "648eeef5"
+    }
+}

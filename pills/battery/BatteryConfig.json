@@ -1,0 +1,9 @@
+// Battery: the laptop's, shown only on a computer that has one.
+// Its settings with their defaults. Change a setting in config.json, not here: { "battery": { "warnAt": 15 } }.
+{
+    "api": 1,
+    "settings": {
+        // a notification, and red, at this level (%) or lower, on battery; 0: none
+        "warnAt": 10
+    }
+}

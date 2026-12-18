@@ -1,7 +1,7 @@
 """A stand-in for one of the system's services, on the bus DBUS_SYSTEM_BUS_ADDRESS says. service.py NAME OBJECTS FOLLOWS
 OBJECTS: JSON, {path: {interface: {property: value}}}; "/" manages them. FOLLOWS: a file; each line added to it,
 [path, interface, {property: value}], changes them, adds an interface, or with null takes it away. What it's asked to do is said on stdout;
-BlueZ's Connect and Disconnect take a second."""
+BlueZ's Connect and Disconnect take a second. A list of names is UPower's profiles."""
 import json, sys
 import dbus, dbus.service
 from dbus.mainloop.glib import DBusGMainLoop
@@ -16,6 +16,8 @@ name, objects, follows = sys.argv[1], json.loads(sys.argv[2]), open(sys.argv[3])
 def typed(value):
     if isinstance(value, int) and not isinstance(value, bool):
         return dbus.UInt32(value)
+    if isinstance(value, list):
+        return dbus.Array([{"Profile": name} for name in value], signature="a{sv}")
     return value
 
 
@@ -52,6 +54,10 @@ class One(dbus.service.Object):
     @dbus.service.signal(MANAGER, signature="oas")
     def InterfacesRemoved(self, path, names):
         pass
+
+    @dbus.service.method("org.freedesktop.UPower", out_signature="ao")
+    def EnumerateDevices(self):
+        return [path for path in objects if "/devices/" in path and not path.endswith("DisplayDevice")]
 
     def connects(self, to, done):
         def then():

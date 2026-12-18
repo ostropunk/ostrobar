@@ -1,0 +1,38 @@
+// The battery pill's text in English: where every text starts (keys: languages/README.md).
+{
+    "text": {
+        "full": "full",
+        "charging": "charging",
+        "on_battery": "on battery",
+        "plugged_in_not_charging": "plugged in, not charging",
+        "hours": {
+            "one": "{count} hour",
+            "other": "{count} hours"
+        },
+        "minutes": {
+            "one": "{count} minute",
+            "other": "{count} minutes"
+        },
+        "full_in": "full in {span}",
+        "left": "{span} left",
+        "health": "health {value}",
+        "battery_low": "Battery low",
+        "left_plug_in_the_charger": "{pct} left. Plug in the charger.",
+        "battery": "Battery",
+        "power_saver": "Power saver",
+        "balanced": "Balanced",
+        "performance": "Performance",
+        "watts": {
+            "one": "{count} watt",
+            "other": "{count} watts"
+        },
+        "power_profile": "Power profile",
+        "config.about": "the laptop's battery, shown only on a computer that has one.",
+        "config.gives": "A notification when the battery runs low.",
+        "pill_name": "Battery",
+        "description": "The laptop's battery; on a computer without one it doesn't show.",
+        "setting.warnAt": "Warn at (%)",
+        "setting.warnAt.note": "A notification when the battery is this low, on battery; 0: none.",
+        "percent": "{n}%"
+    }
+}
