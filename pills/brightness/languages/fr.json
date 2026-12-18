@@ -1,0 +1,39 @@
+// The brightness pill's text in Français. Missing or "": the English (en.json). "from": devtools/language-check.py.
+{
+    "text": {
+        "key_keyboard_down": "Rétroéclairage du clavier plus faible",
+        "key_keyboard_up": "Rétroéclairage du clavier plus fort",
+        "key_down": "Moins lumineux",
+        "key_up": "Plus lumineux",
+        "brightness": "Luminosité",
+        "screen": "Écran",
+        "keyboard": "Clavier",
+        "config.about": "la luminosité de l'écran et l'éclairage du clavier, affichés seulement là où il y en a (un portable).",
+        "config.gives": "La luminosité de l'écran par touche, son niveau affiché à l'écran.",
+        "config.extra.brightness.screen": "Les automatisations peuvent baisser ou monter la luminosité de l'écran.",
+        "pill_name": "Luminosité",
+        "description": "La luminosité de l'écran et l'éclairage du clavier, sur un portable ; sur un ordinateur qui n'en a pas, elle ne s'affiche pas.",
+        "setting.osd": "Montrer les changements",
+        "setting.osd.note": "Là où la barre ne se voit pas (une fenêtre en plein écran), le changement d'une touche de luminosité s'affiche un instant à l'écran.",
+        "percent": "{n} %",
+        "setting.step": "Variation par cran (%)"
+    },
+    "from": {
+        "brightness": "86a985df",
+        "config.about": "7c8903e3",
+        "config.extra.brightness.screen": "cb0da080",
+        "config.gives": "5312d070",
+        "description": "4fbb4b91",
+        "key_down": "baa3073b",
+        "key_keyboard_down": "4091cbeb",
+        "key_keyboard_up": "99967091",
+        "key_up": "c5870e24",
+        "keyboard": "721156df",
+        "pill_name": "86a985df",
+        "screen": "5d8af054",
+        "setting.osd": "e88bdd6f",
+        "setting.osd.note": "e76afc53",
+        "percent": "648eeef5",
+        "setting.step": "c2507775"
+    }
+}

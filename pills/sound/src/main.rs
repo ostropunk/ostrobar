@@ -4,12 +4,12 @@
 mod pipewire;
 mod view;
 
-use ostrobar_pill::{Bar, Next, Settings, Waker, Words, now, number, words};
+use ostrobar_pill::{Bar, Changer, Next, Settings, Waker, Words, now, number, words};
 use ostrobar_protocol::{
     message::{FromPill, Place, PointerButton, Surroundings, ToPill, Value},
     view::{Part, View},
 };
-use pipewire::{Changer, Follower, Graph, Level, Node, Said, What, choose};
+use pipewire::{Follower, Graph, Level, Node, Said, What, choose};
 use std::{
     collections::{BTreeMap, HashMap},
     io,
@@ -31,7 +31,7 @@ struct Pill {
     words: Words,
     entries: BTreeMap<String, Entry>,
     graph: Graph,
-    changer: Changer,
+    changer: Changer<u32>,
     waker: Waker,
     /// Where its card is open: the microphone is listened to only then.
     open: Vec<Place>,

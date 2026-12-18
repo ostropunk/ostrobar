@@ -1,0 +1,15 @@
+// Brightness: the screen's, and the keyboard's light, shown only where there's one (a laptop).
+// Its settings with their defaults. Change a setting in config.json, not here: { "brightness": { "osd": false } }.
+{
+    "api": 1,
+    // what it gives other pills, turned on in config.json "extras": { "brightness.screen": true }
+    "extras": {
+        "brightness.screen": "The automations can dim or brighten the screen."
+    },
+    "settings": {
+        // where the bar can't be seen (a fullscreen window), a change by a command or a key shows on the screen for a moment
+        "osd": true,
+        // how much the wheel, the arrow keys and the commands change it, in % (1–25); the screen by 1 at the bottom
+        "step": 5
+    }
+}

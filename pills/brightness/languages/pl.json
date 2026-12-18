@@ -1,0 +1,39 @@
+// The brightness pill's text in Polski. Missing or "": the English (en.json). "from": devtools/language-check.py.
+{
+    "text": {
+        "key_keyboard_down": "Ciemniejsze podświetlenie klawiatury",
+        "key_keyboard_up": "Jaśniejsze podświetlenie klawiatury",
+        "key_down": "Ciemniej",
+        "key_up": "Jaśniej",
+        "brightness": "Jasność",
+        "screen": "Ekran",
+        "keyboard": "Klawiatura",
+        "config.about": "jasność ekranu i podświetlenie klawiatury, widoczne tylko tam, gdzie są (laptop).",
+        "config.gives": "Jasność ekranu klawiszem, jej poziom pokazany na ekranie.",
+        "config.extra.brightness.screen": "Automatyzacje mogą przyciemnić lub rozjaśnić ekran.",
+        "pill_name": "Jasność",
+        "description": "Jasność ekranu i podświetlenie klawiatury w laptopie; na komputerze bez nich się nie pokazuje.",
+        "setting.osd": "Pokazuj zmiany",
+        "setting.osd.note": "Gdy paska nie widać (okno pełnoekranowe), zmiana klawiszem jasności pokazuje się na chwilę na ekranie.",
+        "percent": "{n}%",
+        "setting.step": "Zmiana na krok (%)"
+    },
+    "from": {
+        "brightness": "86a985df",
+        "config.about": "7c8903e3",
+        "config.extra.brightness.screen": "cb0da080",
+        "config.gives": "5312d070",
+        "description": "4fbb4b91",
+        "key_down": "baa3073b",
+        "key_keyboard_down": "4091cbeb",
+        "key_keyboard_up": "99967091",
+        "key_up": "c5870e24",
+        "keyboard": "721156df",
+        "pill_name": "86a985df",
+        "screen": "5d8af054",
+        "setting.osd": "e88bdd6f",
+        "setting.osd.note": "e76afc53",
+        "percent": "648eeef5",
+        "setting.step": "c2507775"
+    }
+}

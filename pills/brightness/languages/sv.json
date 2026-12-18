@@ -1,0 +1,39 @@
+// The brightness pill's text in Svenska. Missing or "": the English (en.json). "from": devtools/language-check.py.
+{
+    "text": {
+        "key_keyboard_down": "Tangentbordsljus mörkare",
+        "key_keyboard_up": "Tangentbordsljus ljusare",
+        "key_down": "Mörkare",
+        "key_up": "Ljusare",
+        "brightness": "Ljusstyrka",
+        "screen": "Skärm",
+        "keyboard": "Tangentbord",
+        "config.about": "skärmens ljusstyrka och tangentbordets belysning, visas bara där det finns (en laptop).",
+        "config.gives": "Skärmens ljusstyrka med tangent, nivån visad på skärmen.",
+        "config.extra.brightness.screen": "Automationerna kan dämpa eller skruva upp skärmens ljus.",
+        "pill_name": "Ljusstyrka",
+        "description": "Skärmens ljusstyrka och tangentbordets belysning på en bärbar dator; på en dator utan dem syns det inte.",
+        "setting.osd": "Visa ändringar",
+        "setting.osd.note": "Där baren inte syns (ett helskärmsfönster) visas en ljusstyrketangents ändring på skärmen en stund.",
+        "percent": "{n} %",
+        "setting.step": "Ändring per steg (%)"
+    },
+    "from": {
+        "brightness": "86a985df",
+        "config.about": "7c8903e3",
+        "config.extra.brightness.screen": "cb0da080",
+        "config.gives": "5312d070",
+        "description": "4fbb4b91",
+        "key_down": "baa3073b",
+        "key_keyboard_down": "4091cbeb",
+        "key_keyboard_up": "99967091",
+        "key_up": "c5870e24",
+        "keyboard": "721156df",
+        "pill_name": "86a985df",
+        "screen": "5d8af054",
+        "setting.osd": "e88bdd6f",
+        "setting.osd.note": "e76afc53",
+        "percent": "648eeef5",
+        "setting.step": "c2507775"
+    }
+}

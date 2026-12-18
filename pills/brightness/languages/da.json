@@ -1,0 +1,39 @@
+// The brightness pill's text in Dansk. Missing or "": the English (en.json). "from": devtools/language-check.py.
+{
+    "text": {
+        "key_keyboard_down": "Tastaturlys mørkere",
+        "key_keyboard_up": "Tastaturlys lysere",
+        "key_down": "Mørkere",
+        "key_up": "Lysere",
+        "brightness": "Lysstyrke",
+        "screen": "Skærm",
+        "keyboard": "Tastatur",
+        "config.about": "skærmens lysstyrke og tastaturets lys, vises kun hvor der er et (en bærbar).",
+        "config.gives": "Skærmens lysstyrke med tast, niveauet vist på skærmen.",
+        "config.extra.brightness.screen": "Automatiseringerne kan dæmpe eller skrue op for skærmens lys.",
+        "pill_name": "Lysstyrke",
+        "description": "Skærmens lysstyrke og tastaturets lys på en bærbar; på en computer uden dem vises den ikke.",
+        "setting.osd": "Vis ændringer",
+        "setting.osd.note": "Hvor bjælken ikke kan ses (et fuldskærmsvindue), vises en lysstyrketasts ændring på skærmen et øjeblik.",
+        "percent": "{n} %",
+        "setting.step": "Ændring pr. trin (%)"
+    },
+    "from": {
+        "brightness": "86a985df",
+        "config.about": "7c8903e3",
+        "config.extra.brightness.screen": "cb0da080",
+        "config.gives": "5312d070",
+        "description": "4fbb4b91",
+        "key_down": "baa3073b",
+        "key_keyboard_down": "4091cbeb",
+        "key_keyboard_up": "99967091",
+        "key_up": "c5870e24",
+        "keyboard": "721156df",
+        "pill_name": "86a985df",
+        "screen": "5d8af054",
+        "setting.osd": "e88bdd6f",
+        "setting.osd.note": "e76afc53",
+        "percent": "648eeef5",
+        "setting.step": "c2507775"
+    }
+}

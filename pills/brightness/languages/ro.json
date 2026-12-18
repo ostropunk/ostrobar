@@ -1,0 +1,39 @@
+// The brightness pill's text in Română. Missing or "": the English (en.json). "from": devtools/language-check.py.
+{
+    "text": {
+        "key_keyboard_down": "Lumina tastaturii mai slabă",
+        "key_keyboard_up": "Lumina tastaturii mai puternică",
+        "key_down": "Mai întunecat",
+        "key_up": "Mai luminos",
+        "brightness": "Luminozitate",
+        "screen": "Ecran",
+        "keyboard": "Tastatură",
+        "config.about": "luminozitatea ecranului și lumina tastaturii, apar doar unde există (un laptop).",
+        "config.gives": "Luminozitatea ecranului cu o tastă, nivelul arătat pe ecran.",
+        "config.extra.brightness.screen": "Automatizările pot reduce sau mări luminozitatea ecranului.",
+        "pill_name": "Luminozitate",
+        "description": "Luminozitatea ecranului și lumina tastaturii, pe laptop; pe un calculator fără ele nu apare.",
+        "setting.osd": "Arată schimbările",
+        "setting.osd.note": "Unde bara nu se vede (o fereastră pe tot ecranul), schimbarea de la o tastă de luminozitate apare o clipă pe ecran.",
+        "percent": "{n}%",
+        "setting.step": "Schimbare pe pas (%)"
+    },
+    "from": {
+        "brightness": "86a985df",
+        "config.about": "7c8903e3",
+        "config.extra.brightness.screen": "cb0da080",
+        "config.gives": "5312d070",
+        "description": "4fbb4b91",
+        "key_down": "baa3073b",
+        "key_keyboard_down": "4091cbeb",
+        "key_keyboard_up": "99967091",
+        "key_up": "c5870e24",
+        "keyboard": "721156df",
+        "pill_name": "86a985df",
+        "screen": "5d8af054",
+        "setting.osd": "e88bdd6f",
+        "setting.osd.note": "e76afc53",
+        "percent": "648eeef5",
+        "setting.step": "c2507775"
+    }
+}

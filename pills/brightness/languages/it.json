@@ -1,0 +1,39 @@
+// The brightness pill's text in Italiano. Missing or "": the English (en.json). "from": devtools/language-check.py.
+{
+    "text": {
+        "key_keyboard_down": "Luce tastiera più debole",
+        "key_keyboard_up": "Luce tastiera più forte",
+        "key_down": "Meno luminoso",
+        "key_up": "Più luminoso",
+        "brightness": "Luminosità",
+        "screen": "Schermo",
+        "keyboard": "Tastiera",
+        "config.about": "la luminosità dello schermo e la luce della tastiera, mostrate solo dove ci sono (un portatile).",
+        "config.gives": "La luminosità dello schermo con un tasto, il livello mostrato sullo schermo.",
+        "config.extra.brightness.screen": "Le automazioni possono abbassare o alzare la luminosità dello schermo.",
+        "pill_name": "Luminosità",
+        "description": "La luminosità dello schermo e la luce della tastiera, su un portatile; su un computer senza non compare.",
+        "setting.osd": "Mostra le modifiche",
+        "setting.osd.note": "Dove la barra non si vede (una finestra a schermo intero), la modifica di un tasto di luminosità appare per un momento sullo schermo.",
+        "percent": "{n}%",
+        "setting.step": "Variazione per scatto (%)"
+    },
+    "from": {
+        "brightness": "86a985df",
+        "config.about": "7c8903e3",
+        "config.extra.brightness.screen": "cb0da080",
+        "config.gives": "5312d070",
+        "description": "4fbb4b91",
+        "key_down": "baa3073b",
+        "key_keyboard_down": "4091cbeb",
+        "key_keyboard_up": "99967091",
+        "key_up": "c5870e24",
+        "keyboard": "721156df",
+        "pill_name": "86a985df",
+        "screen": "5d8af054",
+        "setting.osd": "e88bdd6f",
+        "setting.osd.note": "e76afc53",
+        "percent": "648eeef5",
+        "setting.step": "c2507775"
+    }
+}

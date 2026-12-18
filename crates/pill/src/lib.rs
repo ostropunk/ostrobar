@@ -10,6 +10,7 @@
 //! # }
 //! ```
 
+mod changer;
 pub mod event;
 pub mod file;
 pub mod gpx;
@@ -23,6 +24,7 @@ mod units;
 pub mod web;
 mod work;
 
+pub use changer::Changer;
 pub use event::Event;
 pub use launch::launch;
 /// The compositor's screens, workspaces and windows ([`compositor::Watch`] follows them).

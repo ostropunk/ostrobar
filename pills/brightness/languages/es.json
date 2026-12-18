@@ -1,0 +1,39 @@
+// The brightness pill's text in Español. Missing or "": the English (en.json). "from": devtools/language-check.py.
+{
+    "text": {
+        "key_keyboard_down": "Menos luz del teclado",
+        "key_keyboard_up": "Más luz del teclado",
+        "key_down": "Menos brillo",
+        "key_up": "Más brillo",
+        "brightness": "Brillo",
+        "screen": "Pantalla",
+        "keyboard": "Teclado",
+        "config.about": "el brillo de la pantalla y la luz del teclado, solo donde los hay (un portátil).",
+        "config.gives": "El brillo de la pantalla con una tecla, su nivel mostrado en la pantalla.",
+        "config.extra.brightness.screen": "Las automatizaciones pueden bajar o subir el brillo de la pantalla.",
+        "pill_name": "Brillo",
+        "description": "El brillo de la pantalla y la luz del teclado, en un portátil; en un ordenador sin ellos no aparece.",
+        "setting.osd": "Mostrar cambios",
+        "setting.osd.note": "Donde no se ve la barra (una ventana a pantalla completa), el cambio de una tecla de brillo aparece un momento en la pantalla.",
+        "percent": "{n} %",
+        "setting.step": "Cambio por paso (%)"
+    },
+    "from": {
+        "brightness": "86a985df",
+        "config.about": "7c8903e3",
+        "config.extra.brightness.screen": "cb0da080",
+        "config.gives": "5312d070",
+        "description": "4fbb4b91",
+        "key_down": "baa3073b",
+        "key_keyboard_down": "4091cbeb",
+        "key_keyboard_up": "99967091",
+        "key_up": "c5870e24",
+        "keyboard": "721156df",
+        "pill_name": "86a985df",
+        "screen": "5d8af054",
+        "setting.osd": "e88bdd6f",
+        "setting.osd.note": "e76afc53",
+        "percent": "648eeef5",
+        "setting.step": "c2507775"
+    }
+}
