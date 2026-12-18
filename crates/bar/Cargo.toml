@@ -16,6 +16,7 @@ glib-unix.workspace = true
 gtk4.workspace = true
 gtk4-layer-shell.workspace = true
 log.workspace = true
+ostrobar-compositor.workspace = true
 ostrobar-core.workspace = true
 ostrobar-protocol.workspace = true
 serde.workspace = true

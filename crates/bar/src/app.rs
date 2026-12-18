@@ -3,7 +3,6 @@
 use crate::{
     ask::{Asking, plain},
     commands::{self, Answer, Given, OWN},
-    compositor::{self, Compositor},
     hub::{Hub, LEAVES, Said, State, What},
     idle::Idle,
     nodes::{Look, Side},
@@ -16,6 +15,7 @@ use crate::{
 };
 use gtk::{gdk, gio, glib, prelude::*};
 use gtk4 as gtk;
+use ostrobar_compositor::{self as compositor, Compositor};
 use ostrobar_core::{
     Object,
     about::{self, OnBar},
@@ -76,7 +76,7 @@ pub struct App {
     problems: RefCell<Vec<Problem>>,
     watch: RefCell<Watch>,
     shared: Rc<Shared>,
-    compositor: Box<dyn Compositor>,
+    compositor: Option<Box<dyn Compositor>>,
     share: RefCell<Broker>,
     /// Waits for the next pill that takes too long.
     share_timer: RefCell<Option<glib::SourceId>>,
@@ -116,6 +116,8 @@ fn away_after(setup: &Setup) -> Option<Duration> {
 struct Views {
     run: u64,
     at: HashMap<(Place, Part), View>,
+    /// An entry's tabs, for one that has several: by instance and screen (none: every screen).
+    tabs: HashMap<(String, Option<String>), Vec<String>>,
     /// Why the last thing it said couldn't be shown.
     refused: Option<String>,
 }
@@ -411,7 +413,7 @@ impl App {
             for (tab, at, open) in bar.rail.all() {
                 let cards = tab.cards.borrow();
                 all.push(json!({
-                    "screen": screen, "edge": edge.name(), "pill": tab.pill, "instance": tab.instance,
+                    "screen": screen, "edge": edge.name(), "pill": tab.pill, "instance": tab.instance, "tab": tab.id,
                     "x": at.x, "y": at.y, "width": at.w, "height": at.h,
                     "opens": cards.view(Part::Full).is_some(), "open": open,
                 }));
@@ -455,7 +457,7 @@ impl App {
             }
             FromPill::Open { place, part: part @ (Part::Peek | Part::Full) } => {
                 let rails = self.rails_of(place.screen.as_deref());
-                if !rails.iter().any(|rail| rail.open_for(pill, &place.instance, part)) {
+                if !rails.iter().any(|rail| rail.open_for(pill, &place, part)) {
                     log::info!("{pill}: has no card to open there");
                 }
             }
@@ -465,7 +467,21 @@ impl App {
                 } else {
                     self.rails()
                 };
-                rails.iter().for_each(|rail| rail.close_for(pill, &place.instance));
+                rails.iter().for_each(|rail| rail.close_for(pill, &place));
+            }
+            FromPill::Tabs { place, tabs } => {
+                let changed = {
+                    let mut all = self.tabs.borrow_mut();
+                    let Some(views) = all.get_mut(pill) else { return };
+                    let gone = |at: &Place| at.instance == place.instance && at.screen == place.screen;
+                    views
+                        .at
+                        .retain(|(at, _), _| !gone(at) || at.tab.as_ref().is_none_or(|id| tabs.contains(id)));
+                    views.tabs.insert((place.instance, place.screen), tabs.clone()) != Some(tabs)
+                };
+                if changed {
+                    self.rows_again();
+                }
             }
             FromPill::Manage { request, command, data } => {
                 let (this, whose) = (Rc::downgrade(self), pill.to_owned());
@@ -731,7 +747,7 @@ impl App {
 
     /// All of them: the one with the keyboard first, then those of the screen the user is on.
     fn rails(&self) -> Vec<Rail> {
-        let here = self.compositor.focused_screen();
+        let here = self.compositor.as_ref().and_then(|c| c.focused_screen());
         let windows = self.windows.borrow();
         let mut all: Vec<_> =
             windows.iter().map(|((screen, edge), bar)| (screen, *edge, &bar.rail)).collect();
@@ -907,11 +923,7 @@ impl App {
                 });
                 let thickness = window.thickness(&theme, bar.wide);
                 window.set_thickness(thickness);
-                let mut rows = self.rows(name, bar, &theme);
-                // what's wrong is on every screen, at the start of its first bar's end
-                if i == 0 && !self.problems.borrow().is_empty() {
-                    rows[2].insert(0, self.check(bar, &theme, &setup));
-                }
+                let rows = self.all_rows(name, i == 0, bar, &theme);
                 let screen = monitor.geometry();
                 let ms = |key| {
                     let ms = setup.config.get("cardTimes", key).and_then(Json::as_f64).unwrap_or_default();
@@ -935,9 +947,6 @@ impl App {
                     give: give.clone(),
                     second_row: setup.config.text("overflow") != "scroll",
                 };
-                // ⋯, at the outer rows' inner ends
-                rows[0].push(more(bar, &theme, &setup));
-                rows[2].insert(0, more(bar, &theme, &setup));
                 window.rail.set(rows, manner, thickness);
                 window.window.present();
             }
@@ -953,26 +962,43 @@ impl App {
     }
 
     fn rows(self: &Rc<Self>, screen: &str, bar: &Bar, theme: &Rc<Theme>) -> [Vec<TabBox>; 3] {
-        let (hub, wanted, setup) = (self.hub.borrow(), self.wanted.borrow(), self.setup.borrow());
+        let (hub, wanted, setup, views) =
+            (self.hub.borrow(), self.wanted.borrow(), self.setup.borrow(), self.tabs.borrow());
         let boxed = |b: &PillBox| {
-            let tabs = b.pills.iter().map(|pill| {
+            let tabs = b.pills.iter().flat_map(|pill| {
                 let look = look(bar, theme, hub.side_text(&pill.name, &pill.settings));
                 let instance = wanted.get(&pill.name).and_then(|i| pills::instance(i, &pill.settings));
-                let place =
-                    Place { instance: instance.unwrap_or(&pill.name).into(), screen: Some(screen.into()) };
-                let mut tab = Tab::new(&pill.name, &place.instance.clone(), pill.anchor, look, {
-                    let (this, name) = (Rc::downgrade(self), pill.name.clone());
-                    move |what| {
-                        if let Some(this) = this.upgrade() {
-                            this.used(&name, &place, what);
-                        }
-                    }
+                let instance = instance.unwrap_or(&pill.name).to_owned();
+                // (an entry with several tabs: one for each, in its order)
+                let several = hub.unit(&pill.name, &instance).and_then(|(unit, _)| {
+                    let listed = &views.get(unit)?.tabs;
+                    let at = |screen: Option<&str>| listed.get(&(instance.clone(), screen.map(Into::into)));
+                    at(Some(screen)).or_else(|| at(None)).cloned()
                 });
-                tab.twelve = twelve(&setup, pill.settings.get("dateTime"));
-                tab.yields = pill.yields;
-                tab.optional = hub.setting(&pill.name, &tab.instance, "optional") == Some(&Json::Bool(true));
-                self.draw(&tab, screen);
-                tab
+                let ids = several.map_or_else(|| vec![None], |ids| ids.into_iter().map(Some).collect());
+                ids.into_iter()
+                    .map(|id| {
+                        let place = Place {
+                            instance: instance.clone(),
+                            screen: Some(screen.into()),
+                            tab: id.clone(),
+                        };
+                        let mut tab = Tab::new(&pill.name, &instance, pill.anchor, look.clone(), {
+                            let (this, name) = (Rc::downgrade(self), pill.name.clone());
+                            move |what| {
+                                if let Some(this) = this.upgrade() {
+                                    this.used(&name, &place, what);
+                                }
+                            }
+                        });
+                        tab.id = id;
+                        tab.twelve = twelve(&setup, pill.settings.get("dateTime"));
+                        tab.yields = pill.yields;
+                        tab.optional =
+                            hub.setting(&pill.name, &tab.instance, "optional") == Some(&Json::Bool(true));
+                        tab
+                    })
+                    .collect::<Vec<_>>()
             });
             TabBox {
                 name: b.name.clone(),
@@ -982,7 +1008,44 @@ impl App {
                 tabs: tabs.collect(),
             }
         };
-        [&bar.start, &bar.center, &bar.end].map(|row| row.iter().map(boxed).collect())
+        let rows = [&bar.start, &bar.center, &bar.end].map(|row| row.iter().map(boxed).collect::<Vec<_>>());
+        drop((hub, wanted, setup, views));
+        rows.iter().flatten().flat_map(|b| &b.tabs).for_each(|tab| self.draw(tab, screen));
+        rows
+    }
+
+    /// A bar's rows: the pills' boxes, ⚠ when something's wrong (on a screen's first bar), and ⋯.
+    fn all_rows(
+        self: &Rc<Self>,
+        screen: &str,
+        first: bool,
+        bar: &Bar,
+        theme: &Rc<Theme>,
+    ) -> [Vec<TabBox>; 3] {
+        let mut rows = self.rows(screen, bar, theme);
+        // what's wrong is on every screen, at the start of its first bar's end
+        if first && !self.problems.borrow().is_empty() {
+            rows[2].insert(0, self.check(bar, theme, &self.setup.borrow()));
+        }
+        // ⋯, at the outer rows' inner ends
+        let setup = self.setup.borrow();
+        rows[0].push(more(bar, theme, &setup));
+        rows[2].insert(0, more(bar, theme, &setup));
+        rows
+    }
+
+    /// The bars again with the rows as they are now: an entry's tabs changed.
+    fn rows_again(self: &Rc<Self>) {
+        let windows: Vec<_> =
+            self.windows.borrow().iter().map(|((s, e), w)| (s.clone(), *e, w.rail.clone())).collect();
+        for (screen, edge, rail) in windows {
+            let bars = self.setup.borrow().config.bars(&screen);
+            let Some((i, bar)) = bars.iter().enumerate().find(|(_, b)| b.edge == edge) else { continue };
+            let Some((manner, thickness)) = rail.manner() else { continue };
+            let rows = self.all_rows(&screen, i == 0, bar, &manner.theme);
+            rail.set(rows, manner, thickness);
+        }
+        self.tell_who_is_seen();
     }
 
     /// The ⚠ box.
@@ -1015,7 +1078,11 @@ impl App {
         let views = tabs.get(unit);
         let part = |part: Part| {
             let at = |screen: Option<&str>| {
-                let place = Place { instance: tab.instance.clone(), screen: screen.map(Into::into) };
+                let place = Place {
+                    instance: tab.instance.clone(),
+                    screen: screen.map(Into::into),
+                    tab: tab.id.clone(),
+                };
                 views?.at.get(&(place, part))
             };
             at(Some(screen)).or_else(|| at(None))
@@ -1116,7 +1183,7 @@ impl App {
                 What::Answers(_) | What::Says(_) => continue,
                 What::Hides(place) => {
                     views.refused = None;
-                    views.at.retain(|(at, part), _| *at != place || *part != Part::Tab);
+                    views.at.retain(|(at, _), _| *at != place);
                 }
                 What::Refused(why) => views.refused = Some(why),
             }

@@ -89,7 +89,7 @@ fn a_careless_card_still_shows() {
 
 #[test]
 fn events_as_before() {
-    let place = Place { instance: "disks".into(), screen: None };
+    let place = Place::of("disks");
     let action = |value| ToPill::Action { place: place.clone(), action: "a".into(), value };
     let said = |message: &ToPill| -> Json {
         serde_json::from_str(&simple::event(message).expect("an event")).expect("JSON")

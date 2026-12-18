@@ -374,7 +374,7 @@ impl Settings {
 }
 
 fn place() -> Place {
-    Place { instance: "settings".into(), screen: None }
+    Place::of("settings")
 }
 
 /// The families that have the bar's icons too (a few of a Nerd Font's characters), by fontconfig.

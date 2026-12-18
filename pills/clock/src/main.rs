@@ -420,7 +420,7 @@ impl Pill {
 
     /// For commands: its first entry, on the screen the user is on.
     fn place(&self) -> Place {
-        Place { instance: self.instances.keys().next().cloned().unwrap_or_default(), screen: None }
+        Place::of(self.instances.keys().next().cloned().unwrap_or_default())
     }
 
     /// Rings all whose time has come.
@@ -560,7 +560,7 @@ impl Pill {
     fn close(&mut self, bar: &Bar) -> io::Result<()> {
         self.asked = false;
         for instance in self.instances.keys() {
-            let place = Place { instance: instance.clone(), screen: None };
+            let place = Place::of(instance.clone());
             bar.send(&FromPill::Close { place })?;
         }
         Ok(())
@@ -631,7 +631,7 @@ impl Pill {
             }
             for (part, view) in views {
                 if self.sent.get(&(instance.clone(), part)) != Some(&view) {
-                    let place = Place { instance: instance.clone(), screen: None };
+                    let place = Place::of(instance.clone());
                     bar.send(&FromPill::Show { place, part, view: view.clone() })?;
                     self.sent.insert((instance.clone(), part), view);
                 }

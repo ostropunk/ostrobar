@@ -87,14 +87,16 @@ Share, the answers to what this pill sent or asked:
 
 ## The pill to the bar
 
-A `place` without a `screen` means every screen.
+A `place` without a `screen` means every screen. Its `tab` is one of an entry's tabs, when it has several (`tabs`); the bar's
+`place` has it too.
 
 | `msg` | Fields | |
 |---|---|---|
 | `hello` | `api`, `commands`?, `receivers`?, `manages`?, `needs`? | The answer to the bar's. `manages`: it changes the bar itself. `needs`: what of the user's it has to be told, a list: `"location"`. No other pill is told |
 | `show` | `place`, `part`, `view` | The whole part |
 | `update` | `place`, `part`, `nodes` | Each node takes the place of the one with its `id`. All of them, or none |
-| `hide` | `place` | Nothing to show: the tab goes until its next `show` |
+| `hide` | `place` | Nothing to show: the tab goes, with its cards, until its next `show` |
+| `tabs` | `place`, `tabs` | An entry with several tabs (a workspace each), their ids in order: each is shown with a `place` with its `tab`, and has its own cards. Those left out go. At most 64, each once, an id at most 64 bytes |
 | `open` | `place`, `part` | Its card, `peek` or `full`. Without a `screen`: on the one the user is on |
 | `close` | `place` | |
 | `set` | `instance`, `setting`, `value` | Its own setting, one of those in its `<Name>Config.json`, written into that instance's entry in the user's `config.json`; null: back to the default. `settings` comes back when it's there. Settings that no longer apply (`"shownWhen"`) are removed |
@@ -189,13 +191,13 @@ Every node has a `type`, and can have:
 | `grow`? | Takes the room that's left in its container |
 | `extra`? | On a tab: left out when the bar is short of room (the user's `"giveWay": ["shrink <pill>"]`). What's left has to say the most important |
 | `only`? | On a tab, in a `line` or `column`: shown only there. `across`: a bar along the top or bottom. `side`: upright on a side bar. `folded`: folded out from one |
-| `wheel`? | In a card: an action for the wheel over it. Its `value` is how many steps, up is more. Only a shorter way: the same has to be there for the keyboard |
+| `wheel`? | In a card, or a tab's root: an action for the wheel over it. Its `value` is how many steps, up is more. Only a shorter way: the same has to be there for the keyboard |
 | `back`? | In a card: the action Esc sends while the keyboard is in it, instead of closing the card: a step back (an event → its day). The nearest around the keyboard wins; none: Esc closes |
 
 ## Elements
 
 `action` is a name of the pill's own: it comes back in an `action` message. `icon` is one of the theme's
-by name, or a character of the icon font.
+by name, or a character of the icon font; one of a family the theme hasn't (`workspace.steam`) is the family's (`workspace`).
 
 | `type` | Fields | `action` comes with |
 |---|---|---|
@@ -227,7 +229,7 @@ by name, or a character of the icon font.
 | `stack` | `children` | On top of each other, the last uppermost |
 | `scroll` | `rows`, `child` | Scrolls when it's higher than that many rows of text |
 | `frame` | `color`?, `padding`?, `child` | A background |
-| `press` | `action`, `child` | Anything, made clickable |
+| `press` | `action`, `child` | Anything, made clickable. As a tab's root: a click is its action, not its card (that opens on hover, or by `open`) |
 | `group` | `current`, `arrows`?, `children` | One keyboard stop: the arrows move inside it, `current` is the `id` it's on. With `arrows`, an action, they're told to the pill instead (`left`, `right`, `up`, `down`), which says what's `current` then; the keyboard goes along. A view's `focus` on the group is on that part |
 
 `gap` and `padding` are 2 when left out. `align` is `start` (the default), `center`, `end` or `fill`.

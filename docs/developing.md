@@ -76,11 +76,13 @@ and the pills say to each other: [the protocol](reference/protocol.md).
   programs), `scope` (their limits), `window` (a layer window per screen and edge), `rail` (the boxes in it, what's open and the
   pointer), `tab`, `nodes` (what a tab shows), `nav` (the keyboard), `sheet` (an open card or panel), `elements` (what's in one, changed in
   place), `canvas` (drawings), `pane` (small containers), `own` (the bar's own cards), `centred` (text in the middle of what's seen), `style` (the theme as CSS), `watch` (files that change), `commands` (from outside), `ask` (where something from outside
-  goes), `idle` (whether the user is away), `compositor` (what
-  Hyprland is asked, behind a trait), `log`
+  goes), `idle` (whether the user is away), `log`
+- `crates/compositor/`: what the bar and its pills ask of the compositor, the same for each: screens, workspaces, windows,
+  its mode, keyboards, commands, and each change (`Watch` follows them on a thread of its own). An adapter for each
+  compositor; `hyprland` now. `cargo run -p ostrobar-compositor --example state` shows what it says
 - `crates/pill/`: for pills in Rust: the connection to the bar (and waiting for a time, or another thread, meanwhile), the pill's words,
   how the user says times, dates (`time`) and temperatures (`units`), the events pills send each other (`event`), asking a service
-  (`web`), what a pill keeps (`file`), and when the sun's up (`sun`)
+  (`web`), what a pill keeps (`file`), and when the sun's up (`sun`); `compositor` is `crates/compositor`
 - `python/`: `ostrobar`, the module for pills in Python, in the simple form
 - `pills/clock/`: the time, the timer and the alarms. `main` (what happens), `timer` (how it's going), `alarms` (which, and when), `ring`
   (time's up), `backup` (the systemd timers that ring without the bar), `view` (what's shown)
@@ -93,6 +95,8 @@ and the pills say to each other: [the protocol](reference/protocol.md).
   shown). `samples/` as for the weather
 - `pills/calendar/`: the calendar. `main` (what happens), `agenda` (what khal lists), `calendars` (their folders and colours), `change` (events added, changed, deleted; vdirsyncer), `share` (what other pills send, the `events` question), `place` (an event's place on the map), `month` (which days it shows), `view`
   (what's shown). `samples/`: what khal says of made-up calendars, and what the QML bar's script made of that
+- `pills/lockKey/`: Num Lock or Caps Lock. `main` (what's shown), `keys` (the lights, and pressing the key on the keyboards)
+- `pills/windowTitle/`, `pills/submap/`, `pills/workspaces/`: a file each
 - `pills/settings/`: ⚙. `main` (what it asks and tells the bar), `pages` (a section each), `dates` (date and time), `own` (the pills' own settings), `parts`
 - `pills/<name>/`: a pill each: its program, `<Name>Config.json` and `languages/`. Templates: `example` (Rust) and
   `pythonExample`

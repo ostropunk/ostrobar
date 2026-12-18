@@ -92,7 +92,7 @@ impl Example {
                 style: Default::default(),
                 focus: None,
             };
-            let place = Place { instance: instance.clone(), screen: None };
+            let place = Place::of(instance.clone());
             bar.send(&FromPill::Show { place, part: Part::Tab, view })?;
         }
         Ok(())

@@ -5,7 +5,6 @@ mod ask;
 mod canvas;
 mod centred;
 mod commands;
-mod compositor;
 mod elements;
 mod hub;
 mod idle;

@@ -22,6 +22,8 @@ pub mod web;
 mod work;
 
 pub use event::Event;
+/// The compositor's screens, workspaces and windows ([`compositor::Watch`] follows them).
+pub use ostrobar_compositor as compositor;
 pub use ostrobar_core::keyring;
 pub use ostrobar_protocol::geo::Geo;
 pub use sun::Sun;

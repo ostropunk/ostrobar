@@ -38,6 +38,9 @@ use std::{
 const WAITING: usize = 256;
 /// Views a pill may have at once: its instances times the screens, with room to spare.
 const VIEWS: usize = 256;
+/// Tabs an entry may have, and how long a tab's id may be.
+const TABS: usize = 64;
+const TAB_ID: usize = 64;
 /// How long a pill has to end by itself.
 const FAREWELL: Duration = Duration::from_secs(2);
 /// What a pill may say: so many messages at once, and so many a second (one for each frame, and some).
@@ -681,7 +684,7 @@ impl Listener {
             Ok(said) => said,
             Err(why) => return self.refuse(&format!("a line that can't be read: {why}")),
         };
-        let place = Place { instance: self.name.clone(), screen: None };
+        let place = Place::of(self.name.clone());
         let Some(tab) = tab else { return self.heard(FromPill::Hide { place }) };
         self.heard(FromPill::Show { place: place.clone(), part: Part::Tab, view: tab });
         if let Some(view) = peek {
@@ -724,6 +727,17 @@ impl Listener {
             FromPill::Hide { place } => {
                 self.views.retain(|(at, _), _| *at != place);
                 self.say(What::Hides(place));
+            }
+            FromPill::Tabs { ref place, ref tabs } => {
+                let twice = tabs.iter().enumerate().any(|(i, id)| tabs[..i].contains(id));
+                if tabs.len() > TABS || tabs.iter().any(|id| id.len() > TAB_ID) || twice {
+                    return self
+                        .refuse(&format!("tabs: at most {TABS}, each once, an id at most {TAB_ID} bytes"));
+                }
+                let gone = |at: &Place| at.instance == place.instance && at.screen == place.screen;
+                self.views
+                    .retain(|(at, _), _| !gone(at) || at.tab.as_ref().is_none_or(|id| tabs.contains(id)));
+                self.say(What::Says(Box::new(message)));
             }
             FromPill::Hello { api, .. } => {
                 if api > API {

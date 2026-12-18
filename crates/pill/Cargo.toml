@@ -8,6 +8,7 @@ license.workspace = true
 
 [dependencies]
 jiff.workspace = true
+ostrobar-compositor.workspace = true
 ostrobar-core.workspace = true
 ostrobar-protocol.workspace = true
 rustix.workspace = true

@@ -17,6 +17,16 @@ pub struct Place {
     /// The screen. From the pill, none means every screen.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub screen: Option<String>,
+    /// Which of its tabs, for a pill that has several ([`FromPill::Tabs`]): each with its own card.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tab: Option<String>,
+}
+
+impl Place {
+    /// An entry's, on every screen.
+    pub fn of(instance: impl Into<String>) -> Self {
+        Self { instance: instance.into(), screen: None, tab: None }
+    }
 }
 
 /// What an element was set to.
@@ -315,7 +325,13 @@ pub enum FromPill {
         part: Part,
         nodes: Vec<Node>,
     },
-    /// Nothing to show: the tab goes (an empty tray). Back with the next `show` of its tab.
+    /// Its tabs, for an entry that has several (a workspace each), in their order; each is shown with `show` and
+    /// a `place` with its `tab`. Those left out go. Without a `screen`: on every screen.
+    Tabs {
+        place: Place,
+        tabs: Vec<String>,
+    },
+    /// Nothing to show: the tab goes with its cards (an empty tray). Back with the next `show` of its tab.
     Hide {
         place: Place,
     },

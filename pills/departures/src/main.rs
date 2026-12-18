@@ -380,7 +380,7 @@ impl Pill {
         self.travel(Destination { name, goal: Goal::Place { lat: geo.lat, lon: geo.lon } });
         bar.send(&FromPill::Receipt { request, info: Some(String::new()), why: String::new() })?;
         let instance = self.instances.keys().next().cloned().unwrap_or_default();
-        self.focus(bar, Place { instance, screen: None })
+        self.focus(bar, Place::of(instance))
     }
 
     /// "leave-by": when to go, by public transport, to be at a place in time. Not while the board is at another stop
@@ -504,7 +504,7 @@ impl Pill {
             return bar.send(&FromPill::Close { place });
         }
         let instance = self.instances.keys().next().cloned().unwrap_or_default();
-        bar.send(&FromPill::Open { place: Place { instance, screen: None }, part: Part::Full })
+        bar.send(&FromPill::Open { place: Place::of(instance), part: Part::Full })
     }
 
     fn act(&mut self, bar: &Bar, place: Place, action: &str, value: Option<Value>) -> io::Result<()> {
@@ -713,7 +713,7 @@ impl Pill {
             }
         }
         for (instance, part, view) in new {
-            let place = Place { instance: instance.clone(), screen: None };
+            let place = Place::of(instance.clone());
             bar.send(&FromPill::Show { place, part, view: view.clone() })?;
             self.sent.insert((instance, part), view);
         }

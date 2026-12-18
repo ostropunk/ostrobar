@@ -9,7 +9,8 @@ use gtk4 as gtk;
 use ostrobar_core::{keys::Key, side, spoken};
 use ostrobar_protocol::{
     look::Color,
-    message::{PointerButton, Value},
+    message::{Place, PointerButton, Value},
+    node::Kind,
     view::{Part, Style, View},
 };
 use std::{cell::RefCell, rc::Rc};
@@ -55,6 +56,8 @@ pub struct Tab {
     pub button: gtk::Button,
     pub pill: String,
     pub instance: String,
+    /// Which of its tabs, for an entry that has several.
+    pub id: Option<String>,
     /// The pill that's centred in its box, when one is.
     pub anchor: bool,
     pub cards: Rc<RefCell<Cards>>,
@@ -101,11 +104,30 @@ impl Tab {
             }
         });
         button.add_controller(others);
+        // the wheel over it, when its root says what for
+        let shown: Rc<RefCell<Option<Shown>>> = Rc::default();
+        let wheel = gtk::EventControllerScroll::new(
+            gtk::EventControllerScrollFlags::VERTICAL | gtk::EventControllerScrollFlags::DISCRETE,
+        );
+        wheel.connect_scroll({
+            let (used, shown) = (used.clone(), shown.clone());
+            move |_, _, down| match wheel_of(&shown.borrow()) {
+                Some(action) => {
+                    if down != 0.0 {
+                        used(Use::Action(action, Some(Value::Number(-down))));
+                    }
+                    gtk::glib::Propagation::Stop
+                }
+                None => gtk::glib::Propagation::Proceed,
+            }
+        });
+        button.add_controller(wheel);
         let cards = Rc::default();
         Self {
             button,
             pill: pill.into(),
             instance: instance.into(),
+            id: None,
             anchor,
             cards,
             optional: false,
@@ -114,8 +136,24 @@ impl Tab {
             forms: Rc::default(),
             look,
             used,
-            shown: Rc::default(),
+            shown,
         }
+    }
+
+    /// A click's own action, when its root is a `press`: then a click doesn't open its card.
+    pub fn press(&self) -> Option<String> {
+        match self.shown.borrow().as_ref()? {
+            Shown::View(Some(view), None) => match &view.root.kind {
+                Kind::Press { action, .. } => Some(action.clone()),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
+    /// Whether it's that pill's tab at that place; a place without a tab: any of that entry's.
+    pub fn at(&self, pill: &str, place: &Place) -> bool {
+        self.pill == pill && self.instance == place.instance && (place.tab.is_none() || place.tab == self.id)
     }
 
     /// Tells the pill what's done with it. (Later: it may change the very bar that tells it.)
@@ -269,6 +307,14 @@ impl Tab {
         }
         self.button.set_sensitive(usable);
         self.button.set_visible(true);
+    }
+}
+
+/// The action for the wheel over what's shown, when it has one.
+fn wheel_of(shown: &Option<Shown>) -> Option<String> {
+    match shown.as_ref()? {
+        Shown::View(Some(view), None) => view.root.wheel.clone(),
+        _ => None,
     }
 }
 

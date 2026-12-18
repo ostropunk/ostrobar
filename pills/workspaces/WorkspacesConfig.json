@@ -1,0 +1,14 @@
+// The workspaces: a tab each, on every screen. A click goes there, the wheel steps through them; hovering one that
+// isn't on a screen shows its windows (a click goes to one), a right click keeps that card open.
+// Its settings with their defaults. Change a setting in config.json, not here: { "workspaces": { "hidden": […] } }.
+{
+    "api": 1,
+    // on a side bar: its text too, not its icon alone (config.json { "workspaces": { "sideText": false } })
+    "sideText": true,
+    "settings": {
+        // workspaces left out, by name (these two have pills of their own: musicClient's workspace, signal)
+        "hidden": ["special:music", "special:signal"],
+        // hovering a workspace that isn't on a screen shows its windows (a click goes to one)
+        "preview": true
+    }
+}

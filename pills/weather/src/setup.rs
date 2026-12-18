@@ -530,7 +530,7 @@ mod tests {
         let location = Some(Location { name: "Stockholm".into(), lat: 59.33, lon: 18.07 });
         let current =
             Current { location, service: Service::Smhi, model: String::new(), contact: String::new() };
-        let place = Place { instance: "weather".into(), screen: None };
+        let place = Place::of("weather");
         Setup::new(place, current, Bar::connect().waker().expect("a waker"))
     }
 

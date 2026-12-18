@@ -21,7 +21,7 @@ use ostrobar_core::{
     theme::Theme,
 };
 use ostrobar_protocol::{
-    message::{PointerButton, Value},
+    message::{Place, PointerButton, Value},
     view::{Part, Style, View},
 };
 use std::{
@@ -240,7 +240,7 @@ impl Rail {
     pub fn set(&self, rows: [Vec<TabBox>; 3], manner: Manner, thickness: i32) {
         let imp = self.imp();
         let now = |tab: &Tab| {
-            let same = |t: &Tab| t.pill == tab.pill && t.instance == tab.instance;
+            let same = |t: &Tab| t.pill == tab.pill && t.instance == tab.instance && t.id == tab.id;
             rows.iter().enumerate().find_map(|(r, row)| {
                 row.iter().enumerate().find_map(|(b, one)| Some((r, b, one.tabs.iter().position(same)?)))
             })
@@ -337,6 +337,11 @@ impl Rail {
             }
         };
         if there { self.queue_allocate() } else { self.close() }
+    }
+
+    /// How it's set now, and how thick: to set it again with other rows.
+    pub fn manner(&self) -> Option<(Manner, i32)> {
+        Some((self.imp().manner.borrow().clone()?, self.imp().thickness.get()))
     }
 
     pub fn tab(&self, (r, b, t): TabAt) -> Option<Tab> {
@@ -445,7 +450,13 @@ impl Rail {
             return self.queue_allocate();
         }
         let shown = self.imp().open.borrow().as_ref().is_some_and(|s| s.at == at && s.part == Part::Full);
-        if shown {
+        if let Some(action) = tab.press() {
+            // (its own: what it does is the pill's, its card only a look)
+            if self.imp().open.borrow().as_ref().is_some_and(|s| s.at == at) {
+                self.close_by(true);
+            }
+            tab.tell(Use::Action(action, None));
+        } else if shown {
             self.close_by(true);
         } else if tab.cards.borrow().view(Part::Full).is_some() {
             self.open(at, Part::Full);
@@ -549,11 +560,9 @@ impl Rail {
     }
 
     /// A pill opens its own card. False: it isn't on this bar, or has none.
-    pub fn open_for(&self, pill: &str, instance: &str, part: Part) -> bool {
+    pub fn open_for(&self, pill: &str, place: &Place, part: Part) -> bool {
         let at = self.imp().tabs_at.borrow().iter().map(|(at, _)| *at).find(|at| {
-            self.tab(*at).is_some_and(|t| {
-                t.pill == pill && t.instance == instance && t.cards.borrow().view(part).is_some()
-            })
+            self.tab(*at).is_some_and(|t| t.at(pill, place) && t.cards.borrow().view(part).is_some())
         });
         // (a look at it doesn't take the place of one that's pinned)
         if let Some(at) = at.filter(|_| part == Part::Full || !self.pinned() && !self.blocked()) {
@@ -562,9 +571,9 @@ impl Rail {
         at.is_some()
     }
 
-    pub fn close_for(&self, pill: &str, instance: &str) {
+    pub fn close_for(&self, pill: &str, place: &Place) {
         let open = self.imp().open.borrow().as_ref().map(|s| s.at);
-        if open.and_then(|at| self.tab(at)).is_some_and(|t| t.pill == pill && t.instance == instance) {
+        if open.and_then(|at| self.tab(at)).is_some_and(|t| t.at(pill, place)) {
             self.close();
         }
     }

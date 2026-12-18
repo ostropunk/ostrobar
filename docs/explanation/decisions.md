@@ -165,6 +165,17 @@ What the QML bar decided still holds where nothing here says otherwise:
 - **A container that's one thing is read as one** (2026-12-17): an hour is a time, an icon and a temperature to the eye, and one
   sentence to the ear.
 
+## The compositor
+
+- **Pills ask the compositor themselves, through one crate** (2026-12-18): `crates/compositor` says what the bar and
+  the pills need (screens, workspaces, windows, the mode, commands) the same for every compositor, with an adapter for
+  each. The protocol has none of it: a pill that needs more (a window's icon) changes itself and the crate, never the
+  bar. Each such pill has a connection of its own, which costs next to nothing. Another compositor is another adapter,
+  and those pills built again. What only some compositors have is optional (special workspaces, a mode).
+- **A pill may have several tabs** (2026-12-18): `tabs` lists an entry's, each with its own cards. The workspaces
+  needed it (a tab and a card each, as in the QML bar), and the tray will. A tab whose root is a `press` keeps its click
+  for the pill, and its `wheel` too: its card then opens on hover.
+
 ## The user's files
 
 - **The QML bar's files, copied as they are** (2026-12-16): `config.default.json`, `themes/` and `languages/`.

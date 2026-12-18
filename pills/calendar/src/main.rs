@@ -399,7 +399,7 @@ impl Pill {
                 };
                 if let Some(part) = part {
                     let instance = self.instances.keys().next().cloned().unwrap_or_default();
-                    bar.send(&FromPill::Open { place: Place { instance, screen: None }, part })?;
+                    bar.send(&FromPill::Open { place: Place::of(instance), part })?;
                 }
                 bar.reply(request, part.is_some(), "")?;
             }
@@ -869,7 +869,7 @@ impl Pill {
             }
         }
         for (instance, part, view) in new {
-            let place = Place { instance: instance.clone(), screen: None };
+            let place = Place::of(instance.clone());
             bar.send(&FromPill::Show { place, part, view: view.clone() })?;
             self.sent.insert((instance, part), view);
         }

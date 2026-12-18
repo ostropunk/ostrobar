@@ -220,7 +220,7 @@ impl Pill {
             }
             ToPill::Call { request, command, .. } if command == "setup" => {
                 let instance = self.instances.keys().next().cloned().unwrap_or_default();
-                self.set_up(bar, Place { instance, screen: None })?;
+                self.set_up(bar, Place::of(instance))?;
                 bar.reply(request, true, "")?;
             }
             ToPill::Call { request, command, .. } if command == "refresh" => {
@@ -385,7 +385,7 @@ impl Pill {
             let card = setup.map_or_else(|| shown.card(), |setup| setup.view(&self.words, shown.units, now));
             for (part, view) in [(Part::Tab, shown.tab()), (Part::Peek, card)] {
                 if self.sent.get(&(instance.clone(), part)) != Some(&view) {
-                    let place = Place { instance: instance.clone(), screen: None };
+                    let place = Place::of(instance.clone());
                     bar.send(&FromPill::Show { place, part, view: view.clone() })?;
                     self.sent.insert((instance.clone(), part), view);
                 }

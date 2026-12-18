@@ -1,0 +1,18 @@
+[package]
+name = "ostrobar-window-title"
+description = "The active window's title."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "ostrobar-windowTitle"
+path = "src/main.rs"
+
+[dependencies]
+ostrobar-pill.workspace = true
+ostrobar-protocol.workspace = true
+
+[lints]
+workspace = true

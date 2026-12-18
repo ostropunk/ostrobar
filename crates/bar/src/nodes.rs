@@ -107,6 +107,8 @@ pub fn tab(node: &Node, look: &Look, short: bool) -> gtk::Widget {
             tab(child, look, short).set_parent(&frame);
             frame.upcast()
         }
+        // (a tab's own click: the tab is what's pressed)
+        Kind::Press { child, .. } => tab(child, look, short),
         // (nothing in a tab is used by itself)
         Kind::Drawing { width, height, shapes, .. } => {
             let canvas = Canvas::new(*width, *height, shapes, &[], &look.theme, |_: &str| {});

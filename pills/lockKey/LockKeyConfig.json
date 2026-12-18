@@ -1,0 +1,10 @@
+// The lock key: Num Lock or Caps Lock, as what it types on a keycap; bright while on. For both, two entries in a
+// box. A click switches it where install.sh lets the bar press the key; elsewhere it only shows the state.
+// Its settings with their defaults. Change a setting in config.json, not here: { "lockKey": { "key": "caps" } }.
+{
+    "api": 1,
+    "settings": {
+        // "num" or "caps"
+        "key": "num"
+    }
+}

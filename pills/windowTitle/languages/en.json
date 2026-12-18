@@ -1,0 +1,11 @@
+// The windowTitle pill's text in English: where every text starts (keys: languages/README.md).
+{
+    "text": {
+        "window_title": "Window title",
+        "config.about": "the active window's title.",
+        "pill_name": "Window title",
+        "description": "The focused window's title, for a window on the shown workspace.",
+        "setting.most": "Most characters",
+        "setting.most.note": "The title's length at most; short of room on the bar, half."
+    }
+}

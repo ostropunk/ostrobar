@@ -1,0 +1,9 @@
+// The window title: the active window's title, while it's on a workspace that's shown.
+// Its settings with their defaults. Change a setting in config.json, not here: { "windowTitle": { "most": 60 } }.
+{
+    "api": 1,
+    "settings": {
+        // its most characters (10–200); short of room on the bar, half of them
+        "most": 40
+    }
+}

@@ -1,0 +1,13 @@
+[package]
+name = "ostrobar-compositor"
+description = "What the bar and its pills ask of the compositor: screens, workspaces, windows, its mode; one adapter each."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

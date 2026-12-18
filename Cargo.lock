@@ -635,6 +635,7 @@ dependencies = [
  "gtk4",
  "gtk4-layer-shell",
  "log",
+ "ostrobar-compositor",
  "ostrobar-core",
  "ostrobar-protocol",
  "serde",
@@ -662,6 +663,13 @@ dependencies = [
  "ostrobar-protocol",
  "rustix",
  "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "ostrobar-compositor"
+version = "0.1.0"
+dependencies = [
  "serde_json",
 ]
 
@@ -696,10 +704,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "ostrobar-lock-key"
+version = "0.1.0"
+dependencies = [
+ "ostrobar-pill",
+ "ostrobar-protocol",
+]
+
+[[package]]
 name = "ostrobar-pill"
 version = "0.1.0"
 dependencies = [
  "jiff",
+ "ostrobar-compositor",
  "ostrobar-core",
  "ostrobar-protocol",
  "rustix",
@@ -726,6 +743,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "ostrobar-submap"
+version = "0.1.0"
+dependencies = [
+ "ostrobar-pill",
+ "ostrobar-protocol",
+]
+
+[[package]]
 name = "ostrobar-weather"
 version = "0.1.0"
 dependencies = [
@@ -734,6 +759,22 @@ dependencies = [
  "ostrobar-protocol",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "ostrobar-window-title"
+version = "0.1.0"
+dependencies = [
+ "ostrobar-pill",
+ "ostrobar-protocol",
+]
+
+[[package]]
+name = "ostrobar-workspaces"
+version = "0.1.0"
+dependencies = [
+ "ostrobar-pill",
+ "ostrobar-protocol",
 ]
 
 [[package]]
