@@ -95,6 +95,9 @@ impl Dates {
                 text: kept,
                 action: "pattern".into(),
                 edited: Some("typing".into()),
+                icon: String::new(),
+                picks: None,
+                ready: false,
             };
             all.push(Node::from(field).id("pattern"));
             all.push(small(shown.unwrap_or_default(), "textSoft").id("as it looks"));

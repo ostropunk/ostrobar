@@ -2,6 +2,8 @@
 //! open, where it goes from part to part. It's GTK's own focus that moves, so a screen reader follows by itself.
 
 use crate::{
+    choices::Move,
+    elements,
     rail::{MORE, Rail, TabAt},
     sheet::Sheet,
     tab::Use,
@@ -188,10 +190,10 @@ impl Rail {
 
     /// A key, before anything in the card gets it. True: it was the bar's.
     pub fn key(&self, key: &Key) -> bool {
-        if !self.holds() {
-            return false;
-        }
         let focus = self.root().and_then(|r| r.focus());
+        if !self.holds() {
+            return self.is_typing() && self.key_in_peek(key, focus.as_ref());
+        }
         // (a drop-down's list has keys of its own)
         if focus.as_ref().and_then(gtk::prelude::WidgetExt::native).is_some_and(|n| n.is::<gtk::Popover>()) {
             return false;
@@ -201,9 +203,75 @@ impl Rail {
             Some(Act::NextBar) => self.nav_beyond(1),
             Some(Act::PreviousBar) => self.nav_beyond(-1),
             _ if self.pinned() => return self.key_in_card(act, key, focus),
+            None => self.type_in_peek(key),
             _ => self.key_on_bar(act),
         }
         true
+    }
+
+    /// In the field of a card that's only hovered: what goes further opens all of it.
+    fn key_in_peek(&self, key: &Key, focus: Option<&gtk::Widget>) -> bool {
+        let act = self.imp().manner.borrow().as_ref().and_then(|m| m.keys.act(key));
+        let on = matches!(act, Some(Act::Down | Act::Next | Act::Previous)) || key.name() == "pagedown";
+        if key.types() || focus.is_some_and(elements::composing) || !on && act != Some(Act::Back) {
+            return false;
+        }
+        let at = self.imp().open.borrow().as_ref().map(|s| s.at);
+        match at.filter(|_| on) {
+            Some(at) => self.open(at, Part::Full),
+            None => {
+                // (it doesn't open again under a pointer that stays)
+                self.imp().held.set(true);
+                self.close();
+            }
+        }
+        true
+    }
+
+    /// Typed on a tab whose open card has a field ready: straight into it.
+    fn type_in_peek(&self, key: &Key) {
+        let at = self.imp().open.borrow().as_ref().filter(|s| s.is_ready()).map(|s| s.at);
+        if let Some((at, text)) = at.zip(key.typed()) {
+            self.open(at, Part::Full);
+            if let Some(sheet) = self.imp().open.borrow().as_ref() {
+                sheet.type_in(&text);
+            }
+        }
+    }
+
+    /// In a field that picks: the keys go to what it picks in, but for those that type. None: it doesn't.
+    fn key_in_picks(&self, act: Option<Act>, key: &Key, focus: &gtk::Widget) -> Option<bool> {
+        let choices = self.in_pinned(|sheet| sheet.picks(focus))?;
+        if key.types() {
+            choices.typed();
+            return Some(false);
+        }
+        // (the pill's own: Tab, or Shift+Delete, would be the bar's or the field's)
+        let tab = self.open_full().and_then(|at| self.tab(at));
+        let own = tab.as_ref().is_some_and(|tab| {
+            let manner = self.imp().manner.borrow();
+            manner.as_ref().is_some_and(|m| m.keys.of_pill(&tab.pill, tab.keys.as_ref(), key).is_some())
+        });
+        if own {
+            self.own_key(key.clone());
+            return Some(true);
+        }
+        let way = match (act, key.name()) {
+            (Some(Act::Up), _) => Move::Up,
+            (Some(Act::Down), _) => Move::Down,
+            (Some(Act::Left), _) => Move::Left,
+            (Some(Act::Right), _) => Move::Right,
+            (_, "pageup") => Move::PageUp,
+            (_, "pagedown") => Move::PageDown,
+            (Some(Act::Use), _) => return Some(choices.take()),
+            _ => return None,
+        };
+        let before = choices.current();
+        let its = choices.key(way);
+        if choices.current() != before {
+            choices.said().iter().for_each(|said| elements::announce(choices.upcast_ref(), said));
+        }
+        Some(its)
     }
 
     fn key_on_bar(&self, act: Option<Act>) {
@@ -225,6 +293,14 @@ impl Rail {
     }
 
     fn key_in_card(&self, act: Option<Act>, key: &Key, focus: Option<gtk::Widget>) -> bool {
+        if let Some(focus) = focus.as_ref() {
+            if elements::composing(focus) {
+                return false;
+            }
+            if let Some(done) = self.key_in_picks(act, key, focus) {
+                return done;
+            }
+        }
         let Some(act) = act else { return false };
         // what's typed is the field's, and so are the keys that move in it
         let typing = focus.as_ref().is_some_and(|f| f.is::<gtk::Editable>());

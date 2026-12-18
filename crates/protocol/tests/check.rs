@@ -158,3 +158,19 @@ fn a_container_that_says_what_it_is_is_one_thing_unless_somethings_used_in_it() 
     assert!(!line(said, button).is_whole());
     assert!(!node(r#"{"type": "text", "text": "12", "spoken": "twelve"}"#).is_whole());
 }
+
+#[test]
+fn choices_are_counted_and_each_is_there_once() {
+    let choices = |items: Vec<Json>, current: &str| json!({"type": "choices", "id": "found", "action": "take", "rows": 4, "current": current, "items": items});
+    let item = |id: &str| json!({"id": id, "label": id});
+    assert_eq!(reported(choices(vec![item("a"), item("b")], "a")), "");
+    assert_eq!(reported(choices(vec![], "")), "");
+    assert!(refused(choices(vec![item("a"), item("a")], "a")).contains("twice"));
+    assert!(reported(choices(vec![item("a")], "b")).contains("no \"b\""));
+    let many = (0..NODES).map(|i| item(&i.to_string())).collect();
+    assert!(refused(choices(many, "0")).contains("parts"));
+    let field = |picks: &str| json!({"type": "textField", "id": "q", "label": "Search", "action": "a", "picks": picks});
+    let both = |picks| column(vec![field(picks), choices(vec![item("a")], "a")]);
+    assert_eq!(reported(both("found")), "");
+    assert!(reported(both("lost")).contains("picks"));
+}

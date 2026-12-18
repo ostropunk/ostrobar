@@ -1,0 +1,22 @@
+// The launcher: apps, maths, websites, web search, emoji and symbols, the clipboard history.
+// Its settings with their defaults. Change a setting in config.json, not here: { "launcher": { "browser": "zen-browser" } }.
+{
+    "api": 1,
+    // what it keeps about the user, which "Forget everything" deletes: a text of its languages'
+    "keeps": "which_apps_you_start_how_often",
+    // while its field has the keyboard, before the bar's own keys
+    "keys": {
+        "launcher.nextTab": ["Tab"],
+        "launcher.previousTab": ["Shift+Tab"],
+        // the one that's on, out of the clipboard history
+        "launcher.removeClip": ["Shift+Delete"]
+    },
+    "settings": {
+        // the browser websites open in, as a command ("firefox", "zen-browser"); "" = your default
+        // browser (xdg-open; xdg-settings set default-web-browser firefox.desktop changes it)
+        "browser": "",
+        // where a web search goes: an address, %s = the words; "" = the browser's own search engine
+        // (Firefox-based browsers: Firefox, Zen, LibreWolf …; needs "browser" set)
+        "search": "https://duckduckgo.com/?q=%s"
+    }
+}

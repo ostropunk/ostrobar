@@ -33,7 +33,17 @@ pub fn row(label: &str, value: String, icon: &str, action: String) -> Node {
 }
 
 pub fn field(label: String, placeholder: String, text: String, action: &str) -> Node {
-    Node::from(Kind::TextField { label, placeholder, text, action: action.into(), edited: None }).id(action)
+    Node::from(Kind::TextField {
+        label,
+        placeholder,
+        text,
+        action: action.into(),
+        edited: None,
+        icon: String::new(),
+        picks: None,
+        ready: false,
+    })
+    .id(action)
 }
 
 pub fn chip(label: String, icon: &str, on: bool, action: String) -> Node {

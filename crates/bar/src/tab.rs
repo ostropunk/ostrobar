@@ -13,6 +13,7 @@ use ostrobar_protocol::{
     node::Kind,
     view::{Part, Style, View},
 };
+use serde_json::Value as Json;
 use std::{cell::RefCell, rc::Rc};
 
 /// What's done with a pill.
@@ -66,6 +67,8 @@ pub struct Tab {
     pub yields: bool,
     /// Its clock has 12 hours.
     pub twelve: bool,
+    /// The pill's own keys, as it has them (its "keys").
+    pub keys: Option<Json>,
     /// Its content in full and short, when it has both.
     forms: Rc<RefCell<Option<Pane>>>,
     /// What a screen reader calls it.
@@ -146,6 +149,7 @@ impl Tab {
             optional: false,
             yields: false,
             twelve: false,
+            keys: None,
             forms: Rc::default(),
             named,
             look,

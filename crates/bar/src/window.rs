@@ -98,7 +98,7 @@ fn guest() -> bool {
 }
 
 fn take_or_leave(window: &gtk::ApplicationWindow, rail: &Rail) {
-    let takes = rail.holds() && !rail.away() && !guest();
+    let takes = rail.takes_keys() && !rail.away() && !guest();
     window.set_keyboard_mode(if takes { KeyboardMode::Exclusive } else { KeyboardMode::None });
 }
 
@@ -120,7 +120,7 @@ fn lost_the_keyboard(window: &gtk::ApplicationWindow, rail: &Rail, had: Instant)
             #[weak]
             rail,
             move || {
-                if window.is_active() || !rail.holds() || rail.away() {
+                if window.is_active() || !rail.takes_keys() || rail.away() {
                     return;
                 }
                 if rail.given_back(since) { take_or_leave(&window, &rail) } else { rail.leave() }
@@ -151,7 +151,7 @@ fn take_the_keyboard(window: &gtk::ApplicationWindow, rail: &Rail) {
         #[weak]
         rail,
         move |_, _, _| {
-            if window.is_active() && rail.holds() && window.keyboard_mode() == KeyboardMode::Exclusive {
+            if window.is_active() && rail.takes_keys() && window.keyboard_mode() == KeyboardMode::Exclusive {
                 window.set_keyboard_mode(KeyboardMode::OnDemand);
             }
         }
@@ -168,7 +168,8 @@ fn take_the_keyboard(window: &gtk::ApplicationWindow, rail: &Rail) {
                 return;
             }
             let before = had.replace(window.is_active().then(Instant::now));
-            if let Some(before) = before.filter(|_| !window.is_active() && rail.holds() && !rail.away()) {
+            if let Some(before) = before.filter(|_| !window.is_active() && rail.takes_keys() && !rail.away())
+            {
                 lost_the_keyboard(window, &rail, before);
             }
         }

@@ -5,6 +5,7 @@ mod apps;
 mod ask;
 mod canvas;
 mod centred;
+mod choices;
 mod commands;
 mod elements;
 mod hub;

@@ -709,6 +709,9 @@ impl Now<'_> {
                 text: text.into(),
                 action: "save".into(),
                 edited: Some(what.into()),
+                icon: String::new(),
+                picks: None,
+                ready: false,
             };
             Node::from(field).id(format!("{what}:{}", form.round))
         };

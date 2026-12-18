@@ -17,12 +17,15 @@ There's no account, no server of ours, no statistics and no crash reports. Those
 | Reminders to go | the same place | you remove them, or an hour after the departure |
 | Your last five destinations there | the same place | "Forget everything" |
 | Pictures of a workspace's windows, while its card is kept open (`"thumbnails"`) | memory only (`$XDG_RUNTIME_DIR/ostrobar-rs/workspaces`, for you alone) | the card closes |
+| How often you start each app, and the last 48 characters copied in the launcher | `pills/launcher/` in the state folder | "Forget everything" |
+| Small pictures of the pictures you've copied, while the launcher's clipboard is open | memory only (`$XDG_RUNTIME_DIR/ostrobar-rs/launcher`, for you alone) | the card closes |
+| What you've copied | by `cliphist`, where its own config says, if you've set it up; the launcher only reads it | you delete it there |
 | Timers and alarms | `pills/clock/` in the state folder, and your systemd timers | you remove them |
 
 The state folder is `~/.local/state/ostrobar-rs`. The QML bar keeps its places and the contact in the same spot in the keyring, so what you change or forget here
 is changed there too.
 
-**⚙ → Privacy → Forget everything** deletes the places, the contact, what was last sent where, the forecast and your last destinations. Settings and alarms stay. If the keyring
+**⚙ → Privacy → Forget everything** deletes the places, the contact, what was last sent where, the forecast, your last destinations and what the launcher remembers. Settings and alarms stay. If the keyring
 isn't unlocked your places stay in it, and you're told so.
 
 If you keep `config.json` in a public repository: move your places into the keyring first (⚙ → Privacy).
@@ -43,6 +46,7 @@ With `"roundHome": true` they're told the middle of a square, always the same on
 | The forecast service chosen there | The place you picked, as above | When you pick a place or a service |
 | The departures' provider you chose: SL (transport.integration.sl.se, journeyplanner.integration.sl.se), transport.opendata.ch, Entur (api.entur.io) or Transitous (api.transitous.org) | The stop's id, and the name `ostrobar-departures` | While the pill is on screen and the board runs low, and when you open it or pick a line |
 | The same | The text you typed; a trip's ends and time | When you search for a stop or plan a trip |
+| DuckDuckGo, or where the launcher's `search` says | What you typed, from your browser | When you take "Search the web" |
 
 The microphone is listened to while the sound's card is open, to show its level. The sound stays on the computer and isn't kept.
 

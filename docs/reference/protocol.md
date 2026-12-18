@@ -245,10 +245,11 @@ steps (`battery`, `batteryCharging`, `brightness`) is followed by how far, in %:
 | `row` | `label`, `value`?, `icon`?, `app`?, `color`?, `action`?: clickable with an `action`. `app`: as in `appIcon`, shown instead of `icon` when there is one | nothing |
 | `toggle` | `label`, `icon`?, `on`, `action` | true or false |
 | `slider` | `label`, `value`, `min`? (0), `max`? (100), `step`? (1), `text`?, `color`?, `live`?, `action` | the number, in whole `step`s, when it's let go or has rested a moment; with `live`, all the way as it's moved. A `text` that starts with the value (`"8 px"`) follows it meanwhile |
-| `textField` | `label`, `placeholder`?, `text`?, `action` (on Enter), `edited`? (an action as it's typed) | the text |
+| `textField` | `label`, `placeholder`?, `text`?, `action` (on Enter), `edited`? (an action as it's typed), `icon`?, `picks`?, `ready`?. `picks`: the `id` of `choices` that the arrows, Page Up, Page Down and Enter go to while the keyboard stays in the field; the pill's own keys go before the bar's there. `ready`: in a peek it has the keyboard as soon as that's open, and typing in it opens the full view, where a field with the same `id` goes on with the text | the text |
 | `secretField` | `label`, `placeholder`?, `action`: never shown, spoken or logged | `{"secret": "…"}` |
 | `timeField` | `label`, `minutes` (after midnight), `action` (on Enter, and when it's left with another time) | the minutes |
 | `dropDown` | `label`, `options` (`[{"value", "label"}]`), `value`, `action` | the option's `value` |
+| `choices` | `items`, `current`?, `rows`, `tiles`?, `empty`?, `at`?, `action`: many to choose from, in a list or as `tiles` (only their `label`, large). Always `rows` rows of text high; `empty` is said when there are none. An item: `{"id", "label", "detail"?, "value"?, "icon"?, "app"?, "color"?, "picture"?, "faint"?, "spoken"?}` (`detail` under the label, `value` on the right, `color` the icon's, `picture` a file, `""` while it's made). The bar moves among them; they start at `current` when shown, and when the ids are others. `at`: an action with the id of the one the keys came to, among tiles also the one under the pointer. It takes no keyboard itself: a `textField` `picks` in it | the item's `id` |
 | `meter` | `label`, `value` (0 to 1), `text`?, `color`? | With `label` `""` and no `text` it's the line alone, and needs `spoken` |
 | `badge` | `count`: on the corner of what it's stacked on | |
 | `picture` | `path`, `ratio`?: with one (its width for a height of 1, 0.1 to 10) it's as wide as there's room for, with the whole picture in the middle, and takes that room before there's a picture too (`path` `""`). Without: as big as the file says, or smaller | |
@@ -306,8 +307,8 @@ A refused view isn't drawn: the last good one stays, and the log says why. A rep
 
 | Refused | |
 |---|---|
-| Too big | Over 2000 parts, 32 inside each other, or 5000 shapes and areas; a line over 1 MiB |
-| Ids | One that's there twice; a field or a scroll without one; an update of one that isn't there |
+| Too big | Over 2000 parts (each of the `choices` is one), 32 inside each other, or 5000 shapes and areas; a line over 1 MiB |
+| Ids | One that's there twice, also among an element's `choices`; a field, a scroll or `choices` without one; an update of one that isn't there |
 | Looks | A bare `#rrggbb`, a data colour that isn't one, a gap or padding that's no step |
 | Numbers | A meter or opacity outside 0 to 1, a picture's `ratio` outside 0.1 to 10, a slider whose `min` isn't below its `max` or whose `step` isn't above 0, `minutes` of 1440 or more, no columns or rows, a drawing or surface without a size, a number too big to draw with |
 | Empty | A button with neither label nor icon, a gradient of fewer than two colours |
@@ -316,7 +317,7 @@ A refused view isn't drawn: the last good one stays, and the log says why. A rep
 |---|---|
 | No `spoken` | A button with only an icon, a `surface`, `press`, `picture` or `drawing` (`""` when it's only for show) or area; a field without a label |
 | No `name` | On the view |
-| Names that aren't there | A colour the theme doesn't have, `focus` or `current` of an unknown `id` |
+| Names that aren't there | A colour the theme doesn't have, `focus`, `current` or `picks` of an unknown `id` |
 
 ## The simple form
 

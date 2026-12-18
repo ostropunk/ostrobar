@@ -366,6 +366,9 @@ impl Setup {
             text: String::new(),
             action: "search".into(),
             edited: Some("typed".into()),
+            icon: String::new(),
+            picks: None,
+            ready: false,
         };
         let look = button(String::new(), "search", "search").id("look").spoken(t("search_places"));
         line(1.0, vec![Node::from(field).id("search").grow(), look]).id("searching")
@@ -378,6 +381,9 @@ impl Setup {
             text: self.contact.clone(),
             action: "contact".into(),
             edited: Some("contact".into()),
+            icon: String::new(),
+            picks: None,
+            ready: false,
         };
         let note = small(words.t("setting.contact.note", &[]), "textFaint");
         column(0.5, vec![Node::from(field).id("contact"), note])

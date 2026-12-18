@@ -202,6 +202,10 @@ What the QML bar decided still holds where nothing here says otherwise:
   the same, keep clear of the cards and are said by a screen reader. Which show and which wait is the pill's to say. One with a field
   to write in has the keyboard until a click elsewhere, which a clear window under it takes: the compositor says nothing of it.
 
+- **A field picks in a list without leaving it** (2026-12-18): the keyboard stays in the text and the bar moves in the list, so each key is drawn at
+  once, whatever the pill is doing, and a screen reader is told where it is. The list's widgets are made only for what's seen: 1500 emoji
+  are one element. What's on is the bar's to know; the pill is told.
+
 - **Windows' pictures by Wayland's own protocols** (2026-12-18), not Hyprland's: another compositor only has to say which window is
   which. The pill takes them on a connection of its own, so a window that closes that moment breaks nothing else (in the QML bar it
   ended the bar's). They're files in the session's runtime folder (memory), deleted when the card closes: the bar needs no new way to get a

@@ -1153,6 +1153,7 @@ impl App {
                         });
                         tab.id = id;
                         tab.twelve = twelve(&setup, pill.settings.get("dateTime"));
+                        tab.keys = hub.keys(&pill.name).cloned();
                         tab.yields = pill.yields;
                         tab.optional =
                             hub.setting(&pill.name, &tab.instance, "optional") == Some(&Json::Bool(true));

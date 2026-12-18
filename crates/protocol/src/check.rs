@@ -54,7 +54,12 @@ impl Report {
 pub fn view(view: &View) -> Report {
     let mut check = Check::default();
     check.node(&view.root, 1);
-    let Check { mut report, ids, .. } = check;
+    let Check { mut report, ids, picks, .. } = check;
+    for id in picks.into_iter().filter(|id| !ids.contains(id)) {
+        if report.ok() {
+            report.report(format!("picks: no \"{id}\" in the view"));
+        }
+    }
     if view.name.trim().is_empty() {
         report.report("the view has no name for a screen reader".into());
     }
@@ -103,6 +108,8 @@ pub fn update(view: &mut View, nodes: Vec<Node>) -> Report {
 struct Check<'a> {
     report: Report,
     ids: HashSet<&'a str>,
+    /// What the fields pick in.
+    picks: Vec<&'a str>,
     nodes: usize,
     shapes: usize,
     full: bool,
@@ -168,7 +175,34 @@ impl<'a> Check<'a> {
                     self.needs_spoken(node, "a meter without a label");
                 }
             }
+            Kind::Choices { items, current, action, rows, .. } => {
+                self.needs_id(node, &format!("choices \"{action}\""));
+                if *rows == 0 {
+                    self.report.refuse(format!("choices \"{action}\" with no rows"));
+                }
+                // (each is a part, as a row would be)
+                self.nodes += items.len();
+                if self.nodes > NODES {
+                    return self.stop(format!("more than {NODES} parts"));
+                }
+                let mut ids = HashSet::new();
+                for item in items {
+                    self.color(item.color.as_ref());
+                    if !ids.insert(item.id.as_str()) {
+                        self.report.refuse(format!("choices \"{action}\": \"{}\" is there twice", item.id));
+                    }
+                    if item.said().trim().is_empty() {
+                        self.report.report(format!("choices \"{action}\": \"{}\" has no label", item.id));
+                    }
+                }
+                if !items.is_empty() && !ids.contains(current.as_str()) {
+                    self.report.report(format!("choices \"{action}\": no \"{current}\" in it"));
+                }
+            }
             Kind::TextField { label, .. } | Kind::SecretField { label, .. } => {
+                if let Kind::TextField { picks: Some(picks), .. } = &node.kind {
+                    self.picks.push(picks);
+                }
                 self.needs_id(node, &format!("field \"{label}\""));
                 self.needs_label(node, label, "a field");
             }

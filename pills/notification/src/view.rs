@@ -213,6 +213,9 @@ impl Look<'_> {
             text: String::new(),
             action: format!("send:{}", note.id),
             edited: None,
+            icon: String::new(),
+            picks: None,
+            ready: false,
         };
         Node::from(field).id(REPLY).spoken(says).back("cancel")
     }

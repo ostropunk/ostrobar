@@ -1,0 +1,18 @@
+[package]
+name = "ostrobar-launcher"
+description = "Apps, maths, websites, web search, emoji and symbols, and the clipboard history."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+gdk-pixbuf.workspace = true
+gio.workspace = true
+gio-unix.workspace = true
+ostrobar-pill.workspace = true
+ostrobar-protocol.workspace = true
+serde.workspace = true
+
+[lints]
+workspace = true

@@ -109,6 +109,11 @@ impl Node {
         }
     }
 
+    /// A field that waits for the keyboard is in it ([`Kind::TextField`]'s `ready`).
+    pub fn is_ready(&self) -> bool {
+        matches!(self.kind, Kind::TextField { ready: true, .. }) || self.children().iter().any(Self::is_ready)
+    }
+
     /// A container that's one thing, read as one: it says what it is, and nothing in it is used.
     pub fn is_whole(&self) -> bool {
         fn used(node: &Node) -> bool {
@@ -300,6 +305,16 @@ pub enum Kind {
         action: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         edited: Option<String>,
+        /// In front of what's typed.
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        icon: String,
+        /// The id of [`Kind::Choices`] the keys move in while the keyboard stays here: the arrows, Page Up and Page Down,
+        /// and Enter takes the one they're on. The pill's own keys go before the bar's here.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        picks: Option<String>,
+        /// In a peek: it has the keyboard as soon as that's open, and the full view opens when it's typed in.
+        #[serde(default, skip_serializing_if = "is_false")]
+        ready: bool,
     },
     /// A password, PIN or token: dots on the screen, never read aloud, logged or sent as it's typed.
     /// The pill can't fill it in, so a kept secret is never sent back to the screen.
@@ -320,6 +335,26 @@ pub enum Kind {
         options: Vec<Choice>,
         value: String,
         action: String,
+    },
+    /// Many to choose from, as a list or as tiles. Always `rows` rows of text high, and only what's seen of it is drawn.
+    /// A field that `picks` in it has the keyboard; a click takes one too.
+    Choices {
+        items: Vec<Item>,
+        /// The id of the one the keys are on as it's shown, and again when there are others in it. The bar moves it.
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        current: String,
+        /// Taken: with its id.
+        action: String,
+        /// The keys came to another: with its id. Among tiles the pointer too, while it's on one.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        at: Option<String>,
+        /// Beside each other, each only its `label`, large.
+        #[serde(default, skip_serializing_if = "is_false")]
+        tiles: bool,
+        rows: u16,
+        /// Said in the middle when there are none.
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        empty: String,
     },
     /// A value from 0 to 1. Without `label` and `text` it's the line alone, and needs `spoken`.
     Meter {
@@ -438,6 +473,47 @@ pub enum Kind {
 pub struct Choice {
     pub value: String,
     pub label: String,
+}
+
+/// One of [`Kind::Choices`].
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Item {
+    pub id: String,
+    pub label: String,
+    /// Under the label, smaller.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub detail: String,
+    /// On the right.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub value: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub icon: String,
+    /// An app's own icon (as in [`Kind::AppIcon`]) instead of `icon`.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub app: String,
+    /// A picture's file, before the label. Room is made for it before it's there too (`""`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub picture: Option<String>,
+    /// The icon's.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub color: Option<Color>,
+    /// Not sure yet, or of less use now.
+    #[serde(skip_serializing_if = "is_false")]
+    pub faint: bool,
+    /// What a screen reader says instead of its label, detail and value.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub spoken: Option<String>,
+}
+
+impl Item {
+    /// What a screen reader says.
+    pub fn said(&self) -> String {
+        self.spoken.clone().unwrap_or_else(|| {
+            let parts = [&self.label, &self.detail, &self.value].into_iter().filter(|part| !part.is_empty());
+            parts.map(String::as_str).collect::<Vec<_>>().join(", ")
+        })
+    }
 }
 
 pub(crate) fn is_false(b: &bool) -> bool {

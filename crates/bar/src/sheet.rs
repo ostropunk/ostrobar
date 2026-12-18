@@ -1,6 +1,7 @@
 //! An open card or panel: what's in it, and its frame on its way open or closed.
 
 use crate::{
+    choices::Choices,
     elements::{Kit, Live},
     rail::{TabAt, Times},
 };
@@ -107,6 +108,44 @@ impl Sheet {
         if let Some(path) = focus.and_then(|f| other.live.way_to(f)) {
             self.live.stand_on(&path);
         }
+    }
+
+    /// The pill's other view of the same: what's typed goes on in it. `at`: where in the text.
+    pub fn go_on_from(&self, other: &Self) -> Option<i32> {
+        self.live.take_fields(&other.live);
+        other.typed_in().map(|field| field.position())
+    }
+
+    /// Its field with the keyboard.
+    fn typed_in(&self) -> Option<gtk::Entry> {
+        let focus = self.body.root().and_then(|root| root.focus())?;
+        focus.ancestor(gtk::Entry::static_type()).and_downcast().filter(|_| self.has_keyboard())
+    }
+
+    /// The keyboard is in the text at `at`, with none of it chosen: what's typed next is added.
+    pub fn go_on_at(&self, at: i32) {
+        if let Some(field) = self.typed_in() {
+            field.set_position(at);
+        }
+    }
+
+    /// The keyboard is in the field that's ready for it, with this added to its text.
+    pub fn type_in(&self, text: &str) {
+        if let Some(field) = self.typed_in() {
+            let mut at = field.position();
+            field.insert_text(text, &mut at);
+            field.set_position(at);
+        }
+    }
+
+    /// A field here is to have the keyboard as soon as it's open.
+    pub fn is_ready(&self) -> bool {
+        self.view.root.is_ready()
+    }
+
+    /// What the field with the keyboard picks in.
+    pub fn picks(&self, focus: &gtk::Widget) -> Option<Choices> {
+        self.live.find(self.live.picks(focus)?)?.downcast_ref().cloned()
     }
 
     /// What its pill shows there now. Its frame follows when it's laid out.

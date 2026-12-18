@@ -5,6 +5,7 @@ use crate::{
     apps,
     canvas::Canvas,
     centred::Centred,
+    choices::Choices,
     pane::{Form, Pane},
     style::{ROW, rgba},
 };
@@ -24,7 +25,7 @@ use ostrobar_core::{
 use ostrobar_protocol::{
     look::{Align, Color, TextSize},
     message::Value,
-    node::{Kind, Node, Run},
+    node::{Item, Kind, Node, Run},
 };
 use std::{
     cell::{Cell, RefCell},
@@ -58,7 +59,7 @@ pub struct Live {
     pub widget: gtk::Widget,
     /// The part that's used, focused and named: a field without its label.
     target: gtk::Widget,
-    /// What's shown beside a slider.
+    /// What's shown beside a slider, and in front in a field.
     beside: Option<Centred>,
     actions: Rc<Actions>,
     children: Vec<Live>,
@@ -104,6 +105,7 @@ impl Actions {
             | Kind::SecretField { action, .. }
             | Kind::TimeField { action, .. }
             | Kind::DropDown { action, .. }
+            | Kind::Choices { action, .. }
             | Kind::Press { action, .. }
             | Kind::Group { arrows: Some(action), .. }
             | Kind::Row { action: Some(action), .. } => action,
@@ -124,7 +126,7 @@ impl Actions {
         if let Kind::Press { aside, .. } = &node.kind {
             self.aside.replace(aside.clone());
         }
-        if let Kind::TextField { edited, .. } = &node.kind {
+        if let Kind::TextField { edited, .. } | Kind::Choices { at: edited, .. } = &node.kind {
             self.edited.replace(edited.clone());
         }
     }
@@ -247,7 +249,7 @@ impl Live {
                 target = Some(scale.upcast());
                 line.upcast()
             }
-            Kind::TextField { label, placeholder, text, .. } => {
+            Kind::TextField { label, placeholder, text, icon, .. } => {
                 let entry = gtk::Entry::builder().placeholder_text(placeholder).text(text).build();
                 entry.connect_activate({
                     let (kit, actions) = (kit.clone(), actions.clone());
@@ -260,9 +262,60 @@ impl Live {
                         (kit.used)(&edited, Some(Value::Text(e.text().into())));
                     }
                 });
-                let line = look.field(label, &entry);
+                // (an input method has the keys while it makes a word)
+                if let Some(text) = entry.delegate().and_downcast::<gtk::Text>() {
+                    text.connect_preedit_changed(|text, word| {
+                        if word.is_empty() {
+                            text.remove_css_class(COMPOSING);
+                        } else {
+                            text.add_css_class(COMPOSING);
+                        }
+                    });
+                }
+                let line = if icon.is_empty() {
+                    look.field(label, &entry)
+                } else {
+                    let color = look.color(Some(&Color::theme("accent")));
+                    let icon = Centred::new(
+                        look.icon(icon),
+                        look.theme.text(TextSize::Title) as f32,
+                        true,
+                        Some(color),
+                    );
+                    icon.set_halign(gtk::Align::Start);
+                    icon.set_margin_start(look.theme.px(12.0));
+                    icon.set_can_target(false);
+                    entry.add_css_class("marked");
+                    let both = gtk::Overlay::builder().child(&entry).build();
+                    both.add_overlay(&icon);
+                    beside = Some(icon);
+                    look.field(label, &both)
+                };
                 target = Some(entry.upcast());
                 line.upcast()
+            }
+            Kind::Choices { items, current, tiles, rows, empty, .. } => {
+                let height = i32::from(*rows) * look.theme.px(ROW);
+                let tile = if *tiles { look.theme.px(48.0) } else { 0 };
+                let (show, tiles) = (kit.clone(), *tiles);
+                let choices = Choices::new(
+                    height,
+                    tile,
+                    move |item| if tiles { show.tile(item) } else { show.item(item) },
+                    {
+                        let (kit, actions) = (kit.clone(), actions.clone());
+                        move |id| actions.tell(&kit, Some(Value::Text(id.into())))
+                    },
+                    {
+                        let (kit, actions) = (kit.clone(), actions.clone());
+                        move |id| {
+                            let at = actions.edited.borrow().clone();
+                            at.into_iter().for_each(|at| (kit.used)(&at, Some(Value::Text(id.into()))));
+                        }
+                    },
+                );
+                choices.set(items, current, look.nothing(empty));
+                choices.upcast()
             }
             Kind::SecretField { label, placeholder, .. } => {
                 // (GTK's own: no undo, no copying out, and memory that isn't swapped out)
@@ -561,12 +614,30 @@ impl Live {
                 true
             }
             (
-                Kind::TextField { label, placeholder, text, .. },
-                Kind::TextField { label: l, placeholder: p, text: now, .. },
-            ) if (label, placeholder) == (l, p) => {
-                if let Some(entry) = self.target.downcast_ref::<gtk::Entry>().filter(|_| text != now) {
+                Kind::TextField { label, icon, text, .. },
+                Kind::TextField { label: l, icon: i, text: now, placeholder, .. },
+            ) if (label, icon.is_empty()) == (l, i.is_empty()) => {
+                let Some(entry) = self.target.downcast_ref::<gtk::Entry>() else { return false };
+                entry.set_placeholder_text(Some(placeholder));
+                if let Some(shown) = &self.beside {
+                    shown.set_text(self.kit.icon(i));
+                }
+                if text != now && entry.text() != *now {
                     actions.quietly(|| entry.set_text(now));
                     entry.set_position(-1);
+                }
+                true
+            }
+            (
+                Kind::Choices { tiles, rows, .. },
+                Kind::Choices { tiles: t, rows: r, items, current, empty, .. },
+            ) if (tiles, rows) == (t, r) => {
+                let Some(choices) = self.target.downcast_ref::<Choices>() else { return false };
+                let had = choices.current().is_some();
+                if choices.set(items, current, self.kit.nothing(empty)) {
+                    // (what Enter takes now)
+                    let said = choices.said().or_else(|| had.then(|| empty.clone()));
+                    said.iter().for_each(|said| announce(choices.upcast_ref(), said));
                 }
                 true
             }
@@ -636,6 +707,10 @@ impl Live {
                 place(&self.widget, new, i, child, Some(&old));
                 if focused {
                     child.target.grab_focus();
+                    // (GTK chooses all of a field's text, and the next letter would take its place)
+                    if let Some(field) = child.target.downcast_ref::<gtk::Entry>() {
+                        field.set_position(-1);
+                    }
                 }
             }
         }
@@ -746,6 +821,25 @@ impl Live {
             here.set_position(there.position());
         }
         self.children.iter().zip(&other.children).for_each(|(here, there)| here.take_typed(there));
+    }
+
+    /// What's been typed in the fields another has too, by their ids.
+    pub fn take_fields(&self, other: &Self) {
+        if let (Kind::TextField { .. }, Some(id)) = (&self.node.kind, &self.node.id)
+            && let Some(here) = self.target.downcast_ref::<gtk::Entry>()
+            && let Some(there) = other.find(id).and_then(|field| field.downcast_ref::<gtk::Entry>())
+        {
+            self.actions.quietly(|| here.set_text(&there.text()));
+        }
+        self.children.iter().for_each(|child| child.take_fields(other));
+    }
+
+    /// What the field with the keyboard picks in.
+    pub fn picks(&self, focus: &gtk::Widget) -> Option<&str> {
+        self.around(focus, &|node| match &node.kind {
+            Kind::TextField { picks, .. } => picks.as_deref(),
+            _ => None,
+        })
     }
 
     /// On the way there's a group whose pill wants the arrows: it's told.
@@ -926,6 +1020,22 @@ fn moved(scale: &gtk::Scale, kit: &Rc<Kit>, actions: &Rc<Actions>, said: &Centre
         return actions.tell(kit, Some(Value::Number(scale.value())));
     }
     rest(scale, kit, actions);
+}
+
+/// A field an input method makes a word in.
+const COMPOSING: &str = "composing";
+
+pub fn composing(focus: &gtk::Widget) -> bool {
+    focus.has_css_class(COMPOSING)
+}
+
+/// A screen reader says it.
+pub fn announce(widget: &gtk::Widget, text: &str) {
+    // (by the card: a screen reader hears nothing from a field's text, or a part it hasn't come to)
+    let card = widget.ancestor(gtk::ScrolledWindow::static_type()).filter(|_| widget.is_mapped());
+    if let Some(card) = card {
+        card.announce(text, gtk::AccessibleAnnouncementPriority::Medium);
+    }
 }
 
 /// What a meter tells a screen reader.
@@ -1223,9 +1333,89 @@ impl Kit {
         }
     }
 
+    /// The icon font's character for a name.
+    fn icon<'a>(&'a self, icon: &'a str) -> &'a str {
+        self.theme.icon(icon).unwrap_or(if icon.chars().count() <= 2 { icon } else { "?" })
+    }
+
+    /// Said where there's nothing to choose.
+    fn nothing(&self, text: &str) -> Option<gtk::Widget> {
+        let color = Color::theme("textFaint");
+        (!text.is_empty()).then(|| self.text(text, TextSize::Body, Some(&color), false, false))
+    }
+
+    /// One of many, in a list: with an icon, two lines of text high.
+    fn item(&self, item: &Item) -> gtk::Widget {
+        let role = AccessibleRole::Presentation;
+        let line = gtk::Box::builder().spacing(self.theme.space(3.0)).accessible_role(role).build();
+        let marked = !item.app.is_empty() || !item.icon.is_empty();
+        let height = if item.picture.is_some() {
+            64.0
+        } else if marked {
+            44.0
+        } else {
+            34.0
+        };
+        line.set_height_request(self.theme.px(height));
+        if let Some(path) = &item.picture {
+            let picture =
+                gtk::Picture::builder().content_fit(gtk::ContentFit::Contain).can_shrink(true).build();
+            if !path.is_empty() {
+                picture.set_filename(Some(path));
+            }
+            // (over the room, which is as big whatever the picture is)
+            let room = gtk::Box::builder().accessible_role(role).build();
+            room.set_size_request(self.theme.px(92.0), self.theme.px(52.0));
+            let room = gtk::Overlay::builder().child(&room).valign(gtk::Align::Center).build();
+            room.add_overlay(&picture);
+            line.append(&room);
+        } else if let Some(icon) = apps::icon(&item.app, self.theme.px(28.0)) {
+            line.append(&icon);
+        } else if marked {
+            let icon = if item.icon.is_empty() { "app" } else { &item.icon };
+            let color = item.color.clone().unwrap_or_else(|| Color::theme("textDim"));
+            let glyph = self.glyph(icon, TextSize::Title, Some(&color));
+            let (form, side) = (self.color(Some(&Color::theme("bgHigh"))), self.theme.px(28.0));
+            let form = Form::Frame { padding: 0, radius: self.theme.sizes.radius as f32, color: form };
+            let ground = Pane::new(form, role);
+            glyph.set_size_request(side, side);
+            glyph.set_parent(&ground);
+            ground.set_valign(gtk::Align::Center);
+            line.append(&ground);
+        }
+        let dim = Color::theme("textDim");
+        let color = item.picture.as_ref().map(|_| &dim);
+        let label = self.text(&item.label, TextSize::Body, color, marked, false);
+        let texts = gtk::Box::builder().orientation(gtk::Orientation::Vertical).accessible_role(role).build();
+        texts.set_hexpand(true);
+        if item.detail.is_empty() {
+            label.set_vexpand(true);
+            texts.append(&label);
+        } else {
+            texts.set_valign(gtk::Align::Center);
+            texts.set_spacing(self.theme.space(0.5));
+            texts.append(&label);
+            texts.append(&self.text(&item.detail, TextSize::Tiny, Some(&dim), false, false));
+        }
+        line.append(&texts);
+        if !item.value.is_empty() {
+            line.append(&self.text(&item.value, TextSize::Small, Some(&dim), false, false));
+        }
+        if item.faint {
+            line.set_opacity(0.5);
+        }
+        line.upcast()
+    }
+
+    /// One of many, among tiles.
+    fn tile(&self, item: &Item) -> gtk::Widget {
+        let text = Centred::new(&item.label, self.theme.px(22.0) as f32, true, Some(self.color(None)));
+        text.set_height_request(self.theme.px(44.0));
+        text.upcast()
+    }
+
     fn glyph(&self, icon: &str, size: TextSize, color: Option<&Color>) -> gtk::Widget {
-        let shown = self.theme.icon(icon).unwrap_or(if icon.chars().count() <= 2 { icon } else { "?" });
-        Centred::new(shown, self.theme.text(size) as f32, true, Some(self.color(color))).upcast()
+        Centred::new(self.icon(icon), self.theme.text(size) as f32, true, Some(self.color(color))).upcast()
     }
 
     /// An app's own icon, half again as big as text of that size; with none, a glyph in the same room.

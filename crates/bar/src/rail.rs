@@ -146,6 +146,8 @@ pub(crate) mod imp {
         /// The keyboard is on the bar: on this tab, or in its card. And where it was last.
         pub nav: Cell<Option<TabAt>>,
         pub last: Cell<Option<TabAt>>,
+        /// A card that's only hovered has the keyboard, in its field.
+        pub typing: Cell<bool>,
         /// It has the keyboard, as far as the others know.
         pub holding: Cell<bool>,
         /// How many steps have given way, the boxes in the second row, where that is, and what keeps it open.
@@ -422,6 +424,27 @@ impl Rail {
         self.imp().nav.get().is_some() || self.pinned()
     }
 
+    /// What's hovered has a field that's ready: the keyboard is there, but nothing's kept open for it.
+    pub fn is_typing(&self) -> bool {
+        let ready = |sheet: &Sheet| sheet.part == Part::Peek && sheet.is_ready();
+        !self.holds() && self.imp().open.borrow().as_ref().is_some_and(ready)
+    }
+
+    /// The keyboard is to be here.
+    pub fn takes_keys(&self) -> bool {
+        self.holds() || self.is_typing()
+    }
+
+    fn heed(&self) {
+        let typing = self.is_typing();
+        if self.imp().typing.replace(typing) != typing
+            && !self.holds()
+            && let Some(f) = self.imp().on_pinned.borrow().as_ref()
+        {
+            f(false);
+        }
+    }
+
     /// Tells the others when that changes.
     pub fn hold(&self) {
         let holds = self.holds();
@@ -497,7 +520,20 @@ impl Rail {
         let view = cards.view(part)?.clone();
         let kind = self.kind(&cards, &view);
         let twelve = tab.twelve;
-        let used = move |action: &str, value: Option<Value>| tab.tell(Use::Action(action.into(), value));
+        let rail = self.downgrade();
+        let used = move |action: &str, value: Option<Value>| {
+            // (Enter in an empty one isn't typing)
+            let typed = matches!(&value, Some(Value::Text(text)) if !text.is_empty());
+            tab.tell(Use::Action(action.into(), value));
+            // (typed in what's only hovered: now it's in use. After the pill has been told, as that waits too)
+            if typed && let Some(rail) = rail.upgrade().filter(Rail::is_typing) {
+                glib::idle_add_local_once(move || {
+                    if rail.is_typing() {
+                        rail.open(at, Part::Full);
+                    }
+                });
+            }
+        };
         let [names, values] = [(); 2].map(|()| gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal));
         let kit = Kit { theme: manner.theme, twelve, names, values, used: Box::new(used) };
         Some(Sheet::new(self, at, part, kind, view, Rc::new(kit)))
@@ -529,6 +565,7 @@ impl Rail {
         self.wait_no_more();
         let Some(tab) = self.tab(at) else { return };
         // pinned as it is: the same view, only kept
+        let mut goes_on = None;
         let same = {
             let mut open = imp.open.borrow_mut();
             let view = tab.cards.borrow().view(part).cloned();
@@ -559,6 +596,9 @@ impl Rail {
                 {
                     tab.tell(Use::Closed { by_tab: false });
                 }
+                if old.at == at {
+                    goes_on = sheet.go_on_from(&old);
+                }
                 if follows {
                     sheet.from(old.now);
                     old.take_out();
@@ -577,8 +617,14 @@ impl Rail {
         self.hold();
         tab.tell(Use::Opened(part));
         self.opened();
-        if let Some(sheet) = imp.open.borrow().as_ref().filter(|_| part == Part::Full) {
+        self.heed();
+        let typing = self.is_typing();
+        if let Some(sheet) = imp.open.borrow().as_ref().filter(|_| part == Part::Full || typing) {
             sheet.focus(imp.nav.get().is_some());
+            // (a text that's there already is gone on with, not written over)
+            if let Some(at) = goes_on.or(sheet.is_ready().then_some(-1)) {
+                sheet.go_on_at(at);
+            }
         }
         self.queue_allocate();
         self.step();
@@ -599,6 +645,8 @@ impl Rail {
     pub fn close_for(&self, pill: &str, place: &Place) {
         let open = self.imp().open.borrow().as_ref().map(|s| s.at);
         if open.and_then(|at| self.tab(at)).is_some_and(|t| t.at(pill, place)) {
+            // (one that's only hovered doesn't open again under a pointer that stays)
+            self.imp().held.set(self.imp().pointer.get().is_some());
             self.close();
         }
     }
@@ -659,7 +707,7 @@ impl Rail {
     fn close_by(&self, by_tab: bool) {
         let imp = self.imp();
         self.wait_no_more();
-        let pinned = self.pinned();
+        let (pinned, typing) = (self.pinned(), self.is_typing());
         let Some(mut sheet) = imp.open.take() else { return };
         if let Some(tab) = self.tab(sheet.at) {
             tab.tell(Use::Closed { by_tab });
@@ -674,10 +722,14 @@ impl Rail {
                 root.set_focus(gtk::Widget::NONE);
             }
         }
+        if typing && let Some(root) = self.root() {
+            root.set_focus(gtk::Widget::NONE);
+        }
         sheet.close();
         imp.leaving.borrow_mut().push(sheet);
         self.opened();
         self.hold();
+        self.heed();
         self.mark_tabs();
         self.queue_allocate();
         self.step();

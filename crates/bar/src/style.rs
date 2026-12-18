@@ -57,6 +57,14 @@ pub fn css(theme: &Theme) -> String {
              background: {raised}; color: {text}; caret-color: {accent}; font-size: {body}px; }}
          .ostrobar entry selection {{ background: {select}; color: {text}; }}
          .ostrobar entry placeholder {{ color: {faint}; }}
+         .ostrobar entry.marked {{ min-height: {field}px; padding-left: {mark}px; }}
+         .ostrobar .choices {{ background: none; color: {text}; }}
+         .ostrobar .choices > row, .ostrobar .choices > child {{ all: unset; border-radius: {radius}px; padding: 0 {half}px; margin: 1px 0; }}
+         .ostrobar .choices > child {{ padding: 0; margin: 1px; }}
+         .ostrobar .choices > row:hover, .ostrobar .choices > child:hover {{ background: {raised}; }}
+         .ostrobar .choices > row:selected, .ostrobar .choices > child:selected {{ background: {high}; }}
+         .ostrobar .choices > child:selected {{ outline: 1px solid {select}; outline-offset: -1px; }}
+         .ostrobar .choices.inside > child:selected {{ outline-color: {accent}; }}
          .ostrobar scale {{ padding: 0 6px; min-height: {row}px; min-width: 60px; }}
          .ostrobar scale slider {{ min-width: 12px; min-height: 12px; margin: -3px -6px; padding: 0; border: none; box-shadow: none; border-radius: 6px; background: {text}; }}
          .ostrobar scale trough {{ background: {high}; min-height: 6px; border: none; border-radius: 3px; }}
@@ -104,6 +112,8 @@ pub fn css(theme: &Theme) -> String {
         pad = theme.px(10.0),
         half = theme.px(6.0),
         row = theme.px(ROW),
+        field = theme.px(36.0),
+        mark = theme.px(38.0),
     );
     // a slider in a colour of its own
     for name in COLORS.iter().filter(|name| **name != "clear") {

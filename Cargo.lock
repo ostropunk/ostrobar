@@ -834,6 +834,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "ostrobar-launcher"
+version = "0.1.0"
+dependencies = [
+ "gdk-pixbuf",
+ "gio",
+ "gio-unix",
+ "ostrobar-pill",
+ "ostrobar-protocol",
+ "serde",
+]
+
+[[package]]
 name = "ostrobar-lock-key"
 version = "0.1.0"
 dependencies = [

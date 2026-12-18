@@ -77,7 +77,7 @@ and the pills say to each other: [the protocol](reference/protocol.md).
 - `crates/bar/`: the bar, `ostrobar-rs`, the only crate that knows GTK. `app` (puts it together), `hub` (the pills'
   programs), `scope` (their limits), `window` (a layer window per screen and edge), `rail` (the boxes in it, what's open and the
   pointer), `tab`, `nodes` (what a tab shows), `nav` (the keyboard), `sheet` (an open card or panel), `apps` (the apps' own icons), `elements` (what's in one, changed in
-  place), `canvas` (drawings), `pane` (small containers), `own` (the bar's own cards), `centred` (text in the middle of what's seen), `style` (the theme as CSS), `watch` (files that change), `commands` (from outside), `ask` (where something from outside
+  place), `choices` (a long list or tiles, of which only what's seen is made), `canvas` (drawings), `pane` (small containers), `own` (the bar's own cards), `centred` (text in the middle of what's seen), `style` (the theme as CSS), `watch` (files that change), `commands` (from outside), `ask` (where something from outside
   goes), `idle` (whether the user is away), `indicator` (a level on the screen where the bar can't be seen), `popups` (pills' small views that come by
   themselves), `log`
 - `crates/compositor/`: what the bar and its pills ask of the compositor, the same for each: screens, workspaces, windows,
@@ -106,6 +106,7 @@ and the pills say to each other: [the protocol](reference/protocol.md).
 - `pills/notification/`: the notifications. `server` (what the apps send, on the session's bus), `note` (one, and what its text says),
   `list` (all of them, and the kept ones), `popups` (which show and which wait), `streams`, `window` (its app's window: gone to, or an
   answer pasted there), `view`.
+- `pills/launcher/`: the launcher. `main` (what happens), `apps`, `maths` (`qalc`), `web`, `symbols` (rofimoji's files), `clips` (`cliphist`), `view`
 - `pills/workspaces/`: the workspaces. `main` (the tabs and cards), `pictures` (the windows' pictures, while a card is open)
 - `pills/sound/`: the volume. `main` (what happens), `pipewire` (what there is, and changing it, by PipeWire's own tools), `view` (what's shown)
 - `pills/network/`: whether it's online, a file
@@ -164,6 +165,7 @@ needs a running bar or a network.
 - `tests/vm/tray.sh`, there too: apps with tray icons (`trayapp.py`, a stand-in), their clicks and their menus.
 - `tests/vm/notification.sh`, there too: an app's notifications (`noteapp.py`, a stand-in, also for another server): popups, answers, the
   list, do not disturb, streams.
+- `tests/vm/launcher.sh`, there too: the launcher, with stand-ins for the browser and the terminal, and a clipboard history of its own.
 - `tests/vm/services.sh`, there too: pills that run without being on the bar, and their choice in ⚙.
 - `tests/vm/power.sh`, there too: each action, with a stand-in for `systemctl`.
 - `tests/vm/brightness.sh`, there too: the lights, with a stand-in for `brightnessctl`, and the level under a fullscreen window.

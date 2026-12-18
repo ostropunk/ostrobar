@@ -119,8 +119,23 @@ impl Key {
 
     /// A character: in a text field it's typed.
     pub fn types(&self) -> bool {
-        let key = self.0.strip_prefix("Shift+").unwrap_or(&self.0);
-        key.chars().count() == 1 || key == "space"
+        self.typed().is_some()
+    }
+
+    /// What it types, if it's a character.
+    pub fn typed(&self) -> Option<String> {
+        let (key, shift) = self.0.strip_prefix("Shift+").map_or((self.0.as_str(), false), |key| (key, true));
+        match key {
+            "space" => Some(" ".into()),
+            _ if key.chars().count() != 1 => None,
+            _ if shift => Some(key.to_uppercase()),
+            _ => Some(key.into()),
+        }
+    }
+
+    /// Its name, held with nothing ("pageup").
+    pub fn name(&self) -> &str {
+        &self.0
     }
 
     fn spelt(held: [bool; 4], key: &str) -> Self {

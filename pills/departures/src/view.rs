@@ -519,6 +519,9 @@ impl Now<'_> {
             text: String::new(),
             action: "search".into(),
             edited: Some("typed".into()),
+            icon: String::new(),
+            picks: None,
+            ready: false,
         };
         Node::from(field).id(self.field_id())
     }
