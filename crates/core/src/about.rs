@@ -4,13 +4,13 @@
 use crate::{
     Object, config, edit,
     folders::{self, Folders},
-    layout::own_settings,
+    layout::{self, own_settings},
     pills::Found,
 };
 use serde::Serialize;
 use serde_json::Value as Json;
 
-/// A pill that's on the bar, once for each set of settings.
+/// A pill that's on the bar, once for each set of settings; or kept for its services.
 #[derive(Debug, Clone)]
 pub struct OnBar {
     pub pill: String,
@@ -23,6 +23,8 @@ pub struct OnBar {
     pub on_side: bool,
     /// It's told where the bar is.
     pub told: bool,
+    /// It isn't on a bar: it runs for its services alone.
+    pub only_service: bool,
 }
 
 /// Its page.
@@ -43,6 +45,19 @@ pub struct About {
     pub told: bool,
     /// What it keeps about the user, in their words (`"keeps"`); "" for nothing.
     pub keeps: String,
+    /// What it gives without being on the bar; "" for nothing.
+    pub gives: String,
+    /// That's kept when it isn't on the bar (`"services"`).
+    pub kept: bool,
+    pub on_the_bar: bool,
+}
+
+/// One that's neither on the bar nor kept, and could be for what it gives.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Offered {
+    pub pill: String,
+    pub title: String,
+    pub gives: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -80,6 +95,10 @@ const OF_THE_BAR: [&str; 2] = ["opensAs", "sideText"];
 
 pub fn about(folders: &Folders, language: &str, config: &Object, on_bar: &OnBar) -> Option<About> {
     let found = Found::new(folders, &on_bar.pill).ok()?;
+    // (it's in "services" for nothing, and doesn't run)
+    if on_bar.only_service && found.service().is_none() {
+        return None;
+    }
     let words = Words::read(&found, language);
     let defaults = settings(&found);
     let notes = notes(&found, &on_bar.pill);
@@ -142,7 +161,24 @@ pub fn about(folders: &Folders, language: &str, config: &Object, on_bar: &OnBar)
         extras: extras.collect(),
         told: on_bar.told,
         keeps: words.of(keeps).unwrap_or_else(|| keeps.into()),
+        gives: words.gives(&found),
+        kept: layout::services(config).iter().any(|kept| kept.name == on_bar.pill),
+        on_the_bar: !on_bar.only_service,
     })
+}
+
+/// The pills that could run for what they give, but for those that are there already.
+pub fn offered(folders: &Folders, language: &str, on_bar: &[OnBar]) -> Vec<Offered> {
+    let one = |pill: String| {
+        let found = Found::new(folders, &pill).ok().filter(|found| found.service().is_some())?;
+        let words = Words::read(&found, language);
+        let title = words.of("pill_name").unwrap_or_else(|| pill.clone());
+        Some(Offered { title, gives: words.gives(&found), pill })
+    };
+    let there = |pill: &String| on_bar.iter().any(|p| p.pill == *pill);
+    let mut all: Vec<_> = folders.pills().into_iter().filter(|pill| !there(pill)).filter_map(one).collect();
+    all.sort_by_key(|one| one.title.to_lowercase());
+    all
 }
 
 /// What to change in a pill's entry for one setting: that, and those that don't apply any more with it. None
@@ -239,6 +275,11 @@ impl Words {
     fn of(&self, key: &str) -> Option<String> {
         let said = |words: &Object| words.get(key)?.as_str().filter(|s| !s.is_empty()).map(ToOwned::to_owned);
         said(&self.here).or_else(|| said(&self.english))
+    }
+
+    fn gives(&self, found: &Found) -> String {
+        let Some(gives) = found.service() else { return String::new() };
+        self.of("config.gives").unwrap_or_else(|| gives.into())
     }
 
     fn setting(&self, key: &str, part: &str) -> Option<String> {

@@ -33,6 +33,7 @@ pub struct Got {
     languages: Vec<Tongue>,
     sizes: Vec<Size>,
     pills: Vec<own::Pill>,
+    services: Vec<own::Offered>,
     places: privacy::Places,
 }
 
@@ -68,7 +69,8 @@ pub struct Size {
     own: bool,
 }
 
-const WHAT: [&str; 8] = ["settings", "theme", "themes", "language", "languages", "sizes", "pills", "places"];
+const WHAT: [&str; 9] =
+    ["settings", "theme", "themes", "language", "languages", "sizes", "pills", "services", "places"];
 
 impl Got {
     fn is_on(&self, key: &str) -> bool {
@@ -274,6 +276,11 @@ impl Settings {
                 self.chosen = if self.chosen.as_deref() == Some(name) { None } else { Some(name.into()) };
                 self.wrong = None;
                 return self.show(bar);
+            }
+            // (the button to add one has no value)
+            "service" => {
+                let change = json!({ "pill": name, "on": value != false });
+                return self.manage(bar, "setService", change).map(drop);
             }
             "extra" => {
                 json!({ "key": "extras", "member": name, "value": if value == true { value } else { Json::Null } })

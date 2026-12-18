@@ -1,6 +1,7 @@
 // The calendar pill's text in Polski. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "config.gives": "Wydarzenia wysłane tutaj (Wyślij do → Kalendarz) trafiają do twojego kalendarza, a automatyzacje mogą działać podczas twoich wydarzeń.",
         "pill_name": "Kalendarz",
         "description": "Data. Karta to kalendarz z planem, w którym dodajesz, otwierasz, zmieniasz i usuwasz wydarzenia.",
         "key_today": "Dziś",
@@ -99,6 +100,7 @@
         "the_events_places_found_while_the": "miejsca wydarzeń, znalezione podczas działania paska"
     },
     "from": {
+        "config.gives": "6ab11971",
         "pill_name": "24108aa7",
         "description": "d564396f",
         "key_today": "6b1be5a6",

@@ -1,6 +1,7 @@
 // The calendar pill's text in Suomi. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "config.gives": "Tänne lähetetyt tapahtumat (Lähetä → Kalenteri) menevät kalenteriisi, ja automaatiot voivat olla voimassa tapahtumiesi aikana.",
         "pill_name": "Kalenteri",
         "description": "Päivämäärä. Kortti on kalenteri ja asialista, jossa lisäät, avaat, muutat ja poistat tapahtumia.",
         "key_today": "Tänään",
@@ -99,6 +100,7 @@
         "the_events_places_found_while_the": "tapahtumien paikat, löydetty palkin käydessä"
     },
     "from": {
+        "config.gives": "6ab11971",
         "pill_name": "24108aa7",
         "description": "d564396f",
         "key_today": "6b1be5a6",

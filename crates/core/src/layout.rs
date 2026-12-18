@@ -108,6 +108,11 @@ pub fn bars(data: &Object, screen: &str) -> Vec<Bar> {
 
 /// A row: `"name"` is a pill in a box of its own, `{"name": […]}` a named box with pills in it, and
 /// `{"name": {…}}` a pill with settings, in a box of its own.
+/// The pills kept only for what they give without being on the bar (`"services"`).
+pub fn services(data: &Object) -> Vec<Pill> {
+    data.get("services").and_then(Json::as_array).into_iter().flatten().filter_map(pill).collect()
+}
+
 fn boxes(row: Option<&Json>) -> Vec<PillBox> {
     let entries = row.and_then(Json::as_array).map(Vec::as_slice).unwrap_or_default();
     let boxed = |entry: &Json| {
@@ -130,7 +135,7 @@ fn boxes(row: Option<&Json>) -> Vec<PillBox> {
 }
 
 /// A pill's entry; none (and logged) when it isn't one.
-fn pill(entry: &Json) -> Option<Pill> {
+pub(crate) fn pill(entry: &Json) -> Option<Pill> {
     let (name, mut settings) = match entry {
         Json::String(name) => (name.clone(), Object::new()),
         Json::Object(o) if o.len() == 1 => {

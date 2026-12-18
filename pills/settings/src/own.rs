@@ -2,10 +2,10 @@
 
 use crate::{
     Got,
-    parts::{button, choice, column, faint, field, line, row, toggle},
+    parts::{button, choice, column, faint, field, heading, line, row, toggle},
 };
-use ostrobar_pill::Words;
-use ostrobar_protocol::node::Node;
+use ostrobar_pill::{Words, parts::text};
+use ostrobar_protocol::{look::TextSize, node::Node};
 use serde::Deserialize;
 use serde_json::{Map, Value as Json, json};
 
@@ -24,6 +24,18 @@ pub struct Pill {
     pub told: bool,
     /// What it keeps about the user.
     pub keeps: String,
+    /// What it gives without being on the bar, if anything, and whether it's kept for that.
+    gives: String,
+    kept: bool,
+    on_the_bar: bool,
+}
+
+/// One that could be kept for what it gives.
+#[derive(Debug, Deserialize)]
+pub struct Offered {
+    pill: String,
+    title: String,
+    gives: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -57,7 +69,11 @@ pub type Wrong = Option<String>;
 
 impl Pill {
     fn has_any(&self) -> bool {
-        self.opens || self.side_text.is_some() || !self.settings.is_empty() || !self.extras.is_empty()
+        self.opens
+            || self.side_text.is_some()
+            || !self.settings.is_empty()
+            || !self.extras.is_empty()
+            || !self.gives.is_empty()
     }
 
     /// What `key` is to be, of what was chosen or typed. None: it can't be that.
@@ -120,7 +136,8 @@ pub fn page(got: &Got, words: &Words, chosen: Option<&str>, wrong: &Wrong) -> No
         // (which of several: by what's the user's own in it)
         let several = got.pills.iter().filter(|p| p.pill == pill.pill).count() > 1;
         let own = pill.settings.iter().filter(|s| several && s.own).map(|s| shown(&s.value));
-        let own = own.collect::<Vec<_>>().join(", ");
+        let only = (!pill.on_the_bar).then(|| words.t("background_services_only_not_on_the", &[]));
+        let own = own.chain(only).collect::<Vec<_>>().join(", ");
         let icon = if open { "minus" } else { "plus" };
         all.push(row(&pill.title, own, icon, format!("pill:{}", pill.instance)));
         if open {
@@ -131,12 +148,31 @@ pub fn page(got: &Got, words: &Words, chosen: Option<&str>, wrong: &Wrong) -> No
     if all.is_empty() {
         all.push(faint(words.t("no_pill_on_the_bar_has", &[])));
     }
+    if !got.services.is_empty() {
+        all.push(heading(words.t("add_only_background_services", &[])).id("more"));
+        all.extend(got.services.iter().map(|one| offered(one, words)));
+    }
     column(1.0, all)
+}
+
+fn offered(one: &Offered, words: &Words) -> Node {
+    let action = format!("service:{}", one.pill);
+    let spoken = words.t("add_only_the_background_services_of", &[("type", one.title.as_str().into())]);
+    let add = button("", "plus", &action).spoken(spoken);
+    let about = column(0.5, vec![text(one.title.clone(), TextSize::Body, "text"), faint(one.gives.clone())]);
+    let about = about.spoken(format!("{}. {}", one.title, one.gives)).grow();
+    line(1.0, vec![about, add.id(action)])
 }
 
 fn settings(pill: &Pill, words: &Words, wrong: &Wrong) -> Vec<Node> {
     let t = |key: &str| words.t(key, &[]);
     let mut all = Vec::new();
+    if !pill.gives.is_empty() {
+        let kept = toggle(t("background_services"), pill.kept, &format!("service:{}", pill.pill));
+        let what =
+            if pill.on_the_bar { "kept_they_go_on_working_when" } else { "not_kept_they_stop_and_the" };
+        all.push(column(0.5, vec![kept, faint(format!("{}\n{}", pill.gives, t(what)))]));
+    }
     for extra in &pill.extras {
         let says =
             words.t(if extra.on { "extra_on" } else { "extra_off" }, &[("says", extra.says.as_str().into())]);

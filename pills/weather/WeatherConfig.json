@@ -2,6 +2,8 @@
 // Its settings with their defaults. Change a setting in config.json, not here: { "weather": { "provider": "openmeteo" } }.
 {
     "api": 1,
+    // what it gives without being on the bar (config.json "services")
+    "service": "The weather for the automations (one by rain or snow), fetched only when they ask.",
     // on a side bar: its text too, not its icon alone (config.json { "weather": { "sideText": false } })
     "sideText": true,
     // what it gives other pills, turned on in config.json "extras": { "weather.now": true }

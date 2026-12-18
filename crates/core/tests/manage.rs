@@ -113,6 +113,7 @@ fn on_bar(own: serde_json::Value) -> OnBar {
         opens: true,
         on_side: true,
         told: true,
+        only_service: false,
     }
 }
 

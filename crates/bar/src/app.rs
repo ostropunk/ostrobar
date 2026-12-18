@@ -73,6 +73,8 @@ pub struct App {
     /// By screen and edge.
     windows: RefCell<HashMap<(String, Edge), BarWindow>>,
     wanted: RefCell<BTreeMap<String, Instances>>,
+    /// Those of them that aren't on a bar.
+    services: RefCell<BTreeSet<String>>,
     /// By the unit that shows them ([`Said::unit`]).
     tabs: RefCell<HashMap<String, Views>>,
     problems: RefCell<Vec<Problem>>,
@@ -140,6 +142,7 @@ impl App {
             hub: RefCell::new(hub),
             windows: RefCell::default(),
             wanted: RefCell::default(),
+            services: RefCell::default(),
             tabs: RefCell::default(),
             problems: RefCell::default(),
             watch: RefCell::default(),
@@ -566,6 +569,14 @@ impl App {
                 self.drop_secrets(its, &change);
                 Ok(Json::Null)
             }
+            "setService" => {
+                let (all, extras) = manage::service(&self.setup.borrow(), &self.on_bar(), data)?;
+                self.change_config(|text| {
+                    let text = edit::value(text, "services", all.as_ref())?;
+                    if extras.is_empty() { Some(text) } else { edit::members(&text, "extras", &extras) }
+                })?;
+                Ok(Json::Null)
+            }
             "open" if data == "config" || data == "privacy" => {
                 let setup = self.setup.borrow();
                 open_file(&if data == "config" {
@@ -579,10 +590,10 @@ impl App {
         }
     }
 
-    /// The pills on the bars, each entry once.
+    /// The pills on the bars, each entry once, and those kept for their services.
     fn on_bar(&self) -> Vec<OnBar> {
         let (wanted, tabs, hub) = (self.wanted.borrow(), self.tabs.borrow(), self.hub.borrow());
-        let (windows, told) = (self.windows.borrow(), self.told.borrow());
+        let (windows, told, services) = (self.windows.borrow(), self.told.borrow(), self.services.borrow());
         let one = |pill: &String, instance: &String, own: &Object| {
             let views = hub.unit(pill, instance).and_then(|(unit, _)| tabs.get(unit));
             let opens = |(place, part): &(Place, Part)| place.instance == *instance && *part != Part::Tab;
@@ -595,7 +606,8 @@ impl App {
                 instance: instance.clone(),
                 own: own.clone(),
                 told: told.contains_key(pill),
-                opens: views.is_some_and(|v| v.at.keys().any(opens)),
+                opens: !services.contains(pill) && views.is_some_and(|v| v.at.keys().any(opens)),
+                only_service: services.contains(pill),
                 on_side,
             }
         };
@@ -927,8 +939,9 @@ impl App {
             }
             stays
         });
-        let wanted = pills::wanted(screens.iter().flat_map(|(bars, ..)| bars));
-        self.hub.borrow_mut().set(&wanted, &surroundings(&setup), &setup.keys);
+        let mut wanted = pills::wanted(screens.iter().flat_map(|(bars, ..)| bars));
+        let services = pills::add_services(&mut wanted, &setup.config.services());
+        self.hub.borrow_mut().set(&wanted, &services, &surroundings(&setup), &setup.keys);
         let leaving = self.hub.borrow().leaving();
         if !leaving.is_empty() {
             let this = self.clone();
@@ -941,6 +954,7 @@ impl App {
             there(unit)
         });
         self.wanted.replace(wanted);
+        self.services.replace(services);
         self.share.borrow_mut().set_on(setup.config.data().get("extras"));
         // (those taken off the bar)
         let known: Vec<_> = self.commands.borrow().keys().cloned().collect();

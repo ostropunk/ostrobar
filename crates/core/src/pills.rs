@@ -3,12 +3,12 @@
 use crate::{
     Object, config, folders,
     folders::Folders,
-    layout::Bar,
+    layout::{Bar, Pill},
     problem::{Problem, Say},
 };
 use serde_json::Value as Json;
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet, btree_map::Entry},
     path::{Path, PathBuf},
     time::SystemTime,
 };
@@ -33,6 +33,18 @@ pub fn wanted<'a>(bars: impl IntoIterator<Item = &'a Bar>) -> BTreeMap<String, I
         }
     }
     out
+}
+
+/// And those that run without being on one. One that's on a bar gives the same there. Gives the names of those added.
+pub fn add_services(wanted: &mut BTreeMap<String, Instances>, services: &[Pill]) -> BTreeSet<String> {
+    let mut added = BTreeSet::new();
+    for pill in services {
+        if let Entry::Vacant(entry) = wanted.entry(pill.name.clone()) {
+            entry.insert([(pill.name.clone(), pill.settings.clone())].into());
+            added.insert(pill.name.clone());
+        }
+    }
+    added
 }
 
 /// The instance an entry with these settings is.
@@ -83,6 +95,8 @@ pub enum Missing {
     ToCome,
     Folder,
     Program,
+    /// It's only in `"services"`, and gives nothing without being on the bar.
+    Service,
 }
 
 /// The QML bar's pills, until they're here too: not a mistake in the user's config.
@@ -109,6 +123,7 @@ impl Missing {
         let (key, values) = match self {
             Self::ToCome => return None,
             Self::Folder => ("problem.no_pill", vec![pill]),
+            Self::Service => ("problem.pill_no_services", vec![pill]),
             Self::Program => ("problem.pill_no_file", vec![pill, ("file", Say::from("pill"))]),
         };
         Some(Problem { key, values, file, line: None })
@@ -159,6 +174,11 @@ impl Found {
         } else {
             Form::Simple
         }
+    }
+
+    /// What it gives without being on the bar, in English; none: nothing.
+    pub fn service(&self) -> Option<&str> {
+        self.about.get("service").and_then(Json::as_str).filter(|gives| !gives.is_empty())
     }
 
     /// Python runs it, executable or not.

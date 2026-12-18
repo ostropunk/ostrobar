@@ -1,6 +1,7 @@
 // The calendar pill's text in English: where every text starts (keys: languages/README.md).
 {
     "text": {
+        "config.gives": "Events sent to it (Send to → Calendar) go into your calendar, and the automations can hold during your events.",
         "pill_name": "Calendar",
         "description": "The date. Its card is a calendar with an agenda, where you add, open, change and delete events.",
         "key_today": "Today",

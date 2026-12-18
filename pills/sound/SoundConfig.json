@@ -2,6 +2,8 @@
 // Its settings with their defaults. Change a setting in config.json, not here: { "sound": { "osd": false } }.
 {
     "api": 1,
+    // what it gives without being on the bar (config.json "services")
+    "service": "The volume shown on the screen when it changes.",
     "settings": {
         // where the bar can't be seen (a fullscreen window), a change of the volume or a mute
         // (the output's or the microphone's, whichever changed) shows on the screen for a moment

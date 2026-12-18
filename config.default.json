@@ -273,7 +273,7 @@
     // automations and you (the clock's alarms for "Send to", the weather for the automations, when to leave for an
     // event), with no pill shown. Written like a row: "weather", or { "weather": { "provider": "metno" } }
     // with its settings. Also in ⚙ All settings → Pills ("Background services", "Add only background
-    // services"). A pill on the bar gives them anyway. Which pills have any: docs/reference/config.md.
+    // services"). A pill on the bar gives them anyway. ⚙ says which pills have any.
     "services": [],
 
     // Extras: what pills give each other, the automations and you (the weather for the automations and

@@ -5,7 +5,7 @@
 
 use crate::{
     Object,
-    layout::{self, Bar},
+    layout::{self, Bar, Pill},
     problem::{Problem, Say},
     text::{self, Mistake},
 };
@@ -194,6 +194,11 @@ impl Config {
     /// The bars of a screen, by its name ("DP-1").
     pub fn bars(&self, screen: &str) -> Vec<Bar> {
         layout::bars(&self.data, screen)
+    }
+
+    /// The pills that are to run without being on the bar.
+    pub fn services(&self) -> Vec<Pill> {
+        layout::services(&self.data)
     }
 }
 

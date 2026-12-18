@@ -5,7 +5,7 @@
 use ostrobar_core::{
     config::{Config, Texts},
     folders::Folders,
-    pills::{Form, Found, Limits, Missing, instance, wanted},
+    pills::{Form, Found, Limits, Missing, add_services, instance, wanted},
 };
 use serde_json::json;
 use std::{fs, path::Path};
@@ -26,6 +26,17 @@ fn the_same_entry_on_two_screens_is_one_instance() {
     );
     let caps = &bars[1].start[0].pills[0];
     assert_eq!(instance(&pills["lockKey"], &caps.settings), Some("lockKey 2"));
+}
+
+#[test]
+fn services_run_without_being_on_a_bar() {
+    let yours = json!({ "bar": { "left": ["clock"] }, "services": [{ "clock": { "x": 1 } }, { "mail": { "y": 2 } }, "mail", 7] });
+    let mut config = Config::new(Path::new("d"), Path::new("y"));
+    config.read(Texts { defaults: "{}", yours: &yours.to_string(), last_good: "" });
+    let mut pills = wanted(&config.bars("A"));
+    let added = add_services(&mut pills, &config.services());
+    assert_eq!(added.into_iter().collect::<Vec<_>>(), ["mail"]);
+    assert_eq!(json!(pills), json!({ "clock": { "clock": {} }, "mail": { "mail": { "y": 2 } } }));
 }
 
 #[test]

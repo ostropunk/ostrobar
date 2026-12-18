@@ -1,6 +1,7 @@
 // The calendar pill's text in Svenska. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "config.gives": "Händelser som skickas hit (Skicka till → Kalender) hamnar i din kalender, och automationerna kan gälla under dina händelser.",
         "pill_name": "Kalender",
         "description": "Datumet. Kortet är en kalender med agenda, där du lägger till, öppnar, ändrar och tar bort händelser.",
         "key_today": "I dag",
@@ -99,6 +100,7 @@
         "the_events_places_found_while_the": "händelsernas platser, hittade medan baren körs"
     },
     "from": {
+        "config.gives": "6ab11971",
         "pill_name": "24108aa7",
         "description": "d564396f",
         "key_today": "6b1be5a6",

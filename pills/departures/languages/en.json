@@ -96,6 +96,7 @@
         "leave_at": "leave at {time}",
         "arrive_by": "arrive by {time}",
         "config.extra.departures.trip": "Places from other pills can be planned as a trip (Send to → Plan a trip), and the calendar learns when to leave by public transport.",
+        "config.gives": "When to leave by public transport to be at an event in time.",
         "pill_name": "Departures",
         "description": "A departure board and trip planner for your stop: the next departure, and when to leave.",
         "setting.provider": "Data source",

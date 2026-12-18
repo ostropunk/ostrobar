@@ -100,6 +100,16 @@ impl Folders {
         all
     }
 
+    /// Every pill there's a folder for, the bar's and the user's.
+    pub fn pills(&self) -> Vec<String> {
+        let folders = [&self.config, &self.shipped].map(|f| std::fs::read_dir(f.join("pills")));
+        let all = folders.into_iter().flatten().flatten().flatten();
+        let mut all: Vec<_> = all.filter_map(|f| f.file_name().into_string().ok()).collect();
+        all.sort();
+        all.dedup();
+        all
+    }
+
     /// Where a pill's folder may be: the user's own goes before the bar's of the same name.
     pub fn pill(&self, name: &str) -> [PathBuf; 2] {
         [&self.config, &self.shipped].map(|f| f.join("pills").join(name))

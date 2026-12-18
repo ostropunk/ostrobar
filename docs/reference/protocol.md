@@ -153,6 +153,12 @@ The limits are for all it starts, and all that's left of it is ended with it. So
 app, `xdg-open`) has to be started outside: `systemd-run --user --scope`, or `pill.start([…])` in Python. Without systemd
 there are no limits of memory and processor.
 
+## Without being on the bar
+
+A pill may be of use without a tab: a clock's alarms, a notification when the battery is low. One that says what it gives then, in its
+`<Name>Config.json` (`"service": "Alarms, which ring with a notification."`, in its languages' `config.gives`), can be added to `"services"` in
+`config.json`. It's run and told as any other, but for `seen`, which is false, and what it shows isn't shown.
+
 ## Managing the bar
 
 A pill that says `"manages": true` in its `hello` may ask what the bar knows and change the user's config. ⚙ is such a pill, and does nothing
@@ -160,9 +166,10 @@ that another can't.
 
 | `command` | `data` | What it gives |
 |---|---|---|
-| `get` | a list of names | An object with each: `settings` (what holds now) and `own` (the user's), both without `location` and `home`, `places` (`bar` and `home`, each `keyring`, `config` or empty, and `atHome`), `theme` (`name`, `light`), `themes` (each with `name`, `scheme`, `title`, `variant`, `light`, `order`, `colors`), `language`, `languages` (`code`, `name`), `sizes` (those of `"look"`: `key`, `least`, `most`, `value`, `own`), `pills` (those on the bar, an object for each entry: `pill`, `instance`, `title`, `opens`, `opensAs`, `sideText` (null when it isn't on a side bar), `settings` with `key`, `name`, `note`, `kind`, `value`, `default`, `own`, `options`, `extras` with `id`, `says`, `on`, `told` (where the bar is) and `keeps` (what it keeps about the user, in their words)) |
+| `get` | a list of names | An object with each: `settings` (what holds now) and `own` (the user's), both without `location` and `home`, `places` (`bar` and `home`, each `keyring`, `config` or empty, and `atHome`), `theme` (`name`, `light`), `themes` (each with `name`, `scheme`, `title`, `variant`, `light`, `order`, `colors`), `language`, `languages` (`code`, `name`), `sizes` (those of `"look"`: `key`, `least`, `most`, `value`, `own`), `pills` (those on the bar, an object for each entry: `pill`, `instance`, `title`, `opens`, `opensAs`, `sideText` (null when it isn't on a side bar), `settings` with `key`, `name`, `note`, `kind`, `value`, `default`, `own`, `options`, `extras` with `id`, `says`, `on`, `told` (where the bar is) `keeps` (what it keeps about the user, in their words), `gives` (what it does without being on the bar, or empty), `kept` (it's in `"services"`) and `onTheBar`), `services` (pills neither on the bar nor kept that could be: `pill`, `title`, `gives`) |
 | `set` | `key`, `member`?, `value` | null. One setting written into the user's `config.json`, or one entry of an object there; `value` null: back to the default. One the bar doesn't have, or of another kind, isn't written |
 | `setPill` | `pill`, `instance`, `key`, `value` | null. One setting in that entry of the pill's, or `opensAs` (`"card"`, `"panel"`) or `sideText`; `value` null or the default itself: taken out. Settings that don't apply any more with it (`"shownWhen"`) go too |
+| `setService` | `pill`, `on` | null. Kept for what it does without being on the bar, or not any more (`"services"` in `config.json`). Its `extras` are turned on with it |
 | `place` | `{"atHome": true}` or `false`, or `"intoKeyring"` | Where it's kept. The bar's place is the user's home, or its own again; or the places written in `config.json` go into the keyring. It may wait for the user to unlock that. Coordinates are neither given nor set here; `move` sets the bar's place |
 | `forget` | | An empty text. The places go, and what the bar remembers; every pill on the bar gets `forget` |
 | `open` | `"config"`, `"privacy"` | null. The config in the user's editor, or what's kept and sent |

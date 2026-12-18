@@ -22,7 +22,7 @@ use ostrobar_protocol::{
     view::{Part, View},
 };
 use std::{
-    collections::{BTreeMap, HashMap, HashSet, VecDeque},
+    collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque},
     io::{self, BufReader, Read, Write},
     os::unix::process::ExitStatusExt,
     process::{Child, ChildStdin, Command, ExitStatus, Stdio},
@@ -162,12 +162,22 @@ impl Hub {
     }
 
     /// The pills that are to run, with their entries: starts, stops and tells them what's changed.
-    pub fn set(&mut self, wanted: &BTreeMap<String, Instances>, surroundings: &Surroundings, keys: &Keys) {
+    /// `services`: those that aren't on a bar.
+    pub fn set(
+        &mut self,
+        wanted: &BTreeMap<String, Instances>,
+        services: &BTreeSet<String>,
+        surroundings: &Surroundings,
+        keys: &Keys,
+    ) {
         self.missing.clear();
         let mut units = BTreeMap::new();
         for (pill, entries) in wanted {
             match Found::new(&self.folders, pill) {
                 Err(why) => _ = self.missing.insert(pill.clone(), why),
+                Ok(found) if services.contains(pill) && found.service().is_none() => {
+                    self.missing.insert(pill.clone(), Missing::Service);
+                }
                 Ok(found) => {
                     let filled = found.filled(entries);
                     match found.form() {

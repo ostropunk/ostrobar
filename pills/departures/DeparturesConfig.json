@@ -2,6 +2,8 @@
 // Its settings with their defaults. Change a setting in config.json, not here: { "departures": { "provider": "swiss" } }.
 {
     "api": 1,
+    // what it gives without being on the bar (config.json "services")
+    "service": "When to leave by public transport to be at an event in time.",
     // on a side bar: its text too, not its icon alone (config.json { "departures": { "sideText": false } })
     "sideText": true,
     // what it gives other pills, turned on in config.json "extras": { "departures.trip": true }

@@ -1,6 +1,7 @@
 // The calendar pill's text in Deutsch. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "config.gives": "Hierher geschickte Termine (Senden an → Kalender) kommen in deinen Kalender, und die Automatisierungen können während deiner Termine gelten.",
         "pill_name": "Kalender",
         "description": "Das Datum. Die Karte ist ein Kalender mit Terminliste, in dem du Termine anlegst, öffnest, änderst und löschst.",
         "key_today": "Heute",
@@ -99,6 +100,7 @@
         "the_events_places_found_while_the": "die Orte der Termine, gefunden während die Leiste läuft"
     },
     "from": {
+        "config.gives": "6ab11971",
         "pill_name": "24108aa7",
         "description": "d564396f",
         "key_today": "6b1be5a6",

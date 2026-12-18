@@ -2,6 +2,8 @@
 // Its settings with their defaults. Change a setting in config.json, not here: { "brightness": { "osd": false } }.
 {
     "api": 1,
+    // what it gives without being on the bar (config.json "services")
+    "service": "The screen's brightness by key, its level shown on the screen.",
     // what it gives other pills, turned on in config.json "extras": { "brightness.screen": true }
     "extras": {
         "brightness.screen": "The automations can dim or brighten the screen."
