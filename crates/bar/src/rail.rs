@@ -63,12 +63,25 @@ pub type TabAt = (usize, usize, usize);
 pub struct Shared {
     all: RefCell<Vec<glib::WeakRef<Rail>>>,
     pinned: RefCell<Option<glib::WeakRef<Rail>>>,
+    /// Called when a card has opened or closed.
+    on_open: RefCell<Option<Rc<dyn Fn()>>>,
     given_back: GivenBack,
 }
 
 impl Shared {
     pub fn new() -> Self {
         Self { given_back: GivenBack::watch(), ..Self::default() }
+    }
+
+    pub fn connect_open(&self, f: impl Fn() + 'static) {
+        self.on_open.replace(Some(Rc::new(f)));
+    }
+
+    /// (Later: what it calls looks at the bar.)
+    fn opened(&self) {
+        if let Some(f) = self.on_open.borrow().clone() {
+            glib::idle_add_local_once(move || f());
+        }
     }
 
     fn pinned(&self) -> Option<Rail> {
@@ -563,6 +576,7 @@ impl Rail {
         // (one pinned elsewhere is closed first)
         self.hold();
         tab.tell(Use::Opened(part));
+        self.opened();
         if let Some(sheet) = imp.open.borrow().as_ref().filter(|_| part == Part::Full) {
             sheet.focus(imp.nav.get().is_some());
         }
@@ -595,6 +609,36 @@ impl Rail {
             && self.tab(sheet.at).is_some_and(|t| t.at(pill, place))
         {
             sheet.body.announce(text, gtk::AccessibleAnnouncementPriority::Medium);
+        }
+    }
+
+    fn opened(&self) {
+        self.imp().shared.borrow().opened();
+    }
+
+    pub fn is_open(&self) -> bool {
+        self.imp().open.borrow().is_some()
+    }
+
+    /// Where a pill's popups go, this big: as on a bar along the top. None: it has no tab here.
+    pub fn under(&self, pill: &str, place: &Place, size: (i32, i32)) -> Option<Rect> {
+        let tabs = self.imp().tabs_at.borrow().clone();
+        let at =
+            tabs.iter().map(|(at, _)| *at).find(|at| self.tab(*at).is_some_and(|t| t.at(pill, place)))?;
+        let manner = self.imp().manner.borrow().clone()?;
+        let kind = if self.side() { Kind::Beside } else { Kind::Panel };
+        let (width, height) = (size.0 as f32, size.1 as f32);
+        Some(card::frame(kind, self.from(at)?, (width, height), self.measures(kind, &manner)))
+    }
+
+    fn measures(&self, kind: Kind, manner: &Manner) -> Measures {
+        let sizes = &manner.theme.sizes;
+        let (length, depth) = if self.side() { (manner.screen.1, manner.screen.0) } else { manner.screen };
+        Measures {
+            length: length.min(self.length()) as f32,
+            depth: depth as f32,
+            margin: sizes.panel_margin as f32,
+            gap: if kind == Kind::Beside { sizes.box_gap } else { sizes.panel_gap } as f32,
         }
     }
 
@@ -632,6 +676,7 @@ impl Rail {
         }
         sheet.close();
         imp.leaving.borrow_mut().push(sheet);
+        self.opened();
         self.hold();
         self.mark_tabs();
         self.queue_allocate();
@@ -1203,13 +1248,7 @@ impl Rail {
     fn place_sheet(&self, sheet: &Sheet, from: Origin, manner: &Manner) -> Rect {
         let theme = &manner.theme;
         let px = |n: f64| theme.px(n) as f32;
-        let (length, depth) = if self.side() { (manner.screen.1, manner.screen.0) } else { manner.screen };
-        let measures = Measures {
-            length: length.min(self.length()) as f32,
-            depth: depth as f32,
-            margin: theme.sizes.panel_margin as f32,
-            gap: if sheet.kind == Kind::Beside { theme.sizes.box_gap } else { theme.sizes.panel_gap } as f32,
-        };
+        let measures = self.measures(sheet.kind, manner);
         // along the top of a card grown out of its box are the tabs, and its heading beside them
         let on_tabs = sheet.kind == Kind::Card && self.edge() == Edge::Top;
         // (the room for the ring is in what's in it)

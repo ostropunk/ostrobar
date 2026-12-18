@@ -65,6 +65,8 @@ pub struct Window {
     pub fullscreen: bool,
     /// It asks for attention, until it's looked at.
     pub urgent: bool,
+    /// Its program's number; 0: it isn't known.
+    pub process: u32,
 }
 
 /// A keyboard as the compositor has it: it keeps the lock keys' state for each.
@@ -83,6 +85,8 @@ pub enum Command<'a> {
     /// Its own if it's special: shown, or hidden again.
     ShowWorkspace(&'a Workspace),
     FocusWindow(&'a str),
+    /// A key pressed in a window, whichever has the keyboard: the window, what's held ("CTRL"), the key as xkb calls it.
+    Press(&'a str, &'a str, &'a str),
 }
 
 pub trait Compositor: Send + Sync {

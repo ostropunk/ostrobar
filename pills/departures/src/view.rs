@@ -727,7 +727,7 @@ impl Now<'_> {
         let one = |(i, (said, _)): (usize, &(&str, &str))| {
             let child = Box::new(text(*said, TextSize::Tiny, "textFaint"));
             let action = format!("credit:{i}");
-            Node::from(Kind::Press { action: action.clone(), child }).id(action).spoken(*said)
+            Node::from(Kind::Press { action: action.clone(), aside: None, child }).id(action).spoken(*said)
         };
         line(2.0, self.source.credits().iter().enumerate().map(one).collect())
     }

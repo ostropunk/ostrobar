@@ -1,0 +1,23 @@
+// The notifications: the bell with its list, and popups for new ones.
+// Its settings with their defaults. Change a setting in config.json, not here: { "notification": { "popupSeconds": 10 } }.
+{
+    "api": 1,
+    // what it gives without being on the bar (config.json "services")
+    "service": "Notifications pop up in the corner of the screen (or each stream in its place); do not disturb keeps them quiet. The list of past ones needs the bell.",
+    // what it gives other pills, turned on in config.json "extras": { "notification.dnd": true }
+    "extras": {
+        "notification.dnd": "The automations can turn do not disturb on and off."
+    },
+    // what it keeps about the user, which "Forget everything" deletes: a text of its languages'
+    "keeps": "the_notifications_kept_in_the_bell",
+    // on a notification in the list: closes it; opens the first link in it
+    "keys": { "notification.dismiss": ["Delete"], "notification.link": ["o"] },
+    "settings": {
+        // how long a popup stays; while the pointer is on it, it stays. At most 4 show, the next waits
+        "popupSeconds": 6,
+        // a screen reader says each new popup (the bell's list is read either way)
+        "announce": true,
+        // groups of popups, each in its own place (README.md, Streams)
+        "streams": [{ "name": "rest" }]
+    }
+}

@@ -198,6 +198,10 @@ What the QML bar decided still holds where nothing here says otherwise:
   needed it (a tab and a card each, as in the QML bar), and the tray will. A tab whose root is a `press` keeps its click
   for the pill, and its `wheel` too: its card then opens on hover.
 
+- **Popups are the bar's, for any pill** (2026-12-18): a pill says what there is, the bar where and for how long (`popups`), so they look
+  the same, keep clear of the cards and are said by a screen reader. Which show and which wait is the pill's to say. One with a field
+  to write in has the keyboard until a click elsewhere, which a clear window under it takes: the compositor says nothing of it.
+
 - **Windows' pictures by Wayland's own protocols** (2026-12-18), not Hyprland's: another compositor only has to say which window is
   which. The pill takes them on a connection of its own, so a window that closes that moment breaks nothing else (in the QML bar it
   ended the bar's). They're files in the session's runtime folder (memory), deleted when the card closes: the bar needs no new way to get a

@@ -25,6 +25,7 @@ fn collect(node: &Node, into: &mut Vec<String>) {
     let own = match (&node.spoken, &node.kind) {
         (Some(spoken), _) => spoken.clone(),
         (None, Kind::Text { text, .. } | Kind::Heading { text }) => text.clone(),
+        (None, Kind::Rich { runs, .. }) => runs.iter().map(|run| run.text.as_str()).collect(),
         (None, Kind::Badge { count }) => count.to_string(),
         (None, Kind::Meter { text: Some(text), .. }) => text.clone(),
         _ => return node.children().iter().for_each(|child| collect(child, into)),

@@ -749,6 +749,14 @@ impl Listener {
                     .retain(|(at, _), _| !gone(at) || at.tab.as_ref().is_none_or(|id| tabs.contains(id)));
                 self.say(What::Says(Box::new(message)));
             }
+            FromPill::Popups { ref popups, ref more, .. } => {
+                let report = check::popups(popups, more.as_ref());
+                self.tell(&report);
+                match report.refused.first() {
+                    Some(why) => self.refuse(&why.clone()),
+                    None => self.say(What::Says(Box::new(message))),
+                }
+            }
             FromPill::Hello { api, .. } => {
                 if api > API {
                     self.lines.say(log::Level::Info, &format!("speaks version {api}, this bar {API}"));

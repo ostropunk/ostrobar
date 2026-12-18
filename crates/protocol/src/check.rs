@@ -5,6 +5,7 @@
 use crate::{
     drawing::{Fill, Paint, Shape},
     look::{Color, STEPS},
+    message::Popup,
     node::{Kind, Node},
     view::View,
 };
@@ -20,6 +21,8 @@ pub const SHAPES: usize = 5000;
 
 /// At most this many problems of each kind are kept: a view that's wrong throughout shan't fill the log.
 const KEPT: usize = 20;
+/// At most this many popups in a group.
+pub const POPUPS: usize = 8;
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Report {
@@ -31,6 +34,10 @@ pub struct Report {
 impl Report {
     pub fn ok(&self) -> bool {
         self.refused.is_empty()
+    }
+    fn add(&mut self, other: Self) {
+        other.refused.into_iter().for_each(|what| self.refuse(what));
+        other.reported.into_iter().for_each(|what| self.report(what));
     }
     fn refuse(&mut self, what: String) {
         if self.refused.len() < KEPT {
@@ -56,6 +63,26 @@ pub fn view(view: &View) -> Report {
         report.report(format!("focus: no \"{id}\" in the view"));
     }
     report
+}
+
+/// Popups, each with its id once, and what's after them.
+pub fn popups(popups: &[Popup], more: Option<&Node>) -> Report {
+    let mut all = Report::default();
+    if popups.len() > POPUPS {
+        all.refuse(format!("more than {POPUPS} popups"));
+    }
+    for (i, popup) in popups.iter().enumerate() {
+        if popups[..i].iter().any(|one| one.id == popup.id) {
+            all.refuse(format!("popup \"{}\" is there twice", popup.id));
+        }
+        all.add(view(&popup.view));
+    }
+    if let Some(more) = more {
+        let mut check = Check::default();
+        check.node(more, 1);
+        all.add(check.report);
+    }
+    all
 }
 
 /// The view with the nodes in their places, checked as a whole: each may be fine by itself, and the
@@ -112,7 +139,10 @@ impl<'a> Check<'a> {
 
     fn kind(&mut self, node: &'a Node) {
         match &node.kind {
-            Kind::Text { color, .. } | Kind::Glyph { color, .. } | Kind::Row { color, .. } => {
+            Kind::Text { color, .. }
+            | Kind::Rich { color, .. }
+            | Kind::Glyph { color, .. }
+            | Kind::Row { color, .. } => {
                 self.color(color.as_ref());
             }
             Kind::Button { label, icon, action, .. } if label.is_empty() => {
@@ -210,6 +240,7 @@ impl<'a> Check<'a> {
             }
             Kind::Heading { .. }
             | Kind::AppIcon { .. }
+            | Kind::Avatar { .. }
             | Kind::Button { .. }
             | Kind::Chip { .. }
             | Kind::Toggle { .. }

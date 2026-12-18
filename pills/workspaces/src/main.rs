@@ -269,7 +269,7 @@ fn tab(state: &State, workspace: &Workspace, surroundings: &Surroundings) -> Vie
         content =
             Kind::Frame { color: Some(Color::theme(color)), padding: 0.0, child: Box::new(content) }.into();
     }
-    let root = Node::from(Kind::Press { action: "go".into(), child: Box::new(content) })
+    let root = Node::from(Kind::Press { action: "go".into(), aside: None, child: Box::new(content) })
         .wheel("step")
         .spoken(spoken.clone());
     View { root, name: spoken, width: CardWidth::S, style: Style::Card, focus: None }
@@ -340,9 +340,13 @@ fn tile(window: &Window, pictures: &Pictures) -> Node {
     );
     let child = Box::new(column(1.0, vec![Kind::Stack { children: shown }.into(), name]));
     let frame = Kind::Frame { color: Some(Color::theme("clear")), padding: 1.0, child };
-    Node::from(Kind::Press { action: format!("window:{}", window.id), child: Box::new(frame.into()) })
-        .id(format!("window:{}", window.id))
-        .spoken(title(window))
+    Node::from(Kind::Press {
+        action: format!("window:{}", window.id),
+        aside: None,
+        child: Box::new(frame.into()),
+    })
+    .id(format!("window:{}", window.id))
+    .spoken(title(window))
 }
 
 #[cfg(test)]

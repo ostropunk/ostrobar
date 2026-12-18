@@ -8,6 +8,7 @@ use crate::{
     indicator::{self, Indicator},
     nodes::{Look, Side},
     own,
+    popups::{At, Popups},
     rail::{MORE, Manner, Rail, Shared, TabBox, Times},
     style,
     tab::{Cards, Tab, Use},
@@ -34,7 +35,7 @@ use ostrobar_core::{
     theme::Theme,
 };
 use ostrobar_protocol::{
-    message::{FromPill, Location, Parcel, Place, Receiver, Surroundings, ToPill},
+    message::{FromPill, Location, Parcel, Place, Popup, Receiver, Spot, Surroundings, ToPill, Value},
     node::Node,
     view::{Part, Style, View},
 };
@@ -106,6 +107,8 @@ pub struct App {
     pressed: RefCell<HashMap<String, Instant>>,
     idle: Option<Idle>,
     indicator: RefCell<Option<Indicator>>,
+    /// The pills' popups, by unit, instance and group.
+    popups: RefCell<BTreeMap<(String, String, String), Held>>,
     /// No input for a while: nobody sees the bar.
     away: Cell<bool>,
 }
@@ -114,6 +117,20 @@ pub struct App {
 fn away_after(setup: &Setup) -> Option<Duration> {
     let minutes = setup.config.data().get("awayAfter").and_then(Json::as_f64).unwrap_or_default();
     (minutes > 0.0).then(|| Duration::from_secs_f64(minutes.min(24.0 * 60.0) * 60.0))
+}
+
+/// A group of popups, as the pill says it, on the screen the user was on when the last one came.
+struct Held {
+    place: Place,
+    spot: Option<Spot>,
+    over: bool,
+    popups: Vec<Popup>,
+    more: Option<Node>,
+    screen: String,
+    /// Those a screen reader has said, with what it said.
+    told: Vec<(String, String)>,
+    /// None: they wait.
+    window: Option<Popups>,
 }
 
 /// What a pill shows.
@@ -163,6 +180,7 @@ impl App {
             reading: Cell::new(false),
             pressed: RefCell::default(),
             indicator: RefCell::default(),
+            popups: RefCell::default(),
             idle: Idle::new(leaves),
             away: Cell::new(false),
         });
@@ -213,6 +231,14 @@ impl App {
                 while let Ok(away) = left.recv().await {
                     this.away.set(away);
                     this.tell_who_is_seen();
+                }
+            }
+        });
+        this.shared.connect_open({
+            let this = Rc::downgrade(&this);
+            move || {
+                if let Some(this) = this.upgrade() {
+                    this.show_popups();
                 }
             }
         });
@@ -471,6 +497,23 @@ impl App {
             FromPill::Indicate { icon, level, text, off } => {
                 self.indicate(&indicator::node(icon, level, text, off));
             }
+            FromPill::Popups { place, group, spot, over, popups, more } => {
+                let key = (pill.to_owned(), place.instance.clone(), group);
+                let here = self.compositor.as_ref().and_then(|c| c.focused_screen()).unwrap_or_default();
+                let mut all = self.popups.borrow_mut();
+                let before = all.remove(&key);
+                if popups.is_empty() || !self.hub.borrow().has(pill, &place.instance) {
+                    return;
+                }
+                let known = |id: &String| before.iter().flat_map(|b| &b.popups).any(|one| one.id == *id);
+                let new = popups.iter().any(|one| !known(&one.id));
+                let (screen, told, window) = before.map(|b| (b.screen, b.told, b.window)).unwrap_or_default();
+                let moves = new && screen != here;
+                let (screen, window) = if moves { (here, None) } else { (screen, window) };
+                all.insert(key, Held { place, spot, over, popups, more, screen, told, window });
+                drop(all);
+                self.show_popups();
+            }
             FromPill::Announce { place, text } => {
                 let rails = self.rails_of(place.screen.as_deref());
                 rails.iter().for_each(|rail| rail.announce_for(pill, &place, &text));
@@ -722,6 +765,7 @@ impl App {
         self.commands.borrow_mut().remove(pill);
         self.managers.borrow_mut().remove(pill);
         self.told.borrow_mut().remove(pill);
+        self.popups.borrow_mut().retain(|(unit, ..), _| unit != pill);
         let its: Vec<_> =
             self.calls.borrow().iter().filter(|(_, (p, _))| p == pill).map(|(n, _)| *n).collect();
         its.into_iter().for_each(|request| self.called_back(request, Err("it stopped".into())));
@@ -801,6 +845,48 @@ impl App {
         });
         if let Some(before) = shown.as_mut().and_then(|now| now.goes.replace(goes)) {
             before.remove();
+        }
+    }
+
+    /// Each group where it belongs now, or waiting.
+    fn show_popups(self: &Rc<Self>) {
+        let setup = self.setup.borrow();
+        for ((unit, _, group), held) in self.popups.borrow_mut().iter_mut() {
+            let monitors = self.monitors();
+            let named = |name: &str| monitors.iter().find(|m| m.connector().is_some_and(|c| c == name));
+            let own = held.spot.as_ref().and_then(|spot| named(spot.screen.as_deref()?));
+            let Some(monitor) = own.or_else(|| named(&held.screen)).or(monitors.first()) else { continue };
+            let rails = self.rails_of(Some(&held.screen));
+            let rail =
+                rails.iter().find(|r| held.spot.is_none() && r.under(unit, &held.place, (1, 1)).is_some());
+            if rail.is_some() && rails.iter().any(Rail::is_open) {
+                held.window = None;
+                continue;
+            }
+            let window = held.window.get_or_insert_with(|| {
+                let place = Place { screen: Some(held.screen.clone()), ..held.place.clone() };
+                let (this, its, at) = (Rc::downgrade(self), unit.clone(), place.clone());
+                let used = move |action: &str, value: Option<Value>| {
+                    if let Some(this) = this.upgrade() {
+                        let action = ToPill::Action { place: at.clone(), action: action.into(), value };
+                        this.hub.borrow().tell(&its, action);
+                    }
+                };
+                let (this, its, of) = (Rc::downgrade(self), unit.clone(), group.clone());
+                let gone = move |id: &str| {
+                    if let Some(this) = this.upgrade() {
+                        let gone =
+                            ToPill::PopupGone { place: place.clone(), group: of.clone(), id: id.into() };
+                        this.hub.borrow().tell(&its, gone);
+                    }
+                };
+                let look = (Rc::new(setup.theme.clone()), twelve(&setup, None));
+                Popups::new(&self.app, monitor, group, held.over, look, Box::new(used), gone)
+            });
+            window.set(&held.popups, held.more.as_ref(), &mut held.told);
+            let under =
+                rail.and_then(|r| Some(At::Under(r.edge(), r.under(unit, &held.place, window.size())?)));
+            window.put(&under.unwrap_or_else(|| At::Corner(held.spot.clone().unwrap_or_default())));
         }
     }
 
@@ -1017,6 +1103,15 @@ impl App {
             }
         }
         self.tell_who_is_seen();
+        // (in the look there is now)
+        self.popups.borrow_mut().retain(|(unit, instance, _), _| self.hub.borrow().has(unit, instance));
+        self.popups.borrow_mut().values_mut().for_each(|held| held.window = None);
+        let this = Rc::downgrade(self);
+        glib::idle_add_local_once(move || {
+            if let Some(this) = this.upgrade() {
+                this.show_popups();
+            }
+        });
     }
 
     /// A pill that nobody sees needn't fetch anything.

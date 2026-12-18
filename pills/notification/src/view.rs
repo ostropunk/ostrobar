@@ -1,0 +1,248 @@
+//! What's shown: the bell, the card with every notification, and one that pops up.
+
+use crate::note::{Note, Piece, cut, first};
+use ostrobar_pill::{
+    Clock, Words, now,
+    parts::{button, column, glyph, line, small, text},
+    today,
+};
+use ostrobar_protocol::{
+    look::{Align, CardWidth, Color, TextSize},
+    node::{Kind, Node, Run},
+    view::{Style, View},
+};
+
+/// So much of a text is shown, in characters and lines: in a popup, and in the list.
+const POPUP: (usize, usize) = (300, 3);
+const LIST: (usize, usize) = (500, 5);
+const TITLE: usize = 100;
+/// Rows before the list scrolls.
+const ROWS: u16 = 20;
+/// A view may have 2000 parts: the oldest are left out before that.
+const PARTS: usize = 1_900;
+const REPLY: &str = "reply field";
+
+pub struct Look<'a> {
+    pub words: &'a Words,
+    pub clock: &'a Clock,
+}
+
+/// What the bell says.
+pub struct Bell<'a> {
+    pub count: usize,
+    pub quiet: bool,
+    /// The program that gets the notifications instead.
+    pub other: Option<&'a str>,
+}
+
+/// Where one is shown, and whether it's being answered there.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Shown {
+    List,
+    Popup,
+}
+
+impl Look<'_> {
+    fn t(&self, key: &str) -> String {
+        self.words.t(key, &[])
+    }
+
+    pub fn tab(&self, bell: &Bell) -> View {
+        let (icon, color) = match () {
+            () if bell.other.is_some() => ("warning", "warning"),
+            () if bell.quiet => ("bellOff", "text"),
+            () if bell.count > 0 => ("bell", "warning"),
+            () => ("bellNone", "text"),
+        };
+        let mut parts = vec![glyph(icon, TextSize::Body, color)];
+        let mut said = vec![self.t("notifications")];
+        said.extend(bell.other.map(|_| self.t("the_bell_gets_none")));
+        said.push(bell.count.to_string());
+        said.extend(bell.quiet.then(|| self.t("do_not_disturb_2")));
+        if bell.count > 0 {
+            parts.push(text(bell.count.to_string(), TextSize::Body, "text"));
+        }
+        let mut root = line(1.5, parts);
+        if bell.quiet {
+            root = Kind::Frame { color: Some(Color::theme("muted")), padding: 1.0, child: Box::new(root) }
+                .into();
+        }
+        view(root, said.join(", "), None)
+    }
+
+    pub fn card(&self, bell: &Bell, notes: &[&Note], replying: Option<i64>) -> View {
+        let icon = if bell.quiet { "bellOff" } else { "bell" };
+        let quiet = Kind::Chip {
+            label: self.t("do_not_disturb"),
+            icon: icon.into(),
+            on: bell.quiet,
+            action: "dnd".into(),
+        };
+        let mut top = vec![Node::from(quiet).id("dnd")];
+        if bell.count > 0 {
+            top.push(button(self.t("clear_all"), "trash", "clear").id("clear"));
+        }
+        let mut all = vec![line(1.5, top)];
+        if let Some(name) = bell.other {
+            all.push(small(self.words.t("other_daemon", &[("name", name.into())]), "text").id("other"));
+        } else if notes.is_empty() {
+            all.push(small(self.t("no_notifications"), "textFaint"));
+        }
+        let mut parts = 0;
+        let mut rows = Vec::new();
+        for note in notes {
+            let row = self.note(note, Shown::List, replying == Some(note.id));
+            let child = Box::new(row);
+            let row = Node::from(Kind::Frame { color: None, padding: 2.0, child });
+            parts += count(&row);
+            if parts > PARTS {
+                break;
+            }
+            rows.push(row.id(format!("note:{}", note.id)));
+        }
+        if !rows.is_empty() {
+            let list = Kind::Scroll { rows: ROWS, child: Box::new(column(1.5, rows)) };
+            all.push(Node::from(list).id("list"));
+        }
+        let focus = replying.filter(|id| notes.iter().any(|note| note.id == *id)).map(|_| REPLY.into());
+        view(column(2.0, all), self.t("notifications"), focus)
+    }
+
+    pub fn popup(&self, note: &Note, replying: bool) -> View {
+        let mut view = view(self.note(note, Shown::Popup, replying), self.said(note), None);
+        view.focus = replying.then(|| REPLY.into());
+        view
+    }
+
+    /// More that wait.
+    pub fn more(&self, count: usize) -> Option<Node> {
+        let says = self.words.t("more_notifications", &[("count", (count as f64).into())]);
+        (count > 0).then(|| button(format!("+{count}"), "", "more").id("more").spoken(says))
+    }
+
+    /// As a screen reader says it when it comes.
+    pub fn said(&self, note: &Note) -> String {
+        let app = if note.app.is_empty() { "?" } else { &note.app };
+        let about = [("clean", app.into()), ("clean2", cut(&note.title, TITLE, 1).as_str().into())];
+        let from = self.words.t("notification_from", &about);
+        if note.body.is_empty() { from } else { format!("{from}. {}", cut(&note.body, POPUP.0, POPUP.1)) }
+    }
+
+    fn time(&self, note: &Note) -> String {
+        let minutes = (now() - note.time) / 60_000;
+        match minutes {
+            ..1 => self.t("now"),
+            1..60 => self.words.t("min_short", &[("count", (minutes as f64).into())]),
+            _ if today(note.time) == today(now()) => self.clock.time(note.time),
+            _ => format!("{} {}", self.clock.short_date(note.time), self.clock.time(note.time)),
+        }
+    }
+
+    fn note(&self, note: &Note, at: Shown, replying: bool) -> Node {
+        let (id, gone) = (note.id, note.live.gone);
+        let color = |color| if gone { "textFaint" } else { color };
+        let mut app = if note.app.is_empty() { "?".into() } else { note.app.clone() };
+        if !note.live.also.is_empty() {
+            let also = note.live.also.join(", ");
+            app = format!("{app} · {}", self.words.t("also_from", &[("also", also.as_str().into())]));
+        }
+        let time = if gone { self.t("closed") } else { self.time(note) };
+        let mut top = Vec::new();
+        if note.is_critical() {
+            top.push(glyph("warning", TextSize::Tiny, color("error")));
+        }
+        top.push(text(app.clone(), TextSize::Tiny, color("textDim")).grow());
+        top.push(text(time.clone(), TextSize::Tiny, "textFaint"));
+        let mut words = vec![line(1.5, top)];
+        if !note.title.is_empty() {
+            let runs = vec![Run { text: cut(&note.title, TITLE, 2), bold: true, ..Run::default() }];
+            let color = color(if note.is_critical() { "error" } else { "text" });
+            words.push(rich(runs, TextSize::Body, color, 2));
+        }
+        let (longest, lines) = if at == Shown::Popup { POPUP } else { LIST };
+        if !note.body.is_empty() {
+            let run = |(i, piece): (usize, Piece)| Run {
+                text: piece.text,
+                bold: piece.bold,
+                italic: piece.italic,
+                underlined: piece.underlined,
+                action: piece.link.filter(|_| !gone).map(|_| format!("link:{id}:{i}")),
+            };
+            let runs = first(&note.pieces, longest).into_iter().enumerate().map(run).collect();
+            words.push(rich(runs, TextSize::Small, color("textSoft"), lines as u16));
+        }
+        let (title, body) = (cut(&note.title, TITLE, 2), cut(&note.body, longest, lines));
+        let app_icon = [&note.icon, &note.entry, &note.app].into_iter().find(|name| !name.is_empty());
+        let picture = Kind::Avatar {
+            picture: note.picture.clone(),
+            app: app_icon.cloned().unwrap_or_default(),
+            icon: "bell".into(),
+            faint: gone,
+        };
+        let content = line(2.0, vec![picture.into(), column(0.5, words).grow()]);
+        if gone {
+            return content.spoken([app, title, body, time].join(", "));
+        }
+        let press = Kind::Press {
+            action: format!("open:{id}"),
+            aside: Some(format!("dismiss:{id}")),
+            child: Box::new(content),
+        };
+        let says = [app, title, body, time].into_iter().filter(|part| !part.is_empty()).collect::<Vec<_>>();
+        let press = Node::from(press).id(format!("open:{id}")).spoken(says.join(", ")).grow();
+        let close = button("", "dismiss", &format!("dismiss:{id}")).id(format!("dismiss:{id}"));
+        let top = Node::from(Kind::Line {
+            gap: 1.0,
+            align: Align::Start,
+            wrap: false,
+            children: vec![press, close.spoken(self.t("close"))],
+        });
+        let under = if replying { Some(self.field(note)) } else { self.buttons(note, at) };
+        column(1.5, std::iter::once(top).chain(under).collect())
+    }
+
+    /// Enter sends, Esc cancels.
+    fn field(&self, note: &Note) -> Node {
+        let says = note.live.reply.clone().filter(|says| !says.is_empty());
+        let says = says.unwrap_or_else(|| {
+            self.words.t("reply_to", &[("n", cut(&note.title, TITLE, 1).as_str().into())])
+        });
+        let field = Kind::TextField {
+            label: String::new(),
+            placeholder: says.clone(),
+            text: String::new(),
+            action: format!("send:{}", note.id),
+            edited: None,
+        };
+        Node::from(field).id(REPLY).spoken(says).back("cancel")
+    }
+
+    fn buttons(&self, note: &Note, at: Shown) -> Option<Node> {
+        let id = note.id;
+        let mut all = Vec::new();
+        if note.live.reply.is_some() || note.pastes() {
+            let action = if at == Shown::Popup { "answer" } else { "reply" };
+            all.push(button(self.t("reply"), "reply", &format!("{action}:{id}")));
+            all.push(button(self.t("open"), "openExternal", &format!("open:{id}")));
+        }
+        let own = note.live.actions.iter().enumerate();
+        let own = own.filter(|(_, (name, says))| name != "default" && !says.trim().is_empty());
+        all.extend(own.map(|(i, (_, says))| button(cut(says, 40, 1), "", &format!("use:{id}:{i}"))));
+        let named = all.into_iter().enumerate().map(|(i, one)| one.id(format!("button:{id}:{i}")));
+        let all: Vec<_> = named.collect();
+        (!all.is_empty())
+            .then(|| Kind::Line { gap: 1.5, align: Align::Start, wrap: true, children: all }.into())
+    }
+}
+
+fn rich(runs: Vec<Run>, size: TextSize, color: &str, lines: u16) -> Node {
+    Kind::Rich { runs, size, color: Some(Color::theme(color)), lines: Some(lines) }.into()
+}
+
+fn count(node: &Node) -> usize {
+    1 + node.children().iter().map(count).sum::<usize>()
+}
+
+fn view(root: Node, name: String, focus: Option<String>) -> View {
+    View { root, name, width: CardWidth::S, style: Style::Card, focus }
+}

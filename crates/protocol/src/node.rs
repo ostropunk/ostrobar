@@ -154,6 +154,21 @@ impl Node {
     }
 }
 
+/// A piece of [`Kind::Rich`].
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct Run {
+    pub text: String,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub bold: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub italic: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub underlined: bool,
+    /// It's a link.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action: Option<String>,
+}
+
 /// `action` is a name of the pill's own: it comes back in an `action` message when the part is used.
 /// `icon` is one of the theme's by name ("bell"), or a character of the icon font.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -175,6 +190,18 @@ pub enum Kind {
     Heading {
         text: String,
     },
+    /// Text over several lines, some of it unlike the rest, with links. A link is only a shorter way: the keyboard needs
+    /// another to the same.
+    Rich {
+        runs: Vec<Run>,
+        #[serde(default)]
+        size: TextSize,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        color: Option<Color>,
+        /// No more lines than this: the last ends in "…".
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        lines: Option<u16>,
+    },
     Glyph {
         icon: String,
         #[serde(default)]
@@ -189,6 +216,17 @@ pub enum Kind {
         #[serde(default)]
         size: TextSize,
         /// Less of it: there's nothing about it now.
+        #[serde(default, skip_serializing_if = "is_false")]
+        faint: bool,
+    },
+    /// Who or what something is about: a round picture (a file's path, or an icon's name) with the app's own icon on its
+    /// corner. No picture: the app's icon (as in `AppIcon`); none either: `icon`.
+    Avatar {
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        picture: String,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        app: String,
+        icon: String,
         #[serde(default, skip_serializing_if = "is_false")]
         faint: bool,
     },
@@ -359,6 +397,9 @@ pub enum Kind {
     /// Anything, made clickable. Needs `spoken`.
     Press {
         action: String,
+        /// For a click with the middle or the right button. Only a shorter way: the keyboard needs another to the same.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        aside: Option<String>,
         child: Box<Node>,
     },
     /// Several parts that are one keyboard stop (a month's days): the arrows move inside it, and

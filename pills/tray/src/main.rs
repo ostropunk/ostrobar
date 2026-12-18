@@ -189,7 +189,7 @@ fn tab(item: &Item, light: bool) -> View {
         root = line(0.0, vec![framed.into()]);
     }
     if !(item.only_menu && item.menu.is_some()) {
-        root = Node::from(Kind::Press { action: "activate".into(), child: Box::new(root) })
+        root = Node::from(Kind::Press { action: "activate".into(), aside: None, child: Box::new(root) })
             .spoken(item.name.clone());
     }
     View { root, name: item.name.clone(), width: CardWidth::XS, style: Style::Card, focus: None }

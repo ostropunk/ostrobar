@@ -79,6 +79,10 @@ pub fn css(theme: &Theme) -> String {
          .ostrobar button:focus-visible, .ostrobar entry:focus-within, .ostrobar scale:focus-visible, .ostrobar switch:focus-visible, .ostrobar .stop:focus-visible {{
              outline: 2px solid {accent}; outline-offset: -1px; }}
          .ostrobar .indicator {{ background: {bg}; border: 1px solid {border}; border-radius: {card}px; padding: 0 {pad_wide}px; }}
+         /* (a window with nothing in it isn't shown, and gets no clicks) */
+         .ostrobar .around {{ background: rgba(0, 0, 0, 0.005); }}
+         .ostrobar .popup {{ background: {bg}; border: 1px solid {border}; border-radius: {card}px; padding: {pad}px; }}
+         .ostrobar .popup.urgent {{ border-color: {error}; }}
          .ostrobar .stop:focus-visible {{ outline-offset: 2px; border-radius: {radius}px; }}
         ",
         raised = hex("bgRaised"),

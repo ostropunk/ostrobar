@@ -475,7 +475,7 @@ impl Now<'_> {
             let color = if day == self.today { "highlight" } else { "textSoft" };
             let date = bold(capital(&self.clock.written(day, "dddd d MMM")), TextSize::Body, color);
             let id = format!("show:{day}");
-            let heading = Kind::Press { action: id.clone(), child: Box::new(date) };
+            let heading = Kind::Press { action: id.clone(), aside: None, child: Box::new(date) };
             let heading = Node::from(heading).id(id).spoken(self.day_spoken(day)).grow();
             list.push(line(1.0, [Some(heading), self.sky(day)].into_iter().flatten().collect()));
             list.extend(self.agenda.on(day).map(|event| self.row(event, day)));
@@ -858,7 +858,9 @@ fn press(action: String, said: String, behind: Option<&str>, child: Node) -> Nod
         }
         None => child,
     };
-    Node::from(Kind::Press { action: action.clone(), child: Box::new(child) }).id(action).spoken(said)
+    Node::from(Kind::Press { action: action.clone(), aside: None, child: Box::new(child) })
+        .id(action)
+        .spoken(said)
 }
 
 /// The weather pill's word for it: an icon, and a word of this pill's.

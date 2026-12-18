@@ -1,0 +1,77 @@
+// The notification pill's text in 日本語. Missing or "": the English (en.json). "from": devtools/language-check.py.
+{
+    "text": {
+        "notification_from": "{clean} からの通知：{clean2}",
+        "also_from": "{also} からも",
+        "reply": "返信",
+        "open": "開く",
+        "reply_to": "{n} に返信…",
+        "more_notifications": {
+            "other": "さらに{count}件の通知"
+        },
+        "notifications": "通知",
+        "notifications_held_until_the_mode_ends": {
+            "other": "モードが終わるまで{count}件の通知を保留中"
+        },
+        "notifications_came_during": {
+            "other": "{mode}の間に{count}件の通知が届きました"
+        },
+        "do_not_disturb": "おやすみモード",
+        "clear_all": "すべて消去",
+        "no_notifications": "通知はありません",
+        "now": "今",
+        "do_not_disturb_2": "おやすみモード",
+        "the_notifications_kept_in_the_bell": "ベルのカードに保存された通知（その履歴）",
+        "config.about": "通知デーモン：ベル、履歴、ポップアップ。",
+        "config.gives": "通知は画面の隅に表示されます（ストリームごとにその場所に）。おやすみモードで静かになります。過去の一覧にはベルが必要です。",
+        "config.extra.notification.dnd": "オートメーションで おやすみモード をオン・オフできます。",
+        "the_bell_gets_none": "ベルに通知が届きません",
+        "other_daemon": "今は {name} が通知を受け取っているため、ベルには届きません（受け取れるのは一つのプログラムだけです）。パッケージマネージャーで {name} をアンインストールしてください（止めるだけでも、再び起動するまでは有効です）。ベルが自動で引き継ぎます。または {name} を残して、このピルをバーから外してください。",
+        "take_the_pill_off": "ピルをバーから外す",
+        "setting.popupSeconds": "ポップアップの表示時間（秒）",
+        "setting.popupSeconds.note": "ポップアップが表示される時間。ポインターが上にある間は消えません。同時に表示されるのは最大 4 つで、次は待ちます。",
+        "setting.announce": "読み上げ",
+        "setting.announce.note": "スクリーンリーダーが新しいポップアップを読み上げます（ベルの一覧はどちらでも読まれます）。",
+        "setting.streams": "ストリーム",
+        "setting.streams.note": "ポップアップのグループ。それぞれ自分の場所に表示され、画面キャプチャに映すかどうかを選べます（README: Streams）。",
+        "pill_name": "通知",
+        "description": "通知サービス：件数つきのベル、カードにすべての通知、新しい通知のポップアップ。",
+        "closed": "閉じました",
+        "close": "閉じる",
+        "min_short": "{count}分"
+    },
+    "from": {
+        "notification_from": "139f79d7",
+        "also_from": "b91e3446",
+        "reply": "e2e1ac81",
+        "open": "780d8a56",
+        "reply_to": "3f93ee60",
+        "more_notifications": "57429e4a",
+        "notifications": "8e06250b",
+        "notifications_held_until_the_mode_ends": "3901489b",
+        "notifications_came_during": "caf3cb89",
+        "do_not_disturb": "8f5f6762",
+        "clear_all": "b563d826",
+        "no_notifications": "68da8f26",
+        "now": "0aa8e985",
+        "do_not_disturb_2": "0fb4a7f3",
+        "the_notifications_kept_in_the_bell": "0402adc6",
+        "config.about": "4b384cc0",
+        "config.gives": "24464e34",
+        "config.extra.notification.dnd": "2ad9c62f",
+        "the_bell_gets_none": "1ee1964e",
+        "other_daemon": "e2f1c9e3",
+        "take_the_pill_off": "cda4c8e6",
+        "setting.popupSeconds": "be170676",
+        "setting.popupSeconds.note": "7d9ca180",
+        "setting.announce": "411411da",
+        "setting.announce.note": "5479c6b1",
+        "setting.streams": "570dc6b9",
+        "setting.streams.note": "f72165ad",
+        "pill_name": "8e06250b",
+        "description": "4c6fcdb5",
+        "closed": "1b706119",
+        "close": "771bd904",
+        "min_short": "47b24949"
+    }
+}

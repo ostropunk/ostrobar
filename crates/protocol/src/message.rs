@@ -29,6 +29,50 @@ impl Place {
     }
 }
 
+/// One of a pill's [`FromPill::Popups`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Popup {
+    pub id: String,
+    /// With `focus`: it has the keyboard, for a field to write in, until the user goes elsewhere (its `back` is sent then).
+    pub view: View,
+    /// How long it stays: [`ToPill::PopupGone`] says when that's passed. Not counted while the pointer is on it, or it
+    /// waits. None: until the pill takes it away.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seconds: Option<f64>,
+    /// It matters more than others: it's seen on it, and a screen reader says it at once.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub urgent: bool,
+    /// A screen reader doesn't say its `name` as it comes.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub silent: bool,
+}
+
+/// A place on a screen, from one of its corners.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+pub struct Spot {
+    /// None, or one that isn't there: the one the user is on.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub screen: Option<String>,
+    #[serde(default)]
+    pub corner: Corner,
+    /// In pixels; none: the theme's margin.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub x: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub y: Option<f64>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Corner {
+    TopLeft,
+    BottomLeft,
+    BottomRight,
+    #[default]
+    #[serde(other)]
+    TopRight,
+}
+
 /// What an element was set to.
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
@@ -222,6 +266,13 @@ pub enum ToPill {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         at: Option<String>,
     },
+    /// A popup has been there for its time.
+    PopupGone {
+        place: Place,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        group: String,
+        id: String,
+    },
     /// A command from outside (`ostrobar call weather refresh`).
     Call {
         request: u64,
@@ -357,6 +408,25 @@ pub enum FromPill {
     Announce {
         place: Place,
         text: String,
+    },
+    /// Small views under its tab (beside it, on a side bar) on the screen the user is on, the first nearest the bar; in
+    /// a corner of the screen when it has no tab there. All there are of that `group`: those left out go. They wait
+    /// while a card is open there.
+    Popups {
+        place: Place,
+        /// Those of another group are in a place of their own.
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        group: String,
+        /// Not at its tab but here.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        spot: Option<Spot>,
+        /// Over a fullscreen window too.
+        #[serde(default, skip_serializing_if = "is_false")]
+        over: bool,
+        popups: Vec<Popup>,
+        /// After the last: that there are more.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        more: Option<Node>,
     },
     /// Its own setting, kept in the user's config.json.
     Set {

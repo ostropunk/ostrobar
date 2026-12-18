@@ -1,7 +1,7 @@
 //! The apps' own icons, from the desktop's icon theme.
 
 use gio_unix::DesktopAppInfo;
-use gtk::{gdk, gio, glib, prelude::*};
+use gtk::{gdk, gio, glib, graphene, gsk, prelude::*};
 use gtk4 as gtk;
 use std::{cell::RefCell, collections::HashMap, path::Path};
 
@@ -49,6 +49,24 @@ pub fn icon(app: &str, size: i32) -> Option<gtk::Image> {
     };
     let image = there.then(|| gtk::Image::from_gicon(&icon))?;
     image.set_pixel_size(size);
+    Some(image)
+}
+
+/// A picture's file as a round one, `size` pixels: its middle, all of the circle filled.
+pub fn round(path: &str, size: i32) -> Option<gtk::Image> {
+    let texture = gdk::Texture::from_filename(path).ok()?;
+    let (size, width, height) = (size as f32, texture.width() as f32, texture.height() as f32);
+    let scale = size / width.min(height);
+    let (wide, high) = (width * scale, height * scale);
+    let circle = graphene::Rect::new(0.0, 0.0, size, size);
+    let snapshot = gtk::Snapshot::new();
+    snapshot.push_rounded_clip(&gsk::RoundedRect::from_rect(circle, size / 2.0));
+    let all = graphene::Rect::new((size - wide) / 2.0, (size - high) / 2.0, wide, high);
+    snapshot.append_scaled_texture(&texture, gsk::ScalingFilter::Trilinear, &all);
+    snapshot.pop();
+    let image =
+        gtk::Image::from_paintable(snapshot.to_paintable(Some(&graphene::Size::new(size, size))).as_ref());
+    image.set_pixel_size(size as i32);
     Some(image)
 }
 

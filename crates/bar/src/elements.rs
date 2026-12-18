@@ -24,7 +24,7 @@ use ostrobar_core::{
 use ostrobar_protocol::{
     look::{Align, Color, TextSize},
     message::Value,
-    node::{Kind, Node},
+    node::{Kind, Node, Run},
 };
 use std::{
     cell::{Cell, RefCell},
@@ -73,6 +73,7 @@ struct Actions {
     used: RefCell<String>,
     edited: RefCell<Option<String>>,
     wheel: RefCell<Option<String>>,
+    aside: RefCell<Option<String>>,
     /// A time field's, as it was last said.
     minutes: Cell<u16>,
     /// It's the bar that changes the widget now, not the user.
@@ -120,6 +121,9 @@ impl Actions {
                 None => Some(String::new()),
             });
         }
+        if let Kind::Press { aside, .. } = &node.kind {
+            self.aside.replace(aside.clone());
+        }
         if let Kind::TextField { edited, .. } = &node.kind {
             self.edited.replace(edited.clone());
         }
@@ -155,6 +159,19 @@ impl Live {
             Kind::Heading { text } => held(&look.heading(text), text, AccessibleRole::Heading),
             Kind::Glyph { icon, size, color } => look.glyph(icon, *size, color.as_ref()),
             Kind::AppIcon { app, size, faint } => apps::faint(look.app_icon(app, "app", *size, None), *faint),
+            Kind::Rich { runs, size, color, lines } => {
+                let text: String = runs.iter().map(|run| run.text.as_str()).collect();
+                let label = look.rich(runs, *size, color.as_ref(), *lines);
+                let kit = kit.clone();
+                label.connect_activate_link(move |_, action| {
+                    (kit.used)(action, None);
+                    glib::Propagation::Stop
+                });
+                held(&label.upcast(), &text, AccessibleRole::Label)
+            }
+            Kind::Avatar { picture, app, icon, faint } => {
+                apps::faint(look.avatar(picture, app, icon), *faint)
+            }
             Kind::Button { .. } | Kind::Chip { .. } => {
                 let button = if matches!(node.kind, Kind::Chip { .. }) {
                     gtk::ToggleButton::new().upcast::<gtk::Button>()
@@ -375,7 +392,22 @@ impl Live {
                 }
                 if let Some(button) = widget.downcast_ref::<gtk::Button>() {
                     let (kit, actions) = (kit.clone(), actions.clone());
-                    button.connect_clicked(move |_| actions.tell(&kit, None));
+                    button.add_controller(aside(&kit, &actions));
+                    // (a link in it is what's pressed, not all of it)
+                    let link: Rc<RefCell<Option<String>>> = Rc::default();
+                    let at = gtk::GestureClick::builder()
+                        .button(gdk::BUTTON_PRIMARY)
+                        .propagation_phase(gtk::PropagationPhase::Capture)
+                        .build();
+                    let its = link.clone();
+                    at.connect_pressed(move |click, _, x, y| {
+                        its.replace(click.widget().and_then(|w| link_at(&w, x, y)));
+                    });
+                    button.add_controller(at);
+                    button.connect_clicked(move |_| match link.take() {
+                        Some(link) => (kit.used)(&link, None),
+                        None => actions.tell(&kit, None),
+                    });
                 }
                 for (i, child) in node.children().iter().enumerate() {
                     let child = Self::new(child, kit);
@@ -447,7 +479,11 @@ impl Live {
         } else if self.node.spoken.is_some()
             || matches!(
                 self.node.kind,
-                Kind::Glyph { .. } | Kind::AppIcon { .. } | Kind::Picture { .. } | Kind::Drawing { .. }
+                Kind::Glyph { .. }
+                    | Kind::AppIcon { .. }
+                    | Kind::Avatar { .. }
+                    | Kind::Picture { .. }
+                    | Kind::Drawing { .. }
             )
         {
             self.widget.update_state(&[State::Hidden(true)]);
@@ -832,7 +868,11 @@ fn held(label: &gtk::Widget, text: &str, role: AccessibleRole) -> gtk::Widget {
 fn only_read(kind: &Kind) -> bool {
     matches!(
         kind,
-        Kind::Text { .. } | Kind::Heading { .. } | Kind::Row { action: None, .. } | Kind::Meter { .. }
+        Kind::Text { .. }
+            | Kind::Rich { .. }
+            | Kind::Heading { .. }
+            | Kind::Row { action: None, .. }
+            | Kind::Meter { .. }
     )
 }
 
@@ -965,6 +1005,28 @@ fn same_container(old: &Kind, new: &Kind) -> bool {
     }
 }
 
+/// The link's action that's under the pointer.
+fn link_at(within: &gtk::Widget, x: f64, y: f64) -> Option<String> {
+    let label = within.pick(x, y, gtk::PickFlags::DEFAULT)?.downcast::<gtk::Label>().ok()?;
+    label.current_uri().map(Into::into)
+}
+
+/// The other buttons' click, on a part that says what it's for.
+fn aside(kit: &Rc<Kit>, actions: &Rc<Actions>) -> gtk::GestureClick {
+    let click = gtk::GestureClick::builder().button(0).build();
+    let (kit, actions) = (kit.clone(), actions.clone());
+    click.connect_released(move |click, _, x, y| {
+        let other = [gdk::BUTTON_MIDDLE, gdk::BUTTON_SECONDARY].contains(&click.current_button());
+        if other
+            && click.widget().is_some_and(|w| w.contains(x, y))
+            && let Some(action) = actions.aside.borrow().clone()
+        {
+            (kit.used)(&action, None);
+        }
+    });
+    click
+}
+
 /// Whether they have parts of their own, beside each other.
 fn panes(children: &[Node]) -> bool {
     children.iter().any(|c| !c.children().is_empty())
@@ -1073,6 +1135,62 @@ impl Kit {
         // (nothing to show takes no gap either)
         widget.set_visible(!text.is_empty());
         widget
+    }
+
+    fn rich(&self, runs: &[Run], size: TextSize, color: Option<&Color>, lines: Option<u16>) -> gtk::Label {
+        let hex = |color: gdk::RGBA| {
+            let part = |v: f32| (v * 255.0).round() as u8;
+            format!("#{:02x}{:02x}{:02x}", part(color.red()), part(color.green()), part(color.blue()))
+        };
+        let (plain, link) = (hex(self.color(color)), hex(self.color(Some(&Color::theme("accent")))));
+        let one = |run: &Run| {
+            let color = if run.action.is_some() { &link } else { &plain };
+            let mut text =
+                format!("<span foreground=\"{color}\">{}</span>", glib::markup_escape_text(&run.text));
+            for (is, tag) in [(run.bold, "b"), (run.italic, "i"), (run.underlined, "u")] {
+                if is {
+                    text = format!("<{tag}>{text}</{tag}>");
+                }
+            }
+            match &run.action {
+                Some(action) => format!("<a href=\"{}\">{text}</a>", glib::markup_escape_text(action)),
+                None => text,
+            }
+        };
+        let attributes = pango::AttrList::new();
+        attributes.insert(pango::AttrSize::new_size_absolute(self.theme.text(size) * pango::SCALE));
+        let label = gtk::Label::builder().attributes(&attributes).xalign(0.0).wrap(true);
+        let label = label.wrap_mode(pango::WrapMode::WordChar).build();
+        label.set_markup(&runs.iter().map(one).collect::<String>());
+        if let Some(lines) = lines {
+            label.set_lines(lines.into());
+            label.set_ellipsize(pango::EllipsizeMode::End);
+        }
+        label
+    }
+
+    /// As high as three lines of text, with the app's icon on its corner.
+    fn avatar(&self, picture: &str, app: &str, icon: &str) -> gtk::Widget {
+        let room = self.theme.px(36.0);
+        let face =
+            if picture.starts_with('/') { apps::round(picture, room) } else { apps::icon(picture, room) };
+        let Some(face) = face else {
+            return apps::icon(app, room).map_or_else(
+                || {
+                    let glyph = self.glyph(icon, TextSize::Title, Some(&Color::theme("textDim")));
+                    glyph.set_size_request(room, room);
+                    glyph
+                },
+                Cast::upcast,
+            );
+        };
+        let all = gtk::Overlay::builder().child(&face).build();
+        if let Some(icon) = apps::icon(app, self.theme.px(16.0)).filter(|_| app != picture) {
+            icon.set_halign(gtk::Align::End);
+            icon.set_valign(gtk::Align::End);
+            all.add_overlay(&icon);
+        }
+        all.upcast()
     }
 
     pub fn heading(&self, text: &str) -> gtk::Widget {

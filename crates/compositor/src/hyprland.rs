@@ -108,6 +108,7 @@ fn read(screens: &Json, workspaces: &Json, windows: &Json, active: &Json, submap
             identifier: text(&one["stableId"]),
             fullscreen: one["fullscreen"].as_i64().is_some_and(|how| how & FULLSCREEN != 0),
             urgent: false,
+            process: one["pid"].as_u64().and_then(|pid| pid.try_into().ok()).unwrap_or_default(),
         });
     let active = Some(address(&text(&active["address"]))).filter(|id| !id.is_empty());
     let mode = Some(submap.trim()).filter(|mode| *mode != "default").unwrap_or_default().into();
@@ -172,6 +173,10 @@ fn lua(command: Command) -> String {
         }
         Command::FocusWindow(id) => {
             format!("hl.dsp.focus({{ window = {} }})", quoted(&format!("address:0x{id}")))
+        }
+        Command::Press(id, held, key) => {
+            let (held, key, window) = (quoted(held), quoted(key), quoted(&format!("address:0x{id}")));
+            format!("hl.dsp.send_shortcut({{ mods = {held}, key = {key}, window = {window} }})")
         }
     }
 }

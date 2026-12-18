@@ -61,6 +61,7 @@ the answer carries it back.
 | `click` | `place`, `button` | A click on the tab that doesn't open or close a card: `left`, `middle`, `right` |
 | `key` | `place`, `action`, `at`? | One of the pill's own keys, in its pinned card: the `"keys"` of its `<Name>Config.json` (`{"mail.reply": ["r"]}`), or what the user has for them in `keys.json`. Only what nothing in the card takes: a letter typed in a field isn't one. `at`: the `id` of the part the keyboard is on (the nearest around it that has one) |
 | `call` | `request`, `command`, `args` | A command from outside ([commands](commands.md)), one of those in its `hello`. Answer: `reply`, within 10 s |
+| `popupGone` | `place`, `group`?, `id` | A popup has been there for its `seconds` |
 | `ping` | `request` | Answer with `pong`, or the pill counts as hung |
 | `forget` | | The user wants nothing kept about them: what the pill's `<Name>Config.json` names in `"keeps"` is to be deleted |
 | `changed` | | To a pill that `manages`: something `manage` gives may be another now. Ask again |
@@ -100,6 +101,7 @@ A `place` without a `screen` means every screen. Its `tab` is one of an entry's 
 | `open` | `place`, `part` | Its card, `peek` or `full`. Without a `screen`: on the one the user is on |
 | `close` | `place` | |
 | `indicate` | `icon`, `level` (0 to 1), `text`, `off`? | A level that was changed (the volume). Shown on the screen for a moment where the bar can't be seen: under a fullscreen window, or on a screen without one. `off`: faint |
+| `popups` | `place`, `group`?, `spot`?, `over`?, `popups`, `more`? | [Popups](#popups) |
 | `announce` | `place`, `text` | Something on its open card that the keyboard isn't on has changed, such as a new row: a screen reader says it. Nothing is shown, and without an open card nothing is said. Only what the user would want to be told |
 | `set` | `instance`, `setting`, `value` | Its own setting, one of those in its `<Name>Config.json`, written into that instance's entry in the user's `config.json`; null: back to the default. `settings` comes back when it's there. Settings that no longer apply (`"shownWhen"`) are removed |
 | `keep` | `request`, `instance`, `setting`, `value` | Like `set`, for a setting listed in `"secrets"` in its `<Name>Config.json`: `value` is `{"secret": "…"}` and goes into the keyring (service `ostrobar-<pill>`, account the setting); `config.json` then says `"keyring"`. Empty: removed. ⚙ doesn't show these settings. Answer: `kept` |
@@ -152,6 +154,27 @@ again at once.
 The limits are for all it starts, and all that's left of it is ended with it. So a program that's to live on by itself (an
 app, `xdg-open`) has to be started outside: `systemd-run --user --scope`, or `pill.start([…])` in Python. Without systemd
 there are no limits of memory and processor.
+
+## Popups
+
+Small views that come by themselves (a notification), under the pill's tab on the screen the user is on, the first nearest the bar. With no
+tab there they're in the screen's top right corner. While a card is open on that bar they wait. `popups` has all there are, at most 8; those left
+out go, and an empty list takes all away. What's used in them comes as an `action`, so its name has to say which one it was.
+
+| Field | |
+|---|---|
+| `id` | Its name: the same again is the same popup, changed |
+| `view` | As a card's. Its `width` is the first one's. With `focus` it has the keyboard, to write in a field; when the user goes elsewhere the `back` there is sent |
+| `seconds`? | How long it stays. Then `popupGone` comes, and the pill takes it out of the list. Time stands still while the pointer is on it. None: it stays |
+| `urgent`? | Its border is red, and a screen reader says it at once |
+| `silent`? | A screen reader doesn't say its `name` as it comes |
+
+`more` is a node after the last (a button, "+3"). `group` keeps some apart from the others, with a place of their own: `spot` is `corner` (`top-right`,
+`top-left`, `bottom-right`, `bottom-left`), `x`? and `y`? (pixels from it) and `screen`?. `over`: over a fullscreen window too.
+
+```json pill
+{"msg": "popups", "place": {"instance": "mail"}, "popups": [{"id": "7", "seconds": 6, "view": {"root": {"type": "text", "text": "Lunch?"}, "name": "Mail from Anna: Lunch?"}}]}
+```
 
 ## Without being on the bar
 
@@ -213,8 +236,10 @@ steps (`battery`, `batteryCharging`, `brightness`) is followed by how far, in %:
 |---|---|---|
 | `text` | `text`, `size`?, `color`?, `bold`?, `wrap`? | |
 | `heading` | `text` | |
+| `rich` | `runs` (`[{"text", "bold"?, "italic"?, "underlined"?, "action"?}]`), `size`?, `color`?, `lines`?: text over several lines, at most `lines`. A run with an `action` is a link: only a shorter way, the same has to be there for the keyboard | nothing |
 | `glyph` | `icon`, `size`?, `color`? | |
 | `appIcon` | `app`, `size`?, `faint`?: an app's own icon from the desktop's icon theme, half again as big as text of that size. `app`: the app's id (`firefox`), an icon's name or a picture's path. None there: the theme's `app` icon | |
+| `avatar` | `picture`?, `app`?, `icon`, `faint`?: a round picture (a path, or an icon's name) with the app's icon on its corner. No picture: the app's icon; none either: `icon` | |
 | `button` | `label`?, `icon`?, `action`, `accent`? | nothing |
 | `chip` | `label`, `icon`?, `on`, `action`: a choice among several | true or false |
 | `row` | `label`, `value`?, `icon`?, `app`?, `color`?, `action`?: clickable with an `action`. `app`: as in `appIcon`, shown instead of `icon` when there is one | nothing |
@@ -240,7 +265,7 @@ steps (`battery`, `batteryCharging`, `brightness`) is followed by how far, in %:
 | `stack` | `children` | On top of each other, the last uppermost |
 | `scroll` | `rows`, `child` | Scrolls when it's higher than that many rows of text |
 | `frame` | `color`?, `padding`?, `child` | A background |
-| `press` | `action`, `child` | Anything, made clickable. As a tab's root: a click is its action, not its card (that opens on hover, or by `open`) |
+| `press` | `action`, `aside`?, `child` | Anything, made clickable. `aside`: an action for a click with the middle or right button, only a shorter way to something else there. As a tab's root: a click is its action, not its card (that opens on hover, or by `open`) |
 | `group` | `current`, `arrows`?, `children` | One keyboard stop: the arrows move inside it, `current` is the `id` it's on. With `arrows`, an action, they're told to the pill instead (`left`, `right`, `up`, `down`), which says what's `current` then; the keyboard goes along. A view's `focus` on the group is on that part |
 
 `gap` and `padding` are 2 when left out. `align` is `start` (the default), `center`, `end` or `fill`.

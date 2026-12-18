@@ -15,6 +15,7 @@ mod nav;
 mod nodes;
 mod own;
 mod pane;
+mod popups;
 mod rail;
 mod scope;
 mod sheet;
