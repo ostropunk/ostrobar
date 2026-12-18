@@ -179,6 +179,12 @@ What the QML bar decided still holds where nothing here says otherwise:
 - **The bar decides when a level shows on the screen** (2026-12-18): the pill tells of every change, and only the bar knows whether it's seen.
   A maximised window leaves the bar in view, so nothing shows; the QML bar showed it there too.
 
+## The system's services
+
+- **D-Bus through GIO** (2026-12-18): the bar has it already by way of GTK, so it's no new dependency. Only the pills that use it load it.
+- **The network in words is a card** (2026-12-18): the QML bar widened the pill under the pointer, which moved its neighbours.
+- **Without NetworkManager there's no network pill** (2026-12-18): the QML bar said "checking…" for ever.
+
 ## The compositor
 
 - **Pills ask the compositor themselves, through one crate** (2026-12-18): `crates/compositor` says what the bar and

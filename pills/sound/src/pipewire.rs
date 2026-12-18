@@ -1,7 +1,7 @@
 //! PipeWire, by its own tools: `pw-dump` tells each change, `pw-cli` and `wpctl` change something, `pw-record` hears
 //! how loud the microphone is.
 
-use ostrobar_pill::{Waker, compositor::keep};
+use ostrobar_pill::{Waker, keep};
 use serde::Deserialize;
 use serde_json::{Value as Json, json};
 use std::{

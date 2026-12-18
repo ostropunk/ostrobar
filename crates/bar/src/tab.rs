@@ -68,6 +68,8 @@ pub struct Tab {
     pub twelve: bool,
     /// Its content in full and short, when it has both.
     forms: Rc<RefCell<Option<Pane>>>,
+    /// What a screen reader calls it.
+    named: Rc<RefCell<String>>,
     look: Look,
     used: Rc<dyn Fn(Use)>,
     /// What it shows now: the same again changes nothing.
@@ -122,6 +124,17 @@ impl Tab {
             }
         });
         button.add_controller(wheel);
+        // (a name that changes before it's on the screen, GTK tells a screen reader is empty: it's given after that)
+        let named: Rc<RefCell<String>> = Rc::default();
+        button.connect_map({
+            let named = named.clone();
+            move |button| {
+                let (button, named) = (button.clone(), named.clone());
+                gtk::glib::idle_add_local_once(move || {
+                    button.update_property(&[Property::Label(&named.borrow())]);
+                });
+            }
+        });
         let cards = Rc::default();
         Self {
             button,
@@ -134,6 +147,7 @@ impl Tab {
             yields: false,
             twelve: false,
             forms: Rc::default(),
+            named,
             look,
             used,
             shown,
@@ -299,7 +313,6 @@ impl Tab {
         content.set_halign(gtk::Align::Center);
         content.set_valign(if self.look.side.is_some() { gtk::Align::Center } else { gtk::Align::Fill });
         self.button.set_child(Some(content));
-        self.button.update_property(&[Property::Label(said)]);
         if usable {
             self.button.remove_css_class("nothing");
         } else {
@@ -307,6 +320,10 @@ impl Tab {
         }
         self.button.set_sensitive(usable);
         self.button.set_visible(true);
+        self.named.replace(said.into());
+        if self.button.is_mapped() {
+            self.button.update_property(&[Property::Label(said)]);
+        }
     }
 }
 

@@ -1,0 +1,15 @@
+[package]
+name = "ostrobar-bus"
+description = "The system's services over D-Bus, for pills: what they say, and each change."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+gio.workspace = true
+ostrobar-core.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

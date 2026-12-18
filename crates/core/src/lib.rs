@@ -11,6 +11,7 @@ pub mod dates;
 pub mod edit;
 pub mod folders;
 pub mod give;
+mod keep;
 pub mod keyring;
 pub mod keys;
 pub mod language;
@@ -28,6 +29,8 @@ pub mod steady;
 pub mod steps;
 pub mod text;
 pub mod theme;
+
+pub use keep::keep;
 
 /// A JSON object, as the config, the themes and the languages are.
 pub type Object = serde_json::Map<String, serde_json::Value>;

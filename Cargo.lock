@@ -732,6 +732,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ostrobar-bus"
+version = "0.1.0"
+dependencies = [
+ "gio",
+ "ostrobar-core",
+ "serde_json",
+]
+
+[[package]]
 name = "ostrobar-calendar"
 version = "0.1.0"
 dependencies = [
@@ -757,6 +766,7 @@ dependencies = [
 name = "ostrobar-compositor"
 version = "0.1.0"
 dependencies = [
+ "ostrobar-core",
  "png",
  "rustix",
  "serde_json",
@@ -798,6 +808,15 @@ dependencies = [
 name = "ostrobar-lock-key"
 version = "0.1.0"
 dependencies = [
+ "ostrobar-pill",
+ "ostrobar-protocol",
+]
+
+[[package]]
+name = "ostrobar-network"
+version = "0.1.0"
+dependencies = [
+ "ostrobar-bus",
  "ostrobar-pill",
  "ostrobar-protocol",
 ]

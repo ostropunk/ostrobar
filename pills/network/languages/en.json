@@ -1,0 +1,14 @@
+// The network pill's text in English: the English, where every text starts (keys: languages/README.md).
+{
+    "text": {
+        "name": "Network",
+        "state.online": "online",
+        "state.login_needed": "login needed",
+        "state.limited": "limited",
+        "state.offline": "offline",
+        "state.checking": "checking…",
+        "config.about": "online or not (NetworkManager's connectivity check).",
+        "pill_name": "Network",
+        "description": "Whether you're online: the globe in the normal colour when you are, yellow when the network is limited (a login page), red when you're offline."
+    }
+}

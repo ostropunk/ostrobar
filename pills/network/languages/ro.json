@@ -1,0 +1,25 @@
+// The network pill's text in Română. Missing or "": the English (en.json). "from": devtools/language-check.py.
+{
+    "text": {
+        "name": "Rețea",
+        "state.online": "online",
+        "state.login_needed": "e nevoie de autentificare",
+        "state.limited": "limitată",
+        "state.offline": "offline",
+        "state.checking": "se verifică…",
+        "config.about": "online sau nu (verificarea de conectivitate a NetworkManager).",
+        "pill_name": "Rețea",
+        "description": "Dacă ești online: globul în culoarea obișnuită când ești, galben când rețeaua e limitată (o pagină de autentificare), roșu când ești offline."
+    },
+    "from": {
+        "name": "5f351960",
+        "state.online": "475a52fb",
+        "state.login_needed": "b9cd9493",
+        "state.limited": "cd2e2238",
+        "state.offline": "09e097b4",
+        "state.checking": "c5c40adc",
+        "config.about": "c1accd8e",
+        "pill_name": "5f351960",
+        "description": "74b346e6"
+    }
+}

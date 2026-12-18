@@ -8,11 +8,11 @@
 mod hyprland;
 pub mod picture;
 
+use ostrobar_core::keep;
 use std::{
     io,
     sync::{Arc, Mutex, PoisonError},
-    thread,
-    time::{Duration, Instant},
+    time::Instant,
 };
 
 /// How it all is now.
@@ -176,9 +176,6 @@ pub struct Watch {
     latest: Arc<Mutex<Option<State>>>,
 }
 
-/// After a compositor's gone, how long before it's asked again; longer each time, up to the last.
-const AGAIN: [u64; 4] = [100, 500, 2_000, 5_000];
-
 impl Watch {
     pub fn start(wake: impl Fn() + Send + 'static) -> Option<Self> {
         let compositor = current()?;
@@ -202,21 +199,6 @@ impl Watch {
     pub fn take(&self) -> Option<State> {
         self.latest.lock().unwrap_or_else(PoisonError::into_inner).take()
     }
-}
-
-/// Runs `what` on a thread of its own, and again each time it ends; it calls what it's given once it's under way.
-/// `name`: what's said to have failed.
-pub fn keep(name: &'static str, mut what: impl FnMut(&mut dyn FnMut()) -> io::Result<()> + Send + 'static) {
-    thread::spawn(move || {
-        let mut tries = 0;
-        loop {
-            if let Err(e) = what(&mut || tries = 0) {
-                eprintln!("{name}: {e}");
-            }
-            thread::sleep(Duration::from_millis(AGAIN[tries.min(AGAIN.len() - 1)]));
-            tries += 1;
-        }
-    });
 }
 
 /// When the compositor last gave the keyboard back, by itself, to the window that had it: Hyprland does as a window opens
