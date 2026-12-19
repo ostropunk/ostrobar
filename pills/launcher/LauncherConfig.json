@@ -2,6 +2,7 @@
 // Its settings with their defaults. Change a setting in config.json, not here: { "launcher": { "browser": "zen-browser" } }.
 {
     "api": 1,
+    "dependencies": ["libqalculate", "rofimoji", "noto-fonts-emoji", "cliphist", "wl-clipboard", "xdg-utils"],
     // what it keeps about the user, which "Forget everything" deletes: a text of its languages'
     "keeps": "which_apps_you_start_how_often",
     // while its field has the keyboard, before the bar's own keys

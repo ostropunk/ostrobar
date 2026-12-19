@@ -5,7 +5,7 @@
 use ostrobar_core::{
     config::{Config, Texts},
     folders::Folders,
-    pills::{Form, Found, Limits, Missing, add_services, instance, wanted},
+    pills::{Form, Found, Limits, Missing, add_services, instance, package, wanted},
 };
 use serde_json::json;
 use std::{fs, path::Path};
@@ -84,7 +84,9 @@ fn a_pill_is_found_in_the_users_folder_first() {
     for bad in ["", "..", "../x", "a/b", "nope"] {
         assert_eq!(Found::new(&folders, bad), Err(Missing::Folder), "{bad}");
     }
-    let problem = Missing::Folder.problem("nope", "c".into());
-    assert_eq!(problem.key, "problem.no_pill");
+    let key = |pill: &str| Missing::Folder.problem(pill, package(&folders, pill), "c".into()).key;
+    assert_eq!(key("mail"), "problem.no_pill", "there's no list of them");
+    write("shipped/pills.json", r#"{ "mail": { "package": "ostrobar-rs-mail" } }"#);
+    assert_eq!((key("mail"), key("nope")), ("problem.pill_not_installed", "problem.no_pill"));
     fs::remove_dir_all(&base).unwrap();
 }

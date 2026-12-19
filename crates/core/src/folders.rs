@@ -134,6 +134,11 @@ impl Folders {
         all
     }
 
+    /// Every pill that could be installed: packaging/pills.py.
+    pub fn catalogue(&self) -> PathBuf {
+        self.shipped.join("pills.json")
+    }
+
     /// Where a pill's folder may be: the user's own goes before the bar's of the same name.
     pub fn pill(&self, name: &str) -> [PathBuf; 2] {
         [&self.config, &self.shipped].map(|f| f.join("pills").join(name))

@@ -6,6 +6,7 @@ successor to [ostrobar](https://github.com/ostropunk/ostrobar), without Quickshe
 **It's at its beginning: there's a bar, with your boxes in it, the clock, the weather, the departures, the calendar and the settings.** The pills that
 have no program yet show their name.
 
+- [Install it](docs/how-to/install.md) on Arch Linux
 - [The protocol](docs/reference/protocol.md): every message and element
 - [Commands](docs/reference/commands.md): what the bar can be told from outside
 - [Keys](docs/reference/keys.md): those of the bar, the cards and the desktop, and how to change them

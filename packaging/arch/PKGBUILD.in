@@ -1,0 +1,93 @@
+# Maintainer: ostropunk
+# Made by make.py from PKGBUILD.in and the pills' configs: change those.
+# Builds the committed main of a local checkout (OSTROBAR_REPO, else ~/src/ostrobar-rs).
+pkgbase=ostrobar-rs
+pkgname=(
+  ostrobar-rs
+@PILLS@
+)
+pkgver=0.1.0
+pkgrel=1
+arch=('x86_64')
+url='https://github.com/ostropunk/ostrobar'
+license=('MIT' 'Apache-2.0' 'BSD-2-Clause' 'BSD-3-Clause' 'Zlib')
+makedepends=('cargo' 'git' 'python' 'gtk4' 'gtk4-layer-shell')
+options=('!lto' '!debug')
+source=("$pkgbase::git+file://${OSTROBAR_REPO:-$HOME/src/ostrobar-rs}#branch=main")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "$pkgbase"
+  local base
+  base=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+  printf '%s.r%s.g%s' "$base" "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
+}
+
+prepare() {
+  cd "$pkgbase"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo fetch --locked --target "$(rustc --print host-tuple)"
+}
+
+build() {
+  cd "$pkgbase"
+  export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR="$srcdir/target"
+  cargo build --frozen --release
+  python3 packaging/pills.py catalogue >"$srcdir/target/pills.json"
+  python3 packaging/licences.py >"$srcdir/target/crates.txt"
+}
+
+check() {
+  cd "$pkgbase"
+  export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR="$srcdir/target"
+  cargo test --frozen --release
+}
+
+# The programs are beside each other in /usr/lib/ostrobar-rs; only the bar's is in /usr/bin too.
+_program() {
+  install -Dm755 -t "$pkgdir/usr/lib/ostrobar-rs" "$srcdir/target/release/$1"
+}
+
+# What a pill has beside its program.
+_files() {
+  local to="$pkgdir/usr/share/ostrobar-rs/pills/$1" file
+  for file in "pills/$1/"*Config.json "pills/$1/README.md"; do
+    [ ! -f "$file" ] || install -Dm644 -t "$to" "$file"
+  done
+  install -Dm644 -t "$to/languages" "pills/$1/languages/"*.json
+}
+
+_pill() {
+  cd "$pkgbase"
+  _program "ostrobar-$1"
+  _files "$1"
+  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" LICENSE
+}
+
+package_ostrobar-rs() {
+  pkgdesc='A status bar for Wayland where every pill is a program of its own'
+  depends=(
+    'gtk4' 'gtk4-layer-shell' 'glib2' 'hyprland' 'systemd' 'curl' 'fontconfig' 'libnotify' 'libsecret' 'wl-clipboard' 'xdg-utils'
+    'otf-hermit-nerd'
+  )
+  optdepends=(
+    'hyprpaper: the wallpaper follows the theme'
+    'hyprsunset: the night light'
+    'hyprpicker: a colour from the screen, for a theme of your own'
+    'adw-gtk-theme: GTK 3 apps in the theme'
+    'papirus-icon-theme: the icons of apps in the theme'
+    'python: pills in Python'
+  )
+  cd "$pkgbase"
+  local share="$pkgdir/usr/share/ostrobar-rs"
+  _program ostrobar-rs
+  _program ostrobar-theming
+  install -d "$pkgdir/usr/bin" "$share/docs"
+  ln -s ../lib/ostrobar-rs/ostrobar-rs "$pkgdir/usr/bin/ostrobar-rs"
+  _program ostrobar-settings
+  _files settings
+  install -Dm644 -t "$share" config.default.json "$srcdir/target/pills.json"
+  cp -r --no-preserve=ownership themes languages keys theming python "$share"
+  cp -r --no-preserve=ownership docs/reference docs/how-to "$share/docs"
+  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" LICENSE THIRD-PARTY.md "$srcdir/target/crates.txt" LICENSES/*
+}

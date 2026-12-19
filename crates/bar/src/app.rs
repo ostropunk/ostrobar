@@ -1182,7 +1182,9 @@ impl App {
         problems.extend(self.key_problems(setup));
         let file = setup.config.path();
         problems.extend(
-            self.hub.borrow().missing().iter().map(|(pill, why)| why.problem(pill, file.to_path_buf())),
+            self.hub.borrow().missing().iter().map(|(pill, why)| {
+                why.problem(pill, pills::package(&setup.folders, pill), file.to_path_buf())
+            }),
         );
         if *self.problems.borrow() != problems {
             for problem in &problems {

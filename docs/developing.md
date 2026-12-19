@@ -131,6 +131,8 @@ and the pills say to each other: [the protocol](reference/protocol.md).
 - `pills/<name>/`: a pill each: its program, `<Name>Config.json` and `languages/`. Templates: `example` (Rust) and
   `pythonExample`
 - `config.default.json`, `themes/`, `languages/`, `keys/`: what comes with the bar, the same files as the QML bar's
+- `packaging/`: `pills.py` (every pill, as its folder has it, and the catalogue of those that could be installed), `licences.py` (the crates' licence
+  texts), `arch/` (the packages: `make.py` writes `PKGBUILD` from `PKGBUILD.in` and the pills' configs; `local-repo.sh`)
 - `recordings/`: what pills print, a file each. `trial/` is a box of three: a list, a drawing, and a panel
   with fields
 - `docs/`: `how-to/` (for who uses it), `reference/` (facts), `explanation/` (why) and this file
@@ -165,6 +167,7 @@ needs a running bar or a network.
 - `tests/vm/forms.sh`, there too: ⚙'s automations, wallpaper, pointer and fonts, with the keyboard.
 - `tests/vm/keymap.sh`, there too: ⚙'s keys, changed by pressing them, and the bar's shortcuts in Hyprland.
 - `tests/vm/apps.sh`, there too: ⚙'s apps in the theme, with stand-ins, and a picture from another pill as the wallpaper.
+- `tests/vm/packages.sh`, there too: the packages built, installed, and the bar run from them.
 - `tests/vm/editor.sh`, there too: ⚙'s theme editor with the keyboard and the pointer, the colour from the screen with a stand-in.
 - `tests/vm/timer.sh`, there too: the clock and its timer, ringing with the bar and without it. Sound, notifications and music
   players are stand-ins (`ringing.sh`); the systemd timer is real.

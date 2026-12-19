@@ -254,6 +254,15 @@ What the QML bar decided still holds where nothing here says otherwise:
 - **A theme inherits all the way down** (2026-12-16): one that inherits another gets what that one inherits
   too. The QML bar stops after one step, so such a theme lost its icons there.
 
+## Installing it
+
+- **Packages for pacman** (2026-12-19), not a git folder in the home: files are root's, updates come with the system's, and removing
+  it leaves nothing behind.
+- **A package for each pill** (2026-12-19), with what that pill needs, so nobody gets a mail client's packages for a clock. The cost:
+  adding a pill asks for the password. ⚙ is in the bar's own package, as the others are added from it.
+- **The set-up runs in the terminal** (2026-12-19), as the user: it works before there's a desktop, and with a console screen reader.
+- **The PKGBUILD is made from the pills' configs** (2026-12-19): what a pill needs is said in one place, and a test compares them.
+
 ## The protocol
 
 - **One JSON object a line, over stdin and stdout** (2026-12-16): any language can do it without a

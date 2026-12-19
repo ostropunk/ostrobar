@@ -1,5 +1,6 @@
 // Whether the computer is online, by NetworkManager's connectivity check. No settings.
 {
     "api": 1,
+    "dependencies": ["networkmanager"],
     "settings": {}
 }

@@ -2,6 +2,7 @@
 // Its settings with their defaults. Change a setting in config.json, not here: { "power": { "lock": "swaylock" } }.
 {
     "api": 1,
+    "dependencies": ["hyprlock"],
     "settings": {
         // the command that locks the screen
         "lock": "pidof hyprlock || hyprlock"

@@ -98,16 +98,26 @@ pub enum Missing {
 }
 
 impl Missing {
-    /// For the ⚠ box.
-    pub fn problem(self, pill: &str, file: PathBuf) -> Problem {
+    /// For the ⚠ box. `package`: the one it's in, if it's the bar's own ([`package`]).
+    pub fn problem(self, pill: &str, package: Option<String>, file: PathBuf) -> Problem {
         let pill = ("pill", Say::from(pill));
         let (key, values) = match self {
+            Self::Folder if let Some(package) = package => {
+                ("problem.pill_not_installed", vec![pill, ("package", Say::from(package.as_str()))])
+            }
             Self::Folder => ("problem.no_pill", vec![pill]),
             Self::Service => ("problem.pill_no_services", vec![pill]),
             Self::Program => ("problem.pill_no_file", vec![pill, ("file", Say::from("pill"))]),
         };
         Problem { key, values, file, line: None }
     }
+}
+
+/// The package one of the bar's own pills is in, installed or not. None: there's no such pill, or no list of them (the
+/// bar runs from its repository).
+pub fn package(folders: &Folders, name: &str) -> Option<String> {
+    let text = folders::read(&folders.catalogue()).ok().flatten()?;
+    Some(config::object(&text).ok()?.get(name)?.get("package")?.as_str()?.to_owned())
 }
 
 /// What a pill's `<Name>Config.json` says, whether it can be run or not.
