@@ -9,6 +9,8 @@ ostrobar-rs <target> <function> [arguments]        # ostrobar-rs theme set nord
 `ostrobar-rs commands` lists all there are now, the pills' own too, and `ostrobar-rs <target>` those of one. What's asked for is
 printed. It ends with 0 when it went well, and with 1, and why on stderr, when it didn't or the bar isn't running.
 
+`ostrobar-rs setup` is another thing: [the set-up](../how-to/install.md#the-set-up), which needs no running bar.
+
 ## The bar
 
 | Target | Function | |

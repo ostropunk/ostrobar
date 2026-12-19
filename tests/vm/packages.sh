@@ -1,8 +1,8 @@
-# bash tests/vm/packages.sh: the packages built as they will be, a few of them installed, and the bar run from /usr. They're removed afterwards.
+# bash tests/vm/packages.sh: the packages built as they will be, a few of them installed, the bar run from /usr, and set up by `ostrobar-rs setup`. They're removed afterwards.
 BIN=/usr/bin/ostrobar-rs
 . "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
 P="sudo pacman --config $T/pacman.conf --noconfirm"
-trap 'end 2>/dev/null; sudo pacman --noconfirm -Rn $(pacman -Qq | grep "^ostrobar-rs") >/dev/null 2>&1; rm -rf "${T:?}"; sudo rm -rf "${OWN_REPO:?}"' EXIT
+trap 'end 2>/dev/null; [ ! -f "$T/pacman.before" ] || sudo cp "$T/pacman.before" /etc/pacman.conf; sudo pacman --noconfirm -Rn $(pacman -Qq | grep "^ostrobar-rs") >/dev/null 2>&1; rm -rf "${T:?}"; sudo rm -rf "${OWN_REPO:?}"' EXIT
 # (pacman reads it as a user of its own)
 OWN_REPO=$(sudo mktemp -d /srv/ostrobar-test.XXXX); sudo chown "$USER" "$OWN_REPO"; chmod 755 "$OWN_REPO"
 
@@ -34,7 +34,32 @@ o settings section theme; sleep 1; ok "⚙ opens" "$(open | grep -c full)" 1; sh
 o theme set gruvbox/light >/dev/null; sleep 1; ok "its themes" "$(o theme get)" gruvbox/light
 ok "no words missing" "$(grep -c "isn't in languages" "$LOG")" 0; grep -E "WARNING|CRITICAL|panick|^error|found" "$LOG" | cut -c1-160 | head -5
 
+echo "== set up"
+end; sudo pacman --noconfirm -Rn ostrobar-rs-clock ostrobar-rs-lockkey ostrobar-rs-battery >/dev/null 2>&1; rm -f "$CONFIG" "$T/state/ostrobar-rs/now.json"
+# (the set-up asks the system's own pacman)
+sudo cp /etc/pacman.conf "$T/pacman.before"; sudo cp "$T/pacman.conf" /etc/pacman.conf
+mkdir -p "$T/config/hypr"; LUA=$T/config/hypr/hyprland.lua
+printf 'hl.on("hyprland.start", function ()\n    hl.exec_cmd("waybar")\nend)' >"$LUA"; cp "$LUA" "$T/lua.before"
+set_up() { LANG=C.UTF-8 timeout 900 python3 "$REPO/tests/vm/answers.py" "$T/answers" ostrobar-rs setup "$@" >"$T/said" 2>&1 || { tail -5 "$T/said"; BAD=$((BAD + 1)); }; }
+number() { tr -d '\r' <"$T/said" | sed -n "/$1/,\$p" | grep -m1 " $2" | awk '{print $1}'; }
+: >"$T/answers"; set_up --dry-run
+ok "tried: nothing's changed" "$([ -e "$CONFIG" ] && echo a config) $(cmp "$LUA" "$T/lua.before" && echo same) $(pacman -Qq | grep -c '^ostrobar-rs')" " same 1"
+{ printf 'pills on the bar.*Numbers\tn\npills on the bar.*None chosen\t%s\n' "$(number '1. The pills' Clock) $(number '1. The pills' 'Lock key') $(number '1. The pills' Settings)"
+  printf 'theme:.*number\t%s\n' "$(number '2. The theme' nord/dark)"; printf 'arrows too\ty\nComment it out\ty\nStart the bar\tn\n'; } >"$T/answers"
+set_up; grep -a "never asked" "$T/said"
+ok "the packages came" "$(pacman -Qq | grep '^ostrobar-rs' | paste -sd' ')" "ostrobar-rs ostrobar-rs-clock ostrobar-rs-lockkey"
+ok "the config" "$(python3 -c 'import json, re, sys; d = json.loads(re.sub(r"^\s*//.*", "", open(sys.argv[1]).read(), flags=re.M)); print(d["theme"], d["keyboardVim"], d["bar"]["right"])' "$CONFIG")" "nord/dark True [{'session': [{'lockKey': {'key': 'num'}}, {'lockKey': {'key': 'caps'}}, 'settings']}]"
+ok "Hyprland's: no waybar, and the bar" "$(grep -c '^    -- hl.exec_cmd("waybar")' "$LUA"), $(grep -c '^    hl.exec_cmd("ostrobar-rs")' "$LUA")" "1, 1"
+Hyprland --verify-config -c "$LUA" >"$T/verified" 2>&1; ok "Hyprland can read it" "$?" 0; grep -iE "error" "$T/verified" | head -3
+begin; shot Virtual-1 set-up
+ok "the bar runs as it was set up" "$(o theme get) $(pgrep -f '^/usr/lib/ostrobar-rs/ostrobar-' | wc -l) $(o config problems | grep -c '"')" "nord/dark 3 0"
+ok "its keys are where the line says" "$([ -s "$T/state/ostrobar-rs/keys/hyprland.lua" ] && grep -c "keys/hyprland.lua" "$LUA")" 1
+: >"$T/answers"; set_up
+ok "once more: nothing to do" "$(grep -ac 'nothing to change\|packages are installed\|at login already\|loads the bar\|bar is running' "$T/said")" 5
+end; set_up --undo
+ok "taken back" "$(cmp "$LUA" "$T/lua.before" && echo same) $([ -e "$CONFIG" ] && echo a config)" "same "
+
 echo "== removed"
-end; sudo pacman --noconfirm -Rn ostrobar-rs ostrobar-rs-clock ostrobar-rs-lockkey ostrobar-rs-battery >/dev/null 2>&1
+sudo pacman --noconfirm -Rn ostrobar-rs ostrobar-rs-clock ostrobar-rs-lockkey >/dev/null 2>&1
 ok "nothing's left" "$(ls -d /usr/lib/ostrobar-rs /usr/share/ostrobar-rs /usr/bin/ostrobar-rs 2>/dev/null | wc -l)" 0
 echo "$BAD failed"

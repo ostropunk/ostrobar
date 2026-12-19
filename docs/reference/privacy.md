@@ -9,6 +9,7 @@ There's no account, no server of ours, no statistics and no crash reports. Those
 | What | Where | Until |
 |---|---|---|
 | Your settings | `~/.config/ostrobar/config.json`, and the last one that worked in the state folder | you delete them |
+| Your config and `hyprland.lua` as they were before each run of the set-up | `setup/` in the state folder | you delete them |
 | The bar's place and your home | the keyring (service `ostrobar-place`, accounts `location` and `home`), or `config.json` as text when there's no keyring | "Forget everything", or `ostrobar-rs location clearHome` for your home |
 | The contact for MET Norway | the keyring (service `ostrobar-weather`, account `contact`), or `config.json` as text when there's no keyring | you empty its field, choose another service, or "Forget everything" |
 | Which pill each kind of thing was last sent to (not what was sent) | `share-last.json` in the state folder | "Forget everything" |

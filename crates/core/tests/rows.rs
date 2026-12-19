@@ -1,0 +1,100 @@
+//! The rows with other pills in them, as the QML bar's installer makes them.
+
+#![allow(clippy::unwrap_used)]
+
+use ostrobar_core::{Object, edit, rows, text};
+use serde_json::{Value as Json, json};
+
+const KNOWN: [&str; 10] =
+    ["workspaces", "music", "cava", "clock", "calendar", "mail", "sound", "network", "settings", "power"];
+
+fn names(all: &[&str]) -> rows::Names {
+    all.iter().map(|name| (*name).to_owned()).collect()
+}
+
+fn object(value: Json) -> Object {
+    value.as_object().cloned().unwrap()
+}
+
+fn default() -> Object {
+    object(json!({
+        "left": ["workspaces", { "music": ["cava", "music"] }],
+        "center": [{ "clock": ["calendar", "clock"], "anchor": true }, "mail"],
+        "right": [{ "connections": ["sound", "network"] }, { "session": ["settings", "power"] }],
+    }))
+}
+
+fn with(bar: Json, chosen: &[&str]) -> Json {
+    Json::Object(rows::with(&object(bar), &default(), &names(chosen), &names(&KNOWN)))
+}
+
+#[test]
+fn pills_are_found_wherever_they_are() {
+    let bar = json!({ "top": { "left": [{ "clock": ["mail"] }] }, "side": { "right": { "top": [{ "sound": { "power": 1 } }, "nope"] } } });
+    assert_eq!(rows::names(&bar, &names(&KNOWN)), names(&["mail", "sound"]), "a box's name isn't a pill");
+}
+
+#[test]
+fn those_taken_off_go_and_the_rest_stays() {
+    let bar = json!({ "left": ["mine", { "clock": ["calendar", "clock"], "grow": "left" }], "right": [{ "sound": { "level": false } }, { "x": ["mail"] }] });
+    assert_eq!(
+        with(bar, &["clock", "sound"]),
+        json!({ "left": ["mine", { "clock": ["clock"], "grow": "left" }], "right": [{ "sound": { "level": false } }] }),
+        "one that isn't known is the user's own"
+    );
+}
+
+#[test]
+fn new_ones_go_where_the_default_bar_has_them() {
+    // into its box, in the default's order
+    let bar = json!({ "center": [{ "clock": ["clock"] }], "right": ["network", { "session": ["power"] }] });
+    assert_eq!(
+        with(bar, &["clock", "calendar", "mail", "network", "power", "settings", "sound", "workspaces"]),
+        json!({
+            "center": [{ "clock": ["calendar", "clock"] }, "mail"],
+            "right": ["network", { "connections": ["sound"] }, { "session": ["settings", "power"] }],
+            "left": ["workspaces"],
+        })
+    );
+    // one of the user's own, before ⚙ and ⏻
+    let known = names(&[&KNOWN[..], &["mine"]].concat());
+    let bar = object(json!({ "right": ["sound", "settings"] }));
+    let bar = rows::with(&bar, &default(), &names(&["sound", "settings", "mine"]), &known);
+    assert_eq!(Json::Object(bar), json!({ "right": ["sound", "mine", "settings"] }));
+    // what the default has beside it isn't put there if it isn't there to choose
+    let bar = rows::with(&Object::new(), &default(), &names(&["power"]), &names(&["power"]));
+    assert_eq!(Json::Object(bar), json!({ "right": [{ "session": ["power"] }] }));
+    // nothing chosen, nothing there
+    assert_eq!(with(json!({}), &[]), json!({}));
+    assert_eq!(with(json!({}), &KNOWN), Json::Object(default()));
+}
+
+#[test]
+fn rows_on_edges_of_their_own() {
+    let bar =
+        json!({ "bottom": { "left": ["clock"], "width": "wide" }, "side": { "left": { "top": ["mail"] } } });
+    assert_eq!(
+        with(bar, &["clock", "sound"]),
+        json!({ "bottom": { "left": ["clock"], "width": "wide", "right": [{ "connections": ["sound"] }] }, "side": { "left": { "top": [] } } })
+    );
+    assert_eq!(
+        with(json!({ "side": { "right": { "top": ["clock"] } } }), &["clock", "power"]),
+        json!({ "side": { "right": { "top": ["clock"], "bottom": [{ "session": ["power"] }] } } })
+    );
+}
+
+#[test]
+fn the_rows_are_written_on_lines_of_their_own() {
+    let src = "// mine\n{\n    // the theme\n    \"theme\": \"nord/dark\"\n}\n";
+    let bar = object(
+        json!({ "left": ["clock", { "x": ["mail"], "grow": "left" }], "right": [], "top": { "left": ["sound"] } }),
+    );
+    let new = edit::rows(src, "bar", &bar).unwrap();
+    assert_eq!(
+        new,
+        "// mine\n{\n    \"bar\": {\n        \"left\": [\n            \"clock\",\n            { \"x\": [\"mail\"], \"grow\": \"left\" }\n        ],\n        \
+         \"right\": [],\n        \"top\": {\n            \"left\": [\n                \"sound\"\n            ]\n        }\n    },\n    \
+         // the theme\n    \"theme\": \"nord/dark\"\n}\n"
+    );
+    assert_eq!(text::read(&new).unwrap()["bar"], Json::Object(bar));
+}

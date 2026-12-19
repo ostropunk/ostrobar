@@ -18,6 +18,26 @@ pub struct Folders {
 }
 
 impl Folders {
+    /// Those of the program that runs: the others' are beside it.
+    pub fn of_this_program() -> Result<Self, String> {
+        let programs = std::env::current_exe().ok().and_then(|own| Some(own.parent()?.to_path_buf()));
+        let programs = programs.ok_or("where this program is isn't known")?;
+        let is_it = |folder: &PathBuf| folder.join("config.default.json").is_file();
+        let shipped = match std::env::var_os("OSTROBAR_SHIPPED") {
+            Some(folder) => Some(PathBuf::from(folder)).filter(is_it),
+            // installed: <prefix>/lib and <prefix>/share; being developed: somewhere over target/
+            None => programs
+                .ancestors()
+                .flat_map(|folder| [folder.join("share/ostrobar-rs"), folder.to_path_buf()])
+                .find(is_it),
+        };
+        let shipped = shipped.ok_or(
+            "config.default.json, themes/ and languages/ aren't found: set OSTROBAR_SHIPPED to their folder",
+        )?;
+        Self::new(shipped, programs, |name| std::env::var(name).ok())
+            .ok_or_else(|| "no home folder: HOME isn't set".into())
+    }
+
     /// `env` is `std::env::var`, or a test's. `None` when there's no home folder to be found.
     pub fn new(shipped: PathBuf, programs: PathBuf, env: impl Fn(&str) -> Option<String>) -> Option<Self> {
         // (the XDG rules: a path that isn't absolute doesn't count)

@@ -2,7 +2,7 @@
 """The bar's pills, as their own folders have them.
 
     packaging/pills.py catalogue    a JSON object with every pill, for who chooses among those that aren't installed:
-                                    its package, what that needs, and its title and what it is in each language
+                                    its package, what that needs, and in each language its title, what it is and gives
 """
 import json
 import re
@@ -48,8 +48,15 @@ def words(pill, key):
 
 
 def catalogue():
-    return {pill: {"package": package(pill), "needs": needs(pill), "title": words(pill, "pill_name"),
-                   "about": words(pill, "description")} for pill in pills()}
+    def one(pill):
+        its = about(pill)
+        # (the config has the English, where the languages say nothing)
+        extras = {name: {"en": says} | words(pill, f"config.extra.{name}") for name, says in its.get("extras", {}).items()}
+        out = {"package": package(pill), "needs": needs(pill), "title": words(pill, "pill_name"),
+               "about": words(pill, "description"), "extras": extras}
+        return out | ({"gives": {"en": its["service"]} | words(pill, "config.gives")} if its.get("service") else {})
+
+    return {pill: one(pill) for pill in pills()}
 
 
 if __name__ == "__main__":

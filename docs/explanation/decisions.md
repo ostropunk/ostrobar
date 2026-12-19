@@ -260,7 +260,10 @@ What the QML bar decided still holds where nothing here says otherwise:
   it leaves nothing behind.
 - **A package for each pill** (2026-12-19), with what that pill needs, so nobody gets a mail client's packages for a clock. The cost:
   adding a pill asks for the password. ⚙ is in the bar's own package, as the others are added from it.
-- **The set-up runs in the terminal** (2026-12-19), as the user: it works before there's a desktop, and with a console screen reader.
+- **The set-up runs in the terminal** (2026-12-19), as the user, and is a program of its own without GTK: it works before there's a desktop, and
+  with a console screen reader. Each question says again what's chosen, as a reader reads that line.
+- **The set-up writes down each change before it's made** (2026-12-19), with a copy of the file, so a run that's stopped half-way can be
+  taken back too. Only its own changes are: what the user has written since stays.
 - **The PKGBUILD is made from the pills' configs** (2026-12-19): what a pill needs is said in one place, and a test compares them.
 
 ## The protocol

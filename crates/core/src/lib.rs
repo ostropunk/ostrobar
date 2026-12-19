@@ -6,6 +6,7 @@
 pub mod about;
 pub mod automations;
 pub mod card;
+pub mod catalogue;
 pub mod clock;
 pub mod config;
 pub mod dates;
@@ -24,6 +25,7 @@ pub mod own_theme;
 pub mod pills;
 pub mod place;
 pub mod problem;
+pub mod rows;
 pub mod setup;
 pub mod share;
 pub mod side;

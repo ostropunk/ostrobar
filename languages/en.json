@@ -6,6 +6,7 @@
     "longDate": "dddd, d MMMM yyyy",      // a day in full
     "decimal": ".",      // 2.4: the decimal mark (the bar's Qt side takes it from the locale)
     "text": {
+        "setup.not_as_root": "Run it as yourself, not as root: it asks for your password when it needs it.",
         "minutes": { "one": "{count} minute", "other": "{count} minutes" },
         "minutes_short": "{n}m",
         "hours_short": "{n}h",
@@ -210,8 +211,8 @@
         "not_a_number_in_the_list": "({part}: not a number in the list)",
         "a_number_enter_keep": "A number, Enter = keep {current}: ",
         "the_pills_on_the_bar": "The pills on the bar",
-        "chosen_the_ones_on_your_bar": "Chosen: the ones on your bar now. Taken off, a pill stays in pills/ and can come back.",
-        "chosen_the_default_bar_taken_off": "Chosen: the default bar. Taken off, a pill stays in pills/ and can come back.",
+        "chosen_the_ones_on_your_bar": "Chosen: the ones on your bar now.",
+        "chosen_the_default_bar_taken_off": "Chosen: the default bar.",
         "background_services_only": "Background services only",
         "a_pill_is_also_what_it": "A pill is also what it does for the rest of the bar: the alarms an event is sent to, the weather for the automations, when to leave for an event. Those can keep working without the pill on the bar: nothing is shown for them, and they work only when something asks (an alarm still rings with a notification). Chosen: what you keep now.",
         "which_pills_do_you_add_as": "Which pills do you add as background services only?",
@@ -325,7 +326,7 @@
         "these_get_a_line_or_are": "These get a line (or are made), so they follow the theme:",
         "new_file": "(new file)",
         "lines_at_the_end": "(+{n} lines at the end)",
-        "each_file_is_copied_first_install": "Each file is copied first; ./install.sh --undo takes it all back later.",
+        "each_file_is_copied_first_install": "Each file is copied first; ostrobar-rs setup --undo takes it all back later.",
         "dry_run_not_written": "(dry run: not written)",
         "all_of_them_a_one_by": "All of them (a), one by one, seeing each (o), or none (n)? [A/o/n] ",
         "add_it": "Add it?",
@@ -509,7 +510,7 @@
         "is_started_at_login_as_a": "{bold} is started at login as a service ({unit}).",
         "switch_that_off": "Switch that off ({unit})?",
         "starts_another_bar_at_login": "{name} starts another bar at login:",
-        "comment_it_out_it_s_kept": "Comment it out (it's kept, just not started; ./install.sh --undo puts it back)?",
+        "comment_it_out_it_s_kept": "Comment it out (it's kept, just not started; ostrobar-rs setup --undo puts it back)?",
         "another_bar_at_login_commented_out": "another bar at login, commented out",
         "no_hyprland_config_found_in_to": "No Hyprland config found in {hypr}: to start the bar at login, run  {home_target}  there.",
         "starts_the_bar_at_login_already": "{name} starts the bar at login already.",

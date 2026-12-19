@@ -17,6 +17,12 @@ pub fn value(src: &str, key: &str, value: Option<&Json>) -> Option<String> {
     checked(src, change, |config| put(config, key, value))
 }
 
+/// The rows ("bar", "monitors") anew: a line for each entry.
+pub fn rows(src: &str, key: &str, value: &Object) -> Option<String> {
+    let value = Json::Object(value.clone());
+    checked(src, |src| with_key(src, key, &laid_out(&value, 4)), |config| put(config, key, Some(&value)))
+}
+
 /// Some entries of an object there ("look": { "radius": 8 }), each on its own; none takes one out, and the
 /// object too once it's empty.
 pub fn members(src: &str, key: &str, changes: &Object) -> Option<String> {
@@ -188,6 +194,28 @@ fn spaced(value: &Json) -> String {
             format!("[\n{}\n    ]", lines.join(",\n"))
         }
         None => inline(value),
+    }
+}
+
+/// What has rows in it, however deep, on lines of its own.
+fn laid_out(value: &Json, indent: usize) -> String {
+    let pad = " ".repeat(indent);
+    let lines = |open: char, all: Vec<String>, close: char| match all.is_empty() {
+        true => format!("{open}{close}"),
+        false => {
+            let all: Vec<_> = all.iter().map(|one| format!("{pad}    {one}")).collect();
+            format!("{open}\n{}\n{pad}{close}", all.join(",\n"))
+        }
+    };
+    match value {
+        Json::Array(row) => lines('[', row.iter().map(inline).collect(), ']'),
+        Json::Object(all) => {
+            let one = |(key, v): (&String, &Json)| {
+                format!("{}: {}", Json::from(key.as_str()), laid_out(v, indent + 4))
+            };
+            lines('{', all.iter().map(one).collect(), '}')
+        }
+        _ => inline(value),
     }
 }
 

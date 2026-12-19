@@ -5,7 +5,7 @@
 //! Made from what Hyprland, niri and Sway have in common. What only some have is optional: a special workspace
 //! (Hyprland's; Sway's scratchpad), a mode (Hyprland's submap, Sway's mode; niri has none).
 
-mod binds;
+pub mod binds;
 mod hyprland;
 pub mod picture;
 

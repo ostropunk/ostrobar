@@ -15,8 +15,31 @@ Then, now and after each change on `main`:
 
 ```sh
 packaging/arch/local-repo.sh                                  # builds them all
-sudo pacman -Syu ostrobar-rs ostrobar-rs-{clock,workspaces}   # the bar, and the pills you want
+sudo pacman -Syu ostrobar-rs                                  # the bar, with its settings
+ostrobar-rs setup                                             # the pills you want, and the rest
 ```
+
+## The set-up
+
+It runs in a terminal, also without a desktop, and asks for:
+
+1. the language, the pills on the bar, those kept only for what they give others, and what they give each other
+2. the theme, cards on hover, and h/j/k/l as arrows
+3. your config, shown as it will be changed
+4. the packages the pills need
+5. the lines in `hyprland.lua` that start the bar at login and give it its keys, and any other bar that's in the way
+
+Enter keeps what's there. Each change is shown before it's made. Run it again whenever you like: it starts from what you have.
+
+```sh
+ostrobar-rs setup --dry-run   # asks everything, changes nothing
+ostrobar-rs setup --undo      # takes back what a run changed in your files
+```
+
+`--undo` leaves what's been changed since, and the packages. Copies of your files from before each run are in
+`~/.local/state/ostrobar-rs/setup`.
+
+## Updating, adding and removing
 
 `pacman -Ss ostrobar-rs` lists the pills there are. After that they're updated with the rest of the system. Start the bar with `ostrobar-rs`.
 

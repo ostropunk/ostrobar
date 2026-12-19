@@ -82,6 +82,7 @@ package_ostrobar-rs() {
   local share="$pkgdir/usr/share/ostrobar-rs"
   _program ostrobar-rs
   _program ostrobar-theming
+  _program ostrobar-setup
   install -d "$pkgdir/usr/bin" "$share/docs"
   ln -s ../lib/ostrobar-rs/ostrobar-rs "$pkgdir/usr/bin/ostrobar-rs"
   _program ostrobar-settings

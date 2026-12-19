@@ -38,25 +38,25 @@ mod window;
 use gtk::{gio, glib, prelude::*};
 use gtk4 as gtk;
 use ostrobar_core::folders::Folders;
-use std::path::{Path, PathBuf};
+use std::os::unix::process::CommandExt;
 
 const ID: &str = "io.github.ostropunk.OstrobarRs";
 
 fn main() -> glib::ExitCode {
     log::start();
     let words: Vec<_> = std::env::args().skip(1).collect();
+    if words.first().is_some_and(|word| word == "setup") {
+        return set_up(&words[1..]);
+    }
     if !words.is_empty() {
         return commands::give(&words);
     }
-    let Some((shipped, programs)) = own_folders() else {
-        ::log::error!(
-            "config.default.json, themes/ and languages/ aren't found: set OSTROBAR_SHIPPED to their folder"
-        );
-        return glib::ExitCode::FAILURE;
-    };
-    let Some(folders) = Folders::new(shipped, programs, |name| std::env::var(name).ok()) else {
-        ::log::error!("no home folder: HOME isn't set");
-        return glib::ExitCode::FAILURE;
+    let folders = match Folders::of_this_program() {
+        Ok(folders) => folders,
+        Err(why) => {
+            ::log::error!("{why}");
+            return glib::ExitCode::FAILURE;
+        }
     };
     // (one bar: started again, it only says it's there)
     let app = gtk::Application::new(Some(ID), gio::ApplicationFlags::default());
@@ -81,20 +81,13 @@ fn main() -> glib::ExitCode {
     app.run_with_args::<&str>(&[])
 }
 
+/// `ostrobar-rs setup`: a program of its own, that needs no desktop. It takes this one's place.
+fn set_up(words: &[String]) -> glib::ExitCode {
+    let program = std::env::current_exe().map(|own| own.with_file_name("ostrobar-setup"));
+    let why = program.map_or_else(|e| e, |program| std::process::Command::new(program).args(words).exec());
+    eprintln!("ostrobar-rs: the set-up can't be started: {why}");
+    glib::ExitCode::FAILURE
+}
+
 const SIGINT: i32 = 2;
 const SIGTERM: i32 = 15;
-
-/// Where the files that come with the bar are, and where its pills' programs are: beside this one.
-fn own_folders() -> Option<(PathBuf, PathBuf)> {
-    let programs = std::env::current_exe().ok()?.parent()?.to_path_buf();
-    let is_it = |folder: &Path| folder.join("config.default.json").is_file();
-    let shipped = match std::env::var_os("OSTROBAR_SHIPPED") {
-        Some(folder) => Some(PathBuf::from(folder)),
-        // installed: <prefix>/bin and <prefix>/share; being developed: somewhere over target/
-        None => programs
-            .ancestors()
-            .flat_map(|folder| [folder.join("share/ostrobar-rs"), folder.to_path_buf()])
-            .find(|folder| is_it(folder)),
-    };
-    Some((shipped.filter(|folder| is_it(folder))?, programs))
-}

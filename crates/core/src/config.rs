@@ -223,7 +223,7 @@ fn is_kept_elsewhere(key: &str, value: &Json) -> bool {
 }
 
 /// The text as an object; empty text isn't one.
-pub(crate) fn object(src: &str) -> Result<Object, Mistake> {
+pub fn object(src: &str) -> Result<Object, Mistake> {
     match text::read(src)? {
         Json::Object(o) => Ok(o),
         _ => Err(Mistake { line: 1, comma: false }),
