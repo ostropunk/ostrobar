@@ -85,6 +85,8 @@ pub enum Command<'a> {
     /// Its own if it's special: shown, or hidden again.
     ShowWorkspace(&'a Workspace),
     FocusWindow(&'a str),
+    /// A program (a shell's command line) started on a special workspace, by its name, which is shown then.
+    StartOnSpecial(&'a str, &'a str),
     /// A key pressed in a window, whichever has the keyboard: the window, what's held ("CTRL"), the key as xkb calls it.
     Press(&'a str, &'a str, &'a str),
 }

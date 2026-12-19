@@ -174,6 +174,10 @@ fn lua(command: Command) -> String {
         Command::FocusWindow(id) => {
             format!("hl.dsp.focus({{ window = {} }})", quoted(&format!("address:0x{id}")))
         }
+        Command::StartOnSpecial(name, program) => {
+            let on = quoted(&format!("{SPECIAL}{name}"));
+            format!("hl.dsp.exec_cmd({}, {{ workspace = {on} }})", quoted(program))
+        }
         Command::Press(id, held, key) => {
             let (held, key, window) = (quoted(held), quoted(key), quoted(&format!("address:0x{id}")));
             format!("hl.dsp.send_shortcut({{ mods = {held}, key = {key}, window = {window} }})")
@@ -243,6 +247,11 @@ mod tests {
         );
         let music = lua(Command::ShowWorkspace(&one("special:music", None, true)));
         assert_eq!(music, r#"hl.dsp.workspace.toggle_special("music")"#);
+        let start = lua(Command::StartOnSpecial("music", r#"kitty --title "My music""#));
+        assert_eq!(
+            start,
+            r#"hl.dsp.exec_cmd("kitty --title \"My music\"", { workspace = "special:music" })"#
+        );
         assert_eq!(lua(Command::FocusWindow("abc")), r#"hl.dsp.focus({ window = "address:0xabc" })"#);
     }
 

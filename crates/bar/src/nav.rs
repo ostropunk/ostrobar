@@ -145,7 +145,10 @@ impl Rail {
         } else if click {
             // (what it opens is to have the keyboard)
             self.leave();
-            tab.tell(Use::Click(PointerButton::Left));
+            tab.tell(match tab.press() {
+                Some(action) => Use::Action(action, None),
+                None => Use::Click(PointerButton::Left),
+            });
         }
     }
 

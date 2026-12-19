@@ -854,6 +854,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "ostrobar-musicClient"
+version = "0.1.0"
+dependencies = [
+ "ostrobar-pill",
+ "ostrobar-protocol",
+]
+
+[[package]]
 name = "ostrobar-network"
 version = "0.1.0"
 dependencies = [

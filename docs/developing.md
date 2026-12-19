@@ -106,6 +106,7 @@ and the pills say to each other: [the protocol](reference/protocol.md).
 - `pills/notification/`: the notifications. `server` (what the apps send, on the session's bus), `note` (one, and what its text says),
   `list` (all of them, and the kept ones), `popups` (which show and which wait), `streams`, `window` (its app's window: gone to, or an
   answer pasted there), `view`.
+- `pills/musicClient/`: the button to your music client, a file
 - `pills/launcher/`: the launcher. `main` (what happens), `apps`, `maths` (`qalc`), `web`, `symbols` (rofimoji's files), `clips` (`cliphist`), `view`
 - `pills/workspaces/`: the workspaces. `main` (the tabs and cards), `pictures` (the windows' pictures, while a card is open)
 - `pills/sound/`: the volume. `main` (what happens), `pipewire` (what there is, and changing it, by PipeWire's own tools), `view` (what's shown)
@@ -166,6 +167,7 @@ needs a running bar or a network.
 - `tests/vm/notification.sh`, there too: an app's notifications (`noteapp.py`, a stand-in, also for another server): popups, answers, the
   list, do not disturb, streams.
 - `tests/vm/launcher.sh`, there too: the launcher, with stand-ins for the browser and the terminal, and a clipboard history of its own.
+- `tests/vm/musicClient.sh`, there too: the button, with a terminal as the music client, on two screens.
 - `tests/vm/services.sh`, there too: pills that run without being on the bar, and their choice in ⚙.
 - `tests/vm/power.sh`, there too: each action, with a stand-in for `systemctl`.
 - `tests/vm/brightness.sh`, there too: the lights, with a stand-in for `brightnessctl`, and the level under a fullscreen window.
