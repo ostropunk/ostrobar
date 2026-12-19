@@ -163,6 +163,8 @@ pub fn bar(got: &Got, words: &Words) -> Node {
     let starts = ["last", "left", "center", "right"].map(|at| (at, capital(&t(&format!("start.{at}")))));
     keyboard.push(one("keyboardStart", "starts_at", &starts, got.setting("keyboardStart")));
     keyboard.push(toggle(t("vim_keys_hjkl"), got.is_on("keyboardVim"), "set:keyboardVim"));
+    let runs = [("false", capital(&t("reader_found"))), ("true", capital(&t("reader_always")))];
+    keyboard.push(one("screenReader", "screen_reader_runs", &runs, yes("screenReader")));
     let file = vec![heading(t("your_config")), button(t("open"), "", "config")];
     parts(vec![all, keyboard, file])
 }

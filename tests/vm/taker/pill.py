@@ -23,6 +23,8 @@ for line in sys.stdin:
         say(msg="show", place={"instance": "taker"}, part="tab", view={"name": "Taker", "root": {"type": "text", "text": "taker"}})
     elif what == "seen" and "SEEN" in os.environ:
         open(os.environ["SEEN"], "a").write(f'{said["seen"]}\n')
+    elif what == "surroundings" and "READER" in os.environ:
+        open(os.environ["READER"], "a").write(f'{said["surroundings"].get("screenReader", False)}\n')
     elif what == "ping":
         say(msg="pong", request=said["request"])
     elif what == "bye":

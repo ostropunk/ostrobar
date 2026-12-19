@@ -122,6 +122,10 @@
     // no scrolling titles, no audio bars (the cava pill hides)
     "reduceMotion": false,
 
+    // Whether a screen reader runs: what moves by itself, such as new mail in an open list, then waits until
+    // it's asked for. false: the bar finds out (Orca, Cthulhu). true: always, for a reader it doesn't know.
+    "screenReader": false,
+
     // What screenshots, recordings and screen sharing leave out: the bar (with its cards), the
     // notifications. Left out, Hyprland paints it black, or, with the capture plugin
     // (./install.sh --capture), what's under it shows. (In the capture pill's card too.)

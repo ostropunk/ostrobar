@@ -1,6 +1,9 @@
-"""As a screen reader that runs: Orca's name on the session's bus, and nothing else. Says "there" when it has it."""
+"""As a screen reader that runs: its name on the session's bus (Orca's, unless another is given), and nothing else.
+Says "there" when it has it. reader.py [NAME]"""
+import sys
+
 from gi.repository import Gio, GLib
 
-Gio.bus_own_name(Gio.BusType.SESSION, "org.gnome.Orca1.Service", Gio.BusNameOwnerFlags.NONE,
+Gio.bus_own_name(Gio.BusType.SESSION, sys.argv[1] if len(sys.argv) > 1 else "org.gnome.Orca1.Service", Gio.BusNameOwnerFlags.NONE,
                  None, lambda *_: print("there", flush=True), None)
 GLib.MainLoop().run()

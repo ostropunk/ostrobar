@@ -127,7 +127,7 @@ pub struct App {
     popups: RefCell<BTreeMap<(String, String, String), Held>>,
     /// No input for a while: nobody sees the bar.
     away: Cell<bool>,
-    /// A screen reader runs.
+    /// A screen reader is found running.
     reader: Cell<bool>,
 }
 
@@ -1189,7 +1189,8 @@ impl App {
         let modes = self.modes.borrow();
         let on = modes.name().zip(modes.now());
         let mode = on.map(|(name, says)| BarMode { name: name.into(), says: says.clone() });
-        Surroundings { mode, screen_reader: self.reader.get(), ..surroundings(setup) }
+        let screen_reader = self.reader.get() || setup.config.is_on("screenReader");
+        Surroundings { mode, screen_reader, ..surroundings(setup) }
     }
 
     /// Nothing but these has changed: the bars stay as they are.
