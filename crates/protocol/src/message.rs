@@ -152,6 +152,9 @@ pub struct Surroundings {
     /// It isn't on a bar: it's kept for what it does without that ("services" in config.json).
     #[serde(default, skip_serializing_if = "is_false")]
     pub service: bool,
+    /// A screen reader runs. What's shown is the same: only what moves by itself may wait for the user.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub screen_reader: bool,
     /// The mode the bar is in ("modes" in config.json).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mode: Option<BarMode>,

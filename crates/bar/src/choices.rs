@@ -255,6 +255,7 @@ impl Choices {
         let new: Vec<_> =
             items[same..items.len() - end].iter().cloned().map(glib::BoxedAnyObject::new).collect();
         let on = chosen.selected();
+        let at_top = imp.alone.get() && imp.scrolled.vadjustment().value() <= 0.0;
         if had.len() - same - end > 0 || !new.is_empty() {
             store.splice(same as u32, (had.len() - same - end) as u32, &new);
         }
@@ -274,6 +275,10 @@ impl Choices {
             imp.hovered.take();
             let at = items.iter().position(|item| item.id == start);
             self.stand(at.or((!items.is_empty()).then_some(0)));
+            // (new ones above the keys' own are seen too, where there's room)
+            if at_top && at.is_some_and(|at| at > 0 && at < self.page()) {
+                self.scroll_to(0);
+            }
             if many != items.len() {
                 self.centre();
             }
@@ -330,9 +335,12 @@ impl Choices {
         let imp = self.imp();
         let Some(chosen) = imp.chosen.borrow().clone() else { return };
         let Some(at) = at else { return chosen.set_selected(gtk::INVALID_LIST_POSITION) };
-        let at = at as u32;
-        chosen.set_selected(at);
-        let view = imp.view.borrow().clone();
+        chosen.set_selected(at as u32);
+        self.scroll_to(at as u32);
+    }
+
+    fn scroll_to(&self, at: u32) {
+        let view = self.imp().view.borrow().clone();
         if let Some(list) = view.and_downcast_ref::<gtk::ListView>() {
             list.scroll_to(at, gtk::ListScrollFlags::NONE, None);
         } else if let Some(grid) = view.and_downcast_ref::<gtk::GridView>() {

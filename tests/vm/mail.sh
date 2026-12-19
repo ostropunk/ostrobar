@@ -3,7 +3,7 @@
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
 D=$T/dove; M=$D/home/mail
-trap 'end; kill $LISTENS $SMTP 2>/dev/null; sudo doveadm -c "$D/conf" stop 2>/dev/null; sudo trust anchor --remove "$D/cert" 2>/dev/null; sudo rm -rf "${T:?}"' EXIT
+trap 'end; kill $LISTENS $SMTP $READER 2>/dev/null; sudo doveadm -c "$D/conf" stop 2>/dev/null; sudo trust anchor --remove "$D/cert" 2>/dev/null; sudo rm -rf "${T:?}"' EXIT
 soon() { for _ in $(seq 60); do [ "$(eval "$1")" = "$2" ] && break; sleep 0.1; done; eval "$1"; }
 # what was last said: in the list, the mail the keys are on
 last() { tail -1 "$T/focus" | sed 's/^said: //'; }
@@ -155,6 +155,15 @@ ok "it's told of" "$(timeout 5 hyprctl layers | grep -c 'ostrobar-rs-popups')" 1
 o notification reply; sleep 0.8; timeout 5 wtype "On my way"; key $ENTER
 has 'cat "$T/sent/3"' "On my way" "it's answered in the notification"; has 'cat "$T/sent/3"' "RCPT TO:<di@example.org>" "to its sender"
 mail 41 "Ed <ed@example.org>" "Open me"; sleep 2; o notification open; has on "Open me, From" "a click opens it"; key $ESC
+
+echo "== with the client open"
+o mail toggle; sleep 0.6; timeout 5 wtype /; has on "Search" "the search"; key 29+30 111 $ENTER; sleep 1; key $DOWN $UP; has last "Open me" "emptied: the keyboard is on the newest"
+mail 42 "Flo <flo@example.org>" "By itself"; for _ in 1 2 3 4 5; do sleep 0.5; key $UP; last | grep -q "By itself" && break; done; has last "By itself" "new mail comes into the list by itself"
+key $DOWN; has last "Open me" "above the one the keyboard was on"; shot Virtual-1 mail-came
+python3 "$REPO/tests/vm/reader.py" >"$T/reader" & READER=$!; has 'cat "$T/reader"' "there" "a screen reader starts"
+mail 43 "Gus <gus@example.org>" "Keeps still"; for _ in $(seq 12); do on | grep -q '+1' && break; key $SHIFT+$TAB; done; has on "Refresh +1" "the list keeps still for it"; shot Virtual-1 mail-still
+key $SPACE; has "on | grep -v '+1'" "Refresh" "until it's asked for"; sleep 0.5; shot Virtual-1 mail-asked
+kill $READER; key $ESC; point 900 600
 
 echo "== as a service"
 config <<<'{ "bar": { "left": ["workspaces"], "right": ["notification", "clock"] }, "services": [{ "mail": { "client": "xdg-open" } }], "extras": { "mail.compose": true } }'; sleep 2.5

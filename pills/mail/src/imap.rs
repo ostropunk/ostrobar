@@ -183,6 +183,14 @@ impl Imap {
         Ok(())
     }
 
+    /// Opens a folder to see what's in it now. (In one that's open already a server may search what it knew before.)
+    pub fn look_in(&mut self, folder: &str) -> Result<(), Trouble> {
+        if self.open.as_ref().is_some_and(|(open, _)| open == folder) {
+            return self.run("NOOP").map(drop);
+        }
+        self.select(folder, false)
+    }
+
     /// The messages' own numbers, the newest first.
     pub fn search(&mut self, what: &[Say]) -> Result<Vec<u32>, Trouble> {
         let mut command = vec![Say::Plain("UID SEARCH ")];

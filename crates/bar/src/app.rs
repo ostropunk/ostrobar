@@ -13,7 +13,7 @@ use crate::{
     own,
     popups::{At, Popups},
     rail::{MORE, Manner, Rail, Shared, TabBox, Times},
-    style,
+    reader, style,
     tab::{Cards, Tab, Use},
     watch::Watch,
     window::BarWindow,
@@ -127,6 +127,8 @@ pub struct App {
     popups: RefCell<BTreeMap<(String, String, String), Held>>,
     /// No input for a while: nobody sees the bar.
     away: Cell<bool>,
+    /// A screen reader runs.
+    reader: Cell<bool>,
 }
 
 /// `"awayAfter"`, in minutes; 0: never.
@@ -206,6 +208,7 @@ impl App {
             popups: RefCell::default(),
             idle: Idle::new(leaves),
             away: Cell::new(false),
+            reader: Cell::new(false),
         });
         // (kept while no screen is on: the application ends with its last window otherwise)
         let hold = app.hold();
@@ -254,6 +257,15 @@ impl App {
                 while let Ok(away) = left.recv().await {
                     this.away.set(away);
                     this.tell_who_is_seen();
+                }
+            }
+        });
+        reader::follow({
+            let this = Rc::downgrade(&this);
+            move |runs| {
+                if let Some(this) = this.upgrade() {
+                    this.reader.set(runs);
+                    this.tell_surroundings();
                 }
             }
         });
@@ -1177,7 +1189,14 @@ impl App {
         let modes = self.modes.borrow();
         let on = modes.name().zip(modes.now());
         let mode = on.map(|(name, says)| BarMode { name: name.into(), says: says.clone() });
-        Surroundings { mode, ..surroundings(setup) }
+        Surroundings { mode, screen_reader: self.reader.get(), ..surroundings(setup) }
+    }
+
+    /// Nothing but these has changed: the bars stay as they are.
+    fn tell_surroundings(&self) {
+        let setup = self.setup.borrow();
+        let (wanted, services) = (self.wanted.borrow(), self.services.borrow());
+        self.hub.borrow_mut().set(&wanted, &services, &self.surroundings(&setup), &setup.keys);
     }
 
     /// Every screen's bars as the config has them now.
@@ -1589,6 +1608,7 @@ fn surroundings(setup: &Setup) -> Surroundings {
         // (each pill is told its own)
         keys: BTreeMap::new(),
         service: false,
+        screen_reader: false,
         mode: None,
     }
 }

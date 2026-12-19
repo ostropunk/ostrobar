@@ -829,6 +829,10 @@ impl Pill {
             Done::Came(mails) => {
                 if self.client.wanted.folder == INBOX {
                     self.client.news += mails.len();
+                    // (a list that's being read aloud keeps still until it's asked for)
+                    if self.is_open() && !self.surroundings.screen_reader {
+                        self.read_list();
+                    }
                 }
                 mails.into_iter().for_each(|mail| self.tell(mail));
             }

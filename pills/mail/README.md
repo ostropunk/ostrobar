@@ -6,7 +6,7 @@ The number of unread mails, and a mail client for one account.
 - **Locked keyring**: the envelope is a lock. Click it to unlock.
 - **Search**: on Gmail with its search words (`from:anna has:attachment`) in all your mail; on other servers the words anywhere in the open
   folder's mails. The filters work in a search too.
-- **New mail** while the card is open: the list keeps still, and the refresh button says `+2`.
+- **New mail** comes into the open list by itself. While a screen reader runs the list keeps still, and the refresh button says `+2`.
 - **Pictures from the web** are hidden: fetching them tells the sender that you read the mail. Show them once, or always from that sender.
   Pictures that only track are never fetched.
 - **A link** whose text is another address than its own shows where it goes.

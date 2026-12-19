@@ -39,6 +39,10 @@ send '{"title": "Fire", "hints": {"urgency": 2}}'; ok "but one that's critical" 
 announced >/dev/null; pkill -f '[c]lass game_one'; ok "over: back to the next" "$(soon 'o mode get' film)" film; sleep 0.5; ok "under them again" "$(level)" 2
 do_ 'hl.dsp.focus({ workspace = "1" })'; ok "none" "$(soon 'o mode get' none): $(names)" "none: clock notification"; sleep 0.5; shot Virtual-1 modes-back; ok "they're in the list" "$(bell)" "button: Notifications, 3"
 
+echo "== more than there's room for"
+opens "" game_two "4 silent"; soon 'o mode get' game >/dev/null; for i in 1 2 3 4 5 6; do send "{\"title\": \"Number $i\"}"; done
+pkill -f '[c]lass game_two'; ok "they pop up" "$(soon 'o mode get' none) $(soon pops 1)" "none 1"; sleep 0.5; shot Virtual-1 modes-more; ok "all are in the list" "$(bell)" "button: Notifications, 9"
+
 echo "== a game from Steam"
 opens "env SteamGameId=1" native "4 silent"; ok "whatever it's called" "$(soon 'o mode get' game)" game; pkill -f '[c]lass native'; ok "gone" "$(soon 'o mode get' none)" none
 

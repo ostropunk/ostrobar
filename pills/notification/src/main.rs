@@ -311,11 +311,14 @@ impl Pill {
             bar.send(&FromPill::Announce { place, text: text.clone() })?;
         }
         let mut shown: Vec<(i64, String)> = Vec::new();
-        for note in back.iter().filter_map(|id| self.list.get(*id)).filter(|_| !self.quiet) {
+        for id in back.into_iter().filter(|_| !self.quiet) {
+            let Some(note) = self.list.get(id).filter(|_| !self.popping.is_shown(id)) else { continue };
             let stream = streams::of(&self.streams, note);
             let taken = shown.iter().filter(|(_, its)| *its == stream).count();
-            if taken < self.popping.room(&stream) && !self.popping.is_shown(note.id) {
-                shown.push((note.id, stream));
+            if taken < self.popping.room(&stream) {
+                shown.push((id, stream));
+            } else {
+                self.popping.leave(note, stream);
             }
         }
         for (id, stream) in shown.into_iter().rev() {
@@ -486,7 +489,7 @@ impl Pill {
                 over: stream.over,
                 captured: stream.captured,
                 popups,
-                more: look.more(self.popping.waiting(&stream.name)),
+                more: look.more(self.popping.more(&stream.name)),
             })?;
         }
         self.groups = groups;

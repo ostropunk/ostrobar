@@ -5,7 +5,7 @@ The desktop's notification server: a bell with a count, a list of every notifica
 - **Click or hover**: the list. A click on a notification opens it and goes to its app's window; a right or middle click, ×, or Delete closes it. A link in
   its text opens by a click, or with `o` (the first one).
 - **Middle click on the bell**: do not disturb. Only critical ones pop up then. It's kept over a restart.
-- **Popups** are under the bell on the screen you're on, at most 4; "+2" says how many wait, and opens the list. They wait while a card is
+- **Popups** are under the bell on the screen you're on, at most 4; "+2" says how many more there are, and opens the list. They wait while a card is
   open. One stays under the pointer, while you answer it, and when it's critical.
 - **Reply** where the app takes answers: Enter sends, Esc or a click elsewhere cancels. Signal takes none, so the answer is pasted into its
   window, and the keyboard and the clipboard are put back.

@@ -414,7 +414,7 @@ impl Clerk {
 
     fn unread(&mut self) -> Result<Done, Trouble> {
         self.with(|imap| {
-            imap.select(INBOX, false)?;
+            imap.look_in(INBOX)?;
             let all = imap.search(&[Say::Plain("UNSEEN")])?;
             let (newest, _) = envelopes(imap, &all[..all.len().min(crate::PEEKED)])?;
             Ok(Done::Unread { count: all.len(), newest })
@@ -428,7 +428,7 @@ impl Clerk {
         let folder = if gmail { self.folder_for(Role::All)? } else { wanted.folder.clone() };
         let (any, own) = wanted.filter.search();
         let (page, people) = self.with(|imap| {
-            imap.select(&folder, false)?;
+            imap.look_in(&folder)?;
             let words = format!("{query}{own}");
             let all = match query {
                 "" => imap.search(&[Say::Plain(any)])?,

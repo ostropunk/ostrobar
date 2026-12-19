@@ -25,6 +25,7 @@ mod pane;
 mod playhead;
 mod popups;
 mod rail;
+mod reader;
 mod scope;
 mod sheet;
 mod style;
