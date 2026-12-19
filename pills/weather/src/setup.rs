@@ -10,7 +10,7 @@ use crate::{
 use jiff::tz::TimeZone;
 use ostrobar_pill::{
     Units, Waker, Words, Work,
-    parts::{aligned, button, column, line, small, text},
+    parts::{aligned, button, column, line, row, small, text},
     web,
 };
 use ostrobar_protocol::{
@@ -399,16 +399,7 @@ impl Setup {
             Search::Found(towns) if towns.is_empty() => said("nothing_by_that_name_another_spelling"),
             Search::Found(towns) => {
                 let one = |(i, town): (usize, &Town)| {
-                    let action = format!("town:{i}");
-                    Node::from(Kind::Row {
-                        label: town.location.name.clone(),
-                        value: town.region.clone(),
-                        icon: "mapMarker".into(),
-                        app: String::new(),
-                        color: None,
-                        action: Some(action.clone()),
-                    })
-                    .id(action)
+                    row(&town.location.name, town.region.clone(), "mapMarker", &format!("town:{i}"))
                 };
                 let towns = towns.iter().enumerate().map(one).collect();
                 // (where they're from, as both want it said)

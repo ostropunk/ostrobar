@@ -3,20 +3,21 @@
 
 use ostrobar_bus::{self as bus, Objects, Wanted, Watch};
 use ostrobar_pill::{
-    Bar, Next, Settings, Waker, Words, Work, launch, number,
-    parts::{button, column, glyph, line, small, text},
-    steady, words,
+    Bar, Program, Sent, Settings, Start, Words, Work, launch, number,
+    parts::{self, button, column, glyph, line, small, text},
+    run, steady, text_of, words,
 };
 use ostrobar_protocol::{
     look::{CardWidth, TextSize},
-    message::{FromPill, Place, Surroundings, ToPill},
+    message::{FromPill, Place, ToPill},
     node::{Kind, Node},
-    view::{Part, Style, View},
+    view::{Part, View},
 };
 use serde_json::{Map, Value as Json};
 use std::{
     collections::{BTreeMap, BTreeSet},
     io,
+    process::ExitCode,
 };
 
 const SERVICE: &str = "org.bluez";
@@ -51,9 +52,9 @@ struct Entry {
 }
 
 struct Pill {
-    surroundings: Surroundings,
     words: Words,
     entries: BTreeMap<String, Entry>,
+    watch: Watch,
     bluetooth: Bluetooth,
     /// Where its card is open.
     open: Vec<Place>,
@@ -61,61 +62,75 @@ struct Pill {
     busy: BTreeSet<String>,
     /// Each tells which device it was for.
     work: Work<String>,
+    sent: Sent,
 }
 
-fn main() -> io::Result<()> {
-    let mut bar = Bar::connect();
-    let waker = bar.waker()?;
-    let mut pill = Pill::new(waker.clone());
-    let watch = Watch::start(SERVICE, WANTED, move || waker.wake());
-    loop {
-        match bar.next_by(None)? {
-            Next::End => return Ok(()),
-            Next::Time => {
-                if let Some(said) = watch.take() {
-                    let mut now = Bluetooth::read(&said);
-                    if !pill.open.is_empty() {
-                        let before = std::mem::take(&mut pill.bluetooth);
-                        pill.announce(&bar, &before, &now)?;
-                        now = now.on_open_card(before);
-                    }
-                    pill.bluetooth = now;
-                }
-                while let Some(done) = pill.work.take() {
-                    pill.busy.remove(&done);
-                }
-                pill.show(&bar)?;
-            }
-            Next::Message(message) => match *message {
-                ToPill::Hello { instances, surroundings, .. } => {
-                    bar.hello(&[], Vec::new())?;
-                    pill.words = words(&surroundings);
-                    pill.surroundings = surroundings;
-                    pill.set(&instances);
-                    pill.show(&bar)?;
-                }
-                ToPill::Settings { instances } => {
-                    pill.set(&instances);
-                    pill.show(&bar)?;
-                }
-                ToPill::Surroundings { surroundings } if surroundings != pill.surroundings => {
-                    pill.words = words(&surroundings);
-                    pill.surroundings = surroundings;
-                    pill.show(&bar)?;
-                }
-                ToPill::Opened { place, .. } if !pill.open.contains(&place) => pill.open.push(place),
-                ToPill::Closed { place, .. } => {
-                    pill.open.retain(|one| *one != place);
-                    if pill.open.is_empty() {
-                        pill.bluetooth.sort();
-                        pill.show(&bar)?;
-                    }
-                }
-                ToPill::Action { place, action, .. } => pill.act(&bar, place, &action)?,
-                _ => {}
-            },
-        }
+fn main() -> ExitCode {
+    run::<Pill>()
+}
+
+impl Program for Pill {
+    fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
+        bar.hello(&[], Vec::new())?;
+        Ok(Self {
+            words: words(&surroundings),
+            entries: entries(&instances),
+            work: Work::new(waker.clone()),
+            watch: Watch::start(SERVICE, WANTED, move || waker.wake()),
+            bluetooth: Bluetooth::default(),
+            open: Vec::new(),
+            busy: BTreeSet::new(),
+            sent: Sent::default(),
+        })
     }
+
+    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
+        match message {
+            ToPill::Settings { instances } => {
+                self.entries = entries(&instances);
+                self.sent.retain_entries(&instances);
+            }
+            ToPill::Surroundings { surroundings } => self.words = words(&surroundings),
+            ToPill::Opened { place, .. } if !self.open.contains(&place) => self.open.push(place),
+            ToPill::Closed { place, .. } => {
+                self.open.retain(|one| *one != place);
+                if self.open.is_empty() {
+                    self.bluetooth.sort();
+                }
+            }
+            ToPill::Action { place, action, .. } => self.act(bar, &place, &action)?,
+            _ => {}
+        }
+        Ok(())
+    }
+
+    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+        if let Some(said) = self.watch.take() {
+            let mut now = Bluetooth::read(&said);
+            if !self.open.is_empty() {
+                let before = std::mem::take(&mut self.bluetooth);
+                self.announce(bar, &before, &now)?;
+                now = now.on_open_card(before);
+            }
+            self.bluetooth = now;
+        }
+        while let Some(done) = self.work.take() {
+            self.busy.remove(&done);
+        }
+        for (instance, entry) in &self.entries {
+            let views = [(Part::Tab, self.tab(entry)), (Part::Peek, self.card(entry))];
+            self.sent.show(bar, &Place::of(instance.clone()), views)?;
+        }
+        Ok(())
+    }
+}
+
+fn entries(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, Entry> {
+    let entry = |settings| Entry {
+        manager: text_of(settings, "manager").trim().into(),
+        low: number(settings, "low", 0..=100) as u8,
+    };
+    instances.iter().map(|(name, settings)| (name.clone(), entry(settings))).collect()
 }
 
 impl Bluetooth {
@@ -173,28 +188,7 @@ fn icon(kind: &str) -> &'static str {
 }
 
 impl Pill {
-    fn new(waker: Waker) -> Self {
-        let surroundings = Surroundings::default();
-        Self {
-            words: words(&surroundings),
-            surroundings,
-            entries: BTreeMap::new(),
-            bluetooth: Bluetooth::default(),
-            open: Vec::new(),
-            busy: BTreeSet::new(),
-            work: Work::new(waker),
-        }
-    }
-
-    fn set(&mut self, instances: &BTreeMap<String, Settings>) {
-        let entry = |settings: &Settings| Entry {
-            manager: settings.get("manager").and_then(Json::as_str).unwrap_or_default().trim().into(),
-            low: number(settings, "low", 0..=100) as u8,
-        };
-        self.entries = instances.iter().map(|(name, settings)| (name.clone(), entry(settings))).collect();
-    }
-
-    fn act(&mut self, bar: &Bar, place: Place, action: &str) -> io::Result<()> {
+    fn act(&mut self, bar: &Bar, place: &Place, action: &str) -> io::Result<()> {
         match action {
             "power" => {
                 let Some(adapter) = self.bluetooth.adapter.clone() else { return Ok(()) };
@@ -207,7 +201,7 @@ impl Pill {
             "manager" => {
                 if let Some(entry) = self.entries.get(&place.instance) {
                     launch(&entry.manager.split_whitespace().collect::<Vec<_>>());
-                    bar.close_for_window(&place)?;
+                    bar.close_for_window(place)?;
                 }
             }
             _ => {
@@ -225,16 +219,8 @@ impl Pill {
                 }
             }
         }
-        // (what can't be clicked twice, and a chip that the click has turned)
-        self.show(bar)
-    }
-
-    fn show(&self, bar: &Bar) -> io::Result<()> {
-        for (instance, entry) in &self.entries {
-            for (part, view) in [(Part::Tab, self.tab(entry)), (Part::Peek, self.card(entry))] {
-                bar.send(&FromPill::Show { place: Place::of(instance.clone()), part, view })?;
-            }
-        }
+        // (the click has turned the chip)
+        self.sent.forget(Part::Peek);
         Ok(())
     }
 
@@ -271,7 +257,7 @@ impl Pill {
         } else {
             connected.iter().map(|one| one.name.as_str()).collect::<Vec<_>>().join(", ")
         };
-        view(line(1.5, parts), format!("{}, {state}", self.words.t("bluetooth", &[])))
+        parts::view(line(1.5, parts), format!("{}, {state}", self.words.t("bluetooth", &[])), CardWidth::S)
     }
 
     fn card(&self, entry: &Entry) -> View {
@@ -294,7 +280,7 @@ impl Pill {
         }
         let devices = self.bluetooth.devices.iter().map(|one| self.device(entry, one)).collect();
         all.push(column(2.0, devices));
-        view(column(2.0, all), name)
+        parts::view(column(2.0, all), name, CardWidth::S)
     }
 
     fn device(&self, entry: &Entry, one: &Device) -> Node {
@@ -338,10 +324,6 @@ impl Pill {
         }
         line(3.0, parts).id(one.path.clone())
     }
-}
-
-fn view(root: Node, name: String) -> View {
-    View { root, name, width: CardWidth::S, style: Style::Card, focus: None }
 }
 
 fn tell<T>(what: &str, done: Result<T, String>) {

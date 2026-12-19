@@ -1,86 +1,64 @@
 //! The submap: the compositor's mode (Hyprland's submap) by its name, while it's in one; gone otherwise.
 
-use ostrobar_pill::{Bar, Next, compositor::Watch, words};
+use ostrobar_pill::{Bar, Program, Sent, Start, Words, compositor::Watch, parts::view, run, words};
 use ostrobar_protocol::{
-    look::TextSize,
-    message::{FromPill, Place, Surroundings, ToPill},
+    look::{CardWidth, TextSize},
+    message::{Place, ToPill},
     node::Kind,
-    view::{Part, View},
+    view::Part,
 };
-use std::{collections::BTreeMap, io};
+use std::{io, process::ExitCode};
 
-#[derive(Default)]
 struct Submap {
-    surroundings: Surroundings,
+    words: Words,
     instances: Vec<String>,
+    watch: Option<Watch>,
     mode: String,
+    sent: Sent,
 }
 
-fn main() -> io::Result<()> {
-    let mut bar = Bar::connect();
-    let waker = bar.waker()?;
-    let watch = Watch::start(move || waker.wake());
-    let mut pill = Submap::default();
-    loop {
-        match bar.next_by(None)? {
-            Next::End => return Ok(()),
-            Next::Time => {
-                if let Some(state) = watch.as_ref().and_then(Watch::take)
-                    && state.mode != pill.mode
-                {
-                    pill.mode = state.mode;
-                    pill.show(&bar)?;
-                }
+fn main() -> ExitCode {
+    run::<Submap>()
+}
+
+impl Program for Submap {
+    fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
+        bar.hello(&[], Vec::new())?;
+        Ok(Self {
+            words: words(&surroundings),
+            instances: instances.into_keys().collect(),
+            watch: Watch::start(move || waker.wake()),
+            mode: String::new(),
+            sent: Sent::default(),
+        })
+    }
+
+    fn hear(&mut self, _: &Bar, message: ToPill) -> io::Result<()> {
+        match message {
+            ToPill::Settings { instances } => {
+                self.sent.retain_entries(&instances);
+                self.instances = instances.into_keys().collect();
             }
-            Next::Message(message) => match *message {
-                ToPill::Hello { instances, surroundings, .. } => {
-                    bar.hello(&[], Vec::new())?;
-                    pill.surroundings = surroundings;
-                    pill.set(instances);
-                    pill.show(&bar)?;
-                }
-                ToPill::Settings { instances } => {
-                    pill.set(instances);
-                    pill.show(&bar)?;
-                }
-                ToPill::Surroundings { surroundings } if surroundings != pill.surroundings => {
-                    pill.surroundings = surroundings;
-                    pill.show(&bar)?;
-                }
-                _ => {}
-            },
+            ToPill::Surroundings { surroundings } => self.words = words(&surroundings),
+            _ => {}
         }
-    }
-}
-
-impl Submap {
-    fn set<T>(&mut self, instances: BTreeMap<String, T>) {
-        self.instances = instances.into_keys().collect();
+        Ok(())
     }
 
-    fn show(&self, bar: &Bar) -> io::Result<()> {
-        let name = words(&self.surroundings).t("keybind_mode", &[]);
+    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+        if let Some(state) = self.watch.as_ref().and_then(Watch::take) {
+            self.mode = state.mode;
+        }
         for instance in &self.instances {
             let place = Place::of(instance.clone());
             if self.mode.is_empty() {
-                bar.send(&FromPill::Hide { place })?;
+                self.sent.hide(bar, &place)?;
                 continue;
             }
-            let text = Kind::Text {
-                text: self.mode.clone(),
-                size: TextSize::Body,
-                color: None,
-                bold: false,
-                wrap: false,
-            };
-            let view = View {
-                root: text.into(),
-                name: name.clone(),
-                width: Default::default(),
-                style: Default::default(),
-                focus: None,
-            };
-            bar.send(&FromPill::Show { place, part: Part::Tab, view })?;
+            let (text, size) = (self.mode.clone(), TextSize::Body);
+            let mode = Kind::Text { text, size, color: None, bold: false, wrap: false };
+            let tab = view(mode.into(), self.words.t("keybind_mode", &[]), CardWidth::S);
+            self.sent.show(bar, &place, [(Part::Tab, tab)])?;
         }
         Ok(())
     }

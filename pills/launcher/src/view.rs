@@ -1,7 +1,7 @@
 //! What the launcher shows: its tab, the field alone (hovered), and all of it.
 
 use crate::{Launcher, TABS, Tab, maths, web};
-use ostrobar_pill::parts::{column, glyph, line, text};
+use ostrobar_pill::parts::{chip, column, glyph, line, text};
 use ostrobar_protocol::{
     look::{CardWidth, Color, TextSize},
     node::{Item, Kind, Node},
@@ -55,14 +55,10 @@ impl Launcher {
     }
 
     pub fn full(&self) -> View {
-        let chip = |tab: Tab| {
-            let (label, on) = (self.category(tab), tab == self.tab);
-            let action = format!("tab:{}", tab.name());
-            Node::from(Kind::Chip { label, icon: String::new(), on, action: action.clone() }).id(action)
-        };
+        let page = |tab: Tab| chip(self.category(tab), tab == self.tab, format!("tab:{}", tab.name()));
         let found = self.found();
         let hits = if self.loading() { self.t("loading") } else { self.count("hits", found.len()) };
-        let mut top: Vec<Node> = TABS.into_iter().map(chip).collect();
+        let mut top: Vec<Node> = TABS.into_iter().map(page).collect();
         top.push(line(0.0, Vec::new()).grow());
         top.push(text(hits, TextSize::Tiny, "textFaint").id("hits"));
         let current = match found.iter().any(|item| item.id == self.at) {

@@ -1,27 +1,24 @@
 //! Signal: a button that shows or hides the special workspace it lives on, with how many messages are unread.
 
 use ostrobar_pill::{
-    Bar, Next, Settings, Words,
+    Bar, Program, Sent, Settings, Start, Words,
     compositor::{self, Command, Compositor, Screen, State, Watch, Window},
-    parts::{glyph, line, text},
-    words,
+    parts::{glyph, line, press_tab, text},
+    run, text_of, words,
 };
 use ostrobar_protocol::{
-    look::{CardWidth, Color, TextSize},
-    message::{FromPill, Place, Receiver, Surroundings, ToPill},
-    node::{Kind, Node},
-    view::{Part, Style, View},
+    look::TextSize,
+    message::{FromPill, Place, Receiver, ToPill},
+    view::{Part, View},
 };
 use serde_json::Value as Json;
-use std::{collections::BTreeMap, io};
+use std::{collections::BTreeMap, io, process::ExitCode};
 
 const RECEIVER: &str = "signal.notices";
 /// Whether a notification is shown by somebody already.
 const NOTICE: &str = "notice";
 /// What its windows are called.
 const APP: &str = "signal";
-/// Beside the icon, within its background.
-const ROOM: f32 = 4.0;
 
 /// An entry's settings.
 struct Entry {
@@ -30,65 +27,85 @@ struct Entry {
 }
 
 struct Signal {
-    compositor: Option<Box<dyn Compositor>>,
-    surroundings: Surroundings,
     words: Words,
     entries: BTreeMap<String, Entry>,
+    compositor: Option<Box<dyn Compositor>>,
+    watch: Option<Watch>,
     state: State,
-    /// What each place shows.
-    sent: BTreeMap<(String, String), View>,
+    sent: Sent,
 }
 
-fn main() -> io::Result<()> {
-    let mut bar = Bar::connect();
-    let waker = bar.waker()?;
-    let watch = Watch::start(move || waker.wake());
-    let surroundings = Surroundings::default();
-    let mut pill = Signal {
-        compositor: compositor::current(),
-        words: words(&surroundings),
-        surroundings,
-        entries: BTreeMap::new(),
-        state: State::default(),
-        sent: BTreeMap::new(),
-    };
-    loop {
-        match bar.next_by(None)? {
-            Next::End => return Ok(()),
-            Next::Time => {
-                if let Some(state) = watch.as_ref().and_then(Watch::take) {
-                    pill.state = state;
+fn main() -> ExitCode {
+    run::<Signal>()
+}
+
+impl Program for Signal {
+    fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
+        let pill = Self {
+            words: words(&surroundings),
+            entries: entries(&instances),
+            compositor: compositor::current(),
+            watch: Watch::start(move || waker.wake()),
+            state: State::default(),
+            sent: Sent::default(),
+        };
+        pill.greet(bar)?;
+        Ok(pill)
+    }
+
+    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
+        match message {
+            ToPill::Settings { instances } => {
+                self.entries = entries(&instances);
+                self.sent.retain_entries(&instances);
+            }
+            ToPill::Surroundings { surroundings } => {
+                self.words = words(&surroundings);
+                self.greet(bar)?;
+            }
+            ToPill::Action { place, .. } => {
+                if let Err(e) = self.press(&place.instance) {
+                    eprintln!("the compositor didn't do it: {e}");
                 }
             }
-            Next::Message(message) => match *message {
-                ToPill::Hello { instances, surroundings, .. } => {
-                    pill.set(&instances);
-                    pill.greet(&bar, surroundings)?;
-                }
-                ToPill::Settings { instances } => pill.set(&instances),
-                ToPill::Surroundings { surroundings } if surroundings != pill.surroundings => {
-                    pill.greet(&bar, surroundings)?;
-                }
-                ToPill::Action { place, .. } => {
-                    if let Err(e) = pill.press(&place.instance) {
-                        eprintln!("the compositor didn't do it: {e}");
-                    }
-                }
-                ToPill::Question { request, question, data, .. } => {
-                    let answer = if question == NOTICE { is_ours(&data).into() } else { Json::Null };
-                    bar.send(&FromPill::Answer { request, answer })?;
-                }
-                _ => {}
-            },
+            ToPill::Question { request, question, data, .. } => {
+                let answer = if question == NOTICE { is_ours(&data).into() } else { Json::Null };
+                bar.send(&FromPill::Answer { request, answer })?;
+            }
+            _ => {}
         }
-        pill.show(&bar)?;
+        Ok(())
+    }
+
+    /// Each screen its own: the background is where it's shown.
+    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+        if let Some(state) = self.watch.as_ref().and_then(Watch::take) {
+            self.state = state;
+            self.sent.retain(|place| {
+                self.state.screens.iter().any(|one| Some(&one.name) == place.screen.as_ref())
+            });
+        }
+        let window = window(&self.state);
+        for instance in self.entries.keys() {
+            for screen in &self.state.screens {
+                let tab = tab(window, window.is_some_and(|window| is_shown(window, screen)), &self.words);
+                let place = Place { screen: Some(screen.name.clone()), ..Place::of(instance.clone()) };
+                self.sent.show(bar, &place, [(Part::Tab, tab)])?;
+            }
+        }
+        Ok(())
     }
 }
 
+fn entries(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, Entry> {
+    let text = |settings, key| text_of(settings, key).trim().to_owned();
+    let entry =
+        |settings| Entry { workspace: text(settings, "workspace"), command: text(settings, "command") };
+    instances.iter().map(|(name, settings)| (name.clone(), entry(settings))).collect()
+}
+
 impl Signal {
-    fn greet(&mut self, bar: &Bar, surroundings: Surroundings) -> io::Result<()> {
-        self.words = words(&surroundings);
-        self.surroundings = surroundings;
+    fn greet(&self, bar: &Bar) -> io::Result<()> {
         let notices = Receiver {
             id: RECEIVER.into(),
             types: Vec::new(),
@@ -98,18 +115,6 @@ impl Signal {
             shows: false,
         };
         bar.hello(&[], vec![notices])
-    }
-
-    fn set(&mut self, instances: &BTreeMap<String, Settings>) {
-        let text = |settings: &Settings, key: &str| {
-            settings.get(key).and_then(Json::as_str).unwrap_or_default().trim().to_owned()
-        };
-        let entry = |settings: &Settings| Entry {
-            workspace: text(settings, "workspace"),
-            command: text(settings, "command"),
-        };
-        self.entries = instances.iter().map(|(name, settings)| (name.clone(), entry(settings))).collect();
-        self.sent.retain(|(name, _), _| instances.contains_key(name));
     }
 
     fn press(&self, instance: &str) -> io::Result<()> {
@@ -126,26 +131,6 @@ impl Signal {
                 _ => compositor.send(Command::FocusWindow(&window.id)),
             },
         }
-    }
-
-    /// Each screen its own: the background is where it's shown.
-    fn show(&mut self, bar: &Bar) -> io::Result<()> {
-        let (state, words) = (&self.state, &self.words);
-        self.sent.retain(|(_, screen), _| state.screens.iter().any(|one| one.name == *screen));
-        let window = window(state);
-        for instance in self.entries.keys() {
-            for screen in &state.screens {
-                let shown = window.is_some_and(|window| is_shown(window, screen));
-                let view = tab(window, shown, words);
-                let key = (instance.clone(), screen.name.clone());
-                if self.sent.get(&key) != Some(&view) {
-                    let place = Place { screen: Some(screen.name.clone()), ..Place::of(instance.clone()) };
-                    bar.send(&FromPill::Show { place, part: Part::Tab, view: view.clone() })?;
-                    self.sent.insert(key, view);
-                }
-            }
-        }
-        Ok(())
     }
 }
 
@@ -175,25 +160,13 @@ fn is_ours(notice: &Json) -> bool {
 fn tab(window: Option<&Window>, shown: bool, words: &Words) -> View {
     let unread = window.map_or(0, |window| unread(&window.title));
     let mut name = words.t("signal", &[]);
-    // (a little room at both ends: with a background or not, it's as wide)
-    let end = || {
-        let room = Kind::Drawing { width: ROOM, height: ROOM, shapes: Vec::new(), areas: Vec::new() };
-        Node::from(room).spoken("")
-    };
     let color = if window.is_some() { "blue" } else { "textFaint" };
     let mut parts = vec![glyph("signal", TextSize::Body, color)];
     if unread > 0 {
         parts.push(text(unread.to_string(), TextSize::Body, "text"));
         name = format!("{name}, {unread}");
     }
-    let mut content = line(0.0, vec![end(), line(1.0, parts), end()]);
-    if shown {
-        let color = Some(Color::theme("focused"));
-        content = Kind::Frame { color, padding: 0.0, child: Box::new(content) }.into();
-    }
-    let press = Kind::Press { action: "press".into(), aside: None, child: Box::new(content) };
-    let root = Node::from(press).spoken(name.clone());
-    View { root, name, width: CardWidth::S, style: Style::Card, focus: None }
+    press_tab(line(1.0, parts), shown, name)
 }
 
 #[cfg(test)]

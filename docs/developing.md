@@ -90,7 +90,8 @@ and the pills say to each other: [the protocol](reference/protocol.md).
   its mode, keyboards, commands, and each change (`Watch` follows them on a thread of its own). An adapter for each
   compositor; `hyprland` now, and `binds` (its shortcuts). `picture`: still pictures of windows, by Wayland's own protocols. `cargo run -p ostrobar-compositor --example state` shows what it says
 - `crates/bus/`: the system's services over D-Bus (NetworkManager, BlueZ, UPower), for pills: `Watch` gives what they say of themselves, and each change; `get` asks once; `call` and `set` have them do something
-- `crates/pill/`: for pills in Rust: the connection to the bar (and waiting for a time, or another thread, meanwhile), the pill's words,
+- `crates/pill/`: for pills in Rust: the connection to the bar (and waiting for a time, or another thread, meanwhile), the main loop
+  (`program`), reading settings (`settings`), sending only what's another now (`sent`), the pill's words,
   how the user says times, dates (`time`) and temperatures (`units`), the events pills send each other (`event`), asking a service
   (`web`), places by their names (`places`), what a pill keeps (`file`), and when the sun's up (core's `sun`); `compositor` is `crates/compositor`
 - `python/`: `ostrobar`, the module for pills in Python, in the simple form

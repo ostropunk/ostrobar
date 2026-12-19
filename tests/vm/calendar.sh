@@ -123,7 +123,7 @@ r=$(o giver send calendar.add text/calendar "$(ics sent1 Ferry)"); ok "taken" "$
 ok "into the first calendar, under its own UID, with its reminder" "$(grep -c 'SUMMARY:Ferry\|TRIGGER:-PT10M' "$T/calendars/home/sent1.ics")" 2
 r2=$(o giver send calendar.add text/calendar "$(ics sent2 'Later ferry')"); sleep 1.5
 ok "sent again: the same id, and it replaces the first" "${r2%% *} $(ls "$T/calendars/home" | grep -c sent1) $(ls "$T/calendars/home" | grep -c sent2)" "${r%% *} 0 1"
-ok "what became of it" "$(o giver state calendar.add "${r%% *}")" active
+ok "what became of it" "$(o giver state calendar.add "${r%% *}")" "$([ "$(date +%H)" -lt 16 ] && echo active || echo done)"
 from=$(date -d 'today 00:00' +%s000); to=$(date -d 'tomorrow 00:00' +%s000)
 a=$(o giver ask events "{\"from\": $from, \"to\": $to}"); echo "     $a" | cut -c1-200
 ok "the events question: today's" "$(echo "$a" | grep -o '"title": "[^"]*"' | paste -sd,)" '"title": "Trip","title": "Meeting","title": "Dentist","title": "Later ferry","title": "New"'
@@ -140,4 +140,7 @@ ok "a reminder when it's time to go" "$(grep -c 'taker.good from calendar: text/
 echo "     $(reach 'The show' $TAB)"; key $SPACE; sleep 0.8; shot Virtual-1 calendar-sent
 ok "the place" "$(grep -c 'taker.show from calendar: geo geo:59.33,18.07?q=Main%20street%201' "$HEARD")" 1
 o calendar open >/dev/null; sleep 0.3; ok "searched once" "$(grep -c 'q=Main%20street%201&' "$T/asked")" 1
-key $ESC $ESC; grep -iE "refused|warn|error" "$LOG" | grep -v khal | head; echo "$BAD failed"
+key $ESC $ESC
+# another language: what others send to it by has its name in that
+config <<<"$(sed 's/"language": "en"/"language": "sv"/' "$CONFIG")"; sleep 1.6; ok "its name for the others, in the new language" "$(o giver labels text/calendar | grep -o Kalender)" Kalender
+grep -iE "refused|warn|error" "$LOG" | grep -v khal | head; echo "$BAD failed"

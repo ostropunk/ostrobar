@@ -6,7 +6,7 @@ use crate::{
 };
 use ostrobar_pill::{
     Clock, Words,
-    parts::{bold, button, chip, column, glyph, line, scroll, send_to, small},
+    parts::{bold, button, chip, column, glyph, icon_chip, line, scroll, send_to, small},
 };
 use ostrobar_protocol::{
     look::{Align, CardWidth, Color, TextSize},
@@ -282,8 +282,7 @@ impl Shown<'_> {
         all.extend(Scheme::ALL.into_iter().zip(icons).map(|(scheme, icon)| {
             let (name, on) = (self.t(scheme.id()), scheme == self.scheme);
             let action = format!("scheme:{}", scheme.id());
-            let chip = Kind::Chip { label: String::new(), icon: icon.into(), on, action: action.clone() };
-            Node::from(chip).id(action).spoken(self.with("map_colours", "name", &name))
+            icon_chip(icon, self.with("map_colours", "name", &name), on, action)
         }));
         let does =
             |icon: &str, action: &str, says: &str| button("", icon, action).id(action).spoken(self.t(says));
@@ -363,13 +362,7 @@ impl Shown<'_> {
         let mut top = vec![name];
         if self.can_move {
             let says = self.t(if self.is_yours { "the_bars_place" } else { "make_this_the_bars_place" });
-            let icon = Kind::Chip {
-                label: String::new(),
-                icon: "home".into(),
-                on: self.is_yours,
-                action: "home".into(),
-            };
-            top.push(Node::from(icon).id("home").spoken(says));
+            top.push(icon_chip("home", says, self.is_yours, "home"));
         }
         let mut all = vec![line(1.0, top)];
         if !place.detail.is_empty() {
@@ -396,9 +389,7 @@ impl Shown<'_> {
                 Mode::Transit => ("bus", "public_transport"),
             };
             let on = self.route.is_some() && mode == self.mode;
-            let action = format!("way:{}", mode.id());
-            let chip = Kind::Chip { label: String::new(), icon: icon.into(), on, action: action.clone() };
-            Node::from(chip).id(action).spoken(self.t(says))
+            icon_chip(icon, self.t(says), on, format!("way:{}", mode.id()))
         });
         all.push(line(1.0, ways.collect()));
         if self.from.is_none_or(|from| from.at != place.at) {

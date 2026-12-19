@@ -43,7 +43,7 @@ again 4 once ""; choose again; ok "snoozed in its notification" "$(open) $(sound
 again 4 once ""; choose stop; ok "stopped there" "$(open) $(sounds) $(kept | cut -c6-)" " 0 -"
 again 4 once ""; o clock alarm snooze; sleep 0.4; ok "by a command" "$(sounds) $(kept | cut -c6-)" "0 -z"
 again 4 once one 5 daily two; sleep 1; ok "two at once" "$(said "$T/notes" | sed 's/[0-9:]\{5\}/T/g')" "Alarm T one;Alarm T two"; o clock alarm stop; sleep 0.4; ok "one answer for both" "$(sounds) $(kept | sed 's/[0-9:]\{5\}//g') $(said "$T/music")" "0 -=one *=two one Pause;one Play"
-again 6 once ""; o clock alarm; sleep 0.6; ok "its page is open" "$(on)" "button: Add the alarm"; sleep 3.5; ok "it rings there: the keyboard's on Stop" "$(sounds) $(on)" "on button: Stop"; key $SPACE; ok "and stops" "$(sounds)" 0
+again 8 once ""; o clock alarm; sleep 0.6; ok "its page is open" "$(on)" "button: Add the alarm"; sleep 3.5; ok "it rings there: the keyboard's on Stop" "$(sounds) $(on)" "on button: Stop"; key $SPACE; ok "and stops" "$(sounds)" 0
 again 8 once ""; o clock alarm; sleep 0.6; for i in 1 2; do ydotool key 42:1 $TAB:1 $TAB:0 42:0; sleep 0.3; done; ok "in the field" "$(on)" "text: Alarm"; ydotool key 29:1 30:1 30:0 29:0; wtype "0512"; sleep 4.5; ok "typing doesn't silence it" "$(sounds) $(open)" 'on "open":"full"'; o clock alarm stop
 again 4 once ""; ok "it rings" "$(sounds)" on; o clock timer start 10 >/dev/null; sleep 0.4; ok "a timer set meanwhile silences it, and runs" "$(sounds) $(o clock timer state)" "0 running"; o clock timer reset >/dev/null
 

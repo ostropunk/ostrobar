@@ -11,7 +11,9 @@ mod window;
 
 use list::List;
 use mode::{Back, Rules};
-use ostrobar_pill::{Bar, Clock, Next, Settings, Shelf, Words, file, now, number, web, words};
+use ostrobar_pill::{
+    Bar, Clock, Program, Sent, Settings, Shelf, Start, Words, file, is_on, now, number, run, web, words,
+};
 use ostrobar_protocol::{
     message::{FromPill, Parcel, Place, PointerButton, Popup, Receiver, Surroundings, ToPill, Value},
     view::Part,
@@ -23,6 +25,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     io,
     path::PathBuf,
+    process::ExitCode,
 };
 use streams::Stream;
 use view::{Bell, Look, Shown};
@@ -63,58 +66,11 @@ struct Pill {
     /// Those that others are asked about, by the question's number.
     asked: BTreeMap<u64, i64>,
     questions: u64,
+    sent: Sent,
 }
 
-fn main() -> io::Result<()> {
-    let mut bar = Bar::connect();
-    let waker = bar.waker()?;
-    let mut pill: Option<Pill> = None;
-    loop {
-        match bar.next_by(pill.as_ref().and_then(Pill::next))? {
-            Next::End => return Ok(()),
-            Next::Time => {
-                if let Some(pill) = &mut pill {
-                    for event in pill.server.take() {
-                        pill.happened(&bar, event)?;
-                    }
-                    pill.show(&bar)?;
-                }
-            }
-            Next::Message(message) => match (&mut pill, *message) {
-                (_, ToPill::Hello { instances, surroundings, state_dir, .. }) => {
-                    let folder = PathBuf::from(state_dir);
-                    let file = folder.join("quiet.json");
-                    let mut new = Pill {
-                        words: words(&surroundings),
-                        clock: Clock::new(&surroundings, &Settings::new()),
-                        rules: Rules::of(surroundings.mode.as_ref()),
-                        surroundings,
-                        instances: BTreeSet::new(),
-                        seconds: 0.0,
-                        announce: true,
-                        streams: Vec::new(),
-                        server: Server::start(waker.clone(), Shelf::new("notification")),
-                        other: None,
-                        list: List::read(&folder),
-                        popping: Popping::default(),
-                        quiet: file::read(&file),
-                        file,
-                        replying: None,
-                        open: Vec::new(),
-                        groups: BTreeSet::new(),
-                        asked: BTreeMap::new(),
-                        questions: 0,
-                    };
-                    new.set(&instances);
-                    new.greet(&bar)?;
-                    new.show(&bar)?;
-                    pill = Some(new);
-                }
-                (Some(pill), message) => pill.hear(&bar, message)?,
-                _ => {}
-            },
-        }
-    }
+fn main() -> ExitCode {
+    run::<Pill>()
 }
 
 /// The notification a part is of, by the part's id.
@@ -122,34 +78,34 @@ fn note_at(id: &str) -> Option<i64> {
     id.split(':').nth(1)?.parse().ok()
 }
 
-impl Pill {
-    fn greet(&self, bar: &Bar) -> io::Result<()> {
-        let quiet = Receiver {
-            id: RECEIVER.into(),
-            types: vec![QUIET.into()],
-            questions: Vec::new(),
-            label: self.words.t("do_not_disturb", &[]),
-            icon: "bellOff".into(),
-            shows: false,
+impl Program for Pill {
+    fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
+        let file = folder.join("quiet.json");
+        let mut pill = Self {
+            words: words(&surroundings),
+            clock: Clock::new(&surroundings, &Settings::new()),
+            rules: Rules::of(surroundings.mode.as_ref()),
+            surroundings,
+            instances: BTreeSet::new(),
+            seconds: 0.0,
+            announce: true,
+            streams: Vec::new(),
+            server: Server::start(waker, Shelf::new("notification")),
+            other: None,
+            list: List::read(&folder),
+            popping: Popping::default(),
+            quiet: file::read(&file),
+            file,
+            replying: None,
+            open: Vec::new(),
+            groups: BTreeSet::new(),
+            asked: BTreeMap::new(),
+            questions: 0,
+            sent: Sent::default(),
         };
-        bar.hello(&["toggle", "dnd", "setDnd", "dndState", "clear", "open", "reply"], vec![quiet])
-    }
-
-    fn set(&mut self, instances: &BTreeMap<String, Settings>) {
-        self.instances = instances.keys().cloned().collect();
-        // (there's one server: the first entry says how)
-        if let Some(settings) = instances.values().next() {
-            self.seconds = number(settings, "popupSeconds", 1..=3_600) as f64;
-            self.announce = settings.get("announce").and_then(serde_json::Value::as_bool).unwrap_or(true);
-            self.streams = streams::read(settings);
-            self.clock = Clock::new(&self.surroundings, settings);
-        }
-    }
-
-    /// When the times shown are others.
-    fn next(&self) -> Option<i64> {
-        let shown = !self.open.is_empty() || !self.groups.is_empty();
-        shown.then(|| now() / 60_000 * 60_000 + 60_000)
+        pill.set(&instances);
+        pill.greet(bar)?;
+        Ok(pill)
     }
 
     fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
@@ -165,8 +121,6 @@ impl Pill {
                     self.release(bar, &before.mode.map(|mode| mode.name).unwrap_or_default())?;
                 }
             }
-            // (the times are as old as when it was last shown)
-            ToPill::Prepare { .. } => {}
             ToPill::Opened { place, .. } => {
                 if !self.open.contains(&place) {
                     self.open.push(place);
@@ -186,7 +140,11 @@ impl Pill {
                     self.unpop(id);
                 }
             }
-            ToPill::Action { place, action, value } => self.act(bar, place, &action, value)?,
+            ToPill::Action { place, action, value } => {
+                // (the click has turned the chip)
+                self.sent.forget(Part::Peek);
+                self.act(bar, place, &action, value)?;
+            }
             ToPill::Key { action, at: Some(at), .. } if action == "notification.dismiss" => {
                 note_at(&at).into_iter().for_each(|id| self.dismiss(id, BY_USER));
             }
@@ -221,9 +179,48 @@ impl Pill {
                 let why = if on.is_none() { "on, off".into() } else { String::new() };
                 bar.send(&FromPill::Receipt { request, info, why })?;
             }
-            _ => return Ok(()),
+            _ => {}
+        }
+        Ok(())
+    }
+
+    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+        for event in self.server.take() {
+            self.happened(bar, event)?;
         }
         self.show(bar)
+    }
+
+    /// When the times shown are others.
+    fn wakes(&self) -> Option<i64> {
+        let shown = !self.open.is_empty() || !self.groups.is_empty();
+        shown.then(|| now() / 60_000 * 60_000 + 60_000)
+    }
+}
+
+impl Pill {
+    fn greet(&self, bar: &Bar) -> io::Result<()> {
+        let quiet = Receiver {
+            id: RECEIVER.into(),
+            types: vec![QUIET.into()],
+            questions: Vec::new(),
+            label: self.words.t("do_not_disturb", &[]),
+            icon: "bellOff".into(),
+            shows: false,
+        };
+        bar.hello(&["toggle", "dnd", "setDnd", "dndState", "clear", "open", "reply"], vec![quiet])
+    }
+
+    fn set(&mut self, instances: &BTreeMap<String, Settings>) {
+        self.instances = instances.keys().cloned().collect();
+        self.sent.retain_entries(instances);
+        // (there's one server: the first entry says how)
+        if let Some(settings) = instances.values().next() {
+            self.seconds = number(settings, "popupSeconds", 1..=3_600) as f64;
+            self.announce = is_on(settings, "announce");
+            self.streams = streams::read(settings);
+            self.clock = Clock::new(&self.surroundings, settings);
+        }
     }
 
     fn told(&mut self, bar: &Bar, command: &str, with: Option<&str>) -> io::Result<(bool, String)> {
@@ -455,10 +452,10 @@ impl Pill {
         let replying = |at| self.replying.filter(|(_, its)| *its == at).map(|(id, _)| id);
         let (tab, card) = (look.tab(&bell), look.card(&bell, &self.list.shown(), replying(Shown::List)));
         for instance in &self.instances {
-            for (part, view) in [(Part::Tab, &tab), (Part::Peek, &card)] {
-                bar.send(&FromPill::Show { place: Place::of(instance.clone()), part, view: view.clone() })?;
-            }
+            let views = [(Part::Tab, tab.clone()), (Part::Peek, card.clone())];
+            self.sent.show(bar, &Place::of(instance.clone()), views)?;
         }
+        let look = self.look();
         let Some(first) = self.instances.first() else { return Ok(()) };
         let mut groups = BTreeSet::new();
         for stream in &self.streams {

@@ -48,17 +48,10 @@ impl View {
         let mut next = self.root.clone();
         for node in nodes {
             let id = node.id.clone().ok_or("an update without an id")?;
-            let place = find(&mut next, &id).ok_or_else(|| format!("no \"{id}\" in the view"))?;
+            let place = next.find_mut(&id).ok_or_else(|| format!("no \"{id}\" in the view"))?;
             *place = node;
         }
         self.root = next;
         Ok(())
     }
-}
-
-fn find<'a>(node: &'a mut Node, id: &str) -> Option<&'a mut Node> {
-    if node.id.as_deref() == Some(id) {
-        return Some(node);
-    }
-    node.children_mut().iter_mut().find_map(|child| find(child, id))
 }

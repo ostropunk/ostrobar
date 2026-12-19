@@ -9,7 +9,7 @@ use crate::{
 use jiff::{ToSpan, civil::Date};
 use ostrobar_pill::{
     Clock, Event as Sent, Settings, Sun, Units, Words, moment, now, number,
-    parts::{aligned, bold, button, capital, column, glyph, line, scroll, send_to, small, text},
+    parts::{aligned, bold, button, capital, chip, column, glyph, line, scroll, send_to, small, text},
 };
 use ostrobar_protocol::{
     drawing::{Anchor, Fill, Paint, Shape},
@@ -419,18 +419,14 @@ impl Now<'_> {
     }
 
     fn agenda(&self) -> Node {
-        let chip = |label: &str, action: &str, on: bool| {
-            let label = self.t(label);
-            Node::from(Kind::Chip { label, icon: String::new(), on, action: action.into() }).id(action)
-        };
         let (name, list) = match self.page {
             Page::Day => (capital(&self.clock.written(self.selected, "dddd d MMMM")), self.one_day()),
             Page::Week => self.week(),
         };
         let mut heading = vec![
             bold(name, TextSize::Body, "text").grow(),
-            chip("day", "day", self.page == Page::Day),
-            chip("week", "week", self.page == Page::Week),
+            chip(self.t("day"), self.page == Page::Day, "day"),
+            chip(self.t("week"), self.page == Page::Week, "week"),
         ];
         if self.calendars.iter().any(|one| !one.read_only) {
             let new = Kind::Button {
@@ -703,13 +699,7 @@ impl Now<'_> {
         };
         let (title, location) = &form.opened;
         let mut rows = vec![bold(heading, TextSize::Body, "text"), field("title", "title", title)];
-        let all_day = Kind::Chip {
-            label: self.t("all_day"),
-            icon: String::new(),
-            on: form.all_day,
-            action: "allDay".into(),
-        };
-        let mut times = vec![Node::from(all_day).id("allDay")];
+        let mut times = vec![chip(self.t("all_day"), form.all_day, "allDay")];
         if !form.all_day {
             let time = |label: &str, minutes: u16, action: &str| {
                 // (the times alone: their names are only read out)
@@ -727,17 +717,9 @@ impl Now<'_> {
         rows.push(line(1.0, times));
         // (one that's changed stays in its calendar)
         if form.uid.is_none() {
-            let chip = |one: &Calendar| {
-                let action = format!("calendar:{}", one.name);
-                let chip = Kind::Chip {
-                    label: one.name.clone(),
-                    icon: String::new(),
-                    on: one.name == form.calendar,
-                    action: action.clone(),
-                };
-                Node::from(chip).id(action)
-            };
-            let chips = self.calendars.iter().filter(|one| !one.read_only).map(chip).collect();
+            let choice =
+                |one: &Calendar| chip(&one.name, one.name == form.calendar, format!("calendar:{}", one.name));
+            let chips = self.calendars.iter().filter(|one| !one.read_only).map(choice).collect();
             rows.push(Node::from(Kind::Line { gap: 1.0, align: Align::Center, wrap: true, children: chips }));
         }
         rows.push(field("location_optional", "location", location));

@@ -7,9 +7,11 @@ mod view;
 
 use computer::Computer;
 use gpu::{Gpu, Nvidia};
-use ostrobar_pill::{Bar, Next, Settings, Units, Waker, Words, now, number, words};
+use ostrobar_pill::{
+    Bar, Program, Sent, Settings, Start, Units, Waker, Words, list_of, now, number, run, words,
+};
 use ostrobar_protocol::{
-    message::{FromPill, Place, Surroundings, ToPill},
+    message::{Place, Surroundings, ToPill},
     view as show,
 };
 use processes::Processes;
@@ -17,6 +19,7 @@ use std::{
     collections::{BTreeMap, HashSet},
     io,
     path::Path,
+    process::ExitCode,
 };
 use view::{Load, Part};
 
@@ -39,6 +42,7 @@ struct System {
     every: i64,
     computer: Computer,
     processes: Processes,
+    waker: Waker,
     nvidia: Option<Nvidia>,
     gpu: Option<Gpu>,
     seen: bool,
@@ -46,57 +50,47 @@ struct System {
     /// When it's read next, and the processes by themselves.
     next: Option<i64>,
     soon: Option<i64>,
+    sent: Sent,
 }
 
-fn main() -> io::Result<()> {
-    let mut bar = Bar::connect();
-    let waker = bar.waker()?;
-    let surroundings = Surroundings::default();
-    let mut pill = System {
-        words: words(&surroundings),
-        surroundings,
-        instances: BTreeMap::new(),
-        entries: BTreeMap::new(),
-        every: 1,
-        computer: Computer::new(Path::new("/")),
-        processes: Processes::default(),
-        nvidia: None,
-        gpu: None,
-        seen: false,
-        open: HashSet::new(),
-        next: None,
-        soon: None,
-    };
-    loop {
-        match bar.next_by(pill.next.into_iter().chain(pill.soon).min())? {
-            Next::End => return Ok(()),
-            Next::Time => pill.look(),
-            Next::Message(message) => {
-                if !pill.hear(&bar, *message, &waker)? {
-                    continue;
-                }
-            }
-        }
-        pill.show(&bar)?;
+fn main() -> ExitCode {
+    run::<System>()
+}
+
+impl Program for System {
+    fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
+        bar.hello(&["get"], Vec::new())?;
+        let mut pill = Self {
+            words: words(&surroundings),
+            surroundings,
+            instances,
+            entries: BTreeMap::new(),
+            every: 1,
+            computer: Computer::new(Path::new("/")),
+            processes: Processes::default(),
+            waker,
+            nvidia: None,
+            gpu: None,
+            seen: false,
+            open: HashSet::new(),
+            next: None,
+            soon: None,
+            sent: Sent::default(),
+        };
+        pill.set();
+        pill.read();
+        Ok(pill)
     }
-}
 
-impl System {
-    /// Whether there's something else to show.
-    fn hear(&mut self, bar: &Bar, message: ToPill, waker: &Waker) -> io::Result<bool> {
+    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
-            ToPill::Hello { instances, surroundings, .. } => {
-                bar.hello(&["get"], Vec::new())?;
-                self.surroundings = surroundings;
-                self.instances = instances;
-                self.set();
-                self.read();
-            }
             ToPill::Settings { instances } => {
+                self.sent.retain_entries(&instances);
                 self.instances = instances;
                 self.set();
             }
-            ToPill::Surroundings { surroundings } if surroundings != self.surroundings => {
+            ToPill::Surroundings { surroundings } => {
+                self.words = words(&surroundings);
                 self.surroundings = surroundings;
                 self.set();
             }
@@ -105,16 +99,15 @@ impl System {
                 // (at once, and then time after time)
                 self.next = seen.then(now);
             }
-            // (its numbers are as they are now when it opens)
-            ToPill::Prepare { .. } if self.open.is_empty() => return Ok(true),
+            // (shown as it is now: while it's closed it isn't kept up with each reading)
+            ToPill::Prepare { .. } => self.sent.forget(show::Part::Peek),
             ToPill::Opened { place, .. } => {
                 if self.open.is_empty() {
                     self.processes.read();
                     self.computer.read_disks();
                     self.soon = Some(now() + SOON);
                     // (without its tool there's none of NVIDIA's)
-                    self.nvidia = Nvidia::start(self.every, waker.clone()).ok();
-                    self.find_gpu();
+                    self.nvidia = Nvidia::start(self.every, self.waker.clone()).ok();
                 }
                 self.open.insert(place);
             }
@@ -123,44 +116,19 @@ impl System {
                 if self.open.is_empty() {
                     (self.processes, self.nvidia, self.gpu) = (Processes::default(), None, None);
                     self.soon = None;
+                    self.sent.forget(show::Part::Peek);
                 }
             }
             ToPill::Call { request, command, .. } => {
                 let units = self.entries.values().next().map(|entry| entry.units).unwrap_or_default();
                 bar.reply(request, command == "get", self.load(units).said())?;
-                return Ok(false);
             }
-            _ => return Ok(false),
+            _ => {}
         }
-        Ok(true)
+        Ok(())
     }
 
-    fn set(&mut self) {
-        self.words = words(&self.surroundings);
-        let entry = |settings: &Settings| {
-            let parts = settings.get("show").and_then(|show| show.as_array()).into_iter().flatten();
-            Entry {
-                show: parts.filter_map(|part| Part::named(part.as_str()?)).collect(),
-                units: Units::new(&self.surroundings, settings),
-            }
-        };
-        self.entries =
-            self.instances.iter().map(|(name, settings)| (name.clone(), entry(settings))).collect();
-        self.open.retain(|place| self.instances.contains_key(&place.instance));
-        // (read as often as the one that wants it most)
-        self.every = self.instances.values().map(|one| number(one, "interval", 1..=60)).min().unwrap_or(1);
-    }
-
-    fn keeps(&self) -> usize {
-        (GRAPHS / self.every).max(2) as usize
-    }
-
-    fn read(&mut self) {
-        self.computer.read(self.keeps());
-    }
-
-    /// Something was to be done by now, or the GPU has told of itself.
-    fn look(&mut self) {
+    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
         let now = now();
         if self.next.is_some_and(|next| next <= now) {
             self.next = Some(now + self.every * 1000);
@@ -180,6 +148,34 @@ impl System {
         if !self.open.is_empty() {
             self.find_gpu();
         }
+        self.show(bar)
+    }
+
+    fn wakes(&self) -> Option<i64> {
+        self.next.into_iter().chain(self.soon).min()
+    }
+}
+
+impl System {
+    fn set(&mut self) {
+        let entry = |settings: &Settings| Entry {
+            show: list_of(settings, "show").filter_map(Part::named).collect(),
+            units: Units::new(&self.surroundings, settings),
+        };
+        self.entries =
+            self.instances.iter().map(|(name, settings)| (name.clone(), entry(settings))).collect();
+        self.open.retain(|place| self.instances.contains_key(&place.instance));
+        // (read as often as the one that wants it most)
+        self.every = self.instances.values().map(|one| number(one, "interval", 1..=60)).min().unwrap_or(1);
+        self.sent.forget(show::Part::Peek);
+    }
+
+    fn keeps(&self) -> usize {
+        (GRAPHS / self.every).max(2) as usize
+    }
+
+    fn read(&mut self) {
+        self.computer.read(self.keeps());
     }
 
     /// NVIDIA's as its tool says, else what the kernel does.
@@ -200,13 +196,17 @@ impl System {
         }
     }
 
-    fn show(&self, bar: &Bar) -> io::Result<()> {
+    fn show(&mut self, bar: &Bar) -> io::Result<()> {
+        let mut all = Vec::new();
         for (instance, entry) in &self.entries {
-            let load = self.load(entry.units);
-            for (part, view) in [(show::Part::Tab, load.tab(&entry.show)), (show::Part::Peek, load.card())] {
-                bar.send(&FromPill::Show { place: Place::of(instance.clone()), part, view })?;
+            let (place, load) = (Place::of(instance.clone()), self.load(entry.units));
+            let mut views = vec![(show::Part::Tab, load.tab(&entry.show))];
+            let is_open = self.open.iter().any(|open| open.instance == *instance);
+            if is_open || !self.sent.has(&place, show::Part::Peek) {
+                views.push((show::Part::Peek, load.card()));
             }
+            all.push((place, views));
         }
-        Ok(())
+        all.into_iter().try_for_each(|(place, views)| self.sent.show(bar, &place, views))
     }
 }

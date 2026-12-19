@@ -13,12 +13,12 @@ use calendars::{Calendar, Colors};
 use change::{Change, Failed, Form};
 use jiff::{ToSpan, civil::Date};
 use ostrobar_pill::{
-    Bar, Clock, Event as Sent, Geo, Hello, Next, Settings, Units, Waker, Words, Work, minutes, moment,
-    notice, now, number, places, today, words,
+    Bar, Clock, Geo, Hello, Program, Sent, Settings, Start, Units, Words, Work, first_of, minutes, moment,
+    notice, now, number, places, run, text_of, today, words,
 };
 use ostrobar_protocol::{
     message::{FromPill, Location, Parcel, ParcelState, Place, Receiver, Surroundings, ToPill, Value},
-    view::{Part, View},
+    view::Part,
 };
 use place::{Places, Spot};
 use serde_json::{Value as Json, json};
@@ -26,9 +26,8 @@ use share::{Ledger, Shared};
 use std::{
     collections::{BTreeMap, HashMap},
     io,
-    path::{Path, PathBuf},
+    path::PathBuf,
     process::ExitCode,
-    sync::LazyLock,
 };
 use view::{Doing, Editing, Page, Way};
 
@@ -140,68 +139,17 @@ struct Pill {
     places: Places,
     around: Around,
     open: HashMap<Place, Part>,
-    sent: HashMap<(String, Part), View>,
+    sent: Sent,
 }
 
 fn main() -> ExitCode {
-    match run() {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(e) => {
-            eprintln!("{e}");
-            ExitCode::FAILURE
-        }
-    }
+    run::<Pill>()
 }
 
-fn run() -> io::Result<()> {
-    let mut bar = Bar::connect();
-    let mut pill: Option<Pill> = None;
-    loop {
-        let wake = pill.as_ref().map(Pill::wakes);
-        let message = match bar.next_by(wake)? {
-            Next::Message(message) => Some(*message),
-            Next::Time => None,
-            Next::End => return Ok(()),
-        };
-        match (&mut pill, message) {
-            (_, Some(ToPill::Hello { instances, surroundings, state_dir, .. })) => {
-                let file = Path::new(&state_dir).join("calendar-share.json");
-                let new = Pill::new(instances, surroundings, Ledger::read(file), bar.waker()?);
-                let add = Receiver {
-                    id: share::RECEIVER.into(),
-                    types: vec![EVENT.into()],
-                    questions: vec![share::EVENTS.into()],
-                    label: new.t("calendar"),
-                    icon: "calendar".into(),
-                    shows: false,
-                };
-                let hello = Hello {
-                    commands: &["peek", "open"],
-                    receivers: vec![add],
-                    location: true,
-                    ..Hello::default()
-                };
-                bar.hello_with(hello)?;
-                pill = Some(new);
-            }
-            (Some(pill), Some(message)) => pill.hear(&bar, message)?,
-            _ => {}
-        }
-        if let Some(pill) = &mut pill {
-            pill.follow(&bar)?;
-        }
-    }
-}
-
-impl Pill {
-    fn new(
-        instances: BTreeMap<String, Settings>,
-        surroundings: Surroundings,
-        ledger: Ledger,
-        waker: Waker,
-    ) -> Self {
+impl Program for Pill {
+    fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
         let today = today(now());
-        Self {
+        let pill = Self {
             words: words(&surroundings),
             surroundings,
             instances,
@@ -216,7 +164,7 @@ impl Pill {
             forms: 0,
             asks_delete: false,
             jobs: Work::new(waker),
-            ledger,
+            ledger: Ledger::read(folder.join("calendar-share.json")),
             doing: None,
             said: None,
             today,
@@ -233,67 +181,23 @@ impl Pill {
             places: Places::default(),
             around: Around::default(),
             open: HashMap::new(),
-            sent: HashMap::new(),
-        }
-    }
-
-    fn settings(&self) -> &Settings {
-        static NONE: LazyLock<Settings> = LazyLock::new(Settings::new);
-        self.instances.values().next().unwrap_or(&NONE)
-    }
-
-    fn clock(&self) -> Clock {
-        Clock::new(&self.surroundings, self.settings())
-    }
-
-    /// The first day the month shows, and the last.
-    fn days(&self) -> (Date, Date) {
-        let days = month::days(self.month, self.clock().week_start);
-        (days[0], days[days.len() - 1])
-    }
-
-    /// When the calendars are to be read again: at once for another month, and while it's open after a while.
-    fn due(&self) -> Option<i64> {
-        match self.read {
-            _ if self.reading => None,
-            Some((days, at)) if days == self.days() => {
-                let after = number(self.settings(), "refreshAfter", 1..=1440) * MINUTE;
-                (!self.open.is_empty()).then_some(at + after)
-            }
-            _ => Some(0),
-        }
-    }
-
-    /// For what's due, when the next event starts, and at midnight.
-    fn wakes(&self) -> i64 {
-        let midnight = moment(self.today.saturating_add(1.day()), 0);
-        let next = self.agenda.next(self.today, minutes(now()));
-        let next = next.and_then(|event| Some(moment(event.first, event.times?.0)));
-        [self.due(), next].into_iter().flatten().fold(midnight, i64::min)
-    }
-
-    fn read(&mut self) {
-        self.reading = true;
-        let days = self.days();
-        let folder = folder(self.settings());
-        let theme = self.surroundings.colors.clone();
-        self.work.start(move || {
-            let calendars = calendars::all(&folder);
-            let colors = Colors::new(&calendars, |name| theme.get(name).map(|c| calendars::hue(c)));
-            Came { days, agenda: agenda::read(days.0, days.1), colors, calendars }
-        });
+            sent: Sent::default(),
+        };
+        pill.greet(bar)?;
+        Ok(pill)
     }
 
     fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
                 self.instances = instances;
-                self.sent.retain(|(instance, _), _| self.instances.contains_key(instance));
+                self.sent.retain_entries(&self.instances);
                 self.read = None;
             }
             ToPill::Surroundings { surroundings } => {
                 if surroundings.language != self.surroundings.language {
                     self.words = words(&surroundings);
+                    self.greet(bar)?;
                 }
                 // (the calendars' colours are the theme's)
                 if surroundings.colors != self.surroundings.colors {
@@ -311,26 +215,7 @@ impl Pill {
                 self.open.insert(place, part);
             }
             ToPill::Closed { place, .. } => _ = self.open.remove(&place),
-            ToPill::Answer { request, by, answer, last } => {
-                match self.asked.get(&request) {
-                    Some(Asked::Weather) => {
-                        if let Some(days) = answer["days"].as_array() {
-                            self.weather.clone_from(days);
-                        }
-                    }
-                    Some(Asked::Leave) if self.around.leave == Some(request) => {
-                        let by = by.map(|by| by.label).unwrap_or_default();
-                        self.around.ways.extend(view::ways(&answer, &by, now()));
-                        self.around.ways.sort_by_key(|way| -way.leave);
-                        self.around.ways.truncate(3);
-                        self.around.answered = last;
-                    }
-                    _ => {}
-                }
-                if last {
-                    self.asked.remove(&request);
-                }
-            }
+            ToPill::Answer { request, by, answer, last } => self.answered(request, by, &answer, last),
             ToPill::Targets { request, targets } => {
                 if let Some(Asked::Takers(kind)) = self.asked.remove(&request) {
                     let others = targets.into_iter().filter(|one| one.id != share::RECEIVER).collect();
@@ -358,18 +243,7 @@ impl Pill {
                 };
                 bar.send(&FromPill::ParcelState { request, state })?;
             }
-            ToPill::Withdraw { id, .. } => {
-                if let Some(shared) = self.ledger.get(&id).cloned() {
-                    self.ledger.put(&id, None);
-                    let root = folder(self.settings());
-                    self.jobs.start(move || {
-                        Done::Received(
-                            change::make(&root, &Change::Delete(shared.uid), &Form::default()),
-                            None,
-                        )
-                    });
-                }
-            }
+            ToPill::Withdraw { id, .. } => self.take_back(&id),
             ToPill::Question { request, question, data, .. } => match share::days(&data) {
                 Some((from, to, first, last)) if question == share::EVENTS => {
                     self.jobs.start(move || Done::Read {
@@ -406,6 +280,106 @@ impl Pill {
             _ => {}
         }
         Ok(())
+    }
+
+    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+        let now = now();
+        while let Some(done) = self.jobs.take() {
+            match done {
+                Done::Changed(changed) => self.changed(bar, changed)?,
+                Done::Place(text, Ok(spot)) => self.places.put(&text, spot),
+                // (asked again the next time)
+                Done::Place(text, Err(())) => self.places.forget(&text),
+                Done::Received(done, title) => {
+                    self.read = None;
+                    if let (Err(_), Some(title)) = (done, title) {
+                        notice::tell(ICON, false, &self.t("not_added_to_the_calendar"), &title);
+                    }
+                }
+                Done::Read { request, from, to, agenda } => {
+                    let answer = agenda
+                        .map_or(Json::Null, |agenda| share::events(&agenda, from, to, &self.t("no_title")));
+                    bar.send(&FromPill::Answer { request, answer })?;
+                }
+            }
+        }
+        while let Some(came) = self.work.take() {
+            self.reading = false;
+            self.read = Some((came.days, now));
+            self.colors = came.colors;
+            self.calendars = came.calendars;
+            self.trouble = came.agenda.as_ref().err().copied();
+            self.agenda = came.agenda.unwrap_or_default();
+        }
+        if self.due().is_some_and(|due| due <= now) {
+            self.read();
+        }
+        self.today = today(now);
+        self.look_around(bar)?;
+        self.show(bar)
+    }
+
+    /// For what's due, when the next event starts, and at midnight.
+    fn wakes(&self) -> Option<i64> {
+        let midnight = moment(self.today.saturating_add(1.day()), 0);
+        let next = self.agenda.next(self.today, minutes(now()));
+        let next = next.and_then(|event| Some(moment(event.first, event.times?.0)));
+        [Some(midnight), self.due(), next].into_iter().flatten().min()
+    }
+}
+
+impl Pill {
+    /// Its hello, with what others can send it by the name it has in this language.
+    fn greet(&self, bar: &Bar) -> io::Result<()> {
+        let add = Receiver {
+            id: share::RECEIVER.into(),
+            types: vec![EVENT.into()],
+            questions: vec![share::EVENTS.into()],
+            label: self.t("calendar"),
+            icon: "calendar".into(),
+            shows: false,
+        };
+        let hello =
+            Hello { commands: &["peek", "open"], receivers: vec![add], location: true, ..Hello::default() };
+        bar.hello_with(hello)
+    }
+
+    fn settings(&self) -> &Settings {
+        first_of(&self.instances)
+    }
+
+    fn clock(&self) -> Clock {
+        Clock::new(&self.surroundings, self.settings())
+    }
+
+    /// The first day the month shows, and the last.
+    fn days(&self) -> (Date, Date) {
+        let days = month::days(self.month, self.clock().week_start);
+        (days[0], days[days.len() - 1])
+    }
+
+    /// When the calendars are to be read again: at once for another month, and while it's open after a while.
+    fn due(&self) -> Option<i64> {
+        match self.read {
+            _ if self.reading => None,
+            Some((days, at)) if days == self.days() => {
+                let after = number(self.settings(), "refreshAfter", 1..=1440) * MINUTE;
+                (!self.open.is_empty()).then_some(at + after)
+            }
+            _ => Some(0),
+        }
+    }
+
+    fn read(&mut self) {
+        self.reading = true;
+        let days = self.days();
+        let folder = folder(self.settings());
+        let theme = self.surroundings.colors.clone();
+        self.work.start(move || {
+            let calendars = calendars::all(&folder);
+            let colors = Colors::new(&calendars, |name| theme.get(name).map(|c| calendars::hue(c)));
+            Came { days, agenda: agenda::read(days.0, days.1), colors, calendars }
+        });
     }
 
     /// Each time it opens: today, and what's new.
@@ -597,15 +571,47 @@ impl Pill {
 
     /// Where new events go: `"defaultCalendar"`, else the first that can be written to.
     fn home_calendar<'a>(&self, calendars: &'a [Calendar]) -> Option<&'a Calendar> {
-        let wanted = self.settings().get("defaultCalendar").and_then(Json::as_str).unwrap_or_default();
+        let wanted = text_of(self.settings(), "defaultCalendar");
         let mut writable = calendars.iter().filter(|one| !one.read_only);
         writable.clone().find(|one| one.name == wanted).or_else(|| writable.next())
+    }
+
+    /// What another pill answered: the weather, or when to leave.
+    fn answered(&mut self, request: u64, by: Option<Receiver>, answer: &Json, last: bool) {
+        match self.asked.get(&request) {
+            Some(Asked::Weather) => {
+                if let Some(days) = answer["days"].as_array() {
+                    self.weather.clone_from(days);
+                }
+            }
+            Some(Asked::Leave) if self.around.leave == Some(request) => {
+                let by = by.map(|by| by.label).unwrap_or_default();
+                self.around.ways.extend(view::ways(answer, &by, now()));
+                self.around.ways.sort_by_key(|way| -way.leave);
+                self.around.ways.truncate(3);
+                self.around.answered = last;
+            }
+            _ => {}
+        }
+        if last {
+            self.asked.remove(&request);
+        }
+    }
+
+    /// The event another pill put in the calendar is to go.
+    fn take_back(&mut self, id: &str) {
+        let Some(shared) = self.ledger.get(id).cloned() else { return };
+        self.ledger.put(id, None);
+        let root = folder(self.settings());
+        self.jobs.start(move || {
+            Done::Received(change::make(&root, &Change::Delete(shared.uid), &Form::default()), None)
+        });
     }
 
     /// An event from another pill, into the calendar, quietly: the same id again replaces what it put there.
     /// False: it's no event, or there's no calendar to put it in.
     fn receive(&mut self, id: &str, parcel: &Parcel) -> bool {
-        let event = (parcel.kind == EVENT).then(|| Sent::read(&parcel.data)).flatten();
+        let event = (parcel.kind == EVENT).then(|| ostrobar_pill::Event::read(&parcel.data)).flatten();
         let root = folder(self.settings());
         let calendars = calendars::all(&root);
         let (Some(event), Some(calendar)) = (event, self.home_calendar(&calendars)) else { return false };
@@ -786,47 +792,10 @@ impl Pill {
         bar.open(place, Part::Full)
     }
 
-    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
-        let now = now();
-        while let Some(done) = self.jobs.take() {
-            match done {
-                Done::Changed(changed) => self.changed(bar, changed)?,
-                Done::Place(text, Ok(spot)) => self.places.put(&text, spot),
-                // (asked again the next time)
-                Done::Place(text, Err(())) => self.places.forget(&text),
-                Done::Received(done, title) => {
-                    self.read = None;
-                    if let (Err(_), Some(title)) = (done, title) {
-                        notice::tell(ICON, false, &self.t("not_added_to_the_calendar"), &title);
-                    }
-                }
-                Done::Read { request, from, to, agenda } => {
-                    let answer = agenda
-                        .map_or(Json::Null, |agenda| share::events(&agenda, from, to, &self.t("no_title")));
-                    bar.send(&FromPill::Answer { request, answer })?;
-                }
-            }
-        }
-        while let Some(came) = self.work.take() {
-            self.reading = false;
-            self.read = Some((came.days, now));
-            self.colors = came.colors;
-            self.calendars = came.calendars;
-            self.trouble = came.agenda.as_ref().err().copied();
-            self.agenda = came.agenda.unwrap_or_default();
-        }
-        if self.due().is_some_and(|due| due <= now) {
-            self.read();
-        }
-        self.today = today(now);
-        self.look_around(bar)?;
-        self.show(bar)
-    }
-
     fn show(&mut self, bar: &Bar) -> io::Result<()> {
         let event = self.open_event();
         let minutes = minutes(now());
-        let mut new = Vec::new();
+        let mut all = Vec::new();
         for (instance, settings) in &self.instances {
             let shown = view::Now {
                 words: &self.words,
@@ -861,25 +830,16 @@ impl Pill {
                 }),
                 location: self.location.as_ref(),
             };
-            for part in [Part::Tab, Part::Peek, Part::Full] {
-                let view = shown.view(part);
-                if self.sent.get(&(instance.clone(), part)) != Some(&view) {
-                    new.push((instance.clone(), part, view));
-                }
-            }
+            let views = [Part::Tab, Part::Peek, Part::Full].map(|part| (part, shown.view(part)));
+            all.push((Place::of(instance.clone()), views));
         }
-        for (instance, part, view) in new {
-            let place = Place::of(instance.clone());
-            bar.send(&FromPill::Show { place, part, view: view.clone() })?;
-            self.sent.insert((instance, part), view);
-        }
-        Ok(())
+        all.into_iter().try_for_each(|(place, views)| self.sent.show(bar, &place, views))
     }
 }
 
 /// Where the calendars are. "~/" is the user's home.
 fn folder(settings: &Settings) -> PathBuf {
-    let said = settings.get("folder").and_then(Json::as_str).unwrap_or_default();
+    let said = text_of(settings, "folder");
     match (said.strip_prefix("~/"), std::env::home_dir()) {
         (Some(rest), Some(home)) => home.join(rest),
         _ => said.into(),

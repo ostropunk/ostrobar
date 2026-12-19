@@ -1,21 +1,17 @@
 //! The music client: a button that shows or hides the special workspace it lives on, and starts it there while that's empty.
 
 use ostrobar_pill::{
-    Bar, Next, Settings,
+    Bar, Program, Sent, Settings, Start, Words,
     compositor::{self, Command, Compositor, Screen, State, Watch, Workspace},
-    parts::{glyph, line},
-    words,
+    parts::{glyph, press_tab},
+    run, text_of, words,
 };
 use ostrobar_protocol::{
-    look::{CardWidth, Color, TextSize},
-    message::{FromPill, Place, Surroundings, ToPill},
-    node::{Kind, Node},
-    view::{Part, Style, View},
+    look::TextSize,
+    message::{Place, ToPill},
+    view::Part,
 };
-use std::{collections::BTreeMap, io};
-
-/// Beside the icon, within its background.
-const ROOM: f32 = 4.0;
+use std::{collections::BTreeMap, io, process::ExitCode};
 
 /// An entry's settings.
 struct Entry {
@@ -24,73 +20,77 @@ struct Entry {
 }
 
 struct MusicClient {
-    compositor: Option<Box<dyn Compositor>>,
-    surroundings: Surroundings,
+    words: Words,
     entries: BTreeMap<String, Entry>,
+    compositor: Option<Box<dyn Compositor>>,
+    watch: Option<Watch>,
     state: State,
-    /// What each place shows.
-    sent: BTreeMap<(String, String), View>,
+    sent: Sent,
 }
 
-fn main() -> io::Result<()> {
-    let mut bar = Bar::connect();
-    let waker = bar.waker()?;
-    let watch = Watch::start(move || waker.wake());
-    let mut pill = MusicClient {
-        compositor: compositor::current(),
-        surroundings: Surroundings::default(),
-        entries: BTreeMap::new(),
-        state: State::default(),
-        sent: BTreeMap::new(),
-    };
-    loop {
-        match bar.next_by(None)? {
-            Next::End => return Ok(()),
-            Next::Time => {
-                if let Some(state) = watch.as_ref().and_then(Watch::take) {
-                    pill.state = state;
-                    pill.show(&bar)?;
+fn main() -> ExitCode {
+    run::<MusicClient>()
+}
+
+impl Program for MusicClient {
+    fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
+        bar.hello(&[], Vec::new())?;
+        Ok(Self {
+            words: words(&surroundings),
+            entries: entries(&instances),
+            compositor: compositor::current(),
+            watch: Watch::start(move || waker.wake()),
+            state: State::default(),
+            sent: Sent::default(),
+        })
+    }
+
+    fn hear(&mut self, _: &Bar, message: ToPill) -> io::Result<()> {
+        match message {
+            ToPill::Settings { instances } => {
+                self.entries = entries(&instances);
+                self.sent.retain_entries(&instances);
+            }
+            ToPill::Surroundings { surroundings } => self.words = words(&surroundings),
+            ToPill::Action { place, .. } => {
+                if let Err(e) = self.press(&place.instance) {
+                    eprintln!("the compositor didn't do it: {e}");
                 }
             }
-            Next::Message(message) => match *message {
-                ToPill::Hello { instances, surroundings, .. } => {
-                    bar.hello(&[], Vec::new())?;
-                    pill.surroundings = surroundings;
-                    pill.set(&instances);
-                    pill.show(&bar)?;
-                }
-                ToPill::Settings { instances } => {
-                    pill.set(&instances);
-                    pill.show(&bar)?;
-                }
-                ToPill::Surroundings { surroundings } if surroundings != pill.surroundings => {
-                    pill.surroundings = surroundings;
-                    pill.show(&bar)?;
-                }
-                ToPill::Action { place, .. } => {
-                    if let Err(e) = pill.press(&place.instance) {
-                        eprintln!("the compositor didn't do it: {e}");
-                    }
-                }
-                _ => {}
-            },
+            _ => {}
         }
+        Ok(())
     }
+
+    /// Each screen its own: the background is where the workspace is shown.
+    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+        if let Some(state) = self.watch.as_ref().and_then(Watch::take) {
+            self.state = state;
+            self.sent.retain(|place| {
+                self.state.screens.iter().any(|one| Some(&one.name) == place.screen.as_ref())
+            });
+        }
+        for (instance, entry) in &self.entries {
+            for screen in &self.state.screens {
+                let shown = is_shown(&self.state, screen, &entry.workspace);
+                let icon = glyph("musicClient", TextSize::Body, "yellow");
+                let tab = press_tab(icon, shown, self.words.t("music_player", &[]));
+                let place = Place { screen: Some(screen.name.clone()), ..Place::of(instance.clone()) };
+                self.sent.show(bar, &place, [(Part::Tab, tab)])?;
+            }
+        }
+        Ok(())
+    }
+}
+
+fn entries(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, Entry> {
+    let text = |settings, key| text_of(settings, key).trim().to_owned();
+    let entry =
+        |settings| Entry { workspace: text(settings, "workspace"), command: text(settings, "command") };
+    instances.iter().map(|(name, settings)| (name.clone(), entry(settings))).collect()
 }
 
 impl MusicClient {
-    fn set(&mut self, instances: &BTreeMap<String, Settings>) {
-        let text = |settings: &Settings, key: &str| {
-            settings.get(key).and_then(|value| value.as_str()).unwrap_or_default().trim().to_owned()
-        };
-        let entry = |settings: &Settings| Entry {
-            workspace: text(settings, "workspace"),
-            command: text(settings, "command"),
-        };
-        self.entries = instances.iter().map(|(name, settings)| (name.clone(), entry(settings))).collect();
-        self.sent.retain(|(name, _), _| instances.contains_key(name));
-    }
-
     fn press(&self, instance: &str) -> io::Result<()> {
         let (Some(compositor), Some(entry)) = (&self.compositor, self.entries.get(instance)) else {
             return Ok(());
@@ -102,24 +102,6 @@ impl MusicClient {
             None => compositor.send(Command::StartOnSpecial(&entry.workspace, &entry.command)),
         }
     }
-
-    /// Each screen its own: the background is where the workspace is shown.
-    fn show(&mut self, bar: &Bar) -> io::Result<()> {
-        let screens = &self.state.screens;
-        self.sent.retain(|(_, screen), _| screens.iter().any(|one| one.name == *screen));
-        for (instance, entry) in &self.entries {
-            for screen in screens {
-                let view = tab(is_shown(&self.state, screen, &entry.workspace), &self.surroundings);
-                let key = (instance.clone(), screen.name.clone());
-                if self.sent.get(&key) != Some(&view) {
-                    let place = Place { screen: Some(screen.name.clone()), ..Place::of(instance.clone()) };
-                    bar.send(&FromPill::Show { place, part: Part::Tab, view: view.clone() })?;
-                    self.sent.insert(key, view);
-                }
-            }
-        }
-        Ok(())
-    }
 }
 
 /// It's there only while there's something on it.
@@ -129,23 +111,6 @@ fn special<'a>(state: &'a State, name: &str) -> Option<&'a Workspace> {
 
 fn is_shown(state: &State, screen: &Screen, name: &str) -> bool {
     special(state, name).is_some_and(|one| screen.special.as_ref() == Some(&one.id))
-}
-
-fn tab(shown: bool, surroundings: &Surroundings) -> View {
-    let name = words(surroundings).t("music_player", &[]);
-    // (a little room at both ends: with a background or not, it's as wide)
-    let end = || {
-        let room = Kind::Drawing { width: ROOM, height: ROOM, shapes: Vec::new(), areas: Vec::new() };
-        Node::from(room).spoken("")
-    };
-    let mut content = line(0.0, vec![end(), glyph("musicClient", TextSize::Body, "yellow"), end()]);
-    if shown {
-        let color = Some(Color::theme("focused"));
-        content = Kind::Frame { color, padding: 0.0, child: Box::new(content) }.into();
-    }
-    let press = Kind::Press { action: "press".into(), aside: None, child: Box::new(content) };
-    let root = Node::from(press).spoken(name.clone());
-    View { root, name, width: CardWidth::S, style: Style::Card, focus: None }
 }
 
 #[cfg(test)]

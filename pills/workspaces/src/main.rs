@@ -5,19 +5,20 @@
 mod pictures;
 
 use ostrobar_pill::{
-    Bar, Next, Settings, Tabs,
+    Bar, Program, Settings, Start, Tabs, Words,
     compositor::{self, Command, Compositor, State, Watch, Window, Workspace},
-    parts::{column, line, scroll, text},
-    words,
+    is_on, list_of,
+    parts::{column, line, scroll, text, view},
+    run, words,
 };
 use ostrobar_protocol::{
     look::{Align, CardWidth, Color, TextSize},
-    message::{Place, PointerButton, Surroundings, ToPill, Value},
+    message::{Place, PointerButton, ToPill, Value},
     node::{Kind, Node},
-    view::{Part, Style, View},
+    view::{Part, View},
 };
 use pictures::Pictures;
-use std::{collections::BTreeMap, io};
+use std::{collections::BTreeMap, io, process::ExitCode};
 
 /// How many window rows show before they scroll.
 const ROWS: u16 = 12;
@@ -34,111 +35,96 @@ struct Entry {
 }
 
 struct Workspaces {
-    surroundings: Surroundings,
+    words: Words,
     entries: BTreeMap<String, Entry>,
     compositor: Option<Box<dyn Compositor>>,
+    watch: Option<Watch>,
     state: State,
     pictures: Pictures,
     tabs: Tabs,
 }
 
-fn main() -> io::Result<()> {
-    let mut bar = Bar::connect();
-    let waker = bar.waker()?;
-    let pictures = Pictures::new(waker.clone());
-    let watch = Watch::start(move || waker.wake());
-    let mut pill = Workspaces {
-        surroundings: Surroundings::default(),
-        entries: BTreeMap::new(),
-        compositor: compositor::current(),
-        state: State::default(),
-        pictures,
-        tabs: Tabs::default(),
-    };
-    loop {
-        match bar.next_by(pill.pictures.again())? {
-            Next::End => return Ok(()),
-            Next::Time => {
-                let state = watch.as_ref().and_then(Watch::take);
-                let changed = state.is_some();
-                if let Some(state) = state {
-                    pill.state = state;
-                    if let Some(open) = pill.pictures.open() {
-                        let windows = pill.tiled(open);
-                        pill.pictures.changed(&windows);
-                    }
-                }
-                if let Some(open) = pill.pictures.open() {
-                    let windows = pill.tiled(open);
-                    pill.pictures.look(windows);
-                }
-                // (both are taken, whichever woke it)
-                if pill.pictures.take() || changed {
-                    pill.show(&bar)?;
+fn main() -> ExitCode {
+    run::<Workspaces>()
+}
+
+impl Program for Workspaces {
+    fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
+        bar.hello(&[], Vec::new())?;
+        Ok(Self {
+            words: words(&surroundings),
+            entries: entries(&instances),
+            compositor: compositor::current(),
+            pictures: Pictures::new(waker.clone()),
+            watch: Watch::start(move || waker.wake()),
+            state: State::default(),
+            tabs: Tabs::default(),
+        })
+    }
+
+    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
+        match message {
+            ToPill::Settings { instances } => {
+                self.entries = entries(&instances);
+                self.tabs.retain(|name| instances.contains_key(name));
+            }
+            ToPill::Surroundings { surroundings } => self.words = words(&surroundings),
+            ToPill::Action { place, action, value } => self.act(bar, place, &action, value)?,
+            ToPill::Click { place, button: PointerButton::Right } => {
+                if self.opens(&place) {
+                    bar.open(place, Part::Full)?;
                 }
             }
-            Next::Message(message) => match *message {
-                ToPill::Hello { instances, surroundings, .. } => {
-                    bar.hello(&[], Vec::new())?;
-                    pill.surroundings = surroundings;
-                    pill.set(&instances);
-                    pill.show(&bar)?;
+            ToPill::Opened { place, part: Part::Full, .. } => {
+                let pictures = self.entries.get(&place.instance).is_some_and(|entry| entry.thumbnails);
+                if let Some(tab) = place.tab.filter(|_| pictures) {
+                    let windows = self.tiled(&tab);
+                    self.pictures.opened(&tab, windows);
                 }
-                ToPill::Settings { instances } => {
-                    pill.set(&instances);
-                    pill.show(&bar)?;
-                }
-                ToPill::Surroundings { surroundings } if surroundings != pill.surroundings => {
-                    pill.surroundings = surroundings;
-                    pill.show(&bar)?;
-                }
-                ToPill::Action { place, action, value } => pill.act(&bar, place, &action, value)?,
-                ToPill::Click { place, button: PointerButton::Right } => {
-                    if pill.opens(&place) {
-                        bar.open(place, Part::Full)?;
-                    }
-                }
-                ToPill::Opened { place, part: Part::Full, .. } => {
-                    let pictures = pill.entries.get(&place.instance).is_some_and(|entry| entry.thumbnails);
-                    if let Some(tab) = place.tab.filter(|_| pictures) {
-                        let windows = pill.tiled(&tab);
-                        pill.pictures.opened(&tab, windows);
-                    }
-                }
-                ToPill::Closed { place, .. } if pill.pictures.open() == place.tab.as_deref() => {
-                    pill.pictures.closed();
-                    pill.show(&bar)?;
-                }
-                _ => {}
-            },
+            }
+            ToPill::Closed { place, .. } if self.pictures.open() == place.tab.as_deref() => {
+                self.pictures.closed();
+            }
+            _ => {}
         }
+        Ok(())
+    }
+
+    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+        let state = self.watch.as_ref().and_then(Watch::take);
+        let changed = state.is_some();
+        self.state = state.unwrap_or_else(|| std::mem::take(&mut self.state));
+        if let Some(open) = self.pictures.open() {
+            let windows = self.tiled(open);
+            if changed {
+                self.pictures.changed(&windows);
+            }
+            self.pictures.look(windows);
+        }
+        self.pictures.take();
+        self.show(bar)
+    }
+
+    fn wakes(&self) -> Option<i64> {
+        self.pictures.again()
     }
 }
 
-impl Workspaces {
-    fn set(&mut self, instances: &BTreeMap<String, Settings>) {
-        let entry = |settings: &Settings| Entry {
-            hidden: settings
-                .get("hidden")
-                .and_then(|h| h.as_array())
-                .into_iter()
-                .flatten()
-                .filter_map(|name| name.as_str().map(Into::into))
-                .collect(),
-            preview: settings.get("preview").and_then(|p| p.as_bool()).unwrap_or(true),
-            thumbnails: settings.get("thumbnails").and_then(|t| t.as_bool()).unwrap_or(true),
-        };
-        self.entries = instances.iter().map(|(name, settings)| (name.clone(), entry(settings))).collect();
-        self.tabs.retain(|name| instances.contains_key(name));
-    }
+fn entries(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, Entry> {
+    let entry = |settings| Entry {
+        hidden: list_of(settings, "hidden").map(Into::into).collect(),
+        preview: is_on(settings, "preview"),
+        thumbnails: is_on(settings, "thumbnails"),
+    };
+    instances.iter().map(|(name, settings)| (name.clone(), entry(settings))).collect()
+}
 
+impl Workspaces {
     /// Whether that tab has a card.
     fn opens(&self, place: &Place) -> bool {
         let workspace = self.state.workspaces.iter().find(|w| Some(&w.id) == place.tab.as_ref());
         let entry = self.entries.get(&place.instance);
-        workspace
-            .zip(entry)
-            .is_some_and(|(w, entry)| peek(&self.state, w, entry, &self.surroundings).is_some())
+        workspace.zip(entry).is_some_and(|(w, entry)| peek(&self.state, w, entry, &self.words).is_some())
     }
 
     /// The windows there that have a picture.
@@ -183,10 +169,10 @@ impl Workspaces {
     fn show(&mut self, bar: &Bar) -> io::Result<()> {
         for (instance, entry) in &self.entries {
             let one = |workspace: &Workspace| {
-                let peek = peek(&self.state, workspace, entry, &self.surroundings);
+                let peek = peek(&self.state, workspace, entry, &self.words);
                 let full = (peek.is_some() && entry.thumbnails)
-                    .then(|| full(&self.state, workspace, &self.pictures, &self.surroundings));
-                (workspace.id.clone(), tab(&self.state, workspace, &self.surroundings), peek, full)
+                    .then(|| full(&self.state, workspace, &self.pictures, &self.words));
+                (workspace.id.clone(), tab(&self.state, workspace, &self.words), peek, full)
             };
             let now = sorted(&self.state, entry).into_iter().map(one).collect();
             self.tabs.show(bar, instance, now)?;
@@ -238,8 +224,7 @@ fn urgent(state: &State, workspace: &Workspace) -> bool {
     on(state, &workspace.id).any(|w| w.urgent)
 }
 
-fn tab(state: &State, workspace: &Workspace, surroundings: &Surroundings) -> View {
-    let words = words(surroundings);
+fn tab(state: &State, workspace: &Workspace, words: &Words) -> View {
     let (shown, focused) = shown(state, workspace);
     let urgent = urgent(state, workspace);
     let icon = if urgent {
@@ -272,11 +257,11 @@ fn tab(state: &State, workspace: &Workspace, surroundings: &Surroundings) -> Vie
     let root = Node::from(Kind::Press { action: "go".into(), aside: None, child: Box::new(content) })
         .wheel("step")
         .spoken(spoken.clone());
-    View { root, name: spoken, width: CardWidth::S, style: Style::Card, focus: None }
+    view(root, spoken, CardWidth::S)
 }
 
 /// Its windows, for one that isn't on a screen and has some.
-fn peek(state: &State, workspace: &Workspace, entry: &Entry, surroundings: &Surroundings) -> Option<View> {
+fn peek(state: &State, workspace: &Workspace, entry: &Entry, words: &Words) -> Option<View> {
     let windows: Vec<_> = on(state, &workspace.id).collect();
     if !entry.preview || shown(state, workspace).0 || windows.is_empty() {
         return None;
@@ -284,11 +269,11 @@ fn peek(state: &State, workspace: &Workspace, entry: &Entry, surroundings: &Surr
     let rows =
         Kind::Column { gap: 0.0, align: Align::default(), children: windows.into_iter().map(row).collect() };
     let root = scroll(ROWS, rows.into()).id("windows");
-    Some(card(root, CardWidth::S, workspace, surroundings))
+    Some(card(root, CardWidth::S, workspace, words))
 }
 
 /// Kept open: the first as pictures of themselves (wider for more of them), the rest as rows.
-fn full(state: &State, workspace: &Workspace, pictures: &Pictures, surroundings: &Surroundings) -> View {
+fn full(state: &State, workspace: &Workspace, pictures: &Pictures, words: &Words) -> View {
     let windows: Vec<_> = on(state, &workspace.id).collect();
     let (tiled, listed) = windows.split_at(windows.len().min(TILES));
     let (columns, width) = match tiled.len() {
@@ -299,12 +284,12 @@ fn full(state: &State, workspace: &Workspace, pictures: &Pictures, surroundings:
     let tiles = tiled.iter().map(|w| tile(w, pictures)).collect();
     let mut all = vec![Kind::Grid { columns, gap: 1.0, children: tiles }.into()];
     all.extend(listed.iter().copied().map(row));
-    card(column(1.0, all), width, workspace, surroundings)
+    card(column(1.0, all), width, workspace, words)
 }
 
-fn card(root: Node, width: CardWidth, workspace: &Workspace, surroundings: &Surroundings) -> View {
-    let name = words(surroundings).t("workspace", &[("short_name", workspace.name.as_str().into())]);
-    View { root, name, width, style: Style::Card, focus: None }
+fn card(root: Node, width: CardWidth, workspace: &Workspace, words: &Words) -> View {
+    let name = words.t("workspace", &[("short_name", workspace.name.as_str().into())]);
+    view(root, name, width)
 }
 
 fn title(window: &Window) -> String {
@@ -353,6 +338,7 @@ fn tile(window: &Window, pictures: &Pictures) -> Node {
 mod tests {
     use super::*;
     use ostrobar_pill::compositor::Screen;
+    use ostrobar_protocol::message::Surroundings;
 
     fn workspace(id: &str, number: Option<i64>) -> Workspace {
         let special = id.starts_with("special:");
@@ -408,14 +394,11 @@ mod tests {
     #[test]
     fn a_card_only_for_one_not_shown_with_windows() {
         let (state, entry) = (state(), Entry { hidden: Vec::new(), preview: true, thumbnails: true });
-        let surroundings = Surroundings::default();
-        assert!(
-            peek(&state, &state.workspaces[4], &entry, &surroundings).is_some(),
-            "1: not shown, a window"
-        );
-        assert!(peek(&state, &state.workspaces[3], &entry, &surroundings).is_none(), "2: shown");
-        assert!(peek(&state, &state.workspaces[2], &entry, &surroundings).is_none(), "10: no windows");
+        let words = words(&Surroundings::default());
+        assert!(peek(&state, &state.workspaces[4], &entry, &words).is_some(), "1: not shown, a window");
+        assert!(peek(&state, &state.workspaces[3], &entry, &words).is_none(), "2: shown");
+        assert!(peek(&state, &state.workspaces[2], &entry, &words).is_none(), "10: no windows");
         let off = Entry { preview: false, ..entry };
-        assert!(peek(&state, &state.workspaces[4], &off, &surroundings).is_none());
+        assert!(peek(&state, &state.workspaces[4], &off, &words).is_none());
     }
 }

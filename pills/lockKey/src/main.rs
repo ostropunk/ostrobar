@@ -7,15 +7,21 @@
 
 mod keys;
 
-use ostrobar_pill::{Bar, Next, Settings, compositor, now, parts::line, words};
+use ostrobar_pill::{
+    Bar, Program, Sent, Settings, Start, Words,
+    compositor::{self, Compositor},
+    now,
+    parts::{line, view},
+    run, text_of, words,
+};
 use ostrobar_protocol::{
     drawing::{Anchor, Fill, Paint, Shape},
-    look::{Color, TextSize},
-    message::{FromPill, Place, Surroundings, ToPill},
+    look::{CardWidth, Color, TextSize},
+    message::{Place, ToPill},
     node::{Kind, Node},
-    view::{Part, View},
+    view::Part,
 };
-use std::{collections::BTreeMap, io};
+use std::{collections::BTreeMap, io, process::ExitCode};
 
 /// How often the lights are read while it's seen, in ms.
 const EVERY: i64 = 1000;
@@ -29,84 +35,98 @@ enum Key {
 }
 
 struct LockKey {
-    surroundings: Surroundings,
+    words: Words,
     /// Each entry in config.json → its key.
     keys: BTreeMap<String, Key>,
+    compositor: Option<Box<dyn Compositor>>,
     seen: bool,
+    /// When the lights are read again, while it's seen.
+    next: i64,
     lights: keys::Lights,
     /// What's on: [num, caps].
     on: [bool; 2],
     /// Whether the bar may switch it: [num, caps].
     can: [bool; 2],
     reads: u32,
+    sent: Sent,
 }
 
-fn main() -> io::Result<()> {
-    let mut bar = Bar::connect();
-    let compositor = compositor::current();
-    let mut pill = LockKey {
-        surroundings: Surroundings::default(),
-        keys: BTreeMap::new(),
-        seen: true,
-        lights: keys::Lights::find(),
-        on: [false; 2],
-        can: [false; 2],
-        reads: 0,
-    };
-    pill.can = keys::can_switch(compositor.as_deref());
-    let mut next = None;
-    loop {
-        match bar.next_by(next)? {
-            Next::End => return Ok(()),
-            Next::Time => {
-                pill.look(compositor.as_deref());
-                pill.show(&bar)?;
-            }
-            Next::Message(message) => match *message {
-                ToPill::Hello { instances, surroundings, .. } => {
-                    bar.hello(&[], Vec::new())?;
-                    pill.surroundings = surroundings;
-                    pill.set(&instances);
-                    pill.on = pill.lights.read().unwrap_or(pill.on);
-                    pill.show(&bar)?;
-                }
-                ToPill::Settings { instances } => {
-                    pill.set(&instances);
-                    pill.show(&bar)?;
-                }
-                ToPill::Surroundings { surroundings } if surroundings != pill.surroundings => {
-                    pill.surroundings = surroundings;
-                    pill.show(&bar)?;
-                }
-                ToPill::Seen { seen } => pill.seen = seen,
-                ToPill::Click { place, .. } => {
-                    let Some(&key) = pill.keys.get(&place.instance) else { continue };
-                    if pill.can[key as usize] {
-                        if let Err(e) = keys::switch(compositor.as_deref(), key == Key::Caps) {
-                            eprintln!("the key can't be pressed: {e}");
-                        }
-                        pill.on = pill.lights.read().unwrap_or(pill.on);
-                        pill.show(&bar)?;
-                    }
-                }
-                _ => {}
-            },
-        }
-        next = pill.seen.then(|| now() + EVERY);
+fn main() -> ExitCode {
+    run::<LockKey>()
+}
+
+impl Program for LockKey {
+    fn start(bar: &Bar, Start { instances, surroundings, .. }: Start) -> io::Result<Self> {
+        bar.hello(&[], Vec::new())?;
+        let compositor = compositor::current();
+        let lights = keys::Lights::find();
+        Ok(Self {
+            words: words(&surroundings),
+            keys: keys_of(&instances),
+            seen: true,
+            next: now() + EVERY,
+            on: lights.read().unwrap_or_default(),
+            lights,
+            can: keys::can_switch(compositor.as_deref()),
+            compositor,
+            reads: 0,
+            sent: Sent::default(),
+        })
     }
+
+    fn hear(&mut self, _: &Bar, message: ToPill) -> io::Result<()> {
+        match message {
+            ToPill::Settings { instances } => {
+                self.keys = keys_of(&instances);
+                self.sent.retain_entries(&instances);
+            }
+            ToPill::Surroundings { surroundings } => self.words = words(&surroundings),
+            ToPill::Seen { seen } => self.seen = seen,
+            ToPill::Click { place, .. } => {
+                if let Some(&key) = self.keys.get(&place.instance).filter(|key| self.can[**key as usize]) {
+                    if let Err(e) = keys::switch(self.compositor.as_deref(), key == Key::Caps) {
+                        eprintln!("the key can't be pressed: {e}");
+                    }
+                    self.on = self.lights.read().unwrap_or(self.on);
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+        if self.wakes().is_some_and(|next| next <= now()) {
+            self.next = now() + EVERY;
+            self.look();
+        }
+        for (instance, &key) in &self.keys {
+            let name = self.words.t(if key == Key::Caps { "name.caps" } else { "name.num" }, &[]);
+            let on = self.on[key as usize];
+            let state = if on { "spoken.on" } else { "spoken.off" };
+            let spoken = self.words.t(state, &[("name", name.as_str().into())]);
+            // (its name says it all: "Caps Lock, on")
+            let root = line(0.0, vec![keycap(key, on)]).spoken("");
+            let tab = view(root, spoken, CardWidth::S);
+            self.sent.show(bar, &Place::of(instance.clone()), [(Part::Tab, tab)])?;
+        }
+        Ok(())
+    }
+
+    fn wakes(&self) -> Option<i64> {
+        self.seen.then_some(self.next)
+    }
+}
+
+fn keys_of(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, Key> {
+    let key = |settings| if text_of(settings, "key") == "caps" { Key::Caps } else { Key::Num };
+    instances.iter().map(|(name, settings)| (name.clone(), key(settings))).collect()
 }
 
 impl LockKey {
-    fn set(&mut self, instances: &BTreeMap<String, Settings>) {
-        let key = |settings: &Settings| match settings.get("key").and_then(|key| key.as_str()) {
-            Some("caps") => Key::Caps,
-            _ => Key::Num,
-        };
-        self.keys = instances.iter().map(|(name, settings)| (name.clone(), key(settings))).collect();
-    }
-
     /// The lights; a keyboard that's gone or come, and with it whether the bar may switch them.
-    fn look(&mut self, compositor: Option<&dyn compositor::Compositor>) {
+    fn look(&mut self) {
+        let compositor = self.compositor.as_deref();
         self.reads += 1;
         match self.lights.read() {
             Some(on) => self.on = on,
@@ -121,27 +141,6 @@ impl LockKey {
         if self.reads.is_multiple_of(LOOK_AGAIN) {
             self.can = keys::can_switch(compositor);
         }
-    }
-
-    fn show(&self, bar: &Bar) -> io::Result<()> {
-        let language = words(&self.surroundings);
-        for (instance, &key) in &self.keys {
-            let name = language.t(if key == Key::Caps { "name.caps" } else { "name.num" }, &[]);
-            let on = self.on[key as usize];
-            let state = if on { "spoken.on" } else { "spoken.off" };
-            let spoken = language.t(state, &[("name", name.as_str().into())]);
-            let view = View {
-                // (its name says it all: "Caps Lock, on")
-                root: line(0.0, vec![keycap(key, on)]).spoken(""),
-                name: spoken,
-                width: Default::default(),
-                style: Default::default(),
-                focus: None,
-            };
-            let place = Place::of(instance.clone());
-            bar.send(&FromPill::Show { place, part: Part::Tab, view })?;
-        }
-        Ok(())
     }
 }
 

@@ -17,7 +17,9 @@ mod share;
 use dates::Dates;
 use editor::Editor;
 use ostrobar_pill::parts::scroll;
-use ostrobar_pill::{Bar, Clock, Hello, Next, Waker, Words, is_installed, launch_with, notice, words};
+use ostrobar_pill::{
+    Bar, Clock, Hello, Program, Start, Waker, Words, is_installed, launch_with, notice, run, words,
+};
 use ostrobar_protocol::{
     look::{CardWidth, TextSize},
     message::{FromPill, Parcel, Place, Surroundings, ToPill, Value},
@@ -32,8 +34,7 @@ use serde_json::{Map, Value as Json, json};
 use std::{
     collections::BTreeMap,
     io,
-    path::Path,
-    process::Command,
+    process::{Command, ExitCode},
     sync::{Arc, Mutex},
     thread,
     time::Duration,
@@ -207,114 +208,115 @@ struct Receiving {
     info: String,
 }
 
-fn main() -> io::Result<()> {
-    let mut bar = Bar::connect();
-    let mut pill = Settings {
-        words: words(&Surroundings::default()),
-        got: Got::default(),
-        page: Page::Theme,
-        chosen: None,
-        wrong: None,
-        dates: Dates::default(),
-        privacy: Privacy::default(),
-        waited: None,
-        clock: Clock::new(&Surroundings::default(), &Map::new()),
-        automations: automations::Draft::default(),
-        editor: None,
-        keeping: None,
-        picking: None,
-        waker: bar.waker()?,
-        back_to: None,
-        fonts: None,
-        cursors: None,
-        apps: Vec::new(),
-        apps_asked: 0,
-        copied: None,
-        offered: None,
-        ledger: share::Ledger::default(),
-        receiving: BTreeMap::new(),
-        request: 0,
-        asked: 0,
-    };
-    loop {
-        let message = match bar.next_by(None)? {
-            Next::Message(message) => *message,
-            Next::Time => {
-                pill.picked(&bar)?;
-                continue;
-            }
-            Next::End => return Ok(()),
+fn main() -> ExitCode {
+    run::<Settings>()
+}
+
+impl Program for Settings {
+    fn start(bar: &Bar, Start { surroundings, folder, waker, .. }: Start) -> io::Result<Self> {
+        let mut pill = Self {
+            words: words(&surroundings),
+            got: Got::default(),
+            page: Page::Theme,
+            chosen: None,
+            wrong: None,
+            dates: Dates::default(),
+            privacy: Privacy::default(),
+            waited: None,
+            clock: Clock::new(&surroundings, &Map::new()),
+            automations: automations::Draft::default(),
+            editor: None,
+            keeping: None,
+            picking: None,
+            waker,
+            back_to: None,
+            fonts: None,
+            cursors: None,
+            apps: Vec::new(),
+            apps_asked: 0,
+            copied: None,
+            offered: None,
+            ledger: share::Ledger::read(folder.join("wallpaper-share.json")),
+            receiving: BTreeMap::new(),
+            request: 0,
+            asked: 0,
         };
+        pill.dates.set(&surroundings);
+        pill.hello(bar)?;
+        pill.show_tab(bar)?;
+        pill.ask(bar)?;
+        Ok(pill)
+    }
+
+    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
-            ToPill::Hello { surroundings, state_dir, .. } => {
-                pill.ledger = share::Ledger::read(Path::new(&state_dir).join("wallpaper-share.json"));
-                pill.hello(&bar)?;
-                pill.surrounded(&surroundings);
-                pill.show_tab(&bar)?;
-                pill.ask(&bar)?;
-            }
             ToPill::Surroundings { surroundings } => {
-                pill.surrounded(&surroundings);
-                pill.show_tab(&bar)?;
+                self.surrounded(&surroundings);
+                self.show_tab(bar)?;
             }
             // (which pills have a card isn't told as it changes)
             ToPill::Changed | ToPill::Opened { part: Part::Full, .. } => {
-                pill.ask(&bar)?;
-                pill.ask_apps(&bar)?;
+                self.ask(bar)?;
+                self.ask_apps(bar)?;
             }
             // (the card is only out of the way)
-            ToPill::Closed { .. } if pill.picking.is_some() => {}
+            ToPill::Closed { .. } if self.picking.is_some() => {}
             ToPill::Closed { .. } => {
-                pill.leave_editor(&bar)?;
-                pill.dates.forget();
-                pill.privacy = Privacy::default();
-                pill.automations = automations::Draft::default();
+                self.leave_editor(bar)?;
+                self.dates.forget();
+                self.privacy = Privacy::default();
+                self.automations = automations::Draft::default();
                 // (others may be installed by the next time)
-                (pill.fonts, pill.cursors, pill.copied) = (None, None, None);
+                (self.fonts, self.cursors, self.copied) = (None, None, None);
             }
-            ToPill::Managed { request, result } if pill.waited.is_some_and(|(asked, _)| asked == request) => {
-                pill.placed(&bar, result.is_ok())?;
+            ToPill::Managed { request, result } if self.waited.is_some_and(|(asked, _)| asked == request) => {
+                self.placed(bar, result.is_ok())?;
             }
-            ToPill::Managed { request, result } if pill.receiving.contains_key(&request) => {
-                pill.received(&bar, request, result.map(drop))?;
+            ToPill::Managed { request, result } if self.receiving.contains_key(&request) => {
+                self.received(bar, request, result.map(drop))?;
             }
             ToPill::Managed { request, result }
-                if pill.keeping.is_some_and(|(asked, _)| asked == request) =>
+                if self.keeping.is_some_and(|(asked, _)| asked == request) =>
             {
-                pill.kept(&bar, result)?;
+                self.kept(bar, result)?;
             }
             ToPill::Managed { request, result } => match result {
-                Ok(got) if request == pill.asked => {
-                    pill.got = serde_json::from_value(got).unwrap_or_default();
-                    if pill.editor.as_ref().is_some_and(|editor| editor.is_old(&pill.got)) {
-                        pill.editor = None;
+                Ok(got) if request == self.asked => {
+                    self.got = serde_json::from_value(got).unwrap_or_default();
+                    if self.editor.as_ref().is_some_and(|editor| editor.is_old(&self.got)) {
+                        self.editor = None;
                     }
-                    pill.offer(&bar)?;
-                    pill.show(&bar)?;
+                    self.offer(bar)?;
+                    self.show(bar)?;
                 }
-                Ok(apps) if request == pill.apps_asked => {
-                    pill.apps = serde_json::from_value(apps).unwrap_or_default();
-                    pill.show(&bar)?;
+                Ok(apps) if request == self.apps_asked => {
+                    self.apps = serde_json::from_value(apps).unwrap_or_default();
+                    self.show(bar)?;
                 }
                 Ok(_) => {}
                 Err(why) => eprintln!("the bar didn't: {why}"),
             },
-            ToPill::Action { action, value, .. } => pill.act(&bar, &action, value)?,
+            ToPill::Action { action, value, .. } => self.act(bar, &action, value)?,
             ToPill::Parcel { request, receiver, id, parcel, .. } if receiver == share::RECEIVER => {
-                pill.receive(&bar, request, id, &parcel)?;
+                self.receive(bar, request, id, &parcel)?;
             }
             ToPill::ParcelState { request, id, .. } => {
-                let state = pill.ledger.state(&id, &pill.got);
+                let state = self.ledger.state(&id, &self.got);
                 bar.send(&FromPill::ParcelState { request, state })?;
             }
             ToPill::Withdraw { id, .. } => {
-                if let Some(pictures) = pill.ledger.take_back(&id, &pill.got) {
-                    pill.set_pictures(&bar, pictures)?;
+                if let Some(pictures) = self.ledger.take_back(&id, &self.got) {
+                    self.set_pictures(bar, pictures)?;
                 }
             }
-            ToPill::Call { request, command, args } => pill.told(&bar, request, &command, &args)?,
+            ToPill::Call { request, command, args } => self.told(bar, request, &command, &args)?,
             _ => {}
         }
+        Ok(())
+    }
+
+    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+        self.picked(bar)
     }
 }
 

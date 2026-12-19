@@ -1,14 +1,31 @@
 //! For pills in Rust: the connection to the bar, and the pill's words.
 //!
 //! ```no_run
-//! # fn main() -> std::io::Result<()> {
-//! let mut bar = ostrobar_pill::Bar::connect();
-//! while let Some(message) = bar.next()? {
-//!     // a Hello first: answer it with bar.hello(&[], vec![]), then bar.send(…) a tab for each instance
+//! use ostrobar_pill::{Bar, Program, Start, run};
+//! use ostrobar_protocol::message::ToPill;
+//! use std::{io, process::ExitCode};
+//!
+//! struct Pill;
+//!
+//! impl Program for Pill {
+//!     fn start(bar: &Bar, start: Start) -> io::Result<Self> {
+//!         bar.hello(&[], Vec::new())?;
+//!         Ok(Self)
+//!     }
+//!     fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
+//!         Ok(()) // settings that changed, a button that's pressed …
+//!     }
+//!     fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+//!         Ok(()) // a tab for each of start.instances, by a `Sent`
+//!     }
 //! }
-//! # Ok(())
-//! # }
+//!
+//! fn main() -> ExitCode {
+//!     run::<Pill>()
+//! }
 //! ```
+//!
+//! `pills/example` is a whole one.
 
 mod changer;
 pub mod event;
@@ -18,7 +35,10 @@ mod launch;
 pub mod notice;
 pub mod parts;
 pub mod places;
+mod program;
 mod running;
+mod sent;
+mod settings;
 mod shelf;
 mod steady;
 mod tabs;
@@ -35,7 +55,10 @@ pub use ostrobar_compositor as compositor;
 pub use ostrobar_core::sun::Sun;
 pub use ostrobar_core::{keep, keyring};
 pub use ostrobar_protocol::geo::Geo;
+pub use program::{Program, Start, run};
 pub use running::Running;
+pub use sent::Sent;
+pub use settings::{Settings, first_of, is_on, list_of, number, text_of};
 pub use shelf::Shelf;
 pub use steady::steady;
 pub use tabs::Tabs;
@@ -58,7 +81,6 @@ use rustix::{
 };
 use std::{
     io::{self, Write},
-    ops::RangeInclusive,
     os::fd::OwnedFd,
     path::Path,
     sync::Arc,
@@ -66,15 +88,6 @@ use std::{
 
 /// A language's words ([`words`]), and what's put into them.
 pub use ostrobar_core::{language::Language as Words, problem::Say};
-
-/// An entry's settings in config.json, the defaults filled in.
-pub type Settings = ostrobar_core::Object;
-
-/// A whole number among them, held within what makes sense for it.
-pub fn number(settings: &Settings, key: &str, within: RangeInclusive<i64>) -> i64 {
-    let number = settings.get(key).and_then(serde_json::Value::as_f64).unwrap_or_default();
-    (number as i64).clamp(*within.start(), *within.end())
-}
 
 /// The bar, over this program's own input and output. So nothing else may be printed: say it on
 /// stderr, and it's in the bar's log.

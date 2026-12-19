@@ -9,10 +9,13 @@ mod view;
 
 use alarms::{Alarm, Alarms};
 use backup::{Backup, Wanted};
-use ostrobar_pill::{Bar, Clock, Event, Next, Settings, Waker, Words, file, now, number, read_time, words};
+use ostrobar_pill::{
+    Bar, Clock, Event, Program, Sent, Settings, Start, Waker, Words, file, first_of, is_on, now, number,
+    read_time, run, words,
+};
 use ostrobar_protocol::{
     message::{FromPill, Parcel, ParcelState, Place, Receiver, Surroundings, ToPill, Value},
-    view::{Part, View},
+    view::Part,
 };
 use ring::{Answer, Ring, Says};
 use std::{
@@ -60,7 +63,7 @@ struct Pill {
     open: HashSet<Place>,
     /// It asked for its panel itself, and that hasn't come yet.
     asked: bool,
-    sent: HashMap<(String, Part), View>,
+    sent: Sent,
     /// What's to be sent to who takes a notification, by the question who that is.
     elsewhere: HashMap<u64, Parcel>,
     request: u64,
@@ -71,47 +74,11 @@ fn main() -> ExitCode {
     if args.first().is_some_and(|first| first == "fire") {
         return backup::fire(&args[1..]);
     }
-    match run() {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(e) => {
-            eprintln!("{e}");
-            ExitCode::FAILURE
-        }
-    }
+    run::<Pill>()
 }
 
-fn run() -> io::Result<()> {
-    let mut bar = Bar::connect();
-    let mut pill: Option<Pill> = None;
-    loop {
-        let wake = pill.as_ref().map(|pill| pill.wakes(now()));
-        let message = match bar.next_by(wake)? {
-            Next::Message(message) => Some(*message),
-            Next::Time => None,
-            Next::End => return Ok(()),
-        };
-        match (&mut pill, message) {
-            (_, Some(ToPill::Hello { instances, surroundings, state_dir, .. })) => {
-                let new = Pill::new(instances, surroundings, PathBuf::from(state_dir), bar.waker()?);
-                new.greet(&bar)?;
-                pill = Some(new);
-            }
-            (Some(pill), Some(message)) => pill.hear(&bar, message)?,
-            _ => {}
-        }
-        if let Some(pill) = &mut pill {
-            pill.follow(&bar)?;
-        }
-    }
-}
-
-impl Pill {
-    fn new(
-        instances: BTreeMap<String, Settings>,
-        surroundings: Surroundings,
-        folder: PathBuf,
-        waker: Waker,
-    ) -> Self {
+impl Program for Pill {
+    fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
         let kept: Timer = file::read(&folder.join("timer.json"));
         let kept_alarms: Alarms = file::read(&folder.join("alarms.json"));
         let rang = folder.join("rang");
@@ -134,66 +101,21 @@ impl Pill {
             new: New { minutes: 7 * 60, daily: false },
             open: HashSet::new(),
             asked: false,
-            sent: HashMap::new(),
+            sent: Sent::default(),
             elsewhere: HashMap::new(),
             request: 0,
             folder,
         };
         pill.catch_up(&backup::rang(&rang));
-        pill
-    }
-
-    /// Alarms whose time passed while the pill wasn't there: those that didn't ring by themselves are told of, once.
-    fn catch_up(&mut self, rang: &[(String, i64)]) {
-        let now = now();
-        let rung = |a: &Alarm| rang.contains(&(which(a), due_of(a)));
-        let passed = self.alarms.take(now, |a| rung(a) || a.due().is_some_and(|due| due <= now - JUST_NOW));
-        let missed: Vec<_> = passed.iter().filter(|a| !rung(a)).map(|alarm| self.calls(alarm)).collect();
-        if !missed.is_empty() {
-            let text = format!("{} {}", missed.join(", "), self.t("the_computer_was_off"));
-            ring::tell(&self.t("missed_alarm"), &text);
-        }
-    }
-
-    /// Its hello, with what it takes from others by the name it has in this language.
-    fn greet(&self, bar: &Bar) -> io::Result<()> {
-        let alarm = Receiver {
-            id: RECEIVER.into(),
-            types: vec!["text/calendar".into()],
-            questions: Vec::new(),
-            label: self.t("alarm"),
-            icon: "alarmClock".into(),
-            shows: false,
-        };
-        bar.hello(&["timer", "alarm", "fire"], vec![alarm])
-    }
-
-    fn t(&self, key: &str) -> String {
-        self.words.t(key, &[])
-    }
-
-    /// As its first entry says times: for what isn't on the bar.
-    fn clock(&self) -> Clock {
-        let first = self.instances.values().next().cloned().unwrap_or_default();
-        Clock::new(&self.surroundings, &first)
-    }
-
-    /// When there's something to do or to show next.
-    fn wakes(&self, now: i64) -> i64 {
-        let minute = (now.div_euclid(60_000) + 1) * 60_000;
-        let ring = self.ring.as_ref().map(|ring| {
-            let next = if self.surroundings.reduce_motion { 1000 } else { BLINK };
-            ring.until.min(now - (now - ring.until).rem_euclid(next) + next)
-        });
-        let alarm = self.alarms.next().and_then(Alarm::due);
-        [self.timer.changes(now), ring, alarm].into_iter().flatten().fold(minute, i64::min)
+        pill.greet(bar)?;
+        Ok(pill)
     }
 
     fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
                 self.instances = instances;
-                self.sent.retain(|(instance, _), _| self.instances.contains_key(instance));
+                self.sent.retain_entries(&self.instances);
                 self.open.retain(|place| self.instances.contains_key(&place.instance));
             }
             ToPill::Surroundings { surroundings } => {
@@ -204,7 +126,7 @@ impl Pill {
                 self.surroundings = surroundings;
             }
             // (shown as it is now: while it's closed it isn't kept up with each second)
-            ToPill::Prepare { place } => _ = self.sent.remove(&(place.instance, Part::Full)),
+            ToPill::Prepare { .. } => self.sent.forget(Part::Full),
             ToPill::Opened { place, .. } => {
                 self.open.insert(place);
                 // it rings, and its tab was clicked: that silences it
@@ -261,6 +183,84 @@ impl Pill {
             _ => {}
         }
         Ok(())
+    }
+
+    /// Whatever has happened: rings what's due, keeps it all, and shows it.
+    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+        if let Ok(answer) = self.answers.1.try_recv()
+            && self.ring.is_some()
+        {
+            self.answer(bar, answer)?;
+        }
+        self.ring_due(bar)?;
+        if self.ring.as_ref().is_some_and(|ring| ring.until <= now()) {
+            // nobody's here: what played stays silent
+            self.ring = None;
+            self.rung();
+            self.close(bar)?;
+        }
+        if self.kept != self.timer {
+            file::keep(&self.folder.join("timer.json"), &self.timer);
+            self.kept = self.timer.clone();
+        }
+        if self.kept_alarms != self.alarms {
+            file::keep(&self.folder.join("alarms.json"), &self.alarms);
+            self.kept_alarms = self.alarms.clone();
+        }
+        let wanted = Some(self.wanted());
+        if wanted != self.backed {
+            self.backup.want(wanted.clone().unwrap_or_default());
+            self.backed = wanted;
+        }
+        self.show(bar)
+    }
+
+    /// When there's something to do or to show next.
+    fn wakes(&self) -> Option<i64> {
+        let now = now();
+        let minute = (now.div_euclid(60_000) + 1) * 60_000;
+        let ring = self.ring.as_ref().map(|ring| {
+            let next = if self.surroundings.reduce_motion { 1000 } else { BLINK };
+            ring.until.min(now - (now - ring.until).rem_euclid(next) + next)
+        });
+        let alarm = self.alarms.next().and_then(Alarm::due);
+        [Some(minute), self.timer.changes(now), ring, alarm].into_iter().flatten().min()
+    }
+}
+
+impl Pill {
+    /// Alarms whose time passed while the pill wasn't there: those that didn't ring by themselves are told of, once.
+    fn catch_up(&mut self, rang: &[(String, i64)]) {
+        let now = now();
+        let rung = |a: &Alarm| rang.contains(&(which(a), due_of(a)));
+        let passed = self.alarms.take(now, |a| rung(a) || a.due().is_some_and(|due| due <= now - JUST_NOW));
+        let missed: Vec<_> = passed.iter().filter(|a| !rung(a)).map(|alarm| self.calls(alarm)).collect();
+        if !missed.is_empty() {
+            let text = format!("{} {}", missed.join(", "), self.t("the_computer_was_off"));
+            ring::tell(&self.t("missed_alarm"), &text);
+        }
+    }
+
+    /// Its hello, with what it takes from others by the name it has in this language.
+    fn greet(&self, bar: &Bar) -> io::Result<()> {
+        let alarm = Receiver {
+            id: RECEIVER.into(),
+            types: vec!["text/calendar".into()],
+            questions: Vec::new(),
+            label: self.t("alarm"),
+            icon: "alarmClock".into(),
+            shows: false,
+        };
+        bar.hello(&["timer", "alarm", "fire"], vec![alarm])
+    }
+
+    fn t(&self, key: &str) -> String {
+        self.words.t(key, &[])
+    }
+
+    /// As its first entry says times: for what isn't on the bar.
+    fn clock(&self) -> Clock {
+        Clock::new(&self.surroundings, first_of(&self.instances))
     }
 
     /// An event from another pill: an alarm at its reminder, or its start.
@@ -410,7 +410,7 @@ impl Pill {
             self.close(bar)?;
         } else if self.open.is_empty() {
             // (as it is now: while it's closed it isn't kept up)
-            self.sent.retain(|(_, part), _| *part != Part::Full);
+            self.sent.forget(Part::Full);
             self.show(bar)?;
             self.asked = true;
             bar.open(self.place(), Part::Full)?;
@@ -465,15 +465,14 @@ impl Pill {
         }
         self.asked = true;
         // (it opens as it is now, with the keyboard on Stop)
-        self.sent.retain(|(_, part), _| *part != Part::Full);
+        self.sent.forget(Part::Full);
         self.show(bar)?;
         bar.open(self.place(), Part::Full)
     }
 
     /// To whoever takes a notification (a phone), unless the user doesn't want that.
     fn ring_elsewhere(&mut self, bar: &Bar, alarm: &Alarm, says: &Says) -> io::Result<()> {
-        let off = |settings: &Settings| settings.get("ringElsewhere").is_some_and(|on| on == false);
-        if self.instances.values().any(off) {
+        if !self.instances.values().all(|settings| is_on(settings, "ringElsewhere")) {
             return Ok(());
         }
         let label = if alarm.label.is_empty() { String::new() } else { format!(" · {}", alarm.label) };
@@ -509,7 +508,7 @@ impl Pill {
 
     /// The first entry's setting: there's one timer and one list of alarms.
     fn number(&self, key: &str, within: RangeInclusive<i64>) -> i64 {
-        self.instances.values().next().map_or(*within.start(), |settings| number(settings, key, within))
+        number(first_of(&self.instances), key, within)
     }
 
     fn snooze(&self) -> i64 {
@@ -566,36 +565,6 @@ impl Pill {
         Ok(())
     }
 
-    /// Whatever has happened: rings what's due, keeps it all, and shows it.
-    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
-        if let Ok(answer) = self.answers.1.try_recv()
-            && self.ring.is_some()
-        {
-            self.answer(bar, answer)?;
-        }
-        self.ring_due(bar)?;
-        if self.ring.as_ref().is_some_and(|ring| ring.until <= now()) {
-            // nobody's here: what played stays silent
-            self.ring = None;
-            self.rung();
-            self.close(bar)?;
-        }
-        if self.kept != self.timer {
-            file::keep(&self.folder.join("timer.json"), &self.timer);
-            self.kept = self.timer.clone();
-        }
-        if self.kept_alarms != self.alarms {
-            file::keep(&self.folder.join("alarms.json"), &self.alarms);
-            self.kept_alarms = self.alarms.clone();
-        }
-        let wanted = Some(self.wanted());
-        if wanted != self.backed {
-            self.backup.want(wanted.clone().unwrap_or_default());
-            self.backed = wanted;
-        }
-        self.show(bar)
-    }
-
     /// The systemd timers there should be.
     fn wanted(&self) -> Vec<Wanted> {
         let one =
@@ -625,17 +594,12 @@ impl Pill {
         for (instance, settings) in &self.instances {
             let clock = Clock::new(&self.surroundings, settings);
             let mut views = vec![(Part::Tab, now.tab(&clock))];
-            let key = (instance.clone(), Part::Full);
-            if self.open.iter().any(|place| place.instance == *instance) || !self.sent.contains_key(&key) {
+            let is_open = self.open.iter().any(|place| place.instance == *instance);
+            let place = Place::of(instance.clone());
+            if is_open || !self.sent.has(&place, Part::Full) {
                 views.push((Part::Full, now.panel(&clock)));
             }
-            for (part, view) in views {
-                if self.sent.get(&(instance.clone(), part)) != Some(&view) {
-                    let place = Place::of(instance.clone());
-                    bar.send(&FromPill::Show { place, part, view: view.clone() })?;
-                    self.sent.insert((instance.clone(), part), view);
-                }
-            }
+            self.sent.show(bar, &place, views)?;
         }
         Ok(())
     }

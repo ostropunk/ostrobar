@@ -44,6 +44,12 @@ unsafe_code = "deny"
 unwrap_used = "warn"
 panic = "warn"
 
+# (small programs, as every pill is one: a clean build takes about a minute longer)
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+
 # (they draw: slow without, also in the tests)
 [profile.dev.package.ostrobar-theming]
 opt-level = 2

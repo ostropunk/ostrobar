@@ -1,106 +1,77 @@
 //! The example pill: an icon, a word, and how many times it's been clicked. One program, however many
 //! screens it's on: a click on one of them shows on all.
 
-use ostrobar_pill::{Bar, Settings, words};
-use ostrobar_protocol::{
-    look::{Align, TextSize},
-    message::{FromPill, Place, Surroundings, ToPill},
-    node::{Kind, Node},
-    view::{Part, View},
+use ostrobar_pill::{
+    Bar, Program, Sent, Settings, Start,
+    parts::{line, view},
+    run, text_of, words,
 };
-use std::{collections::BTreeMap, io};
+use ostrobar_protocol::{
+    look::{CardWidth, TextSize},
+    message::{Place, Surroundings, ToPill},
+    node::{Kind, Node},
+    view::Part,
+};
+use std::{collections::BTreeMap, io, process::ExitCode};
 
-#[derive(Default)]
 struct Example {
     surroundings: Surroundings,
-    /// Each entry in config.json → its "text".
-    texts: BTreeMap<String, String>,
+    /// Each entry in config.json, with its settings.
+    instances: BTreeMap<String, Settings>,
     clicks: BTreeMap<String, u32>,
+    sent: Sent,
 }
 
-fn main() -> io::Result<()> {
-    let mut bar = Bar::connect();
-    let mut pill = Example::default();
-    while let Some(message) = bar.next()? {
+fn main() -> ExitCode {
+    run::<Example>()
+}
+
+impl Program for Example {
+    fn start(bar: &Bar, Start { instances, surroundings, .. }: Start) -> io::Result<Self> {
+        bar.hello(&["count", "reset"], Vec::new())?;
+        Ok(Self { surroundings, instances, clicks: BTreeMap::new(), sent: Sent::default() })
+    }
+
+    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
-            ToPill::Hello { instances, surroundings, .. } => {
-                bar.hello(&["count", "reset"], Vec::new())?;
-                pill.surroundings = surroundings;
-                pill.set(instances);
-                pill.show(&bar)?;
-            }
             ToPill::Settings { instances } => {
-                pill.set(instances);
-                pill.show(&bar)?;
+                self.sent.retain_entries(&instances);
+                self.instances = instances;
             }
-            ToPill::Surroundings { surroundings } if surroundings != pill.surroundings => {
-                pill.surroundings = surroundings;
-                pill.show(&bar)?;
-            }
-            ToPill::Click { place, .. } => {
-                let clicks = pill.clicks.entry(place.instance.clone()).or_default();
-                *clicks += 1;
-                let nodes = vec![count(*clicks)];
-                let place = Place { screen: None, ..place };
-                bar.send(&FromPill::Update { place, part: Part::Tab, nodes })?;
-            }
+            ToPill::Surroundings { surroundings } => self.surroundings = surroundings,
+            ToPill::Click { place, .. } => *self.clicks.entry(place.instance).or_default() += 1,
             // ostrobar-rs example count
             ToPill::Call { request, command, .. } => {
                 if command == "reset" {
-                    pill.clicks.clear();
-                    pill.show(&bar)?;
+                    self.clicks.clear();
                 }
-                bar.reply(request, true, pill.clicks.values().sum::<u32>().to_string())?;
+                bar.reply(request, true, self.clicks.values().sum::<u32>().to_string())?;
             }
             _ => {}
         }
-    }
-    Ok(())
-}
-
-impl Example {
-    fn set(&mut self, instances: BTreeMap<String, Settings>) {
-        let text = |settings: &Settings| {
-            settings.get("text").and_then(|t| t.as_str()).unwrap_or_default().to_owned()
-        };
-        self.texts = instances.iter().map(|(name, settings)| (name.clone(), text(settings))).collect();
+        Ok(())
     }
 
-    fn show(&self, bar: &Bar) -> io::Result<()> {
+    /// After each message, with whatever it changed.
+    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
         let name = words(&self.surroundings).t("pill_name", &[]);
-        for (instance, text) in &self.texts {
-            let text = if text.is_empty() { &name } else { text };
-            let clicks = self.clicks.get(instance).copied().unwrap_or_default();
-            let text = Kind::Text {
-                text: text.clone(),
-                size: TextSize::Body,
-                color: None,
-                bold: false,
-                wrap: false,
+        for (instance, settings) in &self.instances {
+            let said = match text_of(settings, "text") {
+                "" => &name,
+                said => said,
             };
-            let children = vec![
-                Kind::Glyph { icon: "app".into(), size: TextSize::Body, color: None, breathes: false }.into(),
-                // (short of room, its icon and its count are left)
-                Node::from(text).extra(),
-                count(clicks),
-            ];
-            let root = Kind::Line { gap: 1.0, align: Align::Center, wrap: false, children }.into();
-            let view = View {
-                root,
-                name: name.clone(),
-                width: Default::default(),
-                style: Default::default(),
-                focus: None,
-            };
-            let place = Place::of(instance.clone());
-            bar.send(&FromPill::Show { place, part: Part::Tab, view })?;
+            let count = self.clicks.get(instance).map(u32::to_string).unwrap_or_default();
+            let icon = Kind::Glyph { icon: "app".into(), size: TextSize::Body, color: None, breathes: false };
+            // (short of room, its icon and its count are left)
+            let parts = vec![icon.into(), plain(said).extra(), plain(&count).id("count")];
+            let tab = view(line(1.0, parts), name.clone(), CardWidth::default());
+            self.sent.show(bar, &Place::of(instance.clone()), [(Part::Tab, tab)])?;
         }
         Ok(())
     }
 }
 
-/// The part that changes, by its id.
-fn count(clicks: u32) -> Node {
-    let text = if clicks == 0 { String::new() } else { clicks.to_string() };
-    Node::from(Kind::Text { text, size: TextSize::Body, color: None, bold: false, wrap: false }).id("count")
+/// Text in the bar's own colour.
+fn plain(said: &str) -> Node {
+    Kind::Text { text: said.into(), size: TextSize::Body, color: None, bold: false, wrap: false }.into()
 }

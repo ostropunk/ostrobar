@@ -1,10 +1,35 @@
 //! The parts most views are made of.
 
 use ostrobar_protocol::{
-    look::{Align, Color, TextSize},
+    look::{Align, CardWidth, Color, TextSize},
     message::Receiver,
     node::{Kind, Node},
+    view::{Style, View},
 };
+
+/// Beside a pressed tab's content, within its background.
+const ROOM: f32 = 4.0;
+
+/// A tab, or a card that's grown out of the box; a tab has no width. `name`: what a screen reader calls it.
+pub fn view(root: Node, name: String, width: CardWidth) -> View {
+    View { root, name, width, style: Style::Card, focus: None }
+}
+
+/// A tab that's a button, with a background while what it's for is shown. Its action is "press".
+pub fn press_tab(content: Node, shown: bool, name: String) -> View {
+    // (a little room at both ends: with a background or not, it's as wide)
+    let end = || {
+        let room = Kind::Drawing { width: ROOM, height: ROOM, shapes: Vec::new(), areas: Vec::new() };
+        Node::from(room).spoken("")
+    };
+    let mut content = line(0.0, vec![end(), content, end()]);
+    if shown {
+        let color = Some(Color::theme("focused"));
+        content = Kind::Frame { color, padding: 0.0, child: Box::new(content) }.into();
+    }
+    let press = Kind::Press { action: "press".into(), aside: None, child: Box::new(content) };
+    view(Node::from(press).spoken(name.clone()), name, CardWidth::S)
+}
 
 /// One under the other, as wide as the card.
 pub fn column(gap: f32, children: Vec<Node>) -> Node {
@@ -26,6 +51,19 @@ pub fn chip(label: impl Into<String>, on: bool, action: impl Into<String>) -> No
     let action = action.into();
     let chip = Kind::Chip { label: label.into(), icon: String::new(), on, action: action.clone() };
     Node::from(chip).id(action)
+}
+
+/// One that's only an icon; `says`: what it does, for a screen reader.
+pub fn icon_chip(icon: &str, says: impl Into<String>, on: bool, action: impl Into<String>) -> Node {
+    let action = action.into();
+    let chip = Kind::Chip { label: String::new(), icon: icon.into(), on, action: action.clone() };
+    Node::from(chip).id(action).spoken(says.into())
+}
+
+/// A line of a list that's clicked.
+pub fn row(label: &str, value: String, icon: &str, action: &str) -> Node {
+    let (label, icon, does) = (label.into(), icon.into(), Some(action.into()));
+    Node::from(Kind::Row { label, value, icon, app: String::new(), color: None, action: does }).id(action)
 }
 
 /// "Send to", and a chip for each pill that takes it: `action` and its id, "send:phone.send".

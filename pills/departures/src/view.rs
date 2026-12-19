@@ -11,7 +11,7 @@ use crate::{
 };
 use ostrobar_pill::{
     Clock, Settings, Words, number,
-    parts::{aligned, bold, button, column, glyph, line, scroll, small, text},
+    parts::{aligned, bold, button, chip, column, glyph, icon_chip, line, row, scroll, small, text},
 };
 use ostrobar_protocol::{
     drawing::{Fill, Paint, Shape},
@@ -263,18 +263,11 @@ impl Now<'_> {
         self.view(column(2.0, rows), Some(&focus))
     }
 
-    fn chip(&self, action: &str, label: String, on: bool) -> Node {
-        Node::from(Kind::Chip { label, icon: String::new(), on, action: action.into() }).id(action)
-    }
-
     fn pages(&self) -> Node {
         let trip = self.page == Page::Trip;
         line(
             1.0,
-            vec![
-                self.chip("page:board", self.t("departures"), !trip),
-                self.chip("page:trip", self.t("trip"), trip),
-            ],
+            vec![chip(self.t("departures"), !trip, "page:board"), chip(self.t("trip"), trip, "page:trip")],
         )
     }
 
@@ -298,13 +291,7 @@ impl Now<'_> {
         }
         parts.push(action("find", "find", "find_a_stop"));
         if self.page == Page::Board && self.stop.is_some() {
-            let options = Kind::Chip {
-                label: String::new(),
-                icon: "filter".into(),
-                on: !self.kept.folded,
-                action: "fold".into(),
-            };
-            parts.push(Node::from(options).id("fold").spoken(self.t("lines_and_walk_time")));
+            parts.push(icon_chip("filter", self.t("lines_and_walk_time"), !self.kept.folded, "fold"));
             let time = |key| self.words.t(key, &[("time", self.clock.time(self.table.at).into())]);
             let (said, color) = match (&self.table.board, self.table.failed) {
                 (Some(_), true) => (time("offline"), "error"),
@@ -335,7 +322,7 @@ impl Now<'_> {
             let directions = directions(&self.kept.line, departures);
             if directions.len() > 1 {
                 let chip = |code: u32, label: String| {
-                    self.chip(&format!("direction:{code}"), label, self.kept.direction == code)
+                    chip(label, self.kept.direction == code, format!("direction:{code}"))
                 };
                 let mut chips = vec![chip(0, self.t("both"))];
                 chips.extend(directions.iter().map(|(code, name)| chip(*code, format!("→ {name}"))));
@@ -377,8 +364,7 @@ impl Now<'_> {
 
     /// The lines, and the walk to the stop.
     fn options(&self, departures: &[Departure]) -> Node {
-        let chip =
-            |name: &str, label: String| self.chip(&format!("line:{name}"), label, self.kept.line == name);
+        let chip = |name: &str, label: String| chip(label, self.kept.line == name, format!("line:{name}"));
         let mut chips = vec![chip("", self.t("all"))];
         let of = |line: &&Line| {
             let (fill, _) = self.colors(line);
@@ -530,7 +516,7 @@ impl Now<'_> {
         let mut rows = vec![self.field("find_a_stop", "change_stop_search")];
         let elsewhere = |home: &&Place| self.stop.is_none_or(|stop| !home.is(stop));
         if let Some(home) = self.home.filter(elsewhere).filter(|_| self.search.is_empty()) {
-            rows.push(row("goHome", &home.name, self.t("your_home_stop_2"), "home"));
+            rows.push(row(&home.name, self.t("your_home_stop_2"), "home", "goHome"));
         }
         rows.extend(self.found(Stop::has_departures));
         rows
@@ -550,7 +536,7 @@ impl Now<'_> {
                     let kinds = kinds.collect::<Vec<_>>().join(", ");
                     let parts = [stop.locality.as_str(), &kinds];
                     let parts: Vec<_> = parts.into_iter().filter(|part| !part.is_empty()).collect();
-                    row(&format!("stop:{i}"), &stop.name, parts.join("  ·  "), "mapMarker")
+                    row(&stop.name, parts.join("  ·  "), "mapMarker", &format!("stop:{i}"))
                 };
                 let fitting: Vec<_> =
                     stops.iter().enumerate().filter(|(_, stop)| fits(stop)).map(one).collect();
@@ -584,7 +570,7 @@ impl Now<'_> {
         }
         if !self.kept.recent.is_empty() {
             let one = |(i, to): (usize, &Destination)| {
-                self.chip(&format!("recent:{i}"), to.name.clone(), self.trip.to.as_ref() == Some(to))
+                chip(to.name.clone(), self.trip.to.as_ref() == Some(to), format!("recent:{i}"))
             };
             rows.push(wrapped(self.kept.recent.iter().enumerate().map(one).collect()));
         }
@@ -622,9 +608,9 @@ impl Now<'_> {
         use trip::Mode::{Arrive, Leave, Now};
         let mode = self.trip.mode;
         let mut parts = vec![
-            self.chip("mode:now", self.t("now"), mode == Now),
-            self.chip("mode:leave", self.t("leave_2"), mode == Leave),
-            self.chip("mode:arrive", self.t("arrive"), mode == Arrive),
+            chip(self.t("now"), mode == Now, "mode:now"),
+            chip(self.t("leave_2"), mode == Leave, "mode:leave"),
+            chip(self.t("arrive"), mode == Arrive, "mode:arrive"),
         ];
         if mode != Now {
             let day = self.t(if self.trip.tomorrow { "tomorrow" } else { "today" });
@@ -744,18 +730,6 @@ impl Now<'_> {
             focus: focus.map(Into::into),
         }
     }
-}
-
-fn row(action: &str, label: &str, value: String, icon: &str) -> Node {
-    let row = Kind::Row {
-        label: label.into(),
-        value,
-        icon: icon.into(),
-        app: String::new(),
-        color: None,
-        action: Some(action.into()),
-    };
-    Node::from(row).id(action)
 }
 
 /// Its legs, without a walk that takes no time.

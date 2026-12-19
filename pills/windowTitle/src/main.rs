@@ -2,64 +2,80 @@
 //! last one active on an empty workspace) or on a special one shown over it. Gone when there's none.
 
 use ostrobar_pill::{
-    Bar, Next, Settings,
+    Bar, Program, Sent, Settings, Start, Words,
     compositor::{State, Watch},
     number,
-    parts::line,
-    words,
+    parts::{line, view},
+    run, words,
 };
 use ostrobar_protocol::{
-    look::TextSize,
-    message::{FromPill, Place, Surroundings, ToPill},
+    look::{CardWidth, TextSize},
+    message::{Place, ToPill},
     node::{Kind, Node},
-    view::{Part, View},
+    view::Part,
 };
-use std::{collections::BTreeMap, io};
+use std::{collections::BTreeMap, io, process::ExitCode};
 
-#[derive(Default)]
 struct WindowTitle {
-    surroundings: Surroundings,
+    words: Words,
     /// Each entry in config.json → its most characters.
     most: BTreeMap<String, usize>,
+    watch: Option<Watch>,
     title: String,
+    sent: Sent,
 }
 
-fn main() -> io::Result<()> {
-    let mut bar = Bar::connect();
-    let waker = bar.waker()?;
-    let watch = Watch::start(move || waker.wake());
-    let mut pill = WindowTitle::default();
-    loop {
-        match bar.next_by(None)? {
-            Next::End => return Ok(()),
-            Next::Time => {
-                if let Some(state) = watch.as_ref().and_then(Watch::take) {
-                    let title = title(&state);
-                    if title != pill.title {
-                        pill.title = title;
-                        pill.show(&bar)?;
-                    }
-                }
-            }
-            Next::Message(message) => match *message {
-                ToPill::Hello { instances, surroundings, .. } => {
-                    bar.hello(&[], Vec::new())?;
-                    pill.surroundings = surroundings;
-                    pill.set(&instances);
-                    pill.show(&bar)?;
-                }
-                ToPill::Settings { instances } => {
-                    pill.set(&instances);
-                    pill.show(&bar)?;
-                }
-                ToPill::Surroundings { surroundings } if surroundings != pill.surroundings => {
-                    pill.surroundings = surroundings;
-                    pill.show(&bar)?;
-                }
-                _ => {}
-            },
-        }
+fn main() -> ExitCode {
+    run::<WindowTitle>()
+}
+
+impl Program for WindowTitle {
+    fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
+        bar.hello(&[], Vec::new())?;
+        Ok(Self {
+            words: words(&surroundings),
+            most: most(&instances),
+            watch: Watch::start(move || waker.wake()),
+            title: String::new(),
+            sent: Sent::default(),
+        })
     }
+
+    fn hear(&mut self, _: &Bar, message: ToPill) -> io::Result<()> {
+        match message {
+            ToPill::Settings { instances } => {
+                self.most = most(&instances);
+                self.sent.retain_entries(&instances);
+            }
+            ToPill::Surroundings { surroundings } => self.words = words(&surroundings),
+            _ => {}
+        }
+        Ok(())
+    }
+
+    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+        if let Some(state) = self.watch.as_ref().and_then(Watch::take) {
+            self.title = title(&state);
+        }
+        for (instance, most) in &self.most {
+            let place = Place::of(instance.clone());
+            if self.title.is_empty() {
+                self.sent.hide(bar, &place)?;
+                continue;
+            }
+            let [first, rest] = halves(&self.title, *most);
+            // (short of room: its first half)
+            let root = line(0.0, vec![text(first), text(rest).extra()]);
+            let tab = view(root, self.words.t("window_title", &[]), CardWidth::S);
+            self.sent.show(bar, &place, [(Part::Tab, tab)])?;
+        }
+        Ok(())
+    }
+}
+
+fn most(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, usize> {
+    let most = |settings: &Settings| number(settings, "most", 10..=200) as usize;
+    instances.iter().map(|(name, settings)| (name.clone(), most(settings))).collect()
 }
 
 /// The active window's, if it's on a workspace that's shown.
@@ -72,36 +88,7 @@ fn title(state: &State) -> String {
     if shown { window.title.clone() } else { String::new() }
 }
 
-impl WindowTitle {
-    fn set(&mut self, instances: &BTreeMap<String, Settings>) {
-        let most = |settings: &Settings| number(settings, "most", 10..=200) as usize;
-        self.most = instances.iter().map(|(name, settings)| (name.clone(), most(settings))).collect();
-    }
-
-    fn show(&self, bar: &Bar) -> io::Result<()> {
-        let name = words(&self.surroundings).t("window_title", &[]);
-        for (instance, most) in &self.most {
-            let place = Place::of(instance.clone());
-            if self.title.is_empty() {
-                bar.send(&FromPill::Hide { place })?;
-                continue;
-            }
-            let [first, rest] = halves(&self.title, *most);
-            // (short of room: its first half)
-            let root = line(0.0, vec![text(first), text(rest).extra()]);
-            let view = View {
-                root,
-                name: name.clone(),
-                width: Default::default(),
-                style: Default::default(),
-                focus: None,
-            };
-            bar.send(&FromPill::Show { place, part: Part::Tab, view })?;
-        }
-        Ok(())
-    }
-}
-
+/// In the bar's own colour.
 fn text(text: String) -> Node {
     Kind::Text { text, size: TextSize::Body, color: None, bold: false, wrap: false }.into()
 }

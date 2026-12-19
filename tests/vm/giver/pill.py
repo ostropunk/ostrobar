@@ -14,7 +14,7 @@ for line in sys.stdin:
     if what in ("hello", "settings"):
         instances = said["instances"]
     if what == "hello":
-        say(msg="hello", api=1, commands=["targets", "send", "withdraw", "state", "ask", "open", "close", "fail", "manage", "set", "words"])
+        say(msg="hello", api=1, commands=["targets", "labels", "send", "withdraw", "state", "ask", "open", "close", "fail", "manage", "set", "words"])
         root = {"type": "text", "text": "giver"}
         for part in ("tab", "full"):
             say(msg="show", place={"instance": "giver"}, part=part, view={"name": "Giver", "root": root})
@@ -25,8 +25,8 @@ for line in sys.stdin:
     elif what == "call":
         number += 1
         command, args = said["command"], said["args"]
-        calls[number] = (said["request"], [])
-        if command == "targets":
+        calls[number] = (said["request"], [command])
+        if command in ("targets", "labels"):
             say(msg="targets", request=number, kind=args[0])
         elif command == "send":
             say(msg="send", request=number, to=args[0], parcel={"type": args[1], "data": args[2], "key": "k"})
@@ -50,7 +50,7 @@ for line in sys.stdin:
     elif what in ("targets", "sent", "state", "answer", "managed"):
         request, so_far = calls[said["request"]]
         if what == "targets":
-            text = ",".join(t["id"] for t in said["targets"])
+            text = ",".join(t["label" if so_far[0] == "labels" else "id"] for t in said["targets"])
         elif what == "sent":
             text = f'{said["id"]} {said["info"]}'
         elif what == "state":
@@ -62,5 +62,5 @@ for line in sys.stdin:
                 so_far.append(f'{said["by"]["id"]}={json.dumps(said["answer"])}')
             if not said["last"]:
                 continue
-            text = " ".join(so_far) or "nothing"
+            text = " ".join(so_far[1:]) or "nothing"
         say(msg="reply", request=request, ok=True, text=text)

@@ -11,20 +11,17 @@ mod view;
 use fetch::{Ask, Fetches, Got, Wanted};
 use forecast::{Forecast, Shown};
 use jiff::tz::TimeZone;
-use ostrobar_pill::{Bar, Clock, Hello, Next, Settings, Units, Waker, Words, now, number, words};
+use ostrobar_pill::{
+    Bar, Clock, Hello, Program, Sent, Settings, Start, Units, Waker, Words, now, number, run, text_of, words,
+};
 use ostrobar_protocol::{
     message::{FromPill, Location, Place, Receiver, Surroundings, ToPill, Value},
-    view::{Part, View},
+    view::Part,
 };
 use serde_json::{Value as Json, json};
 use service::Service;
 use setup::{Current, Setup, Then};
-use std::{
-    collections::{BTreeMap, HashMap},
-    io,
-    path::Path,
-    process::ExitCode,
-};
+use std::{collections::BTreeMap, io, process::ExitCode};
 
 /// What's shown is another hour's from its half on.
 const HALF_HOUR: i64 = 30 * 60_000;
@@ -43,7 +40,7 @@ struct Pill {
     fetches: Fetches,
     /// Questions from others, until there's a forecast fresh enough for an answer.
     asked: Vec<u64>,
-    sent: HashMap<(String, Part), View>,
+    sent: Sent,
     /// Another place or service is being chosen, in one entry's card.
     setup: Option<Setup>,
     waker: Waker,
@@ -51,38 +48,7 @@ struct Pill {
 }
 
 fn main() -> ExitCode {
-    match run() {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(e) => {
-            eprintln!("{e}");
-            ExitCode::FAILURE
-        }
-    }
-}
-
-fn run() -> io::Result<()> {
-    let mut bar = Bar::connect();
-    let mut pill: Option<Pill> = None;
-    loop {
-        let wake = pill.as_ref().and_then(|pill| pill.wakes(now()));
-        let message = match bar.next_by(wake)? {
-            Next::Message(message) => Some(*message),
-            Next::Time => None,
-            Next::End => return Ok(()),
-        };
-        match (&mut pill, message) {
-            (_, Some(ToPill::Hello { instances, surroundings, state_dir, .. })) => {
-                let new = Pill::new(instances, surroundings, Path::new(&state_dir), bar.waker()?);
-                new.greet(&bar)?;
-                pill = Some(new);
-            }
-            (Some(pill), Some(message)) => pill.hear(&bar, message)?,
-            _ => {}
-        }
-        if let Some(pill) = &mut pill {
-            pill.follow(&bar)?;
-        }
-    }
+    run::<Pill>()
 }
 
 /// What others are told: a word for what it's like, degrees Celsius, milliseconds since 1970. (Not where that is: only
@@ -102,19 +68,14 @@ fn told(forecast: &Forecast) -> Json {
 
 /// What an entry asks for.
 fn source(settings: &Settings) -> (Service, &str, &str) {
-    let said = |key: &str| settings.get(key).and_then(Json::as_str).unwrap_or_default();
-    let service = Service::named(said("provider")).unwrap_or(Service::Smhi);
-    (service, if service == Service::OpenMeteo { said("model") } else { "" }, said("contact"))
+    let service = Service::named(text_of(settings, "provider")).unwrap_or(Service::Smhi);
+    let model = if service == Service::OpenMeteo { text_of(settings, "model") } else { "" };
+    (service, model, text_of(settings, "contact"))
 }
 
-impl Pill {
-    fn new(
-        instances: BTreeMap<String, Settings>,
-        surroundings: Surroundings,
-        folder: &Path,
-        waker: Waker,
-    ) -> Self {
-        Self {
+impl Program for Pill {
+    fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
+        let pill = Self {
             words: words(&surroundings),
             surroundings,
             instances,
@@ -122,55 +83,20 @@ impl Pill {
             seen: false,
             fetches: Fetches::new(folder.join("forecasts.json"), waker.clone(), now()),
             asked: Vec::new(),
-            sent: HashMap::new(),
+            sent: Sent::default(),
             setup: None,
             waker,
             request: 0,
-        }
-    }
-
-    /// Its hello, with what others can ask it by the name it has in this language.
-    fn greet(&self, bar: &Bar) -> io::Result<()> {
-        let weather = Receiver {
-            id: RECEIVER.into(),
-            types: Vec::new(),
-            questions: vec![QUESTION.into()],
-            label: self.words.t("weather", &[]),
-            icon: "weatherPartlyCloudy".into(),
-            shows: false,
         };
-        bar.hello_with(Hello {
-            commands: &["refresh", "setup"],
-            receivers: vec![weather],
-            location: true,
-            ..Hello::default()
-        })
-    }
-
-    /// It knows where the bar is, and that isn't about to change.
-    fn may_ask(&self) -> bool {
-        matches!(self.location, Some(Some(_))) && !self.setup.as_ref().is_some_and(Setup::saves)
-    }
-
-    /// Nobody sees it: until the bar has something to say.
-    fn wakes(&self, now: i64) -> Option<i64> {
-        let turns = (now.div_euclid(HALF_HOUR) + 1) * HALF_HOUR;
-        let due = self.fetches.due(now).filter(|_| self.may_ask());
-        self.seen.then(|| due.map_or(turns, |due| due.min(turns)))
-    }
-
-    /// Somebody wants it as it is now.
-    fn renew(&mut self) {
-        if self.may_ask() {
-            self.fetches.renew(now());
-        }
+        pill.greet(bar)?;
+        Ok(pill)
     }
 
     fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
                 self.instances = instances;
-                self.sent.retain(|(instance, _), _| self.instances.contains_key(instance));
+                self.sent.retain_entries(&self.instances);
                 self.setup.take_if(|setup| !self.instances.contains_key(&setup.place.instance));
                 self.want();
             }
@@ -237,6 +163,60 @@ impl Pill {
             _ => {}
         }
         Ok(())
+    }
+
+    /// Whatever has happened: takes what has come, asks for what's due, and shows it.
+    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+        let now = now();
+        self.fetches.take(now);
+        if self.seen && self.may_ask() {
+            self.fetches.start_due(now);
+        }
+        self.answer(bar, now)?;
+        if let Some(setup) = &mut self.setup {
+            setup.take();
+        }
+        self.show(bar, now)
+    }
+
+    /// Nobody sees it: until the bar has something to say.
+    fn wakes(&self) -> Option<i64> {
+        let now = now();
+        let turns = (now.div_euclid(HALF_HOUR) + 1) * HALF_HOUR;
+        let due = self.fetches.due(now).filter(|_| self.may_ask());
+        self.seen.then(|| due.map_or(turns, |due| due.min(turns)))
+    }
+}
+
+impl Pill {
+    /// Its hello, with what others can ask it by the name it has in this language.
+    fn greet(&self, bar: &Bar) -> io::Result<()> {
+        let weather = Receiver {
+            id: RECEIVER.into(),
+            types: Vec::new(),
+            questions: vec![QUESTION.into()],
+            label: self.words.t("weather", &[]),
+            icon: "weatherPartlyCloudy".into(),
+            shows: false,
+        };
+        bar.hello_with(Hello {
+            commands: &["refresh", "setup"],
+            receivers: vec![weather],
+            location: true,
+            ..Hello::default()
+        })
+    }
+
+    /// It knows where the bar is, and that isn't about to change.
+    fn may_ask(&self) -> bool {
+        matches!(self.location, Some(Some(_))) && !self.setup.as_ref().is_some_and(Setup::saves)
+    }
+
+    /// Somebody wants it as it is now.
+    fn renew(&mut self) {
+        if self.may_ask() {
+            self.fetches.renew(now());
+        }
     }
 
     /// Another place or service is to be chosen: there, with the keyboard in it.
@@ -341,20 +321,6 @@ impl Pill {
         Ok(())
     }
 
-    /// Whatever has happened: takes what has come, asks for what's due, and shows it.
-    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
-        let now = now();
-        self.fetches.take(now);
-        if self.seen && self.may_ask() {
-            self.fetches.start_due(now);
-        }
-        self.answer(bar, now)?;
-        if let Some(setup) = &mut self.setup {
-            setup.take();
-        }
-        self.show(bar, now)
-    }
-
     fn show(&mut self, bar: &Bar, now: i64) -> io::Result<()> {
         let zone = TimeZone::system();
         for (instance, settings) in &self.instances {
@@ -383,13 +349,8 @@ impl Pill {
             };
             let setup = self.setup.as_ref().filter(|setup| setup.place.instance == *instance);
             let card = setup.map_or_else(|| shown.card(), |setup| setup.view(&self.words, shown.units, now));
-            for (part, view) in [(Part::Tab, shown.tab()), (Part::Peek, card)] {
-                if self.sent.get(&(instance.clone(), part)) != Some(&view) {
-                    let place = Place::of(instance.clone());
-                    bar.send(&FromPill::Show { place, part, view: view.clone() })?;
-                    self.sent.insert((instance.clone(), part), view);
-                }
-            }
+            let views = [(Part::Tab, shown.tab()), (Part::Peek, card)];
+            self.sent.show(bar, &Place::of(instance.clone()), views)?;
         }
         Ok(())
     }

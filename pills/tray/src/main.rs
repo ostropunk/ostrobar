@@ -8,17 +8,17 @@ mod watcher;
 use host::{Ask, Host, Item};
 use menu::Entry;
 use ostrobar_pill::{
-    Bar, Next, Settings, Tabs,
-    parts::{column, line, scroll},
-    words,
+    Bar, Program, Settings, Start, Tabs, list_of,
+    parts::{column, line, scroll, view},
+    run, words,
 };
 use ostrobar_protocol::{
     look::{CardWidth, Color, TextSize},
-    message::{Place, PointerButton, Surroundings, ToPill},
+    message::{Place, PointerButton, ToPill},
     node::{Kind, Node},
-    view::{Part, Style, View},
+    view::{Part, View},
 };
-use std::{collections::BTreeMap, io};
+use std::{collections::BTreeMap, io, process::ExitCode};
 
 /// How many rows of a menu show before it scrolls.
 const ROWS: u16 = 24;
@@ -27,7 +27,10 @@ const TABS: usize = 64;
 
 struct Tray {
     host: Host,
-    surroundings: Surroundings,
+    /// "Back", from a submenu.
+    back: String,
+    /// The theme is a light one.
+    light: bool,
     /// Each entry's hidden icons.
     entries: BTreeMap<String, Vec<String>>,
     items: Vec<Item>,
@@ -36,62 +39,63 @@ struct Tray {
     tabs: Tabs,
 }
 
-fn main() -> io::Result<()> {
-    let mut bar = Bar::connect();
-    let waker = bar.waker()?;
-    let mut pill = Tray {
-        host: Host::start(waker),
-        surroundings: Surroundings::default(),
-        entries: BTreeMap::new(),
-        items: Vec::new(),
-        open: None,
-        tabs: Tabs::default(),
-    };
-    loop {
-        match bar.next_by(None)? {
-            Next::End => return Ok(()),
-            Next::Time => {
-                if let Some(items) = pill.host.take() {
-                    pill.items = items;
-                    pill.show(&bar)?;
+fn main() -> ExitCode {
+    run::<Tray>()
+}
+
+impl Program for Tray {
+    fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
+        bar.hello(&[], Vec::new())?;
+        Ok(Self {
+            host: Host::start(waker),
+            back: words(&surroundings).t("back", &[]),
+            light: surroundings.light,
+            entries: hidden(&instances),
+            items: Vec::new(),
+            open: None,
+            tabs: Tabs::default(),
+        })
+    }
+
+    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
+        match message {
+            ToPill::Settings { instances } => {
+                self.entries = hidden(&instances);
+                self.tabs.retain(|name| instances.contains_key(name));
+            }
+            ToPill::Surroundings { surroundings } => {
+                (self.back, self.light) = (words(&surroundings).t("back", &[]), surroundings.light);
+            }
+            ToPill::Click { place, button } => self.clicked(bar, place, button)?,
+            ToPill::Opened { place, part: Part::Full, .. } => {
+                if let Some(number) = number(&place) {
+                    self.open = Some((number, Vec::new()));
+                    self.host.ask(number, Ask::Opened(0));
                 }
             }
-            Next::Message(message) => match *message {
-                ToPill::Hello { instances, surroundings, .. } => {
-                    bar.hello(&[], Vec::new())?;
-                    pill.surroundings = surroundings;
-                    pill.set(&instances);
-                    pill.show(&bar)?;
+            ToPill::Closed { place, .. } => {
+                if let Some((number, _)) = self.open.take_if(|(open, _)| number(&place) == Some(*open)) {
+                    self.host.ask(number, Ask::Closed(0));
                 }
-                ToPill::Settings { instances } => {
-                    pill.set(&instances);
-                    pill.show(&bar)?;
-                }
-                ToPill::Surroundings { surroundings } if surroundings != pill.surroundings => {
-                    pill.surroundings = surroundings;
-                    pill.show(&bar)?;
-                }
-                ToPill::Click { place, button } => pill.clicked(&bar, place, button)?,
-                ToPill::Opened { place, part: Part::Full, .. } => {
-                    if let Some(number) = number(&place) {
-                        pill.open = Some((number, Vec::new()));
-                        pill.host.ask(number, Ask::Opened(0));
-                    }
-                }
-                ToPill::Closed { place, .. } => {
-                    if let Some((number, _)) = pill.open.take_if(|(open, _)| number(&place) == Some(*open)) {
-                        pill.host.ask(number, Ask::Closed(0));
-                        pill.show(&bar)?;
-                    }
-                }
-                ToPill::Action { place, action, .. } => pill.act(&bar, place, &action)?,
-                ToPill::Key { place, action, .. } if action == "tray.back" => {
-                    pill.act(&bar, place, "back")?
-                }
-                _ => {}
-            },
+            }
+            ToPill::Action { place, action, .. } => self.act(bar, &place, &action)?,
+            ToPill::Key { place, action, .. } if action == "tray.back" => self.act(bar, &place, "back")?,
+            _ => {}
         }
+        Ok(())
     }
+
+    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+        if let Some(items) = self.host.take() {
+            self.items = items;
+        }
+        self.show(bar)
+    }
+}
+
+fn hidden(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, Vec<String>> {
+    let hidden = |settings| list_of(settings, "hiddenIds").map(Into::into).collect();
+    instances.iter().map(|(name, settings)| (name.clone(), hidden(settings))).collect()
 }
 
 /// The icon whose tab it is.
@@ -100,15 +104,6 @@ fn number(place: &Place) -> Option<u64> {
 }
 
 impl Tray {
-    fn set(&mut self, instances: &BTreeMap<String, Settings>) {
-        let hidden = |settings: &Settings| {
-            let ids = settings.get("hiddenIds").and_then(|ids| ids.as_array()).into_iter().flatten();
-            ids.filter_map(|id| id.as_str().map(Into::into)).collect()
-        };
-        self.entries = instances.iter().map(|(name, settings)| (name.clone(), hidden(settings))).collect();
-        self.tabs.retain(|name| instances.contains_key(name));
-    }
-
     fn clicked(&self, bar: &Bar, place: Place, button: PointerButton) -> io::Result<()> {
         let Some(item) = self.items.iter().find(|item| Some(item.number) == number(&place)) else {
             return Ok(());
@@ -126,8 +121,8 @@ impl Tray {
         Ok(())
     }
 
-    fn act(&mut self, bar: &Bar, place: Place, action: &str) -> io::Result<()> {
-        let Some(number) = number(&place) else { return Ok(()) };
+    fn act(&mut self, bar: &Bar, place: &Place, action: &str) -> io::Result<()> {
+        let Some(number) = number(place) else { return Ok(()) };
         if action == "activate" {
             self.host.ask(number, Ask::Activate);
             return Ok(());
@@ -137,7 +132,7 @@ impl Tray {
             if let Some(left) = path.pop() {
                 self.host.ask(number, Ask::Closed(left));
             }
-            return self.show(bar);
+            return Ok(());
         }
         let menu = self.items.iter().find(|item| item.number == number).and_then(|item| item.menu.as_ref());
         let shown = menu.and_then(|menu| menu.follow(path).pop());
@@ -146,12 +141,12 @@ impl Tray {
             Some(entry) if entry.opens => {
                 path.push(entry.id);
                 self.host.ask(number, Ask::Opened(entry.id));
-                self.show(bar)
+                Ok(())
             }
             Some(entry) => {
                 self.host.ask(number, Ask::Chosen(entry.id));
                 // (a switch opens no window: the keyboard stays on the bar)
-                if entry.on.is_some() { bar.close(&place) } else { bar.close_for_window(&place) }
+                if entry.on.is_some() { bar.close(place) } else { bar.close_for_window(place) }
             }
             None => Ok(()),
         }
@@ -164,14 +159,13 @@ impl Tray {
                 self.items.iter().find(|item| item.number == *open).and_then(|item| item.menu.as_ref());
             path.truncate(menu.map_or(0, |menu| menu.follow(path).len() - 1));
         }
-        let back = words(&self.surroundings).t("back", &[]);
         for (instance, hidden) in &self.entries {
             let shown = self.items.iter().filter(|item| !hidden.contains(&item.id)).take(TABS);
             let one = |item: &Item| {
                 let open = self.open.as_ref().filter(|(open, _)| *open == item.number);
                 let path = open.map_or(&[][..], |(_, path)| path);
-                let card = item.menu.as_ref().map(|menu| card(item, &menu.follow(path), &back));
-                (item.number.to_string(), tab(item, self.surroundings.light), None, card)
+                let card = item.menu.as_ref().map(|menu| card(item, &menu.follow(path), &self.back));
+                (item.number.to_string(), tab(item, self.light), None, card)
             };
             self.tabs.show(bar, instance, shown.map(one).collect())?;
         }
@@ -193,7 +187,7 @@ fn tab(item: &Item, light: bool) -> View {
         root = Node::from(Kind::Press { action: "activate".into(), aside: None, child: Box::new(root) })
             .spoken(item.name.clone());
     }
-    View { root, name: item.name.clone(), width: CardWidth::XS, style: Style::Card, focus: None }
+    view(root, item.name.clone(), CardWidth::XS)
 }
 
 fn row_id(entry: &Entry) -> String {
@@ -215,7 +209,7 @@ fn card(item: &Item, way: &[&Entry], back: &str) -> View {
         root = root.back("back");
         name.clone_from(&last.label);
     }
-    View { root, name, width: CardWidth::XS, style: Style::Card, focus: None }
+    view(root, name, CardWidth::XS)
 }
 
 fn row(label: &str, icon: &str, app: &str, color: &str, action: Option<&str>) -> Node {

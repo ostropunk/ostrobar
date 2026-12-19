@@ -6,13 +6,14 @@ mod view;
 
 use check::{Found, check, helper};
 use ostrobar_pill::{
-    Bar, Clock, Next, Settings, TerminalWindow, Words, Work, file, launch_in_terminal, notice, now, words,
+    Bar, Clock, Program, Sent, Settings, Start, TerminalWindow, Words, Work, file, first_of,
+    launch_in_terminal, notice, now, run, text_of, words,
 };
 use ostrobar_protocol::{
-    message::{FromPill, Place, Surroundings, ToPill},
+    message::{Place, Surroundings, ToPill},
     view::Part,
 };
-use std::{collections::BTreeMap, io, path::PathBuf};
+use std::{collections::BTreeMap, io, path::PathBuf, process::ExitCode};
 use view::Shown;
 
 /// After it has started, and after the computer has slept: then there's a network. In ms, as the rest.
@@ -40,54 +41,41 @@ struct Updates {
     checking: bool,
     /// When it checks by itself next.
     next: Option<i64>,
+    sent: Sent,
 }
 
-fn main() -> io::Result<()> {
-    let mut bar = Bar::connect();
-    let surroundings = Surroundings::default();
-    let mut pill = Updates {
-        words: words(&surroundings),
-        surroundings,
-        instances: BTreeMap::new(),
-        kept: PathBuf::new(),
-        found: Found::default(),
-        work: Work::new(bar.waker()?),
-        checking: false,
-        next: None,
-    };
-    loop {
-        let changed = match bar.next_by(pill.next)? {
-            Next::End => return Ok(()),
-            Next::Time => pill.look(),
-            Next::Message(message) => pill.hear(&bar, *message)?,
-        };
-        if changed {
-            pill.show(&bar)?;
-        }
+fn main() -> ExitCode {
+    run::<Updates>()
+}
+
+impl Program for Updates {
+    fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
+        bar.hello(&["check", "update", "count"], Vec::new())?;
+        let kept = folder.join("updates.json");
+        Ok(Self {
+            words: words(&surroundings),
+            surroundings,
+            instances,
+            found: file::read(&kept),
+            kept,
+            work: Work::new(waker),
+            checking: false,
+            next: Some(now() + SETTLED),
+            sent: Sent::default(),
+        })
     }
-}
 
-impl Updates {
-    /// Whether there's something else to show.
-    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<bool> {
+    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
-            ToPill::Hello { instances, surroundings, state_dir, .. } => {
-                bar.hello(&["check", "update", "count"], Vec::new())?;
-                self.words = words(&surroundings);
-                self.surroundings = surroundings;
-                self.instances = instances;
-                self.kept = PathBuf::from(state_dir).join("updates.json");
-                self.found = file::read(&self.kept);
-                self.next = Some(now() + SETTLED);
-            }
             ToPill::Settings { instances } => {
                 let before = self.every();
+                self.sent.retain_entries(&instances);
                 self.instances = instances;
                 if self.every() != before {
                     self.next = self.every().map(|every| now() + every);
                 }
             }
-            ToPill::Surroundings { surroundings } if surroundings != self.surroundings => {
+            ToPill::Surroundings { surroundings } => {
                 self.words = words(&surroundings);
                 self.surroundings = surroundings;
             }
@@ -95,7 +83,6 @@ impl Updates {
             ToPill::Action { action, place, .. } if action == "update" => {
                 self.update();
                 bar.close_for_window(&place)?;
-                return Ok(false);
             }
             ToPill::Call { request, command, .. } => {
                 let mut said = String::new();
@@ -103,36 +90,21 @@ impl Updates {
                     "check" => self.check(),
                     "update" => self.update(),
                     "count" => said = self.found.count().to_string(),
-                    _ => return bar.reply(request, false, said).map(|()| false),
+                    _ => return bar.reply(request, false, said),
                 }
                 bar.reply(request, true, said)?;
             }
-            _ => return Ok(false),
+            _ => {}
         }
-        Ok(true)
+        Ok(())
     }
 
-    /// The first entry's: there's one check for them all.
-    fn setting(&self, key: &str) -> &str {
-        let first = self.instances.values().next();
-        first.and_then(|settings| settings.get(key)?.as_str()).unwrap_or_default()
-    }
-
-    /// In ms; none: only at login.
-    fn every(&self) -> Option<i64> {
-        let hours = self.instances.values().next().and_then(|settings| settings.get("checkEvery")?.as_f64());
-        hours.filter(|hours| *hours > 0.0).map(|hours| (hours.max(1.0) * HOUR as f64) as i64)
-    }
-
-    /// A check is done, or it's time for one.
-    fn look(&mut self) -> bool {
-        let mut changed = false;
+    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
         if let Some((found, new)) = self.work.take() {
             self.checking = false;
             file::keep(&self.kept, &found);
             self.found = found;
             self.tell(&new);
-            changed = true;
         }
         let now = now();
         if let Some(due) = self.next.filter(|due| *due <= now) {
@@ -143,11 +115,27 @@ impl Updates {
                 // (one to come is from before the clock was set back)
                 if !(0..SOONEST).contains(&(now - self.found.checked)) {
                     self.check();
-                    changed = true;
                 }
             }
         }
-        changed
+        self.show(bar)
+    }
+
+    fn wakes(&self) -> Option<i64> {
+        self.next
+    }
+}
+
+impl Updates {
+    /// The first entry's: there's one check for them all.
+    fn setting(&self, key: &str) -> &str {
+        text_of(first_of(&self.instances), key)
+    }
+
+    /// In ms; none: only at login.
+    fn every(&self) -> Option<i64> {
+        let hours = first_of(&self.instances).get("checkEvery").and_then(|hours| hours.as_f64());
+        hours.filter(|hours| *hours > 0.0).map(|hours| (hours.max(1.0) * HOUR as f64) as i64)
     }
 
     fn check(&mut self) {
@@ -181,19 +169,17 @@ impl Updates {
         launch_in_terminal(&["sh", "-c", UPDATE, "sh", &command, &done], &window);
     }
 
-    fn show(&self, bar: &Bar) -> io::Result<()> {
+    fn show(&mut self, bar: &Bar) -> io::Result<()> {
         for (instance, settings) in &self.instances {
             let place = Place::of(instance.clone());
             if self.found.count() == 0 && self.found.errors.is_empty() {
-                bar.send(&FromPill::Hide { place })?;
+                self.sent.hide(bar, &place)?;
                 continue;
             }
             let clock = Clock::new(&self.surroundings, settings);
             let shown =
                 Shown { words: &self.words, clock: &clock, found: &self.found, checking: self.checking };
-            for (part, view) in [(Part::Tab, shown.tab()), (Part::Peek, shown.card())] {
-                bar.send(&FromPill::Show { place: place.clone(), part, view })?;
-            }
+            self.sent.show(bar, &place, [(Part::Tab, shown.tab()), (Part::Peek, shown.card())])?;
         }
         Ok(())
     }

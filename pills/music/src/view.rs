@@ -4,7 +4,7 @@ use crate::mpd::{Now, Track};
 use ostrobar_bus::players::Player;
 use ostrobar_pill::{
     Words,
-    parts::{aligned, column, line},
+    parts::{aligned, column, icon_chip, line},
 };
 use ostrobar_protocol::{
     look::{Align, CardWidth, Color, TextSize},
@@ -257,8 +257,7 @@ impl Music<'_> {
     }
 
     fn chip(&self, name: &str, icon: &str, on: bool) -> Node {
-        let chip = Kind::Chip { label: String::new(), icon: icon.into(), on, action: name.into() };
-        Node::from(chip).id(name).spoken(self.t(name))
+        icon_chip(icon, self.t(name), on, name)
     }
 
     fn view(&self, root: Node, width: CardWidth) -> View {

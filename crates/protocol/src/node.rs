@@ -133,6 +133,21 @@ impl Node {
         self.extra || self.children().iter().any(Self::has_extra)
     }
 
+    /// The one with that id: this, or one within it.
+    pub fn find(&self, id: &str) -> Option<&Self> {
+        if self.id.as_deref() == Some(id) {
+            return Some(self);
+        }
+        self.children().iter().find_map(|child| child.find(id))
+    }
+
+    pub fn find_mut(&mut self, id: &str) -> Option<&mut Self> {
+        if self.id.as_deref() == Some(id) {
+            return Some(self);
+        }
+        self.children_mut().iter_mut().find_map(|child| child.find_mut(id))
+    }
+
     pub fn children(&self) -> &[Node] {
         match &self.kind {
             Kind::Column { children, .. }

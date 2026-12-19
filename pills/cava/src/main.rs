@@ -3,15 +3,15 @@
 mod sound;
 
 use ostrobar_bus::players::Players;
-use ostrobar_pill::{Bar, Next, Settings, now, number, words};
+use ostrobar_pill::{Bar, Program, Settings, Start, Waker, now, number, parts::view, run, text_of, words};
 use ostrobar_protocol::{
     look::{CardWidth, Color},
-    message::{FromPill, Place, Surroundings, ToPill},
+    message::{FromPill, Place, ToPill},
     node::{Grow, Kind, Node},
-    view::{Part, Style, View},
+    view::Part,
 };
 use sound::{Manner, Sound};
-use std::{collections::BTreeMap, io, path::PathBuf};
+use std::{collections::BTreeMap, io, path::PathBuf, process::ExitCode};
 
 /// How long until `cava` is started again when it has ended by itself, in ms.
 const AGAIN: i64 = 5_000;
@@ -19,10 +19,15 @@ const AGAIN: i64 = 5_000;
 const ELSEWHERE: &str = "kdeconnect.";
 
 struct Cava {
-    surroundings: Surroundings,
+    /// Its name, for a screen reader.
+    name: String,
+    /// The user wants little motion: moving bars aren't shown.
+    still: bool,
     manner: Option<Manner>,
     entries: BTreeMap<String, Grow>,
     file: PathBuf,
+    players: Players,
+    waker: Waker,
     plays: bool,
     seen: bool,
     sound: Option<Sound>,
@@ -32,55 +37,85 @@ struct Cava {
     shown: BTreeMap<String, (Grow, Vec<f32>)>,
 }
 
-fn main() -> io::Result<()> {
-    let mut bar = Bar::connect();
-    let waker = bar.waker()?;
-    let players = Players::start({
-        let waker = waker.clone();
-        move || waker.wake()
-    });
-    let mut pill = Cava {
-        surroundings: Surroundings::default(),
-        manner: None,
-        entries: BTreeMap::new(),
-        file: PathBuf::new(),
-        plays: false,
-        seen: false,
-        sound: None,
-        waits: None,
-        shown: BTreeMap::new(),
-    };
-    loop {
-        let next = bar.next_by(pill.waits)?;
-        match next {
-            Next::End => return Ok(()),
-            Next::Time => {
-                if let Some(players) = players.take() {
-                    pill.plays = players.iter().any(|player| player.playing && is_here(&player.name));
+fn main() -> ExitCode {
+    run::<Cava>()
+}
+
+impl Program for Cava {
+    fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
+        bar.hello(&[], Vec::new())?;
+        Ok(Self {
+            name: words(&surroundings).t("audio_bars", &[]),
+            still: surroundings.reduce_motion,
+            manner: manner(&instances),
+            entries: ways(&instances),
+            file: folder.join("cava.conf"),
+            players: Players::start({
+                let waker = waker.clone();
+                move || waker.wake()
+            }),
+            waker,
+            plays: false,
+            seen: false,
+            sound: None,
+            waits: None,
+            shown: BTreeMap::new(),
+        })
+    }
+
+    fn hear(&mut self, _: &Bar, message: ToPill) -> io::Result<()> {
+        match message {
+            ToPill::Settings { instances } => {
+                self.entries = ways(&instances);
+                self.shown.retain(|name, _| instances.contains_key(name));
+                let manner = manner(&instances);
+                if manner != self.manner {
+                    (self.manner, self.sound) = (manner, None);
                 }
             }
-            Next::Message(message) => match *message {
-                ToPill::Hello { instances, surroundings, state_dir, .. } => {
-                    bar.hello(&[], Vec::new())?;
-                    pill.file = PathBuf::from(state_dir).join("cava.conf");
-                    pill.surroundings = surroundings;
-                    pill.set(&instances);
+            ToPill::Surroundings { surroundings } => {
+                self.name = words(&surroundings).t("audio_bars", &[]);
+                self.still = surroundings.reduce_motion;
+                // (with nothing to show now it's hidden first)
+                if self.is_shown() {
+                    self.shown.clear();
                 }
-                ToPill::Settings { instances } => pill.set(&instances),
-                ToPill::Surroundings { surroundings } if surroundings != pill.surroundings => {
-                    pill.surroundings = surroundings;
-                    // (its name may be in another language; with nothing to show now it's hidden first)
-                    if pill.is_shown() {
-                        pill.shown.clear();
-                    }
-                }
-                ToPill::Seen { seen } => pill.seen = seen,
-                _ => continue,
-            },
+            }
+            ToPill::Seen { seen } => self.seen = seen,
+            _ => {}
         }
-        pill.listen(&waker);
-        pill.show(&bar)?;
+        Ok(())
     }
+
+    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+        if let Some(players) = self.players.take() {
+            self.plays = players.iter().any(|player| player.playing && is_here(&player.name));
+        }
+        self.listen();
+        self.show(bar)
+    }
+
+    fn wakes(&self) -> Option<i64> {
+        self.waits
+    }
+}
+
+/// How each entry's bars grow.
+fn ways(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, Grow> {
+    let way = |settings| match text_of(settings, "direction") {
+        "down" => Grow::Down,
+        "center" => Grow::Center,
+        _ => Grow::Up,
+    };
+    instances.iter().map(|(name, settings)| (name.clone(), way(settings))).collect()
+}
+
+/// `cava` runs once: as the first entry says.
+fn manner(instances: &BTreeMap<String, Settings>) -> Option<Manner> {
+    instances.values().next().map(|settings| Manner {
+        bars: number(settings, "bars", 2..=64) as usize,
+        framerate: number(settings, "framerate", 10..=60),
+    })
 }
 
 fn is_here(player: &str) -> bool {
@@ -88,30 +123,12 @@ fn is_here(player: &str) -> bool {
 }
 
 impl Cava {
-    fn set(&mut self, instances: &BTreeMap<String, Settings>) {
-        let grow = |settings: &Settings| match settings.get("direction").and_then(|way| way.as_str()) {
-            Some("down") => Grow::Down,
-            Some("center") => Grow::Center,
-            _ => Grow::Up,
-        };
-        self.entries = instances.iter().map(|(name, settings)| (name.clone(), grow(settings))).collect();
-        self.shown.retain(|name, _| instances.contains_key(name));
-        let manner = instances.values().next().map(|settings| Manner {
-            bars: number(settings, "bars", 2..=64) as usize,
-            framerate: number(settings, "framerate", 10..=60),
-        });
-        if manner != self.manner {
-            (self.manner, self.sound) = (manner, None);
-        }
-    }
-
-    /// Moving bars aren't for those who want little motion.
     fn is_shown(&self) -> bool {
-        self.plays && !self.surroundings.reduce_motion
+        self.plays && !self.still
     }
 
     /// `cava` runs while its bars are seen.
-    fn listen(&mut self, waker: &ostrobar_pill::Waker) {
+    fn listen(&mut self) {
         let Some(manner) = self.manner.filter(|_| self.is_shown() && self.seen) else {
             (self.sound, self.waits) = (None, None);
             return;
@@ -122,7 +139,7 @@ impl Cava {
         }
         if self.sound.is_none() && self.waits.is_none_or(|waits| waits <= now()) {
             self.waits = None;
-            match Sound::start(manner, &self.file, waker.clone()) {
+            match Sound::start(manner, &self.file, self.waker.clone()) {
                 Ok(sound) => self.sound = Some(sound),
                 Err(e) => {
                     eprintln!("cava: {e}");
@@ -155,10 +172,7 @@ impl Cava {
             bar.send(&if before.is_some() {
                 FromPill::Update { place, part, nodes: vec![root] }
             } else {
-                let name = words(&self.surroundings).t("audio_bars", &[]);
-                let view =
-                    View { root, name, width: CardWidth::default(), style: Style::default(), focus: None };
-                FromPill::Show { place, part, view }
+                FromPill::Show { place, part, view: view(root, self.name.clone(), CardWidth::S) }
             })?;
             self.shown.insert(instance.clone(), (*grow, values.clone()));
         }

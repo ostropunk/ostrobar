@@ -10,9 +10,11 @@ mod web;
 
 use apps::App;
 use clips::Clip;
-use ostrobar_pill::{Bar, Next, Settings, Shelf, Words, Work, file, launch_with, now, words};
+use ostrobar_pill::{
+    Bar, Program, Sent, Settings, Shelf, Start, Words, Work, file, launch_with, now, run, text_of, words,
+};
 use ostrobar_protocol::{
-    message::{FromPill, Place, PointerButton, Surroundings, ToPill, Value},
+    message::{Place, PointerButton, Surroundings, ToPill, Value},
     node::Kind,
     view::{Part, View},
 };
@@ -21,6 +23,7 @@ use std::{
     collections::{BTreeMap, HashMap},
     io,
     path::PathBuf,
+    process::ExitCode,
 };
 use symbols::Symbols;
 
@@ -121,71 +124,57 @@ struct Launcher {
     first: Option<String>,
     /// Something was copied: until then the tab says so.
     copied: Option<i64>,
-    sent: HashMap<(String, Part), View>,
+    sent: Sent,
 }
 
-fn main() -> io::Result<()> {
-    let mut bar = Bar::connect();
-    let work = Work::new(bar.waker()?);
-    let surroundings = Surroundings::default();
-    let mut pill = Launcher {
-        words: words(&surroundings),
-        surroundings,
-        entries: BTreeMap::new(),
-        file: PathBuf::new(),
-        kept: Kept::default(),
-        work,
-        apps: Vec::new(),
-        looking: false,
-        answer: Default::default(),
-        working_out: false,
-        symbols: None,
-        loading_symbols: false,
-        drop_symbols: None,
-        clips: None,
-        pictures: HashMap::new(),
-        shelf: Shelf::new("launcher"),
-        opening: 0,
-        open: None,
-        tab: Tab::Apps,
-        typed: String::new(),
-        put: String::new(),
-        puts: 0,
-        at: String::new(),
-        first: None,
-        copied: None,
-        sent: HashMap::new(),
-    };
-    loop {
-        let next = [pill.copied, pill.drop_symbols].into_iter().flatten().min();
-        match bar.next_by(next)? {
-            Next::End => {
-                pill.shelf.clear();
-                return Ok(());
-            }
-            Next::Time => {
-                pill.look();
-                pill.show(&bar)?;
-            }
-            Next::Message(message) => pill.hear(&bar, *message)?,
-        }
+fn main() -> ExitCode {
+    run::<Launcher>()
+}
+
+impl Program for Launcher {
+    fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
+        bar.hello(&["toggle", "mode", "search"], Vec::new())?;
+        let file = folder.join("launcher.json");
+        let mut pill = Self {
+            words: words(&surroundings),
+            surroundings,
+            entries: entries(&instances),
+            kept: file::read(&file),
+            file,
+            work: Work::new(waker),
+            apps: Vec::new(),
+            looking: false,
+            answer: Default::default(),
+            working_out: false,
+            symbols: None,
+            loading_symbols: false,
+            drop_symbols: None,
+            clips: None,
+            pictures: HashMap::new(),
+            shelf: Shelf::new("launcher"),
+            opening: 0,
+            open: None,
+            tab: Tab::Apps,
+            typed: String::new(),
+            put: String::new(),
+            puts: 0,
+            at: String::new(),
+            first: None,
+            copied: None,
+            sent: Sent::default(),
+        };
+        pill.find_apps();
+        pill.show(bar)?;
+        Ok(pill)
     }
-}
 
-impl Launcher {
     fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
-            ToPill::Hello { instances, surroundings, state_dir, .. } => {
-                bar.hello(&["toggle", "mode", "search"], Vec::new())?;
-                self.words = words(&surroundings);
-                self.surroundings = surroundings;
-                self.file = PathBuf::from(state_dir).join("launcher.json");
-                self.kept = file::read(&self.file);
-                self.set(&instances);
-                self.find_apps();
+            ToPill::Settings { instances } => {
+                self.entries = entries(&instances);
+                self.sent.retain_entries(&instances);
             }
-            ToPill::Settings { instances } => self.set(&instances),
-            ToPill::Surroundings { surroundings } if surroundings != self.surroundings => {
+            ToPill::Surroundings { surroundings } => {
                 if surroundings.language != self.surroundings.language {
                     self.symbols = None;
                 }
@@ -227,7 +216,7 @@ impl Launcher {
                             self.go_to(tab);
                         }
                         // (a chip that's pressed while it's on goes off in the bar: it's shown again)
-                        self.sent.retain(|(_, part), _| *part != Part::Full);
+                        self.sent.forget(Part::Full);
                     }
                 }
             }
@@ -246,18 +235,35 @@ impl Launcher {
         self.show(bar)
     }
 
-    fn set(&mut self, instances: &BTreeMap<String, Settings>) {
-        let text = |settings: &Settings, key: &str| {
-            settings.get(key).and_then(|value| value.as_str()).unwrap_or_default().trim().to_owned()
-        };
-        let entry = |settings: &Settings| (text(settings, "browser"), text(settings, "search"));
-        self.entries = instances.iter().map(|(name, settings)| (name.clone(), entry(settings))).collect();
-        self.sent.retain(|(name, _), _| instances.contains_key(name));
+    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+        // (a message is shown as it's heard: all there is to choose from isn't made again for each key)
+        if self.look() { self.show(bar) } else { Ok(()) }
     }
 
-    /// What's done since, and what it's time for.
-    fn look(&mut self) {
+    fn wakes(&self) -> Option<i64> {
+        [self.copied, self.drop_symbols].into_iter().flatten().min()
+    }
+}
+
+/// Neither the clipboard's pictures nor anything else stays on the disk.
+impl Drop for Launcher {
+    fn drop(&mut self) {
+        self.shelf.clear();
+    }
+}
+
+fn entries(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, (String, String)> {
+    let text = |settings, key| text_of(settings, key).trim().to_owned();
+    let entry = |settings| (text(settings, "browser"), text(settings, "search"));
+    instances.iter().map(|(name, settings)| (name.clone(), entry(settings))).collect()
+}
+
+impl Launcher {
+    /// What's done since, and what it's time for; false: nothing.
+    fn look(&mut self) -> bool {
+        let mut some = false;
         while let Some(done) = self.work.take() {
+            some = true;
             match done {
                 Done::Apps(apps) => (self.apps, self.looking) = (apps, false),
                 Done::Answer(expression, answer) => {
@@ -278,10 +284,11 @@ impl Launcher {
                 Done::Clips(_) | Done::Pictures(..) => {}
             }
         }
-        self.copied.take_if(|until| *until <= now());
+        some |= self.copied.take_if(|until| *until <= now()).is_some();
         if self.drop_symbols.take_if(|at| *at <= now()).is_some() {
             self.symbols = None;
         }
+        some
     }
 
     fn find_apps(&mut self) {
@@ -383,13 +390,7 @@ impl Launcher {
     fn stand(&mut self, bar: &Bar, at: String) -> io::Result<()> {
         self.at = at;
         let foot = self.foot();
-        for ((instance, part), view) in &mut self.sent {
-            if *part == Part::Full && view.update(vec![foot.clone()]).is_ok() {
-                let place = Place::of(instance.clone());
-                bar.send(&FromPill::Update { place, part: *part, nodes: vec![foot.clone()] })?;
-            }
-        }
-        Ok(())
+        self.sent.update(bar, Part::Full, &foot)
     }
 
     fn take(&mut self, bar: &Bar, place: Place, id: &str) -> io::Result<()> {
@@ -497,19 +498,9 @@ impl Launcher {
         self.first = first(&full);
         // (its foot says what the first one is)
         let full = if self.at.is_empty() { self.full() } else { full };
-        let instances: Vec<String> = self.entries.keys().cloned().collect();
-        for (part, view) in [(Part::Tab, self.tab_view()), (Part::Peek, self.peek()), (Part::Full, full)] {
-            for instance in &instances {
-                let key = (instance.clone(), part);
-                if self.sent.get(&key) != Some(&view) {
-                    bar.send(&FromPill::Show {
-                        place: Place::of(instance.clone()),
-                        part,
-                        view: view.clone(),
-                    })?;
-                    self.sent.insert(key, view.clone());
-                }
-            }
+        let views = [(Part::Tab, self.tab_view()), (Part::Peek, self.peek()), (Part::Full, full)];
+        for instance in self.entries.keys() {
+            self.sent.show(bar, &Place::of(instance.clone()), views.clone())?;
         }
         Ok(())
     }

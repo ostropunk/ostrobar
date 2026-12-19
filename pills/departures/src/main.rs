@@ -13,11 +13,12 @@ mod view;
 use board::{Board, Destination, Goal, Journey, Stop, When};
 use kept::{Kept, Place as StopPlace};
 use ostrobar_pill::{
-    Bar, Clock, Geo, Next, Settings, Waker, Words, Work, file, gpx, notice, now, number, web, words,
+    Bar, Clock, Geo, Program, Sent, Settings, Start, Words, Work, file, first_of, gpx, notice, now, number,
+    run, text_of, web, words,
 };
 use ostrobar_protocol::{
     message::{FromPill, Parcel, Place, Receiver, Surroundings, ToPill, Value},
-    view::{Part, View},
+    view::Part,
 };
 use reminder::{Receipt, Subject};
 use search::Search;
@@ -26,9 +27,8 @@ use source::Source;
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
     io,
-    path::{Path, PathBuf},
+    path::PathBuf,
     process::ExitCode,
-    sync::LazyLock,
 };
 use timetable::{GRACE, Limits, Need, Timetable};
 use trip::{Mode, Trip};
@@ -91,62 +91,25 @@ struct Pill {
     open: HashSet<Place>,
     /// Since then a card has been: what leaves meanwhile stays on it.
     opened: Option<i64>,
-    sent: HashMap<(String, Part), View>,
+    sent: Sent,
 }
 
 fn main() -> ExitCode {
-    match run() {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(e) => {
-            eprintln!("{e}");
-            ExitCode::FAILURE
-        }
-    }
-}
-
-fn run() -> io::Result<()> {
-    let mut bar = Bar::connect();
-    let mut pill: Option<Pill> = None;
-    loop {
-        let wake = pill.as_ref().and_then(|pill| pill.wakes(now()));
-        let message = match bar.next_by(wake)? {
-            Next::Message(message) => Some(*message),
-            Next::Time => None,
-            Next::End => return Ok(()),
-        };
-        match (&mut pill, message) {
-            (_, Some(ToPill::Hello { instances, surroundings, state_dir, .. })) => {
-                let new = Pill::new(instances, surroundings, Path::new(&state_dir), bar.waker()?);
-                new.greet(&bar)?;
-                pill = Some(new);
-            }
-            (Some(pill), Some(message)) => pill.hear(&bar, message)?,
-            _ => {}
-        }
-        if let Some(pill) = &mut pill {
-            pill.follow(&bar)?;
-        }
-    }
+    run::<Pill>()
 }
 
 /// Where an entry's departures come from.
-fn source_of(settings: Option<&Settings>) -> &'static dyn Source {
-    let said = settings.and_then(|settings| settings.get("provider")).and_then(Json::as_str);
-    said.and_then(source::named).unwrap_or(source::ALL[0])
+fn source_of(settings: &Settings) -> &'static dyn Source {
+    source::named(text_of(settings, "provider")).unwrap_or(source::ALL[0])
 }
 
-impl Pill {
-    fn new(
-        instances: BTreeMap<String, Settings>,
-        surroundings: Surroundings,
-        folder: &Path,
-        waker: Waker,
-    ) -> Self {
+impl Program for Pill {
+    fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
         let file = folder.join("departures.json");
-        let mut new = Self {
+        let mut pill = Self {
             words: words(&surroundings),
             surroundings,
-            source: source_of(instances.values().next()),
+            source: source_of(first_of(&instances)),
             instances,
             home: None,
             kept: Kept::read(&file),
@@ -165,126 +128,18 @@ impl Pill {
             seen: false,
             open: HashSet::new(),
             opened: None,
-            sent: HashMap::new(),
+            sent: Sent::default(),
         };
-        new.take_settings();
-        new
-    }
-
-    fn greet(&self, bar: &Bar) -> io::Result<()> {
-        let trip = Receiver {
-            id: RECEIVER.into(),
-            types: vec!["geo".into()],
-            questions: vec![LEAVE_BY.into()],
-            label: self.words.t("plan_a_trip", &[]),
-            icon: "tram".into(),
-            shows: true,
-        };
-        bar.hello(&["toggle", "refresh"], vec![trip])
-    }
-
-    fn settings(&self) -> &Settings {
-        static NONE: LazyLock<Settings> = LazyLock::new(Settings::new);
-        self.instances.values().next().unwrap_or(&NONE)
-    }
-
-    /// The provider, the home stop and the walk may be others now.
-    fn take_settings(&mut self) {
-        let source = source_of(Some(self.settings()));
-        if source.id() != self.source.id() {
-            self.source = source;
-            self.trip = Trip::default();
-            self.start_over();
-        }
-        self.home = self.settings().get("stop").and_then(|stop| StopPlace::read(stop, source));
-        let walk = number(self.settings(), "walk", 0..=kept::LONGEST_WALK);
-        let home = self.home.clone();
-        self.change(|kept| _ = kept.take(home, walk));
-    }
-
-    /// Nothing from another stop or provider is shown.
-    fn start_over(&mut self) {
-        self.table = Timetable::default();
-        self.search.clear();
-        if self.page == Page::Stop {
-            self.page = Page::Board;
-        }
-        self.trip.again(now());
-    }
-
-    /// A stop of another provider's means nothing to this one.
-    fn stop(&self) -> Option<&StopPlace> {
-        self.kept.stop.as_ref().filter(|stop| stop.provider == self.source.id())
-    }
-
-    /// Something that's kept.
-    fn change(&mut self, how: impl FnOnce(&mut Kept)) {
-        let before = self.kept.clone();
-        how(&mut self.kept);
-        if self.kept != before {
-            file::keep(&self.file, &self.kept);
-        }
-        if self.kept.stop.as_ref().map(|stop| &stop.id) != before.stop.as_ref().map(|stop| &stop.id) {
-            self.start_over();
-        }
-    }
-
-    fn need(&self) -> Need {
-        if self.kept.reminders.waits(self.walk(), now()) {
-            Need::Reminder
-        } else if self.seen {
-            Need::Seen
-        } else {
-            Need::Nobody
-        }
-    }
-
-    /// To the stop, in milliseconds.
-    fn walk(&self) -> i64 {
-        self.kept.walk * MINUTE
-    }
-
-    fn board_due(&self, now: i64) -> Option<i64> {
-        self.stop()?;
-        self.table.due(self.need(), Limits::new(self.settings()), self.source.rates(), now)
-    }
-
-    fn wakes(&self, now: i64) -> Option<i64> {
-        let changes = self
-            .instances
-            .values()
-            .next()
-            .filter(|_| self.seen)
-            .and_then(|settings| self.shown(settings, now).changes(!self.open.is_empty()));
-        [self.board_due(now), changes, self.search.due, self.trip.due, self.kept.reminders.next(self.walk())]
-            .into_iter()
-            .flatten()
-            .min()
-    }
-
-    /// The board, now.
-    fn fetch(&mut self) {
-        let Some(id) = self.stop().map(|stop| stop.id.clone()) else { return };
-        if self.table.ask(now()) {
-            let source = self.source;
-            self.work.start(move || {
-                let board = source::board(source, &id);
-                Came::Board(id, board)
-            });
-        }
-    }
-
-    fn fetch_if_older(&mut self, age: impl Fn(Limits) -> i64) {
-        if self.table.is_older(age(Limits::new(self.settings())), now()) {
-            self.fetch();
-        }
+        pill.take_settings();
+        pill.greet(bar)?;
+        Ok(pill)
     }
 
     fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
                 self.instances = instances;
-                self.sent.retain(|(instance, _), _| self.instances.contains_key(instance));
+                self.sent.retain_entries(&self.instances);
                 self.take_settings();
             }
             ToPill::Surroundings { surroundings } => {
@@ -358,6 +213,157 @@ impl Pill {
             _ => {}
         }
         Ok(())
+    }
+
+    /// Whatever has happened: takes what has come, asks for what's due, and shows it.
+    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+        let now = now();
+        while let Some(came) = self.work.take() {
+            match came {
+                // (one for a stop it has left is passed by)
+                Came::Board(id, board) if self.stop().is_some_and(|stop| stop.id == id) => {
+                    let name = board.as_ref().map(|board| board.stop.clone()).filter(|name| !name.is_empty());
+                    self.table.came(board, !self.open.is_empty(), now);
+                    if let Some(name) = name {
+                        self.change(|kept| _ = kept.stop.as_mut().map(|stop| stop.name = name));
+                    }
+                }
+                Came::Stops(number, stops) => self.search.came(number, stops),
+                Came::LeaveBy(request, journeys) => {
+                    let answer = self.leave_by(journeys);
+                    bar.send(&FromPill::Answer { request, answer })?;
+                }
+                Came::Trip(number, journeys) => self.trip.came(number, journeys, now),
+                Came::Board(..) => {}
+            }
+        }
+        self.remind(now);
+        if self.board_due(now).is_some_and(|due| due <= now) {
+            self.fetch();
+        }
+        if let Some((number, name)) = self.search.start(now) {
+            let source = self.source;
+            self.work.start(move || Came::Stops(number, source::stops(source, &name)));
+        }
+        let from = self.stop().map(|stop| stop.trip_id.clone());
+        if let Some(from) = from
+            && let Some((number, to, when)) = self.trip.start(now)
+        {
+            let source = self.source;
+            self.work.start(move || Came::Trip(number, source::trip(source, &from, &to, when, now)));
+        }
+        self.show(bar, now)
+    }
+
+    fn wakes(&self) -> Option<i64> {
+        let now = now();
+        let changes = self
+            .instances
+            .values()
+            .next()
+            .filter(|_| self.seen)
+            .and_then(|settings| self.shown(settings, now).changes(!self.open.is_empty()));
+        [self.board_due(now), changes, self.search.due, self.trip.due, self.kept.reminders.next(self.walk())]
+            .into_iter()
+            .flatten()
+            .min()
+    }
+}
+
+impl Pill {
+    fn greet(&self, bar: &Bar) -> io::Result<()> {
+        let trip = Receiver {
+            id: RECEIVER.into(),
+            types: vec!["geo".into()],
+            questions: vec![LEAVE_BY.into()],
+            label: self.words.t("plan_a_trip", &[]),
+            icon: "tram".into(),
+            shows: true,
+        };
+        bar.hello(&["toggle", "refresh"], vec![trip])
+    }
+
+    fn settings(&self) -> &Settings {
+        first_of(&self.instances)
+    }
+
+    /// The provider, the home stop and the walk may be others now.
+    fn take_settings(&mut self) {
+        let source = source_of(self.settings());
+        if source.id() != self.source.id() {
+            self.source = source;
+            self.trip = Trip::default();
+            self.start_over();
+        }
+        self.home = self.settings().get("stop").and_then(|stop| StopPlace::read(stop, source));
+        let walk = number(self.settings(), "walk", 0..=kept::LONGEST_WALK);
+        let home = self.home.clone();
+        self.change(|kept| _ = kept.take(home, walk));
+    }
+
+    /// Nothing from another stop or provider is shown.
+    fn start_over(&mut self) {
+        self.table = Timetable::default();
+        self.search.clear();
+        if self.page == Page::Stop {
+            self.page = Page::Board;
+        }
+        self.trip.again(now());
+    }
+
+    /// A stop of another provider's means nothing to this one.
+    fn stop(&self) -> Option<&StopPlace> {
+        self.kept.stop.as_ref().filter(|stop| stop.provider == self.source.id())
+    }
+
+    /// Something that's kept.
+    fn change(&mut self, how: impl FnOnce(&mut Kept)) {
+        let before = self.kept.clone();
+        how(&mut self.kept);
+        if self.kept != before {
+            file::keep(&self.file, &self.kept);
+        }
+        if self.kept.stop.as_ref().map(|stop| &stop.id) != before.stop.as_ref().map(|stop| &stop.id) {
+            self.start_over();
+        }
+    }
+
+    fn need(&self) -> Need {
+        if self.kept.reminders.waits(self.walk(), now()) {
+            Need::Reminder
+        } else if self.seen {
+            Need::Seen
+        } else {
+            Need::Nobody
+        }
+    }
+
+    /// To the stop, in milliseconds.
+    fn walk(&self) -> i64 {
+        self.kept.walk * MINUTE
+    }
+
+    fn board_due(&self, now: i64) -> Option<i64> {
+        self.stop()?;
+        self.table.due(self.need(), Limits::new(self.settings()), self.source.rates(), now)
+    }
+
+    /// The board, now.
+    fn fetch(&mut self) {
+        let Some(id) = self.stop().map(|stop| stop.id.clone()) else { return };
+        if self.table.ask(now()) {
+            let source = self.source;
+            self.work.start(move || {
+                let board = source::board(source, &id);
+                Came::Board(id, board)
+            });
+        }
+    }
+
+    fn fetch_if_older(&mut self, age: impl Fn(Limits) -> i64) {
+        if self.table.is_older(age(Limits::new(self.settings())), now()) {
+            self.fetch();
+        }
     }
 
     fn ask(&mut self, bar: &Bar, what: Asked, message: impl FnOnce(u64) -> FromPill) -> io::Result<()> {
@@ -640,46 +646,6 @@ impl Pill {
         self.focus(bar, place)
     }
 
-    /// Whatever has happened: takes what has come, asks for what's due, and shows it.
-    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
-        let now = now();
-        while let Some(came) = self.work.take() {
-            match came {
-                // (one for a stop it has left is passed by)
-                Came::Board(id, board) if self.stop().is_some_and(|stop| stop.id == id) => {
-                    let name = board.as_ref().map(|board| board.stop.clone()).filter(|name| !name.is_empty());
-                    self.table.came(board, !self.open.is_empty(), now);
-                    if let Some(name) = name {
-                        self.change(|kept| _ = kept.stop.as_mut().map(|stop| stop.name = name));
-                    }
-                }
-                Came::Stops(number, stops) => self.search.came(number, stops),
-                Came::LeaveBy(request, journeys) => {
-                    let answer = self.leave_by(journeys);
-                    bar.send(&FromPill::Answer { request, answer })?;
-                }
-                Came::Trip(number, journeys) => self.trip.came(number, journeys, now),
-                Came::Board(..) => {}
-            }
-        }
-        self.remind(now);
-        if self.board_due(now).is_some_and(|due| due <= now) {
-            self.fetch();
-        }
-        if let Some((number, name)) = self.search.start(now) {
-            let source = self.source;
-            self.work.start(move || Came::Stops(number, source::stops(source, &name)));
-        }
-        let from = self.stop().map(|stop| stop.trip_id.clone());
-        if let Some(from) = from
-            && let Some((number, to, when)) = self.trip.start(now)
-        {
-            let source = self.source;
-            self.work.start(move || Came::Trip(number, source::trip(source, &from, &to, when, now)));
-        }
-        self.show(bar, now)
-    }
-
     fn shown<'a>(&'a self, settings: &'a Settings, now: i64) -> view::Now<'a> {
         view::Now {
             words: &self.words,
@@ -704,20 +670,11 @@ impl Pill {
     }
 
     fn show(&mut self, bar: &Bar, now: i64) -> io::Result<()> {
-        let mut new = Vec::new();
-        for (instance, settings) in &self.instances {
+        let views = |(instance, settings): (&String, &Settings)| {
             let shown = self.shown(settings, now);
-            for (part, view) in [(Part::Tab, shown.tab()), (Part::Peek, shown.card())] {
-                if self.sent.get(&(instance.clone(), part)) != Some(&view) {
-                    new.push((instance.clone(), part, view));
-                }
-            }
-        }
-        for (instance, part, view) in new {
-            let place = Place::of(instance.clone());
-            bar.send(&FromPill::Show { place, part, view: view.clone() })?;
-            self.sent.insert((instance, part), view);
-        }
-        Ok(())
+            (Place::of(instance.clone()), [(Part::Tab, shown.tab()), (Part::Peek, shown.card())])
+        };
+        let all: Vec<_> = self.instances.iter().map(views).collect();
+        all.into_iter().try_for_each(|(place, views)| self.sent.show(bar, &place, views))
     }
 }

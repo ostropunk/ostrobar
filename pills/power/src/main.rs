@@ -1,18 +1,17 @@
 //! Lock, suspend, hibernate, reboot and shut down, from the card.
 
 use ostrobar_pill::{
-    Bar, Next, launch, now,
-    parts::{capital, column, glyph},
-    words,
+    Bar, Program, Sent, Settings, Start, Words, launch, now,
+    parts::{capital, column, glyph, view},
+    run, text_of, words,
 };
 use ostrobar_protocol::{
     look::{CardWidth, Color, TextSize},
-    message::{FromPill, Place, Surroundings, ToPill},
+    message::{Place, ToPill},
     node::{Kind, Node},
-    view::{Part, Style, View},
+    view::Part,
 };
-use serde_json::Value as Json;
-use std::{collections::BTreeMap, io};
+use std::{collections::BTreeMap, io, process::ExitCode};
 
 /// The second press comes within this, in milliseconds.
 const AGAIN: i64 = 5_000;
@@ -36,57 +35,55 @@ const ACTIONS: [Action; 5] = [
     Action { name: "shutdown", icon: "shutdown", color: "red", verb: Some("poweroff"), twice: true },
 ];
 
-#[derive(Default)]
 struct Pill {
-    surroundings: Surroundings,
+    words: Words,
     /// Each entry's command that locks.
     entries: BTreeMap<String, String>,
     /// Pressed once, on the card of an entry, and until when the second press counts.
     armed: Option<(String, &'static str, i64)>,
+    sent: Sent,
 }
 
-fn main() -> io::Result<()> {
-    let mut bar = Bar::connect();
-    let mut pill = Pill::default();
-    loop {
-        match bar.next_by(pill.armed.as_ref().map(|(_, _, until)| *until))? {
-            Next::End => return Ok(()),
-            Next::Time => {
-                if pill.armed.take_if(|(_, _, until)| *until <= now()).is_some() {
-                    pill.show(&bar)?;
-                }
-            }
-            Next::Message(message) => match *message {
-                ToPill::Hello { instances, surroundings, .. } => {
-                    bar.hello(&[], Vec::new())?;
-                    pill.surroundings = surroundings;
-                    pill.set(instances);
-                    pill.show(&bar)?;
-                }
-                ToPill::Settings { instances } => {
-                    pill.set(instances);
-                    pill.show(&bar)?;
-                }
-                ToPill::Surroundings { surroundings } if surroundings != pill.surroundings => {
-                    pill.surroundings = surroundings;
-                    pill.show(&bar)?;
-                }
-                ToPill::Closed { .. } if pill.armed.take().is_some() => pill.show(&bar)?,
-                ToPill::Action { place, action, .. } => pill.act(&bar, place, &action)?,
-                _ => {}
-            },
-        }
+fn main() -> ExitCode {
+    run::<Pill>()
+}
+
+impl Program for Pill {
+    fn start(bar: &Bar, Start { instances, surroundings, .. }: Start) -> io::Result<Self> {
+        bar.hello(&[], Vec::new())?;
+        let words = words(&surroundings);
+        Ok(Self { words, entries: locks(&instances), armed: None, sent: Sent::default() })
     }
+
+    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
+        match message {
+            ToPill::Settings { instances } => {
+                self.entries = locks(&instances);
+                self.sent.retain_entries(&instances);
+            }
+            ToPill::Surroundings { surroundings } => self.words = words(&surroundings),
+            ToPill::Closed { .. } => self.armed = None,
+            ToPill::Action { place, action, .. } => self.act(bar, place, &action)?,
+            _ => {}
+        }
+        Ok(())
+    }
+
+    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+        self.armed.take_if(|(_, _, until)| *until <= now());
+        self.show(bar)
+    }
+
+    fn wakes(&self) -> Option<i64> {
+        self.armed.as_ref().map(|(_, _, until)| *until)
+    }
+}
+
+fn locks(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, String> {
+    instances.iter().map(|(name, settings)| (name.clone(), text_of(settings, "lock").to_owned())).collect()
 }
 
 impl Pill {
-    fn set(&mut self, instances: BTreeMap<String, ostrobar_pill::Settings>) {
-        let lock = |settings: &ostrobar_pill::Settings| {
-            settings.get("lock").and_then(Json::as_str).unwrap_or_default().to_owned()
-        };
-        self.entries = instances.iter().map(|(name, settings)| (name.clone(), lock(settings))).collect();
-    }
-
     fn is_armed(&self, instance: &str, action: &Action) -> bool {
         self.armed.as_ref().is_some_and(|(at, name, _)| at == instance && *name == action.name)
     }
@@ -96,7 +93,7 @@ impl Pill {
         let (Some(action), Some(lock)) = (action, self.entries.get(&place.instance)) else { return Ok(()) };
         if action.twice && !self.is_armed(&place.instance, action) {
             self.armed = Some((place.instance, action.name, now() + AGAIN));
-            return self.show(bar);
+            return Ok(());
         }
         match action.verb {
             Some(verb) => launch(&["systemctl", verb]),
@@ -107,8 +104,8 @@ impl Pill {
         bar.close(&place)
     }
 
-    fn show(&self, bar: &Bar) -> io::Result<()> {
-        let words = words(&self.surroundings);
+    fn show(&mut self, bar: &Bar) -> io::Result<()> {
+        let words = &self.words;
         let name = words.t("power", &[]);
         for instance in self.entries.keys() {
             let row = |action: &Action| {
@@ -126,11 +123,9 @@ impl Pill {
             };
             let tab = glyph("power", TextSize::Body, "text");
             let card = column(0.5, ACTIONS.iter().map(row).collect());
-            for (part, root) in [(Part::Tab, tab), (Part::Peek, card)] {
-                let name = name.clone();
-                let view = View { root, name, width: CardWidth::XS, style: Style::Card, focus: None };
-                bar.send(&FromPill::Show { place: Place::of(instance.clone()), part, view })?;
-            }
+            let views = [(Part::Tab, tab), (Part::Peek, card)];
+            let views = views.map(|(part, root)| (part, view(root, name.clone(), CardWidth::XS)));
+            self.sent.show(bar, &Place::of(instance.clone()), views)?;
         }
         Ok(())
     }

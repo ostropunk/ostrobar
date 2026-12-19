@@ -6,7 +6,7 @@ use crate::{
 };
 use ostrobar_pill::{
     Clock, Words, days_ahead,
-    parts::{aligned, bold, button, column, line, scroll, text},
+    parts::{aligned, bold, button, column, icon_chip, line, scroll, text},
 };
 use ostrobar_protocol::{
     look::{Align, CardWidth, Color, TextSize},
@@ -276,17 +276,10 @@ impl Now<'_> {
             let icon = if on || rings { "alarm" } else { "alarmOff" };
             let toggle =
                 Kind::Toggle { label: time.clone(), icon: icon.into(), on, action: format!("turn:{id}") };
-            let repeat = Kind::Chip {
-                label: String::new(),
-                icon: "repeat".into(),
-                on: *daily,
-                action: format!("daily:{id}"),
-            };
+            let every_day = format!("{time}, {}", self.t("every_day"));
             let parts = vec![
                 Node::from(toggle).id(format!("turn:{id}")).grow().spoken(format!("{time}, {how}")),
-                Node::from(repeat)
-                    .id(format!("daily:{id}"))
-                    .spoken(format!("{time}, {}", self.t("every_day"))),
+                icon_chip("repeat", every_day, *daily, format!("daily:{id}")),
                 button(String::new(), "close", &format!("delete:{id}"))
                     .id(format!("delete:{id}"))
                     .spoken(format!("{time}, {}", self.t("delete"))),

@@ -6,11 +6,11 @@ mod shot;
 mod view;
 
 use ostrobar_pill::{
-    Bar, Hello, Next, Settings, Words, Work, compositor, file, keyring, launch, notice, now, number, stamp,
-    words,
+    Bar, Hello, Program, Sent, Settings, Start, Words, Work, compositor, file, first_of, keyring, launch,
+    notice, now, number, run, stamp, text_of, words,
 };
 use ostrobar_protocol::{
-    message::{FromPill, Parcel, Place, Receiver, Surroundings, ToPill, Value},
+    message::{FromPill, Parcel, Place, Receiver, ToPill, Value},
     view::Part,
 };
 use recorder::{ALL, Going, Kind, Ready, Sound, Source};
@@ -22,6 +22,7 @@ use std::{
     collections::{BTreeMap, HashSet},
     io,
     path::{Path, PathBuf},
+    process::ExitCode,
     thread,
     time::Duration,
 };
@@ -80,7 +81,6 @@ struct Count {
 }
 
 struct Pill {
-    surroundings: Surroundings,
     words: Words,
     instances: BTreeMap<String, Settings>,
     folder: PathBuf,
@@ -103,94 +103,57 @@ struct Pill {
     can_stream: bool,
     asks: Option<Service>,
     said: Option<&'static str>,
+    sent: Sent,
 }
 
-fn main() -> io::Result<()> {
-    let mut bar = Bar::connect();
-    let surroundings = Surroundings::default();
-    let waker = bar.waker()?;
-    let mut pill = Pill {
-        words: words(&surroundings),
-        surroundings,
-        instances: BTreeMap::new(),
-        folder: PathBuf::new(),
-        choices: Choices::default(),
-        work: Work::new(waker.clone()),
-        shared: Shared::watch(waker),
-        going: ALL.iter().filter_map(|kind| Some((*kind, kind.going()?))).collect(),
-        busy: HashSet::new(),
-        looking: false,
-        looks: 0,
-        count: None,
-        last: None,
-        open: HashSet::new(),
-        takers: Vec::new(),
-        request: 0,
-        without_bar: false,
-        without_notices: false,
-        can_stream: false,
-        asks: None,
-        said: None,
-    };
-    loop {
-        let changed = match bar.next_by(pill.next())? {
-            Next::End => return Ok(()),
-            Next::Time => pill.look_around(&bar)?,
-            Next::Message(message) => pill.hear(&bar, *message)?,
+fn main() -> ExitCode {
+    run::<Pill>()
+}
+
+impl Program for Pill {
+    fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
+        let mut pill = Self {
+            words: words(&surroundings),
+            instances,
+            choices: file::read(&folder.join("choices.json")),
+            work: Work::new(waker.clone()),
+            shared: Shared::watch(waker),
+            going: ALL.iter().filter_map(|kind| Some((*kind, kind.going()?))).collect(),
+            busy: HashSet::new(),
+            looking: false,
+            looks: 0,
+            count: None,
+            last: file::read(&folder.join("last.json")),
+            folder,
+            open: HashSet::new(),
+            takers: Vec::new(),
+            request: 0,
+            without_bar: false,
+            without_notices: false,
+            can_stream: false,
+            asks: None,
+            said: None,
+            sent: Sent::default(),
         };
-        if changed {
-            pill.show(&bar)?;
-        }
-    }
-}
-
-impl Pill {
-    fn next(&self) -> Option<i64> {
-        let tick = self.going.keys().any(|kind| *kind != Kind::Replay).then(|| (now() / SECOND + 1) * SECOND);
-        let looks = (!self.going.is_empty() && !self.looking).then_some(self.looks);
-        let count = self.count.as_ref().map(|count| count.next);
-        [tick, looks, count].into_iter().flatten().min()
+        bar.hello_with(Hello { commands: &COMMANDS, manages: true, ..Hello::default() })?;
+        pill.ask_left_out(bar)?;
+        pill.look_for_address();
+        Ok(pill)
     }
 
-    fn t(&self, key: &str) -> String {
-        self.words.t(key, &[])
-    }
-
-    /// The first entry's settings: what there is one of for all.
-    fn settings(&self) -> Settings {
-        self.instances.values().next().cloned().unwrap_or_default()
-    }
-
-    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<bool> {
+    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
-            ToPill::Hello { instances, surroundings, state_dir, .. } => {
-                self.words = words(&surroundings);
-                self.surroundings = surroundings;
+            ToPill::Settings { instances } => {
+                self.sent.retain_entries(&instances);
                 self.instances = instances;
-                self.folder = PathBuf::from(state_dir);
-                self.choices = file::read(&self.folder.join("choices.json"));
-                self.last = file::read(&self.folder.join("last.json"));
-                bar.hello_with(Hello { commands: &COMMANDS, manages: true, ..Hello::default() })?;
-                self.ask_left_out(bar)?;
-                self.look_for_address();
             }
-            ToPill::Settings { instances } => self.instances = instances,
-            ToPill::Surroundings { surroundings } if surroundings != self.surroundings => {
-                self.words = words(&surroundings);
-                self.surroundings = surroundings;
-            }
-            ToPill::Changed => {
-                self.ask_left_out(bar)?;
-                return Ok(false);
-            }
+            ToPill::Surroundings { surroundings } => self.words = words(&surroundings),
+            ToPill::Changed => self.ask_left_out(bar)?,
             ToPill::Managed { result: Ok(told), .. } if told["settings"].is_object() => {
                 let is = |key: &str| told["settings"]["captures"][key] == true;
                 (self.without_bar, self.without_notices) = (is("noBar"), is("noNotifications"));
             }
-            ToPill::Managed { result: Err(e), .. } => {
-                eprintln!("the bar: {e}");
-                return Ok(false);
-            }
+            ToPill::Managed { result: Err(e), .. } => eprintln!("the bar: {e}"),
             ToPill::Opened { place, .. } => {
                 if self.open.is_empty() {
                     self.look_for_address();
@@ -207,9 +170,12 @@ impl Pill {
             ToPill::Targets { targets, .. } => self.takers = targets,
             ToPill::Sent { id: Some(_), .. } => {
                 self.close(bar)?;
-                return Ok(false);
             }
-            ToPill::Action { place, action, value } => self.act(bar, &place, &action, value)?,
+            ToPill::Action { place, action, value } => {
+                // (a chip that's pressed changes in the bar by itself: it's shown as it is)
+                self.sent.forget(Part::Peek);
+                self.act(bar, &place, &action, value)?;
+            }
             ToPill::Call { request, command, args } => {
                 let (ok, says) = self.told(bar, &command, args.first().map(String::as_str))?;
                 bar.reply(request, ok, says)?;
@@ -218,9 +184,44 @@ impl Pill {
                 self.last = None;
                 file::keep(&self.folder.join("last.json"), &self.last);
             }
-            _ => return Ok(false),
+            _ => {}
         }
-        Ok(true)
+        Ok(())
+    }
+
+    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+        while let Some(done) = self.work.take() {
+            self.take(bar, done)?;
+        }
+        let now = now();
+        if self.count.as_ref().is_some_and(|count| count.next <= now) {
+            self.count_on(bar)?;
+        }
+        if !self.going.is_empty() && !self.looking && self.looks <= now {
+            self.looking = true;
+            let kinds: Vec<_> = self.going.keys().copied().collect();
+            self.work
+                .start(move || Done::Looked(kinds.into_iter().map(|kind| (kind, kind.is_on())).collect()));
+        }
+        self.show(bar)
+    }
+
+    fn wakes(&self) -> Option<i64> {
+        let tick = self.going.keys().any(|kind| *kind != Kind::Replay).then(|| (now() / SECOND + 1) * SECOND);
+        let looks = (!self.going.is_empty() && !self.looking).then_some(self.looks);
+        let count = self.count.as_ref().map(|count| count.next);
+        [tick, looks, count].into_iter().flatten().min()
+    }
+}
+
+impl Pill {
+    fn t(&self, key: &str) -> String {
+        self.words.t(key, &[])
+    }
+
+    /// The first entry's settings: what there is one of for all.
+    fn settings(&self) -> &Settings {
+        first_of(&self.instances)
     }
 
     fn act(&mut self, bar: &Bar, place: &Place, action: &str, value: Option<Value>) -> io::Result<()> {
@@ -374,9 +375,7 @@ impl Pill {
 
     /// Where a capture goes; told if it can't.
     fn folder(&self, setting: &str, desktops: &str, within: &str, failed: &str) -> Option<PathBuf> {
-        let settings = self.settings();
-        let said = settings.get(setting).and_then(Json::as_str).unwrap_or_default();
-        let folder = shot::folder(said, desktops, within);
+        let folder = shot::folder(text_of(self.settings(), setting), desktops, within);
         folder
             .map_err(|folder| {
                 let about =
@@ -439,8 +438,7 @@ impl Pill {
     }
 
     fn set_replay(&mut self, on: bool) {
-        let settings = self.settings();
-        let seconds = number(&settings, "replaySeconds", 5..=3_600);
+        let seconds = number(self.settings(), "replaySeconds", 5..=3_600);
         self.set_going(Kind::Replay, on, |pill| {
             let (from, sound) = (pill.screen()?, pill.choices.sound);
             let folder = pill.videos("the_replay_couldn_t_be_saved")?;
@@ -449,7 +447,7 @@ impl Pill {
     }
 
     fn set_stream(&mut self, on: bool) {
-        let bitrate = number(&self.settings(), "streamBitrate", 100..=100_000);
+        let bitrate = number(self.settings(), "streamBitrate", 100..=100_000);
         self.set_going(Kind::Stream, on, |pill| {
             let (from, sound) = (pill.screen()?, pill.choices.sound);
             Some(Box::new(move || {
@@ -462,7 +460,7 @@ impl Pill {
     }
 
     /// The replay buffer or the stream: `start` is made ready here, and run beside.
-    fn set_going(&mut self, kind: Kind, on: bool, start: impl FnOnce(&Self) -> Option<Start>) {
+    fn set_going(&mut self, kind: Kind, on: bool, start: impl FnOnce(&Self) -> Option<Starts>) {
         if self.busy.contains(&kind) || on == self.going.contains_key(&kind) {
             return;
         }
@@ -530,23 +528,6 @@ impl Pill {
 
     // ── as time goes ──
 
-    fn look_around(&mut self, bar: &Bar) -> io::Result<bool> {
-        while let Some(done) = self.work.take() {
-            self.take(bar, done)?;
-        }
-        let now = now();
-        if self.count.as_ref().is_some_and(|count| count.next <= now) {
-            self.count_on(bar)?;
-        }
-        if !self.going.is_empty() && !self.looking && self.looks <= now {
-            self.looking = true;
-            let kinds: Vec<_> = self.going.keys().copied().collect();
-            self.work
-                .start(move || Done::Looked(kinds.into_iter().map(|kind| (kind, kind.is_on())).collect()));
-        }
-        Ok(true)
-    }
-
     /// The next number; after the last the recording.
     fn count_on(&mut self, bar: &Bar) -> io::Result<()> {
         let Some(count) = &mut self.count else { return Ok(()) };
@@ -583,7 +564,7 @@ impl Pill {
             }
             Done::Shot(Err(e)) => self.failed("the_screenshot_failed", &e),
             Done::Picked(Ok(Some(ready))) => {
-                let count = number(&self.settings(), "countIn", 0..=60);
+                let count = number(self.settings(), "countIn", 0..=60);
                 if count == 0 {
                     self.begin(ready, Duration::ZERO);
                 } else {
@@ -660,7 +641,7 @@ impl Pill {
         bar.send(&FromPill::Large { text: String::new(), spoken: self.t(key) })
     }
 
-    fn show(&self, bar: &Bar) -> io::Result<()> {
+    fn show(&mut self, bar: &Bar) -> io::Result<()> {
         let now = now();
         let since = |kind| self.going.get(&kind).map(|going: &Going| ((now - going.started) / SECOND).max(0));
         for (instance, settings) in &self.instances {
@@ -685,15 +666,15 @@ impl Pill {
                 last: self.last.as_deref().filter(|last| !self.open.is_empty() && last.is_file()),
                 takers: &self.takers,
             };
-            for (part, view) in [(Part::Tab, shown.tab()), (Part::Peek, shown.card())] {
-                bar.send(&FromPill::Show { place: Place::of(instance.clone()), part, view })?;
-            }
+            let views = [(Part::Tab, shown.tab()), (Part::Peek, shown.card())];
+            self.sent.show(bar, &Place::of(instance.clone()), views)?;
         }
         Ok(())
     }
 }
 
-type Start = Box<dyn FnOnce() -> Result<Option<Going>, String> + Send>;
+/// Starts one, or says why not.
+type Starts = Box<dyn FnOnce() -> Result<Option<Going>, String> + Send>;
 
 fn started(kind: Kind) -> &'static str {
     match kind {

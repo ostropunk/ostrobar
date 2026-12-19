@@ -6,7 +6,10 @@ mod sms;
 mod view;
 
 use connect::{Ask, Phone, ask, look};
-use ostrobar_pill::{Bar, Clock, Next, Settings, Shelf, Words, Work, launch, notice, now, words};
+use ostrobar_pill::{
+    Bar, Clock, Program, Sent, Settings, Shelf, Start, Words, Work, first_of, launch, notice, now, run,
+    text_of, words,
+};
 use ostrobar_protocol::{
     message::{FromPill, Parcel, ParcelState, Place, Surroundings, ToPill, Value},
     view::Part,
@@ -16,6 +19,7 @@ use std::{
     collections::{BTreeMap, HashMap, HashSet},
     io,
     path::PathBuf,
+    process::ExitCode,
 };
 use view::{At, Draft, Shown};
 
@@ -71,61 +75,51 @@ struct Pill {
     draft: Draft,
     /// Those that were begun for others: a conversation's, or a new one.
     drafts: HashMap<Option<i64>, Draft>,
+    sent: Sent,
 }
 
-fn main() -> io::Result<()> {
-    let mut bar = Bar::connect();
-    let surroundings = Surroundings::default();
-    let mut pill = Pill {
-        words: words(&surroundings),
-        surroundings,
-        instances: BTreeMap::new(),
-        work: Work::new(bar.waker()?),
-        shelf: Shelf::new("phone"),
-        phone: Phone::default(),
-        looking: false,
-        offered: false,
-        seen: false,
-        open: HashSet::new(),
-        next: i64::MAX,
-        searching: None,
-        threads: Vec::new(),
-        loading: false,
-        error: None,
-        thread: None,
-        from: None,
-        new: false,
-        draft: Draft::default(),
-        drafts: HashMap::new(),
-    };
-    loop {
-        let changed = match bar.next_by(Some(pill.searching.unwrap_or(i64::MAX).min(pill.next)))? {
-            Next::End => return Ok(()),
-            Next::Time => pill.look_around(&bar)?,
-            Next::Message(message) => pill.hear(&bar, *message)?,
+fn main() -> ExitCode {
+    run::<Pill>()
+}
+
+impl Program for Pill {
+    fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
+        let mut pill = Self {
+            words: words(&surroundings),
+            surroundings,
+            instances,
+            work: Work::new(waker),
+            shelf: Shelf::new("phone"),
+            phone: Phone::default(),
+            looking: false,
+            offered: false,
+            seen: false,
+            open: HashSet::new(),
+            next: 0,
+            searching: None,
+            threads: Vec::new(),
+            loading: false,
+            error: None,
+            thread: None,
+            from: None,
+            new: false,
+            draft: Draft::default(),
+            drafts: HashMap::new(),
+            sent: Sent::default(),
         };
-        if changed {
-            pill.show(&bar)?;
-        }
+        pill.hello(bar)?;
+        pill.look();
+        Ok(pill)
     }
-}
 
-impl Pill {
-    /// Whether there's something else to show.
-    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<bool> {
+    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
-            ToPill::Hello { instances, surroundings, .. } => {
-                self.words = words(&surroundings);
-                self.surroundings = surroundings;
-                self.instances = instances;
-                self.hello(bar)?;
-                self.look();
-            }
             ToPill::Settings { instances } => {
+                self.sent.retain_entries(&instances);
                 self.instances = instances;
                 self.look();
             }
-            ToPill::Surroundings { surroundings } if surroundings != self.surroundings => {
+            ToPill::Surroundings { surroundings } => {
                 self.words = words(&surroundings);
                 self.surroundings = surroundings;
                 self.hello(bar)?;
@@ -135,7 +129,6 @@ impl Pill {
                 if seen {
                     self.look();
                 }
-                return Ok(false);
             }
             ToPill::Opened { place, .. } => {
                 let first = self.open.is_empty();
@@ -157,7 +150,7 @@ impl Pill {
                     self.threads.clear();
                 }
             }
-            ToPill::Action { place, action, value } => return self.act(bar, &place, &action, value),
+            ToPill::Action { place, action, value } => self.act(bar, &place, &action, value)?,
             ToPill::Call { request, command, .. } => match command.as_str() {
                 "ring" => {
                     self.ask(Ask::Ring);
@@ -177,19 +170,38 @@ impl Pill {
                 } else {
                     bar.send(&FromPill::Receipt { request, info: None, why: String::new() })?;
                 }
-                return Ok(false);
             }
             // (what it has got is its own)
             ToPill::ParcelState { request, .. } => {
                 bar.send(&FromPill::ParcelState { request, state: ParcelState::Unknown })?;
-                return Ok(false);
             }
-            _ => return Ok(false),
+            _ => {}
         }
-        Ok(true)
+        Ok(())
     }
 
-    fn act(&mut self, bar: &Bar, place: &Place, action: &str, value: Option<Value>) -> io::Result<bool> {
+    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+        while let Some(done) = self.work.take() {
+            self.take(bar, done)?;
+        }
+        let now = now();
+        if self.searching.is_some_and(|until| until <= now) {
+            self.searching = None;
+            self.look();
+        }
+        if self.next <= now {
+            self.look();
+        }
+        self.show(bar)
+    }
+
+    fn wakes(&self) -> Option<i64> {
+        Some(self.searching.unwrap_or(i64::MAX).min(self.next))
+    }
+}
+
+impl Pill {
+    fn act(&mut self, bar: &Bar, place: &Place, action: &str, value: Option<Value>) -> io::Result<()> {
         let typed = if let Some(Value::Text(text)) = value { text } else { String::new() };
         match action {
             "ring" => self.ask(Ask::Ring),
@@ -212,14 +224,8 @@ impl Pill {
             }
             "back" => self.leave(),
             // (as it's typed: the bar shows it by itself)
-            "text" => {
-                self.draft.text = typed;
-                return Ok(false);
-            }
-            "number" => {
-                self.draft.number = typed;
-                return Ok(false);
-            }
+            "text" => self.draft.text = typed,
+            "number" => self.draft.number = typed,
             "send" => {
                 self.send();
                 if self.thread.is_some() {
@@ -229,7 +235,7 @@ impl Pill {
             _ => {
                 let id = action.strip_prefix("thread:").and_then(|id| id.parse::<i64>().ok());
                 let Some(one) = id.and_then(|id| self.threads.iter().find(|one| one.thread == id)) else {
-                    return Ok(false);
+                    return Ok(());
                 };
                 let (id, names) = (one.thread, one.names.join(", "));
                 self.thread = Some(Thread { id, names, all: Vec::new(), loading: false });
@@ -238,14 +244,13 @@ impl Pill {
                 return self.write_at(bar, place);
             }
         }
-        Ok(true)
+        Ok(())
     }
 
     /// There's a field to write in now: the keyboard goes there.
-    fn write_at(&self, bar: &Bar, place: &Place) -> io::Result<bool> {
+    fn write_at(&mut self, bar: &Bar, place: &Place) -> io::Result<()> {
         self.show(bar)?;
-        bar.open(place.clone(), Part::Full)?;
-        Ok(false)
+        bar.open(place.clone(), Part::Full)
     }
 
     /// The commands, and what others may send: only while it can be reached.
@@ -273,9 +278,7 @@ impl Pill {
         }
         self.looking = true;
         // (the first entry's: there's one phone)
-        let first = self.instances.values().next();
-        let wanted = first.and_then(|settings| settings.get("device")?.as_str()).unwrap_or_default();
-        let wanted = wanted.to_owned();
+        let wanted = text_of(first_of(&self.instances), "device").to_owned();
         self.work.start(move || Done::Looked(look(&wanted)));
     }
 
@@ -296,31 +299,10 @@ impl Pill {
         });
     }
 
-    /// It's time, or something's done.
-    fn look_around(&mut self, bar: &Bar) -> io::Result<bool> {
-        let mut changed = false;
-        while let Some(done) = self.work.take() {
-            changed |= self.take(bar, done)?;
-        }
-        let now = now();
-        if self.searching.is_some_and(|until| until <= now) {
-            self.searching = None;
-            self.look();
-            changed = true;
-        }
-        if self.next <= now {
-            self.look();
-        }
-        Ok(changed)
-    }
-
-    fn take(&mut self, bar: &Bar, done: Done) -> io::Result<bool> {
+    fn take(&mut self, bar: &Bar, done: Done) -> io::Result<()> {
         match done {
             Done::Looked(phone) => {
                 self.looking = false;
-                if phone == self.phone {
-                    return Ok(false);
-                }
                 let came = phone.reachable && !self.phone.reachable;
                 self.phone = phone;
                 if self.phone.reachable != self.offered {
@@ -345,7 +327,7 @@ impl Pill {
             }
             Done::Thread(id, all) => {
                 let Some(thread) = self.thread.as_mut().filter(|thread| thread.id == id) else {
-                    return Ok(false);
+                    return Ok(());
                 };
                 thread.loading = false;
                 match all {
@@ -358,7 +340,7 @@ impl Pill {
                 self.load_threads();
             }
             Done::Sent(to, draft, Err(e)) => self.not_sent(to, draft, &e),
-            Done::Files(files) if files.is_empty() => return Ok(false),
+            Done::Files(files) if files.is_empty() => {}
             Done::Files(files) => self.ask(connect::files(&files)),
             Done::Given(request, parcel, done) => {
                 let (info, why) = match done {
@@ -371,10 +353,9 @@ impl Pill {
                     notice::tell("phone", false, title, text);
                 }
                 bar.send(&FromPill::Receipt { request, info, why })?;
-                return Ok(false);
             }
         }
-        Ok(true)
+        Ok(())
     }
 
     fn load_threads(&mut self) {
@@ -456,7 +437,7 @@ impl Pill {
         }
     }
 
-    fn show(&self, bar: &Bar) -> io::Result<()> {
+    fn show(&mut self, bar: &Bar) -> io::Result<()> {
         for (instance, settings) in &self.instances {
             let clock = Clock::new(&self.surroundings, settings);
             let at = match &self.thread {
@@ -476,9 +457,8 @@ impl Pill {
             };
             let (phone, searching) = (&self.phone, self.searching.is_some());
             let shown = Shown { words: &self.words, clock: &clock, phone, searching, at };
-            for (part, view) in [(Part::Tab, shown.tab()), (Part::Peek, shown.card())] {
-                bar.send(&FromPill::Show { place: Place::of(instance.clone()), part, view })?;
-            }
+            let views = [(Part::Tab, shown.tab()), (Part::Peek, shown.card())];
+            self.sent.show(bar, &Place::of(instance.clone()), views)?;
         }
         Ok(())
     }

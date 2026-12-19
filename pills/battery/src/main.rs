@@ -2,18 +2,18 @@
 
 use ostrobar_bus::{self as bus, Objects, Wanted, Watch};
 use ostrobar_pill::{
-    Bar, Next, Settings, Waker, Words, Work, notice, number,
-    parts::{bold, capital, column, glyph, line, small, text},
-    words,
+    Bar, Program, Sent, Settings, Start, Waker, Words, Work, notice, number,
+    parts::{bold, capital, column, glyph, line, small, text, view},
+    run, words,
 };
 use ostrobar_protocol::{
     look::{CardWidth, TextSize},
-    message::{FromPill, Place, Surroundings, ToPill},
+    message::{Place, ToPill},
     node::{Kind, Node},
-    view::{Part, Style, View},
+    view::{Part, View},
 };
 use serde_json::{Map, Value as Json};
-use std::{collections::BTreeMap, io};
+use std::{collections::BTreeMap, io, process::ExitCode};
 
 const SERVICE: &str = "org.freedesktop.UPower";
 const MANAGER: &str = "/org/freedesktop/UPower";
@@ -63,84 +63,94 @@ struct Profiles {
 }
 
 struct Pill {
-    surroundings: Surroundings,
     words: Words,
     /// Each entry's `warnAt`.
     entries: BTreeMap<String, u8>,
+    waker: Waker,
+    watch: Watch,
     battery: Option<Battery>,
+    /// Only once there's a battery: it's a service that's started for it.
+    watch_profiles: Option<Watch>,
+    profiles: Profiles,
     /// How much it holds, of what it held new, in %.
     health: Option<u8>,
-    profiles: Profiles,
+    read_health: Work<Option<u8>>,
     warned: bool,
+    sent: Sent,
 }
 
-fn main() -> io::Result<()> {
-    let mut bar = Bar::connect();
-    let waker = bar.waker()?;
-    let follow = |service, wanted, waker: Waker| Watch::start(service, wanted, move || waker.wake());
-    let watch = follow(SERVICE, WANTED, waker.clone());
-    // (only once there's a battery: it's a service that's started for it)
-    let mut profiles = None;
-    let health = Work::new(waker.clone());
-    let mut pill = Pill::new();
-    loop {
-        match bar.next_by(None)? {
-            Next::End => return Ok(()),
-            Next::Time => {
-                let mut changed = false;
-                if let Some(battery) = watch.take().map(|said| Battery::read(&said))
-                    && battery != pill.battery
-                {
-                    if pill.battery.is_none() {
-                        health.start(read_health);
-                        profiles.get_or_insert_with(|| follow(PROFILES, WANTED_PROFILES, waker.clone()));
-                    }
-                    pill.battery = battery;
-                    changed = true;
-                }
-                if let Some(now) = health.take() {
-                    changed |= now != pill.health;
-                    pill.health = now;
-                }
-                if let Some(now) = profiles.as_ref().and_then(Watch::take).map(|said| Profiles::read(&said)) {
-                    changed |= now != pill.profiles;
-                    pill.profiles = now;
-                }
-                if changed {
-                    pill.show(&bar)?;
-                }
-            }
-            Next::Message(message) => match *message {
-                ToPill::Hello { instances, surroundings, .. } => {
-                    bar.hello(&["get"], Vec::new())?;
-                    pill.words = words(&surroundings);
-                    pill.surroundings = surroundings;
-                    pill.set(&instances);
-                    pill.show(&bar)?;
-                }
-                ToPill::Settings { instances } => {
-                    pill.set(&instances);
-                    pill.show(&bar)?;
-                }
-                ToPill::Surroundings { surroundings } if surroundings != pill.surroundings => {
-                    pill.words = words(&surroundings);
-                    pill.surroundings = surroundings;
-                    pill.show(&bar)?;
-                }
-                ToPill::Action { action, .. } if pill.profiles.all.contains(&action) => {
-                    std::thread::spawn(move || {
-                        if let Err(e) = bus::set(PROFILES, PROFILES_AT, PROFILES, "ActiveProfile", &*action) {
-                            eprintln!("{action}: {e}");
-                        }
-                    });
-                }
-                ToPill::Call { request, command, .. } => {
-                    bar.reply(request, command == "get", pill.said())?;
-                }
-                _ => {}
-            },
-        }
+fn main() -> ExitCode {
+    run::<Pill>()
+}
+
+impl Program for Pill {
+    fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
+        bar.hello(&["get"], Vec::new())?;
+        Ok(Self {
+            words: words(&surroundings),
+            entries: warn_at(&instances),
+            watch: follow(SERVICE, WANTED, &waker),
+            battery: None,
+            watch_profiles: None,
+            profiles: Profiles::default(),
+            health: None,
+            read_health: Work::new(waker.clone()),
+            waker,
+            warned: false,
+            sent: Sent::default(),
+        })
     }
+
+    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
+        match message {
+            ToPill::Settings { instances } => {
+                self.entries = warn_at(&instances);
+                self.sent.retain_entries(&instances);
+            }
+            ToPill::Surroundings { surroundings } => self.words = words(&surroundings),
+            ToPill::Action { action, .. } if self.profiles.all.contains(&action) => {
+                // (the click has turned the chip)
+                self.sent.forget(Part::Peek);
+                std::thread::spawn(move || {
+                    if let Err(e) = bus::set(PROFILES, PROFILES_AT, PROFILES, "ActiveProfile", &*action) {
+                        eprintln!("{action}: {e}");
+                    }
+                });
+            }
+            ToPill::Call { request, command, .. } => bar.reply(request, command == "get", self.said())?,
+            _ => {}
+        }
+        Ok(())
+    }
+
+    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+        if let Some(said) = self.watch.take() {
+            let battery = Battery::read(&said);
+            if battery.is_some() && self.battery.is_none() {
+                self.read_health.start(read_health);
+                self.watch_profiles.get_or_insert_with(|| follow(PROFILES, WANTED_PROFILES, &self.waker));
+            }
+            self.battery = battery;
+        }
+        if let Some(health) = self.read_health.take() {
+            self.health = health;
+        }
+        if let Some(said) = self.watch_profiles.as_ref().and_then(Watch::take) {
+            self.profiles = Profiles::read(&said);
+        }
+        self.warn();
+        self.show(bar)
+    }
+}
+
+fn follow(service: &'static str, wanted: Wanted, waker: &Waker) -> Watch {
+    let waker = waker.clone();
+    Watch::start(service, wanted, move || waker.wake())
+}
+
+fn warn_at(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, u8> {
+    let warn_at = |settings| number(settings, "warnAt", 0..=100) as u8;
+    instances.iter().map(|(name, settings)| (name.clone(), warn_at(settings))).collect()
 }
 
 /// Of the first battery that says: the one that stands for all doesn't.
@@ -215,24 +225,6 @@ impl Profiles {
 }
 
 impl Pill {
-    fn new() -> Self {
-        let surroundings = Surroundings::default();
-        Self {
-            words: words(&surroundings),
-            surroundings,
-            entries: BTreeMap::new(),
-            battery: None,
-            health: None,
-            profiles: Profiles::default(),
-            warned: false,
-        }
-    }
-
-    fn set(&mut self, instances: &BTreeMap<String, Settings>) {
-        let warn_at = |settings| number(settings, "warnAt", 0..=100) as u8;
-        self.entries = instances.iter().map(|(name, settings)| (name.clone(), warn_at(settings))).collect();
-    }
-
     fn t(&self, key: &str) -> String {
         self.words.t(key, &[])
     }
@@ -283,17 +275,15 @@ impl Pill {
     }
 
     fn show(&mut self, bar: &Bar) -> io::Result<()> {
-        self.warn();
         for (instance, warn_at) in &self.entries {
             let place = Place::of(instance.clone());
             let Some(battery) = &self.battery else {
-                bar.send(&FromPill::Hide { place })?;
+                self.sent.hide(bar, &place)?;
                 continue;
             };
             let low = battery.is_low(*warn_at);
-            for (part, view) in [(Part::Tab, self.tab(battery, low)), (Part::Peek, self.card(battery, low))] {
-                bar.send(&FromPill::Show { place: place.clone(), part, view })?;
-            }
+            let views = [(Part::Tab, self.tab(battery, low)), (Part::Peek, self.card(battery, low))];
+            self.sent.show(bar, &place, views)?;
         }
         Ok(())
     }
@@ -302,7 +292,7 @@ impl Pill {
         let percent = self.percent(battery.percent);
         let name = format!("{}, {percent}, {}", self.t("battery"), self.state(battery));
         let icon = glyph(&battery.icon(), TextSize::Body, icon_color(battery, low));
-        view(line(1.0, vec![icon, text(percent, TextSize::Body, level_color(low))]), name)
+        view(line(1.0, vec![icon, text(percent, TextSize::Body, level_color(low))]), name, CardWidth::S)
     }
 
     fn card(&self, battery: &Battery, low: bool) -> View {
@@ -332,7 +322,7 @@ impl Pill {
             all.push(Kind::Heading { text: self.t("power_profile") }.into());
             all.push(line(1.5, chips));
         }
-        view(column(1.5, all), self.t("battery"))
+        view(column(1.5, all), self.t("battery"), CardWidth::S)
     }
 }
 
@@ -342,10 +332,6 @@ fn icon_color(battery: &Battery, low: bool) -> &'static str {
 
 fn level_color(low: bool) -> &'static str {
     if low { "error" } else { "text" }
-}
-
-fn view(root: Node, name: String) -> View {
-    View { root, name, width: CardWidth::S, style: Style::Card, focus: None }
 }
 
 #[cfg(test)]
