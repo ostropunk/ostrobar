@@ -27,7 +27,7 @@ All that one says has to be so. Without `from` and `to`: all day.
 | `event` | `true`: while any event with a time is on. Or words from its title, or its calendar's name |
 | `app` | While one of its windows is open: patterns, case doesn't matter |
 
-The weather needs the weather pill with `"weather.now": true` in `"extras"`, events the calendar with `"calendar.events": true`. They can be
+The weather needs the weather pill with `"weather.now": true` in `"extras"`, events the calendar with `"calendar.add": true`. They can be
 background services.
 
 ## What
@@ -46,6 +46,6 @@ For each, the first automation that has it and holds.
 
 `wallpaper` isn't there yet.
 
-What you change by hand holds until the next automation starts or ends. `"automationsOn": false` turns them all off.
+What you change by hand holds until the next automation starts or ends. `"automationsOn": false` turns them all off, as does the switch under ⚙ → Theme, which also says what they do now.
 
 `ostrobar-rs automations now` says what holds. `automations pause` pauses the night light until its time ends, and again: back.

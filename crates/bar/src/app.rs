@@ -348,6 +348,11 @@ impl App {
             idle.set(away_after(&self.setup.borrow()));
         }
         self.automations_soon();
+        self.tell_managers();
+    }
+
+    /// What they know of the bar is another now.
+    fn tell_managers(&self) {
         for pill in self.managers.borrow().iter() {
             self.hub.borrow().tell(pill, ToPill::Changed);
         }
@@ -700,9 +705,15 @@ impl App {
         }
         match command {
             "get" => {
-                let what: Vec<String> =
+                let mut what: Vec<String> =
                     serde_json::from_value(data.clone()).map_err(|_| "a list of what to get")?;
-                manage::get(&self.setup.borrow(), &self.on_bar(), &what)
+                let all = what.len();
+                what.retain(|name| name != automations::WHO);
+                let mut got = manage::get(&self.setup.borrow(), &self.on_bar(), &what)?;
+                if what.len() < all {
+                    got[automations::WHO] = self.automations_for_managers();
+                }
+                Ok(got)
             }
             "set" => {
                 let Change { key, member, value } =

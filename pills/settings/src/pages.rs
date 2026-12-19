@@ -2,7 +2,7 @@
 
 use crate::{
     Got, Size, Theme,
-    parts::{button, capital, chip, choice, column, heading, line, slider, swatch, toggle},
+    parts::{button, capital, chip, choice, column, faint, heading, line, slider, swatch, toggle},
 };
 use ostrobar_pill::{
     Words,
@@ -43,8 +43,24 @@ fn parts(all: Vec<Vec<Node>>) -> Node {
     column(3.0, all.into_iter().filter(|part| !part.is_empty()).map(|part| column(1.0, part)).collect())
 }
 
+/// The themes, and whether the automations are followed, if there are any.
+pub fn theme(got: &Got, words: &Words) -> Vec<Node> {
+    let mut all = themes(got);
+    let automations = &got.automations;
+    if automations.some {
+        let said = match (automations.on, automations.now.as_str()) {
+            (false, _) => words.t("off_nothing_changes_by_itself", &[]),
+            (true, "") => words.t("no_automation_now", &[]),
+            (true, now) => now.into(),
+        };
+        all.push(toggle(words.t("follow_the_automations", &[]), automations.on, "set:automationsOn"));
+        all.push(faint(said).id("automations"));
+    }
+    all
+}
+
 /// A row for each scheme, with a chip for each variant.
-pub fn themes(got: &Got) -> Vec<Node> {
+fn themes(got: &Got) -> Vec<Node> {
     let mut schemes: Vec<(&str, Vec<&Theme>)> = Vec::new();
     for theme in &got.themes {
         match schemes.iter_mut().find(|(scheme, _)| *scheme == theme.scheme) {

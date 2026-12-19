@@ -198,6 +198,7 @@
     // "automations": [
     //     { "app": "steam", "launch": "discord", "close": true }
     // ],
+    "automationsOn": true,
 
     // The night light pauses (normal colours) while one of these windows is on screen: window classes
     // (`hyprctl clients`) as case-insensitive patterns; "fullscreen": any fullscreen window too (a

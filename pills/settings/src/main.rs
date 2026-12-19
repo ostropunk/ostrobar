@@ -36,6 +36,14 @@ pub struct Got {
     pills: Vec<own::Pill>,
     services: Vec<own::Offered>,
     places: privacy::Places,
+    automations: Automations,
+}
+
+#[derive(Debug, Default, Deserialize)]
+struct Automations {
+    some: bool,
+    on: bool,
+    now: String,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -70,8 +78,18 @@ pub struct Size {
     own: bool,
 }
 
-const WHAT: [&str; 9] =
-    ["settings", "theme", "themes", "language", "languages", "sizes", "pills", "services", "places"];
+const WHAT: [&str; 10] = [
+    "settings",
+    "theme",
+    "themes",
+    "language",
+    "languages",
+    "sizes",
+    "pills",
+    "services",
+    "places",
+    "automations",
+];
 
 impl Got {
     fn is_on(&self, key: &str) -> bool {
@@ -251,6 +269,10 @@ impl Settings {
                 self.privacy = Privacy { asking: action == "askForget", said: None };
                 return self.show(bar);
             }
+            ("set:automationsOn", Some(Value::Bool(true))) => {
+                let change = json!({ "key": "automationsOn", "value": null });
+                return self.manage(bar, "set", change).map(drop);
+            }
             // (on is the default)
             ("set:dateTime.weekNumbers", Some(Value::Bool(true))) => {
                 let change = json!({ "key": "dateTime", "member": "weekNumbers", "value": null });
@@ -272,7 +294,7 @@ impl Settings {
                 return self.show(bar);
             }
             // Esc in a page: back to its section
-            "sections" => return bar.send(&FromPill::Open { place: place(), part: Part::Full }),
+            "sections" => return bar.open(place(), Part::Full),
             "pill" => {
                 self.chosen = if self.chosen.as_deref() == Some(name) { None } else { Some(name.into()) };
                 self.wrong = None;
@@ -286,10 +308,10 @@ impl Settings {
             "extra" => {
                 json!({ "key": "extras", "member": name, "value": if value == true { value } else { Json::Null } })
             }
-            "open" => return bar.send(&FromPill::Open { place: place(), part: Part::Full }),
+            "open" => return bar.open(place(), Part::Full),
             "config" | "privacy" => {
                 self.manage(bar, "open", json!(what))?;
-                return bar.send(&FromPill::Close { place: place() });
+                return bar.close(&place());
             }
             "theme" => json!({ "key": "theme", "value": name }),
             "size" => json!({ "key": "look", "member": name, "value": value }),
@@ -309,19 +331,19 @@ impl Settings {
     /// A command from outside: `settings open`, `settings section look`.
     fn told(&mut self, bar: &Bar, request: u64, command: &str, args: &[String]) -> io::Result<()> {
         match command {
-            "close" => bar.send(&FromPill::Close { place: place() })?,
+            "close" => bar.close(&place())?,
             "section" => match args.first().and_then(|name| Page::named(name)) {
                 Some(page) => {
                     self.page = page;
                     self.show(bar)?;
-                    bar.send(&FromPill::Open { place: place(), part: Part::Full })?;
+                    bar.open(place(), Part::Full)?;
                 }
                 None => {
                     let all = Page::ALL.map(|(_, name, ..)| name).join(", ");
                     return bar.reply(request, false, format!("which section? {all}"));
                 }
             },
-            _ => bar.send(&FromPill::Open { place: place(), part: Part::Full })?,
+            _ => bar.open(place(), Part::Full)?,
         }
         bar.reply(request, true, "")
     }
@@ -334,7 +356,7 @@ impl Settings {
     }
 
     fn show(&mut self, bar: &Bar) -> io::Result<()> {
-        let mut quick = pages::themes(&self.got);
+        let mut quick = pages::theme(&self.got, &self.words);
         quick.push(button(self.words.t("all_settings", &[]), "settings", "open").id("all"));
         self.send(bar, Part::Peek, column(1.0, quick), CardWidth::M)?;
 
@@ -345,7 +367,7 @@ impl Settings {
         let sections = column(0.5, Page::ALL.iter().map(section).collect()).id("sections");
         let (got, words) = (&self.got, &self.words);
         let page = match self.page {
-            Page::Theme => column(1.0, pages::themes(got)),
+            Page::Theme => column(1.0, pages::theme(got, words)),
             Page::Look => pages::look(got, words, self.fonts.get_or_insert_with(fonts)),
             Page::Bar => pages::bar(got, words),
             Page::Dates => self.dates.page(got, words),
