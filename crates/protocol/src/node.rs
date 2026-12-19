@@ -106,6 +106,7 @@ impl Node {
             | Kind::Playhead { .. }
             | Kind::Choices { alone: true, .. }
             | Kind::Surface { still: false, .. }
+            | Kind::Pad { .. }
             | Kind::Press { .. } => true,
             Kind::Row { action, .. } => action.is_some(),
             Kind::Drawing { areas, .. } => !areas.is_empty(),
@@ -555,6 +556,22 @@ pub enum Kind {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         areas: Vec<Area>,
     },
+    /// A drawing to point in, such as a colour to pick: where in it is marked, and moved with the pointer and the arrows.
+    /// `action` gets a text, "0.25 0.8": how far across and down, 0 to 1, all the way as it's moved. Needs `spoken`.
+    Pad {
+        width: f32,
+        height: f32,
+        shapes: Vec<Shape>,
+        /// Without one it's only moved the other way, and that's 0.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        x: Option<f32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        y: Option<f32>,
+        /// How far an arrow goes.
+        #[serde(default = "fiftieth")]
+        step: f32,
+        action: String,
+    },
     /// The pill's own pixels (a map), in a file: `width` × `height` of four bytes each (blue, green, red, alpha; the colours
     /// multiplied by it), row by row. `action` gets a text: "size 800 600 1" (its room in pixels, and how many of them to one
     /// of the layout's), and, when it isn't `still`, "drag -4 10", "zoom 1 300 200" (steps of the wheel, and where),
@@ -647,6 +664,9 @@ fn one() -> f64 {
 }
 fn five() -> f64 {
     5.0
+}
+fn fiftieth() -> f32 {
+    0.02
 }
 fn row() -> u16 {
     1

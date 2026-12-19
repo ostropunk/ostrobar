@@ -316,6 +316,24 @@ impl<'a> Check<'a> {
                     }
                 }
             }
+            Kind::Pad { width, height, shapes, x, y, step, action } => {
+                self.size("pad", *width, *height);
+                self.needs_spoken(node, &format!("pad \"{action}\""));
+                self.shapes += shapes.len();
+                if self.shapes > SHAPES {
+                    return self.stop(format!("more than {SHAPES} shapes"));
+                }
+                shapes.iter().for_each(|shape| self.shape(shape));
+                if x.is_none() && y.is_none() {
+                    self.report.refuse(format!("pad \"{action}\": neither x nor y"));
+                }
+                if let Some(at) = [x, y].into_iter().flatten().find(|at| !(0.0..=1.0).contains(*at)) {
+                    self.report.refuse(format!("pad \"{action}\": {at} is not from 0 to 1"));
+                }
+                if !(*step > 0.0 && *step <= 1.0) {
+                    self.report.refuse(format!("pad \"{action}\": step must be above 0, at most 1"));
+                }
+            }
             Kind::Surface { width, height, action, .. } => {
                 if *width > PIXELS || *height > PIXELS {
                     self.report.refuse(format!("a surface of {width} × {height}: more than {PIXELS} a side"));

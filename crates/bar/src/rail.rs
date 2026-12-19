@@ -7,7 +7,7 @@
 use crate::{
     bars,
     cover::Cover,
-    elements::Kit,
+    elements::{Kit, RESTED},
     nodes::{self, PART},
     sheet::{RING, Sheet},
     style::{ROW, rgba},
@@ -138,6 +138,8 @@ pub(crate) mod imp {
         pub boxes_at: RefCell<Vec<((usize, usize), Rect)>>,
         /// What's open, what's closing, and what's built for the tab the pointer is on.
         pub open: RefCell<Option<Sheet>>,
+        /// The card that's open is to be made anew once it's let go.
+        pub waits: Cell<bool>,
         pub leaving: RefCell<Vec<Sheet>>,
         pub ahead: RefCell<Option<Sheet>>,
         pub on: Cell<Option<TabAt>>,
@@ -278,7 +280,6 @@ impl Rail {
         let nav = imp.nav.get().and_then(stays);
         let open = imp.open.borrow().as_ref().and_then(|s| stays(s.at));
         let open = open.and_then(|at| Some((at, imp.open.take()?)));
-        let same = imp.manner.borrow().as_ref().is_some_and(|m| m.theme == manner.theme);
         self.clear();
         for (r, row) in rows.iter().enumerate() {
             for (b, one) in row.iter().enumerate() {
@@ -298,7 +299,7 @@ impl Rail {
         imp.thickness.set(thickness);
         imp.nav.set(nav);
         if let Some((at, sheet)) = open {
-            self.open_again(at, sheet, same);
+            self.open_again(at, sheet);
         }
         self.mark_tabs();
         self.hold();
@@ -309,16 +310,23 @@ impl Rail {
     }
 
     /// Puts the card that was open back on its pill's new tab: itself, or made anew when it's to look another way.
-    fn open_again(&self, at: TabAt, mut sheet: Sheet, same_look: bool) {
+    /// One the pointer has hold of something in waits for that: until then its text has the old colours.
+    fn open_again(&self, at: TabAt, mut sheet: Sheet) {
         let Some(tab) = self.tab(at) else { return sheet.take_out() };
         let cards = tab.cards.borrow().clone();
         let Some(view) = cards.view(sheet.part) else {
             tab.tell(Use::Closed { by_tab: false });
             return sheet.take_out();
         };
-        if same_look && sheet.twelve() == tab.twelve && sheet.kind == self.kind(&cards, view) {
+        let is_same = self.imp().manner.borrow().as_ref().is_some_and(|manner| sheet.looks(&manner.theme))
+            && sheet.twelve() == tab.twelve
+            && sheet.kind == self.kind(&cards, view);
+        if is_same || sheet.is_held() {
             sheet.at = at;
             sheet.set(view);
+            if !is_same {
+                self.anew_when_let_go();
+            }
         } else if let Some(mut anew) = self.sheet(at, sheet.part) {
             let focus = self.root().and_then(|r| r.focus());
             anew.instead_of(&sheet, focus.as_ref());
@@ -326,6 +334,26 @@ impl Rail {
             sheet = anew;
         }
         self.imp().open.replace(Some(sheet));
+    }
+
+    fn anew_when_let_go(&self) {
+        if self.imp().waits.replace(true) {
+            return;
+        }
+        let rail = self.downgrade();
+        glib::timeout_add_local(RESTED, move || {
+            let Some(rail) = rail.upgrade() else { return glib::ControlFlow::Break };
+            if rail.imp().open.borrow().as_ref().is_some_and(Sheet::is_held) {
+                return glib::ControlFlow::Continue;
+            }
+            rail.imp().waits.set(false);
+            let open = rail.imp().open.take();
+            if let Some(sheet) = open {
+                rail.open_again(sheet.at, sheet);
+                rail.queue_resize();
+            }
+            glib::ControlFlow::Break
+        });
     }
 
     fn kind(&self, cards: &Cards, view: &View) -> Kind {

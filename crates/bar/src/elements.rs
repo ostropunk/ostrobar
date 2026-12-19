@@ -120,6 +120,7 @@ impl Actions {
             | Kind::Playhead { action, .. }
             | Kind::Press { action, .. }
             | Kind::Surface { action, .. }
+            | Kind::Pad { action, .. }
             | Kind::Group { arrows: Some(action), .. }
             | Kind::Row { action: Some(action), .. } => action,
             _ => return,
@@ -590,6 +591,13 @@ impl Live {
                 }
                 widget
             }
+            Kind::Pad { width, height, shapes, x, y, step, .. } => {
+                let canvas = Canvas::new(*width, *height, shapes, &[], &kit.theme, |_| {});
+                canvas.fix_size();
+                let (kit, actions) = (kit.clone(), actions.clone());
+                canvas.pointed((*x, *y), *step, move |at| actions.tell(&kit, Some(Value::Text(at))));
+                canvas.upcast()
+            }
             Kind::Surface { path, width, height, frame, rows, still, .. } => {
                 let (kit, actions) = (kit.clone(), actions.clone());
                 let tell = move |what: String, is_room| {
@@ -683,12 +691,21 @@ impl Live {
             && (&node.id, node.grow, node.wheel.is_some(), node.is_whole())
                 == (&self.node.id, self.node.grow, self.node.wheel.is_some(), self.node.is_whole());
         if same && self.changed(&node.kind) {
+            let is_moved = matches!(node.kind, Kind::Pad { .. }) && node.spoken != self.node.spoken;
             self.actions.set(node);
             self.node = node.clone();
             self.name();
+            if is_moved && self.has_keyboard() && !self.is_held() {
+                node.spoken.iter().for_each(|said| announce(&self.target, said));
+            }
             return false;
         }
+        // (its holder, or that one's, has said so)
+        let is_fixed = node.grow == self.node.grow && self.drawing().is_some_and(Canvas::is_fixed);
         *self = Self::new(node, &self.kit);
+        if let Some(canvas) = self.drawing().filter(|_| is_fixed) {
+            canvas.fix_size();
+        }
         true
     }
 
@@ -841,6 +858,14 @@ impl Live {
             (Kind::Playhead { step, .. }, Kind::Playhead { step: s, at, length, runs, .. }) if step == s => {
                 let Some(seek) = self.widget.downcast_ref::<Seek>() else { return false };
                 actions.quietly(|| seek.set(Head::new(*at, *length, *runs)));
+                true
+            }
+            (
+                Kind::Pad { width, height, step, .. },
+                Kind::Pad { width: w, height: h, step: s, shapes, x, y, .. },
+            ) if (width, height, step) == (w, h, s) => {
+                let Some(canvas) = self.target.downcast_ref::<Canvas>() else { return false };
+                canvas.set_pad(shapes, (*x, *y));
                 true
             }
             (Kind::Stack { .. }, _) => false,
@@ -999,6 +1024,33 @@ impl Live {
             here.set_position(there.position());
         }
         self.children.iter().zip(&other.children).for_each(|(here, there)| here.take_typed(there));
+    }
+
+    /// It's a drawing, or only one to press.
+    fn drawing(&self) -> Option<&Canvas> {
+        match self.node.kind {
+            Kind::Press { .. } => self.children.first()?.drawing(),
+            _ => self.widget.downcast_ref(),
+        }
+    }
+
+    /// The pointer has hold of something in it, which is on its way.
+    pub fn is_held(&self) -> bool {
+        let it = &self.target;
+        (it.is::<gtk::Scale>() || it.is::<Canvas>()) && it.state_flags().contains(gtk::StateFlags::ACTIVE)
+            || self.children.iter().any(Self::is_held)
+    }
+
+    /// As far down as another that's like it is scrolled.
+    pub fn take_scrolled(&self, other: &Self) {
+        if let (Some(here), Some(there)) = (
+            self.target.downcast_ref::<gtk::ScrolledWindow>(),
+            other.target.downcast_ref::<gtk::ScrolledWindow>(),
+        ) && self.node.id == other.node.id
+        {
+            as_far(here, there);
+        }
+        self.children.iter().zip(&other.children).for_each(|(here, there)| here.take_scrolled(there));
     }
 
     /// What's been typed in the fields another has too, by their ids.
@@ -1311,6 +1363,19 @@ fn same_container(old: &Kind, new: &Kind) -> bool {
     }
 }
 
+/// Before it's laid out: it stays there then, if there's that much of it.
+pub fn as_far(here: &gtk::ScrolledWindow, there: &gtk::ScrolledWindow) {
+    let (here, there) = (here.vadjustment(), there.vadjustment());
+    here.configure(
+        there.value(),
+        there.lower(),
+        there.upper(),
+        there.step_increment(),
+        there.page_increment(),
+        there.page_size(),
+    );
+}
+
 /// From its end, and there as more comes, until the user goes elsewhere in it.
 fn stay_at_end(at: &gtk::Adjustment) {
     let there = Rc::new(Cell::new(true));
@@ -1393,8 +1458,8 @@ fn place(holder: &gtk::Widget, kind: &Kind, i: usize, child: &Live, instead_of: 
             // (text centres itself in all the height there is)
             widget.set_valign(if widget.is::<Centred>() { gtk::Align::Fill } else { to_gtk(*align) });
             widget.set_hexpand(child.node.grow);
-            // (beside others a drawing is as big as it says; alone it fills the width)
-            if let Some(canvas) = widget.downcast_ref::<Canvas>().filter(|_| !child.node.grow) {
+            // (beside others a drawing is as big as it says, also one to press; alone it fills the width)
+            if let Some(canvas) = child.drawing().filter(|_| !child.node.grow) {
                 canvas.fix_size();
             }
         }

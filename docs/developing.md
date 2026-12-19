@@ -68,7 +68,7 @@ and the pills say to each other: [the protocol](reference/protocol.md).
   and what's reported), `line` (reading with a limit), `simple` (the form of the QML bar's `pill.py`)
 - `crates/core/`: what the bar works out before anything is drawn, without a toolkit. `setup` reads it all
   from `folders`; `config` (the user's over the defaults, and what's wrong with it), `layout` (a screen's bars and
-  boxes), `theme` (colours, icons, sizes), `language` (words by key), `text` (JSON with comments), `keys` (which key does what, and what's in the way), `keymap` (the same in words, for ⚙).
+  boxes), `theme` (colours, icons, sizes), `own_theme` (one that's being made in ⚙, and its file), `language` (words by key), `text` (JSON with comments), `keys` (which key does what, and what's in the way), `keymap` (the same in words, for ⚙).
   `cargo run -p ostrobar-core --example setup -- DP-1` shows what it makes of your files, and writes nothing
   `pills` (which run, as which instances, and where their programs are), `place` (where boxes go), `card`
   (where cards and panels go), `clock` (times of day), `dates`, `keys`
@@ -165,6 +165,7 @@ needs a running bar or a network.
 - `tests/vm/forms.sh`, there too: ⚙'s automations, wallpaper, pointer and fonts, with the keyboard.
 - `tests/vm/keymap.sh`, there too: ⚙'s keys, changed by pressing them, and the bar's shortcuts in Hyprland.
 - `tests/vm/apps.sh`, there too: ⚙'s apps in the theme, with stand-ins, and a picture from another pill as the wallpaper.
+- `tests/vm/editor.sh`, there too: ⚙'s theme editor with the keyboard and the pointer, the colour from the screen with a stand-in.
 - `tests/vm/timer.sh`, there too: the clock and its timer, ringing with the bar and without it. Sound, notifications and music
   players are stand-ins (`ringing.sh`); the systemd timer is real.
 - `tests/vm/alarms.sh`, there too: the alarms, the same way, and those that other pills send.

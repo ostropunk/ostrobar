@@ -20,6 +20,7 @@ pub mod language;
 pub mod layout;
 pub mod location;
 pub mod manage;
+pub mod own_theme;
 pub mod pills;
 pub mod place;
 pub mod problem;

@@ -2,9 +2,9 @@
 //! find them with nothing of ours in between.
 
 use crate::style::rgba;
-use gtk::{glib, graphene, gsk, pango, prelude::*, subclass::prelude::*};
+use gtk::{gdk, glib, graphene, gsk, pango, prelude::*, subclass::prelude::*};
 use gtk4 as gtk;
-use ostrobar_core::theme::Theme;
+use ostrobar_core::{steps::Way, theme::Theme};
 use ostrobar_protocol::{
     drawing::{Anchor, Area, Fill, Paint, Shape},
     look::Color,
@@ -25,6 +25,7 @@ mod imp {
         pub shapes: RefCell<Vec<Shape>>,
         pub areas: RefCell<Vec<(Area, gtk::Button)>>,
         pub theme: RefCell<Option<Rc<Theme>>>,
+        pub pad: RefCell<Option<super::Pad>>,
     }
 
     #[glib::object_subclass]
@@ -83,6 +84,9 @@ mod imp {
             for shape in self.shapes.borrow().iter() {
                 draw(&obj, snapshot, shape, &theme);
             }
+            if let Some(pad) = self.pad.borrow().as_ref() {
+                pad.mark(snapshot, self.size.get());
+            }
             snapshot.restore();
             for (_, button) in self.areas.borrow().iter() {
                 obj.snapshot_child(button, snapshot);
@@ -100,6 +104,10 @@ impl Canvas {
     pub fn fix_size(&self) {
         self.imp().fixed.set(true);
         self.queue_resize();
+    }
+
+    pub fn is_fixed(&self) -> bool {
+        self.imp().fixed.get()
     }
 
     pub fn new(
@@ -125,6 +133,131 @@ impl Canvas {
             imp.areas.borrow_mut().push((area.clone(), button));
         }
         canvas
+    }
+}
+
+/// A drawing to point in: where, and who hears of it.
+pub struct Pad {
+    at: (Option<f32>, Option<f32>),
+    step: f32,
+    moved: Rc<dyn Fn(String)>,
+}
+
+impl Pad {
+    /// Seen on every colour: white with a black edge. Moved only one way, it's a bar across.
+    fn mark(&self, snapshot: &gtk::Snapshot, (width, height): (f32, f32)) {
+        const SIZE: f32 = 14.0;
+        const THIN: f32 = 8.0;
+        let (w, h) = match self.at {
+            (Some(_), Some(_)) => (SIZE, SIZE),
+            (None, _) => (width + THIN / 2.0, THIN),
+            (_, None) => (THIN, height + THIN / 2.0),
+        };
+        let (x, y) = (self.at.0.unwrap_or(0.5) * width, self.at.1.unwrap_or(0.5) * height);
+        let rect = graphene::Rect::new(x - w / 2.0, y - h / 2.0, w, h);
+        let round = if w == h { SIZE / 2.0 } else { 2.0 };
+        let outline = gsk::RoundedRect::from_rect(rect, round);
+        for (color, wide) in [(gdk::RGBA::BLACK, 3.5), (gdk::RGBA::WHITE, 1.5)] {
+            let path = gsk::PathBuilder::new();
+            path.add_rounded_rect(&outline);
+            snapshot.append_stroke(&path.to_path(), &gsk::Stroke::new(wide), &color);
+        }
+    }
+}
+
+impl Canvas {
+    /// One that's pointed in: `moved` hears where, "0.25 0.8".
+    pub fn pointed(&self, at: (Option<f32>, Option<f32>), step: f32, moved: impl Fn(String) + 'static) {
+        self.imp().pad.replace(Some(Pad { at, step, moved: Rc::new(moved) }));
+        self.set_focusable(true);
+        self.add_css_class("stop");
+        self.set_cursor_from_name(Some("crosshair"));
+        let drag = gtk::GestureDrag::new();
+        drag.connect_drag_begin(glib::clone!(
+            #[weak(rename_to = canvas)]
+            self,
+            move |drag, x, y| {
+                // (the card would take it for a click on it)
+                drag.set_state(gtk::EventSequenceState::Claimed);
+                canvas.set_state_flags(gtk::StateFlags::ACTIVE, false);
+                canvas.grab_focus();
+                canvas.point(x, y);
+            }
+        ));
+        drag.connect_drag_update(glib::clone!(
+            #[weak(rename_to = canvas)]
+            self,
+            move |drag, dx, dy| {
+                if let Some((x, y)) = drag.start_point() {
+                    canvas.point(x + dx, y + dy);
+                }
+            }
+        ));
+        drag.connect_end(glib::clone!(
+            #[weak(rename_to = canvas)]
+            self,
+            move |_, _| canvas.unset_state_flags(gtk::StateFlags::ACTIVE)
+        ));
+        self.add_controller(drag);
+    }
+
+    fn point(&self, x: f64, y: f64) {
+        let share = |at: f64, of: i32| (at as f32 / of.max(1) as f32).clamp(0.0, 1.0);
+        self.go((share(x, self.width()), share(y, self.height())));
+    }
+
+    /// With an arrow. False: up or down from its edge, on to what's there.
+    pub fn step(&self, way: Way) -> bool {
+        let Some(((x, y), step)) = self.imp().pad.borrow().as_ref().map(|pad| (pad.at, pad.step)) else {
+            return false;
+        };
+        let (dx, dy) = match way {
+            Way::Left => (-step, 0.0),
+            Way::Right => (step, 0.0),
+            Way::Up => (0.0, -step),
+            Way::Down => (0.0, step),
+        };
+        // (one that only moves one way does with every arrow)
+        let (dx, dy) = match (x, y) {
+            (None, _) => (0.0, dx + dy),
+            (_, None) => (dx + dy, 0.0),
+            _ => (dx, dy),
+        };
+        let to = |at: Option<f32>, by: f32| (at.unwrap_or_default() + by).clamp(0.0, 1.0);
+        self.go((to(x, dx), to(y, dy))) || matches!(way, Way::Left | Way::Right)
+    }
+
+    /// True: it's another place.
+    fn go(&self, (x, y): (f32, f32)) -> bool {
+        let moved = {
+            let mut pad = self.imp().pad.borrow_mut();
+            let Some(pad) = pad.as_mut() else { return false };
+            let to = (pad.at.0.map(|_| x), pad.at.1.map(|_| y));
+            if to == pad.at {
+                return false;
+            }
+            pad.at = to;
+            pad.moved.clone()
+        };
+        self.queue_draw();
+        let (x, y) = self.imp().pad.borrow().as_ref().map(|pad| pad.at).unwrap_or_default();
+        moved(format!("{} {}", x.unwrap_or_default(), y.unwrap_or_default()));
+        true
+    }
+
+    /// As the pill has it now. (Where it is while it's held, the user says.)
+    pub fn set_pad(&self, shapes: &[Shape], at: (Option<f32>, Option<f32>)) {
+        self.imp().shapes.replace(shapes.to_vec());
+        if !self.is_held()
+            && let Some(pad) = self.imp().pad.borrow_mut().as_mut()
+        {
+            pad.at = at;
+        }
+        self.queue_draw();
+    }
+
+    pub fn is_held(&self) -> bool {
+        self.state_flags().contains(gtk::StateFlags::ACTIVE)
     }
 }
 

@@ -27,7 +27,7 @@ pub fn get(setup: &Setup, on_bar: &[OnBar], what: &[String]) -> Result<Json, Str
             "settings" => without_places(setup.config.data()),
             "own" => without_places(setup.config.own()),
             "places" => places(setup.config.own()),
-            "theme" => json!({ "name": setup.theme.name, "light": setup.theme.light }),
+            "theme" => json!({ "name": setup.theme.name, "light": setup.theme.light, "made": setup.made() }),
             "themes" => themes(&setup.folders),
             "language" => json!(setup.language.code),
             "languages" => languages(&setup.folders),

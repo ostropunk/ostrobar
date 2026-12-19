@@ -2,6 +2,7 @@
 //! open, where it goes from part to part. It's GTK's own focus that moves, so a screen reader follows by itself.
 
 use crate::{
+    canvas::Canvas,
     choices::{Choices, Move},
     elements,
     rail::{MORE, Rail, TabAt},
@@ -342,6 +343,14 @@ impl Rail {
             self.imp().walked.set(true);
             self.show_focus();
             surface.tell(format!("key {name}"));
+            return true;
+        }
+        if let Some(canvas) = focus.and_downcast_ref::<Canvas>()
+            && let Some(way) = act.and_then(direction)
+            && canvas.step(way)
+        {
+            self.imp().walked.set(true);
+            self.show_focus();
             return true;
         }
         // (opened with the mouse, the pill's own keys go first, until the keyboard is moved about in the card)

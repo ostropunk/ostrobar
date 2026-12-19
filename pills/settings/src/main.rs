@@ -5,7 +5,9 @@ mod apps;
 mod automations;
 mod dates;
 mod desktop;
+mod editor;
 mod keys;
+mod maker;
 mod own;
 mod pages;
 mod parts;
@@ -13,8 +15,9 @@ mod privacy;
 mod share;
 
 use dates::Dates;
+use editor::Editor;
 use ostrobar_pill::parts::scroll;
-use ostrobar_pill::{Bar, Clock, Hello, Words, launch_with, notice, words};
+use ostrobar_pill::{Bar, Clock, Hello, Next, Waker, Words, is_installed, launch_with, notice, words};
 use ostrobar_protocol::{
     look::{CardWidth, TextSize},
     message::{FromPill, Parcel, Place, Surroundings, ToPill, Value},
@@ -26,7 +29,19 @@ use parts::{button, chip, column, line};
 use privacy::Privacy;
 use serde::Deserialize;
 use serde_json::{Map, Value as Json, json};
-use std::{collections::BTreeMap, io, path::Path, process::Command};
+use std::{
+    collections::BTreeMap,
+    io,
+    path::Path,
+    process::Command,
+    sync::{Arc, Mutex},
+    thread,
+    time::Duration,
+};
+
+/// A card has faded by then.
+const FADES: Duration = Duration::from_millis(500);
+const PICKER: &str = "hyprpicker";
 
 /// What there is to know of the bar, as it was last told.
 #[derive(Debug, Default, Deserialize)]
@@ -57,6 +72,7 @@ struct Automations {
 struct Now {
     name: String,
     light: bool,
+    made: Option<editor::Made>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -151,6 +167,14 @@ struct Settings {
     waited: Option<(u64, &'static str)>,
     clock: Clock,
     automations: automations::Draft,
+    /// While its page is shown.
+    editor: Option<Editor>,
+    /// The request to keep what it made, and whether that has a name.
+    keeping: Option<(u64, bool)>,
+    picking: Option<Picking>,
+    waker: Waker,
+    /// Where the keyboard goes if what it's on is gone.
+    back_to: Option<String>,
     /// Once they've been looked for.
     fonts: Option<Fonts>,
     cursors: Option<Vec<String>>,
@@ -166,6 +190,13 @@ struct Settings {
     request: u64,
     /// The last time it asked how things are: an older answer doesn't count.
     asked: u64,
+}
+
+/// A colour on its way from the screen, with the card out of the way.
+struct Picking {
+    name: String,
+    /// Once the picker has ended; empty if none was picked.
+    color: Arc<Mutex<Option<String>>>,
 }
 
 struct Receiving {
@@ -189,6 +220,11 @@ fn main() -> io::Result<()> {
         waited: None,
         clock: Clock::new(&Surroundings::default(), &Map::new()),
         automations: automations::Draft::default(),
+        editor: None,
+        keeping: None,
+        picking: None,
+        waker: bar.waker()?,
+        back_to: None,
         fonts: None,
         cursors: None,
         apps: Vec::new(),
@@ -200,7 +236,15 @@ fn main() -> io::Result<()> {
         request: 0,
         asked: 0,
     };
-    while let Some(message) = bar.next()? {
+    loop {
+        let message = match bar.next_by(None)? {
+            Next::Message(message) => *message,
+            Next::Time => {
+                pill.picked(&bar)?;
+                continue;
+            }
+            Next::End => return Ok(()),
+        };
         match message {
             ToPill::Hello { surroundings, state_dir, .. } => {
                 pill.ledger = share::Ledger::read(Path::new(&state_dir).join("wallpaper-share.json"));
@@ -218,7 +262,10 @@ fn main() -> io::Result<()> {
                 pill.ask(&bar)?;
                 pill.ask_apps(&bar)?;
             }
+            // (the card is only out of the way)
+            ToPill::Closed { .. } if pill.picking.is_some() => {}
             ToPill::Closed { .. } => {
+                pill.leave_editor(&bar)?;
                 pill.dates.forget();
                 pill.privacy = Privacy::default();
                 pill.automations = automations::Draft::default();
@@ -231,9 +278,17 @@ fn main() -> io::Result<()> {
             ToPill::Managed { request, result } if pill.receiving.contains_key(&request) => {
                 pill.received(&bar, request, result.map(drop))?;
             }
+            ToPill::Managed { request, result }
+                if pill.keeping.is_some_and(|(asked, _)| asked == request) =>
+            {
+                pill.kept(&bar, result)?;
+            }
             ToPill::Managed { request, result } => match result {
                 Ok(got) if request == pill.asked => {
                     pill.got = serde_json::from_value(got).unwrap_or_default();
+                    if pill.editor.as_ref().is_some_and(|editor| editor.is_old(&pill.got)) {
+                        pill.editor = None;
+                    }
                     pill.offer(&bar)?;
                     pill.show(&bar)?;
                 }
@@ -261,7 +316,6 @@ fn main() -> io::Result<()> {
             _ => {}
         }
     }
-    Ok(())
 }
 
 impl Settings {
@@ -365,6 +419,114 @@ impl Settings {
         self.show(bar)
     }
 
+    /// To another page.
+    fn turn(&mut self, bar: &Bar, page: Page) -> io::Result<()> {
+        if page != self.page {
+            self.leave_editor(bar)?;
+        }
+        self.page = page;
+        self.ask_apps(bar)
+    }
+
+    /// Something in the theme editor: the bar wears it at once.
+    fn edit(&mut self, bar: &Bar, action: &str, value: Option<&Value>) -> io::Result<()> {
+        let Some(editor) = &mut self.editor else { return Ok(()) };
+        let before = editor.preview();
+        match editor.act(action, value) {
+            None => return Ok(()),
+            Some(editor::Done::Shown) => {}
+            Some(editor::Done::At(id)) => self.back_to = Some(id),
+            Some(editor::Done::Pick(name)) => return self.pick(bar, name),
+            Some(editor::Done::Keep { named }) => return self.keep(bar, named),
+            Some(editor::Done::Cancel(theme)) => {
+                self.editor = None;
+                self.manage(bar, "preview", Json::Null)?;
+                if let Some(theme) = theme {
+                    self.manage(bar, "set", json!({ "key": "theme", "value": theme }))?;
+                }
+                return self.show(bar);
+            }
+        }
+        let preview = editor.preview();
+        if preview != before {
+            self.manage(bar, "preview", preview)?;
+        }
+        self.show(bar)
+    }
+
+    fn keep(&mut self, bar: &Bar, named: bool) -> io::Result<()> {
+        let Some(editor) = self.editor.as_mut().filter(|editor| editor.changed) else { return Ok(()) };
+        let theme = editor.theme(named);
+        // (a name may be refused: then it's still to be kept)
+        editor.changed = named;
+        self.keeping = Some((self.manage(bar, "saveTheme", theme)?, named));
+        Ok(())
+    }
+
+    fn kept(&mut self, bar: &Bar, result: Result<Json, String>) -> io::Result<()> {
+        let named = self.keeping.take().is_some_and(|(_, named)| named);
+        let Some(editor) = &mut self.editor else {
+            result.err().iter().for_each(|why| eprintln!("the theme isn't kept: {why}"));
+            return Ok(());
+        };
+        match result {
+            // (it starts again from that one, once the bar tells of it)
+            Ok(_) if named => self.editor = None,
+            Ok(theme) => editor.is_kept(theme.get("theme").and_then(Json::as_str).unwrap_or_default()),
+            Err(why) => (editor.why, editor.changed) = (why, true),
+        }
+        // (the first hears of it with [`ToPill::Changed`])
+        if self.editor.is_some() { self.show(bar) } else { Ok(()) }
+    }
+
+    /// What's made is kept, but for what's still in the colour picker.
+    fn leave_editor(&mut self, bar: &Bar) -> io::Result<()> {
+        self.keep(bar, false)?;
+        if self.editor.take().is_some_and(|editor| editor.is_worn()) {
+            self.manage(bar, "preview", Json::Null)?;
+        }
+        Ok(())
+    }
+
+    /// The card goes out of the way first, so what's under it can be picked too.
+    fn pick(&mut self, bar: &Bar, name: String) -> io::Result<()> {
+        if self.picking.is_some() {
+            return Ok(());
+        }
+        let color = Arc::new(Mutex::new(None));
+        let (there, waker) = (color.clone(), self.waker.clone());
+        thread::spawn(move || {
+            thread::sleep(FADES);
+            let out = Command::new(PICKER).args(["-f", "hex"]).output();
+            let out =
+                out.map(|out| String::from_utf8_lossy(&out.stdout).trim().to_owned()).unwrap_or_else(|e| {
+                    eprintln!("{PICKER} can't be started: {e}");
+                    String::new()
+                });
+            if let Ok(mut there) = there.lock() {
+                *there = Some(out);
+            }
+            waker.wake();
+        });
+        self.picking = Some(Picking { name, color });
+        bar.close_for_window(&place())
+    }
+
+    fn picked(&mut self, bar: &Bar) -> io::Result<()> {
+        let Some(color) = self.picking.as_ref().and_then(|picking| picking.color.lock().ok()?.take()) else {
+            return Ok(());
+        };
+        let (Some(Picking { name, .. }), Some(editor)) = (self.picking.take(), &mut self.editor) else {
+            return Ok(());
+        };
+        editor.got_color(&name, &color);
+        let preview = editor.preview();
+        self.manage(bar, "preview", preview)?;
+        self.back_to = Some(format!("editor:screen:{name}"));
+        self.show(bar)?;
+        bar.open(place(), Part::Full)
+    }
+
     fn manage(&mut self, bar: &Bar, command: &str, data: Json) -> io::Result<u64> {
         self.request += 1;
         bar.send(&FromPill::Manage { request: self.request, command: command.into(), data })?;
@@ -418,6 +580,9 @@ impl Settings {
         }
         if let Some(action) = action.strip_prefix("auto:") {
             return self.automate(bar, action, value);
+        }
+        if let Some(action) = action.strip_prefix("editor:") {
+            return self.edit(bar, action, value.as_ref());
         }
         if let Some(name) = action.strip_prefix("default:") {
             let Some((pill, key)) = own::find(&self.got.pills, name) else { return Ok(()) };
@@ -495,8 +660,7 @@ impl Settings {
         let (what, name) = action.split_once(':').unwrap_or((action, ""));
         let change = match what {
             "page" => {
-                self.page = Page::named(name).unwrap_or(self.page);
-                self.ask_apps(bar)?;
+                self.turn(bar, Page::named(name).unwrap_or(self.page))?;
                 return self.show(bar);
             }
             "copy" => {
@@ -560,8 +724,7 @@ impl Settings {
             "close" => bar.close(&place())?,
             "section" => match args.first().and_then(|name| Page::named(name)) {
                 Some(page) => {
-                    self.page = page;
-                    self.ask_apps(bar)?;
+                    self.turn(bar, page)?;
                     self.show(bar)?;
                     bar.open(place(), Part::Full)?;
                 }
@@ -579,13 +742,13 @@ impl Settings {
         let icon =
             Kind::Glyph { icon: "settings".into(), size: TextSize::Body, color: None, breathes: false }
                 .into();
-        self.send(bar, Part::Tab, icon, CardWidth::S)
+        self.send(bar, Part::Tab, icon, CardWidth::S, None)
     }
 
     fn show(&mut self, bar: &Bar) -> io::Result<()> {
         let mut quick = pages::theme(&self.got, &self.words);
         quick.push(button(self.words.t("all_settings", &[]), "settings", "open").id("all"));
-        self.send(bar, Part::Peek, column(1.0, quick), CardWidth::M)?;
+        self.send(bar, Part::Peek, column(1.0, quick), CardWidth::M, None)?;
 
         let section = |(page, name, word, icon): &(Page, &str, &str, &str)| {
             let chip = chip(self.words.t(word, &[]), icon, *page == self.page, format!("page:{name}"));
@@ -596,6 +759,11 @@ impl Settings {
         let page = match self.page {
             Page::Theme => {
                 pages::whole_theme(got, words, self.cursors.get_or_insert_with(desktop::cursor_themes))
+            }
+            // (its theme isn't known yet)
+            Page::Editor if got.theme.name.is_empty() => column(0.0, Vec::new()),
+            Page::Editor => {
+                self.editor.get_or_insert_with(|| Editor::new(got)).page(words, is_installed(PICKER))
             }
             Page::Look => pages::look(got, words, self.fonts.get_or_insert_with(fonts)),
             Page::Bar => pages::bar(got, words),
@@ -616,24 +784,27 @@ impl Settings {
             wrap: false,
             children: vec![sections, page],
         };
-        self.send(bar, Part::Full, both.into(), CardWidth::L)
+        let focus = self.back_to.take().unwrap_or_else(|| self.section());
+        self.send(bar, Part::Full, both.into(), CardWidth::L, Some(focus))
     }
 
-    /// The chip of the page that's shown, by id.
+    /// The chip of the page that's shown, by id: the keyboard starts there.
     fn section(&self) -> String {
         let name = Page::ALL.iter().find(|(page, ..)| *page == self.page).map_or("", |(_, name, ..)| name);
         format!("page:{name}")
     }
 
-    fn send(&self, bar: &Bar, part: Part, root: Node, width: CardWidth) -> io::Result<()> {
+    fn send(
+        &self,
+        bar: &Bar,
+        part: Part,
+        root: Node,
+        width: CardWidth,
+        focus: Option<String>,
+    ) -> io::Result<()> {
         let name = self.words.t("settings", &[]);
         let style = if part == Part::Full { Style::Panel } else { Style::Card };
-        bar.send(&FromPill::Show {
-            place: place(),
-            part,
-            // (in the whole card: the section that's shown)
-            view: View { root, name, width, style, focus: (part == Part::Full).then(|| self.section()) },
-        })
+        bar.send(&FromPill::Show { place: place(), part, view: View { root, name, width, style, focus } })
     }
 }
 

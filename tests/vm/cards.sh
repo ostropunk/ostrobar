@@ -9,7 +9,7 @@ bar="\"left\": [\"example\", $three], \"right\": [\"simple\"]"
 LIST=130; DRAWING=220; FIELDS=300; AWAY="900 700"
 with() { config <<<"{ \"bar\": { $bar }, \"reduceMotion\": ${1:-false} ${2:+, $2} }"; sleep ${3:-1.6}; new; }
 new() { : >"$HEARD"; }
-told() { sed -E 's/^(recorded[ 0-9]*|simple) ([A-Za-z]+-?[0-9]* )?/\1 /' "$HEARD" | grep -v prepare | sed -E 's/recorded /1 /; s/^(1 )?([23]) /\2 /; s/[{}"'"'"']//g; s/(msg|part): //g; s/  +/ /g' | paste -sd';'; }
+told() { sed -E 's/^(recorded[ 0-9]*|simple) ([A-Za-z]+-?[0-9]* )?/\1 /' "$HEARD" | grep -v prepare | sed -E 's/recorded /1 /; s/^(1 )?([23]) /\2 /; s/[{}"'"'"']//g; s/(msg|part): //g; s/, rows: [0-9]+//g; s/  +/ /g' | paste -sd';'; }
 heard() { ok "$1" "$(told)" "$2"; new; }
 ESC=1; TAB=15; ENTER=28; SPACE=57; RIGHT=106; DOWN=108
 same() { [ "$(magick "$SHOTS/$1.png" -crop "$3" +repage rgb:- | md5sum)" = "$(magick "$SHOTS/$2.png" -crop "$3" +repage rgb:- | md5sum)" ] && echo same || echo other; }

@@ -28,6 +28,8 @@ pub struct Setup {
     texts: [String; 3],
     /// The theme's and the languages' files as they last read well.
     theme_file: Object,
+    /// Colours worn over it for now, while a theme is made.
+    preview: Option<Object>,
     language_file: Object,
     english: Object,
 }
@@ -68,6 +70,7 @@ impl Setup {
             folders,
             texts: Default::default(),
             theme_file: Object::new(),
+            preview: None,
             language_file: Object::new(),
             english: Object::new(),
         };
@@ -344,7 +347,29 @@ impl Setup {
                 }
             }
         }
-        self.theme = Theme::new(&name, &self.theme_file, &self.config);
+        self.theme = Theme::new(&name, &self.worn(), &self.config);
+    }
+
+    fn worn(&self) -> Object {
+        match &self.preview {
+            Some(preview) => theme::merged(self.theme_file.clone(), preview.clone()),
+            None => self.theme_file.clone(),
+        }
+    }
+
+    /// Colours over the theme's ([`crate::own_theme::preview`]), or none any more.
+    pub fn try_on(&mut self, preview: Option<Object>) {
+        self.preview = preview;
+        self.theme = Theme::new(&self.theme.name, &self.worn(), &self.config);
+    }
+
+    pub fn is_tried(&self) -> bool {
+        self.preview.is_some()
+    }
+
+    /// How the theme that's on was made in ⚙, if it was.
+    pub fn made(&self) -> Option<&Json> {
+        self.theme_file.get("made")
     }
 
     /// Something the config names that there's no file for.

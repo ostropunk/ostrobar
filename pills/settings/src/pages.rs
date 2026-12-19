@@ -13,6 +13,7 @@ use ostrobar_protocol::{look::TextSize, node::Node};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Page {
     Theme,
+    Editor,
     Look,
     Bar,
     Keys,
@@ -26,8 +27,9 @@ pub enum Page {
 
 impl Page {
     /// With its name in a command and an action, its text's key and its icon.
-    pub const ALL: [(Self, &'static str, &'static str, &'static str); 10] = [
+    pub const ALL: [(Self, &'static str, &'static str, &'static str); 11] = [
         (Self::Theme, "theme", "theme", "moon"),
+        (Self::Editor, "editor", "editor_your_own_theme", "palette"),
         (Self::Look, "look", "look", "monitor"),
         (Self::Bar, "bar", "bar", "window"),
         (Self::Keys, "keys", "keyboard_shortcuts", "keyboard"),

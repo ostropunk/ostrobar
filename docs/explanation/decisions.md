@@ -122,6 +122,9 @@ What the QML bar decided still holds where nothing here says otherwise:
 - **What the language has leaves nothing in the config** (2026-12-16): chosen in ⚙ (it has a star), it's taken out, and follows
   when the language is changed.
 - **A page comes with its function** (2026-12-16): dates with the clock, units with the weather, never an empty one before.
+- **⚙ works out a theme's colours, the bar only wears and keeps them** (2026-12-19): `preview` and `saveTheme` take any colours, so another
+  pill can make themes its own way. The bar checks the names and the colours, never how they go together.
+- **The apps follow once a theme's changes rest** (2026-12-19): a slider on its way gives many themes a second, and each would be written for every app.
 
 ## The clock
 

@@ -3,7 +3,7 @@
 use crate::{
     choices::Choices,
     cover::Cover,
-    elements::{Kit, Live},
+    elements::{self, Kit, Live},
     nodes,
     rail::{TabAt, Times},
 };
@@ -12,6 +12,7 @@ use gtk4 as gtk;
 use ostrobar_core::{
     card::{Kind, Rect, ease},
     steps::{self, Way},
+    theme::Theme,
 };
 use ostrobar_protocol::view::{Part, View};
 use std::rc::Rc;
@@ -109,6 +110,16 @@ impl Sheet {
         }
     }
 
+    /// It's drawn in that look.
+    pub fn looks(&self, theme: &Theme) -> bool {
+        *self.kit.theme == *theme
+    }
+
+    /// Something in it is on its way with the pointer, and would be lost if it was made anew.
+    pub fn is_held(&self) -> bool {
+        self.live.is_held()
+    }
+
     pub fn twelve(&self) -> bool {
         self.kit.twelve
     }
@@ -123,6 +134,8 @@ impl Sheet {
         if self.view.root == other.view.root {
             self.live.take_typed(&other.live);
         }
+        elements::as_far(&self.body, &other.body);
+        self.live.take_scrolled(&other.live);
         if let Some(path) = focus.and_then(|f| other.live.way_to(f)) {
             self.live.stand_on(&path);
         }

@@ -144,6 +144,11 @@ impl Folders {
         self.state.join("pills").join(name)
     }
 
+    /// One of the bar's own themes, in any variant.
+    pub fn ships_scheme(&self, scheme: &str) -> bool {
+        self.shipped.join("themes").join(scheme).is_dir()
+    }
+
     /// Where a theme may be: the user's own goes before the bar's of the same name.
     pub fn theme(&self, name: &str) -> [PathBuf; 2] {
         [&self.config, &self.shipped].map(|f| f.join("themes").join(format!("{name}.json")))

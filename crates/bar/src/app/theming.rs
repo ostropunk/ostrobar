@@ -38,7 +38,10 @@ impl App {
             loop {
                 glib::timeout_future(RESTS).await;
                 let Some(this) = this.upgrade() else { return };
-                this.theming.more.set(false);
+                // (a colour on its way: once it's there)
+                if this.theming.more.replace(false) {
+                    continue;
+                }
                 this.theme_apps().await;
                 if !this.theming.more.get() {
                     this.theming.busy.set(false);

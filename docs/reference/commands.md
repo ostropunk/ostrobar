@@ -53,7 +53,7 @@ A pill says its commands itself, and has 10 s to answer one.
 | `departures` | `toggle`: the card, and away again. `refresh`: the board, now |
 | `calendar` | `peek`: the month. `open`: the whole calendar |
 | `weather` | `refresh`: a new forecast, if the one there is is older than 10 minutes. `setup`: opens the card to change place or service |
-| `settings` | `open`, `close`, `section theme`, `look`, `bar`, `keys`, `dateTime`, `units`, `privacy`, `pills`, `apps` or `automations` |
+| `settings` | `open`, `close`, `section theme`, `editor`, `look`, `bar`, `keys`, `dateTime`, `units`, `privacy`, `pills`, `apps` or `automations` |
 
 ## From a key
 

@@ -196,12 +196,14 @@ that another can't.
 
 | `command` | `data` | What it gives |
 |---|---|---|
-| `get` | a list of names | An object with each: `settings` (what holds now) and `own` (the user's), both without `location` and `home`, `places` (`bar` and `home`, each `keyring`, `config` or empty, and `atHome`), `theme` (`name`, `light`), `themes` (each with `name`, `scheme`, `title`, `variant`, `light`, `order`, `colors`), `language`, `languages` (`code`, `name`), `keys` (below), `sizes` (those of `"look"`: `key`, `least`, `most`, `value`, `own`), `pills` (those on the bar, an object for each entry: `pill`, `instance`, `title`, `opens`, `opensAs`, `sideText` (null when it isn't on a side bar), `settings` with `key`, `name`, `note`, `kind`, `value`, `default`, `own`, `options`, `extras` with `id`, `says`, `on`, `told` (where the bar is) `keeps` (what it keeps about the user, in their words), `gives` (what it does without being on the bar, or empty), `kept` (it's in `"services"`) and `onTheBar`), `services` (pills neither on the bar nor kept that could be: `pill`, `title`, `gives`), `automations` (`some`: there are any, `on`: they're followed, `now`: what they do, in the user's language), `wallpaper` (`shown`: the picture's file, `themes`: it's the theme's own, with its `credit` and `licence`, `key`: the user's one in `"pictures"` that the theme takes, or empty, `now`: an automation's, while it holds) |
+| `get` | a list of names | An object with each: `settings` (what holds now) and `own` (the user's), both without `location` and `home`, `places` (`bar` and `home`, each `keyring`, `config` or empty, and `atHome`), `theme` (`name`, `light`, `made`: how ⚙ made it, or null), `themes` (each with `name`, `scheme`, `title`, `variant`, `light`, `order`, `colors`), `language`, `languages` (`code`, `name`), `keys` (below), `sizes` (those of `"look"`: `key`, `least`, `most`, `value`, `own`), `pills` (those on the bar, an object for each entry: `pill`, `instance`, `title`, `opens`, `opensAs`, `sideText` (null when it isn't on a side bar), `settings` with `key`, `name`, `note`, `kind`, `value`, `default`, `own`, `options`, `extras` with `id`, `says`, `on`, `told` (where the bar is) `keeps` (what it keeps about the user, in their words), `gives` (what it does without being on the bar, or empty), `kept` (it's in `"services"`) and `onTheBar`), `services` (pills neither on the bar nor kept that could be: `pill`, `title`, `gives`), `automations` (`some`: there are any, `on`: they're followed, `now`: what they do, in the user's language), `wallpaper` (`shown`: the picture's file, `themes`: it's the theme's own, with its `credit` and `licence`, `key`: the user's one in `"pictures"` that the theme takes, or empty, `now`: an automation's, while it holds) |
 | `set` | `key`, `member`?, `value` | null. One setting written into the user's `config.json`, or one entry of an object there; `value` null: back to the default. One the bar doesn't have, or of another kind, isn't written |
 | `setPill` | `pill`, `instance`, `key`, `value` | null. One setting in that entry of the pill's, or `opensAs` (`"card"`, `"panel"`) or `sideText`; `value` null or the default itself: taken out. Settings that don't apply any more with it (`"shownWhen"`) go too |
 | `setService` | `pill`, `on` | null. Kept for what it does without being on the bar, or not any more (`"services"` in `config.json`). Its `extras` are turned on with it |
 | `place` | `{"atHome": true}` or `false`, or `"intoKeyring"` | Where it's kept. The bar's place is the user's home, or its own again; or the places written in `config.json` go into the keyring. It may wait for the user to unlock that. Coordinates are neither given nor set here; `move` sets the bar's place |
 | `forget` | | An empty text. The places go, and what the bar remembers; every pill on the bar gets `forget` |
+| `preview` | `light`?, `colors` (names and `#rrggbb`), or null | null. They're worn over the theme's until it's null, a theme is saved or the pill stops. Nothing's written |
+| `saveTheme` | `name`, `light`, `colors` (all but `clear`), `made`? | `theme`: its name in the config. Written as a theme of the user's, and it's the one that's on. One of the same name and lightness is replaced. Errors: `name` (no letters or digits in it), `builtin` (one of the bar's own) |
 | `setKeys` | `part`, `action`, `keys` | null. An action's keys written into the user's `keys.json`: only actions and keys the bar knows, and one of the bar's own (`part` `bar`) needs at least one |
 | `apps` | | The installed apps that can have the theme, a list: `app` (its name in `"themeApps"`), `title` (empty for what isn't a program), `needs` (`file`, `line`: what's missing for it to read the theme; without a `file` a command to run once) |
 | `open` | `"config"`, `"privacy"` | null. The config in the user's editor, or what's kept and sent |
@@ -330,6 +332,10 @@ Keep the file in `$XDG_RUNTIME_DIR`. `action` comes back with a text, its number
 
 With `still` only `size` comes, and the keyboard passes it by. In a popup nothing comes: it has no surfaces.
 
+`pad` (`width`, `height`, `shapes`, `x`?, `y`?, `step`?, `action`) is a drawing to point in, such as a colour to pick. The bar marks
+`x` and `y` (0 to 1, across and down) and moves the mark with the pointer and the arrows, an arrow by `step` (0.02). With only one of them it
+moves only that way. `action` comes as it's moved, with a text: `0.25 0.8`. `spoken` says what's there, in words; send it anew as that changes.
+
 ## Looks
 
 - **Colours**: by role: `bg`, `bgRaised`, `bgHigh`, `bgSelect`, `border`, `text`, `textSoft`, `textDim`,
@@ -353,7 +359,7 @@ A refused view isn't drawn: the last good one stays, and the log says why. A rep
 
 | Reported | |
 |---|---|
-| No `spoken` | A button with only an icon, a `surface`, `press`, `picture`, `cover`, `playhead`, `bars` or `drawing` (`""` when it's only for show) or area; a field without a label |
+| No `spoken` | A button with only an icon, a `surface`, `press`, `picture`, `cover`, `playhead`, `bars`, `pad` or `drawing` (`""` when it's only for show) or area; a field without a label |
 | No `name` | On the view |
 | Names that aren't there | A colour the theme doesn't have, `focus`, `current` or `picks` of an unknown `id` |
 

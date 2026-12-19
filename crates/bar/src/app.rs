@@ -57,6 +57,7 @@ use std::{
 mod automations;
 mod keys;
 mod places;
+mod preview;
 mod theming;
 use automations::Automations;
 use places::Task;
@@ -120,6 +121,7 @@ pub struct App {
     /// How many are waiting for the keyring now.
     waiting: Cell<u32>,
     reading: Cell<bool>,
+    looking: Cell<bool>,
     /// When something was last used in a pill's card, by its unit: it may move the bar once for that.
     pressed: RefCell<HashMap<String, Instant>>,
     idle: Option<Idle>,
@@ -207,6 +209,7 @@ impl App {
             tasks: RefCell::default(),
             waiting: Cell::new(0),
             reading: Cell::new(false),
+            looking: Cell::default(),
             pressed: RefCell::default(),
             indicator: RefCell::default(),
             large: RefCell::default(),
@@ -766,6 +769,8 @@ impl App {
                 Ok(Json::Null)
             }
             "setKeys" => self.set_keys(data),
+            "preview" => self.preview(data),
+            "saveTheme" => self.save_theme(data),
             "setPill" => {
                 let said = |key: &str| data.get(key).and_then(Json::as_str).unwrap_or_default();
                 let on_bar = self.on_bar();
@@ -956,7 +961,9 @@ impl App {
     /// A pill ended, or is started anew: nobody waits for what it was to answer.
     fn forget(self: &Rc<Self>, pill: &str) {
         self.commands.borrow_mut().remove(pill);
-        self.managers.borrow_mut().remove(pill);
+        if self.managers.borrow_mut().remove(pill) {
+            self.no_preview();
+        }
         self.told.borrow_mut().remove(pill);
         self.popups.borrow_mut().retain(|(unit, ..), _| unit != pill);
         self.large.borrow_mut().take_if(|(whose, _)| whose == pill);
