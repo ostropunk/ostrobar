@@ -1196,6 +1196,7 @@ dependencies = [
  "jiff",
  "ostrobar-compositor",
  "ostrobar-core",
+ "ostrobar-theming",
  "rustix",
  "serde",
  "serde_json",

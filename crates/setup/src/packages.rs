@@ -25,7 +25,7 @@ pub fn has_program(program: &str) -> bool {
 }
 
 /// Those that aren't installed; one that another provides is.
-fn missing<'a>(all: impl Iterator<Item = &'a str>) -> Vec<String> {
+pub fn missing<'a>(all: impl Iterator<Item = &'a str>) -> Vec<String> {
     let said = Command::new("pacman").arg("-T").args(all).stderr(Stdio::null()).output();
     let said = said.map(|out| String::from_utf8_lossy(&out.stdout).into_owned()).unwrap_or_default();
     said.lines().map(Into::into).collect()

@@ -85,7 +85,7 @@ and the pills say to each other: [the protocol](reference/protocol.md).
   themselves), `log`
 - `crates/setup/`: the set-up, `ostrobar-setup` (`ostrobar-rs setup`), without a toolkit. `run` (the steps, and taking a run back), `ask` (questions in the
   terminal), `changes` (what's changed in the user's files, with copies), `diff`, `packages` (pacman, an AUR helper), `hyprland` (the lines in `hyprland.lua`),
-  `bars` (other bars, where this one goes), `wide` (how wide a text is)
+  `bars` (other bars, where this one goes), `apps` (those that follow the theme: which, their packages and lines), `wide` (how wide a text is)
 - `crates/compositor/`: what the bar and its pills ask of the compositor, the same for each: screens, workspaces, windows,
   its mode, keyboards, commands, and each change (`Watch` follows them on a thread of its own). An adapter for each
   compositor; `hyprland` now, and `binds` (its shortcuts). `picture`: still pictures of windows, by Wayland's own protocols. `cargo run -p ostrobar-compositor --example state` shows what it says

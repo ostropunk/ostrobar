@@ -2,7 +2,7 @@
 
 use crate::{
     desk::{Desk, is_installed},
-    sddm,
+    mozilla, sddm,
 };
 use serde::Serialize;
 use std::{
@@ -31,6 +31,9 @@ pub struct Reached {
 pub struct Needs {
     pub file: String,
     pub line: String,
+    /// The file itself; empty for a command.
+    #[serde(skip)]
+    pub path: PathBuf,
 }
 
 /// How it comes to read the theme.
@@ -49,35 +52,41 @@ use How::{Itself, Line, LoginScreen, Shell};
 const SHELLS: [&str; 5] = [".bash_profile", ".bashrc", ".profile", ".zshrc", ".zprofile"];
 const HYPRLAND: &str = "hypr/hyprland.lua";
 
-/// Its name, what it's called, the programs that show it's there (any of them; none: it always is), and how.
-const ALL: [(&str, &str, &[&str], How); 28] = [
-    ("gtk", "", &[], Itself),
+/// Its name, what it's called, the programs that show it's there (any of them; none: it always is), its packages, and how.
+type Row = (&'static str, &'static str, &'static [&'static str], &'static [&'static str], How);
+
+const ALL: [Row; 28] = [
+    ("gtk", "", &[], &["adw-gtk-theme", "papirus-icon-theme"], Itself),
     (
         "qt",
         "",
         &["qt5ct", "qt6ct"],
+        &["qt5ct", "qt6ct-kde", "papirus-icon-theme"],
         Line(HYPRLAND, "QT_QPA_PLATFORMTHEME", r#"hl.env("QT_QPA_PLATFORMTHEME", "qt5ct")"#),
     ),
     (
         "hyprland",
         "",
         &["hyprctl"],
+        &["hyprland"],
         Line(
             HYPRLAND,
             "ostrobar-rs/theme/hyprland.lua",
             r#"pcall(dofile, os.getenv("HOME") .. "{}/hyprland.lua")"#,
         ),
     ),
-    ("hyprtoolkit", "", &["hyprctl"], Itself),
+    ("hyprtoolkit", "", &["hyprctl"], &["hyprtoolkit"], Itself),
     (
         "hyprlock",
         "",
+        &["hyprlock"],
         &["hyprlock"],
         Line("hypr/hyprlock.conf", "ostrobar-rs/theme/hyprlock.conf", "source = ~{}/hyprlock.conf"),
     ),
     (
         "wallpaper",
         "",
+        &["hyprpaper"],
         &["hyprpaper"],
         Line(
             "hypr/hyprpaper.conf",
@@ -89,16 +98,18 @@ const ALL: [(&str, &str, &[&str], How); 28] = [
         "cursor",
         "",
         &["hyprctl"],
+        &[],
         Line(
             HYPRLAND,
             "\"ostrobar-cursor\"",
             "hl.env(\"XCURSOR_THEME\", \"ostrobar-cursor\")\nhl.env(\"HYPRCURSOR_THEME\", \"ostrobar-cursor\")",
         ),
     ),
-    ("sddm", "", &["sddm"], LoginScreen),
+    ("sddm", "", &["sddm"], &["sddm"], LoginScreen),
     (
         "kitty",
         "kitty",
+        &["kitty"],
         &["kitty"],
         Line("kitty/kitty.conf", "ostrobar-rs/theme/kitty.conf", "include ${HOME}{}/kitty.conf"),
     ),
@@ -106,35 +117,45 @@ const ALL: [(&str, &str, &[&str], How); 28] = [
         "starship",
         "starship",
         &["starship"],
+        &["starship"],
         Shell("ostrobar-rs/theme/starship.toml", "export STARSHIP_CONFIG=$HOME{}/starship.toml"),
     ),
-    ("cava", "cava", &["cava"], Line("cava/config", "'ostrobar'", "[color]\ntheme = 'ostrobar'")),
-    ("fastfetch", "fastfetch", &["fastfetch"], Itself),
+    ("cava", "cava", &["cava"], &["cava"], Line("cava/config", "'ostrobar'", "[color]\ntheme = 'ostrobar'")),
+    ("fastfetch", "fastfetch", &["fastfetch"], &["fastfetch"], Itself),
     (
         "nvim",
         "Neovim",
         &["nvim"],
+        &["neovim"],
         Line(
             "nvim/init.lua",
             "ostrobar-rs/theme/nvim.lua",
             r#"pcall(dofile, os.getenv("HOME") .. "{}/nvim.lua")"#,
         ),
     ),
-    ("yazi", "yazi", &["yazi"], Itself),
-    ("mpv", "mpv", &["mpv"], Line("mpv/mpv.conf", "ostrobar-rs/theme/mpv.conf", r#"include="~{}/mpv.conf""#)),
+    ("yazi", "yazi", &["yazi"], &["yazi"], Itself),
+    (
+        "mpv",
+        "mpv",
+        &["mpv"],
+        &["mpv"],
+        Line("mpv/mpv.conf", "ostrobar-rs/theme/mpv.conf", r#"include="~{}/mpv.conf""#),
+    ),
     (
         "qutebrowser",
         "qutebrowser",
         &["qutebrowser"],
+        &["qutebrowser"],
         Line(
             "qutebrowser/config.py",
             "ostrobar-rs/theme/qutebrowser.py",
-            r#"config.source(__import__("os").path.expanduser("~{}/qutebrowser.py"))"#,
+            "import os\n_theme = os.path.expanduser(\"~{}/qutebrowser.py\")\nif os.path.exists(_theme):\n    config.source(_theme)",
         ),
     ),
     (
         "swayimg",
         "swayimg",
+        &["swayimg"],
         &["swayimg"],
         Line(
             "swayimg/init.lua",
@@ -142,28 +163,53 @@ const ALL: [(&str, &str, &[&str], How); 28] = [
             r#"pcall(dofile, os.getenv("HOME") .. "{}/swayimg.lua")"#,
         ),
     ),
-    ("snaps", "Snaps", &["snaps"], Itself),
-    ("firefox", "Firefox", &["firefox"], Itself),
-    ("zen", "Zen", &["zen-browser", "zen"], Itself),
-    ("librewolf", "LibreWolf", &["librewolf"], Itself),
-    ("floorp", "Floorp", &["floorp"], Itself),
-    ("waterfox", "Waterfox", &["waterfox"], Itself),
-    ("thunderbird", "Thunderbird", &["thunderbird"], Itself),
-    ("chromium", "Chromium", &["chromium"], Itself),
-    ("chrome", "Chrome", &["google-chrome-stable", "google-chrome"], Itself),
-    ("brave", "Brave", &["brave", "brave-browser"], Itself),
-    ("edge", "Edge", &["microsoft-edge-stable", "microsoft-edge"], Itself),
+    ("snaps", "Snaps", &["snaps"], &["snaps"], Itself),
+    ("firefox", "Firefox", &["firefox"], &["firefox"], Itself),
+    ("zen", "Zen", &["zen-browser", "zen"], &["zen-browser-bin"], Itself),
+    ("librewolf", "LibreWolf", &["librewolf"], &["librewolf-bin"], Itself),
+    ("floorp", "Floorp", &["floorp"], &["floorp-bin"], Itself),
+    ("waterfox", "Waterfox", &["waterfox"], &["waterfox-bin"], Itself),
+    ("thunderbird", "Thunderbird", &["thunderbird"], &["thunderbird"], Itself),
+    ("chromium", "Chromium", &["chromium"], &["chromium"], Itself),
+    ("chrome", "Chrome", &["google-chrome-stable", "google-chrome"], &["google-chrome"], Itself),
+    ("brave", "Brave", &["brave", "brave-browser"], &["brave-bin"], Itself),
+    ("edge", "Edge", &["microsoft-edge-stable", "microsoft-edge"], &["microsoft-edge-stable-bin"], Itself),
 ];
+
+/// An app, there or not, for who chooses among them.
+pub struct Known {
+    pub app: &'static str,
+    pub title: &'static str,
+    pub packages: &'static [&'static str],
+    pub is_installed: bool,
+}
+
+pub fn every() -> Vec<Known> {
+    let one = |&(app, title, programs, packages, _): &(_, _, &[&str], _, _)| Known {
+        app,
+        title,
+        packages,
+        is_installed: is_there(programs, is_installed),
+    };
+    ALL.iter().map(one).collect()
+}
+
+fn is_there(programs: &[&str], is_installed: impl Fn(&str) -> bool) -> bool {
+    programs.is_empty() || programs.iter().any(|program| is_installed(program))
+}
+
+/// Whether it has a place for the theme yet: Firefox and its kin make theirs at their first start.
+pub fn was_started(desk: &Desk, app: &str) -> bool {
+    mozilla::ALL.iter().find(|one| one.name == app).is_none_or(|one| one.was_started(desk))
+}
 
 pub fn installed(desk: &Desk) -> Vec<Reached> {
     installed_by(desk, is_installed)
 }
 
 fn installed_by(desk: &Desk, is_installed: impl Fn(&str) -> bool) -> Vec<Reached> {
-    let there = ALL.iter().filter(|(_, _, programs, _)| {
-        programs.is_empty() || programs.iter().any(|program| is_installed(program))
-    });
-    there.map(|(app, title, _, how)| Reached { app, title, needs: needs(desk, how) }).collect()
+    let there = ALL.iter().filter(|(_, _, programs, ..)| is_there(programs, &is_installed));
+    there.map(|(app, title, .., how)| Reached { app, title, needs: needs(desk, how) }).collect()
 }
 
 fn needs(desk: &Desk, how: &How) -> Option<Needs> {
@@ -187,18 +233,22 @@ fn needs(desk: &Desk, how: &How) -> Option<Needs> {
             let file = desk.config.join(file);
             // (or in another beside it, which that one reads)
             let folder = file.parent().unwrap_or(&file);
-            (!mentions(folder, has)).then(|| Needs { file: short(&file), line: written(line) })
+            (!mentions(folder, has)).then(|| Needs { file: short(&file), line: written(line), path: file })
         }
         Shell(has, line) => {
             let files = SHELLS.iter().map(|file| desk.home.join(file));
             let all: Vec<_> = files.chain([desk.config.join("fish"), desk.config.join("zsh")]).collect();
             let file = all.iter().find(|file| file.is_file()).unwrap_or(&all[0]);
             let has = all.iter().any(|path| mentions(path, has));
-            (!has).then(|| Needs { file: short(file), line: written(line) })
+            (!has).then(|| Needs { file: short(file), line: written(line), path: file.clone() })
         }
         LoginScreen => (!sddm::is_set_up()).then(|| {
             let script = desk.templates.join("apps/sddm/install.sh");
-            Needs { file: String::new(), line: format!("sudo sh '{}'", script.display()) }
+            Needs {
+                file: String::new(),
+                line: format!("sudo sh '{}'", script.display()),
+                path: PathBuf::new(),
+            }
         }),
     }
 }
@@ -259,8 +309,8 @@ mod tests {
         assert!(one("kitty").unwrap().file.ends_with("kitty/kitty.conf"));
         let write = |file: &str, text: &str| crate::desk::write(&desk.config.join(file), text).unwrap();
         // as it's told to be written it's found
-        for app in ["kitty", "nvim", "mpv", "cava", "qt", "cursor", "hyprland", "wallpaper"] {
-            let file = match ALL.iter().find(|(name, ..)| *name == app).unwrap().3 {
+        for app in ["kitty", "nvim", "mpv", "cava", "qt", "cursor", "hyprland", "wallpaper", "qutebrowser"] {
+            let file = match ALL.iter().find(|(name, ..)| *name == app).unwrap().4 {
                 Line(file, ..) => file,
                 _ => unreachable!("{app}"),
             };

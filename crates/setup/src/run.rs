@@ -1,6 +1,7 @@
 //! One run of the set-up, step by step: what's asked, and what's done about it.
 
 use crate::{
+    apps,
     ask::{Asker, Item},
     bars,
     changes::{self, Change, Changes, How, Taken},
@@ -124,19 +125,60 @@ impl Run {
         if has_program(name) { name.into() } else { self.folders.programs.join(name).display().to_string() }
     }
 
+    pub fn many(&self, question: &str, items: &[Item], chosen: Names) -> Names {
+        self.asker.many(question, items, chosen)
+    }
+
+    pub fn line(&self, question: &str) -> String {
+        self.asker.line(question)
+    }
+
+    pub fn bold_text(&self, text: &str) -> String {
+        self.asker.bold(text)
+    }
+
+    /// A line that's to be written.
+    pub fn shown(&self, line: &str) {
+        println!("  {}", self.asker.bold(&format!("+ {line}")));
+    }
+
+    /// What the user's own config has there.
+    pub fn own(&self, key: &str) -> Object {
+        self.config.own().get(key).and_then(Json::as_object).cloned().unwrap_or_default()
+    }
+
+    pub fn default_object(&self, key: &str) -> Object {
+        self.config.default_of(key).and_then(Json::as_object).cloned().unwrap_or_default()
+    }
+
+    /// Whether an app has the bar's theme: one that isn't named does.
+    pub fn follows(&self, app: &str) -> bool {
+        self.config.get("themeApps", app).and_then(Json::as_bool).unwrap_or(true)
+    }
+
     /// Lines for the end of a file, shown first.
     pub fn offer(&mut self, what: &str, file: &Path, block: &str) -> Result<(), String> {
         println!("\n{}", self.t("this_goes_at_the_end_of", &[("conf", self.short(file).into())]));
         for line in block.trim_matches('\n').lines() {
-            println!("  {}", self.asker.bold(&format!("+ {line}")));
+            self.shown(line);
         }
         if !self.may(&self.t("add_it", &[]), true) {
             return Ok(());
         }
-        let name = self.t(what, &[]);
-        self.changes.add(&name, file, block).map_err(|e| format!("{}: {e}", file.display()))?;
+        self.add(&self.t(what, &[]), file, block)
+    }
+
+    pub fn add(&mut self, name: &str, file: &Path, block: &str) -> Result<(), String> {
+        self.changes.add(name, file, block).map_err(|e| format!("{}: {e}", file.display()))?;
         println!("  {name}: {}", self.t("added_to", &[("conf", self.short(file).into())]));
         self.settle(file);
+        Ok(())
+    }
+
+    /// A file that isn't there.
+    pub fn make(&mut self, name: &str, file: &Path, text: &str) -> Result<(), String> {
+        self.changes.write(name, file, text).map_err(|e| format!("{}: {e}", file.display()))?;
+        println!("  {name}: {}", self.t("made", &[("path", self.short(file).into())]));
         Ok(())
     }
 
@@ -186,7 +228,13 @@ impl Run {
         new = self.with_extras(&new, &run)?;
         new = self.with_pills(&new, &chosen, &services, &known)?;
 
-        self.asker.heading(2, &self.t("the_theme", &[]));
+        self.asker.heading(2, &self.t("the_apps_that_follow_the_theme", &[]));
+        let mut follow = apps::choose(self);
+        let its = apps::changes(self, &follow);
+        if !its.is_empty() {
+            new = changed(edit::members(&new, "themeApps", &its))?;
+        }
+        println!("\n{}", self.bold("the_theme"));
         new = self.with_look(&new, &language)?;
 
         let path = self.short(&self.folders.user_config());
@@ -210,10 +258,19 @@ impl Run {
             let who = self.t("language", &[("who", self.asker.name_of(&language).into())]);
             needed.entry(package).or_default().push(who);
         }
+        apps::packages(self, &follow, &mut needed);
         packages::install(self, needed);
 
         self.asker.heading(5, &self.t("hyprland_s_config", &[]));
         hyprland::lines(self)?;
+
+        self.asker.heading(6, &self.t("apps_in_the_theme", &[]));
+        // (a config that was left as it was has the say)
+        if !self.dry {
+            follow.retain(|app| self.follows(app));
+        }
+        let locks = run.iter().any(|kind| kind.needs.iter().any(|package| package == apps::LOCK));
+        apps::hook_up(self, &follow, locks)?;
         let others = bars::look_for_others(self);
         self.start(others);
         if !chosen.contains(SETTINGS) {
@@ -536,6 +593,6 @@ fn changed(text: Option<String>) -> Result<String, String> {
     text.ok_or_else(|| "the config can't be changed as it is".into())
 }
 
-fn is_in_hyprland() -> bool {
+pub fn is_in_hyprland() -> bool {
     std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_some()
 }

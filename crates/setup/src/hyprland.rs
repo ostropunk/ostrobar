@@ -2,7 +2,7 @@
 
 use crate::run::Run;
 use ostrobar_compositor::binds;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// Programs that are a bar, or bring one, where this bar goes.
 pub const OTHER_BARS: [&str; 12] = [
@@ -40,6 +40,20 @@ fn started(line: &str) -> Option<&str> {
 
 fn program(word: &str) -> &str {
     word.rsplit('/').next().unwrap_or(word)
+}
+
+/// Whether the config starts that program.
+pub fn starts(lua: &Path, name: &str) -> bool {
+    let text = std::fs::read_to_string(lua).unwrap_or_default();
+    let is_it = |command: &str| command.split_whitespace().any(|word| program(word) == name);
+    text.lines().any(|line| started(line).is_some_and(is_it))
+}
+
+/// The lines that start a command at login.
+pub fn at_login(what: &str, command: &str) -> String {
+    format!(
+        "\n-- {what}: started at login (ostrobar-rs setup)\nhl.on(\"hyprland.start\", function ()\n    {START}\"{command}\")\nend)\n"
+    )
 }
 
 /// This bar, and not a command given to it.
@@ -96,10 +110,7 @@ pub fn lines(run: &mut Run) -> Result<(), String> {
     if lua.lines().any(starts_the_bar) {
         println!("\n{}", run.t("starts_the_bar_at_login_already", &[name()]));
     } else {
-        let block = format!(
-            "\n-- ostrobar, the bar: started at login (ostrobar-rs setup)\nhl.on(\"hyprland.start\", function ()\n    {START}\"{}\")\nend)\n",
-            run.start_command()
-        );
+        let block = at_login("ostrobar, the bar", &run.start_command());
         run.offer("the_bar_at_login", &file, &block)?;
     }
 

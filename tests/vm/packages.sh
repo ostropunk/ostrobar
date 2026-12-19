@@ -45,19 +45,22 @@ number() { tr -d '\r' <"$T/said" | sed -n "/$1/,\$p" | grep -m1 " $2" | awk '{pr
 : >"$T/answers"; set_up --dry-run
 ok "tried: nothing's changed" "$([ -e "$CONFIG" ] && echo a config) $(cmp "$LUA" "$T/lua.before" && echo same) $(pacman -Qq | grep -c '^ostrobar-rs')" " same 1"
 { printf 'pills on the bar.*Numbers\tn\npills on the bar.*None chosen\t%s\n' "$(number '1. The pills' Clock) $(number '1. The pills' 'Lock key') $(number '1. The pills' Settings)"
-  printf 'theme:.*number\t%s\n' "$(number '2. The theme' nord/dark)"; printf 'arrows too\ty\nComment it out\ty\nStart the bar\tn\n'; } >"$T/answers"
+  printf 'theme:.*number\t%s\n' "$(number '2. The apps' nord/dark)"; printf 'arrows too\ty\nComment it out\ty\nStart the bar\tn\n'; } >"$T/answers"
 set_up; grep -a "never asked" "$T/said"
 ok "the packages came" "$(pacman -Qq | grep '^ostrobar-rs' | paste -sd' ')" "ostrobar-rs ostrobar-rs-clock ostrobar-rs-lockkey"
 ok "the config" "$(python3 -c 'import json, re, sys; d = json.loads(re.sub(r"^\s*//.*", "", open(sys.argv[1]).read(), flags=re.M)); print(d["theme"], d["keyboardVim"], d["bar"]["right"])' "$CONFIG")" "nord/dark True [{'session': [{'lockKey': {'key': 'num'}}, {'lockKey': {'key': 'caps'}}, 'settings']}]"
 ok "Hyprland's: no waybar, and the bar" "$(grep -c '^    -- hl.exec_cmd("waybar")' "$LUA"), $(grep -c '^    hl.exec_cmd("ostrobar-rs")' "$LUA")" "1, 1"
 Hyprland --verify-config -c "$LUA" >"$T/verified" 2>&1; ok "Hyprland can read it" "$?" 0; grep -iE "error" "$T/verified" | head -3
+ok "Hyprland and the terminal read the theme" "$(grep -c '/theme/hyprland.lua\|"ostrobar-cursor"' "$LUA"), $(grep -c '/theme/kitty.conf' "$T/config/kitty/kitty.conf")" "3, 1"
 begin; shot Virtual-1 set-up
-ok "the bar runs as it was set up" "$(o theme get) $(pgrep -f '^/usr/lib/ostrobar-rs/ostrobar-' | wc -l) $(o config problems | grep -c '"')" "nord/dark 3 0"
+ok "those files are there" "$(sed -n 's/^include //p' "$T/config/kitty/kitty.conf" | xargs ls | wc -l), $(ls "$T/state/ostrobar-rs/theme/hyprland.lua" | wc -l)" "1, 1"
+# (the VM's own Hyprland has Super+B already: the bar says so)
+ok "the bar runs as it was set up" "$(o theme get) $(pgrep -f '^/usr/lib/ostrobar-rs/ostrobar-' | wc -l) $(o config problems | grep -vc '^keys.json\|^none$')" "nord/dark 3 0"
 ok "its keys are where the line says" "$([ -s "$T/state/ostrobar-rs/keys/hyprland.lua" ] && grep -c "keys/hyprland.lua" "$LUA")" 1
 : >"$T/answers"; set_up
 ok "once more: nothing to do" "$(grep -ac 'nothing to change\|packages are installed\|at login already\|loads the bar\|bar is running' "$T/said")" 5
 end; set_up --undo
-ok "taken back" "$(cmp "$LUA" "$T/lua.before" && echo same) $([ -e "$CONFIG" ] && echo a config)" "same "
+ok "taken back" "$(cmp "$LUA" "$T/lua.before" && echo same) $(ls "$CONFIG" "$T/config/kitty/kitty.conf" 2>/dev/null | wc -l)" "same 0"
 
 echo "== removed"
 sudo pacman --noconfirm -Rn ostrobar-rs ostrobar-rs-clock ostrobar-rs-lockkey >/dev/null 2>&1

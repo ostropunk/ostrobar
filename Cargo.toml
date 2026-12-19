@@ -26,6 +26,7 @@ ostrobar-compositor = { path = "crates/compositor" }
 ostrobar-core = { path = "crates/core" }
 ostrobar-pill = { path = "crates/pill" }
 ostrobar-protocol = { path = "crates/protocol" }
+ostrobar-theming = { path = "crates/theming" }
 png = "0.18"
 pure-rust-locales = "0.8"
 resvg = { version = "0.51", default-features = false }

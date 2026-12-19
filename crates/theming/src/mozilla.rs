@@ -8,7 +8,7 @@ use crate::{
 use std::path::{Path, PathBuf};
 
 pub struct App {
-    name: &'static str,
+    pub name: &'static str,
     /// Where its profiles are: under the config folder, or, as it was before, under the home folder.
     config: &'static str,
     home: &'static str,
@@ -35,6 +35,19 @@ pub const ZEN: App = app("zen", "zen", ".zen", "zen", "zen.css");
 pub const THUNDERBIRD: App =
     app("thunderbird", "thunderbird", ".thunderbird", "thunderbird", "thunderbird.css");
 
+pub const ALL: [App; 6] = [FIREFOX, LIBREWOLF, FLOORP, WATERFOX, ZEN, THUNDERBIRD];
+
+impl App {
+    fn folders(&self, desk: &Desk) -> [PathBuf; 2] {
+        [desk.config.join(self.config), desk.home.join(self.home)]
+    }
+
+    /// Its profile is made then.
+    pub fn was_started(&self, desk: &Desk) -> bool {
+        self.folders(desk).iter().any(|folder| folder.join("profiles.ini").exists())
+    }
+}
+
 const OWN: [(&str, &str); 3] = [
     ("chrome/userChrome.css", "userChrome.css"),
     ("chrome/userContent.css", "userContent.css"),
@@ -42,8 +55,7 @@ const OWN: [(&str, &str); 3] = [
 ];
 
 pub fn files(app: &App, desk: &Desk, order: Option<&Order>) -> Done {
-    let folders = [desk.config.join(app.config), desk.home.join(app.home)];
-    let [newer, older] = &folders;
+    let [newer, older] = &app.folders(desk);
     let folder = if newer.join("profiles.ini").exists() { newer } else { older };
     let profile = profile(folder)?;
     let (all, both) =

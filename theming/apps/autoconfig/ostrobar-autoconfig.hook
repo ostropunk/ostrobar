@@ -1,0 +1,16 @@
+# Puts ostrobar's autoconfig (live colours from the bar) back into Firefox, Zen, Floorp and Waterfox
+# after an install or upgrade. Installed as /etc/pacman.d/hooks/ostrobar-autoconfig.hook by ostrobar's
+# theming/apps/autoconfig/install.sh.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = firefox
+Target = zen-browser-bin
+Target = floorp-bin
+Target = waterfox-bin
+
+[Action]
+Description = Putting ostrobar's autoconfig back into the browsers...
+When = PostTransaction
+Exec = /usr/local/share/ostrobar-autoconfig/put-in.sh

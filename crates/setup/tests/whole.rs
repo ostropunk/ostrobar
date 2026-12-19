@@ -23,7 +23,9 @@ impl Home {
         _ = fs::remove_dir_all(&home.0);
         let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap();
         fs::create_dir_all(home.0.join("shipped/pills")).unwrap();
-        for one in ["config.default.json", "languages", "themes", "keys", "pills/clock", "pills/settings"] {
+        for one in
+            ["config.default.json", "languages", "themes", "keys", "theming", "pills/clock", "pills/settings"]
+        {
             symlink(repo.join(one), home.0.join("shipped").join(one)).unwrap();
         }
         home.write(
@@ -131,7 +133,8 @@ fn a_bar_is_made_and_taken_back() {
     let nord = Home::number(&seen, "2. ", "nord/dark");
     // the language; no pill, then the clock and one that isn't there; the weather for what it gives; no extras but the
     // first; the theme; cards on hover; vim's keys; the config; the packages; waybar out; the bar; its keys
-    let answers = [&english, "n", "1 99", "", "1", "", "n", "1", "", &nord, "n", "y", "y", "y", "y", "", ""];
+    let answers =
+        [&english, "n", "1 99", "", "1", "", "n", "1", "", "", &nord, "n", "y", "y", "y", "y", "", ""];
     let said = home.run(&[], &answers);
     assert!(said.contains("not a number in the list"), "in the language that was chosen: {said}");
     let config = home.config();
@@ -174,7 +177,7 @@ fn the_users_config_keeps_what_isnt_asked_about() {
     // (Enter for the language: Swedish; ⚙ put on the bar; the rest as it is)
     let seen = home.run(&["--dry-run"], &[]);
     let gear = Home::number(&seen, "1. ", "Inställningar");
-    home.run(&[], &["", &gear, "", "", "", "", "", "", "j"]);
+    home.run(&[], &["", &gear, "", "", "", "", "", "", "", "j"]);
     let new = home.text(".config/ostrobar/config.json");
     assert!(new.contains("// big\n    \"look\": { \"radius\": 12 },"), "{new}");
     let config = home.config();
@@ -197,6 +200,69 @@ fn a_broken_config_is_left_or_put_right() {
     assert_eq!(home.text(".config/ostrobar/config.json"), broken, "{said}");
     assert!(said.contains('2') && !said.contains("1. "), "where, and no further: {said}");
     home.write(".local/state/ostrobar-rs/config.last-good.json", "{ \"theme\": \"nord/dark\" }\n");
-    home.run(&[], &["1", "j", "", "", "", "", "", "", "n"]);
+    home.run(&[], &["1", "j", "", "", "", "", "", "", "", "n"]);
     assert_eq!(home.text(".config/ostrobar/config.json"), "{ \"theme\": \"nord/dark\" }\n");
+}
+
+#[test]
+fn the_apps_get_their_line() {
+    let home = Home::new("apps");
+    for program in ["kitty", "hyprctl", "hyprpaper", "hyprlock", "cava", "nvim", "qutebrowser", "swayimg"] {
+        home.program(program, "exit 0");
+    }
+    let absent = "[ \"$1\" = -T ] || exit 0; shift; for p; do case $p in firefox|qt5ct) echo $p;; esac; done";
+    home.program("pacman", absent);
+    home.write(".config/hypr/hyprland.lua", LUA);
+    home.write(".config/kitty/kitty.conf", "font_size 12");
+    home.write(".config/cava/config", "[color]\nforeground = red\n");
+    let before = files(&home.0.join(".config"));
+    let seen = home.run(&["--dry-run"], &[]);
+    assert_eq!(files(&home.0.join(".config")), before, "{seen}");
+    assert!(seen.contains("theme = 'ostrobar'"), "cava's is said: {seen}");
+    let number = |what: &str| Home::number(&seen, "\n2. ", what);
+    let is_on = |what: &str| {
+        let list = seen.split_once("\n2. ").unwrap().1;
+        list.lines().find(|line| line.contains(what)).unwrap().contains("[x]")
+    };
+    assert!(is_on("kitty") && is_on("uspekaren") && !is_on("Firefox"), "{seen}");
+
+    // the language, the pills, extras; Firefox too, and not Hyprland's borders; the theme, hover, vim; the config and the
+    // packages; not waybar, the bar or its keys; all of the apps' lines
+    let switched = format!("{} {}", number("Firefox"), number("Hyprlands"));
+    let answers = ["", "", "", &switched, "", "", "", "", "j", "j", "n", "n", "n", "a"];
+    let said = home.run(&[], &answers);
+    let config = home.config();
+    assert_eq!(
+        config["themeApps"],
+        json!({ "cursor": true, "hyprland": false }),
+        "only what's other: {said}"
+    );
+    let asked = home.text("sudo");
+    assert!(asked.contains(" firefox") && !asked.contains("hyprpaper"), "{asked}");
+    let text = home.text(".config/kitty/kitty.conf");
+    assert!(text.starts_with("font_size 12\n") && text.contains("theme/kitty.conf\n"), "{text}");
+    let lua = home.text(".config/hypr/hyprland.lua");
+    assert!(lua.contains("ostrobar-cursor") && lua.contains("hl.exec_cmd(\"hyprpaper\")"), "{lua}");
+    assert!(!lua.contains("theme/hyprland.lua") && !lua.contains("ostrobar-rs\")"), "{lua}");
+    let lock = home.text(".config/hypr/hyprlock.conf");
+    assert!(lock.contains("theme/hyprlock.conf\n") && !lock.contains("state/ostrobar/"), "{lock}");
+    assert!(home.text(".config/hypr/hyprpaper.conf").contains("splash = false"));
+    let qute = home.text(".config/qutebrowser/config.py");
+    assert!(
+        qute.contains("config.load_autoconfig()") && qute.contains("if os.path.exists(_theme):"),
+        "{qute}"
+    );
+    assert_eq!(home.text(".config/cava/config"), "[color]\nforeground = red\n", "the user's own colours");
+    assert!(!home.0.join(".config/swayimg").exists() && !home.0.join(".config/nvim").exists());
+
+    // again: nothing more is added
+    let before = files(&home.0.join(".config"));
+    let said = home.run(&[], &["", "", "", "", "", "", "", "n", "n", "n", "a"]);
+    assert_eq!(files(&home.0.join(".config")), before, "{said}");
+    home.run(&["--undo"], &[]);
+    assert_eq!(home.text(".config/kitty/kitty.conf"), "font_size 12");
+    assert_eq!(home.text(".config/hypr/hyprland.lua"), LUA);
+    assert!(
+        !home.0.join(".config/qutebrowser").exists() && !home.0.join(".config/hypr/hyprlock.conf").exists()
+    );
 }

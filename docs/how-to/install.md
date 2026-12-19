@@ -24,10 +24,11 @@ ostrobar-rs setup                                             # the pills you wa
 It runs in a terminal, also without a desktop, and asks for:
 
 1. the language, the pills on the bar, those kept only for what they give others, and what they give each other
-2. the theme, cards on hover, and h/j/k/l as arrows
+2. the [apps that follow the theme](../reference/theme-apps.md), the theme, cards on hover, and h/j/k/l as arrows
 3. your config, shown as it will be changed
-4. the packages the pills need
+4. the packages that the pills and the apps need
 5. the lines in `hyprland.lua` that start the bar at login and give it its keys, and any other bar that's in the way
+6. the line by which each app reads the theme, the wallpaper at login, a lock screen if you have none, and Firefox's colours at once
 
 Enter keeps what's there. Each change is shown before it's made. Run it again whenever you like: it starts from what you have.
 
@@ -36,7 +37,7 @@ ostrobar-rs setup --dry-run   # asks everything, changes nothing
 ostrobar-rs setup --undo      # takes back what a run changed in your files
 ```
 
-`--undo` leaves what's been changed since, and the packages. Copies of your files from before each run are in
+`--undo` leaves what's been changed since, the packages, and [what root put into Firefox](../reference/theme-apps.md#firefox-and-its-kin-at-once). Copies of your files from before each run are in
 `~/.local/state/ostrobar-rs/setup`.
 
 ## Updating, adding and removing

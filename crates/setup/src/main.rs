@@ -2,6 +2,7 @@
 //! and agreed to, and `--undo` takes a run back. No desktop needed, and it reads well on a console with a screen reader: each
 //! question says again what it's about.
 
+mod apps;
 mod ask;
 mod bars;
 mod changes;

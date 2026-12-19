@@ -7,6 +7,9 @@ The bar fills the templates in `theming/` and writes them to `~/.local/state/ost
 An app finds its file by a line in its own config, or by a link the bar makes. A file or link of your own in that place
 is left alone, and the log says so.
 
+`ostrobar-rs setup` asks which apps follow, gets those you choose and don't have, and adds their lines. It only tells you the line for
+starship, nvim, a hyprlock or cava config with colours of its own, and swayimg without a config.
+
 ⚙ → Apps in the theme lists those that are installed, each with a switch, and the line that one still needs, to copy.
 
 | App | `themeApps` | It changes | You add |
@@ -21,7 +24,7 @@ is left alone, and the log says so.
 | nvim | `nvim` | at once | `pcall(dofile, os.getenv("HOME") .. "/.local/state/ostrobar-rs/theme/nvim.lua")` last in `init.lua` |
 | yazi | `yazi` | in new windows | nothing |
 | mpv | `mpv` | at its next start | `include="THEME/mpv.conf"` in `mpv.conf` |
-| qutebrowser | `qutebrowser` | at once | `config.source("THEME/qutebrowser.py")` in `config.py` |
+| qutebrowser | `qutebrowser` | at once | `config.source(…)` in `config.py`, as ⚙ shows it |
 | swayimg | `swayimg` | in new windows | `pcall(dofile, os.getenv("HOME") .. "/.local/state/ostrobar-rs/theme/swayimg.lua")` in `init.lua` |
 | Snaps | `snaps` | at once | nothing |
 | Hyprland's own windows | `hyprtoolkit` | at once | nothing |
@@ -39,6 +42,18 @@ Only `~/.config` is taken for your desktop. With `XDG_CONFIG_HOME` somewhere els
 
 The apps' fonts and icons are the theme's `"desktop"`; `"fonts"` in your config goes before it.
 
+## Firefox and its kin, at once
+
+Without more they take a new theme at their next start. The autoconfig, put in by root, loads the colours again when they change:
+
+```sh
+sudo theming/apps/autoconfig/install.sh            # ostrobar-rs setup offers it
+sudo theming/apps/autoconfig/install.sh --remove
+```
+
+It reads only the profile's `chrome/ostrobar.css`. A pacman hook puts it back after each update of the browser. For the packages `firefox`,
+`zen-browser-bin`, `floorp-bin` and `waterfox-bin`.
+
 ## A template
 
 | In it | Becomes |
@@ -48,7 +63,7 @@ The apps' fonts and icons are the theme's `"desktop"`; `"fonts"` in your config 
 | `{{font}}`, `{{monoFont}}`, `{{fontSize}}`, `{{barFont}}`, `{{icons}}` | fonts and icon theme |
 | `{{theme}}`, `{{scheme}}`, `{{nvim}}`, `{{adw}}` | its name, `light` or `dark`, its nvim colour scheme, the adw-gtk3 it's over |
 
-A new app: its template in `theming/`, and a line in `ALL` in `crates/theming/src/apps.rs` and in `reach.rs` (how it's found, and the line it needs).
+A new app: its template in `theming/`, and a line in `ALL` in `crates/theming/src/apps.rs` and in `reach.rs` (how it's found, its packages, and the line it needs).
 
 ## The cursor
 
