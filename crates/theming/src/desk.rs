@@ -95,7 +95,11 @@ impl Desk {
 
     /// Put in place of the one that's there, so there's always one.
     pub fn link_anew(&self, at: &Path, name: &str) -> Result<(), String> {
-        put_link(at, &self.out.join(name))
+        self.link_anew_to(at, &self.out.join(name))
+    }
+
+    pub fn link_anew_to(&self, at: &Path, to: &Path) -> Result<(), String> {
+        put_link(at, to)
     }
 
     pub fn unlink(&self, at: &Path, name: &str) -> Done {

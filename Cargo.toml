@@ -12,6 +12,7 @@ license = "MIT"
 
 [workspace.dependencies]
 async-channel = "2"
+crc32fast = "1"
 gdk-pixbuf = "0.22"
 gio = "0.22"
 gio-unix = "0.22"
@@ -27,6 +28,7 @@ ostrobar-pill = { path = "crates/pill" }
 ostrobar-protocol = { path = "crates/protocol" }
 png = "0.18"
 pure-rust-locales = "0.8"
+resvg = { version = "0.51", default-features = false }
 rustix = { version = "1", features = ["event", "process", "time"] }
 serde = { version = "1", features = ["derive"] }
 # (a user's file keeps its order when a part of it is written anew)
@@ -40,3 +42,17 @@ unsafe_code = "deny"
 [workspace.lints.clippy]
 unwrap_used = "warn"
 panic = "warn"
+
+# (they draw: slow without, also in the tests)
+[profile.dev.package.ostrobar-theming]
+opt-level = 2
+[profile.dev.package.png]
+opt-level = 2
+[profile.dev.package.fdeflate]
+opt-level = 2
+[profile.dev.package.miniz_oxide]
+opt-level = 2
+[profile.dev.package.resvg]
+opt-level = 2
+[profile.dev.package.tiny-skia]
+opt-level = 2

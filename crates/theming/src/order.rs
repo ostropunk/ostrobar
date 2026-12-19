@@ -23,6 +23,10 @@ pub struct Order {
     pub locale: String,
     /// "dddd d MMMM yyyy"
     pub long_date: String,
+    pub cursor: Cursor,
+    pub wallpaper: Wallpaper,
+    /// The login screen's own lines: its words, corners and how see-through it is.
+    pub login: BTreeMap<String, String>,
     /// `"themeApps"`: an app that isn't there follows.
     pub apps: BTreeMap<String, Json>,
 }
@@ -34,6 +38,26 @@ pub struct Desktop {
     pub font: Font,
     pub icons: Icons,
     pub nvim: Option<String>,
+}
+
+/// A role or a hue, or #rrggbb; "": as the theme has it. `theme`: an installed one instead, as it is.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct Cursor {
+    pub color: String,
+    pub outline: String,
+    pub theme: String,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct Wallpaper {
+    /// The user's: a file or a folder, by a theme, a scheme, "light", "dark" or "default".
+    pub pictures: BTreeMap<String, Json>,
+    /// The theme's: its address, or that as "url" with more on it.
+    pub theme: Json,
+    /// An automation's, while it holds.
+    pub now: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]

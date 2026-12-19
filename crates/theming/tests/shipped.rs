@@ -17,9 +17,15 @@ fn every_theme_fills_every_template() {
     let lock = ["password", "layout", "date"].map(|name| (name, "x"));
     for theme in themes {
         setup.wear(&theme).unwrap();
-        let order: Order = serde_json::from_value(setup.for_apps()).unwrap();
+        let order: Order = serde_json::from_value(setup.for_apps(None)).unwrap();
         assert_eq!((order.theme.as_str(), order.light), (theme.as_str(), setup.theme.light));
         assert_eq!((order.password.as_str(), order.long_date.as_str()), ("Password", "dddd, d MMMM yyyy"));
+        assert!(order.wallpaper.theme["url"].is_string() || theme.starts_with("highcontrast"), "{theme}");
+        assert_eq!(
+            (order.login["welcome"].as_str(), order.login["textLogin"].as_str()),
+            ("Welcome, buddy!", "Log in")
+        );
+        assert!(!order.follows("cursor") && order.follows("wallpaper"));
         assert!(order.font() != "Sans" && order.icons() != "hicolor", "its \"desktop\" is known");
         for template in
             fs::read_dir(&templates).unwrap().flatten().map(|file| file.path()).filter(|path| path.is_file())

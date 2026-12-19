@@ -52,7 +52,11 @@ impl App {
             let setup = self.setup.borrow();
             let folders = &setup.folders;
             let command = [folders.programs.join("ostrobar-theming"), folders.theming(), folders.templates()];
-            (setup.for_apps().to_string(), command.map(std::path::PathBuf::into_os_string))
+            let wallpaper = self.automations.borrow().wallpaper();
+            (
+                setup.for_apps(wallpaper.as_deref()).to_string(),
+                command.map(std::path::PathBuf::into_os_string),
+            )
         };
         if *self.theming.told.borrow() == order {
             return;

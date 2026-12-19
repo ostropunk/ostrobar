@@ -57,6 +57,12 @@ pub struct Automations {
     due: bool,
 }
 
+impl Automations {
+    pub(super) fn wallpaper(&self) -> Option<String> {
+        self.applied.wallpaper.clone()
+    }
+}
+
 /// What one does now.
 #[derive(Debug, Clone)]
 struct Doing {
@@ -77,6 +83,8 @@ struct Applied {
     launches: BTreeMap<usize, Launched>,
     /// Since when an app's windows have been open.
     apps: BTreeMap<String, i64>,
+    /// The one that holds: not another for a moment as the bar starts.
+    wallpaper: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -136,6 +144,12 @@ fn sends(one: &Object, kind: &str) -> Option<String> {
         Json::String(text) => Some(text.clone()),
         other => Some(other.to_string()),
     }
+}
+
+/// A picture, or a folder with some.
+fn wallpaper(one: &Object) -> Option<String> {
+    let path = one.get("wallpaper")?.as_str()?.trim();
+    (!path.is_empty()).then(|| path.to_owned())
 }
 
 /// How warm one makes the screen; 0: not at all.
@@ -209,6 +223,7 @@ impl App {
         self.automations.borrow_mut().now.clear();
         self.automate_theme(&all, &now);
         self.automate_mode(&all, &now);
+        self.automate_wallpaper(&all, &now);
         self.automate_sets(&all, &now);
         self.automate_launches(&all, &now);
         self.automate_night(&all, &now);
@@ -310,9 +325,6 @@ impl App {
             if !DOES.iter().any(|does| one.contains_key(*does)) {
                 wrong.push(format!("{}: it does nothing: it has none of {}", i + 1, DOES.join(", ")));
             }
-            if one.contains_key("wallpaper") {
-                wrong.push(format!("{}: the bar can't set a wallpaper yet", i + 1));
-            }
             let mode = one.get("mode").and_then(Json::as_str);
             if let Some(mode) = mode.filter(|mode| !self.modes.borrow().has(mode)) {
                 wrong.push(format!("{}: no mode \"{mode}\"", i + 1));
@@ -390,6 +402,19 @@ impl App {
         let before = std::mem::replace(&mut self.automations.borrow_mut().mode, stamp.clone());
         if before != stamp {
             self.in_mode(|modes| modes.automate(name));
+        }
+    }
+
+    /// Over the theme's, while one holds.
+    fn automate_wallpaper(self: &Rc<Self>, all: &[Object], now: &Now) {
+        let holds = automations::first(all, now, |one| wallpaper(one).is_some());
+        let picture = holds.as_ref().and_then(|holds| wallpaper(&all[holds.index]));
+        if let (Some(holds), Some(picture)) = (&holds, &picture) {
+            self.says_now(format!("wallpaper {picture}"), None, holds);
+        }
+        let before = std::mem::replace(&mut self.automations.borrow_mut().applied.wallpaper, picture.clone());
+        if before != picture {
+            self.theme_apps_soon();
         }
     }
 

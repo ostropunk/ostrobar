@@ -30,6 +30,13 @@ These crates are fetched when it's built, and end up in the programs:
 | [pure-rust-locales](https://github.com/cecton/pure-rust-locales), [errno](https://github.com/lambda-fairy/rust-errno) | MIT or Apache-2.0 |
 | [rustix](https://github.com/bytecodealliance/rustix), [linux-raw-sys](https://github.com/sunfishcode/linux-raw-sys) | Apache-2.0 (with the LLVM exception or not) or MIT |
 | [png](https://github.com/image-rs/image-png), [flate2](https://github.com/rust-lang/flate2-rs), [crc32fast](https://github.com/srijs/rust-crc32fast), [fdeflate](https://github.com/image-rs/fdeflate), [cfg-if](https://github.com/rust-lang/cfg-if) | MIT or Apache-2.0 |
+| [resvg, usvg, svgtypes, simplecss](https://github.com/linebender/resvg), [kurbo](https://github.com/linebender/kurbo), polycool, fearless_simd, filtra and its parts | Apache-2.0 or MIT |
+| [tiny-skia, tiny-skia-path](https://github.com/linebender/tiny-skia) | BSD-3-Clause |
+| [foldhash](https://github.com/orlp/foldhash) | Zlib |
+| [arrayref](https://github.com/droundy/arrayref) | BSD-2-Clause |
+| [bytemuck](https://github.com/Lokathor/bytemuck) | Zlib, Apache-2.0 or MIT |
+| [roxmltree](https://github.com/RazrFalcon/roxmltree), [arrayvec](https://github.com/bluss/arrayvec), [data-url](https://github.com/servo/rust-url), [siphasher](https://github.com/jedisct1/rust-siphash) | MIT or Apache-2.0 |
+| [strict-num](https://github.com/RazrFalcon/strict-num), [float-cmp](https://github.com/mikedilger/float-cmp), [imagesize](https://github.com/Roughsketch/imagesize), [rgb](https://github.com/kornelski/rust-rgb), pico-args | MIT |
 | [miniz_oxide](https://github.com/Frommi/miniz_oxide) | MIT, Zlib or Apache-2.0 |
 | [adler2](https://github.com/oyvindln/adler2) | 0BSD, MIT or Apache-2.0 |
 | [simd-adler32](https://github.com/mcountryman/simd-adler32) | MIT |
@@ -44,6 +51,16 @@ well), target-lexicon (Apache-2.0 with the LLVM exception) and gl_generator and 
 GTK 4, gtk4-layer-shell and the libraries under them (LGPL, MIT) aren't in the programs: they're the system's.
 
 A program that's given out built has to bring these licences' texts along.
+
+## The cursor
+
+[Bibata](https://github.com/ful1e5/Bibata_Cursor) by Abdulkaiz Khatri, GPL-3.0. Not in the repo: fetched when the cursor is turned on, with its
+licence, and recoloured on your computer. Whoever gives out the drawings, or a cursor made from them, does so under the GPL-3.0.
+
+## The wallpapers
+
+The themes link to paintings from the [National Gallery of Art](https://www.nga.gov/), Washington: CC0, public domain. Each theme's file
+names its own. Not in the repo either.
 
 ## Departures
 

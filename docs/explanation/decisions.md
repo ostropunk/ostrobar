@@ -274,5 +274,7 @@ What the QML bar decided still holds where nothing here says otherwise:
 - **A pill with a password keeps its memory to itself** (2026-12-19): `ostrobar_pill::private()`, before it has one. Encrypting
   it there would gain nothing: the key would be beside it. The desktop's portals refuse such a program, so files are chosen by the same
   program started once more, without the password.
+- **Others' drawings and pictures aren't in the repo** (2026-12-19): Bibata's cursor and the themes' paintings are fetched when they're first
+  used, and kept. The repo stays small and under one licence. A local copy always goes first, so an install package can bring them along.
 - **Passwords never go through Share** (2026-12-19): not encrypted, not at all. A pill that needs one reads it from the keyring
   itself, so nothing on the way has to be trusted with it.

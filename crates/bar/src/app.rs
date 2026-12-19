@@ -341,6 +341,7 @@ impl App {
                 log::warn!("no commands from outside: {e}");
             }
         }
+        this.drop_old_choices();
         this.setup_read();
         this.start_automations();
         Some(this)
@@ -381,7 +382,7 @@ impl App {
             let this = Rc::downgrade(self);
             move || {
                 if let Some(this) = this.upgrade() {
-                    this.setup.borrow_mut().again();
+                    this.read_setup();
                     this.setup_read();
                 }
             }
@@ -857,10 +858,24 @@ impl App {
         glib::idle_add_local_once(move || {
             if let Some(this) = this.upgrade() {
                 this.reading.set(false);
-                this.setup.borrow_mut().again();
+                this.read_setup();
                 this.setup_read();
             }
         });
+    }
+
+    fn read_setup(&self) {
+        self.setup.borrow_mut().again();
+        self.drop_old_choices();
+    }
+
+    /// What was chosen for now and doesn't hold any more isn't kept: it would come back with the config's old value.
+    fn drop_old_choices(&self) {
+        let path = self.setup.borrow().folders.now();
+        let kept = folders::read(&path).ok().flatten();
+        if kept.is_some_and(|kept| kept != self.setup.borrow().now()) {
+            self.keep_now();
+        }
     }
 
     fn keep_now(&self) {

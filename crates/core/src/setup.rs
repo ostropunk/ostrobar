@@ -144,8 +144,8 @@ impl Setup {
         theme::sizes(&self.theme_file, &self.config)
     }
 
-    /// The theme for the other apps, as `ostrobar-theming` is told it.
-    pub fn for_apps(&self) -> Json {
+    /// The theme for the other apps, as `ostrobar-theming` is told it. `wallpaper`: an automation's, while it holds.
+    pub fn for_apps(&self, wallpaper: Option<&str>) -> Json {
         let object = |v: Option<&Json>| v.and_then(Json::as_object).cloned().unwrap_or_default();
         let mut desktop = object(self.theme_file.get("desktop"));
         let mut font = object(desktop.get("font"));
@@ -166,8 +166,51 @@ impl Setup {
             "language": self.language.code,
             "locale": self.language.locale,
             "longDate": self.language.long_date,
+            "cursor": self.cursor(),
+            "wallpaper": {
+                "pictures": object(self.config.get("wallpaper", "pictures")),
+                "theme": self.theme_file.get("wallpaper"),
+                "now": wallpaper,
+            },
+            "login": self.login(),
             "apps": object(self.config.data().get("themeApps")),
         })
+    }
+
+    /// The user's over the theme's, each by itself.
+    fn cursor(&self) -> Json {
+        let one = |setting: &str, key: &str| {
+            let own = self.config.text(setting).trim();
+            let its = self.theme_file.get("cursor").and_then(|its| its.get(key)).and_then(Json::as_str);
+            if own.is_empty() { its.unwrap_or_default().to_owned() } else { own.to_owned() }
+        };
+        json!({
+            "color": one("cursorColor", "color"),
+            "outline": one("cursorOutline", "outline"),
+            "theme": one("cursorTheme", "theme"),
+        })
+    }
+
+    /// The login screen's lines, as theming/apps/sddm/ostrobar/theme.conf has them.
+    fn login(&self) -> Json {
+        const WORDS: [(&str, &str); 7] = [
+            ("textPassword", "password"),
+            ("textLogin", "log_in"),
+            ("textFailed", "wrong_password"),
+            ("textCaps", "caps_lock_is_on"),
+            ("textSuspend", "suspend"),
+            ("textReboot", "restart"),
+            ("textShutdown", "shut_down"),
+        ];
+        let mut lines: Object =
+            WORDS.iter().map(|(line, key)| ((*line).into(), self.language.t(key, &[]).into())).collect();
+        let own = self.config.get("loginScreen", "welcome").and_then(Json::as_str);
+        let welcome = own.map_or_else(|| self.language.t("welcome_buddy", &[]), Into::into);
+        lines.insert("welcome".into(), welcome.into());
+        lines.insert("radius".into(), self.theme.sizes.radius.to_string().into());
+        lines.insert("cardRadius".into(), self.theme.sizes.card_radius.to_string().into());
+        lines.insert("opacity".into(), self.theme.opacity.to_string().into());
+        lines.into()
     }
 
     /// What was chosen for now doesn't hold any more: the config has been told.

@@ -1,15 +1,15 @@
 //! The apps, and those that need little: a file from a template, a link to it, a word to the one that runs.
 
 use crate::{
-    App, chromium,
+    App, chromium, cursor,
     desk::{Desk, Done, is_installed, read, table},
     fastfetch, gtk, hyprlock, mozilla,
     order::Order,
-    qt, yazi,
+    qt, sddm, wallpaper, yazi,
 };
 use std::os::unix::fs::FileTypeExt;
 
-pub const ALL: [App; 25] = [
+pub const ALL: [App; 28] = [
     App { name: "kitty", files: kitty, tell: tell_kitty },
     App { name: "hyprland", files: hyprland, tell: tell_hyprland },
     App { name: "gtk", files: gtk::files, tell: gtk::tell },
@@ -67,6 +67,10 @@ pub const ALL: [App; 25] = [
         tell: by_itself,
     },
     App { name: "edge", files: |desk, order| chromium::files(&chromium::EDGE, desk, order), tell: by_itself },
+    App { name: "cursor", files: cursor::files, tell: cursor::tell },
+    // (last: its picture may have to be fetched; and the login screen has it too)
+    App { name: "wallpaper", files: wallpaper::files, tell: wallpaper::tell },
+    App { name: "sddm", files: sddm::files, tell: by_itself },
 ];
 
 /// It sees its file change, or reads it at its next start.
@@ -221,21 +225,24 @@ mod tests {
         let mut order = order("nord/dark", false, "#ff8000");
         // (only where they're installed, or have been started)
         order.apps.insert("snaps".into(), json!(false));
-        let all = ALL.len() - 11;
+        // (its drawings aren't in the repo)
+        order.apps.insert("cursor".into(), json!(false));
+        let all = ALL.len() - 13;
         let said = apply(desk, &order);
         assert!(said.iter().all(Result::is_ok), "{said:?}");
         assert_eq!(said.len(), all);
         assert_eq!(apply(desk, &order), [], "the same again");
         for file in desk.out.read_dir().unwrap().flatten().filter(|f| f.path().is_file()) {
-            let text = read(&file.path()).unwrap();
+            // (a picture is no text)
+            let text = String::from_utf8(fs::read(file.path()).unwrap()).unwrap_or_default();
             assert!(!text.contains("{{"), "{:?}", file.path());
         }
         order.theme = "other/dark".into();
-        assert_eq!(apply(desk, &order).len(), all - 1, "all but fastfetch's have the theme's name in them");
+        assert_eq!(apply(desk, &order).len(), all - 2, "all but fastfetch and the gradient say its name");
         for app in &ALL {
             order.apps.insert(app.name.into(), json!(false));
         }
-        assert_eq!(apply(desk, &order).len(), all);
+        assert_eq!(apply(desk, &order).len(), all - 1, "there's no wallpaper to go back to");
         assert_eq!(apply(desk, &order), [], "let go once");
         let links =
             ["cava/themes/ostrobar", "mpv/script-opts/osc.conf", "gtk-4.0/gtk.css", "hypr/hyprtoolkit.conf"];
@@ -250,6 +257,7 @@ mod tests {
         fs::write(desk.config.join("hypr/hyprtoolkit.conf"), "mine").unwrap();
         let mut order = order("nord/dark", false, "#ff8000");
         order.apps.insert("nope".into(), json!(true));
+        order.apps.insert("cursor".into(), json!(false));
         let wrong: Vec<_> = apply(desk, &order).into_iter().filter_map(Result::err).collect();
         assert!(
             wrong.len() == 2 && wrong[0].starts_with("nope:") && wrong[1].starts_with("hyprtoolkit:"),

@@ -1,0 +1,12 @@
+[SddmGreeterTheme]
+Name=ostrobar
+Description=The login screen in ostrobar's look: its theme's colours, font, corners and wallpaper
+Author=ostrobar
+License=MIT
+Type=sddm-theme
+Version=1.0
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=ostrobar
+Theme-API=2.0
+QtVersion=6

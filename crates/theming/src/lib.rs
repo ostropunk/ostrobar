@@ -2,6 +2,7 @@
 
 pub mod apps;
 mod chromium;
+mod cursor;
 pub mod desk;
 mod fastfetch;
 mod gtk;
@@ -10,6 +11,8 @@ mod logo;
 mod mozilla;
 pub mod order;
 mod qt;
+mod sddm;
+mod wallpaper;
 mod yazi;
 
 use desk::{Desk, Done};
@@ -30,7 +33,9 @@ pub fn apply(desk: &Desk, order: &Order) -> Vec<Result<String, String>> {
     let unknown = order.apps.keys().filter(|name| !apps::ALL.iter().any(|app| app.name == *name));
     let mut said: Vec<_> = unknown.map(|name| Err(format!("{name}: not an app the bar can theme"))).collect();
     for app in &apps::ALL {
-        let its = order.follows(app.name).then_some(order);
+        let follows = order.follows(app.name);
+        // (the wallpaper has one of the user's without the theme too)
+        let its = (follows || app.name == "wallpaper").then_some(order);
         match (app.files)(desk, its) {
             Ok(false) => {}
             Ok(true) => {
@@ -38,7 +43,7 @@ pub fn apply(desk: &Desk, order: &Order) -> Vec<Result<String, String>> {
                 said.push(Ok(format!(
                     "{}: {}",
                     app.name,
-                    its.map_or("its own colours", |order| &order.theme)
+                    if follows { &order.theme } else { "its own colours" }
                 )));
             }
             Err(e) => said.push(Err(format!("{}: {e}", app.name))),

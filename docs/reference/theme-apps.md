@@ -23,14 +23,14 @@ is left alone, and the log says so.
 | swayimg | `swayimg` | in new windows | `pcall(dofile, os.getenv("HOME") .. "/.local/state/ostrobar-rs/theme/swayimg.lua")` in `init.lua` |
 | Snaps | `snaps` | at once | nothing |
 | Hyprland's own windows | `hyprtoolkit` | at once | nothing |
-
 | Firefox, LibreWolf, Floorp, Waterfox, Zen | `firefox`, `librewolf`, `floorp`, `waterfox`, `zen` | light or dark at once, colours at its next start (at once with the autoconfig, not LibreWolf) | nothing: start it once first |
 | Thunderbird | `thunderbird` | the same | nothing: start it once first |
 | Chromium, Chrome, Brave, Edge | `chromium`, `chrome`, `brave`, `edge` | at once, through GTK | nothing: it's set up the first time the bar starts, or its theme changes, while the browser is closed |
 | fastfetch | `fastfetch` | at its next run | nothing. With a config of your own: take `"logo"` from `THEME/fastfetch.jsonc` |
 | hyprlock | `hyprlock` | at the next lock | `source = THEME/hyprlock.conf` in `hyprlock.conf`, and its `$ob_…` values where you want them |
-
-Not there yet: the cursor, the wallpaper and the login screen.
+| the cursor | `cursor` | at once (apps that draw their own: at their next start) | `"cursor": true`: it's off unless you turn it on. `hl.env("XCURSOR_THEME", "ostrobar-cursor")` and the same for `HYPRCURSOR_THEME` in `hyprland.lua` |
+| the wallpaper | `wallpaper` | at once | `hyprpaper` running, with `THEME/wallpaper` as its picture in `hyprpaper.conf` |
+| the login screen | `sddm` | at its next start | `sudo theming/apps/sddm/install.sh` |
 
 Only `~/.config` is taken for your desktop. With `XDG_CONFIG_HOME` somewhere else the files are written, but no running app is told:
 `OSTROBAR_LIVE=1` in the bar's environment tells them too.
@@ -47,3 +47,29 @@ The apps' fonts and icons are the theme's `"desktop"`; `"fonts"` in your config 
 | `{{theme}}`, `{{scheme}}`, `{{nvim}}`, `{{adw}}` | its name, `light` or `dark`, its nvim colour scheme, the adw-gtk3 it's over |
 
 A new app: its template in `theming/`, and a line in `ALL` in `crates/theming/src/apps.rs`.
+
+## The cursor
+
+[Bibata](https://github.com/ful1e5/Bibata_Cursor), drawn in your theme's colours: as vectors for Hyprland, as pictures from 20 to 96 px for apps
+that draw their own. The first time, its drawings are fetched from GitHub (210 KB, one fixed version) into `~/.local/share/ostrobar-rs/cursor`.
+Without a network the cursor stays as it is, and it's tried again at the next start or theme. A copy in `theming/cursor/` is used instead,
+if there is one.
+
+| In `config.json` | |
+|---|---|
+| `cursorColor`, `cursorOutline` | `"orange"` or another colour of the theme, or `"#FFB000"`. `""`: the theme's |
+| `cursorTheme` | An installed cursor theme, used as it is |
+
+A theme's file can have them too: `"cursor": { "color", "outline", "theme" }`. Yours win.
+
+## The wallpaper
+
+The first of these that there is:
+
+1. an [automation](../how-to/automations.md)'s, while it holds
+2. yours: `"wallpaper": { "pictures": { "nord/dark": "~/Pictures/nord.png" } }`. Instead of `nord/dark`: `nord`, `light`, `dark` or `default`.
+   A folder: one of its pictures, always the same one for a theme
+3. the theme's own (`"wallpaper": { "url" }` in its file), fetched the first time the theme is used and kept in `~/.local/share/ostrobar-rs/wallpapers`
+4. a gradient in the theme's colours
+
+With `"wallpaper": false` in `"themeApps"` it's your `default`.

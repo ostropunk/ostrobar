@@ -40,11 +40,10 @@ For each, the first automation that has it and holds.
 | `theme` | `nord/dark`. The theme stays when the time ends |
 | `dnd` | `true`: do not disturb. Needs `"notification.dnd": true` in `"extras"` |
 | `nightLight` | A warmer screen, in kelvin. Needs `hyprsunset` running: `hyprsunset --identity` at login. Paused while a window in `"nightLightExceptions"` is shown |
+| `wallpaper` | A picture, or a folder with some. The theme's [wallpaper](../reference/theme-apps.md#the-wallpaper) again when the time ends |
 | `mode` | A [mode](bar-modes.md) for the bar. A mode's own windows win over it |
 | `set` | `{ "brightness": 30, "map-scheme": "dark" }`, to the pill that takes it. As it was before when the time ends |
 | `launch` | A command, started each time the automation begins. `close`: stopped when it ends |
-
-`wallpaper` isn't there yet.
 
 What you change by hand holds until the next automation starts or ends. `"automationsOn": false` turns them all off, as does the switch under ⚙ → Theme, which also says what they do now.
 

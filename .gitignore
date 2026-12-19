@@ -4,3 +4,5 @@ CLAUDE.local.md
 .claude/worktrees/
 PLAN.local.md
 __pycache__/
+# a local copy of Bibata's SVGs (docs/reference/theme-apps.md)
+theming/cursor/
