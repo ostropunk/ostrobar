@@ -2,6 +2,7 @@
 
 use crate::{
     choices::Choices,
+    cover::{self, Cover},
     elements::{Kit, Live},
     rail::{TabAt, Times},
 };
@@ -18,6 +19,8 @@ pub struct Sheet {
     pub at: TabAt,
     pub part: Part,
     pub kind: Kind,
+    /// Grown out of its pill alone.
+    pub grown: bool,
     pub view: View,
     live: Live,
     /// What's in it, scrolled when there's no room for it all.
@@ -35,6 +38,18 @@ pub struct Sheet {
     faded_from: f32,
     fading_since: Option<i64>,
     pub closing: bool,
+    /// Grown out of its pill: its covers that the tab has too, each on its way from there (by its id).
+    covers: Vec<Moving>,
+}
+
+/// A cover on its way with the frame, as the frame is.
+struct Moving {
+    id: String,
+    start: Rect,
+    now: Rect,
+    to: Rect,
+    /// Its corners: where it set out from, and now.
+    round: (f32, f32, f32),
 }
 
 /// Over and under what's in a card, in pixels: the keyboard's ring goes that far outside the part it's around, and is
@@ -53,7 +68,7 @@ impl Sheet {
         parent: &impl IsA<gtk::Widget>,
         at: TabAt,
         part: Part,
-        kind: Kind,
+        (kind, grown): (Kind, bool),
         view: View,
         kit: Rc<Kit>,
     ) -> Self {
@@ -74,6 +89,7 @@ impl Sheet {
             at,
             part,
             kind,
+            grown,
             view,
             live,
             body,
@@ -88,6 +104,7 @@ impl Sheet {
             faded_from: 0.0,
             fading_since: None,
             closing: false,
+            covers: Vec::new(),
         }
     }
 
@@ -243,6 +260,50 @@ impl Sheet {
         (self.now, self.to, self.start) = (now, now, now);
     }
 
+    /// As another of the same pill is now.
+    pub fn follow(&mut self, other: &Self) {
+        self.from(other.now);
+        self.covers = other.covers.iter().map(Moving::stop).collect();
+    }
+
+    /// Where its covers are in the end, and on the tab: as they're to be when it's open and when it's closed.
+    pub fn place_covers(&mut self, on_tab: &[Cover], at: impl Fn(&Cover) -> Option<Rect>) {
+        for own in self.own_covers() {
+            let id = own.widget_name();
+            let Some(tab) = on_tab.iter().find(|cover| cover.widget_name() == id) else { continue };
+            let (Some(there), Some(here)) = (at(tab), at(&own)) else { continue };
+            own.set_away(true);
+            let i = self.covers.iter().position(|one| one.id == id).unwrap_or_else(|| {
+                let round = (tab.radius(), tab.radius(), tab.radius());
+                self.covers.push(Moving { id: id.into(), start: there, now: there, to: there, round });
+                self.covers.len() - 1
+            });
+            let one = &mut self.covers[i];
+            let (to, round) = if self.closing { (there, tab.radius()) } else { (here, own.radius()) };
+            // (one that's laid out anew while it stands still is there at once)
+            if one.to != to {
+                (one.start, one.to) = (one.now, to);
+                one.round = (one.round.1, one.round.1, round);
+                if !self.moving {
+                    one.step(1.0);
+                }
+            }
+        }
+    }
+
+    fn own_covers(&self) -> Vec<Cover> {
+        if self.grown { cover::all_in(&self.live.widget) } else { Vec::new() }
+    }
+
+    /// Its covers where they are on their way.
+    pub fn draw_covers(&self, snapshot: &gtk::Snapshot) {
+        for own in self.own_covers() {
+            if let Some(one) = self.covers.iter().find(|one| one.id == own.widget_name()) {
+                own.draw(snapshot, one.now, one.round.1);
+            }
+        }
+    }
+
     pub fn go(&mut self, to: Rect) {
         if to != self.to {
             (self.start, self.to, self.since, self.moving) = (self.now, to, None, true);
@@ -264,6 +325,7 @@ impl Sheet {
         if self.moving {
             let t = ease(ms(&mut self.since), takes);
             self.now = self.start.toward(self.to, t);
+            self.covers.iter_mut().for_each(|one| one.step(t));
             self.moving = t < 1.0;
         }
         let goal = if self.closing { 0.0 } else { 1.0 };
@@ -283,5 +345,18 @@ impl Sheet {
     pub fn take_out(&self) {
         self.body.unparent();
         self.heading.unparent();
+    }
+}
+
+impl Moving {
+    fn step(&mut self, t: f32) {
+        self.now = self.start.toward(self.to, t);
+        self.round.1 = self.round.0 + (self.round.2 - self.round.0) * t;
+    }
+
+    /// Where it is now, to go on from there.
+    fn stop(&self) -> Self {
+        let round = (self.round.1, self.round.1, self.round.1);
+        Self { id: self.id.clone(), start: self.now, now: self.now, to: self.now, round }
     }
 }

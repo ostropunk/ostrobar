@@ -6,7 +6,9 @@ use crate::{
     canvas::Canvas,
     centred::Centred,
     choices::Choices,
+    cover::Cover,
     pane::{Form, Pane},
+    playhead::{Head, Seek},
     style::{ROW, rgba},
 };
 use gtk::{
@@ -35,7 +37,7 @@ use std::{
 };
 
 /// A slider tells its value once it has rested this long.
-const RESTED: Duration = Duration::from_millis(120);
+pub const RESTED: Duration = Duration::from_millis(120);
 
 /// What every element of a card needs.
 pub struct Kit {
@@ -106,6 +108,7 @@ impl Actions {
             | Kind::TimeField { action, .. }
             | Kind::DropDown { action, .. }
             | Kind::Choices { action, .. }
+            | Kind::Playhead { action, .. }
             | Kind::Press { action, .. }
             | Kind::Group { arrows: Some(action), .. }
             | Kind::Row { action: Some(action), .. } => action,
@@ -157,6 +160,9 @@ impl Live {
             Kind::Text { text, size, color, bold, wrap } => {
                 let line = look.text(text, *size, color.as_ref(), *bold, *wrap);
                 if *wrap { held(&line, text, AccessibleRole::Label) } else { line }
+            }
+            Kind::Rolling { text, size, color, bold } => {
+                look.rolling(text, *size, color.as_ref(), *bold).upcast()
             }
             Kind::Heading { text } => held(&look.heading(text), text, AccessibleRole::Heading),
             Kind::Glyph { icon, size, color } => look.glyph(icon, *size, color.as_ref()),
@@ -294,7 +300,7 @@ impl Live {
                 target = Some(entry.upcast());
                 line.upcast()
             }
-            Kind::Choices { items, current, tiles, rows, empty, .. } => {
+            Kind::Choices { items, current, tiles, rows, empty, alone, .. } => {
                 let height = i32::from(*rows) * look.theme.px(ROW);
                 let tile = if *tiles { look.theme.px(48.0) } else { 0 };
                 let (show, tiles) = (kit.clone(), *tiles);
@@ -314,6 +320,7 @@ impl Live {
                         }
                     },
                 );
+                choices.set_alone(*alone);
                 choices.set(items, current, look.nothing(empty));
                 choices.upcast()
             }
@@ -423,6 +430,29 @@ impl Live {
                     picture.upcast()
                 }
             }
+            Kind::Cover { path, icon, rows } => {
+                let side = i32::from(*rows) * look.theme.px(ROW);
+                let color = look.color(Some(&Color::theme("textDim")));
+                let icon = Centred::new(look.icon(icon), side as f32 * 0.4, true, Some(color));
+                let ground = look.color(Some(&Color::theme("bgHigh")));
+                let id = node.id.as_deref().unwrap_or_default();
+                let cover = Cover::new(id, path, icon, side, look.theme.sizes.card_radius as f32, ground);
+                // (square, however wide the card is)
+                cover.set_halign(gtk::Align::Center);
+                cover.set_valign(gtk::Align::Start);
+                cover.upcast()
+            }
+            Kind::Playhead { at, length, runs, step, .. } => {
+                let said = || look.rolling("", TextSize::Small, Some(&Color::theme("textDim")), false);
+                let seek = Seek::new(*step, [said(), said()], look.theme.px(44.0), look.theme.space(1.5));
+                seek.connect_moved({
+                    let (kit, actions) = (kit.clone(), actions.clone());
+                    move |to| actions.tell(&kit, Some(Value::Number(to)))
+                });
+                seek.set(Head::new(*at, *length, *runs));
+                target = Some(seek.scale().upcast());
+                seek.upcast()
+            }
             Kind::Separator => gtk::Separator::new(gtk::Orientation::Horizontal).upcast(),
             Kind::Drawing { width, height, shapes, areas } => {
                 let kit = kit.clone();
@@ -436,6 +466,7 @@ impl Live {
             | Kind::Stack { .. }
             | Kind::Scroll { .. }
             | Kind::Frame { .. }
+            | Kind::Tinted { .. }
             | Kind::Press { .. }
             | Kind::Group { .. } => {
                 let whole = node.is_whole();
@@ -536,6 +567,7 @@ impl Live {
                     | Kind::AppIcon { .. }
                     | Kind::Avatar { .. }
                     | Kind::Picture { .. }
+                    | Kind::Cover { .. }
                     | Kind::Drawing { .. }
             )
         {
@@ -665,6 +697,26 @@ impl Live {
                 let Some(share) = self.target.downcast_ref::<Pane>() else { return false };
                 share.set_form(self.kit.share(*value, color.as_ref()));
                 measure(share, *value, None);
+                true
+            }
+            (Kind::Rolling { size, color, bold, .. }, Kind::Rolling { text, size: s, color: c, bold: b })
+                if (size, color, bold) == (s, c, b) =>
+            {
+                let Some(line) = self.target.downcast_ref::<Centred>() else { return false };
+                line.set_text(text);
+                line.set_visible(!text.is_empty());
+                true
+            }
+            (Kind::Cover { icon, rows, .. }, Kind::Cover { icon: i, rows: r, path })
+                if (icon, rows) == (i, r) =>
+            {
+                let Some(cover) = self.target.downcast_ref::<Cover>() else { return false };
+                cover.set_path(path);
+                true
+            }
+            (Kind::Playhead { step, .. }, Kind::Playhead { step: s, at, length, runs, .. }) if step == s => {
+                let Some(seek) = self.widget.downcast_ref::<Seek>() else { return false };
+                actions.quietly(|| seek.set(Head::new(*at, *length, *runs)));
                 true
             }
             (Kind::Stack { .. }, _) => false,
@@ -963,6 +1015,7 @@ fn only_read(kind: &Kind) -> bool {
     matches!(
         kind,
         Kind::Text { .. }
+            | Kind::Rolling { .. }
             | Kind::Rich { .. }
             | Kind::Heading { .. }
             | Kind::Row { action: None, .. }
@@ -1383,9 +1436,20 @@ impl Kit {
             ground.set_valign(gtk::Align::Center);
             line.append(&ground);
         }
-        let dim = Color::theme("textDim");
-        let color = item.picture.as_ref().map(|_| &dim);
-        let label = self.text(&item.label, TextSize::Body, color, marked, false);
+        if !item.lead.is_empty() {
+            let color = Color::theme(if item.on { "highlight" } else { "textFaint" });
+            let lead = Centred::new(
+                self.icon(&item.lead),
+                self.theme.text(TextSize::Small) as f32,
+                false,
+                Some(self.color(Some(&color))),
+            );
+            lead.set_width_request(self.theme.px(26.0));
+            line.append(&lead);
+        }
+        let (dim, on) = (Color::theme("textDim"), Color::theme("highlight"));
+        let color = if item.on { Some(&on) } else { item.picture.as_ref().map(|_| &dim) };
+        let label = self.text(&item.label, TextSize::Body, color, marked || item.on, false);
         let texts = gtk::Box::builder().orientation(gtk::Orientation::Vertical).accessible_role(role).build();
         texts.set_hexpand(true);
         if item.detail.is_empty() {
@@ -1399,7 +1463,8 @@ impl Kit {
         }
         line.append(&texts);
         if !item.value.is_empty() {
-            line.append(&self.text(&item.value, TextSize::Small, Some(&dim), false, false));
+            let color = if item.on && item.lead.is_empty() { &on } else { &dim };
+            line.append(&self.text(&item.value, TextSize::Small, Some(color), false, false));
         }
         if item.faint {
             line.set_opacity(0.5);
@@ -1412,6 +1477,13 @@ impl Kit {
         let text = Centred::new(&item.label, self.theme.px(22.0) as f32, true, Some(self.color(None)));
         text.set_height_request(self.theme.px(44.0));
         text.upcast()
+    }
+
+    fn rolling(&self, text: &str, size: TextSize, color: Option<&Color>, bold: bool) -> Centred {
+        let (px, scale) = (self.theme.text(size) as f32, self.theme.px(100.0) as f32 / 100.0);
+        let line = Centred::rolling(text, px, bold, self.color(color), (scale, 0, self.theme.reduce_motion));
+        line.set_visible(!text.is_empty());
+        line
     }
 
     fn glyph(&self, icon: &str, size: TextSize, color: Option<&Color>) -> gtk::Widget {

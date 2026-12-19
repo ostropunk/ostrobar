@@ -1,0 +1,94 @@
+//! The playing track's cover as a file: many players have it as one, others on the web.
+
+use ostrobar_pill::{Shelf, Waker, Work, web};
+use std::{
+    collections::hash_map::DefaultHasher,
+    hash::{Hash, Hasher},
+    io,
+    path::{Path, PathBuf},
+};
+
+pub struct Covers {
+    shelf: Shelf,
+    work: Work<(String, Option<PathBuf>)>,
+    /// The address last asked for, and its file once it's there.
+    asked: String,
+    file: Option<PathBuf>,
+}
+
+impl Covers {
+    pub fn new(waker: Waker) -> Self {
+        Self { shelf: Shelf::new("music"), work: Work::new(waker), asked: String::new(), file: None }
+    }
+
+    /// The file for that address; "" while there's none.
+    pub fn get(&mut self, address: &str) -> String {
+        if let Some(path) = local(address) {
+            return path;
+        }
+        if !address.starts_with("https://") {
+            return String::new();
+        }
+        if self.asked != address {
+            self.asked = address.into();
+            self.shelf.clear();
+            self.file = None;
+            let (shelf, address) = (self.shelf.clone(), self.asked.clone());
+            self.work.start(move || {
+                let save = |path: &Path| {
+                    web::save(&address, &web::agent("music"), path)
+                        .map_err(|e| io::Error::other(e.to_string()))
+                };
+                let file = shelf.put(&name(&address), save);
+                let file = file.inspect_err(|e| eprintln!("the cover: {e}")).ok();
+                (address, file)
+            });
+        }
+        self.file.as_ref().map(|file| file.to_string_lossy().into_owned()).unwrap_or_default()
+    }
+
+    /// True: one has come.
+    pub fn take(&mut self) -> bool {
+        let mut came = false;
+        while let Some((address, file)) = self.work.take() {
+            if address == self.asked {
+                self.file = file;
+                came = true;
+            }
+        }
+        came
+    }
+}
+
+/// (The bar keeps what it has read by its name.)
+fn name(address: &str) -> String {
+    let mut hash = DefaultHasher::new();
+    address.hash(&mut hash);
+    format!("{:016x}", hash.finish())
+}
+
+/// "file:///a%20b.jpg": "/a b.jpg".
+fn local(address: &str) -> Option<String> {
+    let path = address.strip_prefix("file://")?;
+    let bytes = &path.as_bytes()[path.find('/')?..];
+    let digit = |at: usize| char::from(*bytes.get(at)?).to_digit(16);
+    let (mut out, mut at) = (Vec::new(), 0);
+    while let Some(byte) = bytes.get(at) {
+        let code = (*byte == b'%').then(|| Some(digit(at + 1)? * 16 + digit(at + 2)?)).flatten();
+        out.push(code.map_or(*byte, |code| code as u8));
+        at += if code.is_some() { 3 } else { 1 };
+    }
+    String::from_utf8(out).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::local;
+
+    #[test]
+    fn files() {
+        assert_eq!(local("file:///a%20b/%C3%A5.jpg").as_deref(), Some("/a b/å.jpg"));
+        assert_eq!(local("file://here/100%.png").as_deref(), Some("/100%.png"));
+        assert_eq!(local("https://x/a.jpg"), None);
+    }
+}

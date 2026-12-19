@@ -20,6 +20,7 @@ There's no account, no server of ours, no statistics and no crash reports. Those
 | How often you start each app, and the last 48 characters copied in the launcher | `pills/launcher/` in the state folder | "Forget everything" |
 | Small pictures of the pictures you've copied, while the launcher's clipboard is open | memory only (`$XDG_RUNTIME_DIR/ostrobar-rs/launcher`, for you alone) | the card closes |
 | What you've copied | by `cliphist`, where its own config says, if you've set it up; the launcher only reads it | you delete it there |
+| Covers that a player has on the web, while it plays them | memory only (`$XDG_RUNTIME_DIR/ostrobar-rs/music`, for you alone) | the next cover |
 | Timers and alarms | `pills/clock/` in the state folder, and your systemd timers | you remove them |
 
 The state folder is `~/.local/state/ostrobar-rs`. The QML bar keeps its places and the contact in the same spot in the keyring, so what you change or forget here

@@ -187,6 +187,15 @@ What the QML bar decided still holds where nothing here says otherwise:
 - **The network in words is a card** (2026-12-18): the QML bar widened the pill under the pointer, which moved its neighbours.
 - **Without NetworkManager there's no network pill** (2026-12-18): the QML bar said "checking…" for ever.
 
+## The music
+
+- **The track is any player's, the queue is MPD's** (2026-12-19): MPRIS has no queue that players agree on. MPD is asked itself, over its socket, and
+  tells each change (`idle`), so nothing is polled.
+- **A card can grow out of its pill alone** (2026-12-19), with `grown`: the player is its pill, opened. Only at the end of a box, where nothing's in its
+  way; elsewhere it's as any card.
+- **The bar counts a track's seconds** (2026-12-19): a pill says where it was and that it runs, and sends nothing while it plays.
+- **The buttons are over the time, in both cards** (2026-12-19, the user's wish). The QML bar had them under it in the player.
+
 ## The compositor
 
 - **Pills ask the compositor themselves, through one crate** (2026-12-18): `crates/compositor` says what the bar and

@@ -5,7 +5,9 @@
 //! keyboard then, and stays until a click elsewhere, Esc, or another on its tab.
 
 use crate::{
+    cover,
     elements::Kit,
+    nodes::PART,
     sheet::{RING, Sheet},
     style::rgba,
     tab::{Cards, Tab, Use},
@@ -145,6 +147,10 @@ pub(crate) mod imp {
         pub away: Cell<bool>,
         /// The keyboard is on the bar: on this tab, or in its card. And where it was last.
         pub nav: Cell<Option<TabAt>>,
+        /// The keyboard has been moved about in the open card.
+        pub walked: Cell<bool>,
+        /// The part of a tab that's pressed, with a click of its own.
+        pub pressed: RefCell<Option<(TabAt, String)>>,
         pub last: Cell<Option<TabAt>>,
         /// A card that's only hovered has the keyboard, in its field.
         pub typing: Cell<bool>,
@@ -323,7 +329,7 @@ impl Rail {
     fn kind(&self, cards: &Cards, view: &View) -> Kind {
         match cards.opens_as.unwrap_or(view.style) {
             _ if self.side() => Kind::Beside,
-            Style::Card => Kind::Card,
+            Style::Card | Style::Grown => Kind::Card,
             Style::Panel => Kind::Panel,
         }
     }
@@ -519,6 +525,8 @@ impl Rail {
         let cards = tab.cards.borrow().clone();
         let view = cards.view(part)?.clone();
         let kind = self.kind(&cards, &view);
+        let grown =
+            kind == Kind::Card && cards.opens_as.unwrap_or(view.style) == Style::Grown && self.is_at_end(at);
         let twelve = tab.twelve;
         let rail = self.downgrade();
         let used = move |action: &str, value: Option<Value>| {
@@ -536,7 +544,7 @@ impl Rail {
         };
         let [names, values] = [(); 2].map(|()| gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal));
         let kit = Kit { theme: manner.theme, twelve, names, values, used: Box::new(used) };
-        Some(Sheet::new(self, at, part, kind, view, Rc::new(kit)))
+        Some(Sheet::new(self, at, part, (kind, grown), view, Rc::new(kit)))
     }
 
     /// Builds what the pointer is about to open, while it rests.
@@ -556,6 +564,7 @@ impl Rail {
             && !imp.held.get()
             && !self.blocked()
             && !self.holds()
+            && self.part_under().is_none()
             && open.is_none_or(|(o, part)| o != at && part != Part::Full)
             && self.tab(at).is_some_and(|t| t.cards.borrow().peek.is_some())
     }
@@ -589,8 +598,9 @@ impl Rail {
             sheet.part = part;
             if let Some(mut old) = imp.open.take() {
                 // in the same box the frame goes on from where it is
-                let follows = (old.at.0, old.at.1, old.kind) == (at.0, at.1, sheet.kind)
-                    && (sheet.kind == Kind::Card || old.at == at);
+                let follows = (old.at.0, old.at.1, old.kind, old.grown)
+                    == (at.0, at.1, sheet.kind, sheet.grown)
+                    && (sheet.kind == Kind::Card && !sheet.grown || old.at == at);
                 if old.at != at
                     && let Some(tab) = self.tab(old.at)
                 {
@@ -600,7 +610,7 @@ impl Rail {
                     goes_on = sheet.go_on_from(&old);
                 }
                 if follows {
-                    sheet.from(old.now);
+                    sheet.follow(&old);
                     old.take_out();
                 } else {
                     old.close();
@@ -611,6 +621,7 @@ impl Rail {
             sheet.heading.set_child_visible(true);
             imp.open.replace(Some(sheet));
         }
+        imp.walked.set(imp.nav.get().is_some());
         self.unfold();
         self.mark_tabs();
         // (one pinned elsewhere is closed first)
@@ -739,11 +750,15 @@ impl Rail {
 
     /// The tab whose card is open, and those along the same card.
     fn mark_tabs(&self) {
-        let open = self.imp().open.borrow().as_ref().map(|s| (s.at, s.kind));
+        let open = self.imp().open.borrow().as_ref().map(|s| (s.at, s.kind, s.grown));
+        // (one that has grown into its card lies under it: what's clicked there is the card)
+        let is_card = open.filter(|open| open.2).map(|open| open.0);
+        let open = open.filter(|open| !open.2).map(|(at, kind, _)| (at, kind));
         for (r, row) in self.imp().rows.borrow().iter().enumerate() {
             for (b, one) in row.iter().enumerate() {
                 for (t, tab) in one.tabs.iter().enumerate() {
                     let on = open.is_some_and(|(at, _)| at == (r, b, t));
+                    tab.button.set_can_target(is_card != Some((r, b, t)));
                     let near = open.is_some_and(|(at, kind)| kind == Kind::Card && (at.0, at.1) == (r, b));
                     for (class, is) in [("on", on), ("near", near && !on)] {
                         if is { tab.button.add_css_class(class) } else { tab.button.remove_css_class(class) }
@@ -781,7 +796,27 @@ impl Rail {
         press.connect_pressed(glib::clone!(
             #[weak(rename_to = rail)]
             self,
-            move |_, _, x, y| rail.pressed(x, y)
+            move |press, _, x, y| {
+                let part = rail.part_under();
+                if part.is_some() {
+                    // (before the tab gets it)
+                    press.set_state(gtk::EventSequenceState::Claimed);
+                }
+                rail.imp().pressed.replace(part);
+                rail.pressed(x, y);
+            }
+        ));
+        press.connect_released(glib::clone!(
+            #[weak(rename_to = rail)]
+            self,
+            move |_, _, _, _| {
+                let part = rail.imp().pressed.take();
+                if let Some((at, action)) = part.filter(|part| rail.part_under().as_ref() == Some(part))
+                    && let Some(tab) = rail.tab(at)
+                {
+                    tab.tell(Use::Action(action, None));
+                }
+            }
         ));
         self.add_controller(press);
 
@@ -810,20 +845,36 @@ impl Rail {
             #[weak(rename_to = rail)]
             self,
             move |_, _, x, y| {
-                let at = rail.imp().open.borrow().as_ref().map(|s| (s.at, s.now));
+                let at = rail.imp().open.borrow().as_ref().map(|s| (s.at, s.now, s.grown));
                 let (x, y) = rail.straight((x, y));
                 if let Some((on, _)) = rail.fold_at().filter(|(_, rect)| rect.has(x, y)) {
                     return rail.clicked(on);
                 }
-                if let Some((at, frame)) = at
+                if let Some((at, frame, grown)) = at
                     && frame.has(x, y)
-                    && rail.tab_under(x, y).is_none()
+                    && (grown || rail.tab_under(x, y).is_none())
                 {
                     rail.clicked(at);
                 }
             }
         ));
         self.add_controller(click);
+
+        // a card grown out of its pill is that pill still: the middle button does there what it does on the tab
+        let middle = gtk::GestureClick::builder().button(gdk::BUTTON_MIDDLE).build();
+        middle.connect_released(glib::clone!(
+            #[weak(rename_to = rail)]
+            self,
+            move |_, _, x, y| {
+                let (x, y) = rail.straight((x, y));
+                let on =
+                    rail.imp().open.borrow().as_ref().filter(|s| s.grown && s.now.has(x, y)).map(|s| s.at);
+                if let Some(tab) = on.and_then(|at| rail.tab(at)) {
+                    tab.tell(Use::Click(PointerButton::Middle));
+                }
+            }
+        ));
+        self.add_controller(middle);
     }
 
     fn pressed(&self, x: f64, y: f64) {
@@ -921,14 +972,31 @@ impl Rail {
         if let Some((at, _)) = self.fold_at().filter(|(_, rect)| rect.has(x, y)) {
             return Some(at);
         }
-        self.imp().tabs_at.borrow().iter().find(|(_, r)| r.has(x, y)).map(|(at, _)| *at)
+        // (a card lies over the tabs that aren't its own)
+        let open = self.imp().open.borrow();
+        let over = open.as_ref().filter(|s| s.kind == Kind::Card && s.to.has(x, y));
+        let seen = |at: TabAt| {
+            over.is_none_or(|s| if s.grown { at == s.at } else { (at.0, at.1) == (s.at.0, s.at.1) })
+        };
+        self.imp().tabs_at.borrow().iter().find(|(at, r)| r.has(x, y) && seen(*at)).map(|(at, _)| *at)
+    }
+
+    /// The part of a tab with a click of its own that the pointer is on, and its action.
+    fn part_under(&self) -> Option<(TabAt, String)> {
+        let (x, y) = self.imp().pointer.get()?;
+        let at = self.tab_under(x, y)?;
+        let on = self.turned(Rect::new(x, y, 0.0, 0.0));
+        let under = self.pick(on.x.into(), on.y.into(), gtk::PickFlags::DEFAULT);
+        let part =
+            std::iter::successors(under, gtk::prelude::WidgetExt::parent).find(|w| w.has_css_class(PART))?;
+        Some((at, part.widget_name().into()))
     }
 
     /// On the open card, or on the way to it.
     fn over_sheet(&self, x: f32, y: f32) -> bool {
         let open = self.imp().open.borrow();
         let Some(sheet) = open.as_ref() else { return false };
-        let way = self.from(sheet.at).map(|f| match sheet.kind {
+        let way = self.origin(sheet).map(|f| match sheet.kind {
             Kind::Card => f.boxed,
             _ => Rect { h: sheet.to.y - f.pill.y, ..f.pill },
         });
@@ -1061,6 +1129,9 @@ impl Rail {
                 let tab = &rows[r][b].tabs[t];
                 tab.button.set_child_visible(true);
                 allocate(&tab.button, self.turned(rect(along, *length)));
+                let (first, last) =
+                    (lengths[..t].iter().all(|l| *l <= 0), lengths[t + 1..].iter().all(|l| *l <= 0));
+                tab.set_ends((first, last));
                 placed.tabs.push(((r, b, t), rect(along, *length)));
                 along += length + gap;
             }
@@ -1262,6 +1333,29 @@ impl Rail {
         }
     }
 
+    /// Its pill is at the end of its box that a card grows away from: nothing's beside it there.
+    fn is_at_end(&self, at: TabAt) -> bool {
+        let tabs = self.imp().tabs_at.borrow();
+        let mut its = tabs.iter().map(|(t, _)| *t).filter(|t| (t.0, t.1) == (at.0, at.1));
+        match self.from(at).map(|from| from.grow) {
+            Some(Grow::Right) => its.next_back() == Some(at),
+            Some(Grow::Left) => its.next() == Some(at),
+            _ => false,
+        }
+    }
+
+    /// Where an open card comes from: one grown out of its pill has that for its box.
+    fn origin(&self, sheet: &Sheet) -> Option<Origin> {
+        let from = self.from(sheet.at)?;
+        Some(if sheet.grown { Origin { boxed: from.pill, ..from } } else { from })
+    }
+
+    /// How far a grown card has come from being its pill: 0 to 1.
+    fn grown_by(&self, theme: &Theme, sheet: &Sheet) -> f32 {
+        let closed = self.from(sheet.at).map_or(0.0, |from| from.pill.h);
+        ((sheet.now.h - closed) / theme.px(24.0) as f32).clamp(0.0, 1.0)
+    }
+
     /// Where a tab's card comes from.
     fn from(&self, at: TabAt) -> Option<Origin> {
         let imp = self.imp();
@@ -1282,13 +1376,23 @@ impl Rail {
         sheets.extend(ahead.as_mut());
         sheets.extend(leaving.iter_mut());
         for sheet in sheets {
-            let Some(from) = self.from(sheet.at) else { continue };
+            let Some(from) = self.origin(sheet) else { continue };
             let open = self.place_sheet(sheet, from, manner);
             if sheet.now == Rect::default() {
                 sheet.from(card::closed(sheet.kind, from, open));
             }
             if sheet.body.is_child_visible() {
                 sheet.go(if sheet.closing { card::closed(sheet.kind, from, open) } else { open });
+                if let Some(tab) = self.tab(sheet.at).filter(|_| sheet.grown) {
+                    let at = |cover: &cover::Cover| {
+                        let at = cover.compute_bounds(self)?;
+                        // (the square that's seen of it: on a tab it's as high as the tab)
+                        let side = at.width().min(at.height());
+                        let (x, y) = (at.width() - side, at.height() - side);
+                        Some(Rect::new(at.x() + x / 2.0, at.y() + y / 2.0, side, side))
+                    };
+                    sheet.place_covers(&cover::all_in(tab.button.upcast_ref()), at);
+                }
                 any = true;
             }
         }
@@ -1304,11 +1408,18 @@ impl Rail {
         let px = |n: f64| theme.px(n) as f32;
         let measures = self.measures(sheet.kind, manner);
         // along the top of a card grown out of its box are the tabs, and its heading beside them
-        let on_tabs = sheet.kind == Kind::Card && self.edge() == Edge::Top;
+        let on_tabs = sheet.kind == Kind::Card && self.edge() == Edge::Top && !sheet.grown;
         // (the room for the ring is in what's in it)
         let ring = RING as f32;
         let (pad, below) = (px(16.0), px(14.0) - ring);
-        let above = if on_tabs { px(10.0) } else { px(36.0) } - ring;
+        // (grown out of its pill it has that's place too, and no heading)
+        let above = if on_tabs {
+            px(10.0)
+        } else if sheet.grown {
+            below
+        } else {
+            px(36.0)
+        } - ring;
 
         let wide = theme.card(sheet.view.width) as f32;
         let most =
@@ -1316,8 +1427,9 @@ impl Rail {
         let wide = wide.min(most - 2.0 * measures.margin).max(if on_tabs { from.boxed.w } else { 0.0 });
         let inner = wide - 2.0 * pad;
         let high = sheet.body.measure(gtk::Orientation::Vertical, inner as i32).1 as f32;
-        let high = high.min(card::room(sheet.kind, from.boxed, measures) - above - below).max(1.0);
-        let frame = card::frame(sheet.kind, from, (wide, above + high + below), measures);
+        let own = if sheet.grown { from.boxed.h } else { 0.0 };
+        let high = high.min(card::room(sheet.kind, from.boxed, measures) + own - above - below).max(1.0);
+        let frame = card::frame(sheet.kind, from, (wide, above + high + below - own), measures);
 
         let on_screen = self.turned(frame);
         let tabs = if on_tabs { from.boxed.h } else { 0.0 };
@@ -1328,7 +1440,7 @@ impl Rail {
             Rect::new(on_screen.x, on_screen.y + px(8.0), on_screen.w, px(26.0))
         };
         let room = heading.w - pad - px(10.0);
-        sheet.heading.set_visible(!sheet.view.name.is_empty() && room > px(40.0));
+        sheet.heading.set_visible(!sheet.grown && !sheet.view.name.is_empty() && room > px(40.0));
         if sheet.heading.is_visible() {
             allocate(&sheet.heading, Rect::new(heading.x + pad, heading.y, room, heading.h));
         }
@@ -1421,16 +1533,21 @@ impl Rail {
         let radius = theme.sizes.radius as f32;
         let (open, leaving) = (imp.open.borrow(), imp.leaving.borrow());
         let sheets = || leaving.iter().chain(open.as_ref());
-        let grown = |at: (usize, usize)| sheets().any(|s| s.kind == Kind::Card && (s.at.0, s.at.1) == at);
+        let in_card =
+            |at: (usize, usize)| sheets().any(|s| s.kind == Kind::Card && !s.grown && (s.at.0, s.at.1) == at);
+        // (a pill that's a card now is drawn with that)
+        let is_card = |at: TabAt| sheets().any(|s| s.grown && s.at == at);
         let rows = imp.rows.borrow();
         let tabs_of = |(r, b): (usize, usize)| {
-            for tab in rows[r][b].tabs.iter().filter(|t| t.button.is_visible() && t.button.is_child_visible())
-            {
-                self.snapshot_child(&tab.button, snapshot);
+            let shown = |t: &Tab| t.button.is_visible() && t.button.is_child_visible();
+            for (t, tab) in rows[r][b].tabs.iter().enumerate().filter(|(_, tab)| shown(tab)) {
+                if !is_card((r, b, t)) {
+                    self.snapshot_child(&tab.button, snapshot);
+                }
             }
         };
         let boxes = imp.boxes_at.borrow();
-        for (at, rect) in boxes.iter().filter(|(at, _)| !grown(*at)) {
+        for (at, rect) in boxes.iter().filter(|(at, _)| !in_card(*at)) {
             fill(snapshot, self.turned(*rect), radius, &bg);
             tabs_of(*at);
         }
@@ -1448,7 +1565,16 @@ impl Rail {
         }
         for sheet in sheets() {
             self.draw_sheet(snapshot, theme, sheet, &bg);
-            if sheet.kind == Kind::Card {
+            if sheet.grown {
+                // (its tab goes as it grows, and what it has of the tab's goes along)
+                let by = self.grown_by(theme, sheet);
+                if let Some(tab) = self.tab(sheet.at).filter(|_| by < 1.0) {
+                    snapshot.push_opacity(f64::from(1.0 - by));
+                    self.snapshot_child(&tab.button, snapshot);
+                    snapshot.pop();
+                }
+                sheet.draw_covers(snapshot);
+            } else if sheet.kind == Kind::Card {
                 tabs_of((sheet.at.0, sheet.at.1));
             }
         }
@@ -1464,7 +1590,7 @@ impl Rail {
         let radius = match sheet.kind {
             // (its corners get rounder as it grows)
             Kind::Card => {
-                let from = self.from(sheet.at).map_or(0.0, |f| f.boxed.h);
+                let from = self.origin(sheet).map_or(0.0, |f| f.boxed.h);
                 round + (rounder - round) * ((sheet.now.h - from) / 40.0).clamp(0.0, 1.0)
             }
             _ => rounder.min(now.h / 2.0).min(now.w / 2.0),
@@ -1481,6 +1607,16 @@ impl Rail {
         let corner = |square: bool| if square { 0.0 } else { radius };
         let size = |r: f32| graphene::Size::new(r, r);
         let (near, far) = ((size(corner(square.0)), size(corner(square.1))), (size(radius), size(radius)));
+        // (beside the box's other tabs: square towards them, and round again where it goes on past them)
+        let (near, far) = match self.from(sheet.at).filter(|_| sheet.grown) {
+            Some(from) => {
+                let by = self.grown_by(theme, sheet);
+                let (first, last) = (from.pill.x <= from.boxed.x, from.pill.right() >= from.boxed.right());
+                let side = |end: bool, by: f32| size(if end { radius } else { radius * by });
+                ((side(first, 0.0), side(last, 0.0)), (side(first, by), side(last, by)))
+            }
+            None => (near, far),
+        };
         let (top, bottom) = if self.edge() == Edge::Bottom { (far, near) } else { (near, far) };
         let rect = graphene::Rect::new(now.x, now.y, now.w, now.h);
         let frame = gsk::RoundedRect::new(rect, top.0, top.1, bottom.1, bottom.0);
@@ -1488,7 +1624,7 @@ impl Rail {
         snapshot.append_color(bg, &rect);
         snapshot.pop();
         let still =
-            sheet.kind == Kind::Card && sheet.now.h <= self.from(sheet.at).map_or(0.0, |f| f.boxed.h) + 0.5;
+            sheet.kind == Kind::Card && sheet.now.h <= self.origin(sheet).map_or(0.0, |f| f.boxed.h) + 0.5;
         if !still {
             snapshot.append_border(&frame, &[1.0; 4], &[border; 4]);
         }

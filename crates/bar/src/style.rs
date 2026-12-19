@@ -44,6 +44,7 @@ pub fn css(theme: &Theme) -> String {
          .ostrobar button.tab.on {{ background: none; }}
          .ostrobar button.tab.near {{ background: {raised}; border-radius: {tab}px; }}
          .ostrobar button.tab.near:hover {{ background: {high}; }}
+         .ostrobar .part:hover {{ opacity: 0.6; }}
          .ostrobar entry.wrong {{ outline: 2px solid {error}; outline-offset: -1px; }}
          .ostrobar button.element, .ostrobar button.row, .ostrobar button.area, .ostrobar button.press {{
              all: unset; border-radius: {radius}px; color: {text}; }}
@@ -76,6 +77,7 @@ pub fn css(theme: &Theme) -> String {
          .ostrobar switch image {{ -gtk-icon-size: 1px; opacity: 0; }}
          .ostrobar separator {{ background: {high}; min-height: 1px; min-width: 1px; }}
          .ostrobar scrolledwindow {{ margin: 0 -{half}px; }}
+         .ostrobar .alone scrolledwindow {{ margin: 0; }}
          .ostrobar viewport {{ padding: 0 {half}px; }}
          .ostrobar scrollbar {{ background: none; border: none; }}
          .ostrobar scrollbar slider {{ background: {select}; min-width: 4px; min-height: 24px; border-radius: 2px; border: none; }}

@@ -1,5 +1,7 @@
 //! The system's services over D-Bus (NetworkManager, BlueZ, UPower): what they say of themselves, and each change.
 
+pub mod players;
+
 use gio::{BusNameWatcherFlags, BusType, Cancellable, DBusCallFlags, DBusConnection, DBusSignalFlags, glib};
 use glib::{Variant, prelude::*};
 use ostrobar_core::keep;

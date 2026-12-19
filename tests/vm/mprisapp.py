@@ -1,0 +1,49 @@
+"""A stand-in for a player that isn't MPD (a browser), on the session's bus. mprisapp.py NAME: it plays one track; what it's asked
+to do is said on stdout."""
+import sys
+import dbus, dbus.service
+from dbus.mainloop.glib import DBusGMainLoop
+from gi.repository import GLib
+
+PROPERTIES, PLAYER, ROOT = "org.freedesktop.DBus.Properties", "org.mpris.MediaPlayer2.Player", "org.mpris.MediaPlayer2"
+now = {
+    "PlaybackStatus": "Playing", "CanSeek": True, "Position": dbus.Int64(30_000_000),
+    "Metadata": dbus.Dictionary({
+        "mpris:trackid": dbus.ObjectPath("/one"), "mpris:length": dbus.Int64(600_000_000),
+        "xesam:title": "A video", "xesam:artist": dbus.Array(["Somebody"], signature="s"),
+    }, signature="sv"),
+}
+
+
+class App(dbus.service.Object):
+    @dbus.service.method(PROPERTIES, in_signature="s", out_signature="a{sv}")
+    def GetAll(self, interface):
+        return now if interface == PLAYER else {"Identity": sys.argv[1]}
+
+    @dbus.service.signal(PROPERTIES, signature="sa{sv}as")
+    def PropertiesChanged(self, interface, changed, untold):
+        pass
+
+    def is_now(self, status):
+        print(status, flush=True)
+        now["PlaybackStatus"] = status
+        self.PropertiesChanged(PLAYER, {"PlaybackStatus": status}, [])
+
+    @dbus.service.method(PLAYER)
+    def Play(self):
+        self.is_now("Playing")
+
+    @dbus.service.method(PLAYER)
+    def Pause(self):
+        self.is_now("Paused")
+
+    @dbus.service.method(PLAYER, in_signature="ox")
+    def SetPosition(self, track, to):
+        print("to", round(to / 1e6), flush=True)
+
+
+DBusGMainLoop(set_as_default=True)
+bus = dbus.SessionBus()
+name = dbus.service.BusName(f"{ROOT}.{sys.argv[1]}", bus)
+app = App(bus, "/org/mpris/MediaPlayer2")
+GLib.MainLoop().run()

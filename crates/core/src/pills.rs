@@ -100,8 +100,7 @@ pub enum Missing {
 }
 
 /// The QML bar's pills, until they're here too: not a mistake in the user's config.
-const TO_COME: [&str; 9] =
-    ["atlas", "capture", "cava", "mail", "music", "phone", "signal", "system", "updates"];
+const TO_COME: [&str; 8] = ["atlas", "capture", "cava", "mail", "phone", "signal", "system", "updates"];
 
 impl Missing {
     /// For the ⚠ box; none for one that's no mistake.

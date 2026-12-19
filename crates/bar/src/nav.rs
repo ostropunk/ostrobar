@@ -2,7 +2,7 @@
 //! open, where it goes from part to part. It's GTK's own focus that moves, so a screen reader follows by itself.
 
 use crate::{
-    choices::Move,
+    choices::{Choices, Move},
     elements,
     rail::{MORE, Rail, TabAt},
     sheet::Sheet,
@@ -242,6 +242,39 @@ impl Rail {
         }
     }
 
+    /// One of the open card's pill's own.
+    fn is_own(&self, key: &Key) -> bool {
+        let tab = self.open_full().and_then(|at| self.tab(at));
+        tab.as_ref().is_some_and(|tab| {
+            let manner = self.imp().manner.borrow();
+            manner.as_ref().is_some_and(|m| m.keys.of_pill(&tab.pill, tab.keys.as_ref(), key).is_some())
+        })
+    }
+
+    /// In a list that has the keyboard itself. None: the key isn't for it.
+    fn key_in_list(&self, act: Option<Act>, key: &Key, focus: &gtk::Widget) -> Option<bool> {
+        let choices = focus.downcast_ref::<Choices>()?;
+        let way = match (act, key.name()) {
+            // (up from its first is out of it)
+            (Some(Act::Up), _) if choices.at_start() => return None,
+            (Some(Act::Up), _) => Move::Up,
+            (Some(Act::Down), _) => Move::Down,
+            (_, "pageup") => Move::PageUp,
+            (_, "pagedown") => Move::PageDown,
+            // (Space may be the pill's own)
+            (Some(Act::Use), name) if name != "space" || !self.is_own(key) => return Some(choices.take()),
+            _ => return None,
+        };
+        self.imp().walked.set(true);
+        self.show_focus();
+        let before = choices.current();
+        let its = choices.key(way);
+        if choices.current() != before {
+            choices.said().iter().for_each(|said| elements::announce(choices.upcast_ref(), said));
+        }
+        Some(its)
+    }
+
     /// In a field that picks: the keys go to what it picks in, but for those that type. None: it doesn't.
     fn key_in_picks(&self, act: Option<Act>, key: &Key, focus: &gtk::Widget) -> Option<bool> {
         let choices = self.in_pinned(|sheet| sheet.picks(focus))?;
@@ -250,12 +283,7 @@ impl Rail {
             return Some(false);
         }
         // (the pill's own: Tab, or Shift+Delete, would be the bar's or the field's)
-        let tab = self.open_full().and_then(|at| self.tab(at));
-        let own = tab.as_ref().is_some_and(|tab| {
-            let manner = self.imp().manner.borrow();
-            manner.as_ref().is_some_and(|m| m.keys.of_pill(&tab.pill, tab.keys.as_ref(), key).is_some())
-        });
-        if own {
+        if self.is_own(key) {
             self.own_key(key.clone());
             return Some(true);
         }
@@ -300,9 +328,20 @@ impl Rail {
             if elements::composing(focus) {
                 return false;
             }
+            if let Some(done) = self.key_in_list(act, key, focus) {
+                return done;
+            }
             if let Some(done) = self.key_in_picks(act, key, focus) {
                 return done;
             }
+        }
+        // (opened with the mouse, the pill's own keys go first, until the keyboard is moved about in the card)
+        if !self.imp().walked.get()
+            && !focus.as_ref().is_some_and(|f| f.is::<gtk::Editable>())
+            && self.is_own(key)
+        {
+            self.own_key(key.clone());
+            return true;
         }
         let Some(act) = act else { return false };
         // what's typed is the field's, and so are the keys that move in it
@@ -318,6 +357,9 @@ impl Rail {
                 None => scale.set_value(scale.value() + way * scale.adjustment().step_increment()),
             }
             return true;
+        }
+        if direction(act).is_some() || matches!(act, Act::Next | Act::Previous) {
+            self.imp().walked.set(true);
         }
         if let Some(way) = direction(act) {
             self.show_focus();

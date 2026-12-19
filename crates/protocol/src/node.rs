@@ -102,6 +102,8 @@ impl Node {
             | Kind::SecretField { .. }
             | Kind::TimeField { .. }
             | Kind::DropDown { .. }
+            | Kind::Playhead { .. }
+            | Kind::Choices { alone: true, .. }
             | Kind::Press { .. } => true,
             Kind::Row { action, .. } => action.is_some(),
             Kind::Drawing { areas, .. } => !areas.is_empty(),
@@ -136,9 +138,10 @@ impl Node {
             | Kind::Table { children, .. }
             | Kind::Stack { children }
             | Kind::Group { children, .. } => children,
-            Kind::Scroll { child, .. } | Kind::Frame { child, .. } | Kind::Press { child, .. } => {
-                std::slice::from_ref(child)
-            }
+            Kind::Scroll { child, .. }
+            | Kind::Frame { child, .. }
+            | Kind::Tinted { child, .. }
+            | Kind::Press { child, .. } => std::slice::from_ref(child),
             _ => &[],
         }
     }
@@ -151,9 +154,10 @@ impl Node {
             | Kind::Table { children, .. }
             | Kind::Stack { children }
             | Kind::Group { children, .. } => children,
-            Kind::Scroll { child, .. } | Kind::Frame { child, .. } | Kind::Press { child, .. } => {
-                std::slice::from_mut(child)
-            }
+            Kind::Scroll { child, .. }
+            | Kind::Frame { child, .. }
+            | Kind::Tinted { child, .. }
+            | Kind::Press { child, .. } => std::slice::from_mut(child),
             _ => &mut [],
         }
     }
@@ -194,6 +198,16 @@ pub enum Kind {
     },
     Heading {
         text: String,
+    },
+    /// A line that takes the room it gets, and moves along in it when it's longer.
+    Rolling {
+        text: String,
+        #[serde(default)]
+        size: TextSize,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        color: Option<Color>,
+        #[serde(default, skip_serializing_if = "is_false")]
+        bold: bool,
     },
     /// Text over several lines, some of it unlike the rest, with links. A link is only a shorter way: the keyboard needs
     /// another to the same.
@@ -355,6 +369,9 @@ pub enum Kind {
         /// Said in the middle when there are none.
         #[serde(default, skip_serializing_if = "String::is_empty")]
         empty: String,
+        /// No field picks in it: the keyboard comes to it itself.
+        #[serde(default, skip_serializing_if = "is_false")]
+        alone: bool,
     },
     /// A value from 0 to 1. Without `label` and `text` it's the line alone, and needs `spoken`.
     Meter {
@@ -376,6 +393,28 @@ pub enum Kind {
         /// is taken before there's a picture too (`path` ""). Else it's as big as the file says, or smaller.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         ratio: Option<f32>,
+    },
+    /// A square picture, filled and rounded, this many rows of text high; on a tab as high as an icon. No picture: `icon`.
+    /// Needs `spoken`, or "" when it's only for show. In a card grown out of its pill ([`crate::view::Style::Grown`]) it
+    /// comes from the one with the same id on the tab.
+    Cover {
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        path: String,
+        icon: String,
+        #[serde(default = "row")]
+        rows: u16,
+    },
+    /// Where in something that plays it is: the time, a line to move along, the whole time. In seconds. The bar counts on
+    /// by itself while it `runs`. Needs `spoken`.
+    Playhead {
+        at: f64,
+        length: f64,
+        #[serde(default, skip_serializing_if = "is_false")]
+        runs: bool,
+        /// How far ← and → go.
+        #[serde(default = "five")]
+        step: f64,
+        action: String,
     },
     Separator,
 
@@ -427,6 +466,18 @@ pub enum Kind {
         color: Option<Color>,
         #[serde(default = "gap")]
         padding: f32,
+        child: Box<Node>,
+    },
+    /// A tab's root: all of the tab in a colour of its own (paler on a light theme), with text that reads on it. With a
+    /// `length`, a line along it shows how far it is, as in [`Kind::Playhead`].
+    Tinted {
+        color: Color,
+        #[serde(default)]
+        at: f64,
+        #[serde(default)]
+        length: f64,
+        #[serde(default, skip_serializing_if = "is_false")]
+        runs: bool,
         child: Box<Node>,
     },
     /// Anything, made clickable. Needs `spoken`.
@@ -481,6 +532,12 @@ pub struct Choice {
 pub struct Item {
     pub id: String,
     pub label: String,
+    /// Before the label, faint: its number.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub lead: String,
+    /// It's the one it's about now: highlighted.
+    #[serde(skip_serializing_if = "is_false")]
+    pub on: bool,
     /// Under the label, smaller.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub detail: String,
@@ -524,6 +581,12 @@ fn hundred() -> f64 {
 }
 fn one() -> f64 {
     1.0
+}
+fn five() -> f64 {
+    5.0
+}
+fn row() -> u16 {
+    1
 }
 fn gap() -> f32 {
     2.0

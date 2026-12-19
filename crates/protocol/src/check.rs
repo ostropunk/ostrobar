@@ -18,6 +18,8 @@ pub const NODES: usize = 2000;
 pub const DEPTH: usize = 32;
 /// Shapes and areas, in all the view's drawings together.
 pub const SHAPES: usize = 5000;
+/// How many rows high a cover is at most.
+pub const COVER: u16 = 20;
 
 /// At most this many problems of each kind are kept: a view that's wrong throughout shan't fill the log.
 const KEPT: usize = 20;
@@ -147,6 +149,7 @@ impl<'a> Check<'a> {
     fn kind(&mut self, node: &'a Node) {
         match &node.kind {
             Kind::Text { color, .. }
+            | Kind::Rolling { color, .. }
             | Kind::Rich { color, .. }
             | Kind::Glyph { color, .. }
             | Kind::Row { color, .. } => {
@@ -224,6 +227,25 @@ impl<'a> Check<'a> {
                         .refuse(format!("picture \"{path}\": the ratio {ratio} is not from 0.1 to 10"));
                 }
             }
+            Kind::Cover { icon, rows, .. } => {
+                if node.spoken.is_none() {
+                    self.needs_spoken(node, &format!("cover \"{icon}\""));
+                }
+                if !(1..=COVER).contains(rows) {
+                    self.report.refuse(format!("cover \"{icon}\": {rows} rows is not from 1 to {COVER}"));
+                }
+            }
+            Kind::Playhead { at, length, step, action, .. } => {
+                self.needs_spoken(node, &format!("playhead \"{action}\""));
+                self.time(*at, *length);
+                if !(step.is_finite() && *step > 0.0) {
+                    self.report.refuse(format!("playhead \"{action}\": step must be above 0"));
+                }
+            }
+            Kind::Tinted { color, at, length, .. } => {
+                self.color(Some(color));
+                self.time(*at, *length);
+            }
             Kind::Column { gap, .. } | Kind::Line { gap, .. } | Kind::Table { gap, .. } => {
                 self.step("gap", *gap)
             }
@@ -283,6 +305,12 @@ impl<'a> Check<'a> {
             | Kind::Separator
             | Kind::Stack { .. }
             | Kind::Unknown => {}
+        }
+    }
+
+    fn time(&mut self, at: f64, length: f64) {
+        if ![at, length].iter().all(|time| time.is_finite() && *time >= 0.0) {
+            self.report.refuse(format!("{at} of {length} seconds is no time"));
         }
     }
 

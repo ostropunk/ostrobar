@@ -6,6 +6,7 @@ use crate::launch;
 use std::{
     fmt,
     io::{self, Write},
+    path::Path,
     process::{Command, Stdio},
 };
 
@@ -70,14 +71,24 @@ pub fn get(address: &str, agent: &str) -> Result<String, Trouble> {
     ask(&Request { address: address.into(), ..Request::default() }, agent)
 }
 
+/// What's there (a picture), into a file. It takes a while, as `ask`.
+pub fn save(address: &str, agent: &str, file: &Path) -> Result<(), Trouble> {
+    let request = Request { address: address.into(), ..Request::default() };
+    run(format!("{}output = {}\n", config(&request, agent), quoted(&file.to_string_lossy()))).map(|_| ())
+}
+
 /// It takes a while: not for the pill's own thread.
 pub fn ask(request: &Request, agent: &str) -> Result<String, Trouble> {
+    run(config(request, agent))
+}
+
+fn run(config: String) -> Result<String, Trouble> {
     let mut curl = Command::new("curl");
     // (what it asks for comes on its input: what's on its command line, every program here can read)
     curl.args(["--disable", "--config", "-"]);
     curl.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
     let mut child = curl.spawn().map_err(Trouble::Tool)?;
-    let asked = child.stdin.take().map_or(Ok(()), |mut to| to.write_all(config(request, agent).as_bytes()));
+    let asked = child.stdin.take().map_or(Ok(()), |mut to| to.write_all(config.as_bytes()));
     // (one that ended before it read all says why itself)
     if let Err(e) = asked.or_else(|e| if e.kind() == io::ErrorKind::BrokenPipe { Ok(()) } else { Err(e) }) {
         let _ = child.kill();

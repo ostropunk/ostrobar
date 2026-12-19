@@ -232,6 +232,17 @@ impl Theme {
         self.colors.get(name).copied().unwrap_or(Rgb::MISSING)
     }
 
+    /// For a tab in a colour of its own: its background, and what reads on that. On a light theme it's paler: their hues are too
+    /// dark for black and too light for white.
+    pub fn tint(&self, color: &Color) -> (Rgb, Rgb) {
+        let color = self.color(color).unwrap_or(self.role("bg"));
+        if self.light {
+            (self.role("bg").towards(color, 0.4), self.role("text").towards(Rgb(0, 0, 0), 0.5))
+        } else {
+            (color, self.role("textOnAccent"))
+        }
+    }
+
     /// All of them as `#rrggbb`, for the pills that draw their own pixels.
     pub fn hexes(&self) -> BTreeMap<String, String> {
         self.colors.iter().map(|(name, rgb)| ((*name).into(), rgb.hex())).collect()

@@ -1370,7 +1370,7 @@ fn card_time(setup: &Setup, key: &str) -> Duration {
 
 fn look(bar: &Bar, theme: &Rc<Theme>, text: bool) -> Look {
     let side = bar.edge.is_side().then_some(Side { characters: if bar.wide { 4 } else { 2 }, text });
-    Look { theme: theme.clone(), side, folded: false }
+    Look { theme: theme.clone(), side, folded: false, ink: None }
 }
 
 /// In the user's own editor.

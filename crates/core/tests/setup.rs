@@ -3,7 +3,7 @@
 #![allow(clippy::unwrap_used)]
 
 use ostrobar_core::{config::Source, folders::Folders, setup::Setup, text};
-use ostrobar_protocol::look::COLORS;
+use ostrobar_protocol::look::{COLORS, Color};
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -91,6 +91,8 @@ fn every_theme_has_every_colour_and_can_be_made_readable() {
         for surface in ["bg", "bgRaised", "bgHigh"] {
             assert!(theme.role("textFaint").contrast(theme.role(surface)) >= 4.5, "{name} on {surface}");
         }
+        let (ground, ink) = theme.tint(&Color::theme("yellow"));
+        assert!(ink.contrast(ground) >= 4.5, "{name}: a tab in a colour of its own");
         assert!(theme.icon("bell").is_some(), "{name}: the icons it inherits");
     }
 }

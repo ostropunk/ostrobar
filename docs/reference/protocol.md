@@ -209,7 +209,7 @@ that another can't.
 | `root` | The one node everything is in |
 | `name` | What a screen reader calls it, and its card's heading |
 | `width`? | `XS`, `S` (the default), `M`, `L`, `XL` |
-| `style`? | `card` (the default: grown out of the box) or `panel` (under the bar). The user's choice wins |
+| `style`? | `card` (the default: grown out of the box), `panel` (under the bar) or `grown` (grown out of the pill alone, which turns into it, when the pill is at the end of its box the card grows away from; else as `card`). The user's choice wins |
 | `focus`? | The `id` of what gets the keyboard when it opens |
 
 A tab uses only `root` and `name`.
@@ -236,6 +236,7 @@ steps (`battery`, `batteryCharging`, `brightness`) is followed by how far, in %:
 |---|---|---|
 | `text` | `text`, `size`?, `color`?, `bold`?, `wrap`? | |
 | `heading` | `text` | |
+| `rolling` | `text`, `size`?, `color`?, `bold`?: a line that takes the room it gets, and moves along in it when it's longer | |
 | `rich` | `runs` (`[{"text", "bold"?, "italic"?, "underlined"?, "action"?}]`), `size`?, `color`?, `lines`?: text over several lines, at most `lines`. A run with an `action` is a link: only a shorter way, the same has to be there for the keyboard | nothing |
 | `glyph` | `icon`, `size`?, `color`? | |
 | `appIcon` | `app`, `size`?, `faint`?: an app's own icon from the desktop's icon theme, half again as big as text of that size. `app`: the app's id (`firefox`), an icon's name or a picture's path. None there: the theme's `app` icon | |
@@ -249,10 +250,12 @@ steps (`battery`, `batteryCharging`, `brightness`) is followed by how far, in %:
 | `secretField` | `label`, `placeholder`?, `action`: never shown, spoken or logged | `{"secret": "…"}` |
 | `timeField` | `label`, `minutes` (after midnight), `action` (on Enter, and when it's left with another time) | the minutes |
 | `dropDown` | `label`, `options` (`[{"value", "label"}]`), `value`, `action` | the option's `value` |
-| `choices` | `items`, `current`?, `rows`, `tiles`?, `empty`?, `at`?, `action`: many to choose from, in a list or as `tiles` (only their `label`, large). Always `rows` rows of text high; `empty` is said when there are none. An item: `{"id", "label", "detail"?, "value"?, "icon"?, "app"?, "color"?, "picture"?, "faint"?, "spoken"?}` (`detail` under the label, `value` on the right, `color` the icon's, `picture` a file, `""` while it's made). The bar moves among them; they start at `current` when shown, and when the ids are others. `at`: an action with the id of the one the keys came to, among tiles also the one under the pointer. It takes no keyboard itself: a `textField` `picks` in it | the item's `id` |
+| `choices` | `items`, `current`?, `rows`, `tiles`?, `empty`?, `at`?, `alone`?, `action`: many to choose from, in a list or as `tiles` (only their `label`, large). Always `rows` rows of text high; `empty` is said when there are none. An item: `{"id", "label", "lead"?, "on"?, "detail"?, "value"?, "icon"?, "app"?, "color"?, "picture"?, "faint"?, "spoken"?}` (`lead` before the label, faint; `on`: the one it's about now, highlighted; `detail` under the label, `value` on the right, `color` the icon's, `picture` a file, `""` while it's made). The bar moves among them; they start at `current` when shown, and when the ids are others. `at`: an action with the id of the one the keys came to, among tiles also the one under the pointer. A `textField` `picks` in it and has the keyboard; with `alone` it has it itself | the item's `id` |
 | `meter` | `label`, `value` (0 to 1), `text`?, `color`? | With `label` `""` and no `text` it's the line alone, and needs `spoken` |
 | `badge` | `count`: on the corner of what it's stacked on | |
 | `picture` | `path`, `ratio`?: with one (its width for a height of 1, 0.1 to 10) it's as wide as there's room for, with the whole picture in the middle, and takes that room before there's a picture too (`path` `""`). Without: as big as the file says, or smaller | |
+| `cover` | `path`?, `icon`, `rows`? (1, at most 20): a square picture, filled and rounded, that many rows of text high; on a tab as high as an icon. `icon` when there's none. Needs `spoken`, or `""`. In a `grown` card it comes from the one with the same `id` on the tab | |
+| `playhead` | `at`, `length`, `runs`?, `step`? (5), `action`: where in something that plays it is, in seconds. The bar counts on by itself while it `runs`; ← and → go a `step`. Needs `spoken` | where it was moved to, in seconds |
 | `separator` | | |
 
 ## Containers
@@ -266,7 +269,8 @@ steps (`battery`, `batteryCharging`, `brightness`) is followed by how far, in %:
 | `stack` | `children` | On top of each other, the last uppermost |
 | `scroll` | `rows`, `child` | Scrolls when it's higher than that many rows of text |
 | `frame` | `color`?, `padding`?, `child` | A background |
-| `press` | `action`, `aside`?, `child` | Anything, made clickable. `aside`: an action for a click with the middle or right button, only a shorter way to something else there. As a tab's root: a click is its action, not its card (that opens on hover, or by `open`) |
+| `tinted` | `color`, `at`?, `length`?, `runs`?, `child` | A tab's root: all of the tab in that colour, paler on a light theme, with text that reads on it. With a `length`, a line along it shows how far it is, as in `playhead` |
+| `press` | `action`, `aside`?, `child` | Anything, made clickable. `aside`: an action for a click with the middle or right button, only a shorter way to something else there. As a tab's root: a click is its action, not its card (that opens on hover, or by `open`). Further in on a tab: that part's own click, only a shorter way |
 | `group` | `current`, `arrows`?, `children` | One keyboard stop: the arrows move inside it, `current` is the `id` it's on. With `arrows`, an action, they're told to the pill instead (`left`, `right`, `up`, `down`), which says what's `current` then; the keyboard goes along. A view's `focus` on the group is on that part |
 
 `gap` and `padding` are 2 when left out. `align` is `start` (the default), `center`, `end` or `fill`.
@@ -315,7 +319,7 @@ A refused view isn't drawn: the last good one stays, and the log says why. A rep
 
 | Reported | |
 |---|---|
-| No `spoken` | A button with only an icon, a `surface`, `press`, `picture` or `drawing` (`""` when it's only for show) or area; a field without a label |
+| No `spoken` | A button with only an icon, a `surface`, `press`, `picture`, `cover`, `playhead` or `drawing` (`""` when it's only for show) or area; a field without a label |
 | No `name` | On the view |
 | Names that aren't there | A colour the theme doesn't have, `focus`, `current` or `picks` of an unknown `id` |
 

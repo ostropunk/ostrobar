@@ -4,12 +4,17 @@ use crate::{
     apps,
     canvas::Canvas,
     centred::Centred,
+    cover::Cover,
     pane::{Form, Pane},
+    playhead::{Head, Tint},
     style::rgba,
 };
 use gtk::{gdk, prelude::*};
 use gtk4 as gtk;
-use ostrobar_core::{side, theme::Theme};
+use ostrobar_core::{
+    side,
+    theme::{Rgb, Theme},
+};
 use ostrobar_protocol::{
     look::{Align, Color},
     node::{Kind, Node, Only},
@@ -24,6 +29,8 @@ pub struct Look {
     pub side: Option<Side>,
     /// Folded out from a side bar.
     pub folded: bool,
+    /// What's written with where nothing says another: on a tab in a colour of its own.
+    pub ink: Option<Rgb>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -44,7 +51,7 @@ impl Look {
     }
 
     fn color(&self, color: Option<&Color>) -> gdk::RGBA {
-        let color = color.map_or(Some(self.theme.role("text")), |c| self.theme.color(c));
+        let color = color.map_or(Some(self.ink.unwrap_or(self.theme.role("text"))), |c| self.theme.color(c));
         color.map_or(gdk::RGBA::TRANSPARENT, |c| rgba(c, 1.0))
     }
 
@@ -84,6 +91,27 @@ impl Look {
     }
 }
 
+/// How wide a tab's line that moves along is at most, in pixels.
+const MOST: f64 = 320.0;
+/// A part of a tab with a click of its own: the class of its widget, whose name is the action.
+pub const PART: &str = "part";
+
+/// All of a tab, from its root: that may be a click of the whole tab, or its colour.
+pub fn whole(root: &Node, look: &Look, short: bool) -> gtk::Widget {
+    match &root.kind {
+        Kind::Press { child, .. } => tab(child, look, short),
+        Kind::Tinted { color, at, length, runs, child } => {
+            let (ground, ink) = look.theme.tint(color);
+            let look = Look { ink: Some(ink), ..look.clone() };
+            // (folded out over the screen it's on the fold's own ground, in the same colour)
+            let colors = (rgba(ground, 1.0), rgba(ink, 1.0));
+            let head = Head::new(*at, *length, *runs);
+            Tint::new(&tab(child, &look, short), colors, head, look.side.is_some()).upcast()
+        }
+        _ => tab(root, look, short),
+    }
+}
+
 /// A tab's content, in full or `short`. On a side bar what's beside each other stands on top of each other.
 pub fn tab(node: &Node, look: &Look, short: bool) -> gtk::Widget {
     match &node.kind {
@@ -113,8 +141,28 @@ pub fn tab(node: &Node, look: &Look, short: bool) -> gtk::Widget {
             tab(child, look, short).set_parent(&frame);
             frame.upcast()
         }
-        // (a tab's own click: the tab is what's pressed)
-        Kind::Press { child, .. } => tab(child, look, short),
+        Kind::Rolling { text, color, .. } => {
+            if look.side.is_some() {
+                return look.text(text, color.as_ref());
+            }
+            let (scale, most) = (look.theme.px(100.0) as f32 / 100.0, look.theme.px(MOST));
+            let (px, color) = (look.theme.tab_text() as f32, look.color(color.as_ref()));
+            Centred::rolling(text, px, false, color, (scale, most, look.theme.reduce_motion)).upcast()
+        }
+        Kind::Cover { path, icon, .. } => {
+            let (side, ink) = (look.theme.tab_icon(), look.color(None));
+            let icon = Centred::new(look.icon(icon), side as f32 * 0.7, true, Some(ink));
+            let id = node.id.as_deref().unwrap_or_default();
+            Cover::new(id, path, icon, side, look.theme.px(3.0) as f32, ink.with_alpha(0.15)).upcast()
+        }
+        // (a part of the tab with a click of its own)
+        Kind::Press { child, action, .. } => {
+            let part = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+            part.add_css_class(PART);
+            part.set_widget_name(action);
+            part.append(&tab(child, look, short));
+            part.upcast()
+        }
         // (nothing in a tab is used by itself)
         Kind::Drawing { width, height, shapes, .. } => {
             let canvas = Canvas::new(*width, *height, shapes, &[], &look.theme, |_: &str| {});
@@ -151,7 +199,10 @@ fn lay(
             widget.set_halign(align);
         } else {
             // (centred text does it itself, in all the height there is: no rounding twice; so does an app's icon)
-            let centres = widget.is::<Centred>() || widget.is::<gtk::Image>();
+            let centres = widget.is::<Centred>()
+                || widget.is::<gtk::Image>()
+                || widget.is::<Cover>()
+                || widget.has_css_class(PART);
             widget.set_valign(if centres { gtk::Align::Fill } else { align });
         }
         // nothing to show takes no room, and no gap

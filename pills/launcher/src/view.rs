@@ -83,6 +83,7 @@ impl Launcher {
             tiles: matches!(self.tab, Tab::Emoji | Tab::Symbols),
             rows: ROWS,
             empty,
+            alone: false,
         };
         let root = column(
             2.0,

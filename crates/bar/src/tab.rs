@@ -3,6 +3,7 @@
 use crate::{
     nodes::{self, Look},
     pane::{Form, Pane},
+    playhead::Tint,
 };
 use gtk::{accessible::Property, gdk, prelude::*};
 use gtk4 as gtk;
@@ -190,8 +191,8 @@ impl Tab {
             self.button.set_visible(false);
             return;
         };
-        let content = nodes::tab(&view.root, &self.look, false);
-        let short = view.root.has_extra().then(|| nodes::tab(&view.root, &self.look, true));
+        let content = nodes::whole(&view.root, &self.look, false);
+        let short = view.root.has_extra().then(|| nodes::whole(&view.root, &self.look, true));
         let way = way(self.look.side.is_some());
         // a side bar left it nothing: its name's first letter stands in
         let bare = self.look.side.is_some() && content.measure(way, -1).1 == 0;
@@ -277,6 +278,25 @@ impl Tab {
         }
     }
 
+    /// Its colour, when it has one of its own.
+    pub fn tint(&self) -> Option<gdk::RGBA> {
+        self.tints().first().and_then(Tint::color)
+    }
+
+    fn tints(&self) -> Vec<Tint> {
+        let its = match self.forms.borrow().as_ref() {
+            Some(both) => both.all(),
+            None => self.button.child().into_iter().collect(),
+        };
+        its.into_iter().filter_map(|one| one.downcast().ok()).collect()
+    }
+
+    /// Whether it's round at its start and at its end: a tab in the middle of its box isn't.
+    pub fn set_ends(&self, ends: (bool, bool)) {
+        let (inset, radius) = (self.look.theme.tab_inset(), self.look.theme.sizes.radius as f32);
+        self.tints().iter().for_each(|tint| tint.fit(inset, radius, ends));
+    }
+
     pub fn shorten(&self, short: bool) {
         if let Some(forms) = self.forms.borrow().as_ref() {
             forms.choose(short);
@@ -285,9 +305,9 @@ impl Tab {
 
     /// Its content as on a top bar, for a side bar's fold-out.
     pub fn unfolded(&self) -> Option<gtk::Widget> {
-        let look = Look { theme: self.look.theme.clone(), side: None, folded: true };
+        let look = Look { theme: self.look.theme.clone(), side: None, folded: true, ink: None };
         match self.shown.borrow().as_ref()? {
-            Shown::View(Some(view), None) => Some(nodes::tab(&view.root, &look, false)),
+            Shown::View(Some(view), None) => Some(nodes::whole(&view.root, &look, false)),
             Shown::Nothing => Some(look.text(&self.pill, Some(&Color::theme("textFaint")))),
             _ => None,
         }
@@ -303,7 +323,7 @@ impl Tab {
         self.button.set_child(gtk::Widget::NONE);
         let both = Pane::new(Form::Either { second: false }, gtk::AccessibleRole::Generic);
         for one in [full, short] {
-            one.set_halign(gtk::Align::Center);
+            one.set_halign(self.across(one));
             one.set_valign(if self.look.side.is_some() { gtk::Align::Center } else { gtk::Align::Fill });
             one.set_parent(&both);
         }
@@ -312,9 +332,14 @@ impl Tab {
         self.forms.replace(Some(both));
     }
 
+    /// In the middle; a colour of its own covers all of a side bar's tab.
+    fn across(&self, content: &gtk::Widget) -> gtk::Align {
+        if self.look.side.is_some() && content.is::<Tint>() { gtk::Align::Fill } else { gtk::Align::Center }
+    }
+
     fn put(&self, content: &gtk::Widget, said: &str, usable: bool) {
         self.forms.take();
-        content.set_halign(gtk::Align::Center);
+        content.set_halign(self.across(content));
         content.set_valign(if self.look.side.is_some() { gtk::Align::Center } else { gtk::Align::Fill });
         self.button.set_child(Some(content));
         if usable {

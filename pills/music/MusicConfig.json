@@ -1,0 +1,16 @@
+// The playing track, from any player. Change a setting in config.json, not here: { "music": { "step": 10 } }.
+{
+    "api": 1,
+    // MPD's queue and playlists: mpd, with mpd-mpris for its track
+    "dependencies": ["mpd", "mpd-mpris"],
+    // in the open player, until the keyboard is moved about in it
+    "keys": {
+        "music.playPause": ["Space"],
+        "music.next": ["Right"],
+        "music.previous": ["Left"]
+    },
+    "settings": {
+        // how far ← and → go on the track's line, in seconds (1–60)
+        "step": 5
+    }
+}

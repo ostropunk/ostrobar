@@ -1,0 +1,21 @@
+[package]
+name = "ostrobar-music"
+description = "The playing track, from any player, with MPD's queue and playlists."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "ostrobar-music"
+path = "src/main.rs"
+
+[dependencies]
+ostrobar-bus.workspace = true
+ostrobar-pill.workspace = true
+ostrobar-protocol.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,39 @@
+// The music pill's text in English: where every text starts (keys: languages/README.md).
+{
+    "text": {
+        "audio_format": "{khz} kHz / {bits}-bit",
+        "key_previous": "Previous track",
+        "key_next": "Next track",
+        "key_play_pause": "Play or pause",
+        "key_toggle": "The music card",
+        "nothing_playing": "Nothing playing",
+        "music": "Music",
+        "previous": "Previous",
+        "pause": "Pause",
+        "play": "Play",
+        "next": "Next",
+        "track": "Track {track_no}",
+        "shuffle": "Shuffle",
+        "repeat": "Repeat",
+        "queue": "Queue",
+        "tracks": {
+            "one": "{count} track",
+            "other": "{count} tracks"
+        },
+        "from": "from “{last_playlist}”",
+        "saved_playlists": {
+            "one": "{count} saved playlist",
+            "other": "{count} saved playlists"
+        },
+        "loaded": "loaded",
+        "replace_queue_play": "replace queue & play",
+        "position_of": "Position {position} of {length}",
+        "tab.queue": "Queue",
+        "tab.playlists": "Playlists",
+        "config.about": "the playing track (MPRIS); hover: a card, click: the full player.",
+        "pill_name": "Music",
+        "description": "The playing track, from any player (rmpc/MPD, Spotify, a browser), with the cover, a play button and the progress. Its card grows out of the pill.",
+        "setting.step": "Skip (seconds)",
+        "setting.step.note": "How far ← and → go in the track, with the keyboard on its line."
+    }
+}

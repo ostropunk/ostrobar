@@ -36,6 +36,9 @@ pub enum Style {
     Card,
     /// Under the bar, joined to the pill by a bridge.
     Panel,
+    /// Grown out of the pill alone, which turns into it, when the pill is at the end of its box the card grows away from;
+    /// else as `card`.
+    Grown,
 }
 
 impl View {
