@@ -58,10 +58,17 @@ pub fn starts(lua: &Path, name: &str) -> bool {
     text.lines().any(|line| started(line).is_some_and(is_it))
 }
 
-/// The lines that start a command at login.
-pub fn at_login(what: &str, command: &str) -> String {
+/// Whether a line that isn't a comment has that in it.
+pub fn says(lua: &Path, what: &str) -> bool {
+    let text = std::fs::read_to_string(lua).unwrap_or_default();
+    text.lines().any(|line| line.contains(what) && !line.trim_start().starts_with("--"))
+}
+
+/// The lines that start commands at login.
+pub fn at_login(what: &str, commands: &[&str]) -> String {
+    let all: String = commands.iter().map(|command| format!("    {START}\"{command}\")\n")).collect();
     format!(
-        "\n-- {what}: started at login (ostrobar-rs setup)\nhl.on(\"hyprland.start\", function ()\n    {START}\"{command}\")\nend)\n"
+        "\n-- {what}: started at login (ostrobar-rs setup)\nhl.on(\"hyprland.start\", function ()\n{all}end)\n"
     )
 }
 
@@ -123,7 +130,7 @@ pub fn lines(run: &mut Run, pills: &BTreeSet<String>) -> Result<(), String> {
     if lua.lines().any(starts_the_bar) {
         println!("\n{}", run.t("starts_the_bar_at_login_already", &[name()]));
     } else {
-        let block = at_login("ostrobar, the bar", &run.start_command());
+        let block = at_login("ostrobar, the bar", &[&run.start_command()]);
         run.offer("the_bar_at_login", &file, &block)?;
     }
 

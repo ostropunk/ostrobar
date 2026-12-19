@@ -189,6 +189,16 @@ A pill may be of use without a tab: a clock's alarms, a notification when the ba
 `<Name>Config.json` (`"service": "Alarms, which ring with a notification."`, in its languages' `config.gives`), can be added to `"services"` in
 `config.json`. It's run and told as any other, but for `seen`, which is false, and what it shows isn't shown.
 
+## For the set-up
+
+`ostrobar-rs setup` reads these in `<Name>Config.json`:
+
+| | |
+|---|---|
+| `"dependencies"` | The packages the pill needs. With `cliphist` it offers to record the clipboard, with `hyprlock` a lock screen |
+| `"takes"` | Names the pill has on the session's bus, which one program can have. With `org.freedesktop.Notifications` it points out another program that has it |
+| `"hyprland"` | The pill's [shortcuts](keys.md#anywhere-on-the-desktop). With `"menu": true` one is what Hyprland's example opens as its menu |
+
 ## Managing the bar
 
 A pill that says `"manages": true` in its `hello` may ask what the bar knows and change the user's config. ⚙ is such a pill, and does nothing

@@ -30,7 +30,7 @@ impl Home {
         }
         home.write(
             "shipped/pills.json",
-            r#"{ "weather": { "package": "ostrobar-rs-weather", "needs": [], "title": { "en": "Weather", "sv": "Väder" }, "about": { "en": "The weather." },
+            r#"{ "weather": { "package": "ostrobar-rs-weather", "needs": ["cliphist"], "title": { "en": "Weather", "sv": "Väder" }, "about": { "en": "The weather." },
                  "gives": { "en": "The weather for the automations." }, "extras": { "weather.now": { "en": "The weather now." } } },
                 "mail": { "package": "ostrobar-rs-mail", "needs": ["aerc"], "title": { "en": "Mail" }, "about": { "en": "Mails." }, "extras": {} } }"#,
         );
@@ -66,7 +66,10 @@ impl Home {
     fn run(&self, given: &[&str], answers: &[&str]) -> String {
         let mut set_up = Command::new(env!("CARGO_BIN_EXE_ostrobar-setup"));
         set_up.args(given).env_clear().env("HOME", &self.0).env("PATH", self.0.join("bin"));
-        set_up.env("OSTROBAR_SHIPPED", self.0.join("shipped")).env("LANG", "sv_SE.UTF-8");
+        set_up
+            .env("OSTROBAR_SHIPPED", self.0.join("shipped"))
+            .env("LANG", "sv_SE.UTF-8")
+            .env("XDG_RUNTIME_DIR", self.0.join("run"));
         let mut set_up =
             set_up.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
         // (one that stops early doesn't read them all)
@@ -299,4 +302,46 @@ fn keys_that_are_in_the_way_are_the_bars() {
     home.write(".config/hypr/hyprland.lua", other);
     let said = home.run(&[], &[]);
     assert!(said.contains("firefox") && home.text(".config/hypr/hyprland.lua").starts_with(other), "{said}");
+}
+
+#[test]
+fn the_clipboard_the_input_method_and_the_notifications() {
+    let home = Home::new("session");
+    for program in ["cliphist", "fcitx5"] {
+        home.program(program, "exit 0");
+    }
+    // another program has the notifications: this test
+    home.program("busctl", &format!("echo u {}", std::process::id()));
+    home.program("kill", &format!("echo \"$@\" >>'{}'", home.0.join("killed").display()));
+    home.write(".config/ostrobar/pills/bell/pill", "");
+    home.write(
+        ".config/ostrobar/pills/bell/BellConfig.json",
+        "{ \"takes\": [\"org.freedesktop.Notifications\"] }",
+    );
+    home.write(".config/ostrobar/config.json", "{ \"bar\": { \"left\": [\"weather\", \"bell\"] } }\n");
+    let lua = "-- hl.env(\"QT_IM_MODULES\", \"x\")\n";
+    home.write(".config/hypr/hyprland.lua", lua);
+    home.write(".cache/cliphist/db", "what was copied");
+    let said = home.run(&[], &[]);
+    let new = home.text(".config/hypr/hyprland.lua");
+    assert_eq!(new.matches("--watch cliphist store").count(), 2, "{said}");
+    assert!(new.contains("\"wayland;fcitx\"") && new.contains("hl.exec_cmd(\"fcitx5 -d\")"), "{new}");
+    let ram = home.0.join("run/cliphist/db");
+    let place = format!("db-path {}\n", ram.display());
+    assert!(home.text(".config/cliphist/config").ends_with(&place), "{said}");
+    assert_eq!(home.text(".cache/cliphist/db"), "what was copied", "Enter deletes nothing");
+    assert!(
+        said.contains(&format!("process {}", std::process::id())) && !home.0.join("killed").exists(),
+        "{said}"
+    );
+
+    // again: nothing's added; now the history is moved, and the other program stopped
+    let said = home.run(&[], &[]);
+    assert_eq!(home.text(".config/hypr/hyprland.lua"), new, "{said}");
+    // (a "yes" to everything that's asked after the pills, the extras, the apps and the theme)
+    let said = home.run(&[], &[&[""; 7][..], &["j"; 12]].concat());
+    assert_eq!(home.text("run/cliphist/db"), "what was copied", "{said}");
+    assert_eq!(fs::metadata(&ram).unwrap().permissions().mode() & 0o777, 0o600);
+    assert!(!home.0.join(".cache/cliphist").exists(), "{said}");
+    assert_eq!(home.text("killed"), format!("{}\n", std::process::id()));
 }

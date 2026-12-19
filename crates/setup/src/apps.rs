@@ -188,7 +188,7 @@ pub fn hook_up(run: &mut Run, chosen: &Chosen, locks: bool) -> Result<(), String
             println!("  ✓ {}", run.t("hyprpaper_at_login_starts_it_already", &[name]));
         } else {
             let what = run.t("hyprpaper_at_login", &[]);
-            let block = hyprland::at_login(&format!("{WALLPAPER}, the wallpaper"), WALLPAPER);
+            let block = hyprland::at_login("the wallpaper", &[WALLPAPER]);
             plan.push(Plan { what, file: lua, block, new: None });
         }
     }
@@ -205,7 +205,7 @@ pub fn hook_up(run: &mut Run, chosen: &Chosen, locks: bool) -> Result<(), String
     }
     let is_off = wallpaper && !run.dry && is_in_hyprland() && !is_running(WALLPAPER);
     if is_off && run.ask(&format!("\n{}", run.t("start_hyprpaper_the_wallpaper_now", &[])), true) {
-        run.command(&["hyprctl", "dispatch", &format!("hl.dsp.exec_cmd(\"{WALLPAPER}\")")]);
+        run.start_in_hyprland(WALLPAPER);
     }
     browsers(run, &desk, chosen);
     Ok(())

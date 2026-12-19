@@ -11,6 +11,7 @@ mod example;
 mod hyprland;
 mod packages;
 mod run;
+mod session;
 mod wide;
 
 use ostrobar_core::folders::Folders;

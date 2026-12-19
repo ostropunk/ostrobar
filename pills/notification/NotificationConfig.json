@@ -3,6 +3,8 @@
 {
     "api": 1,
     "dependencies": ["wl-clipboard"],
+    // its name on the session's bus, which one program can have: the set-up looks for another that has it
+    "takes": ["org.freedesktop.Notifications"],
     // what it gives without being on the bar (config.json "services")
     "service": "Notifications pop up in the corner of the screen (or each stream in its place); do not disturb keeps them quiet. The list of past ones needs the bell.",
     // what it gives other pills, turned on in config.json "extras": { "notification.dnd": true }

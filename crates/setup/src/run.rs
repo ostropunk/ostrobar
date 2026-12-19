@@ -7,6 +7,7 @@ use crate::{
     changes::{self, Change, Changes, How, Taken},
     diff, hyprland,
     packages::{self, Needed, has_program},
+    session,
     wide::fit,
 };
 use ostrobar_core::{
@@ -15,6 +16,7 @@ use ostrobar_core::{
     config::{self, Config, Texts},
     edit,
     folders::{self, Folders},
+    pills,
     problem::Say,
     rows::{self, Names},
 };
@@ -102,6 +104,14 @@ impl Run {
         self.dry || Command::new(words[0]).args(&words[1..]).status().is_ok_and(|done| done.success())
     }
 
+    /// Now, as it's started at login; nothing outside Hyprland.
+    pub fn start_in_hyprland(&self, command: &str) {
+        if is_in_hyprland() {
+            let quoted = Json::from(command);
+            self.command(&["hyprctl", "dispatch", &format!("hl.dsp.exec_cmd({quoted})")]);
+        }
+    }
+
     pub fn home(&self) -> PathBuf {
         std::env::home_dir().unwrap_or_default()
     }
@@ -156,16 +166,16 @@ impl Run {
         self.config.get("themeApps", app).and_then(Json::as_bool).unwrap_or(true)
     }
 
-    /// Lines for the end of a file, shown first.
-    pub fn offer(&mut self, what: &str, file: &Path, block: &str) -> Result<(), String> {
+    /// Lines for the end of a file, shown first. Whether they were added.
+    pub fn offer(&mut self, what: &str, file: &Path, block: &str) -> Result<bool, String> {
         println!("\n{}", self.t("this_goes_at_the_end_of", &[("conf", self.short(file).into())]));
         for line in block.trim_matches('\n').lines() {
             self.shown(line);
         }
         if !self.may(&self.t("add_it", &[]), true) {
-            return Ok(());
+            return Ok(false);
         }
-        self.add(&self.t(what, &[]), file, block)
+        self.add(&self.t(what, &[]), file, block).map(|()| true)
     }
 
     pub fn add(&mut self, name: &str, file: &Path, block: &str) -> Result<(), String> {
@@ -262,16 +272,23 @@ impl Run {
         packages::install(self, needed);
 
         self.asker.heading(5, &self.t("hyprland_s_config", &[]));
-        let pills = run.iter().map(|kind| kind.name.clone()).collect();
+        let pills: Names = run.iter().map(|kind| kind.name.clone()).collect();
         hyprland::lines(self, &pills)?;
+        let needs = |package: &str| run.iter().any(|kind| kind.needs.iter().any(|one| one == package));
+        if needs(session::CLIPBOARD) {
+            session::clipboard(self)?;
+        }
+        session::input_method(self)?;
 
         self.asker.heading(6, &self.t("apps_in_the_theme", &[]));
         // (a config that was left as it was has the say)
         if !self.dry {
             follow.retain(|app| self.follows(app));
         }
-        let locks = run.iter().any(|kind| kind.needs.iter().any(|package| package == apps::LOCK));
-        apps::hook_up(self, &follow, locks)?;
+        apps::hook_up(self, &follow, needs(apps::LOCK))?;
+        if pills.iter().any(|pill| takes(&self.folders, pill, session::NOTIFICATIONS)) {
+            session::other_notifier(self);
+        }
         let others = bars::look_for_others(self);
         self.start(others);
         if !chosen.contains(SETTINGS) {
@@ -515,8 +532,7 @@ impl Run {
             let how = self.t("type_on_a_text_console_after", &[("hyprland", "start-hyprland".into())]);
             println!("\n{}: {how}", self.bold("into_hyprland"));
         } else if !self.dry && self.ask(&format!("\n{}", self.t("start_the_bar_now", &[])), !others) {
-            let quoted = Json::from(command.as_str());
-            self.command(&["hyprctl", "dispatch", &format!("hl.dsp.exec_cmd({quoted})")]);
+            self.start_in_hyprland(&command);
         } else {
             println!("\n{}", self.t("start_it_with", &[("target", command.into())]));
         }
@@ -588,6 +604,12 @@ impl Run {
         self.settle(&change.file);
         true
     }
+}
+
+/// Whether a pill has that name on the session's bus, which only one program can have.
+fn takes(folders: &Folders, pill: &str, name: &str) -> bool {
+    let about = pills::about(folders, pill);
+    about.get("takes").and_then(Json::as_array).into_iter().flatten().any(|one| one == name)
 }
 
 fn changed(text: Option<String>) -> Result<String, String> {
