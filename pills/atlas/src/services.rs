@@ -6,7 +6,11 @@ use crate::{
     tiles::{Credit, OSM},
 };
 use jiff::Timestamp;
-use ostrobar_pill::web;
+pub use ostrobar_pill::places::Spot;
+use ostrobar_pill::{
+    places::{self, first, joined},
+    web,
+};
 use serde_json::{Value as Json, json};
 use std::{
     sync::Mutex,
@@ -14,24 +18,13 @@ use std::{
     time::{Duration, Instant},
 };
 
-const PHOTON: &str = "https://photon.komoot.io/api/";
 const NOMINATIM: &str = "https://nominatim.openstreetmap.org/reverse";
 const VALHALLA: &str = "https://valhalla1.openstreetmap.de/route";
 const TRANSITOUS: &str = "https://api.transitous.org/api/v6/plan";
-/// Photon's languages; for others, the places' own names.
-const LANGUAGES: [&str; 3] = ["de", "en", "fr"];
-/// How many are found, and more of a text isn't searched.
+/// So many places are found.
 const FOUND: usize = 8;
-const LONGEST: usize = 200;
 /// Nominatim: at most one a second.
 const APART: Duration = Duration::from_millis(1100);
-
-#[derive(Debug, Clone, PartialEq, Default)]
-pub struct Spot {
-    pub at: Point,
-    pub name: String,
-    pub detail: String,
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mode {
@@ -99,40 +92,9 @@ fn text(json: &Json) -> &str {
     json.as_str().unwrap_or_default()
 }
 
-fn joined<'a>(all: impl IntoIterator<Item = &'a str>, by: &str) -> String {
-    all.into_iter().filter(|one| !one.is_empty()).collect::<Vec<_>>().join(by)
-}
-
-/// The first that says something.
-fn first<'a>(all: impl IntoIterator<Item = &'a str>) -> &'a str {
-    all.into_iter().find(|one| !one.is_empty()).unwrap_or_default()
-}
-
 /// Places by what's typed, those near first.
 pub fn search(what: &str, near: Point, language: &str) -> Answer<Vec<Spot>> {
-    let what: String = what.trim().chars().take(LONGEST).collect();
-    let mut address =
-        format!("{PHOTON}?q={}&limit={FOUND}&lat={}&lon={}", web::escaped(&what), near.0, near.1);
-    if LANGUAGES.contains(&language) {
-        address += &format!("&lang={language}");
-    }
-    Ok(found(&get(&address)?))
-}
-
-fn found(answer: &Json) -> Vec<Spot> {
-    let all = answer["features"].as_array().into_iter().flatten();
-    let one = |feature: &Json| {
-        let (about, at) = (&feature["properties"], &feature["geometry"]["coordinates"]);
-        let its = |key: &str| text(&about[key]);
-        let street = joined([its("street"), its("housenumber")], " ");
-        let name = first([its("name"), &street, its("city")]).to_owned();
-        let street = if its("name").is_empty() { "" } else { &street };
-        let town = first([its("city"), its("county")]);
-        let detail = joined([street, its("postcode"), town, its("country")], ", ");
-        let at = (at[1].as_f64()?, at[0].as_f64()?);
-        (!name.is_empty()).then_some(Spot { at, name, detail })
-    };
-    all.filter_map(one).collect()
+    places::search(what, Some(near), language, FOUND, &web::agent("atlas"))
 }
 
 /// What's there. None: nothing with a name.
@@ -315,16 +277,7 @@ mod tests {
     }
 
     #[test]
-    fn places_have_a_name_and_where_they_are() {
-        let answer = json!({ "features": [
-            { "geometry": { "coordinates": [18.1, 59.3] }, "properties": { "name": "Café", "street": "Made-up St", "housenumber": "1", "city": "Town", "country": "Land" } },
-            { "geometry": { "coordinates": [18.2, 59.4] }, "properties": { "street": "Made-up St", "housenumber": "2", "county": "Shire" } },
-            { "geometry": {}, "properties": { "name": "Nowhere" } },
-        ] });
-        let all = found(&answer);
-        assert_eq!(all.len(), 2);
-        assert_eq!((all[0].name.as_str(), all[0].detail.as_str()), ("Café", "Made-up St 1, Town, Land"));
-        assert_eq!((all[1].name.as_str(), all[1].detail.as_str()), ("Made-up St 2", "Shire"));
+    fn what_has_no_name_is_nothing() {
         assert_eq!(named(&json!({ "error": "Unable to geocode" }), (0.0, 0.0)), None);
     }
 

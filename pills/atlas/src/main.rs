@@ -8,7 +8,7 @@ mod view;
 
 use chart::{Inks, Look, Pane, Point, Scene};
 use ostrobar_pill::{
-    Bar, Clock, Geo, Hello, Next, Settings, Shelf, Waker, Words, Work, file, gpx, now, web, words,
+    Bar, Clock, Geo, Hello, Next, Settings, Shelf, Waker, Words, Work, file, gpx, now, places, web, words,
 };
 use ostrobar_protocol::{
     message::{FromPill, Location, Parcel, ParcelState, Place, Receiver, Surroundings, ToPill, Value},
@@ -44,8 +44,6 @@ const FRAME: i64 = 8;
 const SMALL_ZOOM: f64 = 14.0;
 const PLACE_ZOOM: f64 = 15.0;
 const STEP: f64 = 0.5;
-/// About 50 m: the same place.
-const SAME: f64 = 0.0005;
 
 enum Came {
     Found(u64, Result<Vec<Spot>, String>),
@@ -147,10 +145,6 @@ fn run() -> io::Result<()> {
         }
         pill.look_around(&bar)?;
     }
-}
-
-fn near(a: Point, b: Point) -> bool {
-    (a.0 - b.0).abs() < SAME && (a.1 - b.1).abs() < SAME / a.0.to_radians().cos().max(0.1)
 }
 
 impl Pill {
@@ -448,7 +442,7 @@ impl Pill {
             }
             "scheme" => return Ok((false, format!("\"{with}\": auto, light or dark"))),
             _ => match self.open.iter().find(|(_, part)| **part == Part::Full) {
-                Some((place, _)) => bar.send(&FromPill::Close { place: place.clone() })?,
+                Some((place, _)) => bar.close(place)?,
                 None => self.open_card(bar)?,
             },
         }
@@ -650,7 +644,7 @@ impl Pill {
     }
 
     fn is_bars(&self, at: Point) -> bool {
-        self.bar_place.as_ref().is_some_and(|its| near((its.lat, its.lon), at))
+        self.bar_place.as_ref().is_some_and(|its| places::is_same((its.lat, its.lon), at))
     }
 
     fn locate(&mut self) {
@@ -860,7 +854,7 @@ impl Pill {
         let first = || self.instances.first().cloned().map(Place::of);
         let place = self.open.keys().next().cloned().or_else(first).filter(|_| !self.surroundings.service);
         match place {
-            Some(place) => bar.send(&FromPill::Open { place, part: Part::Full }),
+            Some(place) => bar.open(place, Part::Full),
             None => Ok(()),
         }
     }

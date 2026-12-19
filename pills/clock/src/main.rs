@@ -413,7 +413,7 @@ impl Pill {
             self.sent.retain(|(_, part), _| *part != Part::Full);
             self.show(bar)?;
             self.asked = true;
-            bar.send(&FromPill::Open { place: self.place(), part: Part::Full })?;
+            bar.open(self.place(), Part::Full)?;
         }
         Ok(String::new())
     }
@@ -467,7 +467,7 @@ impl Pill {
         // (it opens as it is now, with the keyboard on Stop)
         self.sent.retain(|(_, part), _| *part != Part::Full);
         self.show(bar)?;
-        bar.send(&FromPill::Open { place: self.place(), part: Part::Full })
+        bar.open(self.place(), Part::Full)
     }
 
     /// To whoever takes a notification (a phone), unless the user doesn't want that.
@@ -561,7 +561,7 @@ impl Pill {
         self.asked = false;
         for instance in self.instances.keys() {
             let place = Place::of(instance.clone());
-            bar.send(&FromPill::Close { place })?;
+            bar.close(&place)?;
         }
         Ok(())
     }

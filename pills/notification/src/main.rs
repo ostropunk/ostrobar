@@ -227,14 +227,9 @@ impl Pill {
     }
 
     fn told(&mut self, bar: &Bar, command: &str, with: Option<&str>) -> io::Result<(bool, String)> {
-        let first = self.instances.first().cloned().unwrap_or_default();
         match command {
             "toggle" => {
-                let message = match self.open.first() {
-                    Some(place) => FromPill::Close { place: place.clone() },
-                    None => FromPill::Open { place: Place::of(first), part: Part::Full },
-                };
-                bar.send(&message)?;
+                bar.toggle(self.open.first(), self.instances.first())?;
             }
             "dnd" => self.set_quiet(!self.quiet),
             "setDnd" => match with {
@@ -251,6 +246,7 @@ impl Pill {
             "reply" => {
                 let can = self.at_hand().find(|note| note.live.reply.is_some() || note.pastes());
                 if let Some(id) = can.map(|note| note.id) {
+                    let first = self.instances.first().cloned().unwrap_or_default();
                     let at = if self.popping.is_shown(id) { Shown::Popup } else { Shown::List };
                     self.answer(bar, id, at, Place::of(first))?;
                 }
@@ -337,7 +333,7 @@ impl Pill {
         match (what, id) {
             ("dnd", _) => self.set_quiet(!self.quiet),
             ("clear", _) => self.clear(),
-            ("more", _) => bar.send(&FromPill::Open { place, part: Part::Full })?,
+            ("more", _) => bar.open(place, Part::Full)?,
             ("cancel", _) => self.replying = None,
             ("open", Some(id)) => self.activate(id),
             ("dismiss", Some(id)) => self.dismiss(id, BY_USER),
@@ -378,7 +374,7 @@ impl Pill {
     fn answer(&mut self, bar: &Bar, id: i64, at: Shown, place: Place) -> io::Result<()> {
         self.replying = Some((id, at));
         self.show(bar)?;
-        if at == Shown::List { bar.send(&FromPill::Open { place, part: Part::Full }) } else { Ok(()) }
+        if at == Shown::List { bar.open(place, Part::Full) } else { Ok(()) }
     }
 
     fn send(&mut self, id: i64, text: String) {

@@ -14,7 +14,7 @@ use change::{Change, Failed, Form};
 use jiff::{ToSpan, civil::Date};
 use ostrobar_pill::{
     Bar, Clock, Event as Sent, Geo, Hello, Next, Settings, Units, Waker, Words, Work, minutes, moment,
-    notice, now, number, today, words,
+    notice, now, number, places, today, words,
 };
 use ostrobar_protocol::{
     message::{FromPill, Location, Parcel, ParcelState, Place, Receiver, Surroundings, ToPill, Value},
@@ -399,7 +399,7 @@ impl Pill {
                 };
                 if let Some(part) = part {
                     let instance = self.instances.keys().next().cloned().unwrap_or_default();
-                    bar.send(&FromPill::Open { place: Place::of(instance), part })?;
+                    bar.open(Place::of(instance), part)?;
                 }
                 bar.reply(request, part.is_some(), "")?;
             }
@@ -455,7 +455,7 @@ impl Pill {
         let (Some(start), Some(to), Some(home)) = (start, place, self.location.as_ref()) else {
             return Ok(());
         };
-        if self.around.leave.is_some() || place::same((to.lat, to.lon), (home.lat, home.lon)) {
+        if self.around.leave.is_some() || places::is_same((to.lat, to.lon), (home.lat, home.lon)) {
             return Ok(());
         }
         let from = Geo { lat: home.lat, lon: home.lon, name: String::new() };
@@ -783,7 +783,7 @@ impl Pill {
     /// What's on the card is another now: the keyboard goes where it's needed.
     fn focus(&mut self, bar: &Bar, place: Place) -> io::Result<()> {
         self.show(bar)?;
-        bar.send(&FromPill::Open { place, part: Part::Full })
+        bar.open(place, Part::Full)
     }
 
     fn follow(&mut self, bar: &Bar) -> io::Result<()> {

@@ -254,7 +254,7 @@ impl Pill {
             "setUp" => {
                 (self.asks, self.said) = (Some(Service::Twitch), None);
                 self.show(bar)?;
-                bar.send(&FromPill::Open { place: place.clone(), part: Part::Full })?;
+                bar.open(place.clone(), Part::Full)?;
             }
             "service" => self.asks = SERVICES.into_iter().find(|one| one.name() == which),
             "address" => {
@@ -290,11 +290,7 @@ impl Pill {
         let is = self.going.contains_key(&kind);
         let wanted = match command {
             "toggle" => {
-                let first = self.instances.keys().next().cloned().unwrap_or_default();
-                bar.send(&match self.open.iter().next() {
-                    Some(place) => FromPill::Close { place: place.clone() },
-                    None => FromPill::Open { place: Place::of(first), part: Part::Full },
-                })?;
+                bar.toggle(self.open.iter().next(), self.instances.keys().next())?;
                 return Ok((true, String::new()));
             }
             "shot" => {
@@ -366,7 +362,7 @@ impl Pill {
     fn close(&mut self, bar: &Bar) -> io::Result<bool> {
         let was = !self.open.is_empty();
         for place in &self.open {
-            bar.send(&FromPill::Close { place: place.clone() })?;
+            bar.close(place)?;
         }
         Ok(was)
     }

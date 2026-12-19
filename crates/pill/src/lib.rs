@@ -17,6 +17,7 @@ pub mod gpx;
 mod launch;
 pub mod notice;
 pub mod parts;
+pub mod places;
 mod running;
 mod shelf;
 mod steady;
@@ -45,7 +46,8 @@ pub use work::Work;
 use ostrobar_core::{folders, language::Language, text};
 use ostrobar_protocol::{
     API,
-    message::{FromPill, Receiver, Surroundings, ToPill},
+    message::{FromPill, Place, Receiver, Surroundings, ToPill},
+    view::Part,
 };
 use rustix::{
     event::{EventfdFlags, PollFd, PollFlags, eventfd, poll},
@@ -212,6 +214,24 @@ impl Bar {
         };
         self.waker = Some(waker.clone());
         Ok(Waker(waker))
+    }
+
+    /// Opens a card of the pill's own.
+    pub fn open(&self, place: Place, part: Part) -> io::Result<()> {
+        self.send(&FromPill::Open { place, part })
+    }
+
+    pub fn close(&self, place: &Place) -> io::Result<()> {
+        self.send(&FromPill::Close { place: place.clone() })
+    }
+
+    /// For a command: the card that's open goes, or with none the first entry's comes, on the screen the user is on.
+    pub fn toggle(&self, open: Option<&Place>, first: Option<&String>) -> io::Result<()> {
+        match (open, first) {
+            (Some(place), _) => self.close(place),
+            (None, Some(instance)) => self.open(Place::of(instance.clone()), Part::Full),
+            (None, None) => Ok(()),
+        }
     }
 
     pub fn send(&self, message: &FromPill) -> io::Result<()> {

@@ -422,7 +422,7 @@ impl Launcher {
                 self.keep();
             }
         }
-        bar.send(&FromPill::Close { place })?;
+        bar.close(&place)?;
         self.show(bar)
     }
 
@@ -461,11 +461,11 @@ impl Launcher {
         if let Some((open, Part::Full)) = &self.open
             && tab.is_none_or(|tab| tab == self.tab)
         {
-            return bar.send(&FromPill::Close { place: open.clone() });
+            return bar.close(open);
         }
         self.go_to(tab.unwrap_or(self.tab));
         self.show(bar)?;
-        bar.send(&FromPill::Open { place, part: Part::Full })
+        bar.open(place, Part::Full)
     }
 
     fn call(&mut self, bar: &Bar, request: u64, command: &str, args: &[String]) -> io::Result<()> {
@@ -485,7 +485,7 @@ impl Launcher {
             ("search", [_, ..]) => {
                 self.at.clear();
                 self.put_in(bar, args.join(" "))?;
-                bar.send(&FromPill::Open { place, part: Part::Full })?;
+                bar.open(place, Part::Full)?;
             }
             _ => return bar.reply(request, false, "toggle, mode <tab> or search <text>"),
         }

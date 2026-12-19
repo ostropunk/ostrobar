@@ -133,7 +133,7 @@ o giver withdraw calendar.add "${r%% *}" >/dev/null; sleep 1.5; ok "taken back: 
 echo "== an event's place, when to leave, where it goes"
 o calendar open >/dev/null; sleep 0.8; : >"$HEARD"
 key $RIGHT $RIGHT $RIGHT $RIGHT $ENTER; echo "     $(reach 'Concert')"; key $ENTER; sleep 2; shot Virtual-1 calendar-around
-ok "its place searched, near the bar's" "$(grep -c 'photon.komoot.io/api/?q=Main%20street%201&limit=1&lang=en&lat=59.3&lon=18.1' "$T/asked")" 1
+ok "its place searched, near the bar's" "$(grep -c 'photon.komoot.io/api/?q=Main%20street%201&limit=1&lat=59.3&lon=18.1&lang=en' "$T/asked")" 1
 ok "when to leave, asked from home" "$(grep -c '^asked leave-by .*"arrive": '"$START"'.*"modes": \["transit"\]' "$HEARD")" 1
 echo "     $(reach 'The good' $TAB)"; key $SPACE; sleep 0.8
 ok "a reminder when it's time to go" "$(grep -c 'taker.good from calendar: text/calendar .*UID:concert-leave.*TRIGGER:-PT30M' <<<"$(tr -d '\r\n' <"$HEARD")")" 1

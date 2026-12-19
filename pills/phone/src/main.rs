@@ -197,12 +197,12 @@ impl Pill {
             "search" => self.search(),
             "app" => {
                 launch(&["kdeconnect-app"]);
-                bar.send(&FromPill::Close { place: place.clone() })?;
+                bar.close(place)?;
             }
             "files" => {
                 let title = self.words.t("send_to_the_phone", &[]);
                 self.work.start(move || Done::Files(ostrobar_bus::files::choose(&title)));
-                bar.send(&FromPill::Close { place: place.clone() })?;
+                bar.close(place)?;
             }
             "new" => {
                 self.leave();
@@ -244,7 +244,7 @@ impl Pill {
     /// There's a field to write in now: the keyboard goes there.
     fn write_at(&self, bar: &Bar, place: &Place) -> io::Result<bool> {
         self.show(bar)?;
-        bar.send(&FromPill::Open { place: place.clone(), part: Part::Full })?;
+        bar.open(place.clone(), Part::Full)?;
         Ok(false)
     }
 

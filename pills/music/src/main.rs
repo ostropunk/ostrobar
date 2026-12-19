@@ -247,8 +247,8 @@ impl Pill {
     fn toggle(&self, bar: &Bar, part: Part) -> io::Result<()> {
         let open = self.open.iter().find(|(_, open)| *open == part || part == Part::Peek);
         match (open, self.entries.keys().next()) {
-            (Some((place, _)), _) => bar.send(&FromPill::Close { place: place.clone() }),
-            (None, Some(instance)) => bar.send(&FromPill::Open { place: Place::of(instance.clone()), part }),
+            (Some((place, _)), _) => bar.close(place),
+            (None, Some(instance)) => bar.open(Place::of(instance.clone()), part),
             (None, None) => Ok(()),
         }
     }

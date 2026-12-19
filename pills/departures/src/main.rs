@@ -344,7 +344,7 @@ impl Pill {
             ToPill::Call { request, command, .. } => {
                 let known = match command.as_str() {
                     "toggle" => {
-                        self.toggle(bar)?;
+                        bar.toggle(self.open.iter().next(), self.instances.keys().next())?;
                         true
                     }
                     "refresh" => {
@@ -506,15 +506,6 @@ impl Pill {
         }
     }
 
-    /// The card, on the screen the user is on, or away when it's there.
-    fn toggle(&mut self, bar: &Bar) -> io::Result<()> {
-        if let Some(place) = self.open.iter().next().cloned() {
-            return bar.send(&FromPill::Close { place });
-        }
-        let instance = self.instances.keys().next().cloned().unwrap_or_default();
-        bar.send(&FromPill::Open { place: Place::of(instance), part: Part::Full })
-    }
-
     fn act(&mut self, bar: &Bar, place: Place, action: &str, value: Option<Value>) -> io::Result<()> {
         let (what, which) = action.split_once(':').unwrap_or((action, ""));
         match (what, value) {
@@ -639,7 +630,7 @@ impl Pill {
     /// What's on the card is another now: the keyboard goes where it's needed.
     fn focus(&mut self, bar: &Bar, place: Place) -> io::Result<()> {
         self.show(bar, now())?;
-        bar.send(&FromPill::Open { place, part: Part::Full })
+        bar.open(place, Part::Full)
     }
 
     fn arrive(&mut self, bar: &Bar, place: Place, stop: StopPlace) -> io::Result<()> {

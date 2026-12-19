@@ -94,7 +94,7 @@ impl Updates {
             ToPill::Action { action, .. } if action == "check" => self.check(),
             ToPill::Action { action, place, .. } if action == "update" => {
                 self.update();
-                bar.send(&FromPill::Close { place })?;
+                bar.close(&place)?;
                 return Ok(false);
             }
             ToPill::Call { request, command, .. } => {

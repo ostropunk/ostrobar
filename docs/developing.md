@@ -86,7 +86,7 @@ and the pills say to each other: [the protocol](reference/protocol.md).
 - `crates/bus/`: the system's services over D-Bus (NetworkManager, BlueZ, UPower), for pills: `Watch` gives what they say of themselves, and each change; `get` asks once; `call` and `set` have them do something
 - `crates/pill/`: for pills in Rust: the connection to the bar (and waiting for a time, or another thread, meanwhile), the pill's words,
   how the user says times, dates (`time`) and temperatures (`units`), the events pills send each other (`event`), asking a service
-  (`web`), what a pill keeps (`file`), and when the sun's up (`sun`); `compositor` is `crates/compositor`
+  (`web`), places by their names (`places`), what a pill keeps (`file`), and when the sun's up (core's `sun`); `compositor` is `crates/compositor`
 - `python/`: `ostrobar`, the module for pills in Python, in the simple form
 - `pills/clock/`: the time, the timer and the alarms. `main` (what happens), `timer` (how it's going), `alarms` (which, and when), `ring`
   (time's up), `backup` (the systemd timers that ring without the bar), `view` (what's shown)

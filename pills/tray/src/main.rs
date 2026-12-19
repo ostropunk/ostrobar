@@ -14,7 +14,7 @@ use ostrobar_pill::{
 };
 use ostrobar_protocol::{
     look::{CardWidth, Color, TextSize},
-    message::{FromPill, Place, PointerButton, Surroundings, ToPill},
+    message::{Place, PointerButton, Surroundings, ToPill},
     node::{Kind, Node},
     view::{Part, Style, View},
 };
@@ -117,9 +117,9 @@ impl Tray {
             PointerButton::Middle => self.host.ask(item.number, Ask::Second),
             PointerButton::Right if item.menu.is_none() => {}
             PointerButton::Right if self.open.as_ref().is_some_and(|(open, _)| *open == item.number) => {
-                bar.send(&FromPill::Close { place })?;
+                bar.close(&place)?;
             }
-            PointerButton::Right => bar.send(&FromPill::Open { place, part: Part::Full })?,
+            PointerButton::Right => bar.open(place, Part::Full)?,
             // (the keyboard's, on one without a menu)
             PointerButton::Left => self.host.ask(item.number, Ask::Activate),
         }
@@ -150,7 +150,7 @@ impl Tray {
             }
             Some(entry) => {
                 self.host.ask(number, Ask::Chosen(entry.id));
-                bar.send(&FromPill::Close { place })
+                bar.close(&place)
             }
             None => Ok(()),
         }

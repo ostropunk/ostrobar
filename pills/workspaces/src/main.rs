@@ -12,7 +12,7 @@ use ostrobar_pill::{
 };
 use ostrobar_protocol::{
     look::{Align, CardWidth, Color, TextSize},
-    message::{FromPill, Place, PointerButton, Surroundings, ToPill, Value},
+    message::{Place, PointerButton, Surroundings, ToPill, Value},
     node::{Kind, Node},
     view::{Part, Style, View},
 };
@@ -95,7 +95,7 @@ fn main() -> io::Result<()> {
                 ToPill::Action { place, action, value } => pill.act(&bar, place, &action, value)?,
                 ToPill::Click { place, button: PointerButton::Right } => {
                     if pill.opens(&place) {
-                        bar.send(&FromPill::Open { place, part: Part::Full })?;
+                        bar.open(place, Part::Full)?;
                     }
                 }
                 ToPill::Opened { place, part: Part::Full, .. } => {
@@ -168,7 +168,7 @@ impl Workspaces {
             _ => match action.strip_prefix("window:") {
                 Some(window) => {
                     let done = compositor.send(Command::FocusWindow(window));
-                    bar.send(&FromPill::Close { place })?;
+                    bar.close(&place)?;
                     done
                 }
                 None => Ok(()),

@@ -254,7 +254,7 @@ impl Pill {
             self.setup = Some(Setup::new(place.clone(), current, self.waker.clone()));
         }
         self.show(bar, now())?;
-        bar.send(&FromPill::Open { place, part: Part::Full })
+        bar.open(place, Part::Full)
     }
 
     fn then(&mut self, bar: &Bar, then: Then) -> io::Result<()> {
@@ -263,7 +263,7 @@ impl Pill {
             Then::Nothing => {}
             Then::Leave if setup.saves() => {
                 let place = setup.place.clone();
-                bar.send(&FromPill::Close { place })?;
+                bar.close(&place)?;
             }
             Then::Leave => self.setup = None,
             Then::Move(location) => {

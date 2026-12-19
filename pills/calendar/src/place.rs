@@ -1,13 +1,9 @@
 //! An event's place: its location text as a point on the map, searched near the bar's place (Photon, OpenStreetMap's
 //! data). Asked only when an event with a location is opened; what's found is kept while the pill runs.
 
-use ostrobar_pill::{Geo, web};
-use serde_json::Value as Json;
+use ostrobar_pill::{Geo, places, web};
 use std::collections::HashMap;
 
-const SEARCH: &str = "https://photon.komoot.io/api/";
-/// Photon's languages; for others, the places' own names.
-const LANGUAGES: [&str; 3] = ["de", "en", "fr"];
 /// More of a location isn't searched.
 const LONGEST: usize = 200;
 /// The newest so many are kept.
@@ -74,44 +70,16 @@ pub fn find(text: &str, near: Option<(f64, f64)>, language: &str) -> Result<Spot
             ..geo
         }));
     }
-    let mut asks = vec![format!("q={}", web::escaped(text)), "limit=1".into()];
-    if LANGUAGES.contains(&language) {
-        asks.push(format!("lang={language}"));
-    }
-    if let Some((lat, lon)) = near {
-        asks.extend([format!("lat={lat}"), format!("lon={lon}")]);
-    }
-    let answer = web::get(&format!("{SEARCH}?{}", asks.join("&")), &web::agent("calendar")).map_err(|e| {
-        eprintln!("the place can't be searched: {e}");
-    })?;
-    let answer: Json =
-        serde_json::from_str(&answer).map_err(|_| eprintln!("the place search answered no JSON"))?;
-    Ok(first(&answer, text).map_or(Spot::Nowhere, Spot::Found))
-}
-
-/// The first feature, named as the event has it.
-fn first(answer: &Json, text: &str) -> Option<Geo> {
-    let at = &answer["features"].as_array()?.first()?["geometry"]["coordinates"];
-    Some(Geo { lat: at[1].as_f64()?, lon: at[0].as_f64()?, name: text.into() })
-}
-
-/// About 50 m of each other: the same place (your home).
-pub fn same(a: (f64, f64), b: (f64, f64)) -> bool {
-    const NEAR: f64 = 0.0005;
-    (a.0 - b.0).abs() < NEAR && (a.1 - b.1).abs() < NEAR / a.0.to_radians().cos().max(0.1)
+    let found = places::search(text, near, language, 1, &web::agent("calendar"));
+    let found = found.map_err(|e| eprintln!("the place can't be searched: {e}"))?;
+    // (named as the event has it)
+    let geo = |spot: &places::Spot| Geo { lat: spot.at.0, lon: spot.at.1, name: text.into() };
+    Ok(found.first().map_or(Spot::Nowhere, |spot| Spot::Found(geo(spot))))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
-
-    #[test]
-    fn the_first_one_found() {
-        let answer = json!({ "features": [{ "geometry": { "coordinates": [18.07, 59.33] }, "properties": { "name": "X" } }] });
-        assert_eq!(first(&answer, "Café 9"), Some(Geo { lat: 59.33, lon: 18.07, name: "Café 9".into() }));
-        assert_eq!(first(&json!({ "features": [] }), "x"), None);
-    }
 
     #[test]
     fn a_link_is_a_place_already() {
@@ -128,6 +96,5 @@ mod tests {
             places.put(&i.to_string(), Spot::Nowhere);
         }
         assert_eq!(places.get("Café 9"), None, "the oldest goes");
-        assert!(same((59.3, 18.1), (59.3004, 18.1009)) && !same((59.3, 18.1), (59.301, 18.1)));
     }
 }

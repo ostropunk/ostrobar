@@ -104,7 +104,7 @@ impl Pill {
         }
         self.armed = None;
         self.show(bar)?;
-        bar.send(&FromPill::Close { place })
+        bar.close(&place)
     }
 
     fn show(&self, bar: &Bar) -> io::Result<()> {

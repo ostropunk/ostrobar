@@ -298,7 +298,7 @@ impl Pill {
         let place = self.open.iter().find(|(_, part)| **part == Part::Full).map(|(place, _)| place.clone());
         let first = || self.instances.keys().next().cloned().map(Place::of);
         match place.or_else(first) {
-            Some(place) => bar.send(&FromPill::Open { place, part: Part::Full }),
+            Some(place) => bar.open(place, Part::Full),
             None => Ok(()),
         }
     }
@@ -318,7 +318,7 @@ impl Pill {
                 self.open_card(bar)?;
             }
             _ => match self.open.keys().next() {
-                Some(place) => bar.send(&FromPill::Close { place: place.clone() })?,
+                Some(place) => bar.close(place)?,
                 None => self.open_card(bar)?,
             },
         }
@@ -460,7 +460,7 @@ impl Pill {
             "attach" => {
                 let title = self.t("attach_files");
                 self.work.start(move || Came::Files(ostrobar_bus::files::choose(&title)));
-                bar.send(&FromPill::Close { place: place.clone() })?;
+                bar.close(place)?;
             }
             "send" => {
                 if !typed.is_empty() {
@@ -589,7 +589,7 @@ impl Pill {
     }
 
     fn close(&self, bar: &Bar) -> io::Result<()> {
-        self.open.keys().try_for_each(|place| bar.send(&FromPill::Close { place: place.clone() }))
+        self.open.keys().try_for_each(|place| bar.close(place))
     }
 
     fn save(&mut self, part: Option<usize>, open: bool) {
