@@ -3,6 +3,7 @@
 
 use crate::{
     apps,
+    bars::Bars,
     canvas::Canvas,
     centred::Centred,
     choices::Choices,
@@ -442,6 +443,12 @@ impl Live {
                 cover.set_valign(gtk::Align::Start);
                 cover.upcast()
             }
+            Kind::Bars { values, direction, colors } => {
+                let colors = colors.iter().map(|color| look.color(Some(color))).collect();
+                let bars = Bars::new(values, *direction, colors, &look.theme, false);
+                bars.set_height_request(look.theme.px(ROW));
+                bars.upcast()
+            }
             Kind::Playhead { at, length, runs, step, .. } => {
                 let said = || look.rolling("", TextSize::Small, Some(&Color::theme("textDim")), false);
                 let seek = Seek::new(*step, [said(), said()], look.theme.px(44.0), look.theme.space(1.5));
@@ -568,6 +575,7 @@ impl Live {
                     | Kind::Avatar { .. }
                     | Kind::Picture { .. }
                     | Kind::Cover { .. }
+                    | Kind::Bars { .. }
                     | Kind::Drawing { .. }
             )
         {
@@ -712,6 +720,13 @@ impl Live {
             {
                 let Some(cover) = self.target.downcast_ref::<Cover>() else { return false };
                 cover.set_path(path);
+                true
+            }
+            (Kind::Bars { values, direction, colors }, Kind::Bars { values: v, direction: d, colors: c })
+                if (values.len(), direction, colors) == (v.len(), d, c) =>
+            {
+                let Some(bars) = self.target.downcast_ref::<Bars>() else { return false };
+                bars.set_values(v);
                 true
             }
             (Kind::Playhead { step, .. }, Kind::Playhead { step: s, at, length, runs, .. }) if step == s => {

@@ -20,6 +20,8 @@ pub const DEPTH: usize = 32;
 pub const SHAPES: usize = 5000;
 /// How many rows high a cover is at most.
 pub const COVER: u16 = 20;
+/// Bars beside each other.
+pub const BARS: usize = 128;
 
 /// At most this many problems of each kind are kept: a view that's wrong throughout shan't fill the log.
 const KEPT: usize = 20;
@@ -233,6 +235,21 @@ impl<'a> Check<'a> {
                 }
                 if !(1..=COVER).contains(rows) {
                     self.report.refuse(format!("cover \"{icon}\": {rows} rows is not from 1 to {COVER}"));
+                }
+            }
+            Kind::Bars { values, colors, .. } => {
+                if node.spoken.is_none() {
+                    self.needs_spoken(node, "bars");
+                }
+                colors.iter().for_each(|color| self.color(Some(color)));
+                if colors.is_empty() {
+                    self.report.refuse("bars: no colours".into());
+                }
+                if !(1..=BARS).contains(&values.len()) {
+                    self.report.refuse(format!("bars: {} of them is not from 1 to {BARS}", values.len()));
+                }
+                if let Some(value) = values.iter().find(|value| !(0.0..=1.0).contains(*value)) {
+                    self.report.refuse(format!("bars: {value} is not from 0 to 1"));
                 }
             }
             Kind::Playhead { at, length, step, action, .. } => {

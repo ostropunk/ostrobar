@@ -106,6 +106,7 @@ and the pills say to each other: [the protocol](reference/protocol.md).
 - `pills/notification/`: the notifications. `server` (what the apps send, on the session's bus), `note` (one, and what its text says),
   `list` (all of them, and the kept ones), `popups` (which show and which wait), `streams`, `window` (its app's window: gone to, or an
   answer pasted there), `view`.
+- `pills/cava/`: the sound as bars. `main` (when it's shown), `sound` (`cava` itself)
 - `pills/music/`: the playing track. `main` (what happens), `mpd` (its queue, playlists and modes), `covers`, `view`
 - `pills/musicClient/`: the button to your music client, a file
 - `pills/launcher/`: the launcher. `main` (what happens), `apps`, `maths` (`qalc`), `web`, `symbols` (rofimoji's files), `clips` (`cliphist`), `view`
@@ -168,6 +169,7 @@ needs a running bar or a network.
 - `tests/vm/notification.sh`, there too: an app's notifications (`noteapp.py`, a stand-in, also for another server): popups, answers, the
   list, do not disturb, streams.
 - `tests/vm/launcher.sh`, there too: the launcher, with stand-ins for the browser and the terminal, and a clipboard history of its own.
+- `tests/vm/cava.sh`, there too: the bars, on the bar and beside the player's cards, with the real `cava` and a sound nobody hears.
 - `tests/vm/music.sh`, there too: the track, its cards and the commands, with the real MPD, made-up tracks nobody hears, and a stand-in player (`mprisapp.py`).
 - `tests/vm/musicClient.sh`, there too: the button, with a terminal as the music client, on two screens.
 - `tests/vm/services.sh`, there too: pills that run without being on the bar, and their choice in ⚙.

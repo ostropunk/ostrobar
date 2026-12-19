@@ -2,6 +2,7 @@
 
 use crate::{
     apps,
+    bars::Bars,
     canvas::Canvas,
     centred::Centred,
     cover::Cover,
@@ -48,6 +49,10 @@ impl Look {
             None => Only::Across,
         };
         node.only.is_none_or(|only| only == here)
+    }
+
+    pub fn colors(&self, colors: &[Color]) -> Vec<gdk::RGBA> {
+        colors.iter().map(|color| self.color(Some(color))).collect()
     }
 
     fn color(&self, color: Option<&Color>) -> gdk::RGBA {
@@ -155,6 +160,9 @@ pub fn tab(node: &Node, look: &Look, short: bool) -> gtk::Widget {
             let id = node.id.as_deref().unwrap_or_default();
             Cover::new(id, path, icon, side, look.theme.px(3.0) as f32, ink.with_alpha(0.15)).upcast()
         }
+        Kind::Bars { values, direction, colors } => {
+            Bars::new(values, *direction, look.colors(colors), &look.theme, look.side.is_some()).upcast()
+        }
         // (a part of the tab with a click of its own)
         Kind::Press { child, action, .. } => {
             let part = gtk::Box::new(gtk::Orientation::Horizontal, 0);
@@ -211,4 +219,13 @@ fn lay(
         line.append(&widget);
     }
     line.upcast()
+}
+
+/// Those of that kind in there.
+pub fn all_in<T: IsA<gtk::Widget>>(widget: &gtk::Widget) -> Vec<T> {
+    if let Some(one) = widget.downcast_ref::<T>() {
+        return vec![one.clone()];
+    }
+    let children = std::iter::successors(widget.first_child(), gtk::prelude::WidgetExt::next_sibling);
+    children.flat_map(|child| all_in(&child)).collect()
 }

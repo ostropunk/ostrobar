@@ -2,8 +2,9 @@
 
 use crate::{
     choices::Choices,
-    cover::{self, Cover},
+    cover::Cover,
     elements::{Kit, Live},
+    nodes,
     rail::{TabAt, Times},
 };
 use gtk::{accessible::Property, prelude::*};
@@ -292,7 +293,7 @@ impl Sheet {
     }
 
     fn own_covers(&self) -> Vec<Cover> {
-        if self.grown { cover::all_in(&self.live.widget) } else { Vec::new() }
+        if self.grown { nodes::all_in(&self.live.widget) } else { Vec::new() }
     }
 
     /// Its covers where they are on their way.

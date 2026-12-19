@@ -3,6 +3,7 @@
 mod app;
 mod apps;
 mod ask;
+mod bars;
 mod canvas;
 mod centred;
 mod choices;

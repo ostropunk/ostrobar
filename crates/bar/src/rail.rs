@@ -5,9 +5,10 @@
 //! keyboard then, and stays until a click elsewhere, Esc, or another on its tab.
 
 use crate::{
-    cover,
+    bars,
+    cover::Cover,
     elements::Kit,
-    nodes::PART,
+    nodes::{self, PART},
     sheet::{RING, Sheet},
     style::rgba,
     tab::{Cards, Tab, Use},
@@ -205,6 +206,7 @@ pub(crate) mod imp {
             let Some(manner) = self.manner.borrow().clone() else { return };
             self.obj().place_tabs(&manner);
             self.obj().place_sheets(&manner);
+            self.obj().make_room();
             self.obj().set_input();
         }
 
@@ -845,14 +847,14 @@ impl Rail {
             #[weak(rename_to = rail)]
             self,
             move |_, _, x, y| {
-                let at = rail.imp().open.borrow().as_ref().map(|s| (s.at, s.now, s.grown));
+                let at = rail.imp().open.borrow().as_ref().map(|s| (s.at, rail.frame(s, s.now)));
                 let (x, y) = rail.straight((x, y));
                 if let Some((on, _)) = rail.fold_at().filter(|(_, rect)| rect.has(x, y)) {
                     return rail.clicked(on);
                 }
-                if let Some((at, frame, grown)) = at
+                if let Some((at, frame)) = at
                     && frame.has(x, y)
-                    && (grown || rail.tab_under(x, y).is_none())
+                    && rail.tab_under(x, y).is_none_or(|tab| tab == at)
                 {
                     rail.clicked(at);
                 }
@@ -1000,7 +1002,7 @@ impl Rail {
             Kind::Card => f.boxed,
             _ => Rect { h: sheet.to.y - f.pill.y, ..f.pill },
         });
-        sheet.to.has(x, y) || way.is_some_and(|w| w.has(x, y))
+        self.frame(sheet, sheet.to).has(x, y) || way.is_some_and(|w| w.has(x, y))
     }
 
     // ── where things are ──
@@ -1350,6 +1352,35 @@ impl Rail {
         Some(if sheet.grown { Origin { boxed: from.pill, ..from } } else { from })
     }
 
+    /// A card's frame: one grown out of its pill takes in the box's other tabs, and what's under them.
+    fn frame(&self, sheet: &Sheet, at: Rect) -> Rect {
+        match self.from(sheet.at).filter(|_| sheet.grown) {
+            Some(Origin { boxed, .. }) => {
+                let x = at.x.min(boxed.x);
+                Rect { x, w: at.right().max(boxed.right()) - x, ..at }
+            }
+            None => at,
+        }
+    }
+
+    /// Bars on the tabs beside a card that has grown out of another use the room there.
+    fn make_room(&self) {
+        let imp = self.imp();
+        let (open, leaving) = (imp.open.borrow(), imp.leaving.borrow());
+        let tabs = imp.tabs_at.borrow();
+        let place = |at: TabAt| tabs.iter().find(|(t, _)| *t == at).map(|(_, rect)| *rect);
+        for (at, rect) in tabs.iter() {
+            let beside = |s: &&Sheet| s.grown && s.at != *at && (s.at.0, s.at.1) == (at.0, at.1);
+            let room = open.iter().chain(leaving.iter()).find(beside).and_then(|sheet| {
+                let right = place(sheet.at)?.x > rect.x;
+                Some(bars::Room { reach: sheet.now.h, right, up: self.edge() == Edge::Bottom })
+            });
+            if let Some(tab) = self.tab(*at) {
+                tab.set_room(room);
+            }
+        }
+    }
+
     /// How far a grown card has come from being its pill: 0 to 1.
     fn grown_by(&self, theme: &Theme, sheet: &Sheet) -> f32 {
         let closed = self.from(sheet.at).map_or(0.0, |from| from.pill.h);
@@ -1384,14 +1415,14 @@ impl Rail {
             if sheet.body.is_child_visible() {
                 sheet.go(if sheet.closing { card::closed(sheet.kind, from, open) } else { open });
                 if let Some(tab) = self.tab(sheet.at).filter(|_| sheet.grown) {
-                    let at = |cover: &cover::Cover| {
+                    let at = |cover: &Cover| {
                         let at = cover.compute_bounds(self)?;
                         // (the square that's seen of it: on a tab it's as high as the tab)
                         let side = at.width().min(at.height());
                         let (x, y) = (at.width() - side, at.height() - side);
                         Some(Rect::new(at.x() + x / 2.0, at.y() + y / 2.0, side, side))
                     };
-                    sheet.place_covers(&cover::all_in(tab.button.upcast_ref()), at);
+                    sheet.place_covers(&nodes::all_in(tab.button.upcast_ref()), at);
                 }
                 any = true;
             }
@@ -1469,7 +1500,7 @@ impl Rail {
         let strip = Rect::new(0.0, 0.0, self.length() as f32, imp.thickness.get() as f32);
         let region = cairo::Region::create_rectangle(&int(strip));
         if let Some(sheet) = imp.open.borrow().as_ref() {
-            _ = region.union_rectangle(&int(sheet.to));
+            _ = region.union_rectangle(&int(self.frame(sheet, sheet.to)));
             if let Some(from) = self.from(sheet.at).filter(|_| sheet.kind != Kind::Card) {
                 _ = region.union_rectangle(&int(Rect { h: sheet.to.y - from.pill.y, ..from.pill }));
             }
@@ -1516,6 +1547,7 @@ impl Rail {
                 });
                 rail.queue_allocate();
             }
+            rail.make_room();
             rail.queue_draw();
             if on {
                 return glib::ControlFlow::Continue;
@@ -1533,8 +1565,7 @@ impl Rail {
         let radius = theme.sizes.radius as f32;
         let (open, leaving) = (imp.open.borrow(), imp.leaving.borrow());
         let sheets = || leaving.iter().chain(open.as_ref());
-        let in_card =
-            |at: (usize, usize)| sheets().any(|s| s.kind == Kind::Card && !s.grown && (s.at.0, s.at.1) == at);
+        let in_card = |at: (usize, usize)| sheets().any(|s| s.kind == Kind::Card && (s.at.0, s.at.1) == at);
         // (a pill that's a card now is drawn with that)
         let is_card = |at: TabAt| sheets().any(|s| s.grown && s.at == at);
         let rows = imp.rows.borrow();
@@ -1574,7 +1605,8 @@ impl Rail {
                     snapshot.pop();
                 }
                 sheet.draw_covers(snapshot);
-            } else if sheet.kind == Kind::Card {
+            }
+            if sheet.kind == Kind::Card {
                 tabs_of((sheet.at.0, sheet.at.1));
             }
         }
@@ -1586,7 +1618,7 @@ impl Rail {
         }
         let border = rgba(theme.role("border"), 1.0);
         let (round, rounder) = (theme.sizes.radius as f32, theme.sizes.card_radius as f32);
-        let now = self.turned(sheet.now);
+        let now = self.turned(self.frame(sheet, sheet.now));
         let radius = match sheet.kind {
             // (its corners get rounder as it grows)
             Kind::Card => {
@@ -1622,6 +1654,9 @@ impl Rail {
         let frame = gsk::RoundedRect::new(rect, top.0, top.1, bottom.1, bottom.0);
         snapshot.push_rounded_clip(&frame);
         snapshot.append_color(bg, &rect);
+        if sheet.grown {
+            self.draw_beside(snapshot, theme, sheet);
+        }
         snapshot.pop();
         let still =
             sheet.kind == Kind::Card && sheet.now.h <= self.origin(sheet).map_or(0.0, |f| f.boxed.h) + 0.5;
@@ -1645,6 +1680,33 @@ impl Rail {
         snapshot.pop();
         if panel {
             snapshot.pop();
+        }
+    }
+
+    /// The colour the other tabs have in an open card, running on down it and out into the card's own.
+    fn draw_beside(&self, snapshot: &gtk::Snapshot, theme: &Theme, sheet: &Sheet) {
+        let Some(from) = self.from(sheet.at) else { return };
+        let by = f64::from(self.grown_by(theme, sheet)) * theme.opacity;
+        let raised = rgba(theme.role("bgRaised"), by);
+        let (mut tab, mut fades) = (Rect { y: sheet.now.y, ..from.pill }, sheet.now);
+        (fades.y, fades.h) = (tab.y + tab.h, sheet.now.h - tab.h);
+        if fades.h <= 0.0 {
+            return;
+        }
+        let sides = [(from.boxed.x, from.pill.x), (from.pill.right(), from.boxed.right())];
+        for (start, end) in sides.into_iter().filter(|(start, end)| end > start) {
+            for one in [&mut tab, &mut fades] {
+                (one.x, one.w) = (start, end - start);
+            }
+            let flat = self.turned(tab);
+            snapshot.append_color(&raised, &graphene::Rect::new(flat.x, flat.y, flat.w, flat.h));
+            let down = self.turned(fades);
+            let (top, bottom) =
+                (graphene::Point::new(0.0, down.y), graphene::Point::new(0.0, down.y + down.h));
+            let (near, far) = if self.edge() == Edge::Bottom { (bottom, top) } else { (top, bottom) };
+            let stops = [gsk::ColorStop::new(0.0, raised), gsk::ColorStop::new(1.0, raised.with_alpha(0.0))];
+            let rect = graphene::Rect::new(down.x, down.y, down.w, down.h);
+            snapshot.append_linear_gradient(&rect, &near, &far, &stops);
         }
     }
 

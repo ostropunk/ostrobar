@@ -163,6 +163,16 @@ impl Node {
     }
 }
 
+/// Where [`Kind::Bars`] grow: from the bottom, from the top, or from the middle both ways.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Grow {
+    #[default]
+    Up,
+    Down,
+    Center,
+}
+
 /// A piece of [`Kind::Rich`].
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct Run {
@@ -403,6 +413,17 @@ pub enum Kind {
         icon: String,
         #[serde(default = "row")]
         rows: u16,
+    },
+    /// Upright bars beside each other, such as a sound's: on a tab as high as that. Beside a card that has grown out of
+    /// another pill of its box ([`crate::view::Style::Grown`]) they use the room there. New `values`, as many, only move
+    /// them. Needs `spoken`, or "" when they're only for show.
+    Bars {
+        /// 0 to 1 each.
+        values: Vec<f32>,
+        #[serde(default)]
+        direction: Grow,
+        /// From where they start to their tip, spread evenly.
+        colors: Vec<Color>,
     },
     /// Where in something that plays it is: the time, a line to move along, the whole time. In seconds. The bar counts on
     /// by itself while it `runs`. Needs `spoken`.

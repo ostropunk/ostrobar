@@ -1,15 +1,14 @@
 //! PipeWire, by its own tools: `pw-dump` tells each change, `pw-cli` and `wpctl` change something, `pw-record` hears
 //! how loud the microphone is.
 
-use ostrobar_pill::{Waker, keep};
+use ostrobar_pill::{Running, Waker, keep};
 use serde::Deserialize;
 use serde_json::{Value as Json, json};
 use std::{
     collections::BTreeMap,
     io::{self, BufReader, Read},
-    process::{Child, ChildStdout, Command, Stdio},
     sync::{
-        Arc, Mutex, PoisonError,
+        Arc,
         atomic::{AtomicU32, Ordering},
         mpsc::{Receiver, channel},
     },
@@ -252,29 +251,6 @@ fn records(app: &str, of_output: &str, filter: &str) -> bool {
     let app = app.to_lowercase();
     let own = [OWN, "quickshell", "cava"].iter().any(|own| app.starts_with(own));
     !app.is_empty() && !own && of_output != "true" && filter != "true"
-}
-
-/// A program of ours, ended with us.
-#[derive(Debug, Default, Clone)]
-struct Running(Arc<Mutex<Option<Child>>>);
-
-impl Running {
-    fn start(&self, program: &str, args: &[&str]) -> io::Result<ChildStdout> {
-        let mut child =
-            Command::new(program).args(args).stdin(Stdio::null()).stdout(Stdio::piped()).spawn()?;
-        let says = child.stdout.take().ok_or(io::ErrorKind::BrokenPipe)?;
-        self.end();
-        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(child);
-        Ok(says)
-    }
-
-    fn end(&self) {
-        if let Some(mut child) = self.0.lock().unwrap_or_else(PoisonError::into_inner).take() {
-            // (it may have ended by itself)
-            let _ = child.kill();
-            let _ = child.wait();
-        }
-    }
 }
 
 /// What PipeWire says, as it says it; asked again when it has been away.

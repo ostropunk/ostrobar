@@ -183,12 +183,3 @@ impl Cover {
         snapshot.pop();
     }
 }
-
-/// The covers in there.
-pub fn all_in(widget: &gtk::Widget) -> Vec<Cover> {
-    if let Some(cover) = widget.downcast_ref::<Cover>() {
-        return vec![cover.clone()];
-    }
-    let children = std::iter::successors(widget.first_child(), gtk::prelude::WidgetExt::next_sibling);
-    children.flat_map(|child| all_in(&child)).collect()
-}

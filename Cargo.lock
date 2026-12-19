@@ -781,6 +781,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ostrobar-cava"
+version = "0.1.0"
+dependencies = [
+ "ostrobar-bus",
+ "ostrobar-pill",
+ "ostrobar-protocol",
+]
+
+[[package]]
 name = "ostrobar-clock"
 version = "0.1.0"
 dependencies = [

@@ -209,7 +209,7 @@ that another can't.
 | `root` | The one node everything is in |
 | `name` | What a screen reader calls it, and its card's heading |
 | `width`? | `XS`, `S` (the default), `M`, `L`, `XL` |
-| `style`? | `card` (the default: grown out of the box), `panel` (under the bar) or `grown` (grown out of the pill alone, which turns into it, when the pill is at the end of its box the card grows away from; else as `card`). The user's choice wins |
+| `style`? | `card` (the default: grown out of the box), `panel` (under the bar) or `grown` (the pill itself turns into it, with the box's other tabs beside it in the card, when the pill is at the end of its box the card grows away from; else as `card`). The user's choice wins |
 | `focus`? | The `id` of what gets the keyboard when it opens |
 
 A tab uses only `root` and `name`.
@@ -255,6 +255,7 @@ steps (`battery`, `batteryCharging`, `brightness`) is followed by how far, in %:
 | `badge` | `count`: on the corner of what it's stacked on | |
 | `picture` | `path`, `ratio`?: with one (its width for a height of 1, 0.1 to 10) it's as wide as there's room for, with the whole picture in the middle, and takes that room before there's a picture too (`path` `""`). Without: as big as the file says, or smaller | |
 | `cover` | `path`?, `icon`, `rows`? (1, at most 20): a square picture, filled and rounded, that many rows of text high; on a tab as high as an icon. `icon` when there's none. Needs `spoken`, or `""`. In a `grown` card it comes from the one with the same `id` on the tab | |
+| `bars` | `values` (0 to 1 each, 1 to 128 of them), `direction`? (`up`, `down` or `center`), `colors` (from where they start to their tip): upright bars beside each other. On a tab as high as that, and beside a card that has `grown` out of another pill of its box they use the room there: taller, or down its side. New `values`, as many, only move them. Needs `spoken`, or `""` | |
 | `playhead` | `at`, `length`, `runs`?, `step`? (5), `action`: where in something that plays it is, in seconds. The bar counts on by itself while it `runs`; ← and → go a `step`. Needs `spoken` | where it was moved to, in seconds |
 | `separator` | | |
 
@@ -293,6 +294,13 @@ Paint is `fill`?, `stroke`?, `strokeWidth`? and `opacity`? (0 to 1). A fill is a
 {"msg": "show", "place": {"instance": "weather"}, "part": "peek", "view": {"name": "Weather", "root": {"type": "drawing", "spoken": "Warmer until three", "width": 100, "height": 40, "shapes": [{"shape": "path", "d": "M0 30 L60 5 L100 20 L100 40 L0 40 Z", "fill": {"colors": ["accent", "clear"], "from": [0, 0], "to": [0, 40]}}]}}}
 ```
 
+`bars` that move are shown once and then updated:
+
+```json pill
+{"msg": "show", "place": {"instance": "cava"}, "part": "tab", "view": {"name": "Audio bars", "root": {"id": "bars", "type": "bars", "spoken": "", "values": [0, 0.5, 1], "direction": "up", "colors": ["accent", "highlight", "warning"]}}}
+{"msg": "update", "place": {"instance": "cava"}, "part": "tab", "nodes": [{"id": "bars", "type": "bars", "spoken": "", "values": [0.1, 0.4, 0.9], "direction": "up", "colors": ["accent", "highlight", "warning"]}]}
+```
+
 `surface` (`name`, `width`, `height`) is the pill's own pixels in shared memory. Its form is settled
 when the first pill needs it.
 
@@ -319,7 +327,7 @@ A refused view isn't drawn: the last good one stays, and the log says why. A rep
 
 | Reported | |
 |---|---|
-| No `spoken` | A button with only an icon, a `surface`, `press`, `picture`, `cover`, `playhead` or `drawing` (`""` when it's only for show) or area; a field without a label |
+| No `spoken` | A button with only an icon, a `surface`, `press`, `picture`, `cover`, `playhead`, `bars` or `drawing` (`""` when it's only for show) or area; a field without a label |
 | No `name` | On the view |
 | Names that aren't there | A colour the theme doesn't have, `focus`, `current` or `picks` of an unknown `id` |
 

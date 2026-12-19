@@ -1,6 +1,7 @@
 //! A pill's tab on the bar: a button with what the pill shows in it.
 
 use crate::{
+    bars::{Bars, Room},
     nodes::{self, Look},
     pane::{Form, Pane},
     playhead::Tint,
@@ -11,7 +12,7 @@ use ostrobar_core::{keys::Key, side, spoken};
 use ostrobar_protocol::{
     look::Color,
     message::{Place, PointerButton, Value},
-    node::Kind,
+    node::{Kind, Node},
     view::{Part, Style, View},
 };
 use serde_json::Value as Json;
@@ -184,7 +185,8 @@ impl Tab {
     /// What the pill shows, or that it shows nothing now. `wrong`: in words, for one that shows this still
     /// but doesn't answer.
     pub fn show(&self, view: Option<&View>, wrong: Option<&str>) {
-        if self.is(Shown::View(view.cloned().map(Box::new), wrong.map(Into::into))) {
+        let moved = view.filter(|_| wrong.is_none()).is_some_and(|view| self.only_moves(view));
+        if self.is(Shown::View(view.cloned().map(Box::new), wrong.map(Into::into))) || moved {
             return;
         }
         let Some(view) = view else {
@@ -215,6 +217,22 @@ impl Tab {
                 self.put(both.upcast_ref(), &format!("{wrong}. {said}"), true);
             }
         }
+    }
+
+    /// Nothing but its bars' values is another, many times a second: they're moved, and all else is left alone.
+    fn only_moves(&self, view: &View) -> bool {
+        let mut now = Vec::new();
+        let new = still(view, &mut now);
+        let same = match self.shown.borrow().as_ref() {
+            Some(Shown::View(Some(old), None)) if !now.is_empty() => still(old, &mut Vec::new()) == new,
+            _ => false,
+        };
+        if same {
+            for form in self.forms() {
+                nodes::all_in::<Bars>(&form).iter().zip(&now).for_each(|(bars, now)| bars.set_values(now));
+            }
+        }
+        same
     }
 
     /// A ⚠ for one that isn't running, and what that is in words.
@@ -284,11 +302,22 @@ impl Tab {
     }
 
     fn tints(&self) -> Vec<Tint> {
-        let its = match self.forms.borrow().as_ref() {
+        self.forms().into_iter().filter_map(|one| one.downcast().ok()).collect()
+    }
+
+    /// All of it, in full and short.
+    fn forms(&self) -> Vec<gtk::Widget> {
+        match self.forms.borrow().as_ref() {
             Some(both) => both.all(),
             None => self.button.child().into_iter().collect(),
-        };
-        its.into_iter().filter_map(|one| one.downcast().ok()).collect()
+        }
+    }
+
+    /// The bars on it, with the room they have beside a card; none: as on the bar.
+    pub fn set_room(&self, room: Option<Room>) {
+        for form in self.forms() {
+            nodes::all_in::<Bars>(&form).iter().for_each(|bars| bars.set_room(room));
+        }
     }
 
     /// Whether it's round at its start and at its end: a tab in the middle of its box isn't.
@@ -334,7 +363,11 @@ impl Tab {
 
     /// In the middle; a colour of its own covers all of a side bar's tab.
     fn across(&self, content: &gtk::Widget) -> gtk::Align {
-        if self.look.side.is_some() && content.is::<Tint>() { gtk::Align::Fill } else { gtk::Align::Center }
+        if self.look.side.is_some() && (content.is::<Tint>() || content.is::<Bars>()) {
+            gtk::Align::Fill
+        } else {
+            gtk::Align::Center
+        }
     }
 
     fn put(&self, content: &gtk::Widget, said: &str, usable: bool) {
@@ -367,4 +400,18 @@ fn wheel_of(shown: &Option<Shown>) -> Option<String> {
 /// The way a bar's things go.
 fn way(side: bool) -> gtk::Orientation {
     if side { gtk::Orientation::Vertical } else { gtk::Orientation::Horizontal }
+}
+
+/// The view with its bars at 0, and what they were at.
+fn still(view: &View, at: &mut Vec<Vec<f32>>) -> View {
+    fn rest(node: &mut Node, at: &mut Vec<Vec<f32>>) {
+        if let Kind::Bars { values, .. } = &mut node.kind {
+            let zeros = vec![0.0; values.len()];
+            at.push(std::mem::replace(values, zeros));
+        }
+        node.children_mut().iter_mut().for_each(|child| rest(child, at));
+    }
+    let mut view = view.clone();
+    rest(&mut view.root, at);
+    view
 }
