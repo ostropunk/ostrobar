@@ -3,7 +3,7 @@
 use crate::pipewire::{Graph, Node as Sound, What};
 use ostrobar_pill::{
     Words,
-    parts::{aligned, button, column, glyph, line, small, text},
+    parts::{aligned, button, column, glyph, line, scroll, small, text},
 };
 use ostrobar_protocol::{
     look::{Align, CardWidth, Color, TextSize},
@@ -105,8 +105,8 @@ pub fn card(graph: &Graph, words: &Words, heard: f64) -> View {
     if apps.is_empty() {
         all.push(small(words.t("no_apps_are_playing_sound", &[]), "textFaint"));
     } else if apps.len() > APPS {
-        let child = Box::new(column(1.5, apps));
-        all.push(Node::from(Kind::Scroll { rows: ROWS, child }).id("apps"));
+        let child = column(1.5, apps);
+        all.push(scroll(ROWS, child).id("apps"));
     } else {
         all.extend(apps);
     }

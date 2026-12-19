@@ -38,6 +38,13 @@ pub fn css(theme: &Theme) -> String {
         radius = theme.sizes.radius,
         ms = if theme.reduce_motion { 0 } else { 150 },
     );
+    if !theme.reduce_motion {
+        css.push_str(
+            "
+         @keyframes breathes { to { opacity: 0.35; } }
+         .ostrobar .breathes { animation: breathes 700ms ease-in-out infinite alternate; }",
+        );
+    }
     _ = write!(
         css,
         "

@@ -31,7 +31,7 @@ impl BarWindow {
             window.add_css_class("side");
         }
         window.init_layer_shell();
-        window.set_namespace(Some("ostrobar-rs"));
+        window.set_namespace(Some(crate::captures::BAR));
         window.set_layer(Layer::Top);
         window.set_monitor(Some(monitor));
         window.set_keyboard_mode(KeyboardMode::None);

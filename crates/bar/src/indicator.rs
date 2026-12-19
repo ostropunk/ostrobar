@@ -83,7 +83,7 @@ pub fn node(icon: String, level: f64, text: String, off: bool) -> Node {
     let level = if level.is_finite() { level.clamp(0.0, 1.0) } else { 0.0 };
     let meter = Kind::Meter { label: String::new(), value: level, text: None, color: color("accent") };
     let children = vec![
-        Kind::Glyph { icon, size: TextSize::Title, color: color("text") }.into(),
+        Kind::Glyph { icon, size: TextSize::Title, color: color("text"), breathes: false }.into(),
         Node::from(meter).spoken(text.clone()).grow(),
         Kind::Text { text, size: TextSize::Body, color: color("text"), bold: false, wrap: false }.into(),
     ];

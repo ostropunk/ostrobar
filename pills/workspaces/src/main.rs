@@ -7,7 +7,7 @@ mod pictures;
 use ostrobar_pill::{
     Bar, Next, Settings, Tabs,
     compositor::{self, Command, Compositor, State, Watch, Window, Workspace},
-    parts::{column, line, text},
+    parts::{column, line, scroll, text},
     words,
 };
 use ostrobar_protocol::{
@@ -253,7 +253,7 @@ fn tab(state: &State, workspace: &Workspace, surroundings: &Surroundings) -> Vie
     let state_word =
         if urgent { Some(words.t("needs_attention", &[])) } else { shown.then(|| words.t("shown", &[])) };
     let spoken = state_word.map_or_else(|| name.clone(), |word| format!("{name}, {word}"));
-    let glyph = Kind::Glyph { icon, size: TextSize::Body, color: None };
+    let glyph = Kind::Glyph { icon, size: TextSize::Body, color: None, breathes: false };
     let text = Kind::Text {
         text: format!("{} ", workspace.name),
         size: TextSize::Body,
@@ -283,7 +283,7 @@ fn peek(state: &State, workspace: &Workspace, entry: &Entry, surroundings: &Surr
     }
     let rows =
         Kind::Column { gap: 0.0, align: Align::default(), children: windows.into_iter().map(row).collect() };
-    let root = Node::from(Kind::Scroll { rows: ROWS, child: Box::new(rows.into()) }).id("windows");
+    let root = scroll(ROWS, rows.into()).id("windows");
     Some(card(root, CardWidth::S, workspace, surroundings))
 }
 

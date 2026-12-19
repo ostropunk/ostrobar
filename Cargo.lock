@@ -781,6 +781,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "ostrobar-capture"
+version = "0.1.0"
+dependencies = [
+ "ostrobar-pill",
+ "ostrobar-protocol",
+ "rustix",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "ostrobar-cava"
 version = "0.1.0"
 dependencies = [
@@ -903,6 +914,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "ostrobar-phone"
+version = "0.1.0"
+dependencies = [
+ "gio",
+ "ostrobar-bus",
+ "ostrobar-pill",
+ "ostrobar-protocol",
+ "serde_json",
+]
+
+[[package]]
 name = "ostrobar-pill"
 version = "0.1.0"
 dependencies = [
@@ -939,6 +961,15 @@ dependencies = [
  "ostrobar-pill",
  "ostrobar-protocol",
  "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "ostrobar-signal"
+version = "0.1.0"
+dependencies = [
+ "ostrobar-pill",
+ "ostrobar-protocol",
  "serde_json",
 ]
 

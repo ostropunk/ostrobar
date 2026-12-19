@@ -101,7 +101,8 @@ A `place` without a `screen` means every screen. Its `tab` is one of an entry's 
 | `open` | `place`, `part` | Its card, `peek` or `full`. Without a `screen`: on the one the user is on |
 | `close` | `place` | |
 | `indicate` | `icon`, `level` (0 to 1), `text`, `off`? | A level that was changed (the volume). Shown on the screen for a moment where the bar can't be seen: under a fullscreen window, or on a screen without one. `off`: faint |
-| `popups` | `place`, `group`?, `spot`?, `over`?, `popups`, `more`? | [Popups](#popups) |
+| `large` | `text`, `spoken`? | A few characters (at most 4) in the middle of the screen the user is on, as large as there's room for, over everything: a countdown. Clicks go through. It stays until the next; `text` `""`: it goes. `spoken`: what a screen reader says, with or without a text |
+| `popups` | `place`, `group`?, `spot`?, `over`?, `captured`?, `popups`, `more`? | [Popups](#popups) |
 | `announce` | `place`, `text` | Something on its open card that the keyboard isn't on has changed, such as a new row: a screen reader says it. Nothing is shown, and without an open card nothing is said. Only what the user would want to be told |
 | `set` | `instance`, `setting`, `value` | Its own setting, one of those in its `<Name>Config.json`, written into that instance's entry in the user's `config.json`; null: back to the default. `settings` comes back when it's there. Settings that no longer apply (`"shownWhen"`) are removed |
 | `keep` | `request`, `instance`, `setting`, `value` | Like `set`, for a setting listed in `"secrets"` in its `<Name>Config.json`: `value` is `{"secret": "…"}` and goes into the keyring (service `ostrobar-<pill>`, account the setting); `config.json` then says `"keyring"`. Empty: removed. ⚙ doesn't show these settings. Answer: `kept` |
@@ -119,13 +120,16 @@ A `place` without a `screen` means every screen. Its `tab` is one of an entry's 
 | `ask` | `request`, `question`, `data` | To any pill that can answer |
 
 A parcel is `{"type", "data", "label"?, "key"?}`: `type` a standard format (`geo`, `text/calendar`,
-`text/uri-list`), `key` what the thing is to its sender, so that sent again it's updated, not doubled. A
+`text/uri-list`, `text/plain`), `notification` (a text to show) or `picture` (files, a path on each line), `key` what the thing is to its sender, so that sent again it's updated, not doubled. A
 receiver is `{"id", "types"?, "questions"?, "label", "icon"?, "shows"?}`: `id` is `<pill>.<what>`, and
 `shows` means it only shows what it gets.
 
 A receiver is off until the user turns it on (`"extras": {"clock.alarm": true}` in `config.json`); off, it's as if it
 weren't there. A pill has 10 s to take a parcel and 30 s to answer a question. One that doesn't, or stops meanwhile, fails for
-who asked, so nobody is left waiting. Answers are kept for 15 minutes for the pill that asks the same again.
+who asked, so nobody is left waiting. What a pill receives may change: another `hello` says all of it again. Answers are kept for 15 minutes for the pill that asks the same again.
+
+The bell asks `notice`, with `{"entry", "app", "title"}`, about each notification that comes: true means the pill that answers shows it, so
+the bell leaves it out of its list. The popup still shows.
 
 ```json pill
 {"msg": "hello", "api": 1, "receivers": [{"id": "clock.alarm", "types": ["text/calendar"], "label": "Alarm", "icon": "alarmClock"}]}
@@ -171,6 +175,7 @@ out go, and an empty list takes all away. What's used in them comes as an `actio
 
 `more` is a node after the last (a button, "+3"). `group` keeps some apart from the others, with a place of their own: `spot` is `corner` (`top-right`,
 `top-left`, `bottom-right`, `bottom-left`), `x`? and `y`? (pixels from it) and `screen`?. `over`: over a fullscreen window too.
+`captured`: whether screenshots and recordings show them; without it as the user has it (`"captures"` in `config.json`).
 
 ```json pill
 {"msg": "popups", "place": {"instance": "mail"}, "popups": [{"id": "7", "seconds": 6, "view": {"root": {"type": "text", "text": "Lunch?"}, "name": "Mail from Anna: Lunch?"}}]}
@@ -238,7 +243,7 @@ steps (`battery`, `batteryCharging`, `brightness`) is followed by how far, in %:
 | `heading` | `text` | |
 | `rolling` | `text`, `size`?, `color`?, `bold`?: a line that takes the room it gets, and moves along in it when it's longer | |
 | `rich` | `runs` (`[{"text", "bold"?, "italic"?, "underlined"?, "action"?}]`), `size`?, `color`?, `lines`?: text over several lines, at most `lines`. A run with an `action` is a link: only a shorter way, the same has to be there for the keyboard | nothing |
-| `glyph` | `icon`, `size`?, `color`? | |
+| `glyph` | `icon`, `size`?, `color`?, `breathes`?: it goes fainter and back all the while, for something that's going on | |
 | `appIcon` | `app`, `size`?, `faint`?: an app's own icon from the desktop's icon theme, half again as big as text of that size. `app`: the app's id (`firefox`), an icon's name or a picture's path. None there: the theme's `app` icon | |
 | `avatar` | `picture`?, `app`?, `icon`, `faint`?: a round picture (a path, or an icon's name) with the app's icon on its corner. No picture: the app's icon; none either: `icon` | |
 | `button` | `label`?, `icon`?, `action`, `accent`? | nothing |
@@ -268,7 +273,7 @@ steps (`battery`, `batteryCharging`, `brightness`) is followed by how far, in %:
 | `grid` | `columns`, `gap`?, `children` | Equal columns, filled row by row |
 | `table` | `gap`?, `children`: `line`s | One under the other, with their parts under each other too: each column is as wide as its widest. A part that `grow`s takes what's left |
 | `stack` | `children` | On top of each other, the last uppermost |
-| `scroll` | `rows`, `child` | Scrolls when it's higher than that many rows of text |
+| `scroll` | `rows`, `end`?, `child` | Scrolls when it's higher than that many rows of text. `end`: it's shown from its end, and stays there as more comes, until the user scrolls up |
 | `frame` | `color`?, `padding`?, `child` | A background |
 | `tinted` | `color`, `at`?, `length`?, `runs`?, `child` | A tab's root: all of the tab in that colour, paler on a light theme, with text that reads on it. With a `length`, a line along it shows how far it is, as in `playhead` |
 | `press` | `action`, `aside`?, `child` | Anything, made clickable. `aside`: an action for a click with the middle or right button, only a shorter way to something else there. As a tab's root: a click is its action, not its card (that opens on hover, or by `open`). Further in on a tab: that part's own click, only a shorter way |

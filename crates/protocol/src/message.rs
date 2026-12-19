@@ -409,6 +409,14 @@ pub enum FromPill {
         place: Place,
         text: String,
     },
+    /// A few characters, as large as the screen the user is on lets, over everything: a countdown. It stays until
+    /// another comes; empty: it goes.
+    Large {
+        text: String,
+        /// What a screen reader says with it, or without any text.
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        spoken: String,
+    },
     /// Small views under its tab (beside it, on a side bar) on the screen the user is on, the first nearest the bar; in
     /// a corner of the screen when it has no tab there. All there are of that `group`: those left out go. They wait
     /// while a card is open there.
@@ -423,6 +431,9 @@ pub enum FromPill {
         /// Over a fullscreen window too.
         #[serde(default, skip_serializing_if = "is_false")]
         over: bool,
+        /// Whether screenshots and recordings show them; none: as the user has it for all.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        captured: Option<bool>,
         popups: Vec<Popup>,
         /// After the last: that there are more.
         #[serde(default, skip_serializing_if = "Option::is_none")]

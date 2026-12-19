@@ -237,6 +237,9 @@ pub enum Kind {
         size: TextSize,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         color: Option<Color>,
+        /// It goes fainter and back, all the while: something's going on (a recording).
+        #[serde(default, skip_serializing_if = "is_false")]
+        breathes: bool,
     },
     /// An app's own icon, as the desktop has it: by the app's id ("firefox"), an icon's name or a picture's path.
     /// Half again as big as text of its `size`. None there: the theme's "app".
@@ -479,6 +482,9 @@ pub enum Kind {
     /// Scrolls when it's higher than `rows` rows of text.
     Scroll {
         rows: u16,
+        /// It's shown from its end, and stays there as more comes: a conversation.
+        #[serde(default, skip_serializing_if = "is_false")]
+        end: bool,
         child: Box<Node>,
     },
     /// A background, rounded as the theme has it.

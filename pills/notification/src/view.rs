@@ -3,7 +3,7 @@
 use crate::note::{Note, Piece, cut, first};
 use ostrobar_pill::{
     Clock, Words, now,
-    parts::{button, column, glyph, line, small, text},
+    parts::{button, column, glyph, line, scroll, small, text},
     today,
 };
 use ostrobar_protocol::{
@@ -101,8 +101,8 @@ impl Look<'_> {
             rows.push(row.id(format!("note:{}", note.id)));
         }
         if !rows.is_empty() {
-            let list = Kind::Scroll { rows: ROWS, child: Box::new(column(1.5, rows)) };
-            all.push(Node::from(list).id("list"));
+            let list = scroll(ROWS, column(1.5, rows));
+            all.push(list.id("list"));
         }
         let focus = replying.filter(|id| notes.iter().any(|note| note.id == *id)).map(|_| REPLY.into());
         view(column(2.0, all), self.t("notifications"), focus)

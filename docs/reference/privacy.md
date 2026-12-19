@@ -22,6 +22,10 @@ There's no account, no server of ours, no statistics and no crash reports. Those
 | What you've copied | by `cliphist`, where its own config says, if you've set it up; the launcher only reads it | you delete it there |
 | Covers that a player has on the web, while it plays them | memory only (`$XDG_RUNTIME_DIR/ostrobar-rs/music`, for you alone) | the next cover |
 | The package updates that waited at the last check | `pills/updates/` in the state folder | the next check |
+| Where the last screenshot is | the pill's folder (`capture/last.json`) | the next screenshot, or Forget everything. The picture itself is yours |
+| The address and key you stream to | the keyring only | you send an empty one in the capture's card |
+| SMS, and what you've begun to write, while the phone's card is open and the bar runs | memory only | the card closes; what you've begun to write: the bar closes |
+| Events sent to the phone | memory only (`$XDG_RUNTIME_DIR/ostrobar-rs/phone`, for you alone) | the bar closes |
 | Timers and alarms | `pills/clock/` in the state folder, and your systemd timers | you remove them |
 
 The state folder is `~/.local/state/ostrobar-rs`. The QML bar keeps its places and the contact in the same spot in the keyring, so what you change or forget here
@@ -50,6 +54,8 @@ With `"roundHome": true` they're told the middle of a square, always the same on
 | The same | The text you typed; a trip's ends and time | When you search for a stop or plan a trip |
 | DuckDuckGo, or where the launcher's `search` says | What you typed, from your browser | When you take "Search the web" |
 | Your distribution's mirrors, and aur.archlinux.org with an AUR helper | What `checkupdates` and the helper always ask: the package lists, and the names of your AUR packages | A minute after login, every six hours (`checkEvery`) and when you press ↻, while the updates pill is in your config |
+| Twitch, YouTube or your own RTMP address | The screen and the sound you chose | While you're live |
+| Your phone, through KDE Connect on your own network | What you send it; it's asked for its battery, and for its SMS while the card is open | While the phone pill is in your config |
 
 The microphone is listened to while the sound's card is open, to show its level. The sound stays on the computer and isn't kept.
 

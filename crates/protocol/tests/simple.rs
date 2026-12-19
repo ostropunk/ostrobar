@@ -38,7 +38,7 @@ fn a_whole_card() {
 
     let items = peek.root.children();
     assert_eq!(items.len(), 8);
-    assert!(matches!(&items[2].kind, Kind::Scroll { rows: 4, child } if child.children().len() == 1));
+    assert!(matches!(&items[2].kind, Kind::Scroll { rows: 4, child, .. } if child.children().len() == 1));
     assert!(
         matches!(&items[4].kind, Kind::Slider { color: Some(Color::Data { data }), .. } if data == "#83c092")
     );

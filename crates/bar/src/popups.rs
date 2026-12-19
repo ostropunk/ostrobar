@@ -97,8 +97,7 @@ impl Popups {
         let window = gtk::Window::builder().application(app).build();
         window.add_css_class("ostrobar");
         window.init_layer_shell();
-        let name = if group.is_empty() { String::new() } else { format!("-{group}") };
-        window.set_namespace(Some(&format!("ostrobar-rs-popups{name}")));
+        window.set_namespace(Some(&crate::captures::popups(group)));
         window.set_monitor(Some(monitor));
         let column = gtk::Box::new(gtk::Orientation::Vertical, theme.space(1.5));
         window.set_child(Some(&column));

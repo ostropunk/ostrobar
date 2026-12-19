@@ -9,7 +9,7 @@ use crate::{
 use jiff::{ToSpan, civil::Date};
 use ostrobar_pill::{
     Clock, Event as Sent, Settings, Sun, Units, Words, moment, now, number,
-    parts::{aligned, bold, button, capital, column, glyph, line, small, text},
+    parts::{aligned, bold, button, capital, column, glyph, line, scroll, send_to, small, text},
 };
 use ostrobar_protocol::{
     drawing::{Anchor, Fill, Paint, Shape},
@@ -447,7 +447,7 @@ impl Now<'_> {
         }
         // (another day's list starts at its top)
         let rows = number(self.settings, "rows", 6..=40) as u16;
-        let list = Node::from(Kind::Scroll { rows, child: Box::new(column(1.0, list)) });
+        let list = scroll(rows, column(1.0, list));
         column(2.0, vec![line(1.0, heading), list.id(format!("agenda:{:?}:{}", self.page, self.selected))])
     }
 
@@ -599,7 +599,7 @@ impl Now<'_> {
         }
         let title = line(2.0, vec![self.bar(event), Node::from(title).grow()]);
         let rows = number(self.settings, "rows", 6..=40) as u16;
-        let about = Node::from(Kind::Scroll { rows, child: Box::new(column(1.5, about)) }).id("about");
+        let about = scroll(rows, column(1.5, about)).id("about");
         column(2.0, vec![title, about, self.event_buttons(event)])
     }
 
@@ -617,7 +617,7 @@ impl Now<'_> {
         let takers = |kind: &str| around.takers.get(kind).map_or(&[][..], Vec::as_slice);
         let mut send = |label: &str, what: &str, kind: &str, can: bool| {
             if can && !takers(kind).is_empty() {
-                rows.push(self.send_row(label, what, takers(kind)));
+                rows.push(send_to(self.t(label), &format!("send:{what}"), takers(kind)));
             }
         };
         send("reminder_then", "leave", "text/calendar", event.times.is_some() && !around.ways.is_empty());
@@ -647,22 +647,6 @@ impl Now<'_> {
             said = format!("{said}, {}", way.label);
         }
         line(1.0, vec![glyph(icon, TextSize::Body, "textSoft"), small(said, "text").grow()])
-    }
-
-    /// "Event to" and a chip for each pill that takes it.
-    fn send_row(&self, label: &str, what: &str, takers: &[Receiver]) -> Node {
-        let mut all = vec![small(self.t(label), "textSoft")];
-        all.extend(takers.iter().map(|one| {
-            let action = format!("send:{what}:{}", one.id);
-            let chip = Kind::Chip {
-                label: one.label.clone(),
-                icon: one.icon.clone(),
-                on: false,
-                action: action.clone(),
-            };
-            Node::from(chip).id(action)
-        }));
-        Node::from(Kind::Line { gap: 1.0, align: Align::Center, wrap: true, children: all })
     }
 
     /// Back · Edit · Delete; Delete asks first. Why not, for one that can't be changed here.

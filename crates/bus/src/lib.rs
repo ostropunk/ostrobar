@@ -1,6 +1,9 @@
-//! The system's services over D-Bus (NetworkManager, BlueZ, UPower): what they say of themselves, and each change.
+//! The system's services over D-Bus (NetworkManager, BlueZ, UPower): what they say of themselves, and each change. And the
+//! session's: [`session`], [`players`], [`files`].
 
+pub mod files;
 pub mod players;
+pub mod session;
 
 use gio::{BusNameWatcherFlags, BusType, Cancellable, DBusCallFlags, DBusConnection, DBusSignalFlags, glib};
 use glib::{Variant, prelude::*};
@@ -283,7 +286,8 @@ fn object(all: &Variant) -> Option<Map<String, Json>> {
     }
 }
 
-fn json(value: &Variant) -> Json {
+/// A value as JSON; its variants are what's in them.
+pub fn json(value: &Variant) -> Json {
     use glib::VariantClass as Is;
     match value.classify() {
         Is::Boolean => value.get::<bool>().into(),

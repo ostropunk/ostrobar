@@ -67,9 +67,15 @@ impl List {
         self.all.iter().find(|note| note.id == id)
     }
 
-    /// Those that count: not the same news twice.
+    /// Those that count: not the same news twice, nor what another pill shows.
     pub fn all(&self) -> impl Iterator<Item = &Note> {
-        self.all.iter().filter(|note| note.live.twin_of.is_none())
+        self.all.iter().filter(|note| note.live.twin_of.is_none() && !note.elsewhere)
+    }
+
+    /// Another pill shows it.
+    pub fn leave_out(&mut self, id: i64) {
+        self.all.iter_mut().filter(|note| note.id == id).for_each(|note| note.elsewhere = true);
+        self.changed();
     }
 
     /// As the card has them.
@@ -127,6 +133,9 @@ mod tests {
         list.hold(false);
         assert_eq!(ids(&list), [(4, false), (2, false)]);
 
+        list.add(note(6, "Signal", "Dan"));
+        list.leave_out(6);
+        assert!(list.all().all(|note| note.id != 6) && list.get(6).is_some(), "its popup still shows");
         list.add(Note {
             live: crate::note::Live { transient: true, ..Default::default() },
             ..note(5, "a", "b")

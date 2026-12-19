@@ -26,6 +26,8 @@ pub struct Note {
     /// The same in pieces, with how each looks.
     pub pieces: Vec<Piece>,
     pub urgency: Urgency,
+    /// Another pill shows it: it isn't in the list here.
+    pub elsewhere: bool,
     #[serde(skip)]
     pub live: Live,
 }

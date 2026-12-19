@@ -37,7 +37,8 @@ pub fn read(line: &str, pill: &str) -> Result<Simple, String> {
     let shown = !truthy(&said, "hidden") && !(icon.is_empty() && words.is_empty());
     let mut children = Vec::new();
     if !icon.is_empty() {
-        children.push(Kind::Glyph { icon, size: TextSize::Body, color: color(&said) }.into());
+        children
+            .push(Kind::Glyph { icon, size: TextSize::Body, color: color(&said), breathes: false }.into());
     }
     if !words.is_empty() {
         children.push(plain(words).into());
@@ -138,7 +139,7 @@ fn item(d: &Map<String, Json>, fallback: &str, id: &str) -> Node {
             let column = Kind::Column { gap: 0.0, align: Align::Fill, children: children.collect() };
             #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
             let rows = float(d, "show", 8.0).clamp(1.0, 1000.0) as u16;
-            Kind::Scroll { rows, child: Box::new(column.into()) }
+            Kind::Scroll { rows, end: false, child: Box::new(column.into()) }
         }
         _ => paragraph(d),
     };

@@ -79,7 +79,7 @@ impl Example {
                 wrap: false,
             };
             let children = vec![
-                Kind::Glyph { icon: "app".into(), size: TextSize::Body, color: None }.into(),
+                Kind::Glyph { icon: "app".into(), size: TextSize::Body, color: None, breathes: false }.into(),
                 // (short of room, its icon and its count are left)
                 Node::from(text).extra(),
                 count(clicks),

@@ -71,6 +71,9 @@ pub struct Clock {
     dates: Dates,
 }
 
+/// What's told by its weekday, in ms: after a whole week it would be this one's.
+const WEEK: i64 = 6 * 24 * 3_600_000;
+
 impl Clock {
     pub fn new(surroundings: &Surroundings, settings: &Settings) -> Self {
         let own = settings.get("dateTime").and_then(|d| d.as_object()).cloned().unwrap_or_default();
@@ -102,6 +105,21 @@ impl Clock {
     /// "Thu 17".
     pub fn weekday_and_day(&self, ms: i64) -> String {
         self.dates.weekday_and_day(day(ms))
+    }
+
+    /// When something came, for a list: today the time, the past week the weekday too, else the date; without its year
+    /// in this one.
+    pub fn when(&self, ms: i64) -> String {
+        let (now, date) = (now(), today(ms));
+        let this_day = today(now);
+        match () {
+            () if date == this_day => self.time(ms),
+            () if (0..WEEK).contains(&(now - ms)) => {
+                format!("{} {}", self.written(date, "ddd"), self.time(ms))
+            }
+            () if date.year() == this_day.year() => self.written(date, "d MMM"),
+            () => self.date(ms),
+        }
     }
 
     pub fn date(&self, ms: i64) -> String {
@@ -149,6 +167,12 @@ pub fn moment(date: Date, minutes: u16) -> i64 {
     let at =
         date.at((minutes / 60 % 24) as i8, (minutes % 60) as i8, 0, 0).to_zoned_datetime(TimeZone::system());
     at.map_or(0, |at| at.timestamp().as_millisecond())
+}
+
+/// For a file's name: "2026-12-19_03-20-05".
+pub fn stamp(ms: i64) -> String {
+    let at = Timestamp::from_millisecond(ms).unwrap_or_default().to_zoned_datetime(TimeZone::system());
+    at.strftime("%Y-%m-%d_%H-%M-%S").to_string()
 }
 
 fn whole(date: Date) -> Day {

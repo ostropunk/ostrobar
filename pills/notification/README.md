@@ -35,6 +35,7 @@ Groups of popups, each in a place of its own. The first that matches takes a not
 | `urgency` | Of `"low"`, `"normal"`, `"critical"`; none: any |
 | `where` | `screen` (none: the one you're on), `corner`, and `x` and `y` in pixels from it; none: under the bell |
 | `overlay` | `true`: over fullscreen windows too |
+| `captured` | `true`: screenshots and recordings show it; `false`: they don't. Without it: as `"captures"` in config.json says |
 
 What none takes is under the bell.
 

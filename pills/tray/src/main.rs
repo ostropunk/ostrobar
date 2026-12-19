@@ -9,7 +9,7 @@ use host::{Ask, Host, Item};
 use menu::Entry;
 use ostrobar_pill::{
     Bar, Next, Settings, Tabs,
-    parts::{column, line},
+    parts::{column, line, scroll},
     words,
 };
 use ostrobar_protocol::{
@@ -206,7 +206,7 @@ fn card(item: &Item, way: &[&Entry], back: &str) -> View {
         rows.push(row(back, "chevronLeft", "", "textDim", Some("back")).id("back"));
     }
     rows.extend(way.last().into_iter().flat_map(|menu| &menu.entries).map(entry));
-    let root = Node::from(Kind::Scroll { rows: ROWS, child: Box::new(column(0.0, rows)) });
+    let root = scroll(ROWS, column(0.0, rows));
     let depth = way.iter().skip(1).map(|e| e.id.to_string()).collect::<Vec<_>>().join(" ");
     let mut root = root.id(format!("menu {depth}"));
     let mut name = item.name.clone();

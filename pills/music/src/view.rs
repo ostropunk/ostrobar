@@ -82,6 +82,7 @@ impl Music<'_> {
             icon: if playing { "play" } else { "pause" }.into(),
             size: TextSize::Body,
             color: None,
+            breathes: false,
         };
         let press = Kind::Press { action: "playPause".into(), aside: None, child: Box::new(icon.into()) };
         let said = self.t(if playing { "pause" } else { "play" });

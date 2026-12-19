@@ -58,7 +58,9 @@ impl Compositor for Hyprland {
     }
 
     fn send(&self, command: Command) -> io::Result<()> {
-        let answer = self.ask(&format!("dispatch {}", lua(command)))?;
+        // (a rule isn't something that's done, but a part of its config)
+        let how = if matches!(command, Command::Captured(..)) { "eval" } else { "dispatch" };
+        let answer = self.ask(&format!("{how} {}", lua(command)))?;
         if answer.trim() == "ok" { Ok(()) } else { Err(io::Error::other(answer.trim().to_owned())) }
     }
 
@@ -155,7 +157,8 @@ fn change(line: &str) -> Option<Change> {
         "fullscreen" => Change::Some,
         "workspacev2" | "focusedmonv2" | "createworkspacev2" | "destroyworkspacev2" | "moveworkspacev2"
         | "renameworkspace" | "activespecialv2" | "closewindow" | "movewindowv2" | "monitoraddedv2"
-        | "monitorremovedv2" | "configreloaded" => Change::Some,
+        | "monitorremovedv2" => Change::Some,
+        "configreloaded" => Change::Reloaded,
         _ => return None,
     })
 }
@@ -181,6 +184,14 @@ fn lua(command: Command) -> String {
         Command::Press(id, held, key) => {
             let (held, key, window) = (quoted(held), quoted(key), quoted(&format!("address:0x{id}")));
             format!("hl.dsp.send_shortcut({{ mods = {held}, key = {key}, window = {window} }})")
+        }
+        // (by its name: the same rule again is changed, not another)
+        Command::Captured(layer, shown) => {
+            let (name, layer) = (quoted(&format!("captured-{layer}")), quoted(&format!("^{layer}$")));
+            format!(
+                "hl.layer_rule({{ name = {name}, match = {{ namespace = {layer} }}, no_screen_share = {} }})",
+                !shown
+            )
         }
     }
 }

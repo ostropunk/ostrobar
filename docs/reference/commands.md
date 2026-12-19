@@ -41,6 +41,8 @@ A pill says its commands itself, and has 10 s to answer one.
 | `music` | `toggle`: the player, and away again. `peek`: the track's card. `playPause`, `setPlaying true` or `false`, `playState`: answer `playing`, `paused` or `no player`. `next`, `previous` |
 | `system` | `get`: the CPU, the memory and the CPU's temperature |
 | `updates` | `check`: now. `update`: in a terminal. `count`: how many wait |
+| `phone` | `ring`. `status`: whether it can be reached, and its battery |
+| `capture` | `toggle`: the card. `shot area\|window\|screen`. `record`: starts one as the last was, or stops it; `stop`. `replay`: the replay buffer on or off; `setReplay true\|false`, `replayState`; `save`: its last seconds. `stream`, `setStream true\|false`, `streamState`. Those with a state answer `on` or `off`: what was asked for, as it begins a moment later |
 | `departures` | `toggle`: the card, and away again. `refresh`: the board, now |
 | `calendar` | `peek`: the month. `open`: the whole calendar |
 | `weather` | `refresh`: a new forecast, if the one there is is older than 10 minutes. `setup`: opens the card to change place or service |

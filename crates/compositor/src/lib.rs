@@ -89,6 +89,8 @@ pub enum Command<'a> {
     StartOnSpecial(&'a str, &'a str),
     /// A key pressed in a window, whichever has the keyboard: the window, what's held ("CTRL"), the key as xkb calls it.
     Press(&'a str, &'a str, &'a str),
+    /// Whether screenshots, recordings and screen sharing show a layer, by its namespace.
+    Captured(&'a str, bool),
 }
 
 pub trait Compositor: Send + Sync {
@@ -118,6 +120,8 @@ pub enum Change {
     Mode(String),
     /// A window asks for attention.
     Urgent(String),
+    /// Its config was read again: what it was told with [`Command::Captured`] is gone.
+    Reloaded,
 }
 
 /// The one that's running, if it's known.
@@ -129,7 +133,7 @@ impl State {
     /// What changed, without asking it again; false: it has to be read again.
     pub fn take(&mut self, change: Change) -> bool {
         match change {
-            Change::Some | Change::Opened(_) => return false,
+            Change::Some | Change::Reloaded | Change::Opened(_) => return false,
             Change::Title { window, title } => {
                 let Some(one) = self.windows.iter_mut().find(|one| one.id == window) else { return false };
                 one.title = title;
@@ -205,6 +209,18 @@ impl Watch {
     pub fn take(&self) -> Option<State> {
         self.latest.lock().unwrap_or_else(PoisonError::into_inner).take()
     }
+}
+
+/// Calls `then` now, and each time the compositor has read its config again. Not on the caller's thread.
+pub fn on_reload(then: impl Fn() + Send + 'static) {
+    let Some(compositor) = current() else { return };
+    keep("the compositor", move |began| {
+        let changes = compositor.changes()?;
+        began();
+        then();
+        changes.filter(|change| *change == Change::Reloaded).for_each(|_| then());
+        Err(io::ErrorKind::UnexpectedEof.into())
+    });
 }
 
 /// When the compositor last gave the keyboard back, by itself, to the window that had it: Hyprland does as a window opens

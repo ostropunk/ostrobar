@@ -1,0 +1,271 @@
+//! What's shown: on the bar a camera, or what's going on; in the card what can be captured, and how.
+
+use crate::recorder::Sound;
+use ostrobar_pill::{
+    Words,
+    parts::{bold, button, capital, chip, column, glyph, line, send_to, small, text},
+};
+use ostrobar_protocol::{
+    look::{Align, CardWidth, Color, TextSize},
+    message::Receiver,
+    node::{Kind, Node},
+    view::{Style, View},
+};
+use std::path::Path;
+
+/// The last screenshot's room, its width for a height of 1.
+const RATIO: f32 = 3.0;
+/// The card's choices of a count-in, in seconds. (config.json has any.)
+const COUNTS: [i64; 4] = [0, 3, 5, 10];
+
+/// Where the stream's address is asked for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Service {
+    Twitch,
+    YouTube,
+    Other,
+}
+
+pub const SERVICES: [Service; 3] = [Service::Twitch, Service::YouTube, Service::Other];
+
+impl Service {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Twitch => "Twitch",
+            Self::YouTube => "YouTube",
+            Self::Other => "RTMP",
+        }
+    }
+
+    /// What its key comes after.
+    pub fn address(self) -> &'static str {
+        match self {
+            Self::Twitch => "rtmp://live.twitch.tv/app/",
+            Self::YouTube => "rtmp://a.rtmp.youtube.com/live2/",
+            Self::Other => "",
+        }
+    }
+}
+
+pub struct Shown<'a> {
+    pub words: &'a Words,
+    /// Seconds left until the recording starts.
+    pub counting: Option<i64>,
+    /// For how long, in seconds: the recording, the stream.
+    pub recording: Option<i64>,
+    pub streaming: Option<i64>,
+    pub replaying: bool,
+    /// Another app has the screen.
+    pub shared: bool,
+    pub sound: Sound,
+    pub count_in: i64,
+    pub replay_seconds: i64,
+    /// The stream has an address.
+    pub can_stream: bool,
+    /// It's being asked for, and what came of it.
+    pub asks: Option<Service>,
+    pub said: Option<&'a str>,
+    pub without_bar: bool,
+    pub without_notices: bool,
+    pub last: Option<&'a Path>,
+    pub takers: &'a [Receiver],
+}
+
+/// "04:07", "1:04:07".
+pub fn length(seconds: i64) -> String {
+    let (hours, minutes, seconds) = (seconds / 3600, seconds / 60 % 60, seconds % 60);
+    if hours > 0 {
+        format!("{hours}:{minutes:02}:{seconds:02}")
+    } else {
+        format!("{minutes:02}:{seconds:02}")
+    }
+}
+
+impl Shown<'_> {
+    fn t(&self, key: &str) -> String {
+        self.words.t(key, &[])
+    }
+
+    pub fn starts_in(&self, seconds: i64) -> String {
+        self.words.t("recording_starts_in_seconds", &[("count", (seconds as f64).into())])
+    }
+
+    pub fn tab(&self) -> View {
+        let shared = self.shared && self.recording.is_none();
+        let (icon, color) = match () {
+            () if self.recording.is_some() => ("record", "error"),
+            () if shared => ("record", "warning"),
+            () => ("camera", "text"),
+        };
+        let breathes = self.recording.is_some();
+        let color = Some(Color::theme(color));
+        let mut parts = vec![Kind::Glyph { icon: icon.into(), size: TextSize::Body, color, breathes }.into()];
+        let mut said = vec![self.t("screen_capture")];
+        if shared {
+            said.push(self.t("the_screen_is_being_recorded_or"));
+        }
+        let mut goes = |shows: String, says: String| {
+            parts.push(text(shows, TextSize::Body, "error"));
+            said.push(says);
+        };
+        if let Some(left) = self.counting {
+            goes(left.to_string(), self.starts_in(left));
+        } else if let Some(time) = self.recording.map(length) {
+            goes(time.clone(), format!("{}, {time}", self.t("recording")));
+        }
+        if let Some(time) = self.streaming.map(length) {
+            goes(format!("{} {time}", self.t("live_2")), format!("{}, {time}", self.t("live")));
+        }
+        if self.replaying {
+            parts.push(glyph("replay", TextSize::Body, "accent"));
+            said.push(self.t("replay_buffer_on"));
+        }
+        let (mut root, name) = (line(1.5, parts), said.join(", "));
+        // (a click ends it then, instead of opening the card)
+        if self.recording.is_some() || self.counting.is_some() {
+            let press = Kind::Press { action: "stop".into(), aside: None, child: Box::new(root) };
+            root = Node::from(press).spoken(name.clone());
+        }
+        View { root, name, width: CardWidth::S, style: Style::Card, focus: None }
+    }
+
+    pub fn card(&self) -> View {
+        let mut all = Vec::new();
+        if self.shared && self.recording.is_none() {
+            all.push(small(self.t("the_screen_is_being_recorded_or_2"), "warning").id("shared"));
+        }
+        all.push(self.part("screenshot", self.shots()));
+        all.push(self.part("recording", self.recording()));
+        all.push(self.part("replay", self.replay()));
+        all.push(self.part("live", self.live()));
+        let left_out = [
+            ("no_bar_in_captures", self.without_bar, "withoutBar"),
+            ("no_notifications_in_captures", self.without_notices, "withoutNotices"),
+        ];
+        let toggles = left_out.map(|(label, on, action)| {
+            let (label, action) = (self.t(label), action.to_owned());
+            Node::from(Kind::Toggle { label, icon: String::new(), on, action: action.clone() }).id(action)
+        });
+        all.push(self.part("captures", toggles.into()));
+        if let Some(last) = self.last {
+            let picture = Kind::Picture { path: last.to_string_lossy().into(), ratio: Some(RATIO) };
+            let press = Kind::Press { action: "last".into(), aside: None, child: Box::new(picture.into()) };
+            all.push(Node::from(press).id("last").spoken(self.t("open_the_last_screenshot")));
+            if !self.takers.is_empty() {
+                all.push(send_to(self.t("send_to"), "send", self.takers));
+            }
+        }
+        let focus = self.asks.map(|_| "address".into());
+        let root = column(3.0, all);
+        let root = if self.asks.is_some() { root.back("cancel") } else { root };
+        View { root, name: self.t("capture"), width: CardWidth::S, style: Style::Card, focus }
+    }
+
+    fn part(&self, heading: &str, mut children: Vec<Node>) -> Node {
+        children.insert(0, Kind::Heading { text: self.t(heading) }.into());
+        column(1.5, children).id(format!("part:{heading}"))
+    }
+
+    /// Beside each other; a screen reader hears what it's of first: "Recording: Area".
+    fn choices(&self, of: &str, all: &[(&str, &str, &str)]) -> Node {
+        let one = |(label, icon, action): &(&str, &str, &str)| {
+            let says = format!("{}: {}", self.t(of), self.t(label));
+            button(self.t(label), icon, action.to_owned()).id(action.to_owned()).spoken(says)
+        };
+        let children = all.iter().map(one).collect();
+        Kind::Line { gap: 1.5, align: Align::Center, wrap: true, children }.into()
+    }
+
+    fn shots(&self) -> Vec<Node> {
+        let all = [
+            ("area", "area", "shot:area"),
+            ("window", "window", "shot:window"),
+            ("screen", "monitor", "shot:screen"),
+        ];
+        vec![self.choices("screenshot", &all)]
+    }
+
+    fn recording(&self) -> Vec<Node> {
+        if let Some(time) = self.recording.map(length) {
+            let stop = button(format!("{} · {time}", self.t("stop")), "stop", "stop").id("stop");
+            return vec![line(1.0, vec![stop])];
+        }
+        let sounds = [
+            (Sound::None, "no_sound", "sound:none"),
+            (Sound::Desktop, "desktop_sound", "sound:desktop"),
+            (Sound::Both, "microphone", "sound:both"),
+        ];
+        let sounds = sounds.map(|(sound, label, action)| chip(self.t(label), self.sound == sound, action));
+        let counts = COUNTS.map(|count| {
+            let seconds = [("model_data", (count as f64).into())];
+            let (label, says) = match count {
+                0 => (self.t("no_count_in"), self.t("no_count_in")),
+                _ => (self.words.t("count_s", &seconds), self.words.t("s_count_in", &seconds)),
+            };
+            chip(label, self.count_in == count, format!("countIn:{count}")).spoken(says)
+        });
+        let row = |children| Kind::Line { gap: 1.0, align: Align::Center, wrap: true, children }.into();
+        vec![
+            self.choices(
+                "recording",
+                &[("area", "area", "record:area"), ("screen", "monitor", "record:screen")],
+            ),
+            row(sounds.into()),
+            row(counts.into()),
+            small(capital(&self.t("a_click_on_the_pill_stops")), "textFaint"),
+        ]
+    }
+
+    fn replay(&self) -> Vec<Node> {
+        let seconds = [("replay_seconds", (self.replay_seconds as f64).into())];
+        let mut all = vec![
+            button(self.t(if self.replaying { "turn_off" } else { "turn_on" }), "replay", "replay")
+                .id("replay"),
+        ];
+        if self.replaying {
+            all.push(button(self.words.t("save_s", &seconds), "download", "save").id("save"));
+        }
+        let says = capital(&self.words.t("the_last_seconds_of_the_screen", &seconds));
+        vec![line(1.5, all), small(says, "textFaint")]
+    }
+
+    fn live(&self) -> Vec<Node> {
+        let mut all = Vec::new();
+        if let Some(service) = self.asks {
+            let services =
+                SERVICES.map(|one| chip(one.name(), one == service, format!("service:{}", one.name())));
+            all.push(line(1.0, services.into()));
+            let (says, label) = match service {
+                Service::Twitch => {
+                    ("twitch_creator_dashboard_settings_stream_the", "the_stream_key_not_shown")
+                }
+                Service::YouTube => ("youtube_studio_go_live_stream_the", "the_stream_key_not_shown"),
+                Service::Other => ("the_whole_address_rtmp_or_rtmps", "the_address_not_shown"),
+            };
+            all.push(small(self.t(says), "textSoft"));
+            let label = self.t(label).trim().trim_end_matches(':').to_owned();
+            let field = Kind::SecretField { label, placeholder: String::new(), action: "address".into() };
+            all.push(Node::from(field).id("address"));
+        } else {
+            let mut buttons = Vec::new();
+            if let Some(time) = self.streaming.map(length) {
+                buttons.push(
+                    button(format!("{} · {time}", self.t("end_the_stream")), "stop", "stream").id("stream"),
+                );
+            } else if self.can_stream {
+                buttons.push(button(self.t("go_live"), "record", "stream").id("stream"));
+            }
+            if self.streaming.is_none() {
+                let label = if self.can_stream { "change_it" } else { "set_up_streaming_now" };
+                let label = self.t(label).trim_end_matches('?').to_owned();
+                buttons.push(button(label, "settings", "setUp").id("setUp"));
+            }
+            all.push(line(1.5, buttons));
+            if self.can_stream {
+                all.push(small(capital(&self.t("the_screen_and_the_sound_chosen")), "textFaint"));
+            }
+        }
+        all.extend(self.said.map(|said| bold(self.t(said), TextSize::Small, "textSoft").id("said")));
+        all
+    }
+}

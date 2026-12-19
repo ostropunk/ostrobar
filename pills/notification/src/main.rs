@@ -15,6 +15,7 @@ use ostrobar_protocol::{
     view::Part,
 };
 use popups::Popping;
+use serde_json::json;
 use server::{Event, Say, Server};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -26,6 +27,8 @@ use view::{Bell, Look, Shown};
 
 const RECEIVER: &str = "notification.dnd";
 const QUIET: &str = "do-not-disturb";
+/// What other pills are asked: whether they show one themselves.
+const NOTICE: &str = "notice";
 /// Why one was closed, as its app is told: its time passed, the user did it, the app did.
 const PASSED: u32 = 1;
 const BY_USER: u32 = 2;
@@ -53,6 +56,9 @@ struct Pill {
     open: Vec<Place>,
     /// The groups of popups the bar has.
     groups: BTreeSet<String>,
+    /// Those that others are asked about, by the question's number.
+    asked: BTreeMap<u64, i64>,
+    questions: u64,
 }
 
 fn main() -> io::Result<()> {
@@ -91,6 +97,8 @@ fn main() -> io::Result<()> {
                         replying: None,
                         open: Vec::new(),
                         groups: BTreeSet::new(),
+                        asked: BTreeMap::new(),
+                        questions: 0,
                     };
                     new.set(&instances);
                     new.greet(&bar)?;
@@ -178,6 +186,12 @@ impl Pill {
                 let link = note.and_then(|note| note.pieces.iter().find_map(|piece| piece.link.as_ref()));
                 link.into_iter().for_each(|to| web::open(to));
             }
+            ToPill::Answer { request, answer, last, .. } => {
+                let id = if last { self.asked.remove(&request) } else { self.asked.get(&request).copied() };
+                if answer == true {
+                    id.into_iter().for_each(|id| self.list.leave_out(id));
+                }
+            }
             ToPill::Forget => {
                 self.list.forget();
                 let all: Vec<_> = self.list.all().filter(|n| !n.live.resident).map(|n| n.id).collect();
@@ -247,9 +261,14 @@ impl Pill {
                 let said = self.look().said(&note);
                 let (transient, stream) = (note.live.transient, streams::of(&self.streams, &note));
                 let new = self.list.get(id).is_none();
+                // (who it's from, and its app's name: not what it says)
+                let data = json!({ "entry": note.entry, "app": note.app, "title": note.title });
                 if self.list.add(*note).is_some() {
                     return Ok(());
                 }
+                self.questions += 1;
+                self.asked.insert(self.questions, id);
+                bar.send(&FromPill::Ask { request: self.questions, question: NOTICE.into(), data })?;
                 if new && self.announce {
                     for place in &self.open {
                         bar.send(&FromPill::Announce { place: place.clone(), text: said.clone() })?;
@@ -418,6 +437,7 @@ impl Pill {
                 group: stream.name.clone(),
                 spot: stream.spot.clone(),
                 over: stream.over,
+                captured: stream.captured,
                 popups,
                 more: look.more(self.popping.waiting(&stream.name)),
             })?;

@@ -86,7 +86,7 @@ pub fn is_open() -> bool {
 }
 
 /// Whether it's there, locked or not, without reading it. None: there's no keyring.
-fn has(service: &str, account: &str) -> Option<bool> {
+pub fn has(service: &str, account: &str) -> Option<bool> {
     let mut ask = Command::new("busctl");
     ask.args(["--user", "--timeout=10", "call", "org.freedesktop.secrets", "/org/freedesktop/secrets"]);
     ask.args(["org.freedesktop.Secret.Service", "SearchItems", "a{ss}", "2"]);

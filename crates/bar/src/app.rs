@@ -2,10 +2,12 @@
 
 use crate::{
     ask::{Asking, plain},
+    captures::Captures,
     commands::{self, Answer, Given, OWN},
     hub::{Hub, LEAVES, Said, State, What},
     idle::Idle,
     indicator::{self, Indicator},
+    large::Large,
     nodes::{Look, Side},
     own,
     popups::{At, Popups},
@@ -107,6 +109,9 @@ pub struct App {
     pressed: RefCell<HashMap<String, Instant>>,
     idle: Option<Idle>,
     indicator: RefCell<Option<Indicator>>,
+    /// A pill's few large characters, and whose they are.
+    large: RefCell<Option<(String, Large)>>,
+    captures: Captures,
     /// The pills' popups, by unit, instance and group.
     popups: RefCell<BTreeMap<(String, String, String), Held>>,
     /// No input for a while: nobody sees the bar.
@@ -124,6 +129,8 @@ struct Held {
     place: Place,
     spot: Option<Spot>,
     over: bool,
+    /// Whether captures show them, if the pill says.
+    captured: Option<bool>,
     popups: Vec<Popup>,
     more: Option<Node>,
     screen: String,
@@ -180,6 +187,8 @@ impl App {
             reading: Cell::new(false),
             pressed: RefCell::default(),
             indicator: RefCell::default(),
+            large: RefCell::default(),
+            captures: Captures::default(),
             popups: RefCell::default(),
             idle: Idle::new(leaves),
             away: Cell::new(false),
@@ -231,6 +240,16 @@ impl App {
                 while let Ok(away) = left.recv().await {
                     this.away.set(away);
                     this.tell_who_is_seen();
+                }
+            }
+        });
+        let (reloaded, reloads) = async_channel::unbounded();
+        compositor::on_reload(move || _ = reloaded.send_blocking(()));
+        glib::spawn_future_local({
+            let this = this.clone();
+            async move {
+                while reloads.recv().await.is_ok() {
+                    this.set_captures(true);
                 }
             }
         });
@@ -307,6 +326,7 @@ impl App {
         }
         self.rebuild();
         self.locate();
+        self.set_captures(false);
         if let Some(idle) = &self.idle {
             idle.set(away_after(&self.setup.borrow()));
         }
@@ -497,7 +517,8 @@ impl App {
             FromPill::Indicate { icon, level, text, off } => {
                 self.indicate(&indicator::node(icon, level, text, off));
             }
-            FromPill::Popups { place, group, spot, over, popups, more } => {
+            FromPill::Large { text, spoken } => self.show_large(pill, &text, &spoken),
+            FromPill::Popups { place, group, spot, over, captured, popups, more } => {
                 let key = (pill.to_owned(), place.instance.clone(), group);
                 let here = self.compositor.as_ref().and_then(|c| c.focused_screen()).unwrap_or_default();
                 let mut all = self.popups.borrow_mut();
@@ -510,8 +531,9 @@ impl App {
                 let (screen, told, window) = before.map(|b| (b.screen, b.told, b.window)).unwrap_or_default();
                 let moves = new && screen != here;
                 let (screen, window) = if moves { (here, None) } else { (screen, window) };
-                all.insert(key, Held { place, spot, over, popups, more, screen, told, window });
+                all.insert(key, Held { place, spot, over, captured, popups, more, screen, told, window });
                 drop(all);
+                self.set_captures(false);
                 self.show_popups();
             }
             FromPill::Announce { place, text } => {
@@ -766,6 +788,7 @@ impl App {
         self.managers.borrow_mut().remove(pill);
         self.told.borrow_mut().remove(pill);
         self.popups.borrow_mut().retain(|(unit, ..), _| unit != pill);
+        self.large.borrow_mut().take_if(|(whose, _)| whose == pill);
         let its: Vec<_> =
             self.calls.borrow().iter().filter(|(_, (p, _))| p == pill).map(|(n, _)| *n).collect();
         its.into_iter().for_each(|request| self.called_back(request, Err("it stopped".into())));
@@ -845,6 +868,39 @@ impl App {
         });
         if let Some(before) = shown.as_mut().and_then(|now| now.goes.replace(goes)) {
             before.remove();
+        }
+    }
+
+    /// What captures leave out. `anew`: the compositor has forgotten it.
+    fn set_captures(&self, anew: bool) {
+        let Some(compositor) = &self.compositor else { return };
+        let popups = self.popups.borrow();
+        let own = popups.iter().filter_map(|((_, _, group), held)| Some((group.as_str(), held.captured?)));
+        self.captures.set(compositor.as_ref(), &self.setup.borrow(), own, anew);
+    }
+
+    /// On the screen the user was on when the first of them came.
+    fn show_large(&self, pill: &str, text: &str, spoken: &str) {
+        let mut large = self.large.borrow_mut();
+        if text.is_empty() {
+            large.take_if(|(whose, _)| whose == pill);
+        } else if let Some((whose, shown)) = large.as_mut() {
+            pill.clone_into(whose);
+            shown.set(text);
+        } else {
+            let here = self.compositor.as_ref().and_then(|c| c.focused_screen());
+            let monitors = self.monitors();
+            let its = monitors.iter().find(|m| m.connector().map(String::from) == here);
+            if let Some(monitor) = its.or(monitors.first()) {
+                let theme = &self.setup.borrow().theme;
+                *large = Some((pill.into(), Large::new(&self.app, monitor, theme, text)));
+            }
+        }
+        // (by a bar: it's there all the time, and nothing else of the large one is for a screen reader)
+        if !spoken.is_empty()
+            && let Some(bar) = self.windows.borrow().values().next()
+        {
+            bar.window.announce(spoken, gtk::AccessibleAnnouncementPriority::High);
         }
     }
 

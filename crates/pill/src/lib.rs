@@ -39,7 +39,7 @@ pub use shelf::Shelf;
 pub use steady::steady;
 pub use sun::Sun;
 pub use tabs::Tabs;
-pub use time::{Clock, days_ahead, minutes, moment, next_at, now, read_time, today};
+pub use time::{Clock, days_ahead, minutes, moment, next_at, now, read_time, stamp, today};
 pub use units::Units;
 pub use work::Work;
 

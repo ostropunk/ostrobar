@@ -6,7 +6,7 @@ use crate::{
 };
 use ostrobar_pill::{
     Clock, Words, days_ahead,
-    parts::{aligned, bold, button, column, line, text},
+    parts::{aligned, bold, button, column, line, scroll, text},
 };
 use ostrobar_protocol::{
     look::{Align, CardWidth, Color, TextSize},
@@ -298,11 +298,7 @@ impl Now<'_> {
         };
         let count = self.words.t("alarms", &[("count", alarms.len().into())]);
         let list = column(2.0, alarms.iter().map(one).collect());
-        let list = if alarms.len() > 4 {
-            Node::from(Kind::Scroll { rows: 12, child: Box::new(list) }).id("list")
-        } else {
-            list
-        };
+        let list = if alarms.len() > 4 { scroll(12, list).id("list") } else { list };
         vec![Kind::Separator.into(), faint(count), list]
     }
 
@@ -352,7 +348,8 @@ fn faint(said: String) -> Node {
 
 fn pair(icon: &str, text: String, color: Option<&str>) -> Node {
     let color = color.map(Color::theme);
-    let glyph = Kind::Glyph { icon: icon.into(), size: TextSize::Body, color: color.clone() }.into();
+    let glyph =
+        Kind::Glyph { icon: icon.into(), size: TextSize::Body, color: color.clone(), breathes: false }.into();
     let text = Kind::Text { text, size: TextSize::Body, color, bold: false, wrap: false }.into();
     line(1.0, vec![glyph, text])
 }

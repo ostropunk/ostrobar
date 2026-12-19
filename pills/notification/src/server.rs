@@ -217,6 +217,7 @@ fn read(said: &Variant, shelf: &Shelf, count: &Cell<u32>) -> Option<(Note, Optio
         v.get::<i64>().or_else(|| v.get::<i32>().map(Into::into)).or_else(|| v.get::<u32>().map(Into::into))
     });
     let note = Note {
+        elsewhere: false,
         id: id.into(),
         time: now(),
         app: text(0)?,

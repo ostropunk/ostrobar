@@ -1,0 +1,87 @@
+//! Files for the user to choose, in the desktop's own dialog.
+
+use crate::session::{Object, bus};
+use gio::{glib, prelude::*};
+use glib::{Variant, VariantDict};
+use std::{
+    path::{Path, PathBuf},
+    process::Command,
+    sync::atomic::{AtomicU32, Ordering},
+    time::Duration,
+};
+
+const PORTAL: &str = "org.freedesktop.portal.Desktop";
+const DESKTOP: &str = "/org/freedesktop/portal/desktop";
+/// The user may be interrupted meanwhile.
+const LONGEST: Duration = Duration::from_secs(3600);
+/// How many times it's been asked.
+static ASKED: AtomicU32 = AtomicU32::new(0);
+/// What the portal answers with.
+const CHOSEN: u32 = 0;
+const CANCELLED: u32 = 1;
+
+/// Several may be chosen; none when it was cancelled. It waits for the user: not on the pill's own thread.
+pub fn choose(title: &str) -> Vec<PathBuf> {
+    let chosen = by_portal(title).or_else(|e| {
+        eprintln!("the portal's file chooser: {e}");
+        by_zenity(title)
+    });
+    let chosen = chosen.unwrap_or_else(|e| {
+        eprintln!("no file chooser: {e}");
+        Vec::new()
+    });
+    chosen.into_iter().filter(|path| path.is_file()).collect()
+}
+
+/// "file:///a%20b.png"
+pub fn link(path: &Path) -> String {
+    gio::File::for_path(path).uri().into()
+}
+
+fn by_portal(title: &str) -> Result<Vec<PathBuf>, String> {
+    // (kept until it's answered: let go of, the next one would have another name, and the answer goes to this one's)
+    let bus = bus()?;
+    let name = bus.unique_name().ok_or("no name on the bus")?;
+    // (each time another: the one before may still be open)
+    let token = format!("ostrobar{}_{}", std::process::id(), ASKED.fetch_add(1, Ordering::Relaxed));
+    // (it answers with a signal from an object it makes: where that is is known, so it's heard from the start)
+    let sender = name.trim_start_matches(':').replace('.', "_");
+    let request = format!("{DESKTOP}/request/{sender}/{token}");
+    let options = VariantDict::new(None);
+    options.insert("handle_token", &token);
+    options.insert("multiple", true);
+    options.insert("modal", true);
+    // (no window is its parent: a layer of the screen can't be)
+    let about = Variant::tuple_from_iter(["".to_variant(), title.to_variant(), options.end()]);
+    let mut answer = None;
+    hear_request(&request, &about, |what| answer = Some(what.clone()))?;
+    let answer = answer.ok_or("no answer")?;
+    let part = |i| answer.try_child_value(i);
+    match part(0).and_then(|code| code.get::<u32>()) {
+        Some(CHOSEN) => {
+            let uris = part(1)
+                .and_then(|all| VariantDict::new(Some(&all)).lookup::<Vec<String>>("uris").ok().flatten());
+            Ok(uris.unwrap_or_default().iter().filter_map(|uri| gio::File::for_uri(uri).path()).collect())
+        }
+        Some(CANCELLED) => Ok(Vec::new()),
+        _ => Err("it failed".into()),
+    }
+}
+
+fn hear_request(request: &str, about: &Variant, mut hear: impl FnMut(&Variant)) -> Result<(), String> {
+    let chooser = Object { service: PORTAL, path: DESKTOP, interface: "org.freedesktop.portal.FileChooser" };
+    let answers = Object { service: PORTAL, path: request, interface: "org.freedesktop.portal.Request" };
+    let end = |name: &str, what: &Variant| {
+        (name == "Response").then(|| {
+            hear(what);
+            Duration::ZERO
+        })
+    };
+    answers.hear_while(|bus| chooser.call_on(bus, "OpenFile", Some(about)), LONGEST, end).map(|_| ())
+}
+
+fn by_zenity(title: &str) -> Result<Vec<PathBuf>, String> {
+    let how = ["--file-selection", "--multiple", "--separator=\n", "--title", title];
+    let out = Command::new("zenity").args(how).output().map_err(|e| format!("zenity: {e}"))?;
+    Ok(String::from_utf8_lossy(&out.stdout).lines().map(PathBuf::from).collect())
+}

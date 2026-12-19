@@ -16,6 +16,8 @@ pub struct Stream {
     pub spot: Option<Spot>,
     /// Over a fullscreen window too.
     pub over: bool,
+    /// Whether screenshots show it; none: as the user has it for all.
+    pub captured: Option<bool>,
 }
 
 /// The last takes what no other does.
@@ -43,7 +45,15 @@ pub fn read(settings: &Settings) -> Vec<Stream> {
             spot
         });
         let over = one.get("overlay") == Some(&Json::Bool(true));
-        all.push(Stream { name, apps: words(one, "apps"), urgency: words(one, "urgency"), spot, over });
+        let captured = one.get("captured").and_then(Json::as_bool);
+        all.push(Stream {
+            name,
+            apps: words(one, "apps"),
+            urgency: words(one, "urgency"),
+            spot,
+            over,
+            captured,
+        });
     }
     if !all.iter().any(Stream::takes_all) {
         all.push(Stream { name: "rest".into(), ..Stream::default() });

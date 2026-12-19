@@ -1,0 +1,18 @@
+// Screenshots, recordings, the last seconds saved, and live streaming. Change a setting in config.json, not here:
+// { "capture": { "shotFolder": "~/Pictures/Screenshots" } }.
+{
+    "api": 1,
+    // what it gives without being on the bar (config.json "services")
+    "service": "Screenshots, recordings and replays by key (ostrobar-rs capture …).",
+    // satty (editing a screenshot) is used when it's installed
+    "dependencies": ["hyprshot", "grim", "slurp", "hyprpicker", "wl-clipboard", "gpu-screen-recorder", "pipewire", "libnotify", "libsecret", "xdg-user-dirs", "xdg-utils"],
+    // what it keeps about the user, which "Forget everything" deletes: a text of its languages'
+    "keeps": "the_last_capture_shown_in_its",
+    "settings": {
+        "shotFolder": "",       // "": your Pictures folder / "Screenshots" in the bar's language
+        "videoFolder": "",      // "": your Videos folder
+        "countIn": 0,           // seconds counted down, large on the screen, before a recording starts (0: none, at most 60)
+        "replaySeconds": 30,    // how much the replay buffer keeps
+        "streamBitrate": 6000   // live streaming, kbit/s (Twitch takes up to 6000, YouTube more)
+    }
+}

@@ -11,7 +11,7 @@ use crate::{
 };
 use ostrobar_pill::{
     Clock, Settings, Words, number,
-    parts::{aligned, bold, button, column, glyph, line, small, text},
+    parts::{aligned, bold, button, column, glyph, line, scroll, small, text},
 };
 use ostrobar_protocol::{
     drawing::{Fill, Paint, Shape},
@@ -372,7 +372,7 @@ impl Now<'_> {
 
     fn scrolled(&self, id: &str, child: Node) -> Node {
         let rows = number(self.settings, "rows", 6..=40) as u16;
-        Node::from(Kind::Scroll { rows, child: Box::new(child) }).id(id)
+        scroll(rows, child).id(id)
     }
 
     /// The lines, and the walk to the stop.

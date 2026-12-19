@@ -121,7 +121,9 @@ pub fn whole(root: &Node, look: &Look, short: bool) -> gtk::Widget {
 pub fn tab(node: &Node, look: &Look, short: bool) -> gtk::Widget {
     match &node.kind {
         Kind::Text { text, color, .. } => look.text(text, color.as_ref()),
-        Kind::Glyph { icon, color, .. } => look.glyph(look.icon(icon), color.as_ref()),
+        Kind::Glyph { icon, color, breathes, .. } => {
+            crate::elements::breathing(look.glyph(look.icon(icon), color.as_ref()), *breathes)
+        }
         Kind::AppIcon { app, faint, .. } => {
             let icon = apps::icon(app, look.theme.tab_icon())
                 .map_or_else(|| look.glyph(look.icon("app"), None), Cast::upcast);

@@ -78,7 +78,7 @@ and the pills say to each other: [the protocol](reference/protocol.md).
   programs), `scope` (their limits), `window` (a layer window per screen and edge), `rail` (the boxes in it, what's open and the
   pointer), `tab`, `nodes` (what a tab shows), `nav` (the keyboard), `sheet` (an open card or panel), `apps` (the apps' own icons), `elements` (what's in one, changed in
   place), `choices` (a long list or tiles, of which only what's seen is made), `canvas` (drawings), `pane` (small containers), `own` (the bar's own cards), `centred` (text in the middle of what's seen), `style` (the theme as CSS), `watch` (files that change), `commands` (from outside), `ask` (where something from outside
-  goes), `idle` (whether the user is away), `indicator` (a level on the screen where the bar can't be seen), `popups` (pills' small views that come by
+  goes), `idle` (whether the user is away), `indicator` (a level on the screen where the bar can't be seen), `large` (a few characters over the whole screen), `captures` (what screenshots leave out), `popups` (pills' small views that come by
   themselves), `log`
 - `crates/compositor/`: what the bar and its pills ask of the compositor, the same for each: screens, workspaces, windows,
   its mode, keyboards, commands, and each change (`Watch` follows them on a thread of its own). An adapter for each
@@ -109,6 +109,7 @@ and the pills say to each other: [the protocol](reference/protocol.md).
 - `pills/cava/`: the sound as bars. `main` (when it's shown), `sound` (`cava` itself)
 - `pills/music/`: the playing track. `main` (what happens), `mpd` (its queue, playlists and modes), `covers`, `view`
 - `pills/musicClient/`: the button to your music client, a file
+- `pills/signal/`: the button to Signal, a file
 - `pills/launcher/`: the launcher. `main` (what happens), `apps`, `maths` (`qalc`), `web`, `symbols` (rofimoji's files), `clips` (`cliphist`), `view`
 - `pills/workspaces/`: the workspaces. `main` (the tabs and cards), `pictures` (the windows' pictures, while a card is open)
 - `pills/sound/`: the volume. `main` (what happens), `pipewire` (what there is, and changing it, by PipeWire's own tools), `view` (what's shown)
@@ -116,6 +117,8 @@ and the pills say to each other: [the protocol](reference/protocol.md).
 - `pills/bluetooth/`: the devices, a file
 - `pills/system/`: the computer's load. `main` (when it's read), `computer` (`/proc` and the sensors), `processes`, `gpu` (`nvidia-smi`, or the kernel), `view`
 - `pills/updates/`: package updates that wait. `main` (when it checks), `check` (by the package manager's tools), `view`
+- `pills/capture/`: screenshots and recordings. `main` (what happens), `recorder` (gpu-screen-recorder, as units of systemd's), `shot`, `shared` (another app has the screen), `view`
+- `pills/phone/`: the phone, through KDE Connect. `main` (what happens), `connect` (what it's asked), `sms`, `share` (what other pills send it), `view`
 - `pills/battery/`: the battery and the power profile, a file
 - `pills/power/`: lock, suspend and the rest, a file
 - `pills/brightness/`: the screen's and the keyboard's light. `main` (what happens, and what's shown), `light` (`brightnessctl`)
@@ -168,6 +171,8 @@ needs a running bar or a network.
 - `tests/vm/bluetooth.sh`, there too: the devices, the same way with a stand-in for BlueZ.
 - `tests/vm/system.sh`, there too: the load, with work of its own to see and a stand-in for `nvidia-smi`.
 - `tests/vm/updates.sh`, there too: package updates, with stand-ins for `checkupdates`, `yay` and `notify-send`, and a real terminal.
+- `tests/vm/capture.sh`, there too: screenshots, recordings, the replay buffer and streaming, with stand-ins for the recorder and the keyring; what captures leave out is looked at for real.
+- `tests/vm/phone.sh`, there too: the phone, with a stand-in for KDE Connect (`connect.py`) and made-up messages.
 - `tests/vm/battery.sh`, there too: a laptop's battery and power profiles, the same way with stand-ins for UPower and its profiles.
 - `tests/vm/tray.sh`, there too: apps with tray icons (`trayapp.py`, a stand-in), their clicks and their menus.
 - `tests/vm/notification.sh`, there too: an app's notifications (`noteapp.py`, a stand-in, also for another server): popups, answers, the
@@ -175,6 +180,7 @@ needs a running bar or a network.
 - `tests/vm/launcher.sh`, there too: the launcher, with stand-ins for the browser and the terminal, and a clipboard history of its own.
 - `tests/vm/cava.sh`, there too: the bars, on the bar and beside the player's cards, with the real `cava` and a sound nobody hears.
 - `tests/vm/music.sh`, there too: the track, its cards and the commands, with the real MPD, made-up tracks nobody hears, and a stand-in player (`mprisapp.py`).
+- `tests/vm/signal.sh`, there too: the button to Signal, with a terminal as Signal, and its notifications left out of the bell's list.
 - `tests/vm/musicClient.sh`, there too: the button, with a terminal as the music client, on two screens.
 - `tests/vm/services.sh`, there too: pills that run without being on the bar, and their choice in ⚙.
 - `tests/vm/power.sh`, there too: each action, with a stand-in for `systemctl`.

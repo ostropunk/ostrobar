@@ -1,0 +1,14 @@
+// The phone, through KDE Connect. Change a setting in config.json, not here: { "phone": { "device": "<id>" } }.
+{
+    "api": 1,
+    "dependencies": ["kdeconnect", "libnotify", "xdg-desktop-portal"],
+    // what it gives without being on the bar (config.json "services")
+    "service": "Things sent to your phone (Send to → Phone), and a ringing alarm on it.",
+    // what it gives other pills, turned on in config.json "extras": { "phone.send": true }
+    "extras": {
+        "phone.send": "Places, links, text and events can be sent to your phone (Send to → Phone), and alarms can ring there too."
+    },
+    "settings": {
+        "device": ""        // a device's id, from kdeconnect-cli -l; "": the first phone that's paired
+    }
+}

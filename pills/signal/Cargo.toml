@@ -1,0 +1,15 @@
+[package]
+name = "ostrobar-signal"
+description = "A button that shows Signal, with how many messages are unread."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+ostrobar-pill.workspace = true
+ostrobar-protocol.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

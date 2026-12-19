@@ -41,6 +41,8 @@ const VIEWS: usize = 256;
 /// Tabs an entry may have, and how long a tab's id may be.
 const TABS: usize = 64;
 const TAB_ID: usize = 64;
+/// What's shown large, in characters.
+const LARGE: usize = 4;
 /// How long a pill has to end by itself.
 const FAREWELL: Duration = Duration::from_secs(2);
 /// What a pill may say: so many messages at once, and so many a second (one for each frame, and some).
@@ -748,6 +750,9 @@ impl Listener {
                 self.views
                     .retain(|(at, _), _| !gone(at) || at.tab.as_ref().is_none_or(|id| tabs.contains(id)));
                 self.say(What::Says(Box::new(message)));
+            }
+            FromPill::Large { ref text, .. } if text.chars().count() > LARGE => {
+                self.refuse(&format!("large: at most {LARGE} characters"));
             }
             FromPill::Popups { ref popups, ref more, .. } => {
                 let report = check::popups(popups, more.as_ref());

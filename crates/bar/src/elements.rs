@@ -166,7 +166,9 @@ impl Live {
                 look.rolling(text, *size, color.as_ref(), *bold).upcast()
             }
             Kind::Heading { text } => held(&look.heading(text), text, AccessibleRole::Heading),
-            Kind::Glyph { icon, size, color } => look.glyph(icon, *size, color.as_ref()),
+            Kind::Glyph { icon, size, color, breathes } => {
+                breathing(look.glyph(icon, *size, color.as_ref()), *breathes)
+            }
             Kind::AppIcon { app, size, faint } => apps::faint(look.app_icon(app, "app", *size, None), *faint),
             Kind::Rich { runs, size, color, lines } => {
                 let text: String = runs.iter().map(|run| run.text.as_str()).collect();
@@ -1099,6 +1101,14 @@ pub fn composing(focus: &gtk::Widget) -> bool {
     focus.has_css_class(COMPOSING)
 }
 
+/// It goes fainter and back, if it's to (and motion isn't reduced: style.rs).
+pub fn breathing(widget: gtk::Widget, breathes: bool) -> gtk::Widget {
+    if breathes {
+        widget.add_css_class("breathes");
+    }
+    widget
+}
+
 /// A screen reader says it.
 pub fn announce(widget: &gtk::Widget, text: &str) {
     // (by the card: a screen reader hears nothing from a field's text, or a part it hasn't come to)
@@ -1176,13 +1186,32 @@ fn same_container(old: &Kind, new: &Kind) -> bool {
         }
         (Kind::Grid { columns, gap, .. }, Kind::Grid { columns: c, gap: g, .. }) => (columns, gap) == (c, g),
         (Kind::Table { gap, .. }, Kind::Table { gap: g, .. }) => gap == g,
-        (Kind::Scroll { rows, .. }, Kind::Scroll { rows: r, .. }) => rows == r,
+        (Kind::Scroll { rows, end, .. }, Kind::Scroll { rows: r, end: e, .. }) => (rows, end) == (r, e),
         (Kind::Frame { color, padding, .. }, Kind::Frame { color: c, padding: p, .. }) => {
             (color, padding) == (c, p)
         }
         (Kind::Press { .. }, Kind::Press { .. }) | (Kind::Group { .. }, Kind::Group { .. }) => true,
         _ => false,
     }
+}
+
+/// From its end, and there as more comes, until the user goes elsewhere in it.
+fn stay_at_end(at: &gtk::Adjustment) {
+    let there = Rc::new(Cell::new(true));
+    at.connect_value_changed({
+        let there = there.clone();
+        move |at| there.set(at.value() + at.page_size() >= at.upper() - 1.0)
+    });
+    at.connect_changed(move |at| {
+        if there.get() {
+            // (it's being laid out: moved meanwhile, it would be drawn where it was)
+            let at = at.clone();
+            glib::idle_add_local_full(glib::Priority::HIGH, move || {
+                at.set_value(at.upper() - at.page_size());
+                glib::ControlFlow::Break
+            });
+        }
+    });
 }
 
 /// The link's action that's under the pointer.
@@ -1618,13 +1647,18 @@ impl Kit {
                 .build()
                 .upcast(),
             Kind::Stack { .. } => gtk::Overlay::builder().accessible_role(role).build().upcast(),
-            Kind::Scroll { rows, .. } => gtk::ScrolledWindow::builder()
-                .focusable(false)
-                .hscrollbar_policy(gtk::PolicyType::Never)
-                .propagate_natural_height(true)
-                .max_content_height(i32::from(*rows) * self.theme.px(ROW))
-                .build()
-                .upcast(),
+            Kind::Scroll { rows, end, .. } => {
+                let scrolled = gtk::ScrolledWindow::builder()
+                    .focusable(false)
+                    .hscrollbar_policy(gtk::PolicyType::Never)
+                    .propagate_natural_height(true)
+                    .max_content_height(i32::from(*rows) * self.theme.px(ROW))
+                    .build();
+                if *end {
+                    stay_at_end(&scrolled.vadjustment());
+                }
+                scrolled.upcast()
+            }
             Kind::Frame { color, padding, .. } => {
                 let color = self.color(Some(color.as_ref().unwrap_or(&Color::theme("bgRaised"))));
                 let radius = self.theme.sizes.radius as f32;

@@ -8,6 +8,7 @@ mod parts;
 mod privacy;
 
 use dates::Dates;
+use ostrobar_pill::parts::scroll;
 use ostrobar_pill::{Bar, Hello, Words, words};
 use ostrobar_protocol::{
     look::{CardWidth, TextSize},
@@ -326,7 +327,9 @@ impl Settings {
     }
 
     fn show_tab(&self, bar: &Bar) -> io::Result<()> {
-        let icon = Kind::Glyph { icon: "settings".into(), size: TextSize::Body, color: None }.into();
+        let icon =
+            Kind::Glyph { icon: "settings".into(), size: TextSize::Body, color: None, breathes: false }
+                .into();
         self.send(bar, Part::Tab, icon, CardWidth::S)
     }
 
@@ -351,8 +354,8 @@ impl Settings {
             Page::Pills => own::page(got, words, self.chosen.as_deref(), &self.wrong),
         };
         // (a page is another, not the one before changed)
-        let page = Kind::Scroll { rows: 22, child: Box::new(page) };
-        let page = Node::from(page).id(format!("page {:?}", self.page)).grow().back("sections");
+        let page = scroll(22, page);
+        let page = page.id(format!("page {:?}", self.page)).grow().back("sections");
         let both = Kind::Line {
             gap: 4.0,
             align: ostrobar_protocol::look::Align::Start,

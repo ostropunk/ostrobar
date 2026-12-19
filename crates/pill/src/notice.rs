@@ -22,6 +22,17 @@ pub fn tell(icon: &str, urgent: bool, title: &str, text: &str) {
     });
 }
 
+/// One with buttons, each what it's called here and what it says. It waits until one is used, and gives which; none: it was closed.
+/// Not on the pill's own thread.
+pub fn ask(icon: &str, title: &str, text: &str, buttons: &[(&str, String)]) -> Option<String> {
+    let mut command = command(icon);
+    buttons.iter().for_each(|(name, says)| _ = command.args(["-A", &format!("{name}={says}")]));
+    let done = command.args(["--", title, &plain(text)]).output();
+    let done = done.inspect_err(|e| eprintln!("no notification: {e}")).ok()?;
+    let used = String::from_utf8_lossy(&done.stdout).trim().to_owned();
+    Some(used).filter(|used| !used.is_empty())
+}
+
 /// What shows one, before its title and text.
 pub fn command(icon: &str) -> Command {
     let mut command = Command::new("notify-send");

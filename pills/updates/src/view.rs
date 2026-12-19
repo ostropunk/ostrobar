@@ -3,7 +3,7 @@
 use crate::check::{Found, Package};
 use ostrobar_pill::{
     Clock, Words,
-    parts::{button, column, glyph, line, small, text},
+    parts::{button, column, glyph, line, scroll, small, text},
 };
 use ostrobar_protocol::{
     look::{CardWidth, TextSize},
@@ -74,8 +74,7 @@ impl Shown<'_> {
         }
         let mut all = vec![top];
         if !rows.is_empty() {
-            let child = Box::new(column(0.5, rows));
-            all.push(Node::from(Kind::Scroll { rows: ROWS, child }).id("list"));
+            all.push(scroll(ROWS, column(0.5, rows)).id("list"));
         }
         view(column(2.0, all), self.t("name"))
     }
