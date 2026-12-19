@@ -20,6 +20,9 @@ mine=$(border)
 echo "== not the user's desktop: files only"
 config <<<"{ $bar, \"theme\": \"nord/dark\" }"; begin
 until_ "kitty's file" yes has "$OUT/kitty.conf" nord/dark
+until_ "hyprlock's words" yes has "$OUT/hyprlock.conf" "ob_password = Password"
+ok "its date" "$(eval "$(sed -n 's/^$ob_date = //p' "$OUT/hyprlock.conf")")" "$(LC_ALL=en_GB.UTF-8 date +'%A, %-d %B %Y')"
+ok "fastfetch takes its config" "$(has "$T/config/fastfetch/config.jsonc" "$OUT/fastfetch-logo.txt")" yes; cp "$OUT/fastfetch-logo.txt" "$SHOTS/"
 ok "Hyprland is left alone" "$(border)" "$mine"
 end
 
@@ -30,6 +33,8 @@ nord=$(sed -n 's/.*active_border *= .*rgba(\([0-9a-f]*\)ff)", .*/\1/p' "$OUT/hyp
 until_ "Hyprland's border" "ff$nord" border
 until_ "GTK is dark" prefer-dark get_ color-scheme
 until_ "and has its theme" Ostrobar get_ gtk-theme
+main=$(timeout 5 hyprctl devices -j | python3 -c 'import json, sys; print(next(k["layout"] for k in json.load(sys.stdin)["keyboards"] if k["main"]))')
+echo "     the layouts $main are: $(sed -n 's/^$ob_layout = //p' "$OUT/hyprlock.conf")"
 o theme set everforest/light >/dev/null
 until_ "another theme" yes has "$OUT/kitty.conf" everforest/light
 until_ "GTK is light" prefer-light get_ color-scheme
@@ -40,6 +45,18 @@ ok "GTK's stays" "$(has "$T/config/gtk-4.0/gtk.css" nord/dark)" yes
 until_ "and it's said" yes has "$LOG" "kitty: its own colours"
 n=$(grep -c 'theme: ' "$LOG"); config <<<"{ $bar, \"theme\": \"nord/dark\", \"reduceMotion\": true, \"themeApps\": { \"hyprland\": false, \"kitty\": false } }"; sleep 1.2
 ok "another setting: nothing's done" "$(grep -c 'theme: ' "$LOG")" "$n"
+end
+
+echo "== browsers: made-up profiles"
+F=$T/config/mozilla/firefox; C=$T/config/chromium/Default; mkdir -p "$F/a.default" "$C"
+printf '[Profile0]\nPath=a.default\nDefault=1\n' >"$F/profiles.ini"; echo '{"a":{"b":1}}' >"$C/Preferences"
+config <<<"{ $bar, \"theme\": \"gruvbox/dark\" }"; begin
+until_ "Firefox's colours" yes has "$F/a.default/chrome/ostrobar.css" gruvbox/dark
+ok "and its settings" "$(has "$F/a.default/user.js" legacyUserProfileCustomizations)" yes
+until_ "Chromium takes GTK's" yes has "$C/Preferences" '"system_theme":1'
+config <<<"{ $bar, \"theme\": \"gruvbox/dark\", \"themeApps\": { \"firefox\": false, \"chromium\": false } }"
+until_ "left out: as it was" '{"a":{"b":1}}' cat "$C/Preferences"
+ok "Firefox too" "$(ls -A "$F/a.default/chrome" "$F/a.default/user.js" 2>/dev/null | grep -c 'css\|js')" 0
 end
 
 echo "== a guest"

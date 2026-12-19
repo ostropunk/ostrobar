@@ -4,6 +4,7 @@
 {
     "name": "Română",
     "locale": "ro_RO",      // dates, month and day names
+    "longDate": "dddd, d MMMM yyyy",      // a day in full
     "decimal": ",",      // 2,4: the decimal mark (the bar's Qt side takes it from the locale)
     "text": {
         "colour.black": "negru",

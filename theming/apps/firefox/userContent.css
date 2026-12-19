@@ -1,0 +1,4 @@
+/* Firefox's own pages (new tab, settings, about:…) in the bar's theme: the same ostrobar.css as
+   userChrome.css (its rules are only for chrome: and about: pages). Web pages are left alone. */
+
+@import url("ostrobar.css") layer(at-start);

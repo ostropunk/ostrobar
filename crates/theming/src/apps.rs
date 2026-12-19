@@ -1,15 +1,15 @@
 //! The apps, and those that need little: a file from a template, a link to it, a word to the one that runs.
 
 use crate::{
-    App,
+    App, chromium,
     desk::{Desk, Done, is_installed, read, table},
-    gtk,
+    fastfetch, gtk, hyprlock, mozilla,
     order::Order,
     qt, yazi,
 };
 use std::os::unix::fs::FileTypeExt;
 
-pub const ALL: [App; 13] = [
+pub const ALL: [App; 25] = [
     App { name: "kitty", files: kitty, tell: tell_kitty },
     App { name: "hyprland", files: hyprland, tell: tell_hyprland },
     App { name: "gtk", files: gtk::files, tell: gtk::tell },
@@ -23,6 +23,50 @@ pub const ALL: [App; 13] = [
     App { name: "swayimg", files: swayimg, tell: by_itself },
     App { name: "snaps", files: snaps, tell: by_itself },
     App { name: "hyprtoolkit", files: hyprtoolkit, tell: by_itself },
+    App { name: "fastfetch", files: fastfetch::files, tell: by_itself },
+    App { name: "hyprlock", files: hyprlock::files, tell: by_itself },
+    App {
+        name: "firefox",
+        files: |desk, order| mozilla::files(&mozilla::FIREFOX, desk, order),
+        tell: by_itself,
+    },
+    App {
+        name: "librewolf",
+        files: |desk, order| mozilla::files(&mozilla::LIBREWOLF, desk, order),
+        tell: by_itself,
+    },
+    App {
+        name: "floorp",
+        files: |desk, order| mozilla::files(&mozilla::FLOORP, desk, order),
+        tell: by_itself,
+    },
+    App {
+        name: "waterfox",
+        files: |desk, order| mozilla::files(&mozilla::WATERFOX, desk, order),
+        tell: by_itself,
+    },
+    App { name: "zen", files: |desk, order| mozilla::files(&mozilla::ZEN, desk, order), tell: by_itself },
+    App {
+        name: "thunderbird",
+        files: |desk, order| mozilla::files(&mozilla::THUNDERBIRD, desk, order),
+        tell: by_itself,
+    },
+    App {
+        name: "chromium",
+        files: |desk, order| chromium::files(&chromium::CHROMIUM, desk, order),
+        tell: by_itself,
+    },
+    App {
+        name: "chrome",
+        files: |desk, order| chromium::files(&chromium::CHROME, desk, order),
+        tell: by_itself,
+    },
+    App {
+        name: "brave",
+        files: |desk, order| chromium::files(&chromium::BRAVE, desk, order),
+        tell: by_itself,
+    },
+    App { name: "edge", files: |desk, order| chromium::files(&chromium::EDGE, desk, order), tell: by_itself },
 ];
 
 /// It sees its file change, or reads it at its next start.
@@ -175,9 +219,9 @@ mod tests {
         let desk = &home.0;
         fs::create_dir_all(desk.config.join("yazi")).unwrap();
         let mut order = order("nord/dark", false, "#ff8000");
-        // (there only when it's installed)
+        // (only where they're installed, or have been started)
         order.apps.insert("snaps".into(), json!(false));
-        let all = ALL.len() - 1;
+        let all = ALL.len() - 11;
         let said = apply(desk, &order);
         assert!(said.iter().all(Result::is_ok), "{said:?}");
         assert_eq!(said.len(), all);
@@ -187,7 +231,7 @@ mod tests {
             assert!(!text.contains("{{"), "{:?}", file.path());
         }
         order.theme = "other/dark".into();
-        assert_eq!(apply(desk, &order).len(), all, "each says the theme's name");
+        assert_eq!(apply(desk, &order).len(), all - 1, "all but fastfetch's have the theme's name in them");
         for app in &ALL {
             order.apps.insert(app.name.into(), json!(false));
         }

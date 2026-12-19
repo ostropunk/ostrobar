@@ -13,6 +13,8 @@ pub struct Language {
     pub code: String,
     /// "sv_SE": for dates, months and days.
     pub locale: String,
+    /// A day in full, as a pattern: "dddd d MMMM yyyy".
+    pub long_date: String,
     decimal: String,
     here: Object,
     english: Object,
@@ -35,6 +37,7 @@ impl Language {
         Self {
             code: code.into(),
             locale: word("locale", "en_GB"),
+            long_date: word("longDate", "dddd, d MMMM yyyy"),
             decimal: word("decimal", "."),
             here: text(file),
             english: text(english),

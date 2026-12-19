@@ -10,11 +10,13 @@ use std::{
 /// So long a program has to answer, in seconds.
 const PATIENCE: &str = "5";
 /// The folder a link has to go to, to be ours: this bar's, or the QML bar's.
-const OURS: [&str; 2] = ["ostrobar-rs/theme", "ostrobar/theme"];
+const OURS: [&str; 4] =
+    ["ostrobar-rs/theme", "ostrobar/theme", "ostrobar-rs/theming/apps", "ostrobar/theming/apps"];
 
 pub type Done = Result<bool, String>;
 
 pub struct Desk {
+    pub home: PathBuf,
     /// `~/.config`
     pub config: PathBuf,
     /// `~/.local/share`
@@ -38,17 +40,22 @@ impl Desk {
         let absolute = |name: &str| env::var_os(name).map(PathBuf::from).filter(|path| path.is_absolute());
         let home = absolute("HOME")?;
         let config = absolute("XDG_CONFIG_HOME").unwrap_or_else(|| home.join(".config"));
-        let live = env::var_os("OSTROBAR_LIVE").is_some()
-            || config.starts_with(&home) && account().is_none_or(|own| own == home);
+        let live = env::var_os("OSTROBAR_LIVE").is_some() || is_live(&home, &config, account().as_deref());
         let data = absolute("XDG_DATA_HOME");
         let data = data.unwrap_or_else(|| if live { home.join(".local/share") } else { out.join("data") });
-        Some(Self { config, data, runtime: absolute("XDG_RUNTIME_DIR"), out, templates, live })
+        // (a test's folders, and the user's home folder: not there)
+        let home = if live { home } else { out.join("home") };
+        Some(Self { home, config, data, runtime: absolute("XDG_RUNTIME_DIR"), out, templates, live })
     }
 
     pub fn fill(&self, template: &str, order: &Order) -> Result<String, String> {
+        self.fill_with(template, order, &[])
+    }
+
+    pub fn fill_with(&self, template: &str, order: &Order, more: &[(&str, &str)]) -> Result<String, String> {
         let path = self.templates.join(template);
         let text = fs::read_to_string(&path).map_err(wrong(&path))?;
-        order.fill(&text).map_err(|e| format!("{template}: {e}"))
+        order.fill_with(&text, more).map_err(|e| format!("{template}: {e}"))
     }
 
     /// A template into the file of that name. True: it's another than it was.
@@ -63,7 +70,10 @@ impl Desk {
 
     /// The app finds its file by a link. True: it's new. The user's own file, or link, stays.
     pub fn link(&self, at: &Path, name: &str) -> Done {
-        let to = self.out.join(name);
+        self.link_to(at, &self.out.join(name))
+    }
+
+    pub fn link_to(&self, at: &Path, to: &Path) -> Done {
         match fs::read_link(at) {
             Ok(there) if there == to => return Ok(false),
             Ok(there) if !is_ours(&there) => {
@@ -80,21 +90,20 @@ impl Desk {
             }
             _ => {}
         }
-        self.link_anew(at, name).map(|()| true)
+        put_link(at, to).map(|()| true)
     }
 
     /// Put in place of the one that's there, so there's always one.
     pub fn link_anew(&self, at: &Path, name: &str) -> Result<(), String> {
-        let new = beside(at);
-        folder_of(at)?;
-        remove(&new)?;
-        std::os::unix::fs::symlink(self.out.join(name), &new).map_err(wrong(&new))?;
-        fs::rename(&new, at).map_err(wrong(at))
+        put_link(at, &self.out.join(name))
     }
 
     pub fn unlink(&self, at: &Path, name: &str) -> Done {
-        let there = fs::read_link(at).is_ok_and(|there| there == self.out.join(name));
-        if there { remove(at) } else { Ok(false) }
+        self.unlink_to(at, &self.out.join(name))
+    }
+
+    pub fn unlink_to(&self, at: &Path, to: &Path) -> Done {
+        if fs::read_link(at).is_ok_and(|there| there == to) { remove(at) } else { Ok(false) }
     }
 
     /// A program is told, when it's the user's own desktop. One that isn't there needn't know.
@@ -112,8 +121,21 @@ impl Desk {
     }
 }
 
+fn put_link(at: &Path, to: &Path) -> Result<(), String> {
+    let new = beside(at);
+    folder_of(at)?;
+    remove(&new)?;
+    std::os::unix::fs::symlink(to, &new).map_err(wrong(&new))?;
+    fs::rename(&new, at).map_err(wrong(at))
+}
+
 fn is_ours(link: &Path) -> bool {
     OURS.iter().any(|ours| link.ancestors().any(|folder| folder.ends_with(ours)))
+}
+
+/// Only the user's own home, and the config folder every program there reads: a test's may be in the home folder too.
+fn is_live(home: &Path, config: &Path, account: Option<&Path>) -> bool {
+    config == home.join(".config") && account.is_none_or(|own| own == home)
 }
 
 /// The home folder of who this runs as, by the system's list.
@@ -206,6 +228,7 @@ pub mod tests {
             _ = fs::remove_dir_all(&home);
             fs::create_dir_all(&home).unwrap();
             let desk = Desk {
+                home: home.clone(),
                 config: home.join("config"),
                 data: home.join("data"),
                 runtime: None,
@@ -221,6 +244,15 @@ pub mod tests {
         fn drop(&mut self) {
             _ = fs::remove_dir_all(&self.1);
         }
+    }
+
+    #[test]
+    fn a_tests_folders_are_not_the_users_desktop() {
+        let (home, other) = (Path::new("/home/me"), Path::new("/tmp/home"));
+        let live = |home: &Path, config: &str| is_live(home, Path::new(config), Some(Path::new("/home/me")));
+        assert!(live(home, "/home/me/.config"));
+        assert!(!live(home, "/home/me/.cache/test/config") && !live(home, "/tmp/config"));
+        assert!(!live(other, "/tmp/home/.config"));
     }
 
     #[test]

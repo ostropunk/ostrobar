@@ -162,6 +162,10 @@ impl Setup {
             "colors": self.theme.hexes(),
             "desktop": desktop,
             "barFont": self.theme.font,
+            "password": self.language.t("password", &[]),
+            "language": self.language.code,
+            "locale": self.language.locale,
+            "longDate": self.language.long_date,
             "apps": object(self.config.data().get("themeApps")),
         })
     }

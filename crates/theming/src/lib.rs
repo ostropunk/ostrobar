@@ -1,8 +1,13 @@
 //! The other apps in the bar's theme (docs/reference/theme-apps.md).
 
 pub mod apps;
+mod chromium;
 pub mod desk;
+mod fastfetch;
 mod gtk;
+mod hyprlock;
+mod logo;
+mod mozilla;
 pub mod order;
 mod qt;
 mod yazi;

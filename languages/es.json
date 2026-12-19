@@ -4,6 +4,7 @@
 {
     "name": "Español",
     "locale": "es_ES",      // dates, month and day names
+    "longDate": "dddd, d 'de' MMMM 'de' yyyy",      // a day in full
     "decimal": ",",      // 2,4: the decimal mark (the bar's Qt side takes it from the locale)
     "text": {
         "colour.black": "negro",

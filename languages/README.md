@@ -72,6 +72,7 @@ Config.json comment, in English.)
 {
     "name": "Svenska",          // how the settings card shows it
     "locale": "sv_SE",          // dates, month and day names (a Qt locale name)
+    "longDate": "dddd d MMMM yyyy",   // a day in full: the lock screen's
     "decimal": ",",             // the decimal mark, 2,4 (the Python side; the bar takes it from the locale)
     "packages": [],             // optional: what the language needs, e.g. ["noto-fonts-cjk"] (a font), an input method
     "text": { "close": "Stäng" },       // the bar's own words by key: Language.t("bar.close")

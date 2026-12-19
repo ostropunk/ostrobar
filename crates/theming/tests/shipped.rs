@@ -13,13 +13,18 @@ fn every_theme_fills_every_template() {
     let (themes, templates) = (folders.themes(), folders.templates());
     let mut setup = Setup::read(folders);
     assert!(themes.len() > 5);
+    // (hyprlock's own, which aren't the theme's)
+    let lock = ["password", "layout", "date"].map(|name| (name, "x"));
     for theme in themes {
         setup.wear(&theme).unwrap();
         let order: Order = serde_json::from_value(setup.for_apps()).unwrap();
         assert_eq!((order.theme.as_str(), order.light), (theme.as_str(), setup.theme.light));
+        assert_eq!((order.password.as_str(), order.long_date.as_str()), ("Password", "dddd, d MMMM yyyy"));
         assert!(order.font() != "Sans" && order.icons() != "hicolor", "its \"desktop\" is known");
-        for template in fs::read_dir(&templates).unwrap().flatten().map(|file| file.path()) {
-            let filled = order.fill(&fs::read_to_string(&template).unwrap());
+        for template in
+            fs::read_dir(&templates).unwrap().flatten().map(|file| file.path()).filter(|path| path.is_file())
+        {
+            let filled = order.fill_with(&fs::read_to_string(&template).unwrap(), &lock);
             assert!(
                 filled.as_ref().is_ok_and(|text| !text.contains("{{")),
                 "{theme} {}: {filled:?}",

@@ -24,7 +24,16 @@ is left alone, and the log says so.
 | Snaps | `snaps` | at once | nothing |
 | Hyprland's own windows | `hyprtoolkit` | at once | nothing |
 
-Not there yet: the browsers and Thunderbird, fastfetch, the cursor, the wallpaper, hyprlock and the login screen.
+| Firefox, LibreWolf, Floorp, Waterfox, Zen | `firefox`, `librewolf`, `floorp`, `waterfox`, `zen` | light or dark at once, colours at its next start (at once with the autoconfig, not LibreWolf) | nothing: start it once first |
+| Thunderbird | `thunderbird` | the same | nothing: start it once first |
+| Chromium, Chrome, Brave, Edge | `chromium`, `chrome`, `brave`, `edge` | at once, through GTK | nothing: it's set up the first time the bar starts, or its theme changes, while the browser is closed |
+| fastfetch | `fastfetch` | at its next run | nothing. With a config of your own: take `"logo"` from `THEME/fastfetch.jsonc` |
+| hyprlock | `hyprlock` | at the next lock | `source = THEME/hyprlock.conf` in `hyprlock.conf`, and its `$ob_…` values where you want them |
+
+Not there yet: the cursor, the wallpaper and the login screen.
+
+Only `~/.config` is taken for your desktop. With `XDG_CONFIG_HOME` somewhere else the files are written, but no running app is told:
+`OSTROBAR_LIVE=1` in the bar's environment tells them too.
 
 The apps' fonts and icons are the theme's `"desktop"`; `"fonts"` in your config goes before it.
 

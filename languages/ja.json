@@ -4,6 +4,7 @@
 {
     "name": "日本語",
     "locale": "ja_JP",      // dates, month and day names
+    "longDate": "yyyy年M月d日dddd",      // a day in full
     "decimal": ".",      // 2.4: the decimal mark (the bar's Qt side takes it from the locale)
     // a font with Japanese characters (the theme's fonts have none), and an input method to type them
     // (fcitx5 with mozc; the installer then connects it to the apps and the bar)

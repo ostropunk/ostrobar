@@ -17,6 +17,12 @@ pub struct Order {
     pub colors: BTreeMap<String, String>,
     pub desktop: Desktop,
     pub bar_font: String,
+    /// The lock screen's: its word for the password field, and dates in the bar's language.
+    pub password: String,
+    pub language: String,
+    pub locale: String,
+    /// "dddd d MMMM yyyy"
+    pub long_date: String,
     /// `"themeApps"`: an app that isn't there follows.
     pub apps: BTreeMap<String, Json>,
 }
@@ -73,11 +79,19 @@ impl Order {
 
     /// `{{accent}}` is #rrggbb, `{{accent:hex}}` without the #, `{{accent:rgb}}` r,g,b and `{{accent:dim}}` darker.
     pub fn fill(&self, template: &str) -> Result<String, String> {
+        self.fill_with(template, &[])
+    }
+
+    /// With names of the app's own too.
+    pub fn fill_with(&self, template: &str, more: &[(&str, &str)]) -> Result<String, String> {
         let (mut filled, mut rest) = (String::with_capacity(template.len()), template);
         while let Some((before, after)) = rest.split_once("{{") {
             let (name, after) = after.split_once("}}").ok_or("a {{ without its }}")?;
             filled.push_str(before);
-            filled.push_str(&self.value(name.trim())?);
+            match more.iter().find(|(its, _)| *its == name.trim()) {
+                Some((_, value)) => filled.push_str(value),
+                None => filled.push_str(&self.value(name.trim())?),
+            }
             rest = after;
         }
         filled.push_str(rest);
@@ -101,14 +115,20 @@ impl Order {
         })
     }
 
+    /// A colour of the theme.
+    pub fn rgb(&self, name: &str) -> Result<[u8; 3], String> {
+        let hex = self.colors.get(name).ok_or_else(|| format!("no colour \"{name}\""))?;
+        let part = |i: usize| hex.get(i..i + 2).and_then(|part| u8::from_str_radix(part, 16).ok());
+        match [1, 3, 5].map(part) {
+            [Some(r), Some(g), Some(b)] if hex.len() == 7 => Ok([r, g, b]),
+            _ => Err(format!("{name}: \"{hex}\" isn't a colour")),
+        }
+    }
+
     fn color(&self, name: &str) -> Result<String, String> {
         let (name, how) = name.split_once(':').unwrap_or((name, ""));
-        let hex = self.colors.get(name).ok_or_else(|| format!("no colour \"{name}\""))?;
-        let hex = hex.trim_start_matches('#').to_lowercase();
-        let parts = [0, 2, 4].map(|i| hex.get(i..i + 2).and_then(|part| u8::from_str_radix(part, 16).ok()));
-        let [Some(r), Some(g), Some(b)] = parts else {
-            return Err(format!("{name}: \"{hex}\" isn't a colour"));
-        };
+        let [r, g, b] = self.rgb(name)?;
+        let hex = format!("{r:02x}{g:02x}{b:02x}");
         Ok(match how {
             "" => format!("#{hex}"),
             "hex" => hex,
