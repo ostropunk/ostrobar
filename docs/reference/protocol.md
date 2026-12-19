@@ -5,7 +5,10 @@ stdout and reads stdin, one JSON object a line, UTF-8, at most 1 MiB. What it pr
 the log. Why it's made this way: [decisions](../explanation/decisions.md#the-protocol).
 
 A message, element or shape that one side doesn't know is passed by, and so is a field. Fields marked
-`?` can be left out.
+`?` can be left out. So the version, `"api"`, goes up only for what an older side can't live with: a new message, element or field isn't that,
+as long as the rest makes sense without it.
+
+The pointer, the keys, Esc and closing a card are the bar's own: it does them without waiting for the pill.
 
 - [A small pill](#a-small-pill)
 - [The bar to the pill](#the-bar-to-the-pill)
@@ -245,7 +248,7 @@ Every node has a `type`, and can have:
 | Field | |
 |---|---|
 | `id`? | Its name in the view: what an update replaces, and how the bar knows it again (the keyboard's place, what's typed, how far it's scrolled) |
-| `spoken`? | What a screen reader says instead of what it shows. `""` on what only shows something: passed by. On a container with nothing to use in it: all of it is one thing (an hour's weather), one stop for the keyboard and said as one |
+| `spoken`? | What a screen reader says instead of what it shows ([how to word it](../how-to/write-for-a-screen-reader.md)). `""` on what only shows something: passed by. On a container with nothing to use in it: all of it is one thing (an hour's weather), one stop for the keyboard and said as one |
 | `grow`? | Takes the room that's left in its container |
 | `extra`? | On a tab: left out when the bar is short of room (the user's `"giveWay": ["shrink <pill>"]`). What's left has to say the most important |
 | `only`? | On a tab, in a `line` or `column`: shown only there. `across`: a bar along the top or bottom. `side`: upright on a side bar. `folded`: folded out from one |
@@ -352,7 +355,7 @@ moves only that way. `action` comes as it's moved, with a text: `0.25 0.8`. `spo
 - **Colours**: by role: `bg`, `bgRaised`, `bgHigh`, `bgSelect`, `border`, `text`, `textSoft`, `textDim`,
   `textFaint`, `textOnAccent`, `accent`, `highlight`, `success`, `warning`, `error`, `buttonText`,
   `buttonHover`, `focused`, `urgent`, `muted`. By hue: `red`, `orange`, `yellow`, `green`, `aqua`, `blue`,
-  `purple`. And `clear`. One that belongs to the data: `{"data": "#1c6bba"}`.
+  `purple`. And `clear`. A role where it means something, a hue where things are told apart. One that belongs to the data: `{"data": "#1c6bba"}`.
 - **Steps**, for `gap` and `padding`: 0, 0.5, 1, 1.5, 2, 3, 4, 6, 8 (one is 4 px at 100 %).
 - **Text sizes**: `tiny`, `small`, `body` (the default), `medium`, `title`, `display`.
 

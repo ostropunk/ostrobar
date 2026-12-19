@@ -61,6 +61,10 @@ fn new_ones_go_where_the_default_bar_has_them() {
     let bar = object(json!({ "right": ["sound", "settings"] }));
     let bar = rows::with(&bar, &default(), &names(&["sound", "settings", "mine"]), &known);
     assert_eq!(Json::Object(bar), json!({ "right": ["sound", "mine", "settings"] }));
+    // (one of those that end it, somewhere else in the row, changes nothing)
+    let bar = object(json!({ "right": ["power", "sound", "settings"] }));
+    let bar = rows::with(&bar, &default(), &names(&["power", "sound", "settings", "mine"]), &known);
+    assert_eq!(Json::Object(bar), json!({ "right": ["power", "sound", "mine", "settings"] }));
     // what the default has beside it isn't put there if it isn't there to choose
     let bar = rows::with(&Object::new(), &default(), &names(&["power"]), &names(&["power"]));
     assert_eq!(Json::Object(bar), json!({ "right": [{ "session": ["power"] }] }));

@@ -1,7 +1,8 @@
-//! A list that's on an open card: nothing in it changes places by itself.
+//! A list that's on an open card: nothing in it changes places by itself. Who hears the card, or goes by where things are, would lose
+//! their place. What's new and worth knowing is for the pill to `announce`.
 
-/// What's in it now, each where it was before. One that's gone stays there, and `gone` marks it; new ones come last. When the card closes
-/// the pill drops those that are gone, and sorts it.
+/// What's in it now, each where it was before. One that's gone stays there, and `gone` marks it (greyed, and said to be gone); new ones
+/// come last. When the card closes the pill drops those that are gone, and sorts it.
 pub fn steady<T, K: PartialEq>(
     before: Vec<T>,
     mut now: Vec<T>,

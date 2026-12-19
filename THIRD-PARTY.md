@@ -16,21 +16,20 @@ These crates are fetched when it's built, and end up in the programs:
 | [log](https://github.com/rust-lang/log) | MIT or Apache-2.0 |
 | [memchr](https://github.com/BurntSushi/memchr) | Unlicense or MIT |
 | [zmij](https://github.com/dtolnay/zmij) | MIT |
-| [gtk4, gdk4, gsk4](https://github.com/gtk-rs/gtk4-rs) and their `-sys` | MIT |
-| [glib, gio, gobject, gio-unix, glib-unix, cairo-rs, gdk-pixbuf, graphene-rs, pango](https://github.com/gtk-rs/gtk-rs-core) and their `-sys` | MIT |
-| [gtk4-layer-shell](https://github.com/pentamassiv/gtk4-layer-shell-gir) and its `-sys` | MIT |
-| [wayland-client, -backend, -protocols, -sys](https://github.com/smithay/wayland-rs) | MIT |
+| [gtk4, gtk4-sys, gdk4, gdk4-sys, gsk4, gsk4-sys](https://github.com/gtk-rs/gtk4-rs) | MIT |
+| [glib, glib-sys, gio, gio-sys, gobject-sys, gio-unix, gio-unix-sys, glib-unix, glib-unix-sys, cairo-rs, cairo-sys-rs, gdk-pixbuf, gdk-pixbuf-sys, graphene-rs, graphene-sys, pango, pango-sys](https://github.com/gtk-rs/gtk-rs-core) | MIT |
+| [gtk4-layer-shell, gtk4-layer-shell-sys](https://github.com/pentamassiv/gtk4-layer-shell-gir) | MIT |
+| [wayland-client, wayland-backend, wayland-protocols, wayland-sys](https://github.com/smithay/wayland-rs) | MIT |
 | [downcast-rs](https://github.com/marcianx/downcast-rs) | MIT or Apache-2.0 |
 | [async-channel, concurrent-queue, event-listener, event-listener-strategy, parking](https://github.com/smol-rs) | Apache-2.0 or MIT |
-| [futures-channel, -core, -executor, -io, -task, -util](https://github.com/rust-lang/futures-rs) | MIT or Apache-2.0 |
+| [futures-channel, futures-core, futures-executor, futures-io, futures-task, futures-util](https://github.com/rust-lang/futures-rs) | MIT or Apache-2.0 |
 | [bitflags](https://github.com/bitflags/bitflags), [crossbeam-utils](https://github.com/crossbeam-rs/crossbeam), [field-offset](https://github.com/Diggsey/rust-field-offset), [libc](https://github.com/rust-lang/libc), [smallvec](https://github.com/servo/rust-smallvec) | MIT or Apache-2.0 |
 | [pin-project-lite](https://github.com/taiki-e/pin-project-lite) | Apache-2.0 or MIT |
 | [jiff, jiff-core](https://github.com/BurntSushi/jiff) | Unlicense or MIT |
-| [portable-atomic, portable-atomic-util](https://github.com/taiki-e/portable-atomic) | Apache-2.0 or MIT |
-| [pure-rust-locales](https://github.com/cecton/pure-rust-locales), [errno](https://github.com/lambda-fairy/rust-errno) | MIT or Apache-2.0 |
+| [pure-rust-locales](https://github.com/cecton/pure-rust-locales) | MIT or Apache-2.0 |
 | [rustix](https://github.com/bytecodealliance/rustix), [linux-raw-sys](https://github.com/sunfishcode/linux-raw-sys) | Apache-2.0 (with the LLVM exception or not) or MIT |
 | [png](https://github.com/image-rs/image-png), [flate2](https://github.com/rust-lang/flate2-rs), [crc32fast](https://github.com/srijs/rust-crc32fast), [fdeflate](https://github.com/image-rs/fdeflate), [cfg-if](https://github.com/rust-lang/cfg-if) | MIT or Apache-2.0 |
-| [resvg, usvg, svgtypes, simplecss](https://github.com/linebender/resvg), [kurbo](https://github.com/linebender/kurbo), polycool, fearless_simd, filtra and its parts | Apache-2.0 or MIT |
+| [resvg, usvg, svgtypes, simplecss](https://github.com/linebender/resvg), [kurbo](https://github.com/linebender/kurbo), polycool, [fearless_simd](https://github.com/linebender/fearless_simd), [filtra, filtra_core, filtra_kernels, filtra_types](https://github.com/LaurenzV/filtra) | Apache-2.0 or MIT |
 | [tiny-skia, tiny-skia-path](https://github.com/linebender/tiny-skia) | BSD-3-Clause |
 | [foldhash](https://github.com/orlp/foldhash) | Zlib |
 | [arrayref](https://github.com/droundy/arrayref) | BSD-2-Clause |
@@ -40,9 +39,9 @@ These crates are fetched when it's built, and end up in the programs:
 | [miniz_oxide](https://github.com/Frommi/miniz_oxide) | MIT, Zlib or Apache-2.0 |
 | [adler2](https://github.com/oyvindln/adler2) | 0BSD, MIT or Apache-2.0 |
 | [simd-adler32](https://github.com/mcountryman/simd-adler32) | MIT |
-| [mail-parser](https://github.com/stalwartlabs/mail-parser), [mail-builder](https://github.com/stalwartlabs/mail-builder), [hashify](https://github.com/stalwartlabs/hashify), encodify | Apache-2.0 or MIT |
+| [mail-parser](https://github.com/stalwartlabs/mail-parser), [mail-builder](https://github.com/stalwartlabs/mail-builder), encodify | Apache-2.0 or MIT |
 | [encoding_rs](https://github.com/hsivonen/encoding_rs) | Apache-2.0 or MIT, and BSD-3-Clause (its data) |
-| [simdutf8](https://github.com/rusticstack/simdutf8), [scopeguard](https://github.com/bluss/scopeguard), core_detect, multiversion_no_op | MIT or Apache-2.0 |
+| [simdutf8](https://github.com/rusticstuff/simdutf8), [scopeguard](https://github.com/bluss/scopeguard), core_detect | MIT or Apache-2.0 |
 | [memoffset](https://github.com/Gilnaa/memoffset), [slab](https://github.com/tokio-rs/slab) | MIT |
 
 The rest only help to build it. They're under MIT or Apache-2.0 too, but for unicode-ident (Unicode-3.0 as

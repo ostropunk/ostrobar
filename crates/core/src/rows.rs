@@ -8,8 +8,6 @@ pub type Names = BTreeSet<String>;
 
 const ROWS: [&str; 3] = ["left", "center", "right"];
 const SIDE_ROWS: [&str; 3] = ["top", "middle", "bottom"];
-/// One of the user's own, not on the default bar, goes before these.
-const LAST: [&str; 2] = ["settings", "power"];
 
 /// The pills somewhere in there, of those that are `known`.
 pub fn names(rows: &Json, known: &Names) -> Names {
@@ -107,9 +105,13 @@ pub fn with(bar: &Object, default: &Object, chosen: &Names, known: &Names) -> Ob
             put_before(list, new, &later, known);
         }
     }
-    let last: Names = LAST.iter().map(|name| (*name).to_owned()).collect();
+    // one that isn't on the default bar: before those at the row's end that end the default bar too
+    let end = default.get("right").and_then(Json::as_array).and_then(|row| row.last());
+    let last = end.map(|entry| names(entry, known)).unwrap_or_default();
     for name in left {
-        put_before(row_of(rows, &called("right")), Json::String(name), &last, known);
+        let list = row_of(rows, &called("right"));
+        let at = list.iter().rposition(|one| names(one, known).is_disjoint(&last)).map_or(0, |at| at + 1);
+        list.insert(at, Json::String(name));
     }
     bar
 }

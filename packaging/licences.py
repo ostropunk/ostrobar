@@ -12,22 +12,16 @@ from pathlib import Path
 NAMES = ("licen[cs]e*", "copying*", "notice*", "unlicense*", "copyright*")
 
 
+def said(*command):
+    return subprocess.run(["cargo", *command, "--locked", "--offline"], check=True, capture_output=True, text=True).stdout
+
+
 def crates():
     """Those that end up in the programs: what's needed to run, not to build."""
-    host = subprocess.run(["rustc", "--print", "host-tuple"], check=True, capture_output=True, text=True).stdout.strip()
-    said = subprocess.run(["cargo", "metadata", "--format-version=1", "--locked", "--offline", "--filter-platform", host],
-                          check=True, capture_output=True, text=True).stdout
-    said = json.loads(said)
-    every = {package["id"]: package for package in said["packages"]}
-    needs = {node["id"]: [dep["pkg"] for dep in node["deps"] if any(kind["kind"] is None for kind in dep["dep_kinds"])]
-             for node in said["resolve"]["nodes"]}
-    found, left = set(), list(said["workspace_members"])
-    while left:
-        package = left.pop()
-        if package not in found:
-            found.add(package)
-            left += needs[package]
-    return sorted((every[package] for package in found - set(said["workspace_members"])), key=lambda p: p["name"])
+    tree = said("tree", "--workspace", "--edges", "normal,no-proc-macro", "--prefix", "none", "--format", "{p}")
+    built = {tuple(line.split()[:2]) for line in tree.splitlines() if line and "(/" not in line}
+    every = json.loads(said("metadata", "--format-version=1"))["packages"]
+    return sorted((one for one in every if (one["name"], f"v{one['version']}") in built), key=lambda one: one["name"])
 
 
 def main():

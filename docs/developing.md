@@ -7,64 +7,41 @@ and the pills say to each other: [the protocol](reference/protocol.md).
 
 **The bar and the pills**
 
-- **A pill stands alone.** It needs only the protocol and the shared themes and languages, never
-  another pill's crate, files or state. Pills use each other only through Share, by type or question,
-  never by name, and work without each other.
-- **Our pills use nothing others can't.** What one of them needs goes into the protocol, for everyone.
-- **The bar never waits for a pill, and never trusts one.** Hover, keys, Esc and closing are the bar's
-  own. Every view is checked before it's drawn; a bad one is dropped, logged, and the last good one stays.
-- **Only the bar's own crate knows GTK**: not the protocol, not the pills.
-- **The API's version goes up only for what an older side can't live with.** A new message, element or
-  field doesn't count: the side that doesn't know it passes it by. So nothing new may be needed for the
-  rest to make sense.
-- **A list keeps still while its card is open** (the kit's `steady`): each stays where it is, what's gone stays greyed and says so, what's new
-  comes last (`announce` it, if the user would want to be told). The next time the card opens it's sorted, without those. Who hears the card, or goes by where things are, would be lost.
-- **Fix it for every pill, and keep it fixed**: in the bar or the protocol, not in the one pill where it
-  showed, with a test that fails if it comes back. Text included: fallback fonts, other scripts, the
-  user's own font.
-- **What the bar needs of the compositor goes through one trait**, an adapter per compositor.
+- **A pill stands alone.** It needs only the protocol, the shared themes and the languages. It reaches other pills only through Share, by type,
+  and works without them. Ours use nothing others can't.
+- **The bar never waits for a pill, and never trusts one.** Every view is checked before it's drawn.
+- **Only the bar's own crate knows GTK**, and only an adapter knows the compositor.
+- **A new message or field may be unknown to the other side.** The API's version goes up only for what an older side can't live with.
+- **A list keeps still while its card is open** (the kit's `steady`).
 
 **What's seen and heard**
 
-- **Everything visible comes from the theme**: colours by role where they mean something, by hue where
-  things are told apart; icons by name; gaps in steps. A fixed colour only when it belongs to the data
-  (a line's, a calendar's).
-- **Text and icons are centred on what's seen**, not on the font's line box: letters by a capital's height,
-  an icon by its own shape.
-- **A state is never told by colour alone**: an icon, a word or a number changes with it.
-- **Motion can be turned off**: `reduceMotion` stops every animation.
-- **A screen reader can tell what everything is**: an icon alone, a picture, a drawing and anything
-  made clickable say what they are (`spoken`), in whole words ("minuter", not "min"). This holds for
-  our pills; someone else's is told, never refused.
-  How it's worded: what tells it apart comes first ("Line 2, 6 min"), what it does rather than how it looks
-  ("Close", not "X"), never what kind of thing it is or its state ("button", "on"): the bar tells those. What's the
-  same for every pill (kinds, states, places in a list) belongs in the bar, not in a pill's words.
-- **A secret is never shown, spoken, logged or sent back**: only `secretField` takes one.
+- **Everything visible comes from the theme**: colours by role, icons by name, gaps in steps. Only the data's own colours are fixed.
+- **Text and icons are centred on what's seen**, not on the font's line box.
+- **A state is never told by colour alone.**
+- **`reduceMotion` stops every animation.**
+- **A screen reader can tell what everything is**: icons, pictures and what's clickable have `spoken`, in whole words.
+- **A secret is never shown, spoken, logged or sent back.** Only `secretField` takes one.
 - **Card or panel is the user's choice**; a view's `style` is only its default.
-- **Every text by key, in the user's language**; a text with a number has its plural forms.
+- **Every text by key, in the user's language**, with plural forms where there's a number.
 
 **The user's things**
 
-- **The user's `config.json` is theirs**: the defaults are never written into it, and a change to one
-  value keeps comments and layout.
-- **Nothing runs that isn't needed**: a pill polls only while it's seen. A service (an alarm, new mail)
-  always runs.
+- **The user's `config.json` is theirs**: defaults are never written into it, and a change keeps comments and layout.
+- **Nothing runs that isn't needed**: a pill polls only while it's seen, unless it's a service (an alarm, new mail).
 - **Each outside service's terms are kept**: the app named in every request, its limits, its attribution.
-- **Something from elsewhere** goes into `THIRD-PARTY.md` with its licence, and only if that allows
-  giving it on. A new crate too.
+- **What comes from elsewhere is in `THIRD-PARTY.md`** with its licence, crates too, and only if that allows giving it on.
 
 **The code**
 
-- **Names are words**, not abbreviations.
-- **Look for it before you write it**: in the kit, then the standard library, then a well-known crate. The plan says what's reused, and why
-  anything is made anew. What a second pill needs moves to the kit, and the first one uses it from there.
-- **A solution of our own to a common problem has its reason in [decisions.md](explanation/decisions.md)**: why the common one didn't do.
-- **A function does one thing.** Clippy warns at 100 lines. The older ones are marked `expect`: shorten them when you change them.
-- **Tidying is a commit of its own**, which changes nothing in what the program does.
+- **Look before you write**: the kit, the standard library, a well-known crate. A solution of our own to a common problem has its reason in
+  [decisions.md](explanation/decisions.md).
+- **What two pills need is in the kit, and a fault is fixed for every pill**, with a test that fails if it comes back.
+- **Names are words**, and a function does one thing (clippy warns at 100 lines).
 - **Wait for the event, not for a while**: timers are for what's about time.
-- **No `unwrap` or `panic` outside tests**, and no `unsafe` (the workspace's lints).
-- **The docs move with the code**, each kind in its place ([Diátaxis](https://diataxis.fr)). Specs
-  (memory, packages, versions) stay out of the how and why.
+- **No `unwrap`, `panic` or `unsafe`** outside tests.
+- **Tidying is a commit of its own**, which changes nothing in what the program does.
+- **The docs move with the code**, each kind in its place ([Diátaxis](https://diataxis.fr)).
 
 ## Files
 
@@ -145,7 +122,7 @@ and the pills say to each other: [the protocol](reference/protocol.md).
   texts), `arch/` (the packages: `make.py` writes `PKGBUILD` from `PKGBUILD.in` and the pills' configs; `local-repo.sh`)
 - `recordings/`: what pills print, a file each. `trial/` is a box of three: a list, a drawing, and a panel
   with fields
-- `docs/`: `how-to/` (for who uses it), `reference/` (facts), `explanation/` (why) and this file
+- `docs/`: `how-to/` (for who uses it, and who makes a pill), `reference/` (facts: memory, packages and versions only there), `explanation/` (why) and this file
 
 ## Building one pill
 
@@ -166,9 +143,14 @@ reads your own config; `XDG_CONFIG_HOME` and `XDG_STATE_HOME` give it another ho
 `bash tests/show.sh SCREEN WORKSPACE [SECONDS]` shows it with test pills on a desktop in use, under the bar that's there: in a
 home of its own, taking no room and never the keyboard (`OSTROBAR_GUEST`). It writes what it costs.
 
-`cargo fmt --check`, `cargo clippy --all-targets` and `cargo test` before every commit. None of them
+`cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test` before every commit. None of them
 needs a running bar or a network.
 
+Try a text with the user's own font, a fallback font and another script: that's where its height and its place go wrong. Letters are centred by a
+capital's height, an icon by its own shape.
+
+- `crates/core/tests/rules.rs` reads the rules out of the files: nothing is built on a pill, the bar names none, every text has its words, every
+  crate is in `THIRD-PARTY.md`.
 - `tests/recordings.rs` plays the recordings as the bar would: no view may have a problem.
 - `tests/documented.rs` reads every example in [the protocol's page](reference/protocol.md).
 - `tests/vm/bars.sh` runs the bar itself: screens, edges, clicks, files that change, a pill's program from start to

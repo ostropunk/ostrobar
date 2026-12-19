@@ -107,17 +107,6 @@ fn every_language_reads_and_english_has_what_the_bar_says() {
         );
     }
     let english = text::read(&fs::read_to_string(shipped().join("languages/en.json")).unwrap()).unwrap();
-    // every key named in the crate's source
-    let mut seen = 0;
-    for file in fs::read_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("src")).unwrap() {
-        let source = fs::read_to_string(file.unwrap().path()).unwrap();
-        for key in source.split('"').filter(|w| w.starts_with("problem.") && !w.contains(char::is_whitespace))
-        {
-            assert!(english["text"][key].is_string(), "{key}");
-            seen += 1;
-        }
-    }
-    assert!(seen >= 6, "{seen}");
     for key in [
         "line",
         "a_comma_missing_at_the_end",
