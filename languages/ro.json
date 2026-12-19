@@ -7,6 +7,7 @@
     "longDate": "dddd, d MMMM yyyy",      // a day in full
     "decimal": ",",      // 2,4: the decimal mark (the bar's Qt side takes it from the locale)
     "text": {
+        "setup.at_login": "Pornire la autentificare",
         "setup.old_keys": "{name} încă încarcă tastele vechii ostrobar, pe care această bară nu le poate avea atunci. Comentezi linia?",
         "setup.not_as_root": "Rulează ca utilizator obișnuit, nu ca root: parola e cerută când e nevoie.",
         "minutes": { "one": "{count} minut", "few": "{count} minute", "other": "{count} de minute" },
@@ -639,6 +640,7 @@
         "sddm_title": "ecranul de autentificare (SDDM)"
     },
     "from": {
+        "setup.at_login": "0efabcce",
         "setup.old_keys": "e4faf048",
         "setup.not_as_root": "b663bad5",
         "a11y.bigCursor": "ae4712a7",

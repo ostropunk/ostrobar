@@ -8,6 +8,7 @@
     "longDate": "dddd, d MMMM yyyy",      // a day in full
     "decimal": ",",      // 2,4: the decimal mark (the bar's Qt side takes it from the locale)
     "text": {
+        "setup.at_login": "Uruchamianie przy logowaniu",
         "setup.old_keys": "{name} nadal wczytuje klawisze starego ostrobar, których ten pasek nie może wtedy mieć. Zakomentować ten wiersz?",
         "setup.not_as_root": "Uruchom jako zwykły użytkownik, nie jako root: o hasło zapyta w razie potrzeby.",
         "minutes": { "one": "{count} minuta", "few": "{count} minuty", "many": "{count} minut" },
@@ -640,6 +641,7 @@
         "sddm_title": "ekran logowania (SDDM)"
     },
     "from": {
+        "setup.at_login": "0efabcce",
         "setup.old_keys": "e4faf048",
         "setup.not_as_root": "b663bad5",
         "a11y.bigCursor": "ae4712a7",

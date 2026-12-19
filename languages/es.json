@@ -7,6 +7,7 @@
     "longDate": "dddd, d 'de' MMMM 'de' yyyy",      // a day in full
     "decimal": ",",      // 2,4: the decimal mark (the bar's Qt side takes it from the locale)
     "text": {
+        "setup.at_login": "Inicio al iniciar sesión",
         "setup.old_keys": "{name} aún carga las teclas de la ostrobar antigua, que esta barra entonces no puede tener. ¿Comentar la línea?",
         "setup.not_as_root": "Ejecútalo como tu usuario, no como root: pide tu contraseña cuando la necesita.",
         "minutes": { "one": "{count} minuto", "other": "{count} minutos" },
@@ -637,6 +638,7 @@
         "sddm_title": "la pantalla de inicio de sesión (SDDM)"
     },
     "from": {
+        "setup.at_login": "0efabcce",
         "setup.old_keys": "e4faf048",
         "setup.not_as_root": "b663bad5",
         "a11y.bigCursor": "ae4712a7",

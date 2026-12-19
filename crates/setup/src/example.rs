@@ -1,12 +1,15 @@
 //! Hyprland's own example config: made where there's none yet, and a few settings in it that suit the user's computer.
 
-use crate::{hyprland, packages::has_program, run::Run};
+use crate::{
+    hyprland,
+    keyboard::{self, Layout},
+    packages::has_program,
+    run::Run,
+};
 use ostrobar_core::{folders, keys::Shortcut};
-use std::{path::Path, process::Command};
+use std::path::Path;
 
 const EXAMPLE: &str = "/usr/share/hypr/hyprland.lua";
-/// The console's keyboard layouts as a desktop's.
-const LAYOUTS: &str = "/usr/share/systemd/kbd-model-map";
 /// What its names are for, and which of these is installed goes in, if the one it has isn't.
 const PROGRAMS: [(&str, &[&str]); 2] = [
     ("local terminal", &["kitty", "foot", "alacritty", "wezterm", "ghostty", "konsole", "gnome-terminal"]),
@@ -55,7 +58,7 @@ pub fn settings(run: &mut Run, shortcuts: &[Shortcut]) -> Result<(), String> {
         shortcuts.iter().find(|one| one.menu).map(|one| format!("{} {}", run.start_command(), one.command));
     let groups = [
         ("the_warning_at_the_top", warning.into_iter().collect()),
-        ("the_keyboard_layout", keyboard(&text, &system_keyboard())),
+        ("the_keyboard_layout", keyboard(&text, keyboard::of_the_system().as_ref())),
         ("apps_keys_and_a_quiet_start", apps(&text, menu.as_deref(), has_program)),
     ];
     for (what, pairs) in groups {
@@ -101,36 +104,12 @@ fn with(text: &str, name: &str, value: &str) -> Option<Pair> {
     Some((line.into(), format!("{before}{value}{end} {NOTE}")))
 }
 
-/// `system`: its name in Hyprland's config, and what the system has.
-fn keyboard(text: &str, system: &[(&str, String)]) -> Vec<Pair> {
+fn keyboard(text: &str, system: Option<&Layout>) -> Vec<Pair> {
+    let Some(its) = system else { return Vec::new() };
+    let wanted = [("kb_layout", &its.layout), ("kb_variant", &its.variant), ("kb_options", &its.options)];
     let differs = |name: &str, want: &str| setting(text, name).is_some_and(|(_, _, value)| value != want);
-    let others = system.iter().filter(|(name, want)| differs(name, want));
+    let others = wanted.into_iter().filter(|(name, want)| differs(name, want));
     others.filter_map(|(name, want)| with(text, name, &format!("\"{want}\""))).collect()
-}
-
-fn system_keyboard() -> Vec<(&'static str, String)> {
-    let said = Command::new("localectl").arg("status").env("LC_ALL", "C").output();
-    let said = said.map(|out| String::from_utf8_lossy(&out.stdout).into_owned()).unwrap_or_default();
-    layout(&said, &std::fs::read_to_string(LAYOUTS).unwrap_or_default())
-}
-
-/// The desktop's, as `localectl` says it; on a new system there's only the console's.
-fn layout(said: &str, table: &str) -> Vec<(&'static str, String)> {
-    let of = |label: &str| {
-        let line = said.lines().find_map(|line| line.trim_start().strip_prefix(label)?.strip_prefix(':'));
-        line.map(str::trim).filter(|value| !value.is_empty() && *value != "(unset)")
-    };
-    let [layout, variant, options] = ["X11 Layout", "X11 Variant", "X11 Options"].map(of);
-    let found = match layout {
-        Some(_) => Some([layout, variant, options]),
-        None => of("VC Keymap").and_then(|keymap| {
-            let mut rows = table.lines().map(|line| line.split_whitespace().collect::<Vec<_>>());
-            let row = rows.find(|row| row.first() == Some(&keymap) && row.len() >= 5)?;
-            Some([row[1], row[3], row[4]].map(|value| Some(value).filter(|value| *value != "-")))
-        }),
-    };
-    let values = found.into_iter().flatten().map(|value| value.unwrap_or_default().to_owned());
-    ["kb_layout", "kb_variant", "kb_options"].into_iter().zip(values).collect()
 }
 
 /// Programs that are there, the bar's own menu, and nothing but the wallpaper at the start.
@@ -208,18 +187,19 @@ hl.config({
 
     #[test]
     fn the_keyboard_as_the_system_has_it() {
-        let table = "# a comment\nsv-latin1\tse\tpc105\t-\tterminate:ctrl_alt_bksp\t-\n";
-        let new = layout("    VC Keymap: sv-latin1\n   X11 Layout: (unset)\n", table);
+        let its = |layout: &str, options: &str| Layout {
+            layout: layout.into(),
+            model: String::new(),
+            variant: String::new(),
+            options: options.into(),
+        };
         assert_eq!(
-            after(&keyboard(LUA, &new)),
+            after(&keyboard(LUA, Some(&its("se", "terminate:ctrl_alt_bksp")))),
             [
                 "kb_layout  = \"se\", -- (ostrobar-rs setup)",
                 "kb_options = \"terminate:ctrl_alt_bksp\", -- (ostrobar-rs setup)"
             ]
         );
-        let own = layout("VC Keymap: us\nX11 Layout: de\nX11 Variant: neo\n", table);
-        assert_eq!(after(&keyboard(LUA, &own)).len(), 2);
-        assert!(keyboard(LUA, &layout("VC Keymap: none-such", table)).is_empty());
-        assert!(keyboard(LUA, &layout("X11 Layout: us", table)).is_empty());
+        assert!(keyboard(LUA, Some(&its("us", ""))).is_empty() && keyboard(LUA, None).is_empty());
     }
 }

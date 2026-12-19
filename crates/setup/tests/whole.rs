@@ -40,6 +40,9 @@ impl Home {
             "[ \"$1\" = -T ] || exit 0; shift; for p; do case $p in ostrobar-rs-*) echo $p;; esac; done",
         );
         home.program("sudo", &format!("echo \"$@\" >>'{}'", home.0.join("sudo").display()));
+        // (with a login screen that isn't ours to change, and an editor)
+        home.program("systemctl", "echo gdm.service");
+        home.program("nano", "exit 0");
         home
     }
 
@@ -344,4 +347,41 @@ fn the_clipboard_the_input_method_and_the_notifications() {
     assert_eq!(fs::metadata(&ram).unwrap().permissions().mode() & 0o777, 0o600);
     assert!(!home.0.join(".cache/cliphist").exists(), "{said}");
     assert_eq!(home.text("killed"), format!("{}\n", std::process::id()));
+}
+
+#[test]
+fn how_hyprland_starts() {
+    let home = Home::new("login");
+    home.program("start-hyprland", "exit 0");
+    home.program("localectl", "echo '    VC Keymap: sv-latin1'; echo '   X11 Layout: (unset)'");
+    let question = "Använda den?";
+
+    // another login screen is left alone
+    let said = home.run(&["--dry-run"], &[]);
+    assert!(
+        !said.contains(question) && !said.contains("install.sh") && !said.contains("/dev/tty1"),
+        "{said}"
+    );
+
+    // none: SDDM, with the keyboard of the console
+    home.program("systemctl", "echo display-manager.service");
+    let said = home.run(&[], &[]);
+    assert!(said.contains(question) && said.contains("sudo reboot"), "{said}");
+    let told = home.text("sudo");
+    let at = |what: &str| told.find(what).unwrap_or_else(|| panic!("no {what}: {told}"));
+    assert!(at("pacman -S --needed sddm") < at("apps/sddm/install.sh"), "{told}");
+    assert!(at("apps/sddm/install.sh") < at("systemctl enable sddm.service"), "{told}");
+    assert!(at("localectl set-x11-keymap se pc105") > 0, "{told}");
+    assert!(!home.0.join(".bash_profile").exists(), "{said}");
+
+    // not wanted in the theme: the first console, once
+    home.write(".config/ostrobar/config.json", "{ \"themeApps\": { \"sddm\": false } }\n");
+    home.write(".bash_profile", "# mine\n");
+    let said = home.run(&[], &[]);
+    assert!(!said.contains(question), "{said}");
+    let profile = home.text(".bash_profile");
+    assert!(profile.starts_with("# mine\n") && profile.contains("exec start-hyprland"), "{profile}");
+    assert!(said.contains("(exit)") && !said.contains("sudo reboot"), "{said}");
+    home.run(&[], &[]);
+    assert_eq!(home.text(".bash_profile"), profile);
 }

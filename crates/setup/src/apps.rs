@@ -166,9 +166,8 @@ pub fn hook_up(run: &mut Run, chosen: &Chosen, locks: bool) -> Result<(), String
         let name = title(run, app.app, app.title);
         match &app.needs {
             None => by_itself.push(name),
-            Some(needs) if needs.path.as_os_str().is_empty() => {
-                notes.push(format!("{name}: {}", run.t("later", &[("script", needs.line.as_str().into())])));
-            }
+            // (the login screen's comes last, with how Hyprland starts)
+            Some(needs) if needs.path.as_os_str().is_empty() => {}
             Some(needs) if needs.path == lua && !lua.exists() => {}
             Some(needs) => match with_line(run, app.app, &name, needs) {
                 Ok(one) => plan.push(one),

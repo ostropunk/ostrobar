@@ -34,6 +34,8 @@ It runs in a terminal, also without a desktop, and asks for:
    (fcitx5, IBus): the lines that bring it to every app
 6. the line by which each app reads the theme, the wallpaper at login, a lock screen if you have none, and Firefox's colours at once. It points out
    another program that shows the notifications
+7. how Hyprland starts: the login screen (SDDM) in the bar's look, installed with sudo, or, without one, Hyprland right after logging in on the
+   first console. Another login screen is left alone. Without ⚙ it says where your config is, and offers a text editor if there's none
 
 Enter keeps what's there. Each change is shown before it's made. Run it again whenever you like: it starts from what you have.
 

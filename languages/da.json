@@ -7,6 +7,7 @@
     "longDate": "dddd 'den' d. MMMM yyyy",      // a day in full
     "decimal": ",",      // 2,4: the decimal mark (the bar's Qt side takes it from the locale)
     "text": {
+        "setup.at_login": "Start ved login",
         "setup.old_keys": "{name} indlæser stadig den gamle ostrobars taster, som denne bar så ikke kan få. Kommentér linjen ud?",
         "setup.not_as_root": "Kør det som dig selv, ikke som root: det spørger om din adgangskode, når det er nødvendigt.",
         "minutes": { "one": "{count} minut", "other": "{count} minutter" },
@@ -637,6 +638,7 @@
         "sddm_title": "login-skærmen (SDDM)"
     },
     "from": {
+        "setup.at_login": "0efabcce",
         "setup.old_keys": "e4faf048",
         "setup.not_as_root": "b663bad5",
         "a11y.bigCursor": "ae4712a7",

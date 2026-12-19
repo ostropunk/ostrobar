@@ -7,6 +7,7 @@
     "longDate": "dddd d MMMM yyyy",      // a day in full
     "decimal": ",",      // 2,4: the decimal mark (the bar's Qt side takes it from the locale)
     "text": {
+        "setup.at_login": "Start vid inloggning",
         "setup.old_keys": "{name} läser fortfarande in den gamla ostrobars tangenter, som den här baren då inte kan få. Kommentera bort raden?",
         "setup.not_as_root": "Kör det som dig själv, inte som root: det frågar efter lösenordet när det behövs.",
         "minutes": { "one": "{count} minut", "other": "{count} minuter" },
@@ -637,6 +638,7 @@
         "sddm_title": "inloggningsskärmen (SDDM)"
     },
     "from": {
+        "setup.at_login": "0efabcce",
         "setup.old_keys": "e4faf048",
         "setup.not_as_root": "b663bad5",
         "a11y.bigCursor": "ae4712a7",

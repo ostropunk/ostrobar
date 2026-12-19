@@ -13,6 +13,7 @@
     // setups are in English there, and in Japanese in a terminal on the desktop
     "console": false,
     "text": {
+        "setup.at_login": "ログイン時の起動",
         "setup.old_keys": "{name} はまだ古い ostrobar のキーを読み込んでおり、このバーはそれらを使えません。その行をコメントにしますか？",
         "setup.not_as_root": "root ではなく自分のユーザーで実行してください：必要なときにパスワードを尋ねます。",
         "minutes": { "other": "{count}分" },
@@ -639,6 +640,7 @@
         "sddm_title": "ログイン画面（SDDM）"
     },
     "from": {
+        "setup.at_login": "0efabcce",
         "setup.old_keys": "e4faf048",
         "setup.not_as_root": "b663bad5",
         "a11y.bigCursor": "ae4712a7",

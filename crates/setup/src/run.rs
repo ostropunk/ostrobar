@@ -5,7 +5,7 @@ use crate::{
     ask::{Asker, Item},
     bars,
     changes::{self, Change, Changes, How, Taken},
-    diff, hyprland,
+    diff, editor, hyprland, login,
     packages::{self, Needed, has_program},
     session,
     wide::fit,
@@ -137,6 +137,10 @@ impl Run {
 
     pub fn many(&self, question: &str, items: &[Item], chosen: Names) -> Names {
         self.asker.many(question, items, chosen)
+    }
+
+    pub fn one(&self, question: &str, items: &[Item], now: &str) -> String {
+        self.asker.one(question, items, now)
     }
 
     pub fn line(&self, question: &str) -> String {
@@ -290,15 +294,12 @@ impl Run {
             session::other_notifier(self);
         }
         let others = bars::look_for_others(self);
+
+        self.asker.heading(7, &self.t("setup.at_login", &[]));
         self.start(others);
+        login::into_hyprland(self)?;
         if !chosen.contains(SETTINGS) {
-            let path = self.short(&self.folders.user_config());
-            let defaults = self.folders.default_config().display().to_string();
-            let how = self.t(
-                "without_the_bar_has_no_settings",
-                &[("path", path.into()), ("home_path", defaults.into())],
-            );
-            println!("\n{}: {how}", self.bold("your_settings_by_hand"));
+            editor::by_hand(self);
         }
         Ok(())
     }
@@ -528,10 +529,11 @@ impl Run {
             return;
         }
         let command = self.start_command();
+        // (outside Hyprland: how to come into it is said next)
         if !is_in_hyprland() {
-            let how = self.t("type_on_a_text_console_after", &[("hyprland", "start-hyprland".into())]);
-            println!("\n{}: {how}", self.bold("into_hyprland"));
-        } else if !self.dry && self.ask(&format!("\n{}", self.t("start_the_bar_now", &[])), !others) {
+            return;
+        }
+        if !self.dry && self.ask(&format!("\n{}", self.t("start_the_bar_now", &[])), !others) {
             self.start_in_hyprland(&command);
         } else {
             println!("\n{}", self.t("start_it_with", &[("target", command.into())]));

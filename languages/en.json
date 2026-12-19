@@ -6,6 +6,7 @@
     "longDate": "dddd, d MMMM yyyy",      // a day in full
     "decimal": ".",      // 2.4: the decimal mark (the bar's Qt side takes it from the locale)
     "text": {
+        "setup.at_login": "Starting at login",
         "setup.old_keys": "{name} still loads the old ostrobar's keys, which this bar then can't have. Comment the line out?",
         "setup.not_as_root": "Run it as yourself, not as root: it asks for your password when it needs it.",
         "minutes": { "one": "{count} minute", "other": "{count} minutes" },

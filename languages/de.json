@@ -7,6 +7,7 @@
     "longDate": "dddd, d. MMMM yyyy",      // a day in full
     "decimal": ",",      // 2,4: the decimal mark (the bar's Qt side takes it from the locale)
     "text": {
+        "setup.at_login": "Start bei der Anmeldung",
         "setup.old_keys": "{name} lädt noch die Tasten der alten ostrobar, die diese Leiste dann nicht haben kann. Die Zeile auskommentieren?",
         "setup.not_as_root": "Als du selbst ausführen, nicht als root: Es fragt nach deinem Passwort, wenn es nötig ist.",
         "minutes": { "one": "{count} Minute", "other": "{count} Minuten" },
@@ -637,6 +638,7 @@
         "sddm_title": "der Anmeldebildschirm (SDDM)"
     },
     "from": {
+        "setup.at_login": "0efabcce",
         "setup.old_keys": "e4faf048",
         "setup.not_as_root": "b663bad5",
         "a11y.bigCursor": "ae4712a7",
