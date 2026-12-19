@@ -185,12 +185,18 @@ impl Run {
         self.add(&self.t(what, &[]), file, block).map(|()| true)
     }
 
-    /// Lines that become others, shown first.
-    pub fn offer_lines(&mut self, what: &str, file: &Path, lines: Vec<Pair>) -> Result<(), String> {
+    /// Lines that become others, shown first. `question`: a text's key, and what Enter is.
+    pub fn offer_lines(
+        &mut self,
+        what: &str,
+        file: &Path,
+        lines: Vec<Pair>,
+        question: (&str, bool),
+    ) -> Result<(), String> {
         for (before, after) in &lines {
             println!("  - {before}\n  + {after}");
         }
-        if lines.is_empty() || !self.may(&self.t("do_it", &[]), true) {
+        if lines.is_empty() || !self.may(&self.t(question.0, &[]), question.1) {
             return Ok(());
         }
         self.replace(what, file, lines)

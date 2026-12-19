@@ -244,7 +244,7 @@ fn in_hyprland(run: &mut Run, access: &Access) -> Result<(), String> {
         let block = format!("\n-- accessibility (ostrobar-rs setup)\n{}\n", added.join("\n"));
         run.offer("accessibility_3", &file, &block)?;
     }
-    run.offer_lines("accessibility_3", &file, changed)
+    run.offer_lines("accessibility_3", &file, changed, ("do_it", true))
 }
 
 /// What becomes of `hyprland.lua`, one aid after the other. What's there already is said.

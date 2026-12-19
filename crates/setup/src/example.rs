@@ -71,7 +71,7 @@ pub fn settings(run: &mut Run, shortcuts: &[Shortcut]) -> Result<(), String> {
             continue;
         }
         println!("\n{}:", run.bold(what));
-        run.offer_lines(what, &file, pairs)?;
+        run.offer_lines(what, &file, pairs, ("do_it", true))?;
     }
     Ok(())
 }

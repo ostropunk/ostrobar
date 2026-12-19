@@ -86,13 +86,8 @@ pub fn lines(run: &mut Run, pills: &BTreeSet<String>) -> Result<(), String> {
     let others = others(&lua);
     if !others.is_empty() {
         println!("\n{}", run.t("starts_another_bar_at_login", &[name()]));
-        for (before, after) in &others {
-            println!("  - {before}\n  + {after}");
-        }
-        let question = run.t("comment_it_out_it_s_kept", &[]);
-        if run.may(&question, false) {
-            run.replace("another_bar_at_login_commented_out", &file, others)?;
-        }
+        let question = ("comment_it_out_it_s_kept", false);
+        run.offer_lines("another_bar_at_login_commented_out", &file, others, question)?;
     }
 
     if lua.lines().any(starts_the_bar) {

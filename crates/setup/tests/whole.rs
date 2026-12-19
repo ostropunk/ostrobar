@@ -417,17 +417,10 @@ fn what_a_pill_needs_of_the_system_is_asked_for() {
     let said = home.run(&[], &[]);
     assert!(said.contains("The keys: they're pressed.") && said.contains("Press them?"), "{said}");
     assert_eq!(home.text("sudo"), "", "Enter is no: {said}");
-    // (Enter up to that question)
-    let before = said.split_once("Press them?").unwrap().0;
-    let mut answers = vec![""; before.matches(['[', ':']).count()];
-    let said = (0..answers.len()).find_map(|n| {
-        _ = fs::remove_file(home.0.join("sudo"));
-        answers.fill("");
-        answers[n] = "y";
-        let said = home.run(&[], &answers);
-        said.contains("From now on.").then_some(said)
-    });
-    assert!(said.is_some() && home.text("sudo").contains("pills/keys/install.sh"), "{said:?}");
+    let up_to_it = [""; 8];
+    let said = home.run(&[], &[&up_to_it[..], &["y"]].concat());
+    assert!(said.contains("From now on."), "are there as many questions before it? {said}");
+    assert!(home.text("sudo").contains("pills/keys/install.sh"), "{said}");
     home.write("rule", "");
     let said = home.run(&[], &[]);
     assert!(said.contains("✓ They can be pressed.") && !said.contains("Press them?"), "{said}");
