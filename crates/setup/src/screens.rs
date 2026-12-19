@@ -1,7 +1,7 @@
 //! Each screen's resolution and scale, as lines for `hyprland.lua`. Hyprland has to run: it knows the screens.
 
 use crate::{
-    hyprland,
+    hyprland, lua,
     run::{Run, is_in_hyprland},
 };
 use serde::Deserialize;
@@ -38,13 +38,14 @@ struct Screen {
     available_modes: Vec<String>,
 }
 
-/// Asks about each, and offers the lines of those that are to be another than now.
+/// Asks about each, and offers the lines of those that are to be another than now. No by default where the config has a screen's already.
 pub fn choose(run: &mut Run) -> Result<(), String> {
-    if !is_in_hyprland() {
+    let file = hyprland::file(run);
+    if !is_in_hyprland() || !file.exists() {
         return Ok(());
     }
     let question = run.t("choose_each_monitor_s_resolution_and", &[]);
-    if !run.ask(&format!("\n{}: {question}", run.bold("the_screen")), true) {
+    if !run.ask(&format!("\n{}: {question}", run.bold("the_screen")), !names_a_screen(&hyprland::text(run))) {
         return Ok(());
     }
     let said = Command::new("hyprctl").args(["monitors", "-j"]).output();
@@ -56,7 +57,12 @@ pub fn choose(run: &mut Run) -> Result<(), String> {
         return Ok(());
     }
     let block = format!("\n-- the screens (ostrobar-rs setup)\n{}\n", lines.join("\n"));
-    run.offer("the_screen", &hyprland::file(run), &block).map(|_| ())
+    run.offer("the_screen", &file, &block).map(|_| ())
+}
+
+/// Whether the config has a line for a certain screen; Hyprland's example has one for any.
+fn names_a_screen(lua: &str) -> bool {
+    lua::bare(lua).split("output=\"").skip(1).any(|rest| !rest.starts_with('"'))
 }
 
 /// Its line, if it's to be another than now.
@@ -192,6 +198,14 @@ mod tests {
         assert_eq!(suggested((3840, 2160), Some((34, 19))), 2.0, "a laptop's");
         assert_eq!(suggested((3840, 2160), None), 1.5);
         assert_eq!(suggested((1920, 1080), None), 1.0);
+    }
+
+    #[test]
+    fn a_config_that_names_a_screen() {
+        assert!(names_a_screen("hl.monitor({\n    output   = \"DP-1\",\n})"));
+        assert!(names_a_screen("hl.monitor({ output = \"desc:UGD\", scale = 1 })"));
+        assert!(!names_a_screen("hl.monitor({\n    output   = \"\",\n})"));
+        assert!(!names_a_screen("-- hl.monitor({ output = \"DP-1\" })"));
     }
 
     #[test]

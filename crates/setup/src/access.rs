@@ -48,6 +48,7 @@ const CURSOR_SIZES: [&str; 2] = ["XCURSOR_SIZE", "HYPRCURSOR_SIZE"];
 /// Hyprland's setting for it.
 const ZOOMS: &str = "zoom_factor";
 const ORCA_KEY: &str = "Super+Alt+S";
+const ZOOM_KEY: &str = "Super+Alt+8";
 /// The config's own name for the terminal its key opens.
 const TERMINAL_NAME: &str = "local terminal";
 const CONTRAST_THEME: &str = "highcontrast/";
@@ -269,10 +270,20 @@ impl Edits<'_> {
         }
     }
 
-    /// Super and these, with the config's own name for Super if it has one.
-    fn keys(&self, keys: &str) -> String {
+    /// With the config's own name for Super, if it has one. A key that's taken is said, and left as it is.
+    fn bind(&mut self, key: &str, action: &str) {
+        if what_runs(self.lua, key).is_some() {
+            let values = [("key", key.into()), ("name", "hyprland.lua".into())];
+            println!("  {}", self.run.t("key_is_taken_in", &values));
+            return;
+        }
+        let keys = binds::in_lua(key);
         let has_name = lua::code(self.lua).any(|line| line.trim_start().starts_with("local mainMod"));
-        format!("{}{keys}\"", if has_name { "mainMod .. \"" } else { "\"SUPER" })
+        let keys = match keys.strip_prefix("SUPER").filter(|_| has_name) {
+            Some(others) => format!("mainMod .. \"{others}\""),
+            None => format!("\"{keys}\""),
+        };
+        self.added.push(format!("hl.bind({keys}, {action})"));
     }
 
     /// The one that programs open, and the one its key opens.
@@ -294,29 +305,22 @@ impl Edits<'_> {
             return self.is_there("starts_orca_already");
         }
         self.added.push(lua::at_login("the screen reader", &[ORCA]).trim().into());
-        let its = Key::written(ORCA_KEY);
-        if binds::in_file(self.lua).iter().any(|bind| Key::written(&bind.key) == its) {
-            println!("  {}", self.run.t("super_alt_s_is_taken_in", &[("name", "hyprland.lua".into())]));
-            return;
-        }
-        let keys = self.keys(" + ALT + S");
-        self.added.push(format!("hl.bind({keys}, hl.dsp.exec_cmd(\"pkill -x {ORCA} || {ORCA}\"))"));
+        self.bind(ORCA_KEY, &format!("hl.dsp.exec_cmd(\"pkill -x {ORCA} || {ORCA}\")"));
     }
 
-    /// GNOME's keys for it. (On many layouts = takes Shift: + does too.)
     fn zoom(&mut self) {
         if lua::says(self.lua, ZOOMS) {
             return self.is_there("has_zoom_keys_already");
         }
-        let [on, more, less] = [" + ALT + 8", " + ALT + ", " + ALT + minus"].map(|keys| self.keys(keys));
         self.added.push(format!(
-            "local function zoom(f) hl.config({{ cursor = {{ {ZOOMS} = math.max(1, math.min(10, f)) }} }}) end\n\
-             hl.bind({on}, function () zoom(hl.get_config(\"cursor.{ZOOMS}\") > 1 and 1 or 2) end)\n\
-             for _, key in ipairs({{ \"equal\", \"plus\" }}) do\n    \
-                 hl.bind({more} .. key, function () zoom(hl.get_config(\"cursor.{ZOOMS}\") + 0.5) end, {{ repeating = true }})\n\
-             end\n\
-             hl.bind({less}, function () zoom(hl.get_config(\"cursor.{ZOOMS}\") - 0.5) end, {{ repeating = true }})"
+            "local function zoom(f) hl.config({{ cursor = {{ {ZOOMS} = math.max(1, math.min(10, f)) }} }}) end"
         ));
+        // GNOME's keys for it. (On many layouts = takes Shift: + does too.)
+        let now = format!("hl.get_config(\"cursor.{ZOOMS}\")");
+        self.bind(ZOOM_KEY, &format!("function () zoom({now} > 1 and 1 or 2) end"));
+        for (key, sign) in [("Super+Alt+=", '+'), ("Super+Alt++", '+'), ("Super+Alt+-", '-')] {
+            self.bind(key, &format!("function () zoom({now} {sign} 0.5) end, {{ repeating = true }}"));
+        }
     }
 
     fn cursor(&mut self) {
@@ -348,7 +352,7 @@ impl Edits<'_> {
 
 /// Whether the animations are off, on one line or in a block of their own.
 fn is_still(lua: &str) -> bool {
-    let bare: String = lua::code(lua).flat_map(str::chars).filter(|c| !c.is_whitespace()).collect();
+    let bare = lua::bare(lua);
     let mut blocks = bare.split("animations={").skip(1);
     blocks.any(|block| block.split('}').next().is_some_and(|block| block.contains("enabled=false")))
 }
@@ -434,13 +438,26 @@ pub fn keys_to_begin_with(run: &Run, access: &Access) {
     }
     println!("\n{}: {}", run.bold("with_the_screen_reader"), run.t("in_hyprland_orca_starts_by_itself", &[]));
     println!("  {}", run.t("super_b_the_bar_between_the", &[]));
-    if let Some(key) = terminal_key(&hyprland::text(run)) {
+    let lua = hyprland::text(run);
+    // (one that was taken does something else)
+    let is_its =
+        |key: &str, what: &str| run.dry || what_runs(&lua, key).is_some_and(|does| does.contains(what));
+    if let Some(key) = terminal_key(&lua) {
         println!("  {}", run.t("a_terminal", &[("term", key.into())]));
     }
-    println!("  {}", run.t("super_alt_s_orca_off_and", &[]));
-    if access.has(ZOOM) {
+    if is_its(ORCA_KEY, ORCA) {
+        println!("  {}", run.t("super_alt_s_orca_off_and", &[]));
+    }
+    if access.has(ZOOM) && is_its(ZOOM_KEY, "zoom") {
         println!("  {}", run.t("super_alt_8_zoom_on_and", &[]));
     }
+}
+
+/// What that key does in the config, if it's taken.
+fn what_runs(lua: &str, key: &str) -> Option<String> {
+    let key = Key::written(key)?;
+    let is_it = |bind: &binds::InFile| Key::written(&bind.key).as_ref() == Some(&key);
+    binds::in_file(lua).into_iter().find(is_it).map(|bind| bind.does)
 }
 
 /// "Super+Q": the key that opens the config's terminal.

@@ -38,6 +38,7 @@ pub fn plugin(run: &mut Run) -> Result<(), String> {
     if !has_tools(run) {
         return Ok(());
     }
+    println!("  {}", run.t("building_it", &[]));
     if let Err(why) = build(run) {
         println!("  {}", run.t("the_build_failed", &[("splitlines", why.into())]));
         return Ok(());

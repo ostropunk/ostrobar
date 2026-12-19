@@ -10,9 +10,26 @@ use std::{collections::HashMap, path::Path};
 const OURS: &str = "ostrobar-rs ";
 /// How its list has what's held.
 const HELD: [(u64, &str); 4] = [(64, "Super"), (4, "Ctrl"), (8, "Alt"), (1, "Shift")];
-/// xkb's names, where the bar has another.
-const XKB: [(&str, &str); 4] =
-    [("Space", "space"), ("Enter", "KP_Enter"), ("PageUp", "Prior"), ("PageDown", "Next")];
+/// xkb's names, where the bar has another: of the signs, those that have a key of their own on some keyboards.
+const XKB: [(&str, &str); 17] = [
+    ("Space", "space"),
+    ("Enter", "KP_Enter"),
+    ("PageUp", "Prior"),
+    ("PageDown", "Next"),
+    ("+", "plus"),
+    ("-", "minus"),
+    ("=", "equal"),
+    (",", "comma"),
+    (".", "period"),
+    ("/", "slash"),
+    ("\\", "backslash"),
+    (";", "semicolon"),
+    ("'", "apostrophe"),
+    ("[", "bracketleft"),
+    ("]", "bracketright"),
+    ("`", "grave"),
+    ("<", "less"),
+];
 /// So many digits with the same action are one line.
 const RUN: usize = 3;
 
@@ -79,7 +96,7 @@ pub fn in_file(lua: &str) -> Vec<InFile> {
 
 /// As the bar writes a key; none for one it doesn't know.
 fn spelt(held: u64, name: &str) -> Option<String> {
-    let name = XKB.iter().find(|(_, xkb)| xkb.eq_ignore_ascii_case(name)).map_or(name, |(own, _)| own);
+    let name = &own_name(name);
     let is = |bit: u64| held & bit != 0;
     Key::spelling(name, None, Held { logo: is(64), control: is(4), alt: is(8), shift: is(1) })
 }
@@ -137,6 +154,39 @@ pub fn runs(binds: &[Bind]) -> Vec<Bind> {
     out
 }
 
+/// A key as the bar writes it ("Super+Alt+="), as Hyprland's config has it: "SUPER + ALT + equal".
+pub fn in_lua(key: &str) -> String {
+    let (held, name) = match key.strip_suffix('+') {
+        Some(before) => (before.trim_end_matches('+'), "+"),
+        None => key.rsplit_once('+').unwrap_or(("", key)),
+    };
+    let held = held.split('+').filter(|h| !h.is_empty()).map(str::to_uppercase);
+    held.chain([xkb_name(name)]).collect::<Vec<_>>().join(" + ")
+}
+
+/// Hyprland takes no signs, and no letters but a–z, as they are: those without a name here go by their number in Unicode.
+fn xkb_name(own: &str) -> String {
+    if let Some((_, xkb)) = XKB.iter().find(|(name, _)| *name == own) {
+        return (*xkb).into();
+    }
+    let mut letters = own.chars();
+    match (letters.next(), letters.next()) {
+        (Some(one), None) if one.is_ascii_alphanumeric() => one.to_uppercase().collect(),
+        (Some(one), None) => format!("U{:04X}", u32::from(one)),
+        _ => own.into(),
+    }
+}
+
+/// The bar's name for one of xkb's.
+fn own_name(xkb: &str) -> String {
+    if let Some((own, _)) = XKB.iter().find(|(_, name)| name.eq_ignore_ascii_case(xkb)) {
+        return (*own).into();
+    }
+    let number = xkb.strip_prefix('U').filter(|number| number.len() >= 4);
+    let sign = number.and_then(|number| char::from_u32(u32::from_str_radix(number, 16).ok()?));
+    sign.map_or_else(|| xkb.into(), Into::into)
+}
+
 /// The bar's own, as a file its config reads.
 pub fn file(program: &Path, all: &[Shortcut]) -> String {
     let quoted = |text: &str| Json::from(text).to_string();
@@ -147,14 +197,7 @@ pub fn file(program: &Path, all: &[Shortcut]) -> String {
     );
     for one in all {
         for key in &one.keys {
-            let (held, name) = match key.strip_suffix('+') {
-                Some(before) => (before.trim_end_matches('+'), "+"),
-                None => key.rsplit_once('+').unwrap_or(("", key)),
-            };
-            let name = XKB.iter().find(|(own, _)| *own == name).map_or(name, |(_, xkb)| xkb);
-            let name = if name.chars().count() == 1 { name.to_uppercase() } else { name.into() };
-            let held = held.split('+').filter(|h| !h.is_empty()).map(str::to_uppercase);
-            let keys = held.chain([name]).collect::<Vec<_>>().join(" + ");
+            let keys = in_lua(key);
             let mut how = format!("description = {}", quoted(&format!("{OURS}{}", one.action)));
             for (on, flag) in [(one.locked, "locked"), (one.repeating, "repeating")] {
                 if on {
@@ -327,6 +370,25 @@ mod tests {
     use super::*;
     use serde_json::json;
 
+    #[test]
+    fn signs_have_names_there() {
+        let lua = "hl.bind(\"SUPER + ALT + equal\", f)\nhl.bind(\"SUPER + plus\", f)\nhl.bind(\"SUPER + minus\", f)\n";
+        let lua = &format!("{lua}hl.bind(\"SUPER + U00F6\", f)\n");
+        let keys: Vec<_> = in_file(lua).into_iter().map(|bind| bind.key).collect();
+        assert_eq!(keys, ["Super+Alt+=", "Super++", "Super+-", "Super+ö"]);
+        for (key, there) in [
+            ("Super++", "SUPER + plus"),
+            ("Super+Alt+-", "SUPER + ALT + minus"),
+            ("Ctrl+,", "CTRL + comma"),
+            ("Ctrl+å", "CTRL + U00E5"),
+            ("ö", "U00F6"),
+            ("Super+b", "SUPER + B"),
+            ("Shift+PageUp", "SHIFT + Prior"),
+        ] {
+            assert_eq!(in_lua(key), there);
+        }
+    }
+
     const LUA: &str = r#"
 local mainMod = "SUPER" -- the key
 local terminal = "kitty"
@@ -418,7 +480,7 @@ hl.bind(mainMod .. " + SHIFT + space", hl.dsp.exec_cmd("ostrobar-rs launcher tog
             "{}",
             lines[1]
         );
-        assert!(lines[2].starts_with(r#"hl.bind("CTRL + +""#), "{}", lines[2]);
+        assert!(lines[2].starts_with(r#"hl.bind("CTRL + plus""#), "{}", lines[2]);
 
         let (home, path) =
             (Path::new("/home/x"), Path::new("/home/x/.local/state/ostrobar-rs/keys/hyprland.lua"));

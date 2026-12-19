@@ -10,7 +10,7 @@ use crate::{
     lua::Pair,
     mac,
     packages::{self, Needed, has_program},
-    session, system,
+    screens, session, system,
     wide::fit,
 };
 use ostrobar_core::{
@@ -317,6 +317,7 @@ impl Run {
         self.asker.heading(5, &self.t("hyprland_s_config", &[]));
         let pills: Names = run.iter().map(|kind| kind.name.clone()).collect();
         hyprland::lines(self, &pills)?;
+        screens::choose(self)?;
         let needs = |package: &str| run.iter().any(|kind| kind.needs.iter().any(|one| one == package));
         if needs(session::CLIPBOARD) {
             session::clipboard(self)?;

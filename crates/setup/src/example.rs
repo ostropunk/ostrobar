@@ -7,7 +7,6 @@ use crate::{
     mac,
     packages::has_program,
     run::Run,
-    screens,
 };
 use ostrobar_core::{folders, keys::Shortcut};
 use std::path::Path;
@@ -74,7 +73,7 @@ pub fn settings(run: &mut Run, shortcuts: &[Shortcut]) -> Result<(), String> {
         println!("\n{}:", run.bold(what));
         run.offer_lines(what, &file, pairs)?;
     }
-    screens::choose(run)
+    Ok(())
 }
 
 /// The line by which Hyprland says, over the top of the screen, that it wrote the file.

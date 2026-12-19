@@ -74,8 +74,13 @@ impl Home {
 
     /// What it says, with these answers; after the last, the input ends.
     fn run(&self, given: &[&str], answers: &[&str]) -> String {
+        self.run_with(&[], given, answers)
+    }
+
+    fn run_with(&self, env: &[(&str, &str)], given: &[&str], answers: &[&str]) -> String {
         let mut set_up = Command::new(env!("CARGO_BIN_EXE_ostrobar-setup"));
         set_up.args(given).env_clear().env("HOME", &self.0).env("PATH", self.0.join("bin"));
+        set_up.envs(env.iter().copied());
         set_up
             .env("OSTROBAR_SHIPPED", self.0.join("shipped"))
             .env("LANG", "sv_SE.UTF-8")
@@ -504,6 +509,44 @@ fn accessibility_is_set_up_and_taken_back() {
 }
 
 #[test]
+fn a_key_that_is_taken_is_left_alone() {
+    let home = Home::new("taken");
+    home.write(".config/ostrobar/config.json", "{ \"language\": \"en\" }\n");
+    let lua = "hl.bind(\"SUPER+ALT+s\", hl.dsp.exec_cmd(\"slurp\"))\nhl.bind(\"SUPER + ALT + equal\", hl.dsp.exec_cmd(\"bc\"))\n";
+    home.write(".config/hypr/hyprland.lua", lua);
+    let said = home.run(&[], &["", "y", "a"]);
+    let new = home.text(".config/hypr/hyprland.lua");
+    for key in ["Super+Alt+S", "Super+Alt+="] {
+        assert!(said.contains(&format!("{key} is taken in hyprland.lua: left out.")), "{key}: {said}");
+    }
+    assert!(!new.contains("ALT + S\"") && new.matches("ALT + equal").count() == 1, "{new}");
+    assert!(
+        ["8", "plus", "minus"].iter().all(|key| new.contains(&format!("ALT + {key}\", function"))),
+        "{new}"
+    );
+    assert!(!said.contains("Orca off and on") && said.contains("zoom on and off"), "{said}");
+}
+
+#[test]
+fn the_screens_are_asked_about_whatever_the_config_is() {
+    let home = Home::new("screens");
+    home.write(".config/ostrobar/config.json", "{ \"language\": \"en\" }\n");
+    home.write(".config/hypr/hyprland.lua", "-- mine\n");
+    let screen = json!([{ "name": "TEST-9", "width": 3840, "height": 2160, "refreshRate": 60.0, "scale": 1.0,
+        "availableModes": ["3840x2160@60.00Hz"] }]);
+    home.program("hyprctl", &format!("[ \"$1\" != monitors ] || echo '{screen}'"));
+    let run = || home.run_with(&[("HYPRLAND_INSTANCE_SIGNATURE", "test")], &[], &[]);
+    let said = run();
+    let line =
+        "hl.monitor({ output = \"TEST-9\", mode = \"3840x2160@60\", position = \"auto\", scale = 1.5 })";
+    assert!(home.text(".config/hypr/hyprland.lua").contains(line), "{said}");
+    // (now the config has it: Enter is no)
+    let said = run();
+    assert!(said.contains("resolution and scale? [y/N]"), "{said}");
+    assert_eq!(home.text(".config/hypr/hyprland.lua").matches("hl.monitor").count(), 1);
+}
+
+#[test]
 fn the_capture_plugin_is_built_and_loaded() {
     let home = Home::new("capture");
     for program in ["c++", "pkg-config"] {
@@ -531,7 +574,7 @@ fn the_capture_plugin_is_built_and_loaded() {
         "{ \"language\": \"en\", \"captures\": { \"noBar\": true } }\n",
     );
     let said = home.run(&[], &[]);
-    assert!(said.contains("The build failed (no headers)"), "{said}");
+    assert!(said.contains("The build failed (no headers)") && said.contains("Building it"), "{said}");
     assert!(!home.text(".config/hypr/hyprland.lua").contains("plugin"));
     home.program("make", "echo built >\"$3/ostrobar-capture.so\"");
     let said = home.run(&[], &[]);

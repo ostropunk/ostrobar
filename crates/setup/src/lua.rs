@@ -11,6 +11,11 @@ pub fn code(text: &str) -> impl Iterator<Item = &str> {
     text.lines().filter(|line| !line.trim_start().starts_with("--"))
 }
 
+/// Those without spaces and line breaks.
+pub fn bare(text: &str) -> String {
+    code(text).flat_map(str::chars).filter(|c| !c.is_whitespace()).collect()
+}
+
 /// Whether one of them has that in it.
 pub fn says(text: &str, what: &str) -> bool {
     code(text).any(|line| line.contains(what))

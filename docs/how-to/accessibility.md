@@ -15,6 +15,7 @@ console. Each change is shown first, and `ostrobar-rs setup --undo` takes them b
 
 Most of it takes effect when you log in again. An aid you untick later stays as it is: `--undo` takes back the run that set it up.
 
+- **A key that's taken** in your `hyprland.lua` is left as it is, and said.
 - **Terminals**: Orca reads GNOME Terminal and Xfce Terminal, not kitty, foot, alacritty or GNOME Console.
 - **The login screen**: SDDM can't be read by a screen reader. You log in on the text console, and Hyprland starts right after.
 - **One input method types at a time**: with both squeekboard and fcitx5 or IBus, the one that starts first.

@@ -29,8 +29,8 @@ It runs in a terminal, also without a desktop, and asks for:
 4. the packages that the pills and the apps need, and what a pill needs of the system (pressing the lock keys)
 5. `hyprland.lua`: the lines that start the bar at login and give it its keys, any other bar that's in the way, and
    [the keys it has that the bar wants](../reference/keys.md#anywhere-on-the-desktop). Where there's none yet it's made from Hyprland's own example, with your
-   keyboard layout (an Apple keyboard's as printed on it), the programs you have, each screen's resolution and
-   scale (when it's run in Hyprland) and a quiet start
+   keyboard layout (an Apple keyboard's as printed on it), the programs you have and a quiet start.
+   When it's run in Hyprland: each screen's resolution and scale
    With a pill that shows the clipboard's history: recording it from login on, kept in memory and not on disk. With an input method
    (fcitx5, IBus): the lines that bring it to every app. With an Apple keyboard: whether its top row is F1–F12 or brightness, sound and music
    first, set with sudo. What the accessibility aids need, and, if you want it, the [capture plugin](#captures-without-the-bar)
