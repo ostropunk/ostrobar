@@ -5,23 +5,18 @@
         "name.num": "Verr. Num",
         "spoken.on": "{name}, activée",
         "spoken.off": "{name}, désactivée",
-        "install.need_sudo": "lancez-le avec sudo",
-        "install.removed": "retiré : les touches de verrouillage n'affichent plus que leur état (à partir de votre prochaine connexion)",
-        "install.need_sudo_user": "lancez-le avec sudo en tant que vous-même (SUDO_USER est celui qui peut les basculer)",
-        "install.setfacl_missing": "setfacl manque (paquet acl)",
-        "install.done": "terminé : à partir de votre prochaine connexion, un clic sur une pastille de verrouillage la bascule",
         "config.about": "Verr. Num ou Verr. Maj.",
         "pill_name": "Touche de verrouillage",
         "description": "Verr. Num ou Verr. Maj, en petit carré qui prend la couleur de focus quand elle est active. Pour les deux, mettez-en deux dans une boîte.",
         "setting.key": "Touche",
-        "setting.key.note": "num (Verr. Num) ou caps (Verr. Maj)."
+        "setting.key.note": "num (Verr. Num) ou caps (Verr. Maj).",
+        "system.name": "Touches de verrouillage",
+        "system.about": "les pilules Verr. Num et Verr. Maj montrent l'état. Elles peuvent aussi le basculer d'un clic : la barre appuie alors sur la touche de votre clavier. Pour cela, votre utilisateur reçoit un accès en écriture seule aux claviers (un groupe et une règle udev) : vos programmes pourraient appuyer sur des touches, mais rien ne peut lire ce que vous tapez.",
+        "system.ask": "Les basculer depuis la barre ?",
+        "system.done": "Dès votre prochaine connexion, un clic les bascule.",
+        "system.there": "Touches de verrouillage : un clic sur Verr. Num ou Verr. Maj la bascule."
     },
     "from": {
-        "install.done": "8969d0fd",
-        "install.need_sudo": "a6e4b328",
-        "install.need_sudo_user": "14218dc2",
-        "install.removed": "afc8c03c",
-        "install.setfacl_missing": "b633ae73",
         "name.caps": "08ba64c2",
         "name.num": "67c2e552",
         "spoken.off": "383f08b3",
@@ -30,6 +25,11 @@
         "pill_name": "f0a16127",
         "description": "dd0586b1",
         "setting.key": "e133b699",
-        "setting.key.note": "ca8cd22a"
+        "setting.key.note": "ca8cd22a",
+        "system.name": "983d5a36",
+        "system.about": "7b887140",
+        "system.ask": "0d534ef9",
+        "system.done": "283bb058",
+        "system.there": "ff1da9f0"
     }
 }

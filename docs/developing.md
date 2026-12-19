@@ -56,6 +56,11 @@ and the pills say to each other: [the protocol](reference/protocol.md).
 **The code**
 
 - **Names are words**, not abbreviations.
+- **Look for it before you write it**: in the kit, then the standard library, then a well-known crate. The plan says what's reused, and why
+  anything is made anew. What a second pill needs moves to the kit, and the first one uses it from there.
+- **A solution of our own to a common problem has its reason in [decisions.md](explanation/decisions.md)**: why the common one didn't do.
+- **A function does one thing.** Clippy warns at 100 lines. The older ones are marked `expect`: shorten them when you change them.
+- **Tidying is a commit of its own**, which changes nothing in what the program does.
 - **Wait for the event, not for a while**: timers are for what's about time.
 - **No `unwrap` or `panic` outside tests**, and no `unsafe` (the workspace's lints).
 - **The docs move with the code**, each kind in its place ([Diátaxis](https://diataxis.fr)). Specs
@@ -84,7 +89,7 @@ and the pills say to each other: [the protocol](reference/protocol.md).
   goes), `idle` (whether the user is away), `indicator` (a level on the screen where the bar can't be seen), `large` (a few characters over the whole screen), `captures` (what screenshots leave out), `popups` (pills' small views that come by
   themselves), `log`
 - `crates/setup/`: the set-up, `ostrobar-setup` (`ostrobar-rs setup`), without a toolkit. `run` (the steps, and taking a run back), `ask` (questions in the
-  terminal), `changes` (what's changed in the user's files, with copies), `diff`, `packages` (pacman, an AUR helper), `hyprland` (the lines in `hyprland.lua`, and its keys that the bar wants), `example` (Hyprland's own config, where there's none), `session` (the clipboard's history, an input method, another program for the notifications), `login` (the login screen, Hyprland on the first console), `keyboard` (the system's layout), `editor` (a config changed by hand),
+  terminal), `changes` (what's changed in the user's files, with copies), `diff`, `packages` (pacman, an AUR helper), `hyprland` (the lines in `hyprland.lua`, and its keys that the bar wants), `example` (Hyprland's own config, where there's none), `session` (the clipboard's history, an input method, another program for the notifications), `system` (what a pill needs of the system), `login` (the login screen, Hyprland on the first console), `keyboard` (the system's layout), `mac` (an Apple keyboard), `screens` (each one's resolution and scale), `access` (accessibility aids), `captures` (the capture plugin), `editor` (a config changed by hand),
   `bars` (other bars, where this one goes), `apps` (those that follow the theme: which, their packages and lines), `wide` (how wide a text is)
 - `crates/compositor/`: what the bar and its pills ask of the compositor, the same for each: screens, workspaces, windows,
   its mode, keyboards, commands, and each change (`Watch` follows them on a thread of its own). An adapter for each
@@ -135,6 +140,7 @@ and the pills say to each other: [the protocol](reference/protocol.md).
 - `pills/<name>/`: a pill each: its program, `<Name>Config.json` and `languages/`. Templates: `example` (Rust) and
   `pythonExample`
 - `config.default.json`, `themes/`, `languages/`, `keys/`: what comes with the bar, the same files as the QML bar's
+- `capture/`: `plugin.sh`, which fetches, builds and loads the capture plugin (a project of its own)
 - `packaging/`: `pills.py` (every pill, as its folder has it, and the catalogue of those that could be installed), `licences.py` (the crates' licence
   texts), `arch/` (the packages: `make.py` writes `PKGBUILD` from `PKGBUILD.in` and the pills' configs; `local-repo.sh`)
 - `recordings/`: what pills print, a file each. `trial/` is a box of three: a list, a drawing, and a panel

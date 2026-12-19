@@ -18,6 +18,7 @@ fn font(name: &str) -> String {
     name.chars().filter(|c| c.is_alphanumeric() || " -_.".contains(*c)).collect()
 }
 
+#[expect(clippy::too_many_lines, reason = "older than the rule")]
 pub fn css(theme: &Theme) -> String {
     let mut css = String::new();
     let hex = |name| theme.role(name).hex();

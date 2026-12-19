@@ -150,6 +150,7 @@ impl<'a> Check<'a> {
         self.report.refuse(why);
     }
 
+    #[expect(clippy::too_many_lines, reason = "older than the rule")]
     fn kind(&mut self, node: &'a Node) {
         match &node.kind {
             Kind::Text { color, .. }

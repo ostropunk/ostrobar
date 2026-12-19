@@ -5,23 +5,18 @@
         "name.num": "Num Lock",
         "spoken.on": "{name}, włączony",
         "spoken.off": "{name}, wyłączony",
-        "install.need_sudo": "uruchom z sudo",
-        "install.removed": "usunięto: klawisze blokady tylko pokazują swój stan (od następnego logowania)",
-        "install.need_sudo_user": "uruchom z sudo jako ty (SUDO_USER może je przełączać)",
-        "install.setfacl_missing": "brak setfacl (pakiet acl)",
-        "install.done": "gotowe: od następnego logowania kliknięcie pigułki klawisza blokady go przełącza",
         "config.about": "Num Lock lub Caps Lock.",
         "pill_name": "Klawisz blokady",
         "description": "Num Lock lub Caps Lock jako mały kwadrat, który po włączeniu przyjmuje kolor fokusu. Dla obu: dwa w jednym polu.",
         "setting.key": "Klawisz",
-        "setting.key.note": "num (Num Lock) lub caps (Caps Lock)."
+        "setting.key.note": "num (Num Lock) lub caps (Caps Lock).",
+        "system.name": "Klawisze blokady",
+        "system.about": "Pigułki Num Lock i Caps Lock pokazują stan. Mogą go też przełączać kliknięciem: pasek naciska wtedy klawisz na twojej klawiaturze. W tym celu twój użytkownik dostaje do klawiatur dostęp tylko do zapisu (grupa i reguła udev): twoje programy mogłyby naciskać klawisze, ale nic nie może odczytać tego, co piszesz.",
+        "system.ask": "Przełączać je z paska?",
+        "system.done": "Od następnego logowania kliknięcie je przełącza.",
+        "system.there": "Klawisze blokady: kliknięcie Num Lock lub Caps Lock go przełącza."
     },
     "from": {
-        "install.done": "8969d0fd",
-        "install.need_sudo": "a6e4b328",
-        "install.need_sudo_user": "14218dc2",
-        "install.removed": "afc8c03c",
-        "install.setfacl_missing": "b633ae73",
         "name.caps": "08ba64c2",
         "name.num": "67c2e552",
         "spoken.off": "383f08b3",
@@ -30,6 +25,11 @@
         "pill_name": "f0a16127",
         "description": "dd0586b1",
         "setting.key": "e133b699",
-        "setting.key.note": "ca8cd22a"
+        "setting.key.note": "ca8cd22a",
+        "system.name": "983d5a36",
+        "system.about": "7b887140",
+        "system.ask": "0d534ef9",
+        "system.done": "283bb058",
+        "system.there": "ff1da9f0"
     }
 }

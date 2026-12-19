@@ -1,8 +1,13 @@
 //! The user's `hyprland.lua`: what it starts at login, and the lines the bar needs in it.
 
-use crate::{example, run::Run};
+use crate::{
+    example,
+    lua::{at_login, commented, program, started},
+    run::Run,
+};
 use ostrobar_compositor::binds;
 use ostrobar_core::{
+    folders,
     keys::{Key, Shortcut},
     setup::Setup,
 };
@@ -30,46 +35,14 @@ pub const OTHER_BARS: [&str; 12] = [
 const THE_OLD_ONE: &str = "quickshell/ostrobar";
 /// What it had its keys in.
 const ITS_KEYS: &str = "/ostrobar/keys/hyprland.lua";
-const START: &str = "hl.exec_cmd(";
 
 pub fn file(run: &Run) -> PathBuf {
     run.config_folder().join("hypr/hyprland.lua")
 }
 
-/// The command that a line starts, when the config is read or at login; not one that a key runs.
-fn started(line: &str) -> Option<&str> {
-    let line = line.trim_start();
-    if line.starts_with("--") {
-        return None;
-    }
-    let rest = line[line.find(START)? + START.len()..].trim_start();
-    let quote = rest.chars().next().filter(|c| matches!(c, '"' | '\''))?;
-    rest[1..].split(quote).next()
-}
-
-fn program(word: &str) -> &str {
-    word.rsplit('/').next().unwrap_or(word)
-}
-
-/// Whether the config starts that program.
-pub fn starts(lua: &Path, name: &str) -> bool {
-    let text = std::fs::read_to_string(lua).unwrap_or_default();
-    let is_it = |command: &str| command.split_whitespace().any(|word| program(word) == name);
-    text.lines().any(|line| started(line).is_some_and(is_it))
-}
-
-/// Whether a line that isn't a comment has that in it.
-pub fn says(lua: &Path, what: &str) -> bool {
-    let text = std::fs::read_to_string(lua).unwrap_or_default();
-    text.lines().any(|line| line.contains(what) && !line.trim_start().starts_with("--"))
-}
-
-/// The lines that start commands at login.
-pub fn at_login(what: &str, commands: &[&str]) -> String {
-    let all: String = commands.iter().map(|command| format!("    {START}\"{command}\")\n")).collect();
-    format!(
-        "\n-- {what}: started at login (ostrobar-rs setup)\nhl.on(\"hyprland.start\", function ()\n{all}end)\n"
-    )
+/// What's in it; nothing where there's none.
+pub fn text(run: &Run) -> String {
+    folders::read(&file(run)).ok().flatten().unwrap_or_default()
 }
 
 /// This bar, and not a command given to it.
@@ -86,11 +59,6 @@ fn starts_another_bar(line: &str) -> bool {
         starts_the_old_one(line)
             || words.any(|word| OTHER_BARS.iter().any(|bar| bar.eq_ignore_ascii_case(word)))
     })
-}
-
-pub fn commented(line: &str) -> String {
-    let text = line.trim_start();
-    format!("{}-- {text}", &line[..line.len() - text.len()])
 }
 
 /// The lines that start another bar, and the same as comments: only whole ones, as half of a call left behind would break the file.

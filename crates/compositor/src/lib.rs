@@ -128,6 +128,8 @@ pub trait Compositor: Send + Sync {
     fn shortcuts(&self, program: &Path, all: &[Shortcut]) -> String;
     /// What its config needs to read that file: which of its files, and the line. None: it does.
     fn needs_for(&self, file: &Path) -> Option<(PathBuf, String)>;
+    /// Readies what [`Command::Captured`] needs, by the bar's script for it. It may take a minute.
+    fn ready_captures(&self, script: &Path) -> io::Result<()>;
     /// Its config is read again.
     fn reload(&self) -> io::Result<()>;
     /// What changes, as it happens: [`Change`]s, until it's gone.

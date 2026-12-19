@@ -128,7 +128,7 @@
 
     // What screenshots, recordings and screen sharing leave out: the bar (with its cards), the
     // notifications. Left out, Hyprland paints it black, or, with the capture plugin
-    // (./install.sh --capture), what's under it shows. (In the capture pill's card too.)
+    // (ostrobar-rs setup), what's under it shows. (In the capture pill's card too.)
     "captures": { "noBar": false, "noNotifications": false },
 
     // the apps that take the bar's theme too (docs/reference/theme-apps.md):

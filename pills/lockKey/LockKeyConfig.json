@@ -3,6 +3,8 @@
 // Its settings with their defaults. Change a setting in config.json, not here: { "lockKey": { "key": "caps" } }.
 {
     "api": 1,
+    // What lets the bar press the keys: offered by the set-up.
+    "system": { "makes": "/etc/udev/rules.d/70-ostrobar-keys.rules" },
     "settings": {
         // "num" or "caps"
         "key": "num"

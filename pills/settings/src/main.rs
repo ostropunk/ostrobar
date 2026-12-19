@@ -571,6 +571,7 @@ impl Settings {
         self.ask(bar)
     }
 
+    #[expect(clippy::too_many_lines, reason = "older than the rule")]
     fn act(&mut self, bar: &Bar, action: &str, value: Option<Value>) -> io::Result<()> {
         if let Some(name) = action.strip_prefix("own:") {
             let said = match value {

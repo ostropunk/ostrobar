@@ -166,6 +166,7 @@ impl Actions {
 }
 
 impl Live {
+    #[expect(clippy::too_many_lines, reason = "older than the rule")]
     pub fn new(node: &Node, kit: &Rc<Kit>) -> Self {
         let actions = Actions::new(node);
         let mut children = Vec::new();
@@ -710,6 +711,7 @@ impl Live {
     }
 
     /// Changes its widget, if that can be done.
+    #[expect(clippy::too_many_lines, reason = "older than the rule")]
     fn changed(&mut self, new: &Kind) -> bool {
         let actions = self.actions.clone();
         match (&self.node.kind, new) {

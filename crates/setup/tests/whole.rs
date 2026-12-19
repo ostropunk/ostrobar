@@ -23,9 +23,16 @@ impl Home {
         _ = fs::remove_dir_all(&home.0);
         let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap();
         fs::create_dir_all(home.0.join("shipped/pills")).unwrap();
-        for one in
-            ["config.default.json", "languages", "themes", "keys", "theming", "pills/clock", "pills/settings"]
-        {
+        for one in [
+            "config.default.json",
+            "languages",
+            "themes",
+            "keys",
+            "theming",
+            "capture",
+            "pills/clock",
+            "pills/settings",
+        ] {
             symlink(repo.join(one), home.0.join("shipped").join(one)).unwrap();
         }
         home.write(
@@ -41,7 +48,7 @@ impl Home {
         );
         home.program("sudo", &format!("echo \"$@\" >>'{}'", home.0.join("sudo").display()));
         // (with a login screen that isn't ours to change, and an editor)
-        home.program("systemctl", "echo gdm.service");
+        home.program("systemctl", "[ \"$1\" = show ] && echo gdm.service");
         home.program("nano", "exit 0");
         home
     }
@@ -137,10 +144,10 @@ fn a_bar_is_made_and_taken_back() {
     let seen = home.run(&["--dry-run"], &[]);
     let english = Home::number(&seen, "Språket", "English");
     let nord = Home::number(&seen, "2. ", "nord/dark");
-    // the language; no pill, then the clock and one that isn't there; the weather for what it gives; no extras but the
+    // the language; no aids; no pill, then the clock and one that isn't there; the weather for what it gives; no extras but the
     // first; the theme; cards on hover; vim's keys; the config; the packages; waybar out; the bar; its keys
     let answers =
-        [&english, "n", "1 99", "", "1", "", "n", "1", "", "", &nord, "n", "y", "y", "y", "y", "", ""];
+        [&english, "", "n", "1 99", "", "1", "", "n", "1", "", "", &nord, "n", "y", "y", "y", "y", "", ""];
     let said = home.run(&[], &answers);
     assert!(said.contains("not a number in the list"), "in the language that was chosen: {said}");
     let config = home.config();
@@ -183,7 +190,7 @@ fn the_users_config_keeps_what_isnt_asked_about() {
     // (Enter for the language: Swedish; ⚙ put on the bar; the rest as it is)
     let seen = home.run(&["--dry-run"], &[]);
     let gear = Home::number(&seen, "1. ", "Inställningar");
-    home.run(&[], &["", &gear, "", "", "", "", "", "", "", "j"]);
+    home.run(&[], &["", "", &gear, "", "", "", "", "", "", "", "j"]);
     let new = home.text(".config/ostrobar/config.json");
     assert!(new.contains("// big\n    \"look\": { \"radius\": 12 },"), "{new}");
     let config = home.config();
@@ -206,7 +213,7 @@ fn a_broken_config_is_left_or_put_right() {
     assert_eq!(home.text(".config/ostrobar/config.json"), broken, "{said}");
     assert!(said.contains('2') && !said.contains("1. "), "where, and no further: {said}");
     home.write(".local/state/ostrobar-rs/config.last-good.json", "{ \"theme\": \"nord/dark\" }\n");
-    home.run(&[], &["1", "j", "", "", "", "", "", "", "", "n"]);
+    home.run(&[], &["1", "j", "", "", "", "", "", "", "", "", "n"]);
     assert_eq!(home.text(".config/ostrobar/config.json"), "{ \"theme\": \"nord/dark\" }\n");
 }
 
@@ -232,10 +239,10 @@ fn the_apps_get_their_line() {
     };
     assert!(is_on("kitty") && is_on("uspekaren") && !is_on("Firefox"), "{seen}");
 
-    // the language, the pills, extras; Firefox too, and not Hyprland's borders; the theme, hover, vim; the config and the
+    // the language, no aids, the pills, extras; Firefox too, and not Hyprland's borders; the theme, hover, vim; the config and the
     // packages; not waybar, the bar or its keys; all of the apps' lines
     let switched = format!("{} {}", number("Firefox"), number("Hyprlands"));
-    let answers = ["", "", "", &switched, "", "", "", "", "j", "j", "n", "n", "n", "a"];
+    let answers = ["", "", "", "", &switched, "", "", "", "", "j", "j", "n", "n", "n", "a"];
     let said = home.run(&[], &answers);
     let config = home.config();
     assert_eq!(
@@ -263,7 +270,7 @@ fn the_apps_get_their_line() {
 
     // again: nothing more is added
     let before = files(&home.0.join(".config"));
-    let said = home.run(&[], &["", "", "", "", "", "", "", "n", "n", "n", "a"]);
+    let said = home.run(&[], &["", "", "", "", "", "", "", "", "n", "n", "n", "a"]);
     assert_eq!(files(&home.0.join(".config")), before, "{said}");
     home.run(&["--undo"], &[]);
     assert_eq!(home.text(".config/kitty/kitty.conf"), "font_size 12");
@@ -281,8 +288,8 @@ fn keys_that_are_in_the_way_are_the_bars() {
         hl.bind(\"SUPER + Q\", hl.dsp.exec_cmd(\"kitty\"))\n\
         pcall(dofile, os.getenv(\"HOME\") .. \"/.local/state/ostrobar/keys/hyprland.lua\")\n";
     home.write(".config/hypr/hyprland.lua", binds);
-    // the language, the pills, extras, apps, theme, hover, vim, config, packages, the bar; then no line for its keys
-    let start = ["", "", "", "", "", "", "", "", "", ""];
+    // the language, no aids, the pills, extras, apps, theme, hover, vim, config, packages, the bar; then no line for its keys
+    let start = [""; 11];
     home.run(&[], &[&start[..], &["n"]].concat());
     let lua = home.text(".config/hypr/hyprland.lua");
     assert!(lua.starts_with(binds), "without the bar's own, the keys stay: {lua}");
@@ -342,7 +349,7 @@ fn the_clipboard_the_input_method_and_the_notifications() {
     let said = home.run(&[], &[]);
     assert_eq!(home.text(".config/hypr/hyprland.lua"), new, "{said}");
     // (a "yes" to everything that's asked after the pills, the extras, the apps and the theme)
-    let said = home.run(&[], &[&[""; 7][..], &["j"; 12]].concat());
+    let said = home.run(&[], &[&[""; 8][..], &["j"; 12]].concat());
     assert_eq!(home.text("run/cliphist/db"), "what was copied", "{said}");
     assert_eq!(fs::metadata(&ram).unwrap().permissions().mode() & 0o777, 0o600);
     assert!(!home.0.join(".cache/cliphist").exists(), "{said}");
@@ -364,7 +371,7 @@ fn how_hyprland_starts() {
     );
 
     // none: SDDM, with the keyboard of the console
-    home.program("systemctl", "echo display-manager.service");
+    home.program("systemctl", "[ \"$1\" = show ] && echo display-manager.service");
     let said = home.run(&[], &[]);
     assert!(said.contains(question) && said.contains("sudo reboot"), "{said}");
     let told = home.text("sudo");
@@ -384,4 +391,153 @@ fn how_hyprland_starts() {
     assert!(said.contains("(exit)") && !said.contains("sudo reboot"), "{said}");
     home.run(&[], &[]);
     assert_eq!(home.text(".bash_profile"), profile);
+}
+
+#[test]
+fn what_a_pill_needs_of_the_system_is_asked_for() {
+    let home = Home::new("system");
+    let makes = home.0.join("rule");
+    home.write(
+        "shipped/pills/keys/KeysConfig.json",
+        &json!({ "api": 1, "system": { "makes": makes } }).to_string(),
+    );
+    let words = r#"{ "text": { "pill_name": "Keys", "system.name": "The keys", "system.about": "they're pressed.",
+        "system.ask": "Press them?", "system.done": "From now on.", "system.there": "They can be pressed." } }"#;
+    home.write("shipped/pills/keys/languages/en.json", words);
+    home.write("shipped/pills/keys/install.sh", "");
+    home.write(
+        ".config/ostrobar/config.json",
+        "{ \"language\": \"en\", \"bar\": { \"left\": [\"keys\"] } }\n",
+    );
+    let said = home.run(&[], &[]);
+    assert!(said.contains("The keys: they're pressed.") && said.contains("Press them?"), "{said}");
+    assert_eq!(home.text("sudo"), "", "Enter is no: {said}");
+    // (Enter up to that question)
+    let before = said.split_once("Press them?").unwrap().0;
+    let mut answers = vec![""; before.matches(['[', ':']).count()];
+    let said = (0..answers.len()).find_map(|n| {
+        _ = fs::remove_file(home.0.join("sudo"));
+        answers.fill("");
+        answers[n] = "y";
+        let said = home.run(&[], &answers);
+        said.contains("From now on.").then_some(said)
+    });
+    assert!(said.is_some() && home.text("sudo").contains("pills/keys/install.sh"), "{said:?}");
+    home.write("rule", "");
+    let said = home.run(&[], &[]);
+    assert!(said.contains("✓ They can be pressed.") && !said.contains("Press them?"), "{said}");
+}
+
+#[test]
+fn accessibility_is_set_up_and_taken_back() {
+    let home = Home::new("access");
+    // (a setting is a file by its name, with GNOME's default at first)
+    let its = home.0.join("gsettings");
+    let does = format!(
+        "file='{}'/$3; case $1 in get) [ -f \"$file\" ] && read -r value <\"$file\" && echo \"$value\";; set) echo \"$4\" >\"$file\";; esac",
+        its.display()
+    );
+    home.program("gsettings", &does);
+    home.program("systemctl", "exit 1");
+    home.program("chromium", "exit 0");
+    let defaults = [
+        ("screen-reader-enabled", "false"),
+        ("toolkit-accessibility", "false"),
+        ("screen-keyboard-enabled", "false"),
+        ("text-scaling-factor", "1.0"),
+        ("high-contrast", "false"),
+        ("enable-animations", "true"),
+        ("cursor-size", "24"),
+    ];
+    for (key, value) in defaults {
+        home.write(&format!("gsettings/{key}"), &format!("{value}\n"));
+    }
+    let lua = "local terminal = \"kitty\"\nlocal mainMod = \"SUPER\"\nhl.env(\"XCURSOR_SIZE\", \"24\")\n\
+               hl.bind(mainMod .. \" + Q\", hl.dsp.exec_cmd(terminal))\n";
+    home.write(".config/hypr/hyprland.lua", lua);
+    let own = "{ \"language\": \"en\", \"theme\": \"nord/light\", \"look\": { \"radius\": 12 } }\n";
+    home.write(".config/ostrobar/config.json", own);
+
+    let said = home.run(&[], &["", "y", "a"]);
+    let config = home.config();
+    assert_eq!(config["look"], json!({ "radius": 12, "scale": 125 }), "{said}");
+    assert_eq!(
+        (&config["theme"], &config["reduceMotion"], &config["keyboardPeek"]),
+        (&json!("highcontrast/light"), &json!(true), &json!(false))
+    );
+    let new = home.text(".config/hypr/hyprland.lua");
+    for line in [
+        "local terminal = \"gnome-terminal\" -- (ostrobar-rs setup)",
+        "hl.env(\"XCURSOR_SIZE\", \"48\")",
+        "hl.env(\"HYPRCURSOR_SIZE\", \"48\")",
+        "hl.env(\"TERMINAL\", \"gnome-terminal\")",
+        "    hl.exec_cmd(\"orca\")",
+        "    hl.exec_cmd(\"squeekboard\")",
+        "hl.bind(mainMod .. \" + ALT + S\", hl.dsp.exec_cmd(\"pkill -x orca || orca\"))",
+        "hl.config({ animations = { enabled = false } })",
+    ] {
+        assert!(new.lines().any(|one| one == line), "no {line}: {new}\n{said}");
+    }
+    assert!(new.contains("hl.bind(mainMod .. \" + ALT + 8\", function ()"), "{new}");
+    let settings = |key: &str| home.text(&format!("gsettings/{key}")).trim().to_owned();
+    assert_eq!((settings("text-scaling-factor"), settings("cursor-size")), ("1.25".into(), "48".into()));
+    assert_eq!(home.text(".config/chromium-flags.conf"), "--force-renderer-accessibility\n");
+    assert!(home.text("sudo").contains("systemctl enable --now espeakup"), "{}", home.text("sudo"));
+    assert!(said.contains("SDDM can't be read") && !home.text("sudo").contains("sddm"), "{said}");
+    assert!(said.contains("Super+Q: a terminal."), "{said}");
+
+    // once more, Enter all the way: all of it is there
+    let before = files(&home.0.join(".config"));
+    let said = home.run(&[], &[]);
+    assert_eq!(files(&home.0.join(".config")), before, "{said}");
+    assert!(said.contains("settings are set already") && said.contains("Orca already"), "{said}");
+
+    // (one that's been changed since stays)
+    home.write("gsettings/cursor-size", "96\n");
+    let said = home.run(&["--undo"], &[]);
+    assert_eq!(home.text(".config/hypr/hyprland.lua"), lua, "{said}");
+    assert_eq!(home.text(".config/ostrobar/config.json"), own);
+    assert!(!home.0.join(".config/chromium-flags.conf").exists());
+    for (key, value) in defaults {
+        assert_eq!(settings(key), if key == "cursor-size" { "96" } else { value }, "{key}: {said}");
+    }
+}
+
+#[test]
+fn the_capture_plugin_is_built_and_loaded() {
+    let home = Home::new("capture");
+    for program in ["c++", "pkg-config"] {
+        home.program(program, "exit 0");
+    }
+    for tool in ["sh", "mkdir", "rm", "grep", "tail", "cat"] {
+        symlink(Path::new("/usr/bin").join(tool), home.0.join("bin").join(tool)).unwrap();
+    }
+    home.program("git", "for to; do :; done; [ \"$1\" != clone ] || mkdir -p \"$to/.git\"");
+    home.program("make", "echo 'no headers' >&2; exit 1");
+    home.program("Hyprland", "echo '\"commit\": \"one\"'");
+    home.write(".config/hypr/hyprland.lua", "-- mine\n");
+    let built = ".local/share/ostrobar/capture/ostrobar-capture.so";
+    let own = "{ \"language\": \"en\" }\n";
+    home.write(".config/ostrobar/config.json", own);
+    let said = home.run(&[], &[]);
+    assert!(
+        said.contains("Build and load it? [y/N]") && !home.0.join(".local/share/ostrobar").exists(),
+        "{said}"
+    );
+
+    // something's left out: yes by default. One that can't be built isn't loaded
+    home.write(
+        ".config/ostrobar/config.json",
+        "{ \"language\": \"en\", \"captures\": { \"noBar\": true } }\n",
+    );
+    let said = home.run(&[], &[]);
+    assert!(said.contains("The build failed (no headers)"), "{said}");
+    assert!(!home.text(".config/hypr/hyprland.lua").contains("plugin"));
+    home.program("make", "echo built >\"$3/ostrobar-capture.so\"");
+    let said = home.run(&[], &[]);
+    let line = format!("pcall(hl.plugin.load, os.getenv(\"HOME\") .. \"/{built}\")");
+    assert_eq!(home.text(".config/hypr/hyprland.lua").matches(&line).count(), 1, "{said}");
+    assert_eq!(home.text(built), "built\n");
+    let said = home.run(&[], &[]);
+    assert!(said.contains("loads it already"), "{said}");
 }

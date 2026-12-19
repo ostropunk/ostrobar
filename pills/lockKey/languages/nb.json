@@ -5,23 +5,18 @@
         "name.num": "Num Lock",
         "spoken.on": "{name}, på",
         "spoken.off": "{name}, av",
-        "install.need_sudo": "kjør det med sudo",
-        "install.removed": "fjernet: låsetastene viser bare tilstanden sin (fra neste innlogging)",
-        "install.need_sudo_user": "kjør det med sudo som deg selv (SUDO_USER er den som får slå dem av og på)",
-        "install.setfacl_missing": "setfacl mangler (pakken acl)",
-        "install.done": "ferdig: fra neste innlogging slår et klikk på en låsetast-pille den av og på",
         "config.about": "Num Lock eller Caps Lock.",
         "pill_name": "Låsetast",
         "description": "Num Lock eller Caps Lock, som en liten firkant som får fokusfargen mens den er på. For begge: to i én boks.",
         "setting.key": "Tast",
-        "setting.key.note": "num (Num Lock) eller caps (Caps Lock)."
+        "setting.key.note": "num (Num Lock) eller caps (Caps Lock).",
+        "system.name": "Låsetaster",
+        "system.about": "Num Lock- og Caps Lock-pillene viser tilstanden. De kan også slå den av og på med et klikk: baren trykker da på tasten på tastaturet ditt. Til det får brukeren din bare skrivetilgang til tastaturer (en gruppe og en udev-regel): programmene dine kan trykke på taster, men ingenting kan lese hva du skriver.",
+        "system.ask": "Slå dem av og på fra baren?",
+        "system.done": "Fra neste innlogging slår et klikk dem av og på.",
+        "system.there": "Låsetaster: et klikk på Num Lock eller Caps Lock slår den av og på."
     },
     "from": {
-        "install.done": "8969d0fd",
-        "install.need_sudo": "a6e4b328",
-        "install.need_sudo_user": "14218dc2",
-        "install.removed": "afc8c03c",
-        "install.setfacl_missing": "b633ae73",
         "name.caps": "08ba64c2",
         "name.num": "67c2e552",
         "spoken.off": "383f08b3",
@@ -30,6 +25,11 @@
         "pill_name": "f0a16127",
         "description": "dd0586b1",
         "setting.key": "e133b699",
-        "setting.key.note": "ca8cd22a"
+        "setting.key.note": "ca8cd22a",
+        "system.name": "983d5a36",
+        "system.about": "7b887140",
+        "system.ask": "0d534ef9",
+        "system.done": "283bb058",
+        "system.there": "ff1da9f0"
     }
 }

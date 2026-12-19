@@ -1075,6 +1075,7 @@ impl Rail {
         if self.side() { self.height() } else { self.width() }
     }
 
+    #[expect(clippy::too_many_lines, reason = "older than the rule")]
     fn place_tabs(&self, manner: &Manner) {
         let imp = self.imp();
         let theme = &*manner.theme;

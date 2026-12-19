@@ -1,13 +1,16 @@
 //! One run of the set-up, step by step: what's asked, and what's done about it.
 
 use crate::{
+    access::{self, Access},
     apps,
     ask::{Asker, Item},
-    bars,
+    bars, captures,
     changes::{self, Change, Changes, How, Taken},
     diff, editor, hyprland, login,
+    lua::Pair,
+    mac,
     packages::{self, Needed, has_program},
-    session,
+    session, system,
     wide::fit,
 };
 use ostrobar_core::{
@@ -182,6 +185,34 @@ impl Run {
         self.add(&self.t(what, &[]), file, block).map(|()| true)
     }
 
+    /// Lines that become others, shown first.
+    pub fn offer_lines(&mut self, what: &str, file: &Path, lines: Vec<Pair>) -> Result<(), String> {
+        for (before, after) in &lines {
+            println!("  - {before}\n  + {after}");
+        }
+        if lines.is_empty() || !self.may(&self.t("do_it", &[]), true) {
+            return Ok(());
+        }
+        self.replace(what, file, lines)
+    }
+
+    /// One of the desktop's settings. One that can't be set is said, and the run goes on.
+    pub fn set(&mut self, what: &str, schema: &str, key: &str, value: &str) {
+        let name = self.t(what, &[]);
+        if self.changes.set(&name, schema, key, value).is_err() {
+            println!("  {}", self.t("gsettings_couldn_t_set", &[("key", format!("{schema} {key}").into())]));
+        }
+    }
+
+    /// A setting of the bar's, as it holds now.
+    pub fn text_of(&self, key: &str) -> &str {
+        self.config.text(key)
+    }
+
+    pub fn is_on(&self, key: &str) -> bool {
+        self.config.is_on(key)
+    }
+
     pub fn add(&mut self, name: &str, file: &Path, block: &str) -> Result<(), String> {
         self.changes.add(name, file, block).map_err(|e| format!("{}: {e}", file.display()))?;
         println!("  {name}: {}", self.t("added_to", &[("conf", self.short(file).into())]));
@@ -229,6 +260,7 @@ impl Run {
 
         let language = self.choose_language();
         self.asker.speak(&language);
+        let access = access::ask(self);
         let kinds = catalogue::all(&self.folders, &self.asker.words.code);
         let known: Names = kinds.iter().map(|kind| kind.name.clone()).collect();
 
@@ -249,7 +281,7 @@ impl Run {
             new = changed(edit::members(&new, "themeApps", &its))?;
         }
         println!("\n{}", self.bold("the_theme"));
-        new = self.with_look(&new, &language)?;
+        new = self.with_look(&new, &language, &access)?;
 
         let path = self.short(&self.folders.user_config());
         self.asker.heading(3, &self.t("your_config", &[("config_path", path.into())]));
@@ -273,7 +305,14 @@ impl Run {
             needed.entry(package).or_default().push(who);
         }
         apps::packages(self, &follow, &mut needed);
+        access.packages(self, &mut needed);
         packages::install(self, needed);
+        // (read again: one that was installed just now has its script)
+        let there = catalogue::all(&self.folders, &self.asker.words.code);
+        let there = there.iter().filter(|kind| run.iter().any(|one| one.name == kind.name));
+        for system in there.filter_map(|kind| kind.system.as_ref()) {
+            system::offer(self, system);
+        }
 
         self.asker.heading(5, &self.t("hyprland_s_config", &[]));
         let pills: Names = run.iter().map(|kind| kind.name.clone()).collect();
@@ -283,6 +322,9 @@ impl Run {
             session::clipboard(self)?;
         }
         session::input_method(self)?;
+        mac::top_row(self);
+        access::set_up(self, &access)?;
+        captures::plugin(self)?;
 
         self.asker.heading(6, &self.t("apps_in_the_theme", &[]));
         // (a config that was left as it was has the say)
@@ -297,10 +339,11 @@ impl Run {
 
         self.asker.heading(7, &self.t("setup.at_login", &[]));
         self.start(others);
-        login::into_hyprland(self)?;
+        login::into_hyprland(self, access.has(access::READER))?;
         if !chosen.contains(SETTINGS) {
             editor::by_hand(self);
         }
+        access::keys_to_begin_with(self, &access);
         Ok(())
     }
 
@@ -446,10 +489,13 @@ impl Run {
         Ok(out)
     }
 
-    fn with_look(&self, src: &str, language: &str) -> Result<String, String> {
+    fn with_look(&self, src: &str, language: &str, access: &Access) -> Result<String, String> {
         let themes: Vec<_> = self.folders.themes().iter().map(|name| Item::new(name, name, "")).collect();
-        let theme =
-            self.asker.one(&format!("{}:", self.t("the_theme", &[])), &themes, self.config.text("theme"));
+        let theme = self.asker.one(
+            &format!("{}:", self.t("the_theme", &[])),
+            &themes,
+            &access.theme(self.config.text("theme")),
+        );
         println!("\n{}: {}", self.bold("the_cards"), self.t("a_pill_s_card_opens_on", &[]));
         let hover = self.ask(&self.t("open_the_cards_on_hover_as", &[]), self.config.is_on("hoverPeek"));
         println!(
@@ -459,12 +505,13 @@ impl Run {
         );
         let vim = self.ask(&self.t("h_j_k_l_as_the", &[]), self.config.is_on("keyboardVim"));
         let mut out = src.to_owned();
-        for (key, value) in [
+        let chosen = [
             ("theme", json!(theme)),
             ("hoverPeek", json!(hover)),
             ("keyboardVim", json!(vim)),
             ("language", json!(language)),
-        ] {
+        ];
+        for (key, value) in chosen.into_iter().chain(access.settings(self)) {
             // (another language than the system's is said, also when it's the default: else the next run offers the system's)
             let is_said = key != "language" || self.language() == language;
             if self.config.data().get(key) != Some(&value) || !is_said {

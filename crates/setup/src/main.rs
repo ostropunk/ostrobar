@@ -2,9 +2,11 @@
 //! and agreed to, and `--undo` takes a run back. No desktop needed, and it reads well on a console with a screen reader: each
 //! question says again what it's about.
 
+mod access;
 mod apps;
 mod ask;
 mod bars;
+mod captures;
 mod changes;
 mod diff;
 mod editor;
@@ -12,9 +14,13 @@ mod example;
 mod hyprland;
 mod keyboard;
 mod login;
+mod lua;
+mod mac;
 mod packages;
 mod run;
+mod screens;
 mod session;
+mod system;
 mod wide;
 
 use ostrobar_core::folders::Folders;

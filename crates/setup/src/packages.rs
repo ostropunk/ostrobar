@@ -24,6 +24,13 @@ pub fn has_program(program: &str) -> bool {
     std::env::split_paths(&folders).any(|folder| folder.join(program).is_file())
 }
 
+/// Runs one that only answers, unseen. Whether it went well.
+pub fn succeeds(words: &[&str]) -> bool {
+    let mut ask = Command::new(words[0]);
+    ask.args(&words[1..]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    ask.status().is_ok_and(|done| done.success())
+}
+
 /// Those that aren't installed; one that another provides is.
 pub fn missing<'a>(all: impl Iterator<Item = &'a str>) -> Vec<String> {
     let said = Command::new("pacman").arg("-T").args(all).stderr(Stdio::null()).output();
@@ -33,9 +40,7 @@ pub fn missing<'a>(all: impl Iterator<Item = &'a str>) -> Vec<String> {
 
 /// Whether pacman's own repositories have it.
 fn is_in_a_repository(package: &str) -> bool {
-    let mut ask = Command::new("pacman");
-    ask.args(["-Sp", "--print-format", "%n", package]).stdout(Stdio::null()).stderr(Stdio::null());
-    ask.stdin(Stdio::null()).status().is_ok_and(|done| done.success())
+    succeeds(&["pacman", "-Sp", "--print-format", "%n", package])
 }
 
 pub fn install(run: &Run, mut needed: Needed) {

@@ -23,15 +23,17 @@ ostrobar-rs setup                                             # the pills you wa
 
 It runs in a terminal, also without a desktop, and asks for:
 
-1. the language, the pills on the bar, those kept only for what they give others, and what they give each other
+1. the language, [accessibility aids](accessibility.md), the pills on the bar, those kept only for what they give others, and what they give each other
 2. the [apps that follow the theme](../reference/theme-apps.md), the theme, cards on hover, and h/j/k/l as arrows
 3. your config, shown as it will be changed
-4. the packages that the pills and the apps need
+4. the packages that the pills and the apps need, and what a pill needs of the system (pressing the lock keys)
 5. `hyprland.lua`: the lines that start the bar at login and give it its keys, any other bar that's in the way, and
    [the keys it has that the bar wants](../reference/keys.md#anywhere-on-the-desktop). Where there's none yet it's made from Hyprland's own example, with your
-   keyboard layout, the programs you have and a quiet start
+   keyboard layout (an Apple keyboard's as printed on it), the programs you have, each screen's resolution and
+   scale (when it's run in Hyprland) and a quiet start
    With a pill that shows the clipboard's history: recording it from login on, kept in memory and not on disk. With an input method
-   (fcitx5, IBus): the lines that bring it to every app
+   (fcitx5, IBus): the lines that bring it to every app. With an Apple keyboard: whether its top row is F1–F12 or brightness, sound and music
+   first, set with sudo. What the accessibility aids need, and, if you want it, the [capture plugin](#captures-without-the-bar)
 6. the line by which each app reads the theme, the wallpaper at login, a lock screen if you have none, and Firefox's colours at once. It points out
    another program that shows the notifications
 7. how Hyprland starts: the login screen (SDDM) in the bar's look, installed with sudo, or, without one, Hyprland right after logging in on the
@@ -44,8 +46,15 @@ ostrobar-rs setup --dry-run   # asks everything, changes nothing
 ostrobar-rs setup --undo      # takes back what a run changed in your files
 ```
 
-`--undo` leaves what's been changed since, the packages, and [what root put into Firefox](../reference/theme-apps.md#firefox-and-its-kin-at-once). Copies of your files from before each run are in
+`--undo` leaves what's been changed since, the packages, what a pill put into the system (its script's `--remove` takes it out), and [what root put into Firefox](../reference/theme-apps.md#firefox-and-its-kin-at-once). Copies of your files from before each run are in
 `~/.local/state/ostrobar-rs/setup`.
+
+## Captures without the bar
+
+`"captures"` in your config leaves the bar or its notifications out of screenshots, recordings and screen sharing. Hyprland paints them
+black there. With the plugin [ostrobar-capture](https://github.com/ostropunk/ostrobar-capture) what's under them shows. The set-up builds it for
+your Hyprland, in `~/.local/share/ostrobar/capture`, and adds the line that loads it to `hyprland.lua`. The bar builds it again after a
+Hyprland update. Take the line out (`--undo`) and it's neither built nor loaded.
 
 ## Updating, adding and removing
 

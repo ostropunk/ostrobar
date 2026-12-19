@@ -7,6 +7,7 @@ use std::{
     fs,
     io::{self, Write},
     path::{Path, PathBuf},
+    process::{Command, Stdio},
 };
 
 const LIST: &str = "changes.json";
@@ -31,6 +32,8 @@ pub enum How {
     Added(String),
     /// Lines before and after.
     Lines(Vec<(String, String)>),
+    /// One of the desktop's settings (gsettings); `file` is its name then.
+    Setting { schema: String, key: String, before: String, after: String },
 }
 
 /// What became of one that was to be taken back.
@@ -97,6 +100,15 @@ impl Changes {
         put(&file.canonicalize()?, &new)
     }
 
+    /// One of the desktop's settings.
+    pub fn set(&mut self, what: &str, schema: &str, key: &str, value: &str) -> io::Result<()> {
+        let before = setting(schema, key).unwrap_or_default();
+        let how = How::Setting { schema: schema.into(), key: key.into(), before, after: value.into() };
+        let file = format!("{schema} {key}").into();
+        self.keep(Change { what: what.into(), file, copy: None, how })?;
+        put_setting(schema, key, value)
+    }
+
     fn copy_of(&mut self, file: &Path) -> io::Result<Option<PathBuf>> {
         if let Some(earlier) = self.list.iter().find(|change| change.file == file) {
             return Ok(earlier.copy.clone());
@@ -161,6 +173,9 @@ pub fn close(run: &Path) -> io::Result<PathBuf> {
 /// Takes one back, if what it did is still there.
 pub fn take_back(change: &Change) -> io::Result<Taken> {
     let Change { file, how, copy, .. } = change;
+    if let How::Setting { schema, key, before, after } = how {
+        return take_back_setting(schema, key, before, after);
+    }
     let Some(text) = folders::read(file)? else { return Ok(Taken::Gone) };
     let new = match how {
         How::Written(written) if *written != text => return Ok(Taken::Changed),
@@ -187,9 +202,29 @@ pub fn take_back(change: &Change) -> io::Result<Taken> {
             Some(new) => new,
             None => return Ok(Taken::Changed),
         },
+        How::Setting { .. } => return Ok(Taken::Changed),
     };
     put(&file.canonicalize()?, &new)?;
     Ok(if matches!(how, How::Added(_)) { Taken::Out } else { Taken::Back })
+}
+
+fn take_back_setting(schema: &str, key: &str, before: &str, after: &str) -> io::Result<Taken> {
+    match setting(schema, key) {
+        None => Ok(Taken::Gone),
+        Some(now) if now != after => Ok(Taken::Changed),
+        Some(_) => put_setting(schema, key, before).map(|()| Taken::Back),
+    }
+}
+
+/// One of the desktop's settings as it is; none where there's no such setting.
+pub fn setting(schema: &str, key: &str) -> Option<String> {
+    let said = Command::new("gsettings").args(["get", schema, key]).stderr(Stdio::null()).output().ok()?;
+    said.status.success().then(|| String::from_utf8_lossy(&said.stdout).trim().into())
+}
+
+fn put_setting(schema: &str, key: &str, value: &str) -> io::Result<()> {
+    let done = Command::new("gsettings").args(["set", schema, key, value]).status()?;
+    if done.success() { Ok(()) } else { Err(io::Error::other(format!("gsettings: {schema} {key}"))) }
 }
 
 /// Each line once, the first that's just so; none when one isn't there.

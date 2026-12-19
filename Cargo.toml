@@ -43,6 +43,7 @@ unsafe_code = "deny"
 [workspace.lints.clippy]
 unwrap_used = "warn"
 panic = "warn"
+too_many_lines = "warn"
 
 # (small programs, as every pill is one: a clean build takes about a minute longer)
 [profile.release]

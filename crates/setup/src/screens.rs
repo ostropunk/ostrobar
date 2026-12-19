@@ -1,0 +1,223 @@
+//! Each screen's resolution and scale, as lines for `hyprland.lua`. Hyprland has to run: it knows the screens.
+
+use crate::{
+    hyprland,
+    run::{Run, is_in_hyprland},
+};
+use serde::Deserialize;
+use std::{collections::BTreeMap, fs, process::Command};
+
+const CONNECTORS: &str = "/sys/class/drm";
+/// A virtual machine's screen says a made-up size.
+const VIRTUAL: &str = "Virtual";
+const SCALES: [f64; 6] = [2.0, 1.75, 1.6, 1.5, 1.25, 1.0];
+/// What may be typed.
+const ALLOWED: std::ops::RangeInclusive<f64> = 0.5..=4.0;
+/// As a 27" screen of 2560 × 1440 shows things at scale 1.
+const COMFORTABLE_DPI: f64 = 105.0;
+/// The room the bar is made for, where the screen's size isn't known.
+const ROOM: f64 = 2560.0;
+const CM_PER_INCH: f64 = 2.54;
+/// The resolutions shown; another can be typed.
+const MOST: usize = 14;
+const USUAL_RATE: f64 = 60.0;
+
+type Size = (u32, u32);
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Screen {
+    name: String,
+    #[serde(default)]
+    description: String,
+    width: u32,
+    height: u32,
+    refresh_rate: f64,
+    scale: f64,
+    #[serde(default)]
+    available_modes: Vec<String>,
+}
+
+/// Asks about each, and offers the lines of those that are to be another than now.
+pub fn choose(run: &mut Run) -> Result<(), String> {
+    if !is_in_hyprland() {
+        return Ok(());
+    }
+    let question = run.t("choose_each_monitor_s_resolution_and", &[]);
+    if !run.ask(&format!("\n{}: {question}", run.bold("the_screen")), true) {
+        return Ok(());
+    }
+    let said = Command::new("hyprctl").args(["monitors", "-j"]).output();
+    let screens: Vec<Screen> =
+        said.ok().and_then(|said| serde_json::from_slice(&said.stdout).ok()).unwrap_or_default();
+    let lines: Vec<_> = screens.iter().filter_map(|screen| one(run, screen)).collect();
+    if lines.is_empty() {
+        println!("  {}", run.t("left_as_it_is", &[]));
+        return Ok(());
+    }
+    let block = format!("\n-- the screens (ostrobar-rs setup)\n{}\n", lines.join("\n"));
+    run.offer("the_screen", &hyprland::file(run), &block).map(|_| ())
+}
+
+/// Its line, if it's to be another than now.
+fn one(run: &Run, screen: &Screen) -> Option<String> {
+    let rates = rates(screen);
+    let size = choose_size(run, screen, &rates);
+    let scale = choose_scale(run, size, measured(&screen.name));
+    if size == (screen.width, screen.height) && (scale - screen.scale).abs() < 0.01 {
+        return None;
+    }
+    let rate = rates.get(&size).copied().unwrap_or(USUAL_RATE);
+    Some(line(&screen.name, size, rate, scale))
+}
+
+/// From a list, or typed; Enter keeps the one it has.
+fn choose_size(run: &Run, screen: &Screen, rates: &BTreeMap<Size, f64>) -> Size {
+    let now = (screen.width, screen.height);
+    let mut sizes: Vec<Size> = rates.keys().copied().collect();
+    sizes.sort_by_key(|&(w, h)| std::cmp::Reverse((u64::from(w) * u64::from(h), w)));
+    sizes.truncate(MOST);
+    if !sizes.contains(&now) {
+        sizes.push(now);
+    }
+    let values = [("cur_h", written(now).into()), ("g", screen.scale.to_string().into())];
+    let about = screen.description.trim();
+    println!("\n  {} ({about}): {}", run.bold_text(&screen.name), run.t("now_scale", &values));
+    for (n, size) in sizes.iter().enumerate() {
+        let mark = if *size == now { "→" } else { " " };
+        println!("  {:3} {mark} {}  {:.0} Hz", n + 1, written(*size), rates[size]);
+    }
+    let keep = run.t("a_number_or_widthxheight_enter_keep", &[("cur_h", written(now).into())]);
+    picked(&run.line(&format!("  {keep}")), &sizes).unwrap_or(now)
+}
+
+/// Enter takes the one that's suggested, and why it is is said.
+fn choose_scale(run: &Run, size: Size, measured: Option<(u8, u8)>) -> f64 {
+    let suggested = suggested(size, measured);
+    let shown = |length: u32| (f64::from(length) / suggested).round() as u32;
+    let why = match measured {
+        Some((w, h)) => {
+            let values =
+                [("f", format!("{:.0}", dpi(size.0, w)).into()), ("count", format!("{w}x{h}").into())];
+            run.t("dpi_on_a_cm_screen", &values)
+        }
+        None => run.t("no_screen_size_known_as_close", &[]),
+    };
+    let values = [
+        ("g", suggested.to_string().into()),
+        ("f", written((shown(size.0), shown(size.1))).into()),
+        ("why", why.into()),
+    ];
+    println!("  {}", run.t("scale_would_show_it_as", &values));
+    let typed = run.line(&format!("  {}", run.t("scale_e_g_1_1_25", &[("g", suggested.to_string().into())])));
+    let typed = typed.replace(',', ".").parse().ok().filter(|scale| ALLOWED.contains(scale));
+    typed.unwrap_or(suggested)
+}
+
+fn line(name: &str, size: Size, rate: f64, scale: f64) -> String {
+    let rate = (rate * 100.0).round() / 100.0;
+    let mode = format!("{}@{rate}", written(size));
+    format!("hl.monitor({{ output = \"{name}\", mode = \"{mode}\", position = \"auto\", scale = {scale} }})")
+}
+
+fn written((w, h): Size) -> String {
+    format!("{w}x{h}")
+}
+
+/// Each resolution with its highest rate.
+fn rates(screen: &Screen) -> BTreeMap<Size, f64> {
+    let mut all = BTreeMap::new();
+    for mode in &screen.available_modes {
+        let Some((size, rate)) = mode.split_once('@') else { continue };
+        let (Some(size), Ok(rate)) = (size_of(size), rate.trim_end_matches("Hz").parse::<f64>()) else {
+            continue;
+        };
+        let best = all.entry(size).or_insert(rate);
+        *best = best.max(rate);
+    }
+    all.entry((screen.width, screen.height)).or_insert(screen.refresh_rate);
+    all
+}
+
+fn size_of(text: &str) -> Option<Size> {
+    let (w, h) = text.split_once('x')?;
+    Some((w.parse().ok().filter(|w| *w > 0)?, h.parse().ok().filter(|h| *h > 0)?))
+}
+
+/// By its number in the list, or written out.
+fn picked(said: &str, sizes: &[Size]) -> Option<Size> {
+    match said.parse::<usize>() {
+        Ok(number) => sizes.get(number.checked_sub(1)?).copied(),
+        Err(_) => size_of(said),
+    }
+}
+
+/// The screen's width and height in cm, as it says itself (its EDID).
+fn measured(name: &str) -> Option<(u8, u8)> {
+    if name.starts_with(VIRTUAL) {
+        return None;
+    }
+    let end = format!("-{name}");
+    let its = fs::read_dir(CONNECTORS).ok()?.flatten();
+    let mut its = its.filter(|folder| folder.file_name().to_string_lossy().ends_with(&end));
+    its.find_map(|folder| {
+        let edid = fs::read(folder.path().join("edid")).ok()?;
+        let (w, h) = (*edid.get(21)?, *edid.get(22)?);
+        (w > 0 && h > 0).then_some((w, h))
+    })
+}
+
+fn dpi(width: u32, cm: u8) -> f64 {
+    f64::from(width) / (f64::from(cm) / CM_PER_INCH)
+}
+
+/// Only one that divides the screen evenly, as Hyprland wants whole pixels.
+fn suggested((w, h): Size, measured: Option<(u8, u8)>) -> f64 {
+    let is_whole = |length: u32, scale: f64| (f64::from(length) / scale).fract() == 0.0;
+    let fits = |scale: f64| match measured {
+        Some((cm, _)) => scale <= dpi(w, cm) / COMFORTABLE_DPI,
+        None => f64::from(w) / scale >= ROOM,
+    };
+    SCALES.into_iter().find(|&s| is_whole(w, s) && is_whole(h, s) && fits(s)).unwrap_or(1.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_scale_that_suits_the_screen() {
+        assert_eq!(suggested((2560, 1440), Some((60, 34))), 1.0, "27 inches");
+        assert_eq!(suggested((3840, 2160), Some((60, 34))), 1.5);
+        assert_eq!(suggested((3840, 2160), Some((34, 19))), 2.0, "a laptop's");
+        assert_eq!(suggested((3840, 2160), None), 1.5);
+        assert_eq!(suggested((1920, 1080), None), 1.0);
+    }
+
+    #[test]
+    fn what_is_picked_and_its_line() {
+        let screen = Screen {
+            name: "DP-1".into(),
+            description: String::new(),
+            width: 2560,
+            height: 1440,
+            refresh_rate: 59.951,
+            scale: 1.0,
+            available_modes: vec!["2560x1440@59.95Hz".into(), "2560x1440@143.97Hz".into(), "odd".into()],
+        };
+        let rates = rates(&screen);
+        assert_eq!(rates.into_iter().collect::<Vec<_>>(), [((2560, 1440), 143.97)]);
+        let sizes = [(2560, 1440), (1920, 1080)];
+        assert_eq!(picked("2", &sizes), Some((1920, 1080)));
+        assert_eq!(picked("1280x720", &sizes), Some((1280, 720)));
+        assert_eq!(
+            (picked("", &sizes), picked("0", &sizes), picked("9", &sizes), picked("0x5", &sizes)),
+            (None, None, None, None)
+        );
+        assert_eq!(
+            line("DP-1", (2560, 1440), 143.97, 1.25),
+            "hl.monitor({ output = \"DP-1\", mode = \"2560x1440@143.97\", position = \"auto\", scale = 1.25 })"
+        );
+        assert!(line("DP-1", (1920, 1080), 60.0, 1.0).contains("1920x1080@60\""));
+    }
+}

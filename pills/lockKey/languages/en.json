@@ -5,15 +5,15 @@
         "name.num": "Num Lock",
         "spoken.on": "{name}, on",
         "spoken.off": "{name}, off",
-        "install.need_sudo": "run it with sudo",
-        "install.removed": "removed: the lock keys only show their state (from your next login)",
-        "install.need_sudo_user": "run it with sudo as yourself (SUDO_USER is the one who may switch them)",
-        "install.setfacl_missing": "setfacl is missing (package acl)",
-        "install.done": "done: from your next login a click on a lock-key pill switches it",
         "config.about": "Num Lock or Caps Lock.",
         "pill_name": "Lock key",
         "description": "Num Lock or Caps Lock, as a small square that takes the focused colour while it's on. For both, put two in one box.",
         "setting.key": "Key",
-        "setting.key.note": "num (Num Lock) or caps (Caps Lock)."
+        "setting.key.note": "num (Num Lock) or caps (Caps Lock).",
+        "system.name": "Lock keys",
+        "system.about": "the Num Lock and Caps Lock pills show the state. They can also switch it with a click: the bar then presses the key on your keyboard. For that your user gets write-only access to keyboards (a group and a udev rule): your programs could press keys, but nothing can read what you type.",
+        "system.ask": "Switch them from the bar?",
+        "system.done": "From your next login a click switches them.",
+        "system.there": "Lock keys: a click on Num Lock or Caps Lock switches it."
     }
 }

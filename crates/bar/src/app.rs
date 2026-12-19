@@ -2,7 +2,7 @@
 
 use crate::{
     ask::{Asking, plain},
-    captures::Captures,
+    captures::{self, Captures},
     commands::{self, Answer, Given, OWN},
     hub::{Hub, LEAVES, Said, State, What},
     idle::Idle,
@@ -16,7 +16,7 @@ use crate::{
     reader, style,
     tab::{Cards, Tab, Use},
     watch::Watch,
-    window::BarWindow,
+    window::{self, BarWindow},
 };
 use gtk::{gdk, gio, glib, prelude::*};
 use gtk4 as gtk;
@@ -172,6 +172,7 @@ struct Views {
 }
 
 impl App {
+    #[expect(clippy::too_many_lines, reason = "older than the rule")]
     pub fn start(app: &gtk::Application, folders: Folders) -> Option<Rc<Self>> {
         let display = gdk::Display::default()?;
         let css = gtk::CssProvider::new();
@@ -279,6 +280,9 @@ impl App {
                 }
             }
         });
+        if !window::guest() {
+            captures::ready(this.setup.borrow().folders.capture_plugin());
+        }
         let (reloaded, reloads) = async_channel::unbounded();
         compositor::on_reload(move || _ = reloaded.send_blocking(()));
         glib::spawn_future_local({
@@ -615,6 +619,7 @@ impl App {
 
     // ── what pills say to the bar and each other ──
 
+    #[expect(clippy::too_many_lines, reason = "older than the rule")]
     fn says(self: &Rc<Self>, pill: &str, message: FromPill) {
         match message {
             FromPill::Hello { commands, receivers, manages, needs, .. } => {

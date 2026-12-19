@@ -15,5 +15,6 @@ The ones most often missed:
 - A fix goes where every pill gets it, with a test that fails if it comes back.
 - The bar never waits for a pill, and never trusts what one sends.
 - The docs change with the code, each kind in its place.
+- Look in the kit before writing something new.
 
-**Before committing:** `cargo fmt --check`, `cargo clippy --all-targets`, `cargo test`.
+**Before committing:** `/simplify` on the change, then `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`.

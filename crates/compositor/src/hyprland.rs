@@ -8,6 +8,7 @@ use std::{
     io::{self, BufRead, BufReader, Read, Write},
     os::unix::net::UnixStream,
     path::{Path, PathBuf},
+    process,
     time::Duration,
 };
 
@@ -85,6 +86,15 @@ impl Compositor for Hyprland {
     fn needs_for(&self, file: &Path) -> Option<(PathBuf, String)> {
         let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
         binds::line(&config(), file, &home).map(|line| (config_path(), line))
+    }
+
+    /// The capture plugin, if the user has it: built again for a new Hyprland, and loaded.
+    fn ready_captures(&self, script: &Path) -> io::Result<()> {
+        let done = process::Command::new("sh").arg(script).arg("ensure").output()?;
+        if done.status.success() {
+            return Ok(());
+        }
+        Err(io::Error::other(String::from_utf8_lossy(&done.stderr).trim().to_owned()))
     }
 
     fn reload(&self) -> io::Result<()> {

@@ -1,6 +1,10 @@
 //! What else runs in the session: the clipboard's history, an input method, and who shows the notifications.
 
-use crate::{hyprland, packages::has_program, run::Run};
+use crate::{
+    hyprland, lua,
+    packages::{has_program, succeeds},
+    run::Run,
+};
 use ostrobar_core::folders;
 use std::{
     env, fs, io,
@@ -19,9 +23,19 @@ const PLACE: &str = "db-path";
 /// The name on the session's bus that whoever shows the notifications has.
 pub const NOTIFICATIONS: &str = "org.freedesktop.Notifications";
 
-/// A program, what's started at login, and its name for Qt's and X's apps.
-const METHODS: [(&str, &str, &str); 2] =
-    [("fcitx5", "fcitx5 -d", "fcitx"), ("ibus-daemon", "ibus-daemon -drx", "ibus")];
+pub struct InputMethod {
+    program: &'static str,
+    pub title: &'static str,
+    /// What's started at login.
+    command: &'static str,
+    /// Its name for Qt's and X's apps.
+    module: &'static str,
+}
+
+const METHODS: [InputMethod; 2] = [
+    InputMethod { program: "fcitx5", title: "fcitx5", command: "fcitx5 -d", module: "fcitx" },
+    InputMethod { program: "ibus-daemon", title: "IBus", command: "ibus-daemon -drx", module: "ibus" },
+];
 
 /// Recorded from login on, and kept in memory: cliphist's own place is a file, unencrypted, for good.
 pub fn clipboard(run: &mut Run) -> Result<(), String> {
@@ -29,14 +43,14 @@ pub fn clipboard(run: &mut Run) -> Result<(), String> {
         return Ok(());
     }
     println!("\n{}: {}", run.bold("the_clipboard_history"), run.t("the_launcher_s_clipboard_tab_shows", &[]));
-    let lua = hyprland::file(run);
-    if lua.exists() {
-        if hyprland::says(&lua, KEEPS) {
+    let file = hyprland::file(run);
+    if file.exists() {
+        if lua::says(&hyprland::text(run), KEEPS) {
             println!("  ✓ {}", run.t("starts_recording_it_already", &[("name", "hyprland.lua".into())]));
         } else {
-            let block = hyprland::at_login("the clipboard's history", &WATCHERS);
-            let is_added = run.offer("the_clipboard_history", &lua, &block)?;
-            if is_added && !is_running(KEEPS) {
+            let block = lua::at_login("the clipboard's history", &WATCHERS);
+            let is_added = run.offer("the_clipboard_history", &file, &block)?;
+            if is_added && !succeeds(&["pgrep", "-f", KEEPS]) {
                 WATCHERS.iter().for_each(|one| run.start_in_hyprland(one));
             }
         }
@@ -106,30 +120,30 @@ fn into_memory(disk: &Path, ram: &Path) -> io::Result<()> {
     Ok(())
 }
 
-fn is_running(words: &str) -> bool {
-    let mut ask = Command::new("pgrep");
-    ask.args(["-f", words]).stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success())
+pub fn installed_method() -> Option<InputMethod> {
+    METHODS.into_iter().find(|method| has_program(method.program))
 }
 
-/// One that's installed, for every app: Qt's only use it when they're told to.
+/// The one that's installed, for every app: Qt's only use it when they're told to.
 pub fn input_method(run: &mut Run) -> Result<(), String> {
-    let lua = hyprland::file(run);
-    let method = METHODS.into_iter().find(|(program, ..)| has_program(program));
-    let Some((program, command, name)) = method.filter(|_| lua.exists()) else { return Ok(()) };
+    let file = hyprland::file(run);
+    let method = installed_method().filter(|_| file.exists());
+    let Some(InputMethod { program, command, module, .. }) = method else { return Ok(()) };
     let installed = run.t("is_installed_for_typing_japanese_chinese", &[("im", program.into())]);
     println!("\n{}: {installed}", run.bold("input_method"));
-    if hyprland::says(&lua, "QT_IM_MODULE") {
+    let text = hyprland::text(run);
+    if lua::says(&text, "QT_IM_MODULE") {
         println!("  ✓ {}", run.t("sets_it_up_already", &[("name", "hyprland.lua".into())]));
         return Ok(());
     }
     let mut block = format!(
         "\n-- the input method for every app (ostrobar-rs setup)\n\
-         hl.env(\"QT_IM_MODULES\", \"wayland;{name}\")\nhl.env(\"XMODIFIERS\", \"@im={name}\")\n"
+         hl.env(\"QT_IM_MODULES\", \"wayland;{module}\")\nhl.env(\"XMODIFIERS\", \"@im={module}\")\n"
     );
-    if !hyprland::starts(&lua, program) {
-        block += &hyprland::at_login("it", &[command]);
+    if !lua::starts(&text, program) {
+        block += &lua::at_login("it", &[command]);
     }
-    if run.offer("input_method", &lua, &block)? {
+    if run.offer("input_method", &file, &block)? {
         println!("  {}", run.t("it_takes_effect_when_you_log", &[]));
     }
     Ok(())

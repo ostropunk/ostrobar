@@ -77,7 +77,7 @@ _program() {
 # What a pill has beside its program.
 _files() {
   local to="$pkgdir/usr/share/ostrobar-rs/pills/$1" file
-  for file in "pills/$1/"*Config.json "pills/$1/README.md"; do
+  for file in "pills/$1/"*Config.json "pills/$1/README.md" "pills/$1/install.sh"; do
     [ ! -f "$file" ] || install -Dm644 -t "$to" "$file"
   done
   install -Dm644 -t "$to/languages" "pills/$1/languages/"*.json
@@ -114,7 +114,7 @@ package_ostrobar-rs() {
   _program ostrobar-settings
   _files settings
   install -Dm644 -t "$share" config.default.json "$srcdir/target/pills.json"
-  cp -r --no-preserve=ownership themes languages keys theming python "$share"
+  cp -r --no-preserve=ownership themes languages keys theming capture python "$share"
   cp -r --no-preserve=ownership docs/reference docs/how-to "$share/docs"
   install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" LICENSE THIRD-PARTY.md "$srcdir/target/crates.txt" LICENSES/*
 }

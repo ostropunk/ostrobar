@@ -197,6 +197,7 @@ A pill may be of use without a tab: a clock's alarms, a notification when the ba
 |---|---|
 | `"dependencies"` | The packages the pill needs. With `cliphist` it offers to record the clipboard, with `hyprlock` a lock screen |
 | `"takes"` | Names the pill has on the session's bus, which one program can have. With `org.freedesktop.Notifications` it points out another program that has it |
+| `"system"` | What it needs of the system: `install.sh` in the pill's folder, which is run with sudo when the user says yes. `"makes"` is a file it makes, by which it's known to be done. `--remove` takes it out again. Its texts in the pill's languages: `system.name`, `system.about`, `system.ask`, `system.done`, `system.there` |
 | `"hyprland"` | The pill's [shortcuts](keys.md#anywhere-on-the-desktop). With `"menu": true` one is what Hyprland's example opens as its menu |
 
 ## Managing the bar

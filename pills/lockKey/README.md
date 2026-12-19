@@ -9,8 +9,8 @@ The lights are read from the keyboard (`/sys/class/leds`) once a second while th
 ## Switching it with a click
 
 Only where the bar may press the key on your keyboards: your user needs write access to their event devices
-(`/dev/input/event*`). The QML bar's `pills/lockKey/install.sh` gives it: a group, `ostrobar-keys`, that may write to
-keyboards but never read them. Without it the pill only shows the state.
+(`/dev/input/event*`). `ostrobar-rs setup` offers it, and `sudo sh install.sh` in this folder gives it: a group, `ostrobar-keys`, that may
+write to keyboards but never read them, from your next login. `--remove` takes it out. Without it the pill only shows the state.
 
 - The key is pressed on each keyboard, so the compositor sees it come from that keyboard: it keeps a state for each.
   Every keyboard ends up as the opposite of the main one's.

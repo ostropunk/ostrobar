@@ -55,6 +55,8 @@ pub fn read(list: &Json, lua: &str) -> Vec<Bind> {
 pub struct InFile {
     /// As the bar writes it.
     pub key: String,
+    /// For a person to read.
+    pub shown: String,
     /// From 0.
     pub line: usize,
     pub does: String,
@@ -64,7 +66,13 @@ pub struct InFile {
 /// Those with a key the bar knows; not what another file has, or a loop makes.
 pub fn in_file(lua: &str) -> Vec<InFile> {
     let one = |Written { held, key, line, does, .. }| {
-        Some(InFile { key: spelt(held, &key)?, line, command: command(&does), does })
+        Some(InFile {
+            key: spelt(held, &key)?,
+            shown: shown(held, &key),
+            line,
+            command: command(&does),
+            does,
+        })
     };
     written(lua).into_iter().filter_map(one).collect()
 }
@@ -160,12 +168,17 @@ pub fn file(program: &Path, all: &[Shortcut]) -> String {
     out
 }
 
-/// The line its config needs to read the file, unless it's there already.
-pub fn line(lua: &str, file: &Path, home: &Path) -> Option<String> {
-    let written = match file.strip_prefix(home) {
+/// A path as its config has it, whoever's home it is.
+pub fn path_in_lua(file: &Path, home: &Path) -> String {
+    match file.strip_prefix(home) {
         Ok(under) => format!("os.getenv(\"HOME\") .. \"/{}\"", under.display()),
         Err(_) => format!("\"{}\"", file.display()),
-    };
+    }
+}
+
+/// The line its config needs to read the file, unless it's there already.
+pub fn line(lua: &str, file: &Path, home: &Path) -> Option<String> {
+    let written = path_in_lua(file, home);
     let end: std::path::PathBuf =
         file.components().rev().take(3).collect::<Vec<_>>().into_iter().rev().collect();
     let end = end.display().to_string();

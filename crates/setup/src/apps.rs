@@ -2,8 +2,8 @@
 
 use crate::{
     ask::Item,
-    hyprland,
-    packages::{self, Needed, has_program},
+    hyprland, lua,
+    packages::{self, Needed, has_program, succeeds},
     run::{Run, is_in_hyprland},
 };
 use ostrobar_core::{Object, folders};
@@ -15,7 +15,6 @@ use serde_json::{Value as Json, json};
 use std::{
     collections::BTreeSet,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
 };
 
 const SETTING: &str = "themeApps";
@@ -182,12 +181,12 @@ pub fn hook_up(run: &mut Run, chosen: &Chosen, locks: bool) -> Result<(), String
     }
     let wallpaper = chosen.contains("wallpaper") && has_program(WALLPAPER);
     if wallpaper && lua.exists() {
-        if hyprland::starts(&lua, WALLPAPER) {
+        if lua::starts(&hyprland::text(run), WALLPAPER) {
             let name = ("name", "hyprland.lua".into());
             println!("  ✓ {}", run.t("hyprpaper_at_login_starts_it_already", &[name]));
         } else {
             let what = run.t("hyprpaper_at_login", &[]);
-            let block = hyprland::at_login("the wallpaper", &[WALLPAPER]);
+            let block = lua::at_login("the wallpaper", &[WALLPAPER]);
             plan.push(Plan { what, file: lua, block, new: None });
         }
     }
@@ -202,17 +201,12 @@ pub fn hook_up(run: &mut Run, chosen: &Chosen, locks: bool) -> Result<(), String
     if done.contains(&title(run, "qt", "")) && std::env::var_os(QT_READS).is_none() {
         println!("\n{}", run.t("qt_apps_follow_the_theme_after", &[]));
     }
-    let is_off = wallpaper && !run.dry && is_in_hyprland() && !is_running(WALLPAPER);
+    let is_off = wallpaper && !run.dry && is_in_hyprland() && !succeeds(&["pgrep", "-x", WALLPAPER]);
     if is_off && run.ask(&format!("\n{}", run.t("start_hyprpaper_the_wallpaper_now", &[])), true) {
         run.start_in_hyprland(WALLPAPER);
     }
     browsers(run, &desk, chosen);
     Ok(())
-}
-
-fn is_running(program: &str) -> bool {
-    let mut ask = Command::new("pgrep");
-    ask.args(["-x", program]).stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success())
 }
 
 /// The line in its file; as a note for the user where it can't just go at the end.

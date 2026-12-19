@@ -5,23 +5,18 @@
         "name.num": "Num Lock",
         "spoken.on": "{name}, päällä",
         "spoken.off": "{name}, pois",
-        "install.need_sudo": "suorita sudolla",
-        "install.removed": "poistettu: lukitusnäppäimet näyttävät vain tilansa (seuraavasta kirjautumisesta)",
-        "install.need_sudo_user": "suorita sudolla omana itsenäsi (SUDO_USER saa vaihtaa niitä)",
-        "install.setfacl_missing": "setfacl puuttuu (paketti acl)",
-        "install.done": "valmis: seuraavasta kirjautumisesta alkaen napsautus lukitusnäppäinpillerissä vaihtaa sen",
         "config.about": "Num Lock tai Caps Lock.",
         "pill_name": "Lukitusnäppäin",
         "description": "Num Lock tai Caps Lock pienenä neliönä, joka saa kohdistusvärin, kun se on päällä. Molemmille: kaksi samaan laatikkoon.",
         "setting.key": "Näppäin",
-        "setting.key.note": "num (Num Lock) tai caps (Caps Lock)."
+        "setting.key.note": "num (Num Lock) tai caps (Caps Lock).",
+        "system.name": "Lukitusnäppäimet",
+        "system.about": "Num Lock- ja Caps Lock -pillerit näyttävät tilan. Ne voivat myös vaihtaa sen napsautuksella: palkki painaa silloin näppäintä näppäimistölläsi. Sitä varten käyttäjäsi saa näppäimistöihin pelkän kirjoitusoikeuden (ryhmä ja udev-sääntö): ohjelmasi voisivat painaa näppäimiä, mutta mikään ei voi lukea, mitä kirjoitat.",
+        "system.ask": "Vaihdetaanko ne palkista?",
+        "system.done": "Seuraavasta kirjautumisesta alkaen napsautus vaihtaa ne.",
+        "system.there": "Lukitusnäppäimet: napsautus Num Lockiin tai Caps Lockiin vaihtaa sen."
     },
     "from": {
-        "install.done": "8969d0fd",
-        "install.need_sudo": "a6e4b328",
-        "install.need_sudo_user": "14218dc2",
-        "install.removed": "afc8c03c",
-        "install.setfacl_missing": "b633ae73",
         "name.caps": "08ba64c2",
         "name.num": "67c2e552",
         "spoken.off": "383f08b3",
@@ -30,6 +25,11 @@
         "pill_name": "f0a16127",
         "description": "dd0586b1",
         "setting.key": "e133b699",
-        "setting.key.note": "ca8cd22a"
+        "setting.key.note": "ca8cd22a",
+        "system.name": "983d5a36",
+        "system.about": "7b887140",
+        "system.ask": "0d534ef9",
+        "system.done": "283bb058",
+        "system.there": "ff1da9f0"
     }
 }

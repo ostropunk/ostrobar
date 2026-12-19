@@ -31,8 +31,8 @@ enum From {
 }
 
 /// Offers one of them, and says how to come into Hyprland from here.
-pub fn into_hyprland(run: &mut Run) -> Result<(), String> {
-    let from = if screen(run) { From::Screen } else { console(run)? };
+pub fn into_hyprland(run: &mut Run, has_screen_reader: bool) -> Result<(), String> {
+    let from = if screen(run, has_screen_reader) { From::Screen } else { console(run)? };
     if !is_in_hyprland() {
         let how = match from {
             From::Screen => run.t("restart_the_computer_sudo_reboot_the", &[]),
@@ -55,12 +55,18 @@ fn now() -> Option<String> {
 }
 
 /// SDDM in the bar's look, where that is the login screen or there's none. Whether it is, from the next start.
-fn screen(run: &Run) -> bool {
+/// Not with a screen reader: it can't read SDDM, only the login on the console.
+fn screen(run: &Run, has_screen_reader: bool) -> bool {
     let now = now();
     if !run.follows(SDDM) || now.as_ref().is_some_and(|name| name != SDDM) {
         return false;
     }
     let is_sddm = now.is_some();
+    if has_screen_reader {
+        let what = if is_sddm { "sddm_can_t_be_read_by" } else { "none_as_sddm_can_t_be" };
+        println!("\n{}: {}", run.bold("the_login_screen"), run.t(what, &[]));
+        return false;
+    }
     let own = run.folders.templates().join("apps/sddm");
     let is_current = fs::read(Path::new(INSTALLED).join(LOOK))
         .is_ok_and(|there| fs::read(own.join("ostrobar").join(LOOK)).is_ok_and(|own| own == there));

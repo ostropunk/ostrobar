@@ -2,7 +2,8 @@
 BIN=/usr/bin/ostrobar-rs
 . "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
 P="sudo pacman --config $T/pacman.conf --noconfirm"
-trap 'end 2>/dev/null; [ ! -f "$T/pacman.before" ] || sudo cp "$T/pacman.before" /etc/pacman.conf; sudo pacman --noconfirm -Rn $(pacman -Qq | grep "^ostrobar-rs") >/dev/null 2>&1; rm -rf "${T:?}"; sudo rm -rf "${OWN_REPO:?}"' EXIT
+# (the set-up starts the wallpaper and the clipboard's history: left running, they'd be in the next test's pictures)
+trap 'end 2>/dev/null; pkill -x hyprpaper; pkill -f "^wl-paste .*cliphist store"; [ ! -f "$T/pacman.before" ] || sudo cp "$T/pacman.before" /etc/pacman.conf; sudo pacman --noconfirm -Rn $(pacman -Qq | grep "^ostrobar-rs") >/dev/null 2>&1; rm -rf "${T:?}"; sudo rm -rf "${OWN_REPO:?}"' EXIT
 # (pacman reads it as a user of its own)
 OWN_REPO=$(sudo mktemp -d /srv/ostrobar-test.XXXX); sudo chown "$USER" "$OWN_REPO"; chmod 755 "$OWN_REPO"
 

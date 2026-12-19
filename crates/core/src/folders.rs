@@ -15,6 +15,8 @@ pub struct Folders {
     pub programs: PathBuf,
     /// What the bar remembers. Its own, not the QML bar's: two bars never write the same file.
     pub state: PathBuf,
+    /// Every program's, for what isn't settings.
+    pub data: PathBuf,
 }
 
 impl Folders {
@@ -49,6 +51,7 @@ impl Folders {
             programs,
             config: folder("XDG_CONFIG_HOME", ".config")?.join("ostrobar"),
             state: folder("XDG_STATE_HOME", ".local/state")?.join("ostrobar-rs"),
+            data: folder("XDG_DATA_HOME", ".local/share")?,
         })
     }
 
@@ -111,6 +114,11 @@ impl Folders {
     /// The other apps' files in the bar's theme, and what they're made from.
     pub fn theming(&self) -> PathBuf {
         self.state.join("theme")
+    }
+
+    /// The script that builds and loads the capture plugin.
+    pub fn capture_plugin(&self) -> PathBuf {
+        self.shipped.join("capture/plugin.sh")
     }
 
     pub fn templates(&self) -> PathBuf {

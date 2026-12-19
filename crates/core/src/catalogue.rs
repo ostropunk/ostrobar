@@ -2,7 +2,7 @@
 
 use crate::{Object, about::Words, config, folders, folders::Folders, pills};
 use serde_json::Value as Json;
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, path::PathBuf};
 
 /// A pill, as it's shown to who chooses: its texts in their language.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -18,6 +18,24 @@ pub struct Kind {
     pub package: Option<String>,
     /// The packages it needs.
     pub needs: Vec<String>,
+    /// What it needs of the system; only said of one that's installed.
+    pub system: Option<System>,
+}
+
+/// In the pill's folder.
+const SYSTEM_SCRIPT: &str = "install.sh";
+
+/// A pill's own script, run as root when the user says yes.
+#[derive(Debug, Clone, PartialEq)]
+pub struct System {
+    pub script: PathBuf,
+    /// A file it makes: it's been run.
+    pub makes: PathBuf,
+    pub name: String,
+    pub about: String,
+    pub ask: String,
+    pub done: String,
+    pub there: String,
 }
 
 /// By their names.
@@ -50,6 +68,18 @@ fn there(folders: &Folders, name: String, language: &str) -> Kind {
             .collect(),
         package: None,
         needs: texts(about.get("dependencies")),
+        system: about.get("system").and_then(|system| {
+            let word = |key: &str| words.of(&format!("system.{key}")).unwrap_or_default();
+            Some(System {
+                script: folder.join(SYSTEM_SCRIPT),
+                makes: system.get("makes")?.as_str()?.into(),
+                name: word("name"),
+                about: word("about"),
+                ask: word("ask"),
+                done: word("done"),
+                there: word("there"),
+            })
+        }),
         name,
     }
 }
@@ -70,6 +100,7 @@ fn listed_one(name: &str, listed: &Json, language: &str) -> Kind {
         extras: extras.iter().map(|(id, says)| (id.clone(), said(Some(says)).unwrap_or_default())).collect(),
         package: listed.get("package").and_then(Json::as_str).map(Into::into),
         needs: texts(listed.get("needs")),
+        system: None,
     }
 }
 
