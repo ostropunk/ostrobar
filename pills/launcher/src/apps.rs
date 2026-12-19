@@ -2,7 +2,7 @@
 
 use gio::{glib, prelude::*};
 use gio_unix::DesktopAppInfo;
-use ostrobar_pill::{launch, launch_in_terminal};
+use ostrobar_pill::{TerminalWindow, launch, launch_in_terminal};
 use std::{cmp::Reverse, collections::BTreeMap, path::PathBuf};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -90,7 +90,7 @@ impl App {
                 // (where files would go: there are none)
                 let is_code = |word: &str| word.len() == 2 && word.starts_with('%') && word != "%%";
                 let words: Vec<_> = words.iter().map(AsRef::as_ref).filter(|word| !is_code(word)).collect();
-                launch_in_terminal(&words);
+                launch_in_terminal(&words, &TerminalWindow::default());
             }
             Err(e) => eprintln!("{}: its command can't be read: {e}", self.file.display()),
         }

@@ -29,7 +29,7 @@ mod work;
 
 pub use changer::Changer;
 pub use event::Event;
-pub use launch::{launch, launch_in_terminal, launch_with};
+pub use launch::{TerminalWindow, is_installed, launch, launch_in_terminal, launch_with};
 /// The compositor's screens, workspaces and windows ([`compositor::Watch`] follows them).
 pub use ostrobar_compositor as compositor;
 pub use ostrobar_core::{keep, keyring};

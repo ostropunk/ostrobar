@@ -37,48 +37,102 @@ pub fn launch_with(program: &[&str], input: Option<Vec<u8>>) {
     }
 }
 
-/// Those a terminal's looked for among, the first that's there, and what goes before the program in each.
-const TERMINALS: [(&str, &[&str]); 11] = [
-    ("xdg-terminal-exec", &[]),
-    ("kitty", &["--"]),
-    ("foot", &["--"]),
-    ("alacritty", &["-e"]),
-    ("wezterm", &["start", "--"]),
-    ("ghostty", &["-e"]),
-    ("kgx", &["--"]),
-    ("gnome-terminal", &["--wait", "--"]),
-    ("xfce4-terminal", &["--disable-server", "-x"]),
-    ("konsole", &["-e"]),
-    ("xterm", &["-e"]),
+/// How a terminal is started.
+struct Terminal {
+    name: &'static str,
+    /// Its arguments before and after its window's class and title.
+    start: &'static [&'static str],
+    end: &'static [&'static str],
+    /// How it's given those two, where {} is; empty: it can't be.
+    class: &'static str,
+    title: &'static str,
+}
+
+const fn terminal(
+    name: &'static str,
+    start: &'static [&'static str],
+    end: &'static [&'static str],
+    class: &'static str,
+    title: &'static str,
+) -> Terminal {
+    Terminal { name, start, end, class, title }
+}
+
+/// The first that's there is used.
+const TERMINALS: [Terminal; 11] = [
+    terminal("xdg-terminal-exec", &[], &[], "", ""),
+    terminal("kitty", &[], &["--"], "--class {}", "--title {}"),
+    terminal("foot", &[], &["--"], "--app-id {}", "--title {}"),
+    terminal("alacritty", &[], &["-e"], "--class {}", "--title {}"),
+    terminal("wezterm", &["start"], &["--"], "--class {}", ""),
+    terminal("ghostty", &[], &["-e"], "", "--title={}"),
+    terminal("kgx", &[], &["--"], "", "--title={}"),
+    terminal("gnome-terminal", &["--wait"], &["--"], "--class={}", "--title={}"),
+    terminal("xfce4-terminal", &["--disable-server"], &["-x"], "--class={}", "--title={}"),
+    terminal("konsole", &[], &["-e"], "", ""),
+    terminal("xterm", &[], &["-e"], "-class {}", "-T {}"),
 ];
+/// One that isn't among them.
+const ANOTHER: Terminal = terminal("", &[], &["-e"], "", "");
 /// Those a screen reader can read.
 const READ: [&str; 2] = ["gnome-terminal", "xfce4-terminal"];
 
-/// Starts a program in a terminal's window: `$TERMINAL`, else the first one there is. With Orca running, one it can read.
-pub fn launch_in_terminal(program: &[&str]) {
-    let wanted = env::var("TERMINAL").ok().filter(|name| !name.is_empty());
+/// The window a program gets in a terminal; what's empty is as it would be anyway.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct TerminalWindow<'a> {
+    /// Which terminal.
+    pub terminal: &'a str,
+    /// For the user's window rules.
+    pub class: &'a str,
+    pub title: &'a str,
+}
+
+/// Starts a program in a terminal's window: the one that's said, else `$TERMINAL`, else the first one there is. With Orca
+/// running, one it can read.
+pub fn launch_in_terminal(program: &[&str], window: &TerminalWindow) {
+    let own = Some(window.terminal.to_owned()).filter(|name| !name.is_empty());
+    let wanted = own.or_else(|| env::var("TERMINAL").ok()).filter(|name| !name.is_empty());
     let reader = wanted.is_none() && runs("orca");
-    let Some(mut command) = terminal(wanted.as_deref(), reader, there) else {
+    let Some(command) = in_terminal(wanted.as_deref(), reader, window, is_installed) else {
         return eprintln!("no terminal is there: set $TERMINAL");
     };
+    let mut command: Vec<_> = command.iter().map(String::as_str).collect();
     command.extend(program);
     launch(&command);
 }
 
-fn terminal(wanted: Option<&str>, reader: bool, there: impl Fn(&str) -> bool) -> Option<Vec<&str>> {
+/// The command, up to the program.
+fn in_terminal(
+    wanted: Option<&str>,
+    reader: bool,
+    window: &TerminalWindow,
+    there: impl Fn(&str) -> bool,
+) -> Option<Vec<String>> {
     // (it may come with arguments, or a path)
     let wanted = wanted.and_then(|name| name.split_whitespace().next()).filter(|name| there(name));
-    if let Some(wanted) = wanted {
-        let name = wanted.rsplit('/').next().unwrap_or(wanted);
-        let before = TERMINALS.iter().find(|(one, _)| *one == name).map_or(&["-e"][..], |(_, before)| before);
-        return Some([&[wanted], before].concat());
+    let (program, its) = match wanted {
+        Some(wanted) => {
+            let name = wanted.rsplit('/').next().unwrap_or(wanted);
+            (wanted, TERMINALS.iter().find(|one| one.name == name).unwrap_or(&ANOTHER))
+        }
+        None => {
+            let readable = TERMINALS.iter().filter(|one| reader && READ.contains(&one.name));
+            readable.chain(&TERMINALS).find(|one| there(one.name)).map(|one| (one.name, one))?
+        }
+    };
+    let mut command = vec![program.to_owned()];
+    command.extend(its.start.iter().map(|one| (*one).to_owned()));
+    for (how, what) in [(its.class, window.class), (its.title, window.title)] {
+        if !what.is_empty() {
+            command.extend(how.split_whitespace().map(|word| word.replace("{}", what)));
+        }
     }
-    let readable = TERMINALS.iter().filter(|(name, _)| reader && READ.contains(name));
-    let (name, before) = readable.chain(&TERMINALS).find(|(name, _)| there(name))?;
-    Some([&[*name], *before].concat())
+    command.extend(its.end.iter().map(|one| (*one).to_owned()));
+    Some(command)
 }
 
-fn there(program: &str) -> bool {
+/// Whether there's such a program, by its name or its path.
+pub fn is_installed(program: &str) -> bool {
     if program.contains('/') {
         return Path::new(program).is_file();
     }
@@ -96,12 +150,24 @@ mod tests {
     #[test]
     fn which_terminal() {
         let with = |there: &'static [&str]| move |name: &str| there.contains(&name);
-        assert_eq!(terminal(None, false, with(&["xterm", "foot"])), Some(vec!["foot", "--"]));
-        assert_eq!(terminal(Some("xterm"), false, with(&["xterm", "foot"])), Some(vec!["xterm", "-e"]));
-        assert_eq!(terminal(Some("/opt/st -f x"), false, with(&["/opt/st"])), Some(vec!["/opt/st", "-e"]));
-        assert_eq!(terminal(Some("gone"), false, with(&["kitty"])), Some(vec!["kitty", "--"]));
-        let both = with(&["kitty", "gnome-terminal"]);
-        assert_eq!(terminal(None, true, both), Some(vec!["gnome-terminal", "--wait", "--"]));
-        assert_eq!(terminal(None, true, with(&[])), None);
+        let of = |wanted: Option<&str>, reader: bool, there: &'static [&str]| {
+            in_terminal(wanted, reader, &TerminalWindow::default(), with(there)).map(|all| all.join(" "))
+        };
+        assert_eq!(of(None, false, &["xterm", "foot"]).as_deref(), Some("foot --"));
+        assert_eq!(of(Some("xterm"), false, &["xterm", "foot"]).as_deref(), Some("xterm -e"));
+        assert_eq!(of(Some("/opt/st -f x"), false, &["/opt/st"]).as_deref(), Some("/opt/st -e"));
+        assert_eq!(of(Some("gone"), false, &["kitty"]).as_deref(), Some("kitty --"));
+        assert_eq!(of(None, true, &["kitty", "gnome-terminal"]).as_deref(), Some("gnome-terminal --wait --"));
+        assert_eq!(of(None, true, &[]), None);
+    }
+
+    #[test]
+    fn its_window() {
+        let window = TerminalWindow { class: "a-class", title: "Two words", ..TerminalWindow::default() };
+        let of = |name: &str| in_terminal(Some(name), false, &window, |_| true).unwrap_or_default();
+        assert_eq!(of("kitty"), ["kitty", "--class", "a-class", "--title", "Two words", "--"]);
+        assert_eq!(of("wezterm"), ["wezterm", "start", "--class", "a-class", "--"]);
+        assert_eq!(of("kgx"), ["kgx", "--title=Two words", "--"]);
+        assert_eq!(of("st"), ["st", "-e"]);
     }
 }

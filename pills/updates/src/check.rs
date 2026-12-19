@@ -1,0 +1,140 @@
+//! What waits, by the package manager's own tools. Nothing here installs anything.
+
+use ostrobar_pill::is_installed;
+use serde::{Deserialize, Serialize};
+use std::process::{Command, Stdio};
+
+/// The AUR helpers it knows, the first that's there.
+const HELPERS: [&str; 3] = ["yay", "paru", "pikaur"];
+/// A check may take this long, in seconds.
+const LONGEST: &str = "180";
+/// What `timeout` says when it took longer, and when there's no such program.
+const TOO_LONG: i32 = 124;
+const NOT_THERE: i32 = 127;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Package {
+    pub name: String,
+    pub from: String,
+    pub to: String,
+}
+
+/// What the last check found; kept.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Found {
+    /// When, in ms.
+    pub checked: i64,
+    pub repositories: Vec<Package>,
+    pub aur: Vec<Package>,
+    pub helper: Option<String>,
+    pub errors: Vec<String>,
+    /// Those the user has been told of.
+    told: Vec<String>,
+}
+
+impl Found {
+    pub fn count(&self) -> usize {
+        self.repositories.len() + self.aur.len()
+    }
+
+    /// The names of those that weren't there at the last check.
+    fn new_since(&mut self, before: &Self) -> Vec<String> {
+        let names = self.repositories.iter().chain(&self.aur).map(|one| one.name.clone());
+        self.told = names.collect();
+        let new = self.told.iter().filter(|name| !before.told.contains(name)).cloned().collect();
+        if !self.errors.is_empty() {
+            // (those a failed check didn't find aren't new the next time)
+            let missed: Vec<_> =
+                before.told.iter().filter(|name| !self.told.contains(name)).cloned().collect();
+            self.told.extend(missed);
+        }
+        new
+    }
+}
+
+/// `wanted`: the setting.
+pub fn helper(wanted: &str) -> Option<&str> {
+    let there = |name: &&str| is_installed(name);
+    match wanted {
+        "none" => None,
+        "auto" | "" => HELPERS.into_iter().find(there),
+        one => Some(one).filter(there),
+    }
+}
+
+/// What waits now, and the names that are new since `before`.
+pub fn check(now: i64, helper: Option<&str>, before: &Found) -> (Found, Vec<String>) {
+    let mut found = Found { checked: now, helper: helper.map(Into::into), ..Found::default() };
+    // (2: there are none)
+    match list("checkupdates", "--nocolor", 2) {
+        Ok(all) => found.repositories = all,
+        Err(e) => found.errors.push(e),
+    }
+    // (1: there are none)
+    match helper.map(|helper| list(helper, "-Qua", 1)) {
+        Some(Ok(all)) => found.aur = all,
+        Some(Err(e)) => found.errors.push(e),
+        None => {}
+    }
+    let new = found.new_since(before);
+    (found, new)
+}
+
+/// `none`: what it ends with when there are none.
+fn list(program: &str, how: &str, none: i32) -> Result<Vec<Package>, String> {
+    let mut command = Command::new("timeout");
+    let out = command.args([LONGEST, program, how]).stdin(Stdio::null()).output();
+    let out = out.map_err(|e| format!("{program}: {e}"))?;
+    let why = match out.status.code() {
+        Some(code) if code == 0 || code == none => {
+            return Ok(String::from_utf8_lossy(&out.stdout).lines().filter_map(package).collect());
+        }
+        Some(TOO_LONG) => format!("no answer in {LONGEST} s"),
+        Some(NOT_THERE) => "not installed".into(),
+        code => {
+            let said = String::from_utf8_lossy(&out.stderr);
+            let last = said.lines().rev().map(str::trim).find(|line| !line.is_empty());
+            last.map_or_else(|| format!("failed ({})", code.unwrap_or(-1)), Into::into)
+        }
+    };
+    Err(format!("{program}: {why}"))
+}
+
+/// "firefox 133.0-1 -> 134.0-1"
+fn package(line: &str) -> Option<Package> {
+    let mut words = line.split_whitespace();
+    let (name, from, arrow, to) = (words.next()?, words.next()?, words.next()?, words.next()?);
+    (arrow == "->").then(|| Package { name: name.into(), from: from.into(), to: to.into() })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn found(names: &[&str], errors: &[&str]) -> Found {
+        let one = |name: &&str| Package { name: (*name).into(), from: "1".into(), to: "2".into() };
+        let errors = errors.iter().map(|e| (*e).into()).collect();
+        Found { repositories: names.iter().map(one).collect(), errors, ..Found::default() }
+    }
+
+    #[test]
+    fn a_line_of_a_list() {
+        let is = Package { name: "a".into(), from: "1:2-1".into(), to: "3-1".into() };
+        assert_eq!(package("  a 1:2-1 -> 3-1 [ignored]"), Some(is));
+        assert_eq!(package(":: Checking for updates..."), None);
+    }
+
+    #[test]
+    fn each_is_told_once() {
+        let mut first = found(&["a", "b"], &[]);
+        assert_eq!(first.new_since(&Found::default()), ["a", "b"]);
+        let mut failed = found(&[], &["checkupdates: no network"]);
+        assert!(failed.new_since(&first).is_empty());
+        let mut after = found(&["a", "b", "c"], &[]);
+        assert_eq!(after.new_since(&failed), ["c"], "those from before it failed aren't new");
+        let mut updated = found(&[], &[]);
+        assert!(updated.new_since(&after).is_empty());
+        assert_eq!(found(&["a"], &[]).new_since(&updated), ["a"], "another version, later");
+    }
+}

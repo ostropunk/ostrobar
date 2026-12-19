@@ -21,6 +21,7 @@ There's no account, no server of ours, no statistics and no crash reports. Those
 | Small pictures of the pictures you've copied, while the launcher's clipboard is open | memory only (`$XDG_RUNTIME_DIR/ostrobar-rs/launcher`, for you alone) | the card closes |
 | What you've copied | by `cliphist`, where its own config says, if you've set it up; the launcher only reads it | you delete it there |
 | Covers that a player has on the web, while it plays them | memory only (`$XDG_RUNTIME_DIR/ostrobar-rs/music`, for you alone) | the next cover |
+| The package updates that waited at the last check | `pills/updates/` in the state folder | the next check |
 | Timers and alarms | `pills/clock/` in the state folder, and your systemd timers | you remove them |
 
 The state folder is `~/.local/state/ostrobar-rs`. The QML bar keeps its places and the contact in the same spot in the keyring, so what you change or forget here
@@ -48,9 +49,10 @@ With `"roundHome": true` they're told the middle of a square, always the same on
 | The departures' provider you chose: SL (transport.integration.sl.se, journeyplanner.integration.sl.se), transport.opendata.ch, Entur (api.entur.io) or Transitous (api.transitous.org) | The stop's id, and the name `ostrobar-departures` | While the pill is on screen and the board runs low, and when you open it or pick a line |
 | The same | The text you typed; a trip's ends and time | When you search for a stop or plan a trip |
 | DuckDuckGo, or where the launcher's `search` says | What you typed, from your browser | When you take "Search the web" |
+| Your distribution's mirrors, and aur.archlinux.org with an AUR helper | What `checkupdates` and the helper always ask: the package lists, and the names of your AUR packages | A minute after login, every six hours (`checkEvery`) and when you press ↻, while the updates pill is in your config |
 
 The microphone is listened to while the sound's card is open, to show its level. The sound stays on the computer and isn't kept.
 
-Nothing is fetched for the screen while you're away: after 5 minutes without input (`"awayAfter"`, in minutes).
+Nothing is fetched for the screen while you're away: after 5 minutes without input (`"awayAfter"`, in minutes). The check for package updates goes on.
 
 As with every connection, they see your IP address. What they do with it is in their own privacy policies.

@@ -1,0 +1,10 @@
+// Package updates that wait. Change a setting in config.json, not here: { "updates": { "helper": "paru" } }.
+{
+    "api": 1,
+    "dependencies": ["pacman-contrib", "libnotify"],
+    "settings": {
+        "helper": "auto",       // the AUR helper: "auto" (the first there is of yay, paru, pikaur), one of them, or "none"
+        "terminal": "",         // runs the update; "": $TERMINAL, else the first one there is
+        "checkEvery": 6         // hours between checks (at least 1); 0: only at login and when you press ↻
+    }
+}

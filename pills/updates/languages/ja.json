@@ -1,0 +1,45 @@
+// The updates pill's text in 日本語. Missing or "": the English (en.json). "from": devtools/language-check.py.
+{
+    "text": {
+        "name": "アップデート",
+        "card.repositories": "リポジトリ · {count}",
+        "card.check_button": "アップデートを確認",
+        "card.update_button": "アップデート",
+        "card.package_spoken": "{name}、{from} から {to} へ",
+        "card.checking": "確認中…",
+        "card.checked": "{time} に確認",
+        "terminal.done": "完了 · Enter で閉じる",
+        "notification.count": {
+            "other": "アップデート {count} 件"
+        },
+        "config.about": "保留中のパッケージ更新（リポジトリ + AUR）の数。ホバー：一覧。↻ で再確認、「アップデート」で更新を実行するターミナルを開きます。",
+        "pill_name": "アップデート",
+        "description": "保留中のパッケージ更新（リポジトリと AUR）。あるときだけ表示、確認に失敗したら ⚠。",
+        "setting.helper": "AUR ヘルパー",
+        "setting.helper.note": "auto（yay、paru、pikaur のうち最初に見つかったもの）、そのいずれか、または none（なし）。",
+        "setting.terminal": "端末",
+        "setting.terminal.note": "更新を実行する端末。空欄：バーの端末（$TERMINAL、なければ最初にインストールされたもの）。",
+        "setting.checkEvery": "確認間隔（時間）",
+        "setting.checkEvery.note": "バーの動作中の確認間隔（時間、最小 1）。0：ログイン時と ↻ を押したときのみ。"
+    },
+    "from": {
+        "name": "0082e0ec",
+        "card.repositories": "30132d05",
+        "card.check_button": "a13fa07f",
+        "card.update_button": "2d970d69",
+        "card.package_spoken": "c1bdbf14",
+        "card.checking": "c5c40adc",
+        "card.checked": "d4d024a9",
+        "terminal.done": "734761a5",
+        "notification.count": "9bbc0969",
+        "config.about": "70d1fbab",
+        "pill_name": "0082e0ec",
+        "description": "eca7d8bd",
+        "setting.helper": "11471cda",
+        "setting.helper.note": "fe3136a9",
+        "setting.terminal": "1be19e24",
+        "setting.terminal.note": "d513858a",
+        "setting.checkEvery": "588e5bbe",
+        "setting.checkEvery.note": "f74ffc02"
+    }
+}

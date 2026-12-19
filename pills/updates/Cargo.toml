@@ -1,0 +1,16 @@
+[package]
+name = "ostrobar-updates"
+description = "Package updates that wait."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+ostrobar-pill.workspace = true
+ostrobar-protocol.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

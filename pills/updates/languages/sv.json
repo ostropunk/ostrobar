@@ -1,0 +1,46 @@
+// The updates pill's text in Svenska. Missing or "": the English (en.json). "from": devtools/language-check.py.
+{
+    "text": {
+        "name": "Uppdateringar",
+        "card.repositories": "Förråd · {count}",
+        "card.check_button": "Sök efter uppdateringar",
+        "card.update_button": "Uppdatera",
+        "card.package_spoken": "{name}, från {from} till {to}",
+        "card.checking": "kontrollerar…",
+        "card.checked": "kollat {time}",
+        "terminal.done": "Klart · tryck Enter för att stänga",
+        "notification.count": {
+            "one": "{count} uppdatering",
+            "other": "{count} uppdateringar"
+        },
+        "config.about": "väntande paketuppdateringar (förråd + AUR) som ett antal; hovra: listan; ↻ kollar igen, Uppdatera öppnar en terminal som kör uppdateringen.",
+        "pill_name": "Uppdateringar",
+        "description": "Väntande paketuppdateringar (förråd och AUR), bara när det finns några, eller ⚠ när en kontroll misslyckades.",
+        "setting.helper": "AUR-hjälpare",
+        "setting.helper.note": "auto (den första av yay, paru, pikaur), en av dem, eller none (ingen).",
+        "setting.terminal": "Terminal",
+        "setting.terminal.note": "Kör uppdateringen; tom: barens terminal ($TERMINAL, annars den första installerade).",
+        "setting.checkEvery": "Kontrollera var (h)",
+        "setting.checkEvery.note": "Timmar mellan kontrollerna medan baren kör (minst 1); 0: bara vid inloggning och när du trycker ↻."
+    },
+    "from": {
+        "name": "0082e0ec",
+        "card.repositories": "30132d05",
+        "card.check_button": "a13fa07f",
+        "card.update_button": "2d970d69",
+        "card.package_spoken": "c1bdbf14",
+        "card.checking": "c5c40adc",
+        "card.checked": "d4d024a9",
+        "terminal.done": "734761a5",
+        "notification.count": "9bbc0969",
+        "config.about": "70d1fbab",
+        "pill_name": "0082e0ec",
+        "description": "eca7d8bd",
+        "setting.helper": "11471cda",
+        "setting.helper.note": "fe3136a9",
+        "setting.terminal": "1be19e24",
+        "setting.terminal.note": "d513858a",
+        "setting.checkEvery": "588e5bbe",
+        "setting.checkEvery.note": "f74ffc02"
+    }
+}
