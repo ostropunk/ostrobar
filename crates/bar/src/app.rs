@@ -54,7 +54,9 @@ use std::{
     time::{Duration, Instant},
 };
 
+mod automations;
 mod places;
+use automations::Automations;
 use places::Task;
 
 /// How often the pills are asked whether they're there. (One that's used is asked then.)
@@ -89,6 +91,7 @@ pub struct App {
     watch: RefCell<Watch>,
     shared: Rc<Shared>,
     modes: RefCell<Modes>,
+    automations: RefCell<Automations>,
     /// The windows are followed, for the modes.
     follows: Cell<bool>,
     compositor: Option<Box<dyn Compositor>>,
@@ -180,6 +183,7 @@ impl App {
             watch: RefCell::default(),
             shared: Rc::new(Shared::new()),
             modes: RefCell::default(),
+            automations: RefCell::default(),
             follows: Cell::new(false),
             compositor: compositor::current(),
             share: RefCell::default(),
@@ -322,6 +326,7 @@ impl App {
             }
         }
         this.setup_read();
+        this.start_automations();
         Some(this)
     }
 
@@ -342,6 +347,7 @@ impl App {
         if let Some(idle) = &self.idle {
             idle.set(away_after(&self.setup.borrow()));
         }
+        self.automations_soon();
         for pill in self.managers.borrow().iter() {
             self.hub.borrow().tell(pill, ToPill::Changed);
         }
@@ -367,7 +373,8 @@ impl App {
 
     /// From the first mode that windows turn on, for as long as the bar runs.
     fn follow_windows(self: &Rc<Self>) {
-        if self.follows.get() || !self.modes.borrow().need_windows() {
+        let needed = self.modes.borrow().need_windows() || self.automations_need_windows();
+        if self.follows.get() || !needed {
             return;
         }
         let (changed, changes) = async_channel::bounded(1);
@@ -382,6 +389,9 @@ impl App {
                 this.in_mode(|modes| to = modes.take(state));
                 if let Some(window) = to {
                     this.go_to(&window);
+                }
+                if this.automations_need_windows() {
+                    this.automations_soon();
                 }
             }
         });
@@ -448,6 +458,10 @@ impl App {
             ["config", "open"] => {
                 open_file(self.setup.borrow().config.path());
                 Ok(String::new())
+            }
+            ["automations", what @ ("now" | "pause" | "pauseState")] => self.automations_told(what, None),
+            ["automations", what @ "setPause", on @ ("true" | "false")] => {
+                self.automations_told(what, Some(on == "true"))
             }
             ["mode", what @ "get"] => self.mode(what, None),
             ["mode", what @ ("set" | "toggle"), name] => self.mode(what, Some(name)),
@@ -581,6 +595,7 @@ impl App {
                 for wrong in self.share.borrow_mut().registered(pill, receivers) {
                     log::warn!("{pill}: {wrong}");
                 }
+                self.automations_soon();
                 let own = |c: &String| !OWN.iter().any(|(target, name, _)| *target == pill && name == c);
                 self.commands.borrow_mut().insert(pill.into(), commands.into_iter().filter(own).collect());
             }
@@ -831,6 +846,10 @@ impl App {
     /// Passes on what the broker has for the pills.
     fn pass(self: &Rc<Self>, out: Out) {
         for (pill, mut message) in out {
+            if pill == automations::WHO {
+                self.automations_hear(message);
+                continue;
+            }
             self.hide_home(&mut message);
             self.hub.borrow().tell(&pill, message);
         }
@@ -1518,10 +1537,13 @@ fn look(bar: &Bar, theme: &Rc<Theme>, text: bool) -> Look {
 
 /// A shell's command line, on its own: it goes on when the bar stops.
 fn start(line: &str) {
-    let given = ["systemd-run", "--user", "--scope", "--quiet", "--collect", "--", "sh", "-c", line];
-    let given = given.map(std::ffi::OsStr::new);
-    if let Err(e) = gio::Subprocess::newv(&given, gio::SubprocessFlags::STDOUT_SILENCE) {
-        log::warn!("\"{line}\" can't be started: {e}");
+    run(&["systemd-run", "--user", "--scope", "--quiet", "--collect", "--", "sh", "-c", line]);
+}
+
+fn run(command: &[&str]) {
+    let all: Vec<_> = command.iter().map(std::ffi::OsStr::new).collect();
+    if let Err(e) = gio::Subprocess::newv(&all, gio::SubprocessFlags::STDOUT_SILENCE) {
+        log::warn!("{} can't be started: {}", command.join(" "), e.message());
     }
 }
 

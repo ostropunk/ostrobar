@@ -1,0 +1,581 @@
+//! What the automations do once their time comes, and take back when it ends. When that is: the core's `automations`.
+
+use super::{App, Given, read_json, write_whole};
+use crate::modes;
+use gtk::{gio, glib};
+use gtk4 as gtk;
+use jiff::{Timestamp, tz::TimeZone};
+use ostrobar_compositor::Window;
+use ostrobar_core::{
+    Object,
+    automations::{self, Event, Holds, Now, Weather},
+    clock,
+    share::hash,
+};
+use ostrobar_protocol::message::{FromPill, Location, Parcel, ToPill};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value as Json, json};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    rc::Rc,
+    time::{Duration, Instant},
+};
+
+/// Who they are to the pills they send something to.
+pub const WHO: &str = "automations";
+const QUIET: &str = "do-not-disturb";
+/// Their questions, by number.
+const WEATHER: u64 = 1;
+const EVENTS: u64 = 2;
+/// How often they're looked at, in seconds, and how soon after something changed.
+const EVERY: u32 = 30;
+const SOON: Duration = Duration::from_millis(300);
+/// `"nightLight": true`, and what the screen can be, in kelvin.
+const WARM: u32 = 4_000;
+const KELVIN: (f64, f64) = (1_000.0, 20_000.0);
+/// What one can do.
+const DOES: [&str; 8] = ["variant", "theme", "dnd", "nightLight", "wallpaper", "set", "launch", "mode"];
+
+#[derive(Default)]
+pub struct Automations {
+    applied: Applied,
+    read: bool,
+    /// The bar's place, once it's known.
+    place: Option<Location>,
+    weather: Weather,
+    events: Vec<Event>,
+    /// The questions that have been answered since they were asked.
+    answered: BTreeSet<u64>,
+    mode: String,
+    night: Night,
+    /// What's been said about mistakes.
+    said: BTreeSet<String>,
+    /// What they say now, for `automations now`.
+    now: Vec<(String, Holds)>,
+    due: bool,
+}
+
+/// What was done last, by its stamp, over a restart too: what's changed by hand since then holds.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+struct Applied {
+    theme: String,
+    /// By the type that was sent.
+    sets: BTreeMap<String, String>,
+    /// By the automation's place in the list.
+    launches: BTreeMap<usize, Launched>,
+    /// Since when an app's windows have been open.
+    apps: BTreeMap<String, i64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+struct Launched {
+    stamp: String,
+    /// The unit to stop when it ends.
+    stop: Option<String>,
+}
+
+#[derive(Default)]
+struct Night {
+    /// How warm the screen was made last; none: normal.
+    is: Option<u32>,
+    /// It's known how it is: not at the start.
+    known: bool,
+    busy: bool,
+    /// The start it's paused in by hand.
+    paused: Option<String>,
+    /// The one that warms the screen now.
+    stamp: Option<String>,
+    why: String,
+}
+
+/// The config's, if they're on.
+fn all(data: &Object) -> Vec<Object> {
+    let on = data.get("automationsOn") != Some(&Json::Bool(false));
+    let all = data.get("automations").and_then(Json::as_array).into_iter().flatten().filter(|_| on);
+    all.filter_map(Json::as_object).cloned().collect()
+}
+
+fn need_windows(all: &[Object]) -> bool {
+    all.iter().any(|one| one.contains_key("app") || one.contains_key("nightLight"))
+}
+
+fn need_place(all: &[Object]) -> bool {
+    let sun =
+        |one: &Object, key: &str| one.get(key).and_then(Json::as_str).is_some_and(|at| at.contains("sun"));
+    all.iter().any(|one| sun(one, "from") || sun(one, "to"))
+}
+
+/// What one sends of a type, as it's sent.
+fn sends(one: &Object, kind: &str) -> Option<String> {
+    if kind == QUIET {
+        return one.get("dnd")?.as_bool().map(|on| if on { "on" } else { "off" }.into());
+    }
+    match one.get("set")?.get(kind)? {
+        Json::Null => None,
+        Json::String(text) => Some(text.clone()),
+        other => Some(other.to_string()),
+    }
+}
+
+/// How warm one makes the screen; 0: not at all.
+fn kelvin(one: &Object) -> Option<u32> {
+    match one.get("nightLight")? {
+        Json::Bool(on) => Some(if *on { WARM } else { 0 }),
+        warm => {
+            let warm = warm.as_f64().filter(|warm| *warm > 0.0);
+            Some(warm.map_or(0, |warm| warm.round().clamp(KELVIN.0, KELVIN.1) as u32))
+        }
+    }
+}
+
+impl App {
+    pub(super) fn start_automations(self: &Rc<Self>) {
+        let path = self.setup.borrow().folders.automations();
+        self.automations.borrow_mut().applied = read_json(&path).unwrap_or_default();
+        self.automations.borrow_mut().read = true;
+        let this = Rc::downgrade(self);
+        glib::timeout_add_seconds_local(EVERY, move || {
+            let Some(this) = this.upgrade() else { return glib::ControlFlow::Break };
+            this.check_automations();
+            glib::ControlFlow::Continue
+        });
+        self.automations_soon();
+    }
+
+    /// Something they go by may be another.
+    pub(super) fn automations_soon(self: &Rc<Self>) {
+        if std::mem::replace(&mut self.automations.borrow_mut().due, true) {
+            return;
+        }
+        let this = Rc::downgrade(self);
+        glib::timeout_add_local_once(SOON, move || {
+            if let Some(this) = this.upgrade() {
+                this.check_automations();
+            }
+        });
+    }
+
+    fn all_automations(&self) -> Vec<Object> {
+        all(self.setup.borrow().config.data())
+    }
+
+    pub(super) fn automations_need_windows(&self) -> bool {
+        need_windows(&self.all_automations())
+    }
+
+    pub(super) fn automations_need_place(&self) -> bool {
+        need_place(&self.all_automations())
+    }
+
+    pub(super) fn automations_are_at(self: &Rc<Self>, place: Option<Location>) {
+        if self.automations.borrow().place != place {
+            self.automations.borrow_mut().place = place;
+            self.automations_soon();
+        }
+    }
+
+    fn check_automations(self: &Rc<Self>) {
+        self.automations.borrow_mut().due = false;
+        if !self.automations.borrow().read {
+            return;
+        }
+        let all = self.all_automations();
+        let before = self.automations.borrow().applied.clone();
+        self.ask_for_automations(&all);
+        let now = self.automations_now(&all);
+        self.say_mistakes(&all, &now);
+        self.automations.borrow_mut().now.clear();
+        self.automate_theme(&all, &now);
+        self.automate_mode(&all, &now);
+        self.automate_sets(&all, &now);
+        self.automate_launches(&all, &now);
+        self.automate_night(&all, &now);
+        let after = self.automations.borrow().applied.clone();
+        if after != before {
+            let path = self.setup.borrow().folders.automations();
+            if let Err(e) = write_whole(&path, &json!(after).to_string()) {
+                log::warn!("{}: can't be written: {e}", path.display());
+            }
+        }
+    }
+
+    /// The weather and today's events, if one goes by them. (Answers are kept for a while: it's no work to ask again.)
+    fn ask_for_automations(self: &Rc<Self>, all: &[Object]) {
+        let has = |keys: &[&str]| all.iter().any(|one| keys.iter().any(|key| one.contains_key(*key)));
+        if has(&["weather", "forecast", "temperature"]) {
+            self.ask_as_automations(WEATHER, "weather", json!({}));
+        }
+        if has(&["event"]) {
+            let today = Timestamp::now().to_zoned_datetime(TimeZone::system()).date();
+            let midnight = |day: jiff::civil::Date| {
+                day.to_zoned_datetime(TimeZone::system()).map_or(0, |at| at.timestamp().as_millisecond())
+            };
+            let data = json!({ "from": midnight(today), "to": midnight(today.tomorrow().unwrap_or(today)) });
+            self.ask_as_automations(EVENTS, "events", data);
+        }
+    }
+
+    fn ask_as_automations(self: &Rc<Self>, request: u64, question: &str, data: Json) {
+        self.automations.borrow_mut().answered.remove(&request);
+        self.tell_as_automations(FromPill::Ask { request, question: question.into(), data });
+    }
+
+    fn tell_as_automations(self: &Rc<Self>, message: FromPill) {
+        let out = self.share.borrow_mut().heard(WHO, message, Instant::now());
+        self.pass(out);
+    }
+
+    /// What's said back to them.
+    pub(super) fn automations_hear(self: &Rc<Self>, message: ToPill) {
+        match message {
+            ToPill::Answer { request, answer, last, .. } => {
+                let mut automations = self.automations.borrow_mut();
+                let before = (automations.weather.clone(), automations.events.clone());
+                let given = !answer.is_null();
+                if given {
+                    automations.answered.insert(request);
+                }
+                // (nobody answers: it isn't known any more)
+                if given || last && !automations.answered.contains(&request) {
+                    match request {
+                        WEATHER => automations.weather = serde_json::from_value(answer).unwrap_or_default(),
+                        _ => automations.events = serde_json::from_value(answer).unwrap_or_default(),
+                    }
+                }
+                let changed = before != (automations.weather.clone(), automations.events.clone());
+                drop(automations);
+                if changed {
+                    self.automations_soon();
+                }
+            }
+            ToPill::Sent { id: None, info, .. } => log::warn!("an automation's setting wasn't taken: {info}"),
+            _ => {}
+        }
+    }
+
+    fn automations_now(&self, all: &[Object]) -> Now {
+        let at = Timestamp::now().as_millisecond();
+        let modes = self.modes.borrow();
+        let mut automations = self.automations.borrow_mut();
+        // (before the windows are known an app would seem closed)
+        if let Some(windows) = modes.windows() {
+            let wanted = all.iter().map(automations::apps).filter(|apps| !apps.is_empty());
+            let open = wanted.filter(|apps| {
+                let apps = modes::patterns("automations", apps.iter().map(String::as_str));
+                windows.iter().any(|window| modes::is_one(&apps, &window.app))
+            });
+            let before = std::mem::take(&mut automations.applied.apps);
+            let since = |key: String| (key.clone(), before.get(&key).copied().unwrap_or(at));
+            automations.applied.apps = open.map(|apps| since(automations::app_key(&apps))).collect();
+        }
+        Now {
+            at,
+            zone: TimeZone::system(),
+            place: automations.place.as_ref().map(|place| (place.lat, place.lon)),
+            weather: automations.weather.clone(),
+            events: automations.events.clone(),
+            apps: automations.applied.apps.clone(),
+        }
+    }
+
+    /// Once each.
+    fn say_mistakes(&self, all: &[Object], now: &Now) {
+        let mut wrong = automations::mistakes(all, now);
+        for (i, one) in all.iter().enumerate() {
+            if !DOES.iter().any(|does| one.contains_key(*does)) {
+                wrong.push(format!("{}: it does nothing: it has none of {}", i + 1, DOES.join(", ")));
+            }
+            if one.contains_key("wallpaper") {
+                wrong.push(format!("{}: the bar can't set a wallpaper yet", i + 1));
+            }
+            let mode = one.get("mode").and_then(Json::as_str);
+            if let Some(mode) = mode.filter(|mode| !self.modes.borrow().has(mode)) {
+                wrong.push(format!("{}: no mode \"{mode}\"", i + 1));
+            }
+        }
+        let mut automations = self.automations.borrow_mut();
+        for one in wrong {
+            if !automations.said.contains(&one) {
+                log::warn!("config: automation {one}");
+                automations.said.insert(one);
+            }
+        }
+    }
+
+    fn says_now(&self, what: String, holds: &Holds) {
+        self.automations.borrow_mut().now.push((what, holds.clone()));
+    }
+
+    /// Set when one's time starts. Nothing when it ends: the next says what it's to be.
+    fn automate_theme(self: &Rc<Self>, all: &[Object], now: &Now) {
+        let text = |one: &Object, key: &str| one.get(key).and_then(Json::as_str).map(str::to_owned);
+        let wants = |one: &Object| text(one, "theme").or_else(|| text(one, "variant"));
+        let Some(holds) = automations::first(all, now, |one| wants(one).is_some()) else { return };
+        let one = &all[holds.index];
+        self.says_now(wants(one).unwrap_or_default(), &holds);
+        if self.automations.borrow().applied.theme == holds.stamp() {
+            return;
+        }
+        let worn = match (text(one, "theme"), text(one, "variant").as_deref()) {
+            (Some(theme), _) => self.change(|setup| setup.wear(&theme), |_| String::new()),
+            (None, Some(variant @ ("light" | "dark"))) => {
+                self.change(|setup| setup.wear_light(variant == "light"), |_| String::new())
+            }
+            _ => Err("\"variant\" is \"light\" or \"dark\"".into()),
+        };
+        if let Err(e) = worn {
+            log::warn!("config: automation {}: {e}", holds.index + 1);
+        }
+        self.automations.borrow_mut().applied.theme = holds.stamp();
+    }
+
+    /// While one holds, unless a mode's own windows are there. One set by hand holds until the next start or end.
+    fn automate_mode(self: &Rc<Self>, all: &[Object], now: &Now) {
+        let mode = |one: &Object| one.get("mode").and_then(Json::as_str).map(str::to_owned);
+        let holds = automations::first(all, now, |one| mode(one).is_some());
+        let name = holds.as_ref().and_then(|holds| mode(&all[holds.index]));
+        if let (Some(holds), Some(name)) = (&holds, &name) {
+            self.says_now(format!("mode {name}"), holds);
+        }
+        let stamp = holds.map(|holds| holds.stamp()).unwrap_or_default();
+        let before = std::mem::replace(&mut self.automations.borrow_mut().mode, stamp.clone());
+        if before != stamp {
+            self.in_mode(|modes| modes.automate(name));
+        }
+    }
+
+    /// Do not disturb, the brightness and the like: sent to whoever takes it, and taken back when the time ends.
+    fn automate_sets(self: &Rc<Self>, all: &[Object], now: &Now) {
+        let of = |one: &Object| one.get("set").and_then(Json::as_object).cloned().unwrap_or_default();
+        let mut kinds: BTreeSet<String> =
+            all.iter().flat_map(|one| of(one).into_iter().map(|(k, _)| k)).collect();
+        kinds.extend(all.iter().any(|one| one.contains_key("dnd")).then(|| QUIET.into()));
+        // (and those set before by one that's gone)
+        kinds.extend(self.automations.borrow().applied.sets.keys().cloned());
+        for kind in kinds {
+            let holds = automations::first(all, now, |one| sends(one, &kind).is_some());
+            let value = holds.as_ref().and_then(|holds| sends(&all[holds.index], &kind));
+            let stamp = holds.as_ref().map(Holds::stamp);
+            let takers = self.share.borrow().targets(WHO, &kind);
+            if let (Some(holds), Some(value), false) = (&holds, &value, takers.is_empty()) {
+                self.says_now(format!("{kind} {value}"), holds);
+            }
+            let before = self.automations.borrow().applied.sets.get(&kind).cloned();
+            // (nobody takes it: again when one does)
+            if before == stamp || takers.is_empty() {
+                continue;
+            }
+            for taker in takers {
+                let key = |stamp: &str| format!("{kind}|{stamp}");
+                let parcel =
+                    |data: String, key| Parcel { kind: kind.clone(), data, label: String::new(), key };
+                if let Some(before) = before.as_deref().filter(|_| kind != QUIET) {
+                    let id = format!("{WHO}:{}", hash(&key(before)));
+                    self.tell_as_automations(FromPill::Withdraw { to: taker.id.clone(), id });
+                }
+                let parcel = match (&value, &stamp) {
+                    (Some(value), Some(stamp)) => parcel(value.clone(), Some(key(stamp))),
+                    _ if kind == QUIET => parcel("off".into(), None),
+                    _ => continue,
+                };
+                self.tell_as_automations(FromPill::Send { request: 0, to: taker.id, parcel });
+            }
+            let sets = &mut self.automations.borrow_mut().applied.sets;
+            match stamp {
+                Some(stamp) => sets.insert(kind, stamp),
+                None => sets.remove(&kind),
+            };
+        }
+    }
+
+    /// Each starts its own: once for each start of it, not again when the bar does.
+    fn automate_launches(&self, all: &[Object], now: &Now) {
+        let line = |one: &Object| one.get("launch").and_then(Json::as_str).map(str::to_owned);
+        let mut launches = std::mem::take(&mut self.automations.borrow_mut().applied.launches);
+        for index in 0..all.len().max(launches.keys().last().map_or(0, |last| last + 1)) {
+            let command = all.get(index).and_then(line).filter(|line| !line.trim().is_empty());
+            let holds = all.get(index).filter(|_| command.is_some());
+            let holds = holds.and_then(|one| automations::holds(index, one, now).ok().flatten());
+            if let (Some(holds), Some(command)) = (&holds, &command) {
+                self.says_now(format!("launched {command}"), holds);
+            }
+            let stamp = holds.map(|holds| holds.stamp());
+            if launches.get(&index).map(|launched| &launched.stamp) == stamp.as_ref() {
+                continue;
+            }
+            if let Some(unit) = launches.remove(&index).and_then(|launched| launched.stop) {
+                super::run(&["systemctl", "--user", "stop", &unit]);
+            }
+            if let (Some(stamp), Some(command)) = (stamp, command) {
+                let unit = format!("ostrobar-rs-automation-{}-{}", index + 1, now.at / 1_000);
+                let name = format!("--unit={unit}");
+                super::run(&[
+                    "systemd-run",
+                    "--user",
+                    "--quiet",
+                    "--collect",
+                    &name,
+                    "--",
+                    "sh",
+                    "-c",
+                    &command,
+                ]);
+                let stop = all[index].get("close").is_some_and(|close| *close == true).then_some(unit);
+                launches.insert(index, Launched { stamp, stop });
+            }
+        }
+        self.automations.borrow_mut().applied.launches = launches;
+    }
+
+    /// A warmer screen, by hyprsunset; not while a window's shown whose colours matter.
+    fn automate_night(self: &Rc<Self>, all: &[Object], now: &Now) {
+        let holds = automations::first(all, now, |one| kelvin(one).is_some());
+        let warm = holds.as_ref().and_then(|holds| kelvin(&all[holds.index])).filter(|warm| *warm > 0);
+        let holds = holds.filter(|_| warm.is_some());
+        // (the windows first: no warm flash before a pause)
+        if warm.is_some() && self.follows.get() && self.modes.borrow().windows().is_none() {
+            return;
+        }
+        let why = self.why_paused(holds.as_ref());
+        if let (Some(holds), Some(warm)) = (&holds, warm) {
+            let paused = why.as_ref().map(|why| format!(" paused ({why})")).unwrap_or_default();
+            self.says_now(format!("night light {warm}{paused}"), holds);
+        }
+        let mut automations = self.automations.borrow_mut();
+        let night = &mut automations.night;
+        night.stamp = holds.map(|holds| holds.stamp());
+        night.why = why.unwrap_or_default();
+        let warm = warm.filter(|_| night.why.is_empty());
+        // (at the start it may be warm since before, which only matters to one who uses it)
+        let uses = all.iter().any(|one| one.contains_key("nightLight"));
+        if night.busy || night.is == warm && (night.known || !uses) {
+            return;
+        }
+        night.busy = true;
+        drop(automations);
+        let this = self.clone();
+        glib::spawn_future_local(async move {
+            let done = warm_the_screen(warm).await;
+            {
+                let mut automations = this.automations.borrow_mut();
+                automations.night.busy = false;
+                if let Err(e) = &done {
+                    let said = format!("the night light needs hyprsunset running: {e}");
+                    if automations.said.insert(said.clone()) {
+                        log::warn!("{said}");
+                    }
+                    return;
+                }
+                (automations.night.is, automations.night.known) = (warm, true);
+            }
+            // (it may have become another meanwhile)
+            this.automations_soon();
+        });
+    }
+
+    fn why_paused(&self, holds: Option<&Holds>) -> Option<String> {
+        let stamp = holds?.stamp();
+        if self.automations.borrow().night.paused.as_ref() == Some(&stamp) {
+            return Some("by hand".into());
+        }
+        let setup = self.setup.borrow();
+        let exceptions = setup.config.data().get("nightLightExceptions");
+        let apps = exceptions.and_then(|all| all.get("apps")).and_then(Json::as_array);
+        let apps = apps.into_iter().flatten().filter_map(Json::as_str);
+        let apps = modes::patterns("nightLightExceptions", apps);
+        let covers = exceptions.and_then(|all| all.get("fullscreen")) != Some(&Json::Bool(false));
+        let modes = self.modes.borrow();
+        let matters = |window: &&Window| covers && window.fullscreen || modes::is_one(&apps, &window.app);
+        modes.shown().find(matters).map(|window| window.app.clone())
+    }
+
+    /// `automations …`
+    pub(super) fn automations_told(self: &Rc<Self>, what: &str, on: Option<bool>) -> Given {
+        let stamp = self.automations.borrow().night.stamp.clone();
+        let paused = self.automations.borrow().night.paused.is_some() && stamp.is_some();
+        let on = match (what, on) {
+            ("now", _) => return Ok(self.automations_say()),
+            _ if stamp.is_none() => return Ok("no night light now".into()),
+            ("pause", _) => !paused,
+            ("setPause", Some(on)) => on,
+            _ => paused,
+        };
+        if on != paused {
+            self.automations.borrow_mut().night.paused = stamp.filter(|_| on);
+            self.check_automations();
+        }
+        Ok(if on { "paused" } else { "back" }.into())
+    }
+
+    fn automations_say(self: &Rc<Self>) -> String {
+        let setup = self.setup.borrow().config.data().clone();
+        if setup.get("automations").and_then(Json::as_array).is_none_or(Vec::is_empty) {
+            return "no automations".into();
+        }
+        if setup.get("automationsOn") == Some(&Json::Bool(false)) {
+            return "off".into();
+        }
+        self.check_automations();
+        let twelve = super::twelve(&self.setup.borrow(), None);
+        let automations = self.automations.borrow();
+        let time = |ms: i64| {
+            let at =
+                Timestamp::from_millisecond(ms).unwrap_or_default().to_zoned_datetime(TimeZone::system());
+            clock::said(at.hour() as u16 * 60 + at.minute() as u16, twelve)
+        };
+        let one = |(what, holds): &(String, Holds)| {
+            format!("{what} until {} (automation {})", time(holds.end), holds.index + 1)
+        };
+        let mut all: Vec<_> = automations.now.iter().map(one).collect();
+        if all.is_empty() {
+            all.push("no automation now".into());
+        }
+        let temp = automations.weather.temp.map(|temp| format!("{temp} °C"));
+        let weather = Some(automations.weather.condition.clone()).filter(|weather| !weather.is_empty());
+        let weather: Vec<_> = weather.into_iter().chain(temp).collect();
+        let weather = if weather.is_empty() { String::new() } else { format!(" ({})", weather.join(", ")) };
+        all.join(" · ") + &weather
+    }
+}
+
+/// In kelvin; none: as it is without.
+async fn warm_the_screen(warm: Option<u32>) -> Result<(), String> {
+    let warm = warm.map(|warm| warm.to_string());
+    let mut command = vec!["hyprctl", "hyprsunset"];
+    match &warm {
+        Some(warm) => command.extend(["temperature", warm]),
+        None => command.push("identity"),
+    }
+    let command: Vec<_> = command.into_iter().map(std::ffi::OsStr::new).collect();
+    let flags = gio::SubprocessFlags::STDOUT_PIPE | gio::SubprocessFlags::STDERR_MERGE;
+    let asked = gio::Subprocess::newv(&command, flags).map_err(|e| e.message().to_owned())?;
+    let (said, _) = asked.communicate_utf8_future(None).await.map_err(|e| e.message().to_owned())?;
+    match said.as_deref().map(str::trim) {
+        Some("ok") => Ok(()),
+        said => Err(said.unwrap_or_default().to_owned()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+    use super::*;
+
+    #[test]
+    fn what_one_sends_and_how_warm_it_is() {
+        let one = |one: Json| one.as_object().cloned().unwrap();
+        let both = one(json!({ "dnd": true, "set": { "brightness": 30, "map-scheme": "dark", "x": null } }));
+        assert_eq!(sends(&both, QUIET).as_deref(), Some("on"));
+        assert_eq!(sends(&both, "brightness").as_deref(), Some("30"));
+        assert_eq!(sends(&both, "map-scheme").as_deref(), Some("dark"));
+        assert_eq!((sends(&both, "x"), sends(&one(json!({})), QUIET)), (None, None));
+        let warm = |value: Json| kelvin(&one(json!({ "nightLight": value })));
+        assert_eq!(warm(json!(true)), Some(WARM));
+        assert_eq!(
+            [json!(3500), json!(200), json!(false), json!(0)].map(warm),
+            [Some(3500), Some(1000), Some(0), Some(0)]
+        );
+        assert_eq!(kelvin(&one(json!({}))), None);
+    }
+}

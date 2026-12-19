@@ -4,6 +4,7 @@
 //! [`setup::Setup`] reads it all; the rest is its parts.
 
 pub mod about;
+pub mod automations;
 pub mod card;
 pub mod clock;
 pub mod config;
@@ -27,6 +28,7 @@ pub mod side;
 pub mod spoken;
 pub mod steady;
 pub mod steps;
+pub mod sun;
 pub mod text;
 pub mod theme;
 

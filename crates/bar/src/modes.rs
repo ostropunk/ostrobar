@@ -15,11 +15,13 @@ const STEAMS: &[u8] = b"SteamGameId=";
 pub struct Modes {
     all: Vec<Mode>,
     by_hand: Option<ByHand>,
-    /// The windows as they are now; `steam`: whether Steam started it, by its id and its program.
-    state: State,
+    /// The windows as they are now, once they're known; `steam`: whether Steam started it, by its id and its program.
+    state: Option<State>,
     steam: HashMap<(String, u32), bool>,
     /// The one whose windows are there.
     by_windows: Option<String>,
+    /// An automation's, while it holds.
+    automated: Option<String>,
     /// Started by its key: its window is gone to once it's there.
     awaited: Option<String>,
 }
@@ -43,15 +45,14 @@ impl Mode {
     fn new(name: &str, what: &Object) -> Self {
         let when = |key: &str| what.get("when").and_then(|when| when.get(key));
         let is = |key| when(key).and_then(Json::as_bool) == Some(true);
-        let patterns = |key| {
-            let list = when(key).and_then(Json::as_array).into_iter().flatten().filter_map(Json::as_str);
-            list.filter_map(|pattern| compiled(name, pattern)).collect()
+        let of = |key| {
+            patterns(name, when(key).and_then(Json::as_array).into_iter().flatten().filter_map(Json::as_str))
         };
         Self {
             name: name.into(),
             what: what.clone(),
-            apps: patterns("apps"),
-            titles: patterns("titles"),
+            apps: of("apps"),
+            titles: of("titles"),
             steam: is("steam"),
             background: is("background"),
         }
@@ -67,18 +68,23 @@ impl Mode {
     }
 }
 
-fn compiled(mode: &str, pattern: &str) -> Option<glib::Regex> {
+/// For apps and titles, whatever their case. `whose`: for the log, when one isn't a pattern.
+pub fn patterns<'a>(whose: &str, all: impl Iterator<Item = &'a str>) -> Vec<glib::Regex> {
+    all.filter_map(|pattern| compiled(whose, pattern)).collect()
+}
+
+fn compiled(whose: &str, pattern: &str) -> Option<glib::Regex> {
     let flags = (glib::RegexCompileFlags::CASELESS, glib::RegexMatchFlags::DEFAULT);
     match glib::Regex::new(pattern, flags.0, flags.1) {
         Ok(regex) => regex,
         Err(e) => {
-            log::warn!("config: the mode \"{mode}\": \"{pattern}\" isn't a pattern: {}", e.message());
+            log::warn!("config: \"{whose}\": \"{pattern}\" isn't a pattern: {}", e.message());
             None
         }
     }
 }
 
-fn is_one(patterns: &[glib::Regex], text: &str) -> bool {
+pub fn is_one(patterns: &[glib::Regex], text: &str) -> bool {
     let text = glib::GString::from(text);
     let flags = glib::RegexMatchFlags::DEFAULT;
     patterns.iter().any(|p| p.match_(text.as_gstr(), flags).is_ok_and(|found| found.matches()))
@@ -114,7 +120,7 @@ impl Modes {
 
     /// The windows changed. Gives the one to go to: a mode's, that its key started.
     pub fn take(&mut self, state: State) -> Option<String> {
-        self.state = state;
+        self.state = Some(state);
         self.look();
         let awaited = self.awaited.take_if(|awaited| Some(&*awaited) == self.by_windows.as_ref())?;
         self.window_of(self.named(&awaited)?)
@@ -124,7 +130,8 @@ impl Modes {
         if self.all.iter().any(|mode| mode.steam) {
             let mut before = std::mem::take(&mut self.steam);
             let known = |window: &Window| (window.id.clone(), window.process);
-            let windows = self.state.windows.iter().filter(|window| window.process != 0);
+            let windows =
+                self.state.iter().flat_map(|state| &state.windows).filter(|window| window.process != 0);
             self.steam = windows
                 .map(|window| {
                     let key = known(window);
@@ -145,7 +152,10 @@ impl Modes {
 
     fn is_shown(&self, window: &Window) -> bool {
         let here = Some(&window.workspace);
-        self.state.screens.iter().any(|s| Some(&s.shown) == here || s.special.as_ref() == here)
+        self.state
+            .iter()
+            .flat_map(|state| &state.screens)
+            .any(|s| Some(&s.shown) == here || s.special.as_ref() == here)
     }
 
     /// A mode's windows, anywhere: by their app first, then by their title (a game before Big Picture).
@@ -154,7 +164,7 @@ impl Modes {
             is_one(&mode.apps, &window.app)
                 || mode.steam && self.steam.get(&(window.id.clone(), window.process)) == Some(&true)
         };
-        let windows = self.state.windows.iter();
+        let windows = self.state.iter().flat_map(|state| &state.windows);
         let titled =
             windows.clone().filter(move |window| !by_app(window) && is_one(&mode.titles, &window.title));
         windows.filter(by_app).chain(titled)
@@ -172,8 +182,27 @@ impl Modes {
         match &self.by_hand {
             Some(ByHand::Off) => None,
             Some(ByHand::On(name)) => self.named(name),
-            None => self.named(self.by_windows.as_ref()?),
+            None => self.named(self.by_windows.as_ref().or(self.automated.as_ref())?),
         }
+    }
+
+    /// Every window, once they're known.
+    pub fn windows(&self) -> Option<&[Window]> {
+        self.state.as_ref().map(|state| state.windows.as_slice())
+    }
+
+    /// Those on a screen now.
+    pub fn shown(&self) -> impl Iterator<Item = &Window> {
+        self.windows().unwrap_or_default().iter().filter(|window| self.is_shown(window))
+    }
+
+    pub fn has(&self, name: &str) -> bool {
+        self.named(name).is_some()
+    }
+
+    /// An automation's starts, or ends: what was set by hand gives way.
+    pub fn automate(&mut self, name: Option<String>) {
+        (self.automated, self.by_hand) = (name, None);
     }
 
     /// The name of the one that's on.

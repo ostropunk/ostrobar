@@ -68,6 +68,11 @@ impl Folders {
         self.state.join("now.json")
     }
 
+    /// What the automations did last.
+    pub fn automations(&self) -> PathBuf {
+        self.state.join("automations.json")
+    }
+
     /// Where each pill sent each type last.
     pub fn share_last(&self) -> PathBuf {
         self.state.join("share-last.json")

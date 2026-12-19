@@ -819,6 +819,7 @@ dependencies = [
  "glib-unix",
  "gtk4",
  "gtk4-layer-shell",
+ "jiff",
  "log",
  "ostrobar-compositor",
  "ostrobar-core",
@@ -925,6 +926,7 @@ dependencies = [
 name = "ostrobar-core"
 version = "0.1.0"
 dependencies = [
+ "jiff",
  "log",
  "ostrobar-protocol",
  "pure-rust-locales",

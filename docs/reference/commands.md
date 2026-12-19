@@ -18,6 +18,8 @@ printed. It ends with 0 when it went well, and with 1, and why on stderr, when i
 | | `pills` | Every pill on every screen, as JSON: where it is, whether it opens a card, and `open`: `peek`, `full` or null (for scripts and tests) |
 | `config` | `problems` | What the ⚠ lists, or "none" |
 | | `open` | Your config in your editor |
+| `automations` | `now` | What the [automations](../how-to/automations.md) say now, and until when |
+| | `pause`, `setPause true` or `false`, `pauseState` | The night light, until its automation ends |
 | `mode` | `get` | The [mode](../how-to/bar-modes.md) the bar is in |
 | | `set <name>`, `off` or `auto` | That one; none, whatever the windows; or as the windows have it |
 | | `toggle [name]` | On, going to its window or starting it; off if it was on |

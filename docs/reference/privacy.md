@@ -12,6 +12,7 @@ There's no account, no server of ours, no statistics and no crash reports. Those
 | The bar's place and your home | the keyring (service `ostrobar-place`, accounts `location` and `home`), or `config.json` as text when there's no keyring | "Forget everything", or `ostrobar-rs location clearHome` for your home |
 | The contact for MET Norway | the keyring (service `ostrobar-weather`, account `contact`), or `config.json` as text when there's no keyring | you empty its field, choose another service, or "Forget everything" |
 | Which pill each kind of thing was last sent to (not what was sent) | `share-last.json` in the state folder | "Forget everything" |
+| What the automations did last, and since when the apps they name are open | `automations.json` in the state folder | they're done |
 | The last forecast, with the place it's for | `pills/weather/` in the state folder | you move, or "Forget everything" |
 | The stop, line and walk chosen in the departures' card | `pills/departures/` in the state folder | you delete it |
 | Reminders to go | the same place | you remove them, or an hour after the departure |

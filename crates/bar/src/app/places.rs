@@ -92,7 +92,8 @@ impl App {
     /// Tells those that need it where the bar is, once that's known and each time it's another. What's in the
     /// keyring is read when the first of them comes, and once.
     pub(super) fn locate(self: &Rc<Self>) {
-        if self.told.borrow().is_empty() {
+        let automated = self.automations_need_place();
+        if self.told.borrow().is_empty() && !automated {
             return;
         }
         let setup = self.setup.borrow();
@@ -115,6 +116,10 @@ impl App {
                 self.hub.borrow().tell(pill, ToPill::Location { location: place.clone() });
                 *told = Some(place.clone());
             }
+        }
+        drop((setup, kept));
+        if automated {
+            self.automations_are_at(place);
         }
     }
 

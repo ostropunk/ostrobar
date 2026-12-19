@@ -7,6 +7,7 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+jiff.workspace = true
 log.workspace = true
 ostrobar-protocol.workspace = true
 pure-rust-locales.workspace = true

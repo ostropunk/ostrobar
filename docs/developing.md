@@ -176,6 +176,7 @@ needs a running bar or a network.
 - `tests/vm/capture.sh`, there too: screenshots, recordings, the replay buffer and streaming, with stand-ins for the recorder and the keyring; what captures leave out is looked at for real.
 - `tests/vm/mail.sh`, there too: mail, with a real IMAP server (dovecot) on the VM and made-up mail; `smtp.py` takes what's sent.
 - `tests/vm/atlas.sh`, there too: the map, with stand-ins for its services and geoclue: the pointer and the keys on it, search, routes, what others send.
+- `tests/vm/automations.sh`, there too: what the automations set, hold back from and take back, with a test pill's weather and a stand-in for hyprsunset.
 - `tests/vm/modes.sh`, there too: the bar's modes, by windows, a key and a command, and the notifications they keep back.
 - `tests/vm/phone.sh`, there too: the phone, with a stand-in for KDE Connect (`connect.py`) and made-up messages.
 - `tests/vm/battery.sh`, there too: a laptop's battery and power profiles, the same way with stand-ins for UPower and its profiles.
