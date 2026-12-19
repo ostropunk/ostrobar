@@ -39,6 +39,7 @@ A pill says its commands itself, and has 10 s to answer one.
 | `example` | `count` (how many times it's been clicked), `reset` |
 | `launcher` | `toggle`: all of it, and away again. `mode apps`, `emoji`, `symbols`, `kaomoji` or `clipboard`: on that tab. `search <text>`: with that typed in |
 | `music` | `toggle`: the player, and away again. `peek`: the track's card. `playPause`, `setPlaying true` or `false`, `playState`: answer `playing`, `paused` or `no player`. `next`, `previous` |
+| `system` | `get`: the CPU, the memory and the CPU's temperature |
 | `departures` | `toggle`: the card, and away again. `refresh`: the board, now |
 | `calendar` | `peek`: the month. `open`: the whole calendar |
 | `weather` | `refresh`: a new forecast, if the one there is is older than 10 minutes. `setup`: opens the card to change place or service |

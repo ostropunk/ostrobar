@@ -1,0 +1,41 @@
+// The system pill's text in Suomi. Missing or "": the English (en.json). "from": devtools/language-check.py.
+{
+    "text": {
+        "percent": "{n} %",
+        "size_mib": "{n} MiB",
+        "size_gib": "{n} GiB",
+        "system": "Järjestelmä",
+        "of_gigabytes": "{gib} / {gib2} gigatavua",
+        "processes": "Prosessit",
+        "gigabytes": "{mem} gigatavua",
+        "megabytes": "{value} megatavua",
+        "reading": "luetaan…",
+        "this_bar_ram_cpu": "tämä palkki: {value} RAM · {bar_cpu} CPU",
+        "config.about": "CPU ja RAM palkissa; osoitin päällä: kaaviot, käyttö ytimittäin, lämpötilat, GPU, raskaimmat prosessit, palkin oma käyttö.",
+        "pill_name": "Järjestelmä",
+        "description": "Suorittimen ja muistin käyttö; keltainen tai punainen, kun suoritin on kiireinen tai kuuma.",
+        "setting.show": "Näyttää",
+        "setting.show.note": "Palkissa: mitkä tahansa näistä: cpu, ram, temp, tässä järjestyksessä.",
+        "setting.interval": "Joka (s)",
+        "setting.interval.note": "Sekuntia lukemien välillä."
+    },
+    "from": {
+        "percent": "648eeef5",
+        "size_mib": "f3bf6b89",
+        "size_gib": "3d09b780",
+        "system": "e2038e83",
+        "of_gigabytes": "7f052eb5",
+        "processes": "f887657b",
+        "gigabytes": "7dcd9aa5",
+        "megabytes": "41b3b255",
+        "reading": "53b1c03b",
+        "this_bar_ram_cpu": "77431f97",
+        "config.about": "e7f93324",
+        "pill_name": "e2038e83",
+        "description": "1dbba14d",
+        "setting.show": "89e609cb",
+        "setting.show.note": "6ae153cd",
+        "setting.interval": "61878e8b",
+        "setting.interval.note": "3ea22be3"
+    }
+}

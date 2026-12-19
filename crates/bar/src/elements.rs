@@ -839,7 +839,9 @@ impl Live {
         let it = &self.target;
         let one = matches!(self.node.kind, Kind::Press { .. }) || self.node.is_whole();
         let holds = !one && !self.node.children().is_empty();
-        let within = it.is::<gtk::Editable>() || it.is::<gtk::DropDown>() || it.is::<Canvas>();
+        // (a drawing without areas has nothing to stand on: an arrow would stop short of it)
+        let areas = matches!(&self.node.kind, Kind::Drawing { areas, .. } if !areas.is_empty());
+        let within = it.is::<gtk::Editable>() || it.is::<gtk::DropDown>() || areas;
         !holds && (it.is_focusable() || within)
     }
 

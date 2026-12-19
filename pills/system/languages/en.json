@@ -1,0 +1,22 @@
+// The system pill's text in English: where every text starts (keys: languages/README.md).
+{
+    "text": {
+        "percent": "{n}%",
+        "size_mib": "{n} MiB",
+        "size_gib": "{n} GiB",
+        "system": "System",
+        "of_gigabytes": "{gib} of {gib2} gigabytes",
+        "processes": "Processes",
+        "gigabytes": "{mem} gigabytes",
+        "megabytes": "{value} megabytes",
+        "reading": "reading…",
+        "this_bar_ram_cpu": "this bar: {value} RAM · {bar_cpu} CPU",
+        "config.about": "CPU and RAM in the bar; hover: graphs, per-core use, temperatures, the GPU, the top processes, the bar's own use.",
+        "pill_name": "System",
+        "description": "CPU and RAM use; yellow or red when the CPU is busy or hot.",
+        "setting.show": "Shows",
+        "setting.show.note": "In the bar: any of cpu, ram, temp, in that order.",
+        "setting.interval": "Every (s)",
+        "setting.interval.note": "Seconds between readings."
+    }
+}

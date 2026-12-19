@@ -1,0 +1,41 @@
+// The system pill's text in Íslenska. Missing or "": the English (en.json). "from": devtools/language-check.py.
+{
+    "text": {
+        "percent": "{n}%",
+        "size_mib": "{n} MiB",
+        "size_gib": "{n} GiB",
+        "system": "Kerfi",
+        "of_gigabytes": "{gib} af {gib2} gígabætum",
+        "processes": "Ferli",
+        "gigabytes": "{mem} gígabæti",
+        "megabytes": "{value} megabæti",
+        "reading": "les…",
+        "this_bar_ram_cpu": "þessi stika: {value} RAM · {bar_cpu} CPU",
+        "config.about": "CPU og RAM á stikunni; bendill yfir: gröf, notkun á kjarna, hitastig, GPU, þyngstu ferlin, eigin notkun stikunnar.",
+        "pill_name": "Kerfi",
+        "description": "Notkun örgjörva og vinnsluminnis; gult eða rautt þegar örgjörvinn er upptekinn eða heitur.",
+        "setting.show": "Sýnir",
+        "setting.show.note": "Á stikunni: hvaða sem er af cpu, ram, temp, í þeirri röð.",
+        "setting.interval": "Á (s) fresti",
+        "setting.interval.note": "Sekúndur milli mælinga."
+    },
+    "from": {
+        "percent": "648eeef5",
+        "size_mib": "f3bf6b89",
+        "size_gib": "3d09b780",
+        "system": "e2038e83",
+        "of_gigabytes": "7f052eb5",
+        "processes": "f887657b",
+        "gigabytes": "7dcd9aa5",
+        "megabytes": "41b3b255",
+        "reading": "53b1c03b",
+        "this_bar_ram_cpu": "77431f97",
+        "config.about": "e7f93324",
+        "pill_name": "e2038e83",
+        "description": "1dbba14d",
+        "setting.show": "89e609cb",
+        "setting.show.note": "6ae153cd",
+        "setting.interval": "61878e8b",
+        "setting.interval.note": "3ea22be3"
+    }
+}

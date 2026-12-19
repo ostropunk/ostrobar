@@ -1,0 +1,41 @@
+// The system pill's text in Deutsch. Missing or "": the English (en.json). "from": devtools/language-check.py.
+{
+    "text": {
+        "percent": "{n} %",
+        "size_mib": "{n} MiB",
+        "size_gib": "{n} GiB",
+        "system": "System",
+        "of_gigabytes": "{gib} von {gib2} Gigabyte",
+        "processes": "Prozesse",
+        "gigabytes": "{mem} Gigabyte",
+        "megabytes": "{value} Megabyte",
+        "reading": "liest…",
+        "this_bar_ram_cpu": "diese Leiste: {value} RAM · {bar_cpu} CPU",
+        "config.about": "CPU und RAM in der Leiste; Hover: Graphen, Last pro Kern, Temperaturen, die GPU, die Top-Prozesse, der Verbrauch der Leiste selbst.",
+        "pill_name": "System",
+        "description": "CPU- und RAM-Nutzung; gelb oder rot, wenn die CPU ausgelastet oder heiß ist.",
+        "setting.show": "Zeigt",
+        "setting.show.note": "In der Leiste: beliebige von cpu, ram, temp, in dieser Reihenfolge.",
+        "setting.interval": "Alle (s)",
+        "setting.interval.note": "Sekunden zwischen den Messungen."
+    },
+    "from": {
+        "percent": "648eeef5",
+        "size_mib": "f3bf6b89",
+        "size_gib": "3d09b780",
+        "system": "e2038e83",
+        "of_gigabytes": "7f052eb5",
+        "processes": "f887657b",
+        "gigabytes": "7dcd9aa5",
+        "megabytes": "41b3b255",
+        "reading": "53b1c03b",
+        "this_bar_ram_cpu": "77431f97",
+        "config.about": "e7f93324",
+        "pill_name": "e2038e83",
+        "description": "1dbba14d",
+        "setting.show": "89e609cb",
+        "setting.show.note": "6ae153cd",
+        "setting.interval": "61878e8b",
+        "setting.interval.note": "3ea22be3"
+    }
+}

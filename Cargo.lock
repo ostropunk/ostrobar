@@ -961,6 +961,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "ostrobar-system"
+version = "0.1.0"
+dependencies = [
+ "ostrobar-pill",
+ "ostrobar-protocol",
+]
+
+[[package]]
 name = "ostrobar-tray"
 version = "0.1.0"
 dependencies = [

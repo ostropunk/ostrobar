@@ -1,0 +1,41 @@
+// The system pill's text in Français. Missing or "": the English (en.json). "from": devtools/language-check.py.
+{
+    "text": {
+        "percent": "{n} %",
+        "size_mib": "{n} Mio",
+        "size_gib": "{n} Gio",
+        "system": "Système",
+        "of_gigabytes": "{gib} sur {gib2} gigaoctets",
+        "processes": "Processus",
+        "gigabytes": "{mem} gigaoctets",
+        "megabytes": "{value} mégaoctets",
+        "reading": "lecture…",
+        "this_bar_ram_cpu": "cette barre : {value} RAM · {bar_cpu} CPU",
+        "config.about": "CPU et RAM dans la barre ; au survol : graphiques, charge par cœur, températures, le GPU, les processus les plus gourmands, la consommation de la barre elle-même.",
+        "pill_name": "Système",
+        "description": "L'usage du processeur et de la mémoire ; jaune ou rouge quand le processeur est occupé ou chaud.",
+        "setting.show": "Affiche",
+        "setting.show.note": "Dans la barre : au choix cpu, ram, temp, dans cet ordre.",
+        "setting.interval": "Toutes les (s)",
+        "setting.interval.note": "Secondes entre les relevés."
+    },
+    "from": {
+        "percent": "648eeef5",
+        "size_mib": "f3bf6b89",
+        "size_gib": "3d09b780",
+        "system": "e2038e83",
+        "of_gigabytes": "7f052eb5",
+        "processes": "f887657b",
+        "gigabytes": "7dcd9aa5",
+        "megabytes": "41b3b255",
+        "reading": "53b1c03b",
+        "this_bar_ram_cpu": "77431f97",
+        "config.about": "e7f93324",
+        "pill_name": "e2038e83",
+        "description": "1dbba14d",
+        "setting.show": "89e609cb",
+        "setting.show.note": "6ae153cd",
+        "setting.interval": "61878e8b",
+        "setting.interval.note": "3ea22be3"
+    }
+}

@@ -31,6 +31,11 @@ impl Units {
         // (no "-0°")
         format!("{}°", shown.round() as i64)
     }
+
+    /// And which: "54°C".
+    pub fn temperature_in_full(self, celsius: f64) -> String {
+        format!("{}{}", self.temperature(celsius), if self.fahrenheit { "F" } else { "C" })
+    }
 }
 
 #[cfg(test)]

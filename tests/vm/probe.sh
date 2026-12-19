@@ -7,7 +7,8 @@ CONFIG=$T/config/ostrobar/config.json; LOG=$T/log; BAD=0
 BIN=${BIN:-$REPO/target/release/ostrobar-rs}
 ok() { if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: \"$2\", not \"$3\""; BAD=$((BAD + 1)); fi; }
 config() { cat >"$CONFIG"; }
-begin() { pkill -x qs; pkill -x ostrobar-rs; sleep 0.3; : >"$LOG"; "$BIN" >>"$LOG" 2>&1 & BAR=$!; disown; sleep 2; kill -0 $BAR || { cat "$LOG"; exit 1; }; }
+# (the pointer may be where the test before left it: on a tab)
+begin() { pkill -x qs; pkill -x ostrobar-rs; point 900 600; sleep 0.3; : >"$LOG"; "$BIN" >>"$LOG" 2>&1 & BAR=$!; disown; sleep 2; kill -0 $BAR || { cat "$LOG"; exit 1; }; }
 pill() { pgrep -x ostrobar-exampl || echo "(none)"; }
 end() { kill $BAR 2>/dev/null; for _ in $(seq 40); do kill -0 $BAR 2>/dev/null || return 0; sleep 0.1; done; echo "it didn't end"; kill -9 $BAR; }
 layers() { timeout 5 hyprctl layers | grep -c 'namespace: ostrobar-rs'; }

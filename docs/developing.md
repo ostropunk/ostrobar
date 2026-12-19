@@ -114,6 +114,7 @@ and the pills say to each other: [the protocol](reference/protocol.md).
 - `pills/sound/`: the volume. `main` (what happens), `pipewire` (what there is, and changing it, by PipeWire's own tools), `view` (what's shown)
 - `pills/network/`: whether it's online, a file
 - `pills/bluetooth/`: the devices, a file
+- `pills/system/`: the computer's load. `main` (when it's read), `computer` (`/proc` and the sensors), `processes`, `gpu` (`nvidia-smi`, or the kernel), `view`
 - `pills/battery/`: the battery and the power profile, a file
 - `pills/power/`: lock, suspend and the rest, a file
 - `pills/brightness/`: the screen's and the keyboard's light. `main` (what happens, and what's shown), `light` (`brightnessctl`)
@@ -164,6 +165,7 @@ needs a running bar or a network.
 - `tests/vm/sound.sh`, there too: the volume, the devices and the apps, with outputs nobody hears, and the level on the screen.
 - `tests/vm/network.sh`, there too: online or not, with a bus of its own and a stand-in for NetworkManager (`service.py`).
 - `tests/vm/bluetooth.sh`, there too: the devices, the same way with a stand-in for BlueZ.
+- `tests/vm/system.sh`, there too: the load, with work of its own to see and a stand-in for `nvidia-smi`.
 - `tests/vm/battery.sh`, there too: a laptop's battery and power profiles, the same way with stand-ins for UPower and its profiles.
 - `tests/vm/tray.sh`, there too: apps with tray icons (`trayapp.py`, a stand-in), their clicks and their menus.
 - `tests/vm/notification.sh`, there too: an app's notifications (`noteapp.py`, a stand-in, also for another server): popups, answers, the

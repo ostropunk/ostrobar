@@ -1,0 +1,8 @@
+// The computer's load. Change a setting in config.json, not here: { "system": { "show": ["cpu", "temp"] } }.
+{
+    "api": 1,
+    "settings": {
+        "show": ["cpu", "ram"],     // in the bar: any of "cpu", "ram", "temp", in that order
+        "interval": 2               // seconds between readings (1–60)
+    }
+}

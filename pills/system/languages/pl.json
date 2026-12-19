@@ -1,0 +1,41 @@
+// The system pill's text in Polski. Missing or "": the English (en.json). "from": devtools/language-check.py.
+{
+    "text": {
+        "percent": "{n}%",
+        "size_mib": "{n} MiB",
+        "size_gib": "{n} GiB",
+        "system": "System",
+        "of_gigabytes": "{gib} z {gib2} gigabajtów",
+        "processes": "Procesy",
+        "gigabytes": "{mem} gigabajtów",
+        "megabytes": "{value} megabajtów",
+        "reading": "odczyt…",
+        "this_bar_ram_cpu": "ten pasek: {value} RAM · {bar_cpu} CPU",
+        "config.about": "CPU i RAM na pasku; po najechaniu: wykresy, użycie na rdzeń, temperatury, GPU, najcięższe procesy, zużycie samego paska.",
+        "pill_name": "System",
+        "description": "Użycie procesora i pamięci; żółte lub czerwone, gdy procesor jest zajęty lub gorący.",
+        "setting.show": "Pokazuje",
+        "setting.show.note": "Na pasku: dowolne z cpu, ram, temp, w tej kolejności.",
+        "setting.interval": "Co (s)",
+        "setting.interval.note": "Sekundy między odczytami."
+    },
+    "from": {
+        "percent": "648eeef5",
+        "size_mib": "f3bf6b89",
+        "size_gib": "3d09b780",
+        "system": "e2038e83",
+        "of_gigabytes": "7f052eb5",
+        "processes": "f887657b",
+        "gigabytes": "7dcd9aa5",
+        "megabytes": "41b3b255",
+        "reading": "53b1c03b",
+        "this_bar_ram_cpu": "77431f97",
+        "config.about": "e7f93324",
+        "pill_name": "e2038e83",
+        "description": "1dbba14d",
+        "setting.show": "89e609cb",
+        "setting.show.note": "6ae153cd",
+        "setting.interval": "61878e8b",
+        "setting.interval.note": "3ea22be3"
+    }
+}

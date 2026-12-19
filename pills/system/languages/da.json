@@ -1,0 +1,41 @@
+// The system pill's text in Dansk. Missing or "": the English (en.json). "from": devtools/language-check.py.
+{
+    "text": {
+        "percent": "{n} %",
+        "size_mib": "{n} MiB",
+        "size_gib": "{n} GiB",
+        "system": "System",
+        "of_gigabytes": "{gib} af {gib2} gigabyte",
+        "processes": "Processer",
+        "gigabytes": "{mem} gigabyte",
+        "megabytes": "{value} megabyte",
+        "reading": "læser…",
+        "this_bar_ram_cpu": "denne bar: {value} RAM · {bar_cpu} CPU",
+        "config.about": "CPU og RAM i baren; hold over: grafer, forbrug per kerne, temperaturer, GPU'en, de tungeste processer, barens eget forbrug.",
+        "pill_name": "System",
+        "description": "CPU- og RAM-forbrug; gul eller rød, når CPU'en er travl eller varm.",
+        "setting.show": "Viser",
+        "setting.show.note": "I bjælken: hvilke som helst af cpu, ram, temp, i den rækkefølge.",
+        "setting.interval": "Hvert (s)",
+        "setting.interval.note": "Sekunder mellem aflæsninger."
+    },
+    "from": {
+        "percent": "648eeef5",
+        "size_mib": "f3bf6b89",
+        "size_gib": "3d09b780",
+        "system": "e2038e83",
+        "of_gigabytes": "7f052eb5",
+        "processes": "f887657b",
+        "gigabytes": "7dcd9aa5",
+        "megabytes": "41b3b255",
+        "reading": "53b1c03b",
+        "this_bar_ram_cpu": "77431f97",
+        "config.about": "e7f93324",
+        "pill_name": "e2038e83",
+        "description": "1dbba14d",
+        "setting.show": "89e609cb",
+        "setting.show.note": "6ae153cd",
+        "setting.interval": "61878e8b",
+        "setting.interval.note": "3ea22be3"
+    }
+}
