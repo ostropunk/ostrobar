@@ -411,6 +411,16 @@ impl Live {
                 list.set_selected(chosen(options, value));
                 let (kit, actions, options) = (kit.clone(), actions.clone(), options.clone());
                 name_list(&list, label);
+                if options.len() > SEARCHED {
+                    let name = gtk::PropertyExpression::new(
+                        gtk::StringObject::static_type(),
+                        None::<gtk::Expression>,
+                        "string",
+                    );
+                    list.set_expression(Some(name));
+                    list.set_search_match_mode(gtk::StringFilterMatchMode::Substring);
+                    list.set_enable_search(true);
+                }
                 start_on_chosen(&list);
                 let what = label.clone();
                 list.connect_selected_notify(move |d| {
@@ -1062,6 +1072,8 @@ fn start_on_chosen(list: &gtk::DropDown) {
         None
     };
     let Some(view) = inside(list.upcast_ref()) else { return };
+    // (a long one: the keyboard's where one types)
+    let flags = if list.enables_search() { gtk::ListScrollFlags::NONE } else { gtk::ListScrollFlags::FOCUS };
     let list = list.downgrade();
     view.connect_map(move |view| {
         // (after GTK has put it where it does, but before anything that waits: a key pressed meanwhile would be undone)
@@ -1077,7 +1089,7 @@ fn start_on_chosen(list: &gtk::DropDown) {
                 move || {
                     let chosen = list.upgrade().map(|list| list.selected());
                     if let Some(chosen) = chosen.filter(|at| *at != gtk::INVALID_LIST_POSITION) {
-                        view.scroll_to(chosen, gtk::ListScrollFlags::FOCUS, None);
+                        view.scroll_to(chosen, flags, None);
                     }
                     glib::ControlFlow::Break
                 }
@@ -1123,6 +1135,8 @@ fn inert(live: &Live) {
 }
 
 /// A container that's read as one.
+/// A drop-down with more to choose from than this has a field to narrow it.
+const SEARCHED: usize = 20;
 const WHOLE: &str = "whole";
 
 fn in_whole(holder: &gtk::Widget) -> bool {

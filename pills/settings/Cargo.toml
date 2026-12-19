@@ -7,6 +7,7 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+jiff.workspace = true
 ostrobar-pill.workspace = true
 ostrobar-protocol.workspace = true
 serde.workspace = true

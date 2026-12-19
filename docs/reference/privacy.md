@@ -58,6 +58,8 @@ With `"roundHome": true` they're told the middle of a square, always the same on
 | The forecast service chosen there | The place you picked, as above | When you pick a place or a service |
 | The departures' provider you chose: SL (transport.integration.sl.se, journeyplanner.integration.sl.se), transport.opendata.ch, Entur (api.entur.io) or Transitous (api.transitous.org) | The stop's id, and the name `ostrobar-departures` | While the pill is on screen and the board runs low, and when you open it or pick a line |
 | The same | The text you typed; a trip's ends and time | When you search for a stop or plan a trip |
+| Where the theme's wallpaper is: the National Gallery of Art (api.nga.gov) for ours | The picture's address, and the name `ostrobar-theme` | The first time you wear the theme, unless you have a wallpaper of your own for it |
+| GitHub (codeload.github.com) | Which version of the cursor's drawings, and that name | The first time the pointer follows the theme |
 | DuckDuckGo, or where the launcher's `search` says | What you typed, from your browser | When you take "Search the web" |
 | Your distribution's mirrors, and aur.archlinux.org with an AUR helper | What `checkupdates` and the helper always ask: the package lists, and the names of your AUR packages | A minute after login, every six hours (`checkEvery`) and when you press ↻, while the updates pill is in your config |
 | Twitch, YouTube or your own RTMP address | The screen and the sound you chose | While you're live |

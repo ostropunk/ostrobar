@@ -1,15 +1,26 @@
 //! The parts the pages are made of.
 
 use ostrobar_pill::Words;
+use ostrobar_pill::parts::{bold, text};
 pub use ostrobar_pill::parts::{button, capital, column, line, small};
 use ostrobar_protocol::{
     drawing::{Fill, Paint, Shape},
-    look::Color,
+    look::{Color, TextSize},
     node::{Choice, Kind, Node},
 };
 
 pub fn heading(text: String) -> Node {
     Kind::Heading { text }.into()
+}
+
+/// The name of something with settings of its own.
+pub fn bold_accent(name: String) -> Node {
+    bold(name, TextSize::Body, "accent")
+}
+
+/// A row's name before its chips.
+pub fn named(name: String) -> Node {
+    text(name, TextSize::Body, "textSoft")
 }
 
 /// Help under a setting.

@@ -1,7 +1,7 @@
 //! The pages, a section each.
 
 use crate::{
-    Got, Size, Theme,
+    Fonts, Got, Size, Theme, desktop,
     parts::{button, capital, chip, choice, column, faint, heading, line, slider, swatch, toggle},
 };
 use ostrobar_pill::{
@@ -19,11 +19,12 @@ pub enum Page {
     Units,
     Privacy,
     Pills,
+    Automations,
 }
 
 impl Page {
     /// With its name in a command and an action, its text's key and its icon.
-    pub const ALL: [(Self, &'static str, &'static str, &'static str); 7] = [
+    pub const ALL: [(Self, &'static str, &'static str, &'static str); 8] = [
         (Self::Theme, "theme", "theme", "moon"),
         (Self::Look, "look", "look", "monitor"),
         (Self::Bar, "bar", "bar", "window"),
@@ -31,6 +32,7 @@ impl Page {
         (Self::Units, "units", "units", "temperature"),
         (Self::Privacy, "privacy", "privacy", "locked"),
         (Self::Pills, "pills", "pills", "app"),
+        (Self::Automations, "automations", "automations", "clock"),
     ];
 
     pub fn named(name: &str) -> Option<Self> {
@@ -46,6 +48,13 @@ fn parts(all: Vec<Vec<Node>>) -> Node {
 /// The themes, and whether the automations are followed, if there are any.
 pub fn theme(got: &Got, words: &Words) -> Vec<Node> {
     let mut all = themes(got);
+    all.extend(follow(got, words));
+    all
+}
+
+/// And what they do now.
+pub fn follow(got: &Got, words: &Words) -> Vec<Node> {
+    let mut all = Vec::new();
     let automations = &got.automations;
     if automations.some {
         let said = match (automations.on, automations.now.as_str()) {
@@ -59,18 +68,38 @@ pub fn theme(got: &Got, words: &Words) -> Vec<Node> {
     all
 }
 
-/// A row for each scheme, with a chip for each variant.
-fn themes(got: &Got) -> Vec<Node> {
+/// The whole page: what the theme does outside the bar too.
+pub fn whole_theme(got: &Got, words: &Words, cursors: &[String]) -> Node {
+    parts(vec![
+        theme(got, words),
+        desktop::wallpaper(got, words),
+        desktop::pointer(got, words, cursors),
+        vec![desktop::contrast(got, words)],
+    ])
+}
+
+/// A theme's variant, as its name has it.
+pub fn variant(theme: &Theme) -> &str {
+    theme.name.split_once('/').map_or("", |(_, variant)| variant)
+}
+
+/// Every scheme with its variants, in order.
+pub fn schemes(themes: &[Theme]) -> Vec<(&str, Vec<&Theme>)> {
     let mut schemes: Vec<(&str, Vec<&Theme>)> = Vec::new();
-    for theme in &got.themes {
+    for theme in themes {
         match schemes.iter_mut().find(|(scheme, _)| *scheme == theme.scheme) {
             Some((_, all)) => all.push(theme),
             None => schemes.push((&theme.scheme, vec![theme])),
         }
     }
     schemes.sort_by_key(|(_, all)| all.first().map(|t| t.title.to_lowercase()));
-    let row = |(scheme, mut all): (&str, Vec<&Theme>)| {
-        all.sort_by(|a, b| a.order.total_cmp(&b.order));
+    schemes.iter_mut().for_each(|(_, all)| all.sort_by(|a, b| a.order.total_cmp(&b.order)));
+    schemes
+}
+
+/// A row for each scheme, with a chip for each variant.
+fn themes(got: &Got) -> Vec<Node> {
+    let row = |(scheme, all): (&str, Vec<&Theme>)| {
         let on = all.iter().find(|t| t.name == got.theme.name);
         // shown as it is, else as it would be: as light or dark as now
         let shown = on.or_else(|| all.iter().find(|t| t.light == got.theme.light)).or(all.first());
@@ -93,7 +122,7 @@ fn themes(got: &Got) -> Vec<Node> {
         }));
         line(1.5, parts).id(format!("scheme:{scheme}"))
     };
-    schemes.into_iter().map(row).collect()
+    schemes(&got.themes).into_iter().map(row).collect()
 }
 
 /// The sizes ⚙ has, with their unit and step. (The others are for who edits the file.)
@@ -106,7 +135,7 @@ const SIZES: [(&str, &str, f64); 6] = [
     ("opacity", "%", 5.0),
 ];
 
-pub fn look(got: &Got, words: &Words, fonts: &[String]) -> Node {
+pub fn look(got: &Got, words: &Words, fonts: &Fonts) -> Node {
     let t = |key: &str| words.t(key, &[]);
     let size = |key: &str| got.sizes.iter().find(|s| s.key == key);
     let row = |key: &str, label: String, unit: &str, step: f64| {
@@ -117,14 +146,20 @@ pub fn look(got: &Got, words: &Words, fonts: &[String]) -> Node {
         .filter_map(|(key, unit, step)| row(key, t(&format!("option.{key}")), unit, *step))
         .collect();
     let mut font = Vec::new();
-    if !fonts.is_empty() {
+    for (key, fonts) in [("bar", &fonts.bar), ("desktop", &fonts.all), ("monospace", &fonts.monospace)] {
+        if fonts.is_empty() {
+            continue;
+        }
         let mut options = vec![(String::new(), t("the_theme_s"))];
-        let now = got.text("fonts", "bar");
+        let now = got.text("fonts", key);
         options.extend(fonts.iter().map(|f| (f.clone(), f.clone())));
         if !now.is_empty() && !fonts.contains(&now) {
             options.push((now.clone(), now.clone()));
         }
-        font = vec![heading(t("fonts")), choice(t("option.bar"), options, &now, "set:fonts.bar")];
+        font.push(choice(t(&format!("option.{key}")), options, &now, &format!("set:fonts.{key}")));
+    }
+    if !font.is_empty() {
+        font.insert(0, heading(t("fonts")));
     }
     let still = got.is_on("reduceMotion");
     let options = vec![

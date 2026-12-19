@@ -77,5 +77,7 @@ impl App {
             }
             Err(e) => log::warn!("the other apps can't have the theme: {}", e.message()),
         }
+        // (the wallpaper is another)
+        self.tell_managers();
     }
 }

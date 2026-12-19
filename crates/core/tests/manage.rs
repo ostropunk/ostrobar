@@ -70,6 +70,40 @@ fn only_what_the_bar_has_and_of_its_kind() {
     assert!(change(&setup, &[], &json!("theme")).is_err());
 }
 
+#[test]
+fn settings_the_defaults_only_tell_of() {
+    let set = |key: &str, value| change(&setup(), &[], &json!({ "key": key, "value": value }));
+    assert!(
+        set("automations", json!([{ "dnd": true }])).is_ok() && set("automationsOn", json!(null)).is_ok()
+    );
+    assert!(set("automations", json!({})).is_err() && set("home", json!({})).is_err());
+}
+
+#[test]
+fn whose_wallpaper_it_is() {
+    let home = std::env::temp_dir().join(format!("ostrobar-core-wallpaper-{}", std::process::id()));
+    let (config, theme) = (home.join(".config/ostrobar"), home.join(".local/state/ostrobar-rs/theme"));
+    let fetched = home.join("ostrobar-rs/wallpapers");
+    [&config, &theme, &fetched].iter().for_each(|folder| std::fs::create_dir_all(folder).unwrap());
+    let picture = fetched.join("nord-dark.jpg");
+    std::fs::write(&picture, "x").unwrap();
+    std::os::unix::fs::symlink(&picture, theme.join("wallpaper")).unwrap();
+    let get = |pictures| {
+        let text = json!({ "theme": "nord/dark", "wallpaper": { "pictures": pictures } });
+        std::fs::write(config.join("config.json"), text.to_string()).unwrap();
+        let shipped = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let env = |name: &str| (name == "HOME").then(|| home.to_str().unwrap().to_owned());
+        let setup = Setup::read(Folders::new(shipped, PathBuf::new(), env).unwrap());
+        get(&setup, &[], &["wallpaper".into()]).unwrap()["wallpaper"].clone()
+    };
+    let (its, own) = (get(json!({})), get(json!({ "default": "a", "nord": "b", "nord/dark": " " })));
+    std::fs::remove_dir_all(&home).unwrap();
+    assert!(its["shown"].as_str().unwrap().ends_with("nord-dark.jpg"));
+    assert_eq!((&its["themes"], &its["key"]), (&json!(true), &json!("")));
+    assert!(its["credit"].as_str().unwrap().contains("National Gallery of Art"));
+    assert_eq!(own["key"], "nord", "the most exact one that says something");
+}
+
 /// A home with a pill of the user's own in it.
 fn with_pill() -> (PathBuf, Folders) {
     let home = std::env::temp_dir().join(format!("ostrobar-core-about-{}", std::process::id()));

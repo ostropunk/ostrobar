@@ -731,6 +731,9 @@ impl App {
                 if what.len() < all {
                     got[automations::WHO] = self.automations_for_managers();
                 }
+                if let Some(wallpaper) = got.get_mut("wallpaper") {
+                    wallpaper["now"] = self.automations.borrow().wallpaper().unwrap_or_default().into();
+                }
                 Ok(got)
             }
             "set" => {

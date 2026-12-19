@@ -1182,6 +1182,7 @@ dependencies = [
 name = "ostrobar-settings"
 version = "0.1.0"
 dependencies = [
+ "jiff",
  "ostrobar-pill",
  "ostrobar-protocol",
  "serde",

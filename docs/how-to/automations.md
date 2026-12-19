@@ -1,7 +1,7 @@
 # Change things by themselves
 
-An automation holds at a time, in some weather, during an event or while an app is open, and does something meanwhile. In
-`~/.config/ostrobar/config.json`:
+An automation holds at a time, in some weather, during an event or while an app is open, and does something meanwhile. ⚙ → Automations has a
+form for each. `forecast`, `event` and `set` are only in `~/.config/ostrobar/config.json`; the form leaves them as they are:
 
 ```json
 { "automations": [

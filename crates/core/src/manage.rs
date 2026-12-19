@@ -18,7 +18,7 @@ const SHOWN: [&str; 10] =
     ["bg", "border", "text", "accent", "red", "yellow", "green", "aqua", "blue", "purple"];
 
 /// What's asked for by name, in one object: "settings" (what holds now), "own" (the user's), "theme", "themes",
-/// "language", "languages", "sizes", "pills" (those on the bar, with their settings), "services" (others that could run without being on it), "places" (which of the user's
+/// "language", "languages", "sizes", "pills" (those on the bar, with their settings), "services" (others that could run without being on it), "wallpaper" (the one that's shown, and whose it is), "places" (which of the user's
 /// there are, and where they're kept). Where the places are isn't in any of it.
 pub fn get(setup: &Setup, on_bar: &[OnBar], what: &[String]) -> Result<Json, String> {
     let mut all = Object::new();
@@ -32,6 +32,7 @@ pub fn get(setup: &Setup, on_bar: &[OnBar], what: &[String]) -> Result<Json, Str
             "language" => json!(setup.language.code),
             "languages" => languages(&setup.folders),
             "sizes" => json!(setup.sizes()),
+            "wallpaper" => setup.wallpaper(),
             "pills" => {
                 let one =
                     |p: &OnBar| about::about(&setup.folders, &setup.language.code, setup.config.data(), p);
@@ -111,18 +112,16 @@ pub fn change(setup: &Setup, on_bar: &[OnBar], data: &Json) -> Result<Change, St
     }
     let member = text("member");
     let value = data.get("value").filter(|v| !v.is_null()).cloned();
-    let default = setup.config.default_of(&key).ok_or_else(|| format!("the bar has no \"{key}\""))?;
-    let kind_of = |default: &Json, value: &Json, name: &str| {
-        if config::kind(default) == config::kind(value) {
-            Ok(())
-        } else {
-            Err(format!("\"{name}\" is {}, not {}", config::kind(default), config::kind(value)))
-        }
+    let its = setup.config.kind_of(&key).ok_or_else(|| format!("the bar has no \"{key}\""))?;
+    let kind_of = |its: &str, value: &Json, name: &str| {
+        let kind = config::kind(value);
+        if its == kind { Ok(()) } else { Err(format!("\"{name}\" is {its}, not {kind}")) }
     };
     match (&member, &value) {
-        (None, Some(value)) => kind_of(default, value, &key)?,
+        (None, Some(value)) => kind_of(its, value, &key)?,
         (Some(member), value) => {
-            let object = default.as_object().ok_or_else(|| format!("\"{key}\" has nothing in it"))?;
+            let object = setup.config.default_of(&key).and_then(Json::as_object);
+            let object = object.ok_or_else(|| format!("\"{key}\" has nothing in it"))?;
             let size = setup.sizes().into_iter().find(|s| key == "look" && s.key == member);
             let extra = key == "extras" && on_bar.iter().any(|p| has_extra(&setup.folders, &p.pill, member));
             let yes = Json::Bool(true);
@@ -133,7 +132,7 @@ pub fn change(setup: &Setup, on_bar: &[OnBar], data: &Json) -> Result<Change, St
                         return Err(format!("\"{member}\" is a number from {} to {}", size.least, size.most));
                     }
                 }
-                (None, Some(default), Some(value)) => kind_of(default, value, member)?,
+                (None, Some(default), Some(value)) => kind_of(config::kind(default), value, member)?,
                 (None, None, Some(_)) => return Err(format!("\"{key}\" has no \"{member}\"")),
                 (_, _, None) => {}
             }

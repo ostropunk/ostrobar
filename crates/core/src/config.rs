@@ -186,6 +186,12 @@ impl Config {
         self.defaults.get(key)
     }
 
+    /// What kind a setting is, if the bar has it.
+    pub fn kind_of(&self, key: &str) -> Option<&'static str> {
+        let also = || ALSO.iter().find(|(name, _)| *name == key).map(|(_, kind)| *kind);
+        self.defaults.get(key).map(kind).or_else(also)
+    }
+
     /// The default for a setting, whatever the user's says.
     pub fn default_text(&self, key: &str) -> &str {
         self.defaults.get(key).and_then(Json::as_str).unwrap_or_default()

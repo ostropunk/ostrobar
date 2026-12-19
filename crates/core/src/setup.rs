@@ -177,6 +177,30 @@ impl Setup {
         })
     }
 
+    /// The wallpaper that's shown (`ostrobar-theming` links to it), and whose it is: the theme's own (`themes`), or the user's,
+    /// by its `key` in "pictures" (the most exact one goes first).
+    pub fn wallpaper(&self) -> Json {
+        let shown = std::fs::canonicalize(self.folders.theming().join("wallpaper")).unwrap_or_default();
+        let pictures = self.config.get("wallpaper", "pictures");
+        let name = self.theme.name.as_str();
+        let scheme = name.split('/').next().unwrap_or_default();
+        let light = if self.theme.light { "light" } else { "dark" };
+        let has = |key: &&str| {
+            let path = pictures.and_then(|all| all.get(*key)).and_then(Json::as_str);
+            path.is_some_and(|path| !path.trim().is_empty())
+        };
+        let key = [name, scheme, light, "default"].into_iter().find(has).unwrap_or_default();
+        let its = self.theme_file.get("wallpaper");
+        let says = |key: &str| its.and_then(|its| its.get(key)).and_then(Json::as_str).unwrap_or_default();
+        json!({
+            "shown": shown,
+            "themes": shown.parent().is_some_and(|folder| folder.ends_with("ostrobar-rs/wallpapers")),
+            "key": key,
+            "credit": says("credit"),
+            "licence": says("licence"),
+        })
+    }
+
     /// The user's over the theme's, each by itself.
     fn cursor(&self) -> Json {
         let one = |setting: &str, key: &str| {

@@ -55,6 +55,8 @@ that draw their own. The first time, its drawings are fetched from GitHub (210 K
 Without a network the cursor stays as it is, and it's tried again at the next start or theme. A copy in `theming/cursor/` is used instead,
 if there is one.
 
+⚙ → Theme turns it on and lists the installed ones.
+
 | In `config.json` | |
 |---|---|
 | `cursorColor`, `cursorOutline` | `"orange"` or another colour of the theme, or `"#FFB000"`. `""`: the theme's |
@@ -72,4 +74,4 @@ The first of these that there is:
 3. the theme's own (`"wallpaper": { "url" }` in its file), fetched the first time the theme is used and kept in `~/.local/share/ostrobar-rs/wallpapers`
 4. a gradient in the theme's colours
 
-With `"wallpaper": false` in `"themeApps"` it's your `default`.
+⚙ → Theme shows it, and sets yours for the theme you wear. With `"wallpaper": false` in `"themeApps"` it's your `default`.

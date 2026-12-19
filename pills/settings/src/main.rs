@@ -1,7 +1,9 @@
 //! ⚙: the bar's settings. The quick ones (the themes) on hovering, all of them when it's pinned. It's a pill like
 //! any other: what it knows and changes of the bar goes through the protocol's `manage`.
 
+mod automations;
 mod dates;
+mod desktop;
 mod own;
 mod pages;
 mod parts;
@@ -9,7 +11,7 @@ mod privacy;
 
 use dates::Dates;
 use ostrobar_pill::parts::scroll;
-use ostrobar_pill::{Bar, Hello, Words, words};
+use ostrobar_pill::{Bar, Clock, Hello, Words, words};
 use ostrobar_protocol::{
     look::{CardWidth, TextSize},
     message::{FromPill, Place, Surroundings, ToPill, Value},
@@ -37,6 +39,7 @@ pub struct Got {
     services: Vec<own::Offered>,
     places: privacy::Places,
     automations: Automations,
+    wallpaper: desktop::Wallpaper,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -78,7 +81,7 @@ pub struct Size {
     own: bool,
 }
 
-const WHAT: [&str; 10] = [
+const WHAT: [&str; 11] = [
     "settings",
     "theme",
     "themes",
@@ -89,6 +92,7 @@ const WHAT: [&str; 10] = [
     "services",
     "places",
     "automations",
+    "wallpaper",
 ];
 
 impl Got {
@@ -108,6 +112,25 @@ impl Got {
     fn text(&self, object: &str, key: &str) -> String {
         self.settings.get(object).and_then(|o| o.get(key)).and_then(Json::as_str).unwrap_or_default().into()
     }
+
+    fn automation_list(&self) -> &[Json] {
+        self.settings.get("automations").and_then(Json::as_array).map(Vec::as_slice).unwrap_or_default()
+    }
+
+    /// The bar's modes, by name.
+    fn modes(&self) -> Vec<String> {
+        let modes = self.settings.get("modes").and_then(Json::as_object);
+        modes.into_iter().flatten().map(|(name, _)| name.clone()).collect()
+    }
+}
+
+/// The families that could be chosen.
+#[derive(Debug, Default)]
+pub struct Fonts {
+    /// Those that have the bar's icons too (a few of a Nerd Font's characters).
+    bar: Vec<String>,
+    all: Vec<String>,
+    monospace: Vec<String>,
 }
 
 struct Settings {
@@ -121,8 +144,11 @@ struct Settings {
     privacy: Privacy,
     /// What was asked of the places, and is waited for; and what's said when it can't be done.
     waited: Option<(u64, &'static str)>,
-    /// The fonts the bar can have, once they've been looked for.
-    fonts: Option<Vec<String>>,
+    clock: Clock,
+    automations: automations::Draft,
+    /// Once they've been looked for.
+    fonts: Option<Fonts>,
+    cursors: Option<Vec<String>>,
     request: u64,
     /// The last time it asked how things are: an older answer doesn't count.
     asked: u64,
@@ -139,7 +165,10 @@ fn main() -> io::Result<()> {
         dates: Dates::default(),
         privacy: Privacy::default(),
         waited: None,
+        clock: Clock::new(&Surroundings::default(), &Map::new()),
+        automations: automations::Draft::default(),
         fonts: None,
+        cursors: None,
         request: 0,
         asked: 0,
     };
@@ -151,14 +180,12 @@ fn main() -> io::Result<()> {
                     manages: true,
                     ..Hello::default()
                 })?;
-                pill.words = words(&surroundings);
-                pill.dates.set(&surroundings);
+                pill.surrounded(&surroundings);
                 pill.show_tab(&bar)?;
                 pill.ask(&bar)?;
             }
             ToPill::Surroundings { surroundings } => {
-                pill.words = words(&surroundings);
-                pill.dates.set(&surroundings);
+                pill.surrounded(&surroundings);
                 pill.show_tab(&bar)?;
             }
             // (which pills have a card isn't told as it changes)
@@ -166,6 +193,9 @@ fn main() -> io::Result<()> {
             ToPill::Closed { .. } => {
                 pill.dates.forget();
                 pill.privacy = Privacy::default();
+                pill.automations = automations::Draft::default();
+                // (others may be installed by the next time)
+                (pill.fonts, pill.cursors) = (None, None);
             }
             ToPill::Managed { request, result } if pill.waited.is_some_and(|(asked, _)| asked == request) => {
                 pill.placed(&bar, result.is_ok())?;
@@ -187,6 +217,31 @@ fn main() -> io::Result<()> {
 }
 
 impl Settings {
+    fn surrounded(&mut self, surroundings: &Surroundings) {
+        self.words = words(surroundings);
+        self.clock = Clock::new(surroundings, &Map::new());
+        self.dates.set(surroundings);
+    }
+
+    /// Something in an automation: the whole list is written, a line each.
+    fn automate(&mut self, bar: &Bar, action: &str, value: Option<Value>) -> io::Result<()> {
+        let mut all = self.got.automation_list().to_vec();
+        match automations::act(&mut all, action, &as_json(value), &mut self.automations, &self.got) {
+            Some(automations::Done::Changed) => {}
+            Some(automations::Done::Shown) => return self.show(bar),
+            None => return Ok(()),
+        }
+        let list = if all.is_empty() { Json::Null } else { Json::Array(all) };
+        if list.is_null() {
+            // (none: nothing to follow or not)
+            self.manage(bar, "set", json!({ "key": "automationsOn", "value": null }))?;
+        }
+        self.manage(bar, "set", json!({ "key": "automations", "value": list }))?;
+        // (the next change is made to this, also before the bar has told of it)
+        self.got.settings.insert("automations".into(), list);
+        self.show(bar)
+    }
+
     fn manage(&mut self, bar: &Bar, command: &str, data: Json) -> io::Result<u64> {
         self.request += 1;
         bar.send(&FromPill::Manage { request: self.request, command: command.into(), data })?;
@@ -238,6 +293,9 @@ impl Settings {
             };
             return self.set_own(bar, action, name, &said);
         }
+        if let Some(action) = action.strip_prefix("auto:") {
+            return self.automate(bar, action, value);
+        }
         if let Some(name) = action.strip_prefix("default:") {
             let Some((pill, key)) = own::find(&self.got.pills, name) else { return Ok(()) };
             let change = own::change(pill, key, Json::Null);
@@ -274,18 +332,38 @@ impl Settings {
                 return self.manage(bar, "set", change).map(drop);
             }
             // (on is the default)
-            ("set:dateTime.weekNumbers", Some(Value::Bool(true))) => {
-                let change = json!({ "key": "dateTime", "member": "weekNumbers", "value": null });
+            ("set:dateTime.weekNumbers" | "set:nightLightExceptions.fullscreen", Some(Value::Bool(true))) => {
+                let (key, member) = action.trim_start_matches("set:").split_once('.').unwrap_or_default();
+                let change = json!({ "key": key, "member": member, "value": null });
                 return self.manage(bar, "set", change).map(drop);
+            }
+            ("pausedBy", Some(Value::Text(typed))) => {
+                let apps: Vec<_> = typed.split(',').map(str::trim).filter(|app| !app.is_empty()).collect();
+                let apps = if apps.is_empty() { Json::Null } else { json!(apps) };
+                let change = json!({ "key": "nightLightExceptions", "member": "apps", "value": apps });
+                return self.manage(bar, "set", change).map(drop);
+            }
+            ("picture" | "restore:picture", _) => {
+                let path = match &value {
+                    Some(Value::Text(path)) => path.as_str(),
+                    _ => "",
+                };
+                let pictures = self.got.pictures_with(path);
+                let change = json!({ "key": "wallpaper", "member": "pictures", "value": pictures });
+                return self.manage(bar, "set", change).map(drop);
+            }
+            ("restore:pointer", _) => {
+                for key in ["cursorTheme", "cursorColor", "cursorOutline"] {
+                    self.manage(bar, "set", json!({ "key": key, "value": null }))?;
+                }
+                return Ok(());
             }
             _ => {}
         }
-        let value = match value {
-            Some(Value::Bool(on)) => json!(on),
-            Some(Value::Number(n)) => json!(n),
-            // (what's chosen comes as text)
-            Some(Value::Text(text)) => text.parse::<bool>().map_or_else(|_| json!(text), |on| json!(on)),
-            _ => Json::Null,
+        // (what's chosen comes as text)
+        let value = match as_json(value) {
+            Json::String(text) => text.parse::<bool>().map_or_else(|_| json!(text), |on| json!(on)),
+            value => value,
         };
         let (what, name) = action.split_once(':').unwrap_or((action, ""));
         let change = match what {
@@ -320,6 +398,7 @@ impl Settings {
                 // (as the theme has it: no setting of one's own)
                 Some((key, member)) if value == "" => json!({ "key": key, "member": member, "value": null }),
                 Some((key, member)) => json!({ "key": key, "member": member, "value": value }),
+                None if value == "" => json!({ "key": name, "value": null }),
                 None => json!({ "key": name, "value": value }),
             },
             _ => return Ok(()),
@@ -367,13 +446,16 @@ impl Settings {
         let sections = column(0.5, Page::ALL.iter().map(section).collect()).id("sections");
         let (got, words) = (&self.got, &self.words);
         let page = match self.page {
-            Page::Theme => column(1.0, pages::theme(got, words)),
+            Page::Theme => {
+                pages::whole_theme(got, words, self.cursors.get_or_insert_with(desktop::cursor_themes))
+            }
             Page::Look => pages::look(got, words, self.fonts.get_or_insert_with(fonts)),
             Page::Bar => pages::bar(got, words),
             Page::Dates => self.dates.page(got, words),
             Page::Units => self.dates.units(got, words),
             Page::Privacy => self.privacy.page(got, words),
             Page::Pills => own::page(got, words, self.chosen.as_deref(), &self.wrong),
+            Page::Automations => automations::page(got, words, &self.clock, &self.automations),
         };
         // (a page is another, not the one before changed)
         let page = scroll(22, page);
@@ -409,17 +491,32 @@ fn place() -> Place {
     Place::of("settings")
 }
 
-/// The families that have the bar's icons too (a few of a Nerd Font's characters), by fontconfig.
-fn fonts() -> Vec<String> {
-    let args = [":charset=ee27 f001 f0f36", "--format", "%{family[0]}\n"];
-    let out = Command::new("fc-list").args(args).output();
-    let out = out.map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_else(|e| {
-        eprintln!("fc-list can't be started: {e}");
-        String::new()
-    });
-    let mut all: Vec<_> =
-        out.lines().map(str::trim).filter(|l| !l.is_empty()).map(ToOwned::to_owned).collect();
-    all.sort();
-    all.dedup();
-    all
+fn as_json(value: Option<Value>) -> Json {
+    match value {
+        Some(Value::Bool(on)) => json!(on),
+        Some(Value::Number(n)) => json!(n),
+        Some(Value::Text(text)) => json!(text),
+        _ => Json::Null,
+    }
+}
+
+/// By fontconfig.
+fn fonts() -> Fonts {
+    let families = |of: &str| {
+        let out = Command::new("fc-list").args([of, "--format", "%{family[0]}\n"]).output();
+        let out = out.map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_else(|e| {
+            eprintln!("fc-list can't be started: {e}");
+            String::new()
+        });
+        let mut all: Vec<_> =
+            out.lines().map(str::trim).filter(|l| !l.is_empty()).map(ToOwned::to_owned).collect();
+        all.sort();
+        all.dedup();
+        all
+    };
+    Fonts {
+        bar: families(":charset=ee27 f001 f0f36"),
+        all: families(":"),
+        monospace: families(":spacing=100"),
+    }
 }

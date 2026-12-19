@@ -34,8 +34,8 @@ listen() { point 600 600; sleep 0.5; kill $LISTENS 2>/dev/null; python3 "$REPO/t
 on() { grep -av "^said: " "$T/focus" | tail -1; }
 # what was announced, since the last time this was asked
 announced() { grep -a "^said: " "$T/focus" | tail -n +$(($(cat "$T/said_n" 2>/dev/null || echo 0) + 1)) | cut -c7- | paste -sd';'; grep -ac "^said: " "$T/focus" >"$T/said_n"; }
-# to PATTERN: with Tab; a test of its own. (A button is used with Space, a field is typed in after Enter.)
-to() { n=0; until [[ "$(on)" == $1 ]] || [ $((n += 1)) -gt 30 ]; do key $TAB; done; [[ "$(on)" == $1 ]] && echo "ok   to $1" || { echo "FAIL to $1: $(on)"; BAD=$((BAD + 1)); }; }
+# to PATTERN: with Tab, at most TABS times; a test of its own. (A button is used with Space, a field is typed in after Enter.)
+to() { n=0; until [[ "$(on)" == $1 ]] || [ $((n += 1)) -gt ${TABS:-30} ]; do key $TAB; done; [[ "$(on)" == $1 ]] && echo "ok   to $1" || { echo "FAIL to $1: $(on)"; BAD=$((BAD + 1)); }; }
 # reach TEXT [KEY]: the first that has it, with that key; says what it came to
 reach() { n=0; until on | grep -q "$1" || [ $((n += 1)) -gt 30 ]; do key ${2:-$DOWN}; done; on; }
 open() { o bar pills | grep -o '"open":"[a-z]*"' | paste -sd,; }
