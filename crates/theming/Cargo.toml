@@ -1,0 +1,18 @@
+[package]
+name = "ostrobar-theming"
+description = "The other apps in the bar's theme: their files, made from the templates in theming/."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+rustix = { workspace = true, features = ["process"] }
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+ostrobar-core.workspace = true
+
+[lints]
+workspace = true

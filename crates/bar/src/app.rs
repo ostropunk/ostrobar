@@ -56,8 +56,10 @@ use std::{
 
 mod automations;
 mod places;
+mod theming;
 use automations::Automations;
 use places::Task;
+use theming::Theming;
 
 /// How often the pills are asked whether they're there. (One that's used is asked then.)
 const ASKED_EVERY: u32 = 60;
@@ -129,6 +131,7 @@ pub struct App {
     away: Cell<bool>,
     /// A screen reader is found running.
     reader: Cell<bool>,
+    theming: Theming,
 }
 
 /// `"awayAfter"`, in minutes; 0: never.
@@ -209,6 +212,7 @@ impl App {
             idle: Idle::new(leaves),
             away: Cell::new(false),
             reader: Cell::new(false),
+            theming: Theming::default(),
         });
         // (kept while no screen is on: the application ends with its last window otherwise)
         let hold = app.hold();
@@ -361,6 +365,7 @@ impl App {
         }
         self.automations_soon();
         self.tell_managers();
+        self.theme_apps_soon();
     }
 
     /// What they know of the bar is another now.

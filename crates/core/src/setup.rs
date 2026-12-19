@@ -11,6 +11,7 @@ use crate::{
     theme::{self, Theme},
 };
 use serde::{Deserialize, Serialize};
+use serde_json::{Value as Json, json};
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone)]
@@ -141,6 +142,28 @@ impl Setup {
     /// The sizes of "look", as they hold.
     pub fn sizes(&self) -> Vec<theme::Size> {
         theme::sizes(&self.theme_file, &self.config)
+    }
+
+    /// The theme for the other apps, as `ostrobar-theming` is told it.
+    pub fn for_apps(&self) -> Json {
+        let object = |v: Option<&Json>| v.and_then(Json::as_object).cloned().unwrap_or_default();
+        let mut desktop = object(self.theme_file.get("desktop"));
+        let mut font = object(desktop.get("font"));
+        for (setting, what) in [("desktop", "family"), ("monospace", "monospace")] {
+            let own = self.config.get("fonts", setting).and_then(Json::as_str).map(str::trim);
+            if let Some(own) = own.filter(|own| !own.is_empty()) {
+                font.insert(what.into(), own.into());
+            }
+        }
+        desktop.insert("font".into(), font.into());
+        json!({
+            "theme": self.theme.name,
+            "light": self.theme.light,
+            "colors": self.theme.hexes(),
+            "desktop": desktop,
+            "barFont": self.theme.font,
+            "apps": object(self.config.data().get("themeApps")),
+        })
     }
 
     /// What was chosen for now doesn't hold any more: the config has been told.

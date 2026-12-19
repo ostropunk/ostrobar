@@ -1,0 +1,161 @@
+//! What the bar asks for, and a template filled with it.
+
+use serde::Deserialize;
+use serde_json::Value as Json;
+use std::collections::BTreeMap;
+
+/// How much darker `{{bg:dim}}` is, in a dark theme and in a light one.
+const DIM: (f64, f64) = (0.78, 0.94);
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Order {
+    /// "everforest/dark"
+    pub theme: String,
+    pub light: bool,
+    /// The theme's roles and hues, as #rrggbb.
+    pub colors: BTreeMap<String, String>,
+    pub desktop: Desktop,
+    pub bar_font: String,
+    /// `"themeApps"`: an app that isn't there follows.
+    pub apps: BTreeMap<String, Json>,
+}
+
+/// The apps' own look: the theme's `"desktop"`, with the user's fonts.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct Desktop {
+    pub font: Font,
+    pub icons: Icons,
+    pub nvim: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct Font {
+    pub family: Option<String>,
+    pub monospace: Option<String>,
+    pub size: Option<f64>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct Icons {
+    pub light: Option<String>,
+    pub dark: Option<String>,
+}
+
+impl Order {
+    pub fn follows(&self, app: &str) -> bool {
+        self.apps.get(app) != Some(&Json::Bool(false))
+    }
+
+    pub fn font(&self) -> &str {
+        self.desktop.font.family.as_deref().unwrap_or("Sans")
+    }
+
+    pub fn mono_font(&self) -> &str {
+        self.desktop.font.monospace.as_deref().unwrap_or(self.font())
+    }
+
+    pub fn font_size(&self) -> f64 {
+        self.desktop.font.size.unwrap_or(11.0)
+    }
+
+    pub fn icons(&self) -> &str {
+        let icons = &self.desktop.icons;
+        if self.light { &icons.light } else { &icons.dark }.as_deref().unwrap_or("hicolor")
+    }
+
+    pub fn scheme(&self) -> &'static str {
+        if self.light { "light" } else { "dark" }
+    }
+
+    /// `{{accent}}` is #rrggbb, `{{accent:hex}}` without the #, `{{accent:rgb}}` r,g,b and `{{accent:dim}}` darker.
+    pub fn fill(&self, template: &str) -> Result<String, String> {
+        let (mut filled, mut rest) = (String::with_capacity(template.len()), template);
+        while let Some((before, after)) = rest.split_once("{{") {
+            let (name, after) = after.split_once("}}").ok_or("a {{ without its }}")?;
+            filled.push_str(before);
+            filled.push_str(&self.value(name.trim())?);
+            rest = after;
+        }
+        filled.push_str(rest);
+        Ok(filled)
+    }
+
+    fn value(&self, name: &str) -> Result<String, String> {
+        Ok(match name {
+            "theme" => self.theme.clone(),
+            "scheme" => self.scheme().into(),
+            "font" => self.font().into(),
+            "monoFont" => self.mono_font().into(),
+            "fontSize" => self.font_size().to_string(),
+            "barFont" if self.bar_font.is_empty() => self.font().into(),
+            "barFont" => self.bar_font.clone(),
+            "icons" => self.icons().into(),
+            "adw" if self.light => "adw-gtk3".into(),
+            "adw" => "adw-gtk3-dark".into(),
+            "nvim" => self.desktop.nvim.clone().unwrap_or_else(|| "default".into()),
+            _ => return self.color(name),
+        })
+    }
+
+    fn color(&self, name: &str) -> Result<String, String> {
+        let (name, how) = name.split_once(':').unwrap_or((name, ""));
+        let hex = self.colors.get(name).ok_or_else(|| format!("no colour \"{name}\""))?;
+        let hex = hex.trim_start_matches('#').to_lowercase();
+        let parts = [0, 2, 4].map(|i| hex.get(i..i + 2).and_then(|part| u8::from_str_radix(part, 16).ok()));
+        let [Some(r), Some(g), Some(b)] = parts else {
+            return Err(format!("{name}: \"{hex}\" isn't a colour"));
+        };
+        Ok(match how {
+            "" => format!("#{hex}"),
+            "hex" => hex,
+            "rgb" => format!("{r},{g},{b}"),
+            "dim" => {
+                let share = if self.light { DIM.1 } else { DIM.0 };
+                let [r, g, b] = [r, g, b].map(|part| (f64::from(part) * share).round() as u8);
+                format!("#{r:02x}{g:02x}{b:02x}")
+            }
+            _ => return Err(format!("{name}: no form \"{how}\"")),
+        })
+    }
+}
+
+#[cfg(test)]
+pub mod tests {
+    #![allow(clippy::unwrap_used)]
+    use super::*;
+    use serde_json::json;
+
+    /// Every role the templates may use, all as that colour but for the background.
+    pub fn order(theme: &str, light: bool, color: &str) -> Order {
+        let names = "text textDim textSoft textFaint accent highlight success warning error border bgRaised bgHigh bgSelect \
+                     textOnAccent red orange yellow green aqua blue purple";
+        let mut colors: BTreeMap<_, _> = names.split(' ').map(|name| (name.into(), color.into())).collect();
+        colors.insert("bg".into(), "#2D353B".into());
+        let desktop = json!({ "font": { "family": "Inter", "monospace": "Mono", "size": 11 }, "nvim": "nord",
+                              "icons": { "dark": "Papirus-Dark", "light": "Papirus-Light" } });
+        let desktop = serde_json::from_value(desktop).unwrap();
+        Order { theme: theme.into(), light, colors, desktop, ..Order::default() }
+    }
+
+    #[test]
+    fn a_template_is_filled() {
+        let dark = order("nord/dark", false, "#ff8000");
+        let filled = dark.fill("{{theme}} {{ accent }} {{accent:hex}} {{accent:rgb}} {{bg:dim}} {{barFont}} {{fontSize}} {{icons}}");
+        assert_eq!(filled.unwrap(), "nord/dark #ff8000 ff8000 255,128,0 #23292e Inter 11 Papirus-Dark");
+        assert_eq!(dark.fill("{ {x} } }}").unwrap(), "{ {x} } }}");
+        for wrong in ["{{nope}}", "{{bg:nope}}", "{{bg"] {
+            assert!(dark.fill(wrong).is_err(), "{wrong}");
+        }
+    }
+
+    #[test]
+    fn only_false_leaves_an_app_out() {
+        let apps = serde_json::from_value(json!({ "kitty": false, "gtk": true })).unwrap();
+        let order = Order { apps, ..Order::default() };
+        assert_eq!(["kitty", "gtk", "qt"].map(|app| order.follows(app)), [false, true, true]);
+    }
+}

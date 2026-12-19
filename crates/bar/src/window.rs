@@ -101,7 +101,7 @@ impl BarWindow {
 }
 
 /// Shown on a desktop that has a bar already (`OSTROBAR_GUEST`): it takes no room of its own, and never the keyboard.
-fn guest() -> bool {
+pub fn guest() -> bool {
     std::env::var_os("OSTROBAR_GUEST").is_some()
 }
 

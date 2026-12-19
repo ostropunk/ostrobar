@@ -78,6 +78,15 @@ impl Folders {
         self.state.join("share-last.json")
     }
 
+    /// The other apps' files in the bar's theme, and what they're made from.
+    pub fn theming(&self) -> PathBuf {
+        self.state.join("theme")
+    }
+
+    pub fn templates(&self) -> PathBuf {
+        self.shipped.join("theming")
+    }
+
     /// Every language there is, by its code.
     pub fn languages(&self) -> Vec<String> {
         let files = std::fs::read_dir(self.shipped.join("languages")).into_iter().flatten().flatten();
