@@ -36,6 +36,9 @@ and the pills say to each other: [the protocol](reference/protocol.md).
 - **A screen reader can tell what everything is**: an icon alone, a picture, a drawing and anything
   made clickable say what they are (`spoken`), in whole words ("minuter", not "min"). This holds for
   our pills; someone else's is told, never refused.
+  How it's worded: what tells it apart comes first ("Line 2, 6 min"), what it does rather than how it looks
+  ("Close", not "X"), never what kind of thing it is or its state ("button", "on"): the bar tells those. What's the
+  same for every pill (kinds, states, places in a list) belongs in the bar, not in a pill's words.
 - **A secret is never shown, spoken, logged or sent back**: only `secretField` takes one.
 - **Card or panel is the user's choice**; a view's `style` is only its default.
 - **Every text by key, in the user's language**; a text with a number has its plural forms.
