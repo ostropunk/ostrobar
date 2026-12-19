@@ -121,6 +121,16 @@ pub enum Next {
     End,
 }
 
+/// For a pill that has a password in its memory, before it has one: other programs of the user's can't read what's in it,
+/// and it's in no crash report. (Root still can, and it may be written to swap.) The desktop's portals refuse such a
+/// program: what asks them is started on its own, as `ostrobar_bus::files::choose_apart`.
+pub fn private() {
+    use rustix::process::{DumpableBehavior, set_dumpable_behavior};
+    if let Err(e) = set_dumpable_behavior(DumpableBehavior::NotDumpable) {
+        eprintln!("its memory can't be kept from other programs: {e}");
+    }
+}
+
 impl Bar {
     pub fn connect() -> Self {
         Self::default()
@@ -222,7 +232,12 @@ impl Bar {
     }
 
     pub fn close(&self, place: &Place) -> io::Result<()> {
-        self.send(&FromPill::Close { place: place.clone() })
+        self.send(&FromPill::Close { place: place.clone(), away: false })
+    }
+
+    /// For a window that comes or is gone to: the keyboard isn't left on the bar.
+    pub fn close_for_window(&self, place: &Place) -> io::Result<()> {
+        self.send(&FromPill::Close { place: place.clone(), away: true })
     }
 
     /// For a command: the card that's open goes, or with none the first entry's comes, on the screen the user is on.

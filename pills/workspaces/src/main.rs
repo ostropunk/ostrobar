@@ -168,7 +168,7 @@ impl Workspaces {
             _ => match action.strip_prefix("window:") {
                 Some(window) => {
                     let done = compositor.send(Command::FocusWindow(window));
-                    bar.close(&place)?;
+                    bar.close_for_window(&place)?;
                     done
                 }
                 None => Ok(()),

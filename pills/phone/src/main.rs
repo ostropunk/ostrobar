@@ -197,12 +197,12 @@ impl Pill {
             "search" => self.search(),
             "app" => {
                 launch(&["kdeconnect-app"]);
-                bar.close(place)?;
+                bar.close_for_window(place)?;
             }
             "files" => {
                 let title = self.words.t("send_to_the_phone", &[]);
                 self.work.start(move || Done::Files(ostrobar_bus::files::choose(&title)));
-                bar.close(place)?;
+                bar.close_for_window(place)?;
             }
             "new" => {
                 self.leave();

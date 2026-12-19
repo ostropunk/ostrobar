@@ -65,6 +65,8 @@ secret-tool store --label="ostrobar mail" service ostrobar-mail account ada@exam
 Without one there, unlocking runs the account's `source-cred-cmd`. Gmail, Fastmail and iCloud need an app password. Microsoft's mail takes no
 passwords over IMAP, and can't be used.
 
+Unlocked, the password is in the pill's memory alone. Your other programs can't read it there, and it's in no crash report.
+
 ## What it keeps
 
 The addresses in your mail, for suggestions, and the senders whose pictures are always shown: in the pill's state folder. ⚙ → Privacy → Forget

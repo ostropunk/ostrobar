@@ -659,12 +659,13 @@ impl Rail {
         at.is_some()
     }
 
-    pub fn close_for(&self, pill: &str, place: &Place) {
+    /// `away`: the keyboard goes too.
+    pub fn close_for(&self, pill: &str, place: &Place, away: bool) {
         let open = self.imp().open.borrow().as_ref().map(|s| s.at);
         if open.and_then(|at| self.tab(at)).is_some_and(|t| t.at(pill, place)) {
             // (one that's only hovered doesn't open again under a pointer that stays)
             self.imp().held.set(self.imp().pointer.get().is_some());
-            self.close();
+            if away { self.leave() } else { self.close() }
         }
     }
 

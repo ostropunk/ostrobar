@@ -99,7 +99,7 @@ A `place` without a `screen` means every screen. Its `tab` is one of an entry's 
 | `hide` | `place` | Nothing to show: the tab goes, with its cards, until its next `show` |
 | `tabs` | `place`, `tabs` | An entry with several tabs (a workspace each), their ids in order: each is shown with a `place` with its `tab`, and has its own cards. Those left out go. At most 64, each once, an id at most 64 bytes |
 | `open` | `place`, `part` | Its card, `peek` or `full`. Without a `screen`: on the one the user is on |
-| `close` | `place` | |
+| `close` | `place`, `away`? | Its card. `away`: true for a window that comes or is gone to: the keyboard isn't left on the bar |
 | `indicate` | `icon`, `level` (0 to 1), `text`, `off`? | A level that was changed (the volume). Shown on the screen for a moment where the bar can't be seen: under a fullscreen window, or on a screen without one. `off`: faint |
 | `large` | `text`, `spoken`? | A few characters (at most 4) in the middle of the screen the user is on, as large as there's room for, over everything: a countdown. Clicks go through. It stays until the next; `text` `""`: it goes. `spoken`: what a screen reader says, with or without a text |
 | `popups` | `place`, `group`?, `spot`?, `over`?, `captured`?, `popups`, `more`? | [Popups](#popups) |
@@ -123,6 +123,8 @@ A parcel is `{"type", "data", "label"?, "key"?}`: `type` a standard format (`geo
 `text/uri-list`, `text/plain`), `notification` (a text to show) or `picture` (files, a path on each line), `key` what the thing is to its sender, so that sent again it's updated, not doubled. A
 receiver is `{"id", "types"?, "questions"?, "label", "icon"?, "shows"?}`: `id` is `<pill>.<what>`, and
 `shows` means it only shows what it gets.
+
+Never a password or another secret in a parcel, a question or an answer: each pill reads its own from the keyring.
 
 A receiver is off until the user turns it on (`"extras": {"clock.alarm": true}` in `config.json`); off, it's as if it
 weren't there. A pill has 10 s to take a parcel and 30 s to answer a question. One that doesn't, or stops meanwhile, fails for

@@ -150,7 +150,8 @@ impl Tray {
             }
             Some(entry) => {
                 self.host.ask(number, Ask::Chosen(entry.id));
-                bar.close(&place)
+                // (a switch opens no window: the keyboard stays on the bar)
+                if entry.on.is_some() { bar.close(&place) } else { bar.close_for_window(&place) }
             }
             None => Ok(()),
         }

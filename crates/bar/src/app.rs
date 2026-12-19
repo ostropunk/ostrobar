@@ -659,13 +659,13 @@ impl App {
                 let rails = self.rails_of(place.screen.as_deref());
                 rails.iter().for_each(|rail| rail.announce_for(pill, &place, &text));
             }
-            FromPill::Close { place } => {
+            FromPill::Close { place, away } => {
                 let rails = if place.screen.is_some() {
                     self.rails_of(place.screen.as_deref())
                 } else {
                     self.rails()
                 };
-                rails.iter().for_each(|rail| rail.close_for(pill, &place));
+                rails.iter().for_each(|rail| rail.close_for(pill, &place, away));
             }
             FromPill::Tabs { place, tabs } => {
                 let changed = {

@@ -16,7 +16,10 @@ use contacts::Contacts;
 use letters::{Draft, Kind, Unsent};
 use model::{Envelope, Letter, Picture};
 use office::{Done, Filter, INBOX, Job, Known, Mark, Office, PAGE, To, Wanted, locked};
-use ostrobar_bus::notices::{self, Notice, Used};
+use ostrobar_bus::{
+    files,
+    notices::{self, Notice, Used},
+};
 use ostrobar_pill::{Bar, Clock, Next, Settings, Shelf, Waker, Words, Work, file, notice, now, web, words};
 use ostrobar_protocol::{
     message::{FromPill, ParcelState, Place, Receiver, Surroundings, ToPill, Value},
@@ -95,6 +98,11 @@ struct Pill {
 }
 
 fn main() -> io::Result<()> {
+    if files::chooses_apart() {
+        return Ok(());
+    }
+    // (before there's a password in it)
+    ostrobar_pill::private();
     let mut bar = Bar::connect();
     let surroundings = Surroundings::default();
     let waker = bar.waker()?;
@@ -459,8 +467,8 @@ impl Pill {
             }
             "attach" => {
                 let title = self.t("attach_files");
-                self.work.start(move || Came::Files(ostrobar_bus::files::choose(&title)));
-                bar.close(place)?;
+                self.work.start(move || Came::Files(files::choose_apart(&title)));
+                bar.close_for_window(place)?;
             }
             "send" => {
                 if !typed.is_empty() {
@@ -589,7 +597,7 @@ impl Pill {
     }
 
     fn close(&self, bar: &Bar) -> io::Result<()> {
-        self.open.keys().try_for_each(|place| bar.close(place))
+        self.open.keys().try_for_each(|place| bar.close_for_window(place))
     }
 
     fn save(&mut self, part: Option<usize>, open: bool) {

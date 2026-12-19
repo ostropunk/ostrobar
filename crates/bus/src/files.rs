@@ -4,8 +4,11 @@ use crate::session::{Object, bus};
 use gio::{glib, prelude::*};
 use glib::{Variant, VariantDict};
 use std::{
+    ffi::OsStr,
+    io::Write,
+    os::unix::ffi::OsStrExt,
     path::{Path, PathBuf},
-    process::Command,
+    process::{Command, Stdio},
     sync::atomic::{AtomicU32, Ordering},
     time::Duration,
 };
@@ -31,6 +34,44 @@ pub fn choose(title: &str) -> Vec<PathBuf> {
         Vec::new()
     });
     chosen.into_iter().filter(|path| path.is_file()).collect()
+}
+
+/// What a program is started with to choose files for another, which the portal doesn't let in.
+const APART: &str = "--choose-files";
+
+/// [`choose`], by this same program started once more: for one whose memory is private. Its `main` begins with
+/// [`chooses_apart`].
+pub fn choose_apart(title: &str) -> Vec<PathBuf> {
+    let done = std::env::current_exe()
+        .and_then(|this| Command::new(this).args([APART, title]).stderr(Stdio::inherit()).output());
+    match done {
+        // (a path may have any character but this one)
+        Ok(out) => {
+            let paths = out.stdout.split(|byte| *byte == 0).filter(|path| !path.is_empty());
+            paths.map(|path| OsStr::from_bytes(path).into()).collect()
+        }
+        Err(e) => {
+            eprintln!("no file chooser: {e}");
+            Vec::new()
+        }
+    }
+}
+
+/// True: it was started for that alone, it's done, and the program ends.
+pub fn chooses_apart() -> bool {
+    let mut words = std::env::args().skip(1);
+    if words.next().as_deref() != Some(APART) {
+        return false;
+    }
+    let mut out = std::io::stdout().lock();
+    for path in choose(&words.next().unwrap_or_default()) {
+        let written = out.write_all(path.as_os_str().as_bytes()).and_then(|()| out.write_all(&[0]));
+        if let Err(e) = written {
+            eprintln!("the chosen files can't be told: {e}");
+            break;
+        }
+    }
+    true
 }
 
 /// "file:///a%20b.png"

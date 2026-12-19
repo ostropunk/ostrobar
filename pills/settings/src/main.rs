@@ -311,7 +311,7 @@ impl Settings {
             "open" => return bar.open(place(), Part::Full),
             "config" | "privacy" => {
                 self.manage(bar, "open", json!(what))?;
-                return bar.close(&place());
+                return bar.close_for_window(&place());
             }
             "theme" => json!({ "key": "theme", "value": name }),
             "size" => json!({ "key": "look", "member": name, "value": value }),

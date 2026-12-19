@@ -411,6 +411,9 @@ pub enum FromPill {
     },
     Close {
         place: Place,
+        /// For a window that comes or is gone to: the bar lets the keyboard go too.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        away: bool,
     },
     /// A level that was changed (the volume), for where the bar can't be seen, as under a fullscreen window: it's shown
     /// on the screen for a moment. Where the bar is seen, nothing is.

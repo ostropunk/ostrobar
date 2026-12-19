@@ -207,7 +207,7 @@ impl Pill {
             "manager" => {
                 if let Some(entry) = self.entries.get(&place.instance) {
                     launch(&entry.manager.split_whitespace().collect::<Vec<_>>());
-                    bar.close(&place)?;
+                    bar.close_for_window(&place)?;
                 }
             }
             _ => {

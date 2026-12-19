@@ -271,3 +271,8 @@ What the QML bar decided still holds where nothing here says otherwise:
   says it speaks the full API with `"api": 1` in its `<Name>Config.json`.
 - **Safeguards are against faults, not against a hostile program** (2026-12-16): a pill runs as you.
   `manages` is said so you can be told, not to stop anyone.
+- **A pill with a password keeps its memory to itself** (2026-12-19): `ostrobar_pill::private()`, before it has one. Encrypting
+  it there would gain nothing: the key would be beside it. The desktop's portals refuse such a program, so files are chosen by the same
+  program started once more, without the password.
+- **Passwords never go through Share** (2026-12-19): not encrypted, not at all. A pill that needs one reads it from the keyring
+  itself, so nothing on the way has to be trusted with it.

@@ -165,6 +165,15 @@ mail 43 "Gus <gus@example.org>" "Keeps still"; for _ in $(seq 12); do on | grep 
 key $SPACE; has "on | grep -v '+1'" "Refresh" "until it's asked for"; sleep 0.5; shot Virtual-1 mail-asked
 kill $READER; key $ESC; point 900 600
 
+echo "== its memory"
+reads() { head -c1 "/proc/$(pgrep -x "$1" | head -1)/environ" >/dev/null 2>&1 && echo open || echo closed; }
+ok "another pill's can be read" "$(reads ostrobar-clock)" open; ok "this one's can't" "$(reads ostrobar-mail)" closed
+windows() { timeout 5 hyprctl clients -j | python3 -c 'import json, sys; print(sum("portal" in c["class"] or "zenity" in c["class"].lower() or c["title"] == "Attach files" for c in json.load(sys.stdin)))'; }
+o mail compose; sleep 0.8; reach "Attach" $TAB >/dev/null; has on "Attach" "on the button"; key $SPACE
+ok "files are still chosen in the desktop's window" "$(soon windows 1)" 1; shot Virtual-1 mail-attach
+ok "by the portal" "$(grep -c "portal's file chooser" "$LOG")" 0
+sleep 0.5; click 60 78; ok "closed" "$(soon windows 0)" 0; sleep 0.8; has on "Attach" "and the mail is there again"; key $ESC; point 900 600
+
 echo "== as a service"
 config <<<'{ "bar": { "left": ["workspaces"], "right": ["notification", "clock"] }, "services": [{ "mail": { "client": "xdg-open" } }], "extras": { "mail.compose": true } }'; sleep 2.5
 : >"$T/opened"; o mail compose; has 'cat "$T/opened"' "^mailto:" "compose goes to the client of the setting"
