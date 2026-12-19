@@ -1,0 +1,19 @@
+[package]
+name = "ostrobar-atlas"
+description = "A map: places searched, routes, and places from other pills."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+cairo-rs = { version = "0.22", features = ["png"] }
+gio.workspace = true
+jiff.workspace = true
+ostrobar-pill.workspace = true
+ostrobar-protocol.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

@@ -27,6 +27,7 @@ type Told = Rc<dyn Fn(&str)>;
 
 mod imp {
     use super::*;
+    use std::collections::VecDeque;
 
     #[derive(Default)]
     pub struct Choices {
@@ -44,6 +45,9 @@ mod imp {
         /// No field picks in it: it has the keyboard itself. And which it was last given as the one it's about.
         pub alone: Cell<bool>,
         pub given: RefCell<String>,
+        /// The pill is told where the keys are, so it may move them: those it's been told that haven't come back from it.
+        pub follows: Cell<bool>,
+        pub told: RefCell<VecDeque<String>>,
         pub hovered: RefCell<Option<String>>,
         pub height: Cell<i32>,
         pub take: RefCell<Option<Told>>,
@@ -209,6 +213,9 @@ impl Choices {
     }
 
     fn tell(&self, id: &str) {
+        if self.imp().follows.get() {
+            self.imp().told.borrow_mut().push_back(id.into());
+        }
         let at = self.imp().at.borrow().clone();
         at.into_iter().for_each(|at| at(id));
     }
@@ -221,7 +228,19 @@ impl Choices {
             return false;
         };
         let before = self.current();
-        let moved = *imp.given.borrow() != current;
+        // (a list of its own that gets more: the keys stay where they are in it)
+        let stays =
+            before.as_deref().filter(|id| imp.alone.get() && items.iter().any(|item| item.id == **id));
+        // (what it was told comes back, maybe after the keys have gone on: that moves nothing)
+        let comes_back = {
+            let mut told = imp.told.borrow_mut();
+            let at = told.iter().position(|id| id == current);
+            told.drain(..at.map_or(0, |at| at + 1));
+            at.is_some()
+        };
+        let moved = *imp.given.borrow() != current && !comes_back;
+        let follows = moved && imp.follows.get();
+        let start = stays.filter(|_| !follows).unwrap_or(current);
         let many = imp.items.borrow().len();
         imp.given.replace(current.into());
         let others = {
@@ -253,26 +272,28 @@ impl Choices {
         if others {
             self.go_in(false);
             imp.hovered.take();
-            let at = items.iter().position(|item| item.id == current);
+            let at = items.iter().position(|item| item.id == start);
             self.stand(at.or((!items.is_empty()).then_some(0)));
             if many != items.len() {
                 self.centre();
             }
         } else if imp.alone.get()
             && moved
-            && !self.has_focus()
+            && (follows || !self.has_focus())
             && let Some(at) = items.iter().position(|item| item.id == current)
         {
             // (it goes along with what it's about, but nothing moves under the user's eyes)
-            chosen.set_selected(at as u32);
+            if follows { self.stand(Some(at)) } else { chosen.set_selected(at as u32) }
         } else {
             chosen.set_selected(on);
         }
-        others && self.current() != before
+        (others || follows) && self.current() != before
     }
 
-    pub fn set_alone(&self, alone: bool) {
+    /// `follows`: the pill is told where the keys are.
+    pub fn set_alone(&self, alone: bool, follows: bool) {
         self.imp().alone.set(alone);
+        self.imp().follows.set(alone && follows);
         self.set_focusable(alone);
         if alone {
             self.add_css_class("stop");

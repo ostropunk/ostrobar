@@ -25,11 +25,14 @@ pub enum Use {
     Click(PointerButton),
     /// The pointer came to it.
     Prepare,
-    Opened(Part),
+    /// And how many rows of text there's room for.
+    Opened(Part, u16),
     Closed {
         by_tab: bool,
     },
     Action(String, Option<Value>),
+    /// Its own drawing has got its room: that one's action, and how much.
+    Laid(String, String),
     /// A key in its card that nothing else there took, and the id of what has the keyboard.
     Key(Key, Option<String>),
 }
@@ -85,7 +88,6 @@ pub struct Tab {
 enum Shown {
     View(Option<Box<View>>, Option<String>),
     Trouble(String),
-    Nothing,
     Problems(usize, String),
 }
 
@@ -242,19 +244,6 @@ impl Tab {
         }
     }
 
-    /// There's no program for it yet: its name, faint.
-    pub fn nothing(&self) {
-        if self.is(Shown::Nothing) {
-            return;
-        }
-        let faint = Color::theme("textFaint");
-        let content = match self.look.side {
-            Some(_) => self.look.glyph(&side::letter(&self.pill), Some(&faint)),
-            None => self.look.text(&self.pill, Some(&faint)),
-        };
-        self.put(&content, &self.pill, false);
-    }
-
     /// The ⚠ box's: how many things are wrong.
     pub fn problems(&self, count: usize, said: &str) {
         if self.is(Shown::Problems(count, said.into())) {
@@ -337,7 +326,6 @@ impl Tab {
         let look = Look { theme: self.look.theme.clone(), side: None, folded: true, ink: None };
         match self.shown.borrow().as_ref()? {
             Shown::View(Some(view), None) => Some(nodes::whole(&view.root, &look, false)),
-            Shown::Nothing => Some(look.text(&self.pill, Some(&Color::theme("textFaint")))),
             _ => None,
         }
     }

@@ -33,6 +33,9 @@ These crates are fetched when it's built, and end up in the programs:
 | [miniz_oxide](https://github.com/Frommi/miniz_oxide) | MIT, Zlib or Apache-2.0 |
 | [adler2](https://github.com/oyvindln/adler2) | 0BSD, MIT or Apache-2.0 |
 | [simd-adler32](https://github.com/mcountryman/simd-adler32) | MIT |
+| [mail-parser](https://github.com/stalwartlabs/mail-parser), [mail-builder](https://github.com/stalwartlabs/mail-builder), [hashify](https://github.com/stalwartlabs/hashify), encodify | Apache-2.0 or MIT |
+| [encoding_rs](https://github.com/hsivonen/encoding_rs) | Apache-2.0 or MIT, and BSD-3-Clause (its data) |
+| [simdutf8](https://github.com/rusticstack/simdutf8), [scopeguard](https://github.com/bluss/scopeguard), core_detect, multiversion_no_op | MIT or Apache-2.0 |
 | [memoffset](https://github.com/Gilnaa/memoffset), [slab](https://github.com/tokio-rs/slab) | MIT |
 
 The rest only help to build it. They're under MIT or Apache-2.0 too, but for unicode-ident (Unicode-3.0 as
@@ -52,6 +55,22 @@ The departures pill shows data from the provider that's chosen, under its terms.
 | `swiss` | [transport.opendata.ch](https://transport.opendata.ch/), serving [opentransportdata.swiss](https://opentransportdata.swiss/) | [Docs](https://transport.opendata.ch/docs.html): name the source; don't ask the same thing every few seconds. The data: [terms of use](https://opentransportdata.swiss/en/terms-of-use/) |
 | `entur` | [Entur](https://entur.no) | [Terms](https://developer.entur.no/terms-of-service): [NLOD](https://data.norge.no/nlod/no/2.0), credit Entur; the app named in every request, in `ET-Client-Name` |
 | `transitous` | [Transitous](https://transitous.org), from the operators' [open data](https://transitous.org/sources/), and [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL) | [Usage policy](https://transitous.org/api/): open source and non-commercial only, light on its resources; the app, its version and a contact in every request; links to the sources and to OpenStreetMap |
+
+## The map
+
+The map pill shows data from these, named under the map with links. All of it is made from [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL), except where said.
+
+| For | From | Terms |
+|---|---|---|
+| Standard | OpenStreetMap's own tiles | [Tile policy](https://operations.osmfoundation.org/policies/tiles/): the app named, tiles kept for a week, no heavy use |
+| Terrain | [OpenTopoMap](https://opentopomap.org/about) | CC BY-SA |
+| Cycling | [CyclOSM](https://www.cyclosm.org), on OSM France's servers | OSM France's: light use |
+| Public transport | [ÖPNVKarte](https://memomaps.de), memomaps.de | CC BY-SA |
+| Humanitarian | [Humanitarian OSM Team](https://www.hotosm.org), on OSM France's servers | OSM France's: light use |
+| Search | [Photon](https://photon.komoot.io), komoot | Light use |
+| What's there | [Nominatim](https://nominatim.org) | [Usage policy](https://operations.osmfoundation.org/policies/nominatim/): at most one request a second, the app named |
+| Routes | [Valhalla](https://valhalla1.openstreetmap.de/), FOSSGIS | Light use |
+| Public transport routes | [Transitous](https://transitous.org/sources/), from the operators' open data | As under Departures |
 
 ## The themes' palettes
 

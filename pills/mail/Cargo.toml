@@ -1,0 +1,21 @@
+[package]
+name = "ostrobar-mail"
+description = "Mail: what is unread, and a mail client for one account (IMAP and SMTP)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+gio.workspace = true
+mail-builder = { version = "2", default-features = false }
+mail-parser = { version = "0.11", features = ["full_encoding"] }
+ostrobar-bus.workspace = true
+ostrobar-pill.workspace = true
+ostrobar-protocol.workspace = true
+ostrobar-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

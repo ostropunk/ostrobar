@@ -184,6 +184,8 @@ impl Theme {
             CardWidth::M => 3.0,
             CardWidth::L => 4.0,
             CardWidth::XL => 5.0,
+            // (more than any screen has: it's held within that)
+            CardWidth::Full => 40.0,
         };
         self.px(self.column * columns)
     }

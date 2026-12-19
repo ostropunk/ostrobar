@@ -6,7 +6,7 @@ use crate::launch;
 use std::{
     fmt,
     io::{self, Write},
-    path::Path,
+    path::{Path, PathBuf},
     process::{Command, Stdio},
 };
 
@@ -75,6 +75,19 @@ pub fn get(address: &str, agent: &str) -> Result<String, Trouble> {
 pub fn save(address: &str, agent: &str, file: &Path) -> Result<(), Trouble> {
     let request = Request { address: address.into(), ..Request::default() };
     run(format!("{}output = {}\n", config(&request, agent), quoted(&file.to_string_lossy()))).map(|_| ())
+}
+
+/// Several of them from one server, over one connection: which of the files are there now is for the caller to see.
+pub fn save_all(all: &[(String, PathBuf)], agent: &str) -> Result<(), Trouble> {
+    let Some(((first, file), more)) = all.split_first() else { return Ok(()) };
+    let request = Request { address: first.clone(), ..Request::default() };
+    let output = |file: &Path| format!("output = {}\n", quoted(&file.to_string_lossy()));
+    // (an answer that says no isn't a picture)
+    let mut config = format!("{}fail\nremove-on-error\n{}", config(&request, agent), output(file));
+    for (address, file) in more {
+        config += &format!("url = {}\n{}", quoted(address), output(file));
+    }
+    run(config).map(|_| ())
 }
 
 /// It takes a while: not for the pill's own thread.

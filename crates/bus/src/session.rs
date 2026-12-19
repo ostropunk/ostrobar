@@ -25,7 +25,7 @@ impl Object<'_> {
         self.call_on(&bus()?, method, about)
     }
 
-    pub(crate) fn call_on(
+    pub fn call_on(
         &self,
         bus: &DBusConnection,
         method: &str,
@@ -71,7 +71,7 @@ impl Object<'_> {
     /// Hears what it tells once something is begun: `hear` gets each signal's name and what's in it, and says how much longer
     /// to wait at most; nothing: as long as before. Never longer than `longest`. (Whoever tells: a program's signals may come
     /// from another name than the one it's asked by.)
-    pub(crate) fn hear_while(
+    pub fn hear_while(
         &self,
         begin: impl FnOnce(&DBusConnection) -> Result<Variant, String>,
         longest: Duration,

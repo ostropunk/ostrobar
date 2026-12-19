@@ -57,7 +57,7 @@ fn what_a_screen_reader_would_miss_is_reported_not_refused() {
     for node in [
         json!({"type": "button", "icon": "bell", "action": "a"}),
         json!({"type": "picture", "path": "/x.png"}),
-        json!({"type": "surface", "name": "map", "width": 1, "height": 1}),
+        json!({"type": "surface", "rows": 9, "action": "map"}),
         json!({"type": "press", "action": "a", "child": {"type": "separator"}}),
         json!({"type": "drawing", "width": 1, "height": 1, "shapes": []}),
         json!({"type": "secretField", "id": "p", "label": "", "action": "a"}),

@@ -1,7 +1,8 @@
 //! The system's services over D-Bus (NetworkManager, BlueZ, UPower): what they say of themselves, and each change. And the
-//! session's: [`session`], [`players`], [`files`].
+//! session's: [`session`], [`players`], [`files`], [`notices`].
 
 pub mod files;
+pub mod notices;
 pub mod players;
 pub mod session;
 

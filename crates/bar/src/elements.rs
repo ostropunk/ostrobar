@@ -2,7 +2,7 @@
 //! use stays as it is: a slider on its way, what's typed, the keyboard's place, how far it's scrolled.
 
 use crate::{
-    apps,
+    apps, area,
     bars::Bars,
     canvas::Canvas,
     centred::Centred,
@@ -11,6 +11,7 @@ use crate::{
     pane::{Form, Pane},
     playhead::{Head, Seek},
     style::{ROW, rgba},
+    surface::{Frame, Surface},
 };
 use gtk::{
     AccessibleRole,
@@ -51,9 +52,12 @@ pub struct Kit {
     pub values: gtk::SizeGroup,
     /// An element was used: its action, and what it's set to.
     pub used: Used,
+    /// A pill's own drawing has got its room: its action, and how much. (Nobody did anything: that's no use of the card.)
+    pub laid: Laid,
 }
 
 pub type Used = Box<dyn Fn(&str, Option<Value>)>;
+pub type Laid = Box<dyn Fn(&str, String)>;
 
 /// A node on the screen.
 pub struct Live {
@@ -105,12 +109,14 @@ impl Actions {
             | Kind::Toggle { action, .. }
             | Kind::Slider { action, .. }
             | Kind::TextField { action, .. }
+            | Kind::TextArea { action, .. }
             | Kind::SecretField { action, .. }
             | Kind::TimeField { action, .. }
             | Kind::DropDown { action, .. }
             | Kind::Choices { action, .. }
             | Kind::Playhead { action, .. }
             | Kind::Press { action, .. }
+            | Kind::Surface { action, .. }
             | Kind::Group { arrows: Some(action), .. }
             | Kind::Row { action: Some(action), .. } => action,
             _ => return,
@@ -130,7 +136,10 @@ impl Actions {
         if let Kind::Press { aside, .. } = &node.kind {
             self.aside.replace(aside.clone());
         }
-        if let Kind::TextField { edited, .. } | Kind::Choices { at: edited, .. } = &node.kind {
+        if let Kind::TextField { edited, .. }
+        | Kind::TextArea { edited, .. }
+        | Kind::Choices { at: edited, .. } = &node.kind
+        {
             self.edited.replace(edited.clone());
         }
     }
@@ -303,7 +312,28 @@ impl Live {
                 target = Some(entry.upcast());
                 line.upcast()
             }
-            Kind::Choices { items, current, tiles, rows, empty, alone, .. } => {
+            Kind::TextArea { label, text, rows, .. } => {
+                let (around, area) = area::new(text, i32::from(*rows) * look.theme.px(ROW));
+                let told = {
+                    let (kit, actions) = (kit.clone(), actions.clone());
+                    move |text: String| {
+                        if actions.quiet.get() {
+                            return;
+                        }
+                        let edited = actions.edited.borrow().clone();
+                        edited
+                            .into_iter()
+                            .for_each(|edited| (kit.used)(&edited, Some(Value::Text(text.clone()))));
+                    }
+                };
+                area::listen(&area, told, {
+                    let (kit, actions) = (kit.clone(), actions.clone());
+                    move |text| actions.tell(&kit, Some(Value::Text(text)))
+                });
+                target = Some(area.upcast());
+                look.field(label, &around).upcast()
+            }
+            Kind::Choices { items, current, at, tiles, rows, empty, alone, .. } => {
                 let height = i32::from(*rows) * look.theme.px(ROW);
                 let tile = if *tiles { look.theme.px(48.0) } else { 0 };
                 let (show, tiles) = (kit.clone(), *tiles);
@@ -323,7 +353,13 @@ impl Live {
                         }
                     },
                 );
-                choices.set_alone(*alone);
+                choices.set_alone(*alone, at.is_some());
+                // (its name is all that's said of it by itself)
+                choices.connect_has_focus_notify(|choices| {
+                    if choices.has_focus() {
+                        choices.said().iter().for_each(|said| announce(choices.upcast_ref(), said));
+                    }
+                });
                 choices.set(items, current, look.nothing(empty));
                 choices.upcast()
             }
@@ -515,8 +551,21 @@ impl Live {
                 }
                 widget
             }
-            // (a surface: when the first pill needs one)
-            Kind::Surface { .. } | Kind::Unknown => {
+            Kind::Surface { path, width, height, frame, rows, still, .. } => {
+                let (kit, actions) = (kit.clone(), actions.clone());
+                let tell = move |what: String, is_room| {
+                    if is_room {
+                        (kit.laid)(&actions.used.borrow(), what);
+                    } else {
+                        actions.tell(&kit, Some(Value::Text(what)));
+                    }
+                };
+                let high = i32::from(*rows) * look.theme.px(ROW);
+                let surface = Surface::new(high, look.theme.sizes.card_radius as f32, *still, tell);
+                surface.show(Frame { path: path.clone(), size: (*width, *height), number: *frame });
+                surface.upcast()
+            }
+            Kind::Unknown => {
                 let nothing = gtk::Box::new(gtk::Orientation::Horizontal, 0);
                 nothing.set_visible(false);
                 nothing.upcast()
@@ -561,6 +610,7 @@ impl Live {
             Kind::Toggle { label, .. }
             | Kind::Slider { label, .. }
             | Kind::TextField { label, .. }
+            | Kind::TextArea { label, .. }
             | Kind::SecretField { label, .. }
             | Kind::TimeField { label, .. } => label.clone(),
             // (a drop-down has its own: name_list)
@@ -671,6 +721,16 @@ impl Live {
                 true
             }
             (
+                Kind::TextArea { label, rows, text, .. },
+                Kind::TextArea { label: l, rows: r, text: now, .. },
+            ) if (label, rows) == (l, r) => {
+                let Some(area) = self.target.downcast_ref::<gtk::TextView>() else { return false };
+                if text != now && area::text(area) != *now {
+                    actions.quietly(|| area::set_text(area, now));
+                }
+                true
+            }
+            (
                 Kind::Choices { tiles, rows, .. },
                 Kind::Choices { tiles: t, rows: r, items, current, empty, .. },
             ) if (tiles, rows) == (t, r) => {
@@ -729,6 +789,14 @@ impl Live {
             {
                 let Some(bars) = self.target.downcast_ref::<Bars>() else { return false };
                 bars.set_values(v);
+                true
+            }
+            (
+                Kind::Surface { rows, still, action, .. },
+                Kind::Surface { rows: r, still: s, action: a, path, width, height, frame },
+            ) if (rows, still, action) == (r, s, a) => {
+                let Some(surface) = self.target.downcast_ref::<Surface>() else { return false };
+                surface.show(Frame { path: path.clone(), size: (*width, *height), number: *frame });
                 true
             }
             (Kind::Playhead { step, .. }, Kind::Playhead { step: s, at, length, runs, .. }) if step == s => {
@@ -1095,7 +1163,12 @@ fn moved(scale: &gtk::Scale, kit: &Rc<Kit>, actions: &Rc<Actions>, said: &Centre
 }
 
 /// A field an input method makes a word in.
-const COMPOSING: &str = "composing";
+pub const COMPOSING: &str = "composing";
+
+/// It's typed in.
+pub fn is_text(focus: &gtk::Widget) -> bool {
+    focus.is::<gtk::Editable>() || focus.is::<gtk::TextView>()
+}
 
 pub fn composing(focus: &gtk::Widget) -> bool {
     focus.has_css_class(COMPOSING)
@@ -1270,6 +1343,10 @@ fn place(holder: &gtk::Widget, kind: &Kind, i: usize, child: &Live, instead_of: 
             widget.set_vexpand(child.node.grow);
         }
         Kind::Line { align, .. } => {
+            // (beside others it's as wide as what's in it)
+            if let Some(scrolled) = widget.downcast_ref::<gtk::ScrolledWindow>() {
+                scrolled.set_propagate_natural_width(!child.node.grow);
+            }
             // (text centres itself in all the height there is)
             widget.set_valign(if widget.is::<Centred>() { gtk::Align::Fill } else { to_gtk(*align) });
             widget.set_hexpand(child.node.grow);
@@ -1286,7 +1363,9 @@ fn place(holder: &gtk::Widget, kind: &Kind, i: usize, child: &Live, instead_of: 
             grid.remove(old);
         }
         let columns = if let Kind::Grid { columns, .. } = kind { usize::from(*columns).max(1) } else { 1 };
-        grid.attach(widget, (i % columns) as i32, (i / columns) as i32, 1, 1);
+        let at = i % columns;
+        let wide = if child.node.grow && matches!(kind, Kind::Grid { .. }) { columns - at } else { 1 };
+        grid.attach(widget, at as i32, (i / columns) as i32, wide as i32, 1);
     } else if let Some(overlay) = holder.downcast_ref::<gtk::Overlay>() {
         if i == 0 { overlay.set_child(Some(widget)) } else { overlay.add_overlay(widget) }
     } else if let Some(scrolled) = holder.downcast_ref::<gtk::ScrolledWindow>() {
@@ -1362,7 +1441,12 @@ impl Kit {
                 }
             }
             match &run.action {
-                Some(action) => format!("<a href=\"{}\">{text}</a>", glib::markup_escape_text(action)),
+                Some(action) => {
+                    let hint = Some(&run.hint).filter(|hint| !hint.is_empty());
+                    let hint = hint.map(|hint| format!(" title=\"{}\"", glib::markup_escape_text(hint)));
+                    let (action, hint) = (glib::markup_escape_text(action), hint.unwrap_or_default());
+                    format!("<a href=\"{action}\"{hint}>{text}</a>")
+                }
                 None => text,
             }
         };

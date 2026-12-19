@@ -1,5 +1,6 @@
 //! A notification, and what its text says.
 
+use crate::mode::Back;
 use ostrobar_pill::now;
 use serde::{Deserialize, Serialize};
 
@@ -54,6 +55,8 @@ pub struct Live {
     pub gone: bool,
     /// The user wants nothing kept, but its app still shows it.
     pub unkept: bool,
+    /// What the bar's mode keeps back of it until it ends.
+    pub back: Back,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]

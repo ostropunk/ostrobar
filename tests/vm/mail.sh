@@ -1,0 +1,164 @@
+# bash tests/vm/mail.sh: the mail pill with a real IMAP server (dovecot, in the VM only) and made-up mail; SMTP, the keyring, the browser
+# and the web are stand-ins. Needs dovecot, openssl and sudo: the server's certificate is trusted while it runs.
+(cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
+. "$(dirname "$0")/probe.sh"
+D=$T/dove; M=$D/home/mail
+trap 'end; kill $LISTENS $SMTP 2>/dev/null; sudo doveadm -c "$D/conf" stop 2>/dev/null; sudo trust anchor --remove "$D/cert" 2>/dev/null; sudo rm -rf "${T:?}"' EXIT
+soon() { for _ in $(seq 60); do [ "$(eval "$1")" = "$2" ] && break; sleep 0.1; done; eval "$1"; }
+# what was last said: in the list, the mail the keys are on
+last() { tail -1 "$T/focus" | sed 's/^said: //'; }
+seek() { for _ in $(seq 25); do last | grep -q "$1" && break; key ${2:-$DOWN}; done; last | grep -q "$1" && echo "ok   the list has \"$1\"" || { echo "FAIL the list has no \"$1\": $(last)"; BAD=$((BAD + 1)); }; }
+has() { for _ in $(seq 60); do eval "$1" 2>/dev/null | grep -q -- "$2" && break; sleep 0.1; done; eval "$1" 2>/dev/null | grep -q -- "$2" && echo "ok   $3" || { echo "FAIL $3: $(eval "$1" 2>&1 | tail -5)"; BAD=$((BAD + 1)); }; }
+name() { o bar navTo mail >/dev/null; sleep 0.4; on; key $ESC; }
+
+# ── the server ──
+mkdir -p "$D/run" "$M/new" "$M/cur" "$M/tmp" "$T/bin" "$T/sent" "$T/web" "$T/Downloads"; : >"$T/opened"; chmod 755 "$T"
+openssl req -x509 -newkey rsa:2048 -nodes -keyout "$D/key" -out "$D/cert" -days 2 -subj /CN=localhost -addext subjectAltName=DNS:localhost 2>/dev/null
+sudo trust anchor "$D/cert"
+cat >"$D/conf" <<C
+dovecot_config_version = 2.4.0
+dovecot_storage_version = 2.4.0
+base_dir = $D/run
+log_path = $D/log
+protocols = imap
+listen = 127.0.0.1
+ssl = required
+ssl_server_cert_file = $D/cert
+ssl_server_key_file = $D/key
+mail_driver = maildir
+mail_path = ~/mail
+passdb static {
+  password = secret
+}
+userdb static {
+  fields {
+    uid = $(id -u)
+    gid = $(id -g)
+    home = $D/home
+  }
+}
+service imap-login {
+  inet_listener imap {
+    port = 0
+  }
+  inet_listener imaps {
+    port = 9930
+    ssl = yes
+  }
+}
+namespace inbox {
+  inbox = yes
+  separator = /
+  mailbox Sent {
+    auto = create
+    special_use = \Sent
+  }
+  mailbox Trash {
+    auto = create
+    special_use = \Trash
+  }
+  mailbox Archive {
+    auto = create
+  }
+}
+C
+# mail NUMBER FROM SUBJECT [MORE HEADERS AND THE BODY]: a new one in the inbox
+mail() { printf 'From: %s\nTo: Me <me@example.org>\nSubject: %s\nDate: Fri, 18 Dec 2026 10:%02d:00 +0100\nMessage-ID: <%s@example.org>\n%b' "$2" "$3" "$1" "$1" "${4:-\nHello $1\n}" >"$M/tmp/$1"; mv "$M/tmp/$1" "$M/new/$1.vm"; }
+mail 1 "Ada Made-up <ada@example.org>" "Lunch" 'Cc: cy@example.org\n\nAt noon?\n\nSee https://example.org/menu for it.\n'
+mail 2 "Bo <bo@example.org>" "Files" 'MIME-Version: 1.0\nContent-Type: multipart/mixed; boundary=b\n\n--b\nContent-Type: text/plain\n\nHere they are\n--b\nContent-Type: text/plain; name="notes.txt"\nContent-Disposition: attachment; filename="notes.txt"\n\nsome notes\n--b--\n'
+mail 3 "News <news@example.org>" "Pictures" 'MIME-Version: 1.0\nContent-Type: text/html\n\n<h1>Big news</h1><p>Read <a href="https://example.org/more">more here</a></p><img src="https://example.org/a.png" alt="A cat"><img src="https://example.org/pixel.gif">\n'
+for n in 4 5 6 7 8 9 10 11; do mail $n "Someone $n <s$n@example.org>" "Number $n"; done
+sudo dovecot -c "$D/conf" || cat "$D/log"
+python3 "$REPO/tests/vm/smtp.py" 4650 "$D/cert" "$D/key" "$T/sent" 2>"$T/smtp.err" & SMTP=$!
+
+# ── the stand-ins ──
+cat >"$T/bin/secret-tool" <<K
+#!/bin/sh
+[ -e "$T/locked" ] && exit 1
+[ "\$1" = lookup ] && echo secret
+K
+printf '#!/bin/sh\ncase "$*" in *Collection*) [ -e "%s/locked" ] && echo "b true" || echo "b false" ;; *) exec /usr/bin/busctl "$@" ;; esac\n' "$T" >"$T/bin/busctl"
+printf '#!/bin/sh\necho "$1" >>"%s/opened"\n' "$T" >"$T/bin/xdg-open"
+# (the web: each address is told, and is a red picture)
+python3 - "$T/web/a.png" <<'P'
+import struct, sys, zlib
+part = lambda kind, data: struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+row = b"\0" + b"\xc0\x50\x50" * 120
+open(sys.argv[1], "wb").write(b"\x89PNG\r\n\x1a\n" + part(b"IHDR", struct.pack(">IIBBBBB", 120, 60, 8, 2, 0, 0, 0)) + part(b"IDAT", zlib.compress(row * 60)) + part(b"IEND", b""))
+P
+cat >"$T/bin/curl" <<C
+#!/bin/sh
+all=\$(cat); echo "\$all" | grep '^url' >>"$T/web/asked"
+out=\$(echo "\$all" | sed -n 's/^output = "\(.*\)"/\1/p'); cp "$T/web/a.png" "\$out"; printf '\\n200'
+C
+chmod +x "$T"/bin/*; export PATH=$T/bin:$PATH
+mkdir -p "$XDG_CONFIG_HOME/aerc"; echo "XDG_DOWNLOAD_DIR=\"$T/Downloads\"" >"$XDG_CONFIG_HOME/user-dirs.dirs"
+cat >"$XDG_CONFIG_HOME/aerc/accounts.conf" <<'A'
+[Made-up]
+source = imaps://me%40example.org@localhost:9930
+outgoing = smtps://me%40example.org@localhost:4650
+from = Me Made-up <me@example.org>
+A
+config <<<'{ "bar": { "left": ["workspaces"], "center": ["mail"], "right": [{ "notification": { "popupSeconds": 30 } }, "clock"] }, "extras": { "mail.notices": true, "mail.compose": true } }'
+
+echo "== the tab"
+: >"$T/locked"; listen; begin
+ok "locked" "$(name)" "button: Mail, The keyring is locked. Unlock it to read mail."; shot Virtual-1 mail-locked
+rm "$T/locked"; o mail unlock; has name "Mail, Unread · 11" "unlocked: so many are unread"
+point 640 16; sleep 1; shot Virtual-1 mail-peek; point 900 600; sleep 0.5
+
+echo "== the client"
+o mail toggle; has last "Number 11" "the keyboard is in the list, on the newest"; shot Virtual-1 mail-list
+key 36 36; has last "Number 9" "j goes down it"
+seek Pictures
+key $ENTER; has on "Pictures, From: News" "Enter: the keyboard is on the mail"; sleep 0.5; shot Virtual-1 mail-html
+ok "nothing is asked of the web" "$(cat "$T/web/asked" 2>/dev/null)" ""
+reach "Show" $TAB >/dev/null; key $SPACE; has 'cat "$T/web/asked"' 'a.png' "Show: its picture is fetched"; sleep 1; shot Virtual-1 mail-pictures
+ok "and not what only tracks" "$(grep -c pixel "$T/web/asked")" 0
+reach "more here" >/dev/null; key 24; has 'cat "$T/opened"' "https://example.org/more" "o opens the paragraph's link"
+ok "and the card goes" "$(soon open '')" ""
+has name "Unread · 10" "it's read"
+
+echo "== answers"
+o mail toggle; sleep 1; seek Lunch
+key $ENTER; has on "Lunch, From" "it's open"; key 42+19; sleep 1.2; shot Virtual-1 mail-reply
+has on "Your message" "R: the keyboard is in its text"
+timeout 5 wtype "Yes, at noon"; key 29+28
+has 'cat "$T/sent/1"' "RCPT TO:<cy@example.org>" "Ctrl+Enter sends it, to all"
+has 'cat "$T/sent/1"' "Yes, at noon" "what's typed is in it"; has 'cat "$T/sent/1"' "> At noon?" "with what it answers"
+has 'cat "$T/sent/1"' "In-Reply-To: <1@example.org>" "and which that is"
+has 'ls "$M/.Sent/cur" "$M/.Sent/new"' "vm\|[0-9]\." "it's kept among the sent ones"
+has 'ls "$M/cur"' "^1.vm.*R" "and the mail is marked as answered"
+
+echo "== a new one"
+key 46; sleep 1; has on "To" "c: the keyboard is in To"
+timeout 5 wtype "made"; sleep 0.8; shot Virtual-1 mail-suggest; key $ENTER; sleep 0.5; key $TAB; timeout 5 wtype "Hi there"; key $TAB; timeout 5 wtype "Some text"; sleep 0.6; shot Virtual-1 mail-compose; key 29+28
+has 'cat "$T/sent/2"' "RCPT TO:<ada@example.org>" "a suggestion is taken"
+has 'cat "$T/sent/2"' "Subject: Hi there" "the subject"; has 'cat "$T/sent/2"' "Some text" "and the text"
+key 46; sleep 0.8; timeout 5 wtype "nobody@example.org"; key $TAB $TAB; timeout 5 wtype "Gone"; key 29+28; sleep 1.2; shot Virtual-1 mail-refused
+has on "Your message" "refused: it's still there"; key $ESC; sleep 0.6
+
+echo "== files, moving"
+o mail toggle; sleep 0.6; o mail toggle; sleep 1; seek Files $UP; key $ENTER; has on "Files, From" "one with a file"
+reach "notes.txt" $TAB >/dev/null; key $ENTER; has 'cat "$T/Downloads/notes.txt"' "some notes" "it's saved"; has 'cat "$T/opened"' "notes.txt" "and opened"
+[ -n "$(open)" ] || o mail toggle; sleep 0.6; key 30; has 'ls "$M/.Archive/cur"' "^.*S" "a: in the archive"; sleep 0.5; shot Virtual-1 mail-moved
+key 111; has 'ls "$M/.Trash/cur" "$M/.Trash/new" | grep -v :$' "vm\|[0-9]" "Delete: in the trash"
+
+echo "== filters, search"
+key 42+22; sleep 1; shot Virtual-1 mail-unread; key 42+22; sleep 1
+timeout 5 wtype /; has on "Search" "/ comes to the search"; timeout 5 wtype "big news"; key $ENTER; sleep 1; has last "Pictures" "it's found by its text"; shot Virtual-1 mail-search
+key 87; sleep 0.8; shot Virtual-1 mail-whole; key 87; key $ESC; point 900 600
+
+echo "== new mail"
+mail 40 "Di Made-up <di@example.org>" "Just now"; sleep 2.5; shot Virtual-1 mail-popup
+ok "it's told of" "$(timeout 5 hyprctl layers | grep -c 'ostrobar-rs-popups')" 1
+o notification reply; sleep 0.8; timeout 5 wtype "On my way"; key $ENTER
+has 'cat "$T/sent/3"' "On my way" "it's answered in the notification"; has 'cat "$T/sent/3"' "RCPT TO:<di@example.org>" "to its sender"
+mail 41 "Ed <ed@example.org>" "Open me"; sleep 2; o notification open; has on "Open me, From" "a click opens it"; key $ESC
+
+echo "== as a service"
+config <<<'{ "bar": { "left": ["workspaces"], "right": ["notification", "clock"] }, "services": [{ "mail": { "client": "xdg-open" } }], "extras": { "mail.compose": true } }'; sleep 2.5
+: >"$T/opened"; o mail compose; has 'cat "$T/opened"' "^mailto:" "compose goes to the client of the setting"
+grep -iE "panick|warn:|error:|refused" "$LOG" | grep -v "Gdk" | sort | uniq -c | head
+grep -c "wait" "$T/smtp.err" >/dev/null; cat "$T/smtp.err" | tail -3
+echo "$BAD failed"

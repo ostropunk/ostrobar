@@ -98,7 +98,7 @@ fn main() -> io::Result<()> {
                         bar.send(&FromPill::Open { place, part: Part::Full })?;
                     }
                 }
-                ToPill::Opened { place, part: Part::Full } => {
+                ToPill::Opened { place, part: Part::Full, .. } => {
                     let pictures = pill.entries.get(&place.instance).is_some_and(|entry| entry.thumbnails);
                     if let Some(tab) = place.tab.filter(|_| pictures) {
                         let windows = pill.tiled(&tab);

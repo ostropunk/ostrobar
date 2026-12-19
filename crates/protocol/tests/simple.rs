@@ -94,7 +94,10 @@ fn events_as_before() {
     let said = |message: &ToPill| -> Json {
         serde_json::from_str(&simple::event(message).expect("an event")).expect("JSON")
     };
-    assert_eq!(said(&ToPill::Opened { place: place.clone(), part: Part::Peek }), json!({"event": "open"}));
+    assert_eq!(
+        said(&ToPill::Opened { place: place.clone(), part: Part::Peek, rows: 0 }),
+        json!({"event": "open"})
+    );
     assert_eq!(
         said(&ToPill::Click { place: place.clone(), button: PointerButton::Middle }),
         json!({"event": "click", "button": "middle"})

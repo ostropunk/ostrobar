@@ -103,7 +103,9 @@ impl Popups {
         window.set_child(Some(&column));
         let groups = [(); 2].map(|()| gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal));
         let [names, values] = groups;
-        let kit = Rc::new(Kit { theme, twelve, names, values, used });
+        // (no pill draws its own in a popup)
+        let laid = Box::new(|_: &str, _| {});
+        let kit = Rc::new(Kit { theme, twelve, names, values, used, laid });
         let back: Rc<RefCell<Option<String>>> = Rc::default();
         let leave: Rc<dyn Fn() -> bool> = Rc::new({
             let (kit, back) = (kit.clone(), back.clone());

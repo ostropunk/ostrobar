@@ -66,10 +66,11 @@ pub struct Pill {
 
 const ROWS: [&str; 3] = ["left", "center", "right"];
 
-/// The bars of one screen. `data` is the whole config; none when the screen is to be without.
-pub fn bars(data: &Object, screen: &str) -> Vec<Bar> {
+/// The bars of one screen. `data` is the whole config; none when the screen is to be without. `over`: what a mode has in
+/// the rows' place, on every screen (`false`: no bar).
+pub fn bars(data: &Object, screen: &str, over: Option<&Json>) -> Vec<Bar> {
     let own = data.get("monitors").and_then(|m| m.get(screen));
-    if own == Some(&Json::Bool(false)) {
+    if [own, over].contains(&Some(&Json::Bool(false))) {
         return Vec::new();
     }
     let own = own.and_then(Json::as_object);
@@ -77,7 +78,8 @@ pub fn bars(data: &Object, screen: &str) -> Vec<Bar> {
     let has_rows =
         |l: &&Object| ["left", "center", "right", "side", "top", "bottom"].iter().any(|k| l.contains_key(*k));
     let nothing = Object::new();
-    let layout = own.filter(has_rows).or_else(|| data.get("bar")?.as_object()).unwrap_or(&nothing);
+    let over = over.and_then(Json::as_object);
+    let layout = over.or(own.filter(has_rows)).or_else(|| data.get("bar")?.as_object()).unwrap_or(&nothing);
     let edge = |from: Option<&Json>| from.and_then(Json::as_str).and_then(Edge::named);
     let straight =
         edge(own.and_then(|o| o.get("barEdge"))).or_else(|| edge(data.get("barEdge"))).unwrap_or(Edge::Top);

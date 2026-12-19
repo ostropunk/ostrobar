@@ -30,6 +30,8 @@ pub struct Look<'a> {
 /// What the bell says.
 pub struct Bell<'a> {
     pub count: usize,
+    /// How many the bar's mode keeps back.
+    pub held: usize,
     pub quiet: bool,
     /// The program that gets the notifications instead.
     pub other: Option<&'a str>,
@@ -58,9 +60,17 @@ impl Look<'_> {
         let mut said = vec![self.t("notifications")];
         said.extend(bell.other.map(|_| self.t("the_bell_gets_none")));
         said.push(bell.count.to_string());
+        if bell.held > 0 {
+            let held = [("count", bell.held.into())];
+            said.push(self.words.t("notifications_held_until_the_mode_ends", &held));
+        }
         said.extend(bell.quiet.then(|| self.t("do_not_disturb_2")));
         if bell.count > 0 {
             parts.push(text(bell.count.to_string(), TextSize::Body, "text"));
+        }
+        if bell.held > 0 {
+            // (said already)
+            parts.push(text("•", TextSize::Body, "warning").spoken(""));
         }
         let mut root = line(1.5, parts);
         if bell.quiet {
@@ -167,6 +177,7 @@ impl Look<'_> {
                 italic: piece.italic,
                 underlined: piece.underlined,
                 action: piece.link.filter(|_| !gone).map(|_| format!("link:{id}:{i}")),
+                hint: String::new(),
             };
             let runs = first(&note.pieces, longest).into_iter().enumerate().map(run).collect();
             words.push(rich(runs, TextSize::Small, color("textSoft"), lines as u16));

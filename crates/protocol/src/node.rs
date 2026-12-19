@@ -99,11 +99,13 @@ impl Node {
             | Kind::Toggle { .. }
             | Kind::Slider { .. }
             | Kind::TextField { .. }
+            | Kind::TextArea { .. }
             | Kind::SecretField { .. }
             | Kind::TimeField { .. }
             | Kind::DropDown { .. }
             | Kind::Playhead { .. }
             | Kind::Choices { alone: true, .. }
+            | Kind::Surface { still: false, .. }
             | Kind::Press { .. } => true,
             Kind::Row { action, .. } => action.is_some(),
             Kind::Drawing { areas, .. } => !areas.is_empty(),
@@ -186,6 +188,9 @@ pub struct Run {
     /// It's a link.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub action: Option<String>,
+    /// Shown while the pointer is on the link: where it goes.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub hint: String,
 }
 
 /// `action` is a name of the pill's own: it comes back in an `action` message when the part is used.
@@ -343,6 +348,18 @@ pub enum Kind {
         #[serde(default, skip_serializing_if = "is_false")]
         ready: bool,
     },
+    /// A text of many lines. The bar keeps what's typed, as in a [`Self::TextField`]; `edited` comes when the typing has
+    /// rested a moment, and when the keyboard goes elsewhere. `action` on Ctrl+Enter; Enter is a new line.
+    TextArea {
+        label: String,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        text: String,
+        /// So many rows of text high.
+        rows: u16,
+        action: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        edited: Option<String>,
+    },
     /// A password, PIN or token: dots on the screen, never read aloud, logged or sent as it's typed.
     /// The pill can't fill it in, so a kept secret is never sent back to the screen.
     SecretField {
@@ -462,7 +479,7 @@ pub enum Kind {
         wrap: bool,
         children: Vec<Node>,
     },
-    /// Equal columns, filled row by row (a month).
+    /// Equal columns, filled row by row (a month). In the last row one that `grow`s takes the columns that are left.
     Grid {
         columns: u16,
         #[serde(default = "gap")]
@@ -535,11 +552,27 @@ pub enum Kind {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         areas: Vec<Area>,
     },
-    /// The pill's own pixels (a map), in memory shared under `name`. Needs `spoken`.
+    /// The pill's own pixels (a map), in a file: `width` × `height` of four bytes each (blue, green, red, alpha; the colours
+    /// multiplied by it), row by row. `action` gets a text: "size 800 600 1" (its room in pixels, and how many of them to one
+    /// of the layout's), and, when it isn't `still`, "drag -4 10", "zoom 1 300 200" (steps of the wheel, and where),
+    /// "press 300 200" (the right button) and "key left". Needs `spoken`.
     Surface {
-        name: String,
-        width: f32,
-        height: f32,
+        /// Empty: nothing is drawn yet.
+        #[serde(default)]
+        path: String,
+        #[serde(default)]
+        width: u32,
+        #[serde(default)]
+        height: u32,
+        /// Another each time there's something new in the file.
+        #[serde(default)]
+        frame: u64,
+        /// How high, in rows of text.
+        rows: u16,
+        /// Only to look at.
+        #[serde(default, skip_serializing_if = "is_false")]
+        still: bool,
+        action: String,
     },
 
     /// From a newer pill: left out, the rest of the view shows.

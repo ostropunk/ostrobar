@@ -149,6 +149,19 @@ pub struct Surroundings {
     /// The pill's own keys, by action: the user's, else its "keys".
     #[serde(default)]
     pub keys: BTreeMap<String, Vec<String>>,
+    /// It isn't on a bar: it's kept for what it does without that ("services" in config.json).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub service: bool,
+    /// The mode the bar is in ("modes" in config.json).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mode: Option<BarMode>,
+}
+
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+pub struct BarMode {
+    pub name: String,
+    /// All its entry says: what's for a pill to heed is there too.
+    pub says: Map<String, Json>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -240,6 +253,9 @@ pub enum ToPill {
     Opened {
         place: Place,
         part: Part,
+        /// How many rows of text there's room for on that screen, in a panel.
+        #[serde(default)]
+        rows: u16,
     },
     Closed {
         place: Place,

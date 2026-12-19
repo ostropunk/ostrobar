@@ -193,7 +193,12 @@ impl Config {
 
     /// The bars of a screen, by its name ("DP-1").
     pub fn bars(&self, screen: &str) -> Vec<Bar> {
-        layout::bars(&self.data, screen)
+        layout::bars(&self.data, screen, None)
+    }
+
+    /// Those while a mode is on that has a `"bar"` of its own.
+    pub fn bars_over(&self, screen: &str, over: Option<&Json>) -> Vec<Bar> {
+        layout::bars(&self.data, screen, over)
     }
 
     /// The pills that are to run without being on the bar.

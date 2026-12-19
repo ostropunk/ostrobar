@@ -27,6 +27,18 @@ impl<T: Send + 'static> Work<T> {
         });
     }
 
+    /// One that may have nothing to say in the end.
+    pub fn start_maybe(&self, what: impl FnOnce() -> Option<T> + Send + 'static) {
+        let (done, waker) = (self.done.0.clone(), self.waker.clone());
+        thread::spawn(move || {
+            if let Some(came) = what()
+                && done.send(came).is_ok()
+            {
+                waker.wake();
+            }
+        });
+    }
+
     pub fn take(&self) -> Option<T> {
         self.done.1.try_recv().ok()
     }

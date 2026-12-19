@@ -24,6 +24,11 @@ There's no account, no server of ours, no statistics and no crash reports. Those
 | The package updates that waited at the last check | `pills/updates/` in the state folder | the next check |
 | Where the last screenshot is | the pill's folder (`capture/last.json`) | the next screenshot, or Forget everything. The picture itself is yours |
 | The address and key you stream to | the keyring only | you send an empty one in the capture's card |
+| The parts of the map you've looked at | `~/.cache/ostrobar-rs/atlas` | a layer has over 50 MB: the oldest; "Forget everything" |
+| The map's place, its route and where you were found | memory only (its picture in `$XDG_RUNTIME_DIR/ostrobar-rs/atlas`, for you alone) | the bar closes |
+| The addresses in your mail, and the senders whose pictures are always shown | files in the mail pill's state folder | ⚙ → Privacy → Forget everything; over 2000 addresses: the least used |
+| Mails you've opened, and a draft | memory only (pictures in `$XDG_RUNTIME_DIR/ostrobar-rs/mail`, for you alone) | the bar closes |
+| Your mail password | your keyring | you remove it there |
 | SMS, and what you've begun to write, while the phone's card is open and the bar runs | memory only | the card closes; what you've begun to write: the bar closes |
 | Events sent to the phone | memory only (`$XDG_RUNTIME_DIR/ostrobar-rs/phone`, for you alone) | the bar closes |
 | Timers and alarms | `pills/clock/` in the state folder, and your systemd timers | you remove them |
@@ -38,7 +43,7 @@ If you keep `config.json` in a public repository: move your places into the keyr
 
 ## Who's told where you are
 
-Only the pills that say they need it: ⚙ → Privacy lists them. Now that's the weather. A pill is a program, and one you've added yourself can
+Only the pills that say they need it: ⚙ → Privacy lists them. Now that's the weather, the map and the calendar. A pill is a program, and one you've added yourself can
 do what any program can; the bar only decides what it's told.
 
 With `"roundHome": true` they're told the middle of a square, always the same one, instead of your home. So is a pill that gets your home from another pill.
@@ -55,6 +60,12 @@ With `"roundHome": true` they're told the middle of a square, always the same on
 | DuckDuckGo, or where the launcher's `search` says | What you typed, from your browser | When you take "Search the web" |
 | Your distribution's mirrors, and aur.archlinux.org with an AUR helper | What `checkupdates` and the helper always ask: the package lists, and the names of your AUR packages | A minute after login, every six hours (`checkEvery`) and when you press ↻, while the updates pill is in your config |
 | Twitch, YouTube or your own RTMP address | The screen and the sound you chose | While you're live |
+| Your mail servers (IMAP, SMTP), from aerc's `accounts.conf` | Your user name and password, what you search for and what you send, over TLS | While the mail pill is in your config and the keyring is open |
+| Where a mail's pictures are | That you read the mail, and your address on the internet | You choose Show, or always from that sender |
+| The map you look at: tile.openstreetmap.org, tile.opentopomap.org, tile-cyclosm.openstreetmap.fr, tile.memomaps.de or tile.openstreetmap.fr | Which part of it, and the name `ostrobar-atlas` | While a map is open, unless it was fetched in the last week |
+| Photon (photon.komoot.io) | The text you typed, where the map is, your language, and that name | When you search on the map |
+| Nominatim (nominatim.openstreetmap.org) | The place you pressed, your language, and that name | When you ask what's there |
+| Valhalla (valhalla1.openstreetmap.de) or Transitous (api.transitous.org) | A route's two ends, the time, your language, and that name | When you ask for a route, or a pill asks when to leave |
 | Your phone, through KDE Connect on your own network | What you send it; it's asked for its battery, and for its SMS while the card is open | While the phone pill is in your config |
 
 The microphone is listened to while the sound's card is open, to show its level. The sound stays on the computer and isn't kept.

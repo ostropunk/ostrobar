@@ -91,6 +91,8 @@ pub enum CardWidth {
     M,
     L,
     XL,
+    /// All the screen has.
+    Full,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]

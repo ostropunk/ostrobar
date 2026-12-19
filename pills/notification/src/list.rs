@@ -1,6 +1,6 @@
 //! Every notification there is, the newest first: those whose apps know them, and those from before a restart.
 
-use crate::note::Note;
+use crate::{mode::Back, note::Note};
 use ostrobar_pill::{file, steady};
 use std::path::{Path, PathBuf};
 
@@ -67,9 +67,37 @@ impl List {
         self.all.iter().find(|note| note.id == id)
     }
 
-    /// Those that count: not the same news twice, nor what another pill shows.
+    /// Those that count: not the same news twice, nor what another pill shows, nor what a mode keeps back.
     pub fn all(&self) -> impl Iterator<Item = &Note> {
-        self.all.iter().filter(|note| note.live.twin_of.is_none() && !note.elsewhere)
+        self.one_each().filter(|note| !note.elsewhere && note.live.back != Back::All)
+    }
+
+    fn one_each(&self) -> impl Iterator<Item = &Note> {
+        self.all.iter().filter(|note| note.live.twin_of.is_none())
+    }
+
+    /// How many a mode keeps out of the list.
+    pub fn held(&self) -> usize {
+        self.one_each().filter(|note| note.live.back == Back::All).count()
+    }
+
+    pub fn hold_back(&mut self, id: i64, back: Back) {
+        self.all.iter_mut().filter(|note| note.id == id).for_each(|note| note.live.back = back);
+        self.changed();
+    }
+
+    /// The mode has ended: what it kept back is here again. Their numbers, the newest first.
+    pub fn release(&mut self) -> Vec<i64> {
+        let was_back = |note: &mut Note| (std::mem::take(&mut note.live.back) != Back::No).then_some(note.id);
+        let back = self.all.iter_mut().filter_map(was_back).collect();
+        self.changed();
+        back
+    }
+
+    /// Those, and what another pill shows while it's popping up.
+    pub fn at_hand(&self, pops: impl Fn(i64) -> bool) -> impl Iterator<Item = &Note> {
+        let is_here = move |note: &&Note| !note.elsewhere && note.live.back != Back::All || pops(note.id);
+        self.one_each().filter(is_here)
     }
 
     /// Another pill shows it.
@@ -96,7 +124,8 @@ impl List {
             let now = self.all().cloned().collect();
             self.still = Some(steady(still, now, |note| note.id, |note| note.live.gone = true));
         }
-        let kept = self.all().filter(|note| !note.live.unkept && !note.live.transient);
+        let kept = self.one_each().filter(|note| !note.elsewhere);
+        let kept = kept.filter(|note| !note.live.unkept && !note.live.transient);
         file::keep(&self.file, &kept.take(KEPT).collect::<Vec<_>>());
     }
 }

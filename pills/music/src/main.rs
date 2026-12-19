@@ -116,7 +116,7 @@ impl Pill {
                 self.words = words(&surroundings);
                 self.surroundings = surroundings;
             }
-            ToPill::Opened { place, part } => {
+            ToPill::Opened { place, part, .. } => {
                 self.open.retain(|(one, _)| *one != place);
                 self.open.push((place, part));
                 return Ok(());

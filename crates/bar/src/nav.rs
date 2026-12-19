@@ -6,6 +6,7 @@ use crate::{
     elements,
     rail::{MORE, Rail, TabAt},
     sheet::Sheet,
+    surface::Surface,
     tab::Use,
 };
 use gtk::{prelude::*, subclass::prelude::*};
@@ -335,17 +336,27 @@ impl Rail {
                 return done;
             }
         }
-        // (opened with the mouse, the pill's own keys go first, until the keyboard is moved about in the card)
-        if !self.imp().walked.get()
-            && !focus.as_ref().is_some_and(|f| f.is::<gtk::Editable>())
-            && self.is_own(key)
+        if let Some(surface) = focus.and_downcast_ref::<Surface>()
+            && let Some(name) = drawn_key(act, key)
         {
+            self.imp().walked.set(true);
+            self.show_focus();
+            surface.tell(format!("key {name}"));
+            return true;
+        }
+        // (opened with the mouse, the pill's own keys go first, until the keyboard is moved about in the card)
+        if !self.imp().walked.get() && !focus.as_ref().is_some_and(elements::is_text) && self.is_own(key) {
             self.own_key(key.clone());
             return true;
         }
         let Some(act) = act else { return false };
         // what's typed is the field's, and so are the keys that move in it
-        let typing = focus.as_ref().is_some_and(|f| f.is::<gtk::Editable>());
+        let typing = focus.as_ref().is_some_and(elements::is_text);
+        // (and one of many lines has all of them but for those that leave it)
+        let lines = focus.as_ref().is_some_and(|f| f.is::<gtk::TextView>());
+        if lines && !matches!(act, Act::Next | Act::Previous | Act::Back) {
+            return false;
+        }
         if typing && (key.types() || matches!(act, Act::Left | Act::Right | Act::Use)) {
             return false;
         }
@@ -452,6 +463,20 @@ impl Rail {
             _ => {}
         }
     }
+}
+
+/// What a pill's own drawing is told of a key: one that moves in it.
+fn drawn_key(act: Option<Act>, key: &Key) -> Option<&str> {
+    let way = match act {
+        Some(Act::Left) => "left",
+        Some(Act::Right) => "right",
+        Some(Act::Up) => "up",
+        Some(Act::Down) => "down",
+        _ => key.name(),
+    };
+    let moves =
+        ["left", "right", "up", "down", "pageup", "pagedown", "home", "end", "plus", "minus", "equal"];
+    moves.contains(&way).then_some(way)
 }
 
 fn direction(act: Act) -> Option<Way> {

@@ -65,6 +65,10 @@ pub fn css(theme: &Theme) -> String {
              background: {raised}; color: {text}; caret-color: {accent}; font-size: {body}px; }}
          .ostrobar entry selection {{ background: {select}; color: {text}; }}
          .ostrobar entry placeholder {{ color: {faint}; }}
+         .ostrobar .area {{ margin: 0; background: {raised}; border-radius: {radius}px; }}
+         .ostrobar .area textview, .ostrobar .area textview text {{ background: none; color: {text}; caret-color: {accent}; font-size: {body}px; }}
+         .ostrobar .area textview {{ padding: {half}px {pad}px; }}
+         .ostrobar .area textview text selection {{ background: {select}; color: {text}; }}
          .ostrobar entry.marked {{ min-height: {field}px; padding-left: {mark}px; }}
          .ostrobar .choices {{ background: none; color: {text}; }}
          .ostrobar .choices > row, .ostrobar .choices > child {{ all: unset; border-radius: {radius}px; padding: 0 {half}px; margin: 1px 0; }}
@@ -93,7 +97,7 @@ pub fn css(theme: &Theme) -> String {
          .ostrobar popover listview {{ font-size: {body}px; background: none; color: {text}; }}
          .ostrobar popover row {{ border-radius: {radius}px; min-height: {row}px; padding: 0 {half}px; }}
          .ostrobar popover row:hover, .ostrobar popover row:selected {{ background: {high}; color: {text}; }}
-         .ostrobar button:focus-visible, .ostrobar entry:focus-within, .ostrobar scale:focus-visible, .ostrobar switch:focus-visible, .ostrobar .stop:focus-visible {{
+         .ostrobar button:focus-visible, .ostrobar entry:focus-within, .ostrobar .area:focus-within, .ostrobar scale:focus-visible, .ostrobar switch:focus-visible, .ostrobar .stop:focus-visible {{
              outline: 2px solid {accent}; outline-offset: -1px; }}
          .ostrobar .indicator {{ background: {bg}; border: 1px solid {border}; border-radius: {card}px; padding: 0 {pad_wide}px; }}
          /* (a window with nothing in it isn't shown, and gets no clicks) */

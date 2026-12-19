@@ -18,6 +18,8 @@ pub const NODES: usize = 2000;
 pub const DEPTH: usize = 32;
 /// Shapes and areas, in all the view's drawings together.
 pub const SHAPES: usize = 5000;
+/// A side of a surface.
+pub const PIXELS: u32 = 16_384;
 /// How many rows high a cover is at most.
 pub const COVER: u16 = 20;
 /// Bars beside each other.
@@ -211,6 +213,13 @@ impl<'a> Check<'a> {
                 self.needs_id(node, &format!("field \"{label}\""));
                 self.needs_label(node, label, "a field");
             }
+            Kind::TextArea { label, rows, .. } => {
+                self.needs_id(node, &format!("field \"{label}\""));
+                self.needs_label(node, label, "a field");
+                if *rows == 0 {
+                    self.report.refuse(format!("field \"{label}\": no rows"));
+                }
+            }
             Kind::TimeField { label, minutes, .. } => {
                 self.needs_id(node, &format!("field \"{label}\""));
                 self.needs_label(node, label, "a field");
@@ -307,9 +316,11 @@ impl<'a> Check<'a> {
                     }
                 }
             }
-            Kind::Surface { name, width, height } => {
-                self.size("surface", *width, *height);
-                self.needs_spoken(node, &format!("surface \"{name}\""));
+            Kind::Surface { width, height, action, .. } => {
+                if *width > PIXELS || *height > PIXELS {
+                    self.report.refuse(format!("a surface of {width} × {height}: more than {PIXELS} a side"));
+                }
+                self.needs_spoken(node, &format!("surface \"{action}\""));
             }
             Kind::Heading { .. }
             | Kind::AppIcon { .. }

@@ -6,7 +6,7 @@ busctl --user set-property org.a11y.Bus /org/a11y/bus org.a11y.Status IsEnabled 
 mkdir -p "$T/config/ostrobar/pills"; cp -r "$(dirname "$0")"/{recorded,simple,grid} "$T/config/ostrobar/pills/"
 export HEARD=$T/heard RECORDINGS=$REPO/recordings/trial
 three='{ "a": [{ "recorded": { "play": "list" } }, { "recorded": { "play": "drawing" } }, { "recorded": { "play": "fields" } }] }'
-bar="\"left\": [\"example\", $three], \"right\": [\"grid\", \"atlas\", \"simple\"]"
+bar="\"left\": [\"example\", $three], \"right\": [\"grid\", \"simple\"]"
 with() { config <<<"{ \"bar\": { $bar }, \"keyboardStart\": \"left\" ${1:+, $1} }"; sleep 1.6; : >"$HEARD"; }
 nav() { timeout 3 "$BIN" bar nav; sleep 0.5; }
 is() { ok "$1" "$(on)" "$2"; }
@@ -18,7 +18,7 @@ begin; listen
 
 echo "== on the bar"
 nav; is "it starts at the left" "button: Example"; shot Virtual-1 ring
-key $RIGHT; is "→" "button: List: 3 min"; ok "its card opens for a look" "$(told)" "1 opened, peek"; shot Virtual-1 peek
+key $RIGHT; is "→" "button: List: 3 min"; ok "its card opens for a look" "$(told)" "1 opened, peek, rows: 28"; shot Virtual-1 peek
 key $RIGHT $RIGHT $RIGHT; is "→ over to the other end" "button: Grid"; key $RIGHT; is "past one that can't be used" "button: Simple"
 key $RIGHT; is "and round" "button: Example"; key $LEFT; is "← round the other way" "button: Simple"
 key $TAB $SHIFT+$TAB $SHIFT+$TAB; is "Tab and Shift+Tab too" "button: Grid"

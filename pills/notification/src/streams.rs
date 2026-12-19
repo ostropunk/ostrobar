@@ -67,17 +67,21 @@ impl Stream {
     }
 
     fn takes(&self, note: &Note) -> bool {
-        let is = |pattern: &String| {
-            let of = |text: &String| {
-                let (compile, matches) = (RegexCompileFlags::CASELESS, RegexMatchFlags::DEFAULT);
-                Regex::match_simple(pattern.as_str(), text.as_str(), compile, matches)
-            };
-            of(&note.entry) || of(&note.app)
-        };
         let urgent = |word: &String| word.eq_ignore_ascii_case(note.urgency.word());
-        self.apps.as_ref().is_none_or(|all| all.iter().any(is))
+        self.apps.as_ref().is_none_or(|all| is_from(all, note))
             && self.urgency.as_ref().is_none_or(|all| all.iter().any(urgent))
     }
+}
+
+/// Whether its app is one of these patterns.
+pub fn is_from(apps: &[String], note: &Note) -> bool {
+    apps.iter().any(|pattern| {
+        let of = |text: &String| {
+            let (compile, matches) = (RegexCompileFlags::CASELESS, RegexMatchFlags::DEFAULT);
+            Regex::match_simple(pattern.as_str(), text.as_str(), compile, matches)
+        };
+        of(&note.entry) || of(&note.app)
+    })
 }
 
 /// Whose it is, by name: the first that takes it.

@@ -76,7 +76,7 @@ and the pills say to each other: [the protocol](reference/protocol.md).
   restarts, and how much a pill may say) are for the bar itself
 - `crates/bar/`: the bar, `ostrobar-rs`, the only crate that knows GTK. `app` (puts it together), `hub` (the pills'
   programs), `scope` (their limits), `window` (a layer window per screen and edge), `rail` (the boxes in it, what's open and the
-  pointer), `tab`, `nodes` (what a tab shows), `nav` (the keyboard), `sheet` (an open card or panel), `apps` (the apps' own icons), `elements` (what's in one, changed in
+  pointer), `tab`, `nodes` (what a tab shows), `nav` (the keyboard), `modes` (another bar while something's going on), `sheet` (an open card or panel), `apps` (the apps' own icons), `elements` (what's in one, changed in
   place), `choices` (a long list or tiles, of which only what's seen is made), `canvas` (drawings), `pane` (small containers), `own` (the bar's own cards), `centred` (text in the middle of what's seen), `style` (the theme as CSS), `watch` (files that change), `commands` (from outside), `ask` (where something from outside
   goes), `idle` (whether the user is away), `indicator` (a level on the screen where the bar can't be seen), `large` (a few characters over the whole screen), `captures` (what screenshots leave out), `popups` (pills' small views that come by
   themselves), `log`
@@ -118,7 +118,9 @@ and the pills say to each other: [the protocol](reference/protocol.md).
 - `pills/system/`: the computer's load. `main` (when it's read), `computer` (`/proc` and the sensors), `processes`, `gpu` (`nvidia-smi`, or the kernel), `view`
 - `pills/updates/`: package updates that wait. `main` (when it checks), `check` (by the package manager's tools), `view`
 - `pills/capture/`: screenshots and recordings. `main` (what happens), `recorder` (gpu-screen-recorder, as units of systemd's), `shot`, `shared` (another app has the screen), `view`
+- `pills/mail/`: a mail client. `main` (what happens), `account` (aerc's file, the keyring), `office` (the server's side, on threads of its own), `imap`, `wire` (TLS), `letters` (drafts, SMTP), `model` (a mail, read), `html` (as text), `contacts`, `outside` (what other pills send; the client without an envelope), `view`
 - `pills/phone/`: the phone, through KDE Connect. `main` (what happens), `connect` (what it's asked), `sms`, `share` (what other pills send it), `view`
+- `pills/atlas/`: the map. `main` (what happens), `chart` (where it looks, and drawing it), `tiles` (fetched and kept), `services` (places and routes), `locate` (geoclue), `view`
 - `pills/battery/`: the battery and the power profile, a file
 - `pills/power/`: lock, suspend and the rest, a file
 - `pills/brightness/`: the screen's and the keyboard's light. `main` (what happens, and what's shown), `light` (`brightnessctl`)
@@ -172,6 +174,9 @@ needs a running bar or a network.
 - `tests/vm/system.sh`, there too: the load, with work of its own to see and a stand-in for `nvidia-smi`.
 - `tests/vm/updates.sh`, there too: package updates, with stand-ins for `checkupdates`, `yay` and `notify-send`, and a real terminal.
 - `tests/vm/capture.sh`, there too: screenshots, recordings, the replay buffer and streaming, with stand-ins for the recorder and the keyring; what captures leave out is looked at for real.
+- `tests/vm/mail.sh`, there too: mail, with a real IMAP server (dovecot) on the VM and made-up mail; `smtp.py` takes what's sent.
+- `tests/vm/atlas.sh`, there too: the map, with stand-ins for its services and geoclue: the pointer and the keys on it, search, routes, what others send.
+- `tests/vm/modes.sh`, there too: the bar's modes, by windows, a key and a command, and the notifications they keep back.
 - `tests/vm/phone.sh`, there too: the phone, with a stand-in for KDE Connect (`connect.py`) and made-up messages.
 - `tests/vm/battery.sh`, there too: a laptop's battery and power profiles, the same way with stand-ins for UPower and its profiles.
 - `tests/vm/tray.sh`, there too: apps with tray icons (`trayapp.py`, a stand-in), their clicks and their menus.

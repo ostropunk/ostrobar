@@ -72,7 +72,7 @@ fn main() -> io::Result<()> {
                     pill.show(&bar)?;
                 }
                 ToPill::Click { place, button } => pill.clicked(&bar, place, button)?,
-                ToPill::Opened { place, part: Part::Full } => {
+                ToPill::Opened { place, part: Part::Full, .. } => {
                     if let Some(number) = number(&place) {
                         pill.open = Some((number, Vec::new()));
                         pill.host.ask(number, Ask::Opened(0));

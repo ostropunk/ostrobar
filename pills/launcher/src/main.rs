@@ -193,7 +193,7 @@ impl Launcher {
                 self.surroundings = surroundings;
             }
             ToPill::Prepare { .. } => self.find_apps(),
-            ToPill::Opened { place, part } => {
+            ToPill::Opened { place, part, .. } => {
                 if self.open.is_none() {
                     self.opening += 1;
                     self.find_apps();

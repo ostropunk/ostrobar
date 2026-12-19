@@ -10,7 +10,7 @@ use crate::{
     elements::Kit,
     nodes::{self, PART},
     sheet::{RING, Sheet},
-    style::rgba,
+    style::{ROW, rgba},
     tab::{Cards, Tab, Use},
 };
 use gtk::{cairo, gdk, glib, graphene, gsk, prelude::*, subclass::prelude::*};
@@ -530,7 +530,7 @@ impl Rail {
         let grown =
             kind == Kind::Card && cards.opens_as.unwrap_or(view.style) == Style::Grown && self.is_at_end(at);
         let twelve = tab.twelve;
-        let rail = self.downgrade();
+        let (rail, laid) = (self.downgrade(), tab.clone());
         let used = move |action: &str, value: Option<Value>| {
             // (Enter in an empty one isn't typing)
             let typed = matches!(&value, Some(Value::Text(text)) if !text.is_empty());
@@ -545,7 +545,9 @@ impl Rail {
             }
         };
         let [names, values] = [(); 2].map(|()| gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal));
-        let kit = Kit { theme: manner.theme, twelve, names, values, used: Box::new(used) };
+        let laid = move |action: &str, room| laid.tell(Use::Laid(action.into(), room));
+        let (used, laid) = (Box::new(used), Box::new(laid));
+        let kit = Kit { theme: manner.theme, twelve, names, values, used, laid };
         Some(Sheet::new(self, at, part, (kind, grown), view, Rc::new(kit)))
     }
 
@@ -628,15 +630,17 @@ impl Rail {
         self.mark_tabs();
         // (one pinned elsewhere is closed first)
         self.hold();
-        tab.tell(Use::Opened(part));
+        tab.tell(Use::Opened(part, self.rows()));
         self.opened();
         self.heed();
         let typing = self.is_typing();
         if let Some(sheet) = imp.open.borrow().as_ref().filter(|_| part == Part::Full || typing) {
             sheet.focus(imp.nav.get().is_some());
             // (a text that's there already is gone on with, not written over)
-            if let Some(at) = goes_on.or(sheet.is_ready().then_some(-1)) {
-                sheet.go_on_at(at);
+            match goes_on {
+                Some((field, at)) => sheet.go_on_in(&field, at),
+                None if sheet.is_ready() => sheet.go_on_at(-1),
+                None => {}
             }
         }
         self.queue_allocate();
@@ -703,6 +707,17 @@ impl Rail {
             flare: sizes.flare as f32,
             radius: sizes.card_radius as f32,
         }
+    }
+
+    /// How many rows of text a panel has room for.
+    fn rows(&self) -> u16 {
+        let manner = self.imp().manner.borrow();
+        let Some(manner) = manner.as_ref() else { return 0 };
+        let measures = self.measures(Kind::Panel, manner);
+        let bar = Rect::new(0.0, 0.0, 0.0, manner.theme.sizes.bar_height as f32);
+        // (its heading, and the room below)
+        let high = card::room(Kind::Panel, bar, measures) - manner.theme.px(50.0) as f32;
+        (high / manner.theme.px(ROW) as f32).max(0.0) as u16
     }
 
     /// Each shown pill: where it is on the window, and whether its card is open (`peek`, `full`).

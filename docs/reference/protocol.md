@@ -50,12 +50,12 @@ the answer carries it back.
 |---|---|---|
 | `hello` | `api`, `pill`, `instances`, `surroundings`, `stateDir` | The first message. `instances`: each entry's settings, defaults filled in. `stateDir`: the pill's own folder |
 | `settings` | `instances` | They changed |
-| `surroundings` | `surroundings` | They changed: `language`, `locale` (`sv_SE`), `dateTime`, `units`, `theme`, `light`, `reduceMotion`, `colors` (the theme's, as `#rrggbb`), `keys` (the pill's own, each action with its keys as they are now) |
+| `surroundings` | `surroundings` | They changed: `language`, `locale` (`sv_SE`), `dateTime`, `units`, `theme`, `light`, `reduceMotion`, `colors` (the theme's, as `#rrggbb`), `keys` (the pill's own, each action with its keys as they are now), `mode`? (the [mode](../how-to/bar-modes.md) the bar is in: its `name`, and what its entry `says`), `service`? (it isn't on a bar: [without being on the bar](#without-being-on-the-bar)) |
 | `location` | `location` | Where the bar is, `{"name", "lat", "lon"}`, to a pill whose `hello` `needs` it: when it's known (it may have to come from the keyring first) and each time it's another. null: it can't be read. With the user's `"roundHome"` their home is told only to about 200 m |
 | `kept` | `request`, `outcome` | The result of `move` or `keep`. Done, and where it's kept: `keyring` or `config` (as text: there's no keyring). Not done: `locked`, `away` (the keyring isn't running), `refused` or `failed`. The new `location` or `settings` are sent first |
 | `seen` | `seen` | Whether anybody can see it. False: it's hidden for room on every bar, or the user is away (`"awayAfter"` in config.json). Fetch nothing then |
 | `prepare` | `place` | The pointer or keyboard came to the tab: a card may open in a moment |
-| `opened` | `place`, `part` | Its card is open: `peek` while hovered, `full` when it's pinned. A pill with only a peek shows that pinned too |
+| `opened` | `place`, `part`, `rows` | `rows`: how many rows of text a panel has room for on that screen. Its card is open: `peek` while hovered, `full` when it's pinned. A pill with only a peek shows that pinned too |
 | `closed` | `place`, `byTab`? | `byTab`: by a click on its tab, not by one elsewhere, Esc or another card |
 | `action` | `place`, `action`, `value`? | An element was used. `value`: true or false, a number, a text, or `{"secret": "…"}` from a `secretField` |
 | `click` | `place`, `button` | A click on the tab that doesn't open or close a card: `left`, `middle`, `right` |
@@ -213,7 +213,7 @@ that another can't.
 |---|---|
 | `root` | The one node everything is in |
 | `name` | What a screen reader calls it, and its card's heading |
-| `width`? | `XS`, `S` (the default), `M`, `L`, `XL` |
+| `width`? | `XS`, `S` (the default), `M`, `L`, `XL`, `Full` (as wide as the screen has room for) |
 | `style`? | `card` (the default: grown out of the box), `panel` (under the bar) or `grown` (the pill itself turns into it, with the box's other tabs beside it in the card, when the pill is at the end of its box the card grows away from; else as `card`). The user's choice wins |
 | `focus`? | The `id` of what gets the keyboard when it opens |
 
@@ -242,7 +242,7 @@ steps (`battery`, `batteryCharging`, `brightness`) is followed by how far, in %:
 | `text` | `text`, `size`?, `color`?, `bold`?, `wrap`? | |
 | `heading` | `text` | |
 | `rolling` | `text`, `size`?, `color`?, `bold`?: a line that takes the room it gets, and moves along in it when it's longer | |
-| `rich` | `runs` (`[{"text", "bold"?, "italic"?, "underlined"?, "action"?}]`), `size`?, `color`?, `lines`?: text over several lines, at most `lines`. A run with an `action` is a link: only a shorter way, the same has to be there for the keyboard | nothing |
+| `rich` | `runs` (`[{"text", "bold"?, "italic"?, "underlined"?, "action"?, "hint"?}]`), `size`?, `color`?, `lines`?: text over several lines, at most `lines`. A run with an `action` is a link: only a shorter way, the same has to be there for the keyboard. `hint`: shown while the pointer is on it, such as where it goes | nothing |
 | `glyph` | `icon`, `size`?, `color`?, `breathes`?: it goes fainter and back all the while, for something that's going on | |
 | `appIcon` | `app`, `size`?, `faint`?: an app's own icon from the desktop's icon theme, half again as big as text of that size. `app`: the app's id (`firefox`), an icon's name or a picture's path. None there: the theme's `app` icon | |
 | `avatar` | `picture`?, `app`?, `icon`, `faint`?: a round picture (a path, or an icon's name) with the app's icon on its corner. No picture: the app's icon; none either: `icon` | |
@@ -252,10 +252,11 @@ steps (`battery`, `batteryCharging`, `brightness`) is followed by how far, in %:
 | `toggle` | `label`, `icon`?, `on`, `action` | true or false |
 | `slider` | `label`, `value`, `min`? (0), `max`? (100), `step`? (1), `text`?, `color`?, `live`?, `action` | the number, in whole `step`s, when it's let go or has rested a moment; with `live`, all the way as it's moved. A `text` that starts with the value (`"8 px"`) follows it meanwhile |
 | `textField` | `label`, `placeholder`?, `text`?, `action` (on Enter), `edited`? (an action as it's typed), `icon`?, `picks`?, `ready`?. `picks`: the `id` of `choices` that the arrows, Page Up, Page Down and Enter go to while the keyboard stays in the field; the pill's own keys go before the bar's there. `ready`: in a peek it has the keyboard as soon as that's open, and typing in it opens the full view, where a field with the same `id` goes on with the text | the text |
+| `textArea` | `label`, `text`?, `rows`, `action` (on Ctrl+Enter), `edited`? (an action when the typing has rested a moment, or the keyboard goes elsewhere): a text of many lines, `rows` high | the text |
 | `secretField` | `label`, `placeholder`?, `action`: never shown, spoken or logged | `{"secret": "…"}` |
 | `timeField` | `label`, `minutes` (after midnight), `action` (on Enter, and when it's left with another time) | the minutes |
 | `dropDown` | `label`, `options` (`[{"value", "label"}]`), `value`, `action` | the option's `value` |
-| `choices` | `items`, `current`?, `rows`, `tiles`?, `empty`?, `at`?, `alone`?, `action`: many to choose from, in a list or as `tiles` (only their `label`, large). Always `rows` rows of text high; `empty` is said when there are none. An item: `{"id", "label", "lead"?, "on"?, "detail"?, "value"?, "icon"?, "app"?, "color"?, "picture"?, "faint"?, "spoken"?}` (`lead` before the label, faint; `on`: the one it's about now, highlighted; `detail` under the label, `value` on the right, `color` the icon's, `picture` a file, `""` while it's made). The bar moves among them; they start at `current` when shown, and when the ids are others. `at`: an action with the id of the one the keys came to, among tiles also the one under the pointer. A `textField` `picks` in it and has the keyboard; with `alone` it has it itself | the item's `id` |
+| `choices` | `items`, `current`?, `rows`, `tiles`?, `empty`?, `at`?, `alone`?, `action`: many to choose from, in a list or as `tiles` (only their `label`, large). Always `rows` rows of text high; `empty` is said when there are none. An item: `{"id", "label", "lead"?, "on"?, "detail"?, "value"?, "icon"?, "app"?, "color"?, "picture"?, "faint"?, "spoken"?}` (`lead` before the label, faint; `on`: the one it's about now, highlighted; `detail` under the label, `value` on the right, `color` the icon's, `picture` a file, `""` while it's made). The bar moves among them; they start at `current` when shown, and when the ids are others. `at`: an action with the id of the one the keys came to, among tiles also the one under the pointer. With `alone` and `at` another `current` moves the keys there. A `textField` `picks` in it and has the keyboard; with `alone` it has it itself | the item's `id` |
 | `meter` | `label`, `value` (0 to 1), `text`?, `color`? | With `label` `""` and no `text` it's the line alone, and needs `spoken` |
 | `badge` | `count`: on the corner of what it's stacked on | |
 | `picture` | `path`, `ratio`?: with one (its width for a height of 1, 0.1 to 10) it's as wide as there's room for, with the whole picture in the middle, and takes that room before there's a picture too (`path` `""`). Without: as big as the file says, or smaller | |
@@ -270,7 +271,7 @@ steps (`battery`, `batteryCharging`, `brightness`) is followed by how far, in %:
 |---|---|---|
 | `column` | `gap`?, `align`?, `children` | One under the other |
 | `line` | `gap`?, `align`?, `wrap`?, `children` | Side by side; with `wrap`, over several lines |
-| `grid` | `columns`, `gap`?, `children` | Equal columns, filled row by row |
+| `grid` | `columns`, `gap`?, `children` | Equal columns, filled row by row. The last child, if it `grow`s, takes the columns that are left |
 | `table` | `gap`?, `children`: `line`s | One under the other, with their parts under each other too: each column is as wide as its widest. A part that `grow`s takes what's left |
 | `stack` | `children` | On top of each other, the last uppermost |
 | `scroll` | `rows`, `end`?, `child` | Scrolls when it's higher than that many rows of text. `end`: it's shown from its end, and stays there as more comes, until the user scrolls up |
@@ -306,8 +307,20 @@ Paint is `fill`?, `stroke`?, `strokeWidth`? and `opacity`? (0 to 1). A fill is a
 {"msg": "update", "place": {"instance": "cava"}, "part": "tab", "nodes": [{"id": "bars", "type": "bars", "spoken": "", "values": [0.1, 0.4, 0.9], "direction": "up", "colors": ["accent", "highlight", "warning"]}]}
 ```
 
-`surface` (`name`, `width`, `height`) is the pill's own pixels in shared memory. Its form is settled
-when the first pill needs it.
+`surface` (`rows`, `action`, `still`?, `path`?, `width`?, `height`?, `frame`?) is the pill's own pixels, as a map has. It's as wide as there's
+room for and `rows` rows of text high. `path` is a file with `width` × `height` pixels of four bytes (blue, green, red, alpha; the colours
+multiplied by it), row by row and nothing else. Write each to another name and rename it, then send the node again (an `update`) with another `frame`.
+Keep the file in `$XDG_RUNTIME_DIR`. `action` comes back with a text, its numbers in the surface's pixels:
+
+| Text | When |
+|---|---|
+| `size 800 600 1` | It has got its room, or another: width, height, and how many pixels go on one of the layout's. Draw that size |
+| `drag -4 10` | It was dragged, so far since the last one |
+| `zoom 1 300 200` | Steps of the wheel (up is more), and where |
+| `press 300 200` | The right button |
+| `key left` | `left`, `right`, `up`, `down`, `pageup`, `pagedown`, `home`, `end`, `plus`, `minus`, `equal`, while the keyboard is on it |
+
+With `still` only `size` comes, and the keyboard passes it by. In a popup nothing comes: it has no surfaces.
 
 ## Looks
 

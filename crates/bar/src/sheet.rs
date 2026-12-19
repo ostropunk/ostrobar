@@ -128,10 +128,20 @@ impl Sheet {
         }
     }
 
-    /// The pill's other view of the same: what's typed goes on in it. `at`: where in the text.
-    pub fn go_on_from(&self, other: &Self) -> Option<i32> {
+    /// The pill's other view of the same: what's typed goes on in it. Gives the field with the keyboard, and where in
+    /// its text.
+    pub fn go_on_from(&self, other: &Self) -> Option<(String, i32)> {
         self.live.take_fields(&other.live);
-        other.typed_in().map(|field| field.position())
+        let field = other.typed_in()?;
+        Some((other.id_at(field.upcast_ref())?, field.position()))
+    }
+
+    /// The keyboard goes on in that field, where it was in the text.
+    pub fn go_on_in(&self, field: &str, at: i32) {
+        if let Some(field) = self.live.find(field) {
+            field.grab_focus();
+        }
+        self.go_on_at(at);
     }
 
     /// Its field with the keyboard.

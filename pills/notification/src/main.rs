@@ -1,6 +1,7 @@
 //! The notifications: the bell with its list, and popups for new ones. This is the desktop's notification server.
 
 mod list;
+mod mode;
 mod note;
 mod popups;
 mod server;
@@ -9,6 +10,7 @@ mod view;
 mod window;
 
 use list::List;
+use mode::{Back, Rules};
 use ostrobar_pill::{Bar, Clock, Next, Settings, Shelf, Words, file, now, number, web, words};
 use ostrobar_protocol::{
     message::{FromPill, Parcel, Place, PointerButton, Popup, Receiver, Surroundings, ToPill, Value},
@@ -47,6 +49,8 @@ struct Pill {
     other: Option<String>,
     list: List,
     popping: Popping,
+    /// What the bar's mode lets through.
+    rules: Rules,
     /// Do not disturb.
     quiet: bool,
     file: PathBuf,
@@ -83,6 +87,7 @@ fn main() -> io::Result<()> {
                     let mut new = Pill {
                         words: words(&surroundings),
                         clock: Clock::new(&surroundings, &Settings::new()),
+                        rules: Rules::of(surroundings.mode.as_ref()),
                         surroundings,
                         instances: BTreeSet::new(),
                         seconds: 0.0,
@@ -152,9 +157,13 @@ impl Pill {
             ToPill::Settings { instances } => self.set(&instances),
             ToPill::Surroundings { surroundings } if surroundings != self.surroundings => {
                 self.words = words(&surroundings);
-                self.surroundings = surroundings;
+                let before = std::mem::replace(&mut self.surroundings, surroundings);
                 self.clock = Clock::new(&self.surroundings, &Settings::new());
                 self.greet(bar)?;
+                if before.mode != self.surroundings.mode {
+                    self.rules = Rules::of(self.surroundings.mode.as_ref());
+                    self.release(bar, &before.mode.map(|mode| mode.name).unwrap_or_default())?;
+                }
             }
             // (the times are as old as when it was last shown)
             ToPill::Prepare { .. } => {}
@@ -236,11 +245,11 @@ impl Pill {
             "dndState" => {}
             "clear" => self.clear(),
             "open" => {
-                let newest = self.list.all().next().map(|note| note.id);
+                let newest = self.at_hand().next().map(|note| note.id);
                 newest.into_iter().for_each(|id| self.activate(id));
             }
             "reply" => {
-                let can = self.list.all().find(|note| note.live.reply.is_some() || note.pastes());
+                let can = self.at_hand().find(|note| note.live.reply.is_some() || note.pastes());
                 if let Some(id) = can.map(|note| note.id) {
                     let at = if self.popping.is_shown(id) { Shown::Popup } else { Shown::List };
                     self.answer(bar, id, at, Place::of(first))?;
@@ -250,6 +259,11 @@ impl Pill {
         }
         let state = matches!(command, "dnd" | "setDnd" | "dndState");
         Ok((true, if state { if self.quiet { "on" } else { "off" }.into() } else { String::new() }))
+    }
+
+    /// What a command is about, the newest first.
+    fn at_hand(&self) -> impl Iterator<Item = &note::Note> {
+        self.list.at_hand(|id| self.popping.is_shown(id))
     }
 
     fn happened(&mut self, bar: &Bar, event: Event) -> io::Result<()> {
@@ -274,11 +288,43 @@ impl Pill {
                         bar.send(&FromPill::Announce { place: place.clone(), text: said.clone() })?;
                     }
                 }
+                let back = self.list.get(id).map(|note| self.rules.keeps(note, &stream)).unwrap_or_default();
+                if back != Back::No {
+                    self.list.hold_back(id, back);
+                    return Ok(());
+                }
                 if pops && let Some(note) = self.list.get(id) {
                     self.popping.add(note, stream);
                 } else if transient {
                     self.dismiss(id, PASSED);
                 }
+            }
+        }
+        Ok(())
+    }
+
+    /// The mode has ended, or another has begun: what it kept back comes, the newest as popups.
+    fn release(&mut self, bar: &Bar, mode: &str) -> io::Result<()> {
+        let back = self.list.release();
+        if back.is_empty() {
+            return Ok(());
+        }
+        let came = [("count", back.len().into()), ("mode", mode.into())];
+        let text = self.words.t("notifications_came_during", &came);
+        for place in self.instances.iter().filter(|_| self.announce).map(|i| Place::of(i.clone())) {
+            bar.send(&FromPill::Announce { place, text: text.clone() })?;
+        }
+        let mut shown: Vec<(i64, String)> = Vec::new();
+        for note in back.iter().filter_map(|id| self.list.get(*id)).filter(|_| !self.quiet) {
+            let stream = streams::of(&self.streams, note);
+            let taken = shown.iter().filter(|(_, its)| *its == stream).count();
+            if taken < self.popping.room(&stream) && !self.popping.is_shown(note.id) {
+                shown.push((note.id, stream));
+            }
+        }
+        for (id, stream) in shown.into_iter().rev() {
+            if let Some(note) = self.list.get(id) {
+                self.popping.add(note, stream);
             }
         }
         Ok(())
@@ -401,7 +447,12 @@ impl Pill {
 
     fn show(&mut self, bar: &Bar) -> io::Result<()> {
         let look = self.look();
-        let bell = Bell { count: self.list.all().count(), quiet: self.quiet, other: self.other.as_deref() };
+        let bell = Bell {
+            count: self.list.all().count(),
+            held: self.list.held(),
+            quiet: self.quiet,
+            other: self.other.as_deref(),
+        };
         let replying = |at| self.replying.filter(|(_, its)| *its == at).map(|(id, _)| id);
         let (tab, card) = (look.tab(&bell), look.card(&bell, &self.list.shown(), replying(Shown::List)));
         for instance in &self.instances {

@@ -43,7 +43,14 @@ impl Indicator {
         content.add_css_class("indicator");
         content.set_size_request(theme.px(260.0), theme.px(48.0));
         let group = || gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal);
-        let kit = Kit { theme, twelve: false, names: group(), values: group(), used: Box::new(|_, _| {}) };
+        let kit = Kit {
+            theme,
+            twelve: false,
+            names: group(),
+            values: group(),
+            used: Box::new(|_, _| {}),
+            laid: Box::new(|_, _| {}),
+        };
         let live = Live::new(node, &Rc::new(kit));
         live.widget.set_hexpand(true);
         content.append(&live.widget);

@@ -1,0 +1,585 @@
+//! What's shown: the envelope on the bar; the newest unread; the whole client, with its folders, a list and a mail or a draft.
+
+use crate::{
+    html::{self, Piece},
+    letters::Draft,
+    model::{Envelope, Letter, Person, Picture},
+    office::{Filter, Folder, Page, Role, Wanted},
+};
+use ostrobar_pill::{
+    Clock, Words,
+    parts::{aligned, bold, button, chip, column, glyph, line, scroll, small, text},
+};
+use ostrobar_protocol::{
+    look::{Align, CardWidth, Color, TextSize},
+    node::{Item, Kind, Node, Run},
+    view::{Style, View},
+};
+
+/// Rows of text the client's body has, when there's room: more is only for the whole screen.
+const ROWS: u16 = 28;
+/// And at least.
+const FEWEST: u16 = 8;
+/// What's above the body, in rows; above the mail's text, and around a draft's.
+const TOP: u16 = 2;
+const HEAD: u16 = 9;
+const AROUND: u16 = 12;
+/// More paragraphs than this are put together: a view has only so many parts.
+const PARAGRAPHS: usize = 300;
+
+/// Where the account is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Door {
+    /// There's none.
+    NoAccount,
+    /// The keyring is, or the password is missing.
+    Locked,
+    Opening,
+    Failed(String),
+    Open,
+}
+
+/// A mail that's being written.
+#[derive(Debug, Clone, Default)]
+pub struct Writing {
+    pub draft: Draft,
+    /// As its fields were opened, or last set by us: the bar keeps what's typed since.
+    pub opened: Draft,
+    /// Another draft's fields are others.
+    pub round: u32,
+    pub with_cc: bool,
+    pub sending: bool,
+    /// Who the one being typed may be: in To, or in Cc.
+    pub people: Vec<Person>,
+    pub in_cc: bool,
+}
+
+/// What the client is at.
+#[derive(Debug, Default)]
+pub struct Client {
+    pub folders: Vec<Folder>,
+    pub wanted: Wanted,
+    pub page: Page,
+    pub loading: bool,
+    /// Another search's field is another.
+    pub round: u32,
+    /// The one the keys were last on in the list.
+    pub at: u32,
+    pub letter: Option<Letter>,
+    pub opening: bool,
+    pub writing: Option<Writing>,
+    /// As big as the screen.
+    pub whole: bool,
+    /// What went wrong, or was done.
+    pub said: String,
+    /// New mail that isn't in the list yet: that keeps still.
+    pub news: usize,
+    /// The first part to have the keyboard.
+    pub focus: Option<String>,
+}
+
+pub struct Shown<'a> {
+    pub words: &'a Words,
+    pub clock: &'a Clock,
+    pub door: &'a Door,
+    pub address: &'a str,
+    pub unread: usize,
+    pub newest: &'a [Envelope],
+    pub client: &'a Client,
+    /// There's room for so many on the screen.
+    pub rows: u16,
+}
+
+impl Shown<'_> {
+    fn t(&self, key: &str) -> String {
+        self.words.t(key, &[])
+    }
+
+    fn with(&self, key: &str, name: &str, value: &str) -> String {
+        self.words.t(key, &[(name, value.into())])
+    }
+
+    pub fn tab(&self) -> View {
+        let mail = self.t("mail");
+        let (icon, color, said) = match self.door {
+            Door::Open if self.unread > 0 => {
+                let unread = self.unread.to_string();
+                ("mailUnread", "text", format!("{mail}, {}", self.with("unread", "unread", &unread)))
+            }
+            Door::Open => ("mail", "textDim", mail),
+            Door::Opening => ("mail", "textFaint", format!("{mail}, {}", self.t("connecting"))),
+            Door::NoAccount | Door::Failed(_) => ("mailError", "warning", format!("{mail}, {}", self.why())),
+            Door::Locked => ("mailLocked", "textDim", format!("{mail}, {}", self.why())),
+        };
+        let mut parts = vec![glyph(icon, TextSize::Body, color)];
+        if *self.door == Door::Open && self.unread > 0 {
+            parts.push(text(self.unread.to_string(), TextSize::Body, "text"));
+        }
+        let mut root = line(1.0, parts);
+        if matches!(self.door, Door::Locked | Door::Failed(_)) {
+            let press = Kind::Press { action: "unlock".into(), aside: None, child: Box::new(root) };
+            root = Node::from(press).id("unlock").spoken(said.clone());
+        }
+        View { root, name: said, width: CardWidth::M, style: Style::Card, focus: None }
+    }
+
+    /// Why there's no mail to see.
+    fn why(&self) -> String {
+        match self.door {
+            Door::NoAccount => self.t("no_account"),
+            Door::Locked => self.t("waiting_for_the_keyring"),
+            Door::Failed(why) if why.is_empty() => self.t("password_command_failed"),
+            Door::Failed(why) => why.clone(),
+            Door::Opening | Door::Open => self.t("connecting"),
+        }
+    }
+
+    pub fn peek(&self) -> View {
+        let mut all = Vec::new();
+        if *self.door != Door::Open {
+            all.push(small(self.why(), "textSoft"));
+        } else if self.newest.is_empty() {
+            all.push(text(self.t("no_unread_mail"), TextSize::Small, "textFaint"));
+        }
+        all.extend(self.newest.iter().map(|mail| {
+            let (from, when, subject) =
+                (mail.from.who(), self.clock.when(mail.date), self.subject(&mail.subject));
+            let top =
+                vec![bold(from, TextSize::Body, "text").grow(), text(&when, TextSize::Small, "textFaint")];
+            let child = column(0.0, vec![line(1.0, top), text(&subject, TextSize::Small, "textDim")]);
+            let child =
+                Kind::Frame { color: Some(Color::theme("clear")), padding: 1.0, child: Box::new(child) };
+            let action = format!("new:{}", mail.uid);
+            Node::from(Kind::Press { action: action.clone(), aside: None, child: Box::new(child.into()) })
+                .id(action)
+                .spoken([from, &subject, &when].join(", "))
+        }));
+        if self.unread > self.newest.len() && *self.door == Door::Open {
+            let more = (self.unread - self.newest.len()).to_string();
+            all.push(text(
+                self.with("more_click_the_envelope", "count", &more),
+                TextSize::Small,
+                "textFaint",
+            ));
+        }
+        View {
+            root: column(1.0, all),
+            name: self.t("mail"),
+            width: CardWidth::M,
+            style: Style::Card,
+            focus: None,
+        }
+    }
+
+    fn subject(&self, subject: &str) -> String {
+        if subject.is_empty() { self.t("no_subject") } else { subject.into() }
+    }
+
+    pub fn client(&self) -> View {
+        let client = self.client;
+        let width = match self.door {
+            Door::Open if client.whole => CardWidth::Full,
+            Door::Open => CardWidth::XL,
+            _ => CardWidth::M,
+        };
+        let (root, focus) = if *self.door == Door::Open {
+            let rows = if client.whole { self.rows } else { self.rows.min(ROWS) };
+            let rows = rows.saturating_sub(TOP).max(FEWEST);
+            let right = match (&client.writing, &client.letter) {
+                (Some(writing), _) => self.compose(writing, rows),
+                (None, Some(letter)) if !client.opening => self.reader(letter, rows),
+                _ => {
+                    let says = self.t(if client.opening { "loading" } else { "pick_a_message" });
+                    text(says, TextSize::Small, "textFaint").id("state")
+                }
+            };
+            let beside = vec![self.folders(rows), self.list(rows).grow()];
+            let left = Kind::Line { gap: 3.0, align: Align::Start, wrap: false, children: beside };
+            let body = Kind::Grid { columns: 2, gap: 3.0, children: vec![left.into(), right] };
+            let focus = client.focus.clone().unwrap_or_else(|| "list".into());
+            (column(2.0, vec![self.top(), body.into()]), Some(focus))
+        } else {
+            let mut all = vec![small(self.why(), "textSoft").id("why")];
+            if matches!(self.door, Door::Locked | Door::Failed(_)) {
+                let label = self.t("unlock");
+                all.push(line(1.5, vec![button(label, "mailLocked", "unlock").id("unlock")]));
+            }
+            (column(2.0, all), None)
+        };
+        View { root, name: self.t("mail"), width, style: Style::Panel, focus }
+    }
+
+    fn top(&self) -> Node {
+        let client = self.client;
+        let gmail = "search_gmail_syntax";
+        let placeholder = self.t(if self.address.ends_with("@gmail.com") { gmail } else { "search_2" });
+        let search = Kind::TextField {
+            label: String::new(),
+            placeholder: placeholder.clone(),
+            text: client.wanted.query.clone(),
+            action: "search".into(),
+            edited: None,
+            icon: "search".into(),
+            picks: None,
+            ready: false,
+        };
+        let search = Node::from(search).id(format!("search:{}", client.round)).spoken(placeholder).grow();
+        // (what came since: the list keeps still until it's asked for)
+        let news = if client.news > 0 { format!("+{}", client.news) } else { String::new() };
+        let refresh = button(&news, "refresh", "refresh").id("refresh");
+        let refresh = refresh.spoken(format!("{} {news}", self.t("refresh")).trim().to_owned());
+        let icon = if client.whole { "fullscreenExit" } else { "fullscreen" };
+        let mut parts = vec![search, button(self.t("new"), "compose", "compose").id("compose"), refresh];
+        parts.push(button("", icon, "whole").id("whole").spoken(self.t("full_screen")));
+        if !client.said.is_empty() {
+            parts.insert(1, text(&client.said, TextSize::Small, "textSoft").id("said"));
+        }
+        line(1.5, parts)
+    }
+
+    fn folders(&self, rows: u16) -> Node {
+        let client = self.client;
+        let searches = !client.wanted.query.is_empty();
+        let rows_of = client.folders.iter().enumerate().map(|(i, folder)| {
+            let chosen = folder.name == client.wanted.folder && !searches;
+            let label = if folder.role == Role::Inbox { self.t("inbox") } else { folder.label.clone() };
+            let row = Kind::Row {
+                label,
+                value: if folder.unread > 0 { folder.unread.to_string() } else { String::new() },
+                icon: icon(folder.role).into(),
+                app: String::new(),
+                color: chosen.then(|| Color::theme("accent")),
+                action: Some(format!("folder:{i}")),
+            };
+            Node::from(row).id(format!("folder:{i}"))
+        });
+        scroll(rows, column(0.0, rows_of.collect())).id("folders")
+    }
+
+    fn list(&self, rows: u16) -> Node {
+        let client = self.client;
+        let (wanted, page) = (&client.wanted, &client.page);
+        let chips = Filter::ALL
+            .iter()
+            .map(|(filter, key)| chip(self.t(key), wanted.filter == *filter, format!("filter:{key}")));
+        let chips = Kind::Line { gap: 1.0, align: Align::Center, wrap: true, children: chips.collect() };
+        let empty = match wanted.filter {
+            _ if client.loading => "loading",
+            _ if !wanted.query.is_empty() => "no_matches",
+            Filter::All => "nothing_here",
+            Filter::Unread => "no_unread_mail",
+            Filter::Starred => "no_starred_mail",
+            Filter::Attachments => "no_mail_with_attachments",
+        };
+        let mails = Kind::Choices {
+            items: page.mails.iter().map(|mail| self.item(mail)).collect(),
+            current: client.at.to_string(),
+            action: "open".into(),
+            at: Some("at".into()),
+            tiles: false,
+            rows: rows.saturating_sub(4).max(4),
+            empty: self.t(empty),
+            alone: true,
+        };
+        let name = match wanted.query.as_str() {
+            "" => self.t("mail"),
+            query => self.with("search", "query", query),
+        };
+        let mut all = vec![chips.into(), Node::from(mails).id("list").spoken(name)];
+        if page.total > 0 {
+            let total = self.with("messages", "total", &page.total.to_string());
+            let mut end = vec![text(total, TextSize::Small, "textFaint").grow()];
+            if page.mails.len() < page.total {
+                let label = format!("+{}", (page.total - page.mails.len()).min(crate::office::PAGE));
+                end.push(button(&label, "", "more").id("more").spoken(format!("{} {label}", self.t("show"))));
+            }
+            all.push(line(1.5, end));
+        }
+        column(1.5, all)
+    }
+
+    fn item(&self, mail: &Envelope) -> Item {
+        let page = &self.client.page;
+        let sent = self
+            .client
+            .folders
+            .iter()
+            .any(|one| one.name == page.folder && matches!(one.role, Role::Sent | Role::Drafts));
+        let who = if sent && !mail.to.is_empty() {
+            let people = mail.to.iter().map(Person::who).collect::<Vec<_>>().join(", ");
+            self.with("to", "people", &people)
+        } else {
+            mail.from.who().to_owned()
+        };
+        let (when, subject) = (self.clock.when(mail.date), self.subject(&mail.subject));
+        let open =
+            self.client.letter.as_ref().is_some_and(|one| one.uid == mail.uid && one.folder == page.folder);
+        // (its signs in words: a screen reader says them first)
+        let mut said = Vec::new();
+        said.extend((!mail.seen).then(|| self.t("unread_2")));
+        said.extend(mail.starred.then(|| self.t("starred")));
+        said.extend(mail.attachment.then(|| self.t("with_attachments")));
+        said.extend([who.clone(), subject.clone(), when.clone()]);
+        let (icon, color) = match mail {
+            _ if mail.starred => ("folderStarred", "yellow"),
+            _ if mail.attachment => ("attachment", if mail.seen { "textFaint" } else { "accent" }),
+            _ if !mail.seen => ("mailUnread", "accent"),
+            _ if mail.answered => ("reply", "textFaint"),
+            _ => ("mailRead", "textFaint"),
+        };
+        Item {
+            id: mail.uid.to_string(),
+            label: who,
+            on: open,
+            detail: subject,
+            value: when,
+            icon: icon.into(),
+            color: Some(Color::theme(color)),
+            spoken: Some(said.join(", ")),
+            ..Item::default()
+        }
+    }
+
+    fn reader(&self, letter: &Letter, rows: u16) -> Node {
+        let subject = self.subject(&letter.subject);
+        let from = self.with("from", "sender", &letter.from.whole());
+        let when = format!("{} {}", self.clock.date(letter.date), self.clock.time(letter.date));
+        let names = |people: &[Person]| people.iter().map(Person::whole).collect::<Vec<_>>().join(", ");
+        let mut lines = vec![from, self.with("to", "people", &names(&letter.to))];
+        if !letter.cc.is_empty() {
+            lines.push(self.with("cc", "people", &names(&letter.cc)));
+        }
+        lines.push(when);
+        let title = Kind::Text {
+            text: subject.clone(),
+            size: TextSize::Title,
+            color: Some(Color::theme("text")),
+            bold: true,
+            wrap: true,
+        };
+        let said = format!("{subject}, {}", lines.join(", "));
+        let mut head = vec![Node::from(title)];
+        head.extend(lines.iter().map(|one| text(one, TextSize::Small, "textSoft")));
+        let does =
+            |key: &str, icon: &str, action: &str| button("", icon, action).id(action).spoken(self.t(key));
+        let read = if letter.seen { "mailRead" } else { "mailUnread" };
+        let star = Kind::Button {
+            label: String::new(),
+            icon: "folderStarred".into(),
+            action: "star".into(),
+            accent: letter.starred,
+        };
+        let children = vec![
+            button(self.t("reply"), "reply", "reply").id("reply"),
+            does("key_reply_all", "replyAll", "replyAll"),
+            does("forward", "forward", "forward"),
+            does("archive", "archive", "archive"),
+            does("move_to_trash", "trash", "delete"),
+            does("key_read", read, "read"),
+            Node::from(star).id("star").spoken(self.t("key_star")),
+        ];
+        let mut all = vec![
+            column(0.0, head).id("head").spoken(said),
+            Kind::Line { gap: 1.0, align: Align::Center, wrap: true, children }.into(),
+        ];
+        if !letter.attachments.is_empty() {
+            let files = letter.attachments.iter().map(|file| {
+                let size = size(file.size);
+                let parts = vec![
+                    glyph("attachment", TextSize::Small, "textSoft"),
+                    text(&file.name, TextSize::Small, "text"),
+                    text(&size, TextSize::Small, "textFaint"),
+                ];
+                let child = Kind::Frame {
+                    color: Some(Color::theme("bgRaised")),
+                    padding: 1.0,
+                    child: Box::new(line(1.0, parts)),
+                };
+                let press = Kind::Press {
+                    action: format!("file:{}", file.part),
+                    aside: Some(format!("save:{}", file.part)),
+                    child: Box::new(child.into()),
+                };
+                Node::from(press).id(format!("file:{}", file.part)).spoken(format!("{}, {size}", file.name))
+            });
+            all.push(
+                Kind::Line { gap: 1.0, align: Align::Center, wrap: true, children: files.collect() }.into(),
+            );
+        }
+        let hidden = letter.pictures.iter().filter(|one| matches!(one, Picture::Away(..))).count();
+        if hidden > 0 {
+            let says = self.words.t("pictures_from_the_web_are_hidden", &[("count", (hidden as f64).into())]);
+            let children = vec![
+                small(says, "textSoft"),
+                button(self.t("show"), "", "pictures").id("pictures"),
+                button(self.t("always_from_this_sender"), "", "always").id("always"),
+            ];
+            all.push(Kind::Line { gap: 1.5, align: Align::Center, wrap: true, children }.into());
+        }
+        let body = scroll(rows.saturating_sub(HEAD).max(FEWEST), column(1.5, self.body(letter)));
+        all.push(body.id(format!("body:{}:{}", letter.folder, letter.uid)));
+        column(1.5, all)
+    }
+
+    /// Each paragraph a stop for the keyboard, and its pictures between them.
+    fn body(&self, letter: &Letter) -> Vec<Node> {
+        let mut all = Vec::new();
+        let mut links = 0;
+        for (i, some) in paragraphs(&letter.body).iter().enumerate() {
+            let (mut runs, mut said, mut after) = (Vec::new(), String::new(), Vec::new());
+            for piece in html::pieces(some, &letter.links) {
+                match piece {
+                    Piece::Text(text) => {
+                        said += &text;
+                        runs.push(Run { text, ..Run::default() });
+                    }
+                    Piece::Link(says, to) => {
+                        said += &says;
+                        let action = Some(format!("link:{links}"));
+                        links += 1;
+                        runs.push(Run { text: says, action, hint: to, ..Run::default() });
+                    }
+                    Piece::Picture(number) => {
+                        after.extend(letter.pictures.get(number).map(|one| (number, one)))
+                    }
+                }
+            }
+            if !said.trim().is_empty() {
+                let color = Some(Color::theme("text"));
+                let rich = Kind::Rich { runs, size: TextSize::Body, color, lines: None };
+                all.push(column(0.0, vec![rich.into()]).id(format!("p:{i}")).spoken(said));
+            }
+            for (number, picture) in after {
+                let word = self.t("picture");
+                match picture {
+                    Picture::Here(path) => {
+                        let picture = Kind::Picture { path: path.to_string_lossy().into(), ratio: None };
+                        let shown = aligned(0.0, Align::Start, vec![Node::from(picture).spoken(word)]);
+                        all.push(shown.id(format!("picture:{number}")));
+                    }
+                    Picture::Away(_, says) | Picture::Gone(says) => {
+                        let says = if says.is_empty() { word } else { says.clone() };
+                        all.push(text(format!("[{says}]"), TextSize::Small, "textFaint"));
+                    }
+                }
+            }
+        }
+        all
+    }
+
+    fn compose(&self, writing: &Writing, rows: u16) -> Node {
+        let Writing { draft, opened, round, with_cc, sending, people, in_cc } = writing;
+        let field = |name: &str, key: &str, text: &str, picks: bool| {
+            let field = Kind::TextField {
+                label: self.t(key),
+                placeholder: String::new(),
+                text: text.into(),
+                action: format!("{name}:done"),
+                edited: Some(name.into()),
+                icon: String::new(),
+                picks: picks.then(|| "people".into()),
+                ready: false,
+            };
+            Node::from(field).id(format!("{name}:{round}"))
+        };
+        let suggested = || {
+            let item = |(i, one): (usize, &Person)| Item {
+                id: i.to_string(),
+                label: one.who().into(),
+                detail: if one.name.is_empty() { String::new() } else { one.addr.clone() },
+                ..Item::default()
+            };
+            let choices = Kind::Choices {
+                items: people.iter().enumerate().map(item).collect(),
+                current: "0".into(),
+                action: "person".into(),
+                at: None,
+                tiles: false,
+                rows: (people.len() as u16 * 2).min(FEWEST),
+                empty: String::new(),
+                alone: false,
+            };
+            Node::from(choices).id("people").spoken(self.t("add_a_recipient"))
+        };
+        let (asks_to, asks_cc) = (!people.is_empty() && !in_cc, !people.is_empty() && *in_cc);
+        let mut all = vec![field("to", "to_2", &opened.to, asks_to)];
+        all.extend(asks_to.then(suggested));
+        if *with_cc {
+            all.push(field("cc", "cc_2", &opened.cc, asks_cc));
+            all.extend(asks_cc.then(suggested));
+        }
+        all.push(field("subject", "subject", &opened.subject, false));
+        let area = Kind::TextArea {
+            label: String::new(),
+            text: opened.body.clone(),
+            rows: rows.saturating_sub(AROUND).max(FEWEST),
+            action: "send".into(),
+            edited: Some("body".into()),
+        };
+        all.push(Node::from(area).id(format!("body:{round}")).spoken(self.t("your_message")));
+        if !draft.files.is_empty() {
+            let files = draft.files.iter().enumerate().map(|(i, file)| {
+                let name = file.file_name().unwrap_or_default().to_string_lossy().into_owned();
+                let action = format!("drop:{i}");
+                button(&name, "dismiss", &action).id(&action)
+            });
+            all.push(
+                Kind::Line { gap: 1.0, align: Align::Center, wrap: true, children: files.collect() }.into(),
+            );
+        }
+        let send = Kind::Button {
+            label: self.t(if *sending { "sending" } else { "send" }),
+            icon: "send".into(),
+            action: "send".into(),
+            accent: true,
+        };
+        let mut children = vec![Node::from(send).id("send")];
+        children.push(button(self.t("cancel"), "", "cancel").id("cancel"));
+        children.push(button(self.t("attach"), "attachment", "attach").id("attach"));
+        if !with_cc {
+            children.push(button(self.t("cc_2"), "", "withCc").id("withCc"));
+        }
+        children.push(text(self.t("ctrl_enter_sends_esc_cancels"), TextSize::Small, "textFaint"));
+        all.push(Kind::Line { gap: 1.5, align: Align::Center, wrap: true, children }.into());
+        column(1.5, all).back("cancel")
+    }
+}
+
+/// A mail's text as it's shown: each a part of its own.
+pub fn paragraphs(body: &str) -> Vec<String> {
+    let all: Vec<_> = body.split("\n\n").collect();
+    all.chunks(all.len().div_ceil(PARAGRAPHS).max(1)).map(|some| some.join("\n\n")).collect()
+}
+
+fn icon(role: Role) -> &'static str {
+    match role {
+        Role::Inbox => "folderInbox",
+        Role::Starred => "folderStarred",
+        Role::Important => "folderImportant",
+        Role::Sent => "folderSent",
+        Role::Drafts => "folderDrafts",
+        Role::All => "folderAll",
+        Role::Junk => "folderJunk",
+        Role::Trash => "folderTrash",
+        Role::Own => "folder",
+    }
+}
+
+/// "340 kB"
+fn size(bytes: u64) -> String {
+    match bytes {
+        0..1_000 => format!("{bytes} B"),
+        1_000..1_000_000 => format!("{} kB", bytes / 1_000),
+        _ => format!("{:.1} MB", bytes as f64 / 1e6),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sizes() {
+        assert_eq!([12, 340_900, 2_500_000].map(size), ["12 B", "340 kB", "2.5 MB"]);
+    }
+}

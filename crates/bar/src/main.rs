@@ -2,6 +2,7 @@
 
 mod app;
 mod apps;
+mod area;
 mod ask;
 mod bars;
 mod canvas;
@@ -16,6 +17,7 @@ mod idle;
 mod indicator;
 mod large;
 mod log;
+mod modes;
 mod nav;
 mod nodes;
 mod own;
@@ -26,6 +28,7 @@ mod rail;
 mod scope;
 mod sheet;
 mod style;
+mod surface;
 mod tab;
 mod watch;
 mod window;

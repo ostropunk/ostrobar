@@ -8,6 +8,7 @@ use crate::{
     idle::Idle,
     indicator::{self, Indicator},
     large::Large,
+    modes::{Go, Modes},
     nodes::{Look, Side},
     own,
     popups::{At, Popups},
@@ -19,7 +20,7 @@ use crate::{
 };
 use gtk::{gdk, gio, glib, prelude::*};
 use gtk4 as gtk;
-use ostrobar_compositor::{self as compositor, Compositor};
+use ostrobar_compositor::{self as compositor, Command, Compositor};
 use ostrobar_core::{
     Object,
     about::{self, OnBar},
@@ -30,14 +31,16 @@ use ostrobar_core::{
     layout::{Bar, Edge, PillBox},
     location::Which,
     manage::{self, Change},
-    pills::{self, Instances, Missing},
+    pills::{self, Instances},
     problem::{Problem, Say},
     setup::Setup,
     share::{Broker, Out, Outside},
     theme::Theme,
 };
 use ostrobar_protocol::{
-    message::{FromPill, Location, Parcel, Place, Popup, Receiver, Spot, Surroundings, ToPill, Value},
+    message::{
+        BarMode, FromPill, Location, Parcel, Place, Popup, Receiver, Spot, Surroundings, ToPill, Value,
+    },
     node::Node,
     view::{Part, Style, View},
 };
@@ -64,6 +67,8 @@ const MORE_PATIENCE: Duration = Duration::from_secs(10);
 const FRAME: Duration = Duration::from_millis(16);
 /// How long a pill has to answer a command.
 const ANSWERS: Duration = Duration::from_secs(10);
+/// How long a window that a mode's key started is waited for, to be gone to.
+const STARTS: Duration = Duration::from_secs(30);
 /// The ⚠ box's pill, as the QML bar calls it.
 const CHECK: &str = "configCheck";
 
@@ -83,6 +88,9 @@ pub struct App {
     problems: RefCell<Vec<Problem>>,
     watch: RefCell<Watch>,
     shared: Rc<Shared>,
+    modes: RefCell<Modes>,
+    /// The windows are followed, for the modes.
+    follows: Cell<bool>,
     compositor: Option<Box<dyn Compositor>>,
     share: RefCell<Broker>,
     /// Waits for the next pill that takes too long.
@@ -171,6 +179,8 @@ impl App {
             problems: RefCell::default(),
             watch: RefCell::default(),
             shared: Rc::new(Shared::new()),
+            modes: RefCell::default(),
+            follows: Cell::new(false),
             compositor: compositor::current(),
             share: RefCell::default(),
             share_timer: RefCell::default(),
@@ -323,7 +333,9 @@ impl App {
                 log::warn!("the config can't be kept for a start with a broken one: {e}");
             }
             self.css.load_from_string(&style::css(&setup.theme));
+            self.modes.borrow_mut().read(setup.config.data());
         }
+        self.follow_windows();
         self.rebuild();
         self.locate();
         self.set_captures(false);
@@ -351,6 +363,73 @@ impl App {
         self.watch.borrow_mut().set(files, &changed);
     }
 
+    // ── modes ──
+
+    /// From the first mode that windows turn on, for as long as the bar runs.
+    fn follow_windows(self: &Rc<Self>) {
+        if self.follows.get() || !self.modes.borrow().need_windows() {
+            return;
+        }
+        let (changed, changes) = async_channel::bounded(1);
+        // (full: it's about to look anyway)
+        let Some(watch) = compositor::Watch::start(move || _ = changed.try_send(())) else { return };
+        self.follows.set(true);
+        let this = Rc::downgrade(self);
+        glib::spawn_future_local(async move {
+            while changes.recv().await.is_ok() {
+                let (Some(this), Some(state)) = (this.upgrade(), watch.take()) else { continue };
+                let mut to = None;
+                this.in_mode(|modes| to = modes.take(state));
+                if let Some(window) = to {
+                    this.go_to(&window);
+                }
+            }
+        });
+    }
+
+    /// Does something with the modes: the bars are made anew when another is on.
+    fn in_mode<T>(self: &Rc<Self>, then: impl FnOnce(&mut Modes) -> T) -> T {
+        let name = || self.modes.borrow().name().map(str::to_owned);
+        let before = name();
+        let given = then(&mut self.modes.borrow_mut());
+        let now = name();
+        if now != before {
+            log::info!("the mode: {}", now.as_deref().unwrap_or("none"));
+            self.rebuild();
+        }
+        given
+    }
+
+    fn mode(self: &Rc<Self>, what: &str, name: Option<&str>) -> Given {
+        match what {
+            "set" => self.in_mode(|modes| modes.set(name.unwrap_or("auto")))?,
+            "toggle" => match self.in_mode(|modes| modes.toggle(name))? {
+                Go::Nowhere => {}
+                Go::To(window) => self.go_to(&window),
+                Go::Start(line) => {
+                    start(&line);
+                    let this = self.clone();
+                    glib::timeout_add_local_once(STARTS, move || this.modes.borrow_mut().give_up());
+                }
+            },
+            _ => {}
+        }
+        Ok(self.modes.borrow().said())
+    }
+
+    fn go_to(&self, window: &str) {
+        let sent = self.compositor.as_ref().map(|c| c.send(Command::FocusWindow(window)));
+        if let Some(Err(e)) = sent {
+            log::warn!("a mode's window can't be gone to: {e}");
+        }
+    }
+
+    /// A screen's bars, as the config or the mode has them.
+    fn bars(&self, setup: &Setup, screen: &str) -> Vec<Bar> {
+        let modes = self.modes.borrow();
+        setup.config.bars_over(screen, modes.now().and_then(|mode| mode.get("bar")))
+    }
+
     // ── commands from outside ──
 
     fn command(self: &Rc<Self>, words: &[String], answer: Answer) {
@@ -370,6 +449,9 @@ impl App {
                 open_file(self.setup.borrow().config.path());
                 Ok(String::new())
             }
+            ["mode", what @ "get"] => self.mode(what, None),
+            ["mode", what @ ("set" | "toggle"), name] => self.mode(what, Some(name)),
+            ["mode", what @ "toggle"] => self.mode(what, None),
             ["theme", what @ ("get" | "light" | "dark" | "toggle")] => self.change(
                 |setup| match what {
                     "get" => Ok(()),
@@ -1003,11 +1085,7 @@ impl App {
         let mut problems = setup.problems.clone();
         let file = setup.config.path();
         problems.extend(
-            self.hub
-                .borrow()
-                .missing()
-                .iter()
-                .filter_map(|(pill, why)| why.problem(pill, file.to_path_buf())),
+            self.hub.borrow().missing().iter().map(|(pill, why)| why.problem(pill, file.to_path_buf())),
         );
         if *self.problems.borrow() != problems {
             for problem in &problems {
@@ -1041,16 +1119,19 @@ impl App {
                 if matches!(what, Use::Action(..)) {
                     self.pressed.borrow_mut().insert(unit.clone(), Instant::now());
                 }
-                let asks = !matches!(what, Use::Prepare | Use::Closed { .. });
-                if matches!(what, Use::Opened(Part::Full)) {
+                let asks = !matches!(what, Use::Prepare | Use::Laid(..) | Use::Closed { .. });
+                if matches!(what, Use::Opened(Part::Full, _)) {
                     self.look_again(&unit);
                 }
                 let message = match what {
                     Use::Click(button) => ToPill::Click { place, button },
                     Use::Prepare => ToPill::Prepare { place },
-                    Use::Opened(part) => ToPill::Opened { place, part },
+                    Use::Opened(part, rows) => ToPill::Opened { place, part, rows },
                     Use::Closed { by_tab } => ToPill::Closed { place, by_tab },
                     Use::Action(action, value) => ToPill::Action { place, action, value },
+                    Use::Laid(action, room) => {
+                        ToPill::Action { place, action, value: Some(Value::Text(room)) }
+                    }
                     Use::Key(..) => return,
                 };
                 self.hub.borrow().tell(&unit, message);
@@ -1062,6 +1143,13 @@ impl App {
         }
     }
 
+    fn surroundings(&self, setup: &Setup) -> Surroundings {
+        let modes = self.modes.borrow();
+        let on = modes.name().zip(modes.now());
+        let mode = on.map(|(name, says)| BarMode { name: name.into(), says: says.clone() });
+        Surroundings { mode, ..surroundings(setup) }
+    }
+
     /// Every screen's bars as the config has them now.
     fn rebuild(self: &Rc<Self>) {
         let setup = self.setup.borrow();
@@ -1069,7 +1157,7 @@ impl App {
             .monitors()
             .into_iter()
             .filter_map(|m| Some((m.connector()?.to_string(), m)))
-            .map(|(name, monitor)| (setup.config.bars(&name), name, monitor))
+            .map(|(name, monitor)| (self.bars(&setup, &name), name, monitor))
             .collect();
 
         self.windows.borrow_mut().retain(|(name, edge), bar| {
@@ -1083,7 +1171,7 @@ impl App {
         });
         let mut wanted = pills::wanted(screens.iter().flat_map(|(bars, ..)| bars));
         let services = pills::add_services(&mut wanted, &setup.config.services());
-        self.hub.borrow_mut().set(&wanted, &services, &surroundings(&setup), &setup.keys);
+        self.hub.borrow_mut().set(&wanted, &services, &self.surroundings(&setup), &setup.keys);
         let leaving = self.hub.borrow().leaving();
         if !leaving.is_empty() {
             let this = self.clone();
@@ -1106,9 +1194,10 @@ impl App {
 
         let theme = Rc::new(setup.theme.clone());
         let keys = Rc::new(setup.keys.clone());
-        let give: Vec<String> = setup
-            .config
-            .data()
+        let modes = self.modes.borrow();
+        // (a mode with a bar of its own has its own steps too)
+        let steps = modes.now().filter(|mode| mode.contains_key("bar")).unwrap_or(setup.config.data());
+        let give: Vec<String> = steps
             .get("giveWay")
             .and_then(Json::as_array)
             .into_iter()
@@ -1133,6 +1222,7 @@ impl App {
                 });
                 let thickness = window.thickness(&theme, bar.wide);
                 window.set_thickness(thickness);
+                window.set_over(modes.is_over());
                 let rows = self.all_rows(name, i == 0, bar, &theme);
                 let screen = monitor.geometry();
                 let ms = |key| card_time(&setup, key);
@@ -1256,7 +1346,7 @@ impl App {
         let windows: Vec<_> =
             self.windows.borrow().iter().map(|((s, e), w)| (s.clone(), *e, w.rail.clone())).collect();
         for (screen, edge, rail) in windows {
-            let bars = self.setup.borrow().config.bars(&screen);
+            let bars = self.bars(&self.setup.borrow(), &screen);
             let Some((i, bar)) = bars.iter().enumerate().find(|(_, b)| b.edge == edge) else { continue };
             let Some((manner, thickness)) = rail.manner() else { continue };
             let rows = self.all_rows(&screen, i == 0, bar, &manner.theme);
@@ -1285,11 +1375,8 @@ impl App {
     fn draw(&self, tab: &Tab, screen: &str) {
         let hub = self.hub.borrow();
         let Some((unit, state)) = hub.unit(&tab.pill, &tab.instance) else {
-            return match hub.missing().get(&tab.pill) {
-                Some(Missing::ToCome) => tab.nothing(),
-                // (left out: the ⚠ box says why)
-                _ => tab.show(None, None),
-            };
+            // (left out: the ⚠ box says why)
+            return tab.show(None, None);
         };
         let (tabs, setup) = (self.tabs.borrow(), self.setup.borrow());
         let views = tabs.get(unit);
@@ -1429,6 +1516,15 @@ fn look(bar: &Bar, theme: &Rc<Theme>, text: bool) -> Look {
     Look { theme: theme.clone(), side, folded: false, ink: None }
 }
 
+/// A shell's command line, on its own: it goes on when the bar stops.
+fn start(line: &str) {
+    let given = ["systemd-run", "--user", "--scope", "--quiet", "--collect", "--", "sh", "-c", line];
+    let given = given.map(std::ffi::OsStr::new);
+    if let Err(e) = gio::Subprocess::newv(&given, gio::SubprocessFlags::STDOUT_SILENCE) {
+        log::warn!("\"{line}\" can't be started: {e}");
+    }
+}
+
 /// In the user's own editor.
 fn open_file(file: &Path) {
     let uri = gio::File::for_path(file).uri();
@@ -1459,6 +1555,8 @@ fn surroundings(setup: &Setup) -> Surroundings {
         colors: setup.theme.hexes(),
         // (each pill is told its own)
         keys: BTreeMap::new(),
+        service: false,
+        mode: None,
     }
 }
 

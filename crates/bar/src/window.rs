@@ -55,6 +55,14 @@ impl BarWindow {
         take_or_leave(&self.window, &self.rail);
     }
 
+    /// Over fullscreen windows too.
+    pub fn set_over(&self, over: bool) {
+        let layer = if over { Layer::Overlay } else { Layer::Top };
+        if self.window.layer() != layer {
+            self.window.set_layer(layer);
+        }
+    }
+
     /// How much of the screen it keeps for itself. The window is as deep as the screen, all the time: growing
     /// with each card, the compositor would stretch or move the whole bar until it's drawn anew. (What's not
     /// the bar's clicks through: `Rail::set_input`.)

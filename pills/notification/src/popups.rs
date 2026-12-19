@@ -70,6 +70,11 @@ impl Popping {
         self.shown.iter().any(|o| o.id == id)
     }
 
+    /// How many more of a stream there's room for.
+    pub fn room(&self, stream: &str) -> usize {
+        SHOWN.saturating_sub(self.of(stream).count())
+    }
+
     pub fn waiting(&self, stream: &str) -> usize {
         self.waiting.iter().filter(|o| o.stream == stream).count()
     }

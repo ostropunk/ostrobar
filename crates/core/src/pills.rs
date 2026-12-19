@@ -91,28 +91,22 @@ pub struct Found {
 /// Why a pill can't be run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Missing {
-    /// One of the QML bar's that isn't made for this one yet.
-    ToCome,
     Folder,
     Program,
     /// It's only in `"services"`, and gives nothing without being on the bar.
     Service,
 }
 
-/// The QML bar's pills, until they're here too: not a mistake in the user's config.
-const TO_COME: [&str; 2] = ["atlas", "mail"];
-
 impl Missing {
-    /// For the ⚠ box; none for one that's no mistake.
-    pub fn problem(self, pill: &str, file: PathBuf) -> Option<Problem> {
+    /// For the ⚠ box.
+    pub fn problem(self, pill: &str, file: PathBuf) -> Problem {
         let pill = ("pill", Say::from(pill));
         let (key, values) = match self {
-            Self::ToCome => return None,
             Self::Folder => ("problem.no_pill", vec![pill]),
             Self::Service => ("problem.pill_no_services", vec![pill]),
             Self::Program => ("problem.pill_no_file", vec![pill, ("file", Say::from("pill"))]),
         };
-        Some(Problem { key, values, file, line: None })
+        Problem { key, values, file, line: None }
     }
 }
 
@@ -120,11 +114,10 @@ impl Found {
     /// Its folder is the user's own, else the bar's. Its program is the file `pill` there, else
     /// `pill.py`, else (one of the bar's) `ostrobar-<name>` beside the bar's own.
     pub fn new(folders: &Folders, name: &str) -> Result<Self, Missing> {
-        let none = if TO_COME.contains(&name) { Missing::ToCome } else { Missing::Folder };
         if name.is_empty() || !name.chars().all(|c| c.is_alphanumeric() || c == '-' || c == '_') {
-            return Err(none);
+            return Err(Missing::Folder);
         }
-        let folder = folders.pill(name).into_iter().find(|f| f.is_dir()).ok_or(none)?;
+        let folder = folders.pill(name).into_iter().find(|f| f.is_dir()).ok_or(Missing::Folder)?;
         let program = Self::programs(folders, &folder, name).into_iter().find(|p| p.is_file());
         let program = program.ok_or(Missing::Program)?;
         let path = config_path(&folder, name);

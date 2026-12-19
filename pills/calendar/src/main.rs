@@ -304,7 +304,7 @@ impl Pill {
             ToPill::Location { location } => self.location = location,
             // (what it keeps about the user: the places found)
             ToPill::Forget => self.places = Places::default(),
-            ToPill::Opened { place, part } => {
+            ToPill::Opened { place, part, .. } => {
                 if self.open.is_empty() {
                     self.start_over(bar)?;
                 }

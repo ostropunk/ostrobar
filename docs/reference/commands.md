@@ -18,6 +18,9 @@ printed. It ends with 0 when it went well, and with 1, and why on stderr, when i
 | | `pills` | Every pill on every screen, as JSON: where it is, whether it opens a card, and `open`: `peek`, `full` or null (for scripts and tests) |
 | `config` | `problems` | What the ⚠ lists, or "none" |
 | | `open` | Your config in your editor |
+| `mode` | `get` | The [mode](../how-to/bar-modes.md) the bar is in |
+| | `set <name>`, `off` or `auto` | That one; none, whatever the windows; or as the windows have it |
+| | `toggle [name]` | On, going to its window or starting it; off if it was on |
 | `theme` | `get` | The theme now |
 | | `set <scheme>/<variant>` or `set <scheme>` | Another for now: until your config's `theme` changes. A scheme alone: its variant that's light or dark as now |
 | | `light`, `dark`, `toggle` | The same scheme's light or dark variant |
@@ -41,6 +44,8 @@ A pill says its commands itself, and has 10 s to answer one.
 | `music` | `toggle`: the player, and away again. `peek`: the track's card. `playPause`, `setPlaying true` or `false`, `playState`: answer `playing`, `paused` or `no player`. `next`, `previous` |
 | `system` | `get`: the CPU, the memory and the CPU's temperature |
 | `updates` | `check`: now. `update`: in a terminal. `count`: how many wait |
+| `atlas` | `toggle`. `open "geo:59.33,18.07?q=Name"`. `place`: the one chosen, its name, a tab, where it is. `scheme light\|dark\|auto`, or nothing: as the setting has it |
+| `mail` | `toggle`, `compose`, `fullscreen`, `unlock` |
 | `phone` | `ring`. `status`: whether it can be reached, and its battery |
 | `capture` | `toggle`: the card. `shot area\|window\|screen`. `record`: starts one as the last was, or stops it; `stop`. `replay`: the replay buffer on or off; `setReplay true\|false`, `replayState`; `save`: its last seconds. `stream`, `setStream true\|false`, `streamState`. Those with a state answer `on` or `off`: what was asked for, as it begins a moment later |
 | `departures` | `toggle`: the card, and away again. `refresh`: the board, now |

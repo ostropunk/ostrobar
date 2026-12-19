@@ -1,0 +1,981 @@
+//! A map of OpenStreetMap: search, routes, places sent on and shown.
+
+mod chart;
+mod locate;
+mod services;
+mod tiles;
+mod view;
+
+use chart::{Inks, Look, Pane, Point, Scene};
+use ostrobar_pill::{
+    Bar, Clock, Geo, Hello, Next, Settings, Shelf, Waker, Words, Work, file, gpx, now, web, words,
+};
+use ostrobar_protocol::{
+    message::{FromPill, Location, Parcel, ParcelState, Place, Receiver, Surroundings, ToPill, Value},
+    view::{Part, View},
+};
+use serde_json::{Value as Json, json};
+use services::{Mode, Route, Spot, Step};
+use std::{
+    collections::{BTreeMap, HashMap},
+    fs, io,
+    path::PathBuf,
+    process::ExitCode,
+    thread,
+};
+use tiles::{LAYERS, Layer, Tiles};
+use view::{Frame, Scheme, Search, Shown};
+
+const COMMANDS: [&str; 4] = ["open", "toggle", "place", "scheme"];
+/// What other pills may send here, and ask.
+const SHOW: &str = "atlas.show";
+const ROUTE: &str = "atlas.route";
+const SCHEME: &str = "atlas.scheme";
+const GEO: &str = "geo";
+const GPX: &str = "application/gpx+xml";
+const LEAVE_BY: &str = "leave-by";
+/// Without a place of the bar's.
+const SOMEWHERE: Point = (59.3293, 18.0686);
+/// After the last letter, in milliseconds.
+const TYPED: i64 = 350;
+/// Between two drawings, in milliseconds.
+const FRAME: i64 = 8;
+/// What the small map, a place and the wheel are drawn with.
+const SMALL_ZOOM: f64 = 14.0;
+const PLACE_ZOOM: f64 = 15.0;
+const STEP: f64 = 0.5;
+/// About 50 m: the same place.
+const SAME: f64 = 0.0005;
+
+enum Came {
+    Found(u64, Result<Vec<Spot>, String>),
+    Named(Point, Option<Spot>),
+    Routed(u64, Result<Route, String>),
+    Located(u64, Result<Point, String>),
+    /// To another pill's question: each way's answer.
+    LeaveBy(u64, Vec<(Mode, Result<Route, String>)>),
+}
+
+/// A map on an open card.
+struct Map {
+    pane: Pane,
+    frame: Frame,
+    /// It isn't as it's drawn any more.
+    old: bool,
+}
+
+/// What an automation has set, by its parcel: the scheme before, and its own.
+type Ledger = BTreeMap<String, (String, String)>;
+
+struct Pill {
+    words: Words,
+    clock: Clock,
+    surroundings: Surroundings,
+    settings: Settings,
+    instances: Vec<String>,
+    ledger: Ledger,
+    folder: PathBuf,
+    /// The bar's place, as it's told.
+    bar_place: Option<Location>,
+    /// Where the user was found.
+    here: Option<Spot>,
+    note: String,
+    place: Option<Spot>,
+    from: Option<Spot>,
+    mode: Mode,
+    route: Option<Result<Route, String>>,
+    routing: bool,
+    search: Search,
+    /// When what's typed is asked for, and whether Enter was pressed before it was answered.
+    due: Option<i64>,
+    takes_first: bool,
+    look: Option<Look>,
+    layer: &'static Layer,
+    scheme: Option<Scheme>,
+    whole: bool,
+    focus: &'static str,
+    rows: u16,
+    tiles: Tiles,
+    maps: HashMap<(Place, bool), Map>,
+    drawn: i64,
+    shelf: Shelf,
+    open: HashMap<Place, Part>,
+    takers: Vec<Receiver>,
+    work: Work<Came>,
+    asked: u64,
+    /// The newest of each kind: an older one's answer is dropped.
+    searching: u64,
+    planning: u64,
+    locating: u64,
+    sent: HashMap<(String, Part), View>,
+}
+
+fn main() -> ExitCode {
+    match run() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("{e}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn run() -> io::Result<()> {
+    let mut bar = Bar::connect();
+    let waker = bar.waker()?;
+    let mut pill = loop {
+        match bar.next()? {
+            Some(ToPill::Hello { instances, surroundings, state_dir, .. }) => {
+                break Pill::new(instances, surroundings, state_dir.into(), waker);
+            }
+            Some(_) => {}
+            None => return Ok(()),
+        }
+    };
+    pill.greet(&bar)?;
+    thread::spawn(tiles::tidy);
+    loop {
+        pill.draw()?;
+        pill.show(&bar)?;
+        match bar.next_by(pill.next())? {
+            Next::End => {
+                pill.shelf.clear();
+                return Ok(());
+            }
+            Next::Time => {}
+            Next::Message(message) => pill.hear(&bar, *message)?,
+        }
+        pill.look_around(&bar)?;
+    }
+}
+
+fn near(a: Point, b: Point) -> bool {
+    (a.0 - b.0).abs() < SAME && (a.1 - b.1).abs() < SAME / a.0.to_radians().cos().max(0.1)
+}
+
+impl Pill {
+    fn new(
+        instances: BTreeMap<String, Settings>,
+        surroundings: Surroundings,
+        folder: PathBuf,
+        waker: Waker,
+    ) -> Self {
+        let ledger: Ledger = file::read(&folder.join("atlas-share.json"));
+        let mut new = Self {
+            words: words(&surroundings),
+            clock: Clock::new(&surroundings, &Settings::default()),
+            surroundings,
+            settings: Settings::default(),
+            instances: Vec::new(),
+            // (an automation's still holds after a restart)
+            scheme: ledger.values().next_back().and_then(|(_, its)| Scheme::named(its)),
+            ledger,
+            folder,
+            bar_place: None,
+            here: None,
+            note: String::new(),
+            place: None,
+            from: None,
+            mode: Mode::Car,
+            route: None,
+            routing: false,
+            search: Search::default(),
+            due: None,
+            takes_first: false,
+            look: None,
+            layer: &LAYERS[0],
+            whole: false,
+            focus: "map",
+            rows: 0,
+            tiles: Tiles::new(waker.clone()),
+            maps: HashMap::new(),
+            drawn: 0,
+            shelf: Shelf::new("atlas"),
+            open: HashMap::new(),
+            takers: Vec::new(),
+            work: Work::new(waker),
+            asked: 0,
+            searching: 0,
+            planning: 0,
+            locating: 0,
+            sent: HashMap::new(),
+        };
+        new.take_settings(instances);
+        new
+    }
+
+    fn t(&self, key: &str) -> String {
+        self.words.t(key, &[])
+    }
+
+    fn number(&mut self) -> u64 {
+        self.asked += 1;
+        self.asked
+    }
+
+    fn take_settings(&mut self, instances: BTreeMap<String, Settings>) {
+        self.instances = instances.keys().cloned().collect();
+        self.settings = instances.into_values().next().unwrap_or_default();
+        self.sent.clear();
+        if !self.layers().iter().any(|layer| layer.id == self.layer.id) {
+            self.layer = &LAYERS[0];
+        }
+        self.redraw();
+    }
+
+    fn greet(&self, bar: &Bar) -> io::Result<()> {
+        let receiver = |id: &str, kind: &str, questions: &[&str], shows| Receiver {
+            id: id.into(),
+            types: vec![kind.into()],
+            questions: questions.iter().map(ToString::to_string).collect(),
+            label: self.t("map"),
+            icon: "map".into(),
+            shows,
+        };
+        let receivers = vec![
+            receiver(SHOW, GEO, &[LEAVE_BY], true),
+            receiver(ROUTE, GPX, &[], true),
+            receiver(SCHEME, "map-scheme", &[], false),
+        ];
+        bar.hello_with(Hello { commands: &COMMANDS, receivers, location: true, ..Hello::default() })
+    }
+
+    // ── settings ──
+
+    fn setting(&self, key: &str) -> &str {
+        self.settings.get(key).and_then(Json::as_str).unwrap_or_default()
+    }
+
+    /// Those that are offered, in their own order.
+    fn layers(&self) -> Vec<&'static Layer> {
+        let wanted = self.settings.get("layers").and_then(Json::as_array);
+        let is_wanted = |layer: &&Layer| wanted.is_some_and(|all| all.iter().any(|id| id == layer.id));
+        LAYERS.iter().filter(is_wanted).collect()
+    }
+
+    fn scheme(&self) -> Scheme {
+        self.scheme.or_else(|| Scheme::named(self.setting("scheme"))).unwrap_or(Scheme::Auto)
+    }
+
+    fn is_dark(&self) -> bool {
+        match self.scheme() {
+            Scheme::Light => false,
+            Scheme::Dark => true,
+            Scheme::Auto => !self.surroundings.light && self.settings.get("darken") != Some(&false.into()),
+        }
+    }
+
+    fn first_zoom(&self) -> f64 {
+        let zoom = self.settings.get("zoom").and_then(Json::as_f64).unwrap_or(SMALL_ZOOM);
+        zoom.clamp(chart::FARTHEST, chart::nearest(self.layer))
+    }
+
+    /// Where the user is, as far as it's known.
+    fn you(&self) -> Spot {
+        let bar = || self.bar_place.as_ref().map(|its| (its.lat, its.lon, its.name.clone()));
+        self.here.clone().unwrap_or_else(|| {
+            let (lat, lon, name) = bar().unwrap_or((SOMEWHERE.0, SOMEWHERE.1, String::new()));
+            Spot { at: (lat, lon), name, ..Spot::default() }
+        })
+    }
+
+    // ── what happens ──
+
+    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
+        match message {
+            ToPill::Settings { instances } => self.take_settings(instances),
+            ToPill::Surroundings { surroundings } => {
+                self.words = words(&surroundings);
+                self.clock = Clock::new(&surroundings, &Settings::default());
+                self.surroundings = surroundings;
+                self.redraw();
+                self.greet(bar)?;
+            }
+            ToPill::Location { location } => {
+                self.bar_place = location;
+                self.redraw();
+            }
+            ToPill::Opened { place, part, rows } => {
+                self.rows = rows;
+                if part == Part::Full {
+                    self.ask_for_takers(bar)?;
+                }
+                // (its size may have come already; the small one's is over when the whole one opens)
+                self.maps.retain(|(its, small), _| *its != place || *small == (part == Part::Peek));
+                self.open.insert(place, part);
+            }
+            ToPill::Closed { place, .. } => {
+                self.open.remove(&place);
+                self.maps.retain(|(its, _), _| *its != place);
+                if self.open.is_empty() {
+                    self.tiles.clear();
+                    self.shelf.clear();
+                    self.focus = "map";
+                    self.clear_search();
+                }
+            }
+            ToPill::Action { place, action, value } => self.act(bar, &place, &action, value)?,
+            ToPill::Key { action, .. } => match action.as_str() {
+                "atlas.fullscreen" => self.turn_whole(bar)?,
+                _ => {
+                    self.focus = "search";
+                    self.open_card(bar)?;
+                }
+            },
+            ToPill::Call { request, command, args } => {
+                let (ok, says) = self.called(bar, &command, args.first().map_or("", String::as_str))?;
+                bar.reply(request, ok, says)?;
+            }
+            ToPill::Parcel { request, receiver, id, parcel, .. } => {
+                let taken = self.receive(bar, &receiver, &id, &parcel)?;
+                let info = taken.then(String::new);
+                bar.send(&FromPill::Receipt { request, info, why: String::new() })?;
+            }
+            ToPill::Withdraw { id, .. } => {
+                if let Some((before, _)) = self.ledger.remove(&id) {
+                    self.scheme = Scheme::named(&before);
+                    self.keep_ledger();
+                }
+            }
+            ToPill::ParcelState { request, id, .. } => {
+                let state =
+                    if self.ledger.contains_key(&id) { ParcelState::Active } else { ParcelState::Unknown };
+                bar.send(&FromPill::ParcelState { request, state })?;
+            }
+            ToPill::Question { request, question, data, .. } => {
+                if question != LEAVE_BY || !self.leave_by(request, &data) {
+                    bar.send(&FromPill::Answer { request, answer: Json::Null })?;
+                }
+            }
+            ToPill::Targets { targets, .. } => {
+                self.takers = targets.into_iter().filter(|taker| taker.id != SHOW).collect();
+            }
+            ToPill::Forget => self.forget(),
+            _ => {}
+        }
+        Ok(())
+    }
+
+    fn act(&mut self, bar: &Bar, at: &Place, action: &str, value: Option<Value>) -> io::Result<()> {
+        let typed = if let Some(Value::Text(text)) = value { text } else { String::new() };
+        let (what, which) = action.split_once(':').unwrap_or((action, ""));
+        match what {
+            "map" | "look" => self.moved(at, what == "look", &typed),
+            "search" => {
+                self.type_in(&typed);
+                // (typed in the small card: the bar opens the whole one, and the typing goes on there)
+                self.focus = "search";
+            }
+            "first" => {
+                self.takes_first = true;
+                self.take_first(bar)?;
+            }
+            "found" => {
+                let spot = match (&self.search.found, typed.parse::<usize>()) {
+                    (Some(Ok(all)), Ok(i)) => all.get(i).cloned(),
+                    _ => None,
+                };
+                if let Some(spot) = spot {
+                    self.go_to(bar, spot)?;
+                }
+            }
+            "reset" => {
+                (self.place, self.from, self.look) = (None, None, None);
+                self.drop_route();
+                self.clear_search();
+                self.locate();
+                self.redraw();
+            }
+            "whole" => self.turn_whole(bar)?,
+            "layer" => {
+                if let Some(layer) = LAYERS.iter().find(|layer| layer.id == which) {
+                    self.layer = layer;
+                    self.redraw();
+                }
+            }
+            "scheme" => self.set_scheme(Scheme::named(which)),
+            "way" => {
+                if let Some(mode) = Mode::named(which) {
+                    self.plan(mode);
+                }
+            }
+            "start" => {
+                self.from = self.place.clone();
+                self.drop_route();
+            }
+            "unstart" => {
+                self.from = None;
+                self.drop_route();
+            }
+            "home" => {
+                if let Some(place) = self.place.clone().filter(|place| !self.is_bars(place.at)) {
+                    let (lat, lon) = place.at;
+                    let request = self.number();
+                    bar.send(&FromPill::Move { request, location: Location { name: place.name, lat, lon } })?;
+                }
+            }
+            "send" => {
+                if let Some(place) = &self.place {
+                    let geo = Geo { lat: place.at.0, lon: place.at.1, name: place.name.clone() };
+                    let parcel =
+                        Parcel { kind: GEO.into(), data: geo.write(), label: place.name.clone(), key: None };
+                    let request = self.number();
+                    bar.send(&FromPill::Send { request, to: which.into(), parcel })?;
+                }
+            }
+            "credit" if which.starts_with("https://") => web::open(which),
+            _ => {}
+        }
+        Ok(())
+    }
+
+    fn called(&mut self, bar: &Bar, command: &str, with: &str) -> io::Result<(bool, String)> {
+        match command {
+            "open" => {
+                let shown = self.show_place(bar, with, "")?;
+                return Ok((
+                    shown,
+                    if shown { String::new() } else { format!("\"{with}\" is no geo: address") },
+                ));
+            }
+            "place" => {
+                let says = |place: &Spot| format!("{}\t{} {}", place.name, place.at.0, place.at.1);
+                return Ok((true, self.place.as_ref().map(says).unwrap_or_default()));
+            }
+            "scheme" if with.is_empty() || Scheme::named(with).is_some() => {
+                self.set_scheme(Scheme::named(with));
+                return Ok((true, self.scheme().id().into()));
+            }
+            "scheme" => return Ok((false, format!("\"{with}\": auto, light or dark"))),
+            _ => match self.open.iter().find(|(_, part)| **part == Part::Full) {
+                Some((place, _)) => bar.send(&FromPill::Close { place: place.clone() })?,
+                None => self.open_card(bar)?,
+            },
+        }
+        Ok((true, String::new()))
+    }
+
+    fn receive(&mut self, bar: &Bar, receiver: &str, id: &str, parcel: &Parcel) -> io::Result<bool> {
+        match receiver {
+            SHOW => self.show_place(bar, &parcel.data, &parcel.label),
+            ROUTE => self.show_trip(bar, &parcel.data, &parcel.label),
+            _ => {
+                let Some(scheme) = Scheme::named(&parcel.data) else { return Ok(false) };
+                let now = self.scheme.map_or("", Scheme::id).to_owned();
+                let before = self.ledger.get(id).map_or(now, |(before, _)| before.clone());
+                self.ledger.insert(id.into(), (before, scheme.id().into()));
+                self.keep_ledger();
+                self.set_scheme(Some(scheme));
+                Ok(true)
+            }
+        }
+    }
+
+    fn keep_ledger(&mut self) {
+        file::keep(&self.folder.join("atlas-share.json"), &self.ledger);
+        self.redraw();
+    }
+
+    /// None: as the setting has it.
+    fn set_scheme(&mut self, scheme: Option<Scheme>) {
+        self.scheme = scheme;
+        self.redraw();
+    }
+
+    fn look_around(&mut self, bar: &Bar) -> io::Result<()> {
+        if self.tiles.take() {
+            self.redraw();
+        }
+        if self.due.is_some_and(|due| now() >= due) {
+            self.due = None;
+            self.find();
+        }
+        while let Some(came) = self.work.take() {
+            match came {
+                Came::Found(asked, found) if asked == self.searching => {
+                    self.search.found = Some(found);
+                    self.take_first(bar)?;
+                }
+                // (while that place is still the one)
+                Came::Named(at, Some(spot)) if self.place.as_ref().is_some_and(|place| place.at == at) => {
+                    self.place = Some(Spot { at, ..spot });
+                }
+                Came::Routed(asked, route) if asked == self.planning => {
+                    self.routing = false;
+                    self.take_route(match route {
+                        Ok(route) if route.shape.is_empty() => Err(self.t("no_route_found")),
+                        other => other,
+                    });
+                }
+                Came::Located(asked, place) if asked == self.locating => {
+                    self.note = match place {
+                        Ok(at) => {
+                            self.here = Some(Spot { at, name: self.t("where_you_are"), ..Spot::default() });
+                            String::new()
+                        }
+                        Err(e) => {
+                            eprintln!("where the computer is: {e}");
+                            self.t("this_computer_can_t_tell_where_2")
+                        }
+                    };
+                    self.look = Some(Look { at: self.you().at, zoom: self.first_zoom().max(PLACE_ZOOM) });
+                    self.redraw();
+                }
+                Came::LeaveBy(request, ways) => {
+                    bar.send(&FromPill::Answer { request, answer: leave(&ways) })?;
+                }
+                _ => {}
+            }
+        }
+        Ok(())
+    }
+
+    fn next(&self) -> Option<i64> {
+        let draws = self.maps.values().any(|map| map.old).then_some(self.drawn + FRAME);
+        draws.into_iter().chain(self.due).min()
+    }
+
+    // ── the search ──
+
+    fn type_in(&mut self, text: &str) {
+        self.takes_first = false;
+        self.searching = self.number();
+        self.search.text = text.into();
+        self.search.found = self.search.found.take().filter(|_| self.search.is_on());
+        self.due = self.search.is_on().then(|| now() + TYPED);
+    }
+
+    /// The field is empty again.
+    fn clear_search(&mut self) {
+        self.type_in("");
+        self.search.round += 1;
+    }
+
+    fn find(&mut self) {
+        let asked = self.number();
+        self.searching = asked;
+        let near = self.look.map_or_else(|| self.you().at, |look| look.at);
+        let (what, language) = (self.search.text.clone(), self.surroundings.language.clone());
+        self.work.start(move || Came::Found(asked, services::search(&what, near, &language)));
+    }
+
+    /// Enter was pressed: as soon as there's one.
+    fn take_first(&mut self, bar: &Bar) -> io::Result<()> {
+        let waits = self.due.is_some() || !self.takes_first;
+        let Some(Ok(all)) = self.search.found.as_ref().filter(|_| !waits) else { return Ok(()) };
+        self.takes_first = false;
+        match all.first().cloned() {
+            Some(first) => self.go_to(bar, first),
+            None => Ok(()),
+        }
+    }
+
+    // ── places ──
+
+    fn choose(&mut self, spot: Spot) {
+        self.drop_route();
+        self.look = None;
+        self.place = Some(spot);
+        self.redraw();
+    }
+
+    /// To one that was found, the keyboard to what's said of it.
+    fn go_to(&mut self, bar: &Bar, spot: Spot) -> io::Result<()> {
+        let zoom = self.look.map_or(self.first_zoom(), |look| look.zoom).max(PLACE_ZOOM);
+        let at = spot.at;
+        self.choose(spot);
+        self.look = Some(Look { at, zoom });
+        self.clear_search();
+        self.focus = "place";
+        self.open_card(bar)
+    }
+
+    /// What's there, from its name on the map.
+    fn name_it(&self, at: Point) {
+        let language = self.surroundings.language.clone();
+        self.work.start(move || {
+            let spot = services::whats_at(at, &language);
+            Came::Named(at, spot.map_err(|e| eprintln!("what's there: {e}")).ok().flatten())
+        });
+    }
+
+    /// From another pill, or from outside.
+    fn show_place(&mut self, bar: &Bar, text: &str, label: &str) -> io::Result<bool> {
+        let Some(geo) = Geo::read(text) else { return Ok(false) };
+        let at = (geo.lat, geo.lon);
+        let name = [geo.name.as_str(), label].into_iter().find(|name| !name.is_empty()).map(str::to_owned);
+        if name.is_none() {
+            self.name_it(at);
+        }
+        let name = name.unwrap_or_else(|| self.t("shared_place"));
+        self.choose(Spot { at, name, ..Spot::default() });
+        self.shown(bar)?;
+        Ok(true)
+    }
+
+    fn show_trip(&mut self, bar: &Bar, text: &str, label: &str) -> io::Result<bool> {
+        let Some((name, legs)) = gpx::read(text) else { return Ok(false) };
+        let Some((at, to)) = legs.last().and_then(|last| Some((*last.shape.last()?, last.to.clone()))) else {
+            return Ok(false);
+        };
+        let name = [to, name, label.to_owned()].into_iter().find(|name| !name.is_empty());
+        let name = name.unwrap_or_else(|| self.t("shared_place"));
+        self.choose(Spot { at, name, ..Spot::default() });
+        let start = legs.iter().find_map(|leg| leg.start);
+        let end = legs.iter().rev().find_map(|leg| leg.end);
+        let shape = legs.iter().flat_map(|leg| leg.shape.iter().copied()).collect();
+        let steps = legs.into_iter().map(|leg| match leg.kind.as_str() {
+            "walk" => Step::Walk(leg.to, leg.start),
+            _ => Step::Ride {
+                line: leg.line,
+                headsign: String::new(),
+                from: leg.from,
+                to: leg.to,
+                at: leg.start,
+            },
+        });
+        let duration = start.zip(end).map_or(0, |(start, end)| (end - start).max(0) / 1000);
+        let route = Route { duration, shape, steps: steps.collect(), start, ..Route::default() };
+        (self.from, self.mode) = (None, Mode::Transit);
+        self.take_route(Ok(route));
+        self.shown(bar)?;
+        Ok(true)
+    }
+
+    /// Something came to be seen.
+    fn shown(&mut self, bar: &Bar) -> io::Result<()> {
+        self.clear_search();
+        (self.whole, self.focus) = (false, "place");
+        self.open_card(bar)
+    }
+
+    fn is_bars(&self, at: Point) -> bool {
+        self.bar_place.as_ref().is_some_and(|its| near((its.lat, its.lon), at))
+    }
+
+    fn locate(&mut self) {
+        self.here = None;
+        self.locating = self.number();
+        if self.setting("locate") == "home" {
+            self.note.clear();
+            return;
+        }
+        self.note = self.t("finding_where_you_are");
+        let asked = self.locating;
+        self.work.start(move || Came::Located(asked, locate::find()));
+    }
+
+    fn forget(&mut self) {
+        (self.place, self.from, self.here, self.look) = (None, None, None, None);
+        self.note.clear();
+        self.drop_route();
+        self.clear_search();
+        self.tiles.clear();
+        thread::spawn(tiles::forget);
+        self.redraw();
+    }
+
+    // ── routes ──
+
+    fn plan(&mut self, mode: Mode) {
+        self.drop_route();
+        let Some(to) = self.place.as_ref().map(|place| place.at) else { return };
+        let from = self.from.as_ref().map_or_else(|| self.you().at, |from| from.at);
+        let language = self.surroundings.language.clone();
+        (self.mode, self.routing) = (mode, true);
+        let asked = self.planning;
+        self.work.start(move || Came::Routed(asked, services::route(from, to, mode, &language, None)));
+    }
+
+    fn take_route(&mut self, route: Result<Route, String>) {
+        if route.is_ok() {
+            self.look = None;
+        }
+        self.route = Some(route);
+        self.redraw();
+    }
+
+    /// Nor the one that's on its way.
+    fn drop_route(&mut self) {
+        self.planning = self.number();
+        (self.route, self.routing) = (None, false);
+        self.redraw();
+    }
+
+    /// When to leave to be somewhere in time, each way. False: that isn't a question for a map.
+    fn leave_by(&self, request: u64, data: &Json) -> bool {
+        let place = |key: &str| data[key].as_str().and_then(Geo::read).map(|geo| (geo.lat, geo.lon));
+        let modes: Vec<_> = data["modes"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|id| Mode::named(id.as_str()?))
+            .collect();
+        let by = data["arrive"].as_i64().filter(|at| *at > now());
+        let (Some(to), Some(by)) = (place("to"), by) else { return false };
+        if modes.is_empty() {
+            return false;
+        }
+        let from = place("from").unwrap_or_else(|| self.you().at);
+        let language = self.surroundings.language.clone();
+        self.work.start(move || {
+            let one = |mode| (mode, services::route(from, to, mode, &language, Some(by)));
+            Came::LeaveBy(request, modes.into_iter().map(one).collect())
+        });
+        true
+    }
+
+    // ── the map ──
+
+    fn redraw(&mut self) {
+        self.maps.values_mut().for_each(|map| map.old = true);
+    }
+
+    /// Where a map looks: as it was left, else the route, the place, or where the user is.
+    fn look(&self, pane: &Pane, small: bool) -> Look {
+        if let Some(look) = self.look.filter(|_| !small) {
+            return look;
+        }
+        let route = self.route.as_ref().and_then(|route| route.as_ref().ok());
+        let around = route.and_then(|route| Look::around(&route.shape, pane, chart::nearest(self.layer)));
+        around.unwrap_or_else(|| {
+            let at = self.place.as_ref().map_or_else(|| self.you().at, |place| place.at);
+            Look { at, zoom: if small { SMALL_ZOOM } else { self.first_zoom() } }
+        })
+    }
+
+    /// The bar tells what's done with a map.
+    fn moved(&mut self, at: &Place, small: bool, what: &str) {
+        let mut parts = what.split(' ');
+        let what = parts.next().unwrap_or_default();
+        let key = (at.clone(), small);
+        let name = what == "key";
+        let key_name = if name { parts.next().unwrap_or_default() } else { "" };
+        let mut numbers = parts.map(|part| part.parse::<f64>().ok().filter(|n| n.is_finite()));
+        let mut number = || numbers.next().flatten().unwrap_or_default();
+        if what == "size" {
+            let (width, height, scale) = (number(), number(), number());
+            if width >= 1.0 && height >= 1.0 && scale > 0.0 {
+                let frame = self.maps.remove(&key).map(|map| map.frame).unwrap_or_default();
+                self.maps.insert(key, Map { pane: Pane { width, height, scale }, frame, old: true });
+            }
+            return;
+        }
+        let Some(pane) = self.maps.get(&key).map(|map| map.pane).filter(|_| !small) else { return };
+        let (look, nearest) = (self.look(&pane, false), chart::nearest(self.layer));
+        let middle = (pane.width / 2.0, pane.height / 2.0);
+        let closer = |by: f64| look.zoomed(&pane, (look.zoom + by).round(), nearest, middle);
+        let quarter = (pane.width / 4.0, pane.height / 4.0);
+        let look = match (what, key_name) {
+            ("drag", _) => look.moved(&pane, -number(), -number()),
+            ("zoom", _) => look.zoomed(&pane, look.zoom + number() * STEP, nearest, (number(), number())),
+            ("press", _) => {
+                let there = look.at(&pane, (number(), number()));
+                self.choose(Spot { at: there, name: self.t("here"), ..Spot::default() });
+                self.name_it(there);
+                look
+            }
+            (_, "left") => look.moved(&pane, -quarter.0, 0.0),
+            (_, "right") => look.moved(&pane, quarter.0, 0.0),
+            (_, "up") => look.moved(&pane, 0.0, -quarter.1),
+            (_, "down") => look.moved(&pane, 0.0, quarter.1),
+            (_, "pageup" | "plus" | "equal") => closer(1.0),
+            (_, "pagedown" | "minus") => closer(-1.0),
+            (_, "home") => {
+                let at = self.place.as_ref().map_or_else(|| self.you().at, |place| place.at);
+                Look { at, ..look }
+            }
+            _ => return,
+        };
+        self.look = Some(look);
+        self.redraw();
+    }
+
+    fn inks(&self) -> Inks {
+        let one = |name: &str| self.surroundings.colors.get(name).and_then(|hex| chart::ink(hex));
+        let grey = (0.5, 0.5, 0.5);
+        Inks {
+            ground: one("bgRaised").unwrap_or(grey),
+            edge: one("bg").unwrap_or(grey),
+            route: one("accent").unwrap_or(grey),
+            here: one("blue").or_else(|| one("highlight")).unwrap_or(grey),
+            place: one("error").unwrap_or(grey),
+        }
+    }
+
+    /// Those that aren't as they're drawn.
+    fn draw(&mut self) -> io::Result<()> {
+        if now() < self.drawn + FRAME || !self.maps.values().any(|map| map.old) {
+            return Ok(());
+        }
+        let route = self.route.as_ref().and_then(|route| route.as_ref().ok());
+        let scene = Scene {
+            layer: self.layer,
+            dark: self.is_dark(),
+            place: self.place.as_ref().map(|place| place.at),
+            here: self.here.as_ref().map(|here| here.at),
+            route: route.map_or(&[], |route| &route.shape),
+            inks: self.inks(),
+        };
+        let old = self.maps.iter().filter(|(_, map)| map.old).map(|(key, map)| (key.clone(), map.pane));
+        for (key, pane) in old.collect::<Vec<_>>() {
+            let look = self.look(&pane, key.1);
+            let (pixels, missing) =
+                chart::draw(&look, &pane, &scene, &mut self.tiles).map_err(io::Error::other)?;
+            self.tiles.want(&missing, self.settings.get("tiles").and_then(Json::as_str).unwrap_or_default());
+            self.drawn = now();
+            let name = if key.1 { "small" } else { "map" };
+            let path = self.shelf.put(name, |path| {
+                // (the bar never reads half of one)
+                let new = path.with_extension("new");
+                fs::write(&new, &pixels)?;
+                fs::rename(&new, path)
+            })?;
+            if let Some(map) = self.maps.get_mut(&key) {
+                let size = (pane.width as u32, pane.height as u32);
+                let number = map.frame.number + 1;
+                map.frame = Frame { path: path.to_string_lossy().into(), size, number };
+                map.old = false;
+            }
+        }
+        Ok(())
+    }
+
+    // ── the cards ──
+
+    fn turn_whole(&mut self, bar: &Bar) -> io::Result<()> {
+        self.whole = !self.whole;
+        self.focus = "map";
+        self.open_card(bar)
+    }
+
+    fn ask_for_takers(&mut self, bar: &Bar) -> io::Result<()> {
+        let request = self.number();
+        bar.send(&FromPill::Targets { request, kind: GEO.into() })
+    }
+
+    /// The whole one, with the keyboard where the view says.
+    fn open_card(&mut self, bar: &Bar) -> io::Result<()> {
+        self.show(bar)?;
+        let first = || self.instances.first().cloned().map(Place::of);
+        let place = self.open.keys().next().cloned().or_else(first).filter(|_| !self.surroundings.service);
+        match place {
+            Some(place) => bar.send(&FromPill::Open { place, part: Part::Full }),
+            None => Ok(()),
+        }
+    }
+
+    fn show(&mut self, bar: &Bar) -> io::Result<()> {
+        if self.surroundings.service {
+            return Ok(());
+        }
+        let (layers, you) = (self.layers(), self.you());
+        let frame = |small: bool| {
+            let its = self.maps.iter().find(|((_, its), _)| *its == small);
+            its.map(|(_, map)| (map.frame.clone(), map.pane))
+                .unwrap_or_else(|| (Frame::default(), Pane { width: 1.0, height: 1.0, scale: 1.0 }))
+        };
+        let ((small, small_pane), (large, pane)) = (frame(true), frame(false));
+        let mut shown = Shown {
+            words: &self.words,
+            clock: &self.clock,
+            search: &self.search,
+            place: self.place.as_ref(),
+            from: self.from.as_ref(),
+            you: &you,
+            is_yours: self.place.as_ref().is_some_and(|place| self.is_bars(place.at)),
+            can_move: self.bar_place.is_some(),
+            takers: &self.takers,
+            mode: self.mode,
+            route: self.route.as_ref(),
+            routing: self.routing,
+            note: &self.note,
+            layers: &layers,
+            layer: self.layer,
+            scheme: self.scheme(),
+            whole: self.whole,
+            rows: self.rows,
+            zoom: self.look(&pane, false).zoom,
+            focus: self.focus,
+        };
+        let card = shown.card(&large);
+        let tab = shown.tab();
+        shown.zoom = self.look(&small_pane, true).zoom;
+        let views = [(Part::Tab, tab), (Part::Peek, shown.peek(&small)), (Part::Full, card)];
+        let mut told = Vec::new();
+        for instance in &self.instances {
+            for (part, view) in &views {
+                let key = (instance.clone(), *part);
+                let Some(before) = self.sent.get(&key).filter(|before| *before != view) else {
+                    if !self.sent.contains_key(&key) {
+                        let place = Place::of(instance.clone());
+                        bar.send(&FromPill::Show { place, part: *part, view: view.clone() })?;
+                        told.push((key, view.clone()));
+                    }
+                    continue;
+                };
+                let place = Place::of(instance.clone());
+                // (while it's moved only its picture is another: not all of the card is sent)
+                let only = only_map(before, view);
+                let message = match only {
+                    Some(node) => FromPill::Update { place, part: *part, nodes: vec![node] },
+                    None => FromPill::Show { place, part: *part, view: view.clone() },
+                };
+                bar.send(&message)?;
+                told.push((key, view.clone()));
+            }
+        }
+        self.sent.extend(told);
+        Ok(())
+    }
+}
+
+/// The map's node, when nothing else is another.
+fn only_map(before: &View, now: &View) -> Option<ostrobar_protocol::node::Node> {
+    let map = ["map", "look"].into_iter().find_map(|id| find(&now.root, id))?.clone();
+    let mut changed = before.clone();
+    changed.update(vec![map.clone()]).ok()?;
+    (changed == *now).then_some(map)
+}
+
+fn find<'a>(node: &'a ostrobar_protocol::node::Node, id: &str) -> Option<&'a ostrobar_protocol::node::Node> {
+    if node.id.as_deref() == Some(id) {
+        return Some(node);
+    }
+    node.children().iter().find_map(|child| find(child, id))
+}
+
+/// The answer to "leave-by": the ways there, the last to leave first. Null: nobody could say; empty: there's none in time.
+fn leave(ways: &[(Mode, Result<Route, String>)]) -> Json {
+    if ways.iter().all(|(_, way)| way.is_err()) {
+        return Json::Null;
+    }
+    let mut all: Vec<_> = ways
+        .iter()
+        .filter_map(|(mode, way)| {
+            let way = way.as_ref().ok().filter(|way| !way.shape.is_empty())?;
+            Some((way.start?, mode.id(), way.duration))
+        })
+        .collect();
+    all.sort_by_key(|(start, ..)| std::cmp::Reverse(*start));
+    let one =
+        |(leave, mode, duration)| json!({ "mode": mode, "leave": leave, "duration": duration, "label": "" });
+    all.into_iter().map(one).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_last_to_leave_comes_first() {
+        let way = |start| {
+            Ok(Route { start: Some(start), duration: 60, shape: vec![SOMEWHERE], ..Route::default() })
+        };
+        let all = [(Mode::Walk, way(1)), (Mode::Car, way(5)), (Mode::Bike, Err("away".into()))];
+        let answer = leave(&all);
+        assert_eq!((&answer[0]["mode"], &answer[1]["mode"]), (&json!("car"), &json!("walk")));
+        assert_eq!(leave(&[(Mode::Car, Err("away".into()))]), Json::Null);
+        assert_eq!(leave(&[(Mode::Car, Ok(Route::default()))]), json!([]));
+    }
+}

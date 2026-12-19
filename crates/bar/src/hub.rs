@@ -199,7 +199,8 @@ impl Hub {
         }
         for (name, (pill, found, instances)) in units {
             let keys = keys.all_of_pill(pill, found.about.get("keys"));
-            let surroundings = Surroundings { keys, ..surroundings.clone() };
+            let surroundings =
+                Surroundings { keys, service: services.contains(pill), ..surroundings.clone() };
             if let Some(unit) = self.units.get_mut(&name) {
                 let anew = match found.form() {
                     Form::Full => false,
