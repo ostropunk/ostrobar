@@ -27,7 +27,9 @@ It runs in a terminal, also without a desktop, and asks for:
 2. the [apps that follow the theme](../reference/theme-apps.md), the theme, cards on hover, and h/j/k/l as arrows
 3. your config, shown as it will be changed
 4. the packages that the pills and the apps need
-5. the lines in `hyprland.lua` that start the bar at login and give it its keys, and any other bar that's in the way
+5. `hyprland.lua`: the lines that start the bar at login and give it its keys, any other bar that's in the way, and
+   [the keys it has that the bar wants](../reference/keys.md#anywhere-on-the-desktop). Where there's none yet it's made from Hyprland's own example, with your
+   keyboard layout, the programs you have and a quiet start
 6. the line by which each app reads the theme, the wallpaper at login, a lock screen if you have none, and Firefox's colours at once
 
 Enter keeps what's there. Each change is shown before it's made. Run it again whenever you like: it starts from what you have.

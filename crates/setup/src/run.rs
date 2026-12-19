@@ -262,7 +262,8 @@ impl Run {
         packages::install(self, needed);
 
         self.asker.heading(5, &self.t("hyprland_s_config", &[]));
-        hyprland::lines(self)?;
+        let pills = run.iter().map(|kind| kind.name.clone()).collect();
+        hyprland::lines(self, &pills)?;
 
         self.asker.heading(6, &self.t("apps_in_the_theme", &[]));
         // (a config that was left as it was has the say)

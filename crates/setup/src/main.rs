@@ -7,6 +7,7 @@ mod ask;
 mod bars;
 mod changes;
 mod diff;
+mod example;
 mod hyprland;
 mod packages;
 mod run;

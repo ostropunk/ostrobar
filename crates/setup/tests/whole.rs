@@ -266,3 +266,37 @@ fn the_apps_get_their_line() {
         !home.0.join(".config/qutebrowser").exists() && !home.0.join(".config/hypr/hyprlock.conf").exists()
     );
 }
+
+#[test]
+fn keys_that_are_in_the_way_are_the_bars() {
+    let home = Home::new("keys");
+    let binds = "local mod = \"SUPER\"\n\
+        hl.bind(mod .. \" + B\", hl.dsp.exec_cmd(\"qs -p ~/.config/quickshell/ostrobar ipc call bar nav\"))\n\
+        hl.bind(\"SUPER + Q\", hl.dsp.exec_cmd(\"kitty\"))\n\
+        pcall(dofile, os.getenv(\"HOME\") .. \"/.local/state/ostrobar/keys/hyprland.lua\")\n";
+    home.write(".config/hypr/hyprland.lua", binds);
+    // the language, the pills, extras, apps, theme, hover, vim, config, packages, the bar; then no line for its keys
+    let start = ["", "", "", "", "", "", "", "", "", ""];
+    home.run(&[], &[&start[..], &["n"]].concat());
+    let lua = home.text(".config/hypr/hyprland.lua");
+    assert!(lua.starts_with(binds), "without the bar's own, the keys stay: {lua}");
+    home.run(&["--undo"], &[]);
+    assert_eq!(home.text(".config/hypr/hyprland.lua"), binds);
+
+    let said = home.run(&[], &[]);
+    let lua = home.text(".config/hypr/hyprland.lua");
+    let lines: Vec<_> = lua.lines().collect();
+    assert!(
+        lines[1].starts_with("-- hl.bind(mod") && lines[1].ends_with("(the bar's now: bar.nav)"),
+        "{said}"
+    );
+    assert!(lines[2].starts_with("hl.bind(") && lines[3].starts_with("-- pcall("), "{lua}");
+    home.run(&["--undo"], &[]);
+    assert_eq!(home.text(".config/hypr/hyprland.lua"), binds);
+
+    // one that does something else is the user's, unless they say so
+    let other = "hl.bind(\"SUPER + B\", hl.dsp.exec_cmd(\"firefox\"))\n";
+    home.write(".config/hypr/hyprland.lua", other);
+    let said = home.run(&[], &[]);
+    assert!(said.contains("firefox") && home.text(".config/hypr/hyprland.lua").starts_with(other), "{said}");
+}

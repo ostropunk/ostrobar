@@ -7,6 +7,7 @@
     "longDate": "dddd d MMMM yyyy",      // a day in full
     "decimal": ",",      // 2,4: the decimal mark (the bar's Qt side takes it from the locale)
     "text": {
+        "setup.old_keys": "{name} läser fortfarande in den gamla ostrobars tangenter, som den här baren då inte kan få. Kommentera bort raden?",
         "setup.not_as_root": "Kör det som dig själv, inte som root: det frågar efter lösenordet när det behövs.",
         "minutes": { "one": "{count} minut", "other": "{count} minuter" },
         "minutes_short": "{n} min",
@@ -430,7 +431,7 @@
         "done_now_and_after_a_restart": "Klart, nu och efter en omstart.",
         "is_the_example_hyprland_wrote_itself": "{home_path} är exemplet som Hyprland skrev själv (varningen högst upp).",
         "is_hyprland_s_own_example_as": "{home_path} är Hyprlands eget exempel, som det kommer.",
-        "a_few_settings_to_go_with": "Några inställningar som passar baren; var och en visas först, och ./install.sh --undo tar tillbaka den.",
+        "a_few_settings_to_go_with": "Några inställningar som passar baren; var och en visas först, och ostrobar-rs setup --undo tar tillbaka den.",
         "the_warning_at_the_top": "Varningen högst upp",
         "the_keyboard_layout": "Tangentbordslayouten",
         "a_mac_s_keyboard": "Ett Mac-tangentbord",
@@ -636,6 +637,7 @@
         "sddm_title": "inloggningsskärmen (SDDM)"
     },
     "from": {
+        "setup.old_keys": "e4faf048",
         "setup.not_as_root": "b663bad5",
         "a11y.bigCursor": "ae4712a7",
         "a11y.highContrast": "3eb12c9c",
@@ -649,7 +651,7 @@
         "a_bar_for_your_desktop": "4de54c2f",
         "a_comma_missing_at_the_end": "aad38a80",
         "a_comma_missing_at_the_end_2": "d5a5d248",
-        "a_few_settings_to_go_with": "bda746f0",
+        "a_few_settings_to_go_with": "8d3b91aa",
         "a_mac_s_keyboard": "adf79bb8",
         "a_monitor_or_a_mode_not": "fbc92783",
         "a_number_another_one_like_de": "3c09e107",

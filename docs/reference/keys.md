@@ -50,6 +50,7 @@ pcall(dofile, os.getenv("HOME") .. "/.local/state/ostrobar-rs/keys/hyprland.lua"
 | `mode.<name>` | | A [mode](../how-to/bar-modes.md) of yours, on or off |
 
 A pill's are there while the pill is. A key that Hyprland has for something else is left out, so it never does two things.
+`ostrobar-rs setup` asks about each such key in `hyprland.lua` and can give it to the bar: its line is made a comment, and `--undo` brings it back.
 
 ## What's wrong
 

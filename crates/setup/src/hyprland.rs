@@ -1,8 +1,15 @@
 //! The user's `hyprland.lua`: what it starts at login, and the lines the bar needs in it.
 
-use crate::run::Run;
+use crate::{example, run::Run};
 use ostrobar_compositor::binds;
-use std::path::{Path, PathBuf};
+use ostrobar_core::{
+    keys::{Key, Shortcut},
+    setup::Setup,
+};
+use std::{
+    collections::BTreeSet,
+    path::{Path, PathBuf},
+};
 
 /// Programs that are a bar, or bring one, where this bar goes.
 pub const OTHER_BARS: [&str; 12] = [
@@ -21,6 +28,8 @@ pub const OTHER_BARS: [&str; 12] = [
 ];
 /// The bar before this one is a folder of Quickshell's.
 const THE_OLD_ONE: &str = "quickshell/ostrobar";
+/// What it had its keys in.
+const ITS_KEYS: &str = "/ostrobar/keys/hyprland.lua";
 const START: &str = "hl.exec_cmd(";
 
 pub fn file(run: &Run) -> PathBuf {
@@ -67,24 +76,28 @@ fn starts_the_bar(line: &str) -> bool {
 fn starts_another_bar(line: &str) -> bool {
     started(line).is_some_and(|command| {
         let mut words = command.split(|c: char| c.is_whitespace() || "&;|()".contains(c)).map(program);
-        let old = command.contains(THE_OLD_ONE) && !command.contains(" ipc ");
-        old || words.any(|word| OTHER_BARS.iter().any(|bar| bar.eq_ignore_ascii_case(word)))
+        starts_the_old_one(line)
+            || words.any(|word| OTHER_BARS.iter().any(|bar| bar.eq_ignore_ascii_case(word)))
     })
+}
+
+pub fn commented(line: &str) -> String {
+    let text = line.trim_start();
+    format!("{}-- {text}", &line[..line.len() - text.len()])
 }
 
 /// The lines that start another bar, and the same as comments: only whole ones, as half of a call left behind would break the file.
 fn others(lua: &str) -> Vec<(String, String)> {
     let is_whole = |line: &&str| line.matches('(').count() == line.matches(')').count();
     let all = lua.split('\n').filter(|line| starts_another_bar(line)).filter(is_whole);
-    let one = |line: &str| {
-        let text = line.trim_start();
-        (line.to_owned(), format!("{}-- {text}", &line[..line.len() - text.len()]))
-    };
-    all.map(one).collect()
+    all.map(|line| (line.to_owned(), commented(line))).collect()
 }
 
-/// The lines it needs: the bar started at login, and the bar's keys.
-pub fn lines(run: &mut Run) -> Result<(), String> {
+/// The lines it needs: the bar started at login, and the bar's keys. `pills`: those that are to run.
+pub fn lines(run: &mut Run, pills: &BTreeSet<String>) -> Result<(), String> {
+    let shortcuts = Setup::read(run.folders.clone()).keys.shortcuts(pills);
+    example::first(run)?;
+    example::settings(run, &shortcuts)?;
     let file = file(run);
     let Ok(lua) = std::fs::read_to_string(&file) else {
         let folder = run.short(&run.config_folder().join("hypr"));
@@ -128,7 +141,69 @@ pub fn lines(run: &mut Run) -> Result<(), String> {
             run.offer("the_bar_s_hyprland_binds", &file, &block)?;
         }
     }
+    // (without that line the keys would do nothing at all)
+    let lua = std::fs::read_to_string(&file).unwrap_or_default();
+    if run.dry || binds::line(&lua, &run.folders.shortcuts(), &run.home()).is_none() {
+        free_keys(run, &file, &lua, &shortcuts)?;
+    }
     Ok(())
+}
+
+/// The keys that `hyprland.lua` has and the bar wants: each asked about, and its line made a comment.
+fn free_keys(run: &mut Run, file: &Path, lua: &str, shortcuts: &[Shortcut]) -> Result<(), String> {
+    let lines: Vec<_> = lua.split('\n').collect();
+    let mut gone = Vec::new();
+    let old = lines.iter().find(|line| line.contains(ITS_KEYS) && !line.trim_start().starts_with("--"));
+    if let Some(line) = old.filter(|_| !lines.iter().any(|line| starts_the_old_one(line))) {
+        println!("\n  - {line}");
+        let question = run.t("setup.old_keys", &[("name", "hyprland.lua".into())]);
+        if run.may(&question, true) {
+            gone.push(((*line).to_owned(), commented(line)));
+        }
+    }
+    let theirs = binds::in_file(lua);
+    for (one, key) in shortcuts.iter().flat_map(|one| one.keys.iter().map(move |key| (one, key))) {
+        let wanted = Key::written(key);
+        for bind in theirs.iter().filter(|bind| Key::written(&bind.key) == wanted) {
+            // (a function of the user's own that has the bar do something: that's as they want it)
+            if bind.command.is_none() && bind.does.contains("ostrobar") {
+                continue;
+            }
+            let line = lines[bind.line];
+            let values = [
+                ("key", key.as_str().into()),
+                ("line", (bind.line + 1).into()),
+                ("action", one.action.as_str().into()),
+                ("does", bind.does.as_str().into()),
+            ];
+            if !is_one_bind(line) {
+                println!("  {}", run.t("binds_by_hand", &values));
+                continue;
+            }
+            let is_same = bind.command.as_ref() == Some(&one.command);
+            let question = run.t(if is_same { "binds_move_same" } else { "binds_move_other" }, &values);
+            if run.dry {
+                println!("  {question}");
+            } else if run.ask(&format!("  {question}"), is_same) {
+                gone.push((
+                    line.to_owned(),
+                    format!("{} -- (the bar's now: {})", commented(line), one.action),
+                ));
+            }
+        }
+    }
+    if gone.is_empty() { Ok(()) } else { run.replace("the_bar_s_hyprland_binds", file, gone) }
+}
+
+/// Nothing else is on the line, and all of it is.
+fn is_one_bind(line: &str) -> bool {
+    line.trim_start().starts_with("hl.bind(")
+        && line.matches("hl.bind(").count() == 1
+        && line.matches('(').count() == line.matches(')').count()
+}
+
+fn starts_the_old_one(line: &str) -> bool {
+    started(line).is_some_and(|command| command.contains(THE_OLD_ONE) && !command.contains(" ipc "))
 }
 
 #[cfg(test)]

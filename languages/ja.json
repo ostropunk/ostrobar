@@ -13,6 +13,7 @@
     // setups are in English there, and in Japanese in a terminal on the desktop
     "console": false,
     "text": {
+        "setup.old_keys": "{name} はまだ古い ostrobar のキーを読み込んでおり、このバーはそれらを使えません。その行をコメントにしますか？",
         "setup.not_as_root": "root ではなく自分のユーザーで実行してください：必要なときにパスワードを尋ねます。",
         "minutes": { "other": "{count}分" },
         "minutes_short": "{n}分",
@@ -432,7 +433,7 @@
         "done_now_and_after_a_restart": "完了しました。再起動後もそのままです。",
         "is_the_example_hyprland_wrote_itself": "{home_path} は Hyprland が自分で書いた例です（上部の警告）。",
         "is_hyprland_s_own_example_as": "{home_path} は Hyprland 付属の例そのままです。",
-        "a_few_settings_to_go_with": "バーと一緒に使う設定をいくつか。それぞれ先に表示し、./install.sh --undo で元に戻せます。",
+        "a_few_settings_to_go_with": "バーと一緒に使う設定をいくつか。それぞれ先に表示し、ostrobar-rs setup --undo で元に戻せます。",
         "the_warning_at_the_top": "上部の警告",
         "the_keyboard_layout": "キーボードレイアウト",
         "a_mac_s_keyboard": "Mac のキーボード",
@@ -638,6 +639,7 @@
         "sddm_title": "ログイン画面（SDDM）"
     },
     "from": {
+        "setup.old_keys": "e4faf048",
         "setup.not_as_root": "b663bad5",
         "a11y.bigCursor": "ae4712a7",
         "a11y.highContrast": "3eb12c9c",
@@ -651,7 +653,7 @@
         "a_bar_for_your_desktop": "4de54c2f",
         "a_comma_missing_at_the_end": "aad38a80",
         "a_comma_missing_at_the_end_2": "d5a5d248",
-        "a_few_settings_to_go_with": "bda746f0",
+        "a_few_settings_to_go_with": "8d3b91aa",
         "a_mac_s_keyboard": "adf79bb8",
         "a_monitor_or_a_mode_not": "fbc92783",
         "a_number_another_one_like_de": "3c09e107",

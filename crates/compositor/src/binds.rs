@@ -18,7 +18,8 @@ const RUN: usize = 3;
 
 /// `list`: what `binds` says. `lua`: the user's `hyprland.lua`.
 pub fn read(list: &Json, lua: &str) -> Vec<Bind> {
-    let written = written(lua);
+    let written: HashMap<_, _> =
+        written(lua).into_iter().map(|one| ((one.held, one.key.to_lowercase()), one)).collect();
     let text = |one: &Json, key: &str| one[key].as_str().unwrap_or_default().to_owned();
     let mut all = Vec::new();
     for one in list.as_array().into_iter().flatten() {
@@ -48,6 +49,24 @@ pub fn read(list: &Json, lua: &str) -> Vec<Bind> {
         });
     }
     all
+}
+
+/// What the file itself binds, for who changes it.
+pub struct InFile {
+    /// As the bar writes it.
+    pub key: String,
+    /// From 0.
+    pub line: usize,
+    pub does: String,
+    pub command: Option<String>,
+}
+
+/// Those with a key the bar knows; not what another file has, or a loop makes.
+pub fn in_file(lua: &str) -> Vec<InFile> {
+    let one = |Written { held, key, line, does, .. }| {
+        Some(InFile { key: spelt(held, &key)?, line, command: command(&does), does })
+    };
+    written(lua).into_iter().filter_map(one).collect()
 }
 
 /// As the bar writes a key; none for one it doesn't know.
@@ -156,13 +175,18 @@ pub fn line(lua: &str, file: &Path, home: &Path) -> Option<String> {
 
 // ── hyprland.lua ──
 
+/// A bind as `hyprland.lua` has it.
 struct Written {
+    held: u64,
+    key: String,
+    /// From 0.
+    line: usize,
     does: String,
     note: String,
 }
 
 /// Each `hl.bind(keys, action)`, by what's held and the key. Those made in a loop have keys that aren't known here.
-fn written(src: &str) -> HashMap<(u64, String), Written> {
+fn written(src: &str) -> Vec<Written> {
     let mut strings = HashMap::new();
     for line in src.lines() {
         let Some((name, value)) = line.trim_start().strip_prefix("local ").and_then(|l| l.split_once('='))
@@ -175,7 +199,7 @@ fn written(src: &str) -> HashMap<(u64, String), Written> {
         }
     }
     let lines: Vec<_> = src.lines().collect();
-    let mut out = HashMap::new();
+    let mut out = Vec::new();
     for (at, _) in src.match_indices("hl.bind") {
         let number = src[..at].matches('\n').count();
         let begins = src[..at].rfind('\n').map_or(0, |n| n + 1);
@@ -211,7 +235,7 @@ fn written(src: &str) -> HashMap<(u64, String), Written> {
         // (code that's commented out, or a heading with a link, says nothing of it)
         let is_code = ["://", "=", "hl."].iter().any(|sign| note.contains(sign)) || note.ends_with(')');
         let note = if is_code { String::new() } else { note.into() };
-        out.insert((held, key.to_lowercase()), Written { does, note });
+        out.push(Written { held, key: key.into(), line: number, does, note });
     }
     out
 }
@@ -346,6 +370,16 @@ hl.bind(mainMod .. " + SHIFT + space", hl.dsp.exec_cmd("ostrobar-rs launcher tog
     }
 
     #[test]
+    fn what_the_file_binds() {
+        let all = in_file(LUA);
+        let of = |key: &str| all.iter().find(|one| one.key == key).unwrap();
+        assert_eq!((of("Super+q").line, of("Super+q").does.as_str()), (3, "kitty"));
+        assert_eq!(of("XF86AudioPlay").command.as_deref(), Some("music playPause"));
+        assert_eq!(of("Super+Shift+Space").command.as_deref(), Some("launcher toggle"));
+        assert_eq!(all.len(), 4, "not a comment's, or a loop's");
+    }
+
+    #[test]
     fn the_bars_own_file() {
         let one = |action: &str, keys: &[&str], command: &str, locked| Shortcut {
             action: action.into(),
@@ -354,6 +388,7 @@ hl.bind(mainMod .. " + SHIFT + space", hl.dsp.exec_cmd("ostrobar-rs launcher tog
             command: command.into(),
             locked,
             repeating: false,
+            menu: false,
         };
         let all = [
             one("bar.nav", &["Super+b"], "bar nav", false),

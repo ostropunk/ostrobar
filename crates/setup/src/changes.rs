@@ -122,9 +122,12 @@ impl Changes {
             return Ok(own.clone());
         }
         let now = jiff::ZonedDateTime::now().strftime("%Y%m%d-%H%M%S").to_string();
-        // (two in a second: each its own)
+        // (two in a second: each its own, also when the first has been taken back)
         let own = (0..).map(|n| self.all.join(if n == 0 { now.clone() } else { format!("{now}-{n}") }));
-        let own = own.into_iter().find(|folder| !folder.exists()).unwrap_or_else(|| self.all.join(&now));
+        let own = own
+            .into_iter()
+            .find(|folder| !folder.exists() && !folder.with_extension(UNDONE).exists())
+            .unwrap_or_else(|| self.all.join(&now));
         fs::create_dir_all(&own)?;
         Ok(self.own.insert(own).clone())
     }

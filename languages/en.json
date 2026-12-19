@@ -6,6 +6,7 @@
     "longDate": "dddd, d MMMM yyyy",      // a day in full
     "decimal": ".",      // 2.4: the decimal mark (the bar's Qt side takes it from the locale)
     "text": {
+        "setup.old_keys": "{name} still loads the old ostrobar's keys, which this bar then can't have. Comment the line out?",
         "setup.not_as_root": "Run it as yourself, not as root: it asks for your password when it needs it.",
         "minutes": { "one": "{count} minute", "other": "{count} minutes" },
         "minutes_short": "{n}m",
@@ -429,7 +430,7 @@
         "done_now_and_after_a_restart": "Done, now and after a restart.",
         "is_the_example_hyprland_wrote_itself": "{home_path} is the example Hyprland wrote itself (the warning at the top).",
         "is_hyprland_s_own_example_as": "{home_path} is Hyprland's own example, as it comes.",
-        "a_few_settings_to_go_with": "A few settings to go with the bar; each is shown first, and ./install.sh --undo takes it back.",
+        "a_few_settings_to_go_with": "A few settings to go with the bar; each is shown first, and ostrobar-rs setup --undo takes it back.",
         "the_warning_at_the_top": "The warning at the top",
         "the_keyboard_layout": "The keyboard layout",
         "a_mac_s_keyboard": "A Mac's keyboard",

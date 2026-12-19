@@ -13,9 +13,9 @@
         "launcher.removeClip": ["Shift+Delete"]
     },
     // its shortcuts anywhere on the desktop, each with the command it runs. locked: on the lock screen too; repeating: again
-    // while it's held. docs/reference/keys.md
+    // while it's held; menu: it opens the apps, for the key Hyprland's example has for that. docs/reference/keys.md
     "hyprland": {
-        "launcher.toggle": { "keys": ["Super+Space"], "call": "launcher toggle" }
+        "launcher.toggle": { "keys": ["Super+Space"], "call": "launcher toggle", "menu": true }
     },
     "settings": {
         // the browser websites open in, as a command ("firefox", "zen-browser"); "" = your default

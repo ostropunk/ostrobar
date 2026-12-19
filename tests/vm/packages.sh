@@ -62,6 +62,17 @@ ok "once more: nothing to do" "$(grep -ac 'nothing to change\|packages are insta
 end; set_up --undo
 ok "taken back" "$(cmp "$LUA" "$T/lua.before" && echo same) $(ls "$CONFIG" "$T/config/kitty/kitty.conf" 2>/dev/null | wc -l)" "same 0"
 
+echo "== a system where Hyprland was never started"
+rm -f "$LUA"
+: >"$T/answers"; set_up --dry-run
+ok "tried: it isn't made" "$([ -e "$LUA" ] && echo made)" ""
+{ printf 'pills on the bar.*Numbers\tn\npills on the bar.*None chosen\t%s\n' "$(number '1. The pills' Clock)"; printf 'Make it\ty\n'; } >"$T/answers"
+set_up; grep -a "never asked" "$T/said"
+Hyprland --verify-config -c "$LUA" >"$T/verified" 2>&1; ok "made, and Hyprland can read it" "$? $(grep -c 'hl.bind(' "$LUA" | sed 's/^[1-9].*/binds/')" "0 binds"; grep -iE "error" "$T/verified" | head -3
+ok "a quiet start, the bar and its keys" "$(grep -c 'no_update_news = true\|force_default_wallpaper = 0\|disable_hyprland_logo   = true\|^    hl.exec_cmd("ostrobar-rs")\|keys/hyprland.lua' "$LUA")" 5
+ok "the keyboard is the system's" "$(sed -n 's/^ *kb_layout *= *"\([^"]*\)".*/\1/p' "$LUA")" "$(localectl status | sed -n 's/^ *X11 Layout: *//p' | grep -v unset | grep . || awk -v k="$(localectl status | sed -n 's/^ *VC Keymap: *//p')" '$1 == k { print $2; f = 1 } END { if (!f) print "us" }' /usr/share/systemd/kbd-model-map)"
+set_up --undo; ok "taken back" "$(ls "$LUA" "$CONFIG" 2>/dev/null | wc -l)" 0
+
 echo "== removed"
 sudo pacman --noconfirm -Rn ostrobar-rs ostrobar-rs-clock ostrobar-rs-lockkey >/dev/null 2>&1
 ok "nothing's left" "$(ls -d /usr/lib/ostrobar-rs /usr/share/ostrobar-rs /usr/bin/ostrobar-rs 2>/dev/null | wc -l)" 0

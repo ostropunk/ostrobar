@@ -200,6 +200,9 @@ pub struct Shortcut {
     /// Again and again while it's held.
     #[serde(default)]
     pub repeating: bool,
+    /// It opens a menu of the apps: the set-up gives it to Hyprland's own example as that.
+    #[serde(default)]
+    pub menu: bool,
 }
 
 /// All there can be a key for, with the keys it comes with.
@@ -228,6 +231,7 @@ impl Known {
             command: format!("mode toggle {}", quoted(mode)),
             locked: false,
             repeating: false,
+            menu: false,
         }));
         let mut cards = BTreeMap::new();
         for pill in folders.pills() {

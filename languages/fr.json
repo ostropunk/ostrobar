@@ -7,6 +7,7 @@
     "longDate": "dddd d MMMM yyyy",      // a day in full
     "decimal": ",",      // 2,4: the decimal mark (the bar's Qt side takes it from the locale)
     "text": {
+        "setup.old_keys": "{name} charge encore les touches de l’ancienne ostrobar, que cette barre ne peut alors pas avoir. Mettre la ligne en commentaire ?",
         "setup.not_as_root": "À lancer avec votre compte, pas en root : le mot de passe est demandé quand il le faut.",
         "minutes": { "one": "{count} minute", "other": "{count} minutes" },
         "minutes_short": "{n} min",
@@ -430,7 +431,7 @@
         "done_now_and_after_a_restart": "Fait, maintenant et après un redémarrage.",
         "is_the_example_hyprland_wrote_itself": "{home_path} est l’exemple qu’Hyprland a écrit lui-même (l’avertissement en haut).",
         "is_hyprland_s_own_example_as": "{home_path} est l’exemple d’Hyprland lui-même, tel quel.",
-        "a_few_settings_to_go_with": "Quelques réglages qui vont avec la barre ; chacun est montré d’abord, et ./install.sh --undo l’annule.",
+        "a_few_settings_to_go_with": "Quelques réglages qui vont avec la barre ; chacun est montré d’abord, et ostrobar-rs setup --undo l’annule.",
         "the_warning_at_the_top": "L’avertissement en haut",
         "the_keyboard_layout": "La disposition du clavier",
         "a_mac_s_keyboard": "Un clavier de Mac",
@@ -636,6 +637,7 @@
         "sddm_title": "l'écran de connexion (SDDM)"
     },
     "from": {
+        "setup.old_keys": "e4faf048",
         "setup.not_as_root": "b663bad5",
         "a11y.bigCursor": "ae4712a7",
         "a11y.highContrast": "3eb12c9c",
@@ -649,7 +651,7 @@
         "a_bar_for_your_desktop": "4de54c2f",
         "a_comma_missing_at_the_end": "aad38a80",
         "a_comma_missing_at_the_end_2": "d5a5d248",
-        "a_few_settings_to_go_with": "bda746f0",
+        "a_few_settings_to_go_with": "8d3b91aa",
         "a_mac_s_keyboard": "adf79bb8",
         "a_monitor_or_a_mode_not": "fbc92783",
         "a_number_another_one_like_de": "3c09e107",
