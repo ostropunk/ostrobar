@@ -51,5 +51,6 @@ fn text(text: String, size: TextSize, color: &str) -> Node {
 }
 
 fn button(label: String, action: &str) -> Node {
-    Kind::Button { label, icon: String::new(), action: action.into(), accent: false }.into()
+    Kind::Button { label, icon: String::new(), action: action.into(), accent: false, listens: String::new() }
+        .into()
 }

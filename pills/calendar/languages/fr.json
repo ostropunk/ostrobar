@@ -1,6 +1,10 @@
 // The calendar pill's text in Français. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "key_month_before": "Le même jour un mois avant",
+        "key_month_after": "Le même jour un mois après",
+        "key_week_first": "Premier jour de la semaine",
+        "key_week_last": "Dernier jour de la semaine",
         "config.gives": "Les événements envoyés ici (Envoyer à → Agenda) vont dans votre agenda, et les automatisations peuvent s'appliquer pendant vos événements.",
         "pill_name": "Calendrier",
         "description": "La date. Sa carte est un calendrier avec un agenda, où vous ajoutez, ouvrez, modifiez et supprimez des événements.",
@@ -100,6 +104,10 @@
         "the_events_places_found_while_the": "les lieux des événements, trouvés pendant que la barre tourne"
     },
     "from": {
+        "key_month_before": "c9f3b525",
+        "key_month_after": "e56546ac",
+        "key_week_first": "33786add",
+        "key_week_last": "e4239152",
         "config.gives": "6ab11971",
         "pill_name": "24108aa7",
         "description": "d564396f",

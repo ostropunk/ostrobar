@@ -1,6 +1,7 @@
 // The tray pill's text in Español. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "key_back": "Atrás en el menú",
         "config.about": "la bandeja del sistema, un botón por icono.",
         "back": "Atrás",
         "pill_name": "Bandeja",
@@ -9,6 +10,7 @@
         "setting.hiddenIds.note": "Iconos que se omiten, por su id (la barra tiene sus propias píldoras de red y Bluetooth)."
     },
     "from": {
+        "key_back": "c4554cfc",
         "back": "357885fe",
         "config.about": "0989c9f1",
         "description": "abe5525d",

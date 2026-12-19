@@ -1,6 +1,10 @@
 // The calendar pill's text in 日本語. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "key_month_before": "1か月前の同じ日",
+        "key_month_after": "1か月後の同じ日",
+        "key_week_first": "週の最初の日",
+        "key_week_last": "週の最後の日",
         "config.gives": "ここに送った予定（送る先 → カレンダー）はカレンダーに入ります。オートメーションを予定の間だけ働かせることもできます。",
         "pill_name": "カレンダー",
         "description": "日付。カードは予定表つきのカレンダーで、予定の追加・表示・変更・削除ができます。",
@@ -100,6 +104,10 @@
         "the_events_places_found_while_the": "バーの実行中に見つけた予定の場所"
     },
     "from": {
+        "key_month_before": "c9f3b525",
+        "key_month_after": "e56546ac",
+        "key_week_first": "33786add",
+        "key_week_last": "e4239152",
         "config.gives": "6ab11971",
         "pill_name": "24108aa7",
         "description": "d564396f",

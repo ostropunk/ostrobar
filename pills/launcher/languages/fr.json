@@ -1,6 +1,8 @@
 // The launcher pill's text in Français. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "key_next_tab": "Onglet suivant",
+        "key_previous_tab": "Onglet précédent",
         "key_toggle": "Ouvrir le lanceur",
         "key_remove_clip": "Retirer de l'historique du presse-papiers",
         "which_apps_you_start_how_often": "les applis que vous lancez et combien de fois, les caractères copiés",
@@ -44,6 +46,8 @@
         "setting.search.note": "Où va une recherche web : une adresse, %s pour les mots ; vide : le moteur du navigateur lui-même (navigateurs basés sur Firefox ; Navigateur doit être défini)."
     },
     "from": {
+        "key_next_tab": "b1b1c4e7",
+        "key_previous_tab": "5cde5aff",
         "apps_maths_or_a_website": "fd18b6c6",
         "category.apps": "bc2cc2da",
         "category.clipboard": "804b4770",

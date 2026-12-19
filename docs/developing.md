@@ -68,7 +68,7 @@ and the pills say to each other: [the protocol](reference/protocol.md).
   and what's reported), `line` (reading with a limit), `simple` (the form of the QML bar's `pill.py`)
 - `crates/core/`: what the bar works out before anything is drawn, without a toolkit. `setup` reads it all
   from `folders`; `config` (the user's over the defaults, and what's wrong with it), `layout` (a screen's bars and
-  boxes), `theme` (colours, icons, sizes), `language` (words by key), `text` (JSON with comments).
+  boxes), `theme` (colours, icons, sizes), `language` (words by key), `text` (JSON with comments), `keys` (which key does what, and what's in the way), `keymap` (the same in words, for ⚙).
   `cargo run -p ostrobar-core --example setup -- DP-1` shows what it makes of your files, and writes nothing
   `pills` (which run, as which instances, and where their programs are), `place` (where boxes go), `card`
   (where cards and panels go), `clock` (times of day), `dates`, `keys`
@@ -80,12 +80,12 @@ and the pills say to each other: [the protocol](reference/protocol.md).
 - `crates/bar/`: the bar, `ostrobar-rs`, the only crate that knows GTK. `app` (puts it together), `hub` (the pills'
   programs), `scope` (their limits), `window` (a layer window per screen and edge), `rail` (the boxes in it, what's open and the
   pointer), `tab`, `nodes` (what a tab shows), `nav` (the keyboard), `modes` (another bar while something's going on), `sheet` (an open card or panel), `apps` (the apps' own icons), `elements` (what's in one, changed in
-  place), `choices` (a long list or tiles, of which only what's seen is made), `canvas` (drawings), `pane` (small containers), `own` (the bar's own cards), `centred` (text in the middle of what's seen), `style` (the theme as CSS), `watch` (files that change), `commands` (from outside), `ask` (where something from outside
+  place), `choices` (a long list or tiles, of which only what's seen is made), `canvas` (drawings), `pane` (small containers), `listening` (a button that takes a key), `own` (the bar's own cards), `centred` (text in the middle of what's seen), `style` (the theme as CSS), `watch` (files that change), `commands` (from outside), `ask` (where something from outside
   goes), `idle` (whether the user is away), `indicator` (a level on the screen where the bar can't be seen), `large` (a few characters over the whole screen), `captures` (what screenshots leave out), `popups` (pills' small views that come by
   themselves), `log`
 - `crates/compositor/`: what the bar and its pills ask of the compositor, the same for each: screens, workspaces, windows,
   its mode, keyboards, commands, and each change (`Watch` follows them on a thread of its own). An adapter for each
-  compositor; `hyprland` now. `picture`: still pictures of windows, by Wayland's own protocols. `cargo run -p ostrobar-compositor --example state` shows what it says
+  compositor; `hyprland` now, and `binds` (its shortcuts). `picture`: still pictures of windows, by Wayland's own protocols. `cargo run -p ostrobar-compositor --example state` shows what it says
 - `crates/bus/`: the system's services over D-Bus (NetworkManager, BlueZ, UPower), for pills: `Watch` gives what they say of themselves, and each change; `get` asks once; `call` and `set` have them do something
 - `crates/pill/`: for pills in Rust: the connection to the bar (and waiting for a time, or another thread, meanwhile), the pill's words,
   how the user says times, dates (`time`) and temperatures (`units`), the events pills send each other (`event`), asking a service
@@ -127,7 +127,7 @@ and the pills say to each other: [the protocol](reference/protocol.md).
 - `pills/battery/`: the battery and the power profile, a file
 - `pills/power/`: lock, suspend and the rest, a file
 - `pills/brightness/`: the screen's and the keyboard's light. `main` (what happens, and what's shown), `light` (`brightnessctl`)
-- `pills/settings/`: ⚙. `main` (what it asks and tells the bar), `pages` (a section each), `apps` (the apps in the theme), `automations` (a form for each), `share` (a picture as the wallpaper), `desktop` (the wallpaper and the pointer), `dates` (date and time), `own` (the pills' own settings), `parts`
+- `pills/settings/`: ⚙. `main` (what it asks and tells the bar), `pages` (a section each), `keys` (the keyboard shortcuts), `apps` (the apps in the theme), `automations` (a form for each), `share` (a picture as the wallpaper), `desktop` (the wallpaper and the pointer), `dates` (date and time), `own` (the pills' own settings), `parts`
 - `pills/<name>/`: a pill each: its program, `<Name>Config.json` and `languages/`. Templates: `example` (Rust) and
   `pythonExample`
 - `config.default.json`, `themes/`, `languages/`, `keys/`: what comes with the bar, the same files as the QML bar's
@@ -163,6 +163,7 @@ needs a running bar or a network.
   end, and the text's level. In a test machine with Hyprland only: it stops a bar that runs, and moves the pointer.
 - `tests/vm/settings.sh`, there too: ⚙ used with the keyboard and the mouse, and what becomes of the config.
 - `tests/vm/forms.sh`, there too: ⚙'s automations, wallpaper, pointer and fonts, with the keyboard.
+- `tests/vm/keymap.sh`, there too: ⚙'s keys, changed by pressing them, and the bar's shortcuts in Hyprland.
 - `tests/vm/apps.sh`, there too: ⚙'s apps in the theme, with stand-ins, and a picture from another pill as the wallpaper.
 - `tests/vm/timer.sh`, there too: the clock and its timer, ringing with the bar and without it. Sound, notifications and music
   players are stand-ins (`ringing.sh`); the systemd timer is real.

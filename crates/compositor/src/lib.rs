@@ -5,12 +5,15 @@
 //! Made from what Hyprland, niri and Sway have in common. What only some have is optional: a special workspace
 //! (Hyprland's; Sway's scratchpad), a mode (Hyprland's submap, Sway's mode; niri has none).
 
+mod binds;
 mod hyprland;
 pub mod picture;
 
-use ostrobar_core::keep;
+pub use binds::runs;
+use ostrobar_core::{keep, keys::Shortcut};
 use std::{
     io,
+    path::{Path, PathBuf},
     sync::{Arc, Mutex, PoisonError},
     time::Instant,
 };
@@ -93,6 +96,24 @@ pub enum Command<'a> {
     Captured(&'a str, bool),
 }
 
+/// A key the compositor has.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Bind {
+    /// As the bar writes it ("Super+q"); none for one it doesn't know, or that's only for one of its modes.
+    pub key: Option<String>,
+    /// As it's shown ("Super+Q", "Super+←").
+    pub shown: String,
+    pub does: String,
+    /// The bar's command it runs ("music toggle"), this one's or the QML one's, if it does.
+    pub command: Option<String>,
+    /// It's from the bar's own file.
+    pub ours: bool,
+    /// What the user says of it there.
+    pub note: String,
+    /// It's several, from this digit to that ([`runs`]).
+    pub digits: Option<(u8, u8)>,
+}
+
 pub trait Compositor: Send + Sync {
     /// The screen the user is on, by its name.
     fn focused_screen(&self) -> Option<String>;
@@ -101,6 +122,14 @@ pub trait Compositor: Send + Sync {
     fn keyboards(&self) -> io::Result<Vec<Keyboard>>;
     /// The keyboard layout's options ("caps:escape"), as xkb writes them.
     fn key_options(&self) -> io::Result<Vec<String>>;
+    /// Every key it has itself, with what it does.
+    fn binds(&self) -> io::Result<Vec<Bind>>;
+    /// A file for it to read, with these.
+    fn shortcuts(&self, program: &Path, all: &[Shortcut]) -> String;
+    /// What its config needs to read that file: which of its files, and the line. None: it does.
+    fn needs_for(&self, file: &Path) -> Option<(PathBuf, String)>;
+    /// Its config is read again.
+    fn reload(&self) -> io::Result<()>;
     /// What changes, as it happens: [`Change`]s, until it's gone.
     fn changes(&self) -> io::Result<Box<dyn Iterator<Item = Change> + Send>>;
 }

@@ -1,6 +1,10 @@
 // The calendar pill's text in Română. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "key_month_before": "Aceeași zi cu o lună înainte",
+        "key_month_after": "Aceeași zi cu o lună după",
+        "key_week_first": "Prima zi a săptămânii",
+        "key_week_last": "Ultima zi a săptămânii",
         "config.gives": "Evenimentele trimise aici (Trimite la → Calendar) ajung în calendarul tău, iar automatizările pot fi active în timpul evenimentelor tale.",
         "pill_name": "Calendar",
         "description": "Data. Cardul e un calendar cu agendă, unde adaugi, deschizi, schimbi și ștergi evenimente.",
@@ -100,6 +104,10 @@
         "the_events_places_found_while_the": "locurile evenimentelor, găsite cât timp rulează bara"
     },
     "from": {
+        "key_month_before": "c9f3b525",
+        "key_month_after": "e56546ac",
+        "key_week_first": "33786add",
+        "key_week_last": "e4239152",
         "config.gives": "6ab11971",
         "pill_name": "24108aa7",
         "description": "d564396f",

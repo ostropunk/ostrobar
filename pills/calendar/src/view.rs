@@ -438,6 +438,7 @@ impl Now<'_> {
                 icon: "plus".into(),
                 action: "new".into(),
                 accent: false,
+                listens: String::new(),
             };
             heading.push(Node::from(new).id("new").spoken(self.t("key_new")));
         }
@@ -667,6 +668,7 @@ impl Now<'_> {
                     icon: "trash".into(),
                     action: "confirm".into(),
                     accent: true,
+                    listens: String::new(),
                 })
                 .id("confirm"),
             ];
@@ -741,8 +743,13 @@ impl Now<'_> {
         rows.push(field("location_optional", "location", location));
         let doing = self.doing.map(|_| self.t("saving"));
         let said = doing.or_else(|| self.said.map(|said| self.t(said)));
-        let save =
-            Kind::Button { label: self.t("save"), icon: "check".into(), action: "save".into(), accent: true };
+        let save = Kind::Button {
+            label: self.t("save"),
+            icon: "check".into(),
+            action: "save".into(),
+            accent: true,
+            listens: String::new(),
+        };
         let mut end = vec![small(said.unwrap_or_default(), "textSoft").grow()];
         end.extend([button(self.t("cancel_2"), "", "cancel").id("cancel"), Node::from(save).id("save")]);
         rows.push(line(1.0, end));

@@ -267,7 +267,8 @@ pub enum Kind {
         #[serde(default, skip_serializing_if = "is_false")]
         faint: bool,
     },
-    /// A label, an icon, or both. An icon alone needs `spoken`.
+    /// A label, an icon, or both. An icon alone needs `spoken`. One that `listens` takes the next key that's pressed, and says
+    /// that meanwhile.
     Button {
         #[serde(default, skip_serializing_if = "String::is_empty")]
         label: String,
@@ -276,6 +277,8 @@ pub enum Kind {
         action: String,
         #[serde(default, skip_serializing_if = "is_false")]
         accent: bool,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        listens: String,
     },
     /// A choice among several, shown side by side.
     Chip {

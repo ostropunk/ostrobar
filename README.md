@@ -8,6 +8,7 @@ have no program yet show their name.
 
 - [The protocol](docs/reference/protocol.md): every message and element
 - [Commands](docs/reference/commands.md): what the bar can be told from outside
+- [Keys](docs/reference/keys.md): those of the bar, the cards and the desktop, and how to change them
 - [Privacy](docs/reference/privacy.md): what's kept about you, and what's sent to whom
 - [Decisions](docs/explanation/decisions.md): why it's made this way
 - [Developing](docs/developing.md): the rules, the files and how to test

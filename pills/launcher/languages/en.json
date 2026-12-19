@@ -1,6 +1,8 @@
 // The launcher pill's text in English: where every text starts (keys: languages/README.md).
 {
     "text": {
+        "key_next_tab": "Next tab",
+        "key_previous_tab": "Previous tab",
         "key_toggle": "Open the launcher",
         "key_remove_clip": "Remove from the clipboard history",
         "which_apps_you_start_how_often": "which apps you start how often, the characters you copied",

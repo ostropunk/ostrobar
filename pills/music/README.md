@@ -13,14 +13,7 @@ With several players: the one that plays, else MPD, else the first.
 
 ## Media keys
 
-In `hyprland.lua`:
-
-```lua
-hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("ostrobar-rs music playPause"), { locked = true })
-hl.bind("XF86AudioPause", hl.dsp.exec_cmd("ostrobar-rs music playPause"), { locked = true })
-hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("ostrobar-rs music next"),      { locked = true })
-hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("ostrobar-rs music previous"),  { locked = true })
-```
+They play, pause and change track, on the lock screen too: [keys](../../docs/reference/keys.md#anywhere-on-the-desktop).
 
 ## Needs
 

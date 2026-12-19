@@ -1,6 +1,8 @@
 // The launcher pill's text in Română. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "key_next_tab": "Fila următoare",
+        "key_previous_tab": "Fila anterioară",
         "key_toggle": "Deschide lansatorul",
         "key_remove_clip": "Elimină din istoricul clipboardului",
         "which_apps_you_start_how_often": "ce aplicații pornești și cât de des, caracterele copiate",
@@ -46,6 +48,8 @@
         "setting.search.note": "Unde merge o căutare pe web: o adresă, %s pentru cuvinte; gol: motorul propriu al browserului (browsere bazate pe Firefox; necesită Browser setat)."
     },
     "from": {
+        "key_next_tab": "b1b1c4e7",
+        "key_previous_tab": "5cde5aff",
         "apps_maths_or_a_website": "fd18b6c6",
         "category.apps": "bc2cc2da",
         "category.clipboard": "804b4770",

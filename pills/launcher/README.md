@@ -3,7 +3,7 @@
 Apps, maths, websites, web search, emoji and symbols, and the clipboard history.
 
 Hover it for a field that's ready to be typed in. Typing, ↓ or Tab opens all of it; left empty it closes with the pointer, and Enter starts the app you start most. A click opens all of
-it, a right click on the emoji. With [a key](../../docs/reference/commands.md#from-a-key): `ostrobar-rs launcher toggle`.
+it, a right click on the emoji. With Super+Space ([keys](../../docs/reference/keys.md#anywhere-on-the-desktop)).
 
 Type:
 

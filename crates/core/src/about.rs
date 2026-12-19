@@ -9,6 +9,7 @@ use crate::{
 };
 use serde::Serialize;
 use serde_json::Value as Json;
+use std::path::Path;
 
 /// A pill that's on the bar, once for each set of settings; or kept for its services.
 #[derive(Debug, Clone)]
@@ -255,16 +256,19 @@ fn notes(found: &Found, pill: &str) -> Vec<Note> {
 }
 
 /// A pill's words: in the language, else in English.
-struct Words {
+pub(crate) struct Words {
     here: Object,
     english: Object,
 }
 
 impl Words {
     fn read(found: &Found, code: &str) -> Self {
+        Self::in_folder(&found.folder, code)
+    }
+
+    pub(crate) fn in_folder(folder: &Path, code: &str) -> Self {
         let file = |code: &str| {
-            let text =
-                folders::read(&found.folder.join("languages").join(format!("{code}.json"))).ok().flatten();
+            let text = folders::read(&folder.join("languages").join(format!("{code}.json"))).ok().flatten();
             let file = text.and_then(|t| config::object(&t).ok());
             file.and_then(|f| f.get("text")?.as_object().cloned()).unwrap_or_default()
         };
@@ -272,7 +276,7 @@ impl Words {
         Self { here: file(code), english: file("en") }
     }
 
-    fn of(&self, key: &str) -> Option<String> {
+    pub(crate) fn of(&self, key: &str) -> Option<String> {
         let said = |words: &Object| words.get(key)?.as_str().filter(|s| !s.is_empty()).map(ToOwned::to_owned);
         said(&self.here).or_else(|| said(&self.english))
     }

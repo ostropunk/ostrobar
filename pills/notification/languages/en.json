@@ -1,6 +1,8 @@
 // The notification pill's text in English: where every text starts (keys: languages/README.md).
 {
     "text": {
+        "key_dismiss": "Remove the notification",
+        "key_link": "Open its link",
         "notification_from": "Notification from {clean}: {clean2}",
         "also_from": "also from {also}",
         "reply": "Reply",

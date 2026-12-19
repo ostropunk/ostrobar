@@ -8,7 +8,7 @@
     "extras": {
         "calendar.add": "Events from other pills can go into your calendar (Send to → Calendar), and the automations can follow your events."
     },
-    // its card's keys: your own in ~/.config/ostrobar/keys.json "calendar", which replaces all of these
+    // its card's keys: your own in ~/.config/ostrobar/keys.json "calendar", each over the one here
     "keys": {
         "calendar.keys": ["?"], "calendar.new": ["c"], "calendar.edit": ["e"], "calendar.delete": ["Delete", "Backspace"],
         "calendar.dayView": ["d"], "calendar.weekView": ["w"], "calendar.next": ["n"],

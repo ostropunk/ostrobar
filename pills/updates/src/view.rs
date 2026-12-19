@@ -54,6 +54,7 @@ impl Shown<'_> {
             icon: String::new(),
             action: "update".into(),
             accent: true,
+            listens: String::new(),
         };
         let top = line(1.5, vec![self.state().grow(), check, Node::from(update).id("update")]);
         let Found { repositories, aur, .. } = self.found;

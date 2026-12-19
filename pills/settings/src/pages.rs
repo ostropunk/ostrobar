@@ -15,6 +15,7 @@ pub enum Page {
     Theme,
     Look,
     Bar,
+    Keys,
     Dates,
     Units,
     Privacy,
@@ -25,10 +26,11 @@ pub enum Page {
 
 impl Page {
     /// With its name in a command and an action, its text's key and its icon.
-    pub const ALL: [(Self, &'static str, &'static str, &'static str); 9] = [
+    pub const ALL: [(Self, &'static str, &'static str, &'static str); 10] = [
         (Self::Theme, "theme", "theme", "moon"),
         (Self::Look, "look", "look", "monitor"),
         (Self::Bar, "bar", "bar", "window"),
+        (Self::Keys, "keys", "keyboard_shortcuts", "keyboard"),
         (Self::Dates, "dateTime", "date_and_time", "calendar"),
         (Self::Units, "units", "units", "temperature"),
         (Self::Privacy, "privacy", "privacy", "locked"),
@@ -43,7 +45,7 @@ impl Page {
 }
 
 /// Parts of a page, each with its heading if it has one.
-fn parts(all: Vec<Vec<Node>>) -> Node {
+pub fn parts(all: Vec<Vec<Node>>) -> Node {
     column(3.0, all.into_iter().filter(|part| !part.is_empty()).map(|part| column(1.0, part)).collect())
 }
 

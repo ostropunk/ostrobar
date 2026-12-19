@@ -64,7 +64,14 @@ pub fn glyph(icon: &str, size: TextSize, color: &str) -> Node {
 }
 
 pub fn button(label: impl Into<String>, icon: &str, action: &str) -> Node {
-    Kind::Button { label: label.into(), icon: icon.into(), action: action.into(), accent: false }.into()
+    Kind::Button {
+        label: label.into(),
+        icon: icon.into(),
+        action: action.into(),
+        accent: false,
+        listens: String::new(),
+    }
+    .into()
 }
 
 /// Its first letter a capital.

@@ -1,6 +1,8 @@
 // The launcher pill's text in 日本語. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "key_next_tab": "次のタブ",
+        "key_previous_tab": "前のタブ",
         "key_toggle": "ランチャーを開く",
         "key_remove_clip": "クリップボード履歴から削除",
         "which_apps_you_start_how_often": "どのアプリをどれだけ起動したか、コピーした文字",
@@ -38,6 +40,8 @@
         "setting.search.note": "ウェブ検索の送り先：アドレス、%s が検索語。空欄：ブラウザー自身の検索エンジン（Firefox 系ブラウザー。ブラウザーの設定が必要）。"
     },
     "from": {
+        "key_next_tab": "b1b1c4e7",
+        "key_previous_tab": "5cde5aff",
         "apps_maths_or_a_website": "fd18b6c6",
         "category.apps": "bc2cc2da",
         "category.clipboard": "804b4770",

@@ -1,6 +1,8 @@
 // The notification pill's text in Français. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "key_dismiss": "Retirer la notification",
+        "key_link": "Ouvrir son lien",
         "notification_from": "Notification de {clean} : {clean2}",
         "also_from": "aussi de {also}",
         "reply": "Répondre",
@@ -44,6 +46,8 @@
         "min_short": "{count} min"
     },
     "from": {
+        "key_dismiss": "1c6d9d30",
+        "key_link": "9783c9c5",
         "notification_from": "139f79d7",
         "also_from": "b91e3446",
         "reply": "e2e1ac81",

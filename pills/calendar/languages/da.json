@@ -1,6 +1,10 @@
 // The calendar pill's text in Dansk. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "key_month_before": "Samme dag en måned før",
+        "key_month_after": "Samme dag en måned efter",
+        "key_week_first": "Ugens første dag",
+        "key_week_last": "Ugens sidste dag",
         "config.gives": "Begivenheder sendt hertil (Send til → Kalender) kommer i din kalender, og automatiseringerne kan gælde under dine begivenheder.",
         "pill_name": "Kalender",
         "description": "Datoen. Kortet er en kalender med dagsorden, hvor du tilføjer, åbner, ændrer og sletter begivenheder.",
@@ -100,6 +104,10 @@
         "the_events_places_found_while_the": "begivenhedernes steder, fundet mens baren kører"
     },
     "from": {
+        "key_month_before": "c9f3b525",
+        "key_month_after": "e56546ac",
+        "key_week_first": "33786add",
+        "key_week_last": "e4239152",
         "config.gives": "6ab11971",
         "pill_name": "24108aa7",
         "description": "d564396f",

@@ -368,6 +368,7 @@ impl Shown<'_> {
             icon: "folderStarred".into(),
             action: "star".into(),
             accent: letter.starred,
+            listens: String::new(),
         };
         let children = vec![
             button(self.t("reply"), "reply", "reply").id("reply"),
@@ -532,6 +533,7 @@ impl Shown<'_> {
             icon: "send".into(),
             action: "send".into(),
             accent: true,
+            listens: String::new(),
         };
         let mut children = vec![Node::from(send).id("send")];
         children.push(button(self.t("cancel"), "", "cancel").id("cancel"));

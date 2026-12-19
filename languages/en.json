@@ -225,7 +225,7 @@
         "problem.keys_hyprland": "keys.json: {key} ({action}) is Hyprland's {bind} too: Hyprland gets it first",
         "problem.keys_hidden": "keys.json: {key} ({action}) is the bar's {other}: in the card the navigation takes it first",
         "problem.keys_in_hyprland": "keys.json: {key} ({action}) is still in hyprland.lua (line {line}): ostrobar keys hyprland moves it to the bar's binds",
-        "problem.keys_taken": "keys.json: {key} ({action}) runs {does} in hyprland.lua (line {line}): the bar leaves it out (ostrobar keys hyprland)",
+        "problem.keys_taken": "keys.json: {key} ({action}) runs {does} in hyprland.lua: the bar leaves it out",
         "problem.keys_not_loaded": "hyprland.lua doesn't load the bar's binds (keys.json \"hyprland\"): ostrobar keys hyprland adds the line",
         "keys_fine": "Your keys are fine ({path})",
         "problem.wrong_kind": "\"{setting}\" should be {want}, not {got}: the default is used",

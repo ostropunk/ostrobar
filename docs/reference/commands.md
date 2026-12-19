@@ -53,9 +53,9 @@ A pill says its commands itself, and has 10 s to answer one.
 | `departures` | `toggle`: the card, and away again. `refresh`: the board, now |
 | `calendar` | `peek`: the month. `open`: the whole calendar |
 | `weather` | `refresh`: a new forecast, if the one there is is older than 10 minutes. `setup`: opens the card to change place or service |
-| `settings` | `open`, `close`, `section theme`, `look`, `bar`, `dateTime`, `units`, `privacy` or `pills` |
+| `settings` | `open`, `close`, `section theme`, `look`, `bar`, `keys`, `dateTime`, `units`, `privacy`, `pills`, `apps` or `automations` |
 
 ## From a key
 
-In `hyprland.lua`: `hl.bind(mainMod .. " + B", hl.dsp.exec_cmd("ostrobar-rs bar nav"))`. The launcher:
-`hl.bind(mainMod .. " + Space", hl.dsp.exec_cmd("ostrobar-rs launcher toggle"))`.
+Those with a key of their own, or that can have one, are in [keys](keys.md#anywhere-on-the-desktop). Any other, in `hyprland.lua`:
+`hl.bind("SUPER + U", hl.dsp.exec_cmd("ostrobar-rs updates check"))`.

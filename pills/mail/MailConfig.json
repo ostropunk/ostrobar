@@ -10,7 +10,7 @@
         "mail.notices": "New mail is left out of the notification list while the envelope is on the bar; its popup still shows.",
         "mail.compose": "Places, links, text and events can be mailed (Send to → Mail): a new mail with them in it."
     },
-    // its card's keys: your own in ~/.config/ostrobar/keys.json "mail", which replaces all of these
+    // its card's keys: your own in ~/.config/ostrobar/keys.json "mail", each over the one here
     "keys": {
         "mail.reply": ["r"], "mail.replyAll": ["Shift+r"], "mail.forward": ["f"], "mail.compose": ["c", "n"],
         "mail.archive": ["a", "e"], "mail.delete": ["Delete", "#"], "mail.read": ["u"], "mail.unreadOnly": ["Shift+u"],

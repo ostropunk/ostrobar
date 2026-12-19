@@ -1,6 +1,7 @@
 // The tray pill's text in English: where every text starts (keys: languages/README.md).
 {
     "text": {
+        "key_back": "Back in the menu",
         "config.about": "the system tray, one button per icon.",
         "back": "Back",
         "pill_name": "Tray",

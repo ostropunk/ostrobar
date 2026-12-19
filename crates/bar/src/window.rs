@@ -1,6 +1,9 @@
 //! A bar's window: along one edge of a screen.
 
-use crate::rail::{Rail, Shared};
+use crate::{
+    listening,
+    rail::{Rail, Shared},
+};
 use gtk::{gdk, glib, prelude::*};
 use gtk4 as gtk;
 use gtk4_layer_shell::{Edge as LayerEdge, KeyboardMode, Layer, LayerShell};
@@ -190,7 +193,18 @@ fn take_the_keyboard(window: &gtk::ApplicationWindow, rail: &Rail) {
         rail,
         #[upgrade_or]
         glib::Propagation::Proceed,
-        move |_, key, _, held| rail.key(&pressed(key, held)).into()
+        move |keys, key, _, held| {
+            let is_modifier = keys
+                .current_event()
+                .and_then(|e| e.downcast::<gdk::KeyEvent>().ok())
+                .is_some_and(|e| e.is_modifier());
+            let spelt = spelling(key, held);
+            let pressed = pressed(key, held);
+            let taken = rail
+                .root()
+                .is_some_and(|window| listening::heard(&window, key, is_modifier, &pressed, spelt));
+            (taken || rail.key(&pressed)).into()
+        }
     ));
     window.add_controller(keys);
     let others = gtk::EventControllerKey::new();
@@ -208,12 +222,19 @@ fn take_the_keyboard(window: &gtk::ApplicationWindow, rail: &Rail) {
 }
 
 fn pressed(key: gdk::Key, held: gdk::ModifierType) -> Key {
-    let name = key.name().unwrap_or_default();
-    let held = Held {
+    Key::pressed(&key.name().unwrap_or_default(), key.to_unicode(), held_keys(held))
+}
+
+/// As the user's file has it.
+fn spelling(key: gdk::Key, held: gdk::ModifierType) -> Option<String> {
+    Key::spelling(&key.name()?, key.to_unicode(), held_keys(held))
+}
+
+fn held_keys(held: gdk::ModifierType) -> Held {
+    Held {
         logo: held.contains(gdk::ModifierType::SUPER_MASK),
         control: held.contains(gdk::ModifierType::CONTROL_MASK),
         alt: held.contains(gdk::ModifierType::ALT_MASK),
         shift: held.contains(gdk::ModifierType::SHIFT_MASK),
-    };
-    Key::pressed(&name, key.to_unicode(), held)
+    }
 }

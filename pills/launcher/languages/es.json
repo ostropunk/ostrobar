@@ -1,6 +1,8 @@
 // The launcher pill's text in Español. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "key_next_tab": "Pestaña siguiente",
+        "key_previous_tab": "Pestaña anterior",
         "key_toggle": "Abrir el lanzador",
         "key_remove_clip": "Quitar del historial del portapapeles",
         "which_apps_you_start_how_often": "qué apps abres y cuántas veces, los caracteres que copiaste",
@@ -44,6 +46,8 @@
         "setting.search.note": "Adónde va una búsqueda web: una dirección, %s para las palabras; vacío: el buscador del propio navegador (navegadores basados en Firefox; requiere Navegador)."
     },
     "from": {
+        "key_next_tab": "b1b1c4e7",
+        "key_previous_tab": "5cde5aff",
         "apps_maths_or_a_website": "fd18b6c6",
         "category.apps": "bc2cc2da",
         "category.clipboard": "804b4770",

@@ -11,7 +11,7 @@
         "atlas.route": "Trips planned in departures can be drawn on the map.",
         "atlas.scheme": "The automations can make the map light or dark."
     },
-    // its card's keys: your own in ~/.config/ostrobar/keys.json "atlas", which replaces all of these
+    // its card's keys: your own in ~/.config/ostrobar/keys.json "atlas", each over the one here
     "keys": { "atlas.fullscreen": ["F11", "z"], "atlas.search": ["/"] },
     // what it keeps about the user, which "Forget everything" deletes: a text of its languages'
     "keeps": "the_map_as_you_left_it",

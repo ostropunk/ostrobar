@@ -110,6 +110,13 @@ impl Missing {
     }
 }
 
+/// What a pill's `<Name>Config.json` says, whether it can be run or not.
+pub fn about(folders: &Folders, name: &str) -> Object {
+    let folder = folders.pill(name).into_iter().find(|f| f.is_dir());
+    let text = folder.and_then(|folder| folders::read(&config_path(&folder, name)).ok().flatten());
+    text.and_then(|text| config::object(&text).ok()).unwrap_or_default()
+}
+
 impl Found {
     /// Its folder is the user's own, else the bar's. Its program is the file `pill` there, else
     /// `pill.py`, else (one of the bar's) `ostrobar-<name>` beside the bar's own.

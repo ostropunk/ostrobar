@@ -8,6 +8,7 @@ use crate::{
     centred::Centred,
     choices::Choices,
     cover::Cover,
+    listening,
     pane::{Form, Pane},
     playhead::{Head, Seek},
     style::{ROW, rgba},
@@ -90,6 +91,8 @@ struct Actions {
     unit: RefCell<Option<String>>,
     /// A slider that tells its value as it moves.
     live: Cell<bool>,
+    /// What a button says while it waits for a key; "": it doesn't.
+    listens: RefCell<String>,
     /// A slider that hasn't told its value yet.
     resting: RefCell<Option<glib::SourceId>>,
 }
@@ -122,6 +125,9 @@ impl Actions {
             _ => return,
         };
         self.used.replace(action.clone());
+        if let Kind::Button { listens, .. } = &node.kind {
+            self.listens.replace(listens.clone());
+        }
         if let Kind::TimeField { minutes, .. } = &node.kind {
             self.minutes.set(*minutes);
         }
@@ -204,7 +210,30 @@ impl Live {
                     line.set_halign(gtk::Align::Start);
                 }
                 let (kit, actions) = (kit.clone(), actions.clone());
+                if matches!(&node.kind, Kind::Button { listens, .. } if !listens.is_empty()) {
+                    button.connect_has_focus_notify(|b| {
+                        if !b.has_focus() {
+                            listening::stop(b);
+                        }
+                    });
+                }
                 button.connect_clicked(move |b| {
+                    let says = actions.listens.borrow().clone();
+                    if !says.is_empty() {
+                        let (kit, actions) = (kit.clone(), actions.clone());
+                        let label = kit.text(
+                            &says,
+                            TextSize::Body,
+                            Some(&Color::theme("textOnAccent")),
+                            false,
+                            false,
+                        );
+                        listening::start(b, &label.upcast(), move |key| {
+                            actions.tell(&kit, Some(Value::Text(key)))
+                        });
+                        announce(b.upcast_ref(), &says);
+                        return;
+                    }
                     // (a chip: what it is now)
                     let on = b.downcast_ref::<gtk::ToggleButton>().map(|chip| Value::Bool(chip.is_active()));
                     actions.tell(&kit, on);

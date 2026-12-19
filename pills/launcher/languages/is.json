@@ -1,6 +1,8 @@
 // The launcher pill's text in Íslenska. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "key_next_tab": "Næsti flipi",
+        "key_previous_tab": "Fyrri flipi",
         "key_toggle": "Opna ræsinn",
         "key_remove_clip": "Fjarlægja úr sögu klippispjaldsins",
         "which_apps_you_start_how_often": "hvaða forrit þú ræsir og hversu oft, stafirnir sem þú afritaðir",
@@ -44,6 +46,8 @@
         "setting.search.note": "Hvert vefleit fer: slóð, %s fyrir orðin; tómt: eigin leitarvél vafrans (vafrar byggðir á Firefox; Vafri þarf að vera stilltur)."
     },
     "from": {
+        "key_next_tab": "b1b1c4e7",
+        "key_previous_tab": "5cde5aff",
         "apps_maths_or_a_website": "fd18b6c6",
         "category.apps": "bc2cc2da",
         "category.clipboard": "804b4770",

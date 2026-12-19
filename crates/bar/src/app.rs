@@ -55,6 +55,7 @@ use std::{
 };
 
 mod automations;
+mod keys;
 mod places;
 mod theming;
 use automations::Automations;
@@ -93,6 +94,7 @@ pub struct App {
     watch: RefCell<Watch>,
     shared: Rc<Shared>,
     modes: RefCell<Modes>,
+    shortcuts: keys::Shortcuts,
     automations: RefCell<Automations>,
     /// The windows are followed, for the modes.
     follows: Cell<bool>,
@@ -187,6 +189,7 @@ impl App {
             problems: RefCell::default(),
             watch: RefCell::default(),
             shared: Rc::new(Shared::new()),
+            shortcuts: keys::Shortcuts::default(),
             modes: RefCell::default(),
             automations: RefCell::default(),
             follows: Cell::new(false),
@@ -279,6 +282,7 @@ impl App {
             let this = this.clone();
             async move {
                 while reloads.recv().await.is_ok() {
+                    this.shortcuts_soon();
                     this.set_captures(true);
                 }
             }
@@ -367,6 +371,7 @@ impl App {
         self.automations_soon();
         self.tell_managers();
         self.theme_apps_soon();
+        self.shortcuts_soon();
     }
 
     /// What they know of the bar is another now.
@@ -728,7 +733,11 @@ impl App {
                     serde_json::from_value(data.clone()).map_err(|_| "a list of what to get")?;
                 let all = what.len();
                 what.retain(|name| name != automations::WHO);
-                let mut got = manage::get(&self.setup.borrow(), &self.on_bar(), &what)?;
+                let without_keys = what.iter().filter(|name| *name != "keys").cloned().collect::<Vec<_>>();
+                let mut got = manage::get(&self.setup.borrow(), &self.on_bar(), &without_keys)?;
+                if without_keys.len() < what.len() {
+                    got["keys"] = self.keys_for_managers();
+                }
                 if what.len() < all {
                     got[automations::WHO] = self.automations_for_managers();
                 }
@@ -747,12 +756,16 @@ impl App {
                     }
                     None => edit::value(text, &key, value.as_ref()),
                 })?;
+                if key == "keyboardVim" {
+                    self.set_vim(value == Some(Json::Bool(true)))?;
+                }
                 // (one chosen for now by a command gives way to what's chosen here)
                 self.setup.borrow_mut().no_longer(&key);
                 self.keep_now();
                 self.read_soon();
                 Ok(Json::Null)
             }
+            "setKeys" => self.set_keys(data),
             "setPill" => {
                 let said = |key: &str| data.get(key).and_then(Json::as_str).unwrap_or_default();
                 let on_bar = self.on_bar();
@@ -839,10 +852,20 @@ impl App {
     /// Changes the user's config: the file as it is at this moment, so nothing written meanwhile is lost.
     fn change_config(self: &Rc<Self>, change: impl FnOnce(&str) -> Option<String>) -> Result<(), String> {
         let path = self.setup.borrow().config.path().to_path_buf();
+        self.change_file(&path, edit::NEW, change)
+    }
+
+    /// The same for one of the user's files. `new`: what it starts as.
+    fn change_file(
+        self: &Rc<Self>,
+        path: &Path,
+        new: &str,
+        change: impl FnOnce(&str) -> Option<String>,
+    ) -> Result<(), String> {
         // (through a link, as a dotfiles folder has them: the link stays)
-        let path = path.canonicalize().unwrap_or(path);
+        let path = path.canonicalize().unwrap_or_else(|_| path.into());
         let text = folders::read(&path).map_err(|e| format!("{}: {e}", path.display()))?.unwrap_or_default();
-        let text = if text.trim().is_empty() { edit::NEW.to_owned() } else { text };
+        let text = if text.trim().is_empty() { new.to_owned() } else { text };
         let Some(new) = change(&text) else {
             return Err(format!("{} can't be changed as it is", path.display()));
         };
@@ -1149,6 +1172,7 @@ impl App {
     /// What's wrong, for the ⚠ box: in the user's files, and the pills that aren't there.
     fn find_problems(&self, setup: &Setup) {
         let mut problems = setup.problems.clone();
+        problems.extend(self.key_problems(setup));
         let file = setup.config.path();
         problems.extend(
             self.hub.borrow().missing().iter().map(|(pill, why)| why.problem(pill, file.to_path_buf())),

@@ -1,6 +1,10 @@
 // The calendar pill's text in Polski. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "key_month_before": "Ten sam dzień miesiąc wcześniej",
+        "key_month_after": "Ten sam dzień miesiąc później",
+        "key_week_first": "Pierwszy dzień tygodnia",
+        "key_week_last": "Ostatni dzień tygodnia",
         "config.gives": "Wydarzenia wysłane tutaj (Wyślij do → Kalendarz) trafiają do twojego kalendarza, a automatyzacje mogą działać podczas twoich wydarzeń.",
         "pill_name": "Kalendarz",
         "description": "Data. Karta to kalendarz z planem, w którym dodajesz, otwierasz, zmieniasz i usuwasz wydarzenia.",
@@ -100,6 +104,10 @@
         "the_events_places_found_while_the": "miejsca wydarzeń, znalezione podczas działania paska"
     },
     "from": {
+        "key_month_before": "c9f3b525",
+        "key_month_after": "e56546ac",
+        "key_week_first": "33786add",
+        "key_week_last": "e4239152",
         "config.gives": "6ab11971",
         "pill_name": "24108aa7",
         "description": "d564396f",

@@ -1,6 +1,7 @@
 // The tray pill's text in Română. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "key_back": "Înapoi în meniu",
         "config.about": "zona de notificare, un buton pe pictogramă.",
         "back": "Înapoi",
         "pill_name": "Zona de notificare",
@@ -9,6 +10,7 @@
         "setting.hiddenIds.note": "Pictograme omise, după id (bara are propriile pastile de rețea și Bluetooth)."
     },
     "from": {
+        "key_back": "c4554cfc",
         "back": "357885fe",
         "config.about": "0989c9f1",
         "description": "abe5525d",

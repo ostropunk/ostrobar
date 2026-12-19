@@ -246,7 +246,13 @@ impl Music<'_> {
     }
 
     fn button(&self, action: &str, name: &str, accent: bool) -> Node {
-        let button = Kind::Button { label: String::new(), icon: name.into(), action: action.into(), accent };
+        let button = Kind::Button {
+            label: String::new(),
+            icon: name.into(),
+            action: action.into(),
+            accent,
+            listens: String::new(),
+        };
         Node::from(button).id(action).spoken(self.t(name))
     }
 

@@ -1,6 +1,7 @@
 // The tray pill's text in Polski. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "key_back": "Wstecz w menu",
         "config.about": "zasobnik systemowy, przycisk na ikonę.",
         "back": "Wstecz",
         "pill_name": "Zasobnik",
@@ -9,6 +10,7 @@
         "setting.hiddenIds.note": "Pomijane ikony, według identyfikatora (pasek ma własne pigułki sieci i Bluetooth)."
     },
     "from": {
+        "key_back": "c4554cfc",
         "back": "357885fe",
         "config.about": "0989c9f1",
         "description": "abe5525d",

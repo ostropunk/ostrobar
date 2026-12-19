@@ -4,7 +4,7 @@ use crate::{
     Object,
     config::{self, Config, Source, Texts},
     folders::{self, Folders},
-    keys::Keys,
+    keys::{Keys, Known},
     language::{self, Language},
     problem::Problem,
     text,
@@ -253,9 +253,10 @@ impl Setup {
 
     fn read_keys(&mut self) {
         let path = self.folders.user_keys();
-        let preset = object(&self.folders.preset_keys(self.config.is_on("keyboardVim"))).unwrap_or_default();
+        let modes = self.config.data().get("modes").and_then(Json::as_object).into_iter().flatten();
+        let known = Known::read(&self.folders, self.config.is_on("keyboardVim"), modes.map(|(name, _)| name));
         match folders::read(&path) {
-            Ok(yours) => self.keys.read(&yours.unwrap_or_default(), &preset, &path),
+            Ok(yours) => self.keys.read(&yours.unwrap_or_default(), known, &path),
             Err(e) => log::warn!("{}: can't be read: {e}", path.display()),
         }
         self.problems.extend(self.keys.problems.iter().cloned());

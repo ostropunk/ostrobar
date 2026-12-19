@@ -1,6 +1,7 @@
 // The tray pill's text in Dansk. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "key_back": "Tilbage i menuen",
         "config.about": "systembakken, én knap per ikon.",
         "back": "Tilbage",
         "pill_name": "Statusfelt",
@@ -9,6 +10,7 @@
         "setting.hiddenIds.note": "Ikoner der udelades, efter deres id (bjælken har sine egne netværks- og Bluetooth-piller)."
     },
     "from": {
+        "key_back": "c4554cfc",
         "back": "357885fe",
         "config.about": "0989c9f1",
         "description": "abe5525d",

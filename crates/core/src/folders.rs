@@ -63,6 +63,16 @@ impl Folders {
         self.shipped.join("keys").join(if vim { "vim.json" } else { "arrows.json" })
     }
 
+    /// The bar's own shortcuts on the desktop.
+    pub fn desktop_keys(&self) -> PathBuf {
+        self.shipped.join("keys/hyprland.json")
+    }
+
+    /// The shortcuts as the compositor reads them, written by the bar.
+    pub fn shortcuts(&self) -> PathBuf {
+        self.state.join("keys/hyprland.lua")
+    }
+
     /// What's chosen for now, over the config.
     pub fn now(&self) -> PathBuf {
         self.state.join("now.json")

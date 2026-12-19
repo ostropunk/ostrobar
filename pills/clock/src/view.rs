@@ -355,5 +355,12 @@ fn pair(icon: &str, text: String, color: Option<&str>) -> Node {
 }
 
 fn main(label: String, icon: &str, action: &str) -> Node {
-    Node::from(Kind::Button { label, icon: icon.into(), action: action.into(), accent: true }).id("main")
+    Node::from(Kind::Button {
+        label,
+        icon: icon.into(),
+        action: action.into(),
+        accent: true,
+        listens: String::new(),
+    })
+    .id("main")
 }

@@ -1,0 +1,385 @@
+//! Hyprland's shortcuts: what each key does, and the bar's own in a file that its config reads. Its own list has the keys and the
+//! kind of action; what's run is only in `hyprland.lua`.
+
+use crate::{Bind, Shortcut};
+use ostrobar_core::keys::{Held, Key};
+use serde_json::Value as Json;
+use std::{collections::HashMap, path::Path};
+
+/// Before the action in a bind's description: it's one of the bar's.
+const OURS: &str = "ostrobar-rs ";
+/// How its list has what's held.
+const HELD: [(u64, &str); 4] = [(64, "Super"), (4, "Ctrl"), (8, "Alt"), (1, "Shift")];
+/// xkb's names, where the bar has another.
+const XKB: [(&str, &str); 4] =
+    [("Space", "space"), ("Enter", "KP_Enter"), ("PageUp", "Prior"), ("PageDown", "Next")];
+/// So many digits with the same action are one line.
+const RUN: usize = 3;
+
+/// `list`: what `binds` says. `lua`: the user's `hyprland.lua`.
+pub fn read(list: &Json, lua: &str) -> Vec<Bind> {
+    let written = written(lua);
+    let text = |one: &Json, key: &str| one[key].as_str().unwrap_or_default().to_owned();
+    let mut all = Vec::new();
+    for one in list.as_array().into_iter().flatten() {
+        let name = text(one, "key");
+        if one["mouse"] == Json::Bool(true) || name.is_empty() || name.starts_with("mouse") {
+            continue;
+        }
+        let held = one["modmask"].as_u64().unwrap_or_default();
+        let description = text(one, "description");
+        let its = written.get(&(held, name.to_lowercase()));
+        let kind = text(one, "dispatcher");
+        let kind =
+            kind.strip_prefix("HL.Dispatcher(").and_then(|rest| rest.strip_suffix(')')).unwrap_or(&kind);
+        let does = its.map_or(kind, |its| its.does.as_str()).to_owned();
+        all.push(Bind {
+            key: spelt(held, &name).filter(|_| text(one, "submap").is_empty()),
+            shown: shown(held, &name),
+            command: command(&does),
+            ours: description.starts_with(OURS),
+            note: if description.is_empty() {
+                its.map(|i| i.note.clone()).unwrap_or_default()
+            } else {
+                description
+            },
+            does,
+            digits: None,
+        });
+    }
+    all
+}
+
+/// As the bar writes a key; none for one it doesn't know.
+fn spelt(held: u64, name: &str) -> Option<String> {
+    let name = XKB.iter().find(|(_, xkb)| xkb.eq_ignore_ascii_case(name)).map_or(name, |(own, _)| own);
+    let is = |bit: u64| held & bit != 0;
+    Key::spelling(name, None, Held { logo: is(64), control: is(4), alt: is(8), shift: is(1) })
+}
+
+fn shown(held: u64, name: &str) -> String {
+    let name = match name.to_lowercase().as_str() {
+        "return" => "Enter".into(),
+        "escape" => "Esc".into(),
+        "left" => "←".into(),
+        "right" => "→".into(),
+        "up" => "↑".into(),
+        "down" => "↓".into(),
+        lower if lower.chars().count() == 1 => lower.to_uppercase(),
+        _ => name.chars().take(1).flat_map(char::to_uppercase).chain(name.chars().skip(1)).collect(),
+    };
+    let held = HELD.iter().filter(|(bit, _)| held & bit != 0).map(|(_, name)| *name);
+    held.chain([name.as_str()]).collect::<Vec<_>>().join("+")
+}
+
+/// The bar's command that's run, this bar's or the QML one's: "music toggle".
+fn command(does: &str) -> Option<String> {
+    let after =
+        |sign: &str| does.split_once(sign).map(|(_, rest)| rest.trim_matches(['"', '\'', ' ']).to_owned());
+    after("ipc call ").or_else(|| after("ostrobar-rs ")).filter(|command| !command.is_empty())
+}
+
+/// For a person to read: those that differ only in their digit (each to its workspace) are one, where the first of them was.
+pub fn runs(binds: &[Bind]) -> Vec<Bind> {
+    let digit = |one: &Bind| {
+        let (before, last) = one.shown.rsplit_once('+').unwrap_or(("", &one.shown));
+        // (0 is after 9 on the keyboard, and means 10)
+        let digit = last.parse::<u8>().ok().filter(|_| last.len() == 1).map(|n| if n == 0 { 10 } else { n });
+        digit.map(|n| (before.to_owned(), one.does.clone(), n))
+    };
+    let mut out: Vec<Bind> = Vec::new();
+    let mut done = Vec::new();
+    for one in binds {
+        let Some((before, does, _)) = digit(one) else {
+            out.push(one.clone());
+            continue;
+        };
+        let same = |d: &(String, String, u8)| (&d.0, &d.1) == (&before, &does);
+        let mut all: Vec<_> = binds.iter().filter_map(digit).filter(same).map(|(.., n)| n).collect();
+        if all.len() < RUN {
+            out.push(one.clone());
+        } else if !done.contains(&(before.clone(), does.clone())) {
+            all.sort_unstable();
+            let (first, last) = (all[0], all[all.len() - 1]);
+            let plus = if before.is_empty() { "" } else { "+" };
+            let shown = format!("{before}{plus}{first}…{}", last % 10);
+            out.push(Bind { shown, digits: Some((first, last)), key: None, ..one.clone() });
+            done.push((before, does));
+        }
+    }
+    out
+}
+
+/// The bar's own, as a file its config reads.
+pub fn file(program: &Path, all: &[Shortcut]) -> String {
+    let quoted = |text: &str| Json::from(text).to_string();
+    let program = format!("'{}'", program.display().to_string().replace('\'', r"'\''"));
+    let mut out = String::from(
+        "-- The bar's shortcuts, written by it from your keys.json (\"hyprland\"): change them there or in ⚙, not here.\n\
+         -- A key that Hyprland has for something else is left out.\n",
+    );
+    for one in all {
+        for key in &one.keys {
+            let (held, name) = match key.strip_suffix('+') {
+                Some(before) => (before.trim_end_matches('+'), "+"),
+                None => key.rsplit_once('+').unwrap_or(("", key)),
+            };
+            let name = XKB.iter().find(|(own, _)| *own == name).map_or(name, |(_, xkb)| xkb);
+            let name = if name.chars().count() == 1 { name.to_uppercase() } else { name.into() };
+            let held = held.split('+').filter(|h| !h.is_empty()).map(str::to_uppercase);
+            let keys = held.chain([name]).collect::<Vec<_>>().join(" + ");
+            let mut how = format!("description = {}", quoted(&format!("{OURS}{}", one.action)));
+            for (on, flag) in [(one.locked, "locked"), (one.repeating, "repeating")] {
+                if on {
+                    how += &format!(", {flag} = true");
+                }
+            }
+            let run = quoted(&format!("{program} {}", one.command));
+            out += &format!("hl.bind({}, hl.dsp.exec_cmd({run}), {{ {how} }})\n", quoted(&keys));
+        }
+    }
+    out
+}
+
+/// The line its config needs to read the file, unless it's there already.
+pub fn line(lua: &str, file: &Path, home: &Path) -> Option<String> {
+    let written = match file.strip_prefix(home) {
+        Ok(under) => format!("os.getenv(\"HOME\") .. \"/{}\"", under.display()),
+        Err(_) => format!("\"{}\"", file.display()),
+    };
+    let end: std::path::PathBuf =
+        file.components().rev().take(3).collect::<Vec<_>>().into_iter().rev().collect();
+    let end = end.display().to_string();
+    let is_there = lua.lines().any(|line| line.contains(&end) && !line.trim_start().starts_with("--"));
+    (!is_there).then(|| format!("pcall(dofile, {written})"))
+}
+
+// ── hyprland.lua ──
+
+struct Written {
+    does: String,
+    note: String,
+}
+
+/// Each `hl.bind(keys, action)`, by what's held and the key. Those made in a loop have keys that aren't known here.
+fn written(src: &str) -> HashMap<(u64, String), Written> {
+    let mut strings = HashMap::new();
+    for line in src.lines() {
+        let Some((name, value)) = line.trim_start().strip_prefix("local ").and_then(|l| l.split_once('='))
+        else {
+            continue;
+        };
+        let value = value.trim_start().strip_prefix('"').and_then(|rest| rest.split_once('"'));
+        if let Some((value, _)) = value {
+            strings.insert(name.trim(), value);
+        }
+    }
+    let lines: Vec<_> = src.lines().collect();
+    let mut out = HashMap::new();
+    for (at, _) in src.match_indices("hl.bind") {
+        let number = src[..at].matches('\n').count();
+        let begins = src[..at].rfind('\n').map_or(0, |n| n + 1);
+        let after = src[at + "hl.bind".len()..].trim_start();
+        if src[begins..at].contains("--") || !after.starts_with('(') {
+            continue;
+        }
+        let args = split(inside(after), ',');
+        let [keys, action, ..] = args.as_slice() else { continue };
+        let Some(keys) = value(keys, &strings) else { continue };
+        let mut held = 0;
+        let mut all: Vec<_> = keys.split('+').map(str::trim).filter(|key| !key.is_empty()).collect();
+        let Some(key) = all.pop() else { continue };
+        for one in all {
+            held |= match one.to_uppercase().as_str() {
+                "SUPER" | "WIN" | "LOGO" => 64,
+                "CTRL" | "CONTROL" => 4,
+                "ALT" => 8,
+                "SHIFT" => 1,
+                _ => 0,
+            };
+        }
+        let does = match action.strip_prefix("hl.dsp.exec_cmd") {
+            Some(run) => {
+                let run = split(inside(run.trim_start()), ',').first().copied().unwrap_or_default();
+                value(run, &strings).unwrap_or_else(|| run.into())
+            }
+            None => action.strip_prefix("hl.dsp.").unwrap_or(action).into(),
+        };
+        let own = split_comment(lines[number]);
+        let over = number.checked_sub(1).and_then(|n| lines[n].trim_start().strip_prefix("--"));
+        let note = own.or(over).unwrap_or_default().trim().trim_start_matches('-').trim();
+        // (code that's commented out, or a heading with a link, says nothing of it)
+        let is_code = ["://", "=", "hl."].iter().any(|sign| note.contains(sign)) || note.ends_with(')');
+        let note = if is_code { String::new() } else { note.into() };
+        out.insert((held, key.to_lowercase()), Written { does, note });
+    }
+    out
+}
+
+/// What's said after the code on a line.
+fn split_comment(line: &str) -> Option<&str> {
+    let mut quote = None;
+    for (i, c) in line.char_indices() {
+        match (quote, c) {
+            (Some(q), c) if q == c => quote = None,
+            (None, '"' | '\'') => quote = Some(c),
+            (None, '-') if line[i..].starts_with("--") => return Some(&line[i + 2..]),
+            _ => {}
+        }
+    }
+    None
+}
+
+/// What's in the bracket it starts with, to the one that closes it.
+fn inside(src: &str) -> &str {
+    let (mut depth, mut quote, mut escaped) = (0_usize, None, false);
+    for (i, c) in src.char_indices() {
+        match (quote, c) {
+            _ if escaped => escaped = false,
+            (Some(_), '\\') => escaped = true,
+            (Some(q), c) if q == c => quote = None,
+            (Some(_), _) => {}
+            (None, '"' | '\'') => quote = Some(c),
+            (None, '(') => depth += 1,
+            (None, ')') if depth <= 1 => return src.get(1..i).unwrap_or_default(),
+            (None, ')') => depth -= 1,
+            _ => {}
+        }
+    }
+    src.get(1..).unwrap_or_default()
+}
+
+/// At each `sign` that isn't in brackets or a text.
+fn split(src: &str, sign: char) -> Vec<&str> {
+    let (mut depth, mut quote, mut from, mut out) = (0_i32, None, 0, Vec::new());
+    for (i, c) in src.char_indices() {
+        match (quote, c) {
+            (Some(q), c) if q == c => quote = None,
+            (Some(_), _) => {}
+            (None, '"' | '\'') => quote = Some(c),
+            (None, '(' | '{' | '[') => depth += 1,
+            (None, ')' | '}' | ']') => depth -= 1,
+            (None, c) if c == sign && depth == 0 => {
+                out.push(src[from..i].trim());
+                from = i + c.len_utf8();
+            }
+            _ => {}
+        }
+    }
+    out.push(src[from..].trim());
+    out.retain(|part| !part.is_empty());
+    out
+}
+
+/// A text put together with `..` from texts and the file's own names for them; none when there's more to it.
+fn value(expression: &str, strings: &HashMap<&str, &str>) -> Option<String> {
+    let parts = split(expression, '.');
+    if parts.is_empty() {
+        return None;
+    }
+    let one = |part: &str| -> Option<String> {
+        let text = ['"', '\''].iter().find_map(|q| part.strip_prefix(*q)?.strip_suffix(*q));
+        text.or_else(|| strings.get(part).copied()).map(Into::into)
+    };
+    parts.into_iter().map(one).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+    use super::*;
+    use serde_json::json;
+
+    const LUA: &str = r#"
+local mainMod = "SUPER" -- the key
+local terminal = "kitty"
+hl.bind(mainMod .. " + Q", hl.dsp.exec_cmd(terminal))
+-- hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("gone"))
+hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))    -- dwindle only
+for i = 1, 10 do
+    hl.bind(mainMod .. " + " .. key, hl.dsp.focus({ workspace = i }))
+end
+-- the player
+hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("qs -p ~/x ipc call music playPause"), { locked = true })
+hl.bind(mainMod .. " + SHIFT + space", hl.dsp.exec_cmd("ostrobar-rs launcher toggle"))
+"#;
+
+    fn bind(held: u64, key: &str, kind: &str, description: &str) -> Json {
+        json!({ "mouse": false, "modmask": held, "submap": "", "key": key, "description": description,
+                "dispatcher": format!("HL.Dispatcher({kind})") })
+    }
+
+    #[test]
+    fn what_each_key_does() {
+        let mut list = vec![
+            bind(64, "Q", "exec_cmd", ""),
+            bind(64, "J", "layout", ""),
+            bind(0, "XF86AudioPlay", "exec_cmd", ""),
+            bind(65, "space", "exec_cmd", ""),
+            bind(64, "B", "exec_cmd", "ostrobar-rs bar.nav"),
+            bind(64, "mouse_down", "focus", ""),
+            bind(64, "left", "focus", ""),
+        ];
+        list.extend((0..10).map(|n| bind(64, &n.to_string(), "focus", "")));
+        let all = read(&json!(list), LUA);
+        let of = |shown: &str| all.iter().find(|one| one.shown == shown).unwrap();
+        assert_eq!((of("Super+Q").does.as_str(), of("Super+Q").key.as_deref()), ("kitty", Some("Super+q")));
+        assert_eq!(
+            (of("Super+J").does.as_str(), of("Super+J").note.as_str()),
+            (r#"layout("togglesplit")"#, "dwindle only")
+        );
+        let play = of("XF86AudioPlay");
+        assert_eq!((play.command.as_deref(), play.note.as_str()), (Some("music playPause"), "the player"));
+        let space = of("Super+Shift+Space");
+        assert_eq!(
+            (space.command.as_deref(), space.key.as_deref()),
+            (Some("launcher toggle"), Some("Super+Shift+Space"))
+        );
+        assert!(of("Super+B").ours && !of("Super+←").ours);
+        let runs = runs(&all);
+        let digits = runs.iter().find(|one| one.digits.is_some()).unwrap();
+        assert_eq!(
+            (digits.shown.as_str(), digits.digits, digits.does.as_str()),
+            ("Super+1…0", Some((1, 10)), "focus")
+        );
+        assert_eq!(runs.len(), all.len() - 9);
+    }
+
+    #[test]
+    fn the_bars_own_file() {
+        let one = |action: &str, keys: &[&str], command: &str, locked| Shortcut {
+            action: action.into(),
+            pill: String::new(),
+            keys: keys.iter().map(|key| (*key).into()).collect(),
+            command: command.into(),
+            locked,
+            repeating: false,
+        };
+        let all = [
+            one("bar.nav", &["Super+b"], "bar nav", false),
+            one("x.y", &["Shift+PageUp", "Ctrl++"], "x y", true),
+        ];
+        let file = file(Path::new("/opt/o's/ostrobar-rs"), &all);
+        let lines: Vec<_> = file.lines().skip(2).collect();
+        assert_eq!(
+            lines[0],
+            r#"hl.bind("SUPER + B", hl.dsp.exec_cmd("'/opt/o'\\''s/ostrobar-rs' bar nav"), { description = "ostrobar-rs bar.nav" })"#
+        );
+        assert!(
+            lines[1].starts_with(r#"hl.bind("SHIFT + Prior""#) && lines[1].ends_with("locked = true })"),
+            "{}",
+            lines[1]
+        );
+        assert!(lines[2].starts_with(r#"hl.bind("CTRL + +""#), "{}", lines[2]);
+
+        let (home, path) =
+            (Path::new("/home/x"), Path::new("/home/x/.local/state/ostrobar-rs/keys/hyprland.lua"));
+        let needed = line("", path, home).unwrap();
+        assert_eq!(
+            needed,
+            r#"pcall(dofile, os.getenv("HOME") .. "/.local/state/ostrobar-rs/keys/hyprland.lua")"#
+        );
+        assert_eq!(line(&needed, path, home), None);
+        assert!(line(&format!("-- {needed}"), path, home).is_some());
+    }
+}

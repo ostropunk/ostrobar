@@ -1,6 +1,8 @@
 // The launcher pill's text in Polski. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "key_next_tab": "Następna karta",
+        "key_previous_tab": "Poprzednia karta",
         "key_toggle": "Otwórz program uruchamiający",
         "key_remove_clip": "Usuń z historii schowka",
         "which_apps_you_start_how_often": "które aplikacje uruchamiasz i jak często, skopiowane znaki",
@@ -46,6 +48,8 @@
         "setting.search.note": "Dokąd idzie wyszukiwanie: adres, %s to słowa; puste: wyszukiwarka samej przeglądarki (przeglądarki oparte na Firefoksie; wymaga ustawionej Przeglądarki)."
     },
     "from": {
+        "key_next_tab": "b1b1c4e7",
+        "key_previous_tab": "5cde5aff",
         "apps_maths_or_a_website": "fd18b6c6",
         "category.apps": "bc2cc2da",
         "category.clipboard": "804b4770",

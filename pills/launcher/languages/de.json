@@ -1,6 +1,8 @@
 // The launcher pill's text in Deutsch. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "key_next_tab": "Nächster Tab",
+        "key_previous_tab": "Vorheriger Tab",
         "key_toggle": "Den Starter öffnen",
         "key_remove_clip": "Aus dem Zwischenablageverlauf entfernen",
         "which_apps_you_start_how_often": "welche Apps du wie oft startest, die kopierten Zeichen",
@@ -38,6 +40,8 @@
         "setting.search.note": "Wohin eine Websuche geht: eine Adresse, %s für die Wörter; leer: die eigene Suchmaschine des Browsers (Firefox-basierte Browser; Browser muss gesetzt sein)."
     },
     "from": {
+        "key_next_tab": "b1b1c4e7",
+        "key_previous_tab": "5cde5aff",
         "apps_maths_or_a_website": "fd18b6c6",
         "category.apps": "bc2cc2da",
         "category.clipboard": "804b4770",

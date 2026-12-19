@@ -9,6 +9,14 @@
         "music.next": ["Right"],
         "music.previous": ["Left"]
     },
+    // its shortcuts anywhere on the desktop, each with the command it runs. locked: on the lock screen too; repeating: again
+    // while it's held. docs/reference/keys.md
+    "hyprland": {
+        "music.toggle": { "keys": [], "call": "music toggle" },
+        "music.playPause": { "keys": ["XF86AudioPlay", "XF86AudioPause"], "call": "music playPause", "locked": true },
+        "music.next": { "keys": ["XF86AudioNext"], "call": "music next", "locked": true },
+        "music.previous": { "keys": ["XF86AudioPrev"], "call": "music previous", "locked": true }
+    },
     "settings": {
         // how far ← and → go on the track's line, in seconds (1–60)
         "step": 5

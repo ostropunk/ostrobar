@@ -1,6 +1,7 @@
 // The tray pill's text in Svenska. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "key_back": "Tillbaka i menyn",
         "config.about": "systemfältet, en knapp per ikon.",
         "back": "Tillbaka",
         "pill_name": "Systemfält",
@@ -9,6 +10,7 @@
         "setting.hiddenIds.note": "Ikoner som utelämnas, efter deras id (baren har egna piller för nätverk och Bluetooth)."
     },
     "from": {
+        "key_back": "c4554cfc",
         "back": "357885fe",
         "config.about": "0989c9f1",
         "description": "abe5525d",

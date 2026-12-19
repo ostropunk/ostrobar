@@ -5,6 +5,7 @@ mod apps;
 mod automations;
 mod dates;
 mod desktop;
+mod keys;
 mod own;
 mod pages;
 mod parts;
@@ -42,6 +43,7 @@ pub struct Got {
     places: privacy::Places,
     automations: Automations,
     wallpaper: desktop::Wallpaper,
+    keys: keys::Keys,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -83,7 +85,7 @@ pub struct Size {
     own: bool,
 }
 
-const WHAT: [&str; 11] = [
+const WHAT: [&str; 12] = [
     "settings",
     "theme",
     "themes",
@@ -95,6 +97,7 @@ const WHAT: [&str; 11] = [
     "places",
     "automations",
     "wallpaper",
+    "keys",
 ];
 
 impl Got {
@@ -479,6 +482,11 @@ impl Settings {
             }
             _ => {}
         }
+        // (a key is one as it's written: "1", "true" never is)
+        let pressed = match &value {
+            Some(Value::Text(key)) => Some(key.clone()),
+            _ => None,
+        };
         // (what's chosen comes as text)
         let value = match as_json(value) {
             Json::String(text) => text.parse::<bool>().map_or_else(|_| json!(text), |on| json!(on)),
@@ -496,6 +504,19 @@ impl Settings {
                 launch_with(&["wl-copy"], Some(line.as_bytes().to_vec()));
                 self.copied = Some(name.into());
                 return self.show(bar);
+            }
+            "copyLine" => {
+                let Some(line) = self.got.keys.line() else { return Ok(()) };
+                launch_with(&["wl-copy"], Some(line.as_bytes().to_vec()));
+                self.copied = Some(keys::LINE.into());
+                return self.show(bar);
+            }
+            "key" | "unkey" => {
+                let change = match pressed.as_deref() {
+                    Some(key) if what == "key" => self.got.keys.with(name, key),
+                    _ => self.got.keys.without(name),
+                };
+                return change.map_or(Ok(()), |change| self.manage(bar, "setKeys", change).map(drop));
             }
             // Esc in a page: back to its section
             "sections" => return bar.open(place(), Part::Full),
@@ -582,6 +603,7 @@ impl Settings {
             Page::Units => self.dates.units(got, words),
             Page::Privacy => self.privacy.page(got, words),
             Page::Pills => own::page(got, words, self.chosen.as_deref(), &self.wrong),
+            Page::Keys => got.keys.page(words, self.copied.as_deref() == Some(keys::LINE)),
             Page::Apps => apps::page(&self.apps, got, words, self.copied.as_deref()),
             Page::Automations => automations::page(got, words, &self.clock, &self.automations),
         };

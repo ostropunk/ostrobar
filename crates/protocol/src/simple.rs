@@ -181,7 +181,7 @@ fn row(d: &Map<String, Json>) -> Kind {
 fn button(d: &Map<String, Json>) -> Node {
     let (label, icon) = (text(d, "label"), text(d, "icon"));
     let action = given(d, "action").unwrap_or_else(|| label.clone());
-    let kind = Kind::Button { label, icon, action, accent: truthy(d, "accent") };
+    let kind = Kind::Button { label, icon, action, accent: truthy(d, "accent"), listens: String::new() };
     Node { spoken: given(d, "spoken"), ..kind.into() }
 }
 

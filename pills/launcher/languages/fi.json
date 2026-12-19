@@ -1,6 +1,8 @@
 // The launcher pill's text in Suomi. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "key_next_tab": "Seuraava välilehti",
+        "key_previous_tab": "Edellinen välilehti",
         "key_toggle": "Avaa käynnistin",
         "key_remove_clip": "Poista leikepöydän historiasta",
         "which_apps_you_start_how_often": "mitä sovelluksia käynnistät ja kuinka usein, kopioimasi merkit",
@@ -44,6 +46,8 @@
         "setting.search.note": "Minne verkkohaku menee: osoite, %s sanoille; tyhjä: selaimen oma hakukone (Firefox-pohjaiset selaimet; vaatii Selaimen)."
     },
     "from": {
+        "key_next_tab": "b1b1c4e7",
+        "key_previous_tab": "5cde5aff",
         "apps_maths_or_a_website": "fd18b6c6",
         "category.apps": "bc2cc2da",
         "category.clipboard": "804b4770",

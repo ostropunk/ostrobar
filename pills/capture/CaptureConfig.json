@@ -8,6 +8,17 @@
     "dependencies": ["hyprshot", "grim", "slurp", "hyprpicker", "wl-clipboard", "gpu-screen-recorder", "pipewire", "libnotify", "libsecret", "xdg-user-dirs", "xdg-utils"],
     // what it keeps about the user, which "Forget everything" deletes: a text of its languages'
     "keeps": "the_last_capture_shown_in_its",
+    // its shortcuts anywhere on the desktop, each with the command it runs. locked: on the lock screen too; repeating: again
+    // while it's held. docs/reference/keys.md
+    "hyprland": {
+        "capture.area": { "keys": ["Print"], "call": "capture shot area" },
+        "capture.window": { "keys": ["Shift+Print"], "call": "capture shot window" },
+        "capture.screen": { "keys": ["Ctrl+Print"], "call": "capture shot screen" },
+        "capture.record": { "keys": [], "call": "capture record" },
+        "capture.replay": { "keys": [], "call": "capture replay" },
+        "capture.save": { "keys": [], "call": "capture save" },
+        "capture.stream": { "keys": [], "call": "capture stream" }
+    },
     "settings": {
         "shotFolder": "",       // "": your Pictures folder / "Screenshots" in the bar's language
         "videoFolder": "",      // "": your Videos folder

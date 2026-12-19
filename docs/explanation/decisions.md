@@ -88,7 +88,10 @@ What the QML bar decided still holds where nothing here says otherwise:
   scrolled. Opened with the mouse, a card starts at its first field or button.
 - **↓ opens a card pinned, like Enter** (2026-12-16). In the QML bar it went into the hovered card, which may show less than
   the one a click opens.
-- **`keys.json` is only read** (2026-12-16): the QML bar's `ostrobar keys` makes it and changes it, until this bar has that too.
+- **`keys.json` has only what the user changed** (2026-12-19): the QML bar made it with every action in it, and added those of an update. Here
+  an action that isn't in it has the keys it comes with. Both bars can read the same file.
+- **The bar knows its shortcuts by their description** (2026-12-19): Hyprland lists them with it. So a key that's bound elsewhere is never bound
+  twice, also when a file the bar doesn't read has it.
 
 ## From outside, and from pill to pill
 

@@ -13,6 +13,7 @@ pub mod edit;
 pub mod folders;
 pub mod give;
 mod keep;
+pub mod keymap;
 pub mod keyring;
 pub mod keys;
 pub mod language;

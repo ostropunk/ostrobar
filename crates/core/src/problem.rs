@@ -11,6 +11,15 @@ pub struct Problem {
     pub line: Option<usize>,
 }
 
+impl Problem {
+    pub fn value(&self, name: &str) -> Option<&str> {
+        self.values.iter().find(|(key, _)| *key == name).and_then(|(_, said)| match said {
+            Say::Text(text) => Some(text.as_str()),
+            _ => None,
+        })
+    }
+}
+
 /// A value put into a text.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Say {

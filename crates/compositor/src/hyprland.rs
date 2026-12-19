@@ -2,12 +2,12 @@
 //! (`.socket2.sock`). Commands are Lua (0.56 and on). A special workspace has no id (0.57): workspaces are known by
 //! name.
 
-use crate::{Change, Command, Compositor, Keyboard, Screen, State, Window, Workspace};
+use crate::{Bind, Change, Command, Compositor, Keyboard, Screen, Shortcut, State, Window, Workspace, binds};
 use serde_json::Value as Json;
 use std::{
     io::{self, BufRead, BufReader, Read, Write},
     os::unix::net::UnixStream,
-    path::PathBuf,
+    path::{Path, PathBuf},
     time::Duration,
 };
 
@@ -74,11 +74,40 @@ impl Compositor for Hyprland {
         Ok(all.split(',').map(str::trim).filter(|one| !one.is_empty()).map(Into::into).collect())
     }
 
+    fn binds(&self) -> io::Result<Vec<Bind>> {
+        Ok(binds::read(&self.json("binds")?, &config()))
+    }
+
+    fn shortcuts(&self, program: &Path, all: &[Shortcut]) -> String {
+        binds::file(program, all)
+    }
+
+    fn needs_for(&self, file: &Path) -> Option<(PathBuf, String)> {
+        let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
+        binds::line(&config(), file, &home).map(|line| (config_path(), line))
+    }
+
+    fn reload(&self) -> io::Result<()> {
+        let answer = self.ask("reload")?;
+        if answer.trim() == "ok" { Ok(()) } else { Err(io::Error::other(answer.trim().to_owned())) }
+    }
+
     fn changes(&self) -> io::Result<Box<dyn Iterator<Item = Change> + Send>> {
         let stream = UnixStream::connect(self.0.join(".socket2.sock"))?;
         let lines = BufReader::new(stream).lines().map_while(Result::ok);
         Ok(Box::new(lines.filter_map(|line| change(&line))))
     }
+}
+
+fn config_path() -> PathBuf {
+    let folder = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from).filter(|folder| folder.is_absolute());
+    let home = || PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".config");
+    folder.unwrap_or_else(home).join("hypr/hyprland.lua")
+}
+
+/// The user's config, or nothing.
+fn config() -> String {
+    std::fs::read(config_path()).map(|text| String::from_utf8_lossy(&text).into_owned()).unwrap_or_default()
 }
 
 fn read(screens: &Json, workspaces: &Json, windows: &Json, active: &Json, submap: &str) -> State {

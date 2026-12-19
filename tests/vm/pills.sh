@@ -1,6 +1,7 @@
 # bash tests/vm/pills.sh: ⚙'s page with the pills' own settings, with the keyboard; and what becomes of the config.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
+TABS=90
 trap 'end; kill $LISTENS 2>/dev/null; rm -rf "${T:?}"' EXIT
 mkdir -p "$T/config/ostrobar/pills"; cp -r "$(dirname "$0")"/sky "$T/config/ostrobar/pills/"
 type() { ydotool key 29:1 30:1 30:0 29:0; key "$@" 28; sleep 1; }

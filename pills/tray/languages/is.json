@@ -1,6 +1,7 @@
 // The tray pill's text in Íslenska. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "key_back": "Til baka í valmyndinni",
         "config.about": "kerfisbakkinn, einn hnappur á hvert tákn.",
         "back": "Til baka",
         "pill_name": "Kerfisbakki",
@@ -9,6 +10,7 @@
         "setting.hiddenIds.note": "Tákn sem sleppt er, eftir auðkenni (stikan hefur eigin net- og Bluetooth-pillur)."
     },
     "from": {
+        "key_back": "c4554cfc",
         "back": "357885fe",
         "config.about": "0989c9f1",
         "description": "abe5525d",

@@ -1,6 +1,7 @@
 // The tray pill's text in 日本語. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "key_back": "メニューで戻る",
         "config.about": "システムトレイ、アイコンごとに 1 ボタン。",
         "back": "戻る",
         "pill_name": "トレイ",
@@ -9,6 +10,7 @@
         "setting.hiddenIds.note": "表示しないトレイアイコンの ID（バーには専用のネットワークと Bluetooth のピルがあります）。"
     },
     "from": {
+        "key_back": "c4554cfc",
         "back": "357885fe",
         "config.about": "0989c9f1",
         "description": "abe5525d",
