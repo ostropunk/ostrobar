@@ -32,6 +32,7 @@ There's no account, no server of ours, no statistics and no crash reports. Those
 | Your mail password | your keyring | you remove it there |
 | SMS, and what you've begun to write, while the phone's card is open and the bar runs | memory only | the card closes; what you've begun to write: the bar closes |
 | Events sent to the phone | memory only (`$XDG_RUNTIME_DIR/ostrobar-rs/phone`, for you alone) | the bar closes |
+| Where a picture is that another pill sent as the wallpaper, and the one before it | `pills/settings/` in the state folder | another takes its place |
 | Timers and alarms | `pills/clock/` in the state folder, and your systemd timers | you remove them |
 
 The state folder is `~/.local/state/ostrobar-rs`. The QML bar keeps its places and the contact in the same spot in the keyring, so what you change or forget here

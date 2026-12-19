@@ -18,6 +18,11 @@ const PICTURE: &str = "background";
 const COLORS: [&str; 10] =
     ["bg", "bgRaised", "bgHigh", "border", "text", "textDim", "accent", "textOnAccent", "error", "warning"];
 
+/// The login screen has the bar's theme, and lets it write there.
+pub fn is_set_up() -> bool {
+    Path::new(FOLDER).is_dir()
+}
+
 /// (It's the machine's: a test leaves it alone.)
 pub fn files(desk: &Desk, order: Option<&Order>) -> Done {
     if desk.live { within(desk, order, Path::new(FOLDER)) } else { Ok(false) }

@@ -694,6 +694,7 @@ impl App {
                     Some(task) if self.managers.borrow().contains(pill) => {
                         self.place(task, Box::new(move |given| answer(given.map(Json::String))));
                     }
+                    _ if command == "apps" && self.managers.borrow().contains(pill) => self.tell_apps(answer),
                     _ => answer(self.managed(pill, &command, &data)),
                 }
             }

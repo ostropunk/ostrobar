@@ -1,6 +1,7 @@
 //! ⚙: the bar's settings. The quick ones (the themes) on hovering, all of them when it's pinned. It's a pill like
 //! any other: what it knows and changes of the bar goes through the protocol's `manage`.
 
+mod apps;
 mod automations;
 mod dates;
 mod desktop;
@@ -8,13 +9,14 @@ mod own;
 mod pages;
 mod parts;
 mod privacy;
+mod share;
 
 use dates::Dates;
 use ostrobar_pill::parts::scroll;
-use ostrobar_pill::{Bar, Clock, Hello, Words, words};
+use ostrobar_pill::{Bar, Clock, Hello, Words, launch_with, notice, words};
 use ostrobar_protocol::{
     look::{CardWidth, TextSize},
-    message::{FromPill, Place, Surroundings, ToPill, Value},
+    message::{FromPill, Parcel, Place, Surroundings, ToPill, Value},
     node::{Kind, Node},
     view::{Part, Style, View},
 };
@@ -23,7 +25,7 @@ use parts::{button, chip, column, line};
 use privacy::Privacy;
 use serde::Deserialize;
 use serde_json::{Map, Value as Json, json};
-use std::{collections::BTreeMap, io, process::Command};
+use std::{collections::BTreeMap, io, path::Path, process::Command};
 
 /// What there is to know of the bar, as it was last told.
 #[derive(Debug, Default, Deserialize)]
@@ -149,9 +151,26 @@ struct Settings {
     /// Once they've been looked for.
     fonts: Option<Fonts>,
     cursors: Option<Vec<String>>,
+    /// The apps that can have the theme, once they've been asked for; the request, and the one whose line was copied.
+    apps: Vec<apps::App>,
+    apps_asked: u64,
+    copied: Option<String>,
+    /// The name it's a receiver by now, while the wallpaper follows the theme.
+    offered: Option<String>,
+    ledger: share::Ledger,
+    /// Pictures on their way into the config, by the request that puts them there.
+    receiving: BTreeMap<u64, Receiving>,
     request: u64,
     /// The last time it asked how things are: an older answer doesn't count.
     asked: u64,
+}
+
+struct Receiving {
+    /// What the receipt is to.
+    request: u64,
+    id: String,
+    shared: share::Shared,
+    info: String,
 }
 
 fn main() -> io::Result<()> {
@@ -169,17 +188,20 @@ fn main() -> io::Result<()> {
         automations: automations::Draft::default(),
         fonts: None,
         cursors: None,
+        apps: Vec::new(),
+        apps_asked: 0,
+        copied: None,
+        offered: None,
+        ledger: share::Ledger::default(),
+        receiving: BTreeMap::new(),
         request: 0,
         asked: 0,
     };
     while let Some(message) = bar.next()? {
         match message {
-            ToPill::Hello { surroundings, .. } => {
-                bar.hello_with(Hello {
-                    commands: &["open", "close", "section"],
-                    manages: true,
-                    ..Hello::default()
-                })?;
+            ToPill::Hello { surroundings, state_dir, .. } => {
+                pill.ledger = share::Ledger::read(Path::new(&state_dir).join("wallpaper-share.json"));
+                pill.hello(&bar)?;
                 pill.surrounded(&surroundings);
                 pill.show_tab(&bar)?;
                 pill.ask(&bar)?;
@@ -189,26 +211,49 @@ fn main() -> io::Result<()> {
                 pill.show_tab(&bar)?;
             }
             // (which pills have a card isn't told as it changes)
-            ToPill::Changed | ToPill::Opened { part: Part::Full, .. } => pill.ask(&bar)?,
+            ToPill::Changed | ToPill::Opened { part: Part::Full, .. } => {
+                pill.ask(&bar)?;
+                pill.ask_apps(&bar)?;
+            }
             ToPill::Closed { .. } => {
                 pill.dates.forget();
                 pill.privacy = Privacy::default();
                 pill.automations = automations::Draft::default();
                 // (others may be installed by the next time)
-                (pill.fonts, pill.cursors) = (None, None);
+                (pill.fonts, pill.cursors, pill.copied) = (None, None, None);
             }
             ToPill::Managed { request, result } if pill.waited.is_some_and(|(asked, _)| asked == request) => {
                 pill.placed(&bar, result.is_ok())?;
             }
+            ToPill::Managed { request, result } if pill.receiving.contains_key(&request) => {
+                pill.received(&bar, request, result.map(drop))?;
+            }
             ToPill::Managed { request, result } => match result {
                 Ok(got) if request == pill.asked => {
                     pill.got = serde_json::from_value(got).unwrap_or_default();
+                    pill.offer(&bar)?;
+                    pill.show(&bar)?;
+                }
+                Ok(apps) if request == pill.apps_asked => {
+                    pill.apps = serde_json::from_value(apps).unwrap_or_default();
                     pill.show(&bar)?;
                 }
                 Ok(_) => {}
                 Err(why) => eprintln!("the bar didn't: {why}"),
             },
             ToPill::Action { action, value, .. } => pill.act(&bar, &action, value)?,
+            ToPill::Parcel { request, receiver, id, parcel, .. } if receiver == share::RECEIVER => {
+                pill.receive(&bar, request, id, &parcel)?;
+            }
+            ToPill::ParcelState { request, id, .. } => {
+                let state = pill.ledger.state(&id, &pill.got);
+                bar.send(&FromPill::ParcelState { request, state })?;
+            }
+            ToPill::Withdraw { id, .. } => {
+                if let Some(pictures) = pill.ledger.take_back(&id, &pill.got) {
+                    pill.set_pictures(&bar, pictures)?;
+                }
+            }
             ToPill::Call { request, command, args } => pill.told(&bar, request, &command, &args)?,
             _ => {}
         }
@@ -221,6 +266,81 @@ impl Settings {
         self.words = words(surroundings);
         self.clock = Clock::new(surroundings, &Map::new());
         self.dates.set(surroundings);
+    }
+
+    fn hello(&self, bar: &Bar) -> io::Result<()> {
+        bar.hello_with(Hello {
+            commands: &["open", "close", "section"],
+            manages: true,
+            receivers: self.offered.clone().map(share::receiver).into_iter().collect(),
+            ..Hello::default()
+        })
+    }
+
+    /// Pictures are only taken while the wallpaper follows the theme.
+    fn offer(&mut self, bar: &Bar) -> io::Result<()> {
+        let offers = self.got.follows("wallpaper").then(|| self.words.t("wallpaper", &[]));
+        if offers == self.offered {
+            return Ok(());
+        }
+        self.offered = offers;
+        self.hello(bar)
+    }
+
+    /// Written into the config; the sender hears when it is ([`Self::received`]).
+    fn receive(&mut self, bar: &Bar, request: u64, id: String, parcel: &Parcel) -> io::Result<()> {
+        let not = |why: &str| bar.send(&FromPill::Receipt { request, info: None, why: why.into() });
+        let path = match share::Sent::read(&parcel.data) {
+            share::Sent::One(path) if !self.got.theme.name.is_empty() => path,
+            share::Sent::Many => {
+                let why = self.words.t("wallpaper_one_picture", &[]);
+                notice::tell("image-x-generic", false, &self.words.t("wallpaper", &[]), &why);
+                return not(&why);
+            }
+            _ => return not("no picture there"),
+        };
+        let shared = self.ledger.new_one(&id, path, &self.got);
+        let worn = self.got.themes.iter().find(|theme| theme.name == self.got.theme.name);
+        let theme = worn.map_or_else(String::new, |theme| format!("{} {}", theme.title, theme.variant));
+        let info = self.words.t("wallpaper_for", &[("theme", theme.into())]);
+        let asked = self.set_pictures(bar, shared.pictures(&self.got))?;
+        self.receiving.insert(asked, Receiving { request, id, shared, info });
+        Ok(())
+    }
+
+    fn received(&mut self, bar: &Bar, asked: u64, done: Result<(), String>) -> io::Result<()> {
+        let Some(Receiving { request, id, shared, info }) = self.receiving.remove(&asked) else {
+            return Ok(());
+        };
+        let (info, why) = match done {
+            Ok(()) => {
+                self.ledger.put(id, shared, &self.got);
+                (Some(info), String::new())
+            }
+            Err(why) => (None, why),
+        };
+        bar.send(&FromPill::Receipt { request, info, why })?;
+        // (what became of it, whatever was thought)
+        self.ask(bar)
+    }
+
+    fn set_pictures(&mut self, bar: &Bar, pictures: Json) -> io::Result<u64> {
+        let change = json!({ "key": "wallpaper", "member": "pictures", "value": pictures });
+        let asked = self.manage(bar, "set", change)?;
+        // (the next change is made to this, also before the bar has told of it)
+        let wallpaper = self.got.settings.entry("wallpaper").or_insert_with(|| json!({}));
+        if let Some(wallpaper) = wallpaper.as_object_mut() {
+            wallpaper.insert("pictures".into(), pictures);
+        }
+        Ok(asked)
+    }
+
+    /// While they're shown: one may have been installed, or its config changed.
+    fn ask_apps(&mut self, bar: &Bar) -> io::Result<()> {
+        if self.page == Page::Apps {
+            self.apps_asked = self.manage(bar, "apps", Json::Null)?;
+        }
+        Ok(())
     }
 
     /// Something in an automation: the whole list is written, a line each.
@@ -349,8 +469,7 @@ impl Settings {
                     _ => "",
                 };
                 let pictures = self.got.pictures_with(path);
-                let change = json!({ "key": "wallpaper", "member": "pictures", "value": pictures });
-                return self.manage(bar, "set", change).map(drop);
+                return self.set_pictures(bar, pictures).map(drop);
             }
             ("restore:pointer", _) => {
                 for key in ["cursorTheme", "cursorColor", "cursorOutline"] {
@@ -369,6 +488,13 @@ impl Settings {
         let change = match what {
             "page" => {
                 self.page = Page::named(name).unwrap_or(self.page);
+                self.ask_apps(bar)?;
+                return self.show(bar);
+            }
+            "copy" => {
+                let Some(line) = apps::line_of(&self.apps, name) else { return Ok(()) };
+                launch_with(&["wl-copy"], Some(line.as_bytes().to_vec()));
+                self.copied = Some(name.into());
                 return self.show(bar);
             }
             // Esc in a page: back to its section
@@ -414,6 +540,7 @@ impl Settings {
             "section" => match args.first().and_then(|name| Page::named(name)) {
                 Some(page) => {
                     self.page = page;
+                    self.ask_apps(bar)?;
                     self.show(bar)?;
                     bar.open(place(), Part::Full)?;
                 }
@@ -455,6 +582,7 @@ impl Settings {
             Page::Units => self.dates.units(got, words),
             Page::Privacy => self.privacy.page(got, words),
             Page::Pills => own::page(got, words, self.chosen.as_deref(), &self.wrong),
+            Page::Apps => apps::page(&self.apps, got, words, self.copied.as_deref()),
             Page::Automations => automations::page(got, words, &self.clock, &self.automations),
         };
         // (a page is another, not the one before changed)

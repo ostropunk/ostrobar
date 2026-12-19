@@ -11,6 +11,7 @@ mod logo;
 mod mozilla;
 pub mod order;
 mod qt;
+pub mod reach;
 mod sddm;
 mod wallpaper;
 mod yazi;

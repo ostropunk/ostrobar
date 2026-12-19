@@ -33,8 +33,10 @@ pub struct Wallpaper {
 }
 
 impl Got {
-    fn follows(&self, app: &str) -> bool {
-        self.has("themeApps", app)
+    /// (one that isn't named does)
+    pub fn follows(&self, app: &str) -> bool {
+        let apps = self.settings.get("themeApps");
+        apps.and_then(|apps| apps.get(app)) != Some(&Json::Bool(false))
     }
 
     fn pictures(&self) -> serde_json::Map<String, Json> {
@@ -50,11 +52,22 @@ impl Got {
 
     /// `"pictures"` with another for the theme; "" takes the user's away.
     pub fn pictures_with(&self, path: &str) -> Json {
+        self.pictures_at(
+            if self.wallpaper.key.is_empty() { &self.theme.name } else { &self.wallpaper.key },
+            path,
+        )
+    }
+
+    /// The user's for a theme, if it has one of its own.
+    pub fn picture_of(&self, theme: &str) -> Option<String> {
+        self.pictures().get(theme).and_then(Json::as_str).filter(|path| !path.is_empty()).map(Into::into)
+    }
+
+    pub fn pictures_at(&self, key: &str, path: &str) -> Json {
         let mut pictures = self.pictures();
-        let key = if self.wallpaper.key.is_empty() { &self.theme.name } else { &self.wallpaper.key };
         match path.trim() {
             "" => _ = pictures.shift_remove(key),
-            path => _ = pictures.insert(key.clone(), json!(path)),
+            path => _ = pictures.insert(key.into(), json!(path)),
         }
         if pictures.is_empty() { Json::Null } else { Json::Object(pictures) }
     }

@@ -1,6 +1,14 @@
 // The settings pill's text in Polski. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "config.extra.settings.wallpaper": "Obraz z innej pigułki może stać się tapetą używanego motywu (Wyślij do → Tapeta).",
+        "add_to_file": "Dodaj do {file}:",
+        "run_once_in_a_terminal": "Uruchom raz w terminalu:",
+        "wallpaper_for": "Tapeta dla {theme}",
+        "wallpaper_one_picture": "Tapetą może być tylko jeden obraz",
+        "hyprland_s_borders": "Obramowania Hyprlanda",
+        "hyprtoolkit_title": "własne okna Hyprlanda (hyprtoolkit)",
+        "copy": "Kopiuj",
         "the_only_key": "{key}: jedyny klawisz dla {action}, zostaje",
         "keys_intro": "Twoje klawisze z keys.json. Enter na klawiszu go usuwa; + i potem klawisz go dodaje (Esc: bez zmian). Klawisz zajęty już przez Hyprland nie dociera do paska: ustaw go w keys.json.",
         "anywhere_on_the_desktop": "Wszędzie na pulpicie (skróty Hyprland paska)",
@@ -362,6 +370,14 @@
         "description": "⚙: motyw, język, położenie paska, rozmiary, czcionki i klawiatura na karcie, a wszystko we Wszystkich ustawieniach, dużym panelu; zapisywane w config.json."
     },
     "from": {
+        "config.extra.settings.wallpaper": "fd0b7631",
+        "add_to_file": "1cc074d4",
+        "run_once_in_a_terminal": "84d1bdc1",
+        "wallpaper_for": "433ad605",
+        "wallpaper_one_picture": "058272db",
+        "hyprland_s_borders": "257c9323",
+        "hyprtoolkit_title": "6fb4bd07",
+        "copy": "d0afbee3",
         "it_s_forgotten": "e0086244",
         "your_places_are_still_there": "3a7655ac",
         "the_keyring_wasn_t_unlocked": "889b14dd",

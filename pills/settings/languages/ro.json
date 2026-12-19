@@ -1,6 +1,14 @@
 // The settings pill's text in Română. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "config.extra.settings.wallpaper": "O imagine de la altă pastilă poate deveni fundalul temei pe care o folosești (Trimite la → Imagine de fundal).",
+        "add_to_file": "Adaugă în {file}:",
+        "run_once_in_a_terminal": "Rulează o dată într-un terminal:",
+        "wallpaper_for": "Imagine de fundal pentru {theme}",
+        "wallpaper_one_picture": "Doar o imagine poate fi imaginea de fundal",
+        "hyprland_s_borders": "Marginile Hyprland",
+        "hyprtoolkit_title": "ferestrele proprii ale Hyprland (hyprtoolkit)",
+        "copy": "Copiază",
         "the_only_key": "{key}: singura tastă pentru {action}, rămâne",
         "keys_intro": "Tastele tale, din keys.json. Enter pe o tastă o scoate; + și apoi o tastă o adaugă (Esc: nicio schimbare). O tastă pe care Hyprland o folosește deja nu ajunge la bară: seteaz-o în keys.json.",
         "anywhere_on_the_desktop": "Oriunde pe desktop (scurtăturile Hyprland ale barei)",
@@ -366,6 +374,14 @@
         "description": "⚙: tema, limba, poziția barei, mărimi, fonturi și tastatura într-un card, și totul în Toate setările, un panou mare; scrise în config.json."
     },
     "from": {
+        "config.extra.settings.wallpaper": "fd0b7631",
+        "add_to_file": "1cc074d4",
+        "run_once_in_a_terminal": "84d1bdc1",
+        "wallpaper_for": "433ad605",
+        "wallpaper_one_picture": "058272db",
+        "hyprland_s_borders": "257c9323",
+        "hyprtoolkit_title": "6fb4bd07",
+        "copy": "d0afbee3",
         "it_s_forgotten": "e0086244",
         "your_places_are_still_there": "3a7655ac",
         "the_keyring_wasn_t_unlocked": "889b14dd",

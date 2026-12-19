@@ -127,7 +127,7 @@ and the pills say to each other: [the protocol](reference/protocol.md).
 - `pills/battery/`: the battery and the power profile, a file
 - `pills/power/`: lock, suspend and the rest, a file
 - `pills/brightness/`: the screen's and the keyboard's light. `main` (what happens, and what's shown), `light` (`brightnessctl`)
-- `pills/settings/`: ⚙. `main` (what it asks and tells the bar), `pages` (a section each), `automations` (a form for each), `desktop` (the wallpaper and the pointer), `dates` (date and time), `own` (the pills' own settings), `parts`
+- `pills/settings/`: ⚙. `main` (what it asks and tells the bar), `pages` (a section each), `apps` (the apps in the theme), `automations` (a form for each), `share` (a picture as the wallpaper), `desktop` (the wallpaper and the pointer), `dates` (date and time), `own` (the pills' own settings), `parts`
 - `pills/<name>/`: a pill each: its program, `<Name>Config.json` and `languages/`. Templates: `example` (Rust) and
   `pythonExample`
 - `config.default.json`, `themes/`, `languages/`, `keys/`: what comes with the bar, the same files as the QML bar's
@@ -163,6 +163,7 @@ needs a running bar or a network.
   end, and the text's level. In a test machine with Hyprland only: it stops a bar that runs, and moves the pointer.
 - `tests/vm/settings.sh`, there too: ⚙ used with the keyboard and the mouse, and what becomes of the config.
 - `tests/vm/forms.sh`, there too: ⚙'s automations, wallpaper, pointer and fonts, with the keyboard.
+- `tests/vm/apps.sh`, there too: ⚙'s apps in the theme, with stand-ins, and a picture from another pill as the wallpaper.
 - `tests/vm/timer.sh`, there too: the clock and its timer, ringing with the bar and without it. Sound, notifications and music
   players are stand-ins (`ringing.sh`); the systemd timer is real.
 - `tests/vm/alarms.sh`, there too: the alarms, the same way, and those that other pills send.

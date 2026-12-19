@@ -1,24 +1,30 @@
-//! `ostrobar-theming <folder to write in> <folder of templates>`, with the order as JSON on its stdin.
+//! `ostrobar-theming <folder to write in> <folder of templates>`, with the order as JSON on its stdin. With `--apps` before
+//! them it changes nothing, and says which apps are installed and what they need.
 
-use ostrobar_theming::{apply, desk::Desk, order::Order};
+use ostrobar_theming::{apply, desk::Desk, order::Order, reach};
 use std::{env, io, process::ExitCode};
 
 fn main() -> ExitCode {
-    let mut folders = env::args_os().skip(1).map(Into::into);
+    let only_tell = env::args_os().nth(1).is_some_and(|first| first == "--apps");
+    let mut folders = env::args_os().skip(if only_tell { 2 } else { 1 }).map(Into::into);
     let (Some(out), Some(templates)) = (folders.next(), folders.next()) else {
-        eprintln!("ostrobar-theming <folder to write in> <folder of templates>, the order on stdin");
+        eprintln!("ostrobar-theming [--apps] <folder to write in> <folder of templates>, the order on stdin");
         return ExitCode::FAILURE;
     };
+    let Some(desk) = Desk::new(out, templates) else {
+        eprintln!("no home folder: HOME isn't set");
+        return ExitCode::FAILURE;
+    };
+    if only_tell {
+        println!("{}", serde_json::json!(reach::installed(&desk)));
+        return ExitCode::SUCCESS;
+    }
     let order: Order = match serde_json::from_reader(io::stdin().lock()) {
         Ok(order) => order,
         Err(e) => {
             eprintln!("the order can't be read: {e}");
             return ExitCode::FAILURE;
         }
-    };
-    let Some(desk) = Desk::new(out, templates) else {
-        eprintln!("no home folder: HOME isn't set");
-        return ExitCode::FAILURE;
     };
     for said in apply(&desk, &order) {
         match said {

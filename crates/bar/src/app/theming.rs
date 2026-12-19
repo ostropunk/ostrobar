@@ -4,6 +4,7 @@ use super::App;
 use crate::window;
 use gtk::{gio, glib};
 use gtk4 as gtk;
+use serde_json::Value as Json;
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
@@ -48,36 +49,49 @@ impl App {
     }
 
     async fn theme_apps(&self) {
-        let (order, command) = {
-            let setup = self.setup.borrow();
-            let folders = &setup.folders;
-            let command = [folders.programs.join("ostrobar-theming"), folders.theming(), folders.templates()];
+        let order = {
             let wallpaper = self.automations.borrow().wallpaper();
-            (
-                setup.for_apps(wallpaper.as_deref()).to_string(),
-                command.map(std::path::PathBuf::into_os_string),
-            )
+            self.setup.borrow().for_apps(wallpaper.as_deref()).to_string()
         };
         if *self.theming.told.borrow() == order {
             return;
         }
         self.theming.told.borrow_mut().clone_from(&order);
-        let flags = gio::SubprocessFlags::STDIN_PIPE
-            | gio::SubprocessFlags::STDOUT_PIPE
-            | gio::SubprocessFlags::STDERR_PIPE;
-        let program = gio::Subprocess::newv(&command.each_ref().map(std::ffi::OsString::as_os_str), flags);
-        let said = match program {
-            Ok(program) => program.communicate_utf8_future(Some(order)).await,
-            Err(e) => Err(e),
-        };
-        match said {
-            Ok((done, wrong)) => {
-                done.iter().flat_map(|all| all.lines()).for_each(|line| log::info!("theme: {line}"));
-                wrong.iter().flat_map(|all| all.lines()).for_each(|line| log::warn!("theme: {line}"));
-            }
-            Err(e) => log::warn!("the other apps can't have the theme: {}", e.message()),
+        match self.run_theming(None, Some(order)).await {
+            Ok(done) => done.lines().for_each(|line| log::info!("theme: {line}")),
+            Err(e) => log::warn!("the other apps can't have the theme: {e}"),
         }
         // (the wallpaper is another)
         self.tell_managers();
+    }
+
+    /// The installed apps that can have the theme, for who manages the bar.
+    pub(super) fn tell_apps(self: &Rc<Self>, answer: impl FnOnce(Result<Json, String>) + 'static) {
+        let this = self.clone();
+        glib::spawn_future_local(async move {
+            let said = this.run_theming(Some("--apps"), None).await;
+            answer(said.and_then(|said| serde_json::from_str(&said).map_err(|e| e.to_string())));
+        });
+    }
+
+    /// What it answers; what went wrong in it is in the log.
+    async fn run_theming(&self, how: Option<&str>, order: Option<String>) -> Result<String, String> {
+        let command = {
+            let folders = &self.setup.borrow().folders;
+            let mut command = vec![folders.programs.join("ostrobar-theming").into_os_string()];
+            command.extend(how.map(Into::into));
+            command.extend([folders.theming().into(), folders.templates().into()]);
+            command
+        };
+        let command: Vec<_> = command.iter().map(std::ffi::OsString::as_os_str).collect();
+        let mut flags = gio::SubprocessFlags::STDOUT_PIPE | gio::SubprocessFlags::STDERR_PIPE;
+        flags.set(gio::SubprocessFlags::STDIN_PIPE, order.is_some());
+        let said = match gio::Subprocess::newv(&command, flags) {
+            Ok(program) => program.communicate_utf8_future(order).await,
+            Err(e) => Err(e),
+        };
+        let (done, wrong) = said.map_err(|e| e.message().to_owned())?;
+        wrong.iter().flat_map(|all| all.lines()).for_each(|line| log::warn!("theme: {line}"));
+        Ok(done.map(Into::into).unwrap_or_default())
     }
 }

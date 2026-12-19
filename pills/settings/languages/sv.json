@@ -1,6 +1,14 @@
 // The settings pill's text in Svenska. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "config.extra.settings.wallpaper": "En bild från ett annat piller kan bli bakgrundsbild för temat du har (Skicka till → Bakgrundsbild).",
+        "add_to_file": "Lägg till i {file}:",
+        "run_once_in_a_terminal": "Kör en gång i en terminal:",
+        "wallpaper_for": "Bakgrundsbild för {theme}",
+        "wallpaper_one_picture": "Bara en bild kan vara bakgrundsbild",
+        "hyprland_s_borders": "Hyprlands kanter",
+        "hyprtoolkit_title": "Hyprlands egna fönster (hyprtoolkit)",
+        "copy": "Kopiera",
         "the_only_key": "{key}: den enda tangenten för {action}, den blir kvar",
         "keys_intro": "Dina tangenter, från keys.json. Enter på en tangent tar bort den; + och sedan en tangent lägger till den (Esc: ingen ändring). En tangent som Hyprland redan använder når inte baren: ställ in den i keys.json.",
         "anywhere_on_the_desktop": "Var som helst på skrivbordet (barens Hyprland-kortkommandon)",
@@ -362,6 +370,14 @@
         "description": "⚙: temat, språket, barens placering, storlekar, typsnitt och tangentbordet i ett kort, och allt i Alla inställningar, en stor panel; skrivs in i din config.json."
     },
     "from": {
+        "config.extra.settings.wallpaper": "fd0b7631",
+        "add_to_file": "1cc074d4",
+        "run_once_in_a_terminal": "84d1bdc1",
+        "wallpaper_for": "433ad605",
+        "wallpaper_one_picture": "058272db",
+        "hyprland_s_borders": "257c9323",
+        "hyprtoolkit_title": "6fb4bd07",
+        "copy": "d0afbee3",
         "it_s_forgotten": "e0086244",
         "your_places_are_still_there": "3a7655ac",
         "the_keyring_wasn_t_unlocked": "889b14dd",

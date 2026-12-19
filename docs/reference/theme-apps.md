@@ -7,6 +7,8 @@ The bar fills the templates in `theming/` and writes them to `~/.local/state/ost
 An app finds its file by a line in its own config, or by a link the bar makes. A file or link of your own in that place
 is left alone, and the log says so.
 
+⚙ → Apps in the theme lists those that are installed, each with a switch, and the line that one still needs, to copy.
+
 | App | `themeApps` | It changes | You add |
 |---|---|---|---|
 | kitty | `kitty` | at once | `include THEME/kitty.conf` in `kitty.conf` |
@@ -46,7 +48,7 @@ The apps' fonts and icons are the theme's `"desktop"`; `"fonts"` in your config 
 | `{{font}}`, `{{monoFont}}`, `{{fontSize}}`, `{{barFont}}`, `{{icons}}` | fonts and icon theme |
 | `{{theme}}`, `{{scheme}}`, `{{nvim}}`, `{{adw}}` | its name, `light` or `dark`, its nvim colour scheme, the adw-gtk3 it's over |
 
-A new app: its template in `theming/`, and a line in `ALL` in `crates/theming/src/apps.rs`.
+A new app: its template in `theming/`, and a line in `ALL` in `crates/theming/src/apps.rs` and in `reach.rs` (how it's found, and the line it needs).
 
 ## The cursor
 
@@ -73,5 +75,7 @@ The first of these that there is:
    A folder: one of its pictures, always the same one for a theme
 3. the theme's own (`"wallpaper": { "url" }` in its file), fetched the first time the theme is used and kept in `~/.local/share/ostrobar-rs/wallpapers`
 4. a gradient in the theme's colours
+
+Other pills can send one (a screenshot): turn it on in ⚙ → Pills → Settings. It becomes yours for the theme you wear.
 
 ⚙ → Theme shows it, and sets yours for the theme you wear. With `"wallpaper": false` in `"themeApps"` it's your `default`.

@@ -202,6 +202,7 @@ that another can't.
 | `setService` | `pill`, `on` | null. Kept for what it does without being on the bar, or not any more (`"services"` in `config.json`). Its `extras` are turned on with it |
 | `place` | `{"atHome": true}` or `false`, or `"intoKeyring"` | Where it's kept. The bar's place is the user's home, or its own again; or the places written in `config.json` go into the keyring. It may wait for the user to unlock that. Coordinates are neither given nor set here; `move` sets the bar's place |
 | `forget` | | An empty text. The places go, and what the bar remembers; every pill on the bar gets `forget` |
+| `apps` | | The installed apps that can have the theme, a list: `app` (its name in `"themeApps"`), `title` (empty for what isn't a program), `needs` (`file`, `line`: what's missing for it to read the theme; without a `file` a command to run once) |
 | `open` | `"config"`, `"privacy"` | null. The config in the user's editor, or what's kept and sent |
 
 ```json pill

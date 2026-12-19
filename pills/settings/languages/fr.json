@@ -1,6 +1,14 @@
 // The settings pill's text in Français. Missing or "": the English (en.json). "from": devtools/language-check.py.
 {
     "text": {
+        "config.extra.settings.wallpaper": "Une image d'une autre pastille peut devenir le fond d'écran de votre thème (Envoyer à → Fond d'écran).",
+        "add_to_file": "À ajouter dans {file} :",
+        "run_once_in_a_terminal": "À exécuter une fois dans un terminal :",
+        "wallpaper_for": "Fond d'écran pour {theme}",
+        "wallpaper_one_picture": "Une seule image peut être le fond d'écran",
+        "hyprland_s_borders": "Les bordures d’Hyprland",
+        "hyprtoolkit_title": "les fenêtres de Hyprland (hyprtoolkit)",
+        "copy": "Copier",
         "the_only_key": "{key} : la seule touche de {action}, elle reste",
         "keys_intro": "Vos touches, depuis keys.json. Entrée sur une touche la retire ; + puis une touche l'ajoute (Échap : aucun changement). Une touche déjà prise par Hyprland n'arrive pas à la barre : réglez-la dans keys.json.",
         "anywhere_on_the_desktop": "Partout sur le bureau (les raccourcis Hyprland de la barre)",
@@ -362,6 +370,14 @@
         "description": "⚙ : le thème, la langue, la position de la barre, les tailles, les polices et le clavier dans une carte, et tout dans Tous les réglages, un grand panneau ; écrit dans votre config.json."
     },
     "from": {
+        "config.extra.settings.wallpaper": "fd0b7631",
+        "add_to_file": "1cc074d4",
+        "run_once_in_a_terminal": "84d1bdc1",
+        "wallpaper_for": "433ad605",
+        "wallpaper_one_picture": "058272db",
+        "hyprland_s_borders": "257c9323",
+        "hyprtoolkit_title": "6fb4bd07",
+        "copy": "d0afbee3",
         "it_s_forgotten": "e0086244",
         "your_places_are_still_there": "3a7655ac",
         "the_keyring_wasn_t_unlocked": "889b14dd",

@@ -1,6 +1,14 @@
 // The settings pill's text in English: where every text starts (keys: languages/README.md).
 {
     "text": {
+        "config.extra.settings.wallpaper": "A picture from another pill can become the wallpaper of the theme you wear (Send to → Wallpaper).",
+        "add_to_file": "Add to {file}:",
+        "run_once_in_a_terminal": "Run once in a terminal:",
+        "wallpaper_for": "Wallpaper for {theme}",
+        "wallpaper_one_picture": "Only one picture can be the wallpaper",
+        "hyprland_s_borders": "Hyprland's borders",
+        "hyprtoolkit_title": "Hyprland's own windows (hyprtoolkit)",
+        "copy": "Copy",
         "the_only_key": "{key}: the only key of {action}, it stays",
         "keys_intro": "Your keys, from keys.json. Enter on a key takes it off; + then a key adds it (Esc: no change). A key Hyprland already binds doesn't reach the bar: set that one in keys.json.",
         "anywhere_on_the_desktop": "Anywhere on the desktop (the bar's Hyprland binds)",

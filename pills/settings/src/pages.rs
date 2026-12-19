@@ -19,12 +19,13 @@ pub enum Page {
     Units,
     Privacy,
     Pills,
+    Apps,
     Automations,
 }
 
 impl Page {
     /// With its name in a command and an action, its text's key and its icon.
-    pub const ALL: [(Self, &'static str, &'static str, &'static str); 8] = [
+    pub const ALL: [(Self, &'static str, &'static str, &'static str); 9] = [
         (Self::Theme, "theme", "theme", "moon"),
         (Self::Look, "look", "look", "monitor"),
         (Self::Bar, "bar", "bar", "window"),
@@ -32,6 +33,7 @@ impl Page {
         (Self::Units, "units", "units", "temperature"),
         (Self::Privacy, "privacy", "privacy", "locked"),
         (Self::Pills, "pills", "pills", "app"),
+        (Self::Apps, "apps", "apps_in_the_theme", "star"),
         (Self::Automations, "automations", "automations", "clock"),
     ];
 
