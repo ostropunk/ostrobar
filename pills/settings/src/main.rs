@@ -23,13 +23,13 @@ use ostrobar_pill::{
     Bar, Clock, Hello, Program, Start, Waker, Words, is_installed, launch_with, notice, run, words,
 };
 use ostrobar_protocol::{
-    look::{CardWidth, TextSize},
+    look::{Align, CardWidth, TextSize},
     message::{FromPill, Parcel, Place, Surroundings, ToPill, Value},
     node::{Kind, Node},
     view::{Part, Style, View},
 };
 use pages::Page;
-use parts::{button, chip, column, line};
+use parts::{button, chip, column, line, line_aligned};
 use privacy::Privacy;
 use serde::Deserialize;
 use serde_json::{Map, Value as Json, json};
@@ -840,14 +840,9 @@ impl Settings {
         // (a page is another, not the one before changed)
         let page = scroll(22, page);
         let page = page.id(format!("page {:?}", self.page)).grow().back("sections");
-        let both = Kind::Line {
-            gap: 4.0,
-            align: ostrobar_protocol::look::Align::Start,
-            wrap: false,
-            children: vec![sections, page],
-        };
+        let both = line_aligned(4.0, Align::Start, vec![sections, page]);
         let focus = self.back_to.take().unwrap_or_else(|| self.section());
-        self.send(bar, Part::Full, both.into(), CardWidth::L, Some(focus))
+        self.send(bar, Part::Full, both, CardWidth::L, Some(focus))
     }
 
     /// The chip of the page that's shown, by id: the keyboard starts there.

@@ -11,7 +11,9 @@ use crate::{
 };
 use ostrobar_pill::{
     Clock, Settings, Words, number,
-    parts::{aligned, bold, button, chip, column, glyph, icon_chip, line, row, scroll, small, text},
+    parts::{
+        aligned, bold, button, chip, column, glyph, icon_chip, line, line_aligned, row, scroll, small, text,
+    },
 };
 use ostrobar_protocol::{
     drawing::{Fill, Paint, Shape},
@@ -393,7 +395,7 @@ impl Now<'_> {
             steps.push(step("plus", 1, "more"));
         }
         let parts = vec![wrapped(chips).grow(), line(0.5, steps)];
-        Kind::Line { gap: 2.0, align: Align::Start, wrap: false, children: parts }.into()
+        line_aligned(2.0, Align::Start, parts)
     }
 
     fn departure(&self, departure: &Departure, key: &str) -> Node {

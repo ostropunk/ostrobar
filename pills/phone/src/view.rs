@@ -205,11 +205,14 @@ impl Shown<'_> {
             bold: false,
             wrap: true,
         };
-        let mut parts = vec![says.into()];
+        let mut parts = Vec::new();
+        if !one.body.is_empty() || one.attachments == 0 {
+            parts.push(says.into());
+        }
         if one.attachments > 0 {
             parts.push(glyph("attachment", TextSize::Body, color));
         }
-        let child = Box::new(aligned(0.5, align, parts));
+        let child = Box::new(line(1.0, parts));
         let bubble = Kind::Frame { color: Some(Color::theme(ground)), padding: 2.0, child };
         let time = self.clock.when(one.date);
         let from = if one.sent { self.t("you") } else { format!("{}: ", one.names.join(", ")) };

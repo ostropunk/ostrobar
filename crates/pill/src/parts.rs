@@ -43,7 +43,11 @@ pub fn aligned(gap: f32, align: Align, children: Vec<Node>) -> Node {
 
 /// Side by side.
 pub fn line(gap: f32, children: Vec<Node>) -> Node {
-    Kind::Line { gap, align: Align::Center, wrap: false, children }.into()
+    line_aligned(gap, Align::Center, children)
+}
+
+pub fn line_aligned(gap: f32, align: Align, children: Vec<Node>) -> Node {
+    Kind::Line { gap, align, wrap: false, children }.into()
 }
 
 /// One of a few to choose from.

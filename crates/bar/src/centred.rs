@@ -35,8 +35,10 @@ mod imp {
         pub most: Cell<i32>,
         /// How far it has come, and what moves it on.
         pub gone: Cell<f32>,
-        pub resting: RefCell<Option<glib::SourceId>>,
-        pub moving: RefCell<Option<glib::SourceId>>,
+        pub waits: RefCell<Option<glib::SourceId>>,
+        pub steps: RefCell<Option<gtk::TickCallbackId>>,
+        /// How long it is, and its scale, when it's longer than its room and rolls.
+        pub over: Cell<Option<(f32, f32)>>,
     }
 
     #[glib::object_subclass]
@@ -107,8 +109,10 @@ mod imp {
             snapshot.pop();
         }
 
-        pub fn long(&self) -> f32 {
-            self.layout(&self.text.borrow()).pixel_size().0 as f32
+        fn over(&self, width: i32) -> Option<(f32, f32)> {
+            let scale = self.rolls.get()?;
+            let long = self.layout(&self.text.borrow()).pixel_size().0;
+            (width > 0 && long > width).then_some((long as f32, scale))
         }
     }
 
@@ -133,6 +137,8 @@ mod imp {
         }
         fn size_allocate(&self, width: i32, height: i32, baseline: i32) {
             self.parent_size_allocate(width, height, baseline);
+            // (another text or font asks for its room again)
+            self.over.set(self.over(width));
             self.obj().roll();
         }
         fn map(&self) {
@@ -167,7 +173,7 @@ mod imp {
             };
             let y = baseline - px(layout.baseline());
             let ink = if self.icon.get() { layout.pixel_extents().0 } else { layout.pixel_extents().1 };
-            let over = self.obj().over();
+            let over = self.over.get();
             let x = match self.cut.get()
                 || over.is_some()
                 || self.rolls.get().is_some() && self.most.get() == 0
@@ -250,62 +256,56 @@ impl Centred {
         self.imp().snapshot(snapshot);
     }
 
-    /// How long it is, and its scale, when it's longer than its room and rolls.
-    fn over(&self) -> Option<(f32, f32)> {
-        let scale = self.imp().rolls.get()?;
-        let long = self.imp().long();
-        (self.width() > 0 && long > self.width() as f32).then_some((long, scale))
-    }
-
     /// From its start, once it has rested there.
     fn roll(&self) {
         let imp = self.imp();
-        if !self.is_mapped() || self.over().is_none() {
+        if !self.is_mapped() || imp.over.get().is_none() {
             return self.stand();
         }
-        if imp.resting.borrow().is_some() || imp.moving.borrow().is_some() {
-            return;
+        if imp.waits.borrow().is_none() && imp.steps.borrow().is_none() {
+            self.after(RESTS, |line| line.step(Instant::now()));
         }
+    }
+
+    /// A step for each pixel: at every frame of the screen it would draw the same again.
+    fn step(&self, began: Instant) {
+        let imp = self.imp();
+        let Some((long, scale)) = imp.over.get() else { return };
+        let (since, speed) = (began.elapsed().as_secs_f32(), SPEED * scale);
+        let gone = since * speed;
+        self.queue_draw();
+        if gone < long + BETWEEN * scale {
+            imp.gone.set(gone);
+            let next = ((gone.floor() + 1.0) / speed - since).max(0.0);
+            self.after(Duration::from_secs_f32(next), move |line| line.step(began));
+        } else {
+            // (what follows its end is exactly where it began)
+            imp.gone.set(0.0);
+            self.roll();
+        }
+    }
+
+    /// With the first frame after so long: while the screen shows none, nothing wakes.
+    fn after(&self, long: Duration, does: impl Fn(&Self) + 'static) {
         let weak = self.downgrade();
-        imp.resting.replace(Some(glib::timeout_add_local_once(RESTS, move || {
+        self.imp().waits.replace(Some(glib::timeout_add_local_once(long, move || {
             let Some(line) = weak.upgrade() else { return };
-            let imp = line.imp();
-            imp.resting.take();
-            let Some((_, scale)) = line.over() else { return };
-            // (a step for each pixel: by the screen's own clock, the bar would wake at every one of its frames)
-            let step = Duration::from_secs_f32(1.0 / (SPEED * scale).max(1.0));
-            let (weak, began) = (line.downgrade(), Instant::now());
-            let moving = glib::timeout_add_local(step, move || {
-                let Some(line) = weak.upgrade() else { return glib::ControlFlow::Break };
-                let imp = line.imp();
-                let Some((long, scale)) = line.over() else {
-                    imp.moving.take();
-                    imp.gone.set(0.0);
-                    return glib::ControlFlow::Break;
-                };
-                let gone = began.elapsed().as_secs_f32() * SPEED * scale;
-                if gone < long + BETWEEN * scale {
-                    imp.gone.set(gone);
-                    line.queue_draw();
-                    return glib::ControlFlow::Continue;
-                }
-                // (what follows its end is exactly where it began)
-                imp.gone.set(0.0);
-                imp.moving.take();
-                line.queue_draw();
-                line.roll();
+            line.imp().waits.take();
+            let steps = line.add_tick_callback(move |line, _| {
+                line.imp().steps.take();
+                does(line);
                 glib::ControlFlow::Break
             });
-            imp.moving.replace(Some(moving));
+            line.imp().steps.replace(Some(steps));
         })));
     }
 
     fn stand(&self) {
         let imp = self.imp();
-        if let Some(id) = imp.resting.take() {
+        if let Some(id) = imp.waits.take() {
             id.remove();
         }
-        if let Some(id) = imp.moving.take() {
+        if let Some(id) = imp.steps.take() {
             id.remove();
         }
         imp.gone.set(0.0);

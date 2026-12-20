@@ -9,7 +9,7 @@ use crate::{
 use jiff::{civil::Date, tz::TimeZone};
 use ostrobar_pill::{
     Clock, Sun, Units, Words,
-    parts::{aligned, bold, button, capital, column, glyph, line, text},
+    parts::{aligned, bold, button, capital, column, glyph, line, line_aligned, text},
 };
 use ostrobar_protocol::{
     drawing::{Fill, Paint, Shape},
@@ -206,7 +206,7 @@ impl Now<'_> {
             aligned(1.0, Align::Start, middle).grow(),
             aligned(0.5, Align::End, details),
         ];
-        Kind::Line { gap: 3.0, align: Align::Start, wrap: false, children: parts }.into()
+        line_aligned(3.0, Align::Start, parts)
     }
 
     fn sun(&self, sun: Sun) -> Option<Node> {

@@ -8,7 +8,7 @@ use crate::{
 };
 use ostrobar_pill::{
     Clock, Words,
-    parts::{aligned, bold, button, chip, column, glyph, line, scroll, small, text},
+    parts::{aligned, bold, button, chip, column, glyph, line, line_aligned, scroll, small, text},
 };
 use ostrobar_protocol::{
     look::{Align, CardWidth, Color, TextSize},
@@ -194,8 +194,8 @@ impl Shown<'_> {
                 }
             };
             let beside = vec![self.folders(rows), self.list(rows).grow()];
-            let left = Kind::Line { gap: 3.0, align: Align::Start, wrap: false, children: beside };
-            let body = Kind::Grid { columns: 2, gap: 3.0, children: vec![left.into(), right] };
+            let left = line_aligned(3.0, Align::Start, beside);
+            let body = Kind::Grid { columns: 2, gap: 3.0, children: vec![left, right] };
             let focus = client.focus.clone().unwrap_or_else(|| "list".into());
             (column(2.0, vec![self.top(), body.into()]), Some(focus))
         } else {

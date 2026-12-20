@@ -2,7 +2,7 @@
 
 use ostrobar_pill::Words;
 use ostrobar_pill::parts::{bold, text};
-pub use ostrobar_pill::parts::{button, capital, column, line, small};
+pub use ostrobar_pill::parts::{button, capital, column, line, line_aligned, small};
 use ostrobar_protocol::{
     drawing::{Fill, Paint, Shape},
     look::{Color, TextSize},
@@ -23,6 +23,12 @@ pub fn named(name: String) -> Node {
     text(name, TextSize::Body, "textSoft")
 }
 
+/// On more rows when it's long.
+pub fn named_in_full(name: String) -> Node {
+    let color = Some(Color::theme("textSoft"));
+    Kind::Text { text: name, size: TextSize::Body, color, bold: false, wrap: true }.into()
+}
+
 /// Help under a setting.
 pub fn faint(said: String) -> Node {
     small(said, "textFaint")
@@ -31,7 +37,8 @@ pub fn faint(said: String) -> Node {
 /// A name and how it is with it: by a sign and a word, not by colour alone.
 pub fn stated(name: Node, spoken: &str, sign: &str, said: &str, is_so: bool) -> Node {
     let color = if is_so { "accent" } else { "textFaint" };
-    line(1.0, vec![name.grow(), small(format!("{sign} {said}"), color)]).spoken(format!("{spoken}, {said}"))
+    line(1.0, vec![name.grow(), text(format!("{sign} {said}"), TextSize::Small, color)])
+        .spoken(format!("{spoken}, {said}"))
 }
 
 /// A line with something at its end; one to click when it has an action.

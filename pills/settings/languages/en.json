@@ -198,7 +198,7 @@
         "install_the_capture_plugin": "Install the capture plugin…",
         "done_press_enter_to_close": "Done · press Enter to close",
         "choose_and_set_up": "Choose and set up…",
-        "taking_one_out_again_install_sh": "Taking one out again: ostrobar-rs setup --undo. The bar's own (size, contrast, motion) are in Look as well.",
+        "taking_one_out_again_install_sh": "Taking one out again: ostrobar-rs setup --undo. The bar's own are on other pages too: size and motion in {look}, contrast in {theme}.",
         "the_keyboard_to_the_bar": "The keyboard to the bar",
         "open_the_launcher": "Open the launcher",
         "the_music_card": "The music card",

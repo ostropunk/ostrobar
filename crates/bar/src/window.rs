@@ -70,7 +70,7 @@ impl BarWindow {
     /// with each card, the compositor would stretch or move the whole bar until it's drawn anew. (What's not
     /// the bar's clicks through: `Rail::set_input`.)
     pub fn set_thickness(&self, thickness: i32) {
-        self.window.set_exclusive_zone(if may(&["alone"]) { thickness } else { 0 });
+        self.window.set_exclusive_zone(if takes_room() { thickness } else { 0 });
         let screen = self.monitor.geometry();
         if self.edge.is_side() {
             self.window.set_default_size(screen.width(), 1);
@@ -106,16 +106,23 @@ impl BarWindow {
 /// Shown on a desktop that has a bar already (`OSTROBAR_GUEST`): it takes no room of its own, and not the keyboard.
 /// `keys`: the keyboard; `alone`, with the other bar closed meanwhile: the keyboard and its room.
 pub fn guest() -> bool {
-    std::env::var_os("OSTROBAR_GUEST").is_some()
+    !no_guest_or(&[])
 }
 
-/// No guest, or one of these.
-fn may(guests: &[&str]) -> bool {
+fn takes_room() -> bool {
+    no_guest_or(&["alone"])
+}
+
+fn takes_the_keyboard() -> bool {
+    no_guest_or(&["keys", "alone"])
+}
+
+fn no_guest_or(guests: &[&str]) -> bool {
     std::env::var_os("OSTROBAR_GUEST").is_none_or(|guest| guests.iter().any(|one| guest == *one))
 }
 
 fn take_or_leave(window: &gtk::ApplicationWindow, rail: &Rail) {
-    let takes = rail.takes_keys() && !rail.away() && may(&["keys", "alone"]);
+    let takes = rail.takes_keys() && !rail.away() && takes_the_keyboard();
     window.set_keyboard_mode(if takes { KeyboardMode::Exclusive } else { KeyboardMode::None });
 }
 

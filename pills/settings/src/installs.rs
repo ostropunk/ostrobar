@@ -2,7 +2,7 @@
 
 use crate::{
     Got,
-    parts::{button, faint, named, stated, toggle},
+    parts::{button, faint, named_in_full, stated, toggle},
 };
 use ostrobar_pill::{TerminalWindow, Words, launch_in_terminal, parts::small};
 use ostrobar_protocol::node::Node;
@@ -44,10 +44,12 @@ impl Installs {
         parts.extend(self.access.iter().map(|(need, on)| {
             let name = t(&format!("option.{need}"));
             let (sign, said) = if *on { ("✓", t("set_up_2")) } else { ("–", t("not_set_up")) };
-            stated(named(name.clone()), &name, sign, &said, *on).id(format!("aid {need}"))
+            stated(named_in_full(name.clone()), &name, sign, &said, *on).id(format!("aid {need}"))
         }));
         parts.push(button(t("choose_and_set_up"), "", "setUp:access"));
-        parts.push(faint(t("taking_one_out_again_install_sh")));
+        let (look, theme) = (t("look"), t("theme"));
+        let pages = [("look", look.as_str().into()), ("theme", theme.as_str().into())];
+        parts.push(faint(words.t("taking_one_out_again_install_sh", &pages)));
         crate::parts::column(1.5, parts)
     }
 

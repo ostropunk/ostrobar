@@ -3,7 +3,7 @@
 use crate::note::{Note, Piece, cut, first};
 use ostrobar_pill::{
     Clock, Words, now,
-    parts::{button, column, glyph, line, scroll, small, text},
+    parts::{button, column, glyph, line, line_aligned, scroll, small, text},
     today,
 };
 use ostrobar_protocol::{
@@ -202,12 +202,7 @@ impl Look<'_> {
         let says = [app, title, body, time].into_iter().filter(|part| !part.is_empty()).collect::<Vec<_>>();
         let press = Node::from(press).id(format!("open:{id}")).spoken(says.join(", ")).grow();
         let close = button("", "dismiss", &format!("dismiss:{id}")).id(format!("dismiss:{id}"));
-        let top = Node::from(Kind::Line {
-            gap: 1.0,
-            align: Align::Start,
-            wrap: false,
-            children: vec![press, close.spoken(self.t("close"))],
-        });
+        let top = line_aligned(1.0, Align::Start, vec![press, close.spoken(self.t("close"))]);
         let under = if replying { Some(self.field(note)) } else { self.buttons(note, at) };
         column(1.5, std::iter::once(top).chain(under).collect())
     }
