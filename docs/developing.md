@@ -144,7 +144,7 @@ reads your own config; `XDG_CONFIG_HOME` and `XDG_STATE_HOME` give it another ho
 `bash tests/show.sh SCREEN WORKSPACE [SECONDS] [mine | alone]` shows it with test pills on a desktop in use, under the bar that's there: in a
 home of its own, taking no room and not the keyboard (`OSTROBAR_GUEST`). It writes what it costs. `mine`: with your own layout, but for
 the pills that would reach accounts or devices, or that only one bar can have; an open card has the keyboard (`OSTROBAR_GUEST=keys`).
-`alone`: the same, with the QML bar closed until it ends, the room on the screen that bar had, and Signal, the phone, the calendar and the notifications.
+`alone`: the same, with your own bar closed until it ends, the room on the screen that bar had, and Signal, the phone, the calendar and the notifications.
 
 `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test` before every commit. None of them
 needs a running bar or a network.

@@ -9,7 +9,7 @@ use crate::{
     diff, editor, hyprland, login,
     lua::Pair,
     mac,
-    packages::{self, Needed},
+    packages::{self, Needed, has_program},
     screens, session, system,
     wide::fit,
 };
@@ -21,7 +21,6 @@ use ostrobar_core::{
     folders::{self, Folders},
     layout, pills,
     problem::Say,
-    programs::found,
     rows::{self, Names},
 };
 use serde_json::{Value as Json, json};
@@ -138,12 +137,10 @@ impl Run {
         }
     }
 
-    /// What starts the bar: its name, where that's this one. (The bar before it had a command of the same name.)
+    /// What starts the bar: its name, where it's installed.
     pub fn start_command(&self) -> String {
         let name = "ostrobar";
-        let own = self.folders.programs.join(name);
-        let is_own = found(name).is_some_and(|one| one.canonicalize().ok() == own.canonicalize().ok());
-        if is_own { name.into() } else { own.display().to_string() }
+        if has_program(name) { name.into() } else { self.folders.programs.join(name).display().to_string() }
     }
 
     pub fn many(&self, question: &str, items: &[Item], chosen: Names) -> Names {

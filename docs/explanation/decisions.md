@@ -9,9 +9,9 @@ What the QML bar decided still holds where nothing here says otherwise:
 
 ## What changes from the QML bar
 
-- **It takes over from the QML bar, name and all** (2026-12-20): it reads the same `config.json`, themes, languages and `keys.json`, and has the
-  same command and folders, so the apps' configs that read the theme from there need no change. The two can't run at the same time: the old one
-  is uninstalled. While this one was made it was called ostrobar-rs, with a state folder of its own.
+- **It took over from the QML bar, name and all** (2026-12-20): it reads the same `config.json`, themes, languages and `keys.json`, and has the
+  same command and folders, so the apps' configs that read the theme from there need no change. The move was made once, by hand, for its only
+  user: nothing in the bar or the set-up handles a QML bar any more. While this one was made it was called ostrobar-rs, with a state folder of its own.
 - **Every pill is a program of its own** (2026-12-16), in any language. A pill that crashes, hangs or
   eats memory then harms only itself. Pills written in QML can't run here, and there's no hot reload: a
   changed pill is started again, alone.

@@ -290,27 +290,10 @@ fn the_apps_get_their_line() {
 }
 
 #[test]
-fn it_takes_over_from_the_bar_of_the_same_name() {
-    let home = Home::new("same-name");
-    // (that bar's command, first in PATH, and its line in the file of the same name)
-    home.program("ostrobar", "echo the old one");
-    let keys = "pcall(dofile, os.getenv(\"HOME\") .. \"/.local/state/ostrobar/keys/hyprland.lua\")\n";
-    let lua = format!(
-        "hl.on(\"hyprland.start\", function ()\n    hl.exec_cmd(\"qs -p ~/.config/quickshell/ostrobar\")\nend)\n{keys}"
-    );
-    home.write(".config/hypr/hyprland.lua", &lua);
-    let said = home.run(&[], &[]);
-    let new = home.text(".config/hypr/hyprland.lua");
-    assert!(new.contains("-- hl.exec_cmd(\"qs -p"), "{said}");
-    assert!(new.contains("/ostrobar\")") && !new.contains("hl.exec_cmd(\"ostrobar\")"), "by its path: {new}");
-    assert_eq!(new.matches(keys).count(), 1, "the line for its keys does for this one too: {new}");
-}
-
-#[test]
 fn keys_that_are_in_the_way_are_the_bars() {
     let home = Home::new("keys");
     let binds = "local mod = \"SUPER\"\n\
-        hl.bind(mod .. \" + B\", hl.dsp.exec_cmd(\"qs -p ~/.config/quickshell/ostrobar ipc call bar nav\"))\n\
+        hl.bind(mod .. \" + B\", hl.dsp.exec_cmd(\"ostrobar bar nav\"))\n\
         hl.bind(\"SUPER + Q\", hl.dsp.exec_cmd(\"kitty\"))\n\
         pcall(dofile, os.getenv(\"HOME\") .. \"/.local/state/ostrobar/keys/hyprland.lua\")\n";
     home.write(".config/hypr/hyprland.lua", binds);

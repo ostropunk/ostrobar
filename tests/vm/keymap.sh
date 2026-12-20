@@ -26,7 +26,7 @@ ok "the line it needs, copied" "$(grep -c '^pcall(dofile, .*/ostrobar/keys/hyprl
 key $ESC $ESC; echo "$LINE" | tee -a "$T/config/hypr/hyprland.lua" >>"$HYPR"; timeout 5 hyprctl reload >/dev/null
 
 echo "== now it does"
-ok "the launcher's is there, and Super+B: the old bar's line for it doesn't count" "$(soon ours "B=bar.nav space=launcher.toggle")" "B=bar.nav space=launcher.toggle"
+ok "the launcher's is there" "$(soon ours "space=launcher.toggle")" "space=launcher.toggle"
 key $SUPER+$SPACE; sleep 0.8; ok "and opens it" "$(open)" '"open":"full"'; key $ESC; sleep 0.5; ok "closed" "$(open)" ""
 ok "one that Hyprland has for another is said" "$(o config problems | grep -c 'Super+b (bar.nav) runs qs ')" 1; ok "with a free one" "$(o config problems | grep -c 'is free, for bar.nav')" 1
 ok "nobody's file is written by looking" "$([ -e "$KEYS" ] && echo there)" ""
@@ -38,7 +38,7 @@ key $SPACE; key $F9; sleep 0.8; ok "F9" "$(keys bar bar.nextBar)" '["F6", "F9"]'
 to "button: Remove F9 from Next bar on the screen"; key $SPACE; sleep 0.8; ok "and not any more" "$(keys bar bar.nextBar)" '["F6"]'
 to "button: F6: the only key of Next bar on the screen, it stays"; key $SPACE; sleep 0.8; ok "the only one stays" "$(keys bar bar.nextBar)" '["F6"]'
 to "button: Add a key to Open the launcher"; key $SPACE; key $SUPER+$F8; sleep 0.8; ok "one for the desktop" "$(keys hyprland launcher.toggle)" '["Super+Space", "Super+F8"]'
-ok "Hyprland has it at once" "$(soon ours "B=bar.nav F8=launcher.toggle space=launcher.toggle")" "B=bar.nav F8=launcher.toggle space=launcher.toggle"
+ok "Hyprland has it at once" "$(soon ours "F8=launcher.toggle space=launcher.toggle")" "F8=launcher.toggle space=launcher.toggle"
 shot Virtual-1 changed; key $ESC $ESC; key $SUPER+$F8; sleep 0.8; ok "and it works" "$(open | grep -o full)" full; key $ESC
 o settings section keys; sleep 0.8; to "button: Add a key to Remove from the clipboard history"; ok "Hyprland's other keys, with the arrows" "$(reach "Super+Q" | grep -o "Super+Q: kitty")" "Super+Q: kitty"; shot Virtual-1 others; key $ESC $ESC
 

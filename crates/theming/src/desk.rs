@@ -266,7 +266,7 @@ pub mod tests {
             std::os::unix::fs::symlink(to, &at).unwrap();
         };
         link("/home/me/.local/state/ostrobar/theme/a");
-        assert_eq!(desk.link(&at, "a"), Ok(true), "the QML bar's is taken over");
+        assert_eq!(desk.link(&at, "a"), Ok(true), "the bar's own, made before");
         link("/home/me/dotfiles/style.css");
         assert!(desk.link(&at, "a").is_err() && at.is_symlink(), "a link of the user's own");
         fs::remove_file(&at).unwrap();

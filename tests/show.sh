@@ -1,7 +1,7 @@
 # bash tests/show.sh SCREEN WORKSPACE [SECONDS] [mine | alone]: the bar with test pills on a desktop in use, to look at and try with the
 # mouse. Under the bar that's there, in a home of its own; no room taken, and not the keyboard.
 # "mine": the user's own layout, but for LEFT_OUT: they reach accounts or devices, or only one bar can have them. An open card has the keyboard.
-# "alone": the same with the QML bar closed meanwhile, so with Signal, the phone, the calendar and the notifications too. It's started again however this ends.
+# "alone": the same with your own bar closed meanwhile, so with Signal, the phone, the calendar and the notifications too. It's started again however this ends.
 HERE=$(cd "$(dirname "$0")/.." && pwd); SCREEN=$1 SPACE=$2 TRY=${3:-180} MINE=${4:-}
 LEFT_OUT="mail signal phone calendar notification power"; GUEST=${MINE:+keys}
 [ "$MINE" != alone ] || { LEFT_OUT="mail power"; GUEST=alone; }

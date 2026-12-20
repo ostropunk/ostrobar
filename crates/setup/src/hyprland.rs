@@ -31,8 +31,6 @@ pub const OTHER_BARS: [&str; 12] = [
     "tint2",
     "lemonbar",
 ];
-/// The bar before this one is a folder of Quickshell's.
-const THE_OLD_ONE: &str = "quickshell/ostrobar";
 
 pub fn file(run: &Run) -> PathBuf {
     run.config_folder().join("hypr/hyprland.lua")
@@ -54,8 +52,7 @@ fn starts_the_bar(line: &str) -> bool {
 fn starts_another_bar(line: &str) -> bool {
     started(line).is_some_and(|command| {
         let mut words = command.split(|c: char| c.is_whitespace() || "&;|()".contains(c)).map(program);
-        starts_the_old_one(line)
-            || words.any(|word| OTHER_BARS.iter().any(|bar| bar.eq_ignore_ascii_case(word)))
+        words.any(|word| OTHER_BARS.iter().any(|bar| bar.eq_ignore_ascii_case(word)))
     })
 }
 
@@ -84,8 +81,8 @@ pub fn lines(run: &mut Run, pills: &BTreeSet<String>) -> Result<(), String> {
     let others = others(&lua);
     if !others.is_empty() {
         println!("\n{}", run.t("starts_another_bar_at_login", &[name()]));
-        // (the old ostrobar is what this one takes over from; another bar may be wanted beside it)
-        let question = ("comment_it_out_it_s_kept", others.iter().all(|(line, _)| starts_the_old_one(line)));
+        // (another bar may be wanted beside it)
+        let question = ("comment_it_out_it_s_kept", false);
         run.offer_lines("another_bar_at_login_commented_out", &file, others, question)?;
     }
 
@@ -163,10 +160,6 @@ fn is_one_bind(line: &str) -> bool {
         && line.matches('(').count() == line.matches(')').count()
 }
 
-fn starts_the_old_one(line: &str) -> bool {
-    started(line).is_some_and(|command| command.contains(THE_OLD_ONE) && !command.contains(" ipc "))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -184,15 +177,12 @@ mod tests {
 
     #[test]
     fn another_bar_is_made_a_comment() {
-        let lua = "hl.on(\"hyprland.start\", function ()\n    hl.exec_cmd(\"waybar & mako\")\n    hl.exec_cmd(\"qs -p ~/.config/quickshell/ostrobar\")\n\
-                   hl.exec_cmd(\"qs -p ~/.config/quickshell/ostrobar ipc call theme dark\")\n    hl.exec_cmd(\"swaybar-tool\")\nend)\n\
+        let lua = "hl.on(\"hyprland.start\", function ()\n    hl.exec_cmd(\"waybar & mako\")\n    hl.exec_cmd(\"polybar main\")\n\
+                   hl.exec_cmd(\"ostrobar theme dark\")\n    hl.exec_cmd(\"swaybar-tool\")\nend)\n\
                    hl.bind(\"SUPER + W\", hl.dsp.exec_cmd(\"waybar\"))\nhl.on(\"x\", function () hl.exec_cmd(\"waybar\")\nend)";
         let found = others(lua);
         assert_eq!(found.len(), 2, "{found:?}");
         assert_eq!(found[0].1, "    -- hl.exec_cmd(\"waybar & mako\")");
-        assert!(
-            starts_the_old_one(&found[1].0) && !starts_the_old_one(&found[0].0),
-            "only the old one goes by itself"
-        );
+        assert_eq!(found[1].1, "    -- hl.exec_cmd(\"polybar main\")");
     }
 }

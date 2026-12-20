@@ -116,11 +116,11 @@ fn shown(held: u64, name: &str) -> String {
     held.chain([name.as_str()]).collect::<Vec<_>>().join("+")
 }
 
-/// The bar's command that's run, this bar's or the QML one's: "music toggle".
+/// The bar's command that's run: "music toggle".
 fn command(does: &str) -> Option<String> {
     let after =
         |sign: &str| does.split_once(sign).map(|(_, rest)| rest.trim_matches(['"', '\'', ' ']).to_owned());
-    after("ipc call ").or_else(|| after("ostrobar ")).filter(|command| !command.is_empty())
+    after("ostrobar ").filter(|command| !command.is_empty())
 }
 
 /// For a person to read: those that differ only in their digit (each to its workspace) are one, where the first of them was.
@@ -399,7 +399,7 @@ for i = 1, 10 do
     hl.bind(mainMod .. " + " .. key, hl.dsp.focus({ workspace = i }))
 end
 -- the player
-hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("qs -p ~/x ipc call music playPause"), { locked = true })
+hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("ostrobar music playPause"), { locked = true })
 hl.bind(mainMod .. " + SHIFT + space", hl.dsp.exec_cmd("ostrobar launcher toggle"))
 "#;
 
