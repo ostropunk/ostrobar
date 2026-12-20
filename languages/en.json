@@ -127,6 +127,7 @@
         "remove": "Remove",
         "keep_them": "Keep them",
         "installed_for_them_needed_by_nothing": "Installed for them, needed by nothing else: {packages}. Remove those packages?",
+        "home": "Home",
         "your_place_is_kept_as_plain": "Your place is kept as plain text",
         "the_keyring_wasn_t_unlocked_it": "The keyring wasn't unlocked: it's in your config.json as it is for now, and goes into the keyring at the bar's next start, if it's unlocked then.",
         "there_s_no_keyring_to_keep": "There's no keyring to keep it in (GNOME Keyring or KeePassXC, with secret-tool): it's in your config.json as it is.",

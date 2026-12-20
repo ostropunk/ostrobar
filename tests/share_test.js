@@ -30,7 +30,9 @@ const Language = { t: (key, vars = {}) => {
 } };
 const Html = new Function(fs.readFileSync(path.join(root, "elements/Html.js"), "utf8").replace(".pragma library", "")
                           + "return { escape, unescape, text };")();
-const fns = new Function("Language", "Html", "const maxData = 65536;\n" + code + `return { ${wanted.join(", ")} };`)(Language, Html);
+// home as elements/Location.qml has it: by that word, whatever it's called
+const Location = { called: (name, lat, lon) => lat === 59.4 && lon === 18.2 ? "Home" : name };
+const fns = new Function("Language", "Html", "Location", "const maxData = 65536;\n" + code + `return { ${wanted.join(", ")} };`)(Language, Html, Location);
 
 let bad = 0;
 function check(name, ok, detail) {
@@ -44,6 +46,8 @@ const made = fns.geo(59.33027777, 18.0583, "Stockholm Central");
 check("geo(): a geo: URI, six decimals, the name as q", made.type === "geo" && made.data === "geo:59.330278,18.0583?q=Stockholm%20Central"
       && made.label === "Stockholm Central", made);
 check("geo() read back", near(fns.place(made.data), 59.330278, 18.0583) && fns.place(made.data).label === "Stockholm Central");
+const home = fns.geo(59.4, 18.2, "Made-up street 1");
+check("geo(): home isn't sent on with its address", home.label === "Home" && home.data === "geo:59.4,18.2?q=Home", home);
 
 // read: geo: URIs as phones and apps write them
 const cases = [

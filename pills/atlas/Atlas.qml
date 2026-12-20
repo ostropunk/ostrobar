@@ -14,14 +14,17 @@ Singleton {
     readonly property string script: Quickshell.shellPath("pills/atlas/scripts/atlas.py")
 
     // where the map looks first: the place chosen, else the bar's own place (config "location")
-    property var place: null                // { lat, lon, name, detail } chosen (a result, a click, a share)
+    property var chosen: null               // { lat, lon, name, detail } (a result, a click, a share)
+    // as it's shown: home without its address
+    readonly property bool atHome: chosen !== null && isHome(chosen.lat, chosen.lon)
+    readonly property var place: atHome ? Object.assign({}, chosen, { name: Location.called("", chosen.lat, chosen.lon), detail: "" }) : chosen
     // the bar's home (config "home", elements/Location.qml): ⌂ in the card
     function isHome(lat, lon) { return Location.isHome(lat, lon) }
     function setHome(name, lat, lon) { Location.setHome(name, lat, lon) }
     readonly property var barPlace: Location.lat || Location.lon ? { lat: Location.lat, lon: Location.lon, name: Location.name } : { lat: 59.3293, lon: 18.0686, name: "" }
     // you, when geoclue hasn't said (or isn't asked: locateMode "home"): your home (config "home"), else
     // the bar's place
-    readonly property var home: Location.home ? { lat: Location.home.lat, lon: Location.home.lon, name: Location.home.name || Language.t("atlas.home") } : null
+    readonly property var home: Location.home ? { lat: Location.home.lat, lon: Location.home.lon, name: Location.called("", Location.home.lat, Location.home.lon) } : null
     readonly property var fallback: home ?? barPlace
     // the setting "locate": "auto" (geoclue first) or "home" (read here, not handed over by the pill)
     readonly property string locateMode: Config.settingsOf("atlas").locate ?? "auto"
@@ -144,17 +147,17 @@ Singleton {
             results = d.ok ? d.places : []; searchError = d.ok ? "" : d.error;
         }, e => { searching = false; searchError = String(e) });
     }
-    function choose(p) { place = p; dropRoute() }
+    function choose(p) { chosen = p; dropRoute() }
     // forget it all (⚙ → Privacy): nothing chosen, found or remembered; the map's caches emptied
     function forget() {
-        place = null; from = null; dropRoute(); here = null; view = null; locateNote = ""
+        chosen = null; from = null; dropRoute(); here = null; view = null; locateNote = ""
         query = ""; results = [];
         // its own, and the map's tiles (where you looked: AtlasPill's cacheRoot, one folder a layer)
         const cache = Paths.cacheHome;
         Quickshell.execDetached(["sh", "-c", 'rm -rf "$1"/ostrobar/atlas "$1"/ostrobar/map "$1"/QtLocation/5.8/tiles/osm "$1"/QtLocation/5.8/tiles/osm-*', "forget", cache]);
     }
     // start over (the card's ⌖): no place, no route, the map back on you
-    function reset() { place = null; from = null; dropRoute(); view = null; locate() }
+    function reset() { chosen = null; from = null; dropRoute(); view = null; locate() }
 
     // ── what's here (a right click on the map) ──
     function whatsHere(lat, lon) {
@@ -167,7 +170,7 @@ Singleton {
         run("reverse", ["--at", out(p)], text => {
             const d = JSON.parse(text);
             if (d.ok && d.places.length && place && place.lat === p.lat && place.lon === p.lon)
-                place = Object.assign({}, d.places[0], { lat: p.lat, lon: p.lon });
+                chosen = Object.assign({}, d.places[0], { lat: p.lat, lon: p.lon });
         });
     }
 
@@ -269,7 +272,7 @@ Singleton {
         const last = t.legs[t.legs.length - 1], end = last.shape[last.shape.length - 1];
         const iso = ms => ms ? new Date(ms).toISOString() : "";
         const first = t.legs.find(l => l.start)?.start ?? 0, done = [...t.legs].reverse().find(l => l.end)?.end ?? 0;
-        place = { lat: end[0], lon: end[1], name: last.to || t.name || label || Language.t("atlas.shared_place"), detail: "" };
+        chosen = { lat: end[0], lon: end[1], name: last.to || t.name || label || Language.t("atlas.shared_place"), detail: "" };
         from = null; routeError = ""; mode = "transit";     // (the bus button lit: it's a public transport trip)
         route = { mode: "transit", distance: 0, duration: first && done > first ? (done - first) / 1000 : 0,
                   shape: [].concat(...t.legs.map(l => l.shape)), steps: [], credits: [],

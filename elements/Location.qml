@@ -111,7 +111,7 @@ Singleton {
         if (on) { if (home) Config.setValue("location", "home"); return }
         keep("location", place);            // its own again: where it is now (your home), to move later
     }
-    readonly property string name: place.name ?? ""
+    readonly property string name: called(place.name ?? "", place.lat, place.lon)
     readonly property real lat: place.lat
     readonly property real lon: place.lon
 
@@ -186,6 +186,9 @@ Singleton {
         return home !== null && Math.abs(home.lat - lat) < 0.0005 && Math.abs(home.lon - lon) < 0.0005 / Math.max(0.1, Math.cos(lat * Math.PI / 180));
     }
 
+    // what a place is called wherever it's shown or sent: home by that word, never its address
+    function called(name, lat, lon) { return isHome(lat, lon) ? Language.t("bar.home") : name }
+
     // Before the place was in the config it was kept in Quickshell's state dir (location.json, and
     // before that the weather pill's weather.json): taken into your config once, when yours has none.
     FileView { id: older; path: Paths.shellState("location.json"); printErrors: false; onLoaded: root.fromOlder(this) }
@@ -204,7 +207,7 @@ Singleton {
     IpcHandler {
         target: "location"
         function set(name: string, lat: real, lon: real): void { root.set(name, lat, lon) }
-        function get(): string { return `${root.name} ${root.lat} ${root.lon}` }
+        function get(): string { return `${root.place.name ?? ""} ${root.lat} ${root.lon}` }
         function setHome(name: string, lat: real, lon: real): void { root.setHome(name, lat, lon) }
         function home(): string { return root.home ? `${root.home.name} ${root.home.lat} ${root.home.lon}` : "" }
         function clearHome(): void { root.clearHome() }

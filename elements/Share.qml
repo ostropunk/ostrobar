@@ -402,6 +402,7 @@ Singleton {
     // ── places: a geo: URI made and read (RFC 5870), and the links map sites and phones share ──
     function geo(lat, lon, label) {
         const r = n => String(Math.round(n * 1e6) / 1e6);
+        label = Location.called(label, lat, lon);
         return { type: "geo", data: "geo:" + r(lat) + "," + r(lon) + (label ? "?q=" + encodeURIComponent(label) : ""),
                  label: label || (r(lat) + ", " + r(lon)) };
     }

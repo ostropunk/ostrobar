@@ -3,7 +3,6 @@
     "text": {
         "key_search": "Pesquisar",
         "key_fullscreen": "Ecrã inteiro",
-        "home": "Casa",
         "standard": "Padrão",
         "terrain": "Terreno",
         "cycling": "Bicicleta",
@@ -107,7 +106,6 @@
         "geo_links_open_in_the_map_2": "f928d84e",
         "geoclue_answers_the_bar": "3f2318a3",
         "here": "8f408256",
-        "home": "8f3852d3",
         "humanitarian": "33e0d029",
         "key_fullscreen": "b180a37f",
         "key_search": "1483d657",

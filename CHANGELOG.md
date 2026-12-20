@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- Home is called **Home** in the weather's and the map's cards, and where it's sent on, not by its address; the map's card
+  leaves out its coordinates too.
 - The theme editor's **colour picker** is a square with a strip of hues beside it, as in most drawing programs,
   instead of the round wheel: greyer to the left, darker downwards. The colour's name ("light green") stands beside
   it, in all the bar's languages, and a screen reader says it.

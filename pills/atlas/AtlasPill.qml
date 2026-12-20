@@ -328,7 +328,8 @@ CardPill {
                     color: Theme.textSoft; font.family: Theme.font; font.pixelSize: Theme.fs("small")
                 }
                 Text {
-                    text: Atlas.place ? Atlas.place.lat.toFixed(5) + ", " + Atlas.place.lon.toFixed(5) : ""
+                    visible: text !== ""
+                    text: Atlas.place && !Atlas.atHome ? Atlas.place.lat.toFixed(5) + ", " + Atlas.place.lon.toFixed(5) : ""
                     color: Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fs("tiny")
                 }
                 // a route there: from the bar's place, or a start you chose (✕: the bar's place again)
