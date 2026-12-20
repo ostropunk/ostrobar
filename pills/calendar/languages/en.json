@@ -62,7 +62,7 @@
         "starts_at": "Starts {time}",
         "ends_at": "Ends {time}",
         "location_optional": "Location (optional)",
-        "cancel_2": "cancel",
+        "cancel_2": "Cancel",
         "save": "Save",
         "saving": "saving…",
         "deleting": "deleting…",

@@ -1,5 +1,6 @@
 # For the tests of what rings, after probe.sh: stand-ins for what's heard and seen, and what systemd has.
 # $T/notes: what notifications said; $T/played; $T/music: what players were told. `choose again|stop` answers the last one.
+: "${T:?loaded by the tests that ring, after probe.sh: not a test of its own}"
 PLAYERS=; WAS=$PATH; mkdir "$T/bin"; : >"$T/notes"; : >"$T/played"; : >"$T/music"
 cat >"$T/bin/notify-send" <<N
 #!/bin/sh

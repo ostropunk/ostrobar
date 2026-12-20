@@ -699,7 +699,7 @@ impl Now<'_> {
         };
         let (title, location) = &form.opened;
         let mut rows = vec![bold(heading, TextSize::Body, "text"), field("title", "title", title)];
-        let mut times = vec![chip(self.t("all_day"), form.all_day, "allDay")];
+        let mut times = vec![chip(capital(&self.t("all_day")), form.all_day, "allDay")];
         if !form.all_day {
             let time = |label: &str, minutes: u16, action: &str| {
                 // (the times alone: their names are only read out)
@@ -1065,7 +1065,7 @@ mod tests {
     #[test]
     fn deleting_is_asked_first() {
         let said = said(&Show { event: Some("dentist"), asks_delete: true, ..THURSDAY }, Part::Full);
-        assert_eq!(said[said.len() - 3..], ["Delete this event?", "cancel", "Delete"]);
+        assert_eq!(said[said.len() - 3..], ["Delete this event?", "Cancel", "Delete"]);
     }
 
     #[test]
@@ -1077,7 +1077,7 @@ mod tests {
         // (the fields are named by their labels, which the bar reads; the chips: all day, then the calendars)
         assert_eq!(
             shown[at + 1..],
-            ["all day", "Starts 23:30", "Ends 00:30", "Home", "Work", "cancel", "Save"]
+            ["All day", "Starts 23:30", "Ends 00:30", "Home", "Work", "Cancel", "Save"]
         );
         let mut moved = new;
         moved.start_at(10 * 60);

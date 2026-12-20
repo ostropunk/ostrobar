@@ -27,8 +27,8 @@
         "ends_at": "ends at {time}",
         "paused": "paused",
         "scroll_on_the_minutes_or_seconds": "scroll on the minutes or seconds to adjust",
-        "clear": "clear",
-        "restart": "restart",
+        "clear": "Clear",
+        "restart": "Restart",
         "reset": "Reset",
         "pause": "Pause",
         "start": "Start",
@@ -36,7 +36,6 @@
         "wake_up": "wake up!",
         "scroll_the_hours_or_minutes_then": "scroll the hours or minutes, then +",
         "add_the_alarm": "Add the alarm",
-        "snooze_min_2": "snooze {n} min",
         "no_alarms_yet": "No alarms yet",
         "alarms": {
             "one": "{count} alarm",

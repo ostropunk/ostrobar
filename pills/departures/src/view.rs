@@ -12,7 +12,8 @@ use crate::{
 use ostrobar_pill::{
     Clock, Settings, Words, number,
     parts::{
-        aligned, bold, button, chip, column, glyph, icon_chip, line, line_aligned, row, scroll, small, text,
+        aligned, bold, button, capital, chip, column, glyph, icon_chip, line, line_aligned, row, scroll,
+        small, text,
     },
 };
 use ostrobar_protocol::{
@@ -615,7 +616,7 @@ impl Now<'_> {
             chip(self.t("arrive"), mode == Arrive, "mode:arrive"),
         ];
         if mode != Now {
-            let day = self.t(if self.trip.tomorrow { "tomorrow" } else { "today" });
+            let day = capital(&self.t(if self.trip.tomorrow { "tomorrow" } else { "today" }));
             let label = self.t(if mode == Leave { "leave_2" } else { "arrive" });
             let time = Kind::TimeField { label, minutes: self.trip.minutes, action: "time".into() };
             parts.extend([button(day, "", "day").id("day"), Node::from(time).id("time")]);

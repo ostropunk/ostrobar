@@ -26,16 +26,16 @@ change "[\"$H/2\", \"$B\", {\"Percentage\": 80}]"; ok "and again" "$(says)" "but
 
 echo "== the card"
 click 25 17; sleep 0.8; shot Virtual-1 bluetooth-card
-ok "only those that are paired" "$(reach "connect: Headset" $TAB)" "button: connect: Headset"
+ok "only those that are paired" "$(reach "Connect: Headset" $TAB)" "button: Connect: Headset"
 key $LEFT; ok "each read as one" "$(on)" "label: Headset, not connected"; key $UP; ok "with its battery" "$(on)" "label: Mouse, connected, 80%"
-reach "button: connect: Headset" $TAB >/dev/null
+reach "button: Connect: Headset" $TAB >/dev/null
 key $SPACE; sleep 0.3; shot Virtual-1 bluetooth-busy; key $SPACE; ok "asked once" "$(asked)" "connect $H/1"
-ok "connected: the keyboard's still on it" "$(soon "button: disconnect: Headset")" "button: disconnect: Headset"
-key $UP; ok "and where it was: after the mouse" "$(on)" "button: disconnect: Mouse"; reach "disconnect: Headset" $TAB >/dev/null
-key $SPACE; ok "and disconnected" "$(soon "button: connect: Headset") $(asked)" "button: connect: Headset disconnect $H/1"
+ok "connected: the keyboard's still on it" "$(soon "button: Disconnect: Headset")" "button: Disconnect: Headset"
+key $UP; ok "and where it was: after the mouse" "$(on)" "button: Disconnect: Mouse"; reach "Disconnect: Headset" $TAB >/dev/null
+key $SPACE; ok "and disconnected" "$(soon "button: Connect: Headset") $(asked)" "button: Connect: Headset disconnect $H/1"
 change "[\"$H/4\", \"$D\", {\"Alias\": \"Pad\", \"Icon\": \"input-gaming\", \"Paired\": true, \"Connected\": false}]"
-ok "a new one is announced" "$(announced)" "new: Pad"; ok "one that's paired meanwhile" "$(reach ": Pad" $TAB)" "button: connect: Pad"; key $UP; ok "comes last" "$(on)" "button: connect: Headset"; change "[\"$H/4\", \"$D\", null]"
-ok "unpaired, and that isn't" "$(announced)" ""; ok "the others stay put" "$(on)" "button: connect: Headset"; key $DOWN; ok "and it's there, with nothing to press" "$(on)" "label: Pad, not connected"; shot Virtual-1 bluetooth-gone
+ok "a new one is announced" "$(announced)" "new: Pad"; ok "one that's paired meanwhile" "$(reach ": Pad" $TAB)" "button: Connect: Pad"; key $UP; ok "comes last" "$(on)" "button: Connect: Headset"; change "[\"$H/4\", \"$D\", null]"
+ok "unpaired, and that isn't" "$(announced)" ""; ok "the others stay put" "$(on)" "button: Connect: Headset"; key $DOWN; ok "and it's there, with nothing to press" "$(on)" "label: Pad, not connected"; shot Virtual-1 bluetooth-gone
 reach "toggle button: Bluetooth" $TAB >/dev/null; key $SPACE; sleep 0.5; ok "off" "$(asked)" "set $H Powered 0"; sleep 0.5; shot Virtual-1 bluetooth-off
 key $SPACE; sleep 0.5; ok "on" "$(asked)" "set $H Powered 1"
 reach "Bluetooth settings" $TAB >/dev/null; key $SPACE; sleep 0.8; ok "the program for pairing" "$(cat "$T/started") $(open)" "manage --here "

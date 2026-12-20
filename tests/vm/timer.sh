@@ -46,7 +46,7 @@ ok "its unit hasn't rung it too" "$(units)" ""
 again() { end; left 4; begin; sleep 3; ok "it rings" "$(open)" '"open":"full"'; said "$T/notes" >/dev/null; said "$T/music" >/dev/null; }
 again; choose again; ok "restarted in its notification" "$(o clock timer state) $(sounds) $(said "$T/music")" "running 0 one Play"; o clock timer reset >/dev/null
 again; choose stop; ok "stopped there" "$(o clock timer state) $(open) $(sounds)" "stopped  0"
-again; to "button: restart"; key $SPACE; sleep 0.5; ok "↻: on with the same time" "$(o clock timer state) $(kept | grep -o '"set":300') $(open)" 'running "set":300 '; o clock timer reset >/dev/null
+again; to "button: Restart"; key $SPACE; sleep 0.5; ok "↻: on with the same time" "$(o clock timer state) $(kept | grep -o '"set":300') $(open)" 'running "set":300 '; o clock timer reset >/dev/null
 again; key $ESC; sleep 0.4; ok "Esc closes, and it rings on" "$(open) $(sounds)" " on"; shot Virtual-1 rings-closed; click $X 17; sleep 0.8; ok "a click on the time silences it" "$(open) $(pgrep -fc "$T/bin/pw-play") $(said "$T/music")" " 0 one Play"; point 600 600
 again; click $X 17; sleep 0.8; ok "so does one while it's open" "$(open) $(pgrep -fc "$T/bin/pw-play")" " 0"; point 600 600
 end; left 5; begin; point $X 17; sleep 0.5; point 600 600; sleep 4; ok "hovered before it rings: it rings all the same" "$(open) $(sounds)" '"open":"full" on'; key $SPACE

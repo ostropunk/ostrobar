@@ -232,7 +232,7 @@ impl Now<'_> {
         let last = if rings.is_some() {
             vec![
                 button(
-                    self.words.t("snooze_min_2", &[("n", self.snooze.to_string().into())]),
+                    self.words.t("snooze_min", &[("n", self.snooze.to_string().into())]),
                     "snooze",
                     "again",
                 ),

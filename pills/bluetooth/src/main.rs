@@ -4,7 +4,7 @@
 use ostrobar_bus::{self as bus, Objects, Wanted, Watch};
 use ostrobar_pill::{
     Bar, Program, Sent, Settings, Start, Words, Work, launch, number,
-    parts::{self, button, column, glyph, line, small, text},
+    parts::{self, button, capital, column, glyph, line, small, text},
     run, steady, text_of, words,
 };
 use ostrobar_protocol::{
@@ -265,7 +265,7 @@ impl Pill {
         let mut top = Vec::new();
         if self.bluetooth.adapter.is_some() {
             let on = self.bluetooth.on;
-            let label = self.words.t(if on { "on" } else { "off" }, &[]);
+            let label = capital(&self.words.t(if on { "on" } else { "off" }, &[]));
             let chip = Kind::Chip { label, icon: String::new(), on, action: "power".into() };
             top.push(Node::from(chip).id("power").spoken(name.clone()));
         }

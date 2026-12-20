@@ -92,7 +92,7 @@ key $ENTER; echo "     $(reach 'Lunch')"; key 18; sleep 0.5; shot Virtual-1 cale
 key 29+30; wtype 'Lunch with Ann'; wtype -k Return; sleep 1.5
 ok "changed in place" "$(grep -c 'SUMMARY:Lunch with Ann' "$new")$(grep -c 'SEQUENCE:1' "$new")$(grep -c 'LOCATION:Café 9' "$new")" 111
 ok "synced before and after" "$(tail -2 "$T/synced" | paste -sd,)" "sync calendar/home,sync calendar/home"
-key $ENTER; echo "     $(reach 'Lunch with Ann')"; key 111; sleep 0.5; shot Virtual-1 calendar-delete; ok "Delete: asked first" "$(on)" "button: cancel"
+key $ENTER; echo "     $(reach 'Lunch with Ann')"; key 111; sleep 0.5; shot Virtual-1 calendar-delete; ok "Delete: asked first" "$(on)" "button: Cancel"
 key $ESC; sleep 0.5; ok "Esc: not deleted, back on the event" "$(on)$([ -f "$new" ] && echo kept)" "button: Backkept"
 key 111; sleep 0.5; key $TAB; key $SPACE; sleep 1.5; ok "deleted, and said so" "$([ -f "$new" ] || echo gone)$(on | grep -c "$(day today)")" gone1
 key $RIGHT $RIGHT $RIGHT $RIGHT $RIGHT $ENTER; echo "     $(reach 'Shared')"; key 18; sleep 0.5; shot Virtual-1 calendar-repeats
