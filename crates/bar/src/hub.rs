@@ -590,14 +590,14 @@ fn repeat(name: &str, from: impl Read, errors: &Errors) {
     loop {
         match line::read(&mut from, 4096) {
             Ok(Line::Text(text)) => {
-                lines.say(log::Level::Info, &text);
+                lines.say(log::Level::Warn, &text);
                 let mut errors = errors.lock().unwrap_or_else(PoisonError::into_inner);
                 errors.push_back(text);
                 while errors.len() > ERRORS {
                     errors.pop_front();
                 }
             }
-            Ok(Line::Refused(why)) => lines.say(log::Level::Info, &format!("(a line {why})")),
+            Ok(Line::Refused(why)) => lines.say(log::Level::Warn, &format!("(a line {why})")),
             Ok(Line::End) | Err(_) => return,
         }
     }

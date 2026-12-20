@@ -397,7 +397,7 @@ impl Run {
     }
 
     /// The pills on the bar, the screens' own too.
-    fn on_the_bar(&self, known: &Names) -> Names {
+    pub fn on_the_bar(&self, known: &Names) -> Names {
         let all = ["bar", "monitors"].into_iter().filter_map(|key| self.config.data().get(key));
         all.flat_map(|rows| rows::names(rows, known)).collect()
     }

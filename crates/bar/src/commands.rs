@@ -15,10 +15,11 @@ const PATIENCE: i32 = 15_000;
 const LONG_PATIENCE: i32 = 400_000;
 
 /// The bar's own, and what they take.
-pub const OWN: [(&str, &str, &str); 27] = [
+pub const OWN: [(&str, &str, &str); 28] = [
     ("bar", "nav", ""),
     ("bar", "navTo", "<pill>"),
     ("bar", "pills", ""),
+    ("bar", "restart", ""),
     ("config", "problems", ""),
     ("config", "open", ""),
     ("automations", "now", ""),

@@ -1,13 +1,13 @@
 //! What the set-up changes in the user's files. Each run keeps a list of it, with a copy of every file as it was, so that just
 //! those changes can be taken back, whatever else has been written there since.
 
-use ostrobar_core::folders;
+use ostrobar_core::{folders, programs::asked};
 use serde::{Deserialize, Serialize};
 use std::{
     fs,
     io::{self, Write},
     path::{Path, PathBuf},
-    process::{Command, Stdio},
+    process::Command,
 };
 
 const LIST: &str = "changes.json";
@@ -218,8 +218,7 @@ fn take_back_setting(schema: &str, key: &str, before: &str, after: &str) -> io::
 
 /// One of the desktop's settings as it is; none where there's no such setting.
 pub fn setting(schema: &str, key: &str) -> Option<String> {
-    let said = Command::new("gsettings").args(["get", schema, key]).stderr(Stdio::null()).output().ok()?;
-    said.status.success().then(|| String::from_utf8_lossy(&said.stdout).trim().into())
+    asked(&["gsettings", "get", schema, key])
 }
 
 fn put_setting(schema: &str, key: &str, value: &str) -> io::Result<()> {

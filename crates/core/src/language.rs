@@ -86,6 +86,12 @@ impl Language {
         self.t(problem.key, &problem.values)
     }
 
+    /// The same, with where it is.
+    pub fn problem_at(&self, problem: &Problem) -> String {
+        let line = problem.line.map(|line| format!(":{line}")).unwrap_or_default();
+        format!("{} ({}{line})", self.problem(problem), problem.file.display())
+    }
+
     /// `{name}` → its value. What a value says isn't looked through again.
     fn fill(&self, text: &str, values: &[(&str, Say)]) -> String {
         let mut out = String::with_capacity(text.len());

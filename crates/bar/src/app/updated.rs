@@ -23,8 +23,14 @@ const UPDATED: &str = "OSTROBAR_UPDATED";
 /// While it's there pacman is at work: the pills' programs come with the bar's.
 const AT_WORK: &str = "/var/lib/pacman/db.lck";
 
-/// The program that's to take this one's place once it has ended.
-static NEXT: OnceLock<PathBuf> = OnceLock::new();
+/// What's to take this one's place once it has ended.
+static NEXT: OnceLock<Next> = OnceLock::new();
+
+struct Next {
+    program: PathBuf,
+    /// It's a new one, and says so.
+    updated: bool,
+}
 
 impl App {
     pub(super) fn follow_its_own_program(self: &Rc<Self>) {
@@ -44,7 +50,7 @@ impl App {
                     && which(&program).is_some_and(|now| now != first)
                     && let Some(this) = this.upgrade()
                 {
-                    this.start_again(&program);
+                    this.start_again();
                 }
             }
         });
@@ -56,12 +62,18 @@ impl App {
     }
 
     /// (`"reload"`: anything but "restart" leaves it to the user)
-    fn start_again(&self, program: &Path) {
+    fn start_again(&self) {
         if self.setup.borrow().config.text("reload") != "restart" {
             return;
         }
         log::info!("the bar was updated: it starts again");
-        if NEXT.set(program.into()).is_ok() {
+        self.give_way(true);
+    }
+
+    /// Its answers go out before it ends.
+    pub(super) fn give_way(&self, updated: bool) {
+        let program = self.setup.borrow().folders.programs.join("ostrobar-rs");
+        if NEXT.set(Next { program, updated }).is_ok() {
             self.app.quit();
         }
     }
@@ -94,6 +106,12 @@ fn which(program: &Path) -> Option<(u64, i64, i64)> {
 
 /// Once the bar has ended: the new one in its place, if that's why. Gives why it couldn't.
 pub fn go_on() -> Option<io::Error> {
-    let program = NEXT.get()?;
-    Some(Command::new(program).env(UPDATED, "1").exec())
+    let Next { program, updated } = NEXT.get()?;
+    let mut next = Command::new(program);
+    if *updated {
+        next.env(UPDATED, "1")
+    } else {
+        next.env_remove(UPDATED)
+    };
+    Some(next.exec())
 }

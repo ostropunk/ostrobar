@@ -306,5 +306,7 @@ What the QML bar decided still holds where nothing here says otherwise:
   program started once more, without the password.
 - **Others' drawings and pictures aren't in the repo** (2026-12-19): Bibata's cursor and the themes' paintings are fetched when they're first
   used, and kept. The repo stays small and under one licence. A local copy always goes first, so an install package can bring them along.
+- **A bar started at login says what it says to the system's journal** (2026-12-20): Hyprland gives what it starts /dev/null as stderr, so
+  a panic, GTK's warnings and the pills' faults were lost. The bar puts the journal's stream there, and only there: a terminal or a file stays.
 - **Passwords never go through Share** (2026-12-19): not encrypted, not at all. A pill that needs one reads it from the keyring
   itself, so nothing on the way has to be trusted with it.

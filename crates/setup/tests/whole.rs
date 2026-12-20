@@ -50,6 +50,7 @@ impl Home {
         // (with a login screen that isn't ours to change, and an editor)
         home.program("systemctl", "[ \"$1\" = show ] && echo gdm.service");
         home.program("nano", "exit 0");
+        home.program("timeout", "shift; exec \"$@\"");
         home
     }
 

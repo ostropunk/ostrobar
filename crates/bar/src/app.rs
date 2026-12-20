@@ -533,6 +533,10 @@ impl App {
                 if there { Ok(String::new()) } else { Err(format!("no pill \"{pill}\" on the bar")) }
             }
             ["bar", "pills"] => Ok(self.pills()),
+            ["bar", "restart"] => {
+                self.give_way(false);
+                Ok(String::new())
+            }
             ["config", "problems"] => Ok(self.problems_said()),
             ["config", "open"] => {
                 open_file(self.setup.borrow().config.path());
@@ -652,12 +656,10 @@ impl App {
 
     fn problems_said(&self) -> String {
         let (problems, setup) = (self.problems.borrow(), self.setup.borrow());
-        let line = |p: &Problem| p.line.map(|l| format!(":{l}")).unwrap_or_default();
-        let one = |p: &Problem| format!("{} ({}{})", setup.language.problem(p), p.file.display(), line(p));
         if problems.is_empty() {
             "none".into()
         } else {
-            problems.iter().map(one).collect::<Vec<_>>().join("\n")
+            problems.iter().map(|p| setup.language.problem_at(p)).collect::<Vec<_>>().join("\n")
         }
     }
 
@@ -1241,8 +1243,7 @@ impl App {
         );
         if *self.problems.borrow() != problems {
             for problem in &problems {
-                let line = problem.line.map(|l| format!(":{l}")).unwrap_or_default();
-                log::warn!("{} ({}{line})", setup.language.problem(problem), problem.file.display());
+                log::warn!("{}", setup.language.problem_at(problem));
             }
             self.problems.replace(problems);
         }

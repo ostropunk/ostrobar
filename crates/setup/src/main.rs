@@ -18,6 +18,7 @@ mod lua;
 mod mac;
 mod packages;
 mod pills;
+mod report;
 mod run;
 mod screens;
 mod session;
@@ -41,7 +42,8 @@ ostrobar-rs setup --undo | --status
   --pill      a pill's own set-up: the calendar's, the map's, the phone's
   --dry-run   ask everything, change nothing
   --undo      take back what a run changed in your files
-  --status    which of those two are set up, as JSON";
+  --status    which of those two are set up, as JSON
+  --report    what a report of a fault needs (ostrobar-rs report)";
 
 type Step<'a> = Box<dyn FnOnce(&mut Run) -> Result<(), String> + 'a>;
 
@@ -65,6 +67,7 @@ fn main() -> ExitCode {
         ["--pill", pill, "--undo"] => Box::new(move |run| pills::set_up_alone(run, pill, true)),
         ["--undo"] => Box::new(Run::undo),
         ["--status"] => Box::new(Run::status),
+        ["--report"] => Box::new(report::print),
         ["--help" | "-h"] => {
             println!("{HOW}");
             return ExitCode::SUCCESS;

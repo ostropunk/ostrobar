@@ -1,14 +1,12 @@
 //! Where the apps' files are, and how they're written: only what changes, whole, and never over the user's own.
 
 use crate::order::Order;
+use ostrobar_core::programs::asked;
 use std::{
     env, fs, io,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
 };
 
-/// So long a program has to answer, in seconds.
-const PATIENCE: &str = "5";
 /// The folder a link has to go to, to be ours: this bar's, or the QML bar's.
 const OURS: [&str; 4] =
     ["ostrobar-rs/theme", "ostrobar/theme", "ostrobar-rs/theming/apps", "ostrobar/theming/apps"];
@@ -117,11 +115,7 @@ impl Desk {
 
     /// What it says; none when it can't or isn't there.
     pub fn ask(&self, command: &[&str]) -> Option<String> {
-        if !self.live {
-            return None;
-        }
-        let done = Command::new("timeout").arg(PATIENCE).args(command).stdin(Stdio::null()).output().ok()?;
-        done.status.success().then(|| String::from_utf8_lossy(&done.stdout).trim().to_owned())
+        if self.live { asked(command) } else { None }
     }
 }
 

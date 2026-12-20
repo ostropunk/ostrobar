@@ -43,5 +43,16 @@ config <<<'{ "bar": { "left": ["clock", "notification"] } }'; begin; sleep 1; be
 sudo touch $LOCK; replace; sleep 2; ok "not while pacman is at work" "$(runs)" "the old one"; sudo rm $LOCK
 ok "it takes the old one's place" "$(soon runs "the new one")" "the new one"; ok "with its pills, each once" "$(soon 'tabs 2>/dev/null' "clock notification") $(pgrep -xc ostrobar-clock) $([ "$(pgrep -x ostrobar-clock)" != "$before" ] && echo new)" "clock notification 1 new"
 ok "and says so, once" "$(soon 'grep -c "ostrobar was updated" "$T/said"' 1)" 1
+was=$(pgrep -x ostrobar-clock); "$BIN" restart; ok "asked to, it starts again" "$(soon 'now=$(pgrep -x ostrobar-clock); [[ $now =~ ^[0-9]+$ && $now != "$was" ]] && echo new' new)" new
+ok "the same one: nothing's said of an update" "$(soon 'tabs 2>/dev/null' "clock notification"; sleep 1; grep -c "ostrobar was updated" "$T/said")" "$(printf 'clock notification\n1')"
 config <<<'{ "bar": { "left": ["clock", "notification"] }, "reload": "never" }'; sleep 1; replace; sleep 2; ok "not when it isn't wanted" "$(runs)" "the old one"
+
+echo "== its log"
+end; config <<<'{ "bar": { "left": ["clock", "nosuch"] }, "services": ["notification"] }'; since=$(date +'%F %T'); "$BIN" >/dev/null 2>&1 & BAR=$!; disown
+its() { "$BIN" log --since="$since" -o cat --no-pager "$@"; }
+answers() { soon '"$BIN" bar pills >/dev/null 2>&1 && echo yes' yes >/dev/null; }; answers
+ok "nobody reads its stderr: the journal does" "$(soon 'its | grep -c "^clock: started"' 1) $(its -p warning | grep -c '^clock: started') $(its -p warning | grep -c nosuch)" "1 0 1"
+"$BIN" restart; ok "after a restart too" "$(soon 'its | grep -c "^clock: started"' 2)" 2
+answers; "$BIN" report >"$T/report" 2>/dev/null; ok "a report" "$(grep -c '^## ' "$T/report") $(grep -oE '(on the bar|alone): .*' "$T/report" | paste -sd' ') $(sed -n "/^## Config/,/^## Log/p" "$T/report" | grep -c nosuch)" "5 on the bar: clock alone: notification 1"
+end; "$BIN" report >"$T/report" 2>/dev/null; ok "without a bar" "$(grep -c "the bar doesn't answer" "$T/report")" 1
 grep -iE 'panick' "$LOG"; echo "$BAD failed"

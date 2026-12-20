@@ -38,21 +38,24 @@ mod window;
 use gtk::{gio, glib, prelude::*};
 use gtk4 as gtk;
 use ostrobar_core::folders::Folders;
-use std::os::unix::process::CommandExt;
+use std::{os::unix::process::CommandExt, process::Command};
 
 const ID: &str = "io.github.ostropunk.OstrobarRs";
 
 fn main() -> glib::ExitCode {
-    log::start();
     let words: Vec<_> = std::env::args().skip(1).collect();
     match words.first().map(String::as_str) {
         Some("setup") => return instead("ostrobar-setup", &words[1..]),
+        Some("report") => return instead("ostrobar-setup", &["--report".into()]),
+        Some("log") => return its_log(&words[1..]),
+        Some("restart") => return commands::give(&["bar".into(), "restart".into()]),
         Some("fetch") => return instead("ostrobar-theming", &words),
         _ => {}
     }
     if !words.is_empty() {
         return commands::give(&words);
     }
+    log::start();
     let folders = match Folders::of_this_program() {
         Ok(folders) => folders,
         Err(why) => {
@@ -90,9 +93,19 @@ fn main() -> glib::ExitCode {
 
 /// A program of its own, that needs no desktop, in this one's place.
 fn instead(name: &str, words: &[String]) -> glib::ExitCode {
-    let program = std::env::current_exe().map(|own| own.with_file_name(name));
-    let why = program.map_or_else(|e| e, |program| std::process::Command::new(program).args(words).exec());
-    eprintln!("ostrobar-rs: {name} can't be started: {why}");
+    let program = std::env::current_exe().unwrap_or_default().with_file_name(name);
+    become_it(Command::new(program).args(words))
+}
+
+/// Since the computer's start. `more`: what journalctl is to have too, "-f" to follow it.
+fn its_log(more: &[String]) -> glib::ExitCode {
+    become_it(Command::new("journalctl").args(["--user", "-b", "-t", log::NAME]).args(more))
+}
+
+fn become_it(program: &mut Command) -> glib::ExitCode {
+    // (only here if it couldn't be started)
+    let why = program.exec();
+    eprintln!("ostrobar-rs: {} can't be started: {why}", program.get_program().display());
     glib::ExitCode::FAILURE
 }
 

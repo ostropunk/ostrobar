@@ -934,6 +934,7 @@ dependencies = [
  "ostrobar-compositor",
  "ostrobar-core",
  "ostrobar-protocol",
+ "rustix",
  "serde",
  "serde_json",
  "wayland-client",
