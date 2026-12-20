@@ -253,7 +253,11 @@ impl Program for Pill {
     }
 
     fn follow(&mut self, bar: &Bar) -> io::Result<()> {
-        if self.tiles.take() {
+        let came = self.tiles.take();
+        if came && self.open.is_empty() {
+            // (on their way when the last card closed)
+            self.tiles.clear();
+        } else if came {
             self.redraw();
         }
         if self.due.is_some_and(|due| now() >= due) {
