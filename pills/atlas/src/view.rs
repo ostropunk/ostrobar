@@ -233,7 +233,7 @@ impl Shown<'_> {
             small(says, color),
             self.credits(),
         ];
-        self.view(column(1.5, children), CardWidth::S, Some("peekSearch".into()))
+        self.view(column(1.5, children), CardWidth::S, Some(self.search_id()))
     }
 
     /// The same in both cards: what's typed in the small one goes on in the whole one.

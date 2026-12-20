@@ -146,7 +146,7 @@ config <<<"$(sed 's/"language": "en"/"language": "sv"/' "$CONFIG")"; sleep 1.6; 
 
 echo "== its set-up, with the real khal"
 mkdir "$T/new"; printf 'Make config\ty\nEnter = stop\t3\nA name\tMy days\n' >"$T/answers"
-set_up() { env HOME="$T/new" XDG_CONFIG_HOME="$T/new/.config" XDG_DATA_HOME="$T/new/.local/share" XDG_STATE_HOME="$T/new/.state" LANG=C.UTF-8 timeout 60 python3 "$REPO/tests/vm/answers.py" "$T/answers" "$REPO/target/release/ostrobar-setup" --pill calendar | tr -d '\r' >"$T/set-up"; }
-set_up; ok "khal reads what it made" "$(grep -c '^khal sees 1 calendar: My days' "$T/set-up")" 1
+set_up() { env -u VDIRSYNCER_CONFIG HOME="$T/new" XDG_CONFIG_HOME="$T/new/.config" XDG_DATA_HOME="$T/new/.local/share" XDG_STATE_HOME="$T/new/.state" LANG=C.UTF-8 timeout 60 python3 "$REPO/tests/vm/answers.py" "$T/answers" "$REPO/target/release/ostrobar-setup" --pill calendar | tr -d '\r' >"$T/set-up"; }
+set_up; ok "khal reads what it made" "$(grep '^khal sees' "$T/set-up")" "khal sees 1 calendar: My days. The pill shows it."
 grep -q 'khal sees' "$T/set-up" || tail -8 "$T/set-up"
 grep -iE "refused|warn|error" "$LOG" | grep -v khal | head; echo "$BAD failed"

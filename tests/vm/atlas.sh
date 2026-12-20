@@ -172,5 +172,6 @@ sleep 1.2; shot Virtual-1 atlas-themed; ok "dark, as the theme" "$(colours atlas
 key 104 104; sleep 1.5; shot Virtual-1 atlas-themed-near; ok "each of the data once" "$(grep pbf "$T/asked" | sort | uniq -d)" ""; ok "and where it is" "$(grep -c 'planet$' "$T/asked")" 1
 : >"$T/asked"; key 104; sleep 1; ok "closer still: from what's here" "$(cat "$T/asked")" ""; o atlas scheme light >/dev/null; sleep 1; shot Virtual-1 atlas-themed-light; ok "light" "$(colours atlas-themed-light $CARD)" light; ok "from the same" "$(cat "$T/asked")" ""
 ok "who made it" "$(reach OpenMapTiles $TAB)" "label: © OpenStreetMap contributors  ·  OpenFreeMap  ·  © OpenMapTiles"; key $ESC
+ok "the keyboard goes to what's there" "$(grep -c "focus: no" "$LOG")" 0
 grep -iE "panick|warn:|error:|refused" "$LOG" | grep -v "Gdk" | sort | uniq -c | head
 echo "$BAD failed"
