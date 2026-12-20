@@ -143,4 +143,10 @@ o calendar open >/dev/null; sleep 0.3; ok "searched once" "$(grep -c 'q=Main%20s
 key $ESC $ESC
 # another language: what others send to it by has its name in that
 config <<<"$(sed 's/"language": "en"/"language": "sv"/' "$CONFIG")"; sleep 1.6; ok "its name for the others, in the new language" "$(o giver labels text/calendar | grep -o Kalender)" Kalender
+
+echo "== its set-up, with the real khal"
+mkdir "$T/new"; printf 'Make config\ty\nEnter = stop\t3\nA name\tMy days\n' >"$T/answers"
+set_up() { env HOME="$T/new" XDG_CONFIG_HOME="$T/new/.config" XDG_DATA_HOME="$T/new/.local/share" XDG_STATE_HOME="$T/new/.state" LANG=C.UTF-8 timeout 60 python3 "$REPO/tests/vm/answers.py" "$T/answers" "$REPO/target/release/ostrobar-setup" --pill calendar | tr -d '\r' >"$T/set-up"; }
+set_up; ok "khal reads what it made" "$(grep -c '^khal sees 1 calendar: My days' "$T/set-up")" 1
+grep -q 'khal sees' "$T/set-up" || tail -8 "$T/set-up"
 grep -iE "refused|warn|error" "$LOG" | grep -v khal | head; echo "$BAD failed"

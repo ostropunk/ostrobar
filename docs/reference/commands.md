@@ -9,7 +9,9 @@ ostrobar-rs <target> <function> [arguments]        # ostrobar-rs theme set nord
 `ostrobar-rs commands` lists all there are now, the pills' own too, and `ostrobar-rs <target>` those of one. What's asked for is
 printed. It ends with 0 when it went well, and with 1, and why on stderr, when it didn't or the bar isn't running.
 
-`ostrobar-rs setup` is another thing: [the set-up](../how-to/install.md#the-set-up), which needs no running bar.
+`ostrobar-rs setup` is another thing: [the set-up](../how-to/install.md#the-set-up), which needs no running bar. Nor does
+`ostrobar-rs fetch`: fastfetch, its logo the bar's pill, which rolls until it settles (`--loop`: until a key is pressed; `--help`: the rest).
+In bash, Tab completes all of them.
 
 ## The bar
 
@@ -55,7 +57,7 @@ A pill says its commands itself, and has 10 s to answer one.
 | `departures` | `toggle`: the card, and away again. `refresh`: the board, now |
 | `calendar` | `peek`: the month. `open`: the whole calendar |
 | `weather` | `refresh`: a new forecast, if the one there is is older than 10 minutes. `setup`: opens the card to change place or service |
-| `settings` | `open`, `close`, `section theme`, `editor`, `look`, `bar`, `keys`, `dateTime`, `units`, `privacy`, `pills`, `apps` or `automations` |
+| `settings` | `open`, `close`, `section theme`, `editor`, `look`, `bar`, `keys`, `dateTime`, `units`, `privacy`, `pills`, `apps`, `access`, `captures` or `automations` |
 
 ## From a key
 

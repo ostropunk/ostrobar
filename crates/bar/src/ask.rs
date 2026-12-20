@@ -27,8 +27,7 @@ impl Asking {
         chosen: impl FnOnce(String) + 'static,
     ) {
         self.stop();
-        let mut command = Command::new("notify-send");
-        command.args(["-a", "ostrobar", "-i", "document-send"]);
+        let mut command = notification("document-send");
         for receiver in who.iter().take(CHOICES) {
             command.args(["-A", &format!("{}={}", receiver.id, receiver.label)]);
         }
@@ -73,6 +72,13 @@ impl Drop for Asking {
     fn drop(&mut self) {
         self.stop();
     }
+}
+
+/// The bar's own, to be given its text.
+pub fn notification(icon: &str) -> Command {
+    let mut command = Command::new("notify-send");
+    command.args(["-a", "ostrobar", "-i", icon]);
+    command
 }
 
 /// Text for a notification: a tag in a name mustn't become a link or a picture there. And not too long.

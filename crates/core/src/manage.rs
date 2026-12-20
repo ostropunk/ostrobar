@@ -8,6 +8,7 @@ use crate::{
     layout,
     location::{Places, Says, Which},
     pills::Found,
+    rows,
     setup::{self, Setup},
     theme,
 };
@@ -18,7 +19,7 @@ const SHOWN: [&str; 10] =
     ["bg", "border", "text", "accent", "red", "yellow", "green", "aqua", "blue", "purple"];
 
 /// What's asked for by name, in one object: "settings" (what holds now), "own" (the user's), "theme", "themes",
-/// "language", "languages", "sizes", "pills" (those on the bar, with their settings), "services" (others that could run without being on it), "wallpaper" (the one that's shown, and whose it is), "places" (which of the user's
+/// "language", "languages", "sizes", "pills" (those on the bar, with their settings), "others" (those that aren't, installed or not), "bars" (where one can be put), "wallpaper" (the one that's shown, and whose it is), "places" (which of the user's
 /// there are, and where they're kept). Where the places are isn't in any of it.
 pub fn get(setup: &Setup, on_bar: &[OnBar], what: &[String]) -> Result<Json, String> {
     let mut all = Object::new();
@@ -38,7 +39,8 @@ pub fn get(setup: &Setup, on_bar: &[OnBar], what: &[String]) -> Result<Json, Str
                     |p: &OnBar| about::about(&setup.folders, &setup.language.code, setup.config.data(), p);
                 json!(on_bar.iter().filter_map(one).collect::<Vec<_>>())
             }
-            "services" => json!(about::offered(&setup.folders, &setup.language.code, on_bar)),
+            "others" => json!(about::others(&setup.folders, &setup.language.code, on_bar)),
+            "bars" => json!(rows::bars(setup.config.data())),
             _ => return Err(format!("there's no \"{name}\" to get")),
         };
         all.insert(name.clone(), value);
@@ -147,21 +149,21 @@ pub fn change(setup: &Setup, on_bar: &[OnBar], data: &Json) -> Result<Change, St
 pub fn service(setup: &Setup, on_bar: &[OnBar], data: &Json) -> Result<(Option<Json>, Object), String> {
     let pill = data.get("pill").and_then(Json::as_str).unwrap_or_default();
     let on = data.get("on").and_then(Json::as_bool).ok_or("on or off? (\"on\")")?;
-    let mut all = setup.config.data().get("services").and_then(Json::as_array).cloned().unwrap_or_default();
-    let is = |entry: &Json| layout::pill(entry).is_some_and(|kept| kept.name == pill);
     let mut extras = Object::new();
-    if !on {
-        all.retain(|entry| !is(entry));
-    } else if !all.iter().any(is) {
+    let entry = if on {
         let found = Found::new(&setup.folders, pill).ok().filter(|found| found.service().is_some());
         let found = found.ok_or_else(|| format!("\"{pill}\" gives nothing without being on the bar"))?;
+        if !setup.config.services().iter().any(|kept| kept.name == pill) {
+            let its = found.about.get("extras").and_then(Json::as_object).into_iter().flatten();
+            extras = its.map(|(id, _)| (id.clone(), Json::Bool(true))).collect();
+        }
         // (with the settings it has on the bar)
         let own = on_bar.iter().find(|p| p.pill == pill).map(|p| &p.own).filter(|own| !own.is_empty());
-        all.push(own.map_or_else(|| json!(pill), |own| json!({ pill: own })));
-        let its = found.about.get("extras").and_then(Json::as_object).into_iter().flatten();
-        extras = its.map(|(id, _)| (id.clone(), Json::Bool(true))).collect();
-    }
-    Ok(((!all.is_empty()).then_some(Json::Array(all)), extras))
+        Some(own.map_or_else(|| json!(pill), |own| json!({ pill: own })))
+    } else {
+        None
+    };
+    Ok((layout::with_service(setup.config.data(), pill, entry), extras))
 }
 
 fn has_extra(folders: &Folders, pill: &str, id: &str) -> bool {

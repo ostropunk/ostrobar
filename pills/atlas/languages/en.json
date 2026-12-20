@@ -67,6 +67,20 @@
         "make_this_the_bars_place": "Make this the bar's place",
         "minutes": "{minutes} min",
         "hours_minutes": "{hours} h {minutes} min",
-        "send_to": "Send to"
+        "send_to": "Send to",
+        "geo_links_open_in_the_map": "geo: links open in the map.",
+        "nothing": "nothing",
+        "geo_links_a_place_now_they": "geo: links (a place): now they open with {now}.",
+        "the_map_can_take_them_a": "The map can take them: a place opened anywhere (a browser, a mail, what your phone shares through KDE Connect) shows there.",
+        "make_the_map_open_geo_links": "Make the map open geo: links?",
+        "where_am_i_geoclue_isn_t": "Where am I: geoclue isn't installed (sudo pacman -S geoclue); the map uses the bar's place.",
+        "where_am_i_this_computer_has": "Where am I: this computer has no Wi-Fi, which geoclue finds a place from: the map uses the bar's place (config \"location\").",
+        "geoclue_answers_the_bar": "geoclue answers the bar.",
+        "where_am_i_geoclue_answers_only": "Where am I: geoclue answers only the apps its config allows. This goes into {geoclue} (with sudo):",
+        "add_it": "Add it?",
+        "none": "none",
+        "geo_links_back_to": "geo: links: back to {before}.",
+        "geo_links_open_in_the_map_2": "geo: links open in the map",
+        "the_map_geo_links_and_where": "The map: geo: links, and where am I."
     }
 }

@@ -59,7 +59,9 @@ mod automations;
 mod keys;
 mod places;
 mod preview;
+mod programs;
 mod theming;
+pub mod updated;
 use automations::Automations;
 use places::Task;
 use theming::Theming;
@@ -94,6 +96,7 @@ pub struct App {
     tabs: RefCell<HashMap<String, Views>>,
     problems: RefCell<Vec<Problem>>,
     watch: RefCell<Watch>,
+    own_program: RefCell<Watch>,
     shared: Rc<Shared>,
     modes: RefCell<Modes>,
     shortcuts: keys::Shortcuts,
@@ -201,6 +204,7 @@ impl App {
             share_timer: RefCell::default(),
             share_written: RefCell::default(),
             asking: Asking::default(),
+            own_program: RefCell::default(),
             commands: RefCell::default(),
             calls: RefCell::default(),
             called: Cell::new(0),
@@ -230,6 +234,7 @@ impl App {
                 hold.take();
             }
         });
+        this.follow_its_own_program();
         this.hear_the_pills(said);
         this.hear_of_ends(ends);
         this.follow_the_user(left);
@@ -768,6 +773,7 @@ impl App {
                 self.place(task, Box::new(move |given| answer(given.map(Json::String))));
             }
             _ if command == "apps" && manages => self.tell_apps(answer),
+            _ if command == "setUp" && manages => self.tell_set_up(answer),
             _ => answer(self.managed(pill, command, data)),
         }
     }

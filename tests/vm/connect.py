@@ -38,12 +38,21 @@ class One(dbus.service.Object):
     @dbus.service.method(PROPERTIES, in_signature="ss", out_signature="v")
     def Get(self, interface, name):
         now = state()
-        return {"type": "smartphone", "name": "Ada's phone", "isReachable": bool(now["reachable"]),
+        return {"type": "smartphone", "name": "Ada's phone", "isReachable": bool(now["reachable"]), "isPaired": bool(now["paired"]), "verificationKey": "A1B2",
                 "charge": dbus.Int32(now["charge"]), "isCharging": bool(now["charging"])}[str(name)]
 
     @dbus.service.method(DAEMON, in_signature="bb", out_signature="as")
     def devices(self, reachable, paired):
-        return dbus.Array(["ada"] if state()["paired"] else [], signature="s")
+        return dbus.Array(["ada"] if state()["paired"] or not paired else [], signature="s")
+
+    @dbus.service.method(DEVICE)
+    def requestPairing(self):
+        said("pair")
+        json.dump({**state(), "paired": True}, open(sys.argv[1], "w"))
+
+    @dbus.service.method(DEVICE, out_signature="as")
+    def loadedPlugins(self):
+        return [f"kdeconnect_{part}" for part in ("battery", "findmyphone", "share", "clipboard", "contacts")]
 
     @dbus.service.method(DAEMON)
     def forceOnNetworkChange(self):

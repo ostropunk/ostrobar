@@ -75,4 +75,9 @@ end; find "$T/state" -name choices.json -delete; D=$(dirname "$(find "$T/state" 
 N=$(asked '^recorder'); o capture record; ok "the screen goes through the picker then" "$(soon 'asked "cli start-replay-recording"' 1) $(last recorder | grep -c -- '-w portal -restore-portal-session yes .*-a default_output|default_input')" "1 1"
 sleep 0.5; o capture stop; ok "and is saved by its own name" "$(soon 'asked "cli stop-replay-recording"' 1) $(soon 'grep -c "Recording saved" "$T/said"' 3) $(ls "$T/videos" | grep -c Own)" "1 3 0"
 mkconf; ok "in them again" "$(soon dark 0)" 0
+python3 - "$CONFIG" <<'P'
+import json, sys
+its = json.load(open(sys.argv[1])); its["captures"] = {"noBar": True}; json.dump(its, open(sys.argv[1], "w"))
+P
+ok "out of them" "$(soon dark 1)" 1; end; mkconf; begin; ok "turned off while the bar isn't running: in them again" "$(soon dark 0)" 0
 grep -a 'warn:\|error:\|WARN\|panicked\|CRITICAL' "$LOG" | head -5; echo "$BAD failed"

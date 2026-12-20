@@ -2,10 +2,10 @@
 
 use crate::{
     Got,
-    parts::{button, choice, column, faint, field, heading, line, row, toggle},
+    parts::{bold_accent, button, choice, column, faint, field, heading, line, row, stated, toggle},
 };
-use ostrobar_pill::{Words, parts::text};
-use ostrobar_protocol::{look::TextSize, node::Node};
+use ostrobar_pill::Words;
+use ostrobar_protocol::node::Node;
 use serde::Deserialize;
 use serde_json::{Map, Value as Json, json};
 
@@ -30,12 +30,33 @@ pub struct Pill {
     on_the_bar: bool,
 }
 
-/// One that could be kept for what it gives.
+/// One that isn't there: on no bar, nor kept for what it gives.
 #[derive(Debug, Deserialize)]
-pub struct Offered {
+pub struct Other {
     pill: String,
     title: String,
+    about: String,
     gives: String,
+    needs: Vec<String>,
+    installed: bool,
+}
+
+/// A bar one can be put on.
+#[derive(Debug, Deserialize)]
+pub struct Bar {
+    at: String,
+    screen: Option<String>,
+    mode: Option<String>,
+    edge: String,
+    rows: Vec<String>,
+}
+
+/// One that's being added, once that's begun.
+#[derive(Debug)]
+pub struct Adding {
+    pub pill: String,
+    /// The bar it's to be on (its `at`), once it's chosen.
+    pub bar: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -68,14 +89,6 @@ struct Extra {
 pub type Wrong = Option<String>;
 
 impl Pill {
-    fn has_any(&self) -> bool {
-        self.opens
-            || self.side_text.is_some()
-            || !self.settings.is_empty()
-            || !self.extras.is_empty()
-            || !self.gives.is_empty()
-    }
-
     /// What `key` is to be, of what was chosen or typed. None: it can't be that.
     pub fn read(&self, key: &str, said: &Json) -> Option<Json> {
         let Some(text) = said.as_str() else { return Some(said.clone()) };
@@ -129,9 +142,9 @@ fn shown(value: &Json) -> String {
 }
 
 /// Each pill is a row, and the one that's chosen has its settings under it.
-pub fn page(got: &Got, words: &Words, chosen: Option<&str>, wrong: &Wrong) -> Node {
+pub fn page(got: &Got, words: &Words, chosen: Option<&str>, wrong: &Wrong, adding: Option<&Adding>) -> Node {
     let mut all = Vec::new();
-    for pill in got.pills.iter().filter(|p| p.has_any()) {
+    for pill in &got.pills {
         let open = chosen == Some(pill.instance.as_str());
         // (which of several: by what's the user's own in it)
         let several = got.pills.iter().filter(|p| p.pill == pill.pill).count() > 1;
@@ -148,20 +161,109 @@ pub fn page(got: &Got, words: &Words, chosen: Option<&str>, wrong: &Wrong) -> No
     if all.is_empty() {
         all.push(faint(words.t("no_pill_on_the_bar_has", &[])));
     }
-    if !got.services.is_empty() {
-        all.push(heading(words.t("add_only_background_services", &[])).id("more"));
-        all.extend(got.services.iter().map(|one| offered(one, words)));
+    if !got.others.is_empty() {
+        all.push(heading(words.t("more_pills", &[])).id("more"));
+        let its = |one: &Other| adding.filter(|adding| adding.pill == one.pill);
+        all.extend(got.others.iter().map(|one| other(one, words, &got.bars, its(one))));
     }
     column(1.0, all)
 }
 
-fn offered(one: &Offered, words: &Words) -> Node {
-    let action = format!("service:{}", one.pill);
-    let spoken = words.t("add_only_the_background_services_of", &[("type", one.title.as_str().into())]);
-    let add = button("", "plus", &action).spoken(spoken);
-    let about = column(0.5, vec![text(one.title.clone(), TextSize::Body, "text"), faint(one.gives.clone())]);
-    let about = about.spoken(format!("{}. {}", one.title, one.gives)).grow();
-    line(1.0, vec![about, add.id(action)])
+fn other(one: &Other, words: &Words, bars: &[Bar], adding: Option<&Adding>) -> Node {
+    let t = |key: &str| words.t(key, &[]);
+    let (sign, state) = if one.installed { ("✓", "downloaded") } else { ("↓", "not_downloaded") };
+    let title = stated(bold_accent(one.title.clone()), &one.title, sign, &t(state), one.installed);
+    let mut about = vec![faint(one.about.clone())];
+    if !one.gives.is_empty() {
+        about.push(faint(words.t("background_services_2", &[("service", one.gives.as_str().into())])));
+    }
+    if !one.needs.is_empty() {
+        about.push(faint(words.t("needs", &[("needs", one.needs.join(", ").into())])));
+    }
+    let mut all = vec![title];
+    all.extend(about);
+    all.extend(match adding {
+        Some(adding) => where_to(one, words, bars, adding),
+        None => vec![line(1.0, ways(one, words))],
+    });
+    column(0.5, all).id(format!("other {}", one.pill))
+}
+
+fn ways(one: &Other, words: &Words) -> Vec<Node> {
+    let name = one.title.as_str();
+    let add = format!("add:{}", one.pill);
+    let mut all = vec![
+        button(words.t("add", &[]), "plus", &add).spoken(words.t("add_2", &[("name", name.into())])).id(add),
+    ];
+    if !one.gives.is_empty() {
+        // (one that's there needs no terminal)
+        let how = if one.installed { "service:" } else { "setUp:add-services/" };
+        let action = format!("{how}{}", one.pill);
+        let spoken = words.t("add_only_the_background_services_of", &[("type", name.into())]);
+        all.push(button(words.t("add_only_background_services", &[]), "", &action).spoken(spoken).id(action));
+    }
+    all
+}
+
+/// Which bar, when there are several, then which row: a terminal does the rest.
+fn where_to(one: &Other, words: &Words, bars: &[Bar], adding: &Adding) -> Vec<Node> {
+    let t = |key: &str| words.t(key, &[]);
+    let chosen = bars.iter().find(|bar| adding.bar.as_ref() == Some(&bar.at));
+    let chosen = chosen.or(if let [only] = bars { Some(only) } else { None });
+    let place = |label: String, action: String| {
+        let spoken =
+            words.t("add_3", &[("name", one.title.as_str().into()), ("place_label", label.as_str().into())]);
+        button(label, "", &action).spoken(spoken).id(action)
+    };
+    let (question, mut places): (_, Vec<_>) = match chosen {
+        None => {
+            let its = |bar: &Bar| place(bar.name(words), format!("addTo:{}", bar.at));
+            (t("which_bar"), bars.iter().map(its).collect())
+        }
+        Some(bar) => {
+            let its =
+                |row: &String| place(t(row_name(row)), format!("setUp:add/{}/{}/{row}", one.pill, bar.at));
+            let question = if bars.len() > 1 {
+                format!("{} · {}", bar.name(words), t("which_row"))
+            } else {
+                t("where_on_the_bar")
+            };
+            (question, bar.rows.iter().map(its).collect())
+        }
+    };
+    places.push(button(t("cancel"), "", "add:"));
+    vec![faint(question), line(1.0, places)]
+}
+
+/// A row's name's key.
+fn row_name(row: &str) -> &'static str {
+    match row {
+        "left" => "left_2",
+        "center" => "centre",
+        "right" => "right_2",
+        "top" => "top_2",
+        "middle" => "middle",
+        _ => "bottom_2",
+    }
+}
+
+impl Bar {
+    /// "the left side bar · DP-1".
+    fn name(&self, words: &Words) -> String {
+        let whose = self.mode.as_ref().map(|mode| words.t("mode", &[("mode", mode.as_str().into())]));
+        let whose = whose.or_else(|| self.screen.clone());
+        let its = match (self.edge.as_str(), &whose) {
+            // (a screen's or a mode's own rows: its name says it)
+            ("", Some(whose)) => return whose.clone(),
+            ("top", _) => "the_top_bar",
+            ("bottom", _) => "the_bottom_bar",
+            ("left", _) => "the_left_side_bar",
+            ("right", _) => "the_right_side_bar",
+            _ => "the_bar",
+        };
+        let its = words.t(its, &[]);
+        whose.map_or_else(|| its.clone(), |whose| format!("{its} · {whose}"))
+    }
 }
 
 fn settings(pill: &Pill, words: &Words, wrong: &Wrong) -> Vec<Node> {
@@ -192,6 +294,8 @@ fn settings(pill: &Pill, words: &Words, wrong: &Wrong) -> Vec<Node> {
         all.push(column(0.5, vec![text, faint(t("on_a_side_bar_its_text_too"))]));
     }
     all.extend(pill.settings.iter().map(|s| setting(s, words, &action(&s.key), wrong)));
+    let off = format!("{}: {}", pill.title, t("take_it_off"));
+    all.push(button(t("take_it_off"), "minus", &format!("setUp:remove/{}", pill.pill)).spoken(off));
     all
 }
 

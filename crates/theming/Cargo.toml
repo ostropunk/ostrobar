@@ -8,15 +8,13 @@ license.workspace = true
 
 [dependencies]
 crc32fast.workspace = true
+ostrobar-core.workspace = true
 ostrobar-pill.workspace = true
 png.workspace = true
 resvg.workspace = true
-rustix = { workspace = true, features = ["process"] }
+rustix = { workspace = true, features = ["process", "termios"] }
 serde.workspace = true
 serde_json.workspace = true
-
-[dev-dependencies]
-ostrobar-core.workspace = true
 
 [lints]
 workspace = true

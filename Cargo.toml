@@ -30,7 +30,7 @@ ostrobar-theming = { path = "crates/theming" }
 png = "0.18"
 pure-rust-locales = "0.8"
 resvg = { version = "0.51", default-features = false }
-rustix = { version = "1", features = ["event", "process", "time"] }
+rustix = { version = "1", features = ["event", "process", "termios", "time"] }
 serde = { version = "1", features = ["derive"] }
 # (a user's file keeps its order when a part of it is written anew)
 serde_json = { version = "1", features = ["preserve_order"] }

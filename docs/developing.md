@@ -66,14 +66,14 @@ and the pills say to each other: [the protocol](reference/protocol.md).
   goes), `idle` (whether the user is away), `indicator` (a level on the screen where the bar can't be seen), `large` (a few characters over the whole screen), `captures` (what screenshots leave out), `popups` (pills' small views that come by
   themselves), `log`
 - `crates/setup/`: the set-up, `ostrobar-setup` (`ostrobar-rs setup`), without a toolkit. `run` (the steps, and taking a run back), `ask` (questions in the
-  terminal), `changes` (what's changed in the user's files, with copies), `diff`, `packages` (pacman, an AUR helper), `hyprland` (the lines in `hyprland.lua`, and its keys that the bar wants), `example` (Hyprland's own config, where there's none), `session` (the clipboard's history, an input method, another program for the notifications), `system` (what a pill needs of the system), `login` (the login screen, Hyprland on the first console), `keyboard` (the system's layout), `mac` (an Apple keyboard), `screens` (each one's resolution and scale), `access` (accessibility aids), `captures` (the capture plugin), `editor` (a config changed by hand),
+  terminal), `changes` (what's changed in the user's files, with copies), `diff`, `packages` (pacman, an AUR helper), `pills` (one pill added or taken away, and a pill's own set-up), `hyprland` (the lines in `hyprland.lua`, and its keys that the bar wants), `example` (Hyprland's own config, where there's none), `session` (the clipboard's history, an input method, another program for the notifications), `system` (what a pill needs of the system), `login` (the login screen, Hyprland on the first console), `keyboard` (the system's layout), `mac` (an Apple keyboard), `screens` (each one's resolution and scale), `access` (accessibility aids), `captures` (the capture plugin), `editor` (a config changed by hand),
   `bars` (other bars, where this one goes), `apps` (those that follow the theme: which, their packages and lines), `wide` (how wide a text is)
 - `crates/compositor/`: what the bar and its pills ask of the compositor, the same for each: screens, workspaces, windows,
   its mode, keyboards, commands, and each change (`Watch` follows them on a thread of its own). An adapter for each
   compositor; `hyprland` now, and `binds` (its shortcuts). `picture`: still pictures of windows, by Wayland's own protocols. `cargo run -p ostrobar-compositor --example state` shows what it says
 - `crates/bus/`: the system's services over D-Bus (NetworkManager, BlueZ, UPower), for pills: `Watch` gives what they say of themselves, and each change; `get` asks once; `call` and `set` have them do something
 - `crates/pill/`: for pills in Rust: the connection to the bar (and waiting for a time, or another thread, meanwhile), the main loop
-  (`program`), reading settings (`settings`), sending only what's another now (`sent`), the pill's words,
+  (`program`), reading settings (`settings`), a set-up in a terminal (`setup`), sending only what's another now (`sent`), the pill's words,
   how the user says times, dates (`time`) and temperatures (`units`), the events pills send each other (`event`), asking a service
   (`web`), places by their names (`places`), what a pill keeps (`file`), and when the sun's up (core's `sun`); `compositor` is `crates/compositor`
 - `python/`: `ostrobar`, the module for pills in Python, in the simple form
@@ -86,7 +86,7 @@ and the pills say to each other: [the protocol](reference/protocol.md).
 - `pills/departures/`: the departures. `main` (what happens), `board` (what a provider gives), `source` (the providers, a file each in
   `source/`), `timetable` (when the board is fetched), `trip` (the planner), `search` (stops by name), `kept` (what's chosen), `view` (what's
   shown). `samples/` as for the weather
-- `pills/calendar/`: the calendar. `main` (what happens), `agenda` (what khal lists), `calendars` (their folders and colours), `change` (events added, changed, deleted; vdirsyncer), `share` (what other pills send, the `events` question), `place` (an event's place on the map), `month` (which days it shows), `view`
+- `pills/calendar/`: the calendar. `main` (what happens), `agenda` (what khal lists), `calendars` (their folders and colours), `change` (events added, changed, deleted; vdirsyncer), `share` (what other pills send, the `events` question), `place` (an event's place on the map), `month` (which days it shows), `setup` (khal, vdirsyncer), `view`
   (what's shown). `samples/`: what khal says of made-up calendars, and what the QML bar's script made of that
 - `pills/lockKey/`: Num Lock or Caps Lock. `main` (what's shown), `keys` (the lights, and pressing the key on the keyboards)
 - `pills/windowTitle/`, `pills/submap/`: a file each
@@ -108,8 +108,8 @@ and the pills say to each other: [the protocol](reference/protocol.md).
 - `pills/updates/`: package updates that wait. `main` (when it checks), `check` (by the package manager's tools), `view`
 - `pills/capture/`: screenshots and recordings. `main` (what happens), `recorder` (gpu-screen-recorder, as units of systemd's), `shot`, `shared` (another app has the screen), `view`
 - `pills/mail/`: a mail client. `main` (what happens), `account` (aerc's file, the keyring), `office` (the server's side, on threads of its own), `imap`, `wire` (TLS), `letters` (drafts, SMTP), `model` (a mail, read), `html` (as text), `contacts`, `outside` (what other pills send; the client without an envelope), `view`
-- `pills/phone/`: the phone, through KDE Connect. `main` (what happens), `connect` (what it's asked), `sms`, `share` (what other pills send it), `view`
-- `pills/atlas/`: the map. `main` (what happens), `chart` (where it looks, and drawing it), `tiles` (fetched and kept), `services` (places and routes), `locate` (geoclue), `view`
+- `pills/phone/`: the phone, through KDE Connect. `main` (what happens), `connect` (what it's asked), `sms`, `share` (what other pills send it), `setup` (pairing), `view`
+- `pills/atlas/`: the map. `main` (what happens), `chart` (where it looks, and drawing it), `tiles` (fetched and kept), `mvt` (the map's data, read), `themed` (drawn in the theme's colours), `names` (its names), `services` (places and routes), `locate` (geoclue), `setup` (`geo:` links, geoclue), `view`
 - `pills/battery/`: the battery and the power profile, a file
 - `pills/power/`: lock, suspend and the rest, a file
 - `pills/brightness/`: the screen's and the keyboard's light. `main` (what happens, and what's shown), `light` (`brightnessctl`)
@@ -196,7 +196,7 @@ capital's height, an icon by its own shape.
 - `tests/vm/power.sh`, there too: each action, with a stand-in for `systemctl`.
 - `tests/vm/brightness.sh`, there too: the lights, with a stand-in for `brightnessctl`, and the level under a fullscreen window.
 - `tests/vm/held.sh`, there too: when a pinned card keeps the keyboard, and when it gives it up and closes.
-- `tests/vm/live.sh`, there too: a pill built, replaced, removed and added while the bar runs, one of them built outside this repository.
+- `tests/vm/live.sh`, there too: a pill built, replaced, removed and added while the bar runs, one of them built outside this repository; then the bar itself replaced.
 - `tests/vm/setup.sh`, there too: changing place and service in the weather's card, with the keyring open, locked and missing, and a pill that
   moves the bar without permission.
 - `tests/vm/keyring.sh`, there too: the real GNOME Keyring (`gnome-keyring`), open and locked, and its password window.

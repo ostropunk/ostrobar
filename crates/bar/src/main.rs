@@ -45,8 +45,10 @@ const ID: &str = "io.github.ostropunk.OstrobarRs";
 fn main() -> glib::ExitCode {
     log::start();
     let words: Vec<_> = std::env::args().skip(1).collect();
-    if words.first().is_some_and(|word| word == "setup") {
-        return set_up(&words[1..]);
+    match words.first().map(String::as_str) {
+        Some("setup") => return instead("ostrobar-setup", &words[1..]),
+        Some("fetch") => return instead("ostrobar-theming", &words),
+        _ => {}
     }
     if !words.is_empty() {
         return commands::give(&words);
@@ -78,14 +80,19 @@ fn main() -> glib::ExitCode {
             glib::ControlFlow::Break
         });
     }
-    app.run_with_args::<&str>(&[])
+    let done = app.run_with_args::<&str>(&[]);
+    if let Some(why) = app::updated::go_on() {
+        ::log::error!("the new bar can't be started: {why}");
+        return glib::ExitCode::FAILURE;
+    }
+    done
 }
 
-/// `ostrobar-rs setup`: a program of its own, that needs no desktop. It takes this one's place.
-fn set_up(words: &[String]) -> glib::ExitCode {
-    let program = std::env::current_exe().map(|own| own.with_file_name("ostrobar-setup"));
+/// A program of its own, that needs no desktop, in this one's place.
+fn instead(name: &str, words: &[String]) -> glib::ExitCode {
+    let program = std::env::current_exe().map(|own| own.with_file_name(name));
     let why = program.map_or_else(|e| e, |program| std::process::Command::new(program).args(words).exec());
-    eprintln!("ostrobar-rs: the set-up can't be started: {why}");
+    eprintln!("ostrobar-rs: {name} can't be started: {why}");
     glib::ExitCode::FAILURE
 }
 

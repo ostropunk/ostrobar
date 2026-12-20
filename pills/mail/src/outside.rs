@@ -68,7 +68,10 @@ pub fn open(client: &str, link: &str) {
     }
     if client == "aerc" {
         let program: Vec<_> = ["aerc", link].into_iter().filter(|part| !part.is_empty()).collect();
-        return launch_in_terminal(&program, &TerminalWindow { terminal: "", class: CLASS, title: "aerc" });
+        return launch_in_terminal(
+            &program,
+            &TerminalWindow { class: CLASS, title: "aerc", ..TerminalWindow::default() },
+        );
     }
     let program: Vec<_> = client.split_whitespace().chain([link]).filter(|part| !part.is_empty()).collect();
     launch(&program);

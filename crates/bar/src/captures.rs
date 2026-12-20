@@ -47,8 +47,8 @@ impl Captures {
             told.clear();
         }
         for (layer, shown) in now {
-            // (what it does by itself needs no rule)
-            if told.get(&layer).copied().unwrap_or(true) == shown && !(anew && layer.starts_with(POPUPS)) {
+            // (the first time always: another bar, before this one, may have said otherwise)
+            if told.get(&layer) == Some(&shown) {
                 continue;
             }
             match compositor.send(Command::Captured(&layer, shown)) {

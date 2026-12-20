@@ -1,4 +1,4 @@
-//! Questions in the terminal, with the words in the user's language. Enter takes what's there; so does the end of the input.
+//! Questions in the terminal, with the words in the user's language.
 
 use crate::wide::{columns, fit, padded};
 use ostrobar_core::{
@@ -6,11 +6,12 @@ use ostrobar_core::{
     folders::Folders,
     language::{Language, is_code},
     problem::Say,
+    terminal,
 };
 use serde_json::Value as Json;
 use std::{
     collections::BTreeSet,
-    io::{self, BufRead, IsTerminal, Write},
+    io::{self, IsTerminal},
 };
 
 /// Its line in a list, before it's cut.
@@ -83,31 +84,11 @@ impl Asker {
     }
 
     pub fn line(&self, question: &str) -> String {
-        print!("{question}");
-        // (a terminal that's gone: the question can't be answered either)
-        _ = io::stdout().flush();
-        let mut line = String::new();
-        match io::stdin().lock().read_line(&mut line) {
-            Ok(0) | Err(_) => println!(),
-            Ok(_) => {}
-        }
-        line.trim().into()
+        terminal::line(question)
     }
 
-    /// Yes or no, as the language's hint has them ("[J/n]"); "y" does for yes too.
     pub fn ask(&self, question: &str, otherwise: bool) -> bool {
-        let hint = self.t(if otherwise { "hint_yes" } else { "hint_no" }, &[]);
-        let mut letters = hint.chars().filter(|c| c.is_alphabetic()).flat_map(char::to_lowercase);
-        let (yes, no) = (letters.next().unwrap_or('y'), letters.next().unwrap_or('n'));
-        loop {
-            let said = self.line(&format!("{question} {hint} ")).to_lowercase();
-            match said.chars().next() {
-                None => return otherwise,
-                Some(c) if c == no => return false,
-                Some(c) if c == yes || c == 'y' => return true,
-                Some(_) => {}
-            }
-        }
+        terminal::yes(&self.words, question, otherwise)
     }
 
     /// Numbers switch them on and off. What's chosen is said in the question's own line, as that's what a screen reader
@@ -157,15 +138,8 @@ impl Asker {
         }
         let name = items.iter().find(|item| item.key == now).map_or(now, |item| &item.name);
         let keep = self.t("a_number_enter_keep", &[("current", name.into())]);
-        loop {
-            let said = self.line(&format!("{question} {keep}"));
-            if said.is_empty() {
-                return now.into();
-            }
-            if let Some(item) = said.parse::<usize>().ok().and_then(|n| items.get(n.checked_sub(1)?)) {
-                return item.key.clone();
-            }
-        }
+        let chosen = terminal::number(&format!("{question} {keep}"), items.len());
+        chosen.map_or_else(|| now.into(), |n| items[n].key.clone())
     }
 }
 

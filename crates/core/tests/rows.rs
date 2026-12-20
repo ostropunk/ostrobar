@@ -102,3 +102,21 @@ fn the_rows_are_written_on_lines_of_their_own() {
     );
     assert_eq!(text::read(&new).unwrap()["bar"], Json::Object(bar));
 }
+
+#[test]
+fn every_bar_a_pill_can_go_on() {
+    let whole = |config: serde_json::Value| rows::bars(config.as_object().unwrap());
+    let bars = |config| whole(config).into_iter().map(|bar| bar.at).collect::<Vec<_>>();
+    assert_eq!(bars(json!({})), ["bar"]);
+    assert_eq!(bars(json!({ "bar": { "side": { "left": {} } } })), ["bar/side/left"]);
+    let all = json!({
+        "bar": { "left": [], "bottom": {}, "side": { "right": {} } },
+        "monitors": { "A": { "right": [] }, "B": { "barEdge": "bottom" }, "C": false },
+        "modes": { "game": {}, "film": { "bar": false } },
+    });
+    assert_eq!(bars(all), ["bar", "bar/bottom", "bar/side/right", "monitors/A", "modes/game/bar"]);
+    let its = whole(json!({ "bar": { "top": {} }, "monitors": { "side": { "side": { "left": {} } } } }));
+    assert_eq!((its[0].edge, its[0].rows), ("top", ["left", "center", "right"]));
+    assert_eq!((its[1].edge, its[1].rows), ("left", ["top", "middle", "bottom"]));
+    assert_eq!(its[1].screen.as_deref(), Some("side"));
+}

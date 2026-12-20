@@ -11,7 +11,7 @@ use ostrobar_core::{
     Object,
     folders::Folders,
     keys::Keys,
-    pills::{Form, Found, Instances, Limits, Missing},
+    pills::{self, Form, Found, Instances, Missing},
     steady::{self, Throttle},
 };
 use ostrobar_protocol::{
@@ -25,7 +25,7 @@ use std::{
     collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque},
     io::{self, BufReader, Read, Write},
     os::unix::process::ExitStatusExt,
-    process::{Child, ChildStdin, Command, ExitStatus, Stdio},
+    process::{Child, ChildStdin, ExitStatus, Stdio},
     sync::{
         Arc, Mutex, PoisonError,
         mpsc::{self, SyncSender, TrySendError},
@@ -511,11 +511,13 @@ impl Started<'_> {
         // (a scope's name is one for ever: a bar started again gets other ones)
         let scope = format!("ostrobar-rs-{}-{}-{}", std::process::id(), self.run, unit.pill);
         let form = unit.found.form();
-        let mut command = self.command(&unit.found, &scope, unit.found.limits());
+        let mut command = unit.found.command(&self.folders.shipped, |program| {
+            self.scopes.command(&scope, program, unit.found.limits())
+        });
         if form == Form::Simple {
             let settings = unit.instances.values().next().cloned().unwrap_or_default();
-            command.env("OSTROBAR_SETTINGS", serde_json::to_string(&settings)?);
-            command.env("OSTROBAR_LANG", &unit.surroundings.language);
+            command.env(pills::SETTINGS, serde_json::to_string(&settings)?);
+            command.env(pills::LANGUAGE, &unit.surroundings.language);
         }
         command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
         let mut child = command.current_dir(&unit.found.folder).spawn()?;
@@ -557,17 +559,6 @@ impl Started<'_> {
             _ = program.to.try_send(message);
         }
         Ok(program)
-    }
-
-    fn command(&self, found: &Found, scope: &str, limits: Limits) -> Command {
-        if !found.is_python() {
-            return self.scopes.command(scope, &found.program, limits);
-        }
-        let mut command = self.scopes.command(scope, "python3".as_ref(), limits);
-        command.arg(&found.program);
-        command.env("OSTROBAR_SHIPPED", &self.folders.shipped);
-        command.env("PYTHONPATH", self.folders.shipped.join("python")).env("PYTHONDONTWRITEBYTECODE", "1");
-        command
     }
 }
 

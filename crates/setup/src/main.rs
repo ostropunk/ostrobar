@@ -17,6 +17,7 @@ mod login;
 mod lua;
 mod mac;
 mod packages;
+mod pills;
 mod run;
 mod screens;
 mod session;
@@ -27,17 +28,43 @@ use ostrobar_core::folders::Folders;
 use run::Run;
 use std::process::ExitCode;
 
-const HOW: &str = "ostrobar-rs setup [--dry-run | --undo]
+const HOW: &str = "ostrobar-rs setup [--access | --capture] [--dry-run]
+ostrobar-rs setup --add PILL [ROW] | --add-services PILL | --remove PILL [--dry-run]
+ostrobar-rs setup --pill PILL [--dry-run | --undo]
+ostrobar-rs setup --undo | --status
+  --access    only the accessibility aids
+  --capture   only the plugin for captures without the bar
+  --add       a pill last in a row: bar/right (the usual one), bar/side/left/top, monitors/DP-1/left, modes/game/bar/right
+  --add-services
+              only for what it gives without being on the bar
+  --remove    a pill off the bar, and its package
+  --pill      a pill's own set-up: the calendar's, the map's, the phone's
   --dry-run   ask everything, change nothing
-  --undo      take back what a run changed in your files";
+  --undo      take back what a run changed in your files
+  --status    which of those two are set up, as JSON";
+
+type Step<'a> = Box<dyn FnOnce(&mut Run) -> Result<(), String> + 'a>;
 
 fn main() -> ExitCode {
     let given: Vec<_> = std::env::args().skip(1).collect();
     let given: Vec<_> = given.iter().map(String::as_str).collect();
-    let (dry, undo) = match given[..] {
-        [] => (false, false),
-        ["--dry-run"] => (true, false),
-        ["--undo"] => (false, true),
+    // (those two ask nothing, or change nothing)
+    let (dry, rest) = match &given[..] {
+        [rest @ .., "--dry-run"] if !matches!(rest, ["--undo" | "--status"]) => (true, rest),
+        all => (false, all),
+    };
+    let step: Step = match *rest {
+        [] => Box::new(Run::all),
+        ["--access"] => Box::new(Run::access_alone),
+        ["--capture"] => Box::new(captures::plugin),
+        ["--add", pill] => Box::new(move |run| pills::add(run, pill, None)),
+        ["--add", pill, row] => Box::new(move |run| pills::add(run, pill, Some(row))),
+        ["--add-services", pill] => Box::new(move |run| pills::add_services(run, pill)),
+        ["--remove", pill] => Box::new(move |run| pills::remove(run, pill)),
+        ["--pill", pill] => Box::new(move |run| pills::set_up_alone(run, pill, false)),
+        ["--pill", pill, "--undo"] => Box::new(move |run| pills::set_up_alone(run, pill, true)),
+        ["--undo"] => Box::new(Run::undo),
+        ["--status"] => Box::new(Run::status),
         ["--help" | "-h"] => {
             println!("{HOW}");
             return ExitCode::SUCCESS;
@@ -52,7 +79,7 @@ fn main() -> ExitCode {
         if rustix::process::geteuid().is_root() {
             return Err(run.t("setup.not_as_root", &[]));
         }
-        if undo { run.undo() } else { run.all() }
+        step(&mut run)
     });
     match done {
         Ok(()) => ExitCode::SUCCESS,

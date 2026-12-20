@@ -39,13 +39,19 @@ pub fn look(wanted: &str) -> Phone {
 }
 
 fn first_phone() -> Option<String> {
-    let (only_reachable, only_paired) = (false, true);
-    let all = DAEMON.call("devices", Some(&(only_reachable, only_paired).to_variant())).ok()?;
     let is_phone = |id: &String| {
         let kind = about(id, "", |its| its.get("type"));
         kind.is_ok_and(|kind| kind.str().is_some_and(|kind| kind.contains("phone")))
     };
-    all.try_child_get::<Vec<String>>(0).ok()??.into_iter().find(|id| is_id(id) && is_phone(id))
+    devices(true).ok()?.into_iter().find(is_phone)
+}
+
+/// Their ids, also of those that can't be reached.
+pub fn devices(only_paired: bool) -> Result<Vec<String>, String> {
+    let only_reachable = false;
+    let all = DAEMON.call("devices", Some(&(only_reachable, only_paired).to_variant()))?;
+    let all = all.try_child_get::<Vec<String>>(0).ok().flatten().unwrap_or_default();
+    Ok(all.into_iter().filter(|id| is_id(id)).collect())
 }
 
 /// It becomes part of a path.

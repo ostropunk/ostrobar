@@ -39,6 +39,7 @@ mod program;
 mod running;
 mod sent;
 mod settings;
+pub mod setup;
 mod shelf;
 mod steady;
 mod tabs;
@@ -49,9 +50,10 @@ mod work;
 
 pub use changer::Changer;
 pub use event::Event;
-pub use launch::{TerminalWindow, is_installed, launch, launch_in_terminal, launch_with};
+pub use launch::{TerminalWindow, launch, launch_in_terminal, launch_with};
 /// The compositor's screens, workspaces and windows ([`compositor::Watch`] follows them).
 pub use ostrobar_compositor as compositor;
+pub use ostrobar_core::programs::{is_installed, succeeds};
 pub use ostrobar_core::sun::Sun;
 pub use ostrobar_core::{keep, keyring};
 pub use ostrobar_protocol::geo::Geo;
@@ -302,9 +304,12 @@ fn retry<T>(mut what: impl FnMut() -> rustix::io::Result<T>) -> rustix::io::Resu
 /// The pill's words in a language, from its `languages/`: [`Language::t`] by key, English for what's missing.
 /// (The bar starts a pill in its own folder.)
 pub fn words(surroundings: &Surroundings) -> Language {
-    let code = surroundings.language.as_str();
+    words_in("languages".as_ref(), &surroundings.language).with_locale(&surroundings.locale)
+}
+
+fn words_in(folder: &Path, code: &str) -> Language {
     let file = |code: &str| {
-        let path = Path::new("languages").join(format!("{code}.json"));
+        let path = folder.join(format!("{code}.json"));
         let text = folders::read(&path).ok().flatten()?;
         let file = text::read(&text).ok().and_then(|v| v.as_object().cloned());
         if file.is_none() {
@@ -313,5 +318,5 @@ pub fn words(surroundings: &Surroundings) -> Language {
         file
     };
     let english = file("en").unwrap_or_default();
-    Language::new(code, &file(code).unwrap_or_default(), &english).with_locale(&surroundings.locale)
+    Language::new(code, &file(code).unwrap_or_default(), &english)
 }

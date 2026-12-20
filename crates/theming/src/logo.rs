@@ -16,10 +16,10 @@ type Rgb = [f64; 3];
 
 /// So many samples a dot, each way.
 const SAMPLES: usize = 3;
-const TILT: f64 = 8.0;
-const YAW: f64 = 22.0;
-/// How far it has rolled: the words a little above the middle, where they look centred.
-const ROLLED: f64 = 0.12;
+/// Tilted and turned, in degrees.
+const POSE: (f64, f64) = (8.0, 22.0);
+/// How far it has rolled when it's still: the words a little above the middle, where they look centred.
+pub const REST: f64 = 0.12;
 /// A dot it covers less of isn't drawn.
 const COVERED: f64 = 0.25;
 
@@ -62,8 +62,8 @@ fn unit(v: Point) -> Point {
 }
 
 /// Tilted in the screen's plane, then turned about the vertical.
-fn pose() -> [Point; 3] {
-    let ((sy, cy), (st, ct)) = (YAW.to_radians().sin_cos(), TILT.to_radians().sin_cos());
+fn posed((tilt, yaw): (f64, f64)) -> [Point; 3] {
+    let ((sy, cy), (st, ct)) = (yaw.to_radians().sin_cos(), tilt.to_radians().sin_cos());
     [[cy * ct, -cy * st, sy], [st, ct, 0.0], [-sy * ct, sy * st, cy]]
 }
 
@@ -93,55 +93,70 @@ fn meets(from: Point, along: Point, end: f64) -> Option<Point> {
     best.map(at)
 }
 
-/// Its lines, each `width` wide, and how many there are.
+/// Its lines, each `width` wide, lying still.
 pub fn draw(file: &[u8], order: &Order, width: usize) -> Result<Vec<String>, String> {
-    let words = read(file).ok_or("the logo's words can't be read")?;
-    let of = |name| order.rgb(name).map(|rgb| rgb.map(f64::from));
-    let look = Look {
-        left: of("bgHigh")?,
-        right: of("accent")?,
-        left_text: of("text")?,
-        right_text: of("textOnAccent")?,
-        bg: of("bg")?,
-    };
-    let long = words.width as f64 / words.height as f64;
-    let pose = pose();
-    let half = |row: usize| pose[row][0].abs() * (long - 1.0) + 1.0;
-    let scale = (width - 1) as f64 / (2.0 * half(0));
-    // (two dots a line, one over the other)
-    let lines = ((2.0 * half(1) * scale + 1.0) / 2.0).ceil() as usize;
-    let dots: Vec<Vec<_>> = (0..2 * lines)
-        .map(|y| (0..width).map(|x| color(&words, &look, &pose, (x, y), (width, 2 * lines), scale)).collect())
-        .collect();
-    Ok(dots.chunks(2).map(|two| line(&two[0], &two[1])).collect())
+    Ok(Pill::new(file, order, width, POSE)?.frame(REST))
 }
 
-fn color(
-    words: &Words,
-    look: &Look,
-    pose: &[Point; 3],
-    at: (usize, usize),
-    size: (usize, usize),
+pub struct Pill<'a> {
+    words: Words<'a>,
+    look: Look,
+    pose: [Point; 3],
+    width: usize,
+    /// In dots: two a line, one over the other.
+    height: usize,
     scale: f64,
-) -> Option<[u8; 3]> {
-    let (mut sum, mut hits) = ([0.0; 3], 0);
-    for (x, y) in (0..SAMPLES * SAMPLES).map(|i| (i % SAMPLES, i / SAMPLES)) {
-        let place = |dot: usize, sample: usize| dot as f64 + (sample as f64 + 0.5) / SAMPLES as f64;
-        let x = (place(at.0, x) - size.0 as f64 / 2.0) / scale;
-        let y = (size.1 as f64 / 2.0 - place(at.1, y)) / scale;
-        let Some(hit) = hit(words, pose, x, y) else { continue };
-        let (base, ink) = if hit.left { (look.left, look.left_text) } else { (look.right, look.right_text) };
-        let round = (hit.angle - ROLLED + PI / 2.0).rem_euclid(PI) - PI / 2.0;
-        let row = ((1.0 - round.sin()) / 2.0 * (words.height - 1) as f64) as usize;
-        let ink_here = f64::from(words.dots[row * words.width + hit.column]) / 255.0;
-        for i in 0..3 {
-            sum[i] += (base[i] + (ink[i] - base[i]) * ink_here) * hit.shade + hit.shine;
-        }
-        hits += 1;
+}
+
+impl<'a> Pill<'a> {
+    /// `pose`: tilted and turned, in degrees.
+    pub fn new(file: &'a [u8], order: &Order, width: usize, pose: (f64, f64)) -> Result<Self, String> {
+        let words = read(file).ok_or("the logo's words can't be read")?;
+        let of = |name| order.rgb(name).map(|rgb| rgb.map(f64::from));
+        let look = Look {
+            left: of("bgHigh")?,
+            right: of("accent")?,
+            left_text: of("text")?,
+            right_text: of("textOnAccent")?,
+            bg: of("bg")?,
+        };
+        let long = words.width as f64 / words.height as f64;
+        let pose = posed(pose);
+        let half = |row: usize| pose[row][0].abs() * (long - 1.0) + 1.0;
+        let scale = (width - 1) as f64 / (2.0 * half(0));
+        let lines = ((2.0 * half(1) * scale + 1.0) / 2.0).ceil() as usize;
+        Ok(Self { words, look, pose, width, height: 2 * lines, scale })
     }
-    let cover = f64::from(hits) / (SAMPLES * SAMPLES) as f64;
-    let mixed = |i: usize| sum[i] / f64::from(hits) * cover + look.bg[i] * (1.0 - cover);
-    (cover >= COVERED).then(|| [0, 1, 2].map(|i| mixed(i).round().min(255.0) as u8))
+
+    /// Its lines when it has rolled so far, in radians.
+    pub fn frame(&self, rolled: f64) -> Vec<String> {
+        let row = |y| (0..self.width).map(|x| self.color((x, y), rolled)).collect();
+        let dots: Vec<Vec<_>> = (0..self.height).map(row).collect();
+        dots.chunks(2).map(|two| line(&two[0], &two[1])).collect()
+    }
+
+    fn color(&self, at: (usize, usize), rolled: f64) -> Option<[u8; 3]> {
+        let Self { words, look, .. } = self;
+        let (mut sum, mut hits) = ([0.0; 3], 0);
+        for (x, y) in (0..SAMPLES * SAMPLES).map(|i| (i % SAMPLES, i / SAMPLES)) {
+            let place = |dot: usize, sample: usize| dot as f64 + (sample as f64 + 0.5) / SAMPLES as f64;
+            let x = (place(at.0, x) - self.width as f64 / 2.0) / self.scale;
+            let y = (self.height as f64 / 2.0 - place(at.1, y)) / self.scale;
+            let Some(hit) = hit(words, &self.pose, x, y) else { continue };
+            let (base, ink) =
+                if hit.left { (look.left, look.left_text) } else { (look.right, look.right_text) };
+            let round = (hit.angle - rolled + PI / 2.0).rem_euclid(PI) - PI / 2.0;
+            let row = ((1.0 - round.sin()) / 2.0 * (words.height - 1) as f64) as usize;
+            let ink_here = f64::from(words.dots[row * words.width + hit.column]) / 255.0;
+            for i in 0..3 {
+                sum[i] += (base[i] + (ink[i] - base[i]) * ink_here) * hit.shade + hit.shine;
+            }
+            hits += 1;
+        }
+        let cover = f64::from(hits) / (SAMPLES * SAMPLES) as f64;
+        let mixed = |i: usize| sum[i] / f64::from(hits) * cover + look.bg[i] * (1.0 - cover);
+        (cover >= COVERED).then(|| [0, 1, 2].map(|i| mixed(i).round().min(255.0) as u8))
+    }
 }
 
 fn hit(words: &Words, pose: &[Point; 3], x: f64, y: f64) -> Option<Hit> {

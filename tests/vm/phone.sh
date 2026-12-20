@@ -55,4 +55,11 @@ is '{"reachable": false}'; o phone status >/dev/null; ok "it isn't there" "$(soo
 click $AT; sleep 0.7; shot Virtual-1 phone-searching; ok "it's searched for" "$(soon 'asked search' 1)" 1; is '{"charge": 12}'; sleep 4.5; shot Virtual-1 phone-low; ok "and found" "$(o phone status)" "Ada's phone: reachable, 12%"
 key $ESC; is '{"paired": false}'; o phone status >/dev/null; ok "none" "$(soon 'o phone status' 'no phone')" "no phone"; point 900 600; click $AT; sleep 0.6; shot Virtual-1 phone-none
 grep -iE 'warn|error|panick|not shown' "$LOG" | sort | uniq -c | cut -c1-170 | head; cat "$T/wrong"
+echo "== its set-up"
+is '{"paired": false}'; printf '#!/bin/sh\nexit 0\n' >"$T/bin/kdeconnect-cli"; chmod +x "$T/bin/kdeconnect-cli"; export LANG=C.UTF-8
+set_up() { printf "$1" >"$T/answers"; timeout 90 python3 "$REPO/tests/vm/answers.py" "$T/answers" "$REPO/target/release/ostrobar-setup" --pill phone | tr -d '\r' >"$T/set-up"; }
+set_up 'Pair with\t1\n'; ok "paired" "$(asked pair) $(grep -c 'the key A1B2\|^Paired\.' "$T/set-up")" "1 2"
+ok "what it lets through" "$(grep -A9 'these are off' "$T/set-up" | grep '^  - ')" "  - SMS (SMS; Android permission: SMS)"
+set_up ''; ok "and then it's known" "$(asked pair) $(grep -c "^The phone: Ada's phone (smartphone, reachable)" "$T/set-up")" "1 1"
+
 echo "$BAD failed"

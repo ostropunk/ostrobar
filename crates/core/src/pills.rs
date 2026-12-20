@@ -10,8 +10,16 @@ use serde_json::Value as Json;
 use std::{
     collections::{BTreeMap, BTreeSet, btree_map::Entry},
     path::{Path, PathBuf},
+    process::Command,
     time::SystemTime,
 };
+
+/// Told in its environment to a pill of the simple form, and to a pill's set-up: its settings, as JSON.
+pub const SETTINGS: &str = "OSTROBAR_SETTINGS";
+/// The same: the user's language.
+pub const LANGUAGE: &str = "OSTROBAR_LANG";
+/// To a pill's set-up: the file it makes to have its settings changed, with those that are to be others.
+pub const CHANGES: &str = "OSTROBAR_CHANGES";
 
 /// A pill's entries: instance → what the user set. Entries with the same settings are one instance, so
 /// the same row on two screens is one; the next gets "2" after the pill's name, and so on.
@@ -180,6 +188,17 @@ impl Found {
     /// Python runs it, executable or not.
     pub fn is_python(&self) -> bool {
         self.program.extension().is_some_and(|e| e == "py")
+    }
+
+    /// What runs it. `start` makes the command for the program it's given.
+    pub fn command(&self, shipped: &Path, start: impl FnOnce(&Path) -> Command) -> Command {
+        if !self.is_python() {
+            return start(&self.program);
+        }
+        let mut command = start("python3".as_ref());
+        command.arg(&self.program).env("OSTROBAR_SHIPPED", shipped);
+        command.env("PYTHONPATH", shipped.join("python")).env("PYTHONDONTWRITEBYTECODE", "1");
+        command
     }
 
     /// Its own "limits" where it needs other ones: `{ "memory": 1024, "cpu": 200 }`.

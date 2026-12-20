@@ -64,7 +64,21 @@
         "make_this_the_bars_place": "Fă din acesta locul barei",
         "minutes": "{minutes} min",
         "hours_minutes": "{hours} h {minutes} min",
-        "send_to": "Trimite la"
+        "send_to": "Trimite la",
+        "geo_links_open_in_the_map": "Linkurile geo: se deschid în hartă.",
+        "nothing": "nimic",
+        "geo_links_a_place_now_they": "Linkuri geo: (un loc): acum se deschid cu {now}.",
+        "the_map_can_take_them_a": "Harta le poate primi: un loc deschis oriunde (un browser, un e-mail, ce partajează telefonul prin KDE Connect) apare acolo.",
+        "make_the_map_open_geo_links": "Să deschidă harta linkurile geo:?",
+        "where_am_i_geoclue_isn_t": "Unde sunt: geoclue nu e instalat (sudo pacman -S geoclue); harta folosește locul barei.",
+        "where_am_i_this_computer_has": "Unde sunt: acest computer nu are Wi-Fi, din care geoclue află un loc: harta folosește locul barei (config \"location\").",
+        "geoclue_answers_the_bar": "geoclue răspunde barei.",
+        "where_am_i_geoclue_answers_only": "Unde sunt: geoclue răspunde doar aplicațiilor permise de configurația lui. Asta intră în {geoclue} (cu sudo):",
+        "add_it": "Îl adaugi?",
+        "none": "niciunul",
+        "geo_links_back_to": "Linkuri geo:: înapoi la {before}.",
+        "geo_links_open_in_the_map_2": "Linkurile geo: se deschid în hartă",
+        "the_map_geo_links_and_where": "Harta: linkuri geo: și unde sunt."
     },
     "from": {
         "key_search": "1483d657",
@@ -130,6 +144,20 @@
         "make_this_the_bars_place": "3dd8e41f",
         "minutes": "faca0e60",
         "hours_minutes": "4708e930",
-        "send_to": "a5d669a6"
+        "send_to": "a5d669a6",
+        "geo_links_open_in_the_map": "72dc93df",
+        "nothing": "638646e0",
+        "geo_links_a_place_now_they": "e5aaabea",
+        "the_map_can_take_them_a": "ed3433c9",
+        "make_the_map_open_geo_links": "a5e50311",
+        "where_am_i_geoclue_isn_t": "4b2f8dbe",
+        "where_am_i_this_computer_has": "646f41c4",
+        "geoclue_answers_the_bar": "3f2318a3",
+        "where_am_i_geoclue_answers_only": "5c0812e9",
+        "add_it": "afd53dbe",
+        "none": "0bff1905",
+        "geo_links_back_to": "ba14c84d",
+        "geo_links_open_in_the_map_2": "f928d84e",
+        "the_map_geo_links_and_where": "a6575892"
     }
 }

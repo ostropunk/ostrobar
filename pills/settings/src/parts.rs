@@ -28,6 +28,12 @@ pub fn faint(said: String) -> Node {
     small(said, "textFaint")
 }
 
+/// A name and how it is with it: by a sign and a word, not by colour alone.
+pub fn stated(name: Node, spoken: &str, sign: &str, said: &str, is_so: bool) -> Node {
+    let color = if is_so { "accent" } else { "textFaint" };
+    line(1.0, vec![name.grow(), small(format!("{sign} {said}"), color)]).spoken(format!("{spoken}, {said}"))
+}
+
 /// A line with something at its end; one to click when it has an action.
 pub fn row(label: &str, value: String, icon: &str, action: String) -> Node {
     let id = format!("row {label} {action}");

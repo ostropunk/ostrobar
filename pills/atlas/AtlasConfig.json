@@ -2,6 +2,8 @@
 // Its settings with their defaults. Change a setting in config.json, not here: { "atlas": { "zoom": 12 } }.
 {
     "api": 1,
+    // its program has a set-up of its own: ostrobar-rs setup --pill atlas
+    "setup": true,
     "dependencies": ["curl"],
     // what it gives without being on the bar (config.json "services")
     "service": "When to leave on foot, by bike or by car to be at an event in time.",

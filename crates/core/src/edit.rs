@@ -1,8 +1,12 @@
 //! The user's config changed as text: one value at a time, and everything else (the comments, the layout,
 //! the order) left as it's written. Text in, text out; the file is others' business.
 
-use crate::{Object, config, layout, text};
-use serde_json::Value as Json;
+use crate::{
+    Object, config, layout,
+    rows::{self, Names},
+    text,
+};
+use serde_json::{Value as Json, json};
 
 /// What a config that isn't there yet starts as.
 pub const NEW: &str = "// Your own settings for the bar, over its defaults (config.default.json).\n{\n}\n";
@@ -54,11 +58,7 @@ pub fn pill(
     only: Option<&Object>,
     changes: &Object,
 ) -> Option<String> {
-    let mut src = src.to_owned();
-    if find(&src, &["bar"]).is_none() {
-        let at = find(defaults, &["bar"])?;
-        src = with_key(&src, "bar", &defaults[at.value..at.end])?;
-    }
+    let src = with_own_bar(src, defaults)?;
     let before = config::object(&src).ok()?;
     let mut found = Vec::new();
     for key in ["bar", "monitors", "services"] {
@@ -115,6 +115,79 @@ pub fn pill(
         config
     };
     (others(&before) == others(&after)).then_some(out)
+}
+
+/// The default bar written in, when the config has none: a row is changed whole, so there has to be one.
+fn with_own_bar(src: &str, defaults: &str) -> Option<String> {
+    if find(src, &["bar"]).is_some() {
+        return Some(src.to_owned());
+    }
+    let at = find(defaults, &["bar"])?;
+    with_key(src, "bar", &defaults[at.value..at.end])
+}
+
+/// A pill last in a row ("bar", "right"; "modes", "game", "bar", "left"), its box and the rest of the row as they're written. The
+/// rows a config has only from the defaults are written in first: `now` is the whole config as it holds. None: no such row.
+pub fn add(src: &str, defaults: &str, now: &Object, row: &[&str], name: &str) -> Option<String> {
+    let (last, outer) = row.split_last()?;
+    let src = match *row {
+        ["bar", ..] => with_own_bar(src, defaults)?,
+        [first, second, ..] if find(src, &[first, second]).is_none() => {
+            member(src, first, second, Some(now.get(first)?.get(second)?))?
+        }
+        _ => src.to_owned(),
+    };
+    let change = |src: &str| {
+        let there = (1..=row.len()).rev().find(|n| find(src, &row[..*n]).is_some())?;
+        let at = find(src, &row[..there])?;
+        if there == row.len() {
+            return at.holds(src, b'[').then(|| with_last(src, at.value, &Json::from(name).to_string()));
+        }
+        // (the row isn't there yet, or the bar it's on)
+        let (next, rest) = row[there..].split_first()?;
+        let new = rest.iter().rev().fold(json!([name]), |inner, key| json!({ *key: inner }));
+        at.holds(src, b'{').then(|| entry(src, at.value, next, Some(&new)))?
+    };
+    checked(&src, change, |config| {
+        let inner = outer
+            .iter()
+            .try_fold(config, |at, key| at.entry(*key).or_insert_with(|| json!({})).as_object_mut());
+        let list = inner.map(|at| at.entry(*last).or_insert_with(|| json!([])));
+        list.and_then(Json::as_array_mut).into_iter().for_each(|list| list.push(name.into()));
+    })
+}
+
+/// Without a pill: on the bar, on the screens' and the modes' own, and among those kept for what they give. `now`: the whole config as
+/// it holds.
+pub fn remove(src: &str, now: &Object, name: &str) -> Option<String> {
+    let (its, none) = (Names::from([name.to_owned()]), Names::new());
+    let fewer = |rows: &Json| rows.as_object().map(|rows| Json::from(rows::only(rows, &none, &its)));
+    let mut src = src.to_owned();
+    for key in ["bar", "monitors", "modes"] {
+        let Some(now) = now.get(key) else { continue };
+        let left = if key == "modes" { in_their_bars(now, fewer) } else { fewer(now) };
+        if let Some(Json::Object(left)) = left.filter(|left| left != now) {
+            src = self::rows(&src, key, &left)?;
+        }
+    }
+    let kept = layout::with_service(now, name, None);
+    if kept.as_ref() != now.get("services") {
+        src = value(&src, "services", kept.as_ref())?;
+    }
+    Some(src)
+}
+
+/// The modes with other bars, but nothing else of theirs: an app they're for may be called as a pill is.
+fn in_their_bars(modes: &Json, other: impl Fn(&Json) -> Option<Json>) -> Option<Json> {
+    let mut modes = modes.clone();
+    for mode in modes.as_object_mut()?.values_mut() {
+        if let Some(bar) = mode.get_mut("bar")
+            && let Some(left) = other(bar)
+        {
+            *bar = left;
+        }
+    }
+    Some(modes)
 }
 
 /// The change, if it did to the config just what it was to do: a mistake here shan't reach the user's file.
@@ -271,30 +344,53 @@ fn entry(src: &str, open: usize, name: &str, value: Option<&Json>) -> Option<Str
     })
 }
 
+fn line_start(src: &str, at: usize) -> usize {
+    src[..at].rfind('\n').map_or(0, |i| i + 1)
+}
+
+fn line_end(src: &str, at: usize) -> usize {
+    src[at..].find('\n').map_or(src.len(), |i| at + i)
+}
+
+/// The list at `open` with one more, on a line of its own where the last one is.
+fn with_last(src: &str, open: usize, json: &str) -> String {
+    let all = entries(src, open);
+    let Some(last) = all.last() else {
+        return format!("{}[{json}]{}", &src[..open], &src[value_end(src, open)..]);
+    };
+    let indent = &src[line_start(src, last.start)..last.start];
+    let after = last.comma.map_or(last.end, |comma| comma + 1);
+    let end = line_end(src, after);
+    let rest = &src[after..end];
+    if indent.trim().is_empty() && (rest.trim().is_empty() || rest.trim().starts_with("//")) {
+        return format!("{},{rest}\n{indent}{json}{}", &src[..last.end], &src[end..]);
+    }
+    format!("{}, {json}{}", &src[..last.end], &src[after..])
+}
+
 /// Without one entry and a comma: its whole lines when it stands alone on them, with the comment right over
 /// it; else just itself.
 fn without(src: &str, all: &[Entry], n: usize) -> String {
     let at = &all[n];
-    let line_end = |from: usize| src[from..].find('\n').map_or(src.len(), |i| from + i);
     let Some(comma) = at.comma else {
-        let rest = &src[at.end..line_end(at.end)];
-        let end = if rest.trim().is_empty() { line_end(at.end) } else { at.end };
+        let rest = &src[at.end..line_end(src, at.end)];
+        let end = if rest.trim().is_empty() { line_end(src, at.end) } else { at.end };
         // (the last one goes with the comma before it)
         let before = all[..n].last().and_then(|e| e.comma).unwrap_or(at.start);
         return format!("{}{}", &src[..before], &src[end..]);
     };
     let after = comma + 1;
-    let mut line = src[..at.start].rfind('\n').map_or(0, |i| i + 1);
-    let ends_line = src[after..line_end(after)].trim().is_empty();
+    let mut line = line_start(src, at.start);
+    let ends_line = src[after..line_end(src, after)].trim().is_empty();
     if ends_line && src[line..at.start].trim().is_empty() {
         while line > 0 {
-            let before = src[..line - 1].rfind('\n').map_or(0, |i| i + 1);
+            let before = line_start(src, line - 1);
             if !src[before..line].trim().starts_with("//") {
                 break;
             }
             line = before;
         }
-        return format!("{}{}", &src[..line], &src[(line_end(after) + 1).min(src.len())..]);
+        return format!("{}{}", &src[..line], &src[(line_end(src, after) + 1).min(src.len())..]);
     }
     let blank = |c: char| c == ' ' || c == '\t';
     if ends_line {

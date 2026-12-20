@@ -22,12 +22,19 @@ pub enum Page {
     Privacy,
     Pills,
     Apps,
+    Access,
+    Captures,
     Automations,
 }
 
 impl Page {
+    /// Its text's key.
+    pub fn title(self) -> &'static str {
+        Self::ALL.iter().find(|(page, ..)| *page == self).map_or("", |(_, _, title, _)| title)
+    }
+
     /// With its name in a command and an action, its text's key and its icon.
-    pub const ALL: [(Self, &'static str, &'static str, &'static str); 11] = [
+    pub const ALL: [(Self, &'static str, &'static str, &'static str); 13] = [
         (Self::Theme, "theme", "theme", "moon"),
         (Self::Editor, "editor", "editor_your_own_theme", "palette"),
         (Self::Look, "look", "look", "monitor"),
@@ -38,6 +45,8 @@ impl Page {
         (Self::Privacy, "privacy", "privacy", "locked"),
         (Self::Pills, "pills", "pills", "app"),
         (Self::Apps, "apps", "apps_in_the_theme", "star"),
+        (Self::Access, "access", "accessibility", "accessibility"),
+        (Self::Captures, "captures", "captures", "camera"),
         (Self::Automations, "automations", "automations", "clock"),
     ];
 

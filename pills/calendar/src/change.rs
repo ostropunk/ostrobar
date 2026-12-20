@@ -278,17 +278,17 @@ fn sync(folders: &[&Path]) {
 /// The pairs in vdirsyncer's config that keep the calendars in `root`: those with a storage there; all
 /// of them if none says where.
 fn pairs(root: &Path) -> Vec<String> {
+    let text = fs::read_to_string(vdirsyncers_config()).unwrap_or_default();
+    pairs_in(&text, root, &std::env::home_dir().unwrap_or_default())
+}
+
+/// Where vdirsyncer looks for it: the first that's there, else where a new one goes.
+pub fn vdirsyncers_config() -> PathBuf {
     let home = std::env::home_dir().unwrap_or_default();
-    let config = std::env::var_os("XDG_CONFIG_HOME").map_or_else(|| home.join(".config"), PathBuf::from);
-    let places = [
-        std::env::var_os("VDIRSYNCER_CONFIG").map(PathBuf::from),
-        Some(home.join(".vdirsyncer/config")),
-        Some(config.join("vdirsyncer/config")),
-    ];
-    let Some(text) = places.into_iter().flatten().find_map(|p| fs::read_to_string(p).ok()) else {
-        return Vec::new();
-    };
-    pairs_in(&text, root, &home)
+    let config = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from).filter(|folder| folder.is_absolute());
+    let usual = config.unwrap_or_else(|| home.join(".config")).join("vdirsyncer/config");
+    let own = std::env::var_os("VDIRSYNCER_CONFIG").map(PathBuf::from);
+    own.into_iter().chain([home.join(".vdirsyncer/config")]).find(|file| file.exists()).unwrap_or(usual)
 }
 
 /// Sections and their values, as vdirsyncer writes them: `[pair calendar]`, `a = "google"` (JSON).

@@ -21,7 +21,7 @@ X=$(o bar pills | python3 -c 'import json, sys; print(next(round(p["x"] + p["wid
 
 echo "== looking"
 point $X 17; sleep 0.8; shot Virtual-1 quick; point 600 600; sleep 0.8
-for page in theme look bar dateTime; do o settings section $page; sleep 0.7; shot Virtual-1 "page-$page"; done; ok "a section there isn't" "$(o settings section nope)" "ostrobar-rs: which section? theme, editor, look, bar, keys, dateTime, units, privacy, pills, apps, automations"
+for page in theme look bar dateTime; do o settings section $page; sleep 0.7; shot Virtual-1 "page-$page"; done; ok "a section there isn't" "$(o settings section nope)" "ostrobar-rs: which section? theme, editor, look, bar, keys, dateTime, units, privacy, pills, apps, access, captures, automations"
 ok "open by a command" "$(open)" '"open":"full"'; o settings close; sleep 0.4; ok "and closed" "$(open)" ""; ok "nothing's written by looking" "$(changed)" ""
 
 echo "== with the keyboard"

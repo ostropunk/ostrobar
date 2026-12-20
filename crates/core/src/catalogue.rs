@@ -20,6 +20,8 @@ pub struct Kind {
     pub needs: Vec<String>,
     /// What it needs of the system; only said of one that's installed.
     pub system: Option<System>,
+    /// Its program has a set-up of its own, in a terminal.
+    pub setup: bool,
 }
 
 /// In the pill's folder.
@@ -40,11 +42,17 @@ pub struct System {
 
 /// By their names.
 pub fn all(folders: &Folders, language: &str) -> Vec<Kind> {
+    some(folders, language, |_| true)
+}
+
+/// Those that are wanted: the others aren't read.
+pub fn some(folders: &Folders, language: &str, wanted: impl Fn(&str) -> bool) -> Vec<Kind> {
     let list = folders::read(&folders.catalogue()).ok().flatten();
     let list = list.and_then(|text| config::object(&text).ok()).unwrap_or_default();
+    let listed = list.iter().filter(|(name, _)| wanted(name));
     let mut all: BTreeMap<String, Kind> =
-        list.iter().map(|(name, listed)| (name.clone(), listed_one(name, listed, language))).collect();
-    for name in folders.pills() {
+        listed.map(|(name, listed)| (name.clone(), listed_one(name, listed, language))).collect();
+    for name in folders.pills().into_iter().filter(|name| wanted(name)) {
         all.insert(name.clone(), there(folders, name, language));
     }
     all.into_values().collect()
@@ -68,6 +76,7 @@ fn there(folders: &Folders, name: String, language: &str) -> Kind {
             .collect(),
         package: None,
         needs: texts(about.get("dependencies")),
+        setup: about.get("setup") == Some(&Json::Bool(true)),
         system: about.get("system").and_then(|system| {
             let word = |key: &str| words.of(&format!("system.{key}")).unwrap_or_default();
             Some(System {
@@ -101,6 +110,7 @@ fn listed_one(name: &str, listed: &Json, language: &str) -> Kind {
         package: listed.get("package").and_then(Json::as_str).map(Into::into),
         needs: texts(listed.get("needs")),
         system: None,
+        setup: false,
     }
 }
 

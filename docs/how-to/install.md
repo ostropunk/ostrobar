@@ -26,7 +26,7 @@ It runs in a terminal, also without a desktop, and asks for:
 1. the language, [accessibility aids](accessibility.md), the pills on the bar, those kept only for what they give others, and what they give each other
 2. the [apps that follow the theme](../reference/theme-apps.md), the theme, cards on hover, and h/j/k/l as arrows
 3. your config, shown as it will be changed
-4. the packages that the pills and the apps need, and what a pill needs of the system (pressing the lock keys)
+4. the packages that the pills and the apps need, what a pill needs of the system (pressing the lock keys), and [a pill's own set-up](#a-pills-own-set-up)
 5. `hyprland.lua`: the lines that start the bar at login and give it its keys, any other bar that's in the way, and
    [the keys it has that the bar wants](../reference/keys.md#anywhere-on-the-desktop). Where there's none yet it's made from Hyprland's own example, with your
    keyboard layout (an Apple keyboard's as printed on it), the programs you have and a quiet start.
@@ -44,10 +44,25 @@ Enter keeps what's there. Each change is shown before it's made. Run it again wh
 ```sh
 ostrobar-rs setup --dry-run   # asks everything, changes nothing
 ostrobar-rs setup --undo      # takes back what a run changed in your files
+ostrobar-rs setup --pill calendar     # only that pill's own set-up; with --undo, what it did taken back
+ostrobar-rs setup --add weather bar/right      # one more pill, last in that row (⚙ → Pills)
+ostrobar-rs setup --add-services weather       # only what it gives without being on the bar
+ostrobar-rs setup --remove weather             # off the bar, and its package
+ostrobar-rs setup --access    # only the accessibility aids (⚙ → Accessibility)
+ostrobar-rs setup --capture   # only the plugin for captures without the bar (⚙ → Captures)
 ```
 
 `--undo` leaves what's been changed since, the packages, what a pill put into the system (its script's `--remove` takes it out), and [what root put into Firefox](../reference/theme-apps.md#firefox-and-its-kin-at-once). Copies of your files from before each run are in
 `~/.local/state/ostrobar-rs/setup`.
+
+## A pill's own set-up
+
+- **The calendar**: khal's config, where your calendars come from (a CalDAV server, Google, or only this computer), and vdirsyncer fetching them every
+  15 minutes. The password is tried on the server, then kept in your keyring, never in a file. A vdirsyncer config of yours is left as it is.
+- **The map**: whether it opens `geo:` links, and geoclue's leave to tell it where the computer is (with sudo). `--undo` takes both back.
+- **The phone**: pairing it through KDE Connect, which one if there are several, and what it lets through.
+
+The other pills are set up in their cards.
 
 ## Captures without the bar
 
@@ -58,9 +73,10 @@ Hyprland update. Take the line out (`--undo`) and it's neither built nor loaded.
 
 ## Updating, adding and removing
 
-`pacman -Ss ostrobar-rs` lists the pills there are. After that they're updated with the rest of the system. Start the bar with `ostrobar-rs`.
+`pacman -Ss ostrobar-rs` lists the pills there are. After that they're updated with the rest of the system: the bar starts again as the new one when pacman is done, and
+says so (`"reload": "restart"`). Start the bar with `ostrobar-rs`.
 
-A pill's package is removed with `sudo pacman -Rs ostrobar-rs-clock`. Take it off the bar first (⚙ → Pills, or your config): one that's there
+⚙ → Pills adds a pill and takes one off, with its package, in a terminal. By hand: `sudo pacman -Rs ostrobar-rs-clock` after it's off the bar. One that's there
 without its package is shown in the ⚠ box. Your settings, in `~/.config/ostrobar`, are never removed.
 
 | | |

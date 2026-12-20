@@ -6,6 +6,7 @@ mod automations;
 mod dates;
 mod desktop;
 mod editor;
+mod installs;
 mod keys;
 mod maker;
 mod own;
@@ -16,6 +17,7 @@ mod share;
 
 use dates::Dates;
 use editor::Editor;
+use installs::Installs;
 use ostrobar_pill::parts::scroll;
 use ostrobar_pill::{
     Bar, Clock, Hello, Program, Start, Waker, Words, is_installed, launch_with, notice, run, words,
@@ -55,7 +57,9 @@ pub struct Got {
     languages: Vec<Tongue>,
     sizes: Vec<Size>,
     pills: Vec<own::Pill>,
-    services: Vec<own::Offered>,
+    others: Vec<own::Other>,
+    /// Where one can be put.
+    bars: Vec<own::Bar>,
     places: privacy::Places,
     automations: Automations,
     wallpaper: desktop::Wallpaper,
@@ -102,7 +106,7 @@ pub struct Size {
     own: bool,
 }
 
-const WHAT: [&str; 12] = [
+const WHAT: [&str; 11] = [
     "settings",
     "theme",
     "themes",
@@ -110,12 +114,13 @@ const WHAT: [&str; 12] = [
     "languages",
     "sizes",
     "pills",
-    "services",
     "places",
     "automations",
     "wallpaper",
     "keys",
 ];
+/// Read from every pill's files: only while the page with them is shown.
+const FOR_PILLS: [&str; 2] = ["others", "bars"];
 
 impl Got {
     fn is_on(&self, key: &str) -> bool {
@@ -161,6 +166,7 @@ struct Settings {
     page: Page,
     /// The pill whose settings are shown, by its instance.
     chosen: Option<String>,
+    adding: Option<own::Adding>,
     wrong: own::Wrong,
     dates: Dates,
     privacy: Privacy,
@@ -182,6 +188,9 @@ struct Settings {
     /// The apps that can have the theme, once they've been asked for; the request, and the one whose line was copied.
     apps: Vec<apps::App>,
     apps_asked: u64,
+    /// What the set-up has seen to, in the same way.
+    installs: Installs,
+    installs_asked: u64,
     copied: Option<String>,
     /// The name it's a receiver by now, while the wallpaper follows the theme.
     offered: Option<String>,
@@ -219,6 +228,7 @@ impl Program for Settings {
             got: Got::default(),
             page: Page::Theme,
             chosen: None,
+            adding: None,
             wrong: None,
             dates: Dates::default(),
             privacy: Privacy::default(),
@@ -234,6 +244,8 @@ impl Program for Settings {
             cursors: None,
             apps: Vec::new(),
             apps_asked: 0,
+            installs: Installs::default(),
+            installs_asked: 0,
             copied: None,
             offered: None,
             ledger: share::Ledger::read(folder.join("wallpaper-share.json")),
@@ -257,7 +269,7 @@ impl Program for Settings {
             // (which pills have a card isn't told as it changes)
             ToPill::Changed | ToPill::Opened { part: Part::Full, .. } => {
                 self.ask(bar)?;
-                self.ask_apps(bar)?;
+                self.ask_installed(bar)?;
             }
             // (the card is only out of the way)
             ToPill::Closed { .. } if self.picking.is_some() => {}
@@ -291,6 +303,10 @@ impl Program for Settings {
                 }
                 Ok(apps) if request == self.apps_asked => {
                     self.apps = serde_json::from_value(apps).unwrap_or_default();
+                    self.show(bar)?;
+                }
+                Ok(its) if request == self.installs_asked => {
+                    self.installs = serde_json::from_value(its).unwrap_or_default();
                     self.show(bar)?;
                 }
                 Ok(_) => {}
@@ -395,9 +411,14 @@ impl Settings {
     }
 
     /// While they're shown: one may have been installed, or its config changed.
-    fn ask_apps(&mut self, bar: &Bar) -> io::Result<()> {
+    fn ask_installed(&mut self, bar: &Bar) -> io::Result<()> {
         if self.page == Page::Apps {
             self.apps_asked = self.manage(bar, "apps", Json::Null)?;
+        }
+        // (the pills' page only needs to know how the set-up is started)
+        let is_told = self.page == Page::Pills && self.installs.is_told();
+        if matches!(self.page, Page::Access | Page::Captures | Page::Pills) && !is_told {
+            self.installs_asked = self.manage(bar, "setUp", Json::Null)?;
         }
         Ok(())
     }
@@ -426,8 +447,12 @@ impl Settings {
         if page != self.page {
             self.leave_editor(bar)?;
         }
+        if page == Page::Pills && self.page != page {
+            self.page = page;
+            self.ask(bar)?;
+        }
         self.page = page;
-        self.ask_apps(bar)
+        self.ask_installed(bar)
     }
 
     /// Something in the theme editor: the bar wears it at once.
@@ -536,7 +561,8 @@ impl Settings {
     }
 
     fn ask(&mut self, bar: &Bar) -> io::Result<()> {
-        self.asked = self.manage(bar, "get", json!(WHAT))?;
+        let more = if self.page == Page::Pills { &FOR_PILLS[..] } else { &[] };
+        self.asked = self.manage(bar, "get", json!([&WHAT, more].concat()))?;
         Ok(())
     }
 
@@ -694,11 +720,33 @@ impl Settings {
                 self.copied = Some(keys::LINE.into());
                 return self.show(bar);
             }
+            "setUp" => {
+                // (its step, and what that's given: a pill, and the row for it)
+                let mut step = name.splitn(3, '/');
+                let first = format!("--{}", step.next().unwrap_or_default());
+                let step: Vec<_> = std::iter::once(first.as_str()).chain(step).collect();
+                let title = self.words.t(self.page.title(), &[]);
+                if self.installs.start(&step, &title, &self.words) {
+                    self.adding = None;
+                    // (the terminal gets the keyboard)
+                    return bar.close_for_window(&place());
+                }
+                return Ok(());
+            }
             // Esc in a page: back to its section
             "sections" => return bar.open(place(), Part::Full),
             "pill" => {
                 self.chosen = if self.chosen.as_deref() == Some(name) { None } else { Some(name.into()) };
                 self.wrong = None;
+                return self.show(bar);
+            }
+            "add" => {
+                let one = own::Adding { pill: name.into(), bar: None };
+                self.adding = Some(one).filter(|one| !one.pill.is_empty());
+                return self.show(bar);
+            }
+            "addTo" => {
+                self.adding.iter_mut().for_each(|adding| adding.bar = Some(name.into()));
                 return self.show(bar);
             }
             // (the button to add one has no value)
@@ -782,9 +830,11 @@ impl Settings {
             Page::Dates => self.dates.page(got, words),
             Page::Units => self.dates.units(got, words),
             Page::Privacy => self.privacy.page(got, words),
-            Page::Pills => own::page(got, words, self.chosen.as_deref(), &self.wrong),
+            Page::Pills => own::page(got, words, self.chosen.as_deref(), &self.wrong, self.adding.as_ref()),
             Page::Keys => got.keys.page(words, self.copied.as_deref() == Some(keys::LINE)),
             Page::Apps => apps::page(&self.apps, got, words, self.copied.as_deref()),
+            Page::Access => self.installs.access(words),
+            Page::Captures => self.installs.captures(got, words),
             Page::Automations => automations::page(got, words, &self.clock, &self.automations),
         };
         // (a page is another, not the one before changed)

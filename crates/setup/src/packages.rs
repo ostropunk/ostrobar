@@ -1,6 +1,7 @@
 //! The packages that the chosen pills need: those that aren't installed, through pacman, and an AUR helper for what's only there.
 
 use crate::run::Run;
+pub use ostrobar_core::programs::{is_installed as has_program, succeeds};
 use std::{
     collections::BTreeMap,
     process::{Command, Stdio},
@@ -16,19 +17,6 @@ pub type Needed = BTreeMap<String, Vec<String>>;
 
 pub fn is_there() -> bool {
     has_program("pacman")
-}
-
-/// Whether there's a program of that name.
-pub fn has_program(program: &str) -> bool {
-    let folders = std::env::var_os("PATH").unwrap_or_default();
-    std::env::split_paths(&folders).any(|folder| folder.join(program).is_file())
-}
-
-/// Runs one that only answers, unseen. Whether it went well.
-pub fn succeeds(words: &[&str]) -> bool {
-    let mut ask = Command::new(words[0]);
-    ask.args(&words[1..]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
-    ask.status().is_ok_and(|done| done.success())
 }
 
 /// Those that aren't installed; one that another provides is.
@@ -93,6 +81,18 @@ pub fn install(run: &Run, mut needed: Needed) {
         if !left.is_empty() {
             println!("{} {}", run.t("still_missing", &[]), left.join(", "));
         }
+    }
+}
+
+/// One, and what was installed for it alone, when the user says so.
+pub fn remove(run: &Run, package: &str) {
+    if !is_there() || !missing([package].into_iter()).is_empty() {
+        return;
+    }
+    let question = run.t("remove_the_with_pacman_asks_for", &[("count", 1.into())]);
+    println!("  {package}");
+    if (run.dry || run.ask(&question, true)) && !run.command(&["sudo", "pacman", "-Rs", package]) {
+        println!("{}", run.t("pacman_removed_nothing_an_error_one", &[]));
     }
 }
 

@@ -64,7 +64,21 @@
         "make_this_the_bars_place": "ここをバーの場所にする",
         "minutes": "{minutes} 分",
         "hours_minutes": "{hours} 時間 {minutes} 分",
-        "send_to": "送る先"
+        "send_to": "送る先",
+        "geo_links_open_in_the_map": "geo: リンクは地図で開きます。",
+        "nothing": "なし",
+        "geo_links_a_place_now_they": "geo: リンク（場所）：今は {now} で開きます。",
+        "the_map_can_take_them_a": "地図で受け取れます：どこで開いた場所でも（ブラウザ、メール、KDE Connect で電話が共有したもの）地図に表示されます。",
+        "make_the_map_open_geo_links": "geo: リンクを地図で開きますか？",
+        "where_am_i_geoclue_isn_t": "現在地：geoclue がインストールされていません（sudo pacman -S geoclue）。地図はバーの場所を使います。",
+        "where_am_i_this_computer_has": "現在地：このコンピューターには geoclue が場所を割り出す Wi-Fi がありません。地図はバーの場所（config \"location\"）を使います。",
+        "geoclue_answers_the_bar": "geoclue はバーに答えます。",
+        "where_am_i_geoclue_answers_only": "現在地：geoclue は設定で許可されたアプリにだけ答えます。{geoclue} に次を追加します（sudo）：",
+        "add_it": "追加しますか？",
+        "none": "なし",
+        "geo_links_back_to": "geo: リンク：{before} に戻しました。",
+        "geo_links_open_in_the_map_2": "geo: リンクは地図で開きます",
+        "the_map_geo_links_and_where": "地図：geo: リンクと現在地。"
     },
     "from": {
         "key_search": "1483d657",
@@ -130,6 +144,20 @@
         "make_this_the_bars_place": "3dd8e41f",
         "minutes": "faca0e60",
         "hours_minutes": "4708e930",
-        "send_to": "a5d669a6"
+        "send_to": "a5d669a6",
+        "geo_links_open_in_the_map": "72dc93df",
+        "nothing": "638646e0",
+        "geo_links_a_place_now_they": "e5aaabea",
+        "the_map_can_take_them_a": "ed3433c9",
+        "make_the_map_open_geo_links": "a5e50311",
+        "where_am_i_geoclue_isn_t": "4b2f8dbe",
+        "where_am_i_this_computer_has": "646f41c4",
+        "geoclue_answers_the_bar": "3f2318a3",
+        "where_am_i_geoclue_answers_only": "5c0812e9",
+        "add_it": "afd53dbe",
+        "none": "0bff1905",
+        "geo_links_back_to": "ba14c84d",
+        "geo_links_open_in_the_map_2": "f928d84e",
+        "the_map_geo_links_and_where": "a6575892"
     }
 }

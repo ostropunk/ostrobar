@@ -19,7 +19,7 @@ const SERVICE: &str = "org.freedesktop.GeoClue2";
 const CLIENT: &str = "org.freedesktop.GeoClue2.Client";
 const PROPERTIES: &str = "org.freedesktop.DBus.Properties";
 /// The name it's allowed by in geoclue's own settings.
-const WHO: &str = "ostrobar";
+pub const WHO: &str = "ostrobar";
 /// As exactly as it can.
 const EXACT: u32 = 8;
 const PATIENCE: Duration = Duration::from_secs(20);

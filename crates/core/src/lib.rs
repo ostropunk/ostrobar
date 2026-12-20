@@ -25,6 +25,7 @@ pub mod own_theme;
 pub mod pills;
 pub mod place;
 pub mod problem;
+pub mod programs;
 pub mod rows;
 pub mod setup;
 pub mod share;
@@ -33,6 +34,7 @@ pub mod spoken;
 pub mod steady;
 pub mod steps;
 pub mod sun;
+pub mod terminal;
 pub mod text;
 pub mod theme;
 

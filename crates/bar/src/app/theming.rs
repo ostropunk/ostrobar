@@ -1,8 +1,8 @@
 //! The other apps in the bar's theme: `ostrobar-theming` is told of it, at the start and whenever it's another.
 
-use super::App;
+use super::{App, programs::run};
 use crate::window;
-use gtk::{gio, glib};
+use gtk::glib;
 use gtk4 as gtk;
 use serde_json::Value as Json;
 use std::{
@@ -77,7 +77,6 @@ impl App {
         });
     }
 
-    /// What it answers; what went wrong in it is in the log.
     async fn run_theming(&self, how: Option<&str>, order: Option<String>) -> Result<String, String> {
         let command = {
             let folders = &self.setup.borrow().folders;
@@ -86,15 +85,6 @@ impl App {
             command.extend([folders.theming().into(), folders.templates().into()]);
             command
         };
-        let command: Vec<_> = command.iter().map(std::ffi::OsString::as_os_str).collect();
-        let mut flags = gio::SubprocessFlags::STDOUT_PIPE | gio::SubprocessFlags::STDERR_PIPE;
-        flags.set(gio::SubprocessFlags::STDIN_PIPE, order.is_some());
-        let said = match gio::Subprocess::newv(&command, flags) {
-            Ok(program) => program.communicate_utf8_future(order).await,
-            Err(e) => Err(e),
-        };
-        let (done, wrong) = said.map_err(|e| e.message().to_owned())?;
-        wrong.iter().flat_map(|all| all.lines()).for_each(|line| log::warn!("theme: {line}"));
-        Ok(done.map(Into::into).unwrap_or_default())
+        run(&command, order).await
     }
 }

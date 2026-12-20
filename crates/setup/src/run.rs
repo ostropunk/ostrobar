@@ -19,7 +19,7 @@ use ostrobar_core::{
     config::{self, Config, Texts},
     edit,
     folders::{self, Folders},
-    pills,
+    layout, pills,
     problem::Say,
     rows::{self, Names},
 };
@@ -74,12 +74,17 @@ impl Run {
     }
 
     fn read(&mut self, text: String) {
-        let defaults = folders::read(&self.folders.default_config()).ok().flatten().unwrap_or_default();
+        let defaults = self.defaults();
         self.config.read(Texts { defaults: &defaults, yours: &text, last_good: "" });
         self.text = text;
     }
 
     // ── for the steps ──
+
+    /// The default config, as it's written.
+    pub fn defaults(&self) -> String {
+        folders::read(&self.folders.default_config()).ok().flatten().unwrap_or_default()
+    }
 
     pub fn t(&self, key: &str, values: &[(&str, Say)]) -> String {
         self.asker.t(key, values)
@@ -121,7 +126,7 @@ impl Run {
 
     /// Every program's configs.
     pub fn config_folder(&self) -> PathBuf {
-        self.folders.config.parent().map(Into::into).unwrap_or_default()
+        self.folders.configs().into()
     }
 
     /// "~/.config/…"
@@ -262,15 +267,15 @@ impl Run {
         if !self.config_is_right()? {
             return Ok(());
         }
-        let mut new = if self.text.trim().is_empty() { edit::NEW.to_owned() } else { self.text.clone() };
+        let mut new = self.begun();
 
         let language = self.choose_language();
         self.asker.speak(&language);
         let access = access::ask(self);
-        let kinds = catalogue::all(&self.folders, &self.asker.words.code);
+        let kinds = self.kinds();
         let known: Names = kinds.iter().map(|kind| kind.name.clone()).collect();
 
-        self.asker.heading(1, &self.t("the_pills_on_the_bar", &[]));
+        self.heading(1, "the_pills_on_the_bar");
         let chosen = self.choose_pills(&kinds, &known);
         let services = self.choose_services(&kinds, &chosen);
         let run: Vec<&Kind> = kinds
@@ -280,7 +285,7 @@ impl Run {
         new = self.with_extras(&new, &run)?;
         new = self.with_pills(&new, &chosen, &services, &known)?;
 
-        self.asker.heading(2, &self.t("the_apps_that_follow_the_theme", &[]));
+        self.heading(2, "the_apps_that_follow_the_theme");
         let mut follow = apps::choose(self);
         let its = apps::changes(self, &follow);
         if !its.is_empty() {
@@ -293,19 +298,9 @@ impl Run {
         self.asker.heading(3, &self.t("your_config", &[("config_path", path.into())]));
         self.write_config(&new)?;
 
-        self.asker.heading(4, &self.t("packages", &[]));
+        self.heading(4, "packages");
         let mut needed = Needed::new();
-        for kind in &run {
-            let all = kind.package.as_slice().iter().chain(if kind.package.is_none() {
-                &kind.needs[..]
-            } else {
-                &[]
-            });
-            for package in all {
-                let who = self.t("pill", &[("who", kind.title.as_str().into())]);
-                needed.entry(package.clone()).or_default().push(who);
-            }
-        }
+        run.iter().for_each(|kind| self.needed_by(kind, &mut needed));
         for package in self.asker.packages_of(&language) {
             let who = self.t("language", &[("who", self.asker.name_of(&language).into())]);
             needed.entry(package).or_default().push(who);
@@ -313,15 +308,10 @@ impl Run {
         apps::packages(self, &follow, &mut needed);
         access.packages(self, &mut needed);
         packages::install(self, needed);
-        // (read again: one that was installed just now has its script)
-        let there = catalogue::all(&self.folders, &self.asker.words.code);
-        let there = there.iter().filter(|kind| run.iter().any(|one| one.name == kind.name));
-        for system in there.filter_map(|kind| kind.system.as_ref()) {
-            system::offer(self, system);
-        }
-
-        self.asker.heading(5, &self.t("hyprland_s_config", &[]));
         let pills: Names = run.iter().map(|kind| kind.name.clone()).collect();
+        self.offer_their_own(&pills)?;
+
+        self.heading(5, "hyprland_s_config");
         hyprland::lines(self, &pills)?;
         screens::choose(self)?;
         let needs = |package: &str| run.iter().any(|kind| kind.needs.iter().any(|one| one == package));
@@ -333,7 +323,7 @@ impl Run {
         access::set_up(self, &access)?;
         captures::plugin(self)?;
 
-        self.asker.heading(6, &self.t("apps_in_the_theme", &[]));
+        self.heading(6, "apps_in_the_theme");
         // (a config that was left as it was has the say)
         if !self.dry {
             follow.retain(|app| self.follows(app));
@@ -344,7 +334,7 @@ impl Run {
         }
         let others = bars::look_for_others(self);
 
-        self.asker.heading(7, &self.t("setup.at_login", &[]));
+        self.heading(7, "setup.at_login");
         self.start(others);
         login::into_hyprland(self, access.has(access::READER))?;
         if !chosen.contains(SETTINGS) {
@@ -354,8 +344,107 @@ impl Run {
         Ok(())
     }
 
+    /// The accessibility aids, and nothing else.
+    pub fn access_alone(&mut self) -> Result<(), String> {
+        if !self.config_is_right()? {
+            return Ok(());
+        }
+        let access = access::ask(self);
+        let theme = ("theme", json!(access.theme(self.config.text("theme"))));
+        let new = self.with_settings(&self.begun(), access.settings(self).into_iter().chain([theme]))?;
+        self.write_config(&new)?;
+        let mut needed = Needed::new();
+        access.packages(self, &mut needed);
+        packages::install(self, needed);
+        access::set_up(self, &access)?;
+        access::keys_to_begin_with(self, &access);
+        Ok(())
+    }
+
+    /// For ⚙: what's set up of what has a run of its own.
+    pub fn status(&mut self) -> Result<(), String> {
+        println!("{}", json!({ "access": access::status(self), "capture": captures::is_loaded() }));
+        Ok(())
+    }
+
+    /// Every pill there is to choose from.
+    pub fn kinds(&self) -> Vec<Kind> {
+        catalogue::all(&self.folders, &self.asker.words.code)
+    }
+
+    /// The packages of one: its own, which brings what it needs.
+    pub fn needed_by(&self, kind: &Kind, needed: &mut Needed) {
+        let all = kind.package.as_ref().map_or(&kind.needs[..], std::slice::from_ref);
+        for package in all {
+            let who = self.t("pill", &[("who", kind.title.as_str().into())]);
+            needed.entry(package.clone()).or_default().push(who);
+        }
+    }
+
+    /// What each has to set up itself. (Read again: one that was installed just now has its script.)
+    pub fn offer_their_own(&mut self, pills: &Names) -> Result<(), String> {
+        for kind in self.kinds().iter().filter(|kind| pills.contains(&kind.name)) {
+            kind.system.iter().for_each(|system| system::offer(self, system));
+            if kind.setup {
+                crate::pills::set_up(self, kind)?;
+            }
+        }
+        Ok(())
+    }
+
+    pub fn heading(&self, number: usize, key: &str) {
+        self.asker.heading(number, &self.t(key, &[]));
+    }
+
+    /// The pills on the bar, the screens' own too.
+    fn on_the_bar(&self, known: &Names) -> Names {
+        let all = ["bar", "monitors"].into_iter().filter_map(|key| self.config.data().get(key));
+        all.flat_map(|rows| rows::names(rows, known)).collect()
+    }
+
+    /// Whether it's kept for what it gives already.
+    pub fn now_kept(&self, pill: &str) -> bool {
+        self.config.services().iter().any(|kept| kept.name == pill)
+    }
+
+    /// A pill's settings as they hold: the first one's, when it's there more than once.
+    pub fn now_of(&self, pill: &str) -> Object {
+        let file = pills::about(&self.folders, pill);
+        let mut its = file.get("settings").and_then(Json::as_object).cloned().unwrap_or_default();
+        let mut all = pills::wanted(&layout::bars(self.config.data(), "", None));
+        pills::add_services(&mut all, &self.config.services());
+        its.extend(all.remove(pill).and_then(|all| all.into_values().next()).unwrap_or_default());
+        its
+    }
+
+    /// The language it speaks.
+    pub fn spoken(&self) -> &str {
+        &self.asker.words.code
+    }
+
+    /// The config as it holds, the defaults too.
+    pub fn now(&self) -> &Object {
+        self.config.data()
+    }
+
+    /// The config as it is, or a new one.
+    pub fn begun(&self) -> String {
+        if self.text.trim().is_empty() { edit::NEW.to_owned() } else { self.text.clone() }
+    }
+
+    /// With those that aren't so already.
+    fn with_settings<'a>(
+        &self,
+        src: &str,
+        all: impl IntoIterator<Item = (&'a str, Json)>,
+    ) -> Result<String, String> {
+        all.into_iter()
+            .filter(|(key, value)| self.config.data().get(*key) != Some(value))
+            .try_fold(src.to_owned(), |src, (key, value)| changed(edit::value(&src, key, Some(&value))))
+    }
+
     /// A config that can't be read: as it last worked, from the start again, or left to the user. False: that.
-    fn config_is_right(&mut self) -> Result<bool, String> {
+    pub fn config_is_right(&mut self) -> Result<bool, String> {
         let Err(mistake) = config::object(&self.text) else { return Ok(true) };
         if self.text.trim().is_empty() {
             return Ok(true);
@@ -402,12 +491,8 @@ impl Run {
             "{}\n",
             self.t(if own { "chosen_the_ones_on_your_bar" } else { "chosen_the_default_bar_taken_off" }, &[])
         );
-        let mut on = Names::new();
-        for key in ["bar", "monitors"] {
-            on.extend(self.config.data().get(key).into_iter().flat_map(|rows| rows::names(rows, known)));
-        }
         let all: Vec<_> = kinds.iter().map(|k| Item::new(&k.name, &k.title, &fit(&k.about, ABOUT))).collect();
-        self.asker.many(&format!("{}.", self.t("the_pills_on_the_bar", &[])), &all, on)
+        self.asker.many(&format!("{}.", self.t("the_pills_on_the_bar", &[])), &all, self.on_the_bar(known))
     }
 
     /// Those not on the bar that give something without it.
@@ -420,8 +505,13 @@ impl Run {
             return Names::new();
         }
         println!("\n{}\n{}\n", self.bold("background_services_only"), self.t("a_pill_is_also_what_it", &[]));
-        let now = self.config.services().into_iter().map(|pill| pill.name);
-        let now = now.filter(|name| offered.iter().any(|item| item.key == *name)).collect();
+        let now = self
+            .config
+            .services()
+            .into_iter()
+            .map(|pill| pill.name)
+            .filter(|name| offered.iter().any(|item| item.key == *name))
+            .collect();
         self.asker.many(&self.t("which_pills_do_you_add_as", &[]), &offered, now)
     }
 
@@ -511,25 +601,17 @@ impl Run {
             self.t("super_b_then_the_arrows_enter", &[])
         );
         let vim = self.ask(&self.t("h_j_k_l_as_the", &[]), self.config.is_on("keyboardVim"));
-        let mut out = src.to_owned();
-        let chosen = [
-            ("theme", json!(theme)),
-            ("hoverPeek", json!(hover)),
-            ("keyboardVim", json!(vim)),
-            ("language", json!(language)),
-        ];
-        for (key, value) in chosen.into_iter().chain(access.settings(self)) {
-            // (another language than the system's is said, also when it's the default: else the next run offers the system's)
-            let is_said = key != "language" || self.language() == language;
-            if self.config.data().get(key) != Some(&value) || !is_said {
-                out = changed(edit::value(&out, key, Some(&value)))?;
-            }
+        let chosen = [("theme", json!(theme)), ("hoverPeek", json!(hover)), ("keyboardVim", json!(vim))];
+        let out = self.with_settings(src, chosen.into_iter().chain(access.settings(self)))?;
+        // (another language than the system's is said, also when it's the default: else the next run offers the system's)
+        if self.language() == language && self.config.text("language") == language {
+            return Ok(out);
         }
-        Ok(out)
+        changed(edit::value(&out, "language", Some(&json!(language))))
     }
 
     /// Shows what's other in it, and writes it when that's right.
-    fn write_config(&mut self, new: &str) -> Result<(), String> {
+    pub fn write_config(&mut self, new: &str) -> Result<(), String> {
         let path = self.folders.user_config();
         let is_there = path.exists();
         if new == self.text || !is_there && new == edit::NEW {
@@ -668,7 +750,7 @@ fn takes(folders: &Folders, pill: &str, name: &str) -> bool {
     about.get("takes").and_then(Json::as_array).into_iter().flatten().any(|one| one == name)
 }
 
-fn changed(text: Option<String>) -> Result<String, String> {
+pub fn changed(text: Option<String>) -> Result<String, String> {
     text.ok_or_else(|| "the config can't be changed as it is".into())
 }
 

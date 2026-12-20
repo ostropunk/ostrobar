@@ -55,6 +55,11 @@ impl Folders {
         })
     }
 
+    /// Every program's configs.
+    pub fn configs(&self) -> &Path {
+        self.config.parent().unwrap_or(&self.config)
+    }
+
     pub fn user_config(&self) -> PathBuf {
         self.config.join("config.json")
     }

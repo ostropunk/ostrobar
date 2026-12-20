@@ -2,7 +2,9 @@
 //! or its languages' own words for them.
 
 use crate::{
-    Object, config, edit,
+    Object,
+    catalogue::{self, Kind},
+    config, edit,
     folders::{self, Folders},
     layout::{self, own_settings},
     pills::Found,
@@ -53,12 +55,16 @@ pub struct About {
     pub on_the_bar: bool,
 }
 
-/// One that's neither on the bar nor kept, and could be for what it gives.
+/// One that's neither on the bar nor kept, installed or not.
 #[derive(Debug, Clone, PartialEq, Serialize)]
-pub struct Offered {
+pub struct Other {
     pub pill: String,
     pub title: String,
+    pub about: String,
+    /// What it gives without being on the bar, or nothing.
     pub gives: String,
+    pub needs: Vec<String>,
+    pub installed: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -168,16 +174,18 @@ pub fn about(folders: &Folders, language: &str, config: &Object, on_bar: &OnBar)
     })
 }
 
-/// The pills that could run for what they give, but for those that are there already.
-pub fn offered(folders: &Folders, language: &str, on_bar: &[OnBar]) -> Vec<Offered> {
-    let one = |pill: String| {
-        let found = Found::new(folders, &pill).ok().filter(|found| found.service().is_some())?;
-        let words = Words::read(&found, language);
-        let title = words.of("pill_name").unwrap_or_else(|| pill.clone());
-        Some(Offered { title, gives: words.gives(&found), pill })
+/// The pills there are to choose from, but for those that are there already.
+pub fn others(folders: &Folders, language: &str, on_bar: &[OnBar]) -> Vec<Other> {
+    let is_wanted = |name: &str| !on_bar.iter().any(|p| p.pill == name);
+    let one = |kind: Kind| Other {
+        pill: kind.name,
+        title: kind.title,
+        about: kind.about,
+        gives: kind.gives.unwrap_or_default(),
+        needs: kind.needs,
+        installed: kind.package.is_none(),
     };
-    let there = |pill: &String| on_bar.iter().any(|p| p.pill == *pill);
-    let mut all: Vec<_> = folders.pills().into_iter().filter(|pill| !there(pill)).filter_map(one).collect();
+    let mut all: Vec<_> = catalogue::some(folders, language, is_wanted).into_iter().map(one).collect();
     all.sort_by_key(|one| one.title.to_lowercase());
     all
 }

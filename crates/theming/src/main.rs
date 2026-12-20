@@ -1,10 +1,20 @@
 //! `ostrobar-theming <folder to write in> <folder of templates>`, with the order as JSON on its stdin. With `--apps` before
-//! them it changes nothing, and says which apps are installed and what they need.
+//! them it changes nothing, and says which apps are installed and what they need. `ostrobar-theming fetch` is `ostrobar-rs fetch`.
 
-use ostrobar_theming::{apply, desk::Desk, order::Order, reach};
+use ostrobar_theming::{apply, desk::Desk, fetch, order::Order, reach};
 use std::{env, io, process::ExitCode};
 
 fn main() -> ExitCode {
+    if env::args_os().nth(1).is_some_and(|first| first == "fetch") {
+        let given: Vec<_> = env::args().skip(2).collect();
+        return match fetch::run(&given) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(why) => {
+                eprintln!("ostrobar-rs fetch: {why}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     let only_tell = env::args_os().nth(1).is_some_and(|first| first == "--apps");
     let mut folders = env::args_os().skip(if only_tell { 2 } else { 1 }).map(Into::into);
     let (Some(out), Some(templates)) = (folders.next(), folders.next()) else {

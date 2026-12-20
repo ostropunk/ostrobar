@@ -5,6 +5,7 @@ mod chromium;
 mod cursor;
 pub mod desk;
 mod fastfetch;
+pub mod fetch;
 mod gtk;
 mod hyprlock;
 mod logo;

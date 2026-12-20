@@ -161,3 +161,57 @@ fn only_the_entry_that_was_meant() {
     );
     assert_eq!(set(json!({ "key": "other" }), json!({ "a": 1 })), None);
 }
+
+/// With a pill last in a row; the defaults have a bar and a mode.
+fn added(src: &str, row: &str) -> Option<String> {
+    let defaults =
+        r#"{ "bar": { "left": ["clock"], "right": ["power"] }, "modes": { "game": { "open": "steam" } } }"#;
+    let mut now = text_to_object(defaults);
+    now.extend(text_to_object(src));
+    edit::add(src, defaults, &now, &row.split('/').collect::<Vec<_>>(), "sky")
+}
+
+fn text_to_object(src: &str) -> Object {
+    ostrobar_core::config::object(src).unwrap()
+}
+
+#[test]
+fn a_pill_is_put_last_in_a_row() {
+    let is = |src: &str, row: &str, want: &str| {
+        assert_eq!(added(src, row).as_deref(), Some(want), "{row} of {src}")
+    };
+    is(r#"{ "bar": { "left": ["a", "b"] } }"#, "bar/left", r#"{ "bar": { "left": ["a", "b", "sky"] } }"#);
+    is(r#"{ "bar": { "left": [] } }"#, "bar/left", r#"{ "bar": { "left": ["sky"] } }"#);
+    is(r#"{ "bar": { "left": ["a"] } }"#, "bar/right", r#"{ "bar": { "left": ["a"], "right": ["sky"] } }"#);
+    // a line each, and what's said of the last one stays with it
+    is(
+        "{ \"bar\": { \"left\": [\n    \"a\",\n    { \"box\": [\"b\"] } // both\n] } }",
+        "bar/left",
+        "{ \"bar\": { \"left\": [\n    \"a\",\n    { \"box\": [\"b\"] }, // both\n    \"sky\"\n] } }",
+    );
+    is(
+        r#"{ "bar": { "side": { "left": { "top": ["a"] } } } }"#,
+        "bar/side/left/middle",
+        r#"{ "bar": { "side": { "left": { "top": ["a"], "middle": ["sky"] } } } }"#,
+    );
+}
+
+#[test]
+fn rows_of_the_defaults_are_the_users_first() {
+    let config = |src: &str, row: &str| Json::Object(text_to_object(&added(src, row).unwrap()));
+    assert_eq!(
+        config("{\n}\n", "bar/right"),
+        json!({ "bar": { "left": ["clock"], "right": ["power", "sky"] } })
+    );
+    assert_eq!(
+        config("{\n}\n", "modes/game/bar/left"),
+        json!({ "modes": { "game": { "open": "steam", "bar": { "left": ["sky"] } } } })
+    );
+}
+
+#[test]
+fn no_pill_where_there_s_no_row() {
+    assert_eq!(added(r#"{ "bar": { "left": false } }"#, "bar/left"), None);
+    assert_eq!(added("{\n}\n", "modes/film/bar/left"), None);
+    assert_eq!(added("{\n}\n", "monitors/DP-1/left"), None);
+}

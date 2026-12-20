@@ -154,6 +154,12 @@ fn name(run: &Run, need: &str) -> String {
     run.t(&format!("a11y.{need}"), &[])
 }
 
+/// Each of them, in order, and whether it's set up.
+pub fn status(run: &Run) -> Vec<(&'static str, bool)> {
+    let on = set_up_already(run, &hyprland::text(run));
+    NEEDS.iter().map(|(need, _)| (*need, on.contains(*need))).collect()
+}
+
 fn set_up_already(run: &Run, lua: &str) -> Names {
     let cursor = lua::variable(lua, CURSOR_SIZES[0]);
     let is_on = [

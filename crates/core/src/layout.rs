@@ -1,6 +1,9 @@
 //! Which bars a screen has, and the boxes on them, from the config's "bar" and "monitors".
 
-use crate::Object;
+use crate::{
+    Object,
+    rows::{ROWS, SIDE_ROWS, has_rows},
+};
 use serde_json::Value as Json;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -64,8 +67,6 @@ pub struct Pill {
     pub settings: Object,
 }
 
-const ROWS: [&str; 3] = ["left", "center", "right"];
-
 /// The bars of one screen. `data` is the whole config; none when the screen is to be without. `over`: what a mode has in
 /// the rows' place, on every screen (`false`: no bar).
 pub fn bars(data: &Object, screen: &str, over: Option<&Json>) -> Vec<Bar> {
@@ -75,11 +76,10 @@ pub fn bars(data: &Object, screen: &str, over: Option<&Json>) -> Vec<Bar> {
     }
     let own = own.and_then(Json::as_object);
     // a screen's entry with only "barEdge" keeps the bar's rows, on its own edge
-    let has_rows =
-        |l: &&Object| ["left", "center", "right", "side", "top", "bottom"].iter().any(|k| l.contains_key(*k));
     let nothing = Object::new();
     let over = over.and_then(Json::as_object);
-    let layout = over.or(own.filter(has_rows)).or_else(|| data.get("bar")?.as_object()).unwrap_or(&nothing);
+    let layout =
+        over.or(own.filter(|own| has_rows(own))).or_else(|| data.get("bar")?.as_object()).unwrap_or(&nothing);
     let edge = |from: Option<&Json>| from.and_then(Json::as_str).and_then(Edge::named);
     let straight =
         edge(own.and_then(|o| o.get("barEdge"))).or_else(|| edge(data.get("barEdge"))).unwrap_or(Edge::Top);
@@ -99,7 +99,7 @@ pub fn bars(data: &Object, screen: &str, over: Option<&Json>) -> Vec<Bar> {
         .into_iter()
         .map(|edge| {
             let own = rows(edge);
-            let names = if own.is_some() && edge.is_side() { ["top", "middle", "bottom"] } else { ROWS };
+            let names = if own.is_some() && edge.is_side() { SIDE_ROWS } else { ROWS };
             let [start, center, end] = names.map(|r| boxes(own.unwrap_or(layout).get(r)));
             let width = own.and_then(|o| o.get("width")).or_else(|| data.get("barWidth"));
             let wide = edge.is_side() && width.and_then(Json::as_str) == Some("wide");
@@ -108,13 +108,25 @@ pub fn bars(data: &Object, screen: &str, over: Option<&Json>) -> Vec<Bar> {
         .collect()
 }
 
-/// A row: `"name"` is a pill in a box of its own, `{"name": […]}` a named box with pills in it, and
-/// `{"name": {…}}` a pill with settings, in a box of its own.
 /// The pills kept only for what they give without being on the bar (`"services"`).
 pub fn services(data: &Object) -> Vec<Pill> {
     data.get("services").and_then(Json::as_array).into_iter().flatten().filter_map(pill).collect()
 }
 
+/// That list with a pill's entry, if it isn't in it, or without the pill. None: nobody's in it.
+pub fn with_service(data: &Object, name: &str, entry: Option<Json>) -> Option<Json> {
+    let mut all = data.get("services").and_then(Json::as_array).cloned().unwrap_or_default();
+    let is_its = |entry: &Json| pill(entry).is_some_and(|pill| pill.name == name);
+    match entry {
+        None => all.retain(|entry| !is_its(entry)),
+        Some(entry) if !all.iter().any(is_its) => all.push(entry),
+        Some(_) => {}
+    }
+    (!all.is_empty()).then_some(Json::Array(all))
+}
+
+/// A row: `"name"` is a pill in a box of its own, `{"name": […]}` a named box with pills in it, and
+/// `{"name": {…}}` a pill with settings, in a box of its own.
 fn boxes(row: Option<&Json>) -> Vec<PillBox> {
     let entries = row.and_then(Json::as_array).map(Vec::as_slice).unwrap_or_default();
     let boxed = |entry: &Json| {

@@ -5,12 +5,14 @@ mod locate;
 mod mvt;
 mod names;
 mod services;
+mod setup;
 mod themed;
 mod tiles;
 mod view;
 
 use chart::{Inks, Look, Pane, Point, Scene};
 use names::Board;
+use ostrobar_pill::setup::set_up;
 use ostrobar_pill::{
     Bar, Clock, Geo, Hello, Program, Sent, Settings, Shelf, Start, Words, Work, file, gpx, is_on, list_of,
     now, places, run, text_of, web, words,
@@ -116,7 +118,7 @@ struct Pill {
 }
 
 fn main() -> ExitCode {
-    run::<Pill>()
+    set_up(&setup::SET_UP).unwrap_or_else(run::<Pill>)
 }
 
 impl Program for Pill {

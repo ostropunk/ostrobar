@@ -27,7 +27,7 @@ to "*mounts*"; type 30 51 48; ok "a list" "$(changed | grep -o '"mounts": \[[^]]
 to "*dots*"; key $SPACE; sleep 0.8; ok "on and off" "$(changed | grep -o '"dots": [a-z]*')" '"dots": false'
 key $SPACE; sleep 0.8; ok "and back, it's gone from the config" "$(changed | grep -o '> .*' | grep -c dots)" 0
 o settings section pills; to "*Source: *"; key $SPACE $UP 28; sleep 1; ok "another source takes what went with it along" "$(changed | grep -o '> .*')" '> "left": ["example", { "sky": { "warnAt": 95, "mounts": ["a", "b"] } }], // mine'
-to "*Extra*"; key $SPACE; sleep 1; ok "an extra" "$(changed | grep -o '"extras".*')" '"extras": { "sky.now": true },'
+o settings section pills; to "*Extra*"; key $SPACE; sleep 1; ok "an extra" "$(changed | grep -o '"extras".*')" '"extras": { "sky.now": true },'
 to "*Opens as*"; key $SPACE $DOWN $DOWN 28; sleep 1; ok "as a panel" "$(changed | grep -o '"opensAs": "[a-z]*"')" '"opensAs": "panel"'; shot Virtual-1 last
 ok "the other Sky is as it was" "$(grep -c '"right": \[{ "sky": { "warnAt": 70, "yields": true } }, "settings"\]' "$CONFIG")" 1
 ok "no words missing" "$(grep -c "isn't in languages" "$LOG")" 0; grep -E "CRITICAL|panick|^error|didn't|ERROR" "$LOG" | cut -c1-200 | head -5

@@ -5,6 +5,7 @@ mod calendars;
 mod change;
 mod month;
 mod place;
+mod setup;
 mod share;
 mod view;
 
@@ -12,6 +13,7 @@ use agenda::{Agenda, Event, Trouble};
 use calendars::{Calendar, Colors};
 use change::{Change, Failed, Form};
 use jiff::{ToSpan, civil::Date};
+use ostrobar_pill::setup::set_up;
 use ostrobar_pill::{
     Bar, Clock, Geo, Hello, Program, Sent, Settings, Start, Units, Words, Work, first_of, minutes, moment,
     notice, now, number, places, run, text_of, today, words,
@@ -143,7 +145,7 @@ struct Pill {
 }
 
 fn main() -> ExitCode {
-    run::<Pill>()
+    set_up(&setup::SET_UP).unwrap_or_else(run::<Pill>)
 }
 
 impl Program for Pill {
@@ -838,7 +840,7 @@ impl Pill {
 }
 
 /// Where the calendars are. "~/" is the user's home.
-fn folder(settings: &Settings) -> PathBuf {
+pub fn folder(settings: &Settings) -> PathBuf {
     let said = text_of(settings, "folder");
     match (said.strip_prefix("~/"), std::env::home_dir()) {
         (Some(rest), Some(home)) => home.join(rest),

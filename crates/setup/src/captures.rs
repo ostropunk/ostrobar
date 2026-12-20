@@ -14,6 +14,13 @@ const TOOLS: [(&str, &str); 4] =
     [("git", "git"), ("make", "make"), ("c++", "gcc"), ("pkg-config", "pkgconf")];
 const LEAVES_OUT: [&str; 2] = ["noBar", "noNotifications"];
 
+/// None where there's no Hyprland to ask.
+pub fn is_loaded() -> Option<bool> {
+    let said = Command::new("hyprctl").args(["plugin", "list"]).output().ok();
+    let said = said.filter(|said| said.status.success())?;
+    Some(String::from_utf8_lossy(&said.stdout).contains(BUILT.trim_end_matches(".so")))
+}
+
 /// No by default; yes when something's left out already.
 pub fn plugin(run: &mut Run) -> Result<(), String> {
     let file = hyprland::file(run);

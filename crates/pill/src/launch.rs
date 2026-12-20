@@ -1,9 +1,9 @@
 //! Other programs, for the user: they live on without the pill.
 
+use ostrobar_core::programs::{is_installed, succeeds};
 use std::{
     env,
     io::Write,
-    path::Path,
     process::{Command, Stdio},
     thread,
 };
@@ -85,18 +85,26 @@ pub struct TerminalWindow<'a> {
     /// For the user's window rules.
     pub class: &'a str,
     pub title: &'a str,
+    /// Said when the program is done: the window then waits for Enter.
+    pub done: &'a str,
 }
+
+/// Runs the program, and waits: $1 says so.
+const HOLD: &str = r#"done=$1; shift; "$@"; printf "\n%s " "$done"; read -r _"#;
 
 /// Starts a program in a terminal's window: the one that's said, else `$TERMINAL`, else the first one there is. With Orca
 /// running, one it can read.
 pub fn launch_in_terminal(program: &[&str], window: &TerminalWindow) {
     let own = Some(window.terminal.to_owned()).filter(|name| !name.is_empty());
     let wanted = own.or_else(|| env::var("TERMINAL").ok()).filter(|name| !name.is_empty());
-    let reader = wanted.is_none() && runs("orca");
+    let reader = wanted.is_none() && succeeds(&["pgrep", "-x", "orca"]);
     let Some(command) = in_terminal(wanted.as_deref(), reader, window, is_installed) else {
         return eprintln!("no terminal is there: set $TERMINAL");
     };
     let mut command: Vec<_> = command.iter().map(String::as_str).collect();
+    if !window.done.is_empty() {
+        command.extend(["sh", "-c", HOLD, "sh", window.done]);
+    }
     command.extend(program);
     launch(&command);
 }
@@ -129,18 +137,6 @@ fn in_terminal(
     }
     command.extend(its.end.iter().map(|one| (*one).to_owned()));
     Some(command)
-}
-
-/// Whether there's such a program, by its name or its path.
-pub fn is_installed(program: &str) -> bool {
-    if program.contains('/') {
-        return Path::new(program).is_file();
-    }
-    env::var_os("PATH").is_some_and(|all| env::split_paths(&all).any(|folder| folder.join(program).is_file()))
-}
-
-fn runs(program: &str) -> bool {
-    Command::new("pgrep").args(["-x", program]).stdout(Stdio::null()).status().is_ok_and(|s| s.success())
 }
 
 #[cfg(test)]

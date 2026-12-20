@@ -29,6 +29,7 @@ fn query(query: &str, variables: &Json) -> Request {
         address: "https://api.entur.io/journey-planner/v3/graphql".into(),
         headers: vec![CLIENT.into()],
         body: Some(json!({ "query": query, "variables": variables }).to_string()),
+        ..Request::default()
     }
 }
 

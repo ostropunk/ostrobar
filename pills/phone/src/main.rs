@@ -1,11 +1,13 @@
 //! The phone, through KDE Connect: its battery on the bar; in the card what can be done with it, and its SMS.
 
 mod connect;
+mod setup;
 mod share;
 mod sms;
 mod view;
 
 use connect::{Ask, Phone, ask, look};
+use ostrobar_pill::setup::set_up;
 use ostrobar_pill::{
     Bar, Clock, Program, Sent, Settings, Shelf, Start, Words, Work, first_of, launch, notice, now, run,
     text_of, words,
@@ -79,7 +81,7 @@ struct Pill {
 }
 
 fn main() -> ExitCode {
-    run::<Pill>()
+    set_up(&setup::SET_UP).unwrap_or_else(run::<Pill>)
 }
 
 impl Program for Pill {

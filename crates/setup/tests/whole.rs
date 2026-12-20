@@ -502,6 +502,142 @@ fn accessibility_is_set_up_and_taken_back() {
 }
 
 #[test]
+fn accessibility_by_itself() {
+    let home = Home::new("access-alone");
+    home.program("systemctl", "exit 1");
+    home.program("gsettings", "exit 1");
+    home.program("hyprctl", "echo 'Plugin ostrobar-capture by somebody'");
+    home.write(".config/hypr/hyprland.lua", "local mainMod = \"SUPER\"\n");
+    let own = "{ \"language\": \"en\", \"theme\": \"nord/dark\" } // mine\n";
+    home.write(".config/ostrobar/config.json", own);
+    let status = || -> Json { serde_json::from_str(&home.run(&["--status"], &[])).expect("JSON") };
+    let on = |all: &Json| {
+        let all = all["access"].as_array().cloned().unwrap_or_default();
+        all.iter().filter(|one| one[1] == true).map(|one| one[0].as_str().unwrap_or("").into()).collect()
+    };
+    let before: Vec<String> = on(&status());
+    assert!(before.is_empty() && status()["capture"] == true, "{}", status());
+
+    let files_before = files(&home.0.join(".config"));
+    home.run(&["--access", "--dry-run"], &["y", "a"]);
+    assert_eq!(files(&home.0.join(".config")), files_before);
+
+    let said = home.run(&["--access"], &["y", "a"]);
+    let config = home.config();
+    // (nothing but the aids: no pills, no look)
+    assert_eq!((&config["theme"], &config["bar"]), (&json!("highcontrast/dark"), &Json::Null), "{said}");
+    assert!(home.text(".config/ostrobar/config.json").contains("// mine"));
+    let now: Vec<String> = on(&status());
+    assert_eq!(now.len(), 7, "{now:?} {said}");
+    home.run(&["--undo"], &[]);
+    assert_eq!(home.text(".config/ostrobar/config.json"), own);
+}
+
+/// A home where pacman "installs" the weather: its folder is there afterwards.
+fn shop(name: &str) -> Home {
+    let home = Home::new(name);
+    let (there, log) = (home.0.join("shipped/pills/weather"), home.0.join("sudo"));
+    let about = "{ \\\"service\\\": \\\"The weather.\\\" }";
+    home.program(
+        "sudo",
+        &format!(
+            "echo \"$@\" >>'{}'; case \"$*\" in *-S*weather*) /bin/mkdir -p '{there}'; echo \"{about}\" >'{there}/WeatherConfig.json';; *-Rs*weather*) /bin/rm -r '{there}';; esac",
+            log.display(),
+            there = there.display(),
+        ),
+    );
+    home.program(
+        "pacman",
+        &format!(
+            "[ \"$1\" = -T ] || exit 0; shift; for p; do case $p in ostrobar-rs-weather) [ -d '{}' ] || echo $p;; ostrobar-rs-*) echo $p;; esac; done",
+            there.display()
+        ),
+    );
+    home
+}
+
+#[test]
+fn one_pill_is_added_and_taken_away() {
+    let home = shop("one-pill");
+    let own = "{\n    // my row\n    \"bar\": { \"left\": [\"clock\"], \"right\": [\"settings\"] },\n    \"language\": \"en\"\n}\n";
+    home.write(".config/ostrobar/config.json", own);
+    let config = || home.text(".config/ostrobar/config.json");
+
+    home.run(&["--add", "weather", "bar/left", "--dry-run"], &[]);
+    assert_eq!((config().as_str(), home.text("sudo").as_str()), (own, ""));
+    // (no to the package: nothing on the bar that isn't there)
+    home.run(&["--add", "weather", "bar/left"], &["n"]);
+    assert_eq!(config(), own);
+
+    let said = home.run(&["--add", "weather", "bar/left"], &["y", "y"]);
+    assert_eq!(home.text("sudo"), "pacman -S --needed ostrobar-rs-weather\n", "{said}");
+    assert_eq!(config(), own.replace("[\"clock\"]", "[\"clock\", \"weather\"]"), "{said}");
+    let said = home.run(&["--add", "weather", "bar/left"], &["y", "y"]);
+    assert!(said.contains("already") && config().matches("weather").count() == 1, "{said}");
+
+    let said = home.run(&["--remove", "weather"], &["y", "y"]);
+    assert_eq!(home.config()["bar"], json!({ "left": ["clock"], "right": ["settings"] }), "{said}");
+    assert!(home.text("sudo").ends_with("pacman -Rs ostrobar-rs-weather\n"), "{said}");
+}
+
+#[test]
+fn a_pills_own_set_up() {
+    let home = Home::new("own-set-up");
+    home.write(
+        ".config/ostrobar/config.json",
+        "{ \"bar\": { \"left\": [\"clock\", { \"mine\": { \"a\": 1 } }] }, \"language\": \"en\" }\n",
+    );
+    home.write(
+        "shipped/pills/mine/MineConfig.json",
+        "{ \"setup\": true, \"settings\": { \"a\": 0, \"b\": 2 } }",
+    );
+    // (it's done once it has been run; what's to change in its settings goes in a file of its own)
+    let log = home.0.join("told").display().to_string();
+    home.write(
+        "shipped/pills/mine/pill",
+        &format!(
+            "#!/bin/sh\ncase \"$2\" in --status) [ -e done ] && echo all of it;; --undo) /bin/rm done;; *) echo \"$OSTROBAR_LANG $OSTROBAR_SETTINGS\" >>'{log}'; : >done; echo '{{ \"b\": 5 }}' >\"$OSTROBAR_CHANGES\";; esac"
+        ),
+    );
+    fs::set_permissions(home.0.join("shipped/pills/mine/pill"), fs::Permissions::from_mode(0o755)).unwrap();
+    let said = home.run(&["--pill", "mine"], &["y"]);
+    assert_eq!(home.text("told"), "en {\"a\":1,\"b\":2}\n", "{said}");
+    assert_eq!(home.config()["bar"]["left"][1], json!({ "mine": { "a": 1, "b": 5 } }), "{said}");
+    // (done already: not again by itself)
+    let said = home.run(&["--add", "mine", "bar/side/left/top"], &["y"]);
+    assert!(said.contains("mine is set up: all of it."), "{said}");
+    assert_eq!(home.text("told").lines().count(), 1, "{said}");
+    home.run(&["--pill", "mine", "--undo"], &[]);
+    assert!(!home.0.join("shipped/pills/mine/done").exists());
+    let said = home.run(&["--pill", "clock"], &[]);
+    assert!(said.contains("Nothing to change."), "{said}");
+}
+
+#[test]
+fn one_pill_for_its_services_alone() {
+    let home = shop("one-service");
+    home.write(".config/ostrobar/config.json", "{ \"bar\": { \"left\": [\"clock\"] } }\n");
+    let said = home.run(&["--add-services", "weather"], &["y", "y"]);
+    assert_eq!(
+        home.config(),
+        json!({ "bar": { "left": ["clock"] }, "services": ["weather"], "extras": { "weather.now": true } }),
+        "{said}"
+    );
+    let said = home.run(&["--remove", "weather"], &["y", "y"]);
+    assert_eq!(home.config()["bar"], json!({ "left": ["clock"] }), "{said}");
+    assert_eq!(home.config().get("services"), None, "{said}");
+
+    // (its name is also an app's: that stays)
+    let modes =
+        json!({ "film": { "when": { "apps": ["weather"] }, "bar": { "left": ["weather", "clock"] } } });
+    home.write("shipped/pills/weather/WeatherConfig.json", "{}");
+    home.write(".config/ostrobar/config.json", &json!({ "bar": {}, "modes": modes }).to_string());
+    let said = home.run(&["--remove", "weather"], &["y", "y"]);
+    let film = &home.config()["modes"]["film"];
+    assert_eq!(*film, json!({ "when": { "apps": ["weather"] }, "bar": { "left": ["clock"] } }), "{said}");
+}
+
+#[test]
 fn a_key_that_is_taken_is_left_alone() {
     let home = Home::new("taken");
     home.write(".config/ostrobar/config.json", "{ \"language\": \"en\" }\n");

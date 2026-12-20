@@ -63,8 +63,12 @@ pub struct Request {
     pub address: String,
     /// More of them: "ET-Client-Name: ostrobar-departures".
     pub headers: Vec<String>,
-    /// Sent as JSON; none: it only asks.
+    /// Sent as JSON, if no header says otherwise; none: it only asks.
     pub body: Option<String>,
+    /// Another than GET, or POST with a body.
+    pub method: String,
+    /// A name and a password.
+    pub login: Option<(String, String)>,
 }
 
 pub fn get(address: &str, agent: &str) -> Result<String, Trouble> {
@@ -119,7 +123,16 @@ fn run(config: String) -> Result<String, Trouble> {
 fn config(request: &Request, agent: &str) -> String {
     let mut more: String = request.headers.iter().map(|h| format!("header = {}\n", quoted(h))).collect();
     if let Some(body) = &request.body {
-        more += &format!("header = \"Content-Type: application/json\"\ndata-raw = {}\n", quoted(body));
+        if !request.headers.iter().any(|h| h.starts_with("Content-Type:")) {
+            more += "header = \"Content-Type: application/json\"\n";
+        }
+        more += &format!("data-raw = {}\n", quoted(body));
+    }
+    if !request.method.is_empty() {
+        more += &format!("request = {}\n", quoted(&request.method));
+    }
+    if let Some((name, password)) = &request.login {
+        more += &format!("user = {}\n", quoted(&format!("{name}:{password}")));
     }
     format!(
         "url = {}\nuser-agent = {}\nproto = \"=https\"\nmax-time = {PATIENCE}\nmax-filesize = {MOST}\n\
@@ -154,6 +167,7 @@ mod tests {
             address: "https://x/?a=\"b\"".into(),
             headers: vec!["A: b\nurl = c".into()],
             body: Some("{\"a\": \"@b\"}".into()),
+            ..Request::default()
         };
         let config = config(&request, "me \\ \"you\"\nurl = \"https://y\"");
         let lines: Vec<_> = config.lines().collect();

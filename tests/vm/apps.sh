@@ -1,4 +1,5 @@
-# bash tests/vm/apps.sh: ⚙'s apps in the theme, and a picture from another pill as the wallpaper.
+# bash tests/vm/apps.sh: ⚙'s apps in the theme, what the set-up sees to (accessibility, captures), and a picture from another pill as the
+# wallpaper. The terminal is a stand-in: it only says what it would run.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
 trap 'end; kill $LISTENS 2>/dev/null; rm -rf "${T:?}"' EXIT
@@ -17,6 +18,17 @@ to "button: kitty: Copy"; key $SPACE; sleep 0.8; ok "its line, copied" "$(timeou
 to "*: mpv"; key $TAB; ok "one that has its line needs nothing" "$(on | grep -c Copy)" 0
 to "*: kitty"; key $SPACE; sleep 1; ok "off" "$(says themeApps)" '{"kitty": false}'; ok "and its line isn't asked for" "$(for _ in $(seq 60); do key $TAB; on; done | grep -c 'kitty: Copy')" 0
 key $ESC $ESC
+
+echo "== what the set-up sees to"
+printf '#!/bin/sh\nprintf "%%s\\n" "$@" >"%s/terminal"\n' "$T" >"$T/bin/kitty"; export TERMINAL=kitty
+end; config <<<"{ $bar, \"reduceMotion\": true }"; begin; listen; TABS=60
+ran() { n=0; until [ -s "$T/terminal" ] || [ $((n += 1)) -gt 25 ]; do sleep 0.2; done; tail -1 "$T/terminal"; rm -f "$T/terminal"; }
+o settings section access; sleep 1.5; shot Virtual-1 access
+to "button: Choose and set up…"; ok "one that's set up, one that isn't" "$(for _ in $(seq 8); do key $UP; on; done | grep -oE "Reduced motion.*, (not )?set up|Large cursor, (not )?set up" | sort -u | sed 's/ (.*)//' | paste -sd';')" "Large cursor, not set up;Reduced motion, set up"
+to "button: Choose and set up…"; key $SPACE; ok "a terminal, for that alone" "$(ran)" --access; ok "the card's out of its way" "$(open)" ""
+o settings section captures; sleep 1.5; shot Virtual-1 captures; to "switch: No bar in captures"; key $SPACE; sleep 1; ok "left out of captures" "$(says captures)" '{"noBar": true}'; shot Virtual-1 captures-none
+to "button: Install the capture plugin…"; key $SPACE; ok "the plugin" "$(ran)" --capture
+end; config <<<"{ $bar, \"extras\": { \"settings.wallpaper\": true } }"; begin; listen; TABS=60
 
 echo "== a picture from another pill"
 shown() { readlink "$T/state/ostrobar-rs/theme/wallpaper"; }

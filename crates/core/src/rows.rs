@@ -1,13 +1,16 @@
 //! Which pills are in the bar's rows, and the rows with others: pills taken out, and new ones where the default bar has them.
 
 use crate::Object;
+use serde::Serialize;
 use serde_json::Value as Json;
 use std::collections::BTreeSet;
 
 pub type Names = BTreeSet<String>;
 
-const ROWS: [&str; 3] = ["left", "center", "right"];
-const SIDE_ROWS: [&str; 3] = ["top", "middle", "bottom"];
+pub(crate) const ROWS: [&str; 3] = ["left", "center", "right"];
+pub(crate) const SIDE_ROWS: [&str; 3] = ["top", "middle", "bottom"];
+/// Bars given by where they are, each with rows.
+const EDGES: [&str; 3] = ["top", "bottom", "side"];
 
 /// The pills somewhere in there, of those that are `known`.
 pub fn names(rows: &Json, known: &Names) -> Names {
@@ -32,6 +35,70 @@ fn look(rows: &Json, known: &Names, found: &mut Names) {
         }
         _ => {}
     }
+}
+
+/// Whether a screen has rows of its own, and not only another edge.
+pub(crate) fn has_rows(own: &Object) -> bool {
+    ROWS.iter().chain(&EDGES).any(|key| own.contains_key(*key))
+}
+
+/// Whether a pill is on a bar, given by the keys to it.
+pub fn is_on(config: &Object, bar: &[&str], name: &str) -> bool {
+    let mut keys = bar.iter();
+    let first = keys.next().and_then(|key| config.get(*key));
+    let its = keys.try_fold(first, |at, key| Some(at?.get(*key))).flatten();
+    its.is_some_and(|rows| !names(rows, &Names::from([name.to_owned()])).is_empty())
+}
+
+/// A bar that a pill can be put on.
+#[derive(Debug, Clone, PartialEq, Default, Serialize)]
+pub struct Bar {
+    /// The keys to it: "bar", "monitors/DP-1/side/left".
+    pub at: String,
+    /// Whose it is, when it's a screen's or a mode's own.
+    pub screen: Option<String>,
+    pub mode: Option<String>,
+    /// Empty: the bar's rows are given without an edge.
+    pub edge: &'static str,
+    pub rows: [&'static str; 3],
+}
+
+/// Every one there is: the bar itself, its edges and side bars, the screens' and the modes' with bars of their own.
+pub fn bars(config: &Object) -> Vec<Bar> {
+    let nothing = Json::Null;
+    let mut all = bars_in(&Bar { at: "bar".into(), ..Bar::default() }, config.get("bar").unwrap_or(&nothing));
+    let named = |key: &str| config.get(key).and_then(Json::as_object).into_iter().flatten();
+    for (screen, own) in named("monitors") {
+        if own.as_object().is_some_and(has_rows) {
+            let its =
+                Bar { at: format!("monitors/{screen}"), screen: Some(screen.clone()), ..Bar::default() };
+            all.extend(bars_in(&its, own));
+        }
+    }
+    for (mode, its) in named("modes") {
+        let bar = its.get("bar").unwrap_or(&nothing);
+        if *bar != Json::Bool(false) {
+            let its = Bar { at: format!("modes/{mode}/bar"), mode: Some(mode.clone()), ..Bar::default() };
+            all.extend(bars_in(&its, bar));
+        }
+    }
+    all
+}
+
+fn bars_in(whole: &Bar, rows: &Json) -> Vec<Bar> {
+    let has = |key: &&str| rows.get(*key).is_some();
+    let itself = ROWS.iter().any(has) || !EDGES.iter().any(has);
+    let itself = itself.then(|| Bar { rows: ROWS, ..whole.clone() });
+    let edges =
+        [("top", "", ROWS), ("bottom", "", ROWS), ("left", "side", SIDE_ROWS), ("right", "side", SIDE_ROWS)];
+    let edges = edges.into_iter().filter_map(|(edge, side, names)| {
+        let (at, its) = match side {
+            "" => (format!("{}/{edge}", whole.at), rows.get(edge)),
+            side => (format!("{}/{side}/{edge}", whole.at), rows.get(side).and_then(|all| all.get(edge))),
+        };
+        its.is_some_and(Json::is_object).then(|| Bar { at, edge, rows: names, ..whole.clone() })
+    });
+    itself.into_iter().chain(edges).collect()
 }
 
 /// An entry without the known pills that aren't to be kept. None: nothing's left of it.

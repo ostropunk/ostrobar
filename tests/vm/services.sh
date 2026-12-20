@@ -24,7 +24,7 @@ echo "[\"$A\", \"$D\", {\"Percentage\": 29.0}]" >>"$T/changes"; ok "with its own
 ok "one that gives nothing is said to" "$(o config problems | grep -c 'lockKey.*has no background services')" 1
 
 echo "== in the settings"
-o settings section pills; sleep 0.8; ok "nor is it listed" "$(reach "Lock key" $TAB | grep -c "Lock key")" 0; key $ESC $ESC; o settings section pills; sleep 0.8; shot Virtual-1 services
+o settings section pills; sleep 0.8; shot Virtual-1 services
 ok "it says it's only that" "$(reach "Battery" $TAB)" "button: Battery, background services only, not on the bar"; key $SPACE; sleep 0.5; shot Virtual-1 services-battery
 ok "kept" "$(reach "Background services" $TAB)" "switch: Background services"; key $SPACE
 ok "not any more: it stops" "$(soon "runs | grep -c '62\|29'" 0)" 0; ok "and is gone from the config" "$(kept)" '["lockKey"] null'; shot Virtual-1 services-gone
@@ -32,6 +32,16 @@ ok "it can be had again" "$(reach "services of Battery" $TAB)" "button: Add only
 ok "it runs" "$(soon runs "29% · on battery")" "29% · on battery"; ok "as the config says" "$(kept)" '["lockKey", "battery"] null'
 key $ESC $ESC; o settings section pills; sleep 0.8; reach "Clock" $TAB >/dev/null; key $SPACE; sleep 0.5; reach "Background services" $TAB >/dev/null; key $SPACE; sleep 1
 ok "one on the bar, with its extras" "$(kept)" '["lockKey", "battery", "clock"] {"clock.alarm": true}'; shot Virtual-1 services-clock; key $ESC $ESC
+
+echo "== put on the bar, and taken away"
+printf '#!/bin/sh\nprintf "%%s\\n" "$@" >"%s/terminal"\n' "$T" >"$T/bin/kitty"; chmod +x "$T/bin/kitty"
+end; config <<<'{ "bar": { "left": ["clock"], "right": ["settings"], "side": { "left": { "top": [] } } } }'; export TERMINAL=kitty; begin; listen; TABS=120
+ran() { n=0; until [ -s "$T/terminal" ] || [ $((n += 1)) -gt 25 ]; do sleep 0.2; done; tail -${1:-3} "$T/terminal" | paste -sd' '; rm -f "$T/terminal"; }
+o settings section pills; sleep 1; to "button: Add Battery"; key $SPACE; sleep 0.4; shot Virtual-1 services-where
+to "button: Add Battery: the left side bar"; key $SPACE; sleep 0.4; to "button: Add Battery: middle"; shot Virtual-1 services-row; key $SPACE; ok "a terminal, for that row" "$(ran)" "--add battery bar/side/left/middle"
+o settings section pills; sleep 1; to "button: Add Battery"; key $SPACE; sleep 0.4; to "button: Cancel"; key $SPACE; sleep 0.4; to "button: Add Battery"
+o settings section pills; sleep 1; to "button: Clock*"; key $SPACE; sleep 0.5; to "button: Clock: Take it off"; key $SPACE; ok "a terminal, to take it away" "$(ran 2)" "--remove clock"
+config <<<'{ "bar": { "left": ["clock"], "right": ["settings"] }, "services": ["lockKey", "battery", "clock"], "extras": { "clock.alarm": true } }'; sleep 1.5
 
 echo "== off the bar"
 python3 - "$CONFIG" <<'P'

@@ -26,10 +26,9 @@ const SOONEST: i64 = HOUR;
 /// A notification has so many names.
 const NAMED: usize = 6;
 
-/// Runs the update ($1), has the bar check again, and waits for Enter ($2 says so).
+/// Runs the update ($1), and has the bar check again.
 const UPDATE: &str = r#"echo "$ $1"; $1
-busctl --user call io.github.ostropunk.OstrobarRs /io/github/ostropunk/OstrobarRs/Bar io.github.ostropunk.OstrobarRs.Bar Call as 2 updates check >/dev/null
-printf "\n%s " "$2"; read -r _"#;
+busctl --user call io.github.ostropunk.OstrobarRs /io/github/ostropunk/OstrobarRs/Bar io.github.ostropunk.OstrobarRs.Bar Call as 2 updates check >/dev/null"#;
 
 struct Updates {
     surroundings: Surroundings,
@@ -163,10 +162,10 @@ impl Updates {
         let command = helper(self.setting("helper"))
             .map_or_else(|| "sudo pacman -Syu".into(), |helper| format!("{helper} -Syu"));
         let title = self.words.t("name", &[]);
-        let window =
-            TerminalWindow { terminal: self.setting("terminal"), class: "ostrobar-updates", title: &title };
         let done = self.words.t("terminal.done", &[]);
-        launch_in_terminal(&["sh", "-c", UPDATE, "sh", &command, &done], &window);
+        let terminal = self.setting("terminal");
+        let window = TerminalWindow { terminal, class: "ostrobar-updates", title: &title, done: &done };
+        launch_in_terminal(&["sh", "-c", UPDATE, "sh", &command], &window);
     }
 
     fn show(&mut self, bar: &Bar) -> io::Result<()> {

@@ -45,8 +45,8 @@ until_ "left out: Hyprland's own border" "$mine" border
 ok "kitty's file is gone" "$(has "$OUT/kitty.conf" .)" no
 ok "GTK's stays" "$(has "$T/config/gtk-4.0/gtk.css" nord/dark)" yes
 until_ "and it's said" yes has "$LOG" "kitty: its own colours"
-n=$(grep -c 'theme: ' "$LOG"); config <<<"{ $bar, \"theme\": \"nord/dark\", \"reduceMotion\": true, \"themeApps\": { \"hyprland\": false, \"kitty\": false } }"; sleep 1.2
-ok "another setting: nothing's done" "$(grep -c 'theme: ' "$LOG")" "$n"
+n=$(grep -c 'ostrobar-theming: ' "$LOG"); config <<<"{ $bar, \"theme\": \"nord/dark\", \"reduceMotion\": true, \"themeApps\": { \"hyprland\": false, \"kitty\": false } }"; sleep 1.2
+ok "another setting: nothing's done" "$(grep -c 'ostrobar-theming: ' "$LOG")" "$n"
 end
 
 echo "== browsers: made-up profiles"
