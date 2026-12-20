@@ -6,7 +6,7 @@ use gtk::{gdk, glib, graphene, gsk, pango, prelude::*, subclass::prelude::*};
 use gtk4 as gtk;
 use std::{
     cell::{Cell, RefCell},
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 /// A line that's longer than its room rests this long at its start, then goes this far each second (in pixels at 100 %),
@@ -33,11 +33,10 @@ mod imp {
         pub rolls: Cell<Option<f32>>,
         /// How wide it wants to be at most; 0: it takes what it gets.
         pub most: Cell<i32>,
-        /// How far it has come, since when, and what moves it on.
+        /// How far it has come, and what moves it on.
         pub gone: Cell<f32>,
-        pub since: Cell<Option<i64>>,
         pub resting: RefCell<Option<glib::SourceId>>,
-        pub moving: RefCell<Option<gtk::TickCallbackId>>,
+        pub moving: RefCell<Option<glib::SourceId>>,
     }
 
     #[glib::object_subclass]
@@ -272,23 +271,22 @@ impl Centred {
             let Some(line) = weak.upgrade() else { return };
             let imp = line.imp();
             imp.resting.take();
-            imp.since.set(None);
-            let moving = line.add_tick_callback(|line, clock| {
+            let Some((_, scale)) = line.over() else { return };
+            // (a step for each pixel: by the screen's own clock, the bar would wake at every one of its frames)
+            let step = Duration::from_secs_f32(1.0 / (SPEED * scale).max(1.0));
+            let (weak, began) = (line.downgrade(), Instant::now());
+            let moving = glib::timeout_add_local(step, move || {
+                let Some(line) = weak.upgrade() else { return glib::ControlFlow::Break };
                 let imp = line.imp();
-                let time = clock.frame_time();
-                let since = imp.since.get().unwrap_or(time);
-                imp.since.set(Some(since));
                 let Some((long, scale)) = line.over() else {
                     imp.moving.take();
                     imp.gone.set(0.0);
                     return glib::ControlFlow::Break;
                 };
-                let gone = (time - since) as f32 / 1e6 * SPEED * scale;
+                let gone = began.elapsed().as_secs_f32() * SPEED * scale;
                 if gone < long + BETWEEN * scale {
-                    // (drawn again only when it has come a pixel on)
-                    if gone.round() != imp.gone.replace(gone).round() {
-                        line.queue_draw();
-                    }
+                    imp.gone.set(gone);
+                    line.queue_draw();
                     return glib::ControlFlow::Continue;
                 }
                 // (what follows its end is exactly where it began)
