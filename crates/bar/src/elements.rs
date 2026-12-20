@@ -1394,7 +1394,9 @@ impl Kit {
             gtk::Box::builder().orientation(way).spacing(gap).accessible_role(role).build().upcast()
         };
         match kind {
-            Kind::Line { gap, wrap: true, .. } => Pane::new(Form::Flow { gap: space(*gap) }, pane).upcast(),
+            Kind::Line { gap, align, wrap: true, .. } => {
+                Pane::new(Form::Flow { gap: space(*gap), align: *align }, pane).upcast()
+            }
             Kind::Line { gap, .. } => boxed(gtk::Orientation::Horizontal, space(*gap)),
             Kind::Grid { gap, .. } => gtk::Grid::builder()
                 .row_spacing(space(*gap))

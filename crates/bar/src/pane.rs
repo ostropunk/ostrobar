@@ -2,12 +2,13 @@
 
 use gtk::{gdk, glib, graphene, gsk, prelude::*, subclass::prelude::*};
 use gtk4 as gtk;
+use ostrobar_protocol::look::Align;
 use std::cell::Cell;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub enum Form {
     /// Side by side, and on the next line what doesn't fit.
-    Flow { gap: i32 },
+    Flow { gap: i32, align: Align },
     /// One child on a background.
     Frame { padding: i32, radius: f32, color: gdk::RGBA },
     /// No child: a share of a track, filled.
@@ -18,6 +19,36 @@ pub enum Form {
     Either { second: bool },
     #[default]
     Nothing,
+}
+
+/// Where what has these sizes goes in this width: x, y, width and height. And how high that makes it.
+fn flow(sizes: impl Iterator<Item = (i32, i32)>, gap: i32, align: Align, width: i32) -> (Vec<[i32; 4]>, i32) {
+    let (mut x, mut y, mut high, mut first) = (0, 0, 0, 0);
+    let mut all: Vec<[i32; 4]> = Vec::new();
+    let settle = |row: &mut [[i32; 4]], high: i32| {
+        for [_, y, _, h] in row {
+            *y += match align {
+                Align::Start => 0,
+                Align::Center => (high - *h) / 2,
+                Align::End => high - *h,
+                Align::Fill => {
+                    *h = high;
+                    0
+                }
+            };
+        }
+    };
+    for (w, h) in sizes {
+        if x > 0 && x + w > width {
+            settle(&mut all[first..], high);
+            (x, y, high, first) = (0, y + high + gap, 0, all.len());
+        }
+        all.push([x, y, w, h]);
+        x += w + gap;
+        high = high.max(h);
+    }
+    settle(&mut all[first..], high);
+    (all, y + high)
 }
 
 mod imp {
@@ -45,20 +76,14 @@ mod imp {
 
     impl Pane {
         /// Where each child goes in this width, and how high that makes it.
-        fn flow(&self, gap: i32, width: i32) -> (Vec<(gtk::Widget, [i32; 4])>, i32) {
-            let (mut x, mut y, mut row) = (0, 0, 0);
-            let mut all = Vec::new();
-            for child in self.obj().children() {
+        fn flow(&self, gap: i32, align: Align, width: i32) -> (Vec<(gtk::Widget, [i32; 4])>, i32) {
+            let children = self.obj().children();
+            let sizes = children.iter().map(|child| {
                 let w = child.measure(gtk::Orientation::Horizontal, -1).1.min(width);
-                let h = child.measure(gtk::Orientation::Vertical, w).1;
-                if x > 0 && x + w > width {
-                    (x, y, row) = (0, y + row + gap, 0);
-                }
-                all.push((child, [x, y, w, h]));
-                x += w + gap;
-                row = row.max(h);
-            }
-            (all, y + row)
+                (w, child.measure(gtk::Orientation::Vertical, w).1)
+            });
+            let (places, height) = flow(sizes, gap, align, width);
+            (children.into_iter().zip(places).collect(), height)
         }
     }
 
@@ -88,13 +113,13 @@ mod imp {
                     let child = self.obj().first_child().map_or((0, 0, -1, -1), |c| c.measure(way, inner));
                     (child.0 + 2 * padding, child.1 + 2 * padding)
                 }
-                Form::Flow { gap } if across => {
+                Form::Flow { gap, .. } if across => {
                     let widths = self.obj().children().into_iter().map(|c| c.measure(way, -1));
                     let all = widths.fold((0, -gap), |(least, all), w| (least.max(w.0), all + w.1 + gap));
                     (all.0, all.1.max(all.0))
                 }
-                Form::Flow { gap } => {
-                    let height = self.flow(gap, if for_size < 0 { i32::MAX / 2 } else { for_size }).1;
+                Form::Flow { gap, align } => {
+                    let height = self.flow(gap, align, if for_size < 0 { i32::MAX / 2 } else { for_size }).1;
                     (height, height)
                 }
             };
@@ -111,7 +136,9 @@ mod imp {
                     let all = self.obj().all();
                     all.iter().filter(|c| c.is_child_visible()).for_each(|c| place(c, [0, 0, width, height]));
                 }
-                Form::Flow { gap } => self.flow(gap, width).0.iter().for_each(|(c, at)| place(c, *at)),
+                Form::Flow { gap, align } => {
+                    self.flow(gap, align, width).0.iter().for_each(|(c, at)| place(c, *at));
+                }
                 Form::Frame { padding: p, .. } => {
                     if let Some(child) = self.obj().first_child() {
                         place(&child, [p, p, (width - 2 * p).max(0), (height - 2 * p).max(0)]);
@@ -188,5 +215,23 @@ impl Pane {
     /// Those that are shown.
     fn children(&self) -> Vec<gtk::Widget> {
         self.all().into_iter().filter(gtk::prelude::WidgetExt::is_visible).collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn each_row_is_aligned_by_itself() {
+        let sizes = || [(50, 10), (40, 24), (60, 11)].into_iter();
+        let ys = |align| flow(sizes(), 5, align, 100).0.iter().map(|at| at[1]).collect::<Vec<_>>();
+        assert_eq!(
+            flow(sizes(), 5, Align::Start, 100),
+            (vec![[0, 0, 50, 10], [55, 0, 40, 24], [0, 29, 60, 11]], 40)
+        );
+        assert_eq!(ys(Align::Center), [7, 0, 29]);
+        assert_eq!(ys(Align::End), [14, 0, 29]);
+        assert_eq!(flow(sizes(), 5, Align::Fill, 100).0[0], [0, 0, 50, 24]);
     }
 }

@@ -257,7 +257,7 @@ impl Shown<'_> {
         let left = column(1.5, self.side()).id("side");
         let mut right = vec![self.choices(), self.surface(frame, false), self.credits()];
         right.retain(|one| !matches!(&one.kind, Kind::Line { children, .. } if children.is_empty()));
-        let children = vec![left, column(1.0, right).grow()];
+        let children = vec![left, column(1.5, right).grow()];
         let body = Kind::Grid { columns: 3, gap: 3.0, children };
         let width = if self.whole { CardWidth::Full } else { CardWidth::XL };
         let focus = match self.focus {
@@ -284,16 +284,22 @@ impl Shown<'_> {
             }));
         }
         let icons = ["brightness.50", "weatherClear", "weatherClearNight"];
-        all.extend(Scheme::ALL.into_iter().zip(icons).map(|(scheme, icon)| {
-            let (name, on) = (self.t(scheme.id()), scheme == self.scheme);
-            let action = format!("scheme:{}", scheme.id());
-            icon_chip(icon, self.with("map_colours", "name", &name), on, action)
-        }));
+        let mut short: Vec<_> = Scheme::ALL
+            .into_iter()
+            .zip(icons)
+            .map(|(scheme, icon)| {
+                let (name, on) = (self.t(scheme.id()), scheme == self.scheme);
+                let action = format!("scheme:{}", scheme.id());
+                icon_chip(icon, self.with("map_colours", "name", &name), on, action)
+            })
+            .collect();
         let does =
             |icon: &str, action: &str, says: &str| button("", icon, action).id(action).spoken(self.t(says));
-        all.push(does("myLocation", "reset", "start_over_where_you_are"));
+        short.push(does("myLocation", "reset", "start_over_where_you_are"));
         let icon = if self.whole { "fullscreenExit" } else { "fullscreen" };
-        all.push(does(icon, "whole", "full_screen"));
+        short.push(does(icon, "whole", "full_screen"));
+        // (they go to the next row together)
+        all.push(line(1.0, short));
         Kind::Line { gap: 1.0, align: Align::Center, wrap: true, children: all }.into()
     }
 
