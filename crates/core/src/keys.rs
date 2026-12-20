@@ -1,6 +1,7 @@
 //! Which key does what: the user's `keys.json`, the same file as the QML bar's, over a preset (`keys/`) and what each
 //! pill comes with. An action that isn't in it has the keys it comes with; `[]` is none.
 
+use crate::programs::quoted;
 use crate::{
     Object, config, edit,
     folders::{self, Folders},
@@ -264,15 +265,6 @@ fn shortcuts(pill: &str, all: Object) -> Vec<Shortcut> {
         Some(Shortcut { action, pill: pill.into(), ..read })
     };
     all.into_iter().filter_map(one).collect()
-}
-
-/// For a shell, where it needs it.
-fn quoted(word: &str) -> String {
-    if !word.is_empty() && word.chars().all(|c| c.is_alphanumeric() || "-_".contains(c)) {
-        word.into()
-    } else {
-        format!("'{}'", word.replace('\'', r"'\''"))
-    }
 }
 
 /// A key the compositor has for something else.

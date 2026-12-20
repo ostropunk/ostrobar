@@ -377,7 +377,7 @@ impl Placing {
             Some(its) => its,
             None => {
                 path(self)?;
-                self.finish(key, name.kind, at)?
+                self.finish(key, at)?
             }
         };
         self.placed.push(its);
@@ -421,7 +421,7 @@ impl Placing {
     }
 
     /// What's the path now, in its colour on a halo of the ground's.
-    fn finish(&self, key: Key, kind: Kind, at: (f64, f64)) -> Result<Placed, cairo::Error> {
+    fn finish(&self, key: Key, at: (f64, f64)) -> Result<Placed, cairo::Error> {
         let halo = HALO * self.scale;
         let (left, top, right, bottom) = self.pen.path_extents()?;
         let (left, top) = ((left - halo).floor(), (top - halo).floor());
@@ -434,7 +434,7 @@ impl Placing {
         to.append_path(&path);
         to.set_line_join(LineJoin::Round);
         to.set_line_cap(LineCap::Round);
-        let ((r, g, b), ink) = (self.theme.ground(), kind.ink(&self.theme));
+        let ((r, g, b), ink) = (self.theme.ground(), key.1.ink(&self.theme));
         to.set_source_rgba(r, g, b, 0.9);
         to.set_line_width(halo);
         to.stroke_preserve()?;

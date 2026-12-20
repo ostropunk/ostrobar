@@ -1,7 +1,7 @@
 //! The ostrobar pill in 3D for a terminal: a capsule, tilted and turned, as half blocks in 24-bit colour.
 
 use crate::order::Order;
-use std::f64::consts::PI;
+use std::{f64::consts::PI, path::Path};
 
 /// The text on it: an 8-bit PGM as wide and high as the pill is long and thick, with where its two colours part.
 struct Words<'a> {
@@ -16,14 +16,19 @@ type Rgb = [f64; 3];
 
 /// So many samples a dot, each way.
 const SAMPLES: usize = 3;
+/// So many columns.
+pub const WIDTH: usize = 60;
+/// What's free above it and beside it.
+pub const ABOVE: usize = 1;
+pub const BESIDE: usize = 2;
 /// Tilted and turned, in degrees.
-const POSE: (f64, f64) = (8.0, 22.0);
+pub const POSE: (f64, f64) = (8.0, 22.0);
 /// How far it has rolled when it's still: the words a little above the middle, where they look centred.
 pub const REST: f64 = 0.12;
 /// A dot it covers less of isn't drawn.
 const COVERED: f64 = 0.25;
 
-/// Where a ray meets it.
+/// Where a ray meets it, before it rolls.
 struct Hit {
     left: bool,
     /// Along it, in the words' dots, and the angle round it.
@@ -39,6 +44,12 @@ struct Look {
     left_text: Rgb,
     right_text: Rgb,
     bg: Rgb,
+}
+
+/// The text's file.
+pub fn words(templates: &Path) -> Result<Vec<u8>, String> {
+    let file = templates.join("fastfetch/words.pgm");
+    std::fs::read(&file).map_err(|e| format!("{}: {e}", file.display()))
 }
 
 fn read(file: &[u8]) -> Option<Words<'_>> {
@@ -101,11 +112,8 @@ pub fn draw(file: &[u8], order: &Order, width: usize) -> Result<Vec<String>, Str
 pub struct Pill<'a> {
     words: Words<'a>,
     look: Look,
-    pose: [Point; 3],
-    width: usize,
-    /// In dots: two a line, one over the other.
-    height: usize,
-    scale: f64,
+    /// Two rows of dots to a line, one over the other. Each with the rays through it that meet the pill: rolling, only its words move.
+    dots: Vec<Vec<Vec<Hit>>>,
 }
 
 impl<'a> Pill<'a> {
@@ -124,25 +132,36 @@ impl<'a> Pill<'a> {
         let pose = posed(pose);
         let half = |row: usize| pose[row][0].abs() * (long - 1.0) + 1.0;
         let scale = (width - 1) as f64 / (2.0 * half(0));
-        let lines = ((2.0 * half(1) * scale + 1.0) / 2.0).ceil() as usize;
-        Ok(Self { words, look, pose, width, height: 2 * lines, scale })
+        let height = 2 * ((2.0 * half(1) * scale + 1.0) / 2.0).ceil() as usize;
+        let rays = |at: (usize, usize)| {
+            let samples = (0..SAMPLES * SAMPLES).map(|i| (i % SAMPLES, i / SAMPLES));
+            let place = |dot: usize, sample: usize| dot as f64 + (sample as f64 + 0.5) / SAMPLES as f64;
+            let hits = samples.filter_map(|(x, y)| {
+                let x = (place(at.0, x) - width as f64 / 2.0) / scale;
+                let y = (height as f64 / 2.0 - place(at.1, y)) / scale;
+                hit(&words, &pose, x, y)
+            });
+            hits.collect()
+        };
+        let dots = (0..height).map(|y| (0..width).map(|x| rays((x, y))).collect()).collect();
+        Ok(Self { words, look, dots })
     }
 
     /// Its lines when it has rolled so far, in radians.
     pub fn frame(&self, rolled: f64) -> Vec<String> {
-        let row = |y| (0..self.width).map(|x| self.color((x, y), rolled)).collect();
-        let dots: Vec<Vec<_>> = (0..self.height).map(row).collect();
-        dots.chunks(2).map(|two| line(&two[0], &two[1])).collect()
+        let colors =
+            |row: &Vec<Vec<Hit>>| row.iter().map(|hits| self.color(hits, rolled)).collect::<Vec<_>>();
+        self.dots.chunks(2).map(|two| line(&colors(&two[0]), &colors(&two[1]))).collect()
     }
 
-    fn color(&self, at: (usize, usize), rolled: f64) -> Option<[u8; 3]> {
+    fn color(&self, hits: &[Hit], rolled: f64) -> Option<[u8; 3]> {
         let Self { words, look, .. } = self;
-        let (mut sum, mut hits) = ([0.0; 3], 0);
-        for (x, y) in (0..SAMPLES * SAMPLES).map(|i| (i % SAMPLES, i / SAMPLES)) {
-            let place = |dot: usize, sample: usize| dot as f64 + (sample as f64 + 0.5) / SAMPLES as f64;
-            let x = (place(at.0, x) - self.width as f64 / 2.0) / self.scale;
-            let y = (self.height as f64 / 2.0 - place(at.1, y)) / self.scale;
-            let Some(hit) = hit(words, &self.pose, x, y) else { continue };
+        let cover = hits.len() as f64 / (SAMPLES * SAMPLES) as f64;
+        if cover < COVERED {
+            return None;
+        }
+        let mut sum = [0.0; 3];
+        for hit in hits {
             let (base, ink) =
                 if hit.left { (look.left, look.left_text) } else { (look.right, look.right_text) };
             let round = (hit.angle - rolled + PI / 2.0).rem_euclid(PI) - PI / 2.0;
@@ -151,11 +170,9 @@ impl<'a> Pill<'a> {
             for i in 0..3 {
                 sum[i] += (base[i] + (ink[i] - base[i]) * ink_here) * hit.shade + hit.shine;
             }
-            hits += 1;
         }
-        let cover = f64::from(hits) / (SAMPLES * SAMPLES) as f64;
-        let mixed = |i: usize| sum[i] / f64::from(hits) * cover + look.bg[i] * (1.0 - cover);
-        (cover >= COVERED).then(|| [0, 1, 2].map(|i| mixed(i).round().min(255.0) as u8))
+        let mixed = |i: usize| sum[i] / hits.len() as f64 * cover + look.bg[i] * (1.0 - cover);
+        Some([0, 1, 2].map(|i| mixed(i).round().min(255.0) as u8))
     }
 }
 

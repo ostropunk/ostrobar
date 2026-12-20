@@ -1,17 +1,21 @@
 //! `ostrobar-rs fetch`: fastfetch, with the bar's pill as its logo, rolling until it settles.
 
 use crate::{
-    logo::{Pill, REST},
+    desk::write,
+    logo::{self, ABOVE, BESIDE, Pill, REST},
     order::Order,
 };
-use ostrobar_core::{folders::Folders, programs::is_installed, setup::Setup};
+use ostrobar_core::{
+    folders::Folders,
+    programs::{is_installed, quoted},
+    setup::Setup,
+};
 use rustix::termios::{
     LocalModes, OptionalActions, SpecialCodeIndex, Termios, tcgetattr, tcgetwinsize, tcsetattr,
 };
 use std::{
     env,
     f64::consts::PI,
-    fs,
     io::{self, IsTerminal, Read, Stdin, Write},
     os::unix::process::CommandExt,
     process::{Command, Stdio},
@@ -32,9 +36,6 @@ fastfetch, its logo the bar's pill, which rolls until it settles
   --tilt 8 --yaw 22   how it lies, in degrees";
 const FRAMES_A_SECOND: f64 = 30.0;
 const NARROWEST: usize = 16;
-/// Around the logo.
-const ABOVE: usize = 1;
-const BESIDE: usize = 2;
 
 #[derive(Debug, PartialEq)]
 struct Asked {
@@ -64,8 +65,7 @@ pub fn run(given: &[String]) -> Result<(), String> {
     }
     let asked = read(given)?;
     let folders = Folders::of_this_program()?;
-    let words = folders.shipped.join("theming/fastfetch/words.pgm");
-    let words = fs::read(&words).map_err(|e| format!("{}: {e}", words.display()))?;
+    let words = logo::words(&folders.templates())?;
     let order = order(folders.clone(), asked.theme.as_deref())?;
     let pill = Pill::new(&words, &order, asked.width, (asked.tilt, asked.yaw))?;
     let still = pill.frame(REST);
@@ -84,9 +84,7 @@ pub fn run(given: &[String]) -> Result<(), String> {
         return Err("fastfetch isn't installed (sudo pacman -S fastfetch): the pill alone".into());
     }
     let logo = folders.state.join("fetch-logo.txt");
-    fs::create_dir_all(&folders.state)
-        .and_then(|()| fs::write(&logo, still.join("\n") + "\n"))
-        .map_err(|e| format!("{}: {e}", logo.display()))?;
+    write(&logo, &(still.join("\n") + "\n"))?;
     let fastfetch = fastfetch(&logo.display().to_string(), &asked, still.len());
     if asked.on_and_on {
         above_it(&pill, &asked, &fastfetch, &still)
@@ -102,11 +100,11 @@ fn read(given: &[String]) -> Result<Asked, String> {
     };
     let mut asked = Asked {
         theme: None,
-        width: 60,
+        width: logo::WIDTH,
         turns: 1.0,
         seconds: 2.4,
-        tilt: 8.0,
-        yaw: 22.0,
+        tilt: logo::POSE.0,
+        yaw: logo::POSE.1,
         on_and_on: false,
         still: false,
         alone: false,
@@ -176,7 +174,7 @@ fn before_it(pill: &Pill, asked: &Asked, fastfetch: &[String], still: &[String])
 /// fastfetch first, under a shell for the same reason, then it rolls on above what that wrote.
 fn above_it(pill: &Pill, asked: &Asked, fastfetch: &[String], still: &[String]) -> Result<(), String> {
     let shell = env::var("SHELL").ok().filter(|shell| !shell.is_empty()).unwrap_or_else(|| "/bin/sh".into());
-    let words: Vec<_> = fastfetch.iter().map(|word| format!("'{}'", word.replace('\'', r"'\''"))).collect();
+    let words: Vec<_> = fastfetch.iter().map(|word| quoted(word)).collect();
     // (a command alone would take the shell's place)
     let line = format!("{} --pipe false; true", words.join(" "));
     let said = Command::new(shell).args(["-c", &line]).stderr(Stdio::inherit()).output();
