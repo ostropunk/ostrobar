@@ -571,7 +571,6 @@ impl Settings {
         self.ask(bar)
     }
 
-    #[expect(clippy::too_many_lines, reason = "older than the rule")]
     fn act(&mut self, bar: &Bar, action: &str, value: Option<Value>) -> io::Result<()> {
         if let Some(name) = action.strip_prefix("own:") {
             let said = match value {
@@ -592,75 +591,92 @@ impl Settings {
             let change = own::change(pill, key, Json::Null);
             return self.manage(bar, "setPill", change).map(drop);
         }
-        match (action, &value) {
-            ("typing", Some(Value::Text(text))) => {
-                self.dates.typed = Some(text.clone());
-                return self.show(bar);
-            }
-            ("pattern", Some(Value::Text(text))) => {
-                let Some(pattern) = dates::pattern(text) else { return Ok(()) };
-                let change = json!({ "key": "dateTime", "member": "date", "value": pattern });
-                return self.manage(bar, "set", change).map(drop);
-            }
-            ("set:dateTime.date", Some(Value::Text(chosen))) => {
-                self.dates.forget();
-                self.dates.own = chosen == dates::OWN;
-                if self.dates.own {
-                    return self.show(bar);
-                }
-            }
-            ("atHome", Some(Value::Text(on))) => {
-                return self.place(bar, "place", json!({ "atHome": on == "true" }), privacy::LOCKED);
-            }
-            ("intoKeyring", _) => return self.place(bar, "place", json!(action), privacy::LOCKED),
-            ("forget", _) => return self.place(bar, "forget", Json::Null, privacy::NOT_PLACES),
-            ("askForget" | "keepIt", _) => {
-                self.privacy = Privacy { asking: action == "askForget", said: None };
-                return self.show(bar);
-            }
-            ("set:automationsOn", Some(Value::Bool(true))) => {
-                let change = json!({ "key": "automationsOn", "value": null });
-                return self.manage(bar, "set", change).map(drop);
-            }
-            // (on is the default)
-            ("set:dateTime.weekNumbers" | "set:nightLightExceptions.fullscreen", Some(Value::Bool(true))) => {
-                let (key, member) = action.trim_start_matches("set:").split_once('.').unwrap_or_default();
-                let change = json!({ "key": key, "member": member, "value": null });
-                return self.manage(bar, "set", change).map(drop);
-            }
-            ("pausedBy", Some(Value::Text(typed))) => {
-                let apps: Vec<_> = typed.split(',').map(str::trim).filter(|app| !app.is_empty()).collect();
-                let apps = if apps.is_empty() { Json::Null } else { json!(apps) };
-                let change = json!({ "key": "nightLightExceptions", "member": "apps", "value": apps });
-                return self.manage(bar, "set", change).map(drop);
-            }
-            ("picture" | "restore:picture", _) => {
-                let path = match &value {
-                    Some(Value::Text(path)) => path.as_str(),
-                    _ => "",
-                };
-                let pictures = self.got.pictures_with(path);
-                return self.set_pictures(bar, pictures).map(drop);
-            }
-            ("restore:pointer", _) => {
-                for key in ["cursorTheme", "cursorColor", "cursorOutline"] {
-                    self.manage(bar, "set", json!({ "key": key, "value": null }))?;
-                }
-                return Ok(());
-            }
-            _ => {}
+        if self.act_by_its_whole_name(bar, action, value.as_ref())? {
+            return Ok(());
         }
         // (a key is one as it's written: "1", "true" never is)
-        let pressed = match &value {
-            Some(Value::Text(key)) => Some(key.clone()),
-            _ => None,
-        };
+        if let Some((what @ ("key" | "unkey"), name)) = action.split_once(':') {
+            let change = match &value {
+                Some(Value::Text(key)) if what == "key" => self.got.keys.with(name, key),
+                _ => self.got.keys.without(name),
+            };
+            return change.map_or(Ok(()), |change| self.manage(bar, "setKeys", change).map(drop));
+        }
         // (what's chosen comes as text)
         let value = match as_json(value) {
             Json::String(text) => text.parse::<bool>().map_or_else(|_| json!(text), |on| json!(on)),
             value => value,
         };
         let (what, name) = action.split_once(':').unwrap_or((action, ""));
+        self.act_by_sort(bar, what, name, value)
+    }
+
+    /// Actions that are one thing each. True: it's done. False: it's for `act_by_sort`.
+    fn act_by_its_whole_name(&mut self, bar: &Bar, action: &str, value: Option<&Value>) -> io::Result<bool> {
+        match (action, value) {
+            ("typing", Some(Value::Text(text))) => {
+                self.dates.typed = Some(text.clone());
+                self.show(bar)?;
+            }
+            ("pattern", Some(Value::Text(text))) => {
+                let Some(pattern) = dates::pattern(text) else { return Ok(true) };
+                let change = json!({ "key": "dateTime", "member": "date", "value": pattern });
+                self.manage(bar, "set", change)?;
+            }
+            ("set:dateTime.date", Some(Value::Text(chosen))) => {
+                self.dates.forget();
+                self.dates.own = chosen == dates::OWN;
+                if !self.dates.own {
+                    // (a setting like the others)
+                    return Ok(false);
+                }
+                self.show(bar)?;
+            }
+            ("atHome", Some(Value::Text(on))) => {
+                self.place(bar, "place", json!({ "atHome": on == "true" }), privacy::LOCKED)?;
+            }
+            ("intoKeyring", _) => self.place(bar, "place", json!(action), privacy::LOCKED)?,
+            ("forget", _) => self.place(bar, "forget", Json::Null, privacy::NOT_PLACES)?,
+            ("askForget" | "keepIt", _) => {
+                self.privacy = Privacy { asking: action == "askForget", said: None };
+                self.show(bar)?;
+            }
+            ("set:automationsOn", Some(Value::Bool(true))) => {
+                let change = json!({ "key": "automationsOn", "value": null });
+                self.manage(bar, "set", change)?;
+            }
+            // (on is the default)
+            ("set:dateTime.weekNumbers" | "set:nightLightExceptions.fullscreen", Some(Value::Bool(true))) => {
+                let (key, member) = action.trim_start_matches("set:").split_once('.').unwrap_or_default();
+                let change = json!({ "key": key, "member": member, "value": null });
+                self.manage(bar, "set", change)?;
+            }
+            ("pausedBy", Some(Value::Text(typed))) => {
+                let apps: Vec<_> = typed.split(',').map(str::trim).filter(|app| !app.is_empty()).collect();
+                let apps = if apps.is_empty() { Json::Null } else { json!(apps) };
+                let change = json!({ "key": "nightLightExceptions", "member": "apps", "value": apps });
+                self.manage(bar, "set", change)?;
+            }
+            ("picture" | "restore:picture", _) => {
+                let path = match value {
+                    Some(Value::Text(path)) => path.as_str(),
+                    _ => "",
+                };
+                let pictures = self.got.pictures_with(path);
+                self.set_pictures(bar, pictures)?;
+            }
+            ("restore:pointer", _) => {
+                for key in ["cursorTheme", "cursorColor", "cursorOutline"] {
+                    self.manage(bar, "set", json!({ "key": key, "value": null }))?;
+                }
+            }
+            _ => return Ok(false),
+        }
+        Ok(true)
+    }
+
+    /// Actions with what they're about after a colon: `page:look`, `set:barEdge`.
+    fn act_by_sort(&mut self, bar: &Bar, what: &str, name: &str, value: Json) -> io::Result<()> {
         let change = match what {
             "page" => {
                 self.turn(bar, Page::named(name).unwrap_or(self.page))?;
@@ -677,13 +693,6 @@ impl Settings {
                 launch_with(&["wl-copy"], Some(line.as_bytes().to_vec()));
                 self.copied = Some(keys::LINE.into());
                 return self.show(bar);
-            }
-            "key" | "unkey" => {
-                let change = match pressed.as_deref() {
-                    Some(key) if what == "key" => self.got.keys.with(name, key),
-                    _ => self.got.keys.without(name),
-                };
-                return change.map_or(Ok(()), |change| self.manage(bar, "setKeys", change).map(drop));
             }
             // Esc in a page: back to its section
             "sections" => return bar.open(place(), Part::Full),

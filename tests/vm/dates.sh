@@ -6,7 +6,7 @@ trap 'end; kill $LISTENS 2>/dev/null; systemctl --user stop "ostrobar-rs-alarm-*
 still() { key $TAB; ydotool key 42:1 $TAB:1 $TAB:0 42:0; sleep 0.4; on; }
 # the config's "dateTime"
 own() { grep -o '"dateTime": {[^}]*}' "$CONFIG"; }
-TAB=15 SPACE=57 ENTER=28 UP=103 DOWN=108 HOME=102 ESC=1
+TAB=15 SPACE=57 ENTER=28 UP=103 DOWN=108 FIRST=102 ESC=1
 cat >"$CONFIG" <<'C'
 // mine
 {
@@ -43,7 +43,7 @@ ok "12 hours on its tab" "$(face | grep -cE ': [0-9]+:[0-9]{2} [AP]M')" 1
 
 echo "== and back"
 o settings section dateTime; sleep 0.8; to "toggle button: Klocka: *"; key $SPACE $UP $ENTER; sleep 1; ok "the language's: taken out" "$(own | grep -c clock)" 0
-to "toggle button: Datum: *"; ok "one's own is still on" "$(on)" "toggle button: Datum: Ditt eget"; key $SPACE $HOME $ENTER; sleep 1; ok "as before: taken out" "$(own)" '"dateTime": { "weekStart": "sunday" }'
+to "toggle button: Datum: *"; ok "one's own is still on" "$(on)" "toggle button: Datum: Ditt eget"; key $SPACE $FIRST $ENTER; sleep 1; ok "as before: taken out" "$(own)" '"dateTime": { "weekStart": "sunday" }'
 to "toggle button: Veckan börjar på: *"; key $SPACE $UP $ENTER; sleep 1; ok "the last: nothing left of it" "$(grep -c dateTime "$CONFIG")" 0; ok "and the comment stays" "$(head -1 "$CONFIG")" "// mine"; o settings close; sleep 0.4
 ok "24 hours again" "$(face | grep -cE ': [0-9]{2}:[0-9]{2}$')" 1
 

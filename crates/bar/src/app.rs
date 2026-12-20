@@ -50,6 +50,7 @@ use std::{
     collections::{BTreeMap, BTreeSet, HashMap, VecDeque},
     io,
     path::Path,
+    process::ExitStatus,
     rc::Rc,
     time::{Duration, Instant},
 };
@@ -172,7 +173,6 @@ struct Views {
 }
 
 impl App {
-    #[expect(clippy::too_many_lines, reason = "older than the rule")]
     pub fn start(app: &gtk::Application, folders: Folders) -> Option<Rc<Self>> {
         let display = gdk::Display::default()?;
         let css = gtk::CssProvider::new();
@@ -230,8 +230,26 @@ impl App {
                 hold.take();
             }
         });
+        this.hear_the_pills(said);
+        this.hear_of_ends(ends);
+        this.follow_the_user(left);
+        this.follow_the_compositor();
+        this.popups_follow_cards();
+        this.ask_now_and_then();
+        this.follow_screens();
+        this.share.borrow_mut().last =
+            read_json(&this.setup.borrow().folders.share_last()).unwrap_or_default();
+        this.serve_commands();
+        this.drop_old_choices();
+        this.setup_read();
+        this.start_automations();
+        Some(this)
+    }
+
+    /// What the pills say.
+    fn hear_the_pills(self: &Rc<Self>, said: async_channel::Receiver<Said>) {
         glib::spawn_future_local({
-            let this = this.clone();
+            let this = self.clone();
             async move {
                 while let Ok(first) = said.recv().await {
                     // all that's waiting at once: only the newest of each is drawn
@@ -244,8 +262,12 @@ impl App {
                 }
             }
         });
+    }
+
+    /// A pill's program has ended: it may be started again.
+    fn hear_of_ends(self: &Rc<Self>, ends: async_channel::Receiver<(u64, ExitStatus)>) {
         glib::spawn_future_local({
-            let this = this.clone();
+            let this = self.clone();
             async move {
                 while let Ok((run, status)) = ends.recv().await {
                     let ended = this.hub.borrow_mut().ended(run, status);
@@ -262,8 +284,12 @@ impl App {
                 }
             }
         });
+    }
+
+    /// Whether the user is away, and whether a screen reader runs.
+    fn follow_the_user(self: &Rc<Self>, left: async_channel::Receiver<bool>) {
         glib::spawn_future_local({
-            let this = this.clone();
+            let this = self.clone();
             async move {
                 while let Ok(away) = left.recv().await {
                     this.away.set(away);
@@ -272,7 +298,7 @@ impl App {
             }
         });
         reader::follow({
-            let this = Rc::downgrade(&this);
+            let this = Rc::downgrade(self);
             move |runs| {
                 if let Some(this) = this.upgrade() {
                     this.reader.set(runs);
@@ -280,13 +306,17 @@ impl App {
                 }
             }
         });
+    }
+
+    /// What it's to know of the bar, and again when it has read its config anew.
+    fn follow_the_compositor(self: &Rc<Self>) {
         if !window::guest() {
-            captures::ready(this.setup.borrow().folders.capture_plugin());
+            captures::ready(self.setup.borrow().folders.capture_plugin());
         }
         let (reloaded, reloads) = async_channel::unbounded();
         compositor::on_reload(move || _ = reloaded.send_blocking(()));
         glib::spawn_future_local({
-            let this = this.clone();
+            let this = self.clone();
             async move {
                 while reloads.recv().await.is_ok() {
                     this.shortcuts_soon();
@@ -294,24 +324,35 @@ impl App {
                 }
             }
         });
-        this.shared.connect_open({
-            let this = Rc::downgrade(&this);
+    }
+
+    /// One opens or closes: they may stand in each other's way.
+    fn popups_follow_cards(self: &Rc<Self>) {
+        self.shared.connect_open({
+            let this = Rc::downgrade(self);
             move || {
                 if let Some(this) = this.upgrade() {
                     this.show_popups();
                 }
             }
         });
+    }
+
+    fn ask_now_and_then(self: &Rc<Self>) {
         glib::timeout_add_seconds_local(ASKED_EVERY, {
-            let this = Rc::downgrade(&this);
+            let this = Rc::downgrade(self);
             move || {
                 let Some(this) = this.upgrade() else { return glib::ControlFlow::Break };
                 this.ask(None);
                 glib::ControlFlow::Continue
             }
         });
+    }
+
+    /// One comes, goes, or has another name or size: the bars are made anew.
+    fn follow_screens(self: &Rc<Self>) {
         let again: Rc<dyn Fn()> = Rc::new({
-            let this = Rc::downgrade(&this);
+            let this = Rc::downgrade(self);
             move || {
                 let this = this.clone();
                 glib::idle_add_local_once(move || {
@@ -321,7 +362,7 @@ impl App {
                 });
             }
         });
-        let monitors = this.display.monitors();
+        let monitors = self.display.monitors();
         // (a new screen's name comes after it)
         let follow = {
             let again = again.clone();
@@ -340,10 +381,12 @@ impl App {
             follow(monitors, at, added);
             again();
         });
-        this.share.borrow_mut().last =
-            read_json(&this.setup.borrow().folders.share_last()).unwrap_or_default();
-        if let Some(bus) = app.dbus_connection() {
-            let this = Rc::downgrade(&this);
+    }
+
+    /// What `ostrobar-rs <command>` asks of the bar.
+    fn serve_commands(self: &Rc<Self>) {
+        if let Some(bus) = self.app.dbus_connection() {
+            let this = Rc::downgrade(self);
             let heard = move |words: Vec<String>, answer: Answer| match this.upgrade() {
                 Some(this) => this.command(&words, answer),
                 None => answer(Err("the bar is closing".into())),
@@ -352,10 +395,6 @@ impl App {
                 log::warn!("no commands from outside: {e}");
             }
         }
-        this.drop_old_choices();
-        this.setup_read();
-        this.start_automations();
-        Some(this)
     }
 
     /// The files were read: everything that comes from them.
@@ -619,7 +658,6 @@ impl App {
 
     // ── what pills say to the bar and each other ──
 
-    #[expect(clippy::too_many_lines, reason = "older than the rule")]
     fn says(self: &Rc<Self>, pill: &str, message: FromPill) {
         match message {
             FromPill::Hello { commands, receivers, manages, needs, .. } => {
@@ -681,36 +719,8 @@ impl App {
                 };
                 rails.iter().for_each(|rail| rail.close_for(pill, &place, away));
             }
-            FromPill::Tabs { place, tabs } => {
-                let changed = {
-                    let mut all = self.tabs.borrow_mut();
-                    let Some(views) = all.get_mut(pill) else { return };
-                    let gone = |at: &Place| at.instance == place.instance && at.screen == place.screen;
-                    views
-                        .at
-                        .retain(|(at, _), _| !gone(at) || at.tab.as_ref().is_none_or(|id| tabs.contains(id)));
-                    views.tabs.insert((place.instance, place.screen), tabs.clone()) != Some(tabs)
-                };
-                if changed {
-                    self.rows_again();
-                }
-            }
-            FromPill::Manage { request, command, data } => {
-                let (this, whose) = (Rc::downgrade(self), pill.to_owned());
-                let answer = move |result| {
-                    if let Some(this) = this.upgrade() {
-                        this.hub.borrow().tell(&whose, ToPill::Managed { request, result });
-                    }
-                };
-                match Task::managed(&command, &data) {
-                    // (it may wait for the user)
-                    Some(task) if self.managers.borrow().contains(pill) => {
-                        self.place(task, Box::new(move |given| answer(given.map(Json::String))));
-                    }
-                    _ if command == "apps" && self.managers.borrow().contains(pill) => self.tell_apps(answer),
-                    _ => answer(self.managed(pill, &command, &data)),
-                }
-            }
+            FromPill::Tabs { place, tabs } => self.tabs_said(pill, place, tabs),
+            FromPill::Manage { request, command, data } => self.manage_said(pill, request, &command, &data),
             FromPill::Set { instance, setting, value } => {
                 if let Err(why) = self.keep_setting(pill, &instance, &setting, value) {
                     log::warn!("{pill}: \"{setting}\" can't be kept: {why}");
@@ -728,7 +738,39 @@ impl App {
         }
     }
 
+    /// Which tabs an entry has now: what was shown in the others goes.
+    fn tabs_said(self: &Rc<Self>, pill: &str, place: Place, tabs: Vec<String>) {
+        let changed = {
+            let mut all = self.tabs.borrow_mut();
+            let Some(views) = all.get_mut(pill) else { return };
+            let its = |at: &Place| at.instance == place.instance && at.screen == place.screen;
+            views.at.retain(|(at, _), _| !its(at) || at.tab.as_ref().is_none_or(|id| tabs.contains(id)));
+            views.tabs.insert((place.instance, place.screen), tabs.clone()) != Some(tabs)
+        };
+        if changed {
+            self.rows_again();
+        }
+    }
+
     // ── the pills that manage the bar ──
+
+    fn manage_said(self: &Rc<Self>, pill: &str, request: u64, command: &str, data: &Json) {
+        let (this, whose) = (Rc::downgrade(self), pill.to_owned());
+        let answer = move |result| {
+            if let Some(this) = this.upgrade() {
+                this.hub.borrow().tell(&whose, ToPill::Managed { request, result });
+            }
+        };
+        let manages = self.managers.borrow().contains(pill);
+        match Task::managed(command, data) {
+            // (it may wait for the user)
+            Some(task) if manages => {
+                self.place(task, Box::new(move |given| answer(given.map(Json::String))));
+            }
+            _ if command == "apps" && manages => self.tell_apps(answer),
+            _ => answer(self.managed(pill, command, data)),
+        }
+    }
 
     /// What one asks for, or changes.
     fn managed(self: &Rc<Self>, pill: &str, command: &str, data: &Json) -> Result<Json, String> {

@@ -1,6 +1,8 @@
 //! A card's view as GTK widgets. A new version of it changes the widgets that are there, so what's in
 //! use stays as it is: a slider on its way, what's typed, the keyboard's place, how far it's scrolled.
 
+mod make;
+
 use crate::{
     apps, area,
     bars::Bars,
@@ -8,7 +10,6 @@ use crate::{
     centred::Centred,
     choices::Choices,
     cover::Cover,
-    listening,
     pane::{Form, Pane},
     playhead::{Head, Seek},
     style::{ROW, rgba},
@@ -21,6 +22,7 @@ use gtk::{
     prelude::*,
 };
 use gtk4 as gtk;
+use make::{Made, Maker};
 use ostrobar_core::{
     card::Rect,
     clock,
@@ -166,459 +168,9 @@ impl Actions {
 }
 
 impl Live {
-    #[expect(clippy::too_many_lines, reason = "older than the rule")]
     pub fn new(node: &Node, kit: &Rc<Kit>) -> Self {
         let actions = Actions::new(node);
-        let mut children = Vec::new();
-        let mut columns = Vec::new();
-        let mut beside = None;
-        let mut target = None;
-        let look = kit.as_ref();
-        let widget: gtk::Widget = match &node.kind {
-            Kind::Text { text, size, color, bold, wrap } => {
-                let line = look.text(text, *size, color.as_ref(), *bold, *wrap);
-                if *wrap { held(&line, text, AccessibleRole::Label) } else { line }
-            }
-            Kind::Rolling { text, size, color, bold } => {
-                look.rolling(text, *size, color.as_ref(), *bold).upcast()
-            }
-            Kind::Heading { text } => held(&look.heading(text), text, AccessibleRole::Heading),
-            Kind::Glyph { icon, size, color, breathes } => {
-                breathing(look.glyph(icon, *size, color.as_ref()), *breathes)
-            }
-            Kind::AppIcon { app, size, faint } => apps::faint(look.app_icon(app, "app", *size, None), *faint),
-            Kind::Rich { runs, size, color, lines } => {
-                let text: String = runs.iter().map(|run| run.text.as_str()).collect();
-                let label = look.rich(runs, *size, color.as_ref(), *lines);
-                let kit = kit.clone();
-                label.connect_activate_link(move |_, action| {
-                    (kit.used)(action, None);
-                    glib::Propagation::Stop
-                });
-                held(&label.upcast(), &text, AccessibleRole::Label)
-            }
-            Kind::Avatar { picture, app, icon, faint } => {
-                apps::faint(look.avatar(picture, app, icon), *faint)
-            }
-            Kind::Button { .. } | Kind::Chip { .. } => {
-                let button = if matches!(node.kind, Kind::Chip { .. }) {
-                    gtk::ToggleButton::new().upcast::<gtk::Button>()
-                } else {
-                    gtk::Button::new()
-                };
-                button.add_css_class("element");
-                look.dress(&button, &node.kind);
-                if let Some(line) = button.child().filter(|_| node.grow) {
-                    line.set_halign(gtk::Align::Start);
-                }
-                let (kit, actions) = (kit.clone(), actions.clone());
-                if matches!(&node.kind, Kind::Button { listens, .. } if !listens.is_empty()) {
-                    button.connect_has_focus_notify(|b| {
-                        if !b.has_focus() {
-                            listening::stop(b);
-                        }
-                    });
-                }
-                button.connect_clicked(move |b| {
-                    let says = actions.listens.borrow().clone();
-                    if !says.is_empty() {
-                        let (kit, actions) = (kit.clone(), actions.clone());
-                        let label = kit.text(
-                            &says,
-                            TextSize::Body,
-                            Some(&Color::theme("textOnAccent")),
-                            false,
-                            false,
-                        );
-                        listening::start(b, &label.upcast(), move |key| {
-                            actions.tell(&kit, Some(Value::Text(key)))
-                        });
-                        announce(b.upcast_ref(), &says);
-                        return;
-                    }
-                    // (a chip: what it is now)
-                    let on = b.downcast_ref::<gtk::ToggleButton>().map(|chip| Value::Bool(chip.is_active()));
-                    actions.tell(&kit, on);
-                });
-                button.upcast()
-            }
-            Kind::Row { action, .. } => {
-                let line = look.row(&node.kind);
-                if action.is_none() {
-                    line
-                } else {
-                    let button = gtk::Button::builder().child(&line).build();
-                    button.add_css_class("row");
-                    let (kit, actions) = (kit.clone(), actions.clone());
-                    button.connect_clicked(move |_| actions.tell(&kit, None));
-                    button.upcast()
-                }
-            }
-            Kind::Toggle { label, icon, on, .. } => {
-                let switch = gtk::Switch::builder().active(*on).valign(gtk::Align::Center).build();
-                let line = look.line();
-                if !icon.is_empty() {
-                    line.append(&look.glyph(icon, TextSize::Medium, Some(&Color::theme("textSoft"))));
-                }
-                let name = look.text(label, TextSize::Body, None, false, false);
-                name.set_hexpand(true);
-                line.append(&name);
-                line.append(&switch);
-                // (the whole row, as its name is what's read)
-                let click = gtk::GestureClick::new();
-                let over = switch.clone();
-                click.connect_pressed(|click, _, _, _| _ = click.set_state(gtk::EventSequenceState::Claimed));
-                click.connect_released(move |_, _, _, _| _ = over.activate());
-                name.add_controller(click);
-                let (kit, actions) = (kit.clone(), actions.clone());
-                switch.connect_active_notify(move |s| actions.tell(&kit, Some(Value::Bool(s.is_active()))));
-                target = Some(switch.upcast());
-                line.upcast()
-            }
-            Kind::Slider { label, value, min, max, step, text, color, .. } => {
-                let scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, *min, *max, *step);
-                scale.set_value(*value);
-                if let Some(Color::Theme(name)) = color {
-                    scale.add_css_class(name);
-                }
-                let said = look.value(text.as_deref(), *value);
-                let line = look.field(label, &scale);
-                look.values.add_widget(&said);
-                line.append(&said);
-                scale.connect_value_changed(glib::clone!(
-                    #[strong]
-                    kit,
-                    #[strong]
-                    actions,
-                    #[weak]
-                    said,
-                    move |scale| moved(scale, &kit, &actions, &said)
-                ));
-                beside = Some(said);
-                target = Some(scale.upcast());
-                line.upcast()
-            }
-            Kind::TextField { label, placeholder, text, icon, .. } => {
-                let entry = gtk::Entry::builder().placeholder_text(placeholder).text(text).build();
-                entry.connect_activate({
-                    let (kit, actions) = (kit.clone(), actions.clone());
-                    move |e| actions.tell(&kit, Some(Value::Text(e.text().into())))
-                });
-                let (kit, actions) = (kit.clone(), actions.clone());
-                entry.connect_changed(move |e| {
-                    let edited = actions.edited.borrow().clone();
-                    if let Some(edited) = edited.filter(|_| !actions.quiet.get()) {
-                        (kit.used)(&edited, Some(Value::Text(e.text().into())));
-                    }
-                });
-                // (an input method has the keys while it makes a word)
-                if let Some(text) = entry.delegate().and_downcast::<gtk::Text>() {
-                    text.connect_preedit_changed(|text, word| {
-                        if word.is_empty() {
-                            text.remove_css_class(COMPOSING);
-                        } else {
-                            text.add_css_class(COMPOSING);
-                        }
-                    });
-                }
-                let line = if icon.is_empty() {
-                    look.field(label, &entry)
-                } else {
-                    let color = look.color(Some(&Color::theme("accent")));
-                    let icon = Centred::new(
-                        look.icon(icon),
-                        look.theme.text(TextSize::Title) as f32,
-                        true,
-                        Some(color),
-                    );
-                    icon.set_halign(gtk::Align::Start);
-                    icon.set_margin_start(look.theme.px(12.0));
-                    icon.set_can_target(false);
-                    entry.add_css_class("marked");
-                    let both = gtk::Overlay::builder().child(&entry).build();
-                    both.add_overlay(&icon);
-                    beside = Some(icon);
-                    look.field(label, &both)
-                };
-                target = Some(entry.upcast());
-                line.upcast()
-            }
-            Kind::TextArea { label, text, rows, .. } => {
-                let (around, area) = area::new(text, i32::from(*rows) * look.theme.px(ROW));
-                let told = {
-                    let (kit, actions) = (kit.clone(), actions.clone());
-                    move |text: String| {
-                        if actions.quiet.get() {
-                            return;
-                        }
-                        let edited = actions.edited.borrow().clone();
-                        edited
-                            .into_iter()
-                            .for_each(|edited| (kit.used)(&edited, Some(Value::Text(text.clone()))));
-                    }
-                };
-                area::listen(&area, told, {
-                    let (kit, actions) = (kit.clone(), actions.clone());
-                    move |text| actions.tell(&kit, Some(Value::Text(text)))
-                });
-                target = Some(area.upcast());
-                look.field(label, &around).upcast()
-            }
-            Kind::Choices { items, current, at, tiles, rows, empty, alone, .. } => {
-                let height = i32::from(*rows) * look.theme.px(ROW);
-                let tile = if *tiles { look.theme.px(48.0) } else { 0 };
-                let (show, tiles) = (kit.clone(), *tiles);
-                let choices = Choices::new(
-                    height,
-                    tile,
-                    move |item| if tiles { show.tile(item) } else { show.item(item) },
-                    {
-                        let (kit, actions) = (kit.clone(), actions.clone());
-                        move |id| actions.tell(&kit, Some(Value::Text(id.into())))
-                    },
-                    {
-                        let (kit, actions) = (kit.clone(), actions.clone());
-                        move |id| {
-                            let at = actions.edited.borrow().clone();
-                            at.into_iter().for_each(|at| (kit.used)(&at, Some(Value::Text(id.into()))));
-                        }
-                    },
-                );
-                choices.set_alone(*alone, at.is_some());
-                // (its name is all that's said of it by itself)
-                choices.connect_has_focus_notify(|choices| {
-                    if choices.has_focus() {
-                        choices.said().iter().for_each(|said| announce(choices.upcast_ref(), said));
-                    }
-                });
-                choices.set(items, current, look.nothing(empty));
-                choices.upcast()
-            }
-            Kind::SecretField { label, placeholder, .. } => {
-                // (GTK's own: no undo, no copying out, and memory that isn't swapped out)
-                let entry = gtk::PasswordEntry::builder().placeholder_text(placeholder).build();
-                let (kit, actions) = (kit.clone(), actions.clone());
-                entry.connect_activate(move |e| {
-                    actions.tell(&kit, Some(Value::Secret { secret: e.text().into() }));
-                    e.set_text("");
-                });
-                let line = look.field(label, &entry);
-                target = Some(entry.upcast());
-                line.upcast()
-            }
-            Kind::TimeField { label, minutes, .. } => {
-                let entry = gtk::Entry::builder().text(clock::said(*minutes, kit.twelve)).build();
-                // (on Enter, and when it's left: the button that uses it is the next thing pressed)
-                let tell = {
-                    let (kit, actions) = (kit.clone(), actions.clone());
-                    move |e: &gtk::Entry, again: bool| match clock::read(&e.text()) {
-                        Some(minutes) if again || minutes != actions.minutes.get() => {
-                            actions.minutes.set(minutes);
-                            e.set_text(&clock::said(minutes, kit.twelve));
-                            actions.tell(&kit, Some(Value::Number(minutes.into())));
-                        }
-                        Some(minutes) => e.set_text(&clock::said(minutes, kit.twelve)),
-                        None => e.add_css_class("wrong"),
-                    }
-                };
-                let left = gtk::EventControllerFocus::new();
-                left.connect_leave(glib::clone!(
-                    #[weak]
-                    entry,
-                    #[strong]
-                    tell,
-                    move |_| tell(&entry, false)
-                ));
-                entry.add_controller(left);
-                entry.connect_activate(move |e| tell(e, true));
-                entry.connect_changed(|e| e.remove_css_class("wrong"));
-                let line = look.field(label, &entry);
-                target = Some(entry.upcast());
-                line.upcast()
-            }
-            Kind::DropDown { label, options, value, .. } => {
-                let names: Vec<_> = options.iter().map(|o| o.label.as_str()).collect();
-                let list = gtk::DropDown::from_strings(&names);
-                list.set_selected(chosen(options, value));
-                let (kit, actions, options) = (kit.clone(), actions.clone(), options.clone());
-                name_list(&list, label);
-                if options.len() > SEARCHED {
-                    let name = gtk::PropertyExpression::new(
-                        gtk::StringObject::static_type(),
-                        None::<gtk::Expression>,
-                        "string",
-                    );
-                    list.set_expression(Some(name));
-                    list.set_search_match_mode(gtk::StringFilterMatchMode::Substring);
-                    list.set_enable_search(true);
-                }
-                start_on_chosen(&list);
-                let what = label.clone();
-                list.connect_selected_notify(move |d| {
-                    name_list(d, &what);
-                    if let Some(option) = options.get(d.selected() as usize) {
-                        actions.tell(&kit, Some(Value::Text(option.value.clone())));
-                    }
-                });
-                let line = look.field(label, &list);
-                target = Some(list.upcast());
-                line.upcast()
-            }
-            Kind::Meter { label, value, text: None, color } if label.is_empty() => {
-                let share = Pane::new(look.share(*value, color.as_ref()), AccessibleRole::Meter);
-                share.set_valign(gtk::Align::Center);
-                measure(&share, *value, None);
-                share.upcast()
-            }
-            Kind::Meter { label, value, text, color } => {
-                let names = look.line();
-                let name = look.text(label, TextSize::Body, Some(&Color::theme("textSoft")), false, false);
-                name.set_hexpand(true);
-                names.append(&name);
-                let said = text.clone().unwrap_or_else(|| format!("{:.0} %", value * 100.0));
-                names.append(&look.text(&said, TextSize::Body, None, false, false));
-                let share = Pane::new(look.share(*value, color.as_ref()), AccessibleRole::Meter);
-                share.update_property(&[Property::Label(label)]);
-                measure(&share, *value, Some(&said));
-                let both = gtk::Box::new(gtk::Orientation::Vertical, look.theme.space(0.5));
-                both.append(&names);
-                both.append(&share);
-                target = Some(share.upcast());
-                both.upcast()
-            }
-            Kind::Badge { count } => {
-                let said = if *count > 99 { "99+".into() } else { count.to_string() };
-                let text = look.text(&said, TextSize::Tiny, Some(&Color::theme("textOnAccent")), true, false);
-                let height = look.theme.text(TextSize::Tiny) + 4;
-                let color = look.color(Some(&Color::theme("accent")));
-                let form = Form::Frame { padding: 2, radius: height as f32 / 2.0, color };
-                let badge = Pane::new(form, AccessibleRole::Group);
-                text.set_parent(&badge);
-                badge.set_halign(gtk::Align::End);
-                badge.set_valign(gtk::Align::Start);
-                badge.upcast()
-            }
-            Kind::Picture { path, ratio } => {
-                let picture = gtk::Picture::for_filename(path);
-                if let Some(ratio) = ratio {
-                    picture.set_content_fit(gtk::ContentFit::Contain);
-                    let room = Pane::new(Form::Ratio(*ratio), AccessibleRole::Generic);
-                    picture.set_parent(&room);
-                    room.upcast()
-                } else {
-                    picture.set_content_fit(gtk::ContentFit::ScaleDown);
-                    picture.upcast()
-                }
-            }
-            Kind::Cover { path, icon, rows } => {
-                let side = i32::from(*rows) * look.theme.px(ROW);
-                let color = look.color(Some(&Color::theme("textDim")));
-                let icon = Centred::new(look.icon(icon), side as f32 * 0.4, true, Some(color));
-                let ground = look.color(Some(&Color::theme("bgHigh")));
-                let id = node.id.as_deref().unwrap_or_default();
-                let cover = Cover::new(id, path, icon, side, look.theme.sizes.card_radius as f32, ground);
-                // (square, however wide the card is)
-                cover.set_halign(gtk::Align::Center);
-                cover.set_valign(gtk::Align::Start);
-                cover.upcast()
-            }
-            Kind::Bars { values, direction, colors } => {
-                let colors = colors.iter().map(|color| look.color(Some(color))).collect();
-                let bars = Bars::new(values, *direction, colors, &look.theme, false);
-                bars.set_height_request(look.theme.px(ROW));
-                bars.upcast()
-            }
-            Kind::Playhead { at, length, runs, step, .. } => {
-                let said = || look.rolling("", TextSize::Small, Some(&Color::theme("textDim")), false);
-                let seek = Seek::new(*step, [said(), said()], look.theme.px(44.0), look.theme.space(1.5));
-                seek.connect_moved({
-                    let (kit, actions) = (kit.clone(), actions.clone());
-                    move |to| actions.tell(&kit, Some(Value::Number(to)))
-                });
-                seek.set(Head::new(*at, *length, *runs));
-                target = Some(seek.scale().upcast());
-                seek.upcast()
-            }
-            Kind::Separator => gtk::Separator::new(gtk::Orientation::Horizontal).upcast(),
-            Kind::Drawing { width, height, shapes, areas } => {
-                let kit = kit.clone();
-                let used = move |action: &str| (kit.used)(action, None);
-                Canvas::new(*width, *height, shapes, areas, &look.theme, used).upcast()
-            }
-            Kind::Column { .. }
-            | Kind::Line { .. }
-            | Kind::Grid { .. }
-            | Kind::Table { .. }
-            | Kind::Stack { .. }
-            | Kind::Scroll { .. }
-            | Kind::Frame { .. }
-            | Kind::Tinted { .. }
-            | Kind::Press { .. }
-            | Kind::Group { .. } => {
-                let whole = node.is_whole();
-                let widget = look.container(&node.kind, whole);
-                if whole {
-                    widget.add_css_class(WHOLE);
-                }
-                if let Some(button) = widget.downcast_ref::<gtk::Button>() {
-                    let (kit, actions) = (kit.clone(), actions.clone());
-                    button.add_controller(aside(&kit, &actions));
-                    // (a link in it is what's pressed, not all of it)
-                    let link: Rc<RefCell<Option<String>>> = Rc::default();
-                    let at = gtk::GestureClick::builder()
-                        .button(gdk::BUTTON_PRIMARY)
-                        .propagation_phase(gtk::PropagationPhase::Capture)
-                        .build();
-                    let its = link.clone();
-                    at.connect_pressed(move |click, _, x, y| {
-                        its.replace(click.widget().and_then(|w| link_at(&w, x, y)));
-                    });
-                    button.add_controller(at);
-                    button.connect_clicked(move |_| match link.take() {
-                        Some(link) => (kit.used)(&link, None),
-                        None => actions.tell(&kit, None),
-                    });
-                }
-                for (i, child) in node.children().iter().enumerate() {
-                    let child = Self::new(child, kit);
-                    place(&widget, &node.kind, i, &child, None);
-                    children.push(child);
-                }
-                if let Kind::Group { current, .. } = &node.kind {
-                    stand_at(&children, current);
-                }
-                if let Kind::Table { .. } = &node.kind {
-                    line_up(&mut columns, &children);
-                }
-                widget
-            }
-            Kind::Pad { width, height, shapes, x, y, step, .. } => {
-                let canvas = Canvas::new(*width, *height, shapes, &[], &kit.theme, |_| {});
-                canvas.fix_size();
-                let (kit, actions) = (kit.clone(), actions.clone());
-                canvas.pointed((*x, *y), *step, move |at| actions.tell(&kit, Some(Value::Text(at))));
-                canvas.upcast()
-            }
-            Kind::Surface { path, width, height, frame, rows, still, .. } => {
-                let (kit, actions) = (kit.clone(), actions.clone());
-                let tell = move |what: String, is_room| {
-                    if is_room {
-                        (kit.laid)(&actions.used.borrow(), what);
-                    } else {
-                        actions.tell(&kit, Some(Value::Text(what)));
-                    }
-                };
-                let high = i32::from(*rows) * look.theme.px(ROW);
-                let surface = Surface::new(high, look.theme.sizes.card_radius as f32, *still, tell);
-                surface.show(Frame { path: path.clone(), size: (*width, *height), number: *frame });
-                surface.upcast()
-            }
-            Kind::Unknown => {
-                let nothing = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-                nothing.set_visible(false);
-                nothing.upcast()
-            }
-        };
+        let Made { widget, target, beside, children, columns } = Maker { kit, actions: &actions }.make(node);
         let target = target.unwrap_or_else(|| widget.clone());
         let for_show = node.spoken.as_deref() == Some("");
         if (only_read(&node.kind) || node.is_whole()) && !for_show {
@@ -627,20 +179,7 @@ impl Live {
             target.add_css_class("stop");
         }
         if node.wheel.is_some() {
-            let wheel = gtk::EventControllerScroll::new(
-                gtk::EventControllerScrollFlags::VERTICAL | gtk::EventControllerScrollFlags::DISCRETE,
-            );
-            // (before GTK's own, which a slider has)
-            wheel.set_propagation_phase(gtk::PropagationPhase::Capture);
-            let (kit, actions) = (kit.clone(), actions.clone());
-            wheel.connect_scroll(move |_, _, down| {
-                let action = actions.wheel.borrow().clone();
-                if let Some(action) = action.filter(|_| down != 0.0) {
-                    (kit.used)(&action, Some(Value::Number(-down)));
-                }
-                glib::Propagation::Stop
-            });
-            widget.add_controller(wheel);
+            widget.add_controller(wheel(kit, &actions));
         }
         let (node, kit) = (node.clone(), kit.clone());
         let live = Self { node, widget, target, beside, actions, children, columns, kit };
@@ -711,63 +250,33 @@ impl Live {
     }
 
     /// Changes its widget, if that can be done.
-    #[expect(clippy::too_many_lines, reason = "older than the rule")]
     fn changed(&mut self, new: &Kind) -> bool {
         let actions = self.actions.clone();
         match (&self.node.kind, new) {
-            (Kind::Button { .. }, _) | (Kind::Chip { .. }, _) => {
-                if let Some(button) = self.target.downcast_ref::<gtk::Button>() {
-                    actions.quietly(|| self.kit.dress(button, new));
-                    if let Some(line) = button.child().filter(|_| self.node.grow) {
-                        line.set_halign(gtk::Align::Start);
-                    }
-                }
-                true
-            }
+            (Kind::Button { .. } | Kind::Chip { .. }, _) => self.on(|button: &gtk::Button| {
+                actions.quietly(|| self.kit.dress(button, new, self.node.grow));
+            }),
             (Kind::Row { action: Some(_), .. }, Kind::Row { action: Some(_), .. }) => {
-                if let Some(button) = self.target.downcast_ref::<gtk::Button>() {
-                    button.set_child(Some(&self.kit.row(new)));
-                }
-                true
+                self.on(|button: &gtk::Button| button.set_child(Some(&self.kit.row(new))))
             }
             (Kind::Toggle { label, icon, .. }, Kind::Toggle { label: l, icon: i, on, .. })
                 if (label, icon) == (l, i) =>
             {
-                if let Some(switch) = self.target.downcast_ref::<gtk::Switch>() {
-                    actions.quietly(|| switch.set_active(*on));
-                }
-                true
+                self.on(|switch: &gtk::Switch| actions.quietly(|| switch.set_active(*on)))
             }
             (
                 Kind::Slider { label, min, max, step, color, text: before, .. },
                 Kind::Slider { label: l, min: a, max: b, step: s, color: c, value, text, .. },
             ) if (label, min, max, step, before.is_some()) == (l, a, b, s, text.is_some()) => {
-                let Some(scale) = self.target.downcast_ref::<gtk::Scale>() else { return false };
-                if color != c {
-                    // (the same widget: it may be on its way)
-                    let class = |color: &Option<Color>| match color {
-                        Some(Color::Theme(name)) => Some(name.clone()),
-                        _ => None,
-                    };
-                    class(color).iter().for_each(|name| scale.remove_css_class(name));
-                    class(c).iter().for_each(|name| scale.add_css_class(name));
-                }
-                // (the user's hand goes before the pill's word)
-                let busy = actions.resting.borrow().is_some()
-                    || scale.state_flags().contains(gtk::StateFlags::ACTIVE);
-                if !busy {
-                    actions.quietly(|| scale.set_value(*value));
-                }
-                if let Some(said) = self.beside.as_ref().filter(|_| !busy || text.is_some()) {
-                    said.set_text(&shown(text.as_deref(), *value));
-                }
-                true
+                self.on(|scale: &gtk::Scale| {
+                    recolor(scale, color.as_ref(), c.as_ref());
+                    self.slide(scale, *value, text.as_deref());
+                })
             }
             (
                 Kind::TextField { label, icon, text, .. },
                 Kind::TextField { label: l, icon: i, text: now, placeholder, .. },
-            ) if (label, icon.is_empty()) == (l, i.is_empty()) => {
-                let Some(entry) = self.target.downcast_ref::<gtk::Entry>() else { return false };
+            ) if (label, icon.is_empty()) == (l, i.is_empty()) => self.on(|entry: &gtk::Entry| {
                 entry.set_placeholder_text(Some(placeholder));
                 if let Some(shown) = &self.beside {
                     shown.set_text(self.kit.icon(i));
@@ -776,119 +285,134 @@ impl Live {
                     actions.quietly(|| entry.set_text(now));
                     entry.set_position(-1);
                 }
-                true
-            }
+            }),
             (
                 Kind::TextArea { label, rows, text, .. },
                 Kind::TextArea { label: l, rows: r, text: now, .. },
-            ) if (label, rows) == (l, r) => {
-                let Some(area) = self.target.downcast_ref::<gtk::TextView>() else { return false };
+            ) if (label, rows) == (l, r) => self.on(|area: &gtk::TextView| {
                 if text != now && area::text(area) != *now {
                     actions.quietly(|| area::set_text(area, now));
                 }
-                true
-            }
-            (
-                Kind::Choices { tiles, rows, .. },
-                Kind::Choices { tiles: t, rows: r, items, current, empty, .. },
-            ) if (tiles, rows) == (t, r) => {
-                let Some(choices) = self.target.downcast_ref::<Choices>() else { return false };
-                let had = choices.current().is_some();
-                if choices.set(items, current, self.kit.nothing(empty)) {
-                    // (what Enter takes now)
-                    let said = choices.said().or_else(|| had.then(|| empty.clone()));
-                    said.iter().for_each(|said| announce(choices.upcast_ref(), said));
-                }
-                true
-            }
+            }),
             (
                 Kind::SecretField { label, placeholder, .. },
                 Kind::SecretField { label: l, placeholder: p, .. },
             ) => (label, placeholder) == (l, p),
             (Kind::TimeField { label, .. }, Kind::TimeField { label: l, minutes, .. }) if label == l => {
-                if let Some(entry) = self.target.downcast_ref::<gtk::Entry>() {
-                    entry.set_text(&clock::said(*minutes, self.kit.twelve));
-                }
-                true
+                self.on(|entry: &gtk::Entry| entry.set_text(&clock::said(*minutes, self.kit.twelve)))
             }
             (Kind::DropDown { label, options, .. }, Kind::DropDown { label: l, options: o, value, .. })
                 if (label, options) == (l, o) =>
             {
-                if let Some(list) = self.target.downcast_ref::<gtk::DropDown>() {
-                    actions.quietly(|| list.set_selected(chosen(options, value)));
-                }
+                self.on(|list: &gtk::DropDown| actions.quietly(|| list.set_selected(chosen(options, value))))
+            }
+            (Kind::Stack { .. }, _) => false,
+            (old, _) if !self.children.is_empty() && same_container(old, new) => {
+                self.refill(new);
                 true
+            }
+            _ => self.own_changed(new),
+        }
+    }
+
+    /// The same, for the bar's own widgets.
+    fn own_changed(&self, new: &Kind) -> bool {
+        match (&self.node.kind, new) {
+            (
+                Kind::Choices { tiles, rows, .. },
+                Kind::Choices { tiles: t, rows: r, items, current, empty, .. },
+            ) if (tiles, rows) == (t, r) => {
+                self.on(|choices: &Choices| self.choose(choices, items, current, empty))
             }
             (Kind::Meter { label, text: None, .. }, Kind::Meter { label: now, value, text: None, color })
                 if label.is_empty() && now.is_empty() =>
             {
-                let Some(share) = self.target.downcast_ref::<Pane>() else { return false };
-                share.set_form(self.kit.share(*value, color.as_ref()));
-                measure(share, *value, None);
-                true
+                self.on(|share: &Pane| {
+                    share.set_form(self.kit.share(*value, color.as_ref()));
+                    measure(share, *value, None);
+                })
             }
             (Kind::Rolling { size, color, bold, .. }, Kind::Rolling { text, size: s, color: c, bold: b })
                 if (size, color, bold) == (s, c, b) =>
             {
-                let Some(line) = self.target.downcast_ref::<Centred>() else { return false };
-                line.set_text(text);
-                line.set_visible(!text.is_empty());
-                true
+                self.on(|line: &Centred| {
+                    line.set_text(text);
+                    line.set_visible(!text.is_empty());
+                })
             }
             (Kind::Cover { icon, rows, .. }, Kind::Cover { icon: i, rows: r, path })
                 if (icon, rows) == (i, r) =>
             {
-                let Some(cover) = self.target.downcast_ref::<Cover>() else { return false };
-                cover.set_path(path);
-                true
+                self.on(|cover: &Cover| cover.set_path(path))
             }
             (Kind::Bars { values, direction, colors }, Kind::Bars { values: v, direction: d, colors: c })
                 if (values.len(), direction, colors) == (v.len(), d, c) =>
             {
-                let Some(bars) = self.target.downcast_ref::<Bars>() else { return false };
-                bars.set_values(v);
-                true
+                self.on(|bars: &Bars| bars.set_values(v))
             }
             (
                 Kind::Surface { rows, still, action, .. },
                 Kind::Surface { rows: r, still: s, action: a, path, width, height, frame },
-            ) if (rows, still, action) == (r, s, a) => {
-                let Some(surface) = self.target.downcast_ref::<Surface>() else { return false };
+            ) if (rows, still, action) == (r, s, a) => self.on(|surface: &Surface| {
                 surface.show(Frame { path: path.clone(), size: (*width, *height), number: *frame });
-                true
-            }
+            }),
             (Kind::Playhead { step, .. }, Kind::Playhead { step: s, at, length, runs, .. }) if step == s => {
+                // (its target is the scale in it)
                 let Some(seek) = self.widget.downcast_ref::<Seek>() else { return false };
-                actions.quietly(|| seek.set(Head::new(*at, *length, *runs)));
+                self.actions.quietly(|| seek.set(Head::new(*at, *length, *runs)));
                 true
             }
             (
                 Kind::Pad { width, height, step, .. },
                 Kind::Pad { width: w, height: h, step: s, shapes, x, y, .. },
             ) if (width, height, step) == (w, h, s) => {
-                let Some(canvas) = self.target.downcast_ref::<Canvas>() else { return false };
-                canvas.set_pad(shapes, (*x, *y));
-                true
+                self.on(|canvas: &Canvas| canvas.set_pad(shapes, (*x, *y)))
             }
-            (Kind::Stack { .. }, _) => false,
-            (old, _) if self.children.is_empty() || !same_container(old, new) => false,
-            _ => {
-                self.set_children(new);
-                if let Kind::Group { current, arrows, .. } = new {
-                    stand_at(&self.children, current);
-                    // (the pill moved it there)
-                    if arrows.is_some()
-                        && self.has_keyboard()
-                        && let Some(here) = self.children.iter().find_map(|c| c.find(current))
-                    {
-                        here.grab_focus();
-                    }
-                }
-                if let Kind::Table { .. } = new {
-                    line_up(&mut self.columns, &self.children);
-                }
-                true
+            _ => false,
+        }
+    }
+
+    /// Does that to the part that's used, if it's such a widget.
+    fn on<W: IsA<gtk::Widget>>(&self, change: impl FnOnce(&W)) -> bool {
+        self.target.downcast_ref().map(change).is_some()
+    }
+
+    /// The user's hand goes before the pill's word.
+    fn slide(&self, scale: &gtk::Scale, value: f64, text: Option<&str>) {
+        let busy =
+            self.actions.resting.borrow().is_some() || scale.state_flags().contains(gtk::StateFlags::ACTIVE);
+        if !busy {
+            self.actions.quietly(|| scale.set_value(value));
+        }
+        if let Some(said) = self.beside.as_ref().filter(|_| !busy || text.is_some()) {
+            said.set_text(&shown(text, value));
+        }
+    }
+
+    fn choose(&self, choices: &Choices, items: &[Item], current: &str, empty: &str) {
+        let had = choices.current().is_some();
+        if choices.set(items, current, self.kit.nothing(empty)) {
+            // (what Enter takes now)
+            let said = choices.said().or_else(|| had.then(|| empty.to_owned()));
+            said.iter().for_each(|said| announce(choices.upcast_ref(), said));
+        }
+    }
+
+    /// A container with what's in it now.
+    fn refill(&mut self, new: &Kind) {
+        self.set_children(new);
+        if let Kind::Group { current, arrows, .. } = new {
+            stand_at(&self.children, current);
+            // (the pill moved it there)
+            if arrows.is_some()
+                && self.has_keyboard()
+                && let Some(here) = self.children.iter().find_map(|c| c.find(current))
+            {
+                here.grab_focus();
             }
+        }
+        if let Kind::Table { .. } = new {
+            line_up(&mut self.columns, &self.children);
         }
     }
 
@@ -1260,11 +784,16 @@ fn moved(scale: &gtk::Scale, kit: &Rc<Kit>, actions: &Rc<Actions>, said: &Centre
 }
 
 /// A field an input method makes a word in.
-pub const COMPOSING: &str = "composing";
+const COMPOSING: &str = "composing";
 
 /// It's typed in.
 pub fn is_text(focus: &gtk::Widget) -> bool {
     focus.is::<gtk::Editable>() || focus.is::<gtk::TextView>()
+}
+
+/// `word`: what an input method has of one so far.
+pub fn compose(field: &impl IsA<gtk::Widget>, word: &str) {
+    if word.is_empty() { field.remove_css_class(COMPOSING) } else { field.add_css_class(COMPOSING) }
 }
 
 pub fn composing(focus: &gtk::Widget) -> bool {
@@ -1401,6 +930,35 @@ fn stay_at_end(at: &gtk::Adjustment) {
 fn link_at(within: &gtk::Widget, x: f64, y: f64) -> Option<String> {
     let label = within.pick(x, y, gtk::PickFlags::DEFAULT)?.downcast::<gtk::Label>().ok()?;
     label.current_uri().map(Into::into)
+}
+
+/// Another colour on the same slider: it may be on its way.
+fn recolor(scale: &gtk::Scale, old: Option<&Color>, new: Option<&Color>) {
+    if old != new {
+        if let Some(Color::Theme(name)) = old {
+            scale.remove_css_class(name);
+        }
+        if let Some(Color::Theme(name)) = new {
+            scale.add_css_class(name);
+        }
+    }
+}
+
+/// What turning the wheel on an element does.
+fn wheel(kit: &Rc<Kit>, actions: &Rc<Actions>) -> gtk::EventControllerScroll {
+    let flags = gtk::EventControllerScrollFlags::VERTICAL | gtk::EventControllerScrollFlags::DISCRETE;
+    let wheel = gtk::EventControllerScroll::new(flags);
+    // (before GTK's own, which a slider has)
+    wheel.set_propagation_phase(gtk::PropagationPhase::Capture);
+    let (kit, actions) = (kit.clone(), actions.clone());
+    wheel.connect_scroll(move |_, _, down| {
+        let action = actions.wheel.borrow().clone();
+        if let Some(action) = action.filter(|_| down != 0.0) {
+            (kit.used)(&action, Some(Value::Number(-down)));
+        }
+        glib::Propagation::Stop
+    });
+    wheel
 }
 
 /// The other buttons' click, on a part that says what it's for.
@@ -1747,8 +1305,13 @@ impl Kit {
         gtk::Box::new(gtk::Orientation::Horizontal, self.theme.space(2.0))
     }
 
+    /// How high that many rows are.
+    fn rows(&self, rows: u16) -> i32 {
+        i32::from(rows) * self.theme.px(ROW)
+    }
+
     /// What a button or a chip shows.
-    fn dress(&self, button: &gtk::Button, kind: &Kind) {
+    fn dress(&self, button: &gtk::Button, kind: &Kind, grows: bool) {
         let (label, icon, accent) = match kind {
             Kind::Button { label, icon, accent, .. } => (label, icon, *accent),
             Kind::Chip { label, icon, on, .. } => (label, icon, *on),
@@ -1756,7 +1319,7 @@ impl Kit {
         };
         let color = if accent { Color::theme("textOnAccent") } else { Color::theme("buttonText") };
         let line = gtk::Box::new(gtk::Orientation::Horizontal, self.theme.space(1.5));
-        line.set_halign(gtk::Align::Center);
+        line.set_halign(if grows { gtk::Align::Start } else { gtk::Align::Center });
         if !icon.is_empty() {
             line.append(&self.glyph(icon, TextSize::Medium, Some(&color)));
         }
@@ -1846,7 +1409,7 @@ impl Kit {
                     .focusable(false)
                     .hscrollbar_policy(gtk::PolicyType::Never)
                     .propagate_natural_height(true)
-                    .max_content_height(i32::from(*rows) * self.theme.px(ROW))
+                    .max_content_height(self.rows(*rows))
                     .build();
                 if *end {
                     stay_at_end(&scrolled.vadjustment());

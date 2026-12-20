@@ -62,7 +62,7 @@ and the pills say to each other: [the protocol](reference/protocol.md).
 - `crates/bar/`: the bar, `ostrobar-rs`, the only crate that knows GTK. `app` (puts it together), `hub` (the pills'
   programs), `scope` (their limits), `window` (a layer window per screen and edge), `rail` (the boxes in it, what's open and the
   pointer), `tab`, `nodes` (what a tab shows), `nav` (the keyboard), `modes` (another bar while something's going on), `sheet` (an open card or panel), `apps` (the apps' own icons), `elements` (what's in one, changed in
-  place), `choices` (a long list or tiles, of which only what's seen is made), `canvas` (drawings), `pane` (small containers), `listening` (a button that takes a key), `own` (the bar's own cards), `centred` (text in the middle of what's seen), `style` (the theme as CSS), `watch` (files that change), `commands` (from outside), `ask` (where something from outside
+  place; `make`: each one made), `choices` (a long list or tiles, of which only what's seen is made), `canvas` (drawings), `pane` (small containers), `listening` (a button that takes a key), `own` (the bar's own cards), `centred` (text in the middle of what's seen), `style` (the theme as CSS), `watch` (files that change), `commands` (from outside), `ask` (where something from outside
   goes), `idle` (whether the user is away), `indicator` (a level on the screen where the bar can't be seen), `large` (a few characters over the whole screen), `captures` (what screenshots leave out), `popups` (pills' small views that come by
   themselves), `log`
 - `crates/setup/`: the set-up, `ostrobar-setup` (`ostrobar-rs setup`), without a toolkit. `run` (the steps, and taking a run back), `ask` (questions in the

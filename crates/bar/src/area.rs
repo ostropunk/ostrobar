@@ -1,6 +1,6 @@
 //! A field of many lines.
 
-use crate::elements::COMPOSING;
+use crate::elements::compose;
 use gtk::{gdk, glib, prelude::*};
 use gtk4 as gtk;
 use std::{cell::RefCell, rc::Rc, time::Duration};
@@ -105,7 +105,5 @@ pub fn listen(area: &gtk::TextView, edited: impl Fn(String) + 'static, done: imp
     ));
     area.add_controller(keys);
     // (an input method has the keys while it makes a word)
-    area.connect_preedit_changed(|area, word| {
-        if word.is_empty() { area.remove_css_class(COMPOSING) } else { area.add_css_class(COMPOSING) }
-    });
+    area.connect_preedit_changed(compose);
 }

@@ -3,10 +3,10 @@
 //! What a screen reader would miss is reported, never refused: someone else's pill still works.
 
 use crate::{
-    drawing::{Fill, Paint, Shape},
+    drawing::{Area, Fill, Paint, Shape},
     look::{Color, STEPS},
     message::Popup,
-    node::{Kind, Node},
+    node::{Item, Kind, Node},
     view::View,
 };
 use std::collections::HashSet;
@@ -150,118 +150,47 @@ impl<'a> Check<'a> {
         self.report.refuse(why);
     }
 
-    #[expect(clippy::too_many_lines, reason = "older than the rule")]
+    /// What each element has to have. One that asks for more than a line or two has a function of its own below.
     fn kind(&mut self, node: &'a Node) {
         match &node.kind {
             Kind::Text { color, .. }
             | Kind::Rolling { color, .. }
             | Kind::Rich { color, .. }
             | Kind::Glyph { color, .. }
-            | Kind::Row { color, .. } => {
-                self.color(color.as_ref());
-            }
+            | Kind::Row { color, .. } => self.color(color.as_ref()),
             Kind::Button { label, icon, action, .. } if label.is_empty() => {
-                if icon.is_empty() {
-                    self.report.refuse(format!("button \"{action}\" has neither label nor icon"));
-                } else {
-                    self.needs_spoken(node, &format!("button \"{action}\" (an icon alone)"));
-                }
+                self.button_without_label(node, icon, action);
             }
             Kind::Slider { label, value, min, max, step, color, .. } => {
                 self.color(color.as_ref());
-                if !(min < max && *step > 0.0 && [value, min, max, step].iter().all(|n| n.is_finite())) {
-                    self.report
-                        .refuse(format!("slider \"{label}\": min must be below max, and step above 0"));
-                }
+                self.slider(label, [*value, *min, *max, *step]);
             }
             Kind::Meter { label, value, color, .. } => {
                 self.color(color.as_ref());
-                if !(0.0..=1.0).contains(value) {
-                    self.report.refuse(format!("meter \"{label}\": {value} is not from 0 to 1"));
-                }
-                if label.is_empty() && node.spoken.is_none() {
-                    self.needs_spoken(node, "a meter without a label");
-                }
+                self.meter(node, label, *value);
             }
             Kind::Choices { items, current, action, rows, .. } => {
                 self.needs_id(node, &format!("choices \"{action}\""));
-                if *rows == 0 {
-                    self.report.refuse(format!("choices \"{action}\" with no rows"));
-                }
-                // (each is a part, as a row would be)
-                self.nodes += items.len();
-                if self.nodes > NODES {
-                    return self.stop(format!("more than {NODES} parts"));
-                }
-                let mut ids = HashSet::new();
-                for item in items {
-                    self.color(item.color.as_ref());
-                    if !ids.insert(item.id.as_str()) {
-                        self.report.refuse(format!("choices \"{action}\": \"{}\" is there twice", item.id));
-                    }
-                    if item.said().trim().is_empty() {
-                        self.report.report(format!("choices \"{action}\": \"{}\" has no label", item.id));
-                    }
-                }
-                if !items.is_empty() && !ids.contains(current.as_str()) {
-                    self.report.report(format!("choices \"{action}\": no \"{current}\" in it"));
-                }
+                self.choices(items, current, action, *rows);
             }
-            Kind::TextField { label, .. } | Kind::SecretField { label, .. } => {
-                if let Kind::TextField { picks: Some(picks), .. } = &node.kind {
-                    self.picks.push(picks);
-                }
-                self.needs_id(node, &format!("field \"{label}\""));
-                self.needs_label(node, label, "a field");
+            Kind::TextField { label, picks, .. } => {
+                self.picks.extend(picks.as_deref());
+                self.field(node, label);
             }
+            Kind::SecretField { label, .. } => self.field(node, label),
             Kind::TextArea { label, rows, .. } => {
-                self.needs_id(node, &format!("field \"{label}\""));
-                self.needs_label(node, label, "a field");
-                if *rows == 0 {
-                    self.report.refuse(format!("field \"{label}\": no rows"));
-                }
+                self.field(node, label);
+                self.needs_rows(*rows, &format!("field \"{label}\": no rows"));
             }
             Kind::TimeField { label, minutes, .. } => {
-                self.needs_id(node, &format!("field \"{label}\""));
-                self.needs_label(node, label, "a field");
+                self.field(node, label);
                 if *minutes >= 24 * 60 {
                     self.report.refuse(format!("field \"{label}\": {minutes} minutes is past midnight"));
                 }
             }
-            Kind::Picture { path, ratio } => {
-                if node.spoken.is_none() {
-                    self.needs_spoken(node, &format!("picture \"{path}\""));
-                }
-                if let Some(ratio) = ratio
-                    && !(0.1..=10.0).contains(ratio)
-                {
-                    self.report
-                        .refuse(format!("picture \"{path}\": the ratio {ratio} is not from 0.1 to 10"));
-                }
-            }
-            Kind::Cover { icon, rows, .. } => {
-                if node.spoken.is_none() {
-                    self.needs_spoken(node, &format!("cover \"{icon}\""));
-                }
-                if !(1..=COVER).contains(rows) {
-                    self.report.refuse(format!("cover \"{icon}\": {rows} rows is not from 1 to {COVER}"));
-                }
-            }
-            Kind::Bars { values, colors, .. } => {
-                if node.spoken.is_none() {
-                    self.needs_spoken(node, "bars");
-                }
-                colors.iter().for_each(|color| self.color(Some(color)));
-                if colors.is_empty() {
-                    self.report.refuse("bars: no colours".into());
-                }
-                if !(1..=BARS).contains(&values.len()) {
-                    self.report.refuse(format!("bars: {} of them is not from 1 to {BARS}", values.len()));
-                }
-                if let Some(value) = values.iter().find(|value| !(0.0..=1.0).contains(*value)) {
-                    self.report.refuse(format!("bars: {value} is not from 0 to 1"));
-                }
-            }
+            Kind::Picture { path, ratio } => self.picture(node, path, *ratio),
+            Kind::Cover { icon, rows, .. } => self.cover(node, icon, *rows),
+            Kind::Bars { values, colors, .. } => self.bars(node, values, colors),
             Kind::Playhead { at, length, step, action, .. } => {
                 self.needs_spoken(node, &format!("playhead \"{action}\""));
                 self.time(*at, *length);
@@ -274,7 +203,7 @@ impl<'a> Check<'a> {
                 self.time(*at, *length);
             }
             Kind::Column { gap, .. } | Kind::Line { gap, .. } | Kind::Table { gap, .. } => {
-                self.step("gap", *gap)
+                self.step("gap", *gap);
             }
             Kind::Grid { columns, gap, .. } => {
                 self.step("gap", *gap);
@@ -284,9 +213,7 @@ impl<'a> Check<'a> {
             }
             Kind::Scroll { rows, .. } => {
                 self.needs_id(node, "a scroll");
-                if *rows == 0 {
-                    self.report.refuse("a scroll with no rows".into());
-                }
+                self.needs_rows(*rows, "a scroll with no rows");
             }
             Kind::Frame { color, padding, .. } => {
                 self.color(color.as_ref());
@@ -300,40 +227,12 @@ impl<'a> Check<'a> {
             }
             Kind::Drawing { width, height, shapes, areas } => {
                 self.size("drawing", *width, *height);
-                if node.spoken.is_none() {
-                    self.report.report("a drawing needs spoken, or \"\" when it's only for show".into());
-                }
-                self.shapes += shapes.len() + areas.len();
-                if self.shapes > SHAPES {
-                    return self.stop(format!("more than {SHAPES} shapes"));
-                }
-                for shape in shapes {
-                    self.shape(shape);
-                }
-                for area in areas {
-                    self.finite("an area", &[area.x, area.y, area.width, area.height]);
-                    if area.spoken.trim().is_empty() {
-                        self.report.report(format!("area \"{}\" needs spoken", area.action));
-                    }
-                }
+                self.drawing(node, shapes, areas);
             }
             Kind::Pad { width, height, shapes, x, y, step, action } => {
                 self.size("pad", *width, *height);
                 self.needs_spoken(node, &format!("pad \"{action}\""));
-                self.shapes += shapes.len();
-                if self.shapes > SHAPES {
-                    return self.stop(format!("more than {SHAPES} shapes"));
-                }
-                shapes.iter().for_each(|shape| self.shape(shape));
-                if x.is_none() && y.is_none() {
-                    self.report.refuse(format!("pad \"{action}\": neither x nor y"));
-                }
-                if let Some(at) = [x, y].into_iter().flatten().find(|at| !(0.0..=1.0).contains(*at)) {
-                    self.report.refuse(format!("pad \"{action}\": {at} is not from 0 to 1"));
-                }
-                if !(*step > 0.0 && *step <= 1.0) {
-                    self.report.refuse(format!("pad \"{action}\": step must be above 0, at most 1"));
-                }
+                self.pad(shapes, [*x, *y], *step, action);
             }
             Kind::Surface { width, height, action, .. } => {
                 if *width > PIXELS || *height > PIXELS {
@@ -353,6 +252,130 @@ impl<'a> Check<'a> {
             | Kind::Stack { .. }
             | Kind::Unknown => {}
         }
+    }
+
+    fn button_without_label(&mut self, node: &Node, icon: &str, action: &str) {
+        if icon.is_empty() {
+            self.report.refuse(format!("button \"{action}\" has neither label nor icon"));
+        } else {
+            self.needs_spoken(node, &format!("button \"{action}\" (an icon alone)"));
+        }
+    }
+
+    fn slider(&mut self, label: &str, numbers: [f64; 4]) {
+        let [_, min, max, step] = numbers;
+        if !(min < max && step > 0.0 && numbers.iter().all(|n| n.is_finite())) {
+            self.report.refuse(format!("slider \"{label}\": min must be below max, and step above 0"));
+        }
+    }
+
+    fn meter(&mut self, node: &Node, label: &str, value: f64) {
+        if !(0.0..=1.0).contains(&value) {
+            self.report.refuse(format!("meter \"{label}\": {value} is not from 0 to 1"));
+        }
+        if label.is_empty() {
+            self.needs_spoken_or_show(node, "a meter without a label");
+        }
+    }
+
+    fn choices(&mut self, items: &[Item], current: &str, action: &str, rows: u16) {
+        self.needs_rows(rows, &format!("choices \"{action}\" with no rows"));
+        // (each is a part, as a row would be)
+        self.nodes += items.len();
+        if self.nodes > NODES {
+            return self.stop(format!("more than {NODES} parts"));
+        }
+        let mut ids = HashSet::new();
+        for item in items {
+            self.color(item.color.as_ref());
+            if !ids.insert(item.id.as_str()) {
+                self.report.refuse(format!("choices \"{action}\": \"{}\" is there twice", item.id));
+            }
+            if item.said().trim().is_empty() {
+                self.report.report(format!("choices \"{action}\": \"{}\" has no label", item.id));
+            }
+        }
+        if !items.is_empty() && !ids.contains(current) {
+            self.report.report(format!("choices \"{action}\": no \"{current}\" in it"));
+        }
+    }
+
+    fn field(&mut self, node: &Node, label: &str) {
+        self.needs_id(node, &format!("field \"{label}\""));
+        if label.trim().is_empty() {
+            self.needs_spoken(node, "a field without a label");
+        }
+    }
+
+    fn picture(&mut self, node: &Node, path: &str, ratio: Option<f32>) {
+        self.needs_spoken_or_show(node, &format!("picture \"{path}\""));
+        if let Some(ratio) = ratio
+            && !(0.1..=10.0).contains(&ratio)
+        {
+            self.report.refuse(format!("picture \"{path}\": the ratio {ratio} is not from 0.1 to 10"));
+        }
+    }
+
+    fn cover(&mut self, node: &Node, icon: &str, rows: u16) {
+        self.needs_spoken_or_show(node, &format!("cover \"{icon}\""));
+        if !(1..=COVER).contains(&rows) {
+            self.report.refuse(format!("cover \"{icon}\": {rows} rows is not from 1 to {COVER}"));
+        }
+    }
+
+    fn bars(&mut self, node: &Node, values: &[f32], colors: &[Color]) {
+        self.needs_spoken_or_show(node, "bars");
+        colors.iter().for_each(|color| self.color(Some(color)));
+        if colors.is_empty() {
+            self.report.refuse("bars: no colours".into());
+        }
+        if !(1..=BARS).contains(&values.len()) {
+            self.report.refuse(format!("bars: {} of them is not from 1 to {BARS}", values.len()));
+        }
+        if let Some(value) = values.iter().find(|value| !(0.0..=1.0).contains(*value)) {
+            self.report.refuse(format!("bars: {value} is not from 0 to 1"));
+        }
+    }
+
+    fn drawing(&mut self, node: &Node, shapes: &[Shape], areas: &[Area]) {
+        if node.spoken.is_none() {
+            self.report.report("a drawing needs spoken, or \"\" when it's only for show".into());
+        }
+        if !self.count_shapes(shapes.len() + areas.len()) {
+            return;
+        }
+        shapes.iter().for_each(|shape| self.shape(shape));
+        for area in areas {
+            self.finite("an area", &[area.x, area.y, area.width, area.height]);
+            if area.spoken.trim().is_empty() {
+                self.report.report(format!("area \"{}\" needs spoken", area.action));
+            }
+        }
+    }
+
+    fn pad(&mut self, shapes: &[Shape], at: [Option<f32>; 2], step: f32, action: &str) {
+        if !self.count_shapes(shapes.len()) {
+            return;
+        }
+        shapes.iter().for_each(|shape| self.shape(shape));
+        if at == [None, None] {
+            self.report.refuse(format!("pad \"{action}\": neither x nor y"));
+        }
+        if let Some(at) = at.into_iter().flatten().find(|at| !(0.0..=1.0).contains(at)) {
+            self.report.refuse(format!("pad \"{action}\": {at} is not from 0 to 1"));
+        }
+        if !(step > 0.0 && step <= 1.0) {
+            self.report.refuse(format!("pad \"{action}\": step must be above 0, at most 1"));
+        }
+    }
+
+    /// Counts them in. False: that's too many.
+    fn count_shapes(&mut self, shapes: usize) -> bool {
+        self.shapes += shapes;
+        if self.shapes > SHAPES {
+            self.stop(format!("more than {SHAPES} shapes"));
+        }
+        !self.full
     }
 
     fn time(&mut self, at: f64, length: f64) {
@@ -442,9 +465,16 @@ impl<'a> Check<'a> {
         }
     }
 
-    fn needs_label(&mut self, node: &Node, label: &str, what: &str) {
-        if label.trim().is_empty() {
-            self.needs_spoken(node, &format!("{what} without a label"));
+    /// The same, where `""` is an answer: it's only for show.
+    fn needs_spoken_or_show(&mut self, node: &Node, what: &str) {
+        if node.spoken.is_none() {
+            self.needs_spoken(node, what);
+        }
+    }
+
+    fn needs_rows(&mut self, rows: u16, otherwise: &str) {
+        if rows == 0 {
+            self.report.refuse(otherwise.into());
         }
     }
 }

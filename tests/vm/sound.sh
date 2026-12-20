@@ -10,9 +10,11 @@ for o in json.load(sys.stdin):
     p = (o.get("info") or {}).get("props") or {}
     if sys.argv[1] in (p.get("node.name"), p.get("application.name")) and "media.class" in p: print(o["id"]); break' "$1"; }
 # vol NAME: its channels in %, and whether it's muted
-vol() { pw-dump $(id "$1") | python3 -c 'import json, sys
-p = [p for p in json.load(sys.stdin)[0]["info"]["params"]["Props"] if "channelVolumes" in p][0]
-print(*(round(v ** (1 / 3) * 100) for v in p["channelVolumes"]), "muted" if p["mute"] else "", end="")' | sed 's/ $//'; }
+# (found by its id in all of it: pw-dump ID gave one without Props the first time after the computer's start)
+vol() { pw-dump | python3 -c 'import json, sys
+one = next(o for o in json.load(sys.stdin) if o["id"] == int(sys.argv[1]))
+p = [p for p in one["info"]["params"]["Props"] if "channelVolumes" in p][0]
+print(*(round(v ** (1 / 3) * 100) for v in p["channelVolumes"]), "muted" if p["mute"] else "", end="")' "$(id "$1")" | sed 's/ $//'; }
 default() { wpctl inspect @DEFAULT_AUDIO_SINK@ | grep -o 'ostrobar-test-[a-z]*' | head -1; }
 wheel() { timeout 5 ydotool mousemove --wheel -x 0 -y $1 >/dev/null; sleep 0.6; }
 at() { o bar pills | python3 -c 'import json, sys

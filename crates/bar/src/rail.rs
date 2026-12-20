@@ -57,6 +57,98 @@ struct Placed {
     boxes: Vec<((usize, usize), Rect)>,
 }
 
+/// How long each tab is, by its row, its box and its place in that; 0: it isn't shown there.
+type Lengths = [Vec<Vec<i32>>; 3];
+
+/// How the room is shared: the tabs in the bar, those in the second row, and the bar's length where it scrolls.
+struct Shares {
+    in_bar: Lengths,
+    below: Lengths,
+    scrolls: Option<i32>,
+}
+
+/// Every box, by its row and its place in that.
+fn each_box<T>(rows: &[Vec<T>; 3]) -> impl Iterator<Item = (usize, usize)> + use<T> {
+    rows.each_ref()
+        .map(Vec::len)
+        .into_iter()
+        .enumerate()
+        .flat_map(|(r, boxes)| (0..boxes).map(move |b| (r, b)))
+}
+
+/// How long the boxes are.
+fn spans(of: &Lengths, gap: i32) -> [Vec<i32>; 3] {
+    of.each_ref().map(|row| row.iter().map(|tabs| span(tabs, gap)).collect())
+}
+
+fn in_rows(boxes: &[Vec<i32>; 3]) -> Rows<'_> {
+    Rows { start: &boxes[0], center: &boxes[1], end: &boxes[2] }
+}
+
+/// The middle row's box that's in the middle of the screen: by its pill that's to be there, else by its own middle.
+fn anchor(row: &[TabBox], lengths: &[Vec<i32>], gap: i32) -> Option<Anchor> {
+    let index = row.iter().position(|b| b.anchor)?;
+    let tabs = &lengths[index];
+    let pill = row[index].tabs.iter().position(|t| t.anchor).filter(|i| tabs[*i] > 0);
+    let middle = match pill {
+        Some(i) => span(&tabs[..=i], gap) - tabs[i] / 2,
+        None => span(tabs, gap) / 2,
+    };
+    Some(Anchor { index, middle })
+}
+
+/// The tabs being put in their places.
+struct Placing<'a> {
+    rail: &'a Rail,
+    rows: &'a [Vec<TabBox>; 3],
+    /// How thick a pill is, and the gap between a box's tabs.
+    thick: i32,
+    gap: i32,
+    placed: Placed,
+}
+
+impl Placing<'_> {
+    fn put(&mut self, (r, b): (usize, usize), lengths: &[i32], mut along: i32, away: i32) {
+        let thick = self.thick as f32;
+        let rect = |along: i32, length: i32| Rect::new(along as f32, away as f32, length as f32, thick);
+        let whole = span(lengths, self.gap);
+        if whole > 0 {
+            self.placed.boxes.push(((r, b), rect(along, whole)));
+        }
+        for (t, length) in lengths.iter().enumerate().filter(|(_, length)| **length > 0) {
+            let tab = &self.rows[r][b].tabs[t];
+            tab.button.set_child_visible(true);
+            allocate(&tab.button, self.rail.turned(rect(along, *length)));
+            let is_first = lengths[..t].iter().all(|l| *l <= 0);
+            let is_last = lengths[t + 1..].iter().all(|l| *l <= 0);
+            tab.set_ends((is_first, is_last));
+            self.placed.tabs.push(((r, b, t), rect(along, *length)));
+            along += length + self.gap;
+        }
+    }
+
+    /// In the same three parts when it fits, else as many lines as it takes. Where it ends.
+    fn put_second_row(&mut self, below: &Lengths, room: Room, top: i32) -> i32 {
+        let boxes = spans(below, self.gap);
+        let lengths = boxes.iter().map(|row| span(row, room.gap)).filter(|l| *l > 0);
+        let all: i32 = lengths.map(|l| l + 2 * room.gap).sum();
+        let mut last = 0;
+        if room.before + all + room.after <= room.length {
+            let at = places(in_rows(&boxes), room, None);
+            for (r, b) in each_box(below) {
+                self.put((r, b), &below[r][b], at[r][b], top);
+            }
+        } else {
+            let lengths = boxes.concat();
+            for ((r, b), (line, along)) in each_box(below).zip(give::lines(&lengths, room)) {
+                self.put((r, b), &below[r][b], along, top + line * (self.thick + room.gap));
+                last = last.max(line);
+            }
+        }
+        top + (last + 1) * (self.thick + room.gap)
+    }
+}
+
 /// A tab by its row, box and place in that.
 pub type TabAt = (usize, usize, usize);
 
@@ -1075,7 +1167,6 @@ impl Rail {
         if self.side() { self.height() } else { self.width() }
     }
 
-    #[expect(clippy::too_many_lines, reason = "older than the rule")]
     fn place_tabs(&self, manner: &Manner) {
         let imp = self.imp();
         let theme = &*manner.theme;
@@ -1090,16 +1181,41 @@ impl Rail {
             gap: theme.sizes.box_gap,
         };
         let rows = imp.rows.borrow();
+        let Shares { in_bar, below, scrolls } = self.shares(&rows, manner, room, gap);
 
-        // what gives way
+        let boxes = spans(&in_bar, gap);
+        let anchor = anchor(&rows[1], &in_bar[1], gap);
+        let long = scrolls.unwrap_or(room.length);
+        let most = (long - room.length) as f32;
+        let scroll = imp.scroll.get().0.clamp(0.0, most);
+        imp.scroll.set((scroll, most));
+        let at = places(in_rows(&boxes), Room { length: long, ..room }, anchor);
+
+        let mut placing = Placing { rail: self, rows: &rows, thick, gap, placed: Placed::default() };
+        for (r, b) in each_box(&in_bar) {
+            placing.put((r, b), &in_bar[r][b], at[r][b] - scroll as i32, edge);
+        }
+        // (from the bar on, so there's no gap to cross)
+        let area = self.more_is_open().then(|| {
+            let bottom = placing.put_second_row(&below, room, imp.thickness.get() + theme.px(2.0));
+            Rect::new(0.0, edge as f32, room.length as f32, (bottom - edge) as f32)
+        });
+        imp.more_at.set(area.filter(|_| !imp.moved.borrow().is_empty()));
+        let placed = placing.placed;
+        self.hide_the_rest(&rows, &placed.tabs);
+        imp.tabs_at.replace(placed.tabs);
+        imp.boxes_at.replace(placed.boxes);
+        self.place_fold(theme);
+    }
+
+    /// What gives way, and how long each tab is then. Those that are short for it are told, and what's moved is kept.
+    fn shares(&self, rows: &[Vec<TabBox>; 3], manner: &Manner, room: Room, gap: i32) -> Shares {
+        let imp = self.imp();
         let pinned = imp.open.borrow().as_ref().filter(|s| s.part == Part::Full).map(|s| s.at);
         let aside = |r: usize, b: usize| pinned.is_some_and(|(pr, pb, _)| pr == r && pb != b);
         let (mut of, mut boxes, mut more) = (Vec::new(), Vec::new(), 0);
-        for (r, b, one) in rows
-            .iter()
-            .enumerate()
-            .flat_map(|(r, row)| row.iter().enumerate().map(move |(b, one)| (r, b, one)))
-        {
+        for (r, b) in each_box(rows) {
+            let one = &rows[r][b];
             if one.name == MORE {
                 more = one.tabs.iter().map(|t| t.lengths().0).sum();
                 continue;
@@ -1116,137 +1232,44 @@ impl Rail {
         let fit = give::fit(&boxes, &steps, room, gap, more, imp.taken.get());
         imp.taken.set(fit.taken);
 
-        // how long each is then, in the bar and in the second row
-        let nothing = || {
-            rows.each_ref().map(|row| row.iter().map(|b| vec![0; b.tabs.len()]).collect::<Vec<Vec<i32>>>())
-        };
-        let (mut in_bar, mut below) = (nothing(), nothing());
+        let nothing = || rows.each_ref().map(|row| row.iter().map(|b| vec![0; b.tabs.len()]).collect());
+        let (mut in_bar, mut below): (Lengths, Lengths) = (nothing(), nothing());
         for (((r, b), one), (forms, moved)) in of.iter().zip(&boxes).zip(fit.forms.iter().zip(&fit.moved)) {
-            let lengths = one.pills.iter().zip(forms).map(|(p, f)| give::pill_length(p, *f)).collect();
-            if *moved {
-                below[*r][*b] = lengths
-            } else {
-                in_bar[*r][*b] = lengths
-            }
+            let there = if *moved { &mut below } else { &mut in_bar };
+            there[*r][*b] = one.pills.iter().zip(forms).map(|(p, f)| give::pill_length(p, *f)).collect();
             for (tab, form) in rows[*r][*b].tabs.iter().zip(forms) {
                 tab.shorten(*form == give::Form::Short);
             }
         }
-        for (r, row) in rows.iter().enumerate() {
-            for (b, _) in row.iter().enumerate().filter(|(_, one)| one.name == MORE && fit.more == Some(r)) {
-                in_bar[r][b] = vec![more];
-            }
+        for (r, b) in each_box(rows).filter(|(r, b)| rows[*r][*b].name == MORE && fit.more == Some(*r)) {
+            in_bar[r][b] = vec![more];
         }
         let moved: Vec<_> = of.iter().zip(&fit.moved).filter(|(_, m)| **m).map(|(at, _)| *at).collect();
         imp.moved.replace(moved);
+        Shares { in_bar, below, scrolls: fit.scrolls }
+    }
 
-        let spans = |of: &[Vec<Vec<i32>>; 3]| {
-            of.each_ref().map(|row| row.iter().map(|b: &Vec<i32>| span(b, gap)).collect::<Vec<_>>())
-        };
-        let boxes = spans(&in_bar);
-        let anchor = rows[1].iter().position(|b| b.anchor).map(|index| {
-            let tabs = &in_bar[1][index];
-            let pill = rows[1][index].tabs.iter().position(|t| t.anchor).filter(|i| tabs[*i] > 0);
-            let middle = match pill {
-                Some(i) => span(&[&tabs[..i], &[tabs[i]]].concat(), gap) - tabs[i] / 2,
-                None => boxes[1][index] / 2,
-            };
-            Anchor { index, middle }
-        });
-        let long = fit.scrolls.unwrap_or(room.length);
-        let most = (long - room.length) as f32;
-        let scroll = imp.scroll.get().0.clamp(0.0, most);
-        imp.scroll.set((scroll, most));
-        let at = places(
-            Rows { start: &boxes[0], center: &boxes[1], end: &boxes[2] },
-            Room { length: long, ..room },
-            anchor,
-        );
-
-        let mut placed = Placed::default();
-        let mut put = |(r, b): (usize, usize), lengths: &[i32], along: i32, away: i32| {
-            let rect =
-                |along: i32, length: i32| Rect::new(along as f32, away as f32, length as f32, thick as f32);
-            let whole = span(lengths, gap);
-            if whole > 0 {
-                placed.boxes.push(((r, b), rect(along, whole)));
-            }
-            let mut along = along;
-            for (t, length) in lengths.iter().enumerate().filter(|(_, length)| **length > 0) {
-                let tab = &rows[r][b].tabs[t];
-                tab.button.set_child_visible(true);
-                allocate(&tab.button, self.turned(rect(along, *length)));
-                let (first, last) =
-                    (lengths[..t].iter().all(|l| *l <= 0), lengths[t + 1..].iter().all(|l| *l <= 0));
-                tab.set_ends((first, last));
-                placed.tabs.push(((r, b, t), rect(along, *length)));
-                along += length + gap;
-            }
-        };
-        for (r, row) in in_bar.iter().enumerate() {
-            for (b, lengths) in row.iter().enumerate() {
-                put((r, b), lengths, at[r][b] - scroll as i32, edge);
-            }
-        }
-
-        // the second row, in the same three parts when it fits, else as many lines as it takes
-        let mut area = None;
-        if self.more_is_open() {
-            let boxes = spans(&below);
-            let top = imp.thickness.get() + theme.px(2.0);
-            let all: i32 = boxes
-                .iter()
-                .map(|row| span(row, room.gap))
-                .filter(|l| *l > 0)
-                .map(|l| l + 2 * room.gap)
-                .sum();
-            let mut last = 0;
-            if room.before + all + room.after <= room.length {
-                let at = places(Rows { start: &boxes[0], center: &boxes[1], end: &boxes[2] }, room, None);
-                for (r, row) in below.iter().enumerate() {
-                    row.iter().enumerate().for_each(|(b, lengths)| put((r, b), lengths, at[r][b], top));
-                }
-            } else {
-                let each: Vec<_> = below
-                    .iter()
-                    .enumerate()
-                    .flat_map(|(r, row)| (0..row.len()).map(move |b| (r, b)))
-                    .collect();
-                let lengths: Vec<_> = each.iter().map(|(r, b)| boxes[*r][*b]).collect();
-                for ((r, b), (line, along)) in each.iter().zip(give::lines(&lengths, room)) {
-                    put((*r, *b), &below[*r][*b], along, top + line * (thick + room.gap));
-                    last = last.max(line);
-                }
-            }
-            let bottom = top + (last + 1) * (thick + room.gap);
-            // (from the bar on, so there's no gap to cross)
-            area = Some(Rect::new(0.0, edge as f32, room.length as f32, (bottom - edge) as f32));
-        }
-        imp.more_at.set(area.filter(|_| !imp.moved.borrow().is_empty()));
-        // (only those that aren't shown: hidden even for a moment, one loses the keyboard, or a click on its way)
+    /// Only those that aren't shown: hidden even for a moment, one loses the keyboard, or a click on its way.
+    fn hide_the_rest(&self, rows: &[Vec<TabBox>; 3], shown: &[(TabAt, Rect)]) {
         let mut hidden = BTreeSet::new();
-        for (r, row) in rows.iter().enumerate() {
-            for (b, one) in row.iter().enumerate() {
-                for (t, tab) in one.tabs.iter().enumerate() {
-                    if !placed.tabs.iter().any(|(at, _)| *at == (r, b, t)) {
-                        tab.button.set_child_visible(false);
-                        // (one with nothing to show isn't hidden: it may be waiting for what it's to show)
-                        if tab.lengths().0 > 0 {
-                            hidden.insert((tab.pill.clone(), tab.instance.clone()));
-                        }
+        for (r, b) in each_box(rows) {
+            for (t, tab) in rows[r][b].tabs.iter().enumerate() {
+                if !shown.iter().any(|(at, _)| *at == (r, b, t)) {
+                    tab.button.set_child_visible(false);
+                    // (one with nothing to show isn't hidden: it may be waiting for what it's to show)
+                    if tab.lengths().0 > 0 {
+                        hidden.insert((tab.pill.clone(), tab.instance.clone()));
                     }
                 }
             }
         }
+        let imp = self.imp();
         if imp.hidden.replace(hidden.clone()) != hidden
             && let Some(tell) = imp.on_hidden.borrow().clone()
         {
             // (not while the tabs are being placed)
             glib::idle_add_local_once(move || tell());
         }
-        imp.tabs_at.replace(placed.tabs);
-        imp.boxes_at.replace(placed.boxes);
-        self.place_fold(theme);
     }
 
     // ── the second row ──
