@@ -140,8 +140,9 @@ pills run on. Pills are built in any order, and the bar builds and runs without 
 `cargo run -p ostrobar-bar` runs the bar from here (`ostrobar-rs bar nav` then puts the keyboard on it) (build all first, the pills are programs too: `cargo build`). It
 reads your own config; `XDG_CONFIG_HOME` and `XDG_STATE_HOME` give it another home. What it has to say is on stderr.
 
-`bash tests/show.sh SCREEN WORKSPACE [SECONDS]` shows it with test pills on a desktop in use, under the bar that's there: in a
-home of its own, taking no room and never the keyboard (`OSTROBAR_GUEST`). It writes what it costs.
+`bash tests/show.sh SCREEN WORKSPACE [SECONDS] [mine]` shows it with test pills on a desktop in use, under the bar that's there: in a
+home of its own, taking no room and never the keyboard (`OSTROBAR_GUEST`). It writes what it costs. `mine`: with your own layout, but for
+the pills that would reach accounts or devices, or that only one bar can have.
 
 `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test` before every commit. None of them
 needs a running bar or a network.
