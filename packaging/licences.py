@@ -20,7 +20,9 @@ def crates():
     """Those that end up in the programs: what's needed to run, not to build."""
     tree = said("tree", "--workspace", "--edges", "normal,no-proc-macro", "--prefix", "none", "--format", "{p}")
     built = {tuple(line.split()[:2]) for line in tree.splitlines() if line and "(/" not in line}
-    every = json.loads(said("metadata", "--format-version=1"))["packages"]
+    # (only this platform's are fetched)
+    here = subprocess.run(["rustc", "--print", "host-tuple"], check=True, capture_output=True, text=True).stdout.strip()
+    every = json.loads(said("metadata", "--format-version=1", "--filter-platform", here))["packages"]
     return sorted((one for one in every if (one["name"], f"v{one['version']}") in built), key=lambda one: one["name"])
 
 
