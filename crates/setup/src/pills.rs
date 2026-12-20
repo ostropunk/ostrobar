@@ -17,13 +17,11 @@ use std::{
     process::{Command, Stdio},
 };
 
-/// Where one goes that isn't given a row: the keys to it.
-const USUAL: &str = "bar/right";
-
 /// Last in a row, with its package. `row`: the keys to it, "bar/right", "monitors/DP-1/left".
 pub fn add(run: &mut Run, name: &str, row: Option<&str>) -> Result<(), String> {
     let Some(kind) = ready(run, name)? else { return Ok(()) };
-    let row: Vec<_> = row.unwrap_or(USUAL).split('/').collect();
+    let row = row.map_or_else(|| rows::usual(run.now()), str::to_owned);
+    let row: Vec<_> = row.split('/').collect();
     let (_, bar) = row.split_last().ok_or("no row")?;
     if rows::is_on(run.now(), bar, name) {
         println!("{}", run.t("is_on_that_bar_already", &[("n", kind.title.as_str().into())]));

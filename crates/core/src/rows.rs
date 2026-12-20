@@ -85,6 +85,14 @@ pub fn bars(config: &Object) -> Vec<Bar> {
     all
 }
 
+/// Where one goes that isn't given a row, the keys to it: the last row of the bar, or of the first of its edges.
+pub fn usual(config: &Object) -> String {
+    let is_its = |bar: &Bar| bar.screen.is_none() && bar.mode.is_none();
+    let (at, rows) =
+        bars(config).into_iter().find(is_its).map_or(("bar".into(), ROWS), |bar| (bar.at, bar.rows));
+    format!("{at}/{}", rows[2])
+}
+
 fn bars_in(whole: &Bar, rows: &Json) -> Vec<Bar> {
     let has = |key: &&str| rows.get(*key).is_some();
     let itself = ROWS.iter().any(has) || !EDGES.iter().any(has);

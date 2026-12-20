@@ -104,6 +104,16 @@ fn the_rows_are_written_on_lines_of_their_own() {
 }
 
 #[test]
+fn where_a_new_pill_goes() {
+    let usual = |config: serde_json::Value| rows::usual(config.as_object().unwrap());
+    assert_eq!(usual(json!({})), "bar/right");
+    assert_eq!(usual(json!({ "bar": { "left": [], "bottom": {} } })), "bar/right");
+    assert_eq!(usual(json!({ "bar": { "bottom": { "left": [] } } })), "bar/bottom/right");
+    assert_eq!(usual(json!({ "bar": { "side": { "left": {} } } })), "bar/side/left/bottom");
+    assert_eq!(usual(json!({ "bar": { "top": 1 }, "monitors": { "A": { "left": [] } } })), "bar/right");
+}
+
+#[test]
 fn every_bar_a_pill_can_go_on() {
     let whole = |config: serde_json::Value| rows::bars(config.as_object().unwrap());
     let bars = |config| whole(config).into_iter().map(|bar| bar.at).collect::<Vec<_>>();
