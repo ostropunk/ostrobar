@@ -86,7 +86,8 @@ pub fn lines(run: &mut Run, pills: &BTreeSet<String>) -> Result<(), String> {
     let others = others(&lua);
     if !others.is_empty() {
         println!("\n{}", run.t("starts_another_bar_at_login", &[name()]));
-        let question = ("comment_it_out_it_s_kept", false);
+        // (the old ostrobar is what this one takes over from; another bar may be wanted beside it)
+        let question = ("comment_it_out_it_s_kept", others.iter().all(|(line, _)| starts_the_old_one(line)));
         run.offer_lines("another_bar_at_login_commented_out", &file, others, question)?;
     }
 
@@ -199,5 +200,9 @@ mod tests {
         let found = others(lua);
         assert_eq!(found.len(), 2, "{found:?}");
         assert_eq!(found[0].1, "    -- hl.exec_cmd(\"waybar & mako\")");
+        assert!(
+            starts_the_old_one(&found[1].0) && !starts_the_old_one(&found[0].0),
+            "only the old one goes by itself"
+        );
     }
 }
