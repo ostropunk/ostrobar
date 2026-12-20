@@ -194,14 +194,14 @@ A pill may be of use without a tab: a clock's alarms, a notification when the ba
 
 ## For the set-up
 
-`ostrobar-rs setup` reads these in `<Name>Config.json`:
+`ostrobar setup` reads these in `<Name>Config.json`:
 
 | | |
 |---|---|
 | `"dependencies"` | The packages the pill needs. With `cliphist` it offers to record the clipboard, with `hyprlock` a lock screen |
 | `"takes"` | Names the pill has on the session's bus, which one program can have. With `org.freedesktop.Notifications` it points out another program that has it |
 | `"system"` | What it needs of the system: `install.sh` in the pill's folder, which is run with sudo when the user says yes. `"makes"` is a file it makes, by which it's known to be done. `--remove` takes it out again. Its texts in the pill's languages: `system.name`, `system.about`, `system.ask`, `system.done`, `system.there` |
-| `"setup"` | `true`: its program has a set-up for a terminal. `ostrobar-rs setup` runs it in the pill's folder with `setup` (and `--dry-run`: change nothing), `setup --status` (a line on what's set up; it fails when nothing is) or `setup --undo`. `OSTROBAR_LANG` is the user's language and `OSTROBAR_SETTINGS` the pill's settings, as JSON. To have some of them changed, it writes those, an object, to the file `OSTROBAR_CHANGES` names (null: the default): the user's config gets them when they say yes. In Rust: the kit's `setup` |
+| `"setup"` | `true`: its program has a set-up for a terminal. `ostrobar setup` runs it in the pill's folder with `setup` (and `--dry-run`: change nothing), `setup --status` (a line on what's set up; it fails when nothing is) or `setup --undo`. `OSTROBAR_LANG` is the user's language and `OSTROBAR_SETTINGS` the pill's settings, as JSON. To have some of them changed, it writes those, an object, to the file `OSTROBAR_CHANGES` names (null: the default): the user's config gets them when they say yes. In Rust: the kit's `setup` |
 | `"hyprland"` | The pill's [shortcuts](keys.md#anywhere-on-the-desktop). With `"menu": true` one is what Hyprland's example opens as its menu |
 
 ## Managing the bar

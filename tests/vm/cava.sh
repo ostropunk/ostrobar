@@ -47,6 +47,6 @@ config <<<"$(bar left '"reduceMotion": true,' '["cava", "music"]')"; sleep 1.2; 
 echo "== what it costs"
 config <<<"$(bar left '' '["clock", "cava", "music"]')"; sleep 2
 cost() { awk '{ print $14 + $15 }' "/proc/$1/stat"; }
-for p in "$(pgrep -x ostrobar-rs)" "$(pgrep -x ostrobar-cava)" "$(pgrep -f "^cava -p $T/state/")"; do N="$N $p"; A="$A $(cost "$p")"; done
+for p in "$(pgrep -x ostrobar)" "$(pgrep -x ostrobar-cava)" "$(pgrep -f "^cava -p $T/state/")"; do N="$N $p"; A="$A $(cost "$p")"; done
 sleep 5; for p in $N; do set -- $A; echo "$(cat "/proc/$p/comm"): $((($(cost "$p") - $1) / 5)) % of a core"; shift; A="$*"; done
 grep -a 'WARN\|ERROR\|panicked\|CRITICAL\|cava:\|refused' "$LOG" | sort | uniq -c | head; echo "$BAD failed"

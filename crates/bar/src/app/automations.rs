@@ -486,7 +486,7 @@ impl App {
                 super::run(&["systemctl", "--user", "stop", &unit]);
             }
             if let (Some(stamp), Some(command)) = (stamp, command) {
-                let unit = format!("ostrobar-rs-automation-{}-{}", index + 1, now.at / 1_000);
+                let unit = format!("ostrobar-automation-{}-{}", index + 1, now.at / 1_000);
                 let name = format!("--unit={unit}");
                 super::run(&[
                     "systemd-run",

@@ -6,7 +6,7 @@
 #   sudo theming/apps/autoconfig/install.sh            install (again, after it changes)
 #   sudo theming/apps/autoconfig/install.sh --remove   take it all out
 #
-# ostrobar-rs setup offers it when one of them follows the theme. For Arch's packages: firefox (in
+# ostrobar setup offers it when one of them follows the theme. For Arch's packages: firefox (in
 # /usr/lib/firefox) and the AUR's zen-browser-bin (/opt/zen-browser-bin), floorp-bin (/usr/lib/floorp)
 # and waterfox-bin (/opt/waterfox); a Flatpak, a snap or another build isn't covered. Whichever is
 # installed gets it.

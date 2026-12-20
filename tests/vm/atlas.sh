@@ -167,7 +167,7 @@ for said in "geo:59.4,18.2?q=Made-up%20street%201" "geo:59.4,18.2"; do o atlas o
 for _ in $(seq 30); do key $TAB; done; ok "no address, no coordinates" "$(grep -aE "Made-up|bench|59\.4" "$T/focus" | sort -u)" ""; ok "the keyboard's been there" "$(grep -ac "Home" "$T/focus" | sed 's/^[1-9].*/yes/')" yes; shot Virtual-1 atlas-home; key $ESC
 
 echo "== in the theme's colours"
-end; : >"$T/asked"; rm -rf "$T/cache/ostrobar-rs"; THEMED=true mkconf; begin; o atlas toggle; has 'cat "$T/asked"' "openfreemap.org/planet$" "where the data is"; has 'cat "$T/asked"' "/planet/made/13/" "the data"
+end; : >"$T/asked"; rm -rf "$T/cache/ostrobar"; THEMED=true mkconf; begin; o atlas toggle; has 'cat "$T/asked"' "openfreemap.org/planet$" "where the data is"; has 'cat "$T/asked"' "/planet/made/13/" "the data"
 sleep 1.2; shot Virtual-1 atlas-themed; ok "dark, as the theme" "$(colours atlas-themed $CARD)" dark; ok "no tiles with it" "$(grep -c '\.png$' "$T/asked")" 0
 key 104 104; sleep 1.5; shot Virtual-1 atlas-themed-near; ok "each of the data once" "$(grep pbf "$T/asked" | sort | uniq -d)" ""; ok "and where it is" "$(grep -c 'planet$' "$T/asked")" 1
 : >"$T/asked"; key 104; sleep 1; ok "closer still: from what's here" "$(cat "$T/asked")" ""; o atlas scheme light >/dev/null; sleep 1; shot Virtual-1 atlas-themed-light; ok "light" "$(colours atlas-themed-light $CARD)" light; ok "from the same" "$(cat "$T/asked")" ""

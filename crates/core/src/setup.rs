@@ -197,7 +197,7 @@ impl Setup {
         let says = |key: &str| its.and_then(|its| its.get(key)).and_then(Json::as_str).unwrap_or_default();
         json!({
             "shown": shown,
-            "themes": shown.parent().is_some_and(|folder| folder.ends_with("ostrobar-rs/wallpapers")),
+            "themes": shown.parent().is_some_and(|folder| folder.ends_with("ostrobar/wallpapers")),
             "key": key,
             "credit": says("credit"),
             "licence": says("licence"),

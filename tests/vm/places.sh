@@ -38,11 +38,11 @@ o location atHome true; sleep 1; ok "at home" "$(o location get) $(says location
 o location clearHome; sleep 0.5; ok "no home: the bar stays" "$(o location get) $(says location) $(says home) $(ls "$T/keyring")" 'Storgatan 1 10.123457 -20.5 "keyring" null location'
 o location setHome Hemma 7 7 >/dev/null; o location set Ute 8 8 >/dev/null; o location atHome true & sleep 0.02; o location clearHome & sleep 0.02; ok "one right after another goes by what the first wrote" "$(o location get) $(says location) $(says home)" 'Hemma 7 7 "keyring" null'
 o location set 'Storgatan 1' 10.123457 -20.5 >/dev/null
-ok "what isn't a place" "$(o location set Nowhere 91 0 | head -1)" "ostrobar-rs: that isn't one of:"; ok "home without one" "$(o location atHome true | grep -c "there's no home yet")" 1
+ok "what isn't a place" "$(o location set Nowhere 91 0 | head -1)" "ostrobar: that isn't one of:"; ok "home without one" "$(o location atHome true | grep -c "there's no home yet")" 1
 
 echo "== a keyring that stays locked, and none"
-touch "$T/locked"; cp "$CONFIG" "$T/was"; ok "locked" "$(o location setHome Hemligt 5 5)" "ostrobar-rs: the keyring wasn't unlocked: nothing's changed"; ok "it isn't written out instead" "$(cmp "$CONFIG" "$T/was" && echo same) $(grep -rl Hemligt "$T/config" "$T/state" | wc -l)" "same 0"
-rm "$T/locked"; touch "$T/none"; ok "one that isn't running, with a place in it" "$(o location setHome Hemligt 5 5) $(cmp "$CONFIG" "$T/was" && echo same)" "ostrobar-rs: the keyring your places are in isn't running: nothing's changed same"
+touch "$T/locked"; cp "$CONFIG" "$T/was"; ok "locked" "$(o location setHome Hemligt 5 5)" "ostrobar: the keyring wasn't unlocked: nothing's changed"; ok "it isn't written out instead" "$(cmp "$CONFIG" "$T/was" && echo same) $(grep -rl Hemligt "$T/config" "$T/state" | wc -l)" "same 0"
+rm "$T/locked"; touch "$T/none"; ok "one that isn't running, with a place in it" "$(o location setHome Hemligt 5 5) $(cmp "$CONFIG" "$T/was" && echo same)" "ostrobar: the keyring your places are in isn't running: nothing's changed same"
 cp "$T/first" "$CONFIG"; sleep 1.2; ok "none" "$(o location setHome Hemma 5 5)" "kept in config.json as text: there's no keyring"; sleep 0.5; ok "as text" "$(says home)" '{"name": "Hemma", "lat": 5, "lon": 5}'; rm "$T/none"
 
 echo "== in the settings, with the keyboard"

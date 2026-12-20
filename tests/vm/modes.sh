@@ -7,13 +7,13 @@ opens() { timeout 5 hyprctl eval "hl.exec_cmd(\"$1 kitty --class $2 --title $2\"
 there() { timeout 5 hyprctl clients -j | grep -c "\"class\": \"$1\""; }
 names() { o bar pills | grep -o '"pill":"[a-zA-Z]*"' | cut -d'"' -f4 | paste -sd' '; }
 level() { timeout 5 hyprctl layers -j | python3 -c 'import json, sys
-print(*{n for s in json.load(sys.stdin).values() for n, l in s["levels"].items() for one in l if one["namespace"] == "ostrobar-rs"})'; }
+print(*{n for s in json.load(sys.stdin).values() for n, l in s["levels"].items() for one in l if one["namespace"] == "ostrobar"})'; }
 active() { timeout 5 hyprctl activewindow -j | python3 -c 'import json, sys; print(json.load(sys.stdin).get("class"))'; }
 # soon WHAT IS: within 5 s
 soon() { for _ in $(seq 50); do [ "$(eval "$1")" = "$2" ] && break; sleep 0.1; done; eval "$1"; }
 send() { for one in "$@"; do echo "$one" >>"$T/app.more"; done; sleep 0.6; }
 bell() { o bar navTo notification >/dev/null; sleep 0.4; on; key $ESC; }
-pops() { timeout 5 hyprctl layers | grep -c 'namespace: ostrobar-rs-popups'; }
+pops() { timeout 5 hyprctl layers | grep -c 'namespace: ostrobar-popups'; }
 : >"$T/app.more"
 config <<'C'
 { "bar": { "left": ["workspaces"], "right": ["notification", "clock"] }, "monitors": { "Virtual-1": { "left": ["clock"], "right": ["notification"] } },
@@ -54,6 +54,6 @@ o mode toggle game >/dev/null; pkill -f '[c]lass game_started'; ok "once they're
 
 echo "== by hand"
 ok "no bar" "$(o mode set bare): $(soon layers 0)" "bare (by hand): 0"; ok "and back" "$(o mode set auto): $(soon names 'clock notification')" "none: clock notification"
-ok "one that isn't there" "$(o mode set nope)" 'ostrobar-rs: no mode "nope" (game, film, bare)'
+ok "one that isn't there" "$(o mode set nope)" 'ostrobar: no mode "nope" (game, film, bare)'
 grep -iE 'warn|error|panick' "$LOG" | grep -v Gdk | sort | uniq -c | cut -c1-170 | head
 echo "$BAD failed"

@@ -51,7 +51,7 @@ ok "it's paused" "$(soon 'o music playState' paused)" paused
 shot Virtual-1 music-paused
 ok "playPause says what it's then" "$(o music playPause)" playing; ok "and it plays" "$(soon 'is state' play)" play
 ok "setPlaying false" "$(o music setPlaying false)" paused; ok "paused" "$(soon 'is state' pause)" pause
-ok "nothing else than true or false" "$(o music setPlaying maybe | tail -1)" "ostrobar-rs: true or false"
+ok "nothing else than true or false" "$(o music setPlaying maybe | tail -1)" "ostrobar: true or false"
 o music setPlaying true >/dev/null; soon 'is state' play >/dev/null
 o music next >/dev/null; ok "next" "$(soon 'is song' 1)" 1; sleep 0.5; shot Virtual-1 music-long
 sleep 4; shot Virtual-1 music-long-moved

@@ -46,7 +46,7 @@
         "shift.more": "増やす",
         "shift.less": "減らす",
         "config.about": "時刻。クリック：タイマーとアラーム。",
-        "config.gives": "アラーム：アラームに送った予定、または ostrobar-rs clock alarm add 07:30。通知で鳴ります。",
+        "config.gives": "アラーム：アラームに送った予定、または ostrobar clock alarm add 07:30。通知で鳴ります。",
         "config.extra.clock.alarm": "ほかのピルの予定にアラームを付けられます（送る先 → アラーム）。",
         "minutes": { "other": "{count}分" },
         "minutes_short": "{n}分",

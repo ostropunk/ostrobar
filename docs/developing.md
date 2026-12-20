@@ -60,13 +60,13 @@ and the pills say to each other: [the protocol](reference/protocol.md).
   `edit` (the user's config changed as text), `catalogue` (every pill there is to choose from, installed or not), `rows` (the bar's rows with other pills in them), `manage` (what a managing pill may ask for and change), `about` (a pill's settings with their help, from the comments in its `<Name>Config.json`), `location` (where the bar is), `keyring` (what's kept there), `side` (text on a
   side bar), `spoken` (what's said for a tab) and `steady` (pauses between
   restarts, and how much a pill may say) are for the bar itself
-- `crates/bar/`: the bar, `ostrobar-rs`, the only crate that knows GTK. `app` (puts it together), `hub` (the pills'
+- `crates/bar/`: the bar, `ostrobar`, the only crate that knows GTK. `app` (puts it together), `hub` (the pills'
   programs), `scope` (their limits), `window` (a layer window per screen and edge), `rail` (the boxes in it, what's open and the
   pointer), `tab`, `nodes` (what a tab shows), `nav` (the keyboard), `modes` (another bar while something's going on), `sheet` (an open card or panel), `apps` (the apps' own icons), `elements` (what's in one, changed in
   place; `make`: each one made), `choices` (a long list or tiles, of which only what's seen is made), `canvas` (drawings), `pane` (small containers), `listening` (a button that takes a key), `own` (the bar's own cards), `centred` (text in the middle of what's seen), `style` (the theme as CSS), `watch` (files that change), `commands` (from outside), `ask` (where something from outside
   goes), `idle` (whether the user is away), `indicator` (a level on the screen where the bar can't be seen), `large` (a few characters over the whole screen), `captures` (what screenshots leave out), `popups` (pills' small views that come by
   themselves), `log`
-- `crates/setup/`: the set-up, `ostrobar-setup` (`ostrobar-rs setup`), without a toolkit. `run` (the steps, and taking a run back), `ask` (questions in the
+- `crates/setup/`: the set-up, `ostrobar-setup` (`ostrobar setup`), without a toolkit. `run` (the steps, and taking a run back), `ask` (questions in the
   terminal), `changes` (what's changed in the user's files, with copies), `diff`, `packages` (pacman, an AUR helper), `pills` (one pill added or taken away, and a pill's own set-up), `hyprland` (the lines in `hyprland.lua`, and its keys that the bar wants), `example` (Hyprland's own config, where there's none), `session` (the clipboard's history, an input method, another program for the notifications), `system` (what a pill needs of the system), `login` (the login screen, Hyprland on the first console), `keyboard` (the system's layout), `mac` (an Apple keyboard), `screens` (each one's resolution and scale), `access` (accessibility aids), `captures` (the capture plugin), `editor` (a config changed by hand),
   `bars` (other bars, where this one goes), `apps` (those that follow the theme: which, their packages and lines), `wide` (how wide a text is)
 - `crates/compositor/`: what the bar and its pills ask of the compositor, the same for each: screens, workspaces, windows,
@@ -138,7 +138,7 @@ pills run on. Pills are built in any order, and the bar builds and runs without 
 
 ## Testing
 
-`cargo run -p ostrobar-bar` runs the bar from here (`ostrobar-rs bar nav` then puts the keyboard on it) (build all first, the pills are programs too: `cargo build`). It
+`cargo run -p ostrobar-bar` runs the bar from here (`ostrobar bar nav` then puts the keyboard on it) (build all first, the pills are programs too: `cargo build`). It
 reads your own config; `XDG_CONFIG_HOME` and `XDG_STATE_HOME` give it another home. What it has to say is on stderr.
 
 `bash tests/show.sh SCREEN WORKSPACE [SECONDS] [mine | alone]` shows it with test pills on a desktop in use, under the bar that's there: in a
@@ -162,7 +162,7 @@ capital's height, an icon by its own shape.
 - `tests/vm/forms.sh`, there too: ⚙'s automations, wallpaper, pointer and fonts, with the keyboard.
 - `tests/vm/keymap.sh`, there too: ⚙'s keys, changed by pressing them, and the bar's shortcuts in Hyprland.
 - `tests/vm/apps.sh`, there too: ⚙'s apps in the theme, with stand-ins, and a picture from another pill as the wallpaper.
-- `tests/vm/packages.sh`, there too: the packages built, installed, the bar run from them, and set up by `ostrobar-rs setup` in a terminal (`answers.py` answers it).
+- `tests/vm/packages.sh`, there too: the packages built, installed, the bar run from them, and set up by `ostrobar setup` in a terminal (`answers.py` answers it).
 - `tests/vm/editor.sh`, there too: ⚙'s theme editor with the keyboard and the pointer, the colour from the screen with a stand-in.
 - `tests/vm/timer.sh`, there too: the clock and its timer, ringing with the bar and without it. Sound, notifications and music
   players are stand-ins (`ringing.sh`); the systemd timer is real.

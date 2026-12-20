@@ -13,7 +13,7 @@ pub struct Folders {
     pub config: PathBuf,
     /// Where the bar's own pills' programs are: beside the bar's.
     pub programs: PathBuf,
-    /// What the bar remembers. Its own, not the QML bar's: two bars never write the same file.
+    /// What the bar remembers. (The QML bar had the same folder, so what reads the theme from there goes on doing so.)
     pub state: PathBuf,
     /// Every program's, for what isn't settings.
     pub data: PathBuf,
@@ -30,7 +30,7 @@ impl Folders {
             // installed: <prefix>/lib and <prefix>/share; being developed: somewhere over target/
             None => programs
                 .ancestors()
-                .flat_map(|folder| [folder.join("share/ostrobar-rs"), folder.to_path_buf()])
+                .flat_map(|folder| [folder.join("share/ostrobar"), folder.to_path_buf()])
                 .find(is_it),
         };
         let shipped = shipped.ok_or(
@@ -50,7 +50,7 @@ impl Folders {
             shipped,
             programs,
             config: folder("XDG_CONFIG_HOME", ".config")?.join("ostrobar"),
-            state: folder("XDG_STATE_HOME", ".local/state")?.join("ostrobar-rs"),
+            state: folder("XDG_STATE_HOME", ".local/state")?.join("ostrobar"),
             data: folder("XDG_DATA_HOME", ".local/share")?,
         })
     }

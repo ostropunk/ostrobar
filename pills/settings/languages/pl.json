@@ -195,7 +195,7 @@
         "install_the_capture_plugin": "Zainstaluj wtyczkę nagrywania…",
         "done_press_enter_to_close": "Gotowe · naciśnij Enter, by zamknąć",
         "choose_and_set_up": "Wybierz i skonfiguruj…",
-        "taking_one_out_again_install_sh": "Aby coś usunąć: ostrobar-rs setup --undo. Ustawienia paska są też na innych stronach: rozmiar i ruch: {look}, kontrast: {theme}.",
+        "taking_one_out_again_install_sh": "Aby coś usunąć: ostrobar setup --undo. Ustawienia paska są też na innych stronach: rozmiar i ruch: {look}, kontrast: {theme}.",
         "the_keyboard_to_the_bar": "Klawiatura do paska",
         "open_the_launcher": "Otwórz program uruchamiający",
         "the_music_card": "Karta muzyki",

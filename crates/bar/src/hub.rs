@@ -509,7 +509,7 @@ impl Started<'_> {
         let state = self.folders.pill_state(&unit.pill);
         std::fs::create_dir_all(&state)?;
         // (a scope's name is one for ever: a bar started again gets other ones)
-        let scope = format!("ostrobar-rs-{}-{}-{}", std::process::id(), self.run, unit.pill);
+        let scope = format!("ostrobar-{}-{}-{}", std::process::id(), self.run, unit.pill);
         let form = unit.found.form();
         let mut command = unit.found.command(&self.folders.shipped, |program| {
             self.scopes.command(&scope, program, unit.found.limits())

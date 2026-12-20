@@ -47,7 +47,7 @@ pub enum Task {
 }
 
 impl Task {
-    /// `ostrobar-rs location …`.
+    /// `ostrobar location …`.
     pub fn of(words: &[&str]) -> Option<Self> {
         let place =
             |name: &str, lat: &str, lon: &str| location::place(name, lat.parse().ok()?, lon.parse().ok()?);
@@ -258,7 +258,7 @@ impl App {
             Task::AtHome(on) if on == at_home => Ok(String::new()),
             Task::AtHome(true) => {
                 if self.places(|places| places.find(Which::Home) == Says::Nothing) {
-                    return Err("there's no home yet (ostrobar-rs location setHome)".into());
+                    return Err("there's no home yet (ostrobar location setHome)".into());
                 }
                 // (one place kept, not two)
                 self.take_out(Which::Bar).await?;

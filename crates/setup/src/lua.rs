@@ -1,7 +1,7 @@
 //! The text of a `hyprland.lua`: what its lines say, and those lines as others. Binds are read by `ostrobar_compositor::binds`.
 
 const START: &str = "hl.exec_cmd(";
-const NOTE: &str = "-- (ostrobar-rs setup)";
+const NOTE: &str = "-- (ostrobar setup)";
 
 /// A line as it is, and as it would be.
 pub type Pair = (String, String);
@@ -46,7 +46,7 @@ pub fn starts(text: &str, name: &str) -> bool {
 pub fn at_login(what: &str, commands: &[&str]) -> String {
     let all: String = commands.iter().map(|command| format!("    {START}\"{command}\")\n")).collect();
     format!(
-        "\n-- {what}: started at login (ostrobar-rs setup)\nhl.on(\"hyprland.start\", function ()\n{all}end)\n"
+        "\n-- {what}: started at login (ostrobar setup)\nhl.on(\"hyprland.start\", function ()\n{all}end)\n"
     )
 }
 

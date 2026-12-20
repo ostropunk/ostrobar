@@ -12,7 +12,7 @@ use std::{
 };
 
 /// What all the pills' scopes are in.
-const SLICE: &str = "app-ostrobarrs.slice";
+const SLICE: &str = "app-ostrobar.slice";
 /// systemd answers in a few hundredths of a second; one that hasn't by now isn't waited for.
 const PATIENCE: Duration = Duration::from_secs(2);
 
@@ -28,7 +28,7 @@ impl Scopes {
             log::warn!("no systemd for the user: the pills run without limits");
         }
         // (the one that was just tried may still be there)
-        let own = format!("ostrobar-rs-{}-", std::process::id());
+        let own = format!("ostrobar-{}-", std::process::id());
         for left in slice.iter().filter_map(|s| fs::read_dir(s).ok()).flatten().flatten() {
             let name = left.file_name().to_string_lossy().into_owned();
             if name.ends_with(".scope") && !name.starts_with(&own) {
@@ -96,7 +96,7 @@ fn slice() -> Option<PathBuf> {
 
 /// Tried once, with all that's asked of it: a pill that can't start for it would look broken itself.
 fn works() -> bool {
-    let mut command = run(&format!("ostrobar-rs-{}-try", std::process::id()), Limits::default());
+    let mut command = run(&format!("ostrobar-{}-try", std::process::id()), Limits::default());
     let child = command.arg("true").stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn();
     let Ok(mut child) = child else { return false };
     let since = Instant::now();

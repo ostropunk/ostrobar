@@ -1,12 +1,12 @@
-//! Commands from outside, `ostrobar-rs <target> <function> [arguments]`: one method on the session bus, so there's an
+//! Commands from outside, `ostrobar <target> <function> [arguments]`: one method on the session bus, so there's an
 //! answer, and no socket of ours to look after.
 
 use gtk::{gio, glib, prelude::*};
 use gtk4 as gtk;
 
-const NAME: &str = "io.github.ostropunk.OstrobarRs";
-const PATH: &str = "/io/github/ostropunk/OstrobarRs/Bar";
-const INTERFACE: &str = "<node><interface name='io.github.ostropunk.OstrobarRs.Bar'><method name='Call'>
+const NAME: &str = "io.github.ostropunk.Ostrobar";
+const PATH: &str = "/io/github/ostropunk/Ostrobar/Bar";
+const INTERFACE: &str = "<node><interface name='io.github.ostropunk.Ostrobar.Bar'><method name='Call'>
     <arg name='words' type='as' direction='in'/><arg name='ok' type='b' direction='out'/>
     <arg name='text' type='s' direction='out'/></method></interface></node>";
 /// Longer than a pill has to answer.
@@ -57,7 +57,7 @@ pub fn serve(
     heard: impl Fn(Vec<String>, Answer) + 'static,
 ) -> Result<(), glib::Error> {
     let node = gio::DBusNodeInfo::for_xml(INTERFACE)?;
-    let Some(interface) = node.lookup_interface("io.github.ostropunk.OstrobarRs.Bar") else { return Ok(()) };
+    let Some(interface) = node.lookup_interface("io.github.ostropunk.Ostrobar.Bar") else { return Ok(()) };
     let taken = bus.register_object(PATH, &interface).method_call(move |_, _, _, _, _, words, invocation| {
         let words = words.child_value(0).get::<Vec<String>>().unwrap_or_default();
         let answer = move |given: Given| {
@@ -77,7 +77,7 @@ pub fn give(words: &[String]) -> glib::ExitCode {
     let none = gio::Cancellable::NONE;
     let patience = if words.first().is_some_and(|w| w == "location") { LONG_PATIENCE } else { PATIENCE };
     let given = gio::bus_get_sync(gio::BusType::Session, none).and_then(|bus| {
-        let interface = "io.github.ostropunk.OstrobarRs.Bar";
+        let interface = "io.github.ostropunk.Ostrobar.Bar";
         let flags = gio::DBusCallFlags::NO_AUTO_START;
         bus.call_sync(
             Some(NAME),
@@ -96,17 +96,17 @@ pub fn give(words: &[String]) -> glib::ExitCode {
             match ok {
                 true if text.is_empty() => {}
                 true => println!("{text}"),
-                false => eprintln!("ostrobar-rs: {text}"),
+                false => eprintln!("ostrobar: {text}"),
             }
             if ok { glib::ExitCode::SUCCESS } else { glib::ExitCode::FAILURE }
         }
         Ok(None) => glib::ExitCode::FAILURE,
         Err(e) if e.matches(gio::DBusError::ServiceUnknown) || e.matches(gio::DBusError::NameHasNoOwner) => {
-            eprintln!("ostrobar-rs: the bar isn't running");
+            eprintln!("ostrobar: the bar isn't running");
             glib::ExitCode::FAILURE
         }
         Err(e) => {
-            eprintln!("ostrobar-rs: the bar can't be asked: {}", e.message());
+            eprintln!("ostrobar: the bar can't be asked: {}", e.message());
             glib::ExitCode::FAILURE
         }
     }

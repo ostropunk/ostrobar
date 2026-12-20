@@ -31,11 +31,11 @@ Each has at least one key.
 
 ## Anywhere on the desktop
 
-Hyprland has these. The bar writes them to `~/.local/state/ostrobar-rs/keys/hyprland.lua`, which your `hyprland.lua` reads with a line that ⚙
+Hyprland has these. The bar writes them to `~/.local/state/ostrobar/keys/hyprland.lua`, which your `hyprland.lua` reads with a line that ⚙
 shows until it's there:
 
 ```lua
-pcall(dofile, os.getenv("HOME") .. "/.local/state/ostrobar-rs/keys/hyprland.lua")
+pcall(dofile, os.getenv("HOME") .. "/.local/state/ostrobar/keys/hyprland.lua")
 ```
 
 | Action | Key | |
@@ -50,7 +50,7 @@ pcall(dofile, os.getenv("HOME") .. "/.local/state/ostrobar-rs/keys/hyprland.lua"
 | `mode.<name>` | | A [mode](../how-to/bar-modes.md) of yours, on or off |
 
 A pill's are there while the pill is. A key that Hyprland has for something else is left out, so it never does two things.
-`ostrobar-rs setup` asks about each such key in `hyprland.lua` and can give it to the bar: its line is made a comment, and `--undo` brings it back.
+`ostrobar setup` asks about each such key in `hyprland.lua` and can give it to the bar: its line is made a comment, and `--undo` brings it back.
 
 ## What's wrong
 

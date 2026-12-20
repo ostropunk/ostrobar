@@ -279,7 +279,7 @@ impl Popups {
             around.set_child(Some(&gtk::Box::builder().css_classes(["around"]).build()));
             around.add_css_class("ostrobar");
             around.init_layer_shell();
-            around.set_namespace(Some("ostrobar-rs-around"));
+            around.set_namespace(Some("ostrobar-around"));
             around.set_layer(Layer::Top);
             around.set_monitor(Some(&self.monitor));
             around.set_exclusive_zone(-1);

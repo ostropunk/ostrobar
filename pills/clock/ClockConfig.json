@@ -5,7 +5,7 @@
     "api": 1,
     "dependencies": ["pipewire", "sound-theme-freedesktop"],
     // what it gives without being on the bar (config.json "services")
-    "service": "Alarms: an event sent to Alarm, or ostrobar-rs clock alarm add 07:30; they ring with a notification.",
+    "service": "Alarms: an event sent to Alarm, or ostrobar clock alarm add 07:30; they ring with a notification.",
     // on a side bar: its text too, not its icon alone (config.json { "clock": { "sideText": false } })
     "sideText": true,
     // what it gives other pills, turned on in config.json "extras": { "clock.alarm": true }

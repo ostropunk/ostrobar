@@ -1,7 +1,7 @@
 # bash tests/vm/dates.sh: ⚙'s page for dates and times: what it writes, and the clock saying it that way at once.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
-trap 'end; kill $LISTENS 2>/dev/null; systemctl --user stop "ostrobar-rs-alarm-*" 2>/dev/null; rm -rf "${T:?}"' EXIT
+trap 'end; kill $LISTENS 2>/dev/null; systemctl --user stop "ostrobar-alarm-*" 2>/dev/null; rm -rf "${T:?}"' EXIT
 # what has the keyboard, by the name it has now: away, and back
 still() { key $TAB; ydotool key 42:1 $TAB:1 $TAB:0 42:0; sleep 0.4; on; }
 # the config's "dateTime"

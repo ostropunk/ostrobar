@@ -37,14 +37,14 @@ impl Home {
         }
         home.write(
             "shipped/pills.json",
-            r#"{ "weather": { "package": "ostrobar-rs-weather", "needs": ["cliphist"], "title": { "en": "Weather", "sv": "Väder" }, "about": { "en": "The weather." },
+            r#"{ "weather": { "package": "ostrobar-weather", "needs": ["cliphist"], "title": { "en": "Weather", "sv": "Väder" }, "about": { "en": "The weather." },
                  "gives": { "en": "The weather for the automations." }, "extras": { "weather.now": { "en": "The weather now." } } },
-                "mail": { "package": "ostrobar-rs-mail", "needs": ["aerc"], "title": { "en": "Mail" }, "about": { "en": "Mails." }, "extras": {} } }"#,
+                "mail": { "package": "ostrobar-mail", "needs": ["aerc"], "title": { "en": "Mail" }, "about": { "en": "Mails." }, "extras": {} } }"#,
         );
         // (those that aren't installed: the packages of the bar's)
         home.program(
             "pacman",
-            "[ \"$1\" = -T ] || exit 0; shift; for p; do case $p in ostrobar-rs-*) echo $p;; esac; done",
+            "[ \"$1\" = -T ] || exit 0; shift; for p; do case $p in ostrobar-*) echo $p;; esac; done",
         );
         home.program("sudo", &format!("echo \"$@\" >>'{}'", home.0.join("sudo").display()));
         // (with a login screen that isn't ours to change, and an editor)
@@ -166,7 +166,7 @@ fn a_bar_is_made_and_taken_back() {
     assert_eq!(config["bar"]["center"], json!([{ "clock": ["clock"], "anchor": true }]), "{config}");
     assert_eq!(config["services"], json!(["weather"]));
     assert_eq!(config["extras"].as_object().unwrap().len(), 1, "{}", config["extras"]);
-    assert_eq!(home.text("sudo"), "pacman -S --needed ostrobar-rs-weather\n");
+    assert_eq!(home.text("sudo"), "pacman -S --needed ostrobar-weather\n");
     let lua = home.text(".config/hypr/hyprland.lua");
     assert!(
         lua.contains("\n    -- hl.exec_cmd(\"waybar\")\n")
@@ -218,7 +218,7 @@ fn a_broken_config_is_left_or_put_right() {
     let said = home.run(&[], &[]);
     assert_eq!(home.text(".config/ostrobar/config.json"), broken, "{said}");
     assert!(said.contains('2') && !said.contains("1. "), "where, and no further: {said}");
-    home.write(".local/state/ostrobar-rs/config.last-good.json", "{ \"theme\": \"nord/dark\" }\n");
+    home.write(".local/state/ostrobar/config.last-good.json", "{ \"theme\": \"nord/dark\" }\n");
     home.run(&[], &["1", "j", "", "", "", "", "", "", "", "", "n"]);
     assert_eq!(home.text(".config/ostrobar/config.json"), "{ \"theme\": \"nord/dark\" }\n");
 }
@@ -262,9 +262,12 @@ fn the_apps_get_their_line() {
     assert!(text.starts_with("font_size 12\n") && text.contains("theme/kitty.conf\n"), "{text}");
     let lua = home.text(".config/hypr/hyprland.lua");
     assert!(lua.contains("ostrobar-cursor") && lua.contains("hl.exec_cmd(\"hyprpaper\")"), "{lua}");
-    assert!(!lua.contains("theme/hyprland.lua") && !lua.contains("ostrobar-rs\")"), "{lua}");
+    assert!(!lua.contains("theme/hyprland.lua") && !lua.contains("ostrobar\")"), "{lua}");
     let lock = home.text(".config/hypr/hyprlock.conf");
-    assert!(lock.contains("theme/hyprlock.conf\n") && !lock.contains("state/ostrobar/"), "{lock}");
+    assert!(
+        lock.contains("theme/hyprlock.conf\n") && lock.matches("theme/hyprlock.conf").count() == 1,
+        "{lock}"
+    );
     assert!(home.text(".config/hypr/hyprpaper.conf").contains("splash = false"));
     let qute = home.text(".config/qutebrowser/config.py");
     assert!(
@@ -284,6 +287,23 @@ fn the_apps_get_their_line() {
     assert!(
         !home.0.join(".config/qutebrowser").exists() && !home.0.join(".config/hypr/hyprlock.conf").exists()
     );
+}
+
+#[test]
+fn it_takes_over_from_the_bar_of_the_same_name() {
+    let home = Home::new("same-name");
+    // (that bar's command, first in PATH, and its line in the file of the same name)
+    home.program("ostrobar", "echo the old one");
+    let keys = "pcall(dofile, os.getenv(\"HOME\") .. \"/.local/state/ostrobar/keys/hyprland.lua\")\n";
+    let lua = format!(
+        "hl.on(\"hyprland.start\", function ()\n    hl.exec_cmd(\"qs -p ~/.config/quickshell/ostrobar\")\nend)\n{keys}"
+    );
+    home.write(".config/hypr/hyprland.lua", &lua);
+    let said = home.run(&[], &[]);
+    let new = home.text(".config/hypr/hyprland.lua");
+    assert!(new.contains("-- hl.exec_cmd(\"qs -p"), "{said}");
+    assert!(new.contains("/ostrobar\")") && !new.contains("hl.exec_cmd(\"ostrobar\")"), "by its path: {new}");
+    assert_eq!(new.matches(keys).count(), 1, "the line for its keys does for this one too: {new}");
 }
 
 #[test]
@@ -309,7 +329,7 @@ fn keys_that_are_in_the_way_are_the_bars() {
         lines[1].starts_with("-- hl.bind(mod") && lines[1].ends_with("(the bar's now: bar.nav)"),
         "{said}"
     );
-    assert!(lines[2].starts_with("hl.bind(") && lines[3].starts_with("-- pcall("), "{lua}");
+    assert!(lines[2].starts_with("hl.bind(") && lines[3].starts_with("pcall("), "{lua}");
     home.run(&["--undo"], &[]);
     assert_eq!(home.text(".config/hypr/hyprland.lua"), binds);
 
@@ -466,7 +486,7 @@ fn accessibility_is_set_up_and_taken_back() {
     );
     let new = home.text(".config/hypr/hyprland.lua");
     for line in [
-        "local terminal = \"gnome-terminal\" -- (ostrobar-rs setup)",
+        "local terminal = \"gnome-terminal\" -- (ostrobar setup)",
         "hl.env(\"XCURSOR_SIZE\", \"48\")",
         "hl.env(\"HYPRCURSOR_SIZE\", \"48\")",
         "hl.env(\"TERMINAL\", \"gnome-terminal\")",
@@ -550,7 +570,7 @@ fn shop(name: &str) -> Home {
     home.program(
         "pacman",
         &format!(
-            "[ \"$1\" = -T ] || exit 0; shift; for p; do case $p in ostrobar-rs-weather) [ -d '{}' ] || echo $p;; ostrobar-rs-*) echo $p;; esac; done",
+            "[ \"$1\" = -T ] || exit 0; shift; for p; do case $p in ostrobar-weather) [ -d '{}' ] || echo $p;; ostrobar-*) echo $p;; esac; done",
             there.display()
         ),
     );
@@ -571,14 +591,14 @@ fn one_pill_is_added_and_taken_away() {
     assert_eq!(config(), own);
 
     let said = home.run(&["--add", "weather", "bar/left"], &["y", "y"]);
-    assert_eq!(home.text("sudo"), "pacman -S --needed ostrobar-rs-weather\n", "{said}");
+    assert_eq!(home.text("sudo"), "pacman -S --needed ostrobar-weather\n", "{said}");
     assert_eq!(config(), own.replace("[\"clock\"]", "[\"clock\", \"weather\"]"), "{said}");
     let said = home.run(&["--add", "weather", "bar/left"], &["y", "y"]);
     assert!(said.contains("already") && config().matches("weather").count() == 1, "{said}");
 
     let said = home.run(&["--remove", "weather"], &["y", "y"]);
     assert_eq!(home.config()["bar"], json!({ "left": ["clock"], "right": ["settings"] }), "{said}");
-    assert!(home.text("sudo").ends_with("pacman -Rs ostrobar-rs-weather\n"), "{said}");
+    assert!(home.text("sudo").ends_with("pacman -Rs ostrobar-weather\n"), "{said}");
 }
 
 #[test]

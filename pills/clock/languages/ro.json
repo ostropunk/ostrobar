@@ -50,7 +50,7 @@
         "shift.more": "mai mult",
         "shift.less": "mai puțin",
         "config.about": "ora; clic: cronometru și alarme.",
-        "config.gives": "Alarme: un eveniment trimis la Alarmă, sau ostrobar-rs clock alarm add 07:30; sună cu o notificare.",
+        "config.gives": "Alarme: un eveniment trimis la Alarmă, sau ostrobar clock alarm add 07:30; sună cu o notificare.",
         "config.extra.clock.alarm": "Evenimentele din alte pastile pot primi o alarmă (Trimite la → Alarmă).",
         "minutes": { "one": "{count} minut", "few": "{count} minute", "other": "{count} de minute" },
         "minutes_short": "{n} min",

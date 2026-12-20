@@ -1,5 +1,5 @@
 //! A pill's own set-up, in a terminal: `"setup": true` in its `<Name>Config.json`, and its program run as `ostrobar-x setup`
-//! (by `ostrobar-rs setup`, in the pill's folder).
+//! (by `ostrobar setup`, in the pill's folder).
 
 use crate::words_in;
 use ostrobar_core::{Object, config, folders::Folders, language::Language, pills, problem::Say, terminal};

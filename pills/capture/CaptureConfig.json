@@ -3,7 +3,7 @@
 {
     "api": 1,
     // what it gives without being on the bar (config.json "services")
-    "service": "Screenshots, recordings and replays by key (ostrobar-rs capture …).",
+    "service": "Screenshots, recordings and replays by key (ostrobar capture …).",
     // satty (editing a screenshot) is used when it's installed
     "dependencies": ["hyprshot", "grim", "slurp", "hyprpicker", "wl-clipboard", "gpu-screen-recorder", "pipewire", "libnotify", "libsecret", "xdg-user-dirs", "xdg-utils"],
     // what it keeps about the user, which "Forget everything" deletes: a text of its languages'

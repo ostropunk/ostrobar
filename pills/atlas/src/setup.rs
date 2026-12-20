@@ -79,7 +79,7 @@ fn links(terminal: &Terminal) -> Result<(), String> {
     if !terminal.ask(&terminal.t("make_the_map_open_geo_links", &[])) {
         return Ok(());
     }
-    let bar = env::current_exe().unwrap_or_default().with_file_name("ostrobar-rs");
+    let bar = env::current_exe().unwrap_or_default().with_file_name("ostrobar");
     let text = format!(
         "[Desktop Entry]\nType=Application\nName=ostrobar map\nNoDisplay=true\nExec=\"{}\" atlas open %u\nMimeType={LINKS};\n",
         bar.display()

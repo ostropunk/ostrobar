@@ -4,7 +4,7 @@
 #   sudo sh install.sh            set it up
 #   sudo sh install.sh --remove   take it all out
 #
-# `ostrobar-rs setup` offers it when the pill is on the bar. It
+# `ostrobar setup` offers it when the pill is on the bar. It
 #   - makes the group "ostrobar-keys" and puts you (the one who ran sudo) in it; it counts from your next login
 #   - adds a udev rule: that group may WRITE to keyboards' event devices, never read them. The bar presses the key
 #     there, and can't see what you type. (Any program of yours could then press keys on your keyboards: about what

@@ -15,7 +15,7 @@ chmod +x "$T/bin/brightnessctl"; export PATH=$T/bin:$PATH
 screen() { echo $(($(cat "$T/lights/intel_backlight") / 192)); }
 keyboard() { cat "$T/lights/kbd_backlight"; }
 wheel() { timeout 5 ydotool mousemove --wheel -x 0 -y $1 >/dev/null; sleep 0.6; }
-shows() { timeout 5 hyprctl layers | grep -c 'namespace: ostrobar-rs-indicator'; }
+shows() { timeout 5 hyprctl layers | grep -c 'namespace: ostrobar-indicator'; }
 says() { o bar navTo brightness >/dev/null; sleep 0.6; on; key $ESC; }
 there() { o bar pills | grep -c '"pill":"brightness"'; }
 # soon WHAT IS: within 8 s
@@ -46,6 +46,6 @@ timeout 5 hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = "fullscreen" })' >
 o brightness up; ok "the level shows" "$(soon shows 1)" 1; sleep 0.3; shot Virtual-1 brightness-indicator; ok "and goes" "$(soon shows 0)" 0; pkill -x kitty; sleep 0.8
 
 echo "== none"
-rm "$T"/lights/*; ok "it goes" "$(soon there 0)" 0; ok "and says so" "$(o brightness up 2>&1 | head -1)" "ostrobar-rs: no light"
+rm "$T"/lights/*; ok "it goes" "$(soon there 0)" 0; ok "and says so" "$(o brightness up 2>&1 | head -1)" "ostrobar: no light"
 grep -iE 'warn|error|panick' "$LOG" | sort | uniq -c | cut -c1-170 | head
 echo "$BAD failed"

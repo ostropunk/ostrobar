@@ -11,7 +11,7 @@ config <<<"{ $bar, \"extras\": { \"settings.wallpaper\": true } }"
 begin; listen; TABS=60
 
 echo "== the apps"
-mkdir -p "$T/config/mpv"; echo 'include="~/.local/state/ostrobar-rs/theme/mpv.conf"' >"$T/config/mpv/mpv.conf"
+mkdir -p "$T/config/mpv"; echo 'include="~/.local/state/ostrobar/theme/mpv.conf"' >"$T/config/mpv/mpv.conf"
 o settings section apps; sleep 1.2; shot Virtual-1 apps; ok "nothing's written by looking" "$(says themeApps)" null
 to "*: kitty"; ok "one that's on" "$(on)" "switch: kitty"
 to "button: kitty: Copy"; key $SPACE; sleep 0.8; ok "its line, copied" "$(timeout 5 wl-paste -n | grep -c '^include .*/theme/kitty.conf$')" 1; shot Virtual-1 copied
@@ -31,7 +31,7 @@ to "button: Install the capture plugin…"; key $SPACE; ok "the plugin" "$(ran)"
 end; config <<<"{ $bar, \"extras\": { \"settings.wallpaper\": true } }"; begin; listen; TABS=60
 
 echo "== a picture from another pill"
-shown() { readlink "$T/state/ostrobar-rs/theme/wallpaper"; }
+shown() { readlink "$T/state/ostrobar/theme/wallpaper"; }
 pictures() { says wallpaper; }
 ok "⚙ takes them" "$(o giver targets picture)" settings.wallpaper
 sent=$(o giver send settings.wallpaper picture "$W/nord.png"); id=${sent%% *}; echo "     $sent"

@@ -195,7 +195,7 @@
         "install_the_capture_plugin": "Asenna kaappausliitännäinen…",
         "done_press_enter_to_close": "Valmis · sulje painamalla Enter",
         "choose_and_set_up": "Valitse ja ota käyttöön…",
-        "taking_one_out_again_install_sh": "Yhden poistaminen: ostrobar-rs setup --undo. Palkin omat ovat myös muilla sivuilla: koko ja liike: {look}, kontrasti: {theme}.",
+        "taking_one_out_again_install_sh": "Yhden poistaminen: ostrobar setup --undo. Palkin omat ovat myös muilla sivuilla: koko ja liike: {look}, kontrasti: {theme}.",
         "the_keyboard_to_the_bar": "Näppäimistö palkkiin",
         "open_the_launcher": "Avaa käynnistin",
         "the_music_card": "Musiikkikortti",

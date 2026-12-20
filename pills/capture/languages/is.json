@@ -90,7 +90,7 @@
         "kept_the_capture_pill_streams_to": "Geymt. Upptökupillan streymir til {server} (Super+Alt+L, eða Fara í beina útsendingu í spjaldinu).",
         "cant_save_in": "Ekki hægt að vista í {folder}: gefðu upptökupillunni annað {setting} í config.json",
         "config.about": "skjámyndir (svæði, gluggi, skjárinn) og skjáupptökur.",
-        "config.gives": "Skjámyndir, upptökur og endurspilun með lykli (ostrobar-rs capture …).",
+        "config.gives": "Skjámyndir, upptökur og endurspilun með lykli (ostrobar capture …).",
         "pill_name": "Skjáupptaka",
         "description": "Skjámyndir, skjáupptökur, endurspilunarbiðminni og bein útsending, með stöðuna í stikunni (rauður punktur við upptöku, LIVE í útsendingu, gulbrúnn punktur þegar annað forrit tekur upp skjáinn).",
         "setting.shotFolder": "Mappa fyrir skjámyndir",

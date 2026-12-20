@@ -14,7 +14,7 @@ impl App {
             let said = run(&[programs.join("ostrobar-setup").into(), "--status".into()], None).await;
             answer(said.and_then(|said| {
                 let mut its: Json = serde_json::from_str(&said).map_err(|e| e.to_string())?;
-                its["command"] = json!([programs.join("ostrobar-rs"), "setup"]);
+                its["command"] = json!([programs.join("ostrobar"), "setup"]);
                 Ok(its)
             }));
         });

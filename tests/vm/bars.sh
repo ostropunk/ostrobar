@@ -30,7 +30,7 @@ ok "a broken config changes none of the pills" "$(for f in light broken; do magi
 ok "but a warning comes" "$(for f in light broken; do magick "$SHOTS/$f.png" -crop 60x34+2500+0 +repage rgb:- | md5sum; done | sort -u | wc -l)" 2
 ok "and is said, with its line" "$(grep -c "can't be read (a comma missing at the end of line 1?)" "$LOG")" 1
 ok "still the same program" "$(pill)" "$PILL"
-ok "the last that worked is kept" "$(grep -c Again "$T/state/ostrobar-rs/config.last-good.json")" 1
+ok "the last that worked is kept" "$(grep -c Again "$T/state/ostrobar/config.last-good.json")" 1
 ln -sf "$T/elsewhere.json" "$CONFIG.link"; echo '{ "bar": { "left": ["clock"] } }' >"$T/elsewhere.json"; mv "$CONFIG.link" "$CONFIG"; sleep 1.5
 ok "a pill taken off the bar ends" "$(pills)" 0
 echo '{ "bar": { "left": ["example"] } }' >"$T/elsewhere.json"; sleep 1.5
@@ -68,10 +68,10 @@ noscreen BIG; sleep 1; ok "one gone" "$(layers)" 1; ok "the bar goes on" "$(kill
 screen BIG 2560x1440@60 1280x0 1.5; sleep 1; ok "back, at another scale" "$(layers)" 2; shot BIG scaled
 
 echo "== the end"
-"$BIN" >"$T/second" 2>&1; ok "a second start leaves the first alone" "$(pgrep -xc ostrobar-rs)" 1
+"$BIN" >"$T/second" 2>&1; ok "a second start leaves the first alone" "$(pgrep -xc ostrobar)" 1
 awk '/^Pss:/{printf "the bar: PSS %.0f MB, ", $2/1024}' /proc/$BAR/smaps_rollup; awk '/^Pss:/{printf "the pill: %.1f MB\n", $2/1024}' /proc/$(pill)/smaps_rollup
 a=$(awk '{print $14+$15}' /proc/$BAR/stat); sleep 5; b=$(awk '{print $14+$15}' /proc/$BAR/stat); ok "nothing to do, nothing done (CPU over 5 s)" "$((b - a))" 0
-kill $BAR; sleep 1; ok "closed, its pill ends" "$(pgrep -xc ostrobar-rs) $(pills)" "0 0"
+kill $BAR; sleep 1; ok "closed, its pill ends" "$(pgrep -xc ostrobar) $(pills)" "0 0"
 begin; ok "started again" "$(pills)" 1; kill -9 $BAR; sleep 1; ok "crashed, its pill ends too" "$(pills)" 0
 grep -E "^(warn|error)|WARNING|CRITICAL|panick" "$LOG"
 echo "$BAD failed"

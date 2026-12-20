@@ -9,7 +9,7 @@ KEYS="cursor-theme color-scheme gtk-theme icon-theme font-name monospace-font-na
 trap 'end; for k in $KEYS; do set_ $k "${WAS[$k]}"; done; timeout 5 hyprctl reload config-only >/dev/null; timeout 5 hyprctl setcursor "${WAS[cursor-theme]:-Adwaita}" 24 >/dev/null; pkill -x hyprpaper; rm -rf "${T:?}"' EXIT
 # (gsettings reads its file from the config folder, but the service writes the user's)
 ln -s ~/.config/dconf "$T/config/dconf"
-export XDG_DATA_HOME=$T/data; OUT=$T/state/ostrobar-rs/theme
+export XDG_DATA_HOME=$T/data; OUT=$T/state/ostrobar/theme
 border() { timeout 5 hyprctl getoption general:col.active_border | grep -oE '[0-9a-f]{8}' | head -1; }
 has() { grep -qs "$2" "$1" && echo yes || echo no; }
 # until WHAT IS COMMAND…: within 5 s

@@ -12,7 +12,7 @@ The weather where you are: now, the next 12 hours and the week. From a service t
 
 ## Where you are
 
-To change it, press the marker beside the place's name in the card, or run `ostrobar-rs weather setup`:
+To change it, press the marker beside the place's name in the card, or run `ostrobar weather setup`:
 
 1. Type a town and press Enter.
 2. Pick it in the list. The service made for that country is suggested; a forecast is fetched from it.
@@ -22,7 +22,7 @@ It's your config's `"location"`: `{ "name": "Stockholm", "lat": 59.33, "lon": 18
 kept in the keyring: it says `"keyring"` then. If it's locked you're asked to unlock it when the bar starts; if you don't, click the pill to
 be asked again. With `"roundHome": true` the service is told your home only to about 200 m (`"roundHomeTo"`).
 
-From a script: `ostrobar-rs location set Stockholm 59.33 18.07` ([commands](../../docs/reference/commands.md)). The rest is in ⚙ → Privacy.
+From a script: `ostrobar location set Stockholm 59.33 18.07` ([commands](../../docs/reference/commands.md)). The rest is in ⚙ → Privacy.
 
 ## The service
 

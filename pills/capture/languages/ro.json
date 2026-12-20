@@ -91,7 +91,7 @@
         "kept_the_capture_pill_streams_to": "Păstrat. Pastila de captură transmite la {server} (Super+Alt+L, sau Transmite live în cardul ei).",
         "cant_save_in": "Nu se poate salva în {folder}: dă pastilei de captură alt {setting} în config.json",
         "config.about": "capturi de ecran (o zonă, o fereastră, ecranul) și înregistrări ale ecranului.",
-        "config.gives": "Capturi de ecran, înregistrări și reluări cu o tastă (ostrobar-rs capture …).",
+        "config.gives": "Capturi de ecran, înregistrări și reluări cu o tastă (ostrobar capture …).",
         "pill_name": "Captură de ecran",
         "description": "Capturi de ecran, înregistrări, un buffer de reluare și transmisie live, cu starea în bară (un punct roșu la înregistrare, LIVE la transmisie, un punct chihlimbariu când altă aplicație înregistrează ecranul).",
         "setting.shotFolder": "Dosarul capturilor",

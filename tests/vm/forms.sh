@@ -39,7 +39,7 @@ to "button: Move automation 2 up"; key $SPACE; sleep 0.8; ok "the second goes fi
 to "button: Remove automation 1"; key $SPACE; sleep 0.8; to "button: Remove automation 1"; key $SPACE; sleep 0.8; ok "none left: nothing in the file" "$(auto) $(grep -c automations "$CONFIG")" "null 0"
 
 echo "== the wallpaper"
-o settings section theme; sleep 0.8; shown() { readlink "$T/state/ostrobar-rs/theme/wallpaper"; }
+o settings section theme; sleep 0.8; shown() { readlink "$T/state/ostrobar/theme/wallpaper"; }
 to "text: Wallpaper"; type_ "$W/nord.png"; sleep 2; ok "for the theme that's worn" "$(says wallpaper)" "{\"pictures\": {\"nord/dark\": \"$W/nord.png\"}}"
 ok "and it's the one" "$(shown)" "$W/nord.png"; shot Virtual-1 wallpaper
 to "button: Wallpaper: Restore default"; key $SPACE; sleep 1; ok "the theme's again" "$(says wallpaper)" null

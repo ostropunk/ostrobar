@@ -1,5 +1,5 @@
 // The bar's own shortcuts anywhere on the desktop (a pill's are in its <Name>Config.json "hyprland"). An action: its keys, the
-// bar's command it runs (ostrobar-rs …), and locked (on the lock screen too), repeating (again while it's held).
+// bar's command it runs (ostrobar …), and locked (on the lock screen too), repeating (again while it's held).
 // Yours go in ~/.config/ostrobar/keys.json, not here: docs/reference/keys.md.
 {
     // the keyboard to the bar

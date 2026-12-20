@@ -1,4 +1,4 @@
-//! `ostrobar-rs setup`: asks what the bar is to be like, in the terminal, and sees to it. Nothing is changed before it's been shown
+//! `ostrobar setup`: asks what the bar is to be like, in the terminal, and sees to it. Nothing is changed before it's been shown
 //! and agreed to, and `--undo` takes a run back. No desktop needed, and it reads well on a console with a screen reader: each
 //! question says again what it's about.
 
@@ -29,10 +29,10 @@ use ostrobar_core::folders::Folders;
 use run::Run;
 use std::process::ExitCode;
 
-const HOW: &str = "ostrobar-rs setup [--access | --capture] [--dry-run]
-ostrobar-rs setup --add PILL [ROW] | --add-services PILL | --remove PILL [--dry-run]
-ostrobar-rs setup --pill PILL [--dry-run | --undo]
-ostrobar-rs setup --undo | --status
+const HOW: &str = "ostrobar setup [--access | --capture] [--dry-run]
+ostrobar setup --add PILL [ROW] | --add-services PILL | --remove PILL [--dry-run]
+ostrobar setup --pill PILL [--dry-run | --undo]
+ostrobar setup --undo | --status
   --access    only the accessibility aids
   --capture   only the plugin for captures without the bar
   --add       a pill last in a row: bar/right, bar/side/left/top, monitors/DP-1/left, modes/game/bar/right
@@ -44,7 +44,7 @@ ostrobar-rs setup --undo | --status
   --dry-run   ask everything, change nothing
   --undo      take back what a run changed in your files
   --status    which of those two are set up, as JSON
-  --report    what a report of a fault needs (ostrobar-rs report)";
+  --report    what a report of a fault needs (ostrobar report)";
 
 type Step<'a> = Box<dyn FnOnce(&mut Run) -> Result<(), String> + 'a>;
 

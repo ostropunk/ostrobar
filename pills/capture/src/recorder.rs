@@ -83,9 +83,9 @@ enum Picked {
 impl Kind {
     fn unit(self) -> &'static str {
         match self {
-            Self::Recording => "ostrobar-rs-recording",
-            Self::Replay => "ostrobar-rs-replay",
-            Self::Stream => "ostrobar-rs-stream",
+            Self::Recording => "ostrobar-recording",
+            Self::Replay => "ostrobar-replay",
+            Self::Stream => "ostrobar-stream",
         }
     }
 
@@ -192,7 +192,7 @@ fn systemctl(args: &[&str]) -> io::Result<Output> {
 /// Only the user's own to read.
 fn runtime() -> PathBuf {
     let runtime = env::var_os("XDG_RUNTIME_DIR").map_or_else(env::temp_dir, PathBuf::from);
-    runtime.join("ostrobar-rs").join("capture")
+    runtime.join("ostrobar").join("capture")
 }
 
 /// What it said went wrong, or the last it said.

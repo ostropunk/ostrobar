@@ -25,7 +25,7 @@ The time, a running timer and the next alarm. Its panel has a page for the timer
 
 ## Commands
 
-`ostrobar-rs clock timer …` and `clock alarm …`: [commands](../../docs/reference/commands.md#the-pills).
+`ostrobar clock timer …` and `clock alarm …`: [commands](../../docs/reference/commands.md#the-pills).
 
 ## Requirements
 

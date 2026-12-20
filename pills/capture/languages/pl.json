@@ -91,7 +91,7 @@
         "kept_the_capture_pill_streams_to": "Zapisano. Pigułka nagrywania transmituje do {server} (Super+Alt+L albo Nadawaj na żywo w jej karcie).",
         "cant_save_in": "Nie można zapisać w {folder}: ustaw pigułce przechwytywania inne {setting} w config.json",
         "config.about": "zrzuty ekranu (obszar, okno, ekran) i nagrania ekranu.",
-        "config.gives": "Zrzuty ekranu, nagrania i powtórki klawiszem (ostrobar-rs capture …).",
+        "config.gives": "Zrzuty ekranu, nagrania i powtórki klawiszem (ostrobar capture …).",
         "pill_name": "Przechwytywanie ekranu",
         "description": "Zrzuty ekranu, nagrania ekranu, bufor powtórek i transmisja na żywo, ze stanem na pasku (czerwona kropka przy nagrywaniu, LIVE przy transmisji, bursztynowa kropka, gdy inna aplikacja nagrywa ekran).",
         "setting.shotFolder": "Folder zrzutów",

@@ -124,8 +124,7 @@ fn themes(desk: &Desk, order: &Order) -> Result<Option<PathBuf>, String> {
     }
     let end = Path::new(url.split(['?', '#']).next().unwrap_or_default()).extension();
     let end = end.filter(|end| is_kind(end)).and_then(OsStr::to_str).unwrap_or("jpg").to_lowercase();
-    let file =
-        desk.data.join("ostrobar-rs/wallpapers").join(format!("{}.{end}", order.theme.replace('/', "-")));
+    let file = desk.data.join("ostrobar/wallpapers").join(format!("{}.{end}", order.theme.replace('/', "-")));
     let from = file.with_extension(format!("{end}.url"));
     if file.is_file() && read(&from)?.trim() == url {
         return Ok(Some(file));
@@ -267,7 +266,7 @@ mod tests {
         assert_eq!(files(&home.0, Some(&order)), Ok(true));
         assert!(!first.exists() && shown(&home).exists());
         // the one that was fetched before
-        let kept = home.0.data.join("ostrobar-rs/wallpapers/nord-dark.jpg");
+        let kept = home.0.data.join("ostrobar/wallpapers/nord-dark.jpg");
         write(&kept, "x").unwrap();
         write(&kept.with_extension("jpg.url"), "https://example.org/full/default.jpg\n").unwrap();
         assert_eq!(files(&home.0, Some(&order)), Ok(true));

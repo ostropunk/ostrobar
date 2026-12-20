@@ -86,7 +86,7 @@ fn a_pill_is_found_in_the_users_folder_first() {
     }
     let key = |pill: &str| Missing::Folder.problem(pill, package(&folders, pill), "c".into()).key;
     assert_eq!(key("mail"), "problem.no_pill", "there's no list of them");
-    write("shipped/pills.json", r#"{ "mail": { "package": "ostrobar-rs-mail" } }"#);
+    write("shipped/pills.json", r#"{ "mail": { "package": "ostrobar-mail" } }"#);
     assert_eq!((key("mail"), key("nope")), ("problem.pill_not_installed", "problem.no_pill"));
     fs::remove_dir_all(&base).unwrap();
 }

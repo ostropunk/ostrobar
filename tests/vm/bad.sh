@@ -4,7 +4,7 @@
 . "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
 trap 'end; rm -rf "${T:?}"' EXIT
 mkdir -p "$T/config/ostrobar/pills"; cp -r "$(dirname "$0")/badPill" "$T/config/ostrobar/pills/"
-SLICE=/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service/app.slice/app-ostrobarrs.slice
+SLICE=/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service/app.slice/app-ostrobar.slice
 bad() { pgrep -f 'python3 /.*/badPill/pill\.py' | head -1; }
 scopes() { ls -d "$SLICE"/*.scope 2>/dev/null | wc -l; }
 with() { config <<<"{ \"bar\": { \"left\": [\"example\"], \"right\": [{ \"badPill\": { \"do\": \"$1\" } }] } }"; }

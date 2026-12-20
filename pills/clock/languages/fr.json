@@ -49,7 +49,7 @@
         "shift.more": "plus",
         "shift.less": "moins",
         "config.about": "l’heure ; au clic : minuteur et alarmes.",
-        "config.gives": "Alarmes : un événement envoyé à Alarme, ou ostrobar-rs clock alarm add 07:30 ; elles sonnent avec une notification.",
+        "config.gives": "Alarmes : un événement envoyé à Alarme, ou ostrobar clock alarm add 07:30 ; elles sonnent avec une notification.",
         "config.extra.clock.alarm": "Les événements d'autres pilules peuvent avoir une alarme (Envoyer à → Alarme).",
         "minutes": { "one": "{count} minute", "other": "{count} minutes" },
         "minutes_short": "{n} min",

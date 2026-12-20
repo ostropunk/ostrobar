@@ -82,8 +82,8 @@ fn settings_the_defaults_only_tell_of() {
 #[test]
 fn whose_wallpaper_it_is() {
     let home = std::env::temp_dir().join(format!("ostrobar-core-wallpaper-{}", std::process::id()));
-    let (config, theme) = (home.join(".config/ostrobar"), home.join(".local/state/ostrobar-rs/theme"));
-    let fetched = home.join("ostrobar-rs/wallpapers");
+    let (config, theme) = (home.join(".config/ostrobar"), home.join(".local/state/ostrobar/theme"));
+    let fetched = home.join("ostrobar/wallpapers");
     [&config, &theme, &fetched].iter().for_each(|folder| std::fs::create_dir_all(folder).unwrap());
     let picture = fetched.join("nord-dark.jpg");
     std::fs::write(&picture, "x").unwrap();

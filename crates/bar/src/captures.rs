@@ -7,8 +7,8 @@ use serde_json::Value as Json;
 use std::{cell::RefCell, collections::BTreeMap, path::PathBuf};
 
 /// The bar with its cards; the popups, and a group of them.
-pub const BAR: &str = "ostrobar-rs";
-pub const POPUPS: &str = "ostrobar-rs-popups";
+pub const BAR: &str = "ostrobar";
+pub const POPUPS: &str = "ostrobar-popups";
 
 pub fn popups(group: &str) -> String {
     if group.is_empty() { POPUPS.into() } else { format!("{POPUPS}-{group}") }

@@ -71,7 +71,7 @@ const ALL: [Row; 28] = [
         &["hyprland"],
         Line(
             HYPRLAND,
-            "ostrobar-rs/theme/hyprland.lua",
+            "ostrobar/theme/hyprland.lua",
             r#"pcall(dofile, os.getenv("HOME") .. "{}/hyprland.lua")"#,
         ),
     ),
@@ -81,7 +81,7 @@ const ALL: [Row; 28] = [
         "",
         &["hyprlock"],
         &["hyprlock"],
-        Line("hypr/hyprlock.conf", "ostrobar-rs/theme/hyprlock.conf", "source = ~{}/hyprlock.conf"),
+        Line("hypr/hyprlock.conf", "ostrobar/theme/hyprlock.conf", "source = ~{}/hyprlock.conf"),
     ),
     (
         "wallpaper",
@@ -90,7 +90,7 @@ const ALL: [Row; 28] = [
         &["hyprpaper"],
         Line(
             "hypr/hyprpaper.conf",
-            "ostrobar-rs/theme/wallpaper",
+            "ostrobar/theme/wallpaper",
             "wallpaper {\n    monitor =\n    path = ~{}/wallpaper\n}",
         ),
     ),
@@ -111,14 +111,14 @@ const ALL: [Row; 28] = [
         "kitty",
         &["kitty"],
         &["kitty"],
-        Line("kitty/kitty.conf", "ostrobar-rs/theme/kitty.conf", "include ${HOME}{}/kitty.conf"),
+        Line("kitty/kitty.conf", "ostrobar/theme/kitty.conf", "include ${HOME}{}/kitty.conf"),
     ),
     (
         "starship",
         "starship",
         &["starship"],
         &["starship"],
-        Shell("ostrobar-rs/theme/starship.toml", "export STARSHIP_CONFIG=$HOME{}/starship.toml"),
+        Shell("ostrobar/theme/starship.toml", "export STARSHIP_CONFIG=$HOME{}/starship.toml"),
     ),
     ("cava", "cava", &["cava"], &["cava"], Line("cava/config", "'ostrobar'", "[color]\ntheme = 'ostrobar'")),
     ("fastfetch", "fastfetch", &["fastfetch"], &["fastfetch"], Itself),
@@ -129,7 +129,7 @@ const ALL: [Row; 28] = [
         &["neovim"],
         Line(
             "nvim/init.lua",
-            "ostrobar-rs/theme/nvim.lua",
+            "ostrobar/theme/nvim.lua",
             r#"pcall(dofile, os.getenv("HOME") .. "{}/nvim.lua")"#,
         ),
     ),
@@ -139,7 +139,7 @@ const ALL: [Row; 28] = [
         "mpv",
         &["mpv"],
         &["mpv"],
-        Line("mpv/mpv.conf", "ostrobar-rs/theme/mpv.conf", r#"include="~{}/mpv.conf""#),
+        Line("mpv/mpv.conf", "ostrobar/theme/mpv.conf", r#"include="~{}/mpv.conf""#),
     ),
     (
         "qutebrowser",
@@ -148,7 +148,7 @@ const ALL: [Row; 28] = [
         &["qutebrowser"],
         Line(
             "qutebrowser/config.py",
-            "ostrobar-rs/theme/qutebrowser.py",
+            "ostrobar/theme/qutebrowser.py",
             "import os\n_theme = os.path.expanduser(\"~{}/qutebrowser.py\")\nif os.path.exists(_theme):\n    config.source(_theme)",
         ),
     ),
@@ -159,7 +159,7 @@ const ALL: [Row; 28] = [
         &["swayimg"],
         Line(
             "swayimg/init.lua",
-            "ostrobar-rs/theme/swayimg.lua",
+            "ostrobar/theme/swayimg.lua",
             r#"pcall(dofile, os.getenv("HOME") .. "{}/swayimg.lua")"#,
         ),
     ),
@@ -317,14 +317,14 @@ mod tests {
             let line = one(app).unwrap().line;
             assert!(!line.contains("{}"), "{line}");
             let before = fs::read_to_string(desk.config.join(file)).unwrap_or_default();
-            // (a test's folders have no "ostrobar-rs" in them)
-            let line = line.replace(&*desk.out.to_string_lossy(), "/x/ostrobar-rs/theme");
+            // (a test's folders have no "ostrobar" in them)
+            let line = line.replace(&*desk.out.to_string_lossy(), "/x/ostrobar/theme");
             write(file, &format!("{before}{line}\n"));
             assert_eq!(one(app), None, "{app}: {line}");
         }
-        write("swayimg/init.lua", "-- pcall(dofile, \"/x/ostrobar-rs/theme/swayimg.lua\")\n");
+        write("swayimg/init.lua", "-- pcall(dofile, \"/x/ostrobar/theme/swayimg.lua\")\n");
         assert!(one("swayimg").is_some(), "a comment doesn't do it");
-        write("swayimg/lua/more.lua", "pcall(dofile, \"/x/ostrobar-rs/theme/swayimg.lua\")\n");
+        write("swayimg/lua/more.lua", "pcall(dofile, \"/x/ostrobar/theme/swayimg.lua\")\n");
         assert!(one("swayimg").is_none(), "another of its files does");
         assert_eq!(installed_by(desk, |_| false).len(), 1, "GTK is there as long as the bar is");
     }

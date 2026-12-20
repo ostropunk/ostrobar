@@ -50,7 +50,7 @@
         "shift.more": "więcej",
         "shift.less": "mniej",
         "config.about": "godzina; kliknięcie: minutnik i budziki.",
-        "config.gives": "Budziki: wydarzenie wysłane do Budzik albo ostrobar-rs clock alarm add 07:30; dzwonią z powiadomieniem.",
+        "config.gives": "Budziki: wydarzenie wysłane do Budzik albo ostrobar clock alarm add 07:30; dzwonią z powiadomieniem.",
         "config.extra.clock.alarm": "Wydarzenia z innych pigułek mogą dostać budzik (Wyślij do → Budzik).",
         "minutes": { "one": "{count} minuta", "few": "{count} minuty", "many": "{count} minut" },
         "minutes_short": "{n} min",

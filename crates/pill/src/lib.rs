@@ -105,7 +105,7 @@ pub struct Bar {
 /// What a pill says of itself ([`Bar::hello_with`]).
 #[derive(Debug, Default)]
 pub struct Hello<'a> {
-    /// From outside: `ostrobar-rs <pill> <command>`.
+    /// From outside: `ostrobar <pill> <command>`.
     pub commands: &'a [&'a str],
     /// What it takes from other pills and answers them.
     pub receivers: Vec<Receiver>,
@@ -272,7 +272,7 @@ impl Bar {
         to.flush()
     }
 
-    /// The answer to the bar's own hello: the pill's commands from outside (`ostrobar-rs <pill> <command>`), and
+    /// The answer to the bar's own hello: the pill's commands from outside (`ostrobar <pill> <command>`), and
     /// what it takes from other pills and answers them.
     pub fn hello(&self, commands: &[&str], receivers: Vec<Receiver>) -> io::Result<()> {
         self.hello_with(Hello { commands, receivers, ..Hello::default() })

@@ -4,14 +4,14 @@ REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 SHOTS=${SHOTS:-/tmp/shots}; T=$(mktemp -d); mkdir -p "$SHOTS" "$T/config/ostrobar" "$T/state"
 export XDG_CONFIG_HOME=$T/config XDG_STATE_HOME=$T/state YDOTOOL_SOCKET=${YDOTOOL_SOCKET:-/tmp/ydotool.sock}
 CONFIG=$T/config/ostrobar/config.json; LOG=$T/log; BAD=0
-BIN=${BIN:-$REPO/target/release/ostrobar-rs}
+BIN=${BIN:-$REPO/target/release/ostrobar}
 ok() { if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: \"$2\", not \"$3\""; BAD=$((BAD + 1)); fi; }
 config() { cat >"$CONFIG"; }
 # (the pointer may be where the test before left it: on a tab)
-begin() { pkill -x qs; pkill -x ostrobar-rs; point 900 600; sleep 0.3; : >"$LOG"; "$BIN" >>"$LOG" 2>&1 & BAR=$!; disown; sleep 2; kill -0 $BAR || { cat "$LOG"; exit 1; }; }
+begin() { pkill -x qs; pkill -x ostrobar; point 900 600; sleep 0.3; : >"$LOG"; "$BIN" >>"$LOG" 2>&1 & BAR=$!; disown; sleep 2; kill -0 $BAR || { cat "$LOG"; exit 1; }; }
 pill() { pgrep -x ostrobar-exampl || echo "(none)"; }
 end() { kill $BAR 2>/dev/null; for _ in $(seq 40); do kill -0 $BAR 2>/dev/null || return 0; sleep 0.1; done; echo "it didn't end"; kill -9 $BAR; }
-layers() { timeout 5 hyprctl layers | grep -c 'namespace: ostrobar-rs'; }
+layers() { timeout 5 hyprctl layers | grep -c 'namespace: ostrobar'; }
 # (what a side bar keeps for itself)
 width() { timeout 5 hyprctl monitors -j | python3 -c 'import json, sys; print(max(m["reserved"][0] for m in json.load(sys.stdin)))'; }
 pills() { pgrep -xc ostrobar-exampl; }       # (a process's name is cut at 15)

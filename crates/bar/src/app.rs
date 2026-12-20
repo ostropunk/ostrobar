@@ -388,7 +388,7 @@ impl App {
         });
     }
 
-    /// What `ostrobar-rs <command>` asks of the bar.
+    /// What `ostrobar <command>` asks of the bar.
     fn serve_commands(self: &Rc<Self>) {
         if let Some(bus) = self.app.dbus_connection() {
             let this = Rc::downgrade(self);
@@ -577,7 +577,7 @@ impl App {
             [] | ["commands"] => Ok(self.all_commands(None)),
             [target, ref rest @ ..] => match self.all_commands(Some(target)) {
                 all if all.is_empty() => {
-                    Err(format!("no \"{target}\" (ostrobar-rs commands lists what there is)"))
+                    Err(format!("no \"{target}\" (ostrobar commands lists what there is)"))
                 }
                 all if rest.is_empty() => Ok(all),
                 all => Err(format!("that isn't one of:\n{all}")),

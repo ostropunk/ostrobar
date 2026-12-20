@@ -89,7 +89,7 @@
         "kept_the_capture_pill_streams_to": "保存しました。キャプチャピルは {server} に配信します（Super+Alt+L、またはカードの「ライブ配信」）。",
         "cant_save_in": "{folder} に保存できません: config.json でキャプチャピルの {setting} を別のフォルダーにしてください",
         "config.about": "スクリーンショット（範囲、ウィンドウ、画面）と画面録画。",
-        "config.gives": "キーでスクリーンショット、録画、リプレイ（ostrobar-rs capture …）。",
+        "config.gives": "キーでスクリーンショット、録画、リプレイ（ostrobar capture …）。",
         "pill_name": "画面キャプチャ",
         "description": "スクリーンショット、画面録画、リプレイバッファ、ライブ配信。状態はバーに表示（録画中は赤い点、配信中は LIVE、別のアプリが画面を録画中は琥珀色の点）。",
         "setting.shotFolder": "スクリーンショットのフォルダー",

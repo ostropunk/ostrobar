@@ -158,14 +158,14 @@ hl.config({
 
     #[test]
     fn what_suits_the_computer() {
-        let pairs = apps(LUA, Some("ostrobar-rs launcher toggle"), |one| ["foot", "dolphin"].contains(&one));
+        let pairs = apps(LUA, Some("ostrobar launcher toggle"), |one| ["foot", "dolphin"].contains(&one));
         assert_eq!(
             after(&pairs),
             [
-                "local terminal    = \"foot\" -- (ostrobar-rs setup)",
-                "local menu        = \"ostrobar-rs launcher toggle\" -- (ostrobar-rs setup)",
-                "force_default_wallpaper = 0, -- (ostrobar-rs setup)",
-                "disable_hyprland_logo   = true, -- (ostrobar-rs setup)",
+                "local terminal    = \"foot\" -- (ostrobar setup)",
+                "local menu        = \"ostrobar launcher toggle\" -- (ostrobar setup)",
+                "force_default_wallpaper = 0, -- (ostrobar setup)",
+                "disable_hyprland_logo   = true, -- (ostrobar setup)",
                 "ecosystem = { no_update_news = true, no_donation_nag = true }, misc = {",
             ]
         );
@@ -186,13 +186,13 @@ hl.config({
         assert_eq!(
             after(&keyboard(LUA, Some(&its("se", "terminate:ctrl_alt_bksp")))),
             [
-                "kb_layout  = \"se\", -- (ostrobar-rs setup)",
-                "kb_options = \"terminate:ctrl_alt_bksp\", -- (ostrobar-rs setup)"
+                "kb_layout  = \"se\", -- (ostrobar setup)",
+                "kb_options = \"terminate:ctrl_alt_bksp\", -- (ostrobar setup)"
             ]
         );
         assert!(keyboard(LUA, Some(&its("us", ""))).is_empty() && keyboard(LUA, None).is_empty());
         let mac = mac_variant(LUA, |layout| layout == "us");
-        assert_eq!(after(mac.as_slice()), ["kb_variant = \"mac\", -- (ostrobar-rs setup)"]);
+        assert_eq!(after(mac.as_slice()), ["kb_variant = \"mac\", -- (ostrobar setup)"]);
         assert_eq!(mac_variant(LUA, |_| false), None);
         assert_eq!(mac_variant(&LUA.replace("kb_variant = \"\"", "kb_variant = \"dvorak\""), |_| true), None);
     }

@@ -195,7 +195,7 @@
         "install_the_capture_plugin": "キャプチャプラグインをインストール…",
         "done_press_enter_to_close": "完了 · Enter で閉じる",
         "choose_and_set_up": "選んで設定…",
-        "taking_one_out_again_install_sh": "外すには: ostrobar-rs setup --undo。バー自身の設定はほかのページにもあります: サイズと動きは「{look}」、コントラストは「{theme}」。",
+        "taking_one_out_again_install_sh": "外すには: ostrobar setup --undo。バー自身の設定はほかのページにもあります: サイズと動きは「{look}」、コントラストは「{theme}」。",
         "the_keyboard_to_the_bar": "キーボードをバーへ",
         "open_the_launcher": "ランチャーを開く",
         "the_music_card": "音楽カード",

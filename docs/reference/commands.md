@@ -3,20 +3,20 @@
 What the running bar can be told from a terminal, a script or a key:
 
 ```sh
-ostrobar-rs <target> <function> [arguments]        # ostrobar-rs theme set nord
+ostrobar <target> <function> [arguments]        # ostrobar theme set nord
 ```
 
-`ostrobar-rs commands` lists all there are now, the pills' own too, and `ostrobar-rs <target>` those of one. What's asked for is
+`ostrobar commands` lists all there are now, the pills' own too, and `ostrobar <target>` those of one. What's asked for is
 printed. It ends with 0 when it went well, and with 1, and why on stderr, when it didn't or the bar isn't running.
 
-`ostrobar-rs setup` is another thing: [the set-up](../how-to/install.md#the-set-up), which needs no running bar. Nor does
-`ostrobar-rs fetch`: fastfetch, its logo the bar's pill, which rolls until it settles (`--loop`: until a key is pressed; `--help`: the rest).
+`ostrobar setup` is another thing: [the set-up](../how-to/install.md#the-set-up), which needs no running bar. Nor does
+`ostrobar fetch`: fastfetch, its logo the bar's pill, which rolls until it settles (`--loop`: until a key is pressed; `--help`: the rest).
 
 | | |
 |---|---|
-| `ostrobar-rs restart` | The bar starts again (`bar restart`) |
-| `ostrobar-rs log` | What the bar and its pills have said since the computer started, from the system's journal. `-f` follows it; it takes what `journalctl` does |
-| `ostrobar-rs report` | What a report of a fault needs, to paste: versions, pills, missing packages, the config's problems, and the log's warnings. Your home folder shows as `~`, mail addresses as `<address>`. Read it through before you post it |
+| `ostrobar restart` | The bar starts again (`bar restart`) |
+| `ostrobar log` | What the bar and its pills have said since the computer started, from the system's journal. `-f` follows it; it takes what `journalctl` does |
+| `ostrobar report` | What a report of a fault needs, to paste: versions, pills, missing packages, the config's problems, and the log's warnings. Your home folder shows as `~`, mail addresses as `<address>`. Read it through before you post it |
 
 In bash, Tab completes all of them.
 
@@ -70,4 +70,4 @@ A pill says its commands itself, and has 10 s to answer one.
 ## From a key
 
 Those with a key of their own, or that can have one, are in [keys](keys.md#anywhere-on-the-desktop). Any other, in `hyprland.lua`:
-`hl.bind("SUPER + U", hl.dsp.exec_cmd("ostrobar-rs updates check"))`.
+`hl.bind("SUPER + U", hl.dsp.exec_cmd("ostrobar updates check"))`.

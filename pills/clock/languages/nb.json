@@ -49,7 +49,7 @@
         "shift.more": "mer",
         "shift.less": "mindre",
         "config.about": "klokkeslettet; klikk: nedtelling og alarmer.",
-        "config.gives": "Alarmer: en hendelse sendt til Alarm, eller ostrobar-rs clock alarm add 07:30; de ringer med et varsel.",
+        "config.gives": "Alarmer: en hendelse sendt til Alarm, eller ostrobar clock alarm add 07:30; de ringer med et varsel.",
         "config.extra.clock.alarm": "Hendelser fra andre piller kan få en alarm (Send til → Alarm).",
         "minutes": { "one": "{count} minutt", "other": "{count} minutter" },
         "minutes_short": "{n} min",

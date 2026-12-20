@@ -16,7 +16,7 @@ ok "how many are unread" "$(soon 'name signal' 'button: Signal, 3')" "button: Si
 click $X; ok "hidden by the next" "$(soon over '')" ""; click $X; ok "shown again" "$(soon over Virtual-1) $(clients)" "Virtual-1 1"; click $X; point 600 600
 echo "== its notifications"
 send() { echo "$1" >>"$T/app.more"; sleep 0.8; }
-pops() { timeout 5 hyprctl layers -j | grep -c 'ostrobar-rs-popups'; }
+pops() { timeout 5 hyprctl layers -j | grep -c 'ostrobar-popups'; }
 send '{"title": "Ada", "body": "Hi", "app": "Signal", "hints": {"desktop-entry": "signal-desktop"}}'; ok "its popup shows" "$(pops)" 1; shot Virtual-1 signal-popup
 ok "it isn't counted in the bell" "$(name notification | grep -o 'Notifications, [0-9]*')" "Notifications, 0"
 send '{"title": "Bo", "body": "Another app"}'; ok "another app's is" "$(name notification | grep -o 'Notifications, [0-9]*')" "Notifications, 1"

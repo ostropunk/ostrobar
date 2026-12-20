@@ -15,7 +15,7 @@ pub struct Shelf(Option<PathBuf>);
 impl Shelf {
     pub fn new(pill: &str) -> Self {
         let runtime = std::env::var_os("XDG_RUNTIME_DIR");
-        let new = Self(runtime.map(|runtime| PathBuf::from(runtime).join("ostrobar-rs").join(pill)));
+        let new = Self(runtime.map(|runtime| PathBuf::from(runtime).join("ostrobar").join(pill)));
         new.clear();
         new
     }

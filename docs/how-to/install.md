@@ -1,8 +1,8 @@
 # Install it
 
-For Arch Linux, or one built on it, with Hyprland. A package for the bar (`ostrobar-rs`, with ⚙ in it) and one for each pill
-(`ostrobar-rs-clock`), which brings what that pill needs. They aren't published yet: they're built on your computer, from a checkout in
-`~/src/ostrobar-rs`.
+For Arch Linux, or one built on it, with Hyprland. A package for the bar (`ostrobar`, with ⚙ in it) and one for each pill
+(`ostrobar-clock`), which brings what that pill needs. They aren't published yet: they're built on your computer, from a checkout in
+`~/src/ostrobar`.
 
 Once, a repository for them, outside your home as pacman reads it as a user of its own:
 
@@ -15,8 +15,8 @@ Then, now and after each change on `main`:
 
 ```sh
 packaging/arch/local-repo.sh                                  # builds them all
-sudo pacman -Syu ostrobar-rs                                  # the bar, with its settings
-ostrobar-rs setup                                             # the pills you want, and the rest
+sudo pacman -Syu ostrobar                                     # the bar, with its settings
+ostrobar setup                                                # the pills you want, and the rest
 ```
 
 ## The set-up
@@ -42,18 +42,18 @@ It runs in a terminal, also without a desktop, and asks for:
 Enter keeps what's there. Each change is shown before it's made. Run it again whenever you like: it starts from what you have.
 
 ```sh
-ostrobar-rs setup --dry-run   # asks everything, changes nothing
-ostrobar-rs setup --undo      # takes back what a run changed in your files
-ostrobar-rs setup --pill calendar     # only that pill's own set-up; with --undo, what it did taken back
-ostrobar-rs setup --add weather bar/right      # one more pill, last in that row (⚙ → Pills)
-ostrobar-rs setup --add-services weather       # only what it gives without being on the bar
-ostrobar-rs setup --remove weather             # off the bar, and its package
-ostrobar-rs setup --access    # only the accessibility aids (⚙ → Accessibility)
-ostrobar-rs setup --capture   # only the plugin for captures without the bar (⚙ → Captures)
+ostrobar setup --dry-run   # asks everything, changes nothing
+ostrobar setup --undo      # takes back what a run changed in your files
+ostrobar setup --pill calendar     # only that pill's own set-up; with --undo, what it did taken back
+ostrobar setup --add weather bar/right      # one more pill, last in that row (⚙ → Pills)
+ostrobar setup --add-services weather       # only what it gives without being on the bar
+ostrobar setup --remove weather             # off the bar, and its package
+ostrobar setup --access    # only the accessibility aids (⚙ → Accessibility)
+ostrobar setup --capture   # only the plugin for captures without the bar (⚙ → Captures)
 ```
 
 `--undo` leaves what's been changed since, the packages, what a pill put into the system (its script's `--remove` takes it out), and [what root put into Firefox](../reference/theme-apps.md#firefox-and-its-kin-at-once). Copies of your files from before each run are in
-`~/.local/state/ostrobar-rs/setup`.
+`~/.local/state/ostrobar/setup`.
 
 ## A pill's own set-up
 
@@ -73,14 +73,14 @@ Hyprland update. Take the line out (`--undo`) and it's neither built nor loaded.
 
 ## Updating, adding and removing
 
-`pacman -Ss ostrobar-rs` lists the pills there are. After that they're updated with the rest of the system: the bar starts again as the new one when pacman is done, and
-says so (`"reload": "restart"`), with what's new. Start the bar with `ostrobar-rs`.
+`pacman -Ss ostrobar` lists the pills there are. After that they're updated with the rest of the system: the bar starts again as the new one when pacman is done, and
+says so (`"reload": "restart"`), with what's new. Start the bar with `ostrobar`.
 
-⚙ → Pills adds a pill and takes one off, with its package, in a terminal. By hand: `sudo pacman -Rs ostrobar-rs-clock` after it's off the bar. One that's there
+⚙ → Pills adds a pill and takes one off, with its package, in a terminal. By hand: `sudo pacman -Rs ostrobar-clock` after it's off the bar. One that's there
 without its package is shown in the ⚠ box. Your settings, in `~/.config/ostrobar`, are never removed.
 
 | | |
 |---|---|
-| Programs | `/usr/lib/ostrobar-rs`; `ostrobar-rs` is in `/usr/bin` too |
-| Themes, languages, the pills' configs, these pages | `/usr/share/ostrobar-rs` |
-| Licences, those of the crates too (`crates.txt`) | `/usr/share/licenses/ostrobar-rs` |
+| Programs | `/usr/lib/ostrobar`; `ostrobar` is in `/usr/bin` too |
+| Themes, languages, the pills' configs, these pages | `/usr/share/ostrobar` |
+| Licences, those of the crates too (`crates.txt`) | `/usr/share/licenses/ostrobar` |

@@ -65,7 +65,7 @@ impl App {
     async fn give_shortcuts(self: &Rc<Self>) {
         let (file, program, all) = {
             let setup = self.setup.borrow();
-            let program = setup.folders.programs.join("ostrobar-rs");
+            let program = setup.folders.programs.join("ostrobar");
             (setup.folders.shortcuts(), program, setup.keys.shortcuts(&self.pills_there()))
         };
         // (a guest's are the other bar's)
@@ -148,11 +148,21 @@ fn elsewhere(binds: &[Bind]) -> Vec<Elsewhere> {
                 bind.does.clone()
             },
             // (the QML bar's are called the same)
-            command: bind.command.clone().filter(|_| bind.does.contains("ostrobar-rs ")),
+            command: bind.command.clone().filter(|_| !is_the_old_bars(bind)),
             ours: bind.ours,
         })
     };
     binds.iter().filter_map(one).collect()
+}
+
+/// The QML bar's, which this one took over from: it had its keys in the same file, and the compositor has read them from there.
+fn is_the_old_bars(bind: &Bind) -> bool {
+    bind.does.contains("quickshell/ostrobar ipc call ")
+}
+
+/// The bar may have its key.
+fn is_free(bind: &Bind) -> bool {
+    bind.ours || is_the_old_bars(bind)
 }
 
 /// Asks the compositor, and writes the file it reads the bar's own from. Not on the bar's thread.
@@ -161,7 +171,7 @@ fn look(file: &Path, program: &Path, mut all: Vec<Shortcut>, gives: bool) -> std
     let binds = compositor.binds()?;
     let needs = compositor.needs_for(file);
     let others: Vec<_> =
-        binds.iter().filter(|one| !one.ours).filter_map(|one| Key::written(one.key.as_ref()?)).collect();
+        binds.iter().filter(|one| !is_free(one)).filter_map(|one| Key::written(one.key.as_ref()?)).collect();
     for one in &mut all {
         one.keys.retain(|key| Key::written(key).is_some_and(|key| !others.contains(&key)));
     }
@@ -174,4 +184,30 @@ fn look(file: &Path, program: &Path, mut all: Vec<Shortcut>, gives: bool) -> std
         }
     }
     Ok(Desk { binds, needs })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keys_the_old_bar_left_are_free() {
+        let bind = |does: &str, ours| Bind {
+            key: Some("Super+b".into()),
+            shown: "Super+B".into(),
+            does: does.into(),
+            command: Some("bar nav".into()),
+            ours,
+            note: String::new(),
+            digits: None,
+        };
+        let old = bind("qs -p ~/.config/quickshell/ostrobar ipc call bar nav", false);
+        assert!(is_free(&old) && elsewhere(&[old])[0].command.is_none());
+        assert!(is_free(&bind("'/usr/lib/ostrobar/ostrobar' bar nav", true)));
+        let own = bind("ostrobar bar nav", false);
+        assert!(
+            !is_free(&own) && elsewhere(&[own])[0].command.is_some(),
+            "a line of the user's own for this bar"
+        );
+    }
 }

@@ -7,7 +7,7 @@ LEFT_OUT="mail signal phone calendar notification power"; GUEST=${MINE:+keys}
 [ "$MINE" != alone ] || { LEFT_OUT="mail power"; GUEST=alone; }
 [ -n "$SPACE" ] || { echo "bash tests/show.sh SCREEN WORKSPACE [SECONDS] [mine | alone]"; exit 2; }
 (cd "$HERE" && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || exit 1
-T=$(mktemp -d); OWN=${XDG_CONFIG_HOME:-$HOME/.config}/ostrobar; BIN=$HERE/target/release/ostrobar-rs
+T=$(mktemp -d); OWN=${XDG_CONFIG_HOME:-$HOME/.config}/ostrobar; BIN=$HERE/target/release/ostrobar
 go() { timeout 5 hyprctl dispatch "hl.dsp.focus({ $1 })" >/dev/null; }
 of() { hyprctl monitors -j | python3 -c "import json, sys; print($1)"; }
 was=$(of "next(m['activeWorkspace']['id'] for m in json.load(sys.stdin) if m['name'] == '$SCREEN')")

@@ -182,7 +182,7 @@ fn a_config_that_works_is_worth_keeping() {
     let good = r#"{ "theme": "nord/dark" }"#;
     home.config(good);
     assert_eq!(home.read().to_keep(), Some(good));
-    home.write(".local/state/ostrobar-rs/config.last-good.json", good);
+    home.write(".local/state/ostrobar/config.last-good.json", good);
     assert_eq!(home.read().to_keep(), None, "kept already");
     home.config("{ oops");
     let setup = home.read();
@@ -202,7 +202,7 @@ fn the_folders_are_xdgs_and_the_state_is_our_own() {
     };
     let folders = Folders::new("/usr/share/x".into(), PathBuf::new(), env).unwrap();
     assert_eq!(folders.user_config(), Path::new("/cfg/ostrobar/config.json"));
-    assert_eq!(folders.state, Path::new("/home/ann/.local/state/ostrobar-rs"));
+    assert_eq!(folders.state, Path::new("/home/ann/.local/state/ostrobar"));
     assert!(Folders::new("/x".into(), PathBuf::new(), |_| None).is_none());
 }
 
@@ -246,7 +246,7 @@ fn a_theme_for_now_holds_until_the_config_says_another() {
     assert_eq!(setup.language.code, "fi");
 
     // kept over a restart
-    home.write(".local/state/ostrobar-rs/now.json", &setup.now());
+    home.write(".local/state/ostrobar/now.json", &setup.now());
     let worn = setup.theme.name.clone();
     let mut setup = home.read();
     assert_eq!((&setup.theme.name, setup.language.code.as_str()), (&worn, "fi"));

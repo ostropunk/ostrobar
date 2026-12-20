@@ -11,8 +11,8 @@ use std::{
     },
 };
 
-/// What the journal has it under (`ostrobar-rs log`).
-pub const NAME: &str = "ostrobar-rs";
+/// What the journal has it under (`ostrobar log`).
+pub const NAME: &str = "ostrobar";
 const JOURNAL: &str = "/run/systemd/journal/stdout";
 
 struct Stderr {

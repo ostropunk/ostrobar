@@ -1,6 +1,6 @@
 # Decisions
 
-The choices that shape ostrobar in Rust, each with why, so they aren't argued again by accident. A new
+The choices that shape ostrobar, each with why, so they aren't argued again by accident. A new
 lasting decision gets a line here when it's made; the rules that follow are in
 [developing.md](../developing.md#the-rules).
 
@@ -9,9 +9,9 @@ What the QML bar decided still holds where nothing here says otherwise:
 
 ## What changes from the QML bar
 
-- **A successor, side by side** (2026-12-16): a repository of its own that reads the same `config.json`,
-  themes, languages and `keys.json`, with its own state folder and command name, so two bars never ring
-  the same alarm or overwrite each other's state.
+- **It takes over from the QML bar, name and all** (2026-12-20): it reads the same `config.json`, themes, languages and `keys.json`, and has the
+  same command and folders, so the apps' configs that read the theme from there need no change. The two can't run at the same time: the old one
+  is uninstalled. While this one was made it was called ostrobar-rs, with a state folder of its own.
 - **Every pill is a program of its own** (2026-12-16), in any language. A pill that crashes, hangs or
   eats memory then harms only itself. Pills written in QML can't run here, and there's no hot reload: a
   changed pill is started again, alone.
@@ -42,7 +42,7 @@ What the QML bar decided still holds where nothing here says otherwise:
   asking often would wake them all for nothing. One that only prints lines (the simple form) can't be asked.
 - **In the simple form each entry is a program of its own** (2026-12-16): it gets one entry's settings when it starts, as it
   always has, so `pill.py`s made for the QML bar run unchanged.
-- **The files that come with the bar** (2026-12-16) are in `share/ostrobar-rs` beside the `bin` its program is in, or
+- **The files that come with the bar** (2026-12-16) are in `share/ostrobar` beside the `bin` its program is in, or
   in the folder it was built in, or where `OSTROBAR_SHIPPED` says.
 - **A pill is told when nobody can see it** (2026-12-17): the user is away (`"awayAfter"`), or there's no room for its tab. The bar works it
   out once for all. A tab with nothing in it counts as seen, as it may be waiting for what it's to show.

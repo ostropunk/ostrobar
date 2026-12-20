@@ -192,7 +192,7 @@ pub struct Shortcut {
     #[serde(skip)]
     pub pill: String,
     pub keys: Vec<String>,
-    /// `ostrobar-rs` and this: "launcher toggle".
+    /// `ostrobar` and this: "launcher toggle".
     #[serde(rename = "call")]
     pub command: String,
     /// On the lock screen too.

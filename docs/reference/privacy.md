@@ -10,7 +10,7 @@ There's no account, no server of ours, no statistics and no crash reports. Those
 |---|---|---|
 | Your settings | `~/.config/ostrobar/config.json`, and the last one that worked in the state folder | you delete them |
 | Your config and `hyprland.lua` as they were before each run of the set-up | `setup/` in the state folder | you delete them |
-| The bar's place and your home | the keyring (service `ostrobar-place`, accounts `location` and `home`), or `config.json` as text when there's no keyring | "Forget everything", or `ostrobar-rs location clearHome` for your home |
+| The bar's place and your home | the keyring (service `ostrobar-place`, accounts `location` and `home`), or `config.json` as text when there's no keyring | "Forget everything", or `ostrobar location clearHome` for your home |
 | The contact for MET Norway | the keyring (service `ostrobar-weather`, account `contact`), or `config.json` as text when there's no keyring | you empty its field, choose another service, or "Forget everything" |
 | Which pill each kind of thing was last sent to (not what was sent) | `share-last.json` in the state folder | "Forget everything" |
 | What the automations did last, and since when the apps they name are open | `automations.json` in the state folder | they're done |
@@ -18,28 +18,27 @@ There's no account, no server of ours, no statistics and no crash reports. Those
 | The stop, line and walk chosen in the departures' card | `pills/departures/` in the state folder | you delete it |
 | Reminders to go | the same place | you remove them, or an hour after the departure |
 | Your last five destinations there | the same place | "Forget everything" |
-| Pictures of a workspace's windows, while its card is kept open (`"thumbnails"`) | memory only (`$XDG_RUNTIME_DIR/ostrobar-rs/workspaces`, for you alone) | the card closes |
+| Pictures of a workspace's windows, while its card is kept open (`"thumbnails"`) | memory only (`$XDG_RUNTIME_DIR/ostrobar/workspaces`, for you alone) | the card closes |
 | How often you start each app, and the last 48 characters copied in the launcher | `pills/launcher/` in the state folder | "Forget everything" |
-| Small pictures of the pictures you've copied, while the launcher's clipboard is open | memory only (`$XDG_RUNTIME_DIR/ostrobar-rs/launcher`, for you alone) | the card closes |
+| Small pictures of the pictures you've copied, while the launcher's clipboard is open | memory only (`$XDG_RUNTIME_DIR/ostrobar/launcher`, for you alone) | the card closes |
 | What you've copied | by `cliphist`, where its own config says, if you've set it up; the launcher only reads it | you delete it there |
-| Covers that a player has on the web, while it plays them | memory only (`$XDG_RUNTIME_DIR/ostrobar-rs/music`, for you alone) | the next cover |
+| Covers that a player has on the web, while it plays them | memory only (`$XDG_RUNTIME_DIR/ostrobar/music`, for you alone) | the next cover |
 | The package updates that waited at the last check | `pills/updates/` in the state folder | the next check |
 | Where the last screenshot is | the pill's folder (`capture/last.json`) | the next screenshot, or Forget everything. The picture itself is yours |
 | The address and key you stream to | the keyring only | you send an empty one in the capture's card |
-| The parts of the map you've looked at | `~/.cache/ostrobar-rs/atlas` | a layer has over 50 MB: the oldest; "Forget everything" |
-| The map's place, its route and where you were found | memory only (its picture in `$XDG_RUNTIME_DIR/ostrobar-rs/atlas`, for you alone) | the bar closes |
+| The parts of the map you've looked at | `~/.cache/ostrobar/atlas` | a layer has over 50 MB: the oldest; "Forget everything" |
+| The map's place, its route and where you were found | memory only (its picture in `$XDG_RUNTIME_DIR/ostrobar/atlas`, for you alone) | the bar closes |
 | The addresses in your mail, and the senders whose pictures are always shown | files in the mail pill's state folder | ⚙ → Privacy → Forget everything; over 2000 addresses: the least used |
-| Mails you've opened, and a draft | memory only (pictures in `$XDG_RUNTIME_DIR/ostrobar-rs/mail`, for you alone) | the bar closes |
+| Mails you've opened, and a draft | memory only (pictures in `$XDG_RUNTIME_DIR/ostrobar/mail`, for you alone) | the bar closes |
 | Your mail password | your keyring | you remove it there |
 | SMS, and what you've begun to write, while the phone's card is open and the bar runs | memory only | the card closes; what you've begun to write: the bar closes |
-| Events sent to the phone | memory only (`$XDG_RUNTIME_DIR/ostrobar-rs/phone`, for you alone) | the bar closes |
+| Events sent to the phone | memory only (`$XDG_RUNTIME_DIR/ostrobar/phone`, for you alone) | the bar closes |
 | Where a picture is that another pill sent as the wallpaper, and the one before it | `pills/settings/` in the state folder | another takes its place |
 | Timers and alarms | `pills/clock/` in the state folder, and your systemd timers | you remove them |
 
 Your home is called "Home" in the bar, and in what one pill gives another: never by its address. (Your calendar's own texts, and what you search for, are shown as they are.)
 
-The state folder is `~/.local/state/ostrobar-rs`. The QML bar keeps its places and the contact in the same spot in the keyring, so what you change or forget here
-is changed there too.
+The state folder is `~/.local/state/ostrobar`. The places and the contact are where the QML bar had them in the keyring.
 
 **⚙ → Privacy → Forget everything** deletes the places, the contact, what was last sent where, the forecast, your last destinations and what the launcher remembers. Settings and alarms stay. If the keyring
 isn't unlocked your places stay in it, and you're told so.

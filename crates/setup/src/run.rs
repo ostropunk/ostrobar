@@ -9,7 +9,7 @@ use crate::{
     diff, editor, hyprland, login,
     lua::Pair,
     mac,
-    packages::{self, Needed, has_program},
+    packages::{self, Needed},
     screens, session, system,
     wide::fit,
 };
@@ -21,6 +21,7 @@ use ostrobar_core::{
     folders::{self, Folders},
     layout, pills,
     problem::Say,
+    programs::found,
     rows::{self, Names},
 };
 use serde_json::{Value as Json, json};
@@ -137,10 +138,12 @@ impl Run {
         }
     }
 
-    /// What starts the bar: its name, where it's installed.
+    /// What starts the bar: its name, where that's this one. (The bar before it had a command of the same name.)
     pub fn start_command(&self) -> String {
-        let name = "ostrobar-rs";
-        if has_program(name) { name.into() } else { self.folders.programs.join(name).display().to_string() }
+        let name = "ostrobar";
+        let own = self.folders.programs.join(name);
+        let is_own = found(name).is_some_and(|one| one.canonicalize().ok() == own.canonicalize().ok());
+        if is_own { name.into() } else { own.display().to_string() }
     }
 
     pub fn many(&self, question: &str, items: &[Item], chosen: Names) -> Names {
@@ -657,7 +660,7 @@ impl Run {
 
     /// The bar, now; `others`: another bar is where it goes.
     fn start(&self, others: bool) {
-        let program = self.folders.programs.join("ostrobar-rs");
+        let program = self.folders.programs.join("ostrobar");
         let asked =
             Command::new(program).args(["bar", "pills"]).stdout(Stdio::null()).stderr(Stdio::null()).status();
         if asked.is_ok_and(|done| done.success()) {

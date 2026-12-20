@@ -90,7 +90,7 @@
         "kept_the_capture_pill_streams_to": "Tallennettu. Kaappauspilleri lähettää kohteeseen {server} (Super+Alt+L tai Aloita livelähetys sen kortissa).",
         "cant_save_in": "Kansioon {folder} ei voi tallentaa: anna kaappauspillerille toinen {setting} tiedostossa config.json",
         "config.about": "kuvakaappaukset (alue, ikkuna, näyttö) ja näyttötallenteet.",
-        "config.gives": "Kuvakaappaukset, tallenteet ja uusinnat näppäimellä (ostrobar-rs capture …).",
+        "config.gives": "Kuvakaappaukset, tallenteet ja uusinnat näppäimellä (ostrobar capture …).",
         "pill_name": "Näytön kaappaus",
         "description": "Kuvakaappaukset, näytön tallennukset, uusintapuskuri ja suoratoisto, tila näkyy palkissa (punainen piste tallennettaessa, LIVE lähetettäessä, meripihkan värinen piste, kun toinen sovellus tallentaa näyttöä).",
         "setting.shotFolder": "Kuvakaappausten kansio",

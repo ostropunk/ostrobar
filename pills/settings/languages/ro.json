@@ -199,7 +199,7 @@
         "install_the_capture_plugin": "Instalează pluginul de captură…",
         "done_press_enter_to_close": "Gata · apasă Enter pentru a închide",
         "choose_and_set_up": "Alege și configurează…",
-        "taking_one_out_again_install_sh": "Ca să scoți unul: ostrobar-rs setup --undo. Cele ale barei sunt și pe alte pagini: mărime și mișcare în {look}, contrast în {theme}.",
+        "taking_one_out_again_install_sh": "Ca să scoți unul: ostrobar setup --undo. Cele ale barei sunt și pe alte pagini: mărime și mișcare în {look}, contrast în {theme}.",
         "the_keyboard_to_the_bar": "Tastatura la bară",
         "open_the_launcher": "Deschide lansatorul",
         "the_music_card": "Cardul de muzică",

@@ -240,7 +240,7 @@ fn with_line(run: &Run, app: &str, name: &str, needs: &Needs) -> Result<Plan, St
     }
     let sign = if path.extension().is_some_and(|e| e == "lua") { "--" } else { "#" };
     let more = if app == "wallpaper" { ": take out a wallpaper block of your own" } else { "" };
-    let block = format!("\n{sign} the bar's theme (ostrobar-rs setup){more}\n{line}\n");
+    let block = format!("\n{sign} the bar's theme (ostrobar setup){more}\n{line}\n");
     let new = match app {
         "qutebrowser" => Some(format!(
             "# What you set in qutebrowser itself is read first; your own settings go between the two.\nconfig.load_autoconfig()\n{block}"

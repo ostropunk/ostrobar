@@ -1,6 +1,6 @@
-# ostrobar in Rust
+# ostrobar
 
-A status bar for Wayland, the successor to ostrobar (QML on Quickshell). The bar is one process and
+A status bar for Wayland, in Rust. It takes over from the one in QML on Quickshell. The bar is one process and
 each pill (widget) a program of its own; they talk in JSON lines.
 
 **The rules are in [docs/developing.md](docs/developing.md#the-rules).** Read that file before changing

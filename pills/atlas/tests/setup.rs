@@ -49,7 +49,7 @@ fn places_open_in_the_map_until_thats_taken_back() {
     assert!(
         fs::read_to_string(&file)
             .unwrap()
-            .contains("ostrobar-rs\" atlas open %u\nMimeType=x-scheme-handler/geo;")
+            .contains("ostrobar\" atlas open %u\nMimeType=x-scheme-handler/geo;")
     );
     assert_eq!(run(&["--status"], ""), (true, "geo: links open in the map\n".into()));
     run(&["--undo"], "");

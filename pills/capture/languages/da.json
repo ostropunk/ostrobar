@@ -90,7 +90,7 @@
         "kept_the_capture_pill_streams_to": "Gemt. Optagepillen streamer til {server} (Super+Alt+L, eller Gå live i dens kort).",
         "cant_save_in": "Kan ikke gemme i {folder}: giv optagelsespillen en anden {setting} i config.json",
         "config.about": "skærmbilleder (et område, et vindue, skærmen) og skærmoptagelser.",
-        "config.gives": "Skærmbilleder, optagelser og genafspilninger med tast (ostrobar-rs capture …).",
+        "config.gives": "Skærmbilleder, optagelser og genafspilninger med tast (ostrobar capture …).",
         "pill_name": "Skærmoptagelse",
         "description": "Skærmbilleder, skærmoptagelser, en replay-buffer og livestreaming, med hvad der sker vist i bjælken (en rød prik under optagelse, LIVE under streaming, en ravgul prik når en anden app optager skærmen).",
         "setting.shotFolder": "Mappe til skærmbilleder",

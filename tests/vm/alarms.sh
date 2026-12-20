@@ -4,7 +4,7 @@
 . "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png; . "$(dirname "$0")/ringing.sh"
 trap 'end; kill $LISTENS $PLAYERS 2>/dev/null; nounits; rm -rf "${T:?}"' EXIT
 mkdir -p "$T/config/ostrobar/pills"; cp -r "$(dirname "$0")"/{giver,taker} "$T/config/ostrobar/pills/"; export HEARD=$T/heard; : >"$HEARD"
-STATE=$T/state/ostrobar-rs/pills/clock
+STATE=$T/state/ostrobar/pills/clock
 # each: its time, whether it's daily and on, and its label
 kept() { python3 -c "import json; print(' '.join('%02d:%02d%s%s%s%s' % (*divmod(a['minutes'], 60), '*' if a['daily'] else '', '' if a['on'] else '-', 'z' if a['snoozed'] else '', a['label'] and '=' + a['label']) for a in json.load(open('$STATE/alarms.json'))))"; }
 # alarms SECONDS DAILY LABEL…: those that ring so many seconds from now, as if the bar had been started again
@@ -24,20 +24,20 @@ X=$(o bar pills | python3 -c "import json, sys; print(next(round(p['x']) for p i
 echo "== made with the keyboard"
 o bar navTo clock; sleep 0.4; key $SPACE; to "toggle button: Alarm"; key $SPACE; shot Virtual-1 none
 to "toggle button: 07:30"; key $SPACE; to "text: Alarm"; ydotool key 29:1 30:1 30:0 29:0; wtype "0643"; to "toggle button: every day"; key $SPACE
-to "button: Add the alarm"; key $SPACE; ok "a typed time, every day" "$(kept)" "06:43*"; ok "its unit" "$(units)" "ostrobar-rs-alarm-$(python3 -c "import json; print(json.load(open('$STATE/alarms.json'))[0]['id'])").timer waiting"; shot Virtual-1 one
+to "button: Add the alarm"; key $SPACE; ok "a typed time, every day" "$(kept)" "06:43*"; ok "its unit" "$(units)" "ostrobar-alarm-$(python3 -c "import json; print(json.load(open('$STATE/alarms.json'))[0]['id'])").timer waiting"; shot Virtual-1 one
 to "switch: 06:43, every day*"; key $SPACE; sleep 0.6; ok "off: no unit" "$(kept) $(units)" "06:43*- "; shot Virtual-1 off; key $SPACE
 to "toggle button: 06:43, every day"; key $SPACE; ok "once" "$(kept)" "06:43"; to "button: 06:43, Delete"; key $SPACE; ok "and gone" "$(kept)" ""; key $ESC $ESC; point 600 600
 
 echo "== by commands"
 ok "added" "$(o clock alarm add 23:59) $(o clock alarm add 7:30 pm) $(kept)" "Alarm 23:59 Alarm 19:30 19:30 23:59"; o clock alarm add 25:00 >/dev/null; ok "no time: not 0" "$?" 1
-o clock alarm remove 19:30; ok "removed" "$(kept)" "23:59"; ok "none to stop" "$(o clock alarm stop)" "ostrobar-rs: nothing rings"
+o clock alarm remove 19:30; ok "removed" "$(kept)" "23:59"; ok "none to stop" "$(o clock alarm stop)" "ostrobar: nothing rings"
 for t in 1:00 2:00 3:00 4:00 5:00; do o clock alarm add $t >/dev/null; done; o clock alarm; sleep 0.6; ok "its page" "$(open)" '"open":"full"'; shot Virtual-1 many; o clock timer; sleep 0.4; ok "the other page, still open" "$(open)" '"open":"full"'; o clock timer; sleep 0.5; ok "and closed" "$(open)" ""
 
 echo "== ringing"
 again() { end; nounits; alarms "$@"; begin; : >"$T/notes"; : >"$T/music"; : >"$HEARD"; sleep 3; }
 again 4 once Dentist 400 daily ""; now=$(date +%H:%M); ok "it rings" "$(open) $(sounds)" '"open":"full" on'; shot Virtual-1 rings; ok "said" "$(said "$T/notes" | sed 's/[0-9:]\{5\}/T/')" "Alarm T Dentist"; ok "elsewhere too" "$(grep -c 'taker.note from clock: notification ⏰ Alarm .* · Dentist' "$HEARD")" 1
 ok "on Stop" "$(on)" "button: Stop"; key $SPACE; sleep 0.5; ok "stopped: it stays, off" "$(open) $(sounds) $(kept | grep -o '[^ ]*Dentist' | cut -c6-) $(said "$T/music")" " 0 -=Dentist one Pause;one Play"
-again 4 daily ""; to "button: Snooze 5 min"; key $SPACE; sleep 0.8; ok "snoozed" "$(open) $(sounds) $(kept | cut -c6-) $(units)" ' 0 *z ostrobar-rs-alarm-1.timer waiting'; point 600 600; shot Virtual-1 snoozed
+again 4 daily ""; to "button: Snooze 5 min"; key $SPACE; sleep 0.8; ok "snoozed" "$(open) $(sounds) $(kept | cut -c6-) $(units)" ' 0 *z ostrobar-alarm-1.timer waiting'; point 600 600; shot Virtual-1 snoozed
 setup '"snooze": 9'; again 4 daily ""; to "button: Snooze 9 min"; key $SPACE; sleep 0.8; ok "as long as you say" "$(on | grep -c 'Snooze 9')" 1; setup
 again 4 once ""; choose again; ok "snoozed in its notification" "$(open) $(sounds) $(kept | cut -c6-)" " 0 -z"
 again 4 once ""; choose stop; ok "stopped there" "$(open) $(sounds) $(kept | cut -c6-)" " 0 -"
@@ -68,7 +68,7 @@ setup '"dateTime": { "clock": "12h", "date": "ddd d MMM" }, "ringElsewhere": fal
 again 4 once ""; ok "not elsewhere, when that's off" "$(sounds) $(grep -c notification "$HEARD")" "on 0"; o clock alarm stop
 
 echo "== without the bar"
-export PATH=$WAS; end; nounits; alarms 8 once Dentist; begin; sleep 1; ok "its unit" "$(units)" "ostrobar-rs-alarm-1.timer waiting"; end; n=0; until pgrep -f "pw-play /usr" >/dev/null || [ $((n += 1)) -gt 55 ]; do sleep 0.2; done; ok "it rings" "$(units) $(pgrep -f 'pw-play /usr' | wc -l | sed 's/[1-9]/on/')" "ostrobar-rs-alarm-1.service running on"
+export PATH=$WAS; end; nounits; alarms 8 once Dentist; begin; sleep 1; ok "its unit" "$(units)" "ostrobar-alarm-1.timer waiting"; end; n=0; until pgrep -f "pw-play /usr" >/dev/null || [ $((n += 1)) -gt 55 ]; do sleep 0.2; done; ok "it rings" "$(units) $(pgrep -f 'pw-play /usr' | wc -l | sed 's/[1-9]/on/')" "ostrobar-alarm-1.service running on"
 standins; : >"$T/notes"; begin; ok "the bar's back: not missed, and off" "$(said "$T/notes") $(kept | cut -c6-) $(sounds)" " -=Dentist 0"; nounits; sleep 0.5; ok "nothing left" "$(units) $(pgrep -f 'pw-play /usr' | wc -l)" " 0"
 ok "no words missing" "$(grep -c "isn't in languages" "$LOG")" 0
 grep -E "WARN|warn|CRITICAL|panick|error|clock" "$LOG" | cut -c1-160 | sort | uniq -c | head -8

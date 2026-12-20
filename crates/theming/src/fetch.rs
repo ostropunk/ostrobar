@@ -1,4 +1,4 @@
-//! `ostrobar-rs fetch`: fastfetch, with the bar's pill as its logo, rolling until it settles.
+//! `ostrobar fetch`: fastfetch, with the bar's pill as its logo, rolling until it settles.
 
 use crate::{
     desk::write,
@@ -23,7 +23,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-const HELP: &str = "ostrobar-rs fetch [options] [-- what fastfetch is to have]
+const HELP: &str = "ostrobar fetch [options] [-- what fastfetch is to have]
 fastfetch, its logo the bar's pill, which rolls until it settles
 
   --loop              rolls on until a key is pressed
@@ -127,7 +127,7 @@ fn read(given: &[String]) -> Result<Asked, String> {
             "--seconds" => asked.seconds = number(value()?)?.clamp(0.0, 3600.0),
             "--tilt" => asked.tilt = number(value()?)?,
             "--yaw" => asked.yaw = number(value()?)?,
-            _ => return Err(format!("no \"{word}\" (ostrobar-rs fetch --help)")),
+            _ => return Err(format!("no \"{word}\" (ostrobar fetch --help)")),
         }
     }
     Ok(asked)

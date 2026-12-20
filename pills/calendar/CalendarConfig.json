@@ -2,7 +2,7 @@
 // Its settings with their defaults. Change a setting in config.json, not here: { "calendar": { "rows": 24 } }.
 {
     "api": 1,
-    // its program has a set-up of its own: ostrobar-rs setup --pill calendar
+    // its program has a set-up of its own: ostrobar setup --pill calendar
     "setup": true,
     "dependencies": ["khal", "vdirsyncer"],
     // what it gives without being on the bar (config.json "services")

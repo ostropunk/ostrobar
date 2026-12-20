@@ -90,7 +90,7 @@
         "kept_the_capture_pill_streams_to": "Salvato. La pillola di cattura trasmette a {server} (Super+Alt+L, o Vai in diretta nella sua scheda).",
         "cant_save_in": "Impossibile salvare in {folder}: dai alla pillola di cattura un altro {setting} in config.json",
         "config.about": "screenshot (un’area, una finestra, lo schermo) e registrazioni dello schermo.",
-        "config.gives": "Screenshot, registrazioni e replay con un tasto (ostrobar-rs capture …).",
+        "config.gives": "Screenshot, registrazioni e replay con un tasto (ostrobar capture …).",
         "pill_name": "Cattura dello schermo",
         "description": "Schermate, registrazioni dello schermo, un buffer di replay e la diretta, con lo stato nella barra (un punto rosso mentre registra, LIVE in diretta, un punto ambra quando un'altra app registra lo schermo).",
         "setting.shotFolder": "Cartella delle schermate",

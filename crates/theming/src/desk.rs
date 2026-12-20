@@ -7,9 +7,8 @@ use std::{
     path::{Path, PathBuf},
 };
 
-/// The folder a link has to go to, to be ours: this bar's, or the QML bar's.
-const OURS: [&str; 4] =
-    ["ostrobar-rs/theme", "ostrobar/theme", "ostrobar-rs/theming/apps", "ostrobar/theming/apps"];
+/// The folder a link has to go to, to be ours. (The QML bar's were the same.)
+const OURS: [&str; 2] = ["ostrobar/theme", "ostrobar/theming/apps"];
 
 pub type Done = Result<bool, String>;
 
@@ -230,7 +229,7 @@ pub mod tests {
                 config: home.join("config"),
                 data: home.join("data"),
                 runtime: None,
-                out: home.join("state/ostrobar-rs/theme"),
+                out: home.join("state/ostrobar/theme"),
                 templates: Path::new(env!("CARGO_MANIFEST_DIR")).join("../../theming"),
                 live: false,
             };

@@ -40,7 +40,7 @@ use gtk4 as gtk;
 use ostrobar_core::folders::Folders;
 use std::{os::unix::process::CommandExt, process::Command};
 
-const ID: &str = "io.github.ostropunk.OstrobarRs";
+const ID: &str = "io.github.ostropunk.Ostrobar";
 
 fn main() -> glib::ExitCode {
     let words: Vec<_> = std::env::args().skip(1).collect();
@@ -105,7 +105,7 @@ fn its_log(more: &[String]) -> glib::ExitCode {
 fn become_it(program: &mut Command) -> glib::ExitCode {
     // (only here if it couldn't be started)
     let why = program.exec();
-    eprintln!("ostrobar-rs: {} can't be started: {why}", program.get_program().display());
+    eprintln!("ostrobar: {} can't be started: {why}", program.get_program().display());
     glib::ExitCode::FAILURE
 }
 

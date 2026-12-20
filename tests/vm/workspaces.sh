@@ -47,7 +47,7 @@ shot Virtual-1 workspaces-pinned
 reach Here $TAB >/dev/null; key $ENTER; sleep 1; ok "a window there, chosen" "$(here)" 1
 
 echo "== the windows' pictures"
-K=$XDG_RUNTIME_DIR/ostrobar-rs/workspaces
+K=$XDG_RUNTIME_DIR/ostrobar/workspaces
 pictures() { ls "$K" 2>/dev/null | wc -l; }
 # there NUMBER: that many pictures, within 5 s
 there() { for _ in $(seq 50); do [ "$(pictures)" = "$1" ] && break; sleep 0.1; done; pictures; }

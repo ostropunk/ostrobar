@@ -6,7 +6,7 @@ mkdir -p "$T/config/ostrobar/pills"; cp -r "$(dirname "$0")"/{giver,taker} "$T/c
 extras='"extras": { "taker.good": true, "taker.silent": true, "taker.dies": true, "taker.show": true, "taker.note": true, "taker.off": false }'
 config <<<"{ \"theme\": \"gruvbox/dark\", \"bar\": { \"left\": [\"example\", \"giver\", \"taker\", \"nopill\"] }, $extras }"
 heard() { ok "$1" "$(paste -sd';' "$HEARD")" "$2"; : >"$HEARD"; }
-"$BIN" bar nav >/dev/null 2>&1; ok "no bar: it says so, and fails" "$? $(o theme get)" "1 ostrobar-rs: the bar isn't running"
+"$BIN" bar nav >/dev/null 2>&1; ok "no bar: it says so, and fails" "$? $(o theme get)" "1 ostrobar: the bar isn't running"
 # (a stand-in for notify-send: what it's given, and an answer once there is one)
 mkdir "$T/bin"; printf '#!/bin/sh\necho "$*" >"%s/asks"; rm -f "%s/choice"\nwhile [ ! -s "%s/choice" ]; do sleep 0.1; done; cat "%s/choice"\n' "$T" "$T" "$T" "$T" >"$T/bin/notify-send"; chmod +x "$T/bin/notify-send"; export PATH=$T/bin:$PATH
 begin; point 600 600
@@ -18,11 +18,11 @@ ok "the language" "$(o lang set sv) $(o lang get)" "sv sv"; ok "what's wrong, in
 o theme set nord >/dev/null; end; begin; ok "kept over a restart" "$(o theme get) $(o lang get)" "nord/dark sv"
 config <<<"{ \"theme\": \"dracula/dark\", \"bar\": { \"left\": [\"example\", \"giver\", \"taker\"] }, $extras }"; sleep 1.6; ok "until the config has another" "$(o theme get) $(o lang get)" "dracula/dark sv"; o lang set en >/dev/null
 ok "a pill's own" "$(o example count)" 0; point 600 600; click 30 17; ok "after a click" "$(o example count) $(o example reset)" "1 0"
-o giver fail >/dev/null; ok "one that fails: not 0" "$?" 1; ok "with its words" "$(o giver fail)" "ostrobar-rs: failed"
+o giver fail >/dev/null; ok "one that fails: not 0" "$?" 1; ok "with its words" "$(o giver fail)" "ostrobar: failed"
 ok "where the pills are" "$(o bar pills | python3 -c 'import json, sys; print([(p["pill"], p["edge"], p["open"]) for p in json.load(sys.stdin)])')" "[('example', 'top', None), ('giver', 'top', None), ('taker', 'top', None)]"
 ok "what there is for one" "$(o example | paste -sd,)" "example count,example reset"; ok "all" "$(o commands | grep -c .)" 44; o fly away >/dev/null; ok "one there isn't" "$?" 1
 a=$(date +%s); o taker never; b=$(date +%s); ok "one that's never answered ends" "$((b - a >= 9 && b - a < 13))" 1
-ok "one that dies with it" "$(o taker die)" "ostrobar-rs: it stopped"; sleep 2.5
+ok "one that dies with it" "$(o taker die)" "ostrobar: it stopped"; sleep 2.5
 o giver open >/dev/null; sleep 0.5; ok "a pill opens its own card" "$(o bar pills | grep -o '"open":"full"')" '"open":"full"'; shot Virtual-1 own; o giver close >/dev/null; sleep 0.4; ok "and closes it" "$(o bar pills | grep -c '"open":"full"')" 0
 o bar navTo taker; sleep 0.4; shot Virtual-1 onto; ydotool key 1:1 1:0; sleep 0.3
 
@@ -33,7 +33,7 @@ ok "the same thing has the same id" "$(o giver send taker.good text/plain hello)
 ok "not taken, and why" "$(o giver send taker.good text/plain bad)" "None not that one"; ok "to nobody" "$(o giver send taker.off text/plain x)" "None there's nobody who takes it"; : >"$HEARD"
 o giver withdraw taker.good "${r% *}" >/dev/null; o giver withdraw taker.good other:1 >/dev/null; sleep 0.2; heard "taken back: only its own" "withdrawn ${r% *}"
 ok "what became of it" "$(o giver state taker.good "${r% *}")" done
-ok "one that never says" "$(o giver send taker.silent text/plain x)" "ostrobar-rs: it didn't answer"
+ok "one that never says" "$(o giver send taker.silent text/plain x)" "ostrobar: it didn't answer"
 ok "one that dies of it" "$(o giver send taker.dies text/plain x)" "None it stopped"; sleep 2.5; : >"$HEARD"
 ok "one that hasn't said it manages the bar can't" "$(o giver manage | grep -c "hasn't said")" 1
 
@@ -46,7 +46,7 @@ ok "a question nobody has" "$(o giver ask riddle)" nothing
 
 echo "== from outside"
 o share send geo "geo:59.33,18.07" Stockholm; sleep 0.3; heard "the one that shows it has it" "taker.show from outside: geo geo:59.33,18.07 Stockholm key=None"
-ok "nobody" "$(o share send picture file:///x)" "ostrobar-rs: Nothing on the bar takes this"; ok "nonsense" "$(o share send '<b>' x)" "ostrobar-rs: that isn't a type"
+ok "nobody" "$(o share send picture file:///x)" "ostrobar: Nothing on the bar takes this"; ok "nonsense" "$(o share send '<b>' x)" "ostrobar: that isn't a type"
 o share send text/plain 'a <b>bold</b> one' first; sleep 0.3; ok "the user is asked" "$(cat "$T/asks")" "-a ostrobar -i document-send -A taker.dies=The dies -A taker.good=The good -A taker.silent=The silent -- Where should this go? first
 a &lt;b&gt;bold&lt;/b&gt; one"
 o share send text/calendar second; sleep 0.3; ok "one question at a time" "$(pgrep -fc "^/bin/sh $T/bin/notify-send")" 1
@@ -54,6 +54,6 @@ echo taker.good >"$T/choice"; sleep 0.6; heard "and it goes where they say" "tak
 o share send text/calendar third; echo giver.stolen >"$T/choice"; sleep 0.6; heard "nowhere else" ""
 ok "said to be on" "$(o share catalog | python3 -c 'import json, sys; print([r["id"] for r in json.load(sys.stdin) if not r["on"]])')" "['taker.off']"
 ok "one called as another's isn't taken" "$(grep -c 'giver.stolen' "$LOG")" "$(grep -c 'taker: started' "$LOG")"
-config <<<"{ \"bar\": { \"left\": [\"example\", \"giver\"] }, $extras }"; sleep 1.6; ok "off the bar, it takes nothing" "$(o giver targets text/plain)" ""; ok "nor commands" "$(o taker never)" "ostrobar-rs: no \"taker\" (ostrobar-rs commands lists what there is)"
+config <<<"{ \"bar\": { \"left\": [\"example\", \"giver\"] }, $extras }"; sleep 1.6; ok "off the bar, it takes nothing" "$(o giver targets text/plain)" ""; ok "nor commands" "$(o taker never)" "ostrobar: no \"taker\" (ostrobar commands lists what there is)"
 grep -E "WARNING|CRITICAL|panick|^error" "$LOG" | sort | uniq -c
 echo "$BAD failed"

@@ -195,7 +195,7 @@
         "install_the_capture_plugin": "Aufnahme-Plugin installieren…",
         "done_press_enter_to_close": "Fertig · Enter zum Schließen",
         "choose_and_set_up": "Auswählen und einrichten…",
-        "taking_one_out_again_install_sh": "Eine wieder herausnehmen: ostrobar-rs setup --undo. Die der Leiste gibt es auch auf anderen Seiten: Größe und Bewegung in {look}, Kontrast in {theme}.",
+        "taking_one_out_again_install_sh": "Eine wieder herausnehmen: ostrobar setup --undo. Die der Leiste gibt es auch auf anderen Seiten: Größe und Bewegung in {look}, Kontrast in {theme}.",
         "the_keyboard_to_the_bar": "Die Tastatur zur Leiste",
         "open_the_launcher": "Starter öffnen",
         "the_music_card": "Die Musikkarte",

@@ -1,4 +1,4 @@
-//! `ostrobar-rs report`: what a report of a fault needs, ready to paste. In English, as it's for the bar's makers.
+//! `ostrobar report`: what a report of a fault needs, ready to paste. In English, as it's for the bar's makers.
 
 use crate::{
     packages::{self, Needed},
@@ -12,7 +12,7 @@ const LINES: usize = 40;
 
 pub fn print(run: &mut Run) -> Result<(), String> {
     let setup = Setup::read(run.folders.clone());
-    let bar = run.folders.programs.join("ostrobar-rs").display().to_string();
+    let bar = run.folders.programs.join("ostrobar").display().to_string();
     let said = |words: &[&str]| asked(words).filter(|said| !said.is_empty());
     let or = |text: String, otherwise: &str| if text.is_empty() { otherwise.to_owned() } else { text };
     let first = |words: &[&str]| said(words).and_then(|all| all.lines().next().map(str::to_owned));
@@ -38,7 +38,7 @@ pub fn print(run: &mut Run) -> Result<(), String> {
          ## Missing packages\n```\n{}\n```\n\n## Config problems\n```\n{problems}\n```\n\n\
          ## Log: warnings and errors (the last {LINES})\n```\n{}\n```",
         env!("CARGO_PKG_VERSION"),
-        first(&["pacman", "-Q", "ostrobar-rs"]).unwrap_or_else(|| "not from a package".into()),
+        first(&["pacman", "-Q", "ostrobar"]).unwrap_or_else(|| "not from a package".into()),
         version(&["Hyprland", "--version"]),
         version(&["pkg-config", "--modversion", "gtk4"]),
         system(),

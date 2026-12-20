@@ -50,7 +50,7 @@ impl App {
         if !news.is_empty() || std::env::var_os(UPDATED).is_some() {
             self.say_its_updated(&news);
         }
-        let program = self.setup.borrow().folders.programs.join("ostrobar-rs");
+        let program = self.setup.borrow().folders.programs.join("ostrobar");
         let Some(first) = which(&program) else { return };
         let changed: Rc<dyn Fn()> = Rc::new({
             let (this, program) = (Rc::downgrade(self), program.clone());
@@ -82,7 +82,7 @@ impl App {
 
     /// Its answers go out before it ends.
     pub(super) fn give_way(&self, updated: bool) {
-        let program = self.setup.borrow().folders.programs.join("ostrobar-rs");
+        let program = self.setup.borrow().folders.programs.join("ostrobar");
         if NEXT.set(Next { program, updated }).is_ok() {
             self.app.quit();
         }

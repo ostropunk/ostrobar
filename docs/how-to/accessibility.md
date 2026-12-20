@@ -1,7 +1,7 @@
 # Set up accessibility aids
 
-`ostrobar-rs setup` asks whether you use any, and then which. No is the default, unless some are set up already or a screen reader reads the
-console. Each change is shown first, and `ostrobar-rs setup --undo` takes them back.
+`ostrobar setup` asks whether you use any, and then which. No is the default, unless some are set up already or a screen reader reads the
+console. Each change is shown first, and `ostrobar setup --undo` takes them back.
 
 | Aid | In the bar | Elsewhere |
 |---|---|---|

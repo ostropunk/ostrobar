@@ -90,7 +90,7 @@ fn choose(terminal: &mut Terminal) -> Result<(), String> {
     let mut paired = all(true).map_err(|_| {
         if ["WAYLAND_DISPLAY", "DISPLAY"].iter().all(|name| env::var_os(name).is_none()) {
             return terminal.t("kde_connect_starts_with_your_desktop", &[])
-                + "\n  ostrobar-rs setup --pill phone";
+                + "\n  ostrobar setup --pill phone";
         }
         let start = "hl.exec_cmd(\"kdeconnectd\")";
         let again = terminal.t("and_run_this_again", &[("kdeconnectd", start.into())]);

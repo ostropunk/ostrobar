@@ -42,7 +42,7 @@ Settings: [MailConfig.json](MailConfig.json).
 
 ## Commands
 
-`ostrobar-rs mail <command>`: `toggle`, `compose`, `fullscreen`, `unlock`.
+`ostrobar mail <command>`: `toggle`, `compose`, `fullscreen`, `unlock`.
 
 ## The account
 

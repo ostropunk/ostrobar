@@ -1,9 +1,9 @@
 # Maintainer: ostropunk
 # Made by make.py from PKGBUILD.in and the pills' configs: change those.
-# Builds the committed main of a local checkout (OSTROBAR_REPO, else ~/src/ostrobar-rs).
-pkgbase=ostrobar-rs
+# Builds the committed main of a local checkout (OSTROBAR_REPO, else ~/src/ostrobar).
+pkgbase=ostrobar
 pkgname=(
-  ostrobar-rs
+  ostrobar
 @PILLS@
 )
 pkgver=0.1.0
@@ -13,7 +13,7 @@ url='https://github.com/ostropunk/ostrobar'
 license=('MIT' 'Apache-2.0' 'BSD-2-Clause' 'BSD-3-Clause' 'Zlib')
 makedepends=('cargo' 'git' 'python' 'gtk4' 'gtk4-layer-shell')
 options=('!lto' '!debug')
-source=("$pkgbase::git+file://${OSTROBAR_REPO:-$HOME/src/ostrobar-rs}#branch=main")
+source=("$pkgbase::git+file://${OSTROBAR_REPO:-$HOME/src/ostrobar}#branch=main")
 sha256sums=('SKIP')
 
 pkgver() {
@@ -43,14 +43,14 @@ check() {
   cargo test --frozen --release
 }
 
-# The programs are beside each other in /usr/lib/ostrobar-rs; only the bar's is in /usr/bin too.
+# The programs are beside each other in /usr/lib/ostrobar; only the bar's is in /usr/bin too.
 _program() {
-  install -Dm755 -t "$pkgdir/usr/lib/ostrobar-rs" "$srcdir/target/release/$1"
+  install -Dm755 -t "$pkgdir/usr/lib/ostrobar" "$srcdir/target/release/$1"
 }
 
 # What a pill has beside its program.
 _files() {
-  local to="$pkgdir/usr/share/ostrobar-rs/pills/$1" file
+  local to="$pkgdir/usr/share/ostrobar/pills/$1" file
   for file in "pills/$1/"*Config.json "pills/$1/README.md" "pills/$1/install.sh"; do
     [ ! -f "$file" ] || install -Dm644 -t "$to" "$file"
   done
@@ -64,7 +64,7 @@ _pill() {
   install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" LICENSE
 }
 
-package_ostrobar-rs() {
+package_ostrobar() {
   pkgdesc='A status bar for Wayland where every pill is a program of its own'
   depends=(
     'gtk4' 'gtk4-layer-shell' 'glib2' 'hyprland' 'systemd' 'curl' 'fontconfig' 'libnotify' 'libsecret' 'wl-clipboard' 'xdg-utils'
@@ -79,15 +79,15 @@ package_ostrobar-rs() {
     'python: pills in Python'
   )
   cd "$pkgbase"
-  local share="$pkgdir/usr/share/ostrobar-rs"
-  _program ostrobar-rs
+  local share="$pkgdir/usr/share/ostrobar"
+  _program ostrobar
   _program ostrobar-theming
   _program ostrobar-setup
   install -d "$pkgdir/usr/bin" "$share/docs"
-  ln -s ../lib/ostrobar-rs/ostrobar-rs "$pkgdir/usr/bin/ostrobar-rs"
+  ln -s ../lib/ostrobar/ostrobar "$pkgdir/usr/bin/ostrobar"
   _program ostrobar-settings
   _files settings
-  install -Dm644 packaging/ostrobar-rs.bash "$pkgdir/usr/share/bash-completion/completions/ostrobar-rs"
+  install -Dm644 packaging/ostrobar.bash "$pkgdir/usr/share/bash-completion/completions/ostrobar"
   install -Dm644 -t "$share" config.default.json CHANGELOG.md "$srcdir/target/pills.json"
   cp -r --no-preserve=ownership themes languages keys theming capture python "$share"
   cp -r --no-preserve=ownership docs/reference docs/how-to "$share/docs"

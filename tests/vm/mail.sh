@@ -151,7 +151,7 @@ key 87; sleep 0.8; shot Virtual-1 mail-whole; key 87; key $ESC; point 900 600
 
 echo "== new mail"
 mail 40 "Di Made-up <di@example.org>" "Just now"; sleep 2.5; shot Virtual-1 mail-popup
-ok "it's told of" "$(timeout 5 hyprctl layers | grep -c 'ostrobar-rs-popups')" 1
+ok "it's told of" "$(timeout 5 hyprctl layers | grep -c 'ostrobar-popups')" 1
 o notification reply; sleep 0.8; timeout 5 wtype "On my way"; key $ENTER
 has 'cat "$T/sent/3"' "On my way" "it's answered in the notification"; has 'cat "$T/sent/3"' "RCPT TO:<di@example.org>" "to its sender"
 mail 41 "Ed <ed@example.org>" "Open me"; sleep 2; o notification open; has on "Open me, From" "a click opens it"; key $ESC

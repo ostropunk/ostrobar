@@ -7,7 +7,7 @@ rust-version.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "ostrobar-rs"
+name = "ostrobar"
 path = "src/main.rs"
 
 [dependencies]

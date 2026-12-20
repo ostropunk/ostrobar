@@ -1,36 +1,36 @@
 # Maintainer: ostropunk
 # Made by make.py from PKGBUILD.in and the pills' configs: change those.
-# Builds the committed main of a local checkout (OSTROBAR_REPO, else ~/src/ostrobar-rs).
-pkgbase=ostrobar-rs
+# Builds the committed main of a local checkout (OSTROBAR_REPO, else ~/src/ostrobar).
+pkgbase=ostrobar
 pkgname=(
-  ostrobar-rs
-  ostrobar-rs-atlas
-  ostrobar-rs-battery
-  ostrobar-rs-bluetooth
-  ostrobar-rs-brightness
-  ostrobar-rs-calendar
-  ostrobar-rs-capture
-  ostrobar-rs-cava
-  ostrobar-rs-clock
-  ostrobar-rs-departures
-  ostrobar-rs-launcher
-  ostrobar-rs-lockkey
-  ostrobar-rs-mail
-  ostrobar-rs-music
-  ostrobar-rs-musicclient
-  ostrobar-rs-network
-  ostrobar-rs-notification
-  ostrobar-rs-phone
-  ostrobar-rs-power
-  ostrobar-rs-signal
-  ostrobar-rs-sound
-  ostrobar-rs-submap
-  ostrobar-rs-system
-  ostrobar-rs-tray
-  ostrobar-rs-updates
-  ostrobar-rs-weather
-  ostrobar-rs-windowtitle
-  ostrobar-rs-workspaces
+  ostrobar
+  ostrobar-atlas
+  ostrobar-battery
+  ostrobar-bluetooth
+  ostrobar-brightness
+  ostrobar-calendar
+  ostrobar-capture
+  ostrobar-cava
+  ostrobar-clock
+  ostrobar-departures
+  ostrobar-launcher
+  ostrobar-lockkey
+  ostrobar-mail
+  ostrobar-music
+  ostrobar-musicclient
+  ostrobar-network
+  ostrobar-notification
+  ostrobar-phone
+  ostrobar-power
+  ostrobar-signal
+  ostrobar-sound
+  ostrobar-submap
+  ostrobar-system
+  ostrobar-tray
+  ostrobar-updates
+  ostrobar-weather
+  ostrobar-windowtitle
+  ostrobar-workspaces
 )
 pkgver=0.1.0
 pkgrel=1
@@ -39,7 +39,7 @@ url='https://github.com/ostropunk/ostrobar'
 license=('MIT' 'Apache-2.0' 'BSD-2-Clause' 'BSD-3-Clause' 'Zlib')
 makedepends=('cargo' 'git' 'python' 'gtk4' 'gtk4-layer-shell')
 options=('!lto' '!debug')
-source=("$pkgbase::git+file://${OSTROBAR_REPO:-$HOME/src/ostrobar-rs}#branch=main")
+source=("$pkgbase::git+file://${OSTROBAR_REPO:-$HOME/src/ostrobar}#branch=main")
 sha256sums=('SKIP')
 
 pkgver() {
@@ -69,14 +69,14 @@ check() {
   cargo test --frozen --release
 }
 
-# The programs are beside each other in /usr/lib/ostrobar-rs; only the bar's is in /usr/bin too.
+# The programs are beside each other in /usr/lib/ostrobar; only the bar's is in /usr/bin too.
 _program() {
-  install -Dm755 -t "$pkgdir/usr/lib/ostrobar-rs" "$srcdir/target/release/$1"
+  install -Dm755 -t "$pkgdir/usr/lib/ostrobar" "$srcdir/target/release/$1"
 }
 
 # What a pill has beside its program.
 _files() {
-  local to="$pkgdir/usr/share/ostrobar-rs/pills/$1" file
+  local to="$pkgdir/usr/share/ostrobar/pills/$1" file
   for file in "pills/$1/"*Config.json "pills/$1/README.md" "pills/$1/install.sh"; do
     [ ! -f "$file" ] || install -Dm644 -t "$to" "$file"
   done
@@ -90,7 +90,7 @@ _pill() {
   install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" LICENSE
 }
 
-package_ostrobar-rs() {
+package_ostrobar() {
   pkgdesc='A status bar for Wayland where every pill is a program of its own'
   depends=(
     'gtk4' 'gtk4-layer-shell' 'glib2' 'hyprland' 'systemd' 'curl' 'fontconfig' 'libnotify' 'libsecret' 'wl-clipboard' 'xdg-utils'
@@ -105,179 +105,179 @@ package_ostrobar-rs() {
     'python: pills in Python'
   )
   cd "$pkgbase"
-  local share="$pkgdir/usr/share/ostrobar-rs"
-  _program ostrobar-rs
+  local share="$pkgdir/usr/share/ostrobar"
+  _program ostrobar
   _program ostrobar-theming
   _program ostrobar-setup
   install -d "$pkgdir/usr/bin" "$share/docs"
-  ln -s ../lib/ostrobar-rs/ostrobar-rs "$pkgdir/usr/bin/ostrobar-rs"
+  ln -s ../lib/ostrobar/ostrobar "$pkgdir/usr/bin/ostrobar"
   _program ostrobar-settings
   _files settings
-  install -Dm644 packaging/ostrobar-rs.bash "$pkgdir/usr/share/bash-completion/completions/ostrobar-rs"
+  install -Dm644 packaging/ostrobar.bash "$pkgdir/usr/share/bash-completion/completions/ostrobar"
   install -Dm644 -t "$share" config.default.json CHANGELOG.md "$srcdir/target/pills.json"
   cp -r --no-preserve=ownership themes languages keys theming capture python "$share"
   cp -r --no-preserve=ownership docs/reference docs/how-to "$share/docs"
   install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" LICENSE THIRD-PARTY.md "$srcdir/target/crates.txt" LICENSES/*
 }
 
-package_ostrobar-rs-atlas() {
+package_ostrobar-atlas() {
   pkgdesc='ostrobar: A map: places searched, routes, and places from other pills'
-  depends=("ostrobar-rs=$pkgver-$pkgrel" curl)
+  depends=("ostrobar=$pkgver-$pkgrel" curl)
   _pill atlas
 }
 
-package_ostrobar-rs-battery() {
+package_ostrobar-battery() {
   pkgdesc='ostrobar: The laptop'\''s battery'
-  depends=("ostrobar-rs=$pkgver-$pkgrel" upower)
+  depends=("ostrobar=$pkgver-$pkgrel" upower)
   _pill battery
 }
 
-package_ostrobar-rs-bluetooth() {
+package_ostrobar-bluetooth() {
   pkgdesc='ostrobar: Bluetooth devices: connected or not, and their battery'
-  depends=("ostrobar-rs=$pkgver-$pkgrel" bluez blueman)
+  depends=("ostrobar=$pkgver-$pkgrel" bluez blueman)
   _pill bluetooth
 }
 
-package_ostrobar-rs-brightness() {
+package_ostrobar-brightness() {
   pkgdesc='ostrobar: The screen'\''s brightness and the keyboard'\''s light'
-  depends=("ostrobar-rs=$pkgver-$pkgrel" brightnessctl)
+  depends=("ostrobar=$pkgver-$pkgrel" brightnessctl)
   _pill brightness
 }
 
-package_ostrobar-rs-calendar() {
+package_ostrobar-calendar() {
   pkgdesc='ostrobar: The date: a calendar with an agenda, read from khal'
-  depends=("ostrobar-rs=$pkgver-$pkgrel" khal vdirsyncer)
+  depends=("ostrobar=$pkgver-$pkgrel" khal vdirsyncer)
   _pill calendar
 }
 
-package_ostrobar-rs-capture() {
+package_ostrobar-capture() {
   pkgdesc='ostrobar: Screenshots, recordings, the last seconds saved, and live streaming'
-  depends=("ostrobar-rs=$pkgver-$pkgrel" hyprshot grim slurp hyprpicker wl-clipboard gpu-screen-recorder pipewire libnotify libsecret xdg-user-dirs xdg-utils)
+  depends=("ostrobar=$pkgver-$pkgrel" hyprshot grim slurp hyprpicker wl-clipboard gpu-screen-recorder pipewire libnotify libsecret xdg-user-dirs xdg-utils)
   _pill capture
 }
 
-package_ostrobar-rs-cava() {
+package_ostrobar-cava() {
   pkgdesc='ostrobar: The sound as bars, while something plays'
-  depends=("ostrobar-rs=$pkgver-$pkgrel" cava pipewire)
+  depends=("ostrobar=$pkgver-$pkgrel" cava pipewire)
   _pill cava
 }
 
-package_ostrobar-rs-clock() {
+package_ostrobar-clock() {
   pkgdesc='ostrobar: The time, and a timer that rings with the bar down too'
-  depends=("ostrobar-rs=$pkgver-$pkgrel" pipewire sound-theme-freedesktop)
+  depends=("ostrobar=$pkgver-$pkgrel" pipewire sound-theme-freedesktop)
   _pill clock
 }
 
-package_ostrobar-rs-departures() {
+package_ostrobar-departures() {
   pkgdesc='ostrobar: A departure board and trip planner for your stop'
-  depends=("ostrobar-rs=$pkgver-$pkgrel")
+  depends=("ostrobar=$pkgver-$pkgrel")
   _pill departures
 }
 
-package_ostrobar-rs-launcher() {
+package_ostrobar-launcher() {
   pkgdesc='ostrobar: Apps, maths, websites, web search, emoji and symbols, and the clipboard history'
-  depends=("ostrobar-rs=$pkgver-$pkgrel" libqalculate rofimoji noto-fonts-emoji cliphist wl-clipboard xdg-utils)
+  depends=("ostrobar=$pkgver-$pkgrel" libqalculate rofimoji noto-fonts-emoji cliphist wl-clipboard xdg-utils)
   _pill launcher
 }
 
-package_ostrobar-rs-lockkey() {
+package_ostrobar-lockkey() {
   pkgdesc='ostrobar: Num Lock or Caps Lock: its state, and a click switches it'
-  depends=("ostrobar-rs=$pkgver-$pkgrel")
+  depends=("ostrobar=$pkgver-$pkgrel")
   _pill lockKey
 }
 
-package_ostrobar-rs-mail() {
+package_ostrobar-mail() {
   pkgdesc='ostrobar: Mail: what is unread, and a mail client for one account (IMAP and SMTP)'
-  depends=("ostrobar-rs=$pkgver-$pkgrel" aerc curl libsecret xdg-utils xdg-desktop-portal)
+  depends=("ostrobar=$pkgver-$pkgrel" aerc curl libsecret xdg-utils xdg-desktop-portal)
   _pill mail
 }
 
-package_ostrobar-rs-music() {
+package_ostrobar-music() {
   pkgdesc='ostrobar: The playing track, from any player, with MPD'\''s queue and playlists'
-  depends=("ostrobar-rs=$pkgver-$pkgrel" mpd mpd-mpris)
+  depends=("ostrobar=$pkgver-$pkgrel" mpd mpd-mpris)
   _pill music
 }
 
-package_ostrobar-rs-musicclient() {
+package_ostrobar-musicclient() {
   pkgdesc='ostrobar: A button that shows your music client on a special workspace of its own'
-  depends=("ostrobar-rs=$pkgver-$pkgrel" rmpc kitty hyprland)
+  depends=("ostrobar=$pkgver-$pkgrel" rmpc kitty hyprland)
   _pill musicClient
 }
 
-package_ostrobar-rs-network() {
+package_ostrobar-network() {
   pkgdesc='ostrobar: Whether the computer is online'
-  depends=("ostrobar-rs=$pkgver-$pkgrel" networkmanager)
+  depends=("ostrobar=$pkgver-$pkgrel" networkmanager)
   _pill network
 }
 
-package_ostrobar-rs-notification() {
+package_ostrobar-notification() {
   pkgdesc='ostrobar: The notifications: the bell with its list, and popups for new ones'
-  depends=("ostrobar-rs=$pkgver-$pkgrel" wl-clipboard)
+  depends=("ostrobar=$pkgver-$pkgrel" wl-clipboard)
   _pill notification
 }
 
-package_ostrobar-rs-phone() {
+package_ostrobar-phone() {
   pkgdesc='ostrobar: The phone, through KDE Connect'
-  depends=("ostrobar-rs=$pkgver-$pkgrel" kdeconnect libnotify xdg-desktop-portal)
+  depends=("ostrobar=$pkgver-$pkgrel" kdeconnect libnotify xdg-desktop-portal)
   _pill phone
 }
 
-package_ostrobar-rs-power() {
+package_ostrobar-power() {
   pkgdesc='ostrobar: Lock, suspend, hibernate, reboot and shut down'
-  depends=("ostrobar-rs=$pkgver-$pkgrel" hyprlock)
+  depends=("ostrobar=$pkgver-$pkgrel" hyprlock)
   _pill power
 }
 
-package_ostrobar-rs-signal() {
+package_ostrobar-signal() {
   pkgdesc='ostrobar: A button that shows Signal, with how many messages are unread'
-  depends=("ostrobar-rs=$pkgver-$pkgrel" signal-desktop hyprland)
+  depends=("ostrobar=$pkgver-$pkgrel" signal-desktop hyprland)
   _pill signal
 }
 
-package_ostrobar-rs-sound() {
+package_ostrobar-sound() {
   pkgdesc='ostrobar: The volume, the devices and the apps that play sound'
-  depends=("ostrobar-rs=$pkgver-$pkgrel" pipewire wireplumber)
+  depends=("ostrobar=$pkgver-$pkgrel" pipewire wireplumber)
   _pill sound
 }
 
-package_ostrobar-rs-submap() {
+package_ostrobar-submap() {
   pkgdesc='ostrobar: The compositor'\''s mode (Hyprland'\''s submap), while it'\''s in one'
-  depends=("ostrobar-rs=$pkgver-$pkgrel")
+  depends=("ostrobar=$pkgver-$pkgrel")
   _pill submap
 }
 
-package_ostrobar-rs-system() {
+package_ostrobar-system() {
   pkgdesc='ostrobar: The computer'\''s load'
-  depends=("ostrobar-rs=$pkgver-$pkgrel")
+  depends=("ostrobar=$pkgver-$pkgrel")
   _pill system
 }
 
-package_ostrobar-rs-tray() {
+package_ostrobar-tray() {
   pkgdesc='ostrobar: The apps'\'' tray icons, a tab each, with their menus'
-  depends=("ostrobar-rs=$pkgver-$pkgrel")
+  depends=("ostrobar=$pkgver-$pkgrel")
   _pill tray
 }
 
-package_ostrobar-rs-updates() {
+package_ostrobar-updates() {
   pkgdesc='ostrobar: Package updates that wait'
-  depends=("ostrobar-rs=$pkgver-$pkgrel" pacman-contrib libnotify)
+  depends=("ostrobar=$pkgver-$pkgrel" pacman-contrib libnotify)
   _pill updates
 }
 
-package_ostrobar-rs-weather() {
+package_ostrobar-weather() {
   pkgdesc='ostrobar: The weather now, the next hours and the week, from a service that needs no account'
-  depends=("ostrobar-rs=$pkgver-$pkgrel")
+  depends=("ostrobar=$pkgver-$pkgrel")
   _pill weather
 }
 
-package_ostrobar-rs-windowtitle() {
+package_ostrobar-windowtitle() {
   pkgdesc='ostrobar: The active window'\''s title'
-  depends=("ostrobar-rs=$pkgver-$pkgrel")
+  depends=("ostrobar=$pkgver-$pkgrel")
   _pill windowTitle
 }
 
-package_ostrobar-rs-workspaces() {
+package_ostrobar-workspaces() {
   pkgdesc='ostrobar: The compositor'\''s workspaces, a tab each'
-  depends=("ostrobar-rs=$pkgver-$pkgrel")
+  depends=("ostrobar=$pkgver-$pkgrel")
   _pill workspaces
 }

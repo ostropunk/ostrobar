@@ -40,7 +40,7 @@ impl Program for Example {
             }
             ToPill::Surroundings { surroundings } => self.surroundings = surroundings,
             ToPill::Click { place, .. } => *self.clicks.entry(place.instance).or_default() += 1,
-            // ostrobar-rs example count
+            // ostrobar example count
             ToPill::Call { request, command, .. } => {
                 if command == "reset" {
                     self.clicks.clear();

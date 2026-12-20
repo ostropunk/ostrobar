@@ -120,7 +120,7 @@ pub fn set_up(run: &mut Run, kind: &Kind) -> Result<(), String> {
         return run_its(run, kind);
     }
     if said.is_empty() {
-        println!("  ostrobar-rs setup --pill {}", kind.name);
+        println!("  ostrobar setup --pill {}", kind.name);
     }
     Ok(())
 }

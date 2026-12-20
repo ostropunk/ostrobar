@@ -74,7 +74,7 @@ pub fn clipboard(run: &mut Run) -> Result<(), String> {
         if !run.may(&run.t("keep_it_in_ram", &[]), true) {
             return Ok(());
         }
-        let block = format!("\n# in memory, emptied when you log out (ostrobar-rs setup)\n{line}\n");
+        let block = format!("\n# in memory, emptied when you log out (ostrobar setup)\n{line}\n");
         run.add(&run.t("the_clipboard_history_in_ram", &[]), &config, &block)?;
     }
     let disk = on_disk(run);
@@ -137,7 +137,7 @@ pub fn input_method(run: &mut Run) -> Result<(), String> {
         return Ok(());
     }
     let mut block = format!(
-        "\n-- the input method for every app (ostrobar-rs setup)\n\
+        "\n-- the input method for every app (ostrobar setup)\n\
          hl.env(\"QT_IM_MODULES\", \"wayland;{module}\")\nhl.env(\"XMODIFIERS\", \"@im={module}\")\n"
     );
     if !lua::starts(&text, program) {

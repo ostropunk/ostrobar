@@ -31,7 +31,7 @@ impl Indicator {
         let window = gtk::Window::builder().application(app).build();
         window.add_css_class("ostrobar");
         window.init_layer_shell();
-        window.set_namespace(Some("ostrobar-rs-indicator"));
+        window.set_namespace(Some("ostrobar-indicator"));
         window.set_layer(Layer::Overlay);
         window.set_monitor(Some(monitor));
         window.set_keyboard_mode(KeyboardMode::None);

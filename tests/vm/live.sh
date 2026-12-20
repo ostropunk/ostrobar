@@ -4,7 +4,7 @@ cargo build --release 2>&1 | grep -E "^error" -A6; [ "${PIPESTATUS[0]}" = 0 ] ||
 . tests/vm/probe.sh; SOURCE=pills/example/src/main.rs; cp "$SOURCE" "$T/source"
 trap 'end; cp "$T/source" "$SOURCE"; cargo build --release -p ostrobar-example 2>/dev/null; rm -rf "${T:?}"' EXIT
 one() { cargo build --release -p "$1" 2>&1 | grep "Compiling" | sed 's/ *Compiling \([^ ]*\).*/\1/' | paste -sd' '; }
-others() { echo "$(pgrep -x ostrobar-rs) $(pgrep -x ostrobar-clock)"; }
+others() { echo "$(pgrep -x ostrobar) $(pgrep -x ostrobar-clock)"; }
 tabs() { "$BIN" bar pills | python3 -c 'import json, sys; print(*[p["pill"] for p in json.load(sys.stdin)])'; }
 one ostrobar-example >/dev/null   # (the first time, what it's built on too)
 config <<<'{ "bar": { "left": ["clock", "example"] } }'; begin; sleep 1; was=$(others); made=$(stat -c %Y "$BIN"); old=$(pill)
@@ -37,7 +37,7 @@ ok "it's added while the bar runs" "$(tabs) $(others)" "clock mine $was"
 echo "== a new bar"
 end; mkdir -p "$T/bin"; printf '#!/bin/sh\necho "$*" >>"%s/said"\n' "$T" >"$T/bin/notify-send"; chmod +x "$T/bin/notify-send"; : >"$T/said"; export PATH=$T/bin:$PATH
 soon() { for _ in $(seq 60); do [ "$(eval "$1")" = "$2" ] && break; sleep 0.1; done; eval "$1"; }
-runs() { [ "$(stat -Lc %i "/proc/$(pgrep -x ostrobar-rs)/exe")" = "$(stat -c %i "$BIN")" ] && echo "the new one" || echo "the old one"; }
+runs() { [ "$(stat -Lc %i "/proc/$(pgrep -x ostrobar)/exe")" = "$(stat -c %i "$BIN")" ] && echo "the new one" || echo "the old one"; }
 replace() { cp "$BIN" "$BIN.new"; mv "$BIN.new" "$BIN"; }
 config <<<'{ "bar": { "left": ["clock", "notification"] } }'; begin; sleep 1; before=$(pgrep -x ostrobar-clock); LOCK=/var/lib/pacman/db.lck
 sudo touch $LOCK; replace; sleep 2; ok "not while pacman is at work" "$(runs)" "the old one"; sudo rm $LOCK

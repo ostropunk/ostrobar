@@ -46,7 +46,7 @@
         "shift.more": "mehr",
         "shift.less": "weniger",
         "config.about": "die Uhrzeit; Klick: Countdown-Timer und Wecker.",
-        "config.gives": "Wecker: ein Termin, an Wecker geschickt, oder ostrobar-rs clock alarm add 07:30; sie klingeln mit einer Benachrichtigung.",
+        "config.gives": "Wecker: ein Termin, an Wecker geschickt, oder ostrobar clock alarm add 07:30; sie klingeln mit einer Benachrichtigung.",
         "config.extra.clock.alarm": "Termine aus anderen Pillen können einen Wecker bekommen (Senden an → Wecker).",
         "minutes": { "one": "{count} Minute", "other": "{count} Minuten" },
         "minutes_short": "{n} Min.",

@@ -3,7 +3,7 @@
 //! rings by itself, and notes in the file `<rang>` that it did. The units are gone after a logout; the pill makes them
 //! again when it starts.
 //!
-//! `systemctl --user list-timers 'ostrobar-rs-*'` shows them.
+//! `systemctl --user list-timers 'ostrobar-*'` shows them.
 
 use crate::ring::{Ring, Says};
 use std::{
@@ -16,7 +16,7 @@ use std::{
     time::Duration,
 };
 
-const UNITS: &str = "ostrobar-rs-";
+const UNITS: &str = "ostrobar-";
 /// Changes in a row (the wheel) are made as one.
 const SETTLED: Duration = Duration::from_millis(300);
 
@@ -143,9 +143,9 @@ pub fn fire(args: &[String]) -> ExitCode {
         eprintln!("fire <which> <due> <seconds> <title> <text> <rang>");
         return ExitCode::FAILURE;
     };
-    let bar = own().as_deref().and_then(Path::parent).map(|folder| folder.join("ostrobar-rs"));
+    let bar = own().as_deref().and_then(Path::parent).map(|folder| folder.join("ostrobar"));
     let mut ask = Command::new("timeout");
-    ask.arg("10").arg(bar.unwrap_or_else(|| "ostrobar-rs".into())).args(["clock", "fire", which, due]);
+    ask.arg("10").arg(bar.unwrap_or_else(|| "ostrobar".into())).args(["clock", "fire", which, due]);
     if ask.stdin(Stdio::null()).stdout(Stdio::null()).status().is_ok_and(|status| status.success()) {
         return ExitCode::SUCCESS;
     }

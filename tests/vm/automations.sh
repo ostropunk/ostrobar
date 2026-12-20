@@ -12,7 +12,7 @@ now() { o automations now; }
 # conf AUTOMATIONS [MORE]
 conf() { config <<<"{ \"theme\": \"everforest/dark\", \"bar\": { \"left\": [\"taker\"], \"right\": [\"notification\"] }, \"modes\": { \"work\": { \"overlay\": true } },
   \"extras\": { \"taker.good\": true, \"notification.dnd\": true }, \"automations\": [$1] ${2:-} }"; }
-units() { systemctl --user list-units --plain --no-legend 'ostrobar-rs-automation-*' | wc -l; }
+units() { systemctl --user list-units --plain --no-legend 'ostrobar-automation-*' | wc -l; }
 P=$(date -d '-1 hour' +%H:%M) N=$(date -d '+1 hour' +%H:%M)
 timeout 5 hyprctl dispatch 'hl.dsp.focus({ workspace = "1" })' >/dev/null
 

@@ -11,7 +11,7 @@ pops() { timeout 5 hyprctl layers -j | python3 -c 'import json, sys
 for screen in json.load(sys.stdin).values():
     for level in screen["levels"].values():
         for one in level:
-            if one["namespace"].startswith("ostrobar-rs-popups"): print(one["x"], one["y"], one["w"], one["h"])'; }
+            if one["namespace"].startswith("ostrobar-popups"): print(one["x"], one["y"], one["w"], one["h"])'; }
 bell() { o bar pills | python3 -c 'import json, sys; one = next(p for p in json.load(sys.stdin) if p["pill"] == "notification"); print(round(one["x"] + one["width"] / 2))'; }
 name() { o bar navTo notification >/dev/null; sleep 0.4; on; key $ESC; }
 mkconf() { config <<<'{ "bar": { "left": ["workspaces"], "right": [{ "notification": { "popupSeconds": 2'"$1"' } }, "clock"] }, "hoverPeek": true, "extras": { "notification.dnd": true } }'; }
@@ -74,7 +74,7 @@ python3 "$T/chat.py" org.test.signal >"$T/signal" 2>/dev/null & SIGNAL=$!; ok "i
 python3 "$T/chat.py" org.test.other >/dev/null 2>&1 & SECOND=$!; ok "another has the keyboard" "$(soon active org.test.other)" org.test.other
 send '{"title": "Dora", "body": "Hi", "app": "Signal", "hints": {"desktop-entry": "signal"}, "actions": ["default", "Show"]}'; o notification reply >/dev/null; sleep 0.5; key 35 23 $ENTER
 ok "it's there" "$(soon 'cat "$T/signal"' "got hi")" "got hi"; ok "the keyboard is back" "$(soon active org.test.other)" org.test.other; ok "and the clipboard" "$(soon 'timeout 3 wl-paste -n' "as before")" "as before"
-send '{"title": "Eva", "actions": ["inline-reply", "Answer"]}'; o notification reply >/dev/null; sleep 0.5; ok "in the field" "$(on)" "text: Reply to Eva…"; shot Virtual-1 note-over; point 300 500; click 300 500; point 600 600; ok "a click elsewhere: not answered" "$(sleep 2; soon 'pops | wc -l' 0) $(timeout 5 hyprctl layers | grep -c ostrobar-rs-around)" "0 0"
+send '{"title": "Eva", "actions": ["inline-reply", "Answer"]}'; o notification reply >/dev/null; sleep 0.5; ok "in the field" "$(on)" "text: Reply to Eva…"; shot Virtual-1 note-over; point 300 500; click 300 500; point 600 600; ok "a click elsewhere: not answered" "$(sleep 2; soon 'pops | wc -l' 0) $(timeout 5 hyprctl layers | grep -c ostrobar-around)" "0 0"
 kill $SIGNAL $SECOND; did >/dev/null
 
 echo "== beside a side bar"

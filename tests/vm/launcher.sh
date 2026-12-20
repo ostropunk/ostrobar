@@ -60,9 +60,9 @@ o launcher mode symbols; sleep 0.5; key $TAB; types whatever 0.6; shot Virtual-1
 
 echo "== the clipboard"
 o launcher mode clipboard; sleep 1.5; shot Virtual-1 launcher-clipboard
-ok "its pictures are made" "$(ls "$XDG_RUNTIME_DIR/ostrobar-rs/launcher" | wc -l)" 1
+ok "its pictures are made" "$(ls "$XDG_RUNTIME_DIR/ostrobar/launcher" | wc -l)" 1
 announced >/dev/null; key $DOWN $DOWN; ok "a password isn't said, only that there's one" "$(announced | grep -o 'aX9\|hidden: looks like a password')" "hidden: looks like a password"
-key $ESC; ok "and deleted when it closes" "$(soon 'ls "$XDG_RUNTIME_DIR/ostrobar-rs/launcher" 2>/dev/null | wc -l' 0)" 0
+key $ESC; ok "and deleted when it closes" "$(soon 'ls "$XDG_RUNTIME_DIR/ostrobar/launcher" 2>/dev/null | wc -l' 0)" 0
 o launcher mode clipboard; sleep 0.8; types aX9 0.4; shot Virtual-1 launcher-nothing; key $ESC
 o launcher mode clipboard; sleep 0.8; types "more second"; key $ENTER; ok "one copied back" "$(soon 'wl-paste -n' $'second line\nand more')" $'second line\nand more'
 o launcher mode clipboard; sleep 0.8; key $DOWN $DOWN; key $SHIFT+$DELETE; sleep 0.6; ok "Shift+Delete takes one out" "$(cliphist list | grep -c aX9)" 0

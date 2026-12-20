@@ -57,7 +57,7 @@ pub fn plugin(run: &mut Run) -> Result<(), String> {
     }
     let path = binds::path_in_lua(&built, &run.home());
     let block = format!(
-        "\n-- what the bar leaves out of captures (ostrobar-rs setup): the bar builds it again after a Hyprland update\n\
+        "\n-- what the bar leaves out of captures (ostrobar setup): the bar builds it again after a Hyprland update\n\
          pcall(hl.plugin.load, {path})\n"
     );
     run.offer("captures_without_the_bar", &file, &block).map(|_| ())

@@ -124,7 +124,7 @@ fn starts_it(profile: &str) -> bool {
 
 fn block(start: &str) -> String {
     format!(
-        "\n# Hyprland right after logging in on the first console (ostrobar-rs setup)\n\
+        "\n# Hyprland right after logging in on the first console (ostrobar setup)\n\
          if [ -z \"$WAYLAND_DISPLAY\" ] && [ \"$(tty)\" = /dev/tty1 ]; then exec {start}; fi\n"
     )
 }

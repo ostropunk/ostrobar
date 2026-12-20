@@ -34,7 +34,7 @@ const GROUPS: [&str; 4] =
 const STABLE: &str = "ostrobar-cursor";
 const BEFORE: &str = "cursor-before";
 /// In the runtime folder: what this login has been told.
-const TOLD: &str = "ostrobar-rs-cursor";
+const TOLD: &str = "ostrobar-cursor";
 const USUAL: &str = "Adwaita";
 const USUAL_SIZE: &str = "24";
 /// The pictures' sizes: the usual ones, and those on screens at 1.25 to 4.
@@ -182,7 +182,7 @@ fn installed(desk: &Desk, name: &str) -> bool {
 
 /// The folder with the SVGs, fetched if there's none.
 fn source(desk: &Desk) -> Result<PathBuf, String> {
-    let (shipped, kept) = (desk.templates.join("cursor"), desk.data.join("ostrobar-rs/cursor"));
+    let (shipped, kept) = (desk.templates.join("cursor"), desk.data.join("ostrobar/cursor"));
     let is_there = |folder: &&PathBuf| folder.join(CONFIG).is_file();
     if let Some(folder) = [&shipped, &kept].into_iter().find(is_there) {
         return Ok(folder.clone());

@@ -21,7 +21,7 @@ at() { o bar pills | python3 -c 'import json, sys
 t = [p for p in json.load(sys.stdin) if p["pill"] == "sound"][0]
 print(int(t["x"] + t["width"] / 2), int(t["y"] + t["height"] / 2))'; }
 hears() { pgrep -fc 'node.name=ostrobar-level'; }
-shows() { timeout 5 hyprctl layers | grep -c 'namespace: ostrobar-rs-indicator'; }
+shows() { timeout 5 hyprctl layers | grep -c 'namespace: ostrobar-indicator'; }
 # soon WHAT IS: within 5 s
 soon() { for _ in $(seq 50); do [ "$(eval "$1")" = "$2" ] && break; sleep 0.1; done; eval "$1"; }
 output one "First"; output two "Second"; sleep 1

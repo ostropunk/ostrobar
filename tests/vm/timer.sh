@@ -4,9 +4,9 @@
 . "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
 . "$(dirname "$0")/ringing.sh"
 trap 'end; kill $LISTENS $PLAYERS 2>/dev/null; nounits; rm -rf "${T:?}"' EXIT
-kept() { cat "$T/state/ostrobar-rs/pills/clock/timer.json"; }
+kept() { cat "$T/state/ostrobar/pills/clock/timer.json"; }
 # one that has N seconds left, as if the bar had been started again
-left() { mkdir -p "$T/state/ostrobar-rs/pills/clock"; echo "{\"set\":300,\"state\":{\"running\":{\"ends\":$(($(date +%s%3N) + $1 * 1000))}}}" >"$T/state/ostrobar-rs/pills/clock/timer.json"; }
+left() { mkdir -p "$T/state/ostrobar/pills/clock"; echo "{\"set\":300,\"state\":{\"running\":{\"ends\":$(($(date +%s%3N) + $1 * 1000))}}}" >"$T/state/ostrobar/pills/clock/timer.json"; }
 standins; players
 with() { config <<<"{ \"language\": \"en\", \"bar\": { \"left\": [\"example\"], \"center\": [{ \"clock\": { $1 } }], \"right\": [{ \"clock\": { \"dateTime\": { \"clock\": \"12h\" } } }] } }"; }
 with ''
@@ -21,7 +21,7 @@ W=$(at 0 width); ok "nothing kept, no unit" "$(units)" ""
 
 echo "== used with the keyboard"
 o bar navTo clock; sleep 0.4; key $SPACE; ok "it starts at Start" "$(on)" "button: Start"; shot Virtual-1 ready
-key $SPACE; sleep 1.2; ok "running, and the keyboard's where it was" "$(o clock timer state) $(on)" "running button: Pause"; ok "a unit for the same end" "$(units)" "ostrobar-rs-timer.timer waiting"; shot Virtual-1 running
+key $SPACE; sleep 1.2; ok "running, and the keyboard's where it was" "$(o clock timer state) $(on)" "running button: Pause"; ok "a unit for the same end" "$(units)" "ostrobar-timer.timer waiting"; shot Virtual-1 running
 ok "it's kept" "$(kept | grep -c running)" 1; key $SPACE; sleep 1; ok "paused: no unit" "$(o clock timer state) $(units)" "paused "; shot Virtual-1 paused
 to "button: 5 minutes more"; key $SPACE; to "toggle button: 10 minutes"; key $SPACE; ok "a set time" "$(o clock timer state) $(kept)" 'stopped {"set":600,"state":"ready"}'; shot Virtual-1 ten
 to "label: Timer 10:00"; key $ESC $ESC; point 600 600
@@ -59,8 +59,8 @@ o clock timer start 30 >/dev/null; sleep 1; sudo date -s '+1 hour' >/dev/null; s
 o bar navTo clock; sleep 0.5; ok "and back it shows the time" "$(on | cut -d: -f2-)" " Clock: $(date +%H:%M)"; key $ESC
 
 echo "== without the bar"
-export PATH=$WAS; end; nounits; left 8; begin; sleep 1; end; ok "the bar's gone, its unit is there" "$(units)" "ostrobar-rs-timer.timer waiting"
-n=0; until pgrep -f "pw-play /usr" >/dev/null || [ $((n += 1)) -gt 55 ]; do sleep 0.2; done; ok "and rings" "$(units) $(pgrep -f 'pw-play /usr' | wc -l | sed 's/[1-9]/on/')" "ostrobar-rs-timer.service running on"
+export PATH=$WAS; end; nounits; left 8; begin; sleep 1; end; ok "the bar's gone, its unit is there" "$(units)" "ostrobar-timer.timer waiting"
+n=0; until pgrep -f "pw-play /usr" >/dev/null || [ $((n += 1)) -gt 55 ]; do sleep 0.2; done; ok "and rings" "$(units) $(pgrep -f 'pw-play /usr' | wc -l | sed 's/[1-9]/on/')" "ostrobar-timer.service running on"
 begin; sleep 1; ok "the bar's back: it's at rest" "$(o clock timer state)" stopped; nounits; sleep 0.5; ok "nothing left" "$(pgrep -f 'pw-play /usr' | wc -l)" 0
 ok "no words missing" "$(grep -c "isn't in languages" "$LOG")" 0
 grep -E "WARN|warn|CRITICAL|panick|error|clock" "$LOG" | cut -c1-160 | sort | uniq -c | head -8

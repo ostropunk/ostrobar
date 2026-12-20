@@ -13,7 +13,7 @@ REPO = Path(__file__).resolve().parents[1]
 # In the bar's own package: the settings. Templates for who makes a pill: in none.
 WITH_THE_BAR = ("settings",)
 TEMPLATES = ("example", "pythonExample")
-BAR = "ostrobar-rs"
+BAR = "ostrobar"
 
 
 def read(path):

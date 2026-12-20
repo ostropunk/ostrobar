@@ -30,7 +30,7 @@ P
 differs() { [ "$2" != "$3" ] && echo "ok   $1" || { echo "FAIL $1: still \"$2\""; BAD=$((BAD + 1)); }; }
 section() { o settings section editor >/dev/null; sleep 1.2; }
 type_in() { key $ENTER 29+30; ydotool type -d 30 "$1" >/dev/null; key $ENTER; sleep 0.5; }
-KITTY=$T/state/ostrobar-rs/theme/kitty.conf
+KITTY=$T/state/ostrobar/theme/kitty.conf
 
 echo "== a colour moved, and cancelled"
 before=$(bg); section; shot Virtual-1 editor

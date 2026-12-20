@@ -90,7 +90,7 @@
         "kept_the_capture_pill_streams_to": "Gespeichert. Die Aufnahme-Pille streamt zu {server} (Super+Alt+L oder Live gehen in ihrer Karte).",
         "cant_save_in": "Speichern in {folder} nicht möglich: gib der Aufnahme-Pille ein anderes {setting} in config.json",
         "config.about": "Bildschirmfotos (ein Bereich, ein Fenster, der Bildschirm) und Bildschirmaufnahmen.",
-        "config.gives": "Bildschirmfotos, Aufnahmen und Wiederholungen per Taste (ostrobar-rs capture …).",
+        "config.gives": "Bildschirmfotos, Aufnahmen und Wiederholungen per Taste (ostrobar capture …).",
         "pill_name": "Bildschirmaufnahme",
         "description": "Bildschirmfotos, Bildschirmaufnahmen, ein Wiederholungspuffer und Livestreaming, mit dem Stand in der Leiste (ein roter Punkt bei Aufnahme, LIVE beim Streamen, ein bernsteinfarbener Punkt, wenn eine andere App den Bildschirm aufnimmt).",
         "setting.shotFolder": "Ordner für Bildschirmfotos",

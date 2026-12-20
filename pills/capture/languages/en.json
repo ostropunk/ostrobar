@@ -90,7 +90,7 @@
         "kept_the_capture_pill_streams_to": "Kept. The capture pill streams to {server} (Super+Alt+L, or Go live in its card).",
         "cant_save_in": "Can't save in {folder}: give the capture pill another {setting} in config.json",
         "config.about": "screenshots (an area, a window, the screen) and screen recordings.",
-        "config.gives": "Screenshots, recordings and replays by key (ostrobar-rs capture …).",
+        "config.gives": "Screenshots, recordings and replays by key (ostrobar capture …).",
         "pill_name": "Screen capture",
         "description": "Screenshots, screen recordings, a replay buffer and live streaming, with what's going on shown in the bar (a red dot while recording, LIVE while streaming, an amber dot while another app records the screen).",
         "setting.shotFolder": "Screenshot folder",

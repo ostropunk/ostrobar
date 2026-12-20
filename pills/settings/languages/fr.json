@@ -195,7 +195,7 @@
         "install_the_capture_plugin": "Installer le greffon de capture…",
         "done_press_enter_to_close": "Terminé · Entrée pour fermer",
         "choose_and_set_up": "Choisir et configurer…",
-        "taking_one_out_again_install_sh": "Pour en retirer une : ostrobar-rs setup --undo. Ceux de la barre sont aussi sur d'autres pages : taille et mouvement dans {look}, contraste dans {theme}.",
+        "taking_one_out_again_install_sh": "Pour en retirer une : ostrobar setup --undo. Ceux de la barre sont aussi sur d'autres pages : taille et mouvement dans {look}, contraste dans {theme}.",
         "the_keyboard_to_the_bar": "Le clavier à la barre",
         "open_the_launcher": "Ouvrir le lanceur",
         "the_music_card": "La carte musique",

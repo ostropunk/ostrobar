@@ -1,4 +1,4 @@
-//! What `ostrobar-rs setup` sees to outside the bar: which of it is set up, and a terminal to choose the rest in.
+//! What `ostrobar setup` sees to outside the bar: which of it is set up, and a terminal to choose the rest in.
 
 use crate::{
     Got,

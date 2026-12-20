@@ -247,7 +247,7 @@ fn in_hyprland(run: &mut Run, access: &Access) -> Result<(), String> {
     }
     let Edits { added, changed, .. } = edits;
     if !added.is_empty() {
-        let block = format!("\n-- accessibility (ostrobar-rs setup)\n{}\n", added.join("\n"));
+        let block = format!("\n-- accessibility (ostrobar setup)\n{}\n", added.join("\n"));
         run.offer("accessibility_3", &file, &block)?;
     }
     run.offer_lines("accessibility_3", &file, changed, ("do_it", true))

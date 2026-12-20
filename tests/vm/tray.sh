@@ -36,7 +36,7 @@ point 600 600; o bar navTo tray; key $RIGHT $RIGHT $RIGHT $ENTER; ok "one withou
 
 echo "== they change, and go"
 echo '{"IconName": "kitty", "ToolTip": "Other"}' >>"$T/pixels.more"; sleep 0.6; o bar navTo tray; key $RIGHT; ok "another name" "$(on)" "button: Other"; key $ESC; shot Virtual-1 tray-other
-ok "its picture is gone" "$(ls "$XDG_RUNTIME_DIR/ostrobar-rs/tray" 2>/dev/null | wc -l)" 1
+ok "its picture is gone" "$(ls "$XDG_RUNTIME_DIR/ostrobar/tray" 2>/dev/null | wc -l)" 1
 echo null >>"$T/pixels.more"; ok "one that ends" "$(soon tabs 3)" 3
 pkill -x ostrobar-tray; ok "the pill starts again: they're all back" "$(sleep 2; soon tabs 3)" 3
 

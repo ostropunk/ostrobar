@@ -56,7 +56,7 @@ pub fn choose(run: &mut Run) -> Result<(), String> {
         println!("  {}", run.t("left_as_it_is", &[]));
         return Ok(());
     }
-    let block = format!("\n-- the screens (ostrobar-rs setup)\n{}\n", lines.join("\n"));
+    let block = format!("\n-- the screens (ostrobar setup)\n{}\n", lines.join("\n"));
     run.offer("the_screen", &file, &block).map(|_| ())
 }
 

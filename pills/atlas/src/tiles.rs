@@ -344,8 +344,7 @@ fn find<'a>(read: &'a [(Data, Arc<Vec<Sheet>>)], data: &Data) -> Option<&'a Arc<
 
 fn folder() -> Option<PathBuf> {
     let set = env::var_os("XDG_CACHE_HOME").map(PathBuf::from).filter(|path| path.is_absolute());
-    set.or_else(|| env::home_dir().map(|home| home.join(".cache")))
-        .map(|cache| cache.join("ostrobar-rs/atlas"))
+    set.or_else(|| env::home_dir().map(|home| home.join(".cache"))).map(|cache| cache.join("ostrobar/atlas"))
 }
 
 /// Another server's tiles aren't mistaken for these.

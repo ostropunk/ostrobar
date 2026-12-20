@@ -18,7 +18,7 @@ printf '#!/bin/sh\necho on >>"%s/played"; trap "echo off >>%s/played; exit" TERM
 standins() { export PATH=$T/bin:$WAS; }
 choose() { echo "$1" >"$T/choice"; sleep 0.8; }
 players() { for p in "one Playing" "two Paused" "playerctld Playing"; do python3 "$REPO/tests/vm/player.py" $p "$T/music" & PLAYERS="$PLAYERS $!"; done; }
-units() { systemctl --user list-units --all --plain --no-legend 'ostrobar-rs-*' | awk '$1 ~ /timer$/ && $4 == "waiting" || $1 ~ /service$/ && $3 != "inactive" { print $1, $4 }' | sed 's/-[0-9]*\././' | paste -sd';'; }
-nounits() { systemctl --user stop 'ostrobar-rs-timer-*' 'ostrobar-rs-alarm-*' 2>/dev/null; }
+units() { systemctl --user list-units --all --plain --no-legend 'ostrobar-*' | awk '$1 ~ /timer$/ && $4 == "waiting" || $1 ~ /service$/ && $3 != "inactive" { print $1, $4 }' | sed 's/-[0-9]*\././' | paste -sd';'; }
+nounits() { systemctl --user stop 'ostrobar-timer-*' 'ostrobar-alarm-*' 2>/dev/null; }
 sounds() { pgrep -fc "$T/bin/pw-play" | sed 's/[1-9]/on/'; }
 said() { paste -sd';' "$1"; : >"$1"; }

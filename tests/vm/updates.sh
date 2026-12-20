@@ -25,7 +25,7 @@ printf '#!/bin/sh\necho "sudo $*" >>"%s/asked"\n' "$T" >"$T/bin/sudo"
 printf '#!/bin/sh\necho "$*" >>"%s/said"\n' "$T" >"$T/bin/notify-send"
 chmod +x "$T"/bin/*; export PATH=$T/bin:$PATH TERMINAL=
 printf 'firefox 133.0-1 -> 134.0-1\nlibreoffice-fresh-a-long-name-of-a-package 24.8.3.2-1 -> 24.8.4.2.r1207.g5a42dd56-1\n' >"$T/repositories"; echo 'ostro-git r12.abc -> r14.def' >"$T/aur"
-K=$T/state/ostrobar-rs/pills/updates; mkdir -p "$K"; python3 - "$K/updates.json" <<'P'
+K=$T/state/ostrobar/pills/updates; mkdir -p "$K"; python3 - "$K/updates.json" <<'P'
 import json, sys, time
 one = lambda name, a, b: {"name": name, "from": a, "to": b}
 json.dump({"checked": int(time.time() - 7200) * 1000, "repositories": [one("firefox", "133.0-1", "134.0-1"), one("libreoffice-fresh-a-long-name-of-a-package", "24.8.3.2-1", "24.8.4.2.r1207.g5a42dd56-1")],

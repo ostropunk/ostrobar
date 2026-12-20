@@ -47,4 +47,4 @@ For each, the first automation that has it and holds.
 
 What you change by hand holds until the next automation starts or ends. `"automationsOn": false` turns them all off, as does the switch under ⚙ → Theme, which also says what they do now.
 
-`ostrobar-rs automations now` says what holds. `automations pause` pauses the night light until its time ends, and again: back.
+`ostrobar automations now` says what holds. `automations pause` pauses the night light until its time ends, and again: back.

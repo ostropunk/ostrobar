@@ -41,7 +41,7 @@ What none takes is under the bell.
 
 ## Commands
 
-`ostrobar-rs notification <command>`: `toggle` (the list), `dnd`, `setDnd true|false`, `dndState` (`on` or `off`), `clear`, `open` (the
+`ostrobar notification <command>`: `toggle` (the list), `dnd`, `setDnd true|false`, `dndState` (`on` or `off`), `clear`, `open` (the
 newest), `reply` (to the newest that takes one).
 
 ## Another notification server

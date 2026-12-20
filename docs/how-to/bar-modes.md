@@ -25,7 +25,7 @@ With several at once the first in the file is on. Game mode comes with the bar.
 
 ## From a key
 
-`ostrobar-rs mode toggle game`. The mode is on: off, until its windows are gone. It isn't: to its window, or `open` is started. With no name: the
+`ostrobar mode toggle game`. The mode is on: off, until its windows are gone. It isn't: to its window, or `open` is started. With no name: the
 first mode that has an `open`.
 
-`ostrobar-rs mode set game`, `off` (none, whatever the windows) or `auto` (the windows decide) does it by hand; `mode get` says which is on.
+`ostrobar mode set game`, `off` (none, whatever the windows) or `auto` (the windows decide) does it by hand; `mode get` says which is on.

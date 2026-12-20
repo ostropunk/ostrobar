@@ -72,7 +72,7 @@ echo "== moved"
 echo slow >"$T/mode"; echo 30 >"$T/warm"
 with '"location": { "name": "Annanstad", "lat": 40.5, "lon": 50.5 }'; ok "the old place's isn't shown" "$(tab)" "button: Väder: Hämtar…"
 until_asked 2; sleep 3; echo ok >"$T/mode"; ok "the new one's is" "$(tab | grep -cE '3[0-9]°$')" 1; ok "from there" "$(where)" "lon/50.5000/lat/40.5000"
-ok "and the old place isn't kept" "$(grep -rlE '105000|202500|10\.5|20\.25' "$T/state/ostrobar-rs/pills/weather" | wc -l)" 0
+ok "and the old place isn't kept" "$(grep -rlE '105000|202500|10\.5|20\.25' "$T/state/ostrobar/pills/weather" | wc -l)" 0
 
 echo "== another service, and units"
 before=$(asked); with '"location": { "name": "Annanstad", "lat": 40.5, "lon": 50.5 }, "units": { "temperature": "fahrenheit" }'
@@ -88,7 +88,7 @@ touch "$REPO/target/release/ostrobar-weather"; sleep 3; ok "a new program of it 
 
 echo "== trouble"
 for what in "away SMHI går inte att nå" "outside SMHI har ingen prognos för" "many SMHI går inte att nå"; do
-    echo "${what%% *}" >"$T/mode"; end; rm -rf "$T/state/ostrobar-rs/pills/weather"; before=$(asked); start; until_asked $((before + 1))
+    echo "${what%% *}" >"$T/mode"; end; rm -rf "$T/state/ostrobar/pills/weather"; before=$(asked); start; until_asked $((before + 1))
     ok "${what%% *}" "$(tab | grep -c "${what#* }")" 1
 done
 shot Virtual-1 weather-trouble; ok "a service that says no is asked once" "$(($(asked) - before))" 1; echo ok >"$T/mode"
@@ -102,7 +102,7 @@ ok "read once" "$(wc -l <"$T/looked")" 1
 before=$(asked); with '"location": "home", "home": "keyring", "roundHome": true'; until_asked $((before + 1))
 ok "rounded, when that's wanted" "$(where | grep -c '18\.0632\|59\.3346')" 0; ok "by a little" "$(where | grep -cE '18\.06[0-9]*/lat/59\.33')" 1; ok "and still read once" "$(wc -l <"$T/looked")" 1
 ok "nothing says where in the log" "$(grep -cE '59\.33|18\.06|Hemma' "$LOG")" 0
-end; rm "$T/keyring/home"; rm -rf "$T/state/ostrobar-rs/pills/weather"; before=$(asked); start
+end; rm "$T/keyring/home"; rm -rf "$T/state/ostrobar/pills/weather"; before=$(asked); start
 ok "one that can't be read" "$(tab | grep -c 'Din plats går inte att läsa')" 1; ok "isn't asked about" "$(($(asked) - before))" 0
 echo '{"name": "Hemma", "lat": 59.33456, "lon": 18.06321}' >"$T/keyring/home"; o bar navTo weather >/dev/null; sleep 0.5; key $ENTER; until_asked $((before + 1)); key $ESC $ESC
 ok "opened again, it's found" "$(($(asked) - before)) $(tab | grep -cE '3[0-9]°$')" "1 1"

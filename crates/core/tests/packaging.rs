@@ -22,20 +22,16 @@ fn every_pill_has_its_package() {
         let about = text::read(&fs::read_to_string(folder.path().join(file)).unwrap()).unwrap();
         let needs = about.get("dependencies").and_then(|all| all.as_array()).into_iter().flatten();
         let needs: String = needs.map(|one| format!(" {}", one.as_str().unwrap())).collect();
-        let package = format!("ostrobar-rs-{}", name.to_lowercase());
+        let package = format!("ostrobar-{}", name.to_lowercase());
         let its = made
             .split_once(&format!("\npackage_{package}() {{"))
             .map(|(_, its)| its.split_once("\n}").unwrap().0);
         let its = its.unwrap_or_else(|| panic!("no {package}: run packaging/arch/make.py"));
         assert!(made.contains(&format!("\n  {package}\n")), "{package} isn't in pkgname");
-        let depends = format!("depends=(\"ostrobar-rs=$pkgver-$pkgrel\"{needs})");
+        let depends = format!("depends=(\"ostrobar=$pkgver-$pkgrel\"{needs})");
         assert!(its.contains(&depends), "{package} needs{needs}: run packaging/arch/make.py");
         assert!(its.contains(&format!("_pill {name}")));
         found += 1;
     }
-    assert_eq!(
-        made.matches("\npackage_ostrobar-rs-").count(),
-        found,
-        "one is gone: run packaging/arch/make.py"
-    );
+    assert_eq!(made.matches("\npackage_ostrobar-").count(), found, "one is gone: run packaging/arch/make.py");
 }

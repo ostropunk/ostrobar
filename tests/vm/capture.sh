@@ -2,7 +2,7 @@
 # stand-ins; what captures leave out of the bar is looked at for real.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-trap 'end; kill $LISTENS 2>/dev/null; systemctl --user stop ostrobar-rs-{recording,replay,stream} 2>/dev/null; rm -rf "${T:?}" "$XDG_RUNTIME_DIR/ostrobar-rs/capture"' EXIT
+trap 'end; kill $LISTENS 2>/dev/null; systemctl --user stop ostrobar-{recording,replay,stream} 2>/dev/null; rm -rf "${T:?}" "$XDG_RUNTIME_DIR/ostrobar/capture"' EXIT
 soon() { for _ in $(seq "${3:-60}"); do [ "$(eval "$1")" = "$2" ] && break; sleep 0.1; done; eval "$1"; }
 made() { printf '#!/bin/sh\n%s\n' "$2" >"$T/bin/$1"; chmod +x "$T/bin/$1"; }
 mkdir "$T/bin" "$T/shots" "$T/videos"; export PATH=$T/bin:$PATH; : >"$T/asked"; : >"$T/said"; : >"$T/pw"; magick -size 320x200 gradient:orange-navy "$T/shot.png"
@@ -40,7 +40,7 @@ at() { o bar pills | python3 -c 'import json, sys; t = next(p for p in json.load
 echo "== a screenshot"
 shot Virtual-1 capture-tab; echo edit >"$T/uses"; o capture shot area; ok "its way" "$(soon 'last hyprshot' 'hyprshot -s --raw -z -m region')" "hyprshot -s --raw -z -m region"
 ok "saved, copied and told" "$(soon 'ls "$T/shots" | wc -l' 1) $(soon 'cmp "$T/copied" "$T/shot.png" && echo same' same) $(soon 'grep -c "Screenshot saved" "$T/said"' 1)" "1 same 1"; ok "its button" "$(soon 'asked "^satty --filename $T/shots/"' 1)" 1
-ok "another word" "$(o capture shot all)" "ostrobar-rs: shot area|window|screen"
+ok "another word" "$(o capture shot all)" "ostrobar: shot area|window|screen"
 click $(at); sleep 0.6; shot Virtual-1 capture-card; ok "the last one is in the card" "$(reach 'Open the last')" "button: Open the last screenshot"; key $ESC; point 900 600
 
 echo "== a recording"
@@ -57,7 +57,7 @@ o capture record; ok "or it goes on" "$(soon 'asked "^recorder"' $((N + 1)))" $(
 
 echo "== the replay buffer"
 ok "on" "$(o capture replay)" on; ok "it is" "$(soon 'o capture replayState' on)" on; ok "as it's set" "$(last recorder | grep -c -- '-w Virtual-1 -r 30 -replay-storage ram')" 1; sleep 0.5; shot Virtual-1 capture-replay
-o capture save; ok "saved" "$(soon 'grep -c "Replay saved" "$T/said"' 1)" 1; ok "off" "$(o capture setReplay false) $(soon 'systemctl --user is-active ostrobar-rs-replay' inactive)" "off inactive"
+o capture save; ok "saved" "$(soon 'grep -c "Replay saved" "$T/said"' 1)" 1; ok "off" "$(o capture setReplay false) $(soon 'systemctl --user is-active ostrobar-replay' inactive)" "off inactive"
 
 echo "== streaming"
 o capture stream >/dev/null; ok "without an address" "$(soon 'grep -c "The stream couldn.t start not set up yet" "$T/said"' 1)" 1

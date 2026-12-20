@@ -7,10 +7,10 @@ The wheel on the tab changes it. The card has a slider for each.
 
 | Command | |
 |---|---|
-| `ostrobar-rs brightness up`, `down` | the screen, a step |
-| `ostrobar-rs brightness keyboardUp`, `keyboardDown` | the keyboard's light, a step |
-| `ostrobar-rs brightness set 40` | the screen, in % |
-| `ostrobar-rs brightness get` | both |
+| `ostrobar brightness up`, `down` | the screen, a step |
+| `ostrobar brightness keyboardUp`, `keyboardDown` | the keyboard's light, a step |
+| `ostrobar brightness set 40` | the screen, in % |
+| `ostrobar brightness get` | both |
 
 The brightness keys do this too: [keys](../../docs/reference/keys.md#anywhere-on-the-desktop).
 

@@ -28,7 +28,7 @@ const NAMED: usize = 6;
 
 /// Runs the update ($1), and has the bar check again.
 const UPDATE: &str = r#"echo "$ $1"; $1
-busctl --user call io.github.ostropunk.OstrobarRs /io/github/ostropunk/OstrobarRs/Bar io.github.ostropunk.OstrobarRs.Bar Call as 2 updates check >/dev/null"#;
+busctl --user call io.github.ostropunk.Ostrobar /io/github/ostropunk/Ostrobar/Bar io.github.ostropunk.Ostrobar.Bar Call as 2 updates check >/dev/null"#;
 
 struct Updates {
     surroundings: Surroundings,

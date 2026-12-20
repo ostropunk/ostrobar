@@ -7,7 +7,7 @@ use serde_json::Value as Json;
 use std::{collections::HashMap, path::Path};
 
 /// Before the action in a bind's description: it's one of the bar's.
-const OURS: &str = "ostrobar-rs ";
+const OURS: &str = "ostrobar ";
 /// How its list has what's held.
 const HELD: [(u64, &str); 4] = [(64, "Super"), (4, "Ctrl"), (8, "Alt"), (1, "Shift")];
 /// xkb's names, where the bar has another: of the signs, those that have a key of their own on some keyboards.
@@ -120,7 +120,7 @@ fn shown(held: u64, name: &str) -> String {
 fn command(does: &str) -> Option<String> {
     let after =
         |sign: &str| does.split_once(sign).map(|(_, rest)| rest.trim_matches(['"', '\'', ' ']).to_owned());
-    after("ipc call ").or_else(|| after("ostrobar-rs ")).filter(|command| !command.is_empty())
+    after("ipc call ").or_else(|| after("ostrobar ")).filter(|command| !command.is_empty())
 }
 
 /// For a person to read: those that differ only in their digit (each to its workspace) are one, where the first of them was.
@@ -400,7 +400,7 @@ for i = 1, 10 do
 end
 -- the player
 hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("qs -p ~/x ipc call music playPause"), { locked = true })
-hl.bind(mainMod .. " + SHIFT + space", hl.dsp.exec_cmd("ostrobar-rs launcher toggle"))
+hl.bind(mainMod .. " + SHIFT + space", hl.dsp.exec_cmd("ostrobar launcher toggle"))
 "#;
 
     fn bind(held: u64, key: &str, kind: &str, description: &str) -> Json {
@@ -415,7 +415,7 @@ hl.bind(mainMod .. " + SHIFT + space", hl.dsp.exec_cmd("ostrobar-rs launcher tog
             bind(64, "J", "layout", ""),
             bind(0, "XF86AudioPlay", "exec_cmd", ""),
             bind(65, "space", "exec_cmd", ""),
-            bind(64, "B", "exec_cmd", "ostrobar-rs bar.nav"),
+            bind(64, "B", "exec_cmd", "ostrobar bar.nav"),
             bind(64, "mouse_down", "focus", ""),
             bind(64, "left", "focus", ""),
         ];
@@ -469,11 +469,11 @@ hl.bind(mainMod .. " + SHIFT + space", hl.dsp.exec_cmd("ostrobar-rs launcher tog
             one("bar.nav", &["Super+b"], "bar nav", false),
             one("x.y", &["Shift+PageUp", "Ctrl++"], "x y", true),
         ];
-        let file = file(Path::new("/opt/o's/ostrobar-rs"), &all);
+        let file = file(Path::new("/opt/o's/ostrobar"), &all);
         let lines: Vec<_> = file.lines().skip(2).collect();
         assert_eq!(
             lines[0],
-            r#"hl.bind("SUPER + B", hl.dsp.exec_cmd("'/opt/o'\\''s/ostrobar-rs' bar nav"), { description = "ostrobar-rs bar.nav" })"#
+            r#"hl.bind("SUPER + B", hl.dsp.exec_cmd("'/opt/o'\\''s/ostrobar' bar nav"), { description = "ostrobar bar.nav" })"#
         );
         assert!(
             lines[1].starts_with(r#"hl.bind("SHIFT + Prior""#) && lines[1].ends_with("locked = true })"),
@@ -483,11 +483,11 @@ hl.bind(mainMod .. " + SHIFT + space", hl.dsp.exec_cmd("ostrobar-rs launcher tog
         assert!(lines[2].starts_with(r#"hl.bind("CTRL + plus""#), "{}", lines[2]);
 
         let (home, path) =
-            (Path::new("/home/x"), Path::new("/home/x/.local/state/ostrobar-rs/keys/hyprland.lua"));
+            (Path::new("/home/x"), Path::new("/home/x/.local/state/ostrobar/keys/hyprland.lua"));
         let needed = line("", path, home).unwrap();
         assert_eq!(
             needed,
-            r#"pcall(dofile, os.getenv("HOME") .. "/.local/state/ostrobar-rs/keys/hyprland.lua")"#
+            r#"pcall(dofile, os.getenv("HOME") .. "/.local/state/ostrobar/keys/hyprland.lua")"#
         );
         assert_eq!(line(&needed, path, home), None);
         assert!(line(&format!("-- {needed}"), path, home).is_some());

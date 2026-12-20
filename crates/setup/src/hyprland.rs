@@ -33,8 +33,6 @@ pub const OTHER_BARS: [&str; 12] = [
 ];
 /// The bar before this one is a folder of Quickshell's.
 const THE_OLD_ONE: &str = "quickshell/ostrobar";
-/// What it had its keys in.
-const ITS_KEYS: &str = "/ostrobar/keys/hyprland.lua";
 
 pub fn file(run: &Run) -> PathBuf {
     run.config_folder().join("hypr/hyprland.lua")
@@ -49,7 +47,7 @@ pub fn text(run: &Run) -> String {
 fn starts_the_bar(line: &str) -> bool {
     started(line).is_some_and(|command| {
         let mut words = command.split_whitespace().skip_while(|word| word.contains('='));
-        words.next().is_some_and(|word| program(word) == "ostrobar-rs") && words.next().is_none()
+        words.next().is_some_and(|word| program(word) == "ostrobar") && words.next().is_none()
     })
 }
 
@@ -107,7 +105,7 @@ pub fn lines(run: &mut Run, pills: &BTreeSet<String>) -> Result<(), String> {
                 run.t("super_b_then_the_arrows_enter", &[])
             );
             let block = format!(
-                "\n-- the bar's keys (ostrobar-rs setup): changed in its settings, or keys.json\n{line}\n"
+                "\n-- the bar's keys (ostrobar setup): changed in its settings, or keys.json\n{line}\n"
             );
             run.offer("the_bar_s_hyprland_binds", &file, &block)?;
         }
@@ -124,14 +122,6 @@ pub fn lines(run: &mut Run, pills: &BTreeSet<String>) -> Result<(), String> {
 fn free_keys(run: &mut Run, file: &Path, lua: &str, shortcuts: &[Shortcut]) -> Result<(), String> {
     let lines: Vec<_> = lua.split('\n').collect();
     let mut gone = Vec::new();
-    let old = lines.iter().find(|line| line.contains(ITS_KEYS) && !line.trim_start().starts_with("--"));
-    if let Some(line) = old.filter(|_| !lines.iter().any(|line| starts_the_old_one(line))) {
-        println!("\n  - {line}");
-        let question = run.t("setup.old_keys", &[("name", "hyprland.lua".into())]);
-        if run.may(&question, true) {
-            gone.push(((*line).to_owned(), commented(line)));
-        }
-    }
     let theirs = binds::in_file(lua);
     for (one, key) in shortcuts.iter().flat_map(|one| one.keys.iter().map(move |key| (one, key))) {
         let wanted = Key::written(key);
@@ -183,13 +173,13 @@ mod tests {
 
     #[test]
     fn what_a_config_starts() {
-        assert!(starts_the_bar(r#"    hl.exec_cmd("ostrobar-rs")"#));
+        assert!(starts_the_bar(r#"    hl.exec_cmd("ostrobar")"#));
         assert!(starts_the_bar(
-            r#"hl.on("hyprland.start", function () hl.exec_cmd('LANG=C /usr/bin/ostrobar-rs') end)"#
+            r#"hl.on("hyprland.start", function () hl.exec_cmd('LANG=C /usr/bin/ostrobar') end)"#
         ));
-        assert!(!starts_the_bar(r#"-- hl.exec_cmd("ostrobar-rs")"#));
-        assert!(!starts_the_bar(r#"hl.exec_cmd("ostrobar-rs theme dark")"#), "a command for it");
-        assert!(!starts_the_bar(r#"hl.bind("SUPER + B", hl.dsp.exec_cmd("ostrobar-rs"))"#), "a key");
+        assert!(!starts_the_bar(r#"-- hl.exec_cmd("ostrobar")"#));
+        assert!(!starts_the_bar(r#"hl.exec_cmd("ostrobar theme dark")"#), "a command for it");
+        assert!(!starts_the_bar(r#"hl.bind("SUPER + B", hl.dsp.exec_cmd("ostrobar"))"#), "a key");
     }
 
     #[test]

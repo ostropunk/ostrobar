@@ -46,7 +46,7 @@
         "shift.more": "mer",
         "shift.less": "mindre",
         "config.about": "klockan; klicka: nedräkningstimer och larm.",
-        "config.gives": "Larm: en händelse skickad till Larm, eller ostrobar-rs clock alarm add 07:30; de ringer med en avisering.",
+        "config.gives": "Larm: en händelse skickad till Larm, eller ostrobar clock alarm add 07:30; de ringer med en avisering.",
         "config.extra.clock.alarm": "Händelser från andra piller kan få ett larm (Skicka till → Larm).",
         "minutes": { "one": "{count} minut", "other": "{count} minuter" },
         "minutes_short": "{n} min",
