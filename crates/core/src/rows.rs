@@ -87,10 +87,14 @@ pub fn bars(config: &Object) -> Vec<Bar> {
 
 /// Where one goes that isn't given a row, the keys to it: the last row of the bar, or of the first of its edges.
 pub fn usual(config: &Object) -> String {
-    let is_its = |bar: &Bar| bar.screen.is_none() && bar.mode.is_none();
-    let (at, rows) =
-        bars(config).into_iter().find(is_its).map_or(("bar".into(), ROWS), |bar| (bar.at, bar.rows));
-    format!("{at}/{}", rows[2])
+    let bar = first(config.get("bar").unwrap_or(&Json::Null));
+    format!("{}/{}", bar.at, bar.rows[2])
+}
+
+/// Where new pills go: the rows given straight; with only edges of their own, the first of them.
+fn first(rows: &Json) -> Bar {
+    let whole = Bar { at: "bar".into(), rows: ROWS, ..Bar::default() };
+    bars_in(&whole, rows).into_iter().next().unwrap_or(whole)
 }
 
 fn bars_in(whole: &Bar, rows: &Json) -> Vec<Bar> {
@@ -239,20 +243,10 @@ fn put_before(list: &mut Vec<Json>, new: Json, these: &Names, known: &Names) {
     list.insert(at, new);
 }
 
-/// Where new pills go, and what its rows are called: the rows given straight; with only edges of their own, the first of them.
+/// The bar that new pills go on, and what its rows are called.
 fn rows_for_more(bar: &mut Object) -> (&mut Object, [&'static str; 3]) {
-    let straight = ROWS.iter().any(|row| bar.get(*row).is_some_and(Json::is_array));
-    let is_edge = |value: Option<&Json>| value.is_some_and(Json::is_object);
-    if !straight {
-        if let Some(edge) = ["top", "bottom"].into_iter().find(|edge| is_edge(bar.get(*edge))) {
-            return (object_in(bar, edge), ROWS);
-        }
-        let side = bar.get("side").cloned().unwrap_or_default();
-        if let Some(edge) = ["left", "right"].into_iter().find(|edge| is_edge(side.get(*edge))) {
-            return (object_in(object_in(bar, "side"), edge), SIDE_ROWS);
-        }
-    }
-    (bar, ROWS)
+    let its = first(&Json::Object(bar.clone()));
+    (its.at.split('/').skip(1).fold(bar, |at, key| object_in(at, key)), its.rows)
 }
 
 fn object_in<'a>(object: &'a mut Object, key: &str) -> &'a mut Object {

@@ -141,20 +141,20 @@ fn every_text_has_its_words() {
 
 #[test]
 fn every_language_has_every_text() {
-    let read = |path: &Path| text::read(&fs::read_to_string(path).unwrap()).unwrap();
+    let read = |path: PathBuf| {
+        let words = fs::read_to_string(&path).unwrap_or_else(|why| panic!("{}: {why}", path.display()));
+        text::read(&words).unwrap()["text"].clone()
+    };
+    let files = fs::read_dir(repo().join("languages")).unwrap().flatten().map(|one| one.path());
+    let languages: Vec<_> = files.filter(|path| path.extension().is_some_and(|end| end == "json")).collect();
+    assert!(languages.len() > 10, "{languages:?}");
     for folder in folders("pills").into_iter().chain([repo()]).map(|one| one.join("languages")) {
-        let files = fs::read_dir(&folder).into_iter().flatten().flatten().map(|one| one.path());
-        let languages: Vec<_> =
-            files.filter(|path| path.extension().is_some_and(|end| end == "json")).collect();
-        let Some(english) = languages.iter().find(|path| path.ends_with("en.json")).map(|path| read(path))
-        else {
-            continue;
-        };
-        for path in &languages {
-            let its = read(path);
-            for key in english["text"].as_object().unwrap().keys() {
-                let said = its["text"].get(key).is_some_and(|text| text != "");
-                assert!(said, "{}: \"{key}\" is missing", path.display());
+        let english = read(folder.join("en.json"));
+        for name in languages.iter().filter_map(|path| path.file_name()) {
+            let its = read(folder.join(name));
+            for key in english.as_object().unwrap().keys() {
+                let said = its.get(key).is_some_and(|text| text != "");
+                assert!(said, "{}: \"{key}\" is missing", folder.join(name).display());
             }
         }
     }

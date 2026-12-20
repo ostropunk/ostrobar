@@ -35,7 +35,8 @@ ostrobar-rs setup --pill PILL [--dry-run | --undo]
 ostrobar-rs setup --undo | --status
   --access    only the accessibility aids
   --capture   only the plugin for captures without the bar
-  --add       a pill last in a row: bar/right (the usual one), bar/side/left/top, monitors/DP-1/left, modes/game/bar/right
+  --add       a pill last in a row: bar/right, bar/side/left/top, monitors/DP-1/left, modes/game/bar/right
+              (none given: the last row of the bar, or of its first edge)
   --add-services
               only for what it gives without being on the bar
   --remove    a pill off the bar, and its package
