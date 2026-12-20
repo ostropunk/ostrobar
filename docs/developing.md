@@ -39,7 +39,8 @@ and the pills say to each other: [the protocol](reference/protocol.md).
 - **What two pills need is in the kit, and a fault is fixed for every pill**, with a test that fails if it comes back.
 - **Names are words**, and a function does one thing (clippy warns at 100 lines).
 - **Wait for the event, not for a while**: timers are for what's about time.
-- **No `unwrap`, `panic` or `unsafe`** outside tests.
+- **No `unwrap`, `panic` or `unsafe`** outside tests. One call is let through: `memory.rs` in the kit ([why](explanation/decisions.md)).
+- **What a user notices is in `CHANGELOG.md`**, an entry each under "Unreleased", its headline in bold: the bar shows them after an update.
 - **Tidying is a commit of its own**, which changes nothing in what the program does.
 - **The docs move with the code**, each kind in its place ([Diátaxis](https://diataxis.fr)).
 

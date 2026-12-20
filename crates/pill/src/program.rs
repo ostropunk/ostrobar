@@ -1,6 +1,6 @@
 //! A pill's program: its main loop, the same for every pill.
 
-use crate::{Bar, Next, Settings, Waker};
+use crate::{Bar, Next, Settings, Waker, memory};
 use ostrobar_protocol::message::{Surroundings, ToPill};
 use std::{collections::BTreeMap, io, path::PathBuf, process::ExitCode};
 
@@ -48,6 +48,7 @@ pub fn run<P: Program>() -> ExitCode {
 fn until_the_end<P: Program>(bar: &mut Bar) -> io::Result<()> {
     let mut pill: Option<P> = None;
     loop {
+        let mut closed = false;
         match bar.next_by(pill.as_ref().and_then(P::wakes))? {
             Next::Message(message) => match (*message, &mut pill) {
                 (ToPill::Hello { instances, surroundings, state_dir, .. }, _) => {
@@ -55,7 +56,10 @@ fn until_the_end<P: Program>(bar: &mut Bar) -> io::Result<()> {
                         Start { instances, surroundings, folder: state_dir.into(), waker: bar.waker()? };
                     pill = Some(P::start(bar, start)?);
                 }
-                (message, Some(pill)) => pill.hear(bar, message)?,
+                (message, Some(pill)) => {
+                    closed = matches!(message, ToPill::Closed { .. });
+                    pill.hear(bar, message)?;
+                }
                 (_, None) => {}
             },
             Next::Time => {}
@@ -64,6 +68,9 @@ fn until_the_end<P: Program>(bar: &mut Bar) -> io::Result<()> {
         }
         if let Some(pill) = &mut pill {
             pill.follow(bar)?;
+        }
+        if closed {
+            memory::give_back();
         }
     }
 }

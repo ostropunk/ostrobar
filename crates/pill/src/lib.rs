@@ -32,6 +32,7 @@ pub mod event;
 pub mod file;
 pub mod gpx;
 mod launch;
+mod memory;
 pub mod notice;
 pub mod parts;
 pub mod places;

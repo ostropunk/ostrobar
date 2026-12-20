@@ -301,6 +301,8 @@ What the QML bar decided still holds where nothing here says otherwise:
   says it speaks the full API with `"api": 1` in its `<Name>Config.json`.
 - **Safeguards are against faults, not against a hostile program** (2026-12-16): a pill runs as you.
   `manages` is said so you can be told, not to stop anyone.
+- **One `unsafe` call: `malloc_trim`** (2026-12-20), after a card has closed. The C library keeps what's free for the next time: the map's pill held 38 to
+  55 MB with 14 in use, and holds 12 to 15 with it. It takes a number and touches only free memory. Nothing else is let through.
 - **A pill with a password keeps its memory to itself** (2026-12-19): `ostrobar_pill::private()`, before it has one. Encrypting
   it there would gain nothing: the key would be beside it. The desktop's portals refuse such a program, so files are chosen by the same
   program started once more, without the password.
