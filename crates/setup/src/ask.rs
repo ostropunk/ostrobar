@@ -37,6 +37,17 @@ impl Item {
     }
 }
 
+/// The chosen ones' names, each with its number in the list where another has the same.
+fn told_apart(items: &[Item], chosen: &BTreeSet<String>) -> Vec<String> {
+    let is_alone = |name: &str| items.iter().filter(|item| item.name == name).count() == 1;
+    let numbered = (1..).zip(items).filter(|(_, item)| chosen.contains(&item.key));
+    let name = |(n, item): (usize, &Item)| match is_alone(&item.name) {
+        true => item.name.clone(),
+        false => format!("{} ({n})", item.name),
+    };
+    numbered.map(name).collect()
+}
+
 impl Asker {
     pub fn new(folders: &Folders, language: &str) -> Self {
         let mut asker = Self {
@@ -102,8 +113,7 @@ impl Asker {
                 let line = format!("  {:2}  {mark} {}  {}", n + 1, padded(&item.name, width), item.note);
                 println!("{}", fit(line.trim_end(), WIDTH));
             }
-            let on: Vec<_> =
-                items.iter().filter(|i| chosen.contains(&i.key)).map(|i| i.name.as_str()).collect();
+            let on = told_apart(items, &chosen);
             let on = match on.is_empty() {
                 true => self.t("none_chosen", &[]),
                 false => self.t("chosen", &[("names", on.join(", ").into())]),
@@ -146,4 +156,16 @@ impl Asker {
 fn file(folders: &Folders, code: &str) -> Object {
     let text = is_code(code).then(|| folders::read(&folders.language(code)).ok().flatten()).flatten();
     text.and_then(|text| config::object(&text).ok()).unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn those_with_one_name_have_their_numbers() {
+        let items = [("a", "Map"), ("b", "Map"), ("c", "Clock")].map(|(key, name)| Item::new(key, name, ""));
+        let chosen = ["b", "c"].map(str::to_owned).into();
+        assert_eq!(told_apart(&items, &chosen), ["Map (2)", "Clock"]);
+    }
 }
