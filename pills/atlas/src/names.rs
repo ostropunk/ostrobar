@@ -364,7 +364,8 @@ impl Placing {
         size
     }
 
-    /// At its place in the world's pixels: as it was drawn before, or by `path`, anew.
+    /// At its place in the world's pixels: as it was drawn before, or anew by `path`, which goes round that place and not the world's
+    /// corner: Cairo's coordinates end at some 8 million, and the world is wider from zoom 15 on.
     fn put(
         &mut self,
         name: &Name,
@@ -440,7 +441,7 @@ impl Placing {
         to.set_source_rgb(ink.0, ink.1, ink.2);
         to.fill()?;
         let flat = (at.0 / self.world, at.1 / self.world);
-        Ok(Placed { key, at: flat, corner: (left - at.0, top - at.1), picture })
+        Ok(Placed { key, at: flat, corner: (left, top), picture })
     }
 
     fn add_at(&mut self, name: &Name, (x, y): (f64, f64)) -> Result<(), cairo::Error> {
@@ -459,12 +460,12 @@ impl Placing {
         }
         self.put(name, (x, y), |its| {
             if has_dot {
-                its.pen.arc(x, y, DOT * its.scale, 0.0, 2.0 * PI);
+                its.pen.arc(0.0, 0.0, DOT * its.scale, 0.0, 2.0 * PI);
                 its.pen.close_path();
             }
             let layout = its.lay(name, Some(WIDEST));
             // (the layout is as wide as it may be, the text in its middle)
-            its.pen.move_to(x - f64::from(layout.width() / pango::SCALE / 2), top);
+            its.pen.move_to(-f64::from(layout.width() / pango::SCALE / 2), top - y);
             text::layout_path(&its.pen, &layout);
             Ok(())
         })
@@ -501,18 +502,21 @@ impl Placing {
                 })
                 .collect();
             if self.take(&name.text, (x, y), &rooms) {
-                self.put(name, (x, y), |its| its.bend(&its.lay(name, None), &track, (start, end), half))?;
+                self.put(name, (x, y), |its| {
+                    its.bend(&its.lay(name, None), &track, (start, end), (x, y), half)
+                })?;
             }
         }
         Ok(())
     }
 
-    /// The text's path, each point of it moved to its place along the track; read from the left.
+    /// The text's path, each point of it moved to its place along the track, as seen from `middle`; read from the left.
     fn bend(
         &self,
         layout: &pango::Layout,
         track: &Track,
         (start, end): (f64, f64),
+        middle: (f64, f64),
         half: f64,
     ) -> Result<(), cairo::Error> {
         let pen = &self.pen;
@@ -524,7 +528,7 @@ impl Placing {
         let to = |(x, y): (f64, f64)| {
             let (along, beside) = if turned { (end - x, half - y) } else { (start + x, y - half) };
             let (px, py, angle) = track.at(along);
-            (px - angle.sin() * beside, py + angle.cos() * beside)
+            (px - middle.0 - angle.sin() * beside, py - middle.1 + angle.cos() * beside)
         };
         for piece in letters.iter() {
             match piece {
@@ -590,5 +594,38 @@ impl<'a> Track<'a> {
             all += its;
             its > BEND || all > 3.0 * BEND
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+    use super::*;
+
+    /// (Cairo's own coordinates end at some 8 million: the world is wider from zoom 15 on)
+    #[test]
+    fn names_are_drawn_as_close_as_it_gets() {
+        let (pane, at) = (Pane { width: 800.0, height: 600.0, scale: 2.0 }, (-40.0, 175.0));
+        let theme = Theme::named(|_| None);
+        for zoom in [12.0, 16.0, 19.0] {
+            let look = Look { at, zoom };
+            let (world, (x, y)) = (chart::world(zoom, pane.scale), chart::flat(at));
+            let basis =
+                Basis { zoom, scale: pane.scale, theme, data: Vec::new(), near: Near::of(&look, &pane) };
+            let name = |text: &str, kind, at| Name { text: text.into(), kind, order: 0, from: 0.0, at };
+            let street = vec![(x - 400.0 / world, y - 90.0 / world), (x + 400.0 / world, y - 80.0 / world)];
+            let mut placing = Placing::new(&basis, world, Vec::new(), Sizes::new()).unwrap();
+            placing.add(&name("Long Street", Kind::Road, street)).unwrap();
+            placing.add(&name("A sight", Kind::Sight, vec![(x, y)])).unwrap();
+            let [street, sight] = &placing.placed[..] else { panic!("{} of them", placing.placed.len()) };
+            for one in [street, sight] {
+                let (wide, high) = (f64::from(one.picture.width()), f64::from(one.picture.height()));
+                assert!(
+                    (20.0..400.0).contains(&wide) && (10.0..100.0).contains(&high),
+                    "{zoom}: {wide} x {high}"
+                );
+                assert!((one.corner.0 + wide / 2.0).abs() < 4.0, "{zoom}: {:?}", one.corner);
+            }
+        }
     }
 }

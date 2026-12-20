@@ -844,8 +844,16 @@ impl Pill {
         for (key, pane) in old.collect::<Vec<_>>() {
             let look = self.look(&pane, key.1);
             scene.paint = self.paint(pane.scale);
-            let (pixels, missing) = chart::draw(&look, &pane, &scene, &mut self.tiles, &mut self.board)
-                .map_err(io::Error::other)?;
+            let drawn = chart::draw(&look, &pane, &scene, &mut self.tiles, &mut self.board);
+            let (pixels, missing) = match drawn {
+                Ok(drawn) => drawn,
+                Err(e) => {
+                    // (what's there stays until the map is another)
+                    eprintln!("the map can't be drawn: {e}");
+                    self.maps.entry(key).and_modify(|map| map.old = false);
+                    continue;
+                }
+            };
             let wish = Wish { osm: text_of(&self.settings, "tiles"), language: &self.surroundings.language };
             self.tiles.want(&missing, wish);
             self.drawn = now();
