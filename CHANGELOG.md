@@ -1,0 +1,7 @@
+# Changelog
+
+What changed from one version to the next. The newest is first.
+
+## Unreleased
+
+- **The first version in Rust**: a successor to ostrobar, with the same config, themes and languages. Every pill is a program of its own.

@@ -274,6 +274,8 @@ What the QML bar decided still holds where nothing here says otherwise:
   taken back too. Only its own changes are: what the user has written since stays.
 - **The bar doesn't look for updates of itself** (2026-12-20): pacman has them, with the rest of the system. Its own program replaced, it starts again
   once pacman is done: the pills' programs are new too, and speak to the bar they came with.
+- **What's new is told from the changelog** (2026-12-20): `CHANGELOG.md` comes with the bar, which keeps the one it last started with. The entries
+  that came since are listed in the notification, and its button opens them. No version numbers are compared, so a build from a checkout does too.
 - **A pill's own set-up is its own program's** (2026-12-20), run in the terminal by the set-up, as `install.sh` is for what needs root: any pill
   can have one, and the set-up knows nothing of calendars or phones.
 - **The PKGBUILD is made from the pills' configs** (2026-12-19): what a pill needs is said in one place, and a test compares them.

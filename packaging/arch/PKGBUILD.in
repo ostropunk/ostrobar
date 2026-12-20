@@ -88,7 +88,7 @@ package_ostrobar-rs() {
   _program ostrobar-settings
   _files settings
   install -Dm644 packaging/ostrobar-rs.bash "$pkgdir/usr/share/bash-completion/completions/ostrobar-rs"
-  install -Dm644 -t "$share" config.default.json "$srcdir/target/pills.json"
+  install -Dm644 -t "$share" config.default.json CHANGELOG.md "$srcdir/target/pills.json"
   cp -r --no-preserve=ownership themes languages keys theming capture python "$share"
   cp -r --no-preserve=ownership docs/reference docs/how-to "$share/docs"
   install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" LICENSE THIRD-PARTY.md "$srcdir/target/crates.txt" LICENSES/*

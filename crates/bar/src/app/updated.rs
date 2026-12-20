@@ -1,6 +1,6 @@
 //! The bar's own program replaced while it runs (an update): it starts again as the new one, and says so.
 
-use super::App;
+use super::{App, write_whole};
 use crate::{
     ask::{notification, plain},
     watch::Watch,
@@ -8,6 +8,7 @@ use crate::{
 };
 use gtk::{gio, prelude::*};
 use gtk4 as gtk;
+use ostrobar_core::{changelog, folders::read};
 use std::{
     cell::Cell,
     fs, io,
@@ -23,6 +24,11 @@ const UPDATED: &str = "OSTROBAR_UPDATED";
 /// While it's there pacman is at work: the pills' programs come with the bar's.
 const AT_WORK: &str = "/var/lib/pacman/db.lck";
 
+/// The notification's button.
+const NEWS: &str = "news";
+/// The most that it lists.
+const HEADLINES: usize = 5;
+
 /// What's to take this one's place once it has ended.
 static NEXT: OnceLock<Next> = OnceLock::new();
 
@@ -37,8 +43,12 @@ impl App {
         if window::guest() {
             return;
         }
-        if std::env::var_os(UPDATED).is_some() {
-            self.say_its_updated();
+        let news = self.whats_new().unwrap_or_else(|e| {
+            log::warn!("what's new isn't known: {e}");
+            Vec::new()
+        });
+        if !news.is_empty() || std::env::var_os(UPDATED).is_some() {
+            self.say_its_updated(&news);
         }
         let program = self.setup.borrow().folders.programs.join("ostrobar-rs");
         let Some(first) = which(&program) else { return };
@@ -78,23 +88,71 @@ impl App {
         }
     }
 
+    /// What the changelog has that it hadn't at the last start. The first time nothing's new: there's nothing to compare with.
+    fn whats_new(&self) -> io::Result<Vec<String>> {
+        let folders = &self.setup.borrow().folders;
+        let [changelog, last] = folders.changelog();
+        let Some(now) = read(&changelog)? else { return Ok(Vec::new()) };
+        let before = read(&last)?;
+        if before.as_ref() == Some(&now) {
+            return Ok(Vec::new());
+        }
+        let news = before.map(|before| changelog::news(&before, &now)).unwrap_or_default();
+        if !news.is_empty() {
+            write_whole(&folders.whats_new(), &format!("{}\n", news.join("\n\n")))?;
+        }
+        write_whole(&last, &now)?;
+        Ok(news)
+    }
+
     /// Once there's something that shows it: that may be a pill of the bar's own, which isn't there yet.
-    fn say_its_updated(&self) {
-        let title = self.setup.borrow().language.t("ostrobar_was_updated", &[]);
+    fn say_its_updated(&self, news: &[String]) {
+        let setup = self.setup.borrow();
         let mut tell = notification("system-software-update");
-        tell.args(["--", &plain(&title)]).stdin(Stdio::null()).stdout(Stdio::null());
-        let tell = Cell::new(Some(tell));
+        if !news.is_empty() {
+            tell.args(["-A", &format!("{NEWS}={}", setup.language.t("what_s_new", &[]))]);
+        }
+        tell.args(["--", &plain(&setup.language.t("ostrobar_was_updated", &[])), &plain(&listed(news))]);
+        tell.stdin(Stdio::null()).stdout(Stdio::piped());
+        let tell = Cell::new(Some((tell, setup.folders.whats_new())));
         let _ = gio::bus_watch_name(
             gio::BusType::Session,
             "org.freedesktop.Notifications",
             gio::BusNameWatcherFlags::NONE,
-            move |_, _, _| match tell.take().map(|mut tell| tell.spawn()) {
-                Some(Ok(mut child)) => _ = std::thread::spawn(move || child.wait()),
-                Some(Err(e)) => log::warn!("notify-send can't be started: {e}"),
-                None => {}
+            move |_, _, _| {
+                let Some((mut tell, page)) = tell.take() else { return };
+                // (it waits for the answer)
+                std::thread::spawn(move || match tell.output() {
+                    Ok(said) if said.stdout.trim_ascii() == NEWS.as_bytes() => open(&page),
+                    Ok(_) => {}
+                    Err(e) => log::warn!("notify-send can't be started: {e}"),
+                });
             },
             |_, _| {},
         );
+    }
+}
+
+/// The first few headlines, one a line.
+fn listed(news: &[String]) -> String {
+    let mut lines: Vec<_> =
+        news.iter().take(HEADLINES).map(|entry| format!("• {}", changelog::headline(entry))).collect();
+    if news.len() > HEADLINES {
+        lines.push("…".into());
+    }
+    lines.join("\n")
+}
+
+/// In the user's own program for it, which lives on without the bar.
+fn open(page: &Path) {
+    let opened = Command::new("systemd-run")
+        .args(["--user", "--scope", "--quiet", "--collect", "--", "xdg-open"])
+        .arg(page)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .status();
+    if let Err(e) = opened {
+        log::warn!("what's new can't be opened: {e}");
     }
 }
 

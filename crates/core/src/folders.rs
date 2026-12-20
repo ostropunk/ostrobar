@@ -111,6 +111,16 @@ impl Folders {
         self.state.join("automations.json")
     }
 
+    /// What changed from one version to the next, and as it was when the bar last started.
+    pub fn changelog(&self) -> [PathBuf; 2] {
+        [self.shipped.join("CHANGELOG.md"), self.state.join("changelog.last.md")]
+    }
+
+    /// What came with the last update that the changelog tells of.
+    pub fn whats_new(&self) -> PathBuf {
+        self.state.join("whats-new.md")
+    }
+
     /// Where each pill sent each type last.
     pub fn share_last(&self) -> PathBuf {
         self.state.join("share-last.json")

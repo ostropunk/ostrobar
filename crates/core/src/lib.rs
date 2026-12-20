@@ -7,6 +7,7 @@ pub mod about;
 pub mod automations;
 pub mod card;
 pub mod catalogue;
+pub mod changelog;
 pub mod clock;
 pub mod config;
 pub mod dates;

@@ -74,7 +74,7 @@ Hyprland update. Take the line out (`--undo`) and it's neither built nor loaded.
 ## Updating, adding and removing
 
 `pacman -Ss ostrobar-rs` lists the pills there are. After that they're updated with the rest of the system: the bar starts again as the new one when pacman is done, and
-says so (`"reload": "restart"`). Start the bar with `ostrobar-rs`.
+says so (`"reload": "restart"`), with what's new. Start the bar with `ostrobar-rs`.
 
 ⚙ → Pills adds a pill and takes one off, with its package, in a terminal. By hand: `sudo pacman -Rs ostrobar-rs-clock` after it's off the bar. One that's there
 without its package is shown in the ⚠ box. Your settings, in `~/.config/ostrobar`, are never removed.
