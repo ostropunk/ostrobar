@@ -32,12 +32,16 @@
         "tab.playlists": "Listas de reproducción",
         "config.about": "la pista que suena (MPRIS); al pasar el ratón: una tarjeta, clic: el reproductor completo.",
         "pill_name": "Música",
-        "description": "La pista que suena, de cualquier reproductor (rmpc/MPD, Spotify, un navegador), con la portada, un botón de reproducción y el avance. Su tarjeta sale de la píldora."
+        "description": "La pista que suena, de cualquier reproductor (rmpc/MPD, Spotify, un navegador), con la portada, un botón de reproducción y el avance. Su tarjeta sale de la píldora.",
+        "setting.step": "Saltar (segundos)",
+        "setting.step.note": "Cuánto avanzan ← y → en la pista, con el teclado en su línea."
     },
     "from": {
         "audio_format": "9ceaa8d6",
         "config.about": "62c68c5b",
         "description": "72dc8caf",
+        "setting.step": "9b597b10",
+        "setting.step.note": "d33d7ffd",
         "from": "8d6a3b9a",
         "key_next": "0e4afff3",
         "key_play_pause": "ce600340",

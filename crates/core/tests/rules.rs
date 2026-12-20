@@ -140,6 +140,45 @@ fn every_text_has_its_words() {
 }
 
 #[test]
+fn every_language_has_every_text() {
+    let read = |path: &Path| text::read(&fs::read_to_string(path).unwrap()).unwrap();
+    for folder in folders("pills").into_iter().chain([repo()]).map(|one| one.join("languages")) {
+        let files = fs::read_dir(&folder).into_iter().flatten().flatten().map(|one| one.path());
+        let languages: Vec<_> =
+            files.filter(|path| path.extension().is_some_and(|end| end == "json")).collect();
+        let Some(english) = languages.iter().find(|path| path.ends_with("en.json")).map(|path| read(path))
+        else {
+            continue;
+        };
+        for path in &languages {
+            let its = read(path);
+            for key in english["text"].as_object().unwrap().keys() {
+                let said = its["text"].get(key).is_some_and(|text| text != "");
+                assert!(said, "{}: \"{key}\" is missing", path.display());
+            }
+        }
+    }
+}
+
+#[test]
+fn what_a_pill_says_of_itself_is_translated() {
+    for folder in folders("pills") {
+        let name = |path: &PathBuf| path.to_string_lossy().ends_with("Config.json");
+        let config = fs::read_dir(&folder).unwrap().flatten().map(|one| one.path()).find(name);
+        let english = fs::read_to_string(folder.join("languages/en.json"));
+        let (Some(config), Ok(english)) = (config, english) else { continue };
+        let about = text::read(&fs::read_to_string(config).unwrap()).unwrap();
+        let english = text::read(&english).unwrap();
+        let extras = about["extras"].as_object().into_iter().flatten();
+        let extras = extras.map(|(id, says)| (format!("config.extra.{id}"), says));
+        let gives = about.get("service").filter(|gives| gives.is_string());
+        for (key, says) in extras.chain(gives.map(|gives| ("config.gives".to_owned(), gives))) {
+            assert_eq!(english["text"].get(&key), Some(says), "{}: \"{key}\"", folder.display());
+        }
+    }
+}
+
+#[test]
 fn every_crate_is_in_the_notices() {
     let mut tree = Command::new(env!("CARGO"));
     tree.args(["tree", "--workspace", "--locked", "--offline", "--prefix", "none", "--format", "{p}"]);

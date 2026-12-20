@@ -4,12 +4,16 @@
         "window_title": "Ikkunan otsikko",
         "config.about": "aktiivisen ikkunan otsikko.",
         "pill_name": "Ikkunan otsikko",
-        "description": "Kohdistetun ikkunan otsikko näkyvän työtilan ikkunalle."
+        "description": "Kohdistetun ikkunan otsikko näkyvän työtilan ikkunalle.",
+        "setting.most": "Merkkejä enintään",
+        "setting.most.note": "Otsikon enimmäispituus; kun palkissa on ahdasta, puolet."
     },
     "from": {
         "window_title": "2152ebeb",
         "config.about": "fac17d5f",
         "pill_name": "2152ebeb",
-        "description": "e41e22ac"
+        "description": "e41e22ac",
+        "setting.most": "3fad0c68",
+        "setting.most.note": "5c25ccfc"
     }
 }

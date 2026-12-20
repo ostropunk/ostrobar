@@ -6,6 +6,7 @@
         "key_week_first": "First day of the week",
         "key_week_last": "Last day of the week",
         "config.gives": "Events sent to it (Send to → Calendar) go into your calendar, and the automations can hold during your events.",
+        "config.extra.calendar.add": "Events from other pills can go into your calendar (Send to → Calendar), and the automations can follow your events.",
         "pill_name": "Calendar",
         "description": "The date. Its card is a calendar with an agenda, where you add, open, change and delete events.",
         "key_today": "Today",

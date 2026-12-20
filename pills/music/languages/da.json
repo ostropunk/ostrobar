@@ -32,12 +32,16 @@
         "tab.playlists": "Playlister",
         "config.about": "nummeret, der spiller (MPRIS); hold over: et kort, klik: hele afspilleren.",
         "pill_name": "Musik",
-        "description": "Nummeret der spiller, fra enhver afspiller (rmpc/MPD, Spotify, en browser), med omslaget, en afspilningsknap og forløbet. Kortet vokser ud af pillen."
+        "description": "Nummeret der spiller, fra enhver afspiller (rmpc/MPD, Spotify, en browser), med omslaget, en afspilningsknap og forløbet. Kortet vokser ud af pillen.",
+        "setting.step": "Spring (sekunder)",
+        "setting.step.note": "Hvor langt ← og → går i nummeret, med tastaturet på dets linje."
     },
     "from": {
         "audio_format": "9ceaa8d6",
         "config.about": "62c68c5b",
         "description": "72dc8caf",
+        "setting.step": "9b597b10",
+        "setting.step.note": "d33d7ffd",
         "from": "8d6a3b9a",
         "key_next": "0e4afff3",
         "key_play_pause": "ce600340",

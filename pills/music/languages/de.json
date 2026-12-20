@@ -29,12 +29,16 @@
         "tab.playlists": "Playlists",
         "config.about": "der laufende Titel (MPRIS); Hover: eine Karte, Klick: der ganze Player.",
         "pill_name": "Musik",
-        "description": "Der laufende Titel aus jedem Player (rmpc/MPD, Spotify, ein Browser), mit Cover, Wiedergabeknopf und Fortschritt. Die Karte wächst aus der Pille."
+        "description": "Der laufende Titel aus jedem Player (rmpc/MPD, Spotify, ein Browser), mit Cover, Wiedergabeknopf und Fortschritt. Die Karte wächst aus der Pille.",
+        "setting.step": "Springen (Sekunden)",
+        "setting.step.note": "Wie weit ← und → im Titel springen, mit der Tastatur auf seiner Linie."
     },
     "from": {
         "audio_format": "9ceaa8d6",
         "config.about": "62c68c5b",
         "description": "72dc8caf",
+        "setting.step": "9b597b10",
+        "setting.step.note": "d33d7ffd",
         "from": "8d6a3b9a",
         "key_next": "0e4afff3",
         "key_play_pause": "ce600340",

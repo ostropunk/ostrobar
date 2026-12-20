@@ -32,12 +32,16 @@
         "tab.playlists": "Listes de lecture",
         "config.about": "la piste en cours (MPRIS) ; au survol : une carte, au clic : le lecteur complet.",
         "pill_name": "Musique",
-        "description": "Le morceau en cours, de n'importe quel lecteur (rmpc/MPD, Spotify, un navigateur), avec la pochette, un bouton de lecture et la progression. Sa carte sort de la pilule."
+        "description": "Le morceau en cours, de n'importe quel lecteur (rmpc/MPD, Spotify, un navigateur), avec la pochette, un bouton de lecture et la progression. Sa carte sort de la pilule.",
+        "setting.step": "Saut (secondes)",
+        "setting.step.note": "De combien ← et → se déplacent dans le morceau, avec le clavier sur sa ligne."
     },
     "from": {
         "audio_format": "9ceaa8d6",
         "config.about": "62c68c5b",
         "description": "72dc8caf",
+        "setting.step": "9b597b10",
+        "setting.step.note": "d33d7ffd",
         "from": "8d6a3b9a",
         "key_next": "0e4afff3",
         "key_play_pause": "ce600340",

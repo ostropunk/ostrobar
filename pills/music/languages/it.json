@@ -32,12 +32,16 @@
         "tab.playlists": "Playlist",
         "config.about": "il brano in riproduzione (MPRIS); al passaggio: una scheda, clic: il lettore completo.",
         "pill_name": "Musica",
-        "description": "Il brano in riproduzione, da qualsiasi lettore (rmpc/MPD, Spotify, un browser), con la copertina, un pulsante play e l'avanzamento. La scheda nasce dalla pillola."
+        "description": "Il brano in riproduzione, da qualsiasi lettore (rmpc/MPD, Spotify, un browser), con la copertina, un pulsante play e l'avanzamento. La scheda nasce dalla pillola.",
+        "setting.step": "Salto (secondi)",
+        "setting.step.note": "Di quanto ← e → si spostano nel brano, con la tastiera sulla sua linea."
     },
     "from": {
         "audio_format": "9ceaa8d6",
         "config.about": "62c68c5b",
         "description": "72dc8caf",
+        "setting.step": "9b597b10",
+        "setting.step.note": "d33d7ffd",
         "from": "8d6a3b9a",
         "key_next": "0e4afff3",
         "key_play_pause": "ce600340",

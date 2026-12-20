@@ -34,12 +34,16 @@
         "tab.playlists": "Liste de redare",
         "config.about": "piesa care se redă (MPRIS); la trecerea cursorului: un card, clic: playerul complet.",
         "pill_name": "Muzică",
-        "description": "Piesa care cântă, din orice player (rmpc/MPD, Spotify, un browser), cu coperta, un buton de redare și progresul. Cardul crește din pastilă."
+        "description": "Piesa care cântă, din orice player (rmpc/MPD, Spotify, un browser), cu coperta, un buton de redare și progresul. Cardul crește din pastilă.",
+        "setting.step": "Salt (secunde)",
+        "setting.step.note": "Cât de departe merg ← și → în piesă, cu tastatura pe linia ei."
     },
     "from": {
         "audio_format": "9ceaa8d6",
         "config.about": "62c68c5b",
         "description": "72dc8caf",
+        "setting.step": "9b597b10",
+        "setting.step.note": "d33d7ffd",
         "from": "8d6a3b9a",
         "key_next": "0e4afff3",
         "key_play_pause": "ce600340",

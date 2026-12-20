@@ -151,8 +151,8 @@ needs a running bar or a network.
 Try a text with the user's own font, a fallback font and another script: that's where its height and its place go wrong. Letters are centred by a
 capital's height, an icon by its own shape.
 
-- `crates/core/tests/rules.rs` reads the rules out of the files: nothing is built on a pill, the bar names none, every text has its words, every
-  crate is in `THIRD-PARTY.md`.
+- `crates/core/tests/rules.rs` reads the rules out of the files: nothing is built on a pill, the bar names none, every text has its words
+  in every language, every crate is in `THIRD-PARTY.md`.
 - `tests/recordings.rs` plays the recordings as the bar would: no view may have a problem.
 - `tests/documented.rs` reads every example in [the protocol's page](reference/protocol.md).
 - `tests/vm/bars.sh` runs the bar itself: screens, edges, clicks, files that change, a pill's program from start to

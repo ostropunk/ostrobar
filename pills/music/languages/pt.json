@@ -32,12 +32,16 @@
         "tab.playlists": "Listas de reprodução",
         "config.about": "a faixa a tocar (MPRIS); ao passar: um cartão, clique: o leitor completo.",
         "pill_name": "Música",
-        "description": "A faixa a tocar, de qualquer leitor (rmpc/MPD, Spotify, um navegador), com a capa, um botão de reprodução e o progresso. O cartão cresce da pílula."
+        "description": "A faixa a tocar, de qualquer leitor (rmpc/MPD, Spotify, um navegador), com a capa, um botão de reprodução e o progresso. O cartão cresce da pílula.",
+        "setting.step": "Saltar (segundos)",
+        "setting.step.note": "Quanto ← e → avançam na faixa, com o teclado na sua linha."
     },
     "from": {
         "audio_format": "9ceaa8d6",
         "config.about": "62c68c5b",
         "description": "72dc8caf",
+        "setting.step": "9b597b10",
+        "setting.step.note": "d33d7ffd",
         "from": "8d6a3b9a",
         "key_next": "0e4afff3",
         "key_play_pause": "ce600340",

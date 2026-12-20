@@ -32,12 +32,16 @@
         "tab.playlists": "Lagalistar",
         "config.about": "lagið í spilun (MPRIS); bendill yfir: spjald, smellur: allur spilarinn.",
         "pill_name": "Tónlist",
-        "description": "Lagið sem spilar, úr hvaða spilara sem er (rmpc/MPD, Spotify, vafri), með umslaginu, spilunarhnappi og framvindu. Spjaldið vex út úr pillunni."
+        "description": "Lagið sem spilar, úr hvaða spilara sem er (rmpc/MPD, Spotify, vafri), með umslaginu, spilunarhnappi og framvindu. Spjaldið vex út úr pillunni.",
+        "setting.step": "Stökk (sekúndur)",
+        "setting.step.note": "Hve langt ← og → fara í laginu, með lyklaborðið á línu þess."
     },
     "from": {
         "audio_format": "9ceaa8d6",
         "config.about": "62c68c5b",
         "description": "72dc8caf",
+        "setting.step": "9b597b10",
+        "setting.step.note": "d33d7ffd",
         "from": "8d6a3b9a",
         "key_next": "0e4afff3",
         "key_play_pause": "ce600340",

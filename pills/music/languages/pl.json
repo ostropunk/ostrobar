@@ -34,12 +34,16 @@
         "tab.playlists": "Playlisty",
         "config.about": "odtwarzany utwór (MPRIS); po najechaniu: karta, kliknięcie: pełny odtwarzacz.",
         "pill_name": "Muzyka",
-        "description": "Odtwarzany utwór z dowolnego odtwarzacza (rmpc/MPD, Spotify, przeglądarka), z okładką, przyciskiem odtwarzania i postępem. Karta wyrasta z pigułki."
+        "description": "Odtwarzany utwór z dowolnego odtwarzacza (rmpc/MPD, Spotify, przeglądarka), z okładką, przyciskiem odtwarzania i postępem. Karta wyrasta z pigułki.",
+        "setting.step": "Skok (sekundy)",
+        "setting.step.note": "Jak daleko ← i → przechodzą w utworze, gdy klawiatura jest na jego linii."
     },
     "from": {
         "audio_format": "9ceaa8d6",
         "config.about": "62c68c5b",
         "description": "72dc8caf",
+        "setting.step": "9b597b10",
+        "setting.step.note": "d33d7ffd",
         "from": "8d6a3b9a",
         "key_next": "0e4afff3",
         "key_play_pause": "ce600340",

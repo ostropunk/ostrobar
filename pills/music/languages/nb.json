@@ -29,12 +29,16 @@
         "tab.playlists": "Spillelister",
         "config.about": "sporet som spilles (MPRIS); hold over: et kort, klikk: hele spilleren.",
         "pill_name": "Musikk",
-        "description": "Sporet som spilles, fra hvilken som helst spiller (rmpc/MPD, Spotify, en nettleser), med omslaget, en spilleknapp og fremdriften. Kortet vokser ut av pillen."
+        "description": "Sporet som spilles, fra hvilken som helst spiller (rmpc/MPD, Spotify, en nettleser), med omslaget, en spilleknapp og fremdriften. Kortet vokser ut av pillen.",
+        "setting.step": "Hopp (sekunder)",
+        "setting.step.note": "Hvor langt ← og → går i sporet, med tastaturet på linjen."
     },
     "from": {
         "audio_format": "9ceaa8d6",
         "config.about": "62c68c5b",
         "description": "72dc8caf",
+        "setting.step": "9b597b10",
+        "setting.step.note": "d33d7ffd",
         "from": "8d6a3b9a",
         "key_next": "0e4afff3",
         "key_play_pause": "ce600340",
