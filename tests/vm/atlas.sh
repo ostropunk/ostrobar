@@ -1,5 +1,5 @@
 # bash tests/vm/atlas.sh: the map: its tiles, the pointer and the keys on it, search, routes, what other pills send and ask, and
-# where the computer is. The services and geoclue are stand-ins: nothing here asks a real one.
+# where the computer is; last the one in the theme's colours. The services and geoclue are stand-ins: nothing here asks a real one.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
 trap 'end; kill $LISTENS $CLUE $SYSTEM 2>/dev/null; rm -rf "${T:?}"' EXIT
@@ -35,6 +35,30 @@ def lines(points):
             out += chr(value + 63)
         last = now
     return out
+def varint(n):
+    out = b""
+    while n > 127: out += bytes((n & 127 | 128,)); n >>= 7
+    return out + bytes((n,))
+def field(number, value):
+    if isinstance(value, int): return varint(number << 3) + varint(value)
+    value = value.encode() if isinstance(value, str) else value
+    return varint(number << 3 | 2) + varint(len(value)) + value
+# a data tile: water to the left, a street with its name along it, a town in the middle
+def data(z, x, y):
+    zig = lambda v: varint(v << 1 if v >= 0 else (-v << 1) - 1)
+    def way(points, close=False):
+        out, at = b"", (0, 0)
+        for i, p in enumerate(points):
+            if i < 2: out += varint((1 if i == 0 else 2) | (1 if i == 0 else len(points) - 1) << 3)
+            out += zig(p[0] - at[0]) + zig(p[1] - at[1]); at = p
+        return out + (varint(15) if close else b"")
+    def sheet(name, kind, drawn, about):
+        tags = b"".join(varint(i) * 2 for i in range(len(about)))
+        feature = field(2, tags) + field(3, kind) + field(4, drawn)
+        return field(3, field(1, name) + field(2, feature) + b"".join(field(3, k) for k in about) + b"".join(field(4, field(1, v)) for v in about.values()) + field(5, 4096))
+    street = way([(0, 3000), (2000, 2600), (4096, 2900)])
+    return (sheet("water", 3, way([(0, 0), (1300, 0), (1500, 4096), (0, 4096)], True), {"class": "lake"}) + sheet("transportation", 2, street, {"class": "primary"})
+        + sheet("transportation_name", 2, street, {"class": "primary", "name": "Långa vägen"}) + sheet("place", 1, way([(2600, 1500)]), {"class": "town", "name": "Teststad %d" % (x % 10)}))
 WAY = lines([(59.33, 18.07), (59.335, 18.08), (59.34, 18.075), (59.35, 18.1)])
 for i, (key, url) in enumerate(asked):
     if key != "url": continue
@@ -43,7 +67,13 @@ for i, (key, url) in enumerate(asked):
         Path(asked[i + 1][1]).write_bytes(tile(*map(int, found.groups())))
         print("\n200", end="")
         continue
-    if "photon" in url:
+    if found := re.search(r"/planet/made/(\d+)/(\d+)/(\d+)\.pbf$", url):
+        if (T / "away").exists(): sys.exit("curl: (6) Could not resolve host")
+        Path(asked[i + 1][1]).write_bytes(data(*map(int, found.groups())))
+        print("\n200", end="")
+        continue
+    if url.endswith("openfreemap.org/planet"): answer = {"tiles": ["https://tiles.openfreemap.org/planet/made/{z}/{x}/{y}.pbf"]}
+    elif "photon" in url:
         one = lambda name, lat, lon: {"geometry": {"coordinates": [lon, lat]}, "properties": {"name": name, "city": "Madeupville", "country": "Land"}}
         answer = {"features": [] if "nowhere" in url else [one("Castle", 59.35, 18.1), one("Castle Inn", 59.36, 18.2)]}
     elif "nominatim" in url: answer = {"name": "A bench", "address": {"road": "Park Lane", "city": "Madeupville"}}
@@ -96,7 +126,7 @@ print("light" if light * 32 > p.get_width() * p.get_height() else "dark")
 P
 }
 CARD=${CARD:-600 250 400 250}
-mkconf() { config <<<"{ \"language\": \"en\", \"location\": { \"name\": \"Teststad\", \"lat\": 59.33, \"lon\": 18.07 }, \"bar\": { \"left\": [\"clock\"], \"center\": [{ \"atlas\": { $1 } }], \"right\": [\"taker\", \"giver\"] }, \"extras\": { \"atlas.show\": true, \"atlas.route\": true, \"atlas.scheme\": true, \"taker.show\": true } }"; }
+mkconf() { config <<<"{ \"language\": \"en\", \"location\": { \"name\": \"Teststad\", \"lat\": 59.33, \"lon\": 18.07 }, \"bar\": { \"left\": [\"clock\"], \"center\": [{ \"atlas\": { \"themed\": ${THEMED:-false} } }], \"right\": [\"taker\", \"giver\"] }, \"extras\": { \"atlas.show\": true, \"atlas.route\": true, \"atlas.scheme\": true, \"taker.show\": true } }"; }
 mkconf; begin; listen
 
 echo "== the small one"
@@ -130,5 +160,17 @@ rm "$T/clue"; key $SPACE; sleep 1.5; shot Virtual-1 atlas-nowhere; key $ESC
 echo "== from others"
 ok "a geo: address" "$(o atlas open "geo:59.4,18.2?q=The%20pier"; place)" "$(printf 'The pier\t59.4 18.2')"; has on "The pier" "its card is open"; key $ESC
 ok "not one" "$(o atlas open "here" | grep -c "no geo")" 1
+echo "== home"
+end; grep -iE "panick|warn:|error:|refused" "$LOG" | grep -v "Gdk" | sort | uniq -c | head
+config <<<'{ "language": "en", "location": "home", "home": { "name": "Made-up street 1", "lat": 59.4, "lon": 18.2 }, "bar": { "center": ["atlas"] }, "extras": { "atlas.show": true } }'; begin; listen
+for said in "geo:59.4,18.2?q=Made-up%20street%201" "geo:59.4,18.2"; do o atlas open "$said" >/dev/null; has place "^Home" "by that word: $said"; sleep 1.2; ok "found there, it still is" "$(place)" "$(printf 'Home\t59.4 18.2')"; done
+for _ in $(seq 30); do key $TAB; done; ok "no address, no coordinates" "$(grep -aE "Made-up|bench|59\.4" "$T/focus" | sort -u)" ""; ok "the keyboard's been there" "$(grep -ac "Home" "$T/focus" | sed 's/^[1-9].*/yes/')" yes; shot Virtual-1 atlas-home; key $ESC
+
+echo "== in the theme's colours"
+end; : >"$T/asked"; rm -rf "$T/cache/ostrobar-rs"; THEMED=true mkconf; begin; o atlas toggle; has 'cat "$T/asked"' "openfreemap.org/planet$" "where the data is"; has 'cat "$T/asked"' "/planet/made/13/" "the data"
+sleep 1.2; shot Virtual-1 atlas-themed; ok "dark, as the theme" "$(colours atlas-themed $CARD)" dark; ok "no tiles with it" "$(grep -c '\.png$' "$T/asked")" 0
+key 104 104; sleep 1.5; shot Virtual-1 atlas-themed-near; ok "each of the data once" "$(grep pbf "$T/asked" | sort | uniq -d)" ""; ok "and where it is" "$(grep -c 'planet$' "$T/asked")" 1
+: >"$T/asked"; key 104; sleep 1; ok "closer still: from what's here" "$(cat "$T/asked")" ""; o atlas scheme light >/dev/null; sleep 1; shot Virtual-1 atlas-themed-light; ok "light" "$(colours atlas-themed-light $CARD)" light; ok "from the same" "$(cat "$T/asked")" ""
+ok "who made it" "$(reach OpenMapTiles $TAB)" "label: © OpenStreetMap contributors  ·  OpenFreeMap  ·  © OpenMapTiles"; key $ESC
 grep -iE "panick|warn:|error:|refused" "$LOG" | grep -v "Gdk" | sort | uniq -c | head
 echo "$BAD failed"

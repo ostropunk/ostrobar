@@ -36,6 +36,8 @@ There's no account, no server of ours, no statistics and no crash reports. Those
 | Where a picture is that another pill sent as the wallpaper, and the one before it | `pills/settings/` in the state folder | another takes its place |
 | Timers and alarms | `pills/clock/` in the state folder, and your systemd timers | you remove them |
 
+Your home is called "Home" in the bar, and in what one pill gives another: never by its address. (Your calendar's own texts, and what you search for, are shown as they are.)
+
 The state folder is `~/.local/state/ostrobar-rs`. The QML bar keeps its places and the contact in the same spot in the keyring, so what you change or forget here
 is changed there too.
 
@@ -67,7 +69,7 @@ With `"roundHome": true` they're told the middle of a square, always the same on
 | Twitch, YouTube or your own RTMP address | The screen and the sound you chose | While you're live |
 | Your mail servers (IMAP, SMTP), from aerc's `accounts.conf` | Your user name and password, what you search for and what you send, over TLS | While the mail pill is in your config and the keyring is open |
 | Where a mail's pictures are | That you read the mail, and your address on the internet | You choose Show, or always from that sender |
-| The map you look at: tile.openstreetmap.org, tile.opentopomap.org, tile-cyclosm.openstreetmap.fr, tile.memomaps.de or tile.openstreetmap.fr | Which part of it, and the name `ostrobar-atlas` | While a map is open, unless it was fetched in the last week |
+| The map you look at: tiles.openfreemap.org, or, for the other layers and with `themed` off, tile.openstreetmap.org, tile.opentopomap.org, tile-cyclosm.openstreetmap.fr, tile.memomaps.de or tile.openstreetmap.fr | Which part of it, and the name `ostrobar-atlas` | While a map is open, unless it was fetched in the last week |
 | Photon (photon.komoot.io) | The text you typed, where the map is, your language, and that name | When you search on the map |
 | Nominatim (nominatim.openstreetmap.org) | The place you pressed, your language, and that name | When you ask what's there |
 | Valhalla (valhalla1.openstreetmap.de) or Transitous (api.transitous.org) | A route's two ends, the time, your language, and that name | When you ask for a route, or a pill asks when to leave |

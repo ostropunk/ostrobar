@@ -177,6 +177,14 @@ What the QML bar decided still holds where nothing here says otherwise:
 - **A container that's one thing is read as one** (2026-12-17): an hour is a time, an icon and a temperature to the eye, and one
   sentence to the ear.
 
+## The map
+
+- **The standard layer is drawn here, in the theme's colours** (2026-12-20, the user's choice): OpenFreeMap's data, read and drawn by the pill. The QML bar
+  had MapLibre for it, a large C++ library. Two files do it: `mvt.rs` reads the data, `themed.rs` has a table of what's drawn and how.
+- **The names are text, laid over the rest** (2026-12-20): upright, sharp at every zoom, over the route too. They're placed once for a zoom,
+  on the world and not on what's seen of it, so none comes and goes while the map is moved.
+- **What's drawn differs in brightness, not only in hue** (2026-12-20): water, parks and roads are told apart without telling red from green.
+
 ## The sound
 
 - **PipeWire is asked by its own tools** (2026-12-18): `pw-dump` tells each change by itself. A library of its own would need C headers

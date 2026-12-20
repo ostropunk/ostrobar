@@ -51,6 +51,8 @@
         "description": "A map of OpenStreetMap, in a card or over the whole screen: places searched as you type, routes by car, bike, on foot and by public transport, and places sent on to your phone, the browser or other pills, or shown when they're shared with you.",
         "setting.tiles": "Map tiles",
         "setting.tiles.note": "The address the tile numbers go after (z/x/y.png). OpenStreetMap's own by default: fine for one person's use; their policy asks for no heavy use and the credit shown, which the map does.",
+        "setting.themed": "Theme colours",
+        "setting.themed.note": "The standard layer in the theme's colours, drawn from OpenFreeMap's data. Off: OpenStreetMap's own tiles.",
         "setting.darken": "Darken when dark",
         "setting.darken.note": "A dark theme darkens the tiles; off: the tiles' own colours always.",
         "setting.zoom": "Starting zoom",

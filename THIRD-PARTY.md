@@ -17,7 +17,7 @@ These crates are fetched when it's built, and end up in the programs:
 | [memchr](https://github.com/BurntSushi/memchr) | Unlicense or MIT |
 | [zmij](https://github.com/dtolnay/zmij) | MIT |
 | [gtk4, gtk4-sys, gdk4, gdk4-sys, gsk4, gsk4-sys](https://github.com/gtk-rs/gtk4-rs) | MIT |
-| [glib, glib-sys, gio, gio-sys, gobject-sys, gio-unix, gio-unix-sys, glib-unix, glib-unix-sys, cairo-rs, cairo-sys-rs, gdk-pixbuf, gdk-pixbuf-sys, graphene-rs, graphene-sys, pango, pango-sys](https://github.com/gtk-rs/gtk-rs-core) | MIT |
+| [glib, glib-sys, gio, gio-sys, gobject-sys, gio-unix, gio-unix-sys, glib-unix, glib-unix-sys, cairo-rs, cairo-sys-rs, gdk-pixbuf, gdk-pixbuf-sys, graphene-rs, graphene-sys, pango, pango-sys, pangocairo, pangocairo-sys](https://github.com/gtk-rs/gtk-rs-core) | MIT |
 | [gtk4-layer-shell, gtk4-layer-shell-sys](https://github.com/pentamassiv/gtk4-layer-shell-gir) | MIT |
 | [wayland-client, wayland-backend, wayland-protocols, wayland-sys](https://github.com/smithay/wayland-rs) | MIT |
 | [downcast-rs](https://github.com/marcianx/downcast-rs) | MIT or Apache-2.0 |
@@ -78,7 +78,8 @@ The map pill shows data from these, named under the map with links. All of it is
 
 | For | From | Terms |
 |---|---|---|
-| Standard | OpenStreetMap's own tiles | [Tile policy](https://operations.osmfoundation.org/policies/tiles/): the app named, tiles kept for a week, no heavy use |
+| Standard, in the theme's colours | [OpenFreeMap](https://openfreemap.org)'s data, in the [OpenMapTiles](https://www.openmaptiles.org) schema | Free to use, with the credit shown |
+| Standard, with `themed` off | OpenStreetMap's own tiles | [Tile policy](https://operations.osmfoundation.org/policies/tiles/): the app named, tiles kept for a week, no heavy use |
 | Terrain | [OpenTopoMap](https://opentopomap.org/about) | CC BY-SA |
 | Cycling | [CyclOSM](https://www.cyclosm.org), on OSM France's servers | OSM France's: light use |
 | Public transport | [ÖPNVKarte](https://memomaps.de), memomaps.de | CC BY-SA |

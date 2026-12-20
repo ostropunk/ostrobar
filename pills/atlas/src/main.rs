@@ -2,11 +2,15 @@
 
 mod chart;
 mod locate;
+mod mvt;
+mod names;
 mod services;
+mod themed;
 mod tiles;
 mod view;
 
 use chart::{Inks, Look, Pane, Point, Scene};
+use names::Board;
 use ostrobar_pill::{
     Bar, Clock, Geo, Hello, Program, Sent, Settings, Shelf, Start, Words, Work, file, gpx, is_on, list_of,
     now, places, run, text_of, web, words,
@@ -24,7 +28,8 @@ use std::{
     process::ExitCode,
     thread,
 };
-use tiles::{LAYERS, Layer, Tiles};
+use themed::Theme;
+use tiles::{LAYERS, Layer, Paint, TILE, Tiles, Wish};
 use view::{Frame, Scheme, Search, Shown};
 
 const COMMANDS: [&str; 4] = ["open", "toggle", "place", "scheme"];
@@ -95,6 +100,7 @@ struct Pill {
     focus: &'static str,
     rows: u16,
     tiles: Tiles,
+    board: Board,
     maps: HashMap<(Place, bool), Map>,
     drawn: i64,
     shelf: Shelf,
@@ -143,6 +149,7 @@ impl Program for Pill {
             focus: "map",
             rows: 0,
             tiles: Tiles::new(waker.clone()),
+            board: Board::default(),
             maps: HashMap::new(),
             drawn: 0,
             shelf: Shelf::new("atlas"),
@@ -165,6 +172,10 @@ impl Program for Pill {
         match message {
             ToPill::Settings { instances } => self.take_settings(instances),
             ToPill::Surroundings { surroundings } => {
+                if surroundings.language != self.surroundings.language {
+                    // (the names on it are in the old one)
+                    self.tiles.clear();
+                }
                 self.words = words(&surroundings);
                 self.clock = Clock::new(&surroundings, &Settings::default());
                 self.surroundings = surroundings;
@@ -173,6 +184,7 @@ impl Program for Pill {
             }
             ToPill::Location { location } => {
                 self.bar_place = location;
+                self.place = self.place.take().map(|place| self.known(place));
                 self.redraw();
             }
             ToPill::Opened { place, part, rows } => {
@@ -189,6 +201,8 @@ impl Program for Pill {
                 self.maps.retain(|(its, _), _| *its != place);
                 if self.open.is_empty() {
                     self.tiles.clear();
+                    self.board = Board::default();
+                    thread::spawn(tiles::tidy);
                     self.shelf.clear();
                     self.focus = "map";
                     self.clear_search();
@@ -252,7 +266,7 @@ impl Program for Pill {
                 }
                 // (while that place is still the one)
                 Came::Named(at, Some(spot)) if self.place.as_ref().is_some_and(|place| place.at == at) => {
-                    self.place = Some(Spot { at, ..spot });
+                    self.place = Some(self.known(Spot { at, ..spot }));
                 }
                 Came::Routed(asked, route) if asked == self.planning => {
                     self.routing = false;
@@ -359,6 +373,25 @@ impl Pill {
         }
     }
 
+    /// The standard layer is drawn here.
+    fn is_themed(&self) -> bool {
+        self.layer.id == "osm" && is_on(&self.settings, "themed")
+    }
+
+    fn paint(&self, scale: f64) -> Paint {
+        if !self.is_themed() {
+            return if self.is_dark() { Paint::Dark } else { Paint::AsItIs };
+        }
+        let theme = Theme::named(|name| self.color(name));
+        let theme = match (self.scheme(), self.surroundings.light) {
+            (Scheme::Light, false) => theme.turned(true),
+            (Scheme::Dark, true) => theme.turned(false),
+            _ => theme,
+        };
+        // (as they're shown at a whole zoom: pixel for pixel)
+        Paint::Themed(theme, (f64::from(TILE) * scale.clamp(1.0, 3.0)).round() as i32)
+    }
+
     fn first_zoom(&self) -> f64 {
         let zoom = self.settings.get("zoom").and_then(Json::as_f64).unwrap_or(SMALL_ZOOM);
         zoom.clamp(chart::FARTHEST, chart::nearest(self.layer))
@@ -430,7 +463,10 @@ impl Pill {
                 if let Some(place) = self.place.clone().filter(|place| !self.is_bars(place.at)) {
                     let (lat, lon) = place.at;
                     let request = self.number();
-                    bar.send(&FromPill::Move { request, location: Location { name: place.name, lat, lon } })?;
+                    bar.send(&FromPill::Move {
+                        request,
+                        location: Location { name: place.name, lat, lon, home: false },
+                    })?;
                 }
             }
             "send" => {
@@ -541,8 +577,18 @@ impl Pill {
     fn choose(&mut self, spot: Spot) {
         self.drop_route();
         self.look = None;
-        self.place = Some(spot);
+        self.place = Some(self.known(spot));
         self.redraw();
+    }
+
+    /// Home by its name, whatever it was found as.
+    fn known(&self, spot: Spot) -> Spot {
+        match &self.bar_place {
+            Some(its) if self.is_home(spot.at) => {
+                Spot { at: spot.at, name: its.name.clone(), ..Spot::default() }
+            }
+            _ => spot,
+        }
     }
 
     /// To one that was found, the keyboard to what's said of it.
@@ -613,6 +659,10 @@ impl Pill {
         self.clear_search();
         (self.whole, self.focus) = (false, "place");
         self.open_card(bar)
+    }
+
+    fn is_home(&self, at: Point) -> bool {
+        self.bar_place.as_ref().is_some_and(|its| its.home) && self.is_bars(at)
     }
 
     fn is_bars(&self, at: Point) -> bool {
@@ -757,8 +807,13 @@ impl Pill {
         self.redraw();
     }
 
+    /// One of the theme's.
+    fn color(&self, name: &str) -> Option<[u8; 3]> {
+        self.surroundings.colors.get(name).and_then(|hex| chart::rgb(hex))
+    }
+
     fn inks(&self) -> Inks {
-        let one = |name: &str| self.surroundings.colors.get(name).and_then(|hex| chart::ink(hex));
+        let one = |name: &str| self.color(name).map(themed::ink);
         let grey = (0.5, 0.5, 0.5);
         Inks {
             ground: one("bgRaised").unwrap_or(grey),
@@ -775,9 +830,9 @@ impl Pill {
             return Ok(());
         }
         let route = self.route.as_ref().and_then(|route| route.as_ref().ok());
-        let scene = Scene {
+        let mut scene = Scene {
             layer: self.layer,
-            dark: self.is_dark(),
+            paint: Paint::AsItIs,
             place: self.place.as_ref().map(|place| place.at),
             here: self.here.as_ref().map(|here| here.at),
             route: route.map_or(&[], |route| &route.shape),
@@ -786,9 +841,11 @@ impl Pill {
         let old = self.maps.iter().filter(|(_, map)| map.old).map(|(key, map)| (key.clone(), map.pane));
         for (key, pane) in old.collect::<Vec<_>>() {
             let look = self.look(&pane, key.1);
-            let (pixels, missing) =
-                chart::draw(&look, &pane, &scene, &mut self.tiles).map_err(io::Error::other)?;
-            self.tiles.want(&missing, text_of(&self.settings, "tiles"));
+            scene.paint = self.paint(pane.scale);
+            let (pixels, missing) = chart::draw(&look, &pane, &scene, &mut self.tiles, &mut self.board)
+                .map_err(io::Error::other)?;
+            let wish = Wish { osm: text_of(&self.settings, "tiles"), language: &self.surroundings.language };
+            self.tiles.want(&missing, wish);
             self.drawn = now();
             let name = if key.1 { "small" } else { "map" };
             let path = self.shelf.put(name, |path| {
@@ -850,6 +907,7 @@ impl Pill {
             from: self.from.as_ref(),
             you: &you,
             is_yours: self.place.as_ref().is_some_and(|place| self.is_bars(place.at)),
+            is_home: self.place.as_ref().is_some_and(|place| self.is_home(place.at)),
             can_move: self.bar_place.is_some(),
             takers: &self.takers,
             mode: self.mode,
@@ -858,6 +916,7 @@ impl Pill {
             note: &self.note,
             layers: &layers,
             layer: self.layer,
+            is_themed: self.is_themed(),
             scheme: self.scheme(),
             whole: self.whole,
             rows: self.rows,

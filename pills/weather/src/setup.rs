@@ -489,6 +489,7 @@ fn read(answer: &str) -> Option<Vec<Town>> {
             name: said(of, "name"),
             lat: of["latitude"].as_f64()?,
             lon: of["longitude"].as_f64()?,
+            home: false,
         };
         let called = |of: &Json| (said(of, "name"), region(of, &["admin1", "country"]));
         // (two by that name there: the district too)
@@ -520,12 +521,12 @@ mod tests {
     const NOW: i64 = 1_795_617_600_000;
 
     fn town(name: &str, country: &str) -> Town {
-        let location = Location { name: name.into(), lat: 60.17, lon: 24.94 };
+        let location = Location { name: name.into(), lat: 60.17, lon: 24.94, home: false };
         Town { location, region: "Nyland, Finland".into(), country: country.into() }
     }
 
     fn setup() -> Setup {
-        let location = Some(Location { name: "Stockholm".into(), lat: 59.33, lon: 18.07 });
+        let location = Some(Location { name: "Stockholm".into(), lat: 59.33, lon: 18.07, home: false });
         let current =
             Current { location, service: Service::Smhi, model: String::new(), contact: String::new() };
         let place = Place::of("weather");

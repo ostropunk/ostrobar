@@ -110,7 +110,8 @@ impl App {
         if kept.values().any(Option::is_none) {
             return;
         }
-        let place = places.told(|which| kept.get(&which).cloned().flatten().flatten());
+        let place = places
+            .told(&setup.language.t("home", &[]), |which| kept.get(&which).cloned().flatten().flatten());
         for (pill, told) in self.told.borrow_mut().iter_mut() {
             if told.as_ref() != Some(&place) {
                 self.hub.borrow().tell(pill, ToPill::Location { location: place.clone() });
@@ -127,7 +128,8 @@ impl App {
     pub(super) fn hide_home(&self, message: &mut ToPill) {
         let kept = self.kept.borrow();
         let find = |which| kept.get(&which).cloned().flatten().flatten();
-        Places::new(self.setup.borrow().config.data()).hide_in(message, find);
+        let setup = self.setup.borrow();
+        Places::new(setup.config.data()).hide_in(&setup.language.t("home", &[]), message, find);
     }
 
     /// The user may be asked to unlock the keyring, in a window of its own: a pinned card has the keyboard and the
@@ -478,7 +480,7 @@ mod tests {
 
     #[test]
     fn a_place_thats_said_is_one_on_earth() {
-        let here = Location { name: "Here".into(), lat: 1.5, lon: -2.0 };
+        let here = Location { name: "Here".into(), lat: 1.5, lon: -2.0, home: false };
         assert_eq!(Task::of(&["set", "Here", "1.5", "-2"]), Some(Task::Set(Which::Bar, here.clone())));
         assert_eq!(Task::of(&["setHome", "Here", "1.5", "-2"]), Some(Task::Set(Which::Home, here)));
         for wrong in [["set", "Here", "91", "0"], ["set", "Here", "1", "NaN"], ["set", "1", "2", "north"]] {

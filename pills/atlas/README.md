@@ -6,7 +6,7 @@ A map of OpenStreetMap, with search and routes.
 
 - **Hover**: a small map of the place you chose, or of the bar's place, with the route. Type to search.
 - **Click**: the map. Drag it, zoom with the wheel; the right button says what's there. It stays as you left it while the bar runs.
-- **Layers**: standard, terrain, cycling, public transport, humanitarian. Beside them: light, dark, or as the theme.
+- **Layers**: standard, in the theme's colours; terrain, cycling, public transport and humanitarian, in their own. Beside them: light, dark, or as the theme.
 - **A place**: a route there by car, bike, on foot or by public transport; *Start here* starts the next route from it. ⌂ makes it the bar's place
   (the weather and the calendar go by that).
 - **Start over** (the crosshair): no place and no route, the map on where you are. geoclue says where, if it's installed and allows `ostrobar`; else it's the bar's
@@ -40,7 +40,7 @@ With their defaults in [AtlasConfig.json](AtlasConfig.json).
 
 The services are run by volunteers: for one person's light use. Each is told the name `ostrobar-atlas`, and:
 
-- the tiles' servers: which part of the map you look at. Tiles are kept for a week, at most 50 MB for each layer
+- OpenFreeMap, or the chosen layer's server: which part of the map you look at. Tiles are kept for a week, at most 50 MB for each layer
 - Photon: what you search for, and where the map is
 - Nominatim: where you pressed the right button
 - Valhalla (FOSSGIS) or Transitous: a route's two ends, and the time

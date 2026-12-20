@@ -1,6 +1,10 @@
 //! The map itself: where it looks, and how that's drawn.
 
-use crate::tiles::{self, Layer, TILE, Tile, Tiles};
+use crate::{
+    names::{Basis, Board, Near},
+    themed::Data,
+    tiles::{self, Layer, Paint, TILE, Tile, Tiles},
+};
 use cairo::{Context, Extend, Filter, Format, ImageSurface, LineCap, LineJoin};
 use std::f64::consts::{PI, TAU};
 
@@ -34,14 +38,14 @@ pub struct Pane {
 /// What's drawn on it.
 pub struct Scene<'a> {
     pub layer: &'a Layer,
-    pub dark: bool,
+    pub paint: Paint,
     pub place: Option<Point>,
     pub here: Option<Point>,
     pub route: &'a [Point],
     pub inks: Inks,
 }
 
-type Ink = (f64, f64, f64);
+pub type Ink = (f64, f64, f64);
 
 #[derive(Debug, Clone, Copy)]
 pub struct Inks {
@@ -53,13 +57,13 @@ pub struct Inks {
 }
 
 /// "#rrggbb".
-pub fn ink(hex: &str) -> Option<Ink> {
-    let one = |at: usize| u8::from_str_radix(hex.get(at..at + 2)?, 16).ok().map(|v| f64::from(v) / 255.0);
-    Some((one(1)?, one(3)?, one(5)?))
+pub fn rgb(hex: &str) -> Option<[u8; 3]> {
+    let one = |at: usize| u8::from_str_radix(hex.get(at..at + 2)?, 16).ok();
+    Some([one(1)?, one(3)?, one(5)?])
 }
 
 /// A point on a map of the whole world, 0 to 1 both ways.
-fn flat((lat, lon): Point) -> (f64, f64) {
+pub fn flat((lat, lon): Point) -> (f64, f64) {
     let lat = lat.clamp(-POLE, POLE).to_radians();
     ((lon + 180.0) / 360.0, (1.0 - lat.tan().asinh() / PI) / 2.0)
 }
@@ -69,15 +73,25 @@ fn round((x, y): (f64, f64)) -> Point {
     (lat, x.rem_euclid(1.0) * 360.0 - 180.0)
 }
 
+/// The whole world's side in pixels.
+pub fn world(zoom: f64, scale: f64) -> f64 {
+    f64::from(TILE) * zoom.exp2() * scale
+}
+
 impl Look {
-    /// The whole world's side in a pane's pixels.
+    /// The same in a pane's.
     fn world(&self, pane: &Pane) -> f64 {
-        f64::from(TILE) * self.zoom.exp2() * pane.scale
+        world(self.zoom, pane.scale)
     }
 
     /// Where a point is in the pane.
     pub fn place(&self, pane: &Pane, at: Point) -> (f64, f64) {
-        let (world, (x, y), (cx, cy)) = (self.world(pane), flat(at), flat(self.at));
+        self.place_flat(pane, flat(at))
+    }
+
+    /// The same, for one that's on the map already.
+    pub fn place_flat(&self, pane: &Pane, (x, y): (f64, f64)) -> (f64, f64) {
+        let (world, (cx, cy)) = (self.world(pane), flat(self.at));
         // (the nearest of them, round the world)
         let dx = (x - cx + 0.5).rem_euclid(1.0) - 0.5;
         (pane.width / 2.0 + dx * world, pane.height / 2.0 + (y - cy) * world)
@@ -124,6 +138,7 @@ pub fn draw(
     pane: &Pane,
     scene: &Scene,
     tiles: &mut Tiles,
+    board: &mut Board,
 ) -> Result<(Vec<u8>, Vec<Tile>), cairo::Error> {
     let (width, height) = (pane.width as i32, pane.height as i32);
     let mut picture = ImageSurface::create(Format::ARgb32, width, height)?;
@@ -132,7 +147,9 @@ pub fn draw(
         let to = Context::new(&picture)?;
         paint(&to, scene.inks.ground, 1.0);
         to.paint()?;
-        ground(&to, look, pane, scene, tiles, &mut missing)?;
+        let data = ground(&to, look, pane, scene, tiles, &mut missing)?;
+        way(&to, look, pane, scene)?;
+        names(&to, look, pane, scene, tiles, board, data)?;
         over(&to, look, pane, scene)?;
     }
     picture.flush();
@@ -145,6 +162,7 @@ fn paint(to: &Context, (r, g, b): Ink, alpha: f64) {
     to.set_source_rgba(r, g, b, alpha);
 }
 
+/// What the names are in, for those that are drawn here.
 fn ground(
     to: &Context,
     look: &Look,
@@ -152,7 +170,8 @@ fn ground(
     scene: &Scene,
     tiles: &mut Tiles,
     missing: &mut Vec<Tile>,
-) -> Result<(), cairo::Error> {
+) -> Result<Vec<Data>, cairo::Error> {
+    let mut data = Vec::new();
     let z = (look.zoom.round() as u8).min(scene.layer.max);
     let count = 1_i64 << z;
     let side = look.world(pane) / count as f64;
@@ -168,8 +187,9 @@ fn ground(
                 z,
                 x: x.rem_euclid(count) as u32,
                 y: y as u32,
-                dark: scene.dark,
+                paint: scene.paint,
             };
+            data.extend(tile.named_by().filter(|its| !data.contains(its)));
             // (whole pixels, so that no line shows between two)
             let at = |i: i64, from: f64| (i as f64 * side - from).round();
             let (x0, y0, x1, y1) = (at(x, left), at(y, top), at(x + 1, left), at(y + 1, top));
@@ -178,7 +198,7 @@ fn ground(
             }
             let Some((picture, (px, py, part))) = (0..=STAND_IN.min(z)).find_map(|up| {
                 let above = Tile { z: z - up, x: tile.x >> up, y: tile.y >> up, ..tile.clone() };
-                let part = f64::from(TILE) / f64::from(1_u32 << up);
+                let part = f64::from(scene.paint.side()) / f64::from(1_u32 << up);
                 let within = |i: u32| f64::from(i - ((i >> up) << up)) * part;
                 Some((tiles.get(&above)?, (within(tile.x), within(tile.y), part)))
             }) else {
@@ -203,22 +223,49 @@ fn ground(
         let (dx, dy) = (f64::from(tile.x) + 0.5 - middle.0, f64::from(tile.y) + 0.5 - middle.1);
         (dx.hypot(dy) * 100.0) as i64
     });
-    Ok(())
+    Ok(data)
 }
 
-fn over(to: &Context, look: &Look, pane: &Pane, scene: &Scene) -> Result<(), cairo::Error> {
-    let px = |size: f64| size * pane.scale;
-    let inks = &scene.inks;
+/// Over the ground and the route: they're to be read.
+fn names(
+    to: &Context,
+    look: &Look,
+    pane: &Pane,
+    scene: &Scene,
+    tiles: &Tiles,
+    board: &mut Board,
+    mut data: Vec<Data>,
+) -> Result<(), cairo::Error> {
+    let Paint::Themed(theme, _) = scene.paint else { return Ok(()) };
+    let all = data.len();
+    data.retain(|its| tiles.has_names(its));
+    data.sort_unstable();
+    let is_whole = data.len() == all || !tiles.is_busy();
+    let near = Near::of(look, pane);
+    let basis = Basis { zoom: look.zoom, scale: pane.scale, theme, data, near };
+    // (until they've all come, those that were there are better than some)
+    if !board.is_for(&basis) && (is_whole || !board.is_like(&basis)) {
+        board.place(basis, tiles)?;
+    }
+    board.draw(to, look, pane)
+}
+
+fn way(to: &Context, look: &Look, pane: &Pane, scene: &Scene) -> Result<(), cairo::Error> {
     for (i, at) in scene.route.iter().enumerate() {
         let (x, y) = look.place(pane, *at);
         if i == 0 { to.move_to(x, y) } else { to.line_to(x, y) }
     }
     to.set_line_cap(LineCap::Round);
     to.set_line_join(LineJoin::Round);
-    to.set_line_width(px(5.0));
-    paint(to, inks.route, 1.0);
-    to.stroke()?;
+    to.set_line_width(5.0 * pane.scale);
+    paint(to, scene.inks.route, 1.0);
+    to.stroke()
+}
 
+/// The places.
+fn over(to: &Context, look: &Look, pane: &Pane, scene: &Scene) -> Result<(), cairo::Error> {
+    let px = |size: f64| size * pane.scale;
+    let inks = &scene.inks;
     let dot = |at: Point, radius: f64, ink: Ink, alpha: f64| {
         let (x, y) = look.place(pane, at);
         to.arc(x, y, px(radius), 0.0, TAU);
@@ -315,9 +362,15 @@ mod tests {
         let mut tiles = Tiles::default();
         let black = (0.0, 0.0, 0.0);
         let inks = Inks { ground: (1.0, 0.0, 0.0), edge: black, route: black, here: black, place: black };
-        let scene =
-            Scene { layer: &tiles::LAYERS[0], dark: false, place: None, here: None, route: &[], inks };
-        let (pixels, missing) = draw(&LOOK, &PANE, &scene, &mut tiles).expect("drawn");
+        let scene = Scene {
+            layer: &tiles::LAYERS[0],
+            paint: Paint::AsItIs,
+            place: None,
+            here: None,
+            route: &[],
+            inks,
+        };
+        let (pixels, missing) = draw(&LOOK, &PANE, &scene, &mut tiles, &mut Board::default()).expect("drawn");
         assert_eq!(pixels.len(), 800 * 600 * 4);
         assert_eq!(pixels[..4], [0, 0, 255, 255]);
         assert!((12..=20).contains(&missing.len()) && missing.iter().all(|tile| tile.z == 14));

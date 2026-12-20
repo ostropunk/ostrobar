@@ -19,7 +19,9 @@
         // the standard layer's tiles: the address the tile numbers go after (z/x/y.png). OpenStreetMap's own by
         // default: fine for one person's use
         "tiles": "https://tile.openstreetmap.org/",
-        // a dark theme darkens the tiles; false: their own colours
+        // the standard layer in the theme's colours, drawn here from OpenFreeMap's data; false: "tiles" as they are
+        "themed": true,
+        // a dark theme darkens the tiles that have colours of their own; false: as they are
         "darken": true,
         // how close the map starts (1 the whole world, 19 a house)
         "zoom": 14,

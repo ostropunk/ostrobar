@@ -2,7 +2,7 @@
 
 use crate::{
     services::{Mode, Route, Spot, Step},
-    tiles::{Credit, Layer},
+    tiles::{Credit, Layer, THEMED},
 };
 use ostrobar_pill::{
     Clock, Words,
@@ -86,6 +86,8 @@ pub struct Shown<'a> {
     pub you: &'a Spot,
     /// The bar's place is the place.
     pub is_yours: bool,
+    /// And it's where they live: not said where.
+    pub is_home: bool,
     /// It can be made the bar's.
     pub can_move: bool,
     pub takers: &'a [Receiver],
@@ -97,6 +99,8 @@ pub struct Shown<'a> {
     pub note: &'a str,
     pub layers: &'a [&'static Layer],
     pub layer: &'static Layer,
+    /// It's drawn here, in the theme's colours.
+    pub is_themed: bool,
     pub scheme: Scheme,
     pub whole: bool,
     /// There's room for so many on the screen.
@@ -193,7 +197,8 @@ impl Shown<'_> {
     fn credits(&self) -> Node {
         let mut all: Vec<&Credit> = Vec::new();
         let route = self.route.and_then(|route| route.as_ref().ok());
-        for credit in self.layer.credits.iter().chain(route.into_iter().flat_map(|route| &route.credits)) {
+        let its = if self.is_themed { &THEMED } else { self.layer.credits };
+        for credit in its.iter().chain(route.into_iter().flat_map(|route| &route.credits)) {
             if !all.contains(&credit) {
                 all.push(credit);
             }
@@ -368,8 +373,10 @@ impl Shown<'_> {
         if !place.detail.is_empty() {
             all.push(small(&place.detail, "textSoft"));
         }
-        let (lat, lon) = place.at;
-        all.push(small(format!("{lat:.5}, {lon:.5}"), "textFaint"));
+        if !self.is_home {
+            let (lat, lon) = place.at;
+            all.push(small(format!("{lat:.5}, {lon:.5}"), "textFaint"));
+        }
 
         let start = match self.from.unwrap_or(self.you).name.as_str() {
             "" => self.t("your_place"),

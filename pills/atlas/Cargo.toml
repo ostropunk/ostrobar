@@ -13,6 +13,7 @@ jiff.workspace = true
 ostrobar-pill.workspace = true
 ostrobar-protocol.workspace = true
 serde.workspace = true
+pangocairo = "0.22"
 serde_json.workspace = true
 
 [lints]

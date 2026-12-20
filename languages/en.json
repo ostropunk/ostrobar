@@ -162,6 +162,7 @@
         "updated_a_copy_from_before_is": "Updated {path}; a copy from before is in {backup}.",
         "made": "Made {path}.",
         "send_to_target": "{action} {target}",
+        "home": "Home",
         "password": "Password",
         "log_in": "Log in",
         "wrong_password": "Wrong password",

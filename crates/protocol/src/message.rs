@@ -102,6 +102,9 @@ pub struct Location {
     pub name: String,
     pub lat: f64,
     pub lon: f64,
+    /// It's where the user lives. The name is the word for that then, never the address.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub home: bool,
 }
 
 /// Never shows it, as with a secret.
