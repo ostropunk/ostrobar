@@ -232,10 +232,8 @@ impl Pill {
                     self.shoot(bar, of)?;
                 }
             }
-            "record" => {
-                self.choose(Choices { screen: which == "screen", ..self.choices });
-                self.record(bar)?;
-            }
+            "target" => self.choose(Choices { screen: which == "screen", ..self.choices }),
+            "record" => self.record(bar)?,
             "stop" => self.stop(bar)?,
             "sound" => {
                 let sound = serde_json::from_value(which.into()).unwrap_or_default();
@@ -656,6 +654,7 @@ impl Pill {
                     && !self.going.values().any(|going| going.portal)
                     && self.busy.is_empty(),
                 sound: self.choices.sound,
+                screen: self.choices.screen,
                 count_in: number(settings, "countIn", 0..=60),
                 replay_seconds: number(settings, "replaySeconds", 5..=3_600),
                 can_stream: self.can_stream,

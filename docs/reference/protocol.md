@@ -302,7 +302,7 @@ steps (`battery`, `batteryCharging`, `brightness`) is followed by how far, in %:
 | `stack` | `children` | On top of each other, the last uppermost |
 | `scroll` | `rows`, `end`?, `child` | Scrolls when it's higher than that many rows of text. `end`: it's shown from its end, and stays there as more comes, until the user scrolls up |
 | `frame` | `color`?, `padding`?, `child` | A background |
-| `tinted` | `color`, `at`?, `length`?, `runs`?, `child` | A tab's root: all of the tab in that colour, paler on a light theme, with text that reads on it. With a `length`, a line along it shows how far it is, as in `playhead` |
+| `tinted` | `color`, `at`?, `length`?, `runs`?, `child` | A tab's root, or a root `press`'s child: all of the tab in that colour, paler on a light theme, with text that reads on it. With a `length`, a line along it shows how far it is, as in `playhead` |
 | `press` | `action`, `aside`?, `child` | Anything, made clickable. `aside`: an action for a click with the middle or right button, only a shorter way to something else there. As a tab's root: a click is its action, not its card (that opens on hover, or by `open`). Further in on a tab: that part's own click, only a shorter way |
 | `group` | `current`, `arrows`?, `children` | One keyboard stop: the arrows move inside it, `current` is the `id` it's on. With `arrows`, an action, they're told to the pill instead (`left`, `right`, `up`, `down`), which says what's `current` then; the keyboard goes along. A view's `focus` on the group is on that part |
 

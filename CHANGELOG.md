@@ -5,4 +5,8 @@ What changed from one version to the next. The newest is first.
 ## Unreleased
 
 - **The first version in Rust**: it takes over from the QML bar, with the same config, themes and languages. Every pill is a program of its own.
+- **Shortcuts on hover**: a button on a card shows its keyboard shortcut when the pointer rests on it.
+- **Capture**: what a recording is of is chosen like its sound, then the red Record starts it; ■ on the pill stops it, and a click elsewhere on the pill opens the card.
+- **Departures**: the board comes first. The lines, directions and walk are behind the filter button; the stop's notices and when it was updated are under the board. The tab shows the walk only when it's nearly time to go.
+- **Workspaces**: the current one is coloured to the box's ends. **Calendar**: the month's days have more room above and below.
 - **Other distributions**: `install.sh` builds and installs it on Fedora, Debian, Ubuntu, openSUSE, Void and others; NixOS has a flake.

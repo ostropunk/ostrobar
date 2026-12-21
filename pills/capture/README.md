@@ -2,14 +2,14 @@
 
 Screenshots, recordings, the last seconds saved, and live streaming.
 
-On the bar it's a camera. While it records: a red dot that breathes, and the time; a click stops it. While it's live: LIVE and the time. While the replay buffer is on: ↺. An amber
+On the bar it's a camera. While it records: a red dot that breathes, the time and ■, which stops it (a click elsewhere opens the card). While it's live: LIVE and the time. While the replay buffer is on: ↺. An amber
 dot means that another app records or shares the screen.
 
 **A screenshot** is of an area, a window or the screen. It's copied and saved, with a notification to edit it (with `satty`) or open its folder. The last one is in the card,
 to open or send on.
 
-**A recording** is of an area or the screen, with no sound, the desktop's, or that and the microphone's. With a count-in the seconds are counted down, large in the middle of
-the screen, before it starts; a click on the pill cancels it. A recording goes on if the bar starts again.
+**A recording** is of an area or the screen, with no sound, the desktop's, or that and the microphone's: chosen in the card, then the red Record. With a count-in
+the seconds are counted down, large in the middle of the screen, before it starts; ■ on the pill cancels it. A recording goes on if the bar starts again.
 
 **Replay** keeps the last seconds of the screen in memory. Save writes them to a file.
 

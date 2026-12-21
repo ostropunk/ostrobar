@@ -413,6 +413,24 @@ impl Keys {
         own.and_then(Json::as_object).map(|own| self.keyed(pill, own)).into_iter().flatten().collect()
     }
 
+    /// The keys of what a pill's card can do, by the action of its button: one of its card's own ("calendar.new" → "new"),
+    /// or one the desktop has that calls it ("capture shot area" → "shot:area"). Shown when the pointer rests on it.
+    pub fn tips(&self, pill: &str, own: Option<&Json>) -> BTreeMap<String, Vec<String>> {
+        let ours = |name: &str, after: char| name.strip_prefix(pill)?.strip_prefix(after).map(str::to_owned);
+        let card = self
+            .all_of_pill(pill, own)
+            .into_iter()
+            .filter_map(|(action, keys)| Some((ours(&action, '.')?, keys)));
+        let desktop =
+            self.shortcuts(&BTreeSet::from([pill.to_owned()])).into_iter().filter(|s| s.pill == pill);
+        let desktop = desktop.filter_map(|s| Some((ours(&s.command, ' ')?.replace(' ', ":"), s.keys)));
+        let mut tips = BTreeMap::new();
+        for (action, keys) in card.chain(desktop).filter(|(_, keys)| !keys.is_empty()) {
+            tips.entry(action).or_insert(keys);
+        }
+        tips
+    }
+
     /// Every action of a part, in its own order.
     pub fn of_part(&self, part: &str) -> Vec<Keyed> {
         self.known.part(part).map(|own| self.keyed(part, &own)).unwrap_or_default()

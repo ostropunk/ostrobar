@@ -168,12 +168,13 @@ impl Now<'_> {
                 bold(next.destination.clone(), TextSize::Body, "text").extra(),
                 text(self.countdown(next.expected), TextSize::Body, "yellow"),
             ]);
-            if self.kept.walk > 0 {
-                let minutes = self.leaves_in(next.expected);
-                let (said, color) = match minutes {
-                    ..1 => (self.t("go"), "error"),
-                    1..3 => (self.count("min_short", minutes), "yellow"),
-                    _ => (self.count("min_short", minutes), "textDim"),
+            // (the walk only when it's nearly time to go: the departure is what's looked for)
+            let minutes = self.leaves_in(next.expected);
+            if self.kept.walk > 0 && minutes < 3 {
+                let (said, color) = if minutes < 1 {
+                    (self.t("go"), "error")
+                } else {
+                    (self.count("min_short", minutes), "yellow")
                 };
                 let walk = vec![glyph("walk", TextSize::Body, color), text(said, TextSize::Body, color)];
                 parts.push(line(0.5, walk));
@@ -262,7 +263,7 @@ impl Now<'_> {
         // (once it's chosen, back to the bell)
         let bell = self.rung.and_then(|key| id_of(&rows, &format!("bell:{key}")));
         let focus = if self.choosing.is_some() { "notify".into() } else { bell.unwrap_or(focus) };
-        rows.push(self.credits());
+        rows.push(self.footer());
         self.view(column(2.0, rows), Some(&focus))
     }
 
@@ -276,9 +277,7 @@ impl Now<'_> {
 
     /// The stop and what there is to do with it.
     fn heading(&self) -> Node {
-        let action = |icon: &str, action: &str, key: &str| {
-            button(String::new(), icon, action).id(action).spoken(self.t(key))
-        };
+        let action = |icon: &str, action: &str, key: &str| self.icon_button(icon, action, key);
         let mut parts = Vec::new();
         if let Some(stop) = self.stop {
             let spoken = self.words.t("stop", &[("stop_name", stop.name.as_str().into())]);
@@ -293,25 +292,41 @@ impl Now<'_> {
             parts.push(bold(self.t("choose_a_stop"), TextSize::Title, "text").id("stop"));
         }
         parts.push(action("find", "find", "find_a_stop"));
-        if self.page == Page::Board && self.stop.is_some() {
-            parts.push(icon_chip("filter", self.t("lines_and_walk_time"), !self.kept.folded, "fold"));
-            let time = |key| self.words.t(key, &[("time", self.clock.time(self.table.at).into())]);
-            let (said, color) = match (&self.table.board, self.table.failed) {
-                (Some(_), true) => (time("offline"), "error"),
-                (Some(_), false) if self.table.is_stale(Limits::new(self.settings), self.now) => {
-                    (time("updated"), "error")
-                }
-                (Some(_), false) => (time("updated"), "textDim"),
-                (None, true) => (self.t("no_connection"), "error"),
-                (None, false) => (self.t("loading"), "textDim"),
-            };
-            parts.extend([
-                line(0.0, Vec::new()).grow(),
-                text(said, TextSize::Small, color).id("updated"),
-                action("refresh", "refresh", "fetch_now"),
-            ]);
+        if self.on_board() {
+            parts.push(icon_chip("filter", self.t("lines_and_walk_time"), self.kept.filters, "fold"));
         }
         line(1.0, parts).id("heading")
+    }
+
+    /// How fresh the board is, and fetching it now: under it, out of the way.
+    fn fetched(&self) -> Vec<Node> {
+        if !self.on_board() {
+            return Vec::new();
+        }
+        let time = |key| self.words.t(key, &[("time", self.clock.time(self.table.at).into())]);
+        let (said, color) = match (&self.table.board, self.table.failed) {
+            (Some(_), true) => (time("offline"), "error"),
+            (Some(_), false) if self.table.is_stale(Limits::new(self.settings), self.now) => {
+                (time("updated"), "error")
+            }
+            (Some(_), false) => (time("updated"), "textDim"),
+            (None, true) => (self.t("no_connection"), "error"),
+            (None, false) => (self.t("loading"), "textDim"),
+        };
+        vec![
+            text(said, TextSize::Small, color).id("updated"),
+            self.icon_button("refresh", "refresh", "fetch_now"),
+        ]
+    }
+
+    /// The board of a stop is shown.
+    fn on_board(&self) -> bool {
+        self.page == Page::Board && self.stop.is_some()
+    }
+
+    /// One with only an icon; `key`: what it does, in words.
+    fn icon_button(&self, icon: &str, action: &str, key: &str) -> Node {
+        button(String::new(), icon, action).id(action).spoken(self.t(key))
     }
 
     fn board(&self) -> Vec<Node> {
@@ -320,7 +335,7 @@ impl Now<'_> {
         }
         let departures = self.table.departures();
         let mut rows = Vec::new();
-        if !self.kept.folded {
+        if self.kept.filters {
             rows.push(self.options(departures));
             let directions = directions(&self.kept.line, departures);
             if directions.len() > 1 {
@@ -331,12 +346,6 @@ impl Now<'_> {
                 chips.extend(directions.iter().map(|(code, name)| chip(*code, format!("→ {name}"))));
                 rows.push(wrapped(chips));
             }
-        }
-        let notes = self.table.board.as_ref().map_or(&[][..], |board| &board.notes);
-        if !notes.is_empty() {
-            let said = notes.join("  ·  ");
-            let note = vec![glyph("warning", TextSize::Small, "error"), small(said.clone(), "error").grow()];
-            rows.push(line(1.0, note).id("notes").spoken(said));
         }
         if !rows.is_empty() {
             rows.push(Kind::Separator.into());
@@ -357,6 +366,14 @@ impl Now<'_> {
         } else {
             self.scrolled("departures", Kind::Table { gap: 2.0, children: list }.into())
         });
+        // (the stop's own notices: under the board, not over it)
+        let notes = self.table.board.as_ref().map_or(&[][..], |board| &board.notes);
+        if !notes.is_empty() {
+            let said = notes.join("  ·  ");
+            let note =
+                vec![glyph("warning", TextSize::Small, "warning"), small(said.clone(), "textSoft").grow()];
+            rows.push(line(1.0, note).id("notes").spoken(said));
+        }
         rows
     }
 
@@ -715,13 +732,24 @@ impl Now<'_> {
     }
 
     /// Whose data it is, as their terms want it said.
-    fn credits(&self) -> Node {
+    /// The credits, and how fresh the board is.
+    fn footer(&self) -> Node {
+        let mut parts = self.credits();
+        let fetched = self.fetched();
+        if !fetched.is_empty() {
+            parts.push(line(0.0, Vec::new()).grow());
+            parts.extend(fetched);
+        }
+        line(1.0, parts)
+    }
+
+    fn credits(&self) -> Vec<Node> {
         let one = |(i, (said, _)): (usize, &(&str, &str))| {
             let child = Box::new(text(*said, TextSize::Tiny, "textFaint"));
             let action = format!("credit:{i}");
             Node::from(Kind::Press { action: action.clone(), aside: None, child }).id(action).spoken(*said)
         };
-        line(2.0, self.source.credits().iter().enumerate().map(one).collect())
+        self.source.credits().iter().enumerate().map(one).collect()
     }
 
     fn view(&self, root: Node, focus: Option<&str>) -> View {
@@ -861,7 +889,11 @@ mod tests {
         has("13 towards Norsborg, Cancelled");
         has("The lift is out of order");
         has("Based on information from Trafiklab.se (SL)");
-        has("Walk to the stop: 5 minutes, less");
+        assert!(!all.iter().any(|said| said.contains("Walk to the stop")), "the filters are folded at first");
+        let mut shown = pill(|_| {});
+        shown.kept.filters = true;
+        let all = said(&views(&shown, "en")[1].root);
+        assert!(all.iter().any(|said| said.contains("Walk to the stop: 5 minutes, less")), "{all:#?}");
     }
 
     #[test]

@@ -650,6 +650,7 @@ impl Rail {
         let grown =
             kind == Kind::Card && cards.opens_as.unwrap_or(view.style) == Style::Grown && self.is_at_end(at);
         let twelve = tab.twelve;
+        let tips = manner.keys.tips(&tab.pill, tab.keys.as_ref());
         let (rail, laid) = (self.downgrade(), tab.clone());
         let used = move |action: &str, value: Option<Value>| {
             // (Enter in an empty one isn't typing)
@@ -667,7 +668,7 @@ impl Rail {
         let [names, values] = [(); 2].map(|()| gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal));
         let laid = move |action: &str, room| laid.tell(Use::Laid(action.into(), room));
         let (used, laid) = (Box::new(used), Box::new(laid));
-        let kit = Kit { theme: manner.theme, twelve, names, values, used, laid };
+        let kit = Kit { theme: manner.theme, twelve, names, values, used, laid, tips };
         Some(Sheet::new(self, at, part, (kind, grown), view, Rc::new(kit)))
     }
 

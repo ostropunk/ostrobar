@@ -50,6 +50,7 @@ impl Indicator {
             values: group(),
             used: Box::new(|_, _| {}),
             laid: Box::new(|_, _| {}),
+            tips: Default::default(),
         };
         let live = Live::new(node, &Rc::new(kit));
         live.widget.set_hexpand(true);

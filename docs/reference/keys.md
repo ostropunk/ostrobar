@@ -13,6 +13,9 @@ Change them in ⚙ → Keyboard shortcuts, by pressing them, or in `~/.config/os
 An action that isn't there has the keys it comes with; `[]` is none. They're in `keys/arrows.json` (`keys/vim.json` with
 `"keyboardVim"`), `keys/hyprland.json`, and `"keys"` and `"hyprland"` in each pill's `<Name>Config.json`.
 
+A button or chip on a card shows its keys when the pointer rests on it: the card's own for its action (`calendar.new` for `new`), or the desktop's
+that calls it (`capture shot area` for `shot:area`).
+
 A key is its name (`Left`, `Return`, `Enter` is the keypad's, `Escape`, `Space`, `Tab`, `Backspace`, `Delete`, `Home`, `End`, `PageUp`,
 `PageDown`, `Insert`, `Print`, `F1` to `F24`, `XF86AudioPlay`) or the character it types (`h`, `5`, `?`). Before it what's held: `Super+`, `Ctrl+`,
 `Alt+`, `Shift+`. A character typed with Shift is written as it is (`?`), a letter or a digit with it (`Shift+r`).

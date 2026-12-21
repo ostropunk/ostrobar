@@ -330,6 +330,7 @@ impl Now<'_> {
             week_id(first),
             said,
             chosen.then_some("bgRaised"),
+            1.0,
             centred(vec![text(number, TextSize::Tiny, color)]),
         )
     }
@@ -354,7 +355,13 @@ impl Now<'_> {
             _ => None,
         };
         let marks = self.marks(day, if today { Some("textOnAccent") } else { None }, color, holiday, here);
-        press(day_id(day), self.day_spoken(day), behind, aligned(0.0, Align::Center, vec![number, marks]))
+        press(
+            day_id(day),
+            self.day_spoken(day),
+            behind,
+            1.0,
+            aligned(0.0, Align::Center, vec![number, marks]),
+        )
     }
 
     fn marks(&self, day: Date, dots: Option<&str>, color: &str, holiday: bool, here: bool) -> Node {
@@ -520,7 +527,7 @@ impl Now<'_> {
         let parts = vec![self.bar(event), column(0.0, what).grow(), when];
         let said = [time.as_str(), &title, &event.location];
         let said: Vec<_> = said.into_iter().filter(|part| !part.is_empty()).collect();
-        press(row_id(event, day), said.join(", "), None, line(2.0, parts))
+        press(row_id(event, day), said.join(", "), None, 0.0, line(2.0, parts))
     }
 
     fn bar(&self, event: &Event) -> Node {
@@ -826,13 +833,13 @@ fn centred(children: Vec<Node>) -> Node {
     aligned(0.0, Align::Center, children)
 }
 
-/// Its action is its id.
-fn press(action: String, said: String, behind: Option<&str>, child: Node) -> Node {
-    let child = match behind {
-        Some(color) => {
-            Kind::Frame { color: Some(Color::theme(color)), padding: 0.0, child: Box::new(child) }.into()
-        }
-        None => child,
+/// Its action is its id. `room` around it: the month's cells have some above and below, as they're wide and were flat.
+fn press(action: String, said: String, behind: Option<&str>, room: f32, child: Node) -> Node {
+    let child = if behind.is_some() || room > 0.0 {
+        let color = Some(Color::theme(behind.unwrap_or("clear")));
+        Kind::Frame { color, padding: room, child: Box::new(child) }.into()
+    } else {
+        child
     };
     Node::from(Kind::Press { action: action.clone(), aside: None, child: Box::new(child) })
         .id(action)

@@ -5,8 +5,8 @@ The departures from your stop, when to go, and trips from there.
 ## Using it
 
 - **The tab**: the next departure you can make, the minutes left, and the minutes until you have to go. ⚠: a disruption, or the board is old.
-- **Departures**: pick a line, then a direction. The walk to the stop decides which ones you can make. The filter button hides the lines and
-  the walk.
+- **Departures**: pick a line, then a direction. The walk to the stop decides which ones you can make. The filter button shows the lines and
+  the walk, out of the way at first: the board comes first. The stop's own notices are under it.
 - **Another stop**: the search button. ⌂ makes it your home stop, where the board starts.
 - **Trip**: search for a stop, or pick a recent one. Leave now, leave at a time, or arrive by one.
 

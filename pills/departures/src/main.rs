@@ -516,7 +516,7 @@ impl Pill {
         let (what, which) = action.split_once(':').unwrap_or((action, ""));
         match (what, value) {
             ("refresh", _) => self.fetch(),
-            ("fold", _) => self.change(|kept| kept.folded = !kept.folded),
+            ("fold", _) => self.change(|kept| kept.filters = !kept.filters),
             ("walk", Some(Value::Number(steps))) => self.change(|kept| kept.change_walk(steps as i64)),
             ("walk", _) => self.change(|kept| kept.change_walk(which.parse().unwrap_or_default())),
             ("line", _) => {

@@ -181,7 +181,10 @@ fn containers(theme: &Theme) -> String {
          .ostrobar popover contents {{ background: {bg}; color: {text}; border: 1px solid {border}; border-radius: {radius}px; box-shadow: none; padding: 4px; }}
          .ostrobar popover listview {{ font-size: {body}px; background: none; color: {text}; }}
          .ostrobar popover row {{ border-radius: {radius}px; min-height: {row}px; padding: 0 {half}px; }}
-         .ostrobar popover row:hover, .ostrobar popover row:selected {{ background: {high}; color: {text}; }}",
+         .ostrobar popover row:hover, .ostrobar popover row:selected {{ background: {high}; color: {text}; }}
+         tooltip.background {{ background: {bg}; color: {text}; border: 1px solid {border}; border-radius: {radius}px; box-shadow: none; }}
+         tooltip label {{ font-family: \"{font}\"; font-size: {body}px; }}",
+        font = font(&theme.font),
         border = hex("border"),
         select = hex("bgSelect"),
         bg = hex("bg"),

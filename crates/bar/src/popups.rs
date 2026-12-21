@@ -105,7 +105,7 @@ impl Popups {
         let [names, values] = groups;
         // (no pill draws its own in a popup)
         let laid = Box::new(|_: &str, _| {});
-        let kit = Rc::new(Kit { theme, twelve, names, values, used, laid });
+        let kit = Rc::new(Kit { theme, twelve, names, values, used, laid, tips: Default::default() });
         let back: Rc<RefCell<Option<String>>> = Rc::default();
         let leave: Rc<dyn Fn() -> bool> = Rc::new({
             let (kit, back) = (kit.clone(), back.clone());

@@ -58,6 +58,8 @@ pub struct Shown<'a> {
     /// Another app has the screen.
     pub shared: bool,
     pub sound: Sound,
+    /// A recording is of the whole screen, not an area.
+    pub screen: bool,
     pub count_in: i64,
     pub replay_seconds: i64,
     /// The stream has an address.
@@ -120,12 +122,13 @@ impl Shown<'_> {
             parts.push(glyph("replay", TextSize::Body, "accent"));
             said.push(self.t("replay_buffer_on"));
         }
-        let (mut root, name) = (line(1.5, parts), said.join(", "));
-        // (a click ends it then, instead of opening the card)
+        // (its own button: a click elsewhere on the pill opens the card, as ever)
         if self.recording.is_some() || self.counting.is_some() {
-            let press = Kind::Press { action: "stop".into(), aside: None, child: Box::new(root) };
-            root = Node::from(press).spoken(name.clone());
+            let stop = glyph("stop", TextSize::Body, "error");
+            let press = Kind::Press { action: "stop".into(), aside: None, child: Box::new(stop) };
+            parts.push(Node::from(press).spoken(self.t("stop")));
         }
+        let (root, name) = (line(1.5, parts), said.join(", "));
         View { root, name, width: CardWidth::S, style: Style::Card, focus: None }
     }
 
@@ -205,14 +208,23 @@ impl Shown<'_> {
             chip(label, self.count_in == count, format!("countIn:{count}")).spoken(says)
         });
         let row = |children| Kind::Line { gap: 1.0, align: Align::Center, wrap: true, children }.into();
+        let of = [("area", "area", false), ("screen", "monitor", true)].map(|(label, icon, screen)| {
+            let action = format!("target:{label}");
+            let (on, says) = (self.screen == screen, format!("{}: {}", self.t("recording"), self.t(label)));
+            let chip = Kind::Chip { label: self.t(label), icon: icon.into(), on, action: action.clone() };
+            Node::from(chip).id(action).spoken(says)
+        });
+        // (red, with the dot: what starts it, set apart from the choices above it)
+        let dot = glyph("record", TextSize::Body, "textOnAccent");
+        let label = line(1.0, vec![dot, bold(self.t("record"), TextSize::Body, "textOnAccent")]);
+        let frame = Kind::Frame { color: Some(Color::theme("error")), padding: 1.0, child: Box::new(label) };
+        let record = Kind::Press { action: "record".into(), aside: None, child: Box::new(frame.into()) };
         vec![
-            self.choices(
-                "recording",
-                &[("area", "area", "record:area"), ("screen", "monitor", "record:screen")],
-            ),
+            row(of.into()),
             row(sounds.into()),
             row(counts.into()),
-            small(capital(&self.t("a_click_on_the_pill_stops")), "textFaint"),
+            line(1.5, vec![Node::from(record).id("record").spoken(self.t("record"))]),
+            small(capital(&self.t("stop_it_with_on_the_pill")), "textFaint"),
         ]
     }
 

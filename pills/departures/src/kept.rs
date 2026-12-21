@@ -66,8 +66,8 @@ pub struct Kept {
     pub direction: u32,
     /// To the stop, in minutes.
     pub walk: i64,
-    /// The lines, directions and the walk are out of the way.
-    pub folded: bool,
+    /// The lines, directions and the walk are shown, above the board. (Out of the way at first: the board is what matters.)
+    pub filters: bool,
     /// Where trips went last.
     pub recent: Vec<Destination>,
     pub reminders: Reminders,

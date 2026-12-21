@@ -59,7 +59,8 @@ key $ENTER; sleep 0.5; shot Virtual-1 departures-card; ok "a new board isn't ask
 ok "on the stop" "$(on)" "label: Stop: T-Centralen"
 reach "Norsborg" >/dev/null; ok "a cancelled one" "$(on | grep -c '13 towards Norsborg, Cancelled')" 1
 reach "Bålsta" >/dev/null; ok "a disruption" "$(on | grep -c 'track 3, .*, Short trains')" 1
-key $ESC; o departures toggle; sleep 0.6; reach "button: 19\|: 19 \*\|19$" $TAB; key $SPACE; sleep 0.5; shot Virtual-1 departures-line; ok "a line, kept" "$(kept line)" 19
+key $ESC; o departures toggle; sleep 0.6; reach 'Lines and walk time' $TAB >/dev/null; key $SPACE; sleep 0.4; ok "the filters, folded at first, are shown" "$(kept filters)" True
+reach "button: 19\|: 19 \*\|19$" $TAB; key $SPACE; sleep 0.5; shot Virtual-1 departures-line; ok "a line, kept" "$(kept line)" 19
 reach "Åkeshov" $TAB; key $SPACE; ok "its direction" "$(kept direction)" 1
 reach "Walk to the stop: 5 minutes, more" $TAB >/dev/null; key $SPACE $SPACE; ok "the walk" "$(kept walk)" 7; ok "still on it" "$(on | grep -c 'more')" 1
 o departures refresh; sleep 0.8; ok "asked for when told to" "$(asked departures)" 2

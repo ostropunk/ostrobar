@@ -36,6 +36,8 @@ mkconf() { config <<<"{ \"bar\": { \"left\": [{ \"capture\": { \"shotFolder\": \
 name() { o bar navTo capture >/dev/null; sleep 0.4; on; key $ESC; }
 mkconf; begin; listen
 at() { o bar pills | python3 -c 'import json, sys; t = next(p for p in json.load(sys.stdin) if p["pill"] == "capture"); print(round(t["x"] + 14), round(t["y"] + t["height"] / 2))'; }
+# (its ■, last on the tab)
+stopat() { o bar pills | python3 -c 'import json, sys; t = next(p for p in json.load(sys.stdin) if p["pill"] == "capture"); print(round(t["x"] + t["width"] - 13), round(t["y"] + t["height"] / 2))'; }
 
 echo "== a screenshot"
 shot Virtual-1 capture-tab; echo edit >"$T/uses"; o capture shot area; ok "its way" "$(soon 'last hyprshot' 'hyprshot -s --raw -z -m region')" "hyprshot -s --raw -z -m region"
@@ -47,13 +49,16 @@ echo "== a recording"
 announced >/dev/null; o capture record; ok "an area, with the desktop's sound" "$(soon 'asked "^recorder"' 1) $(last recorder | cut -d' ' -f2-10)" "1 -w region -region 300x200+10+20 -a default_output -f 60 -o"; sleep 0.5; ok "said" "$(announced)" "Recording started"
 sleep 1.5; shot Virtual-1 capture-recording; ok "its time" "$(name | grep -c 'Recording, 00:0')" 1
 end; "$BIN" >>"$LOG" 2>&1 & BAR=$!; disown; sleep 2.5; listen; ok "it goes on over a restart" "$(name | grep -c 'Recording, 00:')" 1
-click $(at); point 900 600; ok "a click stops it, and it's saved" "$(soon 'grep -c "Recording saved" "$T/said"' 1) $(cat "$T"/videos/*.mp4)" "1 film"; ok "the bar is as before" "$(soon 'name | grep -c Recording' 0)" 0
+click $(at); sleep 0.6; shot Virtual-1 capture-card-recording; ok "a click on the pill opens the card, and it goes on" "$(name | grep -c 'Recording, 00:')" 1; key $ESC; point 900 600
+click $(stopat); point 900 600; ok "its ■ stops it, and it's saved" "$(soon 'grep -c "Recording saved" "$T/said"' 1) $(cat "$T"/videos/*.mp4)" "1 film"; ok "the bar is as before" "$(soon 'name | grep -c Recording' 0)" 0
 touch "$T/breaks"; o capture record; ok "one that fails says why" "$(soon 'grep -c "The recording failed gsr error: made to fail" "$T/said"' 1)" 1; rm "$T/breaks"
+click $(at); sleep 0.5; reach 'Recording: Area' >/dev/null; key $RIGHT; ok "the screen, as a choice" "$(on)" "toggle button: Recording: Screen"; key $SPACE; ok "Record, apart from the choices" "$(reach 'Record$')" "button: Record"; shot Virtual-1 capture-chosen; N=$(asked '^recorder')
+key $SPACE; point 900 600; ok "it records what's chosen" "$(soon 'asked "^recorder"' $((N + 1))) $(last recorder | grep -c -- '-w region')" "$((N + 1)) 0"; o capture stop >/dev/null; ok "saved" "$(soon 'grep -c "Recording saved" "$T/said"' 2)" 2
 
 echo "== a count-in"
-mkconf ', "countIn": 3'; sleep 1.5; announced >/dev/null; o capture record; sleep 0.9; shot Virtual-1 capture-count; ok "said" "$(announced | cut -d';' -f1)" "Recording starts in 3 seconds"; N=$(asked '^recorder'); click $(at); point 900 600
-ok "cancelled by a click" "$(announced | grep -o 'Count-in cancelled')" "Count-in cancelled"; sleep 3; ok "nothing began" "$(asked '^recorder')" "$N"; shot Virtual-1 capture-counted
-o capture record; ok "or it goes on" "$(soon 'asked "^recorder"' $((N + 1)))" $((N + 1)); o capture stop; ok "stopped" "$(soon 'grep -c "Recording saved" "$T/said"' 2)" 2
+mkconf ', "countIn": 3'; sleep 1.5; announced >/dev/null; o capture record; sleep 0.9; shot Virtual-1 capture-count; ok "said" "$(announced | cut -d';' -f1)" "Recording starts in 3 seconds"; N=$(asked '^recorder'); click $(stopat); point 900 600
+ok "cancelled by its ■" "$(announced | grep -o 'Count-in cancelled')" "Count-in cancelled"; sleep 3; ok "nothing began" "$(asked '^recorder')" "$N"; shot Virtual-1 capture-counted
+o capture record; ok "or it goes on" "$(soon 'asked "^recorder"' $((N + 1)))" $((N + 1)); o capture stop; ok "stopped" "$(soon 'grep -c "Recording saved" "$T/said"' 3)" 3
 
 echo "== the replay buffer"
 ok "on" "$(o capture replay)" on; ok "it is" "$(soon 'o capture replayState' on)" on; ok "as it's set" "$(last recorder | grep -c -- '-w Virtual-1 -r 30 -replay-storage ram')" 1; sleep 0.5; shot Virtual-1 capture-replay
@@ -73,7 +78,7 @@ point 900 600; ok "the bar is in them" "$(dark)" 0; click $(at); sleep 0.5; reac
 ok "written" "$(says captures)" '{"noBar": true}'; ok "the bar isn't" "$(soon dark 1)" 1; timeout 5 hyprctl reload >/dev/null; sleep 1.5; ok "nor when Hyprland has read its config again" "$(soon dark 1)" 1
 end; find "$T/state" -name choices.json -delete; D=$(dirname "$(find "$T/state" -name last.json | head -1)"); echo '{"screen": true, "sound": "both"}' >"$D/choices.json"; "$BIN" >>"$LOG" 2>&1 & BAR=$!; disown; sleep 2.5; listen
 N=$(asked '^recorder'); o capture record; ok "the screen goes through the picker then" "$(soon 'asked "cli start-replay-recording"' 1) $(last recorder | grep -c -- '-w portal -restore-portal-session yes .*-a default_output|default_input')" "1 1"
-sleep 0.5; o capture stop; ok "and is saved by its own name" "$(soon 'asked "cli stop-replay-recording"' 1) $(soon 'grep -c "Recording saved" "$T/said"' 3) $(ls "$T/videos" | grep -c Own)" "1 3 0"
+sleep 0.5; o capture stop; ok "and is saved by its own name" "$(soon 'asked "cli stop-replay-recording"' 1) $(soon 'grep -c "Recording saved" "$T/said"' 4) $(ls "$T/videos" | grep -c Own)" "1 4 0"
 mkconf; ok "in them again" "$(soon dark 0)" 0
 python3 - "$CONFIG" <<'P'
 import json, sys

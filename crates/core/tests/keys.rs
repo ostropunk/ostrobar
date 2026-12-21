@@ -246,3 +246,19 @@ fn every_action_there_is_has_a_name() {
         assert!(action.label != action.action && !action.label.starts_with("key_"), "{}", action.action);
     }
 }
+
+#[test]
+fn a_buttons_keys_are_shown_on_it() {
+    let keys = keys(r#"{ "mail": { "mail.reply": ["x"] }, "hyprland": { "launcher.toggle": ["Super+l"] } }"#);
+    let own = json!({ "mail.reply": ["r"], "mail.star": ["s"] });
+    let tips = keys.tips("mail", Some(&own));
+    assert_eq!(tips.get("reply").map(Vec::as_slice), Some(["x".to_owned()].as_slice()), "the user's first");
+    assert_eq!(tips.len(), 2);
+    let tips = keys.tips("launcher", None);
+    assert_eq!(
+        tips.get("toggle").map(Vec::as_slice),
+        Some(["Super+l".to_owned()].as_slice()),
+        "the desktop's, by its call"
+    );
+    assert!(keys.tips("music", None).is_empty(), "none without a key");
+}

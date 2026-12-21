@@ -77,6 +77,8 @@ echo "== its keys"
 key 17; sleep 0.4; shot Virtual-1 calendar-week; echo "     $(on)"; ok "w: the week" "$(on | grep -cE '^button: Week [0-9]+$')" 1
 before=$(reads); key 49; sleep 1.2; shot Virtual-1 calendar-next; echo "     $(on)"
 key 32; key 49; sleep 1.2; ok "n: another month is read" "$([ "$(reads)" -gt "$before" ] && echo yes)" yes; shot Virtual-1 calendar-month
+# (a button with a key shows it, the pointer resting on it: "+" is "c")
+point 862 50; point 863 51; sleep 1.5; shot Virtual-1 calendar-tip
 key 20; sleep 1; ok "t: today" "$(on | grep -c "$(day today)")" 1
 key 42+12; sleep 0.5; shot Virtual-1 calendar-keys; echo "     $(on)"
 key $ESC; sleep 0.5; ok "Esc: the keys go, the card stays" "$(on | grep -c "$(day today)")$(open)" '1"open":"full"'

@@ -36,6 +36,7 @@ use ostrobar_protocol::{
 };
 use std::{
     cell::{Cell, RefCell},
+    collections::BTreeMap,
     mem::discriminant,
     rc::Rc,
     time::Duration,
@@ -57,6 +58,8 @@ pub struct Kit {
     pub used: Used,
     /// A pill's own drawing has got its room: its action, and how much. (Nobody did anything: that's no use of the card.)
     pub laid: Laid,
+    /// The keys of a button's action, shown when the pointer rests on it (Keys::tips).
+    pub tips: BTreeMap<String, Vec<String>>,
 }
 
 pub type Used = Box<dyn Fn(&str, Option<Value>)>;

@@ -246,13 +246,13 @@ fn tab(state: &State, workspace: &Workspace, words: &Words) -> View {
         bold: false,
         wrap: false,
     };
-    // (spaces at both ends: with a colour behind it or not, it's as wide)
-    let space = Kind::Text { text: " ".into(), size: TextSize::Body, color: None, bold: false, wrap: false };
-    let mut content = line(0.0, vec![space.into(), glyph.into(), Node::from(text)]);
+    let mut content = line(0.0, vec![glyph.into(), Node::from(text)]);
+    // (the whole tab, to the box's ends: a frame in it left the tab's own room around it)
     let color = if urgent { Some("urgent") } else { focused.then_some("focused") };
     if let Some(color) = color {
+        let child = Box::new(content);
         content =
-            Kind::Frame { color: Some(Color::theme(color)), padding: 0.0, child: Box::new(content) }.into();
+            Kind::Tinted { color: Color::theme(color), at: 0.0, length: 0.0, runs: false, child }.into();
     }
     let root = Node::from(Kind::Press { action: "go".into(), aside: None, child: Box::new(content) })
         .wheel("step")

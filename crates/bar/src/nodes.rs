@@ -104,7 +104,8 @@ pub const PART: &str = "part";
 /// All of a tab, from its root: that may be a click of the whole tab, or its colour.
 pub fn whole(root: &Node, look: &Look, short: bool) -> gtk::Widget {
     match &root.kind {
-        Kind::Press { child, .. } => tab(child, look, short),
+        // (a tab that's clicked may be tinted too)
+        Kind::Press { child, .. } => whole(child, look, short),
         Kind::Tinted { color, at, length, runs, child } => {
             let (ground, ink) = look.theme.tint(color);
             let look = Look { ink: Some(ink), ..look.clone() };

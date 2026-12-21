@@ -182,6 +182,11 @@ impl Maker<'_> {
         };
         button.add_css_class("element");
         self.kit.dress(&button, &node.kind, node.grow);
+        if let Kind::Button { action, .. } | Kind::Chip { action, .. } = &node.kind
+            && let Some(keys) = self.kit.tips.get(action)
+        {
+            button.set_tooltip_text(Some(&keys.join("  ·  ")));
+        }
         if matches!(&node.kind, Kind::Button { listens, .. } if !listens.is_empty()) {
             button.connect_has_focus_notify(|b| {
                 if !b.has_focus() {
