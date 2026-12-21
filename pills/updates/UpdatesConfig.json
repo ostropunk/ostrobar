@@ -5,6 +5,6 @@
     "settings": {
         "helper": "auto",       // the AUR helper: "auto" (the first there is of yay, paru, pikaur), one of them, or "none"
         "terminal": "",         // runs the update; "": $TERMINAL, else the first one there is
-        "checkEvery": 6         // hours between checks (at least 1); 0: only at login and when you press ↻
+        "checkEvery": 6         // hours between checks (at least 1); 0: only after it starts and when you press ↻
     }
 }

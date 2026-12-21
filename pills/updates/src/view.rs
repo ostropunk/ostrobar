@@ -88,9 +88,6 @@ impl Shown<'_> {
         if let Some(failed) = self.failed() {
             return small(failed.clone(), "warning").id("state").spoken(failed.replace(" · ", ", "));
         }
-        if self.found.checked == 0 {
-            return small("", "textFaint").id("state");
-        }
         let time = self.clock.time(self.found.checked);
         let mut said = vec![self.words.t("card.checked", &[("time", time.as_str().into())])];
         said.extend(self.found.helper.clone());

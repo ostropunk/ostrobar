@@ -55,7 +55,7 @@ impl Program for Updates {
             words: words(&surroundings),
             surroundings,
             instances,
-            found: file::read(&kept),
+            found: Found { told: file::read(&kept), ..Found::default() },
             kept,
             work: Work::new(waker),
             checking: false,
@@ -70,7 +70,8 @@ impl Program for Updates {
                 let before = self.every();
                 self.sent.retain_entries(&instances);
                 self.instances = instances;
-                if self.every() != before {
+                // (the first check, soon after the start, stays when it is)
+                if self.every() != before && self.found.checked != 0 {
                     self.next = self.every().map(|every| now() + every);
                 }
             }
@@ -101,7 +102,7 @@ impl Program for Updates {
     fn follow(&mut self, bar: &Bar) -> io::Result<()> {
         if let Some((found, new)) = self.work.take() {
             self.checking = false;
-            file::keep(&self.kept, &found);
+            file::keep(&self.kept, &found.told);
             self.found = found;
             self.tell(&new);
         }
@@ -131,7 +132,7 @@ impl Updates {
         text_of(first_of(&self.instances), key)
     }
 
-    /// In ms; none: only at login.
+    /// In ms; none: only after it starts.
     fn every(&self) -> Option<i64> {
         let hours = first_of(&self.instances).get("checkEvery").and_then(|hours| hours.as_f64());
         hours.filter(|hours| *hours > 0.0).map(|hours| (hours.max(1.0) * HOUR as f64) as i64)

@@ -10,3 +10,4 @@ What changed from one version to the next. The newest is first.
 - **Departures**: the board comes first. The lines, directions and walk are behind the filter button; the stop's notices and when it was updated are under the board. The tab shows the walk only when it's nearly time to go.
 - **Workspaces**: the current one is coloured to the box's ends. **Calendar**: the month's days have more room above and below.
 - **Other distributions**: `install.sh` builds and installs it on Fedora, Debian, Ubuntu, openSUSE, Void and others; NixOS has a flake.
+- **Updates**: packages you have just updated are no longer listed after the bar restarts, and a check that fails is tried once more.

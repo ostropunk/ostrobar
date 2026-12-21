@@ -64,7 +64,7 @@ With `"roundHome": true` they're told the middle of a square, always the same on
 | Where the theme's wallpaper is: the National Gallery of Art (api.nga.gov) for ours | The picture's address, and the name `ostrobar-theme` | The first time you wear the theme, unless you have a wallpaper of your own for it |
 | GitHub (codeload.github.com) | Which version of the cursor's drawings, and that name | The first time the pointer follows the theme |
 | DuckDuckGo, or where the launcher's `search` says | What you typed, from your browser | When you take "Search the web" |
-| Your distribution's mirrors, and aur.archlinux.org with an AUR helper | What `checkupdates` and the helper always ask: the package lists, and the names of your AUR packages | A minute after login, every six hours (`checkEvery`) and when you press ↻, while the updates pill is in your config |
+| Your distribution's mirrors, and aur.archlinux.org with an AUR helper | What `checkupdates` and the helper always ask: the package lists, and the names of your AUR packages | A minute after the pill starts, every six hours (`checkEvery`) and when you press ↻, while the updates pill is in your config |
 | Twitch, YouTube or your own RTMP address | The screen and the sound you chose | While you're live |
 | Your mail servers (IMAP, SMTP), from aerc's `accounts.conf` | Your user name and password, what you search for and what you send, over TLS | While the mail pill is in your config and the keyring is open |
 | Where a mail's pictures are | That you read the mail, and your address on the internet | You choose Show, or always from that sender |

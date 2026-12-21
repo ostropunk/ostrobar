@@ -12,6 +12,7 @@ mkdir "$T/bin"; : >"$T/asked"; : >"$T/said"; : >"$T/why"
 cat >"$T/bin/checkupdates" <<S
 #!/bin/sh
 echo "checkupdates \$*" >>"$T/asked"; sleep 0.7
+[ -e "$T/once" ] && { rm "$T/once"; echo 'error: locked' >&2; exit 1; }
 [ -s "$T/why" ] && { cat "$T/why" >&2; exit 1; }
 [ -s "$T/repositories" ] || exit 2
 cat "$T/repositories"
@@ -28,28 +29,31 @@ printf 'firefox 133.0-1 -> 134.0-1\nlibreoffice-fresh-a-long-name-of-a-package 2
 K=$T/state/ostrobar/pills/updates; mkdir -p "$K"; python3 - "$K/updates.json" <<'P'
 import json, sys, time
 one = lambda name, a, b: {"name": name, "from": a, "to": b}
-json.dump({"checked": int(time.time() - 7200) * 1000, "repositories": [one("firefox", "133.0-1", "134.0-1"), one("libreoffice-fresh-a-long-name-of-a-package", "24.8.3.2-1", "24.8.4.2.r1207.g5a42dd56-1")],
+json.dump({"checked": int(time.time() - 60) * 1000, "repositories": [one("firefox", "133.0-1", "134.0-1"), one("libreoffice-fresh-a-long-name-of-a-package", "24.8.3.2-1", "24.8.4.2.r1207.g5a42dd56-1")],
     "aur": [one("ostro-git", "r12.abc", "r14.def")], "helper": "yay", "errors": [], "told": ["firefox", "libreoffice-fresh-a-long-name-of-a-package", "ostro-git"]}, open(sys.argv[1], "w"))
 P
 config <<<'{ "bar": { "left": ["clock", "updates"] }, "hoverPeek": true }'
-begin; START=$SECONDS
+begin
 
-echo "== what was found before"
+echo "== what was found before it started"
+ok "isn't shown: it may be updated by now" "$(o updates count) $(shown)" "0 False"
+
+echo "== by itself, a minute after it started"
+ok "not at once" "$(asked .)" 0
+ok "it checks" "$(soon 'asked checkupdates' 1 650)" 1; ok "the AUR too" "$(soon 'asked "yay -Qua"' 1)" 1; sleep 1; ok "nothing's new: nothing's said" "$(cat "$T/said")" ""
 ok "how many" "$(o updates count)" 3; ok "it's on the bar" "$(shown)" True; shot Virtual-1 updates-tab
 AT="$(there 'round(t["x"] + t["width"] / 2), round(t["y"] + t["height"] / 2)')"; listen; click $AT; sleep 0.6; shot Virtual-1 updates-card
 ok "when, and by what" "$(reach 'checked' $LEFT | sed 's/[0-9][0-9]*:[0-9][0-9]/TIME/')" "label: checked TIME, yay"
 ok "the repositories" "$(reach Repositories)" "label: Repositories, 2"; ok "one of them" "$(reach firefox)" "label: firefox, from 133.0-1 to 134.0-1"
 ok "the AUR" "$(reach AUR)" "label: AUR, 1"; ok "and its one" "$(reach ostro)" "label: ostro-git, from r12.abc to r14.def"; key $ESC; point 900 600
 
-echo "== by itself, a minute after it started"
-[ $((SECONDS - START)) -lt 55 ] && ok "not at once" "$(asked .)" 0 || ok "the card was looked at within the minute" no yes
-ok "it checks" "$(soon 'asked checkupdates' 1 650)" 1; ok "the AUR too" "$(soon 'asked "yay -Qua"' 1)" 1; sleep 1; ok "nothing's new: nothing's said" "$(cat "$T/said")" ""
-
 echo "== ↻"
 echo 'vim 9.1-1 -> 9.2-1' >>"$T/repositories"; listen; click $AT; reach "Check for updates" $TAB >/dev/null; key $SPACE; shot Virtual-1 updates-checking
 ok "a new one is found" "$(soon 'o updates count' 4)" 4; ok "and told" "$(soon 'cat "$T/said"' '-a ostrobar -i system-software-update -- 4 updates vim')" "-a ostrobar -i system-software-update -- 4 updates vim"; key $ESC; point 900 600
 
 echo "== a check that fails"
+N=$(asked checkupdates); touch "$T/once"; o updates check >/dev/null
+ok "once: it's tried again" "$(soon 'asked checkupdates' $((N + 2)))" $((N + 2)); sleep 1.5; ok "and nothing is said of it" "$(o updates count) $(listen; o bar navTo updates >/dev/null; sleep 0.6; on)" "4 button: Updates, 4"; key $ESC
 echo 'error: no network' >"$T/why"; o updates check >/dev/null; ok "only the AUR's are known" "$(soon 'o updates count' 1)" 1
 : >"$T/aur"; o updates check >/dev/null; ok "none, and it's on the bar all the same" "$(soon 'o updates count' 0) $(shown)" "0 True"
 o bar navTo updates >/dev/null; sleep 0.6; ok "it says why" "$(on)" "button: Updates, checkupdates: error: no network"; key $ESC; click $AT; sleep 0.6; shot Virtual-1 updates-failed; point 900 600; key $ESC

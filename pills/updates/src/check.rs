@@ -2,7 +2,11 @@
 
 use ostrobar_pill::is_installed;
 use serde::{Deserialize, Serialize};
-use std::process::{Command, Stdio};
+use std::{
+    process::{Command, Stdio},
+    thread::sleep,
+    time::Duration,
+};
 
 /// The AUR helpers it knows, the first that's there.
 const HELPERS: [&str; 3] = ["yay", "paru", "pikaur"];
@@ -11,17 +15,18 @@ const LONGEST: &str = "180";
 /// What `timeout` says when it took longer, and when there's no such program.
 const TOO_LONG: i32 = 124;
 const NOT_THERE: i32 = 127;
+/// Before it tries a second time.
+const AGAIN_AFTER: Duration = Duration::from_secs(3);
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Package {
     pub name: String,
     pub from: String,
     pub to: String,
 }
 
-/// What the last check found; kept.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(default)]
+/// What the last check found.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Found {
     /// When, in ms.
     pub checked: i64,
@@ -29,7 +34,14 @@ pub struct Found {
     pub aur: Vec<Package>,
     pub helper: Option<String>,
     pub errors: Vec<String>,
-    /// Those the user has been told of.
+    pub told: Told,
+}
+
+/// The names the user has been told of. Only they are kept: the packages may have been updated before the pill starts
+/// again.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Told {
     told: Vec<String>,
 }
 
@@ -41,13 +53,13 @@ impl Found {
     /// The names of those that weren't there at the last check.
     fn new_since(&mut self, before: &Self) -> Vec<String> {
         let names = self.repositories.iter().chain(&self.aur).map(|one| one.name.clone());
-        self.told = names.collect();
-        let new = self.told.iter().filter(|name| !before.told.contains(name)).cloned().collect();
+        self.told.told = names.collect();
+        let new = self.told.told.iter().filter(|name| !before.told.told.contains(name)).cloned().collect();
         if !self.errors.is_empty() {
             // (those a failed check didn't find aren't new the next time)
             let missed: Vec<_> =
-                before.told.iter().filter(|name| !self.told.contains(name)).cloned().collect();
-            self.told.extend(missed);
+                before.told.told.iter().filter(|name| !self.told.told.contains(name)).cloned().collect();
+            self.told.told.extend(missed);
         }
         new
     }
@@ -83,6 +95,11 @@ pub fn check(now: i64, helper: Option<&str>, before: &Found) -> (Found, Vec<Stri
 
 /// `none`: what it ends with when there are none.
 fn list(program: &str, how: &str, none: i32) -> Result<Vec<Package>, String> {
+    ask(program, how, none, true)
+}
+
+/// `again`: when it fails it's tried once more.
+fn ask(program: &str, how: &str, none: i32, again: bool) -> Result<Vec<Package>, String> {
     let mut command = Command::new("timeout");
     let out = command.args([LONGEST, program, how]).stdin(Stdio::null()).output();
     let out = out.map_err(|e| format!("{program}: {e}"))?;
@@ -92,6 +109,11 @@ fn list(program: &str, how: &str, none: i32) -> Result<Vec<Package>, String> {
         }
         Some(TOO_LONG) => format!("no answer in {LONGEST} s"),
         Some(NOT_THERE) => "not installed".into(),
+        // (a check that was cut off leaves its lock: `checkupdates` fails on it once, and takes it away)
+        _ if again => {
+            sleep(AGAIN_AFTER);
+            return ask(program, how, none, false);
+        }
         code => {
             let said = String::from_utf8_lossy(&out.stderr);
             let last = said.lines().rev().map(str::trim).find(|line| !line.is_empty());
