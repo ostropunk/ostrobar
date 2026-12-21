@@ -12,6 +12,11 @@ pub struct Problem {
 }
 
 impl Problem {
+    /// The same thing wrong, wherever it has moved to in the file.
+    pub fn is_same(&self, other: &Self) -> bool {
+        (self.key, &self.values, &self.file) == (other.key, &other.values, &other.file)
+    }
+
     pub fn value(&self, name: &str) -> Option<&str> {
         self.values.iter().find(|(key, _)| *key == name).and_then(|(_, said)| match said {
             Say::Text(text) => Some(text.as_str()),

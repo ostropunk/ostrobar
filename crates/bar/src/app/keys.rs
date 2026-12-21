@@ -79,9 +79,7 @@ impl App {
             return;
         }
         self.shortcuts.desk.replace(Some(desk));
-        let before = self.problems.borrow().clone();
-        self.find_problems(&self.setup.borrow());
-        if *self.problems.borrow() != before {
+        if self.find_problems(&self.setup.borrow()) {
             self.rows_again();
         }
         self.tell_managers();

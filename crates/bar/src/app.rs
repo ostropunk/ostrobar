@@ -1235,8 +1235,9 @@ impl App {
         });
     }
 
-    /// What's wrong, for the ⚠ box: in the user's files, and the pills that aren't there.
-    fn find_problems(&self, setup: &Setup) {
+    /// What's wrong, for the ⚠ box: in the user's files, and the pills that aren't there. The log has each when it comes.
+    /// True: they're others than before.
+    fn find_problems(&self, setup: &Setup) -> bool {
         let mut problems = setup.problems.clone();
         problems.extend(self.key_problems(setup));
         let file = setup.config.path();
@@ -1245,12 +1246,12 @@ impl App {
                 why.problem(pill, pills::package(&setup.folders, pill), file.to_path_buf())
             }),
         );
-        if *self.problems.borrow() != problems {
-            for problem in &problems {
-                log::warn!("{}", setup.language.problem_at(problem));
-            }
-            self.problems.replace(problems);
+        let before = self.problems.replace(problems);
+        let now = self.problems.borrow();
+        for new in now.iter().filter(|new| !before.iter().any(|old| old.is_same(new))) {
+            log::warn!("{}", setup.language.problem_at(new));
         }
+        *now != before
     }
 
     /// Something was done with a pill. One that stopped has only the bar's own card.

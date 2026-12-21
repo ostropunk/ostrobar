@@ -522,7 +522,7 @@ impl Keys {
         out
     }
 
-    /// For each action whose key clashes, one that's free: of its own, else the first there is.
+    /// For each action whose key clashes, one that's free: of its own, else the first there is. Another for each.
     pub fn free(&self, problems: &[Problem], elsewhere: &[Elsewhere]) -> Vec<Problem> {
         const CLASHES: [&str; 4] =
             ["problem.keys_twice", "problem.keys_hidden", "problem.keys_hyprland", "problem.keys_taken"];
@@ -541,6 +541,9 @@ impl Keys {
             if *part != BAR && *part != DESKTOP {
                 taken.extend(self.bar.iter().map(|(key, _)| key.clone()));
             }
+            // (the bar's keys hold in a card too)
+            let is_near = |p: &&Problem| p.value("part").is_some_and(|its| its == *part || its == BAR);
+            taken.extend(out.iter().filter(is_near).filter_map(|p| Key::written(p.value("key")?)));
             let own = self.known.part(part).and_then(|all| all.get(action).cloned()).unwrap_or_default();
             let free = texts(&own)
                 .map(Into::into)

@@ -30,6 +30,8 @@ ok "the launcher's is there" "$(soon ours "space=launcher.toggle")" "space=launc
 key $SUPER+$SPACE; sleep 0.8; ok "and opens it" "$(open)" '"open":"full"'; key $ESC; sleep 0.5; ok "closed" "$(open)" ""
 ok "one that Hyprland has for another is said" "$(o config problems | grep -c 'Super+b (bar.nav) runs qs ')" 1; ok "with a free one" "$(o config problems | grep -c 'is free, for bar.nav')" 1
 ok "nobody's file is written by looking" "$([ -e "$KEYS" ] && echo there)" ""
+echo '{ "bar": { "bar.nonsense": ["x"] } }' >"$KEYS"; sleep 1.5; ok "one more that's wrong" "$(o config problems | grep -c nonsense)" 1
+ok "each is in the log once" "$(grep -a 'keys.json' "$LOG" | sed 's/.*keys.json:/keys.json:/' | sort | uniq -d)" ""; rm "$KEYS"; sleep 1.5
 
 echo "== one more by pressing it"
 o settings section keys; sleep 1; to "button: Add a key to Next bar on the screen"; announced >/dev/null

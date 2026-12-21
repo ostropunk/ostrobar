@@ -197,6 +197,10 @@ fn keys_that_are_taken_elsewhere() {
     assert_eq!(said(&all)[2..], ["problem.keys_taken launcher.toggle"], "its own command there is no clash");
     let free: Vec<_> = keys.free(&all, &there).iter().map(|p| p.value("key").unwrap().to_owned()).collect();
     assert_eq!(free, ["F1", "s", "Super+a"]);
+    let there = there.map(|its| Elsewhere { command: None, ..its });
+    let free = keys.free(&keys.clashes(&pills, &there, true), &there);
+    let free: BTreeSet<_> = free.iter().map(|p| p.value("key").unwrap()).collect();
+    assert_eq!(free, ["F1", "s", "Super+a", "Super+c"].into(), "one each");
 }
 
 #[test]
