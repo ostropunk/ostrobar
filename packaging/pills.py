@@ -3,6 +3,8 @@
 
     packaging/pills.py catalogue    a JSON object with every pill, for who chooses among those that aren't installed:
                                     its package, what that needs, and in each language its title, what it is and gives
+    packaging/pills.py catalogue --built    the same without packages: every pill is installed with the bar (install.sh, Nix)
+    packaging/pills.py list         the pills that are installed, one a line (all but the templates; the settings too)
 """
 import json
 import re
@@ -47,12 +49,12 @@ def words(pill, key):
     return {language: text for language, text in every.items() if text}
 
 
-def catalogue():
+def catalogue(packaged=True):
     def one(pill):
         its = about(pill)
         # (the config has the English, where the languages say nothing)
         extras = {name: {"en": says} | words(pill, f"config.extra.{name}") for name, says in its.get("extras", {}).items()}
-        out = {"package": package(pill), "needs": needs(pill), "title": words(pill, "pill_name"),
+        out = ({"package": package(pill)} if packaged else {}) | {"needs": needs(pill), "title": words(pill, "pill_name"),
                "about": words(pill, "description"), "extras": extras}
         return out | ({"gives": {"en": its["service"]} | words(pill, "config.gives")} if its.get("service") else {})
 
@@ -60,6 +62,9 @@ def catalogue():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] != ["catalogue"]:
+    if sys.argv[1:] == ["list"]:
+        print("\n".join(sorted(pills() + list(WITH_THE_BAR))))
+    elif sys.argv[1:2] == ["catalogue"] and sys.argv[2:] in ([], ["--built"]):
+        json.dump(catalogue(packaged=sys.argv[2:] != ["--built"]), sys.stdout, ensure_ascii=False)
+    else:
         sys.exit(__doc__)
-    json.dump(catalogue(), sys.stdout, ensure_ascii=False)

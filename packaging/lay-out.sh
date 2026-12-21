@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# ostrobar's files, laid out under a prefix: the programs beside each other in lib/ostrobar (the bar's also in bin), the rest
+# in share/ostrobar. The one place that says where each file goes: the Arch packages, install.sh and Nix all use it.
+#
+#   packaging/lay-out.sh BUILT ROOT            the bar and every pill
+#   packaging/lay-out.sh BUILT ROOT bar        the bar, its tools, the settings pill and what they share (the Arch package ostrobar)
+#   packaging/lay-out.sh BUILT ROOT pill NAME  one pill (the Arch package ostrobar-NAME)
+#
+# Run in the repository. BUILT: cargo's release folder, with pills.json and crates.txt put there (packaging/pills.py
+# catalogue, packaging/licences.py). ROOT: the prefix, e.g. /usr in a package.
+set -euo pipefail
+built=$1 root=$2
+shift 2
+lib=$root/lib/ostrobar share=$root/share/ostrobar
+
+program() { install -Dm755 -t "$lib" "$built/$1"; }
+
+pill() {
+    local to=$share/pills/$1 file
+    program "ostrobar-$1"
+    for file in "pills/$1/"*Config.json "pills/$1/README.md" "pills/$1/install.sh"; do
+        [ ! -f "$file" ] || install -Dm644 -t "$to" "$file"
+    done
+    install -Dm644 -t "$to/languages" "pills/$1/languages/"*.json
+}
+
+bar() {
+    program ostrobar
+    program ostrobar-theming
+    program ostrobar-setup
+    pill settings
+    install -d "$root/bin" "$share/docs"
+    ln -sfn ../lib/ostrobar/ostrobar "$root/bin/ostrobar"
+    install -Dm644 packaging/ostrobar.bash "$root/share/bash-completion/completions/ostrobar"
+    install -Dm644 -t "$share" config.default.json CHANGELOG.md "$built/pills.json"
+    cp -r --no-preserve=ownership themes languages keys theming capture python "$share"
+    cp -r --no-preserve=ownership docs/reference docs/how-to "$share/docs"
+    install -Dm644 -t "$root/share/licenses/ostrobar" LICENSE THIRD-PARTY.md "$built/crates.txt" LICENSES/*
+}
+
+case ${1:-} in
+    "") bar
+        for name in $(python3 packaging/pills.py list); do
+            [ "$name" = settings ] || pill "$name"
+        done ;;
+    bar) bar ;;
+    pill) pill "$2"
+        install -Dm644 -t "$root/share/licenses/ostrobar-$2" LICENSE ;;
+    *) sed -n '2,10p' "$0" >&2; exit 2 ;;
+esac

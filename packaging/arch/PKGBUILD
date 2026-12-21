@@ -59,8 +59,8 @@ build() {
   cd "$pkgbase"
   export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR="$srcdir/target"
   cargo build --frozen --release
-  python3 packaging/pills.py catalogue >"$srcdir/target/pills.json"
-  python3 packaging/licences.py >"$srcdir/target/crates.txt"
+  python3 packaging/pills.py catalogue >"$srcdir/target/release/pills.json"
+  python3 packaging/licences.py >"$srcdir/target/release/crates.txt"
 }
 
 check() {
@@ -69,25 +69,10 @@ check() {
   cargo test --frozen --release
 }
 
-# The programs are beside each other in /usr/lib/ostrobar; only the bar's is in /usr/bin too.
-_program() {
-  install -Dm755 -t "$pkgdir/usr/lib/ostrobar" "$srcdir/target/release/$1"
-}
-
-# What a pill has beside its program.
-_files() {
-  local to="$pkgdir/usr/share/ostrobar/pills/$1" file
-  for file in "pills/$1/"*Config.json "pills/$1/README.md" "pills/$1/install.sh"; do
-    [ ! -f "$file" ] || install -Dm644 -t "$to" "$file"
-  done
-  install -Dm644 -t "$to/languages" "pills/$1/languages/"*.json
-}
-
+# Where each file goes: packaging/lay-out.sh.
 _pill() {
   cd "$pkgbase"
-  _program "ostrobar-$1"
-  _files "$1"
-  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" LICENSE
+  packaging/lay-out.sh "$srcdir/target/release" "$pkgdir/usr" pill "$1"
 }
 
 package_ostrobar() {
@@ -105,19 +90,7 @@ package_ostrobar() {
     'python: pills in Python'
   )
   cd "$pkgbase"
-  local share="$pkgdir/usr/share/ostrobar"
-  _program ostrobar
-  _program ostrobar-theming
-  _program ostrobar-setup
-  install -d "$pkgdir/usr/bin" "$share/docs"
-  ln -s ../lib/ostrobar/ostrobar "$pkgdir/usr/bin/ostrobar"
-  _program ostrobar-settings
-  _files settings
-  install -Dm644 packaging/ostrobar.bash "$pkgdir/usr/share/bash-completion/completions/ostrobar"
-  install -Dm644 -t "$share" config.default.json CHANGELOG.md "$srcdir/target/pills.json"
-  cp -r --no-preserve=ownership themes languages keys theming capture python "$share"
-  cp -r --no-preserve=ownership docs/reference docs/how-to "$share/docs"
-  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" LICENSE THIRD-PARTY.md "$srcdir/target/crates.txt" LICENSES/*
+  packaging/lay-out.sh "$srcdir/target/release" "$pkgdir/usr" bar
 }
 
 package_ostrobar-atlas() {

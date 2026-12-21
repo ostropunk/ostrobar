@@ -1,6 +1,16 @@
 # Install it
 
-For Arch Linux, or one built on it, with Hyprland. A package for the bar (`ostrobar`, with ⚙ in it) and one for each pill
+Any Linux with Hyprland. Three ways:
+
+- **Arch Linux** and those built on it: [the packages](#on-arch-linux), a package for each pill.
+- **Fedora, Debian, Ubuntu, openSUSE, Void** and others: [install.sh](#with-installsh), built from the source.
+- **NixOS**: [the flake](#on-nixos).
+
+Then `ostrobar setup`: [the set-up](#the-set-up).
+
+## On Arch Linux
+
+A package for the bar (`ostrobar`, with ⚙ in it) and one for each pill
 (`ostrobar-clock`), which brings what that pill needs. They aren't published yet: they're built on your computer, from a checkout in
 `~/src/ostrobar`.
 
@@ -18,6 +28,40 @@ packaging/arch/local-repo.sh                                  # builds them all
 sudo pacman -Syu ostrobar                                     # the bar, with its settings
 ostrobar setup                                                # the pills you want, and the rest
 ```
+
+## With install.sh
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/ostropunk/ostrobar/main/install.sh && bash install.sh
+```
+
+It installs what building needs with the system's package manager (pacman, dnf, apt, zypper, xbps), builds the bar and every pill,
+copies them to `/usr/local` (`PREFIX=…` for another place) and starts `ostrobar setup`. Both ask for sudo. Rust 1.95 or newer: the
+system's, else one of its own in `~/.cache/ostrobar-install`. The font, if it's missing: to `~/.local/share/fonts`. A few minutes.
+
+```sh
+bash install.sh               # install, or update to what's on GitHub now
+bash install.sh --no-setup    # without the set-up
+bash install.sh --uninstall   # take it out; your config stays (`ostrobar setup --undo` first)
+```
+
+Run from a checkout, it builds that one. The set-up installs what the pills need through the same package manager. The names are
+Arch's: those it doesn't find under them are listed, to install by hand.
+
+## On NixOS
+
+```sh
+nix profile install github:ostropunk/ostrobar    # or: bash install.sh
+ostrobar setup
+```
+
+Or in your configuration, with the flake as an input (`inputs.ostrobar.url = "github:ostropunk/ostrobar";`):
+
+```nix
+environment.systemPackages = [ inputs.ostrobar.packages.${pkgs.system}.default ];
+```
+
+Every pill comes with it. What the pills need of the system the set-up lists, for your configuration.
 
 ## The set-up
 
@@ -81,6 +125,6 @@ without its package is shown in the ⚠ box. Your settings, in `~/.config/ostrob
 
 | | |
 |---|---|
-| Programs | `/usr/lib/ostrobar`; `ostrobar` is in `/usr/bin` too |
+| Programs | `/usr/lib/ostrobar`; `ostrobar` is in `/usr/bin` too (install.sh: `/usr/local/…`) |
 | Themes, languages, the pills' configs, these pages | `/usr/share/ostrobar` |
 | Licences, those of the crates too (`crates.txt`) | `/usr/share/licenses/ostrobar` |
