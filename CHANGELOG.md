@@ -11,3 +11,4 @@ What changed from one version to the next. The newest is first.
 - **Workspaces**: the current one is coloured to the box's ends. **Calendar**: the month's days have more room above and below.
 - **Other distributions**: `install.sh` builds and installs it on Fedora, Debian, Ubuntu, openSUSE, Void and others; NixOS has a flake.
 - **Updates**: packages you have just updated are no longer listed after the bar restarts, and a check that fails is tried once more.
+- **Keyring**: with KeePassXC the bar has its place after login too, and waits while you unlock it. A locked KeePassXC is no longer taken for no keyring when a place is saved.

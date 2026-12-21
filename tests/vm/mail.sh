@@ -77,7 +77,7 @@ cat >"$T/bin/secret-tool" <<K
 [ -e "$T/locked" ] && exit 1
 [ "\$1" = lookup ] && echo secret
 K
-printf '#!/bin/sh\ncase "$*" in *Collection*) [ -e "%s/locked" ] && echo "b true" || echo "b false" ;; *) exec /usr/bin/busctl "$@" ;; esac\n' "$T" >"$T/bin/busctl"
+printf '#!/bin/sh\ncase "$*" in *Collection*) [ -e "%s/locked" ] && echo "b true" || echo "b false" ;; *SearchItems*) echo "aoao 1 /org/7 0" ;; *) exec /usr/bin/busctl "$@" ;; esac\n' "$T" >"$T/bin/busctl"
 printf '#!/bin/sh\necho "$1" >>"%s/opened"\n' "$T" >"$T/bin/xdg-open"
 # (the web: each address is told, and is a red picture)
 python3 - "$T/web/a.png" <<'P'

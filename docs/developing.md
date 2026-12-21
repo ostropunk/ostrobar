@@ -201,6 +201,7 @@ capital's height, an icon by its own shape.
 - `tests/vm/setup.sh`, there too: changing place and service in the weather's card, with the keyring open, locked and missing, and a pill that
   moves the bar without permission.
 - `tests/vm/keyring.sh`, there too: the real GNOME Keyring (`gnome-keyring`), open and locked, and its password window.
+- `tests/vm/keepassxc.sh`, there too: the real KeePassXC (`keepassxc`), started after the bar, unlocked late, and locked when a place is kept.
 - `tests/vm/pills.sh`, there too: the pills' own settings in ⚙, with `sky`, which has one of every kind.
 - `tests/vm/config.sh`, there too: the config changed while a card is open, and by the pills.
 - `tests/vm/narrow.sh`, there too: what gives way as the screen gets narrower, the second row, scrolling, and a side bar's

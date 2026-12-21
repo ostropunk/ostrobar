@@ -179,7 +179,7 @@ fn source(terminal: &Terminal) -> Result<Option<Source>, String> {
 }
 
 fn caldav(terminal: &Terminal) -> Result<bool, String> {
-    if keyring::has(SERVICE, "").is_none() {
+    if !keyring::is_there() {
         println!();
         terminal.say("no_secret_service_is_running_so");
         for way in
@@ -289,7 +289,7 @@ fn google(terminal: &Terminal) -> Result<bool, String> {
             return Ok(false);
         }
     }
-    if keyring::has(SERVICE, "").is_none() {
+    if !keyring::is_there() {
         println!();
         terminal.say("no_secret_service_is_running_to");
         terminal.say("integration_or_gnome_keyring_then_run");

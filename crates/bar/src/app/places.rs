@@ -150,6 +150,34 @@ impl App {
         }
     }
 
+    /// One that starts after the bar (KeePassXC at login) is asked for what couldn't be read without it.
+    pub(super) fn follow_the_keyring(self: &Rc<Self>) {
+        let (came, went) = (Rc::downgrade(self), Rc::downgrade(self));
+        let _ = gio::bus_watch_name(
+            gio::BusType::Session,
+            "org.freedesktop.secrets",
+            gio::BusNameWatcherFlags::NONE,
+            move |_, _, _| {
+                let Some(this) = came.upgrade() else { return };
+                let (times, there) = this.keyring.get();
+                if !there {
+                    this.keyring.set((times + 1, true));
+                    this.read_again();
+                }
+            },
+            move |_, _| {
+                if let Some(this) = went.upgrade() {
+                    this.keyring.set((this.keyring.get().0, false));
+                }
+            },
+        );
+    }
+
+    fn read_again(self: &Rc<Self>) {
+        self.kept.borrow_mut().retain(|_, kept| *kept != Some(None));
+        self.locate();
+    }
+
     fn read_kept(self: &Rc<Self>, which: Which) {
         let this = Rc::downgrade(self);
         glib::spawn_future_local(async move {
@@ -157,16 +185,25 @@ impl App {
             if let Some(this) = this.upgrade() {
                 this.keyring_waits().await;
             }
+            let times = this.upgrade().map(|this| this.keyring.get().0);
             let found = gio::spawn_blocking(move || which.kept()).await.ok().flatten();
             let Some(this) = this.upgrade() else { return };
             this.keyring_is_done();
             if found.is_none() {
                 log::warn!("the place isn't in the keyring, or the keyring wasn't unlocked");
             }
+            // (it started while it was being read)
+            let again = found.is_none() && Some(this.keyring.get().0) != times;
+            let mut kept = this.kept.borrow_mut();
             // (unless it's been set meanwhile)
-            if let Some(kept @ None) = this.kept.borrow_mut().get_mut(&which) {
-                *kept = Some(found);
+            if kept.get(&which) == Some(&None) {
+                if again {
+                    kept.remove(&which)
+                } else {
+                    kept.insert(which, Some(found))
+                };
             }
+            drop(kept);
             this.locate();
         });
     }
@@ -174,8 +211,7 @@ impl App {
     /// A card that couldn't be told where the bar is was opened: the user may unlock the keyring now.
     pub(super) fn look_again(self: &Rc<Self>, pill: &str) {
         if self.told.borrow().get(pill).is_some_and(|told| *told == Some(None)) {
-            self.kept.borrow_mut().retain(|_, kept| *kept != Some(None));
-            self.locate();
+            self.read_again();
         }
     }
 

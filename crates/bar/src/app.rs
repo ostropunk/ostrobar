@@ -124,6 +124,8 @@ pub struct App {
     tasks: RefCell<VecDeque<(Task, Answer)>>,
     /// How many are waiting for the keyring now.
     waiting: Cell<u32>,
+    /// How many times a keyring has started since the bar did, and whether there's one now.
+    keyring: Cell<(u32, bool)>,
     reading: Cell<bool>,
     looking: Cell<bool>,
     /// When something was last used in a pill's card, by its unit: it may move the bar once for that.
@@ -213,6 +215,7 @@ impl App {
             kept: RefCell::default(),
             tasks: RefCell::default(),
             waiting: Cell::new(0),
+            keyring: Cell::new((0, true)),
             reading: Cell::new(false),
             looking: Cell::default(),
             pressed: RefCell::default(),
@@ -235,6 +238,7 @@ impl App {
             }
         });
         this.follow_its_own_program();
+        this.follow_the_keyring();
         this.hear_the_pills(said);
         this.hear_of_ends(ends);
         this.follow_the_user(left);

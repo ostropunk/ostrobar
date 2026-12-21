@@ -35,7 +35,7 @@ cat "$T/keyring/\$5" 2>/dev/null
 K
 cat >"$T/bin/busctl" <<B
 #!/bin/sh
-case "\$*" in *Collection*) [ -e "$T/locked" ] && echo "b true" || echo "b false" ;; *) exec /usr/bin/busctl "\$@" ;; esac
+case "\$*" in *Collection*) [ -e "$T/locked" ] && echo "b true" || echo "b false" ;; *SearchItems*) for account; do :; done; [ -e "$T/keyring/\$account" ] && echo 'aoao 0 1 "/org/7"' || echo 'aoao 0 0' ;; *) exec /usr/bin/busctl "\$@" ;; esac
 B
 chmod +x "$T"/bin/*; export PATH=$T/bin:$PATH
 asked() { grep -c '^url' "$T/asked"; }
