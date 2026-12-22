@@ -29,6 +29,8 @@ if "/departures" in url:
                          + [one("19", "METRO", "Åkeshov", 1, 25.5 + 5 * i) for i in range(12)],
            "stop_deviations": [{"message": "The lift is out of order"}]}
     if open(state + "/mode").read().strip() == "left": del out["departures"][4]
+    # as many lines as the real Slussen has
+    if "9192" in url: out["departures"] += [one(str(n), "BUS", "Nacka", 1, 6.5 + i) for i, n in enumerate([2, 3, *range(53, 58), *range(191, 197), *range(401, 434)])] + [one("82", "SHIP", "Allmänna gränd", 1, 8.5)]
 elif "/stop-finder" in url:
     stop = lambda name, i, kinds: {"type": "stop", "id": f"909100100000{i}", "name": f"Stockholm, {name}", "productClasses": kinds, "properties": {"stopId": str(18000000 + i), "mainLocality": "Stockholm"}}
     out = {"locations": [stop("Slussen", 9192, [2, 5]), stop("Slussen kaj", 1442, [9])]}
@@ -59,23 +61,27 @@ key $ENTER; sleep 0.5; shot Virtual-1 departures-card; ok "a new board isn't ask
 ok "on the stop" "$(on)" "label: Stop: T-Centralen"
 reach "Norsborg" >/dev/null; ok "a cancelled one" "$(on | grep -c '13 towards Norsborg, Cancelled')" 1
 reach "Bålsta" >/dev/null; ok "a disruption" "$(on | grep -c 'track 3, .*, Short trains')" 1
-key $ESC; o departures toggle; sleep 0.6; reach 'Lines and walk time' $TAB >/dev/null; key $SPACE; sleep 0.4; ok "the filters, folded at first, are shown" "$(kept filters)" True
-reach "button: 19\|: 19 \*\|19$" $TAB; key $SPACE; sleep 0.5; shot Virtual-1 departures-line; ok "a line, kept" "$(kept line)" 19
-reach "Åkeshov" $TAB; key $SPACE; ok "its direction" "$(kept direction)" 1
-reach "Walk to the stop: 5 minutes, more" $TAB >/dev/null; key $SPACE $SPACE; ok "the walk" "$(kept walk)" 7; ok "still on it" "$(on | grep -c 'more')" 1
+key $ESC; o departures toggle; sleep 0.6; reach "All lines" $TAB >/dev/null; key $SPACE; sleep 0.4; ok "the lines unfold, the keyboard stays" "$(on)" "button: All lines"
+key $TAB $TAB; ok "Tab: past the walk, on the first of them" "$(on)" "toggle button: All"; key $DOWN; reach ": 19 \*\|: 19$" $RIGHT; key $SPACE; sleep 0.5; shot Virtual-1 departures-line; ok "a line, kept" "$(kept lines)" "['19']"
+ok "the keyboard's still on it" "$(on | grep -c ': 19')" 1
+key $ESC; sleep 0.4; ok "Esc folds them, back on the line" "$(on)" "button: Line 19"
+reach "Both ways" $TAB >/dev/null; key $SPACE; sleep 0.4; reach ": Both ways" $TAB >/dev/null; [[ "$(on)" == toggle* ]] || { key $TAB; reach "toggle button: Both ways" $TAB >/dev/null; }; reach "Åkeshov" $RIGHT >/dev/null; shot Virtual-1 departures-direction; key $SPACE; sleep 0.4; ok "its direction" "$(kept direction)" 1; ok "folded by it, back on it" "$(on)" "button: towards Åkeshov"
+reach "Walk to the stop: 5" $TAB >/dev/null; key $SPACE; sleep 0.4; reach "Walk to the stop: 5 minutes, more" $TAB >/dev/null; key $SPACE $SPACE; shot Virtual-1 departures-walk; ok "the walk" "$(kept walk)" 7; ok "still on it" "$(on | grep -c 'more')" 1; key $ESC; sleep 0.3
 o departures refresh; sleep 0.8; ok "asked for when told to" "$(asked departures)" 2
 
-reach "button: All\|: All \*\|All$" $TAB; key $SPACE; sleep 0.4; reach "Waldemarsudde, in" >/dev/null; was=$(on)
+key $ESC; o departures toggle; sleep 0.6; ok "folded, the next time" "$(reach ': All' $TAB | grep -c 'All$')" 0; reach "Line 19" $TAB >/dev/null; key $SPACE; sleep 0.4; reach ": All$" $TAB >/dev/null; key $SPACE; sleep 0.4; ok "all lines again" "$(kept lines)" "[]"; key $ESC; sleep 0.3; reach "Waldemarsudde, in" >/dev/null; was=$(on)
 echo left >"$T/mode"; o departures refresh; sleep 0.8; shot Virtual-1 departures-left; ok "one leaves: the keyboard's where it was" "$(on)" "$was"
 key $UP; reach "Gullmarsplan" $UP >/dev/null; ok "and it's said to have left" "$(on | grep -c '4 towards Gullmarsplan, departed, ')" 1
 key $ESC $ESC; o departures toggle; sleep 0.6; shot Virtual-1 departures-reopened; ok "the next time it's not there" "$(reach Gullmarsplan | grep -c departed)" 0; echo ok >"$T/mode"
 
 echo "== another stop"
+reach "All lines" $TAB >/dev/null; key $SPACE; sleep 0.4; key $ESC; sleep 0.4; ok "something was folded on this card" "$(on) $(o bar pills | grep -c '"open":"full"')" "button: All lines 1"
 reach "Find a stop" "42+15" >/dev/null; key $SPACE; sleep 0.4; echo "     $(on)"; key $ENTER; ydotool type "slussen"; sleep 1.5; shot Virtual-1 departures-find
 ok "asked for once it's typed" "$(asked name_sf=)" 1; ok "by its name" "$(last | grep -c name_sf=slussen)" 1
 key $ENTER; sleep 1; shot Virtual-1 departures-slussen; ok "its board" "$(asked sites/9192/departures)" 1; ok "on the stop" "$(on)" "label: Stop: Slussen"
-ok "with all its lines" "'$(kept line)'" "''"; ok "the home stop's the same" "$(says bar | grep -c 9192)" 0
-reach "Make this" $TAB >/dev/null; key $SPACE; sleep 1.2; ok "now it's home" "$(says bar | grep -c '"id": "9192"')" 1; ok "and it isn't fetched for that" "$(asked sites/9192/departures)" 1
+ok "with all its lines" "$(kept lines)" "[]"; ok "the home stop's the same" "$(says bar | grep -c 9192)" 0
+reach "All lines" $TAB >/dev/null; key $SPACE; sleep 0.5; shot Virtual-1 departures-many; reach ": All$" $TAB >/dev/null; reach ": Metro" $DOWN >/dev/null; key $SPACE; sleep 0.5; shot Virtual-1 departures-kind; ok "a whole kind" "$(kept kind) $(kept lines)" "Metro []"; key $SPACE $ESC; sleep 0.4
+reach "Make this" "42+15" >/dev/null; key $SPACE; sleep 1.2; ok "now it's home" "$(says bar | grep -c '"id": "9192"')" 1; ok "and it isn't fetched for that" "$(asked sites/9192/departures)" 1
 
 echo "== a trip"
 reach "Trip" "42+15" >/dev/null; key $SPACE; sleep 0.4; reach "search stop\|To…\|entry: Trip\|text: Trip" $TAB >/dev/null; echo "     $(on)"; key $ENTER; ydotool type "slu"; sleep 1.5; shot Virtual-1 departures-to; key $DOWN; echo "     $(on)"; key $SPACE; sleep 1.2; shot Virtual-1 departures-trip
@@ -108,6 +114,6 @@ end; cp /tmp/kept "$(find "$T/state" -name departures.json)"; rm /tmp/kept; begi
 
 echo "== with no answer"
 echo away >"$T/mode"; o departures refresh; sleep 0.8; key $ESC $ESC; o departures toggle; sleep 0.5; reach "Departures" "42+15" >/dev/null; key $SPACE; sleep 0.4; shot Virtual-1 departures-offline
-reach "offline" $TAB >/dev/null; ok "what there was stays" "$(on | grep -c offline)" 1
+reach "offline" "42+15" >/dev/null; ok "what there was stays" "$(on | grep -c offline)" 1
 ok "no words missing" "$(grep -c "isn't in languages" "$LOG")" 0; grep -iE 'warn|error|panick|refused|reported' "$LOG" | sort | uniq -c | cut -c1-170 | head
 echo "$BAD failed"

@@ -5,8 +5,12 @@ The departures from your stop, when to go, and trips from there.
 ## Using it
 
 - **The tab**: the next departure you can make, the minutes left, and the minutes until you have to go. ⚠: a disruption, or the board is old.
-- **Departures**: pick a line, then a direction. The walk to the stop decides which ones you can make. The filter button shows the lines and
-  the walk, out of the way at first: the board comes first. The stop's own notices are under it.
+- **Departures**: the line under the stop says what the board shows, such as "Line 4 ⌄ towards Harbour ⌄ 5 min ⌄". Press a part to change it:
+  - the lines: all, a whole kind (Metro), or the ones you pick. Press one again to take it off.
+  - the direction, with one line picked
+  - the walk to the stop, which decides the departures you can make. The wheel changes it too.
+
+  Esc or ⌃ folds the choices. The stop's own notices are under the board.
 - **Another stop**: the search button. ⌂ makes it your home stop, where the board starts.
 - **Trip**: search for a stop, or pick a recent one. Leave now, leave at a time, or arrive by one.
 
@@ -51,7 +55,7 @@ With no answer the last board stays, marked "offline".
 
 ## What goes out
 
-To the provider, and no other: the stop's id, what you type in a search, and a trip's ends and time. What's kept: the stop, line, direction,
+To the provider, and no other: the stop's id, what you type in a search, and a trip's ends and time. What's kept: the stop, lines, direction,
 walk, reminders and your last five destinations, in the bar's state folder. "Forget everything" in ⚙ → Privacy deletes the destinations.
 
 ## Requirements

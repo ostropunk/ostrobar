@@ -266,7 +266,7 @@ impl Pill {
         if self.bluetooth.adapter.is_some() {
             let on = self.bluetooth.on;
             let label = capital(&self.words.t(if on { "on" } else { "off" }, &[]));
-            let chip = Kind::Chip { label, icon: String::new(), on, action: "power".into() };
+            let chip = Kind::Chip { plain: false, label, icon: String::new(), on, action: "power".into() };
             top.push(Node::from(chip).id("power").spoken(name.clone()));
         }
         if !entry.manager.is_empty() {

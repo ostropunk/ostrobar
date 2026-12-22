@@ -83,6 +83,7 @@ impl Look<'_> {
     pub fn card(&self, bell: &Bell, notes: &[&Note], replying: Option<i64>) -> View {
         let icon = if bell.quiet { "bellOff" } else { "bell" };
         let quiet = Kind::Chip {
+            plain: false,
             label: self.t("do_not_disturb"),
             icon: icon.into(),
             on: bell.quiet,

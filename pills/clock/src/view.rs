@@ -107,6 +107,7 @@ impl Now<'_> {
         let chip = |page, key: &str, icon: &str| {
             let action = format!("page:{key}");
             let chip = Kind::Chip {
+                plain: false,
                 label: self.t(key),
                 icon: icon.into(),
                 on: self.page == page,
@@ -162,8 +163,14 @@ impl Now<'_> {
             let on = ready && self.timer.set == minutes * 60;
             let spoken = self.words.t("minutes", &[("count", (*minutes as f64).into())]);
             let action = format!("set:{}", minutes * 60);
-            Node::from(Kind::Chip { label: minutes.to_string(), icon: String::new(), on, action })
-                .spoken(spoken)
+            Node::from(Kind::Chip {
+                plain: false,
+                label: minutes.to_string(),
+                icon: String::new(),
+                on,
+                action,
+            })
+            .spoken(spoken)
         };
         let presets = [1, 3, 5, 10, 15, 25, 45, 60].iter().map(preset).collect();
 
@@ -226,7 +233,7 @@ impl Now<'_> {
             let (spoken, action) = (clock.time_of_day(minutes), format!("newTime:{minutes}"));
             // (they're all in the morning, and five with AM are too wide)
             let label = spoken.split(' ').next().unwrap_or_default().to_owned();
-            Node::from(Kind::Chip { label, icon: String::new(), on, action }).spoken(spoken)
+            Node::from(Kind::Chip { plain: false, label, icon: String::new(), on, action }).spoken(spoken)
         };
         let presets = [360, 390, 420, 450, 480].map(preset);
         let last = if rings.is_some() {
@@ -241,6 +248,7 @@ impl Now<'_> {
         } else {
             let field = Kind::TimeField { label: String::new(), minutes, action: "newTime".into() };
             let daily = Kind::Chip {
+                plain: false,
                 label: self.t("every_day"),
                 icon: "repeat".into(),
                 on: self.new.daily,

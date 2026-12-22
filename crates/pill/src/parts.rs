@@ -53,15 +53,37 @@ pub fn line_aligned(gap: f32, align: Align, children: Vec<Node>) -> Node {
 /// One of a few to choose from.
 pub fn chip(label: impl Into<String>, on: bool, action: impl Into<String>) -> Node {
     let action = action.into();
-    let chip = Kind::Chip { label: label.into(), icon: String::new(), on, action: action.clone() };
+    let chip =
+        Kind::Chip { plain: false, label: label.into(), icon: String::new(), on, action: action.clone() };
     Node::from(chip).id(action)
 }
 
 /// One that's only an icon; `says`: what it does, for a screen reader.
 pub fn icon_chip(icon: &str, says: impl Into<String>, on: bool, action: impl Into<String>) -> Node {
     let action = action.into();
-    let chip = Kind::Chip { label: String::new(), icon: icon.into(), on, action: action.clone() };
+    let chip =
+        Kind::Chip { plain: false, label: String::new(), icon: icon.into(), on, action: action.clone() };
     Node::from(chip).id(action).spoken(says.into())
+}
+
+/// One of many to choose from, as text without a box.
+pub fn word(label: impl Into<String>, on: bool, action: impl Into<String>) -> Node {
+    let action = action.into();
+    let chip =
+        Kind::Chip { label: label.into(), icon: String::new(), on, plain: true, action: action.clone() };
+    Node::from(chip).id(action)
+}
+
+/// Anything, made clickable. `says`: for a screen reader.
+pub fn press(child: Node, action: impl Into<String>, says: impl Into<String>) -> Node {
+    let action = action.into();
+    let press = Kind::Press { action: action.clone(), aside: None, child: Box::new(child) };
+    Node::from(press).id(action).spoken(says.into())
+}
+
+/// Over as many lines as it takes.
+pub fn wrapped(gap: f32, children: Vec<Node>) -> Node {
+    Kind::Line { gap, align: Align::Start, wrap: true, children }.into()
 }
 
 /// A line of a list that's clicked.
@@ -76,7 +98,7 @@ pub fn send_to(label: String, action: &str, takers: &[Receiver]) -> Node {
     children.extend(takers.iter().map(|one| {
         let action = format!("{action}:{}", one.id);
         let (label, icon) = (one.label.clone(), one.icon.clone());
-        Node::from(Kind::Chip { label, icon, on: false, action: action.clone() }).id(action)
+        Node::from(Kind::Chip { plain: false, label, icon, on: false, action: action.clone() }).id(action)
     }));
     Kind::Line { gap: 1.0, align: Align::Center, wrap: true, children }.into()
 }

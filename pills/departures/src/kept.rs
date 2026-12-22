@@ -1,13 +1,13 @@
 //! What's chosen in the card, kept between starts.
 
 use crate::{
-    board::{Departure, Destination, Line, Stop},
+    board::{Departure, Destination, Line, Mode, Stop},
     reminder::Reminders,
     source::Source,
     timetable::GRACE,
 };
 use ostrobar_pill::file;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Value as Json, json};
 use std::path::Path;
 
@@ -60,14 +60,15 @@ impl Place {
 #[serde(rename_all = "camelCase", default)]
 pub struct Kept {
     pub stop: Option<Place>,
-    /// Empty: all of them.
-    pub line: String,
-    /// 0: both.
+    /// All the lines of this kind, and `lines` is empty.
+    pub kind: Option<Mode>,
+    /// Empty, and no `kind`: all of them.
+    #[serde(alias = "line", deserialize_with = "one_or_many")]
+    pub lines: Vec<String>,
+    /// 0: both. Only of one line: each has its own.
     pub direction: u32,
     /// To the stop, in minutes.
     pub walk: i64,
-    /// The lines, directions and the walk are shown, above the board. (Out of the way at first: the board is what matters.)
-    pub filters: bool,
     /// Where trips went last.
     pub recent: Vec<Destination>,
     pub reminders: Reminders,
@@ -102,7 +103,8 @@ impl Kept {
         if self.stop.as_ref().is_some_and(|there| there.provider != stop.provider) {
             self.recent.clear();
         }
-        (self.stop, self.line, self.direction) = (Some(stop), String::new(), 0);
+        self.stop = Some(stop);
+        self.choose_all();
         true
     }
 
@@ -112,12 +114,56 @@ impl Kept {
         self.recent.truncate(RECENT);
     }
 
-    /// A direction stays chosen only if the line goes there.
+    pub fn choose_all(&mut self) {
+        (self.kind, self.direction) = (None, 0);
+        self.lines.clear();
+    }
+
+    /// All of a kind; again: all lines.
+    pub fn choose_kind(&mut self, kind: Mode) {
+        let was = self.kind;
+        self.choose_all();
+        self.kind = (was != Some(kind)).then_some(kind);
+    }
+
+    /// One line more, or one less. A direction stays chosen only if the line that's left goes there.
     pub fn choose_line(&mut self, line: &str, departures: &[Departure]) {
-        line.clone_into(&mut self.line);
-        let goes = directions(line, departures).iter().any(|(code, _)| *code == self.direction);
-        if !line.is_empty() && !goes {
+        self.kind = None;
+        if self.lines.iter().any(|chosen| chosen == line) {
+            self.lines.retain(|chosen| chosen != line);
+        } else {
+            self.lines.push(line.into());
+            self.lines.sort_by_cached_key(|line| by_number(line));
+        }
+        let goes = self
+            .line()
+            .is_some_and(|line| directions(line, departures).iter().any(|(code, _)| *code == self.direction));
+        if !goes {
             self.direction = 0;
+        }
+    }
+
+    pub fn is_all(&self) -> bool {
+        self.kind.is_none() && self.lines.is_empty()
+    }
+
+    /// The only one that's chosen.
+    pub fn line(&self) -> Option<&str> {
+        match self.lines.as_slice() {
+            [line] => Some(line),
+            _ => None,
+        }
+    }
+
+    fn shows(&self, departure: &Departure) -> bool {
+        let line = &departure.line;
+        match self.kind {
+            Some(kind) => line.mode == kind,
+            None if self.lines.is_empty() => true,
+            None => {
+                self.lines.contains(&line.name)
+                    && (self.direction == 0 || self.direction == departure.direction)
+            }
         }
     }
 
@@ -125,23 +171,39 @@ impl Kept {
         self.walk = (self.walk + by).clamp(0, LONGEST_WALK);
     }
 
-    /// Those of the chosen line and direction that hadn't left then.
+    /// Those of what's chosen that hadn't left then.
     pub fn chosen<'a>(
         &'a self,
         departures: &'a [Departure],
         since: i64,
     ) -> impl Iterator<Item = &'a Departure> {
-        departures.iter().filter(move |d| {
-            d.expected > since - GRACE
-                && (self.line.is_empty()
-                    || self.line == d.line.name && (self.direction == 0 || self.direction == d.direction))
-        })
+        departures.iter().filter(move |d| d.expected > since - GRACE && self.shows(d))
     }
 
     /// It can still be made, with the walk.
     pub fn can_make(&self, departure: &Departure, now: i64) -> bool {
         !departure.cancelled && !departure.gone && departure.expected - now >= self.walk * 60_000 - GRACE
     }
+}
+
+/// Until 2026-12-22 one line was kept, as a text: "" was all of them.
+fn one_or_many<'de, D: Deserializer<'de>>(given: D) -> Result<Vec<String>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Given {
+        One(String),
+        Many(Vec<String>),
+    }
+    Ok(match Given::deserialize(given)? {
+        Given::One(line) => Some(line).filter(|line| !line.is_empty()).into_iter().collect(),
+        Given::Many(lines) => lines,
+    })
+}
+
+/// Lines in the order of their numbers.
+fn by_number(line: &str) -> (u32, String) {
+    let digits: String = line.chars().take_while(char::is_ascii_digit).collect();
+    (digits.parse().unwrap_or_default(), line.into())
 }
 
 /// The lines that leave from here, by kind and then by number.
@@ -152,11 +214,7 @@ pub fn lines(departures: &[Departure]) -> Vec<&Line> {
             all.push(&departure.line);
         }
     }
-    let number = |line: &Line| {
-        let digits: String = line.name.chars().take_while(char::is_ascii_digit).collect();
-        digits.parse::<u32>().unwrap_or_default()
-    };
-    all.sort_by(|a, b| (a.mode, number(a), &a.name).cmp(&(b.mode, number(b), &b.name)));
+    all.sort_by_cached_key(|line| (line.mode, by_number(&line.name)));
     all
 }
 
@@ -196,8 +254,8 @@ mod tests {
     fn a_stop_that_was_picked_holds_until_the_setting_changes() {
         let mut kept = Kept::default();
         assert!(kept.take(place("1"), 5) && !kept.take(place("1"), 5));
-        kept.line = "4".into();
-        assert!(place("2").is_some_and(|stop| kept.go(stop)) && kept.line.is_empty());
+        kept.lines = vec!["4".into()];
+        assert!(place("2").is_some_and(|stop| kept.go(stop)) && kept.lines.is_empty());
         kept.change_walk(2);
         assert!(!kept.take(place("1"), 5) && kept.stop == place("2") && kept.walk == 7);
         assert!(!kept.take(None, 5), "another provider has no home stop");
@@ -227,8 +285,26 @@ mod tests {
         kept.choose_line("4", &all);
         assert_eq!((kept.direction, kept.chosen(&all, 0).count()), (2, 1));
         kept.choose_line("474", &all);
-        assert_eq!((kept.direction, kept.chosen(&all, 0).count()), (0, 1));
-        kept.choose_line("", &all);
-        assert_eq!((kept.chosen(&all, 0).count(), kept.chosen(&all, 200_000).count()), (5, 0));
+        assert_eq!((kept.direction, kept.chosen(&all, 0).count()), (0, 3), "both lines, both ways");
+        kept.choose_line("19", &all);
+        assert_eq!(kept.lines, ["4", "19", "474"]);
+        kept.choose_kind(Metro);
+        assert_eq!((kept.lines.len(), kept.chosen(&all, 0).count()), (0, 2));
+        kept.choose_line("4", &all);
+        assert_eq!((kept.kind, kept.line()), (None, Some("4")));
+        kept.choose_line("4", &all);
+        assert_eq!((kept.chosen(&all, 0).count(), kept.chosen(&all, 200_000).count()), (5, 0), "none: all");
+        kept.choose_kind(Bus);
+        kept.choose_kind(Bus);
+        assert_eq!(kept.chosen(&all, 0).count(), 5);
+    }
+
+    #[test]
+    fn the_one_line_that_was_kept_before_is_still_chosen() {
+        let read = |kept| serde_json::from_value::<Kept>(kept).unwrap_or_default();
+        let old = read(json!({ "line": "4", "direction": 1, "walk": 5, "filters": true }));
+        assert_eq!((old.line(), old.direction, old.walk), (Some("4"), 1, 5));
+        assert!(read(json!({ "line": "", "walk": 5 })).lines.is_empty());
+        assert_eq!(read(json!(old)), old);
     }
 }

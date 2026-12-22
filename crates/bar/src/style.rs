@@ -76,6 +76,10 @@ fn buttons(theme: &Theme) -> String {
          .ostrobar button.element {{ background: {high}; padding: 0 {pad}px; min-height: {row}px; }}
          .ostrobar button.element:hover {{ background: {border}; }}
          .ostrobar button.element.accent, .ostrobar button.element.accent:hover {{ background: {accent}; }}
+         .ostrobar button.word {{ all: unset; padding-right: {apart}px; }}
+         .ostrobar button.word > box {{ min-height: {low}px; border-bottom: {under}px solid transparent; }}
+         .ostrobar button.word:hover > box {{ background: {high}; }}
+         .ostrobar button.word.accent > box {{ border-bottom-color: {accent}; }}
          .ostrobar button.row {{ padding: 0 {half}px; margin: 0 -{half}px; }}
          .ostrobar button.row:hover, .ostrobar button.press:hover {{ background: {high}; }}
          .ostrobar button.area:hover {{ background: alpha({text}, 0.06); }}",
@@ -86,6 +90,9 @@ fn buttons(theme: &Theme) -> String {
         radius = theme.sizes.radius,
         pad = theme.px(10.0),
         half = theme.px(6.0),
+        apart = theme.px(9.0),
+        low = theme.px(16.0),
+        under = theme.px(2.0),
         row = theme.px(ROW),
     )
 }
@@ -204,6 +211,8 @@ fn around(theme: &Theme) -> String {
         "
          .ostrobar button:focus-visible, .ostrobar entry:focus-within, .ostrobar .area:focus-within, .ostrobar scale:focus-visible, .ostrobar switch:focus-visible, .ostrobar .stop:focus-visible {{
              outline: 2px solid {accent}; outline-offset: -1px; }}
+         .ostrobar button.word:focus-visible {{ outline: none; }}
+         .ostrobar button.word:focus-visible > box {{ outline: 2px solid {accent}; outline-offset: 2px; border-radius: {radius}px; }}
          .ostrobar .indicator {{ background: {bg}; border: 1px solid {border}; border-radius: {card}px; padding: 0 {pad_wide}px; }}
          /* (a window with nothing in it isn't shown, and gets no clicks) */
          .ostrobar .around {{ background: rgba(0, 0, 0, 0.005); }}

@@ -71,7 +71,7 @@ pub fn field(label: String, placeholder: String, text: String, action: &str) -> 
 }
 
 pub fn chip(label: String, icon: &str, on: bool, action: String) -> Node {
-    Kind::Chip { label, icon: icon.into(), on, action }.into()
+    Kind::Chip { plain: false, label, icon: icon.into(), on, action }.into()
 }
 
 pub fn toggle(label: String, on: bool, action: &str) -> Node {

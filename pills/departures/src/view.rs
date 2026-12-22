@@ -12,12 +12,11 @@ use crate::{
 use ostrobar_pill::{
     Clock, Settings, Words, number,
     parts::{
-        aligned, bold, button, capital, chip, column, glyph, icon_chip, line, line_aligned, row, scroll,
-        small, text,
+        aligned, bold, button, capital, chip, column, glyph, line, line_aligned, press, row, scroll, small,
+        text, word, wrapped,
     },
 };
 use ostrobar_protocol::{
-    drawing::{Fill, Paint, Shape},
     look::{Align, CardWidth, Color, TextSize},
     message::Receiver,
     node::{Kind, Node},
@@ -33,6 +32,31 @@ pub enum Page {
     /// Another stop is being chosen.
     Stop,
     Trip,
+}
+
+/// What the board shows is chosen by.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Choice {
+    Lines,
+    Direction,
+    Walk,
+}
+
+impl Choice {
+    pub const ALL: [Self; 3] = [Self::Lines, Self::Direction, Self::Walk];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Lines => "lines",
+            Self::Direction => "direction",
+            Self::Walk => "walk",
+        }
+    }
+
+    /// Shows its choices, or folds them.
+    pub fn action(self) -> String {
+        format!("fold:{}", self.name())
+    }
 }
 
 /// All that what's shown depends on.
@@ -52,8 +76,10 @@ pub struct Now<'a> {
     /// Whose reminder is being chosen, by its key, and who takes one.
     pub choosing: Option<&'a str>,
     pub takers: &'a [Receiver],
-    /// The last reminder that was chosen or removed on this card.
-    pub rung: Option<&'a str>,
+    /// Whose choices are shown.
+    pub unfolded: Option<Choice>,
+    /// The action the keyboard goes back to.
+    pub back_to: Option<&'a str>,
     /// Somebody shows a trip on a map.
     pub shows_trips: bool,
     /// What has left since then is still on the card.
@@ -252,7 +278,11 @@ impl Now<'_> {
     // ── the card ──
 
     pub fn card(&self) -> View {
-        let mut rows = vec![self.pages(), self.heading(), Kind::Separator.into()];
+        let mut rows = vec![self.pages(), self.heading()];
+        if self.on_board() {
+            rows.push(self.chosen(self.table.departures()));
+        }
+        rows.push(Kind::Separator.into());
         let (page, focus) = match self.page {
             Page::Board => (self.board(), "stop".to_owned()),
             Page::Stop => (self.finding(), self.field_id()),
@@ -260,9 +290,8 @@ impl Now<'_> {
             Page::Trip => (self.planner(), self.field_id()),
         };
         rows.extend(page);
-        // (once it's chosen, back to the bell)
-        let bell = self.rung.and_then(|key| id_of(&rows, &format!("bell:{key}")));
-        let focus = if self.choosing.is_some() { "notify".into() } else { bell.unwrap_or(focus) };
+        let back = self.back_to.and_then(|action| id_of(&rows, action));
+        let focus = if self.choosing.is_some() { "notify".into() } else { back.unwrap_or(focus) };
         rows.push(self.footer());
         self.view(column(2.0, rows), Some(&focus))
     }
@@ -292,9 +321,6 @@ impl Now<'_> {
             parts.push(bold(self.t("choose_a_stop"), TextSize::Title, "text").id("stop"));
         }
         parts.push(action("find", "find", "find_a_stop"));
-        if self.on_board() {
-            parts.push(icon_chip("filter", self.t("lines_and_walk_time"), self.kept.filters, "fold"));
-        }
         line(1.0, parts).id("heading")
     }
 
@@ -335,21 +361,6 @@ impl Now<'_> {
         }
         let departures = self.table.departures();
         let mut rows = Vec::new();
-        if self.kept.filters {
-            rows.push(self.options(departures));
-            let directions = directions(&self.kept.line, departures);
-            if directions.len() > 1 {
-                let chip = |code: u32, label: String| {
-                    chip(label, self.kept.direction == code, format!("direction:{code}"))
-                };
-                let mut chips = vec![chip(0, self.t("both"))];
-                chips.extend(directions.iter().map(|(code, name)| chip(*code, format!("→ {name}"))));
-                rows.push(wrapped(chips));
-            }
-        }
-        if !rows.is_empty() {
-            rows.push(Kind::Separator.into());
-        }
         let mut seen: HashMap<String, usize> = HashMap::new();
         let list: Vec<_> = self
             .kept
@@ -382,38 +393,109 @@ impl Now<'_> {
         scroll(rows, child).id(id)
     }
 
-    /// The lines, and the walk to the stop.
-    fn options(&self, departures: &[Departure]) -> Node {
-        let chip = |name: &str, label: String| chip(label, self.kept.line == name, format!("line:{name}"));
-        let mut chips = vec![chip("", self.t("all"))];
-        let of = |line: &&Line| {
-            let (fill, _) = self.colors(line);
-            let paint = Paint { fill: Some(Fill::Color(fill)), ..Paint::default() };
-            let under = Shape::Rect { x: 0.0, y: 0.0, width: 20.0, height: 2.0, radius: 1.0, paint };
-            let under = Kind::Drawing { width: 20.0, height: 2.0, shapes: vec![under], areas: Vec::new() };
-            column(0.5, vec![chip(&line.name, line.name.clone()), Node::from(under).spoken("")])
+    // ── what's on the board ──
+
+    /// The lines, the direction and the walk, each with its choices behind it.
+    fn chosen(&self, departures: &[Departure]) -> Node {
+        let kept = self.kept;
+        let lines = match kept.kind.and_then(|kind| self.mode(kind)) {
+            Some(kind) => (None, capital(&kind)),
+            None if kept.lines.is_empty() => (None, self.t("all_lines")),
+            None => (Some(self.t("line")), kept.lines.join(", ")),
         };
-        chips.extend(lines(departures).iter().map(of));
+        let mut parts = vec![self.choice_said(Choice::Lines, lines)];
+        let directions = kept.line().map(|line| directions(line, departures)).unwrap_or_default();
+        if directions.len() > 1 {
+            let one = directions.iter().find(|(code, _)| *code == kept.direction);
+            let way = match one {
+                Some((_, name)) => (Some(self.t("to_2")), (*name).into()),
+                None => (None, self.t("both_ways")),
+            };
+            parts.push(self.choice_said(Choice::Direction, way));
+        }
+        let walk =
+            vec![glyph("walk", TextSize::Small, "textDim"), chosen_text(self.count("min_short", kept.walk))];
+        let said = self.count("walk_to_the_stop_minutes", kept.walk);
+        parts.push(self.heading_of(Choice::Walk, walk, said).wheel("walk"));
+        let mut rows = vec![line(2.0, parts)];
+        rows.extend(match self.unfolded {
+            Some(Choice::Lines) => Some(self.line_choices(departures)),
+            Some(Choice::Direction) if directions.len() > 1 => {
+                let one =
+                    |code: u32, name: String| word(name, kept.direction == code, format!("direction:{code}"));
+                let mut words = vec![one(0, self.t("both_ways"))];
+                words.extend(directions.iter().map(|(code, name)| one(*code, (*name).into())));
+                Some(grouped(format!("direction:{}", kept.direction), wrapped(0.5, words)))
+            }
+            Some(Choice::Walk) => Some(self.walk_choice()),
+            _ => None,
+        });
+        let unfolded = rows.len() > 1;
+        // (one part of the card, unfolded or not: what's under it isn't made anew)
+        let all = column(2.0, rows).id("chosen");
+        // (Esc folds them, from the headings too)
+        if unfolded { all.back("fold") } else { all }
+    }
+
+    /// "Line 4 ⌄".
+    fn choice_said(&self, choice: Choice, (what, chosen): (Option<String>, String)) -> Node {
+        let spoken = what.iter().chain([&chosen]).cloned().collect::<Vec<_>>().join(" ");
+        let mut parts: Vec<_> = what.map(|what| text(what, TextSize::Small, "textDim")).into_iter().collect();
+        parts.push(chosen_text(chosen));
+        self.heading_of(choice, parts, spoken)
+    }
+
+    fn heading_of(&self, choice: Choice, mut parts: Vec<Node>, spoken: String) -> Node {
+        let icon = if self.unfolded == Some(choice) { "chevronUp" } else { "chevronDown" };
+        parts.push(glyph(icon, TextSize::Tiny, "textDim"));
+        press(line(1.0, parts), choice.action(), spoken)
+    }
+
+    /// All lines, a kind of them, or some.
+    fn line_choices(&self, departures: &[Departure]) -> Node {
+        let kept = self.kept;
+        let one =
+            |name: &str| word(name, kept.lines.iter().any(|chosen| chosen == name), format!("line:{name}"));
+        let here = lines(departures);
+        let all = word(self.t("all"), kept.kind.is_none() && kept.lines.is_empty(), "lines");
+        // (chosen, but none leaves for now: it can still be taken off)
+        let gone = kept.lines.iter().filter(|name| !here.iter().any(|line| line.name == **name));
+        let mut first = vec![all];
+        first.extend(gone.map(|name| one(name)));
+        let kinds: Vec<_> = here.chunk_by(|a, b| a.mode == b.mode).collect();
+        if let [only] = kinds.as_slice() {
+            first.extend(only.iter().map(|line| one(&line.name)));
+            return grouped("lines".into(), wrapped(0.5, first));
+        }
+        let kind = |kind: &&[&Line]| {
+            let mode = kind[0].mode;
+            let name = match mode.name() {
+                Some(name) => word(capital(&self.t(name)), kept.kind == Some(mode), format!("kind:{name}")),
+                None => text("", TextSize::Small, "textSoft"),
+            };
+            let words = wrapped(0.5, kind.iter().map(|line| one(&line.name)).collect());
+            line_aligned(1.0, Align::Start, vec![name, words.grow()])
+        };
+        let table = Kind::Table { gap: 0.5, children: kinds.iter().map(kind).collect() };
+        grouped("lines".into(), column(0.5, vec![wrapped(0.5, first), table.into()]))
+    }
+
+    fn walk_choice(&self) -> Node {
         let walk = self.kept.walk;
         let said = self.count("walk_to_the_stop_minutes", walk);
         let step = |icon: &str, by: i64, key: &str| {
             let action = format!("walk:{by}");
             button(String::new(), icon, &action).id(action).spoken(format!("{said}, {}", self.t(key)))
         };
-        let shown = vec![
-            glyph("walk", TextSize::Body, "text"),
-            text(self.count("min_short", walk), TextSize::Body, "text"),
-        ];
         let mut steps = Vec::new();
         if walk > 0 {
             steps.push(step("minus", -1, "less"));
         }
-        steps.push(line(0.5, shown).id("walk").spoken(said.as_str()).wheel("walk"));
+        steps.push(text(said.clone(), TextSize::Small, "text").id("walk").wheel("walk"));
         if walk < LONGEST_WALK {
             steps.push(step("plus", 1, "more"));
         }
-        let parts = vec![wrapped(chips).grow(), line(0.5, steps)];
-        line_aligned(2.0, Align::Start, parts)
+        line(2.0, steps)
     }
 
     fn departure(&self, departure: &Departure, key: &str) -> Node {
@@ -487,7 +569,7 @@ impl Now<'_> {
         let does = self.t(if set.is_some() { "remove_the_reminder" } else { "remind_me" });
         let spoken = format!("{does}: {}, {}", subject.label, self.clock.time(subject.depart));
         let action = format!("bell:{}", subject.key);
-        let chip = Kind::Chip { label: String::new(), icon, on: set.is_some(), action };
+        let chip = Kind::Chip { plain: false, label: String::new(), icon, on: set.is_some(), action };
         Node::from(chip).id(format!("bell:{id}")).spoken(spoken)
     }
 
@@ -502,6 +584,7 @@ impl Now<'_> {
             let action = format!("send:{}", taker.id);
             let on = receipts.iter().any(|receipt| receipt.to == taker.id);
             let chip = Kind::Chip {
+                plain: false,
                 label: taker.label.clone(),
                 icon: taker.icon.clone(),
                 on,
@@ -509,7 +592,7 @@ impl Now<'_> {
             };
             Node::from(chip).id(action)
         }));
-        Some(wrapped(all).back("unchoose"))
+        Some(wrapped(1.0, all).back("unchoose"))
     }
 
     // ── finding a stop ──
@@ -566,15 +649,7 @@ impl Now<'_> {
     }
 
     fn mode(&self, mode: Mode) -> Option<String> {
-        let key = match mode {
-            Mode::Metro => "metro",
-            Mode::Train => "train",
-            Mode::Tram => "tram",
-            Mode::Bus => "bus",
-            Mode::Ship => "boat",
-            Mode::Taxi | Mode::Other => return None,
-        };
-        Some(self.t(key))
+        mode.name().map(|key| self.t(key))
     }
 
     // ── the trip ──
@@ -592,7 +667,7 @@ impl Now<'_> {
             let one = |(i, to): (usize, &Destination)| {
                 chip(to.name.clone(), self.trip.to.as_ref() == Some(to), format!("recent:{i}"))
             };
-            rows.push(wrapped(self.kept.recent.iter().enumerate().map(one).collect()));
+            rows.push(wrapped(1.0, self.kept.recent.iter().enumerate().map(one).collect()));
         }
         rows.push(self.when());
         let Some(to) = &self.trip.to else {
@@ -745,9 +820,7 @@ impl Now<'_> {
 
     fn credits(&self) -> Vec<Node> {
         let one = |(i, (said, _)): (usize, &(&str, &str))| {
-            let child = Box::new(text(*said, TextSize::Tiny, "textFaint"));
-            let action = format!("credit:{i}");
-            Node::from(Kind::Press { action: action.clone(), aside: None, child }).id(action).spoken(*said)
+            press(text(*said, TextSize::Tiny, "textFaint"), format!("credit:{i}"), *said)
         };
         self.source.credits().iter().enumerate().map(one).collect()
     }
@@ -768,8 +841,13 @@ fn rides(journey: &Journey) -> impl Iterator<Item = &Leg> {
     journey.legs.iter().filter(|leg| !leg.walk || leg.dep != leg.arr)
 }
 
-fn wrapped(children: Vec<Node>) -> Node {
-    Kind::Line { gap: 1.0, align: Align::Start, wrap: true, children }.into()
+/// One stop for the keyboard; the arrows go between them.
+fn grouped(current: String, words: Node) -> Node {
+    Kind::Group { current, arrows: None, children: vec![words] }.into()
+}
+
+fn chosen_text(said: String) -> Node {
+    bold(said, TextSize::Small, "text")
 }
 
 /// Dark text is read on it.
@@ -779,10 +857,10 @@ fn is_light(hex: &str) -> bool {
     0.2126 * red + 0.7152 * green + 0.0722 * blue > 0.55
 }
 
-/// What the chip with this action is called.
+/// What the one with this action is called.
 fn id_of(nodes: &[Node], does: &str) -> Option<String> {
     nodes.iter().find_map(|node| match &node.kind {
-        Kind::Chip { action, .. } if action == does => node.id.clone(),
+        Kind::Chip { action, .. } | Kind::Press { action, .. } if action == does => node.id.clone(),
         _ => node.children().iter().find_map(|child| id_of(std::slice::from_ref(child), does)),
     })
 }
@@ -807,6 +885,7 @@ mod tests {
         table: Timetable,
         trip: Trip,
         search: Search,
+        unfolded: Option<Choice>,
     }
 
     fn sample() -> Json {
@@ -823,7 +902,8 @@ mod tests {
         let stop = sl.and_then(|sl| Place::read(&json!({ "id": "9001", "name": "T-Centralen" }), sl));
         let mut kept = Kept::default();
         kept.take(stop, 5);
-        Pill { kept, page: Page::Board, table, trip: Trip::default(), search: Search::default() }
+        let (trip, search) = (Trip::default(), Search::default());
+        Pill { kept, page: Page::Board, table, trip, search, unfolded: None }
     }
 
     fn views(pill: &Pill, language: &str) -> [View; 2] {
@@ -849,7 +929,8 @@ mod tests {
             trip: &pill.trip,
             choosing: None,
             takers: &[],
-            rung: None,
+            unfolded: pill.unfolded,
+            back_to: None,
             shows_trips: false,
             since: NOW,
             now: NOW,
@@ -865,7 +946,7 @@ mod tests {
     fn said(node: &Node) -> Vec<String> {
         match (&node.spoken, &node.kind) {
             (Some(spoken), _) => vec![spoken.clone()],
-            (None, Kind::Text { text, .. }) => vec![text.clone()],
+            (None, Kind::Text { text, .. } | Kind::Chip { label: text, .. }) => vec![text.clone()],
             _ => node.children().iter().flat_map(said).collect(),
         }
     }
@@ -889,11 +970,23 @@ mod tests {
         has("13 towards Norsborg, Cancelled");
         has("The lift is out of order");
         has("Based on information from Trafiklab.se (SL)");
-        assert!(!all.iter().any(|said| said.contains("Walk to the stop")), "the filters are folded at first");
-        let mut shown = pill(|_| {});
-        shown.kept.filters = true;
-        let all = said(&views(&shown, "en")[1].root);
-        assert!(all.iter().any(|said| said.contains("Walk to the stop: 5 minutes, less")), "{all:#?}");
+    }
+
+    #[test]
+    fn what_the_board_shows_is_said_and_its_choices_unfold_one_at_a_time() {
+        let mut pill = pill(|_| {});
+        let all = |pill: &Pill| said(&views(pill, "en")[1].root);
+        let has = |pill: &Pill, words: &str| all(pill).iter().any(|said| said == words);
+        assert!(has(&pill, "All lines") && has(&pill, "Walk to the stop: 5 minutes"), "{:#?}", all(&pill));
+        assert!(!has(&pill, "Walk to the stop: 5 minutes, less"), "folded at first");
+        pill.unfolded = Some(Choice::Walk);
+        assert!(has(&pill, "Walk to the stop: 5 minutes, less"));
+        pill.unfolded = Some(Choice::Lines);
+        assert!(has(&pill, "Metro") && has(&pill, "13") && !has(&pill, "Walk to the stop: 5 minutes, less"));
+        pill.kept.lines = vec!["13".into(), "999".into()];
+        assert!(has(&pill, "Line 13, 999") && has(&pill, "999"), "one that's gone can be taken off");
+        pill.kept.choose_kind(Mode::Metro);
+        assert!(has(&pill, "Metro") && !has(&pill, "All lines"));
     }
 
     #[test]
@@ -955,7 +1048,8 @@ mod tests {
                 trip: &pill.trip,
                 choosing: None,
                 takers: &[],
-                rung: None,
+                unfolded: pill.unfolded,
+                back_to: None,
                 shows_trips: false,
                 since: NOW,
                 now,

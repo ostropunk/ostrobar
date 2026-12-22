@@ -166,7 +166,13 @@ impl Music<'_> {
     fn side(&self, mpd: &Now) -> Node {
         let tab = |tab: Tab, name: &str, icon: &str| {
             let (label, action) = (self.t(&format!("tab.{name}")), format!("tab:{name}"));
-            let chip = Kind::Chip { label, icon: icon.into(), on: self.tab == tab, action: action.clone() };
+            let chip = Kind::Chip {
+                plain: false,
+                label,
+                icon: icon.into(),
+                on: self.tab == tab,
+                action: action.clone(),
+            };
             Node::from(chip).id(action)
         };
         let about = match self.tab {

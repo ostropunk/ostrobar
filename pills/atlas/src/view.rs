@@ -278,8 +278,13 @@ impl Shown<'_> {
             all.extend(self.layers.iter().map(|layer| {
                 let (name, on) = (self.t(layer.name), layer.id == self.layer.id);
                 let action = format!("layer:{}", layer.id);
-                let chip =
-                    Kind::Chip { label: name.clone(), icon: layer.icon.into(), on, action: action.clone() };
+                let chip = Kind::Chip {
+                    plain: false,
+                    label: name.clone(),
+                    icon: layer.icon.into(),
+                    on,
+                    action: action.clone(),
+                };
                 Node::from(chip).id(action).spoken(self.with("map_layer", "name", &name))
             }));
         }
@@ -407,7 +412,7 @@ impl Shown<'_> {
         all.push(line(1.0, ways.collect()));
         if self.from.is_none_or(|from| from.at != place.at) {
             let (label, action) = (self.t("start_here"), "start".to_owned());
-            let chip = Kind::Chip { label, icon: "route".into(), on: false, action };
+            let chip = Kind::Chip { plain: false, label, icon: "route".into(), on: false, action };
             let chip = Node::from(chip).id("start").spoken(self.t("start_the_route_here"));
             all.push(line(1.0, vec![chip]));
         }

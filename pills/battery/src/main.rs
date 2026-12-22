@@ -313,7 +313,13 @@ impl Pill {
         }
         let chip = |(name, key, icon): &(&str, &str, &str)| {
             let on = self.profiles.now == *name;
-            let chip = Kind::Chip { label: self.t(key), icon: (*icon).into(), on, action: (*name).into() };
+            let chip = Kind::Chip {
+                plain: false,
+                label: self.t(key),
+                icon: (*icon).into(),
+                on,
+                action: (*name).into(),
+            };
             Node::from(chip).id(*name)
         };
         let there = KNOWN.iter().filter(|(name, ..)| self.profiles.all.iter().any(|one| one == name));

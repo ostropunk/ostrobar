@@ -211,7 +211,13 @@ impl Shown<'_> {
         let of = [("area", "area", false), ("screen", "monitor", true)].map(|(label, icon, screen)| {
             let action = format!("target:{label}");
             let (on, says) = (self.screen == screen, format!("{}: {}", self.t("recording"), self.t(label)));
-            let chip = Kind::Chip { label: self.t(label), icon: icon.into(), on, action: action.clone() };
+            let chip = Kind::Chip {
+                plain: false,
+                label: self.t(label),
+                icon: icon.into(),
+                on,
+                action: action.clone(),
+            };
             Node::from(chip).id(action).spoken(says)
         });
         // (red, with the dot: what starts it, set apart from the choices above it)

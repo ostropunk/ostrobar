@@ -302,6 +302,9 @@ pub enum Kind {
         #[serde(default, skip_serializing_if = "String::is_empty")]
         icon: String,
         on: bool,
+        /// One of many: small text without a box or an icon. What's chosen is brighter and underlined.
+        #[serde(default, skip_serializing_if = "is_false")]
+        plain: bool,
         action: String,
     },
     /// A name on the left, its value on the right; with an `action`, clickable.

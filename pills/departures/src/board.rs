@@ -17,6 +17,18 @@ pub enum Mode {
 }
 
 impl Mode {
+    /// Its key in the languages, too.
+    pub fn name(self) -> Option<&'static str> {
+        Some(match self {
+            Self::Metro => "metro",
+            Self::Train => "train",
+            Self::Tram => "tram",
+            Self::Bus => "bus",
+            Self::Ship => "boat",
+            Self::Taxi | Self::Other => return None,
+        })
+    }
+
     /// Its platform is called a track, not a stand.
     pub fn is_rail(self) -> bool {
         matches!(self, Self::Metro | Self::Train | Self::Tram)

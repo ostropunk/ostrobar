@@ -405,7 +405,12 @@ impl Live {
     fn refill(&mut self, new: &Kind) {
         self.set_children(new);
         if let Kind::Group { current, arrows, .. } = new {
-            stand_at(&self.children, current);
+            // (the pill doesn't say where its own arrows went: the keyboard stays on what was pressed)
+            let here = self.focused().filter(|_| arrows.is_none());
+            match here {
+                Some(here) => self.children.iter().for_each(|c| c.stand_alone(Some(&here))),
+                None => stand_at(&self.children, current),
+            }
             // (the pill moved it there)
             if arrows.is_some()
                 && self.has_keyboard()
@@ -448,8 +453,13 @@ impl Live {
 
     /// The keyboard is on it, or on what's inside it: a field's text, a drop-down's button.
     fn has_keyboard(&self) -> bool {
+        self.focused().is_some()
+    }
+
+    /// What has the keyboard, on it or inside it.
+    fn focused(&self) -> Option<gtk::Widget> {
         let focus = self.target.root().and_then(|root| root.focus());
-        focus.is_some_and(|focus| focus == self.target || focus.is_ancestor(&self.target))
+        focus.filter(|focus| *focus == self.target || focus.is_ancestor(&self.target))
     }
 
     /// What a group is made of: a button, or a part that's read as one.
@@ -1320,13 +1330,20 @@ impl Kit {
             Kind::Chip { label, icon, on, .. } => (label, icon, *on),
             _ => return,
         };
-        let color = if accent { Color::theme("textOnAccent") } else { Color::theme("buttonText") };
+        let plain = matches!(kind, Kind::Chip { plain: true, .. });
+        let (size, color) = match (plain, accent) {
+            (true, true) => (TextSize::Small, "text"),
+            (true, false) => (TextSize::Small, "textSoft"),
+            (false, true) => (TextSize::Body, "textOnAccent"),
+            (false, false) => (TextSize::Body, "buttonText"),
+        };
+        let color = Color::theme(color);
         let line = gtk::Box::new(gtk::Orientation::Horizontal, self.theme.space(1.5));
-        line.set_halign(if grows { gtk::Align::Start } else { gtk::Align::Center });
-        if !icon.is_empty() {
+        line.set_halign(if grows || plain { gtk::Align::Start } else { gtk::Align::Center });
+        if !icon.is_empty() && !plain {
             line.append(&self.glyph(icon, TextSize::Medium, Some(&color)));
         }
-        line.append(&self.text(label, TextSize::Body, Some(&color), false, false));
+        line.append(&self.text(label, size, Some(&color), false, false));
         button.set_child(Some(&line));
         if accent {
             button.add_css_class("accent");

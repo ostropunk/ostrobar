@@ -180,7 +180,11 @@ impl Maker<'_> {
         } else {
             gtk::Button::new()
         };
-        button.add_css_class("element");
+        button.add_css_class(if matches!(node.kind, Kind::Chip { plain: true, .. }) {
+            "word"
+        } else {
+            "element"
+        });
         self.kit.dress(&button, &node.kind, node.grow);
         if let Kind::Button { action, .. } | Kind::Chip { action, .. } = &node.kind
             && let Some(keys) = self.kit.tips.get(action)

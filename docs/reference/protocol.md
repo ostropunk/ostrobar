@@ -273,7 +273,7 @@ steps (`battery`, `batteryCharging`, `brightness`) is followed by how far, in %:
 | `appIcon` | `app`, `size`?, `faint`?: an app's own icon from the desktop's icon theme, half again as big as text of that size. `app`: the app's id (`firefox`), an icon's name or a picture's path. None there: the theme's `app` icon | |
 | `avatar` | `picture`?, `app`?, `icon`, `faint`?: a round picture (a path, or an icon's name) with the app's icon on its corner. No picture: the app's icon; none either: `icon` | |
 | `button` | `label`?, `icon`?, `action`, `accent`?, `listens`?: a text ("Press a key…"). Used, it shows that and takes the next key pressed, whatever it does in the bar (one the compositor has never comes); Esc, or going elsewhere, gives it up | nothing; with `listens` the key, as `keys.json` has it (`Super+Shift+r`) |
-| `chip` | `label`, `icon`?, `on`, `action`: a choice among several | true or false |
+| `chip` | `label`, `icon`?, `on`, `plain`?, `action`: a choice among several. `plain`, for many: small text without a box or an icon, what's chosen brighter and underlined | true or false |
 | `row` | `label`, `value`?, `icon`?, `app`?, `color`?, `action`?: clickable with an `action`. `app`: as in `appIcon`, shown instead of `icon` when there is one | nothing |
 | `toggle` | `label`, `icon`?, `on`, `action` | true or false |
 | `slider` | `label`, `value`, `min`? (0), `max`? (100), `step`? (1), `text`?, `color`?, `live`?, `action` | the number, in whole `step`s, when it's let go or has rested a moment; with `live`, all the way as it's moved. A `text` that starts with the value (`"8 px"`) follows it meanwhile |
@@ -304,7 +304,7 @@ steps (`battery`, `batteryCharging`, `brightness`) is followed by how far, in %:
 | `frame` | `color`?, `padding`?, `child` | A background |
 | `tinted` | `color`, `at`?, `length`?, `runs`?, `child` | A tab's root, or a root `press`'s child: all of the tab in that colour, paler on a light theme, with text that reads on it. With a `length`, a line along it shows how far it is, as in `playhead` |
 | `press` | `action`, `aside`?, `child` | Anything, made clickable. `aside`: an action for a click with the middle or right button, only a shorter way to something else there. As a tab's root: a click is its action, not its card (that opens on hover, or by `open`). Further in on a tab: that part's own click, only a shorter way |
-| `group` | `current`, `arrows`?, `children` | One keyboard stop: the arrows move inside it, `current` is the `id` it's on. With `arrows`, an action, they're told to the pill instead (`left`, `right`, `up`, `down`), which says what's `current` then; the keyboard goes along. A view's `focus` on the group is on that part |
+| `group` | `current`, `arrows`?, `children` | One keyboard stop: the arrows move inside it, `current` is the `id` it's on, or where it starts: while the keyboard is in it the bar knows better. With `arrows`, an action, they're told to the pill instead (`left`, `right`, `up`, `down`), which says what's `current` then; the keyboard goes along. A view's `focus` on the group is on that part |
 
 `gap` and `padding` are 2 when left out. `align` is `start` (the default), `center`, `end` or `fill`.
 

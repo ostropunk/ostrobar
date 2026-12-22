@@ -32,7 +32,7 @@ use std::{
 };
 use timetable::{GRACE, Limits, Need, Timetable};
 use trip::{Mode, Trip};
-use view::Page;
+use view::{Choice, Page};
 
 /// What other pills may send here ("geo") and ask.
 const RECEIVER: &str = "departures.trip";
@@ -80,8 +80,10 @@ struct Pill {
     /// The reminder that's being chosen, and who takes one.
     choosing: Option<Subject>,
     takers: Vec<Receiver>,
-    /// The key of the last reminder that was chosen or removed, while the card is open.
-    rung: Option<String>,
+    /// Whose choices are unfolded over the board.
+    unfolded: Option<Choice>,
+    /// The action the keyboard goes back to, on this page: a bell, or what was folded.
+    back_to: Option<String>,
     /// Who shows a trip.
     shower: Option<String>,
     request: u64,
@@ -120,7 +122,8 @@ impl Program for Pill {
             trip: Trip::default(),
             choosing: None,
             takers: Vec::new(),
-            rung: None,
+            unfolded: None,
+            back_to: None,
             shower: None,
             request: 0,
             asked: HashMap::new(),
@@ -163,7 +166,7 @@ impl Program for Pill {
             ToPill::Closed { place, .. } => {
                 self.open.remove(&place);
                 self.choosing = None;
-                self.rung = None;
+                (self.unfolded, self.back_to) = (None, None);
                 if self.open.is_empty() {
                     self.opened = None;
                     self.table.closed();
@@ -436,7 +439,7 @@ impl Pill {
 
     /// 🔔: a reminder is chosen, or the one there is goes, from all who have it.
     fn ring(&mut self, bar: &Bar, place: Place, key: &str) -> io::Result<()> {
-        self.rung = Some(key.into());
+        self.back_to = Some(format!("bell:{key}"));
         let mut gone = None;
         self.change(|kept| gone = kept.reminders.take(key));
         if let Some(gone) = gone {
@@ -516,19 +519,41 @@ impl Pill {
         let (what, which) = action.split_once(':').unwrap_or((action, ""));
         match (what, value) {
             ("refresh", _) => self.fetch(),
-            ("fold", _) => self.change(|kept| kept.filters = !kept.filters),
+            // (without one: Esc)
+            ("fold", _) => {
+                let choice = Choice::ALL.into_iter().find(|choice| choice.name() == which);
+                let next = choice.filter(|_| self.unfolded != choice);
+                self.back_to = self.unfolded.or(next).map(Choice::action);
+                self.unfolded = next;
+                if next.is_none() {
+                    self.focus(bar, place)?;
+                }
+            }
             ("walk", Some(Value::Number(steps))) => self.change(|kept| kept.change_walk(steps as i64)),
             ("walk", _) => self.change(|kept| kept.change_walk(which.parse().unwrap_or_default())),
+            ("lines", _) => self.change(Kept::choose_all),
+            ("kind", _) => {
+                let kind = self
+                    .table
+                    .departures()
+                    .iter()
+                    .map(|d| d.line.mode)
+                    .find(|mode| mode.name() == Some(which));
+                if let Some(kind) = kind {
+                    self.change(|kept| kept.choose_kind(kind));
+                    self.chose();
+                }
+            }
             ("line", _) => {
                 let departures = self.table.departures().to_vec();
                 self.change(|kept| kept.choose_line(which, &departures));
-                if !which.is_empty() {
-                    self.fetch_if_older(|limits| limits.line);
-                }
+                self.chose();
             }
             ("direction", _) => {
                 let direction = which.parse().unwrap_or_default();
                 self.change(|kept| kept.direction = direction);
+                self.back_to = self.unfolded.take().map(Choice::action);
+                self.focus(bar, place)?;
             }
             ("bell", _) => self.ring(bar, place, which)?,
             ("notify", _) => {
@@ -626,9 +651,17 @@ impl Pill {
         self.trip.go(to, now());
     }
 
+    /// Fewer lines: the board may have too little of them.
+    fn chose(&mut self) {
+        if !self.kept.is_all() {
+            self.fetch_if_older(|limits| limits.line);
+        }
+    }
+
     fn turn(&mut self, page: Page) {
         if self.page != page {
             self.page = page;
+            (self.unfolded, self.back_to) = (None, None);
             self.search.clear();
         }
     }
@@ -661,7 +694,8 @@ impl Pill {
             trip: &self.trip,
             choosing: self.choosing.as_ref().map(|subject| subject.key.as_str()),
             takers: &self.takers,
-            rung: self.rung.as_deref(),
+            unfolded: self.unfolded,
+            back_to: self.back_to.as_deref(),
             shows_trips: self.shower.is_some(),
             // (not after now: the clock may be set back)
             since: self.opened.map_or(now, |opened| opened.min(now)),
