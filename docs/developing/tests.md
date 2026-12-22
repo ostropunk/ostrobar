@@ -19,6 +19,12 @@ Some of them guard the project's rules:
 | `tests/documented.rs` in `crates/protocol` | Every example on [the protocol's page](../reference/protocol.md) is right, also on [the one about sharing](../reference/sharing.md), and nothing is left out |
 | `tests/recordings.rs` | Recorded output from pills can be drawn without problems |
 
+The install script has a test of its own. It uses a made-up package manager, so it installs nothing:
+
+```sh
+bash tests/install.sh
+```
+
 ## Tests in a running bar
 
 These are in `tests/vm`. **Run them only in a virtual machine with Hyprland**, never on your own desktop: they stop the bar and move the mouse.

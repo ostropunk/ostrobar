@@ -11,7 +11,7 @@
 | `config.default.json` | The usual settings |
 | `theming/` | Templates for other apps' colours |
 | `capture/` | Installs the plugin for screenshots without the bar |
-| `packaging/` | Packages for Arch and Nix. `lay-out.sh` decides where each file is installed |
+| `packaging/` | Packages for Arch and Nix. `build.sh` builds everything, and `lay-out.sh` decides where each file is installed |
 | `recordings/` | Recorded output from pills, for the tests |
 | `tests/` | [Tests in a running bar](tests.md) |
 | `docs/` | The documentation |

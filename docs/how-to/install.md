@@ -1,6 +1,7 @@
 # Install ostrobar
 
-You need Linux with [Hyprland](https://hypr.land), in a recent version.
+You need Linux with [Hyprland](https://hypr.land), in a recent version, and GTK 4.18 or newer. Debian 13 and Fedora 44 are new enough.
+Ubuntu 24.04, and systems made from it such as Linux Mint 22, are too old.
 
 There are three ways to install. If you are unsure, use the first.
 
@@ -18,11 +19,16 @@ There are three ways to install. If you are unsure, use the first.
    curl -fsSLO https://raw.githubusercontent.com/ostropunk/ostrobar/main/install.sh && bash install.sh
    ```
 
-2. Enter your password when it asks. It needs it to install programs on your system.
-3. Wait a few minutes while it builds the bar on your computer.
-4. Answer the questions in [the set-up](#the-set-up), which starts by itself.
+2. Enter your password when it asks. It needs it to install the bar and the libraries that are missing.
+3. Answer the questions in [the set-up](#the-set-up), which starts by itself.
 
 **To update**, run `bash install.sh` again.
+
+The script downloads the bar ready to use. If you would rather build it on your own computer, run `bash install.sh --build`. That takes
+a few minutes. The script also does this by itself if there is no ready-built bar for your computer, such as one with an ARM processor.
+
+If your system has a library that is too old for the bar, the script asks before it updates it, since other programs may use the
+same one. If you say no, nothing is changed.
 
 ## Arch packages
 

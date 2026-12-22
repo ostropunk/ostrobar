@@ -5,6 +5,7 @@ What changed from one version to the next. The newest is first.
 ## Unreleased
 
 - **Dates, times and temperatures**: all pills are now told how you want them, also those in Python and other languages. Percentages follow your language.
+- **Installing**: `install.sh` downloads the bar ready to use instead of building it, and asks before it updates a library that other programs may use.
 - **Set-up**: it says in words what changes in your settings before it saves them. Press ? to see the lines in the file.
 - **The first version**: every pill is a program of its own.
 - **Shortcuts on hover**: a button on a card shows its keyboard shortcut when the pointer rests on it.

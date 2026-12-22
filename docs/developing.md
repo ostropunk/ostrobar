@@ -131,6 +131,17 @@ A running bar starts the new version by itself. The bar and the other pills don'
 - **Change the documentation together with the code.**
 - **Tell users what is new** in `CHANGELOG.md`, under "Unreleased". Start with a few words in bold. The bar shows them after an update.
 
+### Make a release
+
+A release is a version that `install.sh` downloads, so that people don't have to build the bar.
+
+1. Change `version` in `Cargo.toml`, and run `cargo check` so that `Cargo.lock` follows.
+2. In `CHANGELOG.md`, put the version as a heading below `## Unreleased`, such as `## 0.2.0`. The text under it becomes the text of the release.
+3. Commit and push. Then push a tag with the same version: `git tag v0.2.0 && git push origin v0.2.0`.
+
+GitHub then builds the bar and makes the release ([release.yml](../.github/workflows/release.yml)). It builds on Debian 13, the oldest system
+the bar runs on. A program built there also runs on newer systems, but not the other way round.
+
 ### The documentation
 
 - Write whole sentences with everyday words. Start with what most people need, and put exceptions last.
