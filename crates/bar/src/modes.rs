@@ -205,6 +205,11 @@ impl Modes {
         (self.automated, self.by_hand) = (name, None);
     }
 
+    /// What the config says of one.
+    pub fn what(&self, name: &str) -> Option<&Object> {
+        self.named(name).map(|mode| &mode.what)
+    }
+
     /// The name of the one that's on.
     pub fn name(&self) -> Option<&str> {
         self.on().map(|mode| mode.name.as_str())

@@ -10,7 +10,7 @@ level() { timeout 5 hyprctl layers -j | python3 -c 'import json, sys
 print(*{n for s in json.load(sys.stdin).values() for n, l in s["levels"].items() for one in l if one["namespace"] == "ostrobar"})'; }
 active() { timeout 5 hyprctl activewindow -j | python3 -c 'import json, sys; print(json.load(sys.stdin).get("class"))'; }
 # soon WHAT IS: within 5 s
-soon() { for _ in $(seq 50); do [ "$(eval "$1")" = "$2" ] && break; sleep 0.1; done; eval "$1"; }
+soon() { for _ in $(seq ${3:-50}); do [ "$(eval "$1")" = "$2" ] && break; sleep 0.1; done; eval "$1"; }
 send() { for one in "$@"; do echo "$one" >>"$T/app.more"; done; sleep 0.6; }
 bell() { o bar navTo notification >/dev/null; sleep 0.4; on; key $ESC; }
 pops() { timeout 5 hyprctl layers | grep -c 'namespace: ostrobar-popups'; }
@@ -55,5 +55,17 @@ o mode toggle game >/dev/null; pkill -f '[c]lass game_started'; ok "once they're
 echo "== by hand"
 ok "no bar" "$(o mode set bare): $(soon layers 0)" "bare (by hand): 0"; ok "and back" "$(o mode set auto): $(soon names 'clock notification')" "none: clock notification"
 ok "one that isn't there" "$(o mode set nope)" 'ostrobar: no mode "nope" (game, film, bare)'
+echo "== its commands"
+# (each says when it's done: the second one's slow)
+mode() { printf '"%s": { "when": { "apps": ["^%s$"], "background": true }, "onStart": "sleep %s; echo %s on >>%s/ran", "onEnd": "echo %s off >>%s/ran; false" }' $1 $1 $2 $1 "$T" $1 "$T"; }
+config <<<"{ \"bar\": { \"left\": [\"clock\"] }, \"modes\": { $(mode play 1.5), $(mode draw 0) } }"; : >"$T/ran"; ran() { paste -sd, "$T/ran"; }
+sleep 3; ok "none's on: nothing's run" "$(ran)" ""
+opens "" play "4 silent"; ok "on" "$(soon ran 'play on')" "play on"
+"$BIN" restart; sleep 5; ok "the bar starts again: not once more" "$(o mode get) $(ran)" "play play on"
+opens "" play "4 silent"; sleep 1; pkill -of '[c]lass play'; sleep 4; ok "another of its windows is still there: it's on" "$(ran)" "play on"
+for _ in 1 2 3; do pkill -f '[c]lass play'; sleep 1.2; opens "" play "4 silent"; sleep 1.3; done; sleep 4; ok "gone for a moment, again and again: that's no end" "$(ran)" "play on"
+pkill -f '[c]lass play'; opens "" draw "4 silent"; soon 'o mode get' draw >/dev/null; ok "from one to another: its end, then the other's start" "$(soon ran 'play on,play off,draw on')" "play on,play off,draw on"
+end; pkill -f '[c]lass draw'; sleep 0.5; begin; ok "it ended while the bar was off: its end is run" "$(soon ran 'play on,play off,draw on,draw off' 380)" "play on,play off,draw on,draw off"
+opens "" play "4 silent"; soon 'o mode get' play >/dev/null; sleep 2.4; pkill -f '[c]lass play'; ok "off waits for on" "$(soon 'ran | cut -d, -f5-' 'play on,play off')" "play on,play off"
 grep -iE 'warn|error|panick' "$LOG" | grep -v Gdk | sort | uniq -c | cut -c1-170 | head
 echo "$BAD failed"

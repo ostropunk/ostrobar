@@ -39,6 +39,34 @@ You can put this on a key: see [`mode.<name>` in the keyboard shortcuts](../refe
 | `ostrobar mode set auto` | Lets the windows decide again |
 | `ostrobar mode get` | Shows which mode is on |
 
+## Run a command when a mode starts and ends
+
+A mode can run any command when it turns on, and another when it turns off. This one stops a service that uses the graphics card
+while you play, and starts it again afterwards:
+
+```json
+{ "modes": {
+    "game": {
+        "when": { "apps": ["^steam_app_", "^gamescope$"], "titles": ["Big.?Picture"], "steam": true, "background": true },
+        "bar": { "right": ["notification", "capture", "sound"] },
+        "open": "steam steam://open/bigpicture",
+        "onStart": "systemctl --user stop my-service",
+        "onEnd": "systemctl --user start my-service"
+    }
+} }
+```
+
+If you write a mode called `game`, it replaces the one that comes with the bar. That is why the example has all of its settings.
+
+- **When they run:** once the mode has been on, or off, for two seconds. A game's launcher closing just before the game opens
+  doesn't count as the end.
+- **Several commands:** put `;` between them, or write the path to a script.
+- **One at a time:** a command waits until the one before it is done, but for no more than 30 seconds. If you start a program
+  that stays open, put `&` after it. It isn't closed when the mode ends.
+- **If the bar restarts** while you play, they aren't run again. If the game ended while the bar was off, `onEnd` runs about half a minute after
+  the bar has started.
+- **Without `"background": true`**, the mode also ends when you go to another workspace, and `onEnd` runs then.
+
 ## All settings of a mode
 
 | Setting | What it does |
@@ -47,6 +75,8 @@ You can put this on a key: see [`mode.<name>` in the keyboard shortcuts](../refe
 | `bar` | The pills on the bar, on every screen. `false` hides the bar. Leave it out to keep your usual bar |
 | `overlay` | `true` shows the bar on top of fullscreen windows |
 | `open` | The command that starts the program, when you turn the mode on and no such window is open |
+| `onStart` | A command to run when the mode turns on |
+| `onEnd` | A command to run when the mode turns off |
 | `notifications` | Which notifications you get. See below |
 | `giveWay` | Which pills shrink or move away when the screen is too narrow, in that order |
 

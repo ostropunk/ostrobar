@@ -6,6 +6,7 @@ What changed from one version to the next. The newest is first.
 
 - **Keyring**: updating the bar no longer asks you to unlock the keyring, and nor does opening the capture card.
 - **Departures**: when SL has no trip to a place, the card says so, not that there's no contact with SL.
+- **Modes**: a mode can run a command when it turns on and another when it turns off, with `onStart` and `onEnd`.
 
 ## 0.2.0
 

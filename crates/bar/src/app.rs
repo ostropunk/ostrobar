@@ -58,6 +58,7 @@ use std::{
 
 mod automations;
 mod keys;
+mod mode_commands;
 mod places;
 mod preview;
 mod programs;
@@ -104,6 +105,7 @@ pub struct App {
     automations: RefCell<Automations>,
     /// The windows are followed, for the modes.
     follows: Cell<bool>,
+    mode_changes: mode_commands::Changes,
     compositor: Option<Box<dyn Compositor>>,
     share: RefCell<Broker>,
     /// Waits for the next pill that takes too long.
@@ -200,6 +202,7 @@ impl App {
             shared: Rc::new(Shared::new()),
             shortcuts: keys::Shortcuts::default(),
             modes: RefCell::default(),
+            mode_changes: mode_commands::Changes::default(),
             automations: RefCell::default(),
             follows: Cell::new(false),
             compositor: compositor::current(),
@@ -421,6 +424,7 @@ impl App {
             self.modes.borrow_mut().read(setup.config.data());
         }
         self.follow_windows();
+        self.mode_commands_soon();
         self.rebuild();
         self.locate();
         self.set_captures(false);
@@ -493,6 +497,7 @@ impl App {
         if now != before {
             log::info!("the mode: {}", now.as_deref().unwrap_or("none"));
             self.rebuild();
+            self.mode_commands_soon();
         }
         given
     }
@@ -1689,7 +1694,11 @@ fn look(bar: &Bar, theme: &Rc<Theme>, text: bool) -> Look {
 
 /// A shell's command line, on its own: it goes on when the bar stops.
 fn start(line: &str) {
-    run(&["systemd-run", "--user", "--scope", "--quiet", "--collect", "--", "sh", "-c", line]);
+    run(&shell(line));
+}
+
+fn shell(line: &str) -> [&str; 9] {
+    ["systemd-run", "--user", "--scope", "--quiet", "--collect", "--", "sh", "-c", line]
 }
 
 fn run(command: &[&str]) {

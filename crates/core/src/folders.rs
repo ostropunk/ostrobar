@@ -111,6 +111,11 @@ impl Folders {
         self.state.join("automations.json")
     }
 
+    /// The mode whose commands were run last.
+    pub fn mode(&self) -> PathBuf {
+        self.state.join("mode.json")
+    }
+
     /// What changed from one version to the next, and as it was when the bar last started.
     pub fn changelog(&self) -> [PathBuf; 2] {
         [self.shipped.join("CHANGELOG.md"), self.state.join("changelog.last.md")]

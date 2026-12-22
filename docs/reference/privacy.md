@@ -91,6 +91,7 @@ Unless another place is given, it is in `~/.local/state/ostrobar`. The pills' fi
 | Copies of files that the set-up changed | `setup/` | You delete them |
 | Which pill you last sent each kind of thing to, but not what you sent | `share-last.json` | Forget everything |
 | What the automations did last, and since when the apps they follow have been open | `automations.json` | The automations are done |
+| Which [mode](../how-to/bar-modes.md) was on last, and its `onEnd` command | `mode.json` | The mode changes |
 | **Weather:** the last forecast and its place | `pills/weather/` | You change place, or Forget everything |
 | **Departures:** your stop, line and walking time | `pills/departures/` | You delete the file |
 | **Departures:** reminders | `pills/departures/` | You remove them, or an hour after the departure |
