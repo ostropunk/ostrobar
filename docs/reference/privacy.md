@@ -100,6 +100,7 @@ Unless another place is given, it is in `~/.local/state/ostrobar`. The pills' fi
 | **Launcher:** how often you start each app, and the last 48 characters you copied | `pills/launcher/` | Forget everything |
 | **Capture:** where the last screenshot is. The picture itself is yours to keep or delete | `capture/last.json` in the pill's folder | The next screenshot, or Forget everything |
 | **Clock:** timers and alarms | `pills/clock/`, and systemd's timers | You remove them |
+| **Notifications:** the last 100 | `pills/notification/` | Newer ones take their place, or Forget everything |
 | **Updates:** the list from the last check | `pills/updates/` | The next check |
 | **Settings:** which picture another pill sent as wallpaper, and the one before it | `pills/settings/` | You choose another |
 

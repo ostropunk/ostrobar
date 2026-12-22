@@ -1,50 +1,59 @@
-# atlas
+# Map (`atlas`)
 
-A map of OpenStreetMap, with search and routes.
+A map with search and directions. The map comes from OpenStreetMap.
 
-## Using it
+## Use it
 
-- **Hover**: a small map of the place you chose, or of the bar's place, with the route. Type to search.
-- **Click**: the map. Drag it, zoom with the wheel; the right button says what's there. It stays as you left it while the bar runs.
-- **Layers**: standard, in the theme's colours; terrain, cycling, public transport and humanitarian, in their own. Beside them: light, dark, or as the theme.
-- **A place**: a route there by car, bike, on foot or by public transport; *Start here* starts the next route from it. ⌂ makes it the bar's place
-  (the weather and the calendar go by that).
-- **Start over** (the crosshair): no place and no route, the map on where you are. geoclue says where, if it's installed and allows `ostrobar`; else it's the bar's
-  place.
+- **Rest the pointer on the pill** to see a small map. Start typing to search.
+- **Click the pill** to open the large map. Drag to move it, and use the wheel to zoom.
+- **Right-click on the map** to see what is there.
+- **Get directions:** choose a place, and then car, bike, walking or public transport. *Start here* makes a place the start of your
+  next trip.
+- **Change how the map looks:** choose between standard, terrain, cycling, public transport and humanitarian. You can also make it light or
+  dark, or let it follow the theme.
+- **Change the bar's location:** choose a place and press ⌂. The weather and the calendar then use it.
+- **Start over:** the crosshair button clears the place and the route, and shows where you are.
 
-## Keys
+## Shortcuts
 
-Yours go in `keys.json` ([keys](../../docs/reference/keys.md)).
-
-| Keys | |
+| Key | What it does |
 |---|---|
 | `/` | Search |
 | `F11` or `z` | Full screen |
-| Arrows, `Page Up`, `Page Down`, `Home`, on the map | Move it, closer, farther, back to the place |
+| Arrow keys | Move the map |
+| Page Up, Page Down | Zoom in, zoom out |
+| Home | Go back to the place |
 
-## Other pills
+You can [change `/`, `F11` and `z`](../../docs/reference/keys.md).
 
-Turned on with `"extras"`, in ⚙ → Pills or your config:
+## Together with other pills
 
-- `atlas.show`: places sent here are shown; `leave-by` is answered: when to leave to be somewhere in time
-- `atlas.route`: a trip (GPX) is drawn, as the departures' map button sends it
-- `atlas.scheme`: an automation makes the map `light` or `dark` while it holds
+Turn these on under ⚙ → **Pills**. [More about sharing](../../docs/how-to/pills-together.md).
 
-As a service (`"services": ["atlas"]`) it only answers `leave-by`.
+| Name | What you get |
+|---|---|
+| `atlas.show` | Places in other pills open on the map, and the calendar knows when to leave home |
+| `atlas.route` | Trips from departures are drawn on the map |
+| `atlas.scheme` | Automations can make the map light or dark |
 
 ## Settings
 
-With their defaults in [AtlasConfig.json](AtlasConfig.json).
+Change these under ⚙ → **Pills**, or in `config.json`: `{ "atlas": { "zoom": 12 } }`.
 
-## What goes out
+| Setting | Default | What it does |
+|---|---|---|
+| `zoom` | `14` | How close the map starts, from 1 (the world) to 19 (a house) |
+| `scheme` | `"auto"` | `"light"`, `"dark"`, or `"auto"` to follow the theme |
+| `locate` | `"auto"` | `"auto"` asks the computer where you are. `"home"` always uses the bar's location |
+| `layers` | all | The kinds of map to choose from: `"osm"` (standard), `"topo"` (terrain), `"cycle"`, `"transit"` and `"hot"` (humanitarian) |
+| `themed` | `true` | Draws the standard map in the theme's colours |
+| `darken` | `true` | Makes the other maps darker when the theme is dark |
+| `tiles` | OpenStreetMap | The server for the standard map when `themed` is `false` |
 
-The services are run by volunteers: for one person's light use. Each is told the name `ostrobar-atlas`, and:
+## What it needs
 
-- OpenFreeMap, or the chosen layer's server: which part of the map you look at. Tiles are kept for a week, at most 50 MB for each layer
-- Photon: what you search for, and where the map is
-- Nominatim: where you pressed the right button
-- Valhalla (FOSSGIS) or Transitous: a route's two ends, and the time
+- `curl`
+- `geoclue`, if you want the map to find where you are. Otherwise it uses the bar's location
 
-## Requirements
-
-`curl`; `geoclue` to be found by the computer. The services' terms: [THIRD-PARTY.md](../../THIRD-PARTY.md#the-map).
+The map uses free services run by volunteers, meant for light, personal use. [Privacy](../../docs/reference/privacy.md) says what each of them
+gets, and [THIRD-PARTY.md](../../THIRD-PARTY.md#the-map) has their terms.

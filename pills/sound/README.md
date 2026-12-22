@@ -1,15 +1,28 @@
-# sound
+# Sound (`sound`)
 
-The volume. A microphone beside its icon while an app records from the microphone; the card says which.
+Shows and changes the volume. A microphone next to the icon means that an app is recording from your microphone. The card says which app.
 
-- **The wheel** on the pill changes the volume, **the middle button** mutes.
-- **The card**: the output, the microphone with its level, and the apps that play, each with its volume. With several devices, a click
-  chooses one.
-- A slider goes to 100 %; the wheel and ← → go on to `"most"`.
-- Where the bar can't be seen (a fullscreen window), a changed volume or a mute shows on the screen for a moment; how long is
-  `"cardTimes"`' `"indicator"`.
+## Use it
 
-The microphone is listened to for its level only while the card is open. Nothing is kept.
+- **Turn the wheel** on the pill to change the volume.
+- **Click with the middle button** to mute.
+- **Click the pill** to choose speakers and microphone, and to change the volume of each app.
 
-Settings: [SoundConfig.json](SoundConfig.json). Needs PipeWire with its tools (`pw-dump`, `pw-cli`, `pw-record`) and WirePlumber (`wpctl`);
-on Arch `pipewire` and `wireplumber`.
+The sliders stop at 100 %. With the wheel or the ← and → keys, you can go louder, up to the limit you set with `most`.
+
+While the card is open, it listens to your microphone to show the level. Nothing is recorded.
+
+## Settings
+
+Change these under ⚙ → **Pills**, or in `config.json`: `{ "sound": { "most": 100 } }`.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `step` | `5` | How much each step changes the volume, in % (1 to 25) |
+| `most` | `150` | The loudest volume you can choose, in % (100 to 150) |
+| `level` | `true` | Shows the volume in % next to the icon |
+| `osd` | `true` | Shows the volume on the screen for a moment when the bar is hidden, such as behind a fullscreen window |
+
+## What it needs
+
+- `pipewire` and `wireplumber`

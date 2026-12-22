@@ -1,65 +1,77 @@
-# departures
+# Departures (`departures`)
 
-The departures from your stop, when to go, and trips from there.
+Shows the next departure from your stop and when you have to leave. You can also plan trips.
 
-## Using it
+## On the bar
 
-- **The tab**: the next departure you can make, the minutes left, and the minutes until you have to go. ⚠: a disruption, or the board is old.
-- **Departures**: the line under the stop says what the board shows, such as "Line 4 ⌄ towards Harbour ⌄ 5 min ⌄". Press a part to change it:
-  - the lines: all, a whole kind (Metro), or the ones you pick. Press one again to take it off.
-  - the direction, with one line picked
-  - the walk to the stop, which decides the departures you can make. The wheel changes it too.
+You see the next departure you have time to catch, how many minutes are left, and how soon you have to go. ⚠ means that there is a disruption, or that
+the times are old.
 
-  Esc or ⌃ folds the choices. The stop's own notices are under the board.
-- **Another stop**: the search button. ⌂ makes it your home stop, where the board starts.
-- **Trip**: search for a stop, or pick a recent one. Leave now, leave at a time, or arrive by one.
+## Departures from your stop
 
-- **🔔**: a reminder when it's time to go: a notification, or an event to a pill that takes them (an alarm, the calendar). A notification
-  follows delays; an event keeps the time it was sent with. Press 🔔 again to remove it.
-- **The map button**, with a pill that shows trips: the trip on its map.
+Click the pill to see the board. The line under the stop's name says what is shown, such as "Line 4 ⌄ towards Harbour ⌄ 5 min ⌄". Press a part of it to change it:
 
-## Other pills
+- **The lines:** all of them, one kind such as the metro, or those you pick
+- **The direction:** when you have picked one line
+- **The walk:** how long it takes you to get to the stop. Departures you can't catch are dimmed
 
-Turned on with `"extras": { "departures.trip": true }`, in ⚙ → Pills or your config:
+**Change stop** with the search button. Press ⌂ to make it your usual stop.
 
-- a place sent here is planned as a trip
-- `leave-by` is answered: when to leave for a place, by public transport from your home stop
+**Get a reminder** by pressing 🔔 next to a departure. You are told when it is time to go, also if the departure is late. Press it again to remove the
+reminder. You can also send the departure to the clock or the calendar, but it then keeps its time even if there are delays.
 
-## Settings
+## Plan a trip
 
-In ⚙ → Pills, or your config: `{ "departures": { "provider": "swiss" } }`.
+Open **Trip** and search for a stop, or pick a recent one. You can leave now, leave at a certain time, or arrive by a certain time. If you have the
+[map](../atlas/README.md), you can see the trip there.
 
-| `"provider"` | Covers |
+## Choose your public transport
+
+| `provider` | Covers |
 |---|---|
-| `sl` (the default) | Stockholm |
+| `sl` | Stockholm |
 | `swiss` | Switzerland |
 | `entur` | Norway |
 | `transitous` | Many countries. Run by volunteers |
 
-A stop belongs to its provider: after a change, pick a stop again.
+Pick your stop again after you change it.
 
-The other settings, with their defaults, are in [DeparturesConfig.json](DeparturesConfig.json).
+## Together with other pills
 
-## When it's fetched
+With `departures.trip` turned on, a place in another pill can be planned as a trip, and the calendar knows when you have to leave.
+[More about sharing](../../docs/how-to/pills-together.md).
 
-Each fetch is a call to the provider, so only while the pill is seen and you're at the computer (`"awayAfter"` in your config), and when:
+## Settings
 
-- half of the board's time is left, at the latest 30 minutes of it (`"boardLow"`), or it's an hour old (`"boardOld"`)
-- the card is opened and the board is over 2 minutes old (`"openAfter"`)
-- a line is picked and the board is over 90 s old (`"lineAfter"`)
-- you press ↻
+Change these under ⚙ → **Pills**, or in `config.json`: `{ "departures": { "provider": "swiss" } }`.
 
-While a reminder waits, the board is fetched more often, also with the pill out of sight, so delays are noticed.
+| Setting | Default | What it does |
+|---|---|---|
+| `provider` | `"sl"` | Where the times come from. See above |
+| `stop` | T-Centralen | Your usual stop. Choose it with ⌂ in the card |
+| `walk` | `5` | Minutes to walk to the stop (0 to 60). You can also change it in the card |
+| `rows` | `18` | How many rows are shown before the list scrolls (6 to 40) |
+| `lineColors` | `"official"` | `"official"` uses each line's own colour. `"theme"` uses one colour for each kind of transport. Only for `entur` and `transitous` |
+| `colors` | | The theme's colour for each kind of transport: `metro`, `train`, `tram`, `bus` and `ship` |
 
-With no answer the last board stays, marked "offline".
+**How often it updates**
 
-## What goes out
+The board updates while the pill is visible and you are at the computer. It also updates when you press ↻, and more often while a reminder is waiting. If the
+service doesn't answer, you see the last times, marked "offline".
 
-To the provider, and no other: the stop's id, what you type in a search, and a trip's ends and time. What's kept: the stop, lines, direction,
-walk, reminders and your last five destinations, in the bar's state folder. "Forget everything" in ⚙ → Privacy deletes the destinations.
+| Setting | Default | The board updates when |
+|---|---|---|
+| `boardLow` | `30` | Less than half of its time is left, or at the latest when this many minutes are left |
+| `boardOld` | `60` | It is this many minutes old |
+| `openAfter` | `120` | You open the card and it is older than this many seconds |
+| `lineAfter` | `90` | You pick a line and it is older than this many seconds |
 
-## Requirements
+## What it needs
 
-`curl`. The providers' terms: [THIRD-PARTY.md](../../THIRD-PARTY.md#departures).
+- `curl`
 
-A new provider: a file in `src/source/`, and a line in `ALL` in `src/source.rs`. `sl.rs` is the model.
+The services' terms are in [THIRD-PARTY.md](../../THIRD-PARTY.md#departures). [Privacy](../../docs/reference/privacy.md) says what they get.
+
+## Add another service
+
+This is for developers. Add a file in `src/source/`, with `sl.rs` as the model, and a line in `ALL` in `src/source.rs`.

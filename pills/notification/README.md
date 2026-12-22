@@ -1,25 +1,34 @@
-# notification
+# Notifications (`notification`)
 
-The desktop's notification server: a bell with a count, a list of every notification, and popups for new ones.
+Shows new notifications as they arrive, and lists earlier ones under a bell.
 
-- **Click or hover**: the list. A click on a notification opens it and goes to its app's window; a right or middle click, ×, or Delete closes it. A link in
-  its text opens by a click, or with `o` (the first one).
-- **Middle click on the bell**: do not disturb. Only critical ones pop up then. It's kept over a restart.
-- **Popups** are under the bell on the screen you're on, at most 4; "+2" says how many more there are, and opens the list. They wait while a card is
-  open. One stays under the pointer, while you answer it, and when it's critical.
-- **Reply** where the app takes answers: Enter sends, Esc or a click elsewhere cancels. Signal takes none, so the answer is pasted into its
-  window, and the keyboard and the clipboard are put back.
-- The list keeps still while it's open: one that's closed is greyed, new ones come last and a screen reader says them.
-- The same news from two apps within 10 minutes (a phone's and the computer's) is one notification, "also from" the other.
-- The last 100 are kept over a restart, without their buttons. ⚙ → Privacy → Forget everything deletes them.
+## Use it
 
-Without a bell on that screen, or only as a service (`"services": ["notification"]`), popups are in its top right corner.
+- **Click the bell** to see the list.
+- **Click a notification** to open it and go to its app.
+- **Close a notification** with ×, a right-click or the Delete key.
+- **Reply** directly in the notification, if the app allows it. Enter sends, and Esc cancels.
+- **Do not disturb:** click the bell with the middle button. Only critical notifications then pop up.
 
-Settings: [NotificationConfig.json](NotificationConfig.json).
+New notifications pop up under the bell on the screen you are using. At most four are shown at a time, and "+2" means that there are two more. They stay a few
+seconds, or as long as you point at one or write a reply. Critical ones stay until you close them.
 
-## Streams
+While the list is open, nothing in it moves. New notifications are added at the end, and closed ones turn grey.
 
-Groups of popups, each in a place of its own. The first that matches takes a notification.
+If your phone and your computer tell you the same thing within 10 minutes, it is shown as one notification.
+
+The last 100 notifications are saved, so they are still there after a restart. To delete them, choose ⚙ → **Privacy** → **Forget everything**.
+
+There are also [commands](../../docs/reference/commands.md#the-pills).
+
+## Without the bell
+
+If there is no bell on the screen, notifications pop up in the top right corner. To never have a bell, add the pill as a
+[background service](../../docs/how-to/pills-together.md#share-without-showing-the-pill).
+
+## Show some notifications in another place
+
+You can make groups, called **streams**, that pop up somewhere else on the screen. This one puts chat messages in the bottom left corner:
 
 ```json
 { "notification": { "streams": [
@@ -28,25 +37,37 @@ Groups of popups, each in a place of its own. The first that matches takes a not
 ] } }
 ```
 
-| Key | |
+A notification goes to the first group that fits. If none does, it pops up under the bell.
+
+| Setting | What to write |
 |---|---|
-| `name` | Letters, digits and `-` |
-| `apps` | Patterns for the app's name or desktop entry; none: any app |
-| `urgency` | Of `"low"`, `"normal"`, `"critical"`; none: any |
-| `where` | `screen` (none: the one you're on), `corner`, and `x` and `y` in pixels from it; none: under the bell |
-| `overlay` | `true`: over fullscreen windows too |
-| `captured` | `true`: screenshots and recordings show it; `false`: they don't. Without it: as `"captures"` in config.json says |
+| `name` | Any name, with letters, digits and `-` |
+| `apps` | Names of apps. Leave it out for all apps |
+| `urgency` | `"low"`, `"normal"` or `"critical"`. Leave it out for all |
+| `where` | `screen`, `corner`, and the distance from the corner in pixels, `x` and `y`. Without `screen`, it is the one you are using. Leave out `where` to show them under the bell |
+| `overlay` | `true` shows them on top of fullscreen windows |
+| `captured` | `false` keeps them out of screenshots and recordings, and `true` includes them. Leave it out to follow the setting for the whole bar |
 
-What none takes is under the bell.
+## Together with other pills
 
-## Commands
+With `notification.dnd` turned on, [automations](../../docs/how-to/automations.md) can turn do not disturb on and off.
+[More about sharing](../../docs/how-to/pills-together.md).
 
-`ostrobar notification <command>`: `toggle` (the list), `dnd`, `setDnd true|false`, `dndState` (`on` or `off`), `clear`, `open` (the
-newest), `reply` (to the newest that takes one).
+## Settings
 
-## Another notification server
+Change these under ⚙ → **Pills**, or in `config.json`: `{ "notification": { "popupSeconds": 10 } }`.
 
-Only one program gets the notifications. If another has them (mako, dunst, swaync), the bell is ⚠ and its card says which; when that
-one ends, the bell takes over.
+| Setting | Default | What it does |
+|---|---|---|
+| `popupSeconds` | `6` | How many seconds a notification stays |
+| `announce` | `true` | Lets a screen reader read each new notification |
+| `streams` | one, for all | Groups with a place of their own. See above |
 
-Needs the session's D-Bus; `wl-clipboard` for answers to Signal.
+## If the bell shows ⚠
+
+Only one program can receive notifications. ⚠ means that another program does it, such as mako, dunst or swaync. The card says which. Close that program, and the bell
+takes over.
+
+## What it needs
+
+- `wl-clipboard`, to reply in Signal. The reply is pasted into Signal's window for you, as Signal doesn't take replies any other way

@@ -1,26 +1,71 @@
-# capture
+# Capture (`capture`)
 
-Screenshots, recordings, the last seconds saved, and live streaming.
+Takes screenshots, records the screen, saves the last few seconds, and streams live.
 
-On the bar it's a camera. While it records: a red dot that breathes, the time and ■, which stops it (a click elsewhere opens the card). While it's live: LIVE and the time. While the replay buffer is on: ↺. An amber
-dot means that another app records or shares the screen.
+## On the bar
 
-**A screenshot** is of an area, a window or the screen. It's copied and saved, with a notification to edit it (with `satty`) or open its folder. The last one is in the card,
-to open or send on.
+| You see | It means |
+|---|---|
+| A camera | Nothing is being recorded |
+| A red dot, the time and ■ | You are recording. Press ■ to stop |
+| LIVE and the time | You are streaming |
+| ↺ | The last seconds are being kept, ready to save |
+| An amber dot | Another app is recording or sharing your screen |
 
-**A recording** is of an area or the screen, with no sound, the desktop's, or that and the microphone's: chosen in the card, then the red Record. With a count-in
-the seconds are counted down, large in the middle of the screen, before it starts; ■ on the pill cancels it. A recording goes on if the bar starts again.
+## Take a screenshot
 
-**Replay** keeps the last seconds of the screen in memory. Save writes them to a file.
+| Key | What it captures |
+|---|---|
+| Print | An area that you choose |
+| Shift+Print | A window |
+| Ctrl+Print | The whole screen |
 
-**Live** streams the screen to Twitch, YouTube or another RTMP address. Its key is typed in the card and kept in the keyring only. An empty one removes it. While it's live, other
-users of the same computer could see the address in its list of processes.
+The picture is saved, and copied so that you can paste it. From the notification you can edit it or open its folder.
 
-**Captures** leaves the bar or its notifications out. Hyprland paints them black then; with the plugin [ostrobar-capture](https://github.com/ostropunk/ostrobar-capture) what's
-under them shows. Recordings of the screen, replays and streams then go through the desktop's screen picker.
+## Record the screen
 
-Print, Shift+Print and Ctrl+Print take a screenshot of an area, a window and the screen. Those and keys for the rest: [keys](../../docs/reference/keys.md#shortcuts-anywhere-on-the-desktop).
+1. Click the pill.
+2. Choose an area or the whole screen.
+3. Choose the sound: none, the computer's, or the computer's and your microphone.
+4. Press the red **Record** button.
 
-Settings: [CaptureConfig.json](CaptureConfig.json). Commands: [commands.md](../../docs/reference/commands.md).
+## Save what just happened
 
-Needs Hyprland, `hyprshot`, `slurp`, `wl-clipboard` and `gpu-screen-recorder`.
+Turn on **Replay** in the card. The bar then keeps the last 30 seconds in memory. Press **Save** to write them to a file.
+
+## Stream live
+
+You can stream to Twitch, YouTube or another RTMP address. Type your stream key in the card. It is saved in your keyring and nowhere else. To remove it, send an
+empty one.
+
+If other people use the same computer at the same time as you, they could see your stream key in the list of running programs while you stream.
+
+## Leave the bar out of the picture
+
+Under **Captures** in the card, you can hide the bar or its notifications from pictures and recordings.
+[A plugin](../../docs/reference/setup.md#screenshots-without-the-bar) shows what is behind them. Without it, the area is black.
+
+With this turned on, you choose the screen in the desktop's own window when you record, use Replay or stream.
+
+## Shortcuts and commands
+
+You can change the shortcuts above, and [add shortcuts](../../docs/reference/keys.md#shortcuts-anywhere-on-the-desktop) for recording, replay and streaming. There
+are also [commands](../../docs/reference/commands.md#the-pills).
+
+## Settings
+
+Change these under ⚙ → **Pills**, or in `config.json`: `{ "capture": { "countIn": 3 } }`.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `shotFolder` | `""` | Where screenshots are saved. `""` is a Screenshots folder in your Pictures folder |
+| `videoFolder` | `""` | Where recordings are saved. `""` is your Videos folder |
+| `countIn` | `0` | Counts down this many seconds before a recording starts (up to 60). ■ cancels it |
+| `replaySeconds` | `30` | How many seconds Replay keeps |
+| `streamBitrate` | `6000` | The quality of a stream, in kbit/s. Twitch allows up to 6000, YouTube more |
+
+## What it needs
+
+- Hyprland, `hyprshot`, `grim`, `slurp`, `hyprpicker` and `wl-clipboard`
+- `gpu-screen-recorder` and `pipewire`, for recordings and streams
+- `satty`, if you want to edit screenshots

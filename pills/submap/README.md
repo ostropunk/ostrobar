@@ -1,6 +1,10 @@
-# submap
+# Hyprland's submap (`submap`)
 
-The compositor's mode by its name (Hyprland's submap, such as `resize`), while it's in one. Gone otherwise. It has no
-settings.
+Shows the name of Hyprland's current submap, such as `resize`. A submap is a set of keyboard shortcuts that you turn on for a while. The pill is only shown
+while one is on.
 
-Needs a compositor the bar knows: Hyprland.
+It has no settings.
+
+## What it needs
+
+- Hyprland

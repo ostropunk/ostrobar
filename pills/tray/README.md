@@ -1,14 +1,21 @@
-# tray
+# Tray (`tray`)
 
-The apps' tray icons, a tab each, in the order they came.
+Shows the icons of apps that run in the background.
 
-- **Left click**: what the app does. One that only has a menu: its menu. **Middle click**: the app's second action.
-- **Right click**, or Enter with the keyboard: the app's menu, in the bar's own card. A submenu opens in the same card; Back, Esc or
-  Backspace goes to the menu above.
-- `"hiddenIds"`: icons left out, by the id the app gives them.
+## Use it
 
-Faint: the app says there's nothing about it now. The app glyph: its icon isn't in the desktop's icon theme.
+- **Click an icon** to do what the app has chosen, often to open its window.
+- **Right-click an icon**, or press Enter, to open the app's menu.
+- **Click with the middle button** for the app's second action, if it has one.
 
-If another program already keeps the list of tray icons (another bar), the icons are shown from there.
+In a menu, Back, Esc or Backspace takes you one step back.
 
-Settings: [TrayConfig.json](TrayConfig.json). Needs nothing but the session's D-Bus.
+A faint icon means that the app has nothing to tell you. If you see a plain app symbol, the app's own icon couldn't be found.
+
+## Settings
+
+Change this under ⚙ → **Pills**, or in `config.json`: `{ "tray": { "hiddenIds": ["nm-applet"] } }`.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `hiddenIds` | `["nm-applet", "blueman"]` | Icons to hide, by the ID that the app gives. These two are hidden because the bar has its own pills for network and Bluetooth |

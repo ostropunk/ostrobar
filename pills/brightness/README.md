@@ -1,20 +1,30 @@
-# brightness
+# Brightness (`brightness`)
 
-The screen's brightness and the keyboard's light, on a laptop. On a computer without them it isn't there. An external monitor's own brightness
-isn't in it.
+Changes the brightness of a laptop's screen and of its keyboard light. On a computer without them, the pill isn't shown. It can't change the
+brightness of an external monitor.
 
-The wheel on the tab changes it. The card has a slider for each.
+## Use it
 
-| Command | |
-|---|---|
-| `ostrobar brightness up`, `down` | the screen, a step |
-| `ostrobar brightness keyboardUp`, `keyboardDown` | the keyboard's light, a step |
-| `ostrobar brightness set 40` | the screen, in % |
-| `ostrobar brightness get` | both |
+- **Turn the wheel** on the pill to change the screen's brightness.
+- **Click the pill** for a slider each for the screen and the keyboard.
+- **Press the brightness keys** on your keyboard. You can [choose other keys](../../docs/reference/keys.md#shortcuts-anywhere-on-the-desktop).
 
-The brightness keys do this too: [keys](../../docs/reference/keys.md#shortcuts-anywhere-on-the-desktop).
+There are also [commands](../../docs/reference/commands.md#the-pills), such as `ostrobar brightness set 40`.
 
-Takes `brightness` from other pills (a whole number, 1 to 100): the screen is set to it, and back when it's withdrawn. Turned on in
-`"extras"`: `"brightness.screen"`.
+## Together with other pills
 
-Settings: [BrightnessConfig.json](BrightnessConfig.json). Needs `brightnessctl`.
+With `brightness.screen` turned on, [automations](../../docs/how-to/automations.md) can change the screen's brightness. It goes back when the
+automation ends. [More about sharing](../../docs/how-to/pills-together.md).
+
+## Settings
+
+Change these under ⚙ → **Pills**, or in `config.json`: `{ "brightness": { "step": 10 } }`.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `step` | `5` | How much each step changes the brightness, in % (1 to 25) |
+| `osd` | `true` | Shows the level on the screen for a moment when the bar is hidden, such as behind a fullscreen window |
+
+## What it needs
+
+- `brightnessctl`

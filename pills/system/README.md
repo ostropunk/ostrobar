@@ -1,14 +1,33 @@
-# system
+# System (`system`)
 
-The CPU's and the memory's use. The CPU's number is yellow from 90 % or 75 °C, and red from 85 °C.
+Shows how busy the processor is and how much memory is used.
 
-Its card has the last two minutes as graphs, each core, the temperatures, the GPU, the five processes that use the CPU most, and what the bar and its
-pills use together. A process's CPU is in % of one core.
+The processor's number turns yellow at 90 % or 75 °C, and red at 85 °C.
 
-The readings come from `/proc` and the kernel's sensors. The details are read only while the card is open, and nothing is while the pill isn't seen.
+## Use it
 
-- The CPU's temperature needs the sensor `k10temp`, `coretemp` or `zenpower`; the disks' are those of NVMe disks.
-- An NVIDIA GPU needs `nvidia-smi` (`nvidia-utils`). Of others the load is shown, where the kernel tells it.
-- °C or °F: `"units"` in `config.json`.
+Click the pill to see:
 
-Settings: [SystemConfig.json](SystemConfig.json). Commands: [commands.md](../../docs/reference/commands.md).
+- the last two minutes as graphs
+- each processor core, and the graphics card
+- temperatures
+- the five programs that use the processor most. Here, 100 % is one whole core, so a program can use more than that
+- how much the bar and its pills use
+
+`ostrobar system get` shows the numbers in a terminal.
+
+## Settings
+
+Change these under ⚙ → **Pills**, or in `config.json`: `{ "system": { "show": ["cpu", "temp"] } }`.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `show` | `["cpu", "ram"]` | What is shown on the bar, in this order: `"cpu"`, `"ram"` and `"temp"` |
+| `interval` | `2` | Seconds between updates (1 to 60) |
+
+Celsius or Fahrenheit is chosen for the whole bar: [temperatures](../../docs/how-to/dates-and-units.md).
+
+## What it needs
+
+- For an NVIDIA graphics card: `nvidia-utils`. For other graphics cards, only the load is shown, and only if the system reports it
+- For the processor's temperature: one of the sensors `k10temp`, `coretemp` or `zenpower`. Most computers have one

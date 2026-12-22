@@ -1,57 +1,66 @@
-# weather
+# Weather (`weather`)
 
-The weather where you are: now, the next 12 hours and the week. From a service that needs no account or key.
+Shows the weather where you are: now, the next 12 hours and the coming week. You don't need an account.
 
-## Using it
+## Use it
 
-- **The tab** shows what it's like and the temperature. **Hover or click**: the card, with the wind and its gusts, rain, humidity, sunrise and
-  sunset, the hours (rain as a bar, and how likely it is) and the days, each with its range on the week's scale.
-- **With the keyboard**: ↑ and ↓ between the parts, ← and → along the hours.
-- It's fetched every half hour while the pill is seen, and when the card is opened. With no answer the last forecast stays, and it
-  says "offline".
+The bar shows the weather and the temperature. Click the pill, or rest the pointer on it, for the rest: wind, rain, humidity, sunrise and sunset, hour by hour and day by
+day.
 
-## Where you are
+With the keyboard, ↑ and ↓ move between the parts, and ← and → along the hours.
 
-To change it, press the marker beside the place's name in the card, or run `ostrobar weather setup`:
+If the service doesn't answer, you see the last forecast, marked "offline".
 
-1. Type a town and press Enter.
-2. Pick it in the list. The service made for that country is suggested; a forecast is fetched from it.
-3. Save. Your home isn't changed.
+## Choose your place
 
-It's your config's `"location"`: `{ "name": "Stockholm", "lat": 59.33, "lon": 18.07 }`, or `"home"` when the computer stays there. Either can be
-kept in the keyring: it says `"keyring"` then. If it's locked you're asked to unlock it when the bar starts; if you don't, click the pill to
-be asked again. With `"roundHome": true` the service is told your home only to about 200 m (`"roundHomeTo"`).
+1. Press the marker next to the place's name in the card.
+2. Type a town and press Enter.
+3. Pick it in the list. The bar suggests a weather service that suits the country.
+4. Press **Save**.
 
-From a script: `ostrobar location set Stockholm 59.33 18.07` ([commands](../../docs/reference/commands.md)). The rest is in ⚙ → Privacy.
+This changes the location for the whole bar, but not your home address.
 
-## The service
+Your location is saved in your keyring. If the keyring is locked when the bar starts, you are asked to unlock it. If you didn't, click the pill to be asked again.
 
-Beside the place in the card, or `"provider"` in ⚙ → Pills or your config (`{ "weather": { "provider": "openmeteo" } }`):
+You can also use a command: `ostrobar location set Stockholm 59.33 18.07`.
 
-| | Covers |
+## Choose a weather service
+
+| `provider` | Covers |
 |---|---|
-| `smhi` (the default) | The Nordics |
-| `openmeteo` | The whole world. `"model"` picks a national service's model (`"icon_seamless"`) |
-| `metno` | The whole world, best in the Nordics. They ask for a contact: optional, a website or an address, set in the card, kept in the keyring and sent only to them |
-| `brightsky` | Germany, and Europe from DWD's stations |
-| `fmi` | Scandinavia, Finland and the Baltics |
+| `smhi` | The Nordic countries |
+| `metno` | The whole world, best in the Nordic countries |
+| `openmeteo` | The whole world |
+| `brightsky` | Germany, and parts of Europe |
+| `fmi` | Scandinavia, Finland and the Baltic countries |
 
-How often it's fetched, and how many hours and days are shown: `"refresh"`, `"hours"` and `"days"`, in the same places.
+You can choose it in the card, next to the place.
 
-Celsius or Fahrenheit: [dates and units](../../docs/how-to/dates-and-units.md).
+MET Norway (`metno`) likes to know how to reach its users. You can give a web site or a mail address in the card, but you don't have to. It is saved in your keyring and sent only to
+them.
 
-## With other pills
+## Together with other pills
 
-They can ask what the weather is, when you allow it: `"extras": { "weather.now": true }` in your config. They aren't told where you are.
+With `weather.now` turned on, automations can follow the weather, and the calendar shows it for each day. The other pills don't learn where you are.
+[More about sharing](../../docs/how-to/pills-together.md).
 
-## What goes out
+## Settings
 
-To the service you chose, and no other: your place to four decimals, and that it's ostrobar that asks. A place search sends the text you
-typed to Open-Meteo (place names from GeoNames). What's kept: the last forecast, in
-the bar's state folder, until you move or say "Forget everything" in ⚙ → Privacy.
+Change these under ⚙ → **Pills**, or in `config.json`: `{ "weather": { "provider": "openmeteo" } }`.
 
-## Requirements
+| Setting | Default | What it does |
+|---|---|---|
+| `provider` | `"smhi"` | The weather service. See above |
+| `refresh` | `30` | Minutes between updates (10 to 360), while the pill is visible |
+| `hours` | `12` | How many hours the card shows (1 to 24) |
+| `days` | `7` | How many days the card shows (1 to 14). The service may have fewer |
+| `model` | `""` | Only for `openmeteo`: uses the forecast of a certain weather service, such as `"icon_seamless"` (Germany). `""` lets Open-Meteo choose |
 
-`curl`. For a place in the keyring: `libsecret` (`secret-tool`), and a keyring such as GNOME Keyring or KeePassXC.
+Celsius or Fahrenheit is chosen for the whole bar: [temperatures](../../docs/how-to/dates-and-units.md).
 
-Why it's made this way: [decisions](../../docs/explanation/decisions.md#the-weather-and-where-you-are).
+## What it needs
+
+- `curl`
+- `libsecret`, and a keyring such as GNOME Keyring or KeePassXC, to save your location safely
+
+[Privacy](../../docs/reference/privacy.md) says what the weather service gets to know.

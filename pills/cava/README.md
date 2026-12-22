@@ -1,12 +1,34 @@
-# cava
+# Sound bars (`cava`)
 
-The sound as bars in the theme's colours, while something plays on this computer. A phone's player that KDE Connect shows here doesn't count. With
-`"reduceMotion"` there are none.
+Shows the sound as moving bars, while something plays on your computer.
 
-Put it beside the music, in the same box: `{ "player": ["musicClient", "cava", "music"] }`. Beside the track's card the bars are taller, and beside the
-open player they're a strip down its side.
+## Use it
 
-The sound is listened to by `cava`, with a config of its own in the bar's state folder; yours in `~/.config/cava` is left alone. It runs only while the
-bars are seen. With several of these pills, `bars` and `framerate` are the first one's.
+It looks best next to the music, in the same box:
 
-Needs `cava` and PipeWire. Settings: [CavaConfig.json](CavaConfig.json).
+```json
+{ "player": ["musicClient", "cava", "music"] }
+```
+
+There is nothing to click. The bars become taller when the music card is open.
+
+They don't move for music on your phone, and aren't shown if you have turned on reduced motion.
+
+## Settings
+
+Change these under ⚙ → **Pills**, or in `config.json`: `{ "cava": { "bars": 16 } }`.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `bars` | `12` | How many bars there are (2 to 64) |
+| `framerate` | `30` | How many times a second they move (10 to 60) |
+| `direction` | `"up"` | Where the bars grow: `"up"`, `"down"` or `"center"` |
+| `optional` | `true` | Hides this pill first when there is little room on the bar |
+
+If you have several of these pills, all of them use `bars` and `framerate` from the first one.
+
+## What it needs
+
+- `cava` and `pipewire`
+
+Your own settings for cava aren't used or changed.

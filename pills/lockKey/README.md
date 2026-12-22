@@ -1,19 +1,40 @@
-# lockKey
+# Num Lock and Caps Lock (`lockKey`)
 
-Num Lock or Caps Lock, as what it types on a keycap: "1" for Num Lock, "a" / "A" for Caps Lock. On: bright, with a
-tiny lock on its corner. Off: faint. For both, two entries in one box:
-`{ "lockKeys": [{ "lockKey": { "key": "num" } }, { "lockKey": { "key": "caps" } }] }`.
+Shows whether Num Lock or Caps Lock is on. The pill is bright when it is on, and faint when it is off.
 
-The lights are read from the keyboard (`/sys/class/leds`) once a second while the pill is seen.
+| You see | It means |
+|---|---|
+| `1` | Num Lock |
+| `a` or `A` | Caps Lock |
 
-## Switching it with a click
+To show both, add the pill twice:
 
-Only where the bar may press the key on your keyboards: your user needs write access to their event devices
-(`/dev/input/event*`). `ostrobar setup` offers it, and `sudo sh install.sh` in this folder gives it: a group, `ostrobar-keys`, that may
-write to keyboards but never read them, from your next login. `--remove` takes it out. Without it the pill only shows the state.
+```json
+{ "lockKeys": [{ "lockKey": { "key": "num" } }, { "lockKey": { "key": "caps" } }] }
+```
 
-- The key is pressed on each keyboard, so the compositor sees it come from that keyboard: it keeps a state for each.
-  Every keyboard ends up as the opposite of the main one's.
-- Caps Lock can't be switched while the layout makes its key another (`caps:escape`, `ctrl:nocaps`).
+## Turn it on and off with a click
 
-Needs, to switch: a compositor the bar knows (Hyprland).
+This needs permission to press keys on your keyboard. `ostrobar setup` offers to give it. You can also do it yourself, in this pill's folder:
+
+```sh
+sudo sh install.sh            # give permission
+sudo sh install.sh --remove   # take it back
+```
+
+It works from the next time you log in. The permission only lets the bar press keys, never read what you type.
+
+- If you have several keyboards, all of them get the same state.
+- Caps Lock can't be clicked if you have made the key do something else.
+
+## Settings
+
+Change this under ⚙ → **Pills**, or in `config.json`.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `key` | `"num"` | Which key to show: `"num"` or `"caps"` |
+
+## What it needs
+
+- Hyprland, to turn the keys on and off

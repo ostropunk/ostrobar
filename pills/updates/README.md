@@ -1,13 +1,29 @@
-# updates
+# Updates (`updates`)
 
-How many package updates wait, from the repositories and the AUR. It's on the bar only when there are some, or with ⚠ when a check failed.
+Shows how many updates are waiting for your system, on Arch Linux. The pill is only shown when there are some, or with ⚠ when it couldn't check.
 
-Its card lists them. **↻** checks now. **Update** opens a terminal that runs the update, and checks again when it's done: the bar itself installs nothing.
+## Use it
 
-It checks a minute after it starts and then every `checkEvery` hours. A check that fails is tried once more before ⚠ is shown. A notification names the new ones.
+Click the pill to see the list.
 
-- The repositories are checked with `checkupdates` (`pacman-contrib`), which has a package database of its own: yours isn't touched.
-- The AUR is checked with `yay`, `paru` or `pikaur`, if one is installed. The same one runs the update (`-Syu`), else `sudo pacman -Syu` does.
-- The terminal's window has the class `ostrobar-updates`, for window rules, in a terminal that can be given one.
+- **↻** checks again.
+- **Update** opens a terminal and installs the updates there.
 
-Settings: [UpdatesConfig.json](UpdatesConfig.json). Commands: [commands.md](../../docs/reference/commands.md).
+You also get a notification about new updates.
+
+## Settings
+
+Change these under ⚙ → **Pills**, or in `config.json`: `{ "updates": { "checkEvery": 12 } }`.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `checkEvery` | `6` | Hours between checks. `0` checks only when the bar starts and when you press ↻ |
+| `helper` | `"auto"` | The program that handles packages from the AUR: `"yay"`, `"paru"` or `"pikaur"`. `"auto"` uses the first one you have, and `"none"` skips the AUR |
+| `terminal` | `""` | The terminal to install updates in. `""` uses `$TERMINAL`, or else the first one it finds |
+
+The terminal's window has the class `ostrobar-updates`, if the terminal allows it. You can use that in Hyprland's window rules.
+
+## What it needs
+
+- `pacman-contrib` and `libnotify`
+- `yay`, `paru` or `pikaur`, for packages from the AUR. Without one, updates are installed with `sudo pacman -Syu`

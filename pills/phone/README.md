@@ -1,18 +1,42 @@
-# phone
+# Phone (`phone`)
 
-The phone's battery, through KDE Connect. It's faint while the phone can't be reached.
-
-Its card:
-
-- rings the phone, sends it files or what you've copied, and opens KDE Connect;
-- shows its SMS conversations. Choose one to read and answer it, or write to a number. What you've begun to write is kept until the bar closes, also when it couldn't be sent.
-
-Other pills can send it places, links, text, events and pictures, and the clock an alarm, once `"phone.send"` is turned on and while the phone can be
+Shows your phone's battery. You can also send things to the phone, make it ring, and read and write SMS. The pill is faint when the phone can't be
 reached.
 
-The phone needs the KDE Connect app, paired with this computer and on the same network: `kdeconnect-app` pairs them. SMS needs the app's permission for them, and names need the
-one for contacts.
+## Connect your phone
 
-SMS are read from the phone while the card is open, and never saved here.
+1. Install the app KDE Connect on your phone.
+2. Connect the phone to the same network as the computer.
+3. Run `ostrobar setup --pill phone` and follow the instructions.
 
-Settings: [PhoneConfig.json](PhoneConfig.json). Commands: [commands.md](../../docs/reference/commands.md).
+For SMS, let the app read your messages. For names instead of numbers, also let it read your contacts.
+
+## Use it
+
+Click the pill to:
+
+- make the phone ring, so that you can find it
+- send files, or what you have copied
+- read your SMS, answer them, or write a new one
+- open KDE Connect
+
+Your SMS are read from the phone while the card is open, and are never saved on the computer. A message you have started to write is kept until the bar closes.
+
+## Together with other pills
+
+With `phone.send` turned on, you can send places, links, text, events and pictures from other pills to the phone, and alarms can ring there.
+[More about sharing](../../docs/how-to/pills-together.md).
+
+## Settings
+
+Change this under ⚙ → **Pills**, or in `config.json`.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `device` | `""` | Which phone to use, if you have several. `kdeconnect-cli -l` shows their IDs. `""` is the first one that is paired |
+
+## What it needs
+
+- `kdeconnect`
+- `libnotify`
+- `xdg-desktop-portal`, to choose files

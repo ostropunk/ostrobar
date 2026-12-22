@@ -1,19 +1,38 @@
-# signal
+# Signal (`signal`)
 
-A click shows Signal, or hides it again, with how many messages are unread. It lives on a special workspace of its own; while it has no window, the click starts it there. The
-button has a background while Signal is shown on that screen, and its icon is faint while it has no window.
+A button that shows or hides Signal, with the number of unread messages.
 
-With `"signal.notices"` turned on, Signal's messages are left out of the notifications' list: they're counted here. Their popups still show. That goes for the phone's Signal
-through KDE Connect too.
+## Use it
 
-To leave the workspace out of the workspaces pill: `{ "workspaces": { "hidden": ["special:signal"] } }`.
+Click the pill to show Signal, and click again to hide it. If it isn't running, it starts. The icon is faint while Signal has no window.
 
-If Signal keeps running without a window (its tray icon), a window rule puts the next one in its place. In hyprland.lua:
+Signal has a hidden workspace of its own, so it doesn't take up room among your other windows.
+
+## If Signal opens in the wrong place
+
+If Signal keeps running in the background without a window, its next window can open among your other windows. This line in `hyprland.lua` prevents it:
 
 ```lua
 hl.window_rule({ match = { class = "^signal$" }, workspace = "special:signal silent" })
 ```
 
-Settings: [SignalConfig.json](SignalConfig.json).
+## Together with the notifications
 
-Needs a compositor the bar knows: Hyprland. And `signal-desktop`.
+With `signal.notices` turned on, Signal messages aren't also listed under the bell. They still pop up. This also goes for Signal messages from your
+phone. [More about sharing](../../docs/how-to/pills-together.md).
+
+## Settings
+
+Change these under ⚙ → **Pills**, or in `config.json`.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `command` | `"signal-desktop"` | The command that starts Signal |
+| `workspace` | `"signal"` | The name of its workspace |
+
+If you change `workspace`, also change `hidden` for the [workspaces pill](../workspaces/README.md), so that it isn't shown there.
+
+## What it needs
+
+- Hyprland
+- `signal-desktop`

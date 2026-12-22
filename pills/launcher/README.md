@@ -1,58 +1,80 @@
-# launcher
+# Launcher (`launcher`)
 
-Apps, maths, websites, web search, emoji and symbols, and the clipboard history.
+Starts apps, searches the web, does maths, and finds emoji and things you have copied.
 
-Hover it for a field that's ready to be typed in. Typing, ↓ or Tab opens all of it; left empty it closes with the pointer, and Enter starts the app you start most. A click opens all of
-it, a right click on the emoji. With Super+Space ([keys](../../docs/reference/keys.md#shortcuts-anywhere-on-the-desktop)).
+## Use it
 
-Type:
+Press **Super+Space**, or click the pill. Then type:
 
-- **an app's name**: Enter starts it. Those you start most come first. Letters in order fit too: "lbo" finds LibreOffice.
-- **maths**: `1 + 1`, `20% of 80`, `10 kg to lb`, `100 USD to SEK`. Enter copies the answer.
-- **a website**: `svt.se`, `https://…`. Enter opens it.
-- **anything else**: the last row searches the web.
-
-## Tabs
-
-Apps, Emoji, Symbols, Kaomoji and Clipboard. `:` first in Apps goes to Emoji. Enter or a click copies; what you copied last comes first.
-
-**Clipboard**: what you've copied, text and pictures, the newest first. What a password manager marks as secret (KeePassXC does) is never stored.
-What looks like a password anyway is shown hidden, isn't searched and isn't read aloud; Enter still copies it.
-
-## Keys
-
-| | |
+| Type | What happens when you press Enter |
 |---|---|
-| ↑ ↓, Page Up, Page Down | Move in the list |
-| ↓ in emoji and symbols | Into them: the arrows move there. ↑ from the first row goes back to the text |
-| Enter | Takes the one that's on |
-| Tab, Shift+Tab | The next tab, the one before (`launcher.nextTab`, `launcher.previousTab`) |
-| Shift+Delete | Out of the clipboard history (`launcher.removeClip`) |
-| Esc | Closes |
+| An app's name, or some of its letters | The app starts. "lbo" finds LibreOffice |
+| Maths: `1 + 1`, `20% of 80`, `10 kg to lb`, `100 USD to SEK` | The answer is copied |
+| A web address: `svt.se` | The page opens |
+| Anything else | Choose the last row to search the web |
 
-## Setting up
+The apps you start most often come first.
 
-Settings: [LauncherConfig.json](LauncherConfig.json).
+You can also just rest the pointer on the pill and start typing. A right-click opens the emoji.
 
-| For | Needs |
+## Emoji, symbols and the clipboard
+
+There are tabs for apps, emoji, symbols, kaomoji and the clipboard. Press Enter, or click, to copy something. Type `:` among the apps to go to
+the emoji.
+
+**Clipboard** shows text and pictures you have copied, with the newest first. It needs [a little set-up](#the-clipboard-history).
+
+Passwords copied from a password manager such as KeePassXC aren't saved. Other text that looks like a password is saved, but hidden in the list.
+
+## Shortcuts
+
+| Key | What it does |
 |---|---|
-| Starting apps | `gio` (glib2). Terminal apps: `$TERMINAL`, else the first of xdg-terminal-exec, kitty, foot, alacritty, wezterm, ghostty and others |
-| Maths | `qalc` (libqalculate) |
-| Websites | `xdg-open`, `xdg-settings` (xdg-utils) |
-| Emoji, symbols, kaomoji | `rofimoji`, for its data. Emoji's names in your language: `gtk3` |
-| Copying | `wl-copy` (wl-clipboard) |
-| The clipboard history | `cliphist`, and its two watchers |
+| ↑, ↓, Page Up, Page Down | Move in the list |
+| Enter | Use the selected row |
+| Tab, Shift+Tab | The next or previous tab |
+| Shift+Delete | Remove something from the clipboard history |
+| Esc | Close |
 
-The watchers, in `hyprland.lua`:
+You can [change them](../../docs/reference/keys.md), except the arrows, Enter and Esc.
+
+## The clipboard history
+
+The history is saved by the program `cliphist`. `ostrobar setup` can turn it on for you, and keeps it in memory only.
+
+To do it by hand, add these lines to what Hyprland starts at login, in `hyprland.lua`:
 
 ```lua
 hl.exec_cmd("wl-paste --type text --watch cliphist store")
 hl.exec_cmd("wl-paste --type image --watch cliphist store")
 ```
 
-cliphist keeps the history on disk, unencrypted, until it's told otherwise. In memory instead, emptied when you log out: in
-`~/.config/cliphist/config`, with your user id (`id -u`):
+`cliphist` normally saves everything you copy as readable files on your disk. To keep it in memory instead, so that it is gone when you log out, write this in
+`~/.config/cliphist/config`:
 
 ```
 db-path /run/user/1000/cliphist/db
 ```
+
+Replace 1000 with your user number, which `id -u` shows.
+
+## Settings
+
+Change these under ⚙ → **Pills**, or in `config.json`: `{ "launcher": { "browser": "firefox" } }`.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `browser` | `""` | The browser that pages open in. `""` is your usual one |
+| `search` | DuckDuckGo | The search engine's address, with `%s` where your words go. `""` uses the browser's own search engine. That works with Firefox and similar browsers, and needs `browser` |
+
+## What it needs
+
+| For | You need |
+|---|---|
+| Maths | `libqalculate` |
+| Emoji and symbols | `rofimoji` and `noto-fonts-emoji`. `gtk3` for emoji names in your language |
+| Copying | `wl-clipboard` |
+| Clipboard history | `cliphist` |
+| Web pages | `xdg-utils` |
+
+Apps that run in a terminal use the one in `$TERMINAL`, or else the first one it finds.

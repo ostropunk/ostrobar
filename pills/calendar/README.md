@@ -1,63 +1,75 @@
-# calendar
+# Calendar (`calendar`)
 
-The date. Its card is a calendar with an agenda, where you add, change and delete events.
+Shows today's date. Its card is a calendar where you can see, add, change and delete events.
 
-## Using it
+## Use it
 
-- **The tab**: today's date. On a side bar the day's number; folded out, the date and what's on next.
-- **The month**: today is marked, a dot is a calendar with something on, a holiday is red and underlined. ‹ › or the wheel: another month.
-- **A day**: its events, the weather if a pill gives it, sunrise and sunset. Press a week number, or Week, for a whole week.
-- **An event**: press it to see all of it. Edit and Delete are there; Delete asks first. One that repeats, lasts
-  several days or is in a calendar that can't be written to is changed in your calendar app.
-- **Its place**: the location is looked up on the map (Photon, OpenStreetMap's data), near your place, when the
-  event is opened; what's found is kept while the bar runs. With your home set and the event ahead, it asks when to
-  leave (`leave-by`: departures, the map) by `"travelBy"`, and shows the ways.
-- **Send to**: a reminder when it's time to leave, the place, or the event itself (it rings `"alarmBefore"` minutes
-  before), to the pills that take them: the clock's alarm, the phone. An event over a whole day has nothing to ring at.
-- **A new one**: + beside Day and Week, or `c`: title, all day or its times, which calendar, the place. It goes in
-  `"defaultCalendar"`, else the first calendar that can be written to. An event that's changed keeps its UID, its
-  alarms and its guests.
-- **Esc** steps back: from the form or an event to the day, then closes the card.
+- **Rest the pointer on the pill** to see the month.
+- **Click the pill** to open the whole calendar.
 
-The card's keys, here as they come (your own: `"calendar"` in `~/.config/ostrobar/keys.json`):
+In the month, a dot means that something is planned that day. Public holidays are red and underlined. Use ‹ and ›, or the wheel, to change month.
 
-| Key | |
+**Choose a day** to see its events, and sunrise and sunset. Press **Week**, or a week number, to see a whole week.
+
+**Add an event** with + or the `c` key.
+
+**Change or delete an event** by opening it. Some events can only be changed in your usual calendar app: those that repeat, those that last several
+days, and those in a calendar that is read-only.
+
+**See where an event is:** if it has a place, the card shows it on a map. If the bar knows your home, it also tells you when to leave.
+
+**Send an event on:** from an open event you can set an alarm, or send the event to your phone.
+
+Esc takes you one step back, and in the end closes the card.
+
+## Shortcuts
+
+| Key | What it does |
 |---|---|
-| the arrows | a day, a week |
-| `Home` `End` | the week's first day and its last |
-| `PageUp` `PageDown` | the same day in the month before and after |
-| `Enter` | on to the day's events |
-| `n` `p` | the next month and the one before; a week in week view |
-| `t` | today |
-| `d` `w` | a day, a week |
-| `c` | a new event |
-| `e` `Delete` | change, delete the event that's open, or the one the keyboard is on |
-| `?` | these keys |
+| Arrow keys | Go to another day or week |
+| Home, End | The first or last day of the week |
+| Page Up, Page Down | The same day in the previous or next month |
+| Enter | Go to the day's events |
+| `t` | Today |
+| `d`, `w` | Show a day, or a week |
+| `n`, `p` | The next or previous month. In the week view: week |
+| `c` | New event |
+| `e` | Change the event |
+| Delete, Backspace | Delete the event |
+| `?` | Show the shortcuts |
 
-## Other pills
+You can [change them](../../docs/reference/keys.md).
 
-What an open event asks and sends is above. What it gives others:
+## Set it up
 
-Turned on with `"extras": { "calendar.add": true }`, in ⚙ → Pills or your config:
+Run this to choose where your calendars are: on a server, at Google, or only on this computer.
 
-- an event sent here (`text/calendar`) goes into `"defaultCalendar"`, under its own UID and with its reminder; sent
-  again it replaces what it put there, taken back it's deleted
-- `events` is answered: the events between `from` and `to` (milliseconds, at most 31 days), each with its title,
-  calendar, `allDay`, `start` and `end`
+```sh
+ostrobar setup --pill calendar
+```
 
-## What it needs
+## Together with other pills
 
-- [khal](https://github.com/pimutils/khal), which reads the calendars. Its config must write dates as `%Y-%m-%d` and times as `%H:%M`.
-- `curl`, for the place search. Only the location's text and your place, rounded as `"roundHome"` says, go out.
-- [vdirsyncer](https://github.com/pimutils/vdirsyncer), if they're to be kept in step with a server. An event's
-  calendar is synced before it's changed or deleted (a server's own late change would win otherwise) and after; the
-  pairs are those in vdirsyncer's config whose storage is the calendars' folder.
-
-A calendar's colour is the colour of the theme that's nearest its own, a different one for each of up to seven calendars.
+With `calendar.add` turned on, other pills can add events to your calendar, and automations can follow your events. With `weather.now` turned on, the
+calendar shows the weather for each day. [More about sharing](../../docs/how-to/pills-together.md).
 
 ## Settings
 
-In ⚙ → Pills, or your config: `{ "calendar": { "rows": 24 } }`. All of them, with their defaults, are in
-[CalendarConfig.json](CalendarConfig.json).
+Change these under ⚙ → **Pills**, or in `config.json`: `{ "calendar": { "rows": 24 } }`.
 
-The calendars are read when the card opens on days that haven't been read, and again every 15 minutes while it's open (`"refreshAfter"`).
+| Setting | Default | What it does |
+|---|---|---|
+| `defaultCalendar` | `""` | The name of the calendar for new events. `""` uses the first one that can be changed |
+| `alarmBefore` | `15` | How many minutes before an event its alarm rings |
+| `travelBy` | `"transit"` | How you travel to events: `"transit"` (public transport), `"walk"`, `"bike"` or `"car"` |
+| `rows` | `16` | How many rows of events are shown before the list scrolls (6 to 40) |
+| `folder` | `"~/.local/share/calendars"` | Where your calendars are saved |
+| `refreshAfter` | `15` | How often the calendars are read again while the card is open, in minutes |
+
+How dates are written, and which day a week starts on, is chosen for the whole bar: [dates and times](../../docs/how-to/dates-and-units.md).
+
+## What it needs
+
+- `khal`, which reads the calendars. If you have your own settings for khal, dates must be written as `%Y-%m-%d` and times as `%H:%M`
+- `vdirsyncer`, if your calendars are on a server. Each change you make is sent to the server at once
+- `curl`, to find an event's place on the map

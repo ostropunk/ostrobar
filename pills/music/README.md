@@ -1,23 +1,48 @@
-# music
+# Music (`music`)
 
-The playing track, from any player (MPRIS: MPD, Spotify, a browser), with its cover, a play button and how far it is. Its card grows out of the pill.
+Shows what is playing, from any player: a music program, Spotify or a browser.
 
-- **Hover**: the track's card.
-- **Click**: the player. With MPD the queue and the playlists are beside the track; ≡ hides and shows them, and that's remembered. A click on a
-  track plays it; on a playlist, it takes the queue's place.
-- **▶ in the pill**, or **the middle button** on the pill or its card: play and pause.
-- **Keys** in the player: Space plays and pauses, ← and → go to the track before and after. Tab, ↑ and ↓ move about in it; then ← and → do too.
-- Put it last in a box whose card grows right, `{ "player": ["musicClient", "music"] }`, or first in one that grows left. Elsewhere its card is as the others'.
+## Use it
 
-With several players: the one that plays, else MPD, else the first.
+- **Rest the pointer on the pill** to see the track and its cover.
+- **Click the pill** to open the player.
+- **Press ▶** on the pill, or click it with the middle button, to play or pause.
+- **Use the media keys** on your keyboard. They work on the lock screen too.
 
-## Media keys
+If several players are open, the pill shows the one that is playing.
 
-They play, pause and change track, on the lock screen too: [keys](../../docs/reference/keys.md#shortcuts-anywhere-on-the-desktop).
+**With MPD** (a music player that runs in the background), you also see the queue and your playlists. Click a track to play it. Click a playlist to replace the
+queue with it. ≡ hides and shows the lists.
 
-## Needs
+## Shortcuts in the player
 
-A player with MPRIS. MPD has that from `mpd-mpris`; its queue and playlists are read from MPD itself, at `MPD_HOST` and `MPD_PORT`, else `localhost`
-and 6600. A cover on the web is fetched with `curl`, from where the player says.
+| Key | What it does |
+|---|---|
+| Space | Play or pause |
+| ←, → | The previous or next track |
+| Tab, ↑, ↓ | Move around in the player. ← and → then do so too |
 
-Settings: [MusicConfig.json](MusicConfig.json). Commands: [commands.md](../../docs/reference/commands.md).
+You can [change them](../../docs/reference/keys.md), and there are [commands](../../docs/reference/commands.md#the-pills).
+
+## Where to put it
+
+The card looks best when it can grow out of the pill. Put the pill last in its box if the card opens to the right, or first if it opens to the
+left:
+
+```json
+{ "player": ["musicClient", "music"] }
+```
+
+## Settings
+
+Change this under ⚙ → **Pills**, or in `config.json`: `{ "music": { "step": 10 } }`.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `step` | `5` | How many seconds ← and → move on the track's line (1 to 60) |
+
+## What it needs
+
+- A player that supports MPRIS. Most do
+- For MPD: `mpd` and `mpd-mpris`. The pill looks for it at `MPD_HOST` and `MPD_PORT`, or else on this computer
+- `curl`, for covers from the internet

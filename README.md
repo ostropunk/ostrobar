@@ -45,7 +45,7 @@ The bar comes with several themes and languages. It can be used with the mouse, 
 - [Commands](docs/reference/commands.md): control the bar from a terminal or a script
 - [Privacy](docs/reference/privacy.md): what is stored about you, and what is sent to others
 
-Each pill has a page of its own in [pills](pills), such as [the weather](pills/weather/README.md).
+[Each pill has a page of its own](pills/README.md), with how to use it and its settings.
 
 ## Make your own pill
 

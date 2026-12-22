@@ -1,10 +1,24 @@
-# battery
+# Battery (`battery`)
 
-The laptop's battery: how full it is, and whether it charges. On a computer without one it isn't there.
+Shows how full a laptop's battery is, and whether it is charging. On a computer without a battery, the pill isn't shown.
 
-The card says how long is left, or until it's full, what it draws, its health, and has the power profiles. A notification says when it's low
-(`"warnAt"`).
+## Use it
 
-`ostrobar battery get`: the level and what it's doing.
+Click the pill to see how much time is left, how much power is used and the battery's health. You can also choose a power profile there.
 
-Settings: [BatteryConfig.json](BatteryConfig.json). Needs UPower (Arch: `upower`); for the power profiles also `power-profiles-daemon`.
+You get a notification when the battery is low.
+
+`ostrobar battery get` shows the level in a terminal.
+
+## Settings
+
+Change this under ⚙ → **Pills**, or in `config.json`: `{ "battery": { "warnAt": 15 } }`.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `warnAt` | `10` | Warns you at this level, in %. `0` turns the warning off |
+
+## What it needs
+
+- `upower`
+- `power-profiles-daemon`, for the power profiles

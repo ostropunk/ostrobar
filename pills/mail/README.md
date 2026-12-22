@@ -1,53 +1,52 @@
-# mail
+# Mail (`mail`)
 
-The number of unread mails, and a mail client for one account.
+Shows how many unread mails you have. Its card is a mail program for one account.
 
-- **Hover**: the newest unread; a click opens one. **Click**: the client, with folders, a list, and the mail or a draft.
-- **Locked keyring**: the envelope is a lock. Click it to unlock.
-- **Search**: on Gmail with its search words (`from:anna has:attachment`) in all your mail; on other servers the words anywhere in the open
-  folder's mails. The filters work in a search too.
-- **New mail** comes into the open list by itself. While a screen reader runs the list keeps still, and the refresh button says `+2`.
-- **Pictures from the web** are hidden: fetching them tells the sender that you read the mail. Show them once, or always from that sender.
-  Pictures that only track are never fetched.
-- **A link** whose text is another address than its own shows where it goes.
-- **Attachments**: a click saves and opens one, a right click only saves it, in your download folder. Up to 25 MB together in a mail you send. A
-  mail you forward goes without its attachments.
-- **A draft** is kept until the bar is closed; *New* goes on with it.
-- **Notifications**: a click opens the mail, *Reply* answers in the notification.
-- The arrows move between the paragraphs of a mail.
+## Use it
 
-## Keys
+- **Rest the pointer on the pill** to see the newest unread mails.
+- **Click the pill** to open your mail.
+- **If you see a lock**, your keyring is locked. Click it to unlock.
 
-In the card, when you aren't typing in a field. Yours go in `keys.json` ([keys](../../docs/reference/keys.md)).
+**Search:** with Gmail, you search all your mail and can use Gmail's own search words, such as `from:anna has:attachment`. With other servers, you search the
+open folder.
 
-| Keys | |
+**Pictures** from the internet are hidden, because loading them tells the sender that you have opened the mail. You can show them once, or always for that sender.
+Pictures that are only there to track you are never loaded.
+
+**Attachments:** click to save and open one, or right-click to only save it. They go to your downloads folder. You can send up to 25 MB in a mail. Attachments aren't
+included when you forward a mail.
+
+**Drafts** are kept until the bar closes. Press **New** to continue on one.
+
+**Links** that say one address but lead to another show where they really go.
+
+## Shortcuts
+
+| Key | What it does |
 |---|---|
-| `r`, `Shift+R`, `f` | Reply, reply to all, forward |
 | `c` or `n` | New mail |
-| `a` or `e`; `Delete` or `#` | Archive; move to the trash |
-| `u`, `s` | Read or unread; star |
-| `j`, `k` | The next and the previous mail |
-| `o` | The first link in the paragraph |
-| `/` or `Ctrl+F`; `Shift+U` | Search; only unread |
-| `F5`; `F11` or `z` | Check for new mail; full screen |
+| `r` | Reply |
+| Shift+R | Reply to all |
+| `f` | Forward |
+| `a` or `e` | Archive |
+| Delete or `#` | Move to the bin |
+| `u` | Mark as read or unread |
+| `s` | Add or remove a star |
+| `j`, `k` | The next or previous mail |
+| `o` | Open the first link in the paragraph |
+| `/` or Ctrl+F | Search |
+| Shift+U | Show only unread mail |
+| F5 | Check for new mail |
+| F11 or `z` | Full screen |
 
-While writing: `Ctrl+Enter` sends, `Esc` discards the draft.
+While you write, Ctrl+Enter sends the mail and Esc discards it.
 
-## Without the envelope
+You can [change the shortcuts](../../docs/reference/keys.md). There are also [commands](../../docs/reference/commands.md#the-pills).
 
-As a service (`"services": ["mail"]`) new mail comes as notifications. Opening one, `mail toggle`, `mail compose` and *Send to → Mail* then go to
-the program in the `client` setting.
+## Add your account
 
-Settings: [MailConfig.json](MailConfig.json).
-
-## Commands
-
-`ostrobar mail <command>`: `toggle`, `compose`, `fullscreen`, `unlock`.
-
-## The account
-
-The first one in aerc's `~/.config/aerc/accounts.conf`, over IMAP and SMTP: `imaps://` and `smtps://` with TLS from the start, `imap://` and
-`smtp://` with STARTTLS. Nothing is sent unencrypted, or to a server whose certificate isn't valid.
+**1. Write your servers** in `~/.config/aerc/accounts.conf`. This is the settings file of the mail program aerc. Only the first account in it is used.
 
 ```ini
 [Personal]
@@ -56,20 +55,47 @@ outgoing = smtps://ada%40example.org@smtp.example.org
 from     = Ada Made-up <ada@example.org>
 ```
 
-The password is in your keyring:
+`%40` stands for the @ in your user name. If your server uses STARTTLS, write `imap://` and `smtp://` instead. The connection is always encrypted.
+
+**2. Save your password** in the keyring:
 
 ```sh
 secret-tool store --label="ostrobar mail" service ostrobar-mail account ada@example.org
 ```
 
-Without one there, unlocking runs the account's `source-cred-cmd`. Gmail, Fastmail and iCloud need an app password. Microsoft's mail takes no
-passwords over IMAP, and can't be used.
+Gmail, Fastmail and iCloud need an app password, which you create on their web site. Mail from Microsoft can't be used, as it doesn't allow passwords.
 
-Unlocked, the password is in the pill's memory alone. Your other programs can't read it there, and it's in no crash report.
+If there is no password in the keyring, the pill runs the command in `source-cred-cmd` in the same file.
 
-## What it keeps
+## Use another mail program
 
-The addresses in your mail, for suggestions, and the senders whose pictures are always shown: in the pill's state folder. ⚙ → Privacy → Forget
-everything deletes them. Mails are in memory only.
+You can get notifications about new mail without having the pill on the bar. Add it as a
+[background service](../../docs/how-to/pills-together.md#share-without-showing-the-pill). Your mail then opens in the program you choose with `client`.
 
-Needs `libsecret` and `curl`; a portal for the file chooser; aerc for the default `client`.
+## Together with other pills
+
+Turn these on under ⚙ → **Pills**. [More about sharing](../../docs/how-to/pills-together.md).
+
+| Name | What you get |
+|---|---|
+| `mail.compose` | Places, links, text and events can be sent by mail |
+| `mail.notices` | New mail isn't also listed under the bell. It still pops up |
+
+## Settings
+
+Change this under ⚙ → **Pills**, or in `config.json`: `{ "mail": { "client": "thunderbird" } }`.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `client` | `"aerc"` | The mail program used when the pill isn't on the bar: `"aerc"`, `"thunderbird"`, or a command that takes a `mailto:` link last |
+
+## What it saves
+
+It remembers addresses from your mail, to suggest them, and senders whose pictures you always show. The mail itself and your password are only kept in memory.
+[More about privacy](../../docs/reference/privacy.md).
+
+## What it needs
+
+- `curl` and `libsecret`
+- `xdg-desktop-portal`, to choose files to attach
+- `aerc`, if that is your `client`
