@@ -1,15 +1,9 @@
-// The submap pill's text in Română. Missing or "": the English (en.json). "from": devtools/language-check.py.
+// The submap pill's text in Română. Missing or "": the English (en.json).
 {
     "text": {
         "keybind_mode": "Mod de taste",
         "config.about": "numele submap-ului Hyprland activ; ascuns când nu e niciunul.",
         "pill_name": "Submapă",
         "description": "Submapa Hyprland activă, doar cât există una."
-    },
-    "from": {
-        "keybind_mode": "15f49152",
-        "config.about": "fc907eff",
-        "pill_name": "4880e15b",
-        "description": "18611144"
     }
 }

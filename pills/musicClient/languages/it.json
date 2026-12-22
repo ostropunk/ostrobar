@@ -1,4 +1,4 @@
-// The musicClient pill's text in Italiano. Missing or "": the English (en.json). "from": devtools/language-check.py.
+// The musicClient pill's text in Italiano. Missing or "": the English (en.json).
 {
     "text": {
         "music_player": "Lettore musicale",
@@ -9,15 +9,5 @@
         "setting.workspace.note": "Lo spazio speciale in cui vive (special:music); nascondilo anche nella pillola degli spazi di lavoro.",
         "setting.command": "Comando",
         "setting.command.note": "Come viene avviato quando quello spazio è vuoto: direttamente lì, nessuna regola di finestra."
-    },
-    "from": {
-        "music_player": "4bff83e4",
-        "config.about": "976ab774",
-        "pill_name": "6c011f69",
-        "description": "c54f26ab",
-        "setting.workspace": "8e78c080",
-        "setting.workspace.note": "635441c3",
-        "setting.command": "5a448d3f",
-        "setting.command.note": "83db02d0"
     }
 }

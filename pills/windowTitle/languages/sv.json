@@ -1,4 +1,4 @@
-// The windowTitle pill's text in Svenska. Missing or "": the English (en.json). "from": devtools/language-check.py.
+// The windowTitle pill's text in Svenska. Missing or "": the English (en.json).
 {
     "text": {
         "window_title": "Fönstertitel",
@@ -7,11 +7,5 @@
         "description": "Det fokuserade fönstrets titel, för ett fönster på den visade arbetsytan.",
         "setting.most": "Högst antal tecken",
         "setting.most.note": "Titelns längd som mest; när det är ont om plats på baren, hälften."
-    },
-    "from": {
-        "window_title": "2152ebeb",
-        "config.about": "fac17d5f",
-        "pill_name": "2152ebeb",
-        "description": "e41e22ac"
     }
 }

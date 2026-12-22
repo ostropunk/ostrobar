@@ -1,4 +1,4 @@
-// The signal pill's text in Íslenska. Missing or "": the English (en.json). "from": devtools/language-check.py.
+// The signal pill's text in Íslenska. Missing or "": the English (en.json).
 {
     "text": {
         "signal": "Signal",
@@ -6,12 +6,5 @@
         "config.extra.signal.notices": "Signal-skilaboð eru ekki í tilkynningalistanum meðan Signal-pillan er á stikunni; sprettigluggarnir birtast samt.",
         "pill_name": "Signal",
         "description": "Sýnir eða felur Signal á eigin sérstöku vinnusvæði (ræsir það ef þarf), með fjölda ólesinna."
-    },
-    "from": {
-        "signal": "dea47454",
-        "config.about": "17131a8c",
-        "config.extra.signal.notices": "e6371cd5",
-        "pill_name": "dea47454",
-        "description": "6d5d6365"
     }
 }

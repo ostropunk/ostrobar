@@ -1,4 +1,4 @@
-// The bluetooth pill's text in Norsk bokmål. Missing or "": the English (en.json). "from": devtools/language-check.py.
+// The bluetooth pill's text in Norsk bokmål. Missing or "": the English (en.json).
 {
     "text": {
         "bluetooth": "Bluetooth",
@@ -21,27 +21,5 @@
         "setting.manager": "Bluetooth-program",
         "setting.manager.note": "Startes med knappen i kortet, for sammenkobling og innstillinger. Tomt: ingen knapp.",
         "setting.low": "Lavt batterinivå (%)"
-    },
-    "from": {
-        "bluetooth": "58bdc07c",
-        "on": "eb7a1e39",
-        "off": "17838f45",
-        "bluetooth_settings": "67019ee2",
-        "no_paired_devices_pair_one_in": "ee671908",
-        "bluetooth_is_off": "3a03145d",
-        "connecting": "098971d3",
-        "disconnecting": "19a80f41",
-        "connected": "d366b990",
-        "not_connected": "4202d26c",
-        "new": "69876bb1",
-        "disconnect": "b2868c18",
-        "connect": "c7fdbbfb",
-        "config.about": "95ba299f",
-        "pill_name": "58bdc07c",
-        "description": "ef99d5a8",
-        "percent": "648eeef5",
-        "setting.manager": "aec62c49",
-        "setting.manager.note": "0b6b8371",
-        "setting.low": "5fb5c546"
     }
 }

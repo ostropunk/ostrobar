@@ -1,4 +1,4 @@
-// The windowTitle pill's text in Português. Missing or "": the English (en.json). "from": devtools/language-check.py.
+// The windowTitle pill's text in Português. Missing or "": the English (en.json).
 {
     "text": {
         "window_title": "Título da janela",
@@ -7,13 +7,5 @@
         "description": "O título da janela em foco, para uma janela da área de trabalho mostrada.",
         "setting.most": "Máximo de caracteres",
         "setting.most.note": "O comprimento máximo do título; com pouco espaço na barra, metade."
-    },
-    "from": {
-        "window_title": "2152ebeb",
-        "config.about": "fac17d5f",
-        "pill_name": "2152ebeb",
-        "description": "e41e22ac",
-        "setting.most": "3fad0c68",
-        "setting.most.note": "5c25ccfc"
     }
 }

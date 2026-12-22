@@ -1,4 +1,4 @@
-// The tray pill's text in Suomi. Missing or "": the English (en.json). "from": devtools/language-check.py.
+// The tray pill's text in Suomi. Missing or "": the English (en.json).
 {
     "text": {
         "key_back": "Takaisin valikossa",
@@ -8,14 +8,5 @@
         "description": "Sovellusten ilmoitusaluekuvakkeet. Vasen napsautus: sovelluksen toiminto; keski: sen toinen toiminto; oikea: sen valikko.",
         "setting.hiddenIds": "Piilotetut kuvakkeet",
         "setting.hiddenIds.note": "Pois jätettävät kuvakkeet tunnuksen mukaan (palkissa on omat verkko- ja Bluetooth-pillerit)."
-    },
-    "from": {
-        "key_back": "c4554cfc",
-        "back": "357885fe",
-        "config.about": "0989c9f1",
-        "description": "abe5525d",
-        "pill_name": "461d53c5",
-        "setting.hiddenIds": "1c66d97b",
-        "setting.hiddenIds.note": "be632d00"
     }
 }

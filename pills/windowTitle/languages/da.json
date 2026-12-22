@@ -1,4 +1,4 @@
-// The windowTitle pill's text in Dansk. Missing or "": the English (en.json). "from": devtools/language-check.py.
+// The windowTitle pill's text in Dansk. Missing or "": the English (en.json).
 {
     "text": {
         "window_title": "Vinduestitel",
@@ -7,13 +7,5 @@
         "description": "Det fokuserede vindues titel, for et vindue på det viste arbejdsområde.",
         "setting.most": "Højst antal tegn",
         "setting.most.note": "Titlens længde højst; når pladsen på baren er trang, det halve."
-    },
-    "from": {
-        "window_title": "2152ebeb",
-        "config.about": "fac17d5f",
-        "pill_name": "2152ebeb",
-        "description": "e41e22ac",
-        "setting.most": "3fad0c68",
-        "setting.most.note": "5c25ccfc"
     }
 }

@@ -1,4 +1,4 @@
-// The signal pill's text in Svenska. Missing or "": the English (en.json). "from": devtools/language-check.py.
+// The signal pill's text in Svenska. Missing or "": the English (en.json).
 {
     "text": {
         "signal": "Signal",
@@ -6,12 +6,5 @@
         "config.extra.signal.notices": "Signals meddelanden visas inte i aviseringslistan medan Signal-pillret finns i baren; popuperna visas ändå.",
         "pill_name": "Signal",
         "description": "Visar eller döljer Signal på en egen specialarbetsyta (startar det vid behov), med antalet olästa."
-    },
-    "from": {
-        "signal": "dea47454",
-        "config.about": "17131a8c",
-        "config.extra.signal.notices": "e6371cd5",
-        "pill_name": "dea47454",
-        "description": "6d5d6365"
     }
 }

@@ -1,4 +1,4 @@
-// The cava pill's text in Norsk bokmål. Missing or "": the English (en.json). "from": devtools/language-check.py.
+// The cava pill's text in Norsk bokmål. Missing or "": the English (en.json).
 {
     "text": {
         "audio_bars": "Lydsøyler",
@@ -13,19 +13,5 @@
         "setting.direction.note": "Søylene i pillen: up (opp), down (ned) eller center (ut fra midten).",
         "setting.optional": "Viker",
         "setting.optional.note": "På en smal skjerm viker den først, og kommer tilbake når alt får plass."
-    },
-    "from": {
-        "audio_bars": "5c93d009",
-        "config.about": "833901e1",
-        "pill_name": "5c93d009",
-        "description": "f2ef09c8",
-        "setting.bars": "7aab4cc1",
-        "setting.bars.note": "7fc2488d",
-        "setting.framerate": "de46480b",
-        "setting.framerate.note": "ef801773",
-        "setting.direction": "2028a2e0",
-        "setting.direction.note": "822b6e38",
-        "setting.optional": "493cf31e",
-        "setting.optional.note": "6987be50"
     }
 }

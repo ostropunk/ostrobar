@@ -1,4 +1,4 @@
-// The workspaces pill's text in 日本語. Missing or "": the English (en.json). "from": devtools/language-check.py.
+// The workspaces pill's text in 日本語. Missing or "": the English (en.json).
 {
     "text": {
         "workspace": "ワークスペース {short_name}",
@@ -13,19 +13,5 @@
         "setting.preview.note": "画面にないワークスペースにホバーするとウィンドウを表示（クリックで移動）。",
         "setting.thumbnails": "画像",
         "setting.thumbnails.note": "右クリックでカードを開いたままにし、最初の 6 つのウィンドウを静止画で表示。"
-    },
-    "from": {
-        "workspace": "6b392be4",
-        "needs_attention": "49acc06e",
-        "shown": "1f0abee8",
-        "config.about": "92f0b128",
-        "pill_name": "1a00ac9c",
-        "description": "f0b3f0b5",
-        "setting.hidden": "985da7f3",
-        "setting.hidden.note": "f55ae1da",
-        "setting.preview": "13a36a88",
-        "setting.preview.note": "095d7331",
-        "setting.thumbnails": "63b96a12",
-        "setting.thumbnails.note": "dea1d945"
     }
 }

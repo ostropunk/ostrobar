@@ -74,8 +74,6 @@ Two more can be added when they are needed:
 For questions in the terminal, `hint_yes` (`"[Y/n]"`) and `hint_no` (`"[y/N]"`) decide which letters mean yes and no in your language. `y` and `n` always
 work too.
 
-You may see a part called `"from"` in some files. It is left from an earlier tool and isn't used. You don't have to add it.
-
 ## For developers: add a text
 
 Give the text a name, called a key, and add it to `en.json` and to every other language. The test above fails if one is missing.

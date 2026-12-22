@@ -1,4 +1,4 @@
-// The system pill's text in Română. Missing or "": the English (en.json). "from": devtools/language-check.py.
+// The system pill's text in Română. Missing or "": the English (en.json).
 {
     "text": {
         "percent": "{n}%",
@@ -18,24 +18,5 @@
         "setting.show.note": "În bară: oricare dintre cpu, ram, temp, în această ordine.",
         "setting.interval": "La fiecare (s)",
         "setting.interval.note": "Secunde între citiri."
-    },
-    "from": {
-        "percent": "648eeef5",
-        "size_mib": "f3bf6b89",
-        "size_gib": "3d09b780",
-        "system": "e2038e83",
-        "of_gigabytes": "7f052eb5",
-        "processes": "f887657b",
-        "gigabytes": "7dcd9aa5",
-        "megabytes": "41b3b255",
-        "reading": "53b1c03b",
-        "this_bar_ram_cpu": "77431f97",
-        "config.about": "e7f93324",
-        "pill_name": "e2038e83",
-        "description": "1dbba14d",
-        "setting.show": "89e609cb",
-        "setting.show.note": "6ae153cd",
-        "setting.interval": "61878e8b",
-        "setting.interval.note": "3ea22be3"
     }
 }

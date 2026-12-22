@@ -1,4 +1,4 @@
-// The lockKey pill's text in Français. Missing or "": the English (en.json). "from": devtools/language-check.py.
+// The lockKey pill's text in Français. Missing or "": the English (en.json).
 {
     "text": {
         "name.caps": "Verr. Maj",
@@ -15,21 +15,5 @@
         "system.ask": "Les basculer depuis la barre ?",
         "system.done": "Dès votre prochaine connexion, un clic les bascule.",
         "system.there": "Touches de verrouillage : un clic sur Verr. Num ou Verr. Maj la bascule."
-    },
-    "from": {
-        "name.caps": "08ba64c2",
-        "name.num": "67c2e552",
-        "spoken.off": "383f08b3",
-        "spoken.on": "cc29591a",
-        "config.about": "afe9b0a5",
-        "pill_name": "f0a16127",
-        "description": "dd0586b1",
-        "setting.key": "e133b699",
-        "setting.key.note": "ca8cd22a",
-        "system.name": "983d5a36",
-        "system.about": "7b887140",
-        "system.ask": "0d534ef9",
-        "system.done": "283bb058",
-        "system.there": "ff1da9f0"
     }
 }

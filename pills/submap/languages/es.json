@@ -1,15 +1,9 @@
-// The submap pill's text in Español. Missing or "": the English (en.json). "from": devtools/language-check.py.
+// The submap pill's text in Español. Missing or "": the English (en.json).
 {
     "text": {
         "keybind_mode": "Modo de atajos",
         "config.about": "el nombre del submap activo de Hyprland; oculto cuando no hay ninguno.",
         "pill_name": "Submapa",
         "description": "El submapa activo de Hyprland, solo mientras haya uno."
-    },
-    "from": {
-        "keybind_mode": "15f49152",
-        "config.about": "fc907eff",
-        "pill_name": "4880e15b",
-        "description": "18611144"
     }
 }

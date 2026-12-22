@@ -1,4 +1,4 @@
-// The musicClient pill's text in Suomi. Missing or "": the English (en.json). "from": devtools/language-check.py.
+// The musicClient pill's text in Suomi. Missing or "": the English (en.json).
 {
     "text": {
         "music_player": "Musiikkisoitin",
@@ -9,15 +9,5 @@
         "setting.workspace.note": "Erikoistyötila, jolla se asuu (special:music); piilota se myös työtilapilleristä.",
         "setting.command": "Komento",
         "setting.command.note": "Miten se käynnistetään, kun työtila on tyhjä: suoraan sille, ikkunasääntöä ei tarvita."
-    },
-    "from": {
-        "music_player": "4bff83e4",
-        "config.about": "976ab774",
-        "pill_name": "6c011f69",
-        "description": "c54f26ab",
-        "setting.workspace": "8e78c080",
-        "setting.workspace.note": "635441c3",
-        "setting.command": "5a448d3f",
-        "setting.command.note": "83db02d0"
     }
 }

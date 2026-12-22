@@ -1,4 +1,4 @@
-// The power pill's text in 日本語. Missing or "": the English (en.json). "from": devtools/language-check.py.
+// The power pill's text in 日本語. Missing or "": the English (en.json).
 {
     "text": {
         "power": "電源",
@@ -12,18 +12,5 @@
         "pill_name": "電源",
         "description": "ロック、スリープ、休止状態、再起動、シャットダウン。休止状態・再起動・シャットダウンは 2 回目のクリックで実行。",
         "setting.lock": "ロックのコマンド"
-    },
-    "from": {
-        "action.hibernate": "7726a305",
-        "action.lock": "6c1a0b53",
-        "action.reboot": "d02b9527",
-        "action.shutdown": "6e4b052b",
-        "action.suspend": "60659b4e",
-        "click_again": "594f27f0",
-        "power": "9d1f98be",
-        "config.about": "b7be8fbd",
-        "pill_name": "9d1f98be",
-        "description": "002ac183",
-        "setting.lock": "473325fb"
     }
 }

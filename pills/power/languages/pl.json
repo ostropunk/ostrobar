@@ -1,4 +1,4 @@
-// The power pill's text in Polski. Missing or "": the English (en.json). "from": devtools/language-check.py.
+// The power pill's text in Polski. Missing or "": the English (en.json).
 {
     "text": {
         "power": "Zasilanie",
@@ -12,18 +12,5 @@
         "pill_name": "Zasilanie",
         "description": "Zablokuj, uśpij, hibernuj, uruchom ponownie, wyłącz. Hibernacja, restart i wyłączenie proszą o drugie kliknięcie.",
         "setting.lock": "Polecenie blokady"
-    },
-    "from": {
-        "action.hibernate": "7726a305",
-        "action.lock": "6c1a0b53",
-        "action.reboot": "d02b9527",
-        "action.shutdown": "6e4b052b",
-        "action.suspend": "60659b4e",
-        "click_again": "594f27f0",
-        "power": "9d1f98be",
-        "config.about": "b7be8fbd",
-        "pill_name": "9d1f98be",
-        "description": "002ac183",
-        "setting.lock": "473325fb"
     }
 }

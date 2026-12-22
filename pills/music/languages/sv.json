@@ -1,4 +1,4 @@
-// The music pill's text in Svenska. Missing or "": the English (en.json). "from": devtools/language-check.py.
+// The music pill's text in Svenska. Missing or "": the English (en.json).
 {
     "text": {
         "audio_format": "{khz} kHz / {bits} bitar",
@@ -32,33 +32,5 @@
         "description": "Spåret som spelas, från vilken spelare som helst (rmpc/MPD, Spotify, en webbläsare), med omslaget, en spelknapp och förloppet. Kortet växer ut ur pillret.",
         "setting.step": "Hoppa (sekunder)",
         "setting.step.note": "Hur långt ← och → går i låten, med tangentbordet på dess linje."
-    },
-    "from": {
-        "audio_format": "9ceaa8d6",
-        "config.about": "62c68c5b",
-        "description": "72dc8caf",
-        "from": "8d6a3b9a",
-        "key_next": "0e4afff3",
-        "key_play_pause": "ce600340",
-        "key_previous": "5f283ee5",
-        "key_toggle": "b53a97bc",
-        "loaded": "dd2d05db",
-        "music": "287de171",
-        "next": "8f2cb6c0",
-        "nothing_playing": "13f91abd",
-        "pause": "2f4dd5c6",
-        "pill_name": "287de171",
-        "play": "5e725108",
-        "position_of": "32382d1f",
-        "previous": "cfc35cf7",
-        "queue": "c9dedaae",
-        "repeat": "1f0de5a6",
-        "replace_queue_play": "32ceda84",
-        "saved_playlists": "892790d2",
-        "shuffle": "e0da1506",
-        "tab.playlists": "a67ffeb7",
-        "tab.queue": "c9dedaae",
-        "track": "cc8a7247",
-        "tracks": "1edbde83"
     }
 }

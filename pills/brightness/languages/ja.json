@@ -1,4 +1,4 @@
-// The brightness pill's text in 日本語. Missing or "": the English (en.json). "from": devtools/language-check.py.
+// The brightness pill's text in 日本語. Missing or "": the English (en.json).
 {
     "text": {
         "key_keyboard_down": "キーボードライトを暗く",
@@ -17,23 +17,5 @@
         "setting.osd.note": "バーが見えないとき（全画面ウィンドウ）、明るさキーでの変更を画面に少しの間表示します。",
         "percent": "{n}%",
         "setting.step": "1段階の変化量 (%)"
-    },
-    "from": {
-        "brightness": "86a985df",
-        "config.about": "7c8903e3",
-        "config.extra.brightness.screen": "cb0da080",
-        "config.gives": "5312d070",
-        "description": "4fbb4b91",
-        "key_down": "baa3073b",
-        "key_keyboard_down": "4091cbeb",
-        "key_keyboard_up": "99967091",
-        "key_up": "c5870e24",
-        "keyboard": "721156df",
-        "pill_name": "86a985df",
-        "screen": "5d8af054",
-        "setting.osd": "e88bdd6f",
-        "setting.osd.note": "e76afc53",
-        "percent": "648eeef5",
-        "setting.step": "c2507775"
     }
 }

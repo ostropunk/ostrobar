@@ -1,4 +1,4 @@
-// The notification pill's text in Polski. Missing or "": the English (en.json). "from": devtools/language-check.py.
+// The notification pill's text in Polski. Missing or "": the English (en.json).
 {
     "text": {
         "key_dismiss": "Usuń powiadomienie",
@@ -47,41 +47,5 @@
         "closed": "zamknięte",
         "close": "Zamknij",
         "min_short": "{count} min"
-    },
-    "from": {
-        "key_dismiss": "1c6d9d30",
-        "key_link": "9783c9c5",
-        "notification_from": "139f79d7",
-        "also_from": "b91e3446",
-        "reply": "e2e1ac81",
-        "open": "780d8a56",
-        "reply_to": "3f93ee60",
-        "more_notifications": "57429e4a",
-        "notifications": "8e06250b",
-        "notifications_held_until_the_mode_ends": "3901489b",
-        "notifications_came_during": "caf3cb89",
-        "do_not_disturb": "8f5f6762",
-        "clear_all": "b563d826",
-        "no_notifications": "68da8f26",
-        "now": "0aa8e985",
-        "do_not_disturb_2": "0fb4a7f3",
-        "the_notifications_kept_in_the_bell": "0402adc6",
-        "config.about": "4b384cc0",
-        "config.gives": "24464e34",
-        "config.extra.notification.dnd": "2ad9c62f",
-        "the_bell_gets_none": "1ee1964e",
-        "other_daemon": "e2f1c9e3",
-        "take_the_pill_off": "cda4c8e6",
-        "setting.popupSeconds": "be170676",
-        "setting.popupSeconds.note": "7d9ca180",
-        "setting.announce": "411411da",
-        "setting.announce.note": "5479c6b1",
-        "setting.streams": "570dc6b9",
-        "setting.streams.note": "f72165ad",
-        "pill_name": "8e06250b",
-        "description": "4c6fcdb5",
-        "closed": "1b706119",
-        "close": "771bd904",
-        "min_short": "47b24949"
     }
 }

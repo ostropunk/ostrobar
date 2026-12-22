@@ -1,4 +1,4 @@
-// The launcher pill's text in Português. Missing or "": the English (en.json). "from": devtools/language-check.py.
+// The launcher pill's text in Português. Missing or "": the English (en.json).
 {
     "text": {
         "key_next_tab": "Separador seguinte",
@@ -44,44 +44,5 @@
         "setting.browser.note": "O navegador onde os sites abrem, como comando (firefox, zen-browser); vazio: o seu navegador predefinido.",
         "setting.search": "Pesquisa na web",
         "setting.search.note": "Para onde vai uma pesquisa na web: um endereço, %s para as palavras; vazio: o motor do próprio navegador (navegadores baseados no Firefox; requer Navegador definido)."
-    },
-    "from": {
-        "key_next_tab": "b1b1c4e7",
-        "key_previous_tab": "5cde5aff",
-        "apps_maths_or_a_website": "fd18b6c6",
-        "category.apps": "bc2cc2da",
-        "category.clipboard": "804b4770",
-        "category.emoji": "0155d8ab",
-        "category.kaomoji": "08429210",
-        "category.symbols": "e2d731b5",
-        "config.about": "df81bee6",
-        "description": "9b3a2562",
-        "enter_copies": "eec2660a",
-        "enter_copies_2": "5b671a1a",
-        "enter_opens_in_the_browser": "4c9a6cd5",
-        "enter_searches": "4a7e9d27",
-        "enter_starts": "1d5d7d15",
-        "esc_closes": "127d7966",
-        "hidden_looks_like_a_password_characters": "34906e86",
-        "hits": "67fb0504",
-        "key_remove_clip": "47e3bcf9",
-        "key_toggle": "e2356901",
-        "launcher": "9ab11094",
-        "loading": "0f7a1eab",
-        "no_matches": "ac6088ef",
-        "nothing_copied_yet": "c1ccc1ff",
-        "nothing_matches": "88d2020d",
-        "open_in_the_browser": "b21f9944",
-        "pill_name": "9ab11094",
-        "search": "9ca09f1b",
-        "search_kaomoji": "7d877719",
-        "search_the_web": "f416ba20",
-        "setting.browser": "79b00c4c",
-        "setting.browser.note": "f37809d4",
-        "setting.search": "c3e67f44",
-        "setting.search.note": "82236005",
-        "shift_del_removes": "32958782",
-        "tab_switches": "a6b94546",
-        "which_apps_you_start_how_often": "2ed93f17"
     }
 }

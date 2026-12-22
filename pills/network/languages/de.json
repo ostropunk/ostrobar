@@ -1,4 +1,4 @@
-// The network pill's text in Deutsch. Missing or "": the English (en.json). "from": devtools/language-check.py.
+// The network pill's text in Deutsch. Missing or "": the English (en.json).
 {
     "text": {
         "name": "Netzwerk",
@@ -10,16 +10,5 @@
         "config.about": "online oder nicht (die Verbindungsprüfung von NetworkManager).",
         "pill_name": "Netzwerk",
         "description": "Ob du online bist: der Globus in der normalen Farbe, wenn ja, gelb, wenn das Netz eingeschränkt ist (eine Anmeldeseite), rot, wenn du offline bist."
-    },
-    "from": {
-        "name": "5f351960",
-        "state.online": "475a52fb",
-        "state.login_needed": "b9cd9493",
-        "state.limited": "cd2e2238",
-        "state.offline": "09e097b4",
-        "state.checking": "c5c40adc",
-        "config.about": "c1accd8e",
-        "pill_name": "5f351960",
-        "description": "74b346e6"
     }
 }

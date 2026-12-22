@@ -1,4 +1,4 @@
-// The example pill's text in Italiano. Missing or "": the English (en.json). "from": devtools/language-check.py.
+// The example pill's text in Italiano. Missing or "": the English (en.json).
 {
     "text": {
         "example": "Esempio",
@@ -7,13 +7,5 @@
         "description": "Un modello per una nuova pillola. Metti \"example\" in una fila di config.json per vederla sulla barra.",
         "setting.text": "Testo",
         "setting.text.note": "Ciò che mostra la pillola."
-    },
-    "from": {
-        "example": "602e5e68",
-        "a_template_for_a_new_pill": "039e8f82",
-        "pill_name": "602e5e68",
-        "description": "ef7aab07",
-        "setting.text": "659358f0",
-        "setting.text.note": "3cfb5ef8"
     }
 }

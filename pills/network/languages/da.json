@@ -1,4 +1,4 @@
-// The network pill's text in Dansk. Missing or "": the English (en.json). "from": devtools/language-check.py.
+// The network pill's text in Dansk. Missing or "": the English (en.json).
 {
     "text": {
         "name": "Netværk",
@@ -10,16 +10,5 @@
         "config.about": "online eller ej (NetworkManagers forbindelsestjek).",
         "pill_name": "Netværk",
         "description": "Om du er online: globussen i normal farve, når du er, gul når netværket er begrænset (en loginside), rød når du er offline."
-    },
-    "from": {
-        "name": "5f351960",
-        "state.online": "475a52fb",
-        "state.login_needed": "b9cd9493",
-        "state.limited": "cd2e2238",
-        "state.offline": "09e097b4",
-        "state.checking": "c5c40adc",
-        "config.about": "c1accd8e",
-        "pill_name": "5f351960",
-        "description": "74b346e6"
     }
 }
