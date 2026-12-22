@@ -127,6 +127,17 @@ fn an_answer_to_something_else_is_none() {
 }
 
 #[test]
+fn no_way_there_is_an_answer_too() {
+    let said = |code: i32, text: &str| {
+        let message = serde_json::json!({ "type": "error", "module": "BROKER", "code": code, "text": text });
+        sl::Sl.read_trip(&serde_json::json!({ "systemMessages": [message] }))
+    };
+    assert_eq!(said(-4007, "origin too close to destination"), Some(Vec::new()));
+    assert_eq!(said(-303, "destination: no it connection"), Some(Vec::new()));
+    assert_eq!(sl::Sl.read_trip(&serde_json::json!({ "systemMessages": [] })), None);
+}
+
+#[test]
 fn a_trip_is_asked_for_in_the_planners_own_time() {
     let place = Goal::Place { lat: 59.3, lon: 18.1 };
     let when = Some(When { at: NOW, arrive: true });

@@ -145,6 +145,10 @@ impl Source for Sl {
             }
         };
         let legs = |journey: &Json| (items(&journey["legs"]).map(one).collect(), None);
+        // (nowhere to go is told as an error, without a list: the place is too near, or SL doesn't go there)
+        if answer["journeys"].is_null() && items(&answer["systemMessages"]).any(|x| x["type"] == "error") {
+            return Some(Found::default());
+        }
         Some(answer["journeys"].as_array()?.iter().map(legs).collect())
     }
 
