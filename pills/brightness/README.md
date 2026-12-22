@@ -12,7 +12,7 @@ The wheel on the tab changes it. The card has a slider for each.
 | `ostrobar brightness set 40` | the screen, in % |
 | `ostrobar brightness get` | both |
 
-The brightness keys do this too: [keys](../../docs/reference/keys.md#anywhere-on-the-desktop).
+The brightness keys do this too: [keys](../../docs/reference/keys.md#shortcuts-anywhere-on-the-desktop).
 
 Takes `brightness` from other pills (a whole number, 1 to 100): the screen is set to it, and back when it's withdrawn. Turned on in
 `"extras"`: `"brightness.screen"`.

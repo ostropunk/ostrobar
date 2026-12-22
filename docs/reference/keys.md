@@ -1,61 +1,92 @@
-# Keys
+# Keyboard shortcuts
 
-Change them in ⚙ → Keyboard shortcuts, by pressing them, or in `~/.config/ostrobar/keys.json`. A change holds at once.
+Press **Super+B** to move the keyboard to the bar. Go to a pill with the arrow keys, press Enter to open its card, and Esc to go back.
 
-```jsonc
-{
-    "bar": { "bar.right": ["Right", "l"] },             // in the bar, while the keyboard drives it
-    "mail": { "mail.reply": ["r"] },                    // in a pill's card
-    "hyprland": { "launcher.toggle": ["Super+Space"] }  // anywhere on the desktop
-}
-```
+If you rest the pointer on a button in a card, you see its shortcut.
 
-An action that isn't there has the keys it comes with; `[]` is none. They're in `keys/arrows.json` (`keys/vim.json` with
-`"keyboardVim"`), `keys/hyprland.json`, and `"keys"` and `"hyprland"` in each pill's `<Name>Config.json`.
+## Change a shortcut
 
-A button or chip on a card shows its keys when the pointer rests on it: the card's own for its action (`calendar.new` for `new`), or the desktop's
-that calls it (`capture shot area` for `shot:area`).
+Click ⚙ and choose **Keyboard shortcuts**. Then press the keys you want.
 
-A key is its name (`Left`, `Return`, `Enter` is the keypad's, `Escape`, `Space`, `Tab`, `Backspace`, `Delete`, `Home`, `End`, `PageUp`,
-`PageDown`, `Insert`, `Print`, `F1` to `F24`, `XF86AudioPlay`) or the character it types (`h`, `5`, `?`). Before it what's held: `Super+`, `Ctrl+`,
-`Alt+`, `Shift+`. A character typed with Shift is written as it is (`?`), a letter or a digit with it (`Shift+r`).
+## Shortcuts on the bar and in cards
 
-## In the bar
+These work while the keyboard is on the bar.
 
-| Action | Key | |
+| Key | What it does | Name |
 |---|---|---|
-| `bar.left`, `bar.right`, `bar.up`, `bar.down` | the arrows | Along the bar, into a card and out of it, and about in it |
-| `bar.next`, `bar.previous` | Tab, Shift+Tab | On, as it's read, and back |
-| `bar.use` | Return, Enter, Space | Opens a card; uses what's in it |
-| `bar.back` | Escape | Out of a card, and of the bar |
-| `bar.nextBar`, `bar.previousBar` | F6, Shift+F6 | To another bar on the screen |
+| Arrow keys | Move along the bar, into a card, and around in it | `bar.left`, `bar.right`, `bar.up`, `bar.down` |
+| Tab, Shift+Tab | Go to the next or the previous item | `bar.next`, `bar.previous` |
+| Enter, Space | Open a card, or use the selected item | `bar.use` |
+| Esc | Close the card, or leave the bar | `bar.back` |
+| F6, Shift+F6 | Go to another bar on the same screen | `bar.nextBar`, `bar.previousBar` |
 
-Each has at least one key.
+You can also use h, j, k and l as arrow keys. Turn that on with `"keyboardVim": true` in `config.json`.
 
-## Anywhere on the desktop
+A pill can have shortcuts of its own in its card. They are listed under ⚙ → **Keyboard shortcuts**.
 
-Hyprland has these. The bar writes them to `~/.local/state/ostrobar/keys/hyprland.lua`, which your `hyprland.lua` reads with a line that ⚙
-shows until it's there:
+## Shortcuts anywhere on the desktop
+
+| Key | What it does | Name |
+|---|---|---|
+| Super+B | Moves the keyboard to the bar | `bar.nav` |
+| Super+Space | Opens the launcher | `launcher.toggle` |
+| Play, next and previous keys | Control the music | `music.playPause`, `music.next`, `music.previous` |
+| Brightness keys | Change the brightness of the screen and the keyboard | `brightness.up`, `brightness.down`, `brightness.keyboardUp`, `brightness.keyboardDown` |
+| Print | Takes a screenshot of an area | `capture.area` |
+| Shift+Print | Takes a screenshot of a window | `capture.window` |
+| Ctrl+Print | Takes a screenshot of the screen | `capture.screen` |
+
+The music and brightness keys also work on the lock screen. A shortcut works only while its pill is on the bar.
+
+These have no key until you choose one:
+
+| Name | What it does |
+|---|---|
+| `music.toggle` | Opens the music player |
+| `capture.record` | Starts or stops a recording |
+| `capture.replay` | Starts or stops keeping the last seconds in memory |
+| `capture.save` | Saves the last seconds |
+| `capture.stream` | Starts or stops live streaming |
+| `mode.<name>` | Turns a [mode](../how-to/bar-modes.md) on or off, such as `mode.game` |
+
+### If they don't work
+
+Hyprland handles these shortcuts, and reads them from a file that the bar writes. Your `hyprland.lua` needs this line. `ostrobar setup` adds
+it for you:
 
 ```lua
 pcall(dofile, os.getenv("HOME") .. "/.local/state/ostrobar/keys/hyprland.lua")
 ```
 
-| Action | Key | |
-|---|---|---|
-| `bar.nav` | Super+B | The keyboard to the bar |
-| `launcher.toggle` | Super+Space | The launcher |
-| `music.playPause`, `music.next`, `music.previous` | the media keys | On the lock screen too |
-| `music.toggle` | | The player |
-| `brightness.up`, `.down`, `.keyboardUp`, `.keyboardDown` | the brightness keys | On the lock screen too, again while they're held |
-| `capture.area`, `.window`, `.screen` | Print, Shift+Print, Ctrl+Print | A screenshot |
-| `capture.record`, `.replay`, `.save`, `.stream` | | [What they do](commands.md#the-pills) |
-| `mode.<name>` | | A [mode](../how-to/bar-modes.md) of yours, on or off |
+If Hyprland already uses a key for something else, the bar leaves that key alone. `ostrobar setup` can give the key to the bar instead.
 
-A pill's are there while the pill is. A key that Hyprland has for something else is left out, so it never does two things.
-`ostrobar setup` asks about each such key in `hyprland.lua` and can give it to the bar: its line is made a comment, and `--undo` brings it back.
+⚠ on the bar tells you about other problems, such as two actions with the same key, and suggests a free one.
 
-## What's wrong
+## The shortcuts file
 
-The ⚠ on the bar and ⚙ say it: a key or an action the bar doesn't know, a key with two actions (the first has it), one in a card that moves
-the keyboard there, and one that Hyprland has. For those that clash a free one is suggested.
+Your changes are saved in `~/.config/ostrobar/keys.json`. You can also edit the file yourself. Changes work at once.
+
+```jsonc
+{
+    "bar": { "bar.right": ["Right", "l"] },             // on the bar and in cards
+    "mail": { "mail.reply": ["r"] },                    // in one pill's card
+    "hyprland": { "launcher.toggle": ["Super+Space"] }  // anywhere on the desktop
+}
+```
+
+- An action that isn't in the file keeps its usual keys.
+- `[]` removes an action's keys. The actions under `"bar"` must have at least one key each.
+
+**How to write a key**
+
+| Kind | Write |
+|---|---|
+| Letters, digits and signs | The character: `h`, `5`, `?` |
+| Other keys | `Left`, `Right`, `Up`, `Down`, `Return`, `Escape`, `Space`, `Tab`, `Backspace`, `Delete`, `Insert`, `Home`, `End`, `PageUp`, `PageDown`, `Print`, `F1` to `F24` |
+| Enter on the number pad | `Enter` |
+| Media keys | Their system name, such as `XF86AudioPlay` |
+| Keys held at the same time | `Super+`, `Ctrl+`, `Alt+` or `Shift+` before the key: `Ctrl+Shift+r` |
+
+For a sign that you type with Shift, write only the sign: `?`, not `Shift+?`.
+
+The usual keys are in the bar's `keys` folder, and in each pill's `<Name>Config.json`.

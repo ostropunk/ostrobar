@@ -4,7 +4,7 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
-- **The first version in Rust**: it takes over from the QML bar, with the same config, themes and languages. Every pill is a program of its own.
+- **The first version**: every pill is a program of its own.
 - **Shortcuts on hover**: a button on a card shows its keyboard shortcut when the pointer rests on it.
 - **Capture**: what a recording is of is chosen like its sound, then the red Record starts it; ■ on the pill stops it, and a click elsewhere on the pill opens the card.
 - **Departures**: the board comes first. A line under the stop says which lines, which way and how long the walk is; press a part to change it. Several lines, or a whole kind such as the metro, can be chosen. The stop's notices and when it was updated are under the board. The tab shows the walk only when it's nearly time to go.

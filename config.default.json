@@ -4,7 +4,7 @@
 // stays as here. A value of yours replaces the one here; an object ("look", "themeApps",
 // "wallpaper", …) is merged key by key; "bar" and "monitors" are taken whole. The ⚙ settings card
 // writes into your file too (and makes it, the first time). Edit and save: the bar follows straight
-// away; a broken edit keeps the last good one (see the log: qs log -p ~/.config/quickshell/ostrobar).
+// away; a broken edit keeps the last good one (see the log: ostrobar log).
 // Every pill and its settings: pills/<name>/README.md; every setting here: docs/reference/config.md.
 {
     // a theme in themes/, as <scheme>/<variant> (everforest/dark, gruvbox/light, catppuccin/mocha, …),
@@ -51,7 +51,7 @@
     // when the bar's own program is replaced (an update): "restart" starts the bar again as the new one, and a
     // notification says so; anything else: the new one runs from the next login.
     "reload": "restart",
-    // the next three are the QML bar's, and do nothing here: the updates come with the system's (pacman).
+    // the next three do nothing: the updates come with the system's (pacman).
     "checkUpdates": true,
     "watchCommits": false,
     "logRestarts": false,

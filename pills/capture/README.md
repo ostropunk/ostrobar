@@ -19,7 +19,7 @@ users of the same computer could see the address in its list of processes.
 **Captures** leaves the bar or its notifications out. Hyprland paints them black then; with the plugin [ostrobar-capture](https://github.com/ostropunk/ostrobar-capture) what's
 under them shows. Recordings of the screen, replays and streams then go through the desktop's screen picker.
 
-Print, Shift+Print and Ctrl+Print take a screenshot of an area, a window and the screen. Those and keys for the rest: [keys](../../docs/reference/keys.md#anywhere-on-the-desktop).
+Print, Shift+Print and Ctrl+Print take a screenshot of an area, a window and the screen. Those and keys for the rest: [keys](../../docs/reference/keys.md#shortcuts-anywhere-on-the-desktop).
 
 Settings: [CaptureConfig.json](CaptureConfig.json). Commands: [commands.md](../../docs/reference/commands.md).
 

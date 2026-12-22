@@ -48,7 +48,7 @@ and the pills say to each other: [the protocol](reference/protocol.md).
 
 - `crates/protocol/`: the messages, elements and their rules. `message` (both ways), `view` (tab, peek,
   full), `node` (elements and containers), `drawing`, `look` (colours and steps), `check` (what's refused
-  and what's reported), `line` (reading with a limit), `simple` (the form of the QML bar's `pill.py`)
+  and what's reported), `line` (reading with a limit), `simple` (the simple form, for a `pill.py`)
 - `crates/core/`: what the bar works out before anything is drawn, without a toolkit. `setup` reads it all
   from `folders`; `config` (the user's over the defaults, and what's wrong with it), `layout` (a screen's bars and
   boxes), `theme` (colours, icons, sizes), `own_theme` (one that's being made in ⚙, and its file), `language` (words by key), `text` (JSON with comments), `keys` (which key does what, and what's in the way), `keymap` (the same in words, for ⚙).
@@ -83,12 +83,12 @@ and the pills say to each other: [the protocol](reference/protocol.md).
 - `pills/weather/`: the weather. `main` (what happens), `service` (the five services, and their answers), `fetch` (what's asked for, and
   when), `forecast` (now, the hours and the days), `symbol` (kinds of weather), `setup` (another
   place or service), `view` (what's shown). `samples/` are made-up answers, and
-  what the QML bar's script made of them
+  what should come of them
 - `pills/departures/`: the departures. `main` (what happens), `board` (what a provider gives), `source` (the providers, a file each in
   `source/`), `timetable` (when the board is fetched), `trip` (the planner), `search` (stops by name), `kept` (what's chosen), `view` (what's
   shown). `samples/` as for the weather
 - `pills/calendar/`: the calendar. `main` (what happens), `agenda` (what khal lists), `calendars` (their folders and colours), `change` (events added, changed, deleted; vdirsyncer), `share` (what other pills send, the `events` question), `place` (an event's place on the map), `month` (which days it shows), `setup` (khal, vdirsyncer), `view`
-  (what's shown). `samples/`: what khal says of made-up calendars, and what the QML bar's script made of that
+  (what's shown). `samples/`: what khal says of made-up calendars, and what should come of that
 - `pills/lockKey/`: Num Lock or Caps Lock. `main` (what's shown), `keys` (the lights, and pressing the key on the keyboards)
 - `pills/windowTitle/`, `pills/submap/`: a file each
 - `pills/tray/`: the tray. `host` (the apps' icons, followed on the session's bus), `watcher` (the list they register in, when no other
@@ -117,7 +117,7 @@ and the pills say to each other: [the protocol](reference/protocol.md).
 - `pills/settings/`: ⚙. `main` (what it asks and tells the bar), `pages` (a section each), `keys` (the keyboard shortcuts), `apps` (the apps in the theme), `automations` (a form for each), `share` (a picture as the wallpaper), `desktop` (the wallpaper and the pointer), `dates` (date and time), `own` (the pills' own settings), `parts`
 - `pills/<name>/`: a pill each: its program, `<Name>Config.json` and `languages/`. Templates: `example` (Rust) and
   `pythonExample`
-- `config.default.json`, `themes/`, `languages/`, `keys/`: what comes with the bar, the same files as the QML bar's
+- `config.default.json`, `themes/`, `languages/`, `keys/`: what comes with the bar
 - `capture/`: `plugin.sh`, which fetches, builds and loads the capture plugin (a project of its own)
 - `packaging/`: `pills.py` (every pill, as its folder has it, and the catalogue of those that could be installed), `licences.py` (the crates' licence
   texts), `arch/` (the packages: `make.py` writes `PKGBUILD` from `PKGBUILD.in` and the pills' configs; `local-repo.sh`)

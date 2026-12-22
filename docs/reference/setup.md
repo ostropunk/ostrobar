@@ -1,0 +1,99 @@
+# The set-up
+
+`ostrobar setup` asks how you want the bar, and changes your files to match. [Install ostrobar](../how-to/install.md#the-set-up) describes
+the steps. This page has the details.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `ostrobar setup` | Goes through everything |
+| `ostrobar setup --dry-run` | Asks everything, but changes nothing |
+| `ostrobar setup --undo` | Lists your earlier runs, and takes back what the one you pick changed in your files |
+| `ostrobar setup --add weather bar/right` | Adds a pill, last in that row of the bar |
+| `ostrobar setup --remove weather` | Takes a pill off the bar and removes its package |
+| `ostrobar setup --add-services weather` | Runs a pill without showing it, so that other pills can use its information |
+| `ostrobar setup --pill calendar` | Runs only that pill's own set-up. Add `--undo` to take it back |
+| `ostrobar setup --access` | Only the accessibility aids |
+| `ostrobar setup --capture` | Only the [plugin for screenshots without the bar](#screenshots-without-the-bar) |
+
+## Pills with a set-up of their own
+
+- **Calendar:** asks where your calendars are: on a CalDAV server, at Google, or only on this computer. It then fetches them every
+  15 minutes. Your password is tested first, and then kept in your keyring, never in a file. It uses the programs khal and vdirsyncer.
+  If you already have settings for vdirsyncer, they are left alone.
+- **Map:** asks whether the map should open location links (`geo:`), and whether it may ask the system where the computer is.
+- **Phone:** pairs your phone through KDE Connect, and asks what the phone may do.
+
+The other pills are set up in their cards on the bar.
+
+## What it changes in Hyprland
+
+The set-up adds lines to `hyprland.lua`, Hyprland's settings file. If you don't have one, it makes one from Hyprland's own example, with
+your keyboard layout and the programs you have.
+
+It always offers to:
+
+- start the bar when you log in
+- give the bar its keyboard shortcuts. If Hyprland already uses one of them for something else, it asks who should have it
+
+It also asks about these, when they apply to you:
+
+- another bar that is already started there
+- the resolution and scale of each screen, if you run the set-up inside Hyprland
+- saving clipboard history, if you chose a pill that shows it. The history is kept in memory, not on disk
+- the input method (fcitx5 or IBus), so that it works in every app
+- the top row of an Apple keyboard: F1–F12, or brightness, sound and music
+
+## Starting at login
+
+The set-up can install the login screen SDDM, with the bar's look. If you already have another login screen, it is left alone. You can also
+do without one: Hyprland then starts when you log in on the first text console.
+
+## Screenshots without the bar
+
+You can keep the bar, or its notifications, out of screenshots, recordings and screen sharing. The setting is `"captures"`. Hyprland then
+paints those areas black.
+
+With the plugin [ostrobar-capture](https://github.com/ostropunk/ostrobar-capture), the picture shows what is behind the bar instead. The
+set-up can build the plugin for you. The bar builds it again after each Hyprland update.
+
+## What undo leaves
+
+`ostrobar setup --undo` takes back only the set-up's own changes. These stay:
+
+- anything you have changed in the files since
+- installed packages
+- [the colours in Firefox](theme-apps.md#firefox-and-its-kin-at-once), if you let the set-up install them for the whole system
+- what a pill has set up in the system. Run that pill's `install.sh` with `--remove` to take it out
+
+The set-up copies your files before each run, to `~/.local/state/ostrobar/setup`.
+
+## Options for the install script
+
+| Command | What it does |
+|---|---|
+| `bash install.sh` | Installs the bar, or updates it to the newest version on GitHub |
+| `bash install.sh --no-setup` | Does the same, without starting the set-up |
+| `bash install.sh --uninstall` | Removes the bar |
+| `PREFIX=/opt/ostrobar bash install.sh` | Installs in another place than `/usr/local`. Use the same `PREFIX` to uninstall |
+
+If you run the script from a downloaded copy of the source, it builds that copy.
+
+It installs what it needs to build the bar with your system's package manager: pacman, dnf, apt, zypper or xbps. Building needs Rust 1.95 or
+newer. If your system has an older version, the script downloads a newer one to `~/.cache/ostrobar-install`, only for this. If you
+don't have the bar's font, it is put in `~/.local/share/fonts`.
+
+The set-up uses Arch's names for the programs that pills need. On other systems, it lists those it can't find, for you to install by hand.
+
+## Where the files are
+
+| What | Where |
+|---|---|
+| Your settings | `~/.config/ostrobar` |
+| What the bar remembers | `~/.local/state/ostrobar` |
+| Programs | `/usr/lib/ostrobar`, and `/usr/bin/ostrobar` |
+| Themes, languages, the pills' default settings | `/usr/share/ostrobar` |
+| Licences | `/usr/share/licenses/ostrobar` |
+
+The install script puts the last three under `/usr/local` instead of `/usr`.

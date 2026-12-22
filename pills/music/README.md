@@ -13,7 +13,7 @@ With several players: the one that plays, else MPD, else the first.
 
 ## Media keys
 
-They play, pause and change track, on the lock screen too: [keys](../../docs/reference/keys.md#anywhere-on-the-desktop).
+They play, pause and change track, on the lock screen too: [keys](../../docs/reference/keys.md#shortcuts-anywhere-on-the-desktop).
 
 ## Needs
 

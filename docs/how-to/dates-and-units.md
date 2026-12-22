@@ -1,40 +1,61 @@
-# Dates, times and temperatures your way
+# Dates, times and temperatures
 
-⚙ → **Date and time** has it all: the clock, the date, and the week. Each choice is shown as it would look now. One with a star is
-what your language has: choose it and nothing is written, so it follows when you change the language.
+Click ⚙ and choose **Date and time**. There you choose how the clock and the date look, and which day a week starts on. Each choice shows an
+example.
 
-In `~/.config/ostrobar/config.json` it's `"dateTime"`:
+A choice with a star is the usual one in your language. If you pick it, the bar keeps following your language, also when you change to another.
+
+Celsius or Fahrenheit is under ⚙ → **Units**.
+
+## In the settings file
+
+You can also write your choices in `~/.config/ostrobar/config.json`:
 
 ```json
-{ "dateTime": { "clock": "12h", "date": "long", "weekStart": "sunday", "weekNumbers": false } }
+{
+    "dateTime": { "clock": "12h", "date": "long", "weekStart": "sunday", "weekNumbers": false },
+    "units": { "temperature": "fahrenheit" }
+}
 ```
 
-| | |
+| Setting | Choices |
 |---|---|
-| `clock` | `24h` or `12h`. Empty: as the language has it |
-| `date` | `iso` (2026-11-25, also when it's empty), `dmy` (25/11/2026), `mdy` (11/25/2026), `dots` (25.11.2026), `long` (25 Nov 2026), `language` (its own short date), or a pattern of your own |
-| `weekStart` | `monday`, `sunday` or `saturday`. Empty: as the language has it |
-| `weekNumbers` | `true` or `false`: for the calendar |
+| `clock` | `24h` or `12h` |
+| `date` | See below |
+| `weekStart` | `monday`, `sunday` or `saturday` |
+| `weekNumbers` | `true` or `false`: whether the calendar shows them |
+| `temperature` | `celsius` or `fahrenheit` |
 
-## A pattern of your own
+Leave a setting out to follow your language. The date is the exception: without a choice, it is written as `iso`.
 
-| | Day | Month | Year |
-|---|---|---|---|
-| A number | `d` 5, `dd` 05 | `M` 3, `MM` 03 | `yy` 26, `yyyy` 2026 |
-| A name | `ddd` Thu, `dddd` Thursday | `MMM` Mar, `MMMM` March | |
+| `date` | Example |
+|---|---|
+| `iso` | 2026-11-25 |
+| `dmy` | 25/11/2026 |
+| `mdy` | 11/25/2026 |
+| `dots` | 25.11.2026 |
+| `long` | 25 Nov 2026 |
+| `language` | The short date in your language |
 
-Anything else is shown as it is; letters that would be read go within `'`: `d 'de' MMMM`. Where there's little room the year is
-left out.
+## Make your own date format
 
-## Temperatures
+Instead of one of the names above, you can write a pattern. `dddd d MMMM` becomes "Wednesday 25 November".
 
-⚙ → Units, or in `config.json`:
+| Write | To get |
+|---|---|
+| `d`, `dd` | The day: 5, 05 |
+| `ddd`, `dddd` | The weekday: Thu, Thursday |
+| `M`, `MM` | The month as a number: 3, 03 |
+| `MMM`, `MMMM` | The month's name: Mar, March |
+| `yy`, `yyyy` | The year: 26, 2026 |
 
-`"units": { "temperature": "fahrenheit" }`, or `"celsius"`. Empty: as your language's country has it.
+Put other words between `'` signs, so that their letters aren't read as part of the pattern: `d 'de' MMMM`.
 
-## Only one pill
+The bar leaves the year out where there is little room.
 
-Give it its own, where it is in your bar. What it leaves out is as for the others:
+## A different format for one pill
+
+Write the setting on the pill itself, where it is listed in your bar:
 
 ```json
 { "bar": { "center": [{ "clock": { "dateTime": { "clock": "12h" } } }] } }

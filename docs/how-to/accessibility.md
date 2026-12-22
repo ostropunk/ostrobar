@@ -1,22 +1,60 @@
-# Set up accessibility aids
+# Accessibility
 
-`ostrobar setup` asks whether you use any, and then which. No is the default, unless some are set up already or a screen reader reads the
-console. Each change is shown first, and `ostrobar setup --undo` takes them back.
+ostrobar can set up these aids for you, both in the bar and in the rest of the desktop:
 
-| Aid | In the bar | Elsewhere |
+- [a screen reader](#screen-reader)
+- [zoom](#zoom)
+- large text
+- high contrast
+- reduced motion
+- a large mouse pointer
+- an on-screen keyboard
+
+## Turn them on
+
+Click ⚙ and choose **Accessibility**, or run this in a terminal:
+
+```sh
+ostrobar setup --access
+```
+
+Choose the aids you want. You see each change before it is made. Most of them start working the next time you log in.
+
+To take the changes back, run `ostrobar setup --undo`. Unticking an aid later doesn't remove what was already set up.
+
+## Screen reader
+
+The set-up starts Orca when you log in. **Super+Alt+S** turns it off and on.
+
+When you move along the bar with the keyboard, cards don't open by themselves. Press Enter to open one.
+
+- **Terminal:** Orca can read GNOME Terminal and Xfce Terminal, so the set-up installs one that it can read. It can't read kitty, foot,
+  Alacritty or GNOME Console.
+- **Browser:** the set-up offers Firefox, and turns on accessibility in Chromium.
+- **Logging in:** a screen reader can't read the graphical login screen, SDDM. You log in on the text console instead, which can also speak
+  (`espeakup`). Hyprland starts right after.
+
+## Zoom
+
+| Key | What it does |
+|---|---|
+| Super+Alt+8 | Turns zoom on and off |
+| Super+Alt+= or Super+Alt++ | Zooms in |
+| Super+Alt+- | Zooms out |
+
+If you already use one of the shortcuts for something else, yours is kept and the set-up tells you.
+
+## What the other aids change
+
+| Aid | In the bar | In your other apps |
 |---|---|---|
-| Screen reader | The keyboard on the bar shows a ring and no card pops up (`"keyboardPeek": false`) | Orca at login, Super+Alt+S turns it off and on. A terminal that Orca can read, as `$TERMINAL` and on Hyprland's terminal key. Firefox, if you want it. Chromium's `--force-renderer-accessibility`. Speech on the text console (`espeakup`) |
-| Zoom | | Super+Alt+8 on and off, Super+Alt+= or + closer, Super+Alt+- further |
-| Large text | Size 125 % | GTK's text at 1.25 |
-| High contrast | The High contrast theme, dark or light as yours was | GNOME's high contrast |
-| Reduced motion | `"reduceMotion": true` | No animations in Hyprland and GTK |
-| Large cursor | | Size 48 |
-| On-screen keyboard | | `squeekboard` at login: it shows when you type in a text field |
+| Large text | 125 % size | 125 % text in GTK apps |
+| High contrast | The High contrast theme, light or dark like your current one | GNOME's high contrast |
+| Reduced motion | No animations | No animations in Hyprland and GTK apps |
+| Large pointer | | Size 48 |
+| On-screen keyboard | | squeekboard, which appears when you type in a text field |
 
-Most of it takes effect when you log in again. An aid you untick later stays as it is: `--undo` takes back the run that set it up.
+## Known limits
 
-- **A key that's taken** in your `hyprland.lua` is left as it is, and said.
-- **Terminals**: Orca reads GNOME Terminal and Xfce Terminal, not kitty, foot, alacritty or GNOME Console.
-- **The login screen**: SDDM can't be read by a screen reader. You log in on the text console, and Hyprland starts right after.
-- **One input method types at a time**: with both squeekboard and fcitx5 or IBus, the one that starts first.
-- **Not there**: visual alerts, sticky and slow keys, and click assist, as Hyprland has no tool for them.
+- The on-screen keyboard can't be used together with fcitx5 or IBus. Only the one that starts first works.
+- Visual alerts, sticky keys, slow keys and click assist aren't available. Hyprland has no support for them.

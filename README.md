@@ -1,15 +1,67 @@
 # ostrobar
 
-A status bar for Wayland where every pill (widget) is a program of its own, in any language. Made in Rust, with GTK 4. It takes over from the ostrobar
-that was made in QML on Quickshell, with the same config, themes and languages.
+ostrobar is a vibe coded status bar written in Rust for [Hyprland](https://hypr.land) on Linux. It is mainly made for me. 
+The bar itself is built up by widgets, called **pills**. You can choose which pills you want and where they sit.
 
-- [Install it](docs/how-to/install.md): on Arch Linux, any other Linux with Hyprland, or NixOS
-- [The protocol](docs/reference/protocol.md): every message and element
-- [Commands](docs/reference/commands.md): what the bar can be told from outside
-- [Keys](docs/reference/keys.md): those of the bar, the cards and the desktop, and how to change them
-- [Theme files](docs/reference/theme-files.md): what's in a theme, and what each colour is for
-- [Privacy](docs/reference/privacy.md): what's kept about you, and what's sent to whom
-- [Decisions](docs/explanation/decisions.md): why it's made this way
-- [Developing](docs/developing.md): the rules, the files and how to test
+A pill shows things like the time, the weather, your next bus and your unread mail. Most pills have a peek view and an expanded view.
+Hover a pill to peek at more information. Click a pill to open a card where you can see more and do more.
 
-MIT ([LICENSE](LICENSE)); what comes from others: [THIRD-PARTY.md](THIRD-PARTY.md).
+Each pill is its own program that communicates with and through the bar. You can choose what is running, 
+and what each pill shares with other parts of the bar. 
+
+Group pills in pillboxes to organize them on any of the four sides of your screen. Have different pills on different screens.
+Create modes for certain tasks, like game mode or creative mode, hiding or closing the pills that you don't use.
+
+Fully configurable through json or the optional settings pill, with a one config to rule them all mindset. The bar writes to 
+Hyprland-config and themes other apps in one place.
+
+
+## What it can do
+
+- **Everyday information:** clock with timer and alarms, calendar, weather, a departure board and a map
+- **Messages:** notifications, a mail client, and shortcuts that open special workspaces 
+- **Sound:** volume, and controls for the music that is playing
+- **Your computer:** network, Bluetooth, battery, brightness, processor and memory use, and waiting updates
+- **Tools:** an app launcher, screenshots, screen recording and streaming
+- **Windows:** workspaces, the active window's title, and the icons of apps running in the background
+
+The bar comes with several themes and languages. It can be used with the mouse, with the keyboard alone, or with a screen reader.
+
+## Get started
+
+1. [Install ostrobar](docs/how-to/install.md). This works on most Linux distributions that have Hyprland.
+2. Answer the questions in the set-up. It starts by itself after `install.sh`, and otherwise with `ostrobar setup`.
+3. Click ⚙ on the bar to change anything later.
+
+## Guides
+
+- [Use the keyboard](docs/reference/keys.md): the shortcuts, and how to change them
+- [Dates, times and temperatures](docs/how-to/dates-and-units.md): choose how they are written
+- [Themes in your other apps](docs/reference/theme-apps.md): give your terminal, browser and other apps the bar's colours
+- [Automations](docs/how-to/automations.md): for example, a dark theme after sunset
+- [Modes](docs/how-to/bar-modes.md): for example, a smaller bar while you play a game
+- [Let pills work together](docs/how-to/pills-together.md): for example, show the weather in the calendar
+- [Accessibility](docs/how-to/accessibility.md): screen reader, larger text and other aids
+- [Commands](docs/reference/commands.md): control the bar from a terminal or a script
+- [Privacy](docs/reference/privacy.md): what is stored about you, and what is sent to others
+
+Each pill has a page of its own in [pills](pills), such as [the weather](pills/weather/README.md).
+
+## Make your own pill
+
+A pill is a small program, and you can write it in any language. Start with one of these:
+
+- [An example in Python](pills/pythonExample/pill.py)
+- [An example in Rust](pills/example)
+
+These pages tell you the rest:
+
+- [Developing ostrobar](docs/developing.md): the rules, the files and how to test
+- [The protocol](docs/reference/protocol.md): the messages the bar and a pill send each other
+- [Theme files](docs/reference/theme-files.md): what is in a theme
+- [Languages](languages/README.md): how to translate the bar
+- [Decisions](docs/explanation/decisions.md): why ostrobar works the way it does
+
+## Licence
+
+ostrobar is free software under the [MIT licence](LICENSE). Parts made by others are listed in [THIRD-PARTY.md](THIRD-PARTY.md).

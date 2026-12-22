@@ -1,81 +1,133 @@
 # Privacy
 
-What the bar keeps about you, where, and what it sends to whom. It says what the program does; it isn't legal advice.
+This page lists what ostrobar saves about you, and what it sends to others. It describes what the program does. It isn't legal advice.
 
-There's no account, no server of ours, no statistics and no crash reports. Those who make the bar receive nothing from it.
+**In short:**
 
-## What's kept, on your computer
+- There is no account, no tracking and no crash reporting. Nothing is sent to the people who make ostrobar.
+- What the bar remembers is saved on your own computer.
+- Pills that get information from the internet, such as the weather, contact only the services listed below.
+- Passwords are kept in your keyring, never in a file.
 
-| What | Where | Until |
+## Delete what the bar remembers
+
+Click ⚙, choose **Privacy** and then **Forget everything**. This deletes your locations, the last forecast, recent destinations, saved mail
+addresses, what the launcher has learned, and more. In the tables below, "Forget everything" shows what it covers.
+
+Your settings, timers and alarms stay. If your keyring is locked, the locations in it can't be deleted, and the bar tells you so.
+
+## Your location
+
+Your location and your home address are saved in your keyring. If you don't have a keyring, they are saved as readable text in `config.json`.
+If you share that file with others, for example on GitHub, first move them to a keyring under ⚙ → **Privacy**.
+
+- **Which pills know it:** only those that need it: the weather, the map and the calendar. ⚙ → **Privacy** lists them.
+- **What they show:** your home is always called "Home", never by its address.
+- **Make it less exact:** with `"roundHome": true` in `config.json`, pills get a point near your home instead of the exact place.
+
+Pills are programs. The bar decides what it tells them, but it can't stop a pill that you have added yourself from doing what any other program
+can do.
+
+## What is sent to others
+
+As with any website you visit, these services can see your IP address. Their own privacy policies say what they do with what they get.
+
+Most of the bar's requests also say that they come from ostrobar.
+
+| Pill | Sent to | What is sent | When |
+|---|---|---|---|
+| **Weather** | The service you chose: SMHI, MET Norway, Open-Meteo, Bright Sky or FMI | Your location, within about 10 metres. To MET Norway also your contact, if you gave one | Every half hour while the pill is visible, when you open it, and when you choose a place or a service |
+| | Open-Meteo | What you type, and your language | When you search for a place |
+| **Departures** | The service you chose: SL, transport.opendata.ch, Entur or Transitous | The stop | While the pill is visible, and when you open it or pick a line |
+| | The same | What you type, or the start, end and time of a trip | When you search for a stop or plan a trip |
+| **Map** | OpenFreeMap, or the service behind the map layer you chose | Which part of the map you look at | While the map is open, unless that part was fetched in the last week |
+| | Photon | What you type, which part of the map you look at, and your language | When you search |
+| | Nominatim | The place you clicked, and your language | When you ask what is there |
+| | Valhalla or Transitous | The start, end and time of the trip, and your language | When you ask for a route, or another pill asks when to leave |
+| **Mail** | Your mail servers | Your user name and password, your searches, and the mail you send. The connection is encrypted | While the pill is in use and the keyring is open |
+| | Where a mail's pictures are stored | That you have opened the mail | Only when you choose to show pictures, once or always for that sender |
+| **Capture** | Twitch, YouTube or your own address | The screen and the sound you chose | While you stream |
+| **Launcher** | DuckDuckGo, or the search engine you chose | What you typed, through your browser | When you choose to search the web |
+| **Phone** | Your phone, over your own network | What you send to it, and questions about its battery and SMS | While the pill is in use. SMS only while the card is open |
+| **Updates** | Your distribution's servers, and the AUR if you use it | A request for the package lists, and the names of your AUR packages | One minute after start, every six hours, and when you press ↻ |
+| **Themes** | The National Gallery of Art, for our themes. Otherwise where the theme's picture is stored | Which picture | The first time you use a theme, unless you have your own wallpaper for it |
+| | GitHub | Which version of the mouse pointer | The first time the pointer follows the theme |
+
+When you have been away for five minutes, the pills stop fetching what they show on the screen. You can change the time with `"awayAfter"`. The check for
+updates goes on.
+
+**The microphone** is used while the card of the sound pill is open, to show its level. The sound isn't saved or sent anywhere.
+
+### Addresses of the services
+
+| Service | Address |
+|---|---|
+| SMHI | opendata-download-metfcst.smhi.se |
+| MET Norway | api.met.no |
+| Open-Meteo | api.open-meteo.com, geocoding-api.open-meteo.com |
+| Bright Sky (data from DWD) | api.brightsky.dev |
+| FMI | opendata.fmi.fi |
+| SL | transport.integration.sl.se, journeyplanner.integration.sl.se |
+| Swiss departures | transport.opendata.ch |
+| Entur | api.entur.io |
+| Transitous | api.transitous.org |
+| OpenFreeMap | tiles.openfreemap.org |
+| Other map layers | tile.openstreetmap.org, tile.opentopomap.org, tile-cyclosm.openstreetmap.fr, tile.memomaps.de, tile.openstreetmap.fr |
+| Photon | photon.komoot.io |
+| Nominatim | nominatim.openstreetmap.org |
+| Valhalla | valhalla1.openstreetmap.de |
+| National Gallery of Art | api.nga.gov |
+| GitHub | codeload.github.com |
+
+## What is saved on your computer
+
+Unless another place is given, it is in `~/.local/state/ostrobar`. The pills' files are in `pills/` there.
+
+### In files
+
+| What | Where | Kept until |
 |---|---|---|
-| Your settings | `~/.config/ostrobar/config.json`, and the last one that worked in the state folder | you delete them |
-| Your config and `hyprland.lua` as they were before each run of the set-up | `setup/` in the state folder | you delete them |
-| The bar's place and your home | the keyring (service `ostrobar-place`, accounts `location` and `home`), or `config.json` as text when there's no keyring | "Forget everything", or `ostrobar location clearHome` for your home |
-| The contact for MET Norway | the keyring (service `ostrobar-weather`, account `contact`), or `config.json` as text when there's no keyring | you empty its field, choose another service, or "Forget everything" |
-| Which pill each kind of thing was last sent to (not what was sent) | `share-last.json` in the state folder | "Forget everything" |
-| What the automations did last, and since when the apps they name are open | `automations.json` in the state folder | they're done |
-| The last forecast, with the place it's for | `pills/weather/` in the state folder | you move, or "Forget everything" |
-| The stop, line and walk chosen in the departures' card | `pills/departures/` in the state folder | you delete it |
-| Reminders to go | the same place | you remove them, or an hour after the departure |
-| Your last five destinations there | the same place | "Forget everything" |
-| Pictures of a workspace's windows, while its card is kept open (`"thumbnails"`) | memory only (`$XDG_RUNTIME_DIR/ostrobar/workspaces`, for you alone) | the card closes |
-| How often you start each app, and the last 48 characters copied in the launcher | `pills/launcher/` in the state folder | "Forget everything" |
-| Small pictures of the pictures you've copied, while the launcher's clipboard is open | memory only (`$XDG_RUNTIME_DIR/ostrobar/launcher`, for you alone) | the card closes |
-| What you've copied | by `cliphist`, where its own config says, if you've set it up; the launcher only reads it | you delete it there |
-| Covers that a player has on the web, while it plays them | memory only (`$XDG_RUNTIME_DIR/ostrobar/music`, for you alone) | the next cover |
-| The package updates that waited at the last check | `pills/updates/` in the state folder | the next check |
-| Where the last screenshot is | the pill's folder (`capture/last.json`) | the next screenshot, or Forget everything. The picture itself is yours |
-| The address and key you stream to | the keyring only | you send an empty one in the capture's card |
-| The parts of the map you've looked at | `~/.cache/ostrobar/atlas` | a layer has over 50 MB: the oldest; "Forget everything" |
-| The map's place, its route and where you were found | memory only (its picture in `$XDG_RUNTIME_DIR/ostrobar/atlas`, for you alone) | the bar closes |
-| The addresses in your mail, and the senders whose pictures are always shown | files in the mail pill's state folder | ⚙ → Privacy → Forget everything; over 2000 addresses: the least used |
-| Mails you've opened, and a draft | memory only (pictures in `$XDG_RUNTIME_DIR/ostrobar/mail`, for you alone) | the bar closes |
-| Your mail password | your keyring | you remove it there |
-| SMS, and what you've begun to write, while the phone's card is open and the bar runs | memory only | the card closes; what you've begun to write: the bar closes |
-| Events sent to the phone | memory only (`$XDG_RUNTIME_DIR/ostrobar/phone`, for you alone) | the bar closes |
-| Where a picture is that another pill sent as the wallpaper, and the one before it | `pills/settings/` in the state folder | another takes its place |
-| Timers and alarms | `pills/clock/` in the state folder, and your systemd timers | you remove them |
+| Your settings | `~/.config/ostrobar`, and a copy of the last version that worked | You delete them |
+| Copies of files that the set-up changed | `setup/` | You delete them |
+| Which pill you last sent each kind of thing to, but not what you sent | `share-last.json` | Forget everything |
+| What the automations did last, and since when the apps they follow have been open | `automations.json` | The automations are done |
+| **Weather:** the last forecast and its place | `pills/weather/` | You change place, or Forget everything |
+| **Departures:** your stop, line and walking time | `pills/departures/` | You delete the file |
+| **Departures:** reminders | `pills/departures/` | You remove them, or an hour after the departure |
+| **Departures:** your last five destinations | `pills/departures/` | Forget everything |
+| **Map:** parts of the map you have looked at | `~/.cache/ostrobar/atlas` | Forget everything. Above 50 MB per map layer, the oldest are deleted |
+| **Mail:** addresses from your mail, and senders whose pictures you always show | The mail pill's folder | Forget everything. Above 2000 addresses, the least used are deleted |
+| **Launcher:** how often you start each app, and the last 48 characters you copied | `pills/launcher/` | Forget everything |
+| **Capture:** where the last screenshot is. The picture itself is yours to keep or delete | `capture/last.json` in the pill's folder | The next screenshot, or Forget everything |
+| **Clock:** timers and alarms | `pills/clock/`, and systemd's timers | You remove them |
+| **Updates:** the list from the last check | `pills/updates/` | The next check |
+| **Settings:** which picture another pill sent as wallpaper, and the one before it | `pills/settings/` | You choose another |
 
-Your home is called "Home" in the bar, and in what one pill gives another: never by its address. (Your calendar's own texts, and what you search for, are shown as they are.)
+Your clipboard history is saved by another program, cliphist, if you use it. Its own settings decide where. The launcher only reads it.
 
-The state folder is `~/.local/state/ostrobar`. The places and the contact are where the QML bar had them in the keyring.
+### In your keyring
 
-**⚙ → Privacy → Forget everything** deletes the places, the contact, what was last sent where, the forecast, your last destinations and what the launcher remembers. Settings and alarms stay. If the keyring
-isn't unlocked your places stay in it, and you're told so.
-
-If you keep `config.json` in a public repository: move your places into the keyring first (⚙ → Privacy).
-
-## Who's told where you are
-
-Only the pills that say they need it: ⚙ → Privacy lists them. Now that's the weather, the map and the calendar. A pill is a program, and one you've added yourself can
-do what any program can; the bar only decides what it's told.
-
-With `"roundHome": true` they're told the middle of a square, always the same one, instead of your home. So is a pill that gets your home from another pill.
-
-## What's sent
-
-| To | What | When |
+| What | Saved as | Kept until |
 |---|---|---|
-| The forecast service you chose: SMHI (opendata-download-metfcst.smhi.se), MET Norway (api.met.no), Open-Meteo (api.open-meteo.com), Bright Sky for DWD (api.brightsky.dev) or FMI (opendata.fmi.fi) | The bar's place to four decimals, the name `ostrobar-weather`, and for MET Norway the contact you gave | Every half hour while the weather's on screen, and when you open it |
-| Open-Meteo's place search (geocoding-api.open-meteo.com) | The text you typed, your language, and the name `ostrobar-weather` | When you search for a place in the weather's card |
-| The forecast service chosen there | The place you picked, as above | When you pick a place or a service |
-| The departures' provider you chose: SL (transport.integration.sl.se, journeyplanner.integration.sl.se), transport.opendata.ch, Entur (api.entur.io) or Transitous (api.transitous.org) | The stop's id, and the name `ostrobar-departures` | While the pill is on screen and the board runs low, and when you open it or pick a line |
-| The same | The text you typed; a trip's ends and time | When you search for a stop or plan a trip |
-| Where the theme's wallpaper is: the National Gallery of Art (api.nga.gov) for ours | The picture's address, and the name `ostrobar-theme` | The first time you wear the theme, unless you have a wallpaper of your own for it |
-| GitHub (codeload.github.com) | Which version of the cursor's drawings, and that name | The first time the pointer follows the theme |
-| DuckDuckGo, or where the launcher's `search` says | What you typed, from your browser | When you take "Search the web" |
-| Your distribution's mirrors, and aur.archlinux.org with an AUR helper | What `checkupdates` and the helper always ask: the package lists, and the names of your AUR packages | A minute after the pill starts, every six hours (`checkEvery`) and when you press ↻, while the updates pill is in your config |
-| Twitch, YouTube or your own RTMP address | The screen and the sound you chose | While you're live |
-| Your mail servers (IMAP, SMTP), from aerc's `accounts.conf` | Your user name and password, what you search for and what you send, over TLS | While the mail pill is in your config and the keyring is open |
-| Where a mail's pictures are | That you read the mail, and your address on the internet | You choose Show, or always from that sender |
-| The map you look at: tiles.openfreemap.org, or, for the other layers and with `themed` off, tile.openstreetmap.org, tile.opentopomap.org, tile-cyclosm.openstreetmap.fr, tile.memomaps.de or tile.openstreetmap.fr | Which part of it, and the name `ostrobar-atlas` | While a map is open, unless it was fetched in the last week |
-| Photon (photon.komoot.io) | The text you typed, where the map is, your language, and that name | When you search on the map |
-| Nominatim (nominatim.openstreetmap.org) | The place you pressed, your language, and that name | When you ask what's there |
-| Valhalla (valhalla1.openstreetmap.de) or Transitous (api.transitous.org) | A route's two ends, the time, your language, and that name | When you ask for a route, or a pill asks when to leave |
-| Your phone, through KDE Connect on your own network | What you send it; it's asked for its battery, and for its SMS while the card is open | While the phone pill is in your config |
+| Your location and your home | service `ostrobar-place`, accounts `location` and `home` | Forget everything. `ostrobar location clearHome` removes only your home |
+| Your contact for MET Norway | service `ostrobar-weather`, account `contact` | You empty the field, choose another weather service, or Forget everything |
+| The address and key you stream to | | You send an empty one in the capture card |
+| Your mail password | | You remove it from the keyring |
 
-The microphone is listened to while the sound's card is open, to show its level. The sound stays on the computer and isn't kept.
+If you don't have a keyring, the locations and the contact are saved as readable text in `config.json`. The other two are never saved
+outside the keyring.
 
-Nothing is fetched for the screen while you're away: after 5 minutes without input (`"awayAfter"`, in minutes). The check for package updates goes on.
+### Only in memory
 
-As with every connection, they see your IP address. What they do with it is in their own privacy policies.
+These are never saved to disk, and other users of the computer can't read them.
+
+| What | Kept until |
+|---|---|
+| Pictures of the windows on a workspace | You close the card |
+| Small versions of pictures you have copied, in the launcher | You close the launcher |
+| Album covers that the player gets from the internet | The next cover |
+| The map's place and route, and where you were found | The bar closes |
+| Mail you have opened, and a draft | The bar closes |
+| Your SMS | You close the card |
+| An SMS you have started to write | The bar closes |
+| Events you send to the phone | The bar closes |

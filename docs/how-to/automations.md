@@ -1,50 +1,93 @@
-# Change things by themselves
+# Automations
 
-An automation holds at a time, in some weather, during an event or while an app is open, and does something meanwhile. ⚙ → Automations has a
-form for each. `forecast`, `event` and `set` are only in `~/.config/ostrobar/config.json`; the form leaves them as they are:
+An automation changes something for you at a certain time, or when something happens. Some examples:
+
+- a light theme by day and a dark one after sunset
+- do not disturb at night
+- Discord starts when you start Steam
+
+## Make an automation
+
+1. Click ⚙ and choose **Automations**.
+2. Add one, and choose when it should be active and what it should do.
+
+What it changed goes back to normal when it ends, except the theme, which stays. That is why the example below has one automation for the day and one for the night. If you change something by hand meanwhile, your change stays until the next
+automation starts or ends.
+
+If two active automations change the same thing, the one highest in the list decides.
+
+To turn all of them off, use the switch under ⚙ → **Theme**. It also shows what they are doing now.
+
+## Write them in the settings file
+
+Automations are kept in `~/.config/ostrobar/config.json`:
 
 ```json
 { "automations": [
-    { "from": "sunrise", "to": "sunset-00:30", "variant": "light" },
-    { "from": "sunset-00:30", "to": "sunrise", "variant": "dark", "nightLight": 3500 },
+    { "from": "sunrise", "to": "sunset", "variant": "light" },
+    { "from": "sunset", "to": "sunrise", "variant": "dark", "nightLight": 3500 },
     { "from": "23:00", "to": "07:00", "dnd": true },
-    { "from": "09:00", "to": "17:00", "repeat": { "every": "week", "days": ["mon", "tue"] }, "mode": "work" },
     { "app": "steam", "launch": "discord", "close": true }
 ] }
 ```
 
-## When
+Three settings, `forecast`, `event` and `set`, can only be written here. ⚙ leaves them as they are.
 
-All that one says has to be so. Without `from` and `to`: all day.
+### When it is active
 
-| | |
+If you give several conditions, all of them must be true. Without `from` and `to`, it can be active all day.
+
+| Setting | What to write |
 |---|---|
-| `from`, `to` | `HH:MM`, `sunrise` or `sunset` at the bar's place, with `+01:00` or `-00:30` if you like. Over midnight it belongs to the day it starts |
-| `repeat` | `every`: `day`, `week` (`days`: `["mon"]`), `month` (`days`: `[1, 15]`) or `year` (`between`: `["12-01", "02-28"]`). `interval`: every other is 2. `start`, `until`: `YYYY-MM-DD` |
-| `weather` | One or several of `clear`, `partly`, `cloudy`, `fog`, `rain`, `sleet`, `snow`, `thunder` |
-| `forecast` | The same, now or `within` so many hours (3) |
-| `temperature` | `below`, `above` or both, in °C |
-| `event` | `true`: while any event with a time is on. Or words from its title, or its calendar's name |
-| `app` | While one of its windows is open: patterns, case doesn't matter |
+| `from`, `to` | A time (`22:30`), `sunrise` or `sunset`. You can add or subtract time: `sunset-00:30` is half an hour before sunset |
+| `repeat` | Which days. See below |
+| `weather` | One or more of `clear`, `partly`, `cloudy`, `fog`, `rain`, `sleet`, `snow` and `thunder` |
+| `forecast` | The same words, for the coming hours. `within` sets how many hours. The default is 3 |
+| `temperature` | `{ "below": 0 }`, `{ "above": 25 }` or both, in °C |
+| `event` | `true` during any calendar event that has a time. Or write words from the event's title, or the name of its calendar |
+| `app` | An app, for as long as one of its windows is open |
 
-The weather needs the weather pill with `"weather.now": true` in `"extras"`, events the calendar with `"calendar.add": true`. They can be
-background services.
+**Under `repeat`:**
 
-## What
-
-For each, the first automation that has it and holds.
-
-| | |
+| `every` | Also write |
 |---|---|
-| `variant` | `light` or `dark`, in the theme you have |
-| `theme` | `nord/dark`. The theme stays when the time ends |
-| `dnd` | `true`: do not disturb. Needs `"notification.dnd": true` in `"extras"` |
-| `nightLight` | A warmer screen, in kelvin. Needs `hyprsunset` running: `hyprsunset --identity` at login. Paused while a window in `"nightLightExceptions"` is shown |
-| `wallpaper` | A picture, or a folder with some. The theme's [wallpaper](../reference/theme-apps.md#the-wallpaper) again when the time ends |
-| `mode` | A [mode](bar-modes.md) for the bar. A mode's own windows win over it |
-| `set` | `{ "brightness": 30, "map-scheme": "dark" }`, to the pill that takes it. As it was before when the time ends |
-| `launch` | A command, started each time the automation begins. `close`: stopped when it ends |
+| `day` | |
+| `week` | `"days": ["mon", "tue"]` |
+| `month` | `"days": [1, 15]` |
+| `year` | `"between": ["12-01", "02-28"]` |
 
-What you change by hand holds until the next automation starts or ends. `"automationsOn": false` turns them all off, as does the switch under ⚙ → Theme, which also says what they do now.
+- `"interval": 2` means every other day, week and so on.
+- `start` and `until` are the first and last date, such as `2026-12-24`.
+- An automation that runs past midnight belongs to the day it starts.
 
-`ostrobar automations now` says what holds. `automations pause` pauses the night light until its time ends, and again: back.
+### What it does
+
+| Setting | What it does |
+|---|---|
+| `variant` | `light` or `dark`: changes your theme to its light or dark version. It stays when the automation ends |
+| `theme` | Changes to another theme, such as `nord/dark`. It stays when the automation ends |
+| `dnd` | `true` turns on do not disturb |
+| `nightLight` | Makes the screen warmer. The number is a colour temperature: 3500 is warm, and lower is warmer |
+| `wallpaper` | Shows a picture, or one from a folder |
+| `mode` | Turns on a [mode](bar-modes.md). A mode that is on because of an open window goes first |
+| `set` | Tells a pill to change something: `{ "brightness": 30, "map-scheme": "dark" }` |
+| `launch` | Runs a command when the automation starts. With `"close": true`, the program is closed when the automation ends |
+
+## What some of them need
+
+| To use | You need |
+|---|---|
+| `weather`, `forecast`, `temperature` | The weather pill, and [`weather.now`](pills-together.md) turned on |
+| `event` | The calendar pill, and [`calendar.add`](pills-together.md) turned on |
+| `dnd` | The notification pill, and [`notification.dnd`](pills-together.md) turned on |
+| `set` with `brightness` or `map-scheme` | [`brightness.screen` or `atlas.scheme`](pills-together.md) turned on |
+| `nightLight` | The program hyprsunset, started at login with `hyprsunset --identity` |
+
+## Pause the night light
+
+`ostrobar automations pause` turns the night light off until its time ends. Run it again to turn it back on.
+
+The night light also pauses while you watch or edit video, play a game, or have a window in fullscreen. The setting `"nightLightExceptions"` has the list of
+apps.
+
+`ostrobar automations now` shows what is active.

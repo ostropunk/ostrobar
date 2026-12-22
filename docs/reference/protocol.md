@@ -202,7 +202,7 @@ A pill may be of use without a tab: a clock's alarms, a notification when the ba
 | `"takes"` | Names the pill has on the session's bus, which one program can have. With `org.freedesktop.Notifications` it points out another program that has it |
 | `"system"` | What it needs of the system: `install.sh` in the pill's folder, which is run with sudo when the user says yes. `"makes"` is a file it makes, by which it's known to be done. `--remove` takes it out again. Its texts in the pill's languages: `system.name`, `system.about`, `system.ask`, `system.done`, `system.there` |
 | `"setup"` | `true`: its program has a set-up for a terminal. `ostrobar setup` runs it in the pill's folder with `setup` (and `--dry-run`: change nothing), `setup --status` (a line on what's set up; it fails when nothing is) or `setup --undo`. `OSTROBAR_LANG` is the user's language and `OSTROBAR_SETTINGS` the pill's settings, as JSON. To have some of them changed, it writes those, an object, to the file `OSTROBAR_CHANGES` names (null: the default): the user's config gets them when they say yes. In Rust: the kit's `setup` |
-| `"hyprland"` | The pill's [shortcuts](keys.md#anywhere-on-the-desktop). With `"menu": true` one is what Hyprland's example opens as its menu |
+| `"hyprland"` | The pill's [shortcuts](keys.md#shortcuts-anywhere-on-the-desktop). With `"menu": true` one is what Hyprland's example opens as its menu |
 
 ## Managing the bar
 
@@ -381,7 +381,7 @@ A refused view isn't drawn: the last good one stays, and the log says why. A rep
 
 ## The simple form
 
-What the QML bar's `pill.py` prints and reads. A pill speaks it unless its `<Name>Config.json` has
+A shorter way to write a small pill, used by `python/ostrobar.py`. A pill speaks it unless its `<Name>Config.json` has
 `"api": 1`. Each line is all it shows:
 
 ```json simple
@@ -389,7 +389,23 @@ What the QML bar's `pill.py` prints and reads. A pill speaks it unless its `<Nam
 ```
 
 It gets `{"event": "open"}`, `{"event": "click", "button": "middle"}` and
-`{"event": "action", "action": "refresh", "value": …}`. The items:
-[a Python pill's API](https://github.com/ostropunk/ostrobar/blob/main/docs/reference/framework.md#a-python-pills-api).
-Two things differ: a `width` in pixels becomes the nearest standard one, and a colour that's neither the
-theme's nor `#rrggbb` gives the usual colour.
+`{"event": "action", "action": "refresh", "value": …}`.
+
+With `"hidden": true`, or neither `text` nor `icon`, the pill isn't on the bar. Without a `card`, a left click goes to the pill.
+
+These are the items a card can have. Each may also have `spoken`, the text for a screen reader.
+
+| `type` | Fields |
+|---|---|
+| `text` | `text`, `style` (`bold`, `dim`, `soft`), `color` |
+| `heading` | `text` |
+| `row` | `label`, `value`, `icon`, `color`, `action` (makes the row clickable) |
+| `bar` | `label`, `value` (0 to 1), `text`, `color` |
+| `buttons` | `buttons`: a list, each with `label`, `icon`, `action`, `accent` |
+| `toggle` | `label`, `icon`, `on`, `action` |
+| `slider` | `label`, `value`, `min` (0), `max` (100), `step` (1), `text`, `color`, `action` |
+| `list` | `items`: a list of rows. `show` (8): how many are seen before it scrolls |
+| `separator` | |
+
+A `width` is `XS`, `S`, `M`, `L` or `XL`. A number of pixels becomes the nearest of them. A colour is one of the theme's, by name, or
+`#rrggbb`. Any other gives the usual colour.

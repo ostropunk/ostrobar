@@ -5,8 +5,8 @@ language that's on. Each pill keeps its own words, in `pills/<name>/languages/<c
 bar's own (shared words: OK, Cancel, the days of the week) are here, in `languages/<code>.json`.
 These files here also name each language, its locale and its decimal mark.
 
-```qml
-Language.t("mail.notification.reply_placeholder", { name: sender })     // QML (elements/Language.qml)
+```rust
+words.t("on_wrote", &[("when", when.into()), ("who", who.into())])   // Rust, in the pill's own crate
 ```
 ```python
 tr("updates.notification.count", count=3)                       # Python (elements/scripts/language.py)
@@ -96,14 +96,14 @@ the forms its language uses (the names are CLDR's), and the code gives the numbe
 "departure.in": { "other": "{count}分後" }                                                     // Japanese
 ```
 
-Which form a number takes is `pluralOf` in `elements/Language.qml` (Romanian one/few/other, French 0 and 1 as
+Which form a number takes is worked out in `crates/core/src/language.rs` (Romanian one/few/other, French 0 and 1 as
 "one", Icelandic 21, 31 … as "one"). `devtools/language-check.py` says when a language lacks a form it needs.
 
 ## Choosing one
 
 - `"language": "sv"` in `config.json`: the file name without `.json`
 - the ⚙ settings card lists every file here and writes your choice into `config.json`
-- `qs -p ~/.config/quickshell/ostrobar ipc call lang set sv` switches for now (`lang get` tells
+- `ostrobar lang set sv` switches for now (`lang get` tells
   the current one)
 
 ## Adding a language
