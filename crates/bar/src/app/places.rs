@@ -173,6 +173,29 @@ impl App {
         );
     }
 
+    /// Something's being read from it, or changed in it.
+    pub(super) fn asks_the_keyring(&self) -> bool {
+        !self.tasks.borrow().is_empty() || self.kept.borrow().values().any(Option::is_none)
+    }
+
+    /// For the bar that takes this one's place, so that the user isn't asked to unlock the keyring again. One that
+    /// couldn't be read is said too: it's asked for when a card needs it ([`Self::look_again`]), not at the start.
+    pub(super) fn known_places(&self) -> String {
+        let kept = self.kept.borrow();
+        let known = kept.iter().filter_map(|(which, kept)| Some((which.key().into(), json!(kept.as_ref()?))));
+        Json::Object(known.collect()).to_string()
+    }
+
+    /// Those that the last bar knew.
+    pub(super) fn take_over(&self, known: &str) {
+        let Ok(known) = serde_json::from_str::<Object>(known) else { return };
+        let known = Which::ALL.into_iter().filter_map(|which| {
+            let kept = serde_json::from_value(known.get(which.key())?.clone()).ok()?;
+            Some((which, Some(kept)))
+        });
+        self.kept.borrow_mut().extend(known);
+    }
+
     fn read_again(self: &Rc<Self>) {
         self.kept.borrow_mut().retain(|_, kept| *kept != Some(None));
         self.locate();

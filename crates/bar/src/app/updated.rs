@@ -6,23 +6,31 @@ use crate::{
     watch::Watch,
     window,
 };
-use gtk::{gio, prelude::*};
+use gtk::{gio, glib, prelude::*};
 use gtk4 as gtk;
 use ostrobar_core::{changelog, folders::read};
 use std::{
     cell::Cell,
-    fs, io,
+    fs,
+    io::{self, Read, Write},
     os::unix::{fs::MetadataExt, process::CommandExt},
     path::{Path, PathBuf},
-    process::{Command, Stdio},
+    process::{self, Command, Stdio},
     rc::Rc,
     sync::OnceLock,
+    time::Duration,
 };
 
 /// Told to the one that takes this one's place.
 const UPDATED: &str = "OSTROBAR_UPDATED";
+/// Told to it too: what the bar knew is on its input. It's the bar's own process number, which stays the same: a program
+/// started from the bar has the word as well, but another number.
+const HANDED: &str = "OSTROBAR_HANDED";
 /// While it's there pacman is at work: the pills' programs come with the bar's.
 const AT_WORK: &str = "/var/lib/pacman/db.lck";
+
+/// How often it's looked whether the keyring has answered.
+const ANSWERED: Duration = Duration::from_secs(1);
 
 /// The notification's button.
 const NEWS: &str = "news";
@@ -36,6 +44,8 @@ struct Next {
     program: PathBuf,
     /// It's a new one, and says so.
     updated: bool,
+    /// What an update needn't ask the keyring for. (The user's own restart reads it anew.)
+    places: Option<String>,
 }
 
 impl App {
@@ -55,12 +65,8 @@ impl App {
         let changed: Rc<dyn Fn()> = Rc::new({
             let (this, program) = (Rc::downgrade(self), program.clone());
             move || {
-                // (once it's done its lock goes, and that's told too)
-                if !Path::new(AT_WORK).exists()
-                    && which(&program).is_some_and(|now| now != first)
-                    && let Some(this) = this.upgrade()
-                {
-                    this.start_again();
+                if let Some(this) = this.upgrade() {
+                    this.look_at_its_program(&program, first);
                 }
             }
         });
@@ -69,6 +75,24 @@ impl App {
         let mut watch = Watch::default();
         watch.set([program].into_iter().chain(lock).collect(), &changed);
         self.own_program.replace(watch);
+    }
+
+    fn look_at_its_program(self: &Rc<Self>, program: &Path, first: (u64, i64, i64)) {
+        // (once pacman's done its lock goes, and that's told too)
+        if Path::new(AT_WORK).exists() || which(program).is_none_or(|now| now == first) {
+            return;
+        }
+        // (the user would be left with a window that unlocks the keyring for nobody, and be asked once more)
+        if self.asks_the_keyring() {
+            let (this, program) = (Rc::downgrade(self), program.to_owned());
+            glib::timeout_add_local_once(ANSWERED, move || {
+                if let Some(this) = this.upgrade() {
+                    this.look_at_its_program(&program, first);
+                }
+            });
+            return;
+        }
+        self.start_again();
     }
 
     /// (`"reload"`: anything but "restart" leaves it to the user)
@@ -83,7 +107,8 @@ impl App {
     /// Its answers go out before it ends.
     pub(super) fn give_way(&self, updated: bool) {
         let program = self.setup.borrow().folders.programs.join("ostrobar");
-        if NEXT.set(Next { program, updated }).is_ok() {
+        let places = updated.then(|| self.known_places());
+        if NEXT.set(Next { program, updated, places }).is_ok() {
             self.app.quit();
         }
     }
@@ -164,12 +189,42 @@ fn which(program: &Path) -> Option<(u64, i64, i64)> {
 
 /// Once the bar has ended: the new one in its place, if that's why. Gives why it couldn't.
 pub fn go_on() -> Option<io::Error> {
-    let Next { program, updated } = NEXT.get()?;
+    let Next { program, updated, places } = NEXT.get()?;
     let mut next = Command::new(program);
     if *updated {
         next.env(UPDATED, "1")
     } else {
         next.env_remove(UPDATED)
     };
+    // (through a pipe: others can read what a program is started with. Without it the new one asks the keyring)
+    match places.as_deref().map(handed) {
+        Some(Ok(input)) => next.env(HANDED, process::id().to_string()).stdin(input),
+        None => next.env_remove(HANDED),
+        Some(Err(e)) => {
+            log::warn!("the new bar can't be told what this one knew: {e}");
+            next.env_remove(HANDED)
+        }
+    };
     Some(next.exec())
+}
+
+fn handed(places: &str) -> io::Result<io::PipeReader> {
+    let (from, mut to) = io::pipe()?;
+    // (two places: far less than a pipe holds, so it doesn't wait for a reader)
+    to.write_all(places.as_bytes())?;
+    Ok(from)
+}
+
+/// What the bar whose place this one took knew. Nothing's left of it for the programs started from here.
+pub(super) fn handed_over() -> Option<String> {
+    if std::env::var(HANDED).ok()? != process::id().to_string() {
+        return None;
+    }
+    let mut places = String::new();
+    let read = io::stdin().read_to_string(&mut places);
+    let emptied = fs::File::open("/dev/null").and_then(|null| Ok(rustix::stdio::dup2_stdin(null)?));
+    if let Err(e) = read.and(emptied) {
+        log::warn!("what the last bar knew can't be read: {e}");
+    }
+    Some(places)
 }

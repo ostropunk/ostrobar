@@ -27,7 +27,7 @@ printf '[Security]\nQuickUnlock=false\n' >"$T/local.ini"
 starts() { keepassxc --config "$T/keepassxc.ini" --localconfig "$T/local.ini" "$T/kept.kdbx" >/dev/null 2>&1 & disown; }
 asks() { timeout 5 hyprctl clients -j | grep -c '"title": "Unlock Database'; }
 unlock() { wtype hemligt; key $ENTER; }
-config <<<'{ "bar": { "left": ["clock", "weather"] }, "location": "keyring", "home": "keyring" }'
+config <<<'{ "bar": { "left": ["clock", "weather", "capture"] }, "location": "keyring", "home": "keyring" }'
 
 echo "== it starts after the bar"
 begin; ok "nobody's asked: there's no keyring" "$(asks)" 0
@@ -43,5 +43,22 @@ keepassxc --lock >/dev/null 2>&1; sleep 1
 o location set Annan 1 2 >"$T/set" 2>&1 & SET=$!
 ok "it asks" "$(soon asks 1 100)" 1; sleep 0.5; shot Virtual-1 keepassxc-locked; unlock; ok "it's gone" "$(soon asks 0)" 0; shot Virtual-1 keepassxc-kept; wait $SET; cat "$T/set"
 ok "kept there, not in config.json" "$(grep -c '"location": "keyring"' "$CONFIG") $(grep -c Annan "$CONFIG")" "1 0"; ok "the new one" "$(o location get)" "Annan 1 2"
+
+echo "== the bar's updated while it's locked"
+runs() { [ "$(stat -Lc %i "/proc/$BAR/exe")" = "$(stat -c %i "$BIN")" ] && echo new || echo old; }
+replace() { cp "$BIN" "$BIN.new"; mv "$BIN.new" "$BIN"; }
+keepassxc --lock >/dev/null 2>&1; sleep 1; replace; ok "the new one runs" "$(soon runs new)" new; sleep 3; shot Virtual-1 keepassxc-updated
+ok "nobody's asked" "$(asks)" 0; ok "it knows the place still" "$(o location get)" "Annan 1 2"
+o capture toggle >/dev/null; sleep 2; ok "nor by the card that only wants to know if there's a stream address" "$(asks) $(pgrep -xc busctl)" "0 0"; key $ESC
+ok "that isn't shown to other programs" "$(tr '\0' '\n' </proc/$BAR/environ | grep -c Annan) $(readlink /proc/$BAR/fd/0)" "0 /dev/null"
+
+echo "== updated while the user's asked"
+"$BIN" restart; ok "their own restart reads it anew" "$(soon asks 1 100)" 1; replace; sleep 4
+ok "the update waits" "$(runs), $(asks)" "old, 1"; unlock; ok "until they've answered" "$(soon runs new)" new; sleep 3
+ok "one window, and it's gone" "$(asks) $(pgrep -xc busctl)" "0 0"; ok "it knows the place" "$(o location get)" "Annan 1 2"
+
+echo "== nobody answers"
+keepassxc --lock >/dev/null 2>&1; sleep 1; "$BIN" restart; ok "it asks" "$(soon asks 1 100)" 1; sleep 1; pkill -x busctl; sleep 1; replace
+ok "updated after that" "$(soon runs new)" new; sleep 3; ok "it doesn't ask again" "$(pgrep -xc busctl)" 0; unlock; ok "the window still answers" "$(soon asks 0)" 0
 grep -iE 'warn|error|panick' "$LOG" | sort | uniq -c | cut -c1-170 | head
 echo "$BAD failed"

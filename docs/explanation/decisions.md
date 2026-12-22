@@ -104,6 +104,7 @@ used here are explained [there too](../developing.md#how-it-fits-together).
 ## The weather, and where you are
 
 - **The bar reads your location and tells only the pills that need it** (2026-12-17). The keyring is asked once, and ⚙ can show which pills know.
+- **An update doesn't ask the keyring again** (2026-12-22). The old bar gives the new one your location directly, never in a file or anywhere other programs can see it. If you're being asked to unlock the keyring, the update waits until you've answered. `ostrobar restart` does read the keyring again.
 - **Your home is rounded in one place** (2026-12-17), before any pill sees it. No pill can forget to do it. If the bar can't tell whether a place is your home, it is rounded too.
 - **If your location can't be read, the bar says so** (2026-12-17). Showing the weather for another place would be misleading. It tries again when you open the card.
 - **Coordinates are never logged or written on a command line** (2026-12-17), where other programs could read them. The exception is `location set`, which you type yourself.

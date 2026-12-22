@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Keyring**: updating the bar no longer asks you to unlock the keyring, and nor does opening the capture card.
+
 ## 0.2.0
 
 The first release of ostrobar, a status bar for [Hyprland](https://hypr.land) where every part, called a pill, is a program of its own.

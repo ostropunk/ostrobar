@@ -245,9 +245,13 @@ impl Fetches {
     }
 }
 
-/// The contact itself: the config may say it's in the keyring. None: it can't be read there.
+/// The contact itself: the config may say it's in the keyring. None: it can't be read there. (The user
+/// isn't asked to unlock it: this is read each time the weather is.)
 pub fn contact_of(said: &str) -> Option<String> {
-    if said == "keyring" { keyring::read("ostrobar-weather", "contact", 3) } else { Some(said.into()) }
+    if said != "keyring" {
+        return Some(said.into());
+    }
+    keyring::is_open().then(|| keyring::read("ostrobar-weather", "contact", 3)).flatten()
 }
 
 pub fn fetch(ask: &Ask, contact: &str, now: i64) -> Result<Vec<Step>, Trouble> {

@@ -99,10 +99,10 @@ pub fn is_open() -> bool {
     ask("get-property", &what, AT_ONCE).is_some_and(|given| given.stdout.starts_with(b"b false"))
 }
 
-/// Whether it's there, locked or not, without reading it. None: there's no keyring, or it doesn't say (KeePassXC, while
-/// it's locked: it asks the user to unlock it).
+/// Whether it's there, without reading it. The user isn't asked anything. None: there's no keyring, or it's locked. (Even
+/// a search has KeePassXC ask the user to unlock it, and it stands still meanwhile.)
 pub fn has(service: &str, account: &str) -> Option<bool> {
-    search(service, account, AT_ONCE)
+    is_open().then(|| search(service, account, AT_ONCE)).flatten()
 }
 
 fn search(service: &str, account: &str, seconds: u32) -> Option<bool> {

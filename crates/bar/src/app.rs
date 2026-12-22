@@ -238,6 +238,9 @@ impl App {
                 hold.take();
             }
         });
+        if let Some(known) = updated::handed_over() {
+            this.take_over(&known);
+        }
         this.follow_its_own_program();
         this.follow_the_keyring();
         this.hear_the_pills(said);

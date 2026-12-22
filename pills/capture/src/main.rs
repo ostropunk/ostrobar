@@ -69,8 +69,8 @@ enum Done {
     Ended(Result<PathBuf, String>),
     /// Those that are still going.
     Looked(Vec<(Kind, bool)>),
-    /// The stream has an address, and what's said of it.
-    Address(bool, Option<&'static str>),
+    /// Whether the stream has an address (none: the keyring is locked, so it isn't known), and what's said of it.
+    Address(Option<bool>, Option<&'static str>),
 }
 
 /// The numbers before a recording.
@@ -496,7 +496,7 @@ impl Pill {
     // ── the stream's address ──
 
     fn look_for_address(&self) {
-        self.work.start(|| Done::Address(keyring::has(SECRET.0, SECRET.1) == Some(true), None));
+        self.work.start(|| Done::Address(keyring::has(SECRET.0, SECRET.1), None));
     }
 
     /// Empty: the one there is goes.
@@ -515,9 +515,9 @@ impl Pill {
                 keyring::store(service, account, "ostrobar: the stream address", &address, UNLOCKS)
             };
             match kept {
-                Ok(()) => Done::Address(!gone, gone.then_some("the_streaming_address_is_gone")),
+                Ok(()) => Done::Address(Some(!gone), gone.then_some("the_streaming_address_is_gone")),
                 Err(_) => {
-                    let has = keyring::has(service, account) == Some(true);
+                    let has = keyring::has(service, account);
                     Done::Address(has, Some("the_secret_service_didn_t_take"))
                 }
             }
@@ -614,8 +614,8 @@ impl Pill {
                 }
             }
             Done::Address(has, said) => {
-                self.can_stream = has;
-                if said.is_some() || self.asks.is_some() && has {
+                self.can_stream = has.unwrap_or(self.can_stream);
+                if said.is_some() || self.asks.is_some() && has == Some(true) {
                     self.asks = None;
                 }
                 self.said = said.or(self.said.filter(|_| self.asks.is_some()));
