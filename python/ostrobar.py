@@ -21,10 +21,13 @@
 pill.settings are the pill's settings (<Name>Config.json's "settings", with config.json's over
 them), pill.lang the bar's language, and pill.t("<name>.free_space", size="2 GB") a text in it, by
 key: from the pill's own languages/<lang>.json "text", else its en.json ({size} filled in; a plural
-entry takes the form for count=). pill.start(["kitty"]) starts a program that isn't the pill's own.
+entry takes the form for count=). pill.time(), pill.date(), pill.percent(0.42) and
+pill.temperature(21) are written the way the
+user has chosen. pill.start(["kitty"]) starts a program that isn't the pill's own.
 Print nothing else to stdout: that's the bar's line. To
 stderr goes to the bar's log (and, while the pill is stopped by an error, onto its card).
 """
+import datetime
 import inspect
 import json
 import os
@@ -71,6 +74,7 @@ class Pill:
     def __init__(self):
         self.settings = json.loads(os.environ.get("OSTROBAR_SETTINGS") or "{}")
         self.lang = os.environ.get("OSTROBAR_LANG", "en")
+        self._formats = json.loads(os.environ.get("OSTROBAR_FORMATS") or "{}")
         self._handlers = {}
         self._timers = []                # [seconds, function, next time]
         self._events = queue.Queue()
@@ -80,6 +84,41 @@ class Pill:
         {count}, {name}) from its languages/<lang>.json "text", "bar.…" from the bar's. English for
         what's missing."""
         return _tr(s, self.lang, values)
+
+    def time(self, at=None):
+        """a time of day as the user has it, "14:05" or "2:05 PM": now, or of a datetime"""
+        at = at or datetime.datetime.now()
+        if self._format("dateTime", "clock", "24h") == "24h":
+            return f"{at.hour:02}:{at.minute:02}"
+        return f"{(at.hour + 11) % 12 + 1}:{at.minute:02} {'AM' if at.hour < 12 else 'PM'}"
+
+    def date(self, day=None):
+        """a date as the user has it: today, or a date or datetime"""
+        day = day or datetime.date.today()
+        names, weekday = self._formats.get("names") or {}, day.isoweekday() % 7
+
+        def part(found):
+            sign = found.group(0)
+            if sign[0] == "'":
+                return found.group(1) or "'"
+            sign = "LLLL" if sign[0] == "L" else sign
+            if sign in names:
+                return names[sign][weekday if sign[0] == "d" else day.month - 1]
+            number = {"d": day.day, "M": day.month, "y": day.year % 100 if sign == "yy" else day.year}[sign[0]]
+            return f"{number:02}" if len(sign) == 2 else str(number)
+        return re.sub(r"'([^']*)(?:'|$)|d{1,4}|M{1,4}|L{1,4}|y{2,4}", part, self._format("dateTime", "date", "yyyy-MM-dd"))
+
+    def percent(self, share):
+        """0.42 as the language has it, "42%" or "42 %" (as the bar's own)"""
+        return self.t("bar.percent", n=round(share * 100))
+
+    def temperature(self, celsius):
+        """degrees Celsius as the user has them: "12°" or "54°" (as in the bar)"""
+        fahrenheit = self._format("units", "temperature", "celsius") == "fahrenheit"
+        return f"{round(celsius * 9 / 5 + 32 if fahrenheit else celsius)}°"
+
+    def _format(self, of, key, otherwise):
+        return (self._formats.get(of) or {}).get(key) or otherwise
 
     @staticmethod
     def start(command):

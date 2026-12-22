@@ -3,7 +3,7 @@
 use crate::{
     choices::Choices,
     cover::Cover,
-    elements::{self, Kit, Live},
+    elements::{self, Kit, Live, Says},
     nodes,
     rail::{TabAt, Times},
 };
@@ -120,8 +120,8 @@ impl Sheet {
         self.live.is_held()
     }
 
-    pub fn twelve(&self) -> bool {
-        self.kit.twelve
+    pub fn says(&self) -> &Says {
+        &self.kit.says
     }
 
     /// In another's place, as that is now: the same frame, and the keyboard where it was.

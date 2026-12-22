@@ -15,7 +15,7 @@ grep -E '^url' >>"$T/asked"; printf '{"features": [{"geometry": {"coordinates": 
 C
 chmod +x "$T/bin/curl"; : >"$T/asked"
 # when to leave for the concert: half an hour before, by bus
-START=$(date -d '4 days 19:00' +%s000); LEAVE_BY="[{\"mode\": \"transit\", \"leave\": $((START - 1800000)), \"duration\": 1500, \"label\": \"bus 4\"}]"; export LEAVE_BY
+START=$(date -d '4 days 19:00' +%s000); LEAVE_BY="[{\"mode\": \"transit\", \"leave\": $((START - 1800000)), \"arrive\": $((START - 300000)), \"label\": \"bus 4\"}]"; export LEAVE_BY
 export PATH=$T/bin:$PATH HEARD=$T/heard VDIRSYNCER_CONFIG=$T/vdirsyncer
 cat >"$T/config/khal/config" <<K
 [calendars]

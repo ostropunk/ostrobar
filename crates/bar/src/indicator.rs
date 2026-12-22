@@ -1,6 +1,6 @@
 //! A level (the volume) on the screen for a moment, over everything: for where the bar can't be seen.
 
-use crate::elements::{Kit, Live};
+use crate::elements::{Kit, Live, Says};
 use gtk::{cairo, gdk, glib, prelude::*};
 use gtk4 as gtk;
 use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
@@ -25,7 +25,7 @@ impl Indicator {
         app: &gtk::Application,
         monitor: &gdk::Monitor,
         below: bool,
-        theme: Rc<Theme>,
+        (theme, says): (Rc<Theme>, Says),
         node: &Node,
     ) -> Self {
         let window = gtk::Window::builder().application(app).build();
@@ -45,7 +45,7 @@ impl Indicator {
         let group = || gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal);
         let kit = Kit {
             theme,
-            twelve: false,
+            says,
             names: group(),
             values: group(),
             used: Box::new(|_, _| {}),

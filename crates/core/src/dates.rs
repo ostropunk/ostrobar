@@ -44,6 +44,11 @@ impl Dates {
         Self { pattern, locale }
     }
 
+    /// As a pattern, whatever it was called.
+    pub fn pattern(&self) -> &str {
+        &self.pattern
+    }
+
     pub fn said(&self, day: Day) -> String {
         self.filled(&self.pattern, day)
     }
@@ -68,7 +73,16 @@ impl Dates {
 
     /// A weekday's name, 0 is Sunday.
     pub fn weekday(&self, day: u8) -> String {
-        self.filled("dddd", Day { year: 0, month: 1, day: 1, weekday: day })
+        self.of_weekday("dddd", day)
+    }
+
+    pub fn of_weekday(&self, pattern: &str, day: u8) -> String {
+        self.filled(pattern, Day { year: 0, month: 1, day: 1, weekday: day })
+    }
+
+    /// From 1.
+    pub fn of_month(&self, pattern: &str, month: u8) -> String {
+        self.filled(pattern, Day { year: 0, month, day: 1, weekday: 0 })
     }
 
     /// As a pattern has it. `LLLL`: the month's name by itself, which some languages write in another way.
@@ -115,14 +129,18 @@ impl Dates {
     }
 }
 
+/// As `"weekStart"` has them.
+pub const WEEKDAYS: [&str; 7] =
+    ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+
+/// Whether weeks are numbered: the first `"dateTime"` that says so.
+pub fn week_numbers(date_time: &[&Object]) -> bool {
+    date_time.iter().find_map(|d| d.get("weekNumbers")?.as_bool()).unwrap_or(true)
+}
+
 /// The day a week starts on, 0 is Sunday: the first `"dateTime"` that says so, else as the language's country has it.
 pub fn week_start(date_time: &[&Object], locale: &str) -> u8 {
-    let day = |said: &str| match said {
-        "sunday" => Some(0),
-        "monday" => Some(1),
-        "saturday" => Some(6),
-        _ => None,
-    };
+    let day = |said: &str| (0..7).zip(WEEKDAYS).find(|(_, day)| *day == said).map(|(at, _)| at);
     let said = date_time.iter().find_map(|d| d.get("weekStart").and_then(Json::as_str).and_then(day));
     said.unwrap_or_else(|| {
         let locale = Locale::try_from(locale).unwrap_or(Locale::en_GB);

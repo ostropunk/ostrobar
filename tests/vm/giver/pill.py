@@ -27,7 +27,7 @@ for line in sys.stdin:
         command, args = said["command"], said["args"]
         calls[number] = (said["request"], [command])
         if command in ("targets", "labels"):
-            say(msg="targets", request=number, kind=args[0])
+            say(msg="targets", request=number, type=args[0])
         elif command == "send":
             say(msg="send", request=number, to=args[0], parcel={"type": args[1], "data": args[2], "key": "k"})
         elif command == "state":

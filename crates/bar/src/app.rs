@@ -4,6 +4,7 @@ use crate::{
     ask::{Asking, plain},
     captures::{self, Captures},
     commands::{self, Answer, Given, OWN},
+    elements::Says,
     hub::{Hub, LEAVES, Said, State, What},
     idle::Idle,
     indicator::{self, Indicator},
@@ -27,7 +28,7 @@ use ostrobar_core::{
     card::Grow,
     clock, edit,
     folders::{self, Folders},
-    give,
+    formats, give,
     layout::{Bar, Edge, PillBox},
     location::Which,
     manage::{self, Change},
@@ -1094,7 +1095,8 @@ impl App {
         let mut shown = self.indicator.borrow_mut();
         if !shown.as_mut().is_some_and(|now| now.set(&monitor, node)) {
             let below = edges.contains(&Edge::Bottom) && !edges.contains(&Edge::Top);
-            *shown = Some(Indicator::new(&self.app, &monitor, below, Rc::new(setup.theme.clone()), node));
+            let look = (Rc::new(setup.theme.clone()), says(&setup, None));
+            *shown = Some(Indicator::new(&self.app, &monitor, below, look, node));
         }
         let this = Rc::downgrade(self);
         let goes = glib::timeout_add_local_once(stays, move || {
@@ -1173,7 +1175,7 @@ impl App {
                         this.hub.borrow().tell(&its, gone);
                     }
                 };
-                let look = (Rc::new(setup.theme.clone()), twelve(&setup, None));
+                let look = (Rc::new(setup.theme.clone()), says(&setup, None));
                 Popups::new(&self.app, monitor, group, held.over, look, Box::new(used), gone)
             });
             window.set(&held.popups, held.more.as_ref(), &mut held.told);
@@ -1464,7 +1466,7 @@ impl App {
                             }
                         });
                         tab.id = id;
-                        tab.twelve = twelve(&setup, pill.settings.get("dateTime"));
+                        tab.says = says(&setup, pill.settings.get("dateTime"));
                         tab.keys = hub.keys(&pill.name).cloned();
                         tab.yields = pill.yields;
                         tab.optional =
@@ -1702,6 +1704,12 @@ fn open_file(file: &Path) {
     }
 }
 
+/// How its cards say things. `own`: the pill's `"dateTime"`.
+fn says(setup: &Setup, own: Option<&Json>) -> Says {
+    let percent = setup.language.t("percent", &[("n", "{n}".into())]);
+    Says { twelve: twelve(setup, own), percent: percent.into() }
+}
+
 /// Whether a pill's clock has 12 hours: its own `"dateTime"`, else the config's, else the language's.
 fn twelve(setup: &Setup, own: Option<&Json>) -> bool {
     let all = [own, setup.config.data().get("dateTime")];
@@ -1711,13 +1719,14 @@ fn twelve(setup: &Setup, own: Option<&Json>) -> bool {
 
 /// What every pill is told of the setup.
 fn surroundings(setup: &Setup) -> Surroundings {
-    let object =
-        |key: &str| setup.config.data().get(key).and_then(Json::as_object).cloned().unwrap_or_default();
+    let of = |key: &str| -> Vec<_> {
+        setup.config.data().get(key).and_then(Json::as_object).into_iter().collect()
+    };
     Surroundings {
         language: setup.language.code.clone(),
         locale: setup.language.locale.clone(),
-        date_time: object("dateTime"),
-        units: object("units"),
+        date_time: formats::date_time(&of("dateTime"), &setup.language.locale),
+        units: formats::units(&of("units"), &setup.language.locale),
         theme: setup.theme.name.clone(),
         light: setup.theme.light,
         reduce_motion: setup.theme.reduce_motion,

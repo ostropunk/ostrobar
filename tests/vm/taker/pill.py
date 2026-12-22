@@ -47,4 +47,4 @@ for line in sys.stdin:
         heard.write("asked\n" if said["question"] == "weather" else f'asked {said["question"]} {json.dumps(said["data"])}\n')
         # (the answer to "leave-by" is $LEAVE_BY's)
         own = os.environ.get(said["question"].upper().replace("-", "_"))
-        say(msg="answer", request=said["request"], answer=json.loads(own or os.environ.get("WEATHER", '{"temp": 14}')))
+        say(msg="answer", request=said["request"], answer=json.loads(own or os.environ.get("WEATHER", '{"temperature": 14}')))

@@ -350,17 +350,17 @@ impl Maker<'_> {
     }
 
     fn time_field(&self, label: &str, minutes: u16) -> Made {
-        let entry = gtk::Entry::builder().text(clock::said(minutes, self.kit.twelve)).build();
+        let entry = gtk::Entry::builder().text(clock::said(minutes, self.kit.says.twelve)).build();
         // (on Enter, and when it's left: the button that uses it is the next thing pressed)
         let tell = {
             let (kit, actions) = (self.kit.clone(), self.actions.clone());
             move |e: &gtk::Entry, again: bool| match clock::read(&e.text()) {
                 Some(minutes) if again || minutes != actions.minutes.get() => {
                     actions.minutes.set(minutes);
-                    e.set_text(&clock::said(minutes, kit.twelve));
+                    e.set_text(&clock::said(minutes, kit.says.twelve));
                     actions.tell(&kit, Some(Value::Number(minutes.into())));
                 }
-                Some(minutes) => e.set_text(&clock::said(minutes, kit.twelve)),
+                Some(minutes) => e.set_text(&clock::said(minutes, kit.says.twelve)),
                 None => e.add_css_class("wrong"),
             }
         };
@@ -407,17 +407,17 @@ impl Maker<'_> {
         let share = Pane::new(look.share(value, color), AccessibleRole::Meter);
         if label.is_empty() && text.is_none() {
             share.set_valign(gtk::Align::Center);
-            measure(&share, value, None);
+            measure(&share, value, &look.says.percent(value));
             return Made::new(share);
         }
         let names = look.line();
         let name = look.text(label, TextSize::Body, Some(&Color::theme("textSoft")), false, false);
         name.set_hexpand(true);
         names.append(&name);
-        let said = text.map_or_else(|| format!("{:.0} %", value * 100.0), ToOwned::to_owned);
+        let said = text.map_or_else(|| look.says.percent(value), ToOwned::to_owned);
         names.append(&look.text(&said, TextSize::Body, None, false, false));
         share.update_property(&[Property::Label(label)]);
-        measure(&share, value, Some(&said));
+        measure(&share, value, &said);
         let both = gtk::Box::new(gtk::Orientation::Vertical, look.theme.space(0.5));
         both.append(&names);
         both.append(&share);

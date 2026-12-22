@@ -10,6 +10,7 @@ use gtk4::glib;
 use ostrobar_core::{
     Object,
     folders::Folders,
+    formats,
     keys::Keys,
     pills::{self, Form, Found, Instances, Missing},
     steady::{self, Throttle},
@@ -205,7 +206,11 @@ impl Hub {
                 let anew = match found.form() {
                     Form::Full => false,
                     Form::Simple => {
-                        unit.instances != instances || unit.surroundings.language != surroundings.language
+                        // (what it's told as it starts)
+                        let (old, new) = (&unit.surroundings, &surroundings);
+                        unit.instances != instances
+                            || (&old.language, &old.date_time, &old.units)
+                                != (&new.language, &new.date_time, &new.units)
                     }
                 };
                 let same = unit.found.form() == found.form()
@@ -518,6 +523,8 @@ impl Started<'_> {
             let settings = unit.instances.values().next().cloned().unwrap_or_default();
             command.env(pills::SETTINGS, serde_json::to_string(&settings)?);
             command.env(pills::LANGUAGE, &unit.surroundings.language);
+            let Surroundings { date_time, units, locale, .. } = &unit.surroundings;
+            command.env(pills::FORMATS, formats::told(&settings, date_time, units, locale).to_string());
         }
         command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
         let mut child = command.current_dir(&unit.found.folder).spawn()?;

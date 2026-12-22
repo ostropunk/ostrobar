@@ -1,4 +1,4 @@
-//! docs/reference/protocol.md: its examples are right, and everything the protocol has is in it.
+//! docs/reference/protocol.md, and sharing.md: their examples are right, and everything the protocol has is in it.
 
 #![allow(clippy::panic)] // the helpers here are test code too
 
@@ -11,12 +11,13 @@ use ostrobar_protocol::{
 };
 
 const PAGE: &str = include_str!("../../../docs/reference/protocol.md");
+const SHARING: &str = include_str!("../../../docs/reference/sharing.md");
 
 #[test]
 fn every_example_is_right() {
     let mut kind = None;
     let mut read = 0;
-    for line in PAGE.lines() {
+    for line in PAGE.lines().chain(SHARING.lines()) {
         if let Some(fence) = line.strip_prefix("```") {
             kind = fence.strip_prefix("json ");
             continue;
@@ -45,7 +46,7 @@ fn every_example_is_right() {
         }
         read += 1;
     }
-    assert!(read >= 8, "only {read} examples found");
+    assert!(read >= 14, "only {read} examples found");
 }
 
 /// The names as they're written, from the source: a new one without its line in the page fails here.

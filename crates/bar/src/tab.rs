@@ -2,6 +2,7 @@
 
 use crate::{
     bars::{Bars, Room},
+    elements::Says,
     nodes::{self, Look},
     pane::{Form, Pane},
     playhead::Tint,
@@ -70,8 +71,8 @@ pub struct Tab {
     /// It gives way first, and steps aside while another box in its row is pinned.
     pub optional: bool,
     pub yields: bool,
-    /// Its clock has 12 hours.
-    pub twelve: bool,
+    /// How its cards say times and percentages.
+    pub says: Says,
     /// The pill's own keys, as it has them (its "keys").
     pub keys: Option<Json>,
     /// Its content in full and short, when it has both.
@@ -152,7 +153,7 @@ impl Tab {
             cards,
             optional: false,
             yields: false,
-            twelve: false,
+            says: Says::default(),
             keys: None,
             forms: Rc::default(),
             named,

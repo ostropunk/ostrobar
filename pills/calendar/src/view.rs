@@ -105,8 +105,8 @@ pub struct Way {
     pub mode: String,
     /// When to go, in milliseconds since 1970.
     pub leave: i64,
-    /// How long it takes, in seconds.
-    pub duration: i64,
+    /// And when it's there.
+    pub arrive: i64,
     /// The answer's own words for it ("bus 4"), and who answered.
     pub label: String,
     pub by: String,
@@ -118,8 +118,8 @@ pub fn ways(answer: &Json, by: &str, now: i64) -> Vec<Way> {
     let way = |one: &Json| {
         let leave = one["leave"].as_i64().filter(|leave| *leave > now)?;
         let text = |key: &str| one[key].as_str().unwrap_or_default().to_owned();
-        let duration = one["duration"].as_i64().unwrap_or_default();
-        Some(Way { mode: text("mode"), leave, duration, label: text("label"), by: by.into() })
+        let arrive = one["arrive"].as_i64().filter(|arrive| *arrive >= leave)?;
+        Some(Way { mode: text("mode"), leave, arrive, label: text("label"), by: by.into() })
     };
     all.iter().filter_map(way).collect()
 }
@@ -639,7 +639,7 @@ impl Now<'_> {
 
     /// "Leave home at 13:20 (25 minutes by public transport), bus 4".
     fn way(&self, way: &Way) -> Node {
-        let minutes = (way.duration as f64 / 60.0).round().max(1.0);
+        let minutes = ((way.arrive - way.leave) as f64 / 60_000.0).round().max(1.0);
         let (words, icon) = travel(&way.mode);
         let values = [
             ("time", self.clock.time(way.leave).into()),
@@ -1031,7 +1031,7 @@ mod tests {
 
     #[test]
     fn when_to_leave_and_where_it_goes() {
-        let answer = json!([{ "mode": "transit", "leave": 2_000, "duration": 1500, "label": "bus 4" }, { "leave": 500 }]);
+        let answer = json!([{ "mode": "transit", "leave": 2_000, "arrive": 1_502_000, "label": "bus 4" }, { "leave": 500 }]);
         let ways = ways(&answer, "Departures", 1_000);
         assert_eq!(ways.len(), 1, "one that's gone isn't shown");
         let taker = |id: &str, label: &str| Receiver {

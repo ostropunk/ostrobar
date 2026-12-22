@@ -430,7 +430,7 @@ impl Pill {
             json!({
                 "mode": "transit",
                 "leave": leave,
-                "duration": (journey.arr - leave) / 1000,
+                "arrive": journey.arr,
                 "label": self.words.t("from", &[("stop", stop.into())]),
             })
         };

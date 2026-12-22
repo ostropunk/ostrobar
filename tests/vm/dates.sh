@@ -47,7 +47,15 @@ to "toggle button: Datum: *"; ok "one's own is still on" "$(on)" "toggle button:
 to "toggle button: Veckan börjar på: *"; key $SPACE $UP $ENTER; sleep 1; ok "the last: nothing left of it" "$(grep -c dateTime "$CONFIG")" 0; ok "and the comment stays" "$(head -1 "$CONFIG")" "// mine"; o settings close; sleep 0.4
 ok "24 hours again" "$(face | grep -cE ': [0-9]{2}:[0-9]{2}$')" 1
 
+echo "== a pill in Python"
+sed -i 's/"left": \["clock"\]/"left": ["clock", "pythonExample"]/' "$CONFIG"; sleep 2
+# what its card says of when it looked
+looked() { o bar navTo pythonExample >/dev/null; sleep 0.5; key $DOWN; sleep 0.8; reach "$1"; key $ESC $ESC; sleep 0.3; }
+said=$(looked kollad); shot Virtual-1 dates-python; ok "24 hours" "$(echo "$said" | grep -cE ' [0-9]{2}:[0-9]{2}$')" 1
+
 echo "== in American English"
 sed -i 's/"sv"/"en"/' "$CONFIG"; sleep 1.5; o settings section dateTime; sleep 0.8; shot Virtual-1 dates-en
+o settings close; sleep 0.4
+sed -i 's|^// mine$|&\n{ "dateTime": { "clock": "12h" },|; /^{$/d' "$CONFIG"; sleep 2; said=$(looked checked); echo "     $said"; ok "12 hours in the Python pill too" "$(echo "$said" | grep -cE ' [0-9]{1,2}:[0-9]{2} [AP]M$')" 1
 ok "no words missing" "$(grep -c "isn't in languages" "$LOG")" 0; grep -E "WARNING|CRITICAL|panick|^error|didn't" "$LOG" | cut -c1-150 | head -5
 echo "$BAD failed"

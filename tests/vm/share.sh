@@ -39,8 +39,8 @@ ok "one that hasn't said it manages the bar can't" "$(o giver manage | grep -c "
 
 echo "== asking"
 o giver ask weather >/dev/null; heard "who can is asked" asked
-config <<<"{ \"bar\": { \"left\": [\"example\", \"giver\", \"taker\"] }, ${extras/\"taker.silent\": true, /} }"; sleep 1.6; ok "and answers" "$(o giver ask weather)" 'taker.good={"temp": 14}'
-ok "again: what's kept" "$(o giver ask weather)" 'taker.good={"temp": 14}'; heard "without asking again" asked
+config <<<"{ \"bar\": { \"left\": [\"example\", \"giver\", \"taker\"] }, ${extras/\"taker.silent\": true, /} }"; sleep 1.6; ok "and answers" "$(o giver ask weather)" 'taker.good={"temperature": 14}'
+ok "again: what's kept" "$(o giver ask weather)" 'taker.good={"temperature": 14}'; heard "without asking again" asked
 config <<<"{ \"bar\": { \"left\": [\"example\", \"giver\", \"taker\"] }, $extras }"; sleep 1.6
 ok "a question nobody has" "$(o giver ask riddle)" nothing
 

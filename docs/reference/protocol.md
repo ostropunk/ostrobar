@@ -1,31 +1,35 @@
 # The protocol
 
-What the bar and a pill say to each other, version 1. The bar starts the pill; the pill prints to
-stdout and reads stdin, one JSON object a line, UTF-8, at most 1 MiB. What it prints to stderr goes to
-the log. Why it's made this way: [decisions](../explanation/decisions.md#the-protocol).
+This page is for those who make a pill, or change the bar. It describes the messages between them, version 1.
 
-A message, element or shape that one side doesn't know is passed by, and so is a field. Fields marked
-`?` can be left out. So the version, `"api"`, goes up only for what an older side can't live with: a new message, element or field isn't that,
-as long as the rest makes sense without it.
+If you are new to this, begin with [developing ostrobar](../developing.md#how-it-fits-together), which explains the words. For something small, use
+[the simple form](#the-simple-form) instead.
 
-The pointer, the keys, Esc and closing a card are the bar's own: it does them without waiting for the pill.
-
-- [A small pill](#a-small-pill)
-- [The bar to the pill](#the-bar-to-the-pill)
-- [The pill to the bar](#the-pill-to-the-bar)
-- [What a pill may use](#what-a-pill-may-use)
-- [Managing the bar](#managing-the-bar)
+- [The basics](#the-basics)
+- [How the user wants things written](#how-the-user-wants-things-written)
+- [From the bar to the pill](#from-the-bar-to-the-pill)
+- [From the pill to the bar](#from-the-pill-to-the-bar)
 - [A view](#a-view)
 - [Elements](#elements)
 - [Containers](#containers)
-- [Drawings and surfaces](#drawings-and-surfaces)
-- [Looks](#looks)
+- [Drawings and your own pixels](#drawings-and-your-own-pixels)
+- [Colours, spaces and text sizes](#colours-spaces-and-text-sizes)
 - [What's refused, what's reported](#whats-refused-whats-reported)
+- [Popups](#popups)
+- [Limits for a pill](#limits-for-a-pill)
+- [Without being on the bar](#without-being-on-the-bar)
+- [For the set-up](#for-the-set-up)
+- [Managing the bar](#managing-the-bar)
 - [The simple form](#the-simple-form)
 
-## A small pill
+Sending things to other pills has [a page of its own](sharing.md).
 
-The bar says hello, the pill answers and shows its tab and its peek:
+## The basics
+
+The bar starts the pill. The pill reads messages from stdin and writes its own to stdout. Each message is one line of JSON in UTF-8, at most 1 MiB. What the pill writes to stderr ends up in
+the bar's log.
+
+The bar says hello. The pill answers, and shows its tab and its peek:
 
 ```json pill
 {"msg": "hello", "api": 1, "commands": ["refresh"]}
@@ -33,379 +37,597 @@ The bar says hello, the pill answers and shows its tab and its peek:
 {"msg": "show", "place": {"instance": "disks"}, "part": "peek", "view": {"name": "Disks", "root": {"type": "column", "children": [{"type": "meter", "label": "/", "value": 0.42}, {"type": "button", "label": "Check again", "action": "refresh"}]}}}
 ```
 
-Someone presses the button; the pill says only what changed:
+Someone presses the button:
 
 ```json bar
 {"msg": "action", "place": {"instance": "disks", "screen": "DP-1"}, "action": "refresh"}
 ```
 
+The pill sends only what has changed:
+
 ```json pill
 {"msg": "update", "place": {"instance": "disks"}, "part": "tab", "nodes": [{"type": "text", "id": "used", "text": "43%"}]}
 ```
 
-## The bar to the pill
+The bar takes care of the pointer, the keyboard, Esc, and opening and closing cards. It doesn't wait for the pill.
 
-`place` is `{"instance", "screen"?}`: which of the pill's entries in `config.json`, and on which screen.
-`part` is `tab`, `peek` (hovered) or `full` (pinned). `request` is a number the asking side makes up;
-the answer carries it back.
+**Some fields are the same everywhere:**
 
-| `msg` | Fields | |
+| Field | What it is |
+|---|---|
+| `place` | Where something is: `instance` (which of the pill's entries in the settings), `screen`, and `tab` for a pill with several tabs. From a pill, no `screen` means all of them |
+| `part` | `tab` (on the bar), `peek` (the small card) or `full` (the pinned card) |
+| `request` | A number chosen by the one that asks. The answer has the same number |
+
+A `?` after a field means that it can be left out.
+
+**Old and new versions work together.** A message, element or field that isn't known is ignored. The version, `api`, only changes when that isn't enough.
+
+## How the user wants things written
+
+The bar tells each pill how the user wants dates, times and temperatures, in `surroundings`. The bar has already worked out what follows from the language, so these are never empty:
+
+| Field | Values |
+|---|---|
+| `dateTime.clock` | `12h` or `24h` |
+| `dateTime.date` | A pattern, such as `yyyy-MM-dd` or `d MMM yyyy`. [What the letters mean](../how-to/dates-and-units.md) |
+| `dateTime.weekStart` | A day, such as `monday` |
+| `dateTime.weekNumbers` | `true` or `false` |
+| `units.temperature` | `celsius` or `fahrenheit` |
+
+- An entry can have its own `dateTime` and `units` among its settings. Use those first. An empty value there means that the user hasn't chosen.
+- Calculate and send with milliseconds since 1970 and °C. Only change them when you show them.
+- In Rust, the kit does all of this: `Clock` and `Units`. In Python, use `pill.time()`, `pill.date()`, `pill.percent()` and `pill.temperature()`.
+- The bar writes the times in a `timeField` and the percentages of a `meter` by itself.
+
+## From the bar to the pill
+
+**Starting and stopping:**
+
+| `msg` | Fields | What it means |
 |---|---|---|
-| `hello` | `api`, `pill`, `instances`, `surroundings`, `stateDir` | The first message. `instances`: each entry's settings, defaults filled in. `stateDir`: the pill's own folder |
-| `settings` | `instances` | They changed |
-| `surroundings` | `surroundings` | They changed: `language`, `locale` (`sv_SE`), `dateTime`, `units`, `theme`, `light`, `reduceMotion`, `colors` (the theme's, as `#rrggbb`), `keys` (the pill's own, each action with its keys as they are now), `mode`? (the [mode](../how-to/bar-modes.md) the bar is in: its `name`, and what its entry `says`), `service`? (it isn't on a bar: [without being on the bar](#without-being-on-the-bar)), `screenReader`? (one runs: what moves by itself may wait until it's asked for) |
-| `location` | `location` | Where the bar is, `{"name", "lat", "lon"}`, to a pill whose `hello` `needs` it: when it's known (it may have to come from the keyring first) and each time it's another. null: it can't be read. Where the user lives it has `"home": true`, and the name is the word for home, never the address: show no more of it than that. With the user's `"roundHome"` home is told only to about 200 m |
-| `kept` | `request`, `outcome` | The result of `move` or `keep`. Done, and where it's kept: `keyring` or `config` (as text: there's no keyring). Not done: `locked`, `away` (the keyring isn't running), `refused` or `failed`. The new `location` or `settings` are sent first |
-| `seen` | `seen` | Whether anybody can see it. False: it's hidden for room on every bar, or the user is away (`"awayAfter"` in config.json). Fetch nothing then |
-| `prepare` | `place` | The pointer or keyboard came to the tab: a card may open in a moment |
-| `opened` | `place`, `part`, `rows` | `rows`: how many rows of text a panel has room for on that screen. Its card is open: `peek` while hovered, `full` when it's pinned. A pill with only a peek shows that pinned too |
-| `closed` | `place`, `byTab`? | `byTab`: by a click on its tab, not by one elsewhere, Esc or another card |
-| `action` | `place`, `action`, `value`? | An element was used. `value`: true or false, a number, a text, or `{"secret": "…"}` from a `secretField` |
-| `click` | `place`, `button` | A click on the tab that doesn't open or close a card: `left`, `middle`, `right` |
-| `key` | `place`, `action`, `at`? | One of the pill's own keys, in its pinned card: the `"keys"` of its `<Name>Config.json` (`{"mail.reply": ["r"]}`), or what the user has for them in `keys.json`. Only what nothing in the card takes: a letter typed in a field isn't one. `at`: the `id` of the part the keyboard is on (the nearest around it that has one) |
-| `call` | `request`, `command`, `args` | A command from outside ([commands](commands.md)), one of those in its `hello`. Answer: `reply`, within 10 s |
-| `popupGone` | `place`, `group`?, `id` | A popup has been there for its `seconds` |
-| `ping` | `request` | Answer with `pong`, or the pill counts as hung |
-| `forget` | | The user wants nothing kept about them: what the pill's `<Name>Config.json` names in `"keeps"` is to be deleted |
-| `changed` | | To a pill that `manages`: something `manage` gives may be another now. Ask again |
-| `managed` | `request`, `result` | What `manage` gave: `{"Ok": …}` or `{"Err": "why"}` |
-| `bye` | | The bar closes, or the pill was taken off it: end by yourself |
+| `hello` | `api`, `pill`, `instances`, `surroundings`, `stateDir` | The first message. `instances` has the settings of each entry, with the usual values filled in. `stateDir` is a folder where the pill can save things |
+| `settings` | `instances` | The settings have changed |
+| `surroundings` | `surroundings` | [Something around the pill](#surroundings) has changed |
+| `ping` | `request` | Answer with `pong`, to show that the pill hasn't stopped responding |
+| `forget` | | The user wants to delete what is saved about them. Delete what is listed under `"keeps"` in `<Name>Config.json` |
+| `bye` | | Time to stop. The pill has a moment to do so |
 
-Share, when others send to this pill or ask it:
+**What the user does:**
 
-| `msg` | Fields | |
+| `msg` | Fields | What it means |
 |---|---|---|
-| `parcel` | `request`, `receiver`, `id`, `from`, `parcel` | Answer: `receipt`. An `id` that came before is an update |
+| `seen` | `seen` | Whether anyone can see the pill. When `false`, don't fetch anything: the user is away, or there is no room for it |
+| `prepare` | `place` | The pointer or the keyboard has come to the tab, so a card may open soon |
+| `opened` | `place`, `part`, `rows` | A card has opened. `rows` is how many rows of text there is room for. A pill with only a peek gets `peek` when it is pinned too |
+| `closed` | `place`, `byTab`? | The card has closed. `byTab` is true if it was by a click on the tab |
+| `action` | `place`, `action`, `value`? | Something in the view was used. [What `value` is](#elements) depends on the element |
+| `click` | `place`, `button` | A click on the tab that doesn't open or close a card: `left`, `middle` or `right` |
+| `key` | `place`, `action`, `at`? | One of the pill's own shortcuts was pressed in its pinned card. `at` is the `id` of what the keyboard is on. Letters typed in a field aren't sent |
+| `call` | `request`, `command`, `args` | A [command](commands.md) from outside. Answer with `reply` within 10 seconds |
+| `popupGone` | `place`, `group`?, `id` | A [popup](#popups)'s time is up |
+
+A pill's shortcuts are in `"keys"` in its `<Name>Config.json`, such as `{"mail.reply": ["r"]}`. The user can change them.
+
+**The user's place, and saving settings:**
+
+| `msg` | Fields | What it means |
+|---|---|---|
+| `location` | `location` | Where the bar is: `name`, `lat` and `lon`. Only sent to pills that ask for it with `needs`. It is null if it can't be read |
+| `kept` | `request`, `outcome` | How a `move` or `keep` went |
+
+- If the place is the user's home, it has `"home": true` and its name is only the word for home. Don't show more than that. If the user has chosen to hide exactly where home is, the position is rounded.
+- `outcome` is `keyring` or `config` when it was saved, depending on where. Otherwise it is `locked` (the keyring wasn't unlocked), `away` (the keyring isn't running), `refused` or `failed`. The new `location`
+  or `settings` come first.
+
+**For pills that use [Share](sharing.md) or [manage the bar](#managing-the-bar):**
+
+| `msg` | Fields | What it means |
+|---|---|---|
+| `targets` | `request`, `targets` | Who can receive something |
+| `sent` | `request`, `id`, `info` | How sending went. `id` is null if it wasn't taken |
+| `state` | `request`, `state` | How it is going with something you sent |
+| `answer` | `request`, `by`, `answer`, `last` | An answer to your question |
+| `parcel` | `request`, `receiver`, `id`, `from`, `parcel` | Something for you. Answer with `receipt` |
 | `withdraw` | `receiver`, `id` | The sender takes it back |
-| `parcelState` | `request`, `receiver`, `id` | Answer: `parcelState` |
-| `question` | `request`, `receiver`, `question`, `data` | Answer: `answer` |
+| `parcelState` | `request`, `receiver`, `id` | How is it going with this? Answer with `parcelState` |
+| `question` | `request`, `receiver`, `question`, `data` | A question for you. Answer with `answer` |
+| `managed` | `request`, `result` | The answer to `manage`: `{"Ok": …}` or `{"Err": "why"}` |
+| `changed` | | Something that `manage` gives may have changed. Ask again |
 
-Share, the answers to what this pill sent or asked:
+### Surroundings
 
-| `msg` | Fields | |
-|---|---|---|
-| `targets` | `request`, `targets` | Who takes that type |
-| `sent` | `request`, `id`, `info` | `id` is null when it wasn't taken |
-| `state` | `request`, `state` | `active`, `done`, `gone`, `unknown` |
-| `answer` | `request`, `by`, `answer`, `last` | One answer; `last` when no more will come |
-
-## The pill to the bar
-
-A `place` without a `screen` means every screen. Its `tab` is one of an entry's tabs, when it has several (`tabs`); the bar's
-`place` has it too.
-
-| `msg` | Fields | |
-|---|---|---|
-| `hello` | `api`, `commands`?, `receivers`?, `manages`?, `needs`? | The answer to the bar's. `manages`: it changes the bar itself. `needs`: what of the user's it has to be told, a list: `"location"`. No other pill is told |
-| `show` | `place`, `part`, `view` | The whole part |
-| `update` | `place`, `part`, `nodes` | Each node takes the place of the one with its `id`. All of them, or none |
-| `hide` | `place` | Nothing to show: the tab goes, with its cards, until its next `show` |
-| `tabs` | `place`, `tabs` | An entry with several tabs (a workspace each), their ids in order: each is shown with a `place` with its `tab`, and has its own cards. Those left out go. At most 64, each once, an id at most 64 bytes |
-| `open` | `place`, `part` | Its card, `peek` or `full`. Without a `screen`: on the one the user is on |
-| `close` | `place`, `away`? | Its card. `away`: true for a window that comes or is gone to: the keyboard isn't left on the bar |
-| `indicate` | `icon`, `level` (0 to 1), `text`, `off`? | A level that was changed (the volume). Shown on the screen for a moment where the bar can't be seen: under a fullscreen window, or on a screen without one. `off`: faint |
-| `large` | `text`, `spoken`? | A few characters (at most 4) in the middle of the screen the user is on, as large as there's room for, over everything: a countdown. Clicks go through. It stays until the next; `text` `""`: it goes. `spoken`: what a screen reader says, with or without a text |
-| `popups` | `place`, `group`?, `spot`?, `over`?, `captured`?, `popups`, `more`? | [Popups](#popups) |
-| `announce` | `place`, `text` | Something on its open card that the keyboard isn't on has changed, such as a new row: a screen reader says it. Nothing is shown, and without an open card nothing is said. Only what the user would want to be told |
-| `set` | `instance`, `setting`, `value` | Its own setting, one of those in its `<Name>Config.json`, written into that instance's entry in the user's `config.json`; null: back to the default. `settings` comes back when it's there. Settings that no longer apply (`"shownWhen"`) are removed |
-| `keep` | `request`, `instance`, `setting`, `value` | Like `set`, for a setting listed in `"secrets"` in its `<Name>Config.json`: `value` is `{"secret": "…"}` and goes into the keyring (service `ostrobar-<pill>`, account the setting); `config.json` then says `"keyring"`. Empty: removed. ⚙ doesn't show these settings. Answer: `kept` |
-| `move` | `request`, `location` | Moves the bar to a place the user chose, `{"name", "lat", "lon"}`. Requires `needs`: `location`, and an action in the pill's card within the last 5 s; each action allows one move. May wait for the user to unlock the keyring. Answer: `kept` |
-| `reply` | `request`, `ok`, `text` | To `call` |
-| `pong` | `request` | To `ping` |
-| `manage` | `request`, `command`, `data` | What the bar knows, and changes to it ([managing the bar](#managing-the-bar)). Answer: `managed` |
-| `receipt` | `request`, `info`, `why`? | To `parcel`. `info`: what the sender may tell ("Alarm 07:40"); null: not taken, and `why` |
-| `parcelState` | `request`, `state` | To `parcelState` |
-| `answer` | `request`, `answer` | To `question`; null: can't answer it |
-| `targets` | `request`, `kind` | Who takes this type? |
-| `send` | `request`, `to`, `parcel` | Answer: `sent` |
-| `withdraw` | `to`, `id` | |
-| `state` | `request`, `to`, `id` | Answer: `state` |
-| `ask` | `request`, `question`, `data` | To any pill that can answer |
-
-A parcel is `{"type", "data", "label"?, "key"?}`: `type` a standard format (`geo`, `text/calendar`,
-`text/uri-list`, `text/plain`), `notification` (a text to show) or `picture` (files, a path on each line), `key` what the thing is to its sender, so that sent again it's updated, not doubled. A
-receiver is `{"id", "types"?, "questions"?, "label", "icon"?, "shows"?}`: `id` is `<pill>.<what>`, and
-`shows` means it only shows what it gets.
-
-Never a password or another secret in a parcel, a question or an answer: each pill reads its own from the keyring.
-
-A receiver is off until the user turns it on (`"extras": {"clock.alarm": true}` in `config.json`); off, it's as if it
-weren't there. A pill has 10 s to take a parcel and 30 s to answer a question. One that doesn't, or stops meanwhile, fails for
-who asked, so nobody is left waiting. What a pill receives may change: another `hello` says all of it again. Answers are kept for 15 minutes for the pill that asks the same again.
-
-The bell asks `notice`, with `{"entry", "app", "title"}`, about each notification that comes: true means the pill that answers shows it, so
-the bell leaves it out of its list. The popup still shows.
-
-```json pill
-{"msg": "hello", "api": 1, "receivers": [{"id": "clock.alarm", "types": ["text/calendar"], "label": "Alarm", "icon": "alarmClock"}]}
-{"msg": "receipt", "request": 7, "info": "Alarm 07:40"}
-```
-
-## What a pill may use
-
-A pill that goes wrong harms only itself. These are the bar's limits:
-
-| | |
+| Field | What it is |
 |---|---|
-| Memory | 512 MB, and no swap. Over it, the pill is ended |
-| Processor | one core's worth. Over it, the pill is slowed down |
-| Messages | 200 at once and 100 a second after that; each 8 KB counts as one more. Over it, they're read more slowly, so the pill waits |
-| Lines on stderr | 50 at once and 2 a second after that. Over it, they're left out of the log, and counted |
-| An answer to `ping` | within 5 s, or it's shown as not answering; after 10 s more it's started again. It's asked once a minute, and when it's clicked |
+| `language`, `locale` | Such as `sv` and `sv_SE` |
+| `dateTime`, `units` | [How the user wants things written](#how-the-user-wants-things-written) |
+| `theme`, `light` | The theme's name, and whether it is a light one |
+| `colors` | The theme's colours as `#rrggbb`, for a pill that draws its own pixels |
+| `reduceMotion` | `true` if nothing should move by itself |
+| `screenReader`? | `true` if a screen reader is running. Things that move by themselves can wait until the user asks for them |
+| `keys` | The pill's shortcuts, as they are now |
+| `mode`? | The bar's [mode](../how-to/bar-modes.md): its `name`, and its settings in `says` |
+| `service`? | `true` if the pill runs [without being on the bar](#without-being-on-the-bar) |
 
-`"limits": {"memory": 1024, "cpu": 200}` in its `<Name>Config.json` (MB, and per cent of a core) sets other ones
-for a pill that needs them.
+## From the pill to the bar
 
-A pill that ends without being told to (`bye`) is started again after 1, 2, 4 and 8 s. The fifth time in a row it stays stopped, with
-a ⚠, and a card with the last it said on stderr and a button that starts it. One that ran for a minute isn't in a row any more. When its program file changes it's started
-again at once.
+**Starting:**
 
-The limits are for all it starts, and all that's left of it is ended with it. So a program that's to live on by itself (an
-app, `xdg-open`) has to be started outside: `systemd-run --user --scope`, or `pill.start([…])` in Python. Without systemd
-there are no limits of memory and processor.
-
-## Popups
-
-Small views that come by themselves (a notification), under the pill's tab on the screen the user is on, the first nearest the bar. With no
-tab there they're in the screen's top right corner. While a card is open on that bar they wait. `popups` has all there are, at most 8; those left
-out go, and an empty list takes all away. What's used in them comes as an `action`, so its name has to say which one it was.
-
-| Field | |
-|---|---|
-| `id` | Its name: the same again is the same popup, changed |
-| `view` | As a card's. Its `width` is the first one's. With `focus` it has the keyboard, to write in a field; when the user goes elsewhere the `back` there is sent |
-| `seconds`? | How long it stays. Then `popupGone` comes, and the pill takes it out of the list. Time stands still while the pointer is on it. None: it stays |
-| `urgent`? | Its border is red, and a screen reader says it at once |
-| `silent`? | A screen reader doesn't say its `name` as it comes |
-
-`more` is a node after the last (a button, "+3"). `group` keeps some apart from the others, with a place of their own: `spot` is `corner` (`top-right`,
-`top-left`, `bottom-right`, `bottom-left`), `x`? and `y`? (pixels from it) and `screen`?. `over`: over a fullscreen window too.
-`captured`: whether screenshots and recordings show them; without it as the user has it (`"captures"` in `config.json`).
-
-```json pill
-{"msg": "popups", "place": {"instance": "mail"}, "popups": [{"id": "7", "seconds": 6, "view": {"root": {"type": "text", "text": "Lunch?"}, "name": "Mail from Anna: Lunch?"}}]}
-```
-
-## Without being on the bar
-
-A pill may be of use without a tab: a clock's alarms, a notification when the battery is low. One that says what it gives then, in its
-`<Name>Config.json` (`"service": "Alarms, which ring with a notification."`, in its languages' `config.gives`), can be added to `"services"` in
-`config.json`. It's run and told as any other, but for `seen`, which is false, and what it shows isn't shown.
-
-## For the set-up
-
-`ostrobar setup` reads these in `<Name>Config.json`:
-
-| | |
-|---|---|
-| `"dependencies"` | The packages the pill needs. With `cliphist` it offers to record the clipboard, with `hyprlock` a lock screen |
-| `"takes"` | Names the pill has on the session's bus, which one program can have. With `org.freedesktop.Notifications` it points out another program that has it |
-| `"system"` | What it needs of the system: `install.sh` in the pill's folder, which is run with sudo when the user says yes. `"makes"` is a file it makes, by which it's known to be done. `--remove` takes it out again. Its texts in the pill's languages: `system.name`, `system.about`, `system.ask`, `system.done`, `system.there` |
-| `"setup"` | `true`: its program has a set-up for a terminal. `ostrobar setup` runs it in the pill's folder with `setup` (and `--dry-run`: change nothing), `setup --status` (a line on what's set up; it fails when nothing is) or `setup --undo`. `OSTROBAR_LANG` is the user's language and `OSTROBAR_SETTINGS` the pill's settings, as JSON. To have some of them changed, it writes those, an object, to the file `OSTROBAR_CHANGES` names (null: the default): the user's config gets them when they say yes. In Rust: the kit's `setup` |
-| `"hyprland"` | The pill's [shortcuts](keys.md#shortcuts-anywhere-on-the-desktop). With `"menu": true` one is what Hyprland's example opens as its menu |
-
-## Managing the bar
-
-A pill that says `"manages": true` in its `hello` may ask what the bar knows and change the user's config. ⚙ is such a pill, and does nothing
-that another can't.
-
-| `command` | `data` | What it gives |
+| `msg` | Fields | What it does |
 |---|---|---|
-| `get` | a list of names | An object with each: `settings` (what holds now) and `own` (the user's), both without `location` and `home`, `places` (`bar` and `home`, each `keyring`, `config` or empty, and `atHome`), `theme` (`name`, `light`, `made`: how ⚙ made it, or null), `themes` (each with `name`, `scheme`, `title`, `variant`, `light`, `order`, `colors`), `language`, `languages` (`code`, `name`), `keys` (below), `sizes` (those of `"look"`: `key`, `least`, `most`, `value`, `own`), `pills` (those on the bar, an object for each entry: `pill`, `instance`, `title`, `opens`, `opensAs`, `sideText` (null when it isn't on a side bar), `settings` with `key`, `name`, `note`, `kind`, `value`, `default`, `own`, `options`, `extras` with `id`, `says`, `on`, `told` (where the bar is) `keeps` (what it keeps about the user, in their words), `gives` (what it does without being on the bar, or empty), `kept` (it's in `"services"`) and `onTheBar`), `others` (the pills neither on the bar nor kept: `pill`, `title`, `about`, `gives`, `needs` (packages), `installed`), `bars` (where a pill can be put: `at` (the keys to it: `bar`, `bar/side/left`, `monitors/DP-1`), `screen` and `mode` (whose own it is, or null), `edge` (empty: none is given), `rows`), `automations` (`some`: there are any, `on`: they're followed, `now`: what they do, in the user's language), `wallpaper` (`shown`: the picture's file, `themes`: it's the theme's own, with its `credit` and `licence`, `key`: the user's one in `"pictures"` that the theme takes, or empty, `now`: an automation's, while it holds) |
-| `set` | `key`, `member`?, `value` | null. One setting written into the user's `config.json`, or one entry of an object there; `value` null: back to the default. One the bar doesn't have, or of another kind, isn't written |
-| `setPill` | `pill`, `instance`, `key`, `value` | null. One setting in that entry of the pill's, or `opensAs` (`"card"`, `"panel"`) or `sideText`; `value` null or the default itself: taken out. Settings that don't apply any more with it (`"shownWhen"`) go too |
-| `setService` | `pill`, `on` | null. Kept for what it does without being on the bar, or not any more (`"services"` in `config.json`). Its `extras` are turned on with it |
-| `place` | `{"atHome": true}` or `false`, or `"intoKeyring"` | Where it's kept. The bar's place is the user's home, or its own again; or the places written in `config.json` go into the keyring. It may wait for the user to unlock that. Coordinates are neither given nor set here; `move` sets the bar's place |
-| `forget` | | An empty text. The places go, and what the bar remembers; every pill on the bar gets `forget` |
-| `preview` | `light`?, `colors` (names and `#rrggbb`), or null | null. They're worn over the theme's until it's null, a theme is saved or the pill stops. Nothing's written |
-| `saveTheme` | `name`, `light`, `colors` (all but `clear`), `made`? | `theme`: its name in the config. Written as a theme of the user's, and it's the one that's on. One of the same name and lightness is replaced. Errors: `name` (no letters or digits in it), `builtin` (one of the bar's own) |
-| `setKeys` | `part`, `action`, `keys` | null. An action's keys written into the user's `keys.json`: only actions and keys the bar knows, and one of the bar's own (`part` `bar`) needs at least one |
-| `apps` | | The installed apps that can have the theme, a list: `app` (its name in `"themeApps"`), `title` (empty for what isn't a program), `needs` (`file`, `line`: what's missing for it to read the theme; without a `file` a command to run once) |
-| `setUp` | | What [the set-up](../how-to/install.md) can do by itself: `access` (a list of pairs: an accessibility aid, and whether it's set up), `capture` (whether the capture plugin is loaded, or null where that isn't known) and `command`, to start it with: `--access` or `--capture` goes after it, in a terminal |
-| `open` | `"config"`, `"privacy"` | null. The config in the user's editor, or what's kept and sent |
+| `hello` | `api`, `commands`?, `receivers`?, `manages`?, `needs`? | Answers the bar's `hello`. `commands` are the pill's [commands](commands.md), `receivers` what it [takes from other pills](sharing.md#receive-something). `"needs": ["location"]` asks for the user's place. Send it again if something in it changes |
+| `pong` | `request` | Answers `ping` |
+| `reply` | `request`, `ok`, `text` | Answers `call` |
 
-`keys`: `parts`, each with `part` (as in [`keys.json`](keys.md)), `title` (the pill's name, empty for the bar's own) and `actions` (`action`,
-`label`, `keys`, `wrong`: what's wrong, in words); `others`, the compositor's own keys (`keys`, `does`, `label` if it's one of the bar's
-commands, `note`, `digits`: from and to, when it's several); and `needs`, the `file` and `line` the compositor's config lacks to have the bar's, or null.
+**Showing things:**
 
-```json pill
-{"msg": "manage", "request": 1, "command": "get", "data": ["theme", "sizes"]}
-{"msg": "manage", "request": 2, "command": "set", "data": {"key": "look", "member": "radius", "value": 8}}
-```
+| `msg` | Fields | What it does |
+|---|---|---|
+| `show` | `place`, `part`, `view` | Shows a [view](#a-view) |
+| `update` | `place`, `part`, `nodes` | Replaces the elements that have the same `id`. If one of them is wrong, none are replaced |
+| `hide` | `place` | Removes the pill from the bar until the next `show` |
+| `tabs` | `place`, `tabs` | Gives an entry several tabs, each with its own cards. `tabs` is a list of names, in order. Then `show` each of them with its name as `tab` in `place`. At most 64 |
+| `open` | `place`, `part` | Opens its card. Without a `screen`, on the one the user is on |
+| `close` | `place`, `away`? | Closes its card. Use `away` when a window is about to take over, so that the bar lets go of the keyboard |
+| `popups` | `place`, `popups` and [more](#popups) | Shows popups |
+| `indicate` | `icon`, `level`, `text`, `off`? | Shows a level, such as the volume, on the screen for a moment. It is only shown where the bar can't be seen. `level` is 0 to 1, and `off` makes it faint |
+| `large` | `text`, `spoken`? | Shows up to 4 characters in the middle of the screen, as large as possible, such as a countdown. It stays until the next one, and an empty `text` removes it |
+| `announce` | `place`, `text` | Has a screen reader say that something has changed in the open card. Only use it for what the user would want to be told |
+
+**Saving things:**
+
+| `msg` | Fields | What it does |
+|---|---|---|
+| `set` | `instance`, `setting`, `value` | Changes one of the pill's own settings, in the user's `config.json`. Null goes back to the usual value |
+| `keep` | `request`, `instance`, `setting`, `value` | The same for a secret setting, which is saved in the keyring. `value` is `{"secret": "…"}`, and an empty one removes it. The setting must be listed under `"secrets"` in `<Name>Config.json` |
+| `move` | `request`, `location` | Changes the bar's place, to one that the user has chosen in the pill's card. It must come within 5 seconds of an `action`, and only once for each |
+
+`keep` and `move` are answered with `kept`. The user may have to unlock the keyring first.
+
+**For [Share](sharing.md) and [managing the bar](#managing-the-bar):**
+
+| `msg` | Fields | What it does |
+|---|---|---|
+| `targets` | `request`, `type` | Asks who can receive this type |
+| `send` | `request`, `to`, `parcel` | Sends something |
+| `withdraw` | `to`, `id` | Takes it back |
+| `state` | `request`, `to`, `id` | Asks how it is going |
+| `ask` | `request`, `question`, `data` | Asks all pills that can answer |
+| `receipt` | `request`, `info`, `why`? | Answers `parcel` |
+| `parcelState` | `request`, `state` | Answers `parcelState` |
+| `answer` | `request`, `answer` | Answers `question` |
+| `manage` | `request`, `command`, `data` | Reads or changes the bar's settings |
 
 ## A view
 
-| Field | |
+A view describes what to show.
+
+| Field | What it is |
 |---|---|
-| `root` | The one node everything is in |
-| `name` | What a screen reader calls it, and its card's heading |
-| `width`? | `XS`, `S` (the default), `M`, `L`, `XL`, `Full` (as wide as the screen has room for) |
-| `style`? | `card` (the default: grown out of the box), `panel` (under the bar) or `grown` (the pill itself turns into it, with the box's other tabs beside it in the card, when the pill is at the end of its box the card grows away from; else as `card`). The user's choice wins |
+| `root` | The element that contains all the others |
+| `name` | The card's heading, and what a screen reader calls it |
+| `width`? | `XS`, `S` (the usual), `M`, `L`, `XL` or `Full` |
+| `style`? | How it opens. The user can choose something else |
 | `focus`? | The `id` of what gets the keyboard when it opens |
 
-A tab uses only `root` and `name`.
+A tab only uses `root` and `name`.
 
-Every node has a `type`, and can have:
-
-| Field | |
+| `style` | How it opens |
 |---|---|
-| `id`? | Its name in the view: what an update replaces, and how the bar knows it again (the keyboard's place, what's typed, how far it's scrolled) |
-| `spoken`? | What a screen reader says instead of what it shows ([how to word it](../how-to/write-for-a-screen-reader.md)). `""` on what only shows something: passed by. On a container with nothing to use in it: all of it is one thing (an hour's weather), one stop for the keyboard and said as one |
-| `grow`? | Takes the room that's left in its container |
-| `extra`? | On a tab: left out when the bar is short of room (the user's `"giveWay": ["shrink <pill>"]`). What's left has to say the most important |
-| `only`? | On a tab, in a `line` or `column`: shown only there. `across`: a bar along the top or bottom. `side`: upright on a side bar. `folded`: folded out from one |
-| `wheel`? | In a card, or a tab's root: an action for the wheel over it. Its `value` is how many steps, up is more. Only a shorter way: the same has to be there for the keyboard. On a `slider`, ← and → send it too (1 or -1) instead of moving it, so they can go past its end |
-| `back`? | In a card: the action Esc sends while the keyboard is in it, instead of closing the card: a step back (an event → its day). The nearest around the keyboard wins; none: Esc closes |
+| `card` | It grows out of the box. This is the usual |
+| `panel` | It opens below the bar |
+| `grown` | The pill itself becomes the card. This only works for a pill at the end of its box. Otherwise it is a `card` |
+
+**All elements can have these fields:**
+
+| Field | What it is |
+|---|---|
+| `id`? | Its name. It is needed for `update`, and lets the bar remember where the keyboard is, what is typed and how far it is scrolled |
+| `spoken`? | [What a screen reader says](../how-to/write-for-a-screen-reader.md) instead of the text. `""` skips a decoration. On a container where nothing can be used, the whole container is read as one thing |
+| `grow`? | Takes the space that is left |
+| `back`? | In a card: an action that Esc sends instead of closing the card, for going back a step |
+| `wheel`? | An action for the mouse wheel. `value` is the number of steps, where up is positive. There must be another way to do the same thing. On a `slider`, ← and → send it too |
+| `extra`? | On a tab: left out when there is too little room. Keep the most important |
+| `only`? | On a tab, in a `line` or `column`: only shown in one place. `across` is a bar at the top or bottom, `side` is a side bar, and `folded` is a pill that is folded out from a side bar |
 
 ## Elements
 
-`action` is a name of the pill's own: it comes back in an `action` message. `icon` is one of the theme's
-by name, or a character of the icon font; one of a family the theme hasn't (`workspace.steam`) is the family's (`workspace`). One with
-steps (`battery`, `batteryCharging`, `brightness`) is followed by how far, in %: `battery.45`.
+`action` is a name that you choose. When the element is used, it comes back in an `action` message, sometimes with a `value`.
 
-| `type` | Fields | `action` comes with |
+`icon` is the name of one of the theme's icons, or a character from the icon font. Some icons have levels, given in %: `battery.45`. That works for `battery`, `batteryCharging` and `brightness`. For a name such as
+`workspace.steam` that the theme doesn't have, `workspace` is used.
+
+### Text
+
+| `type` | Fields | What it is |
 |---|---|---|
-| `text` | `text`, `size`?, `color`?, `bold`?, `wrap`? | |
-| `heading` | `text` | |
-| `rolling` | `text`, `size`?, `color`?, `bold`?: a line that takes the room it gets, and moves along in it when it's longer | |
-| `rich` | `runs` (`[{"text", "bold"?, "italic"?, "underlined"?, "action"?, "hint"?}]`), `size`?, `color`?, `lines`?: text over several lines, at most `lines`. A run with an `action` is a link: only a shorter way, the same has to be there for the keyboard. `hint`: shown while the pointer is on it, such as where it goes | nothing |
-| `glyph` | `icon`, `size`?, `color`?, `breathes`?: it goes fainter and back all the while, for something that's going on | |
-| `appIcon` | `app`, `size`?, `faint`?: an app's own icon from the desktop's icon theme, half again as big as text of that size. `app`: the app's id (`firefox`), an icon's name or a picture's path. None there: the theme's `app` icon | |
-| `avatar` | `picture`?, `app`?, `icon`, `faint`?: a round picture (a path, or an icon's name) with the app's icon on its corner. No picture: the app's icon; none either: `icon` | |
-| `button` | `label`?, `icon`?, `action`, `accent`?, `listens`?: a text ("Press a key…"). Used, it shows that and takes the next key pressed, whatever it does in the bar (one the compositor has never comes); Esc, or going elsewhere, gives it up | nothing; with `listens` the key, as `keys.json` has it (`Super+Shift+r`) |
-| `chip` | `label`, `icon`?, `on`, `plain`?, `action`: a choice among several. `plain`, for many: small text without a box or an icon, what's chosen brighter and underlined | true or false |
-| `row` | `label`, `value`?, `icon`?, `app`?, `color`?, `action`?: clickable with an `action`. `app`: as in `appIcon`, shown instead of `icon` when there is one | nothing |
-| `toggle` | `label`, `icon`?, `on`, `action` | true or false |
-| `slider` | `label`, `value`, `min`? (0), `max`? (100), `step`? (1), `text`?, `color`?, `live`?, `action` | the number, in whole `step`s, when it's let go or has rested a moment; with `live`, all the way as it's moved. A `text` that starts with the value (`"8 px"`) follows it meanwhile |
-| `textField` | `label`, `placeholder`?, `text`?, `action` (on Enter), `edited`? (an action as it's typed), `icon`?, `picks`?, `ready`?. `picks`: the `id` of `choices` that the arrows, Page Up, Page Down and Enter go to while the keyboard stays in the field; the pill's own keys go before the bar's there. `ready`: in a peek it has the keyboard as soon as that's open, and typing in it opens the full view, where a field with the same `id` goes on with the text | the text |
-| `textArea` | `label`, `text`?, `rows`, `action` (on Ctrl+Enter), `edited`? (an action when the typing has rested a moment, or the keyboard goes elsewhere): a text of many lines, `rows` high | the text |
-| `secretField` | `label`, `placeholder`?, `action`: never shown, spoken or logged | `{"secret": "…"}` |
-| `timeField` | `label`, `minutes` (after midnight), `action` (on Enter, and when it's left with another time) | the minutes |
-| `dropDown` | `label`, `options` (`[{"value", "label"}]`), `value`, `action` | the option's `value` |
-| `choices` | `items`, `current`?, `rows`, `tiles`?, `empty`?, `at`?, `alone`?, `action`: many to choose from, in a list or as `tiles` (only their `label`, large). Always `rows` rows of text high; `empty` is said when there are none. An item: `{"id", "label", "lead"?, "on"?, "detail"?, "value"?, "icon"?, "app"?, "color"?, "picture"?, "faint"?, "spoken"?}` (`lead` before the label, faint; `on`: the one it's about now, highlighted; `detail` under the label, `value` on the right, `color` the icon's, `picture` a file, `""` while it's made). The bar moves among them; they start at `current` when shown, and when the ids are others. `at`: an action with the id of the one the keys came to, among tiles also the one under the pointer. With `alone` and `at` another `current` moves the keys there. A `textField` `picks` in it and has the keyboard; with `alone` it has it itself | the item's `id` |
-| `meter` | `label`, `value` (0 to 1), `text`?, `color`? | With `label` `""` and no `text` it's the line alone, and needs `spoken` |
-| `badge` | `count`: on the corner of what it's stacked on | |
-| `picture` | `path`, `ratio`?: with one (its width for a height of 1, 0.1 to 10) it's as wide as there's room for, with the whole picture in the middle, and takes that room before there's a picture too (`path` `""`). Without: as big as the file says, or smaller | |
-| `cover` | `path`?, `icon`, `rows`? (1, at most 20): a square picture, filled and rounded, that many rows of text high; on a tab as high as an icon. `icon` when there's none. Needs `spoken`, or `""`. In a `grown` card it comes from the one with the same `id` on the tab | |
-| `bars` | `values` (0 to 1 each, 1 to 128 of them), `direction`? (`up`, `down` or `center`), `colors` (from where they start to their tip): upright bars beside each other. On a tab as high as that, and beside a card that has `grown` out of another pill of its box they use the room there: taller, or down its side. New `values`, as many, only move them. Needs `spoken`, or `""` | |
-| `playhead` | `at`, `length`, `runs`?, `step`? (5), `action`: where in something that plays it is, in seconds. The bar counts on by itself while it `runs`; ← and → go a `step`. Needs `spoken` | where it was moved to, in seconds |
-| `separator` | | |
+| `text` | `text`, `size`?, `color`?, `bold`?, `wrap`? | Text. `wrap` allows several lines |
+| `heading` | `text` | A heading |
+| `rich` | `runs`, `size`?, `color`?, `lines`? | Text with several styles, on at most `lines` lines. Each run has `text`, and can have `bold`, `italic`, `underlined`, `action` (makes it a link) and `hint` (shown under the pointer). A link must have another way to do the same thing |
+| `rolling` | `text`, `size`?, `color`?, `bold`? | A line that scrolls when it is too long |
 
-## Containers
+### Icons and pictures
 
-| `type` | Fields | |
+| `type` | Fields | What it is |
 |---|---|---|
-| `column` | `gap`?, `align`?, `children` | One under the other |
-| `line` | `gap`?, `align`?, `wrap`?, `children` | Side by side; with `wrap`, over several lines |
-| `grid` | `columns`, `gap`?, `children` | Equal columns, filled row by row. The last child, if it `grow`s, takes the columns that are left |
-| `table` | `gap`?, `children`: `line`s | One under the other, with their parts under each other too: each column is as wide as its widest. A part that `grow`s takes what's left |
-| `stack` | `children` | On top of each other, the last uppermost |
-| `scroll` | `rows`, `end`?, `child` | Scrolls when it's higher than that many rows of text. `end`: it's shown from its end, and stays there as more comes, until the user scrolls up |
-| `frame` | `color`?, `padding`?, `child` | A background |
-| `tinted` | `color`, `at`?, `length`?, `runs`?, `child` | A tab's root, or a root `press`'s child: all of the tab in that colour, paler on a light theme, with text that reads on it. With a `length`, a line along it shows how far it is, as in `playhead` |
-| `press` | `action`, `aside`?, `child` | Anything, made clickable. `aside`: an action for a click with the middle or right button, only a shorter way to something else there. As a tab's root: a click is its action, not its card (that opens on hover, or by `open`). Further in on a tab: that part's own click, only a shorter way |
-| `group` | `current`, `arrows`?, `children` | One keyboard stop: the arrows move inside it, `current` is the `id` it's on, or where it starts: while the keyboard is in it the bar knows better. With `arrows`, an action, they're told to the pill instead (`left`, `right`, `up`, `down`), which says what's `current` then; the keyboard goes along. A view's `focus` on the group is on that part |
+| `glyph` | `icon`, `size`?, `color`?, `breathes`? | An icon. `breathes` makes it fade in and out while something is going on |
+| `appIcon` | `app`, `size`?, `faint`? | An app's icon. `app` is its id (`firefox`), an icon's name or a path |
+| `avatar` | `picture`?, `app`?, `icon`, `faint`? | A round picture with the app's icon in the corner. Without a picture, the app's icon is used, and then `icon` |
+| `picture` | `path`, `ratio`? | A picture. `ratio` is its width divided by its height, from 0.1 to 10. With it, the space is kept free even before there is a picture |
+| `cover` | `path`?, `icon`, `rows`? | A square picture, as high as `rows` rows of text (1 to 20). `icon` is shown when there is none |
+| `badge` | `count` | A number on the corner of something, in a `stack` |
 
-`gap` and `padding` are 2 when left out. `align` is `start` (the default), `center`, `end` or `fill`.
+### Things to press and choose
 
-## Drawings and surfaces
+| `type` | Fields | `value` in the action |
+|---|---|---|
+| `button` | `label`?, `icon`?, `action`, `accent`?, `listens`? | None. With `listens`, it waits for the next key and sends it, such as `Super+Shift+r`. `listens` is the text to show meanwhile |
+| `row` | `label`, `value`?, `icon`?, `app`?, `color`?, `action`? | None. It can only be pressed if it has an `action`. `app` shows an app's icon |
+| `chip` | `label`, `icon`?, `on`, `plain`?, `action` | `true` or `false`. One of several choices. `plain` makes it small, without a box |
+| `toggle` | `label`, `icon`?, `on`, `action` | `true` or `false` |
+| `slider` | `label`, `value`, `min`? (0), `max`? (100), `step`? (1), `text`?, `color`?, `live`?, `action` | The number, when the user lets go. With `live`, all the time. If `text` starts with the value, as in "8 px", it changes as the slider moves |
+| `dropDown` | `label`, `options`, `value`, `action` | The chosen one's `value`. Each option has a `value` and a `label` |
+| `choices` | [See below](#choices) | The chosen one's `id` |
 
-`drawing` has a `width` and `height` of its own, which the bar scales to the room it gets, `shapes`, and
-`areas`?: the parts that can be used, each a keyboard stop (`x`, `y`, `width`, `height`, `action`, `spoken`).
+### Fields to type in
 
-| `shape` | Fields |
-|---|---|
-| `rect` | `x`, `y`, `width`, `height`, `radius`?, paint |
-| `circle` | `x`, `y` (its middle), `radius`, paint |
-| `path` | `d` (as in SVG), paint |
-| `text` | `x`, `y`, `text`, `size`?, `color`?, `anchor`? (`start`, `middle`, `end`) |
+| `type` | Fields | `value` in the action |
+|---|---|---|
+| `textField` | `label`, `placeholder`?, `text`?, `action`, `edited`?, `icon`?, `picks`?, `ready`? | The text, on Enter. `edited` is another action, sent while the user types |
+| `textArea` | `label`, `text`?, `rows`, `action`, `edited`? | The text, on Ctrl+Enter. It has many lines. `edited` is sent when the user pauses or leaves the field |
+| `secretField` | `label`, `placeholder`?, `action` | `{"secret": "…"}`. It is never shown, spoken or logged |
+| `timeField` | `label`, `minutes`, `action` | Minutes after midnight, on Enter or when the user leaves the field |
 
-Paint is `fill`?, `stroke`?, `strokeWidth`? and `opacity`? (0 to 1). A fill is a colour, or a gradient:
+- `picks` is the `id` of some `choices`. The arrow keys and Enter then choose there while the user types.
+- With `ready`, a field in the peek gets the keyboard at once. When the user types, the full card opens, and the field with the same `id` there continues.
 
-```json pill
-{"msg": "show", "place": {"instance": "weather"}, "part": "peek", "view": {"name": "Weather", "root": {"type": "drawing", "spoken": "Warmer until three", "width": 100, "height": 40, "shapes": [{"shape": "path", "d": "M0 30 L60 5 L100 20 L100 40 L0 40 Z", "fill": {"colors": ["accent", "clear"], "from": [0, 0], "to": [0, 40]}}]}}}
-```
+### Things that show a value
 
-`bars` that move are shown once and then updated:
+| `type` | Fields | What it is |
+|---|---|---|
+| `meter` | `label`, `value`, `text`?, `color`? | A bar that is filled from 0 to 1. Without `text`, it shows the percentage. With an empty `label` and no `text`, it is only the line |
+| `bars` | `values`, `direction`?, `colors` | 1 to 128 bars next to each other, each from 0 to 1. `direction` is `up`, `down` or `center`. `colors` go from the bottom to the tip |
+| `playhead` | `at`, `length`, `runs`?, `step`? (5), `action` | How far something has played, in seconds. It counts by itself while it `runs`. The action's `value` is where the user moved it. ← and → move it by `step` |
+| `separator` | | A line between things |
+
+`bars` are shown once and then updated:
 
 ```json pill
 {"msg": "show", "place": {"instance": "cava"}, "part": "tab", "view": {"name": "Audio bars", "root": {"id": "bars", "type": "bars", "spoken": "", "values": [0, 0.5, 1], "direction": "up", "colors": ["accent", "highlight", "warning"]}}}
 {"msg": "update", "place": {"instance": "cava"}, "part": "tab", "nodes": [{"id": "bars", "type": "bars", "spoken": "", "values": [0.1, 0.4, 0.9], "direction": "up", "colors": ["accent", "highlight", "warning"]}]}
 ```
 
-`surface` (`rows`, `action`, `still`?, `path`?, `width`?, `height`?, `frame`?) is the pill's own pixels, as a map has. It's as wide as there's
-room for and `rows` rows of text high. `path` is a file with `width` × `height` pixels of four bytes (blue, green, red, alpha; the colours
-multiplied by it), row by row and nothing else. Write each to another name and rename it, then send the node again (an `update`) with another `frame`.
-Keep the file in `$XDG_RUNTIME_DIR`. `action` comes back with a text, its numbers in the surface's pixels:
+### Choices
 
-| Text | When |
+`choices` is a list, or tiles, with many things to choose from.
+
+| Field | What it is |
 |---|---|
-| `size 800 600 1` | It has got its room, or another: width, height, and how many pixels go on one of the layout's. Draw that size |
-| `drag -4 10` | It was dragged, so far since the last one |
-| `zoom 1 300 200` | Steps of the wheel (up is more), and where |
-| `press 300 200` | The right button |
-| `key left` | `left`, `right`, `up`, `down`, `pageup`, `pagedown`, `home`, `end`, `plus`, `minus`, `equal`, while the keyboard is on it |
+| `items` | The things to choose from |
+| `rows` | How high it is, in rows of text. It is always that high |
+| `action` | Sent with the chosen one's `id` |
+| `tiles`? | Shows them as tiles, with only a large `label` |
+| `current`? | The `id` to start at |
+| `empty`? | The text when there are none |
+| `at`? | An action that is sent when the user moves to another one |
+| `alone`? | It has the keyboard itself. Otherwise a `textField` with `picks` controls it |
 
-With `still` only `size` comes, and the keyboard passes it by. In a popup nothing comes: it has no surfaces.
+Each item has an `id` and a `label`, and can have:
 
-`pad` (`width`, `height`, `shapes`, `x`?, `y`?, `step`?, `action`) is a drawing to point in, such as a colour to pick. The bar marks
-`x` and `y` (0 to 1, across and down) and moves the mark with the pointer and the arrows, an arrow by `step` (0.02). With only one of them it
-moves only that way. `action` comes as it's moved, with a text: `0.25 0.8`. `spoken` says what's there, in words; send it anew as that changes.
+| Field | What it is |
+|---|---|
+| `lead` | Faint text before the label |
+| `detail` | Text under the label |
+| `value` | Text on the right |
+| `icon`, `color`, `app` | An icon and its colour, or an app's icon |
+| `picture` | A file. Empty while the picture is being made |
+| `on` | `true` for the one that is in use now |
+| `faint` | `true` to make it less visible |
+| `spoken` | For a screen reader |
 
-## Looks
+## Containers
 
-- **Colours**: by role: `bg`, `bgRaised`, `bgHigh`, `bgSelect`, `border`, `text`, `textSoft`, `textDim`,
-  `textFaint`, `textOnAccent`, `accent`, `highlight`, `success`, `warning`, `error`, `buttonText`,
-  `buttonHover`, `focused`, `urgent`, `muted`. By hue: `red`, `orange`, `yellow`, `green`, `aqua`, `blue`,
-  `purple`. And `clear`. A role where it means something, a hue where things are told apart. One that belongs to the data: `{"data": "#1c6bba"}`.
-- **Steps**, for `gap` and `padding`: 0, 0.5, 1, 1.5, 2, 3, 4, 6, 8 (one is 4 px at 100 %).
-- **Text sizes**: `tiny`, `small`, `body` (the default), `medium`, `title`, `display`.
+| `type` | Fields | What it does |
+|---|---|---|
+| `column` | `gap`?, `align`?, `children` | Puts things below each other |
+| `line` | `gap`?, `align`?, `wrap`?, `children` | Puts things next to each other. `wrap` allows several lines |
+| `grid` | `columns`, `gap`?, `children` | Columns that are equally wide. If the last child has `grow`, it takes the columns that are left |
+| `table` | `gap`?, `children` | Rows, each a `line`, where the columns line up |
+| `stack` | `children` | Puts things on top of each other. The last is on top |
+| `scroll` | `rows`, `end`?, `child` | Scrolls when it is higher than `rows` rows of text. With `end`, it starts at the bottom and stays there, as in a chat |
+| `frame` | `color`?, `padding`?, `child` | Adds a background |
+| `tinted` | `color`, `at`?, `length`?, `runs`?, `child` | Colours the whole tab. With `length`, a line shows how far something has come, as in `playhead`. It has to be the tab's root, or directly inside a `press` that is |
+| `press` | `action`, `aside`?, `child` | Makes anything clickable. `aside` is an action for the middle and right buttons. As a tab's root, a click sends the action instead of opening the card |
+| `group` | `current`, `arrows`?, `children` | One stop for the Tab key. The arrow keys move inside it. `current` is the `id` to start at. With `arrows`, an action, the pill decides where they go: `value` is `left`, `right`, `up` or `down` |
+
+`gap` and `padding` are 2 if you leave them out. `align` is `start` (the usual), `center`, `end` or `fill`.
+
+## Drawings and your own pixels
+
+### `drawing`
+
+A drawing is made of shapes. You choose its `width` and `height`, and the bar scales it to fit.
+
+| `shape` | Fields |
+|---|---|
+| `rect` | `x`, `y`, `width`, `height`, `radius`? |
+| `circle` | `x`, `y` (the centre), `radius` |
+| `path` | `d`, as in SVG |
+| `text` | `x`, `y`, `text`, `size`?, `color`?, `anchor`? (`start`, `middle` or `end`) |
+
+All but `text` can have `fill`, `stroke`, `strokeWidth` and `opacity` (0 to 1). A fill is a colour, or several that blend into each other:
+
+```json pill
+{"msg": "show", "place": {"instance": "weather"}, "part": "peek", "view": {"name": "Weather", "root": {"type": "drawing", "spoken": "Warmer until three", "width": 100, "height": 40, "shapes": [{"shape": "path", "d": "M0 30 L60 5 L100 20 L100 40 L0 40 Z", "fill": {"colors": ["accent", "clear"], "from": [0, 0], "to": [0, 40]}}]}}}
+```
+
+To make parts of it clickable, add `areas`. Each has `x`, `y`, `width`, `height`, `action` and `spoken`.
+
+### `pad`
+
+A drawing to point in, such as for picking a colour.
+
+| Field | What it is |
+|---|---|
+| `width`, `height`, `shapes` | As in a drawing |
+| `x`?, `y`? | Where the mark is, from 0 to 1. With only one of them, it only moves that way |
+| `step`? | How far an arrow key moves it. Usually 0.02 |
+| `action` | Sent all the time while it moves, with a text such as `0.25 0.8` |
+
+Say where it is in `spoken`, and send it again when that changes.
+
+### `surface`
+
+Pixels that the pill draws itself, such as a map.
+
+| Field | What it is |
+|---|---|
+| `rows` | How high it is, in rows of text. It is as wide as there is room for |
+| `path`? | A file with the pixels |
+| `width`?, `height`? | The size of the picture, in pixels |
+| `frame`? | A number. Change it when there is a new picture |
+| `still`? | The user can't do anything with it. Only `size` is sent |
+| `action` | Sent with a text, as below |
+
+The file has only pixels, row by row, with four bytes for each: blue, green, red and alpha. The colours are multiplied by alpha. Keep it in `$XDG_RUNTIME_DIR`. For each new picture, write a file with another name, rename it, and send an `update` with a
+new `frame`.
+
+| Text in the action | What it means |
+|---|---|
+| `size 800 600 1` | Its size: width, height and scale. Draw the picture in this size |
+| `drag -4 10` | It was dragged this far since the last time |
+| `zoom 1 300 200` | The wheel was turned, and where. Up is positive |
+| `press 300 200` | The right button was pressed there |
+| `key left` | A key: `left`, `right`, `up`, `down`, `pageup`, `pagedown`, `home`, `end`, `plus`, `minus` or `equal` |
+
+A popup can't have a surface.
+
+## Colours, spaces and text sizes
+
+**Colours** are names, so that they follow the theme. Use one from the first row where it means something, and one from the second row to tell things apart.
+
+| | |
+|---|---|
+| With a meaning | `bg`, `bgRaised`, `bgHigh`, `bgSelect`, `border`, `text`, `textSoft`, `textDim`, `textFaint`, `textOnAccent`, `accent`, `highlight`, `success`, `warning`, `error`, `buttonText`, `buttonHover`, `focused`, `urgent`, `muted` |
+| Only colours | `red`, `orange`, `yellow`, `green`, `aqua`, `blue`, `purple` |
+| No colour | `clear` |
+
+[What each is used for](theme-files.md#colours). If a colour belongs to the data, such as a bus line's, write `{"data": "#1c6bba"}`.
+
+**Spaces**, for `gap` and `padding`, are one of 0, 0.5, 1, 1.5, 2, 3, 4, 6, 8. One is 4 pixels at 100 %.
+
+**Text sizes** are `tiny`, `small`, `body` (the usual), `medium`, `title` and `display`.
 
 ## What's refused, what's reported
 
-A refused view isn't drawn: the last good one stays, and the log says why. A reported one is drawn.
+If there is a serious fault in a view, it is **refused**: the last good one stays, and the log says why. If the fault is small, the view is shown and the fault is **reported** in the log.
 
 | Refused | |
 |---|---|
-| Too big | Over 2000 parts (each of the `choices` is one), 32 inside each other, or 5000 shapes and areas; a line over 1 MiB |
-| Ids | One that's there twice, also among an element's `choices`; a field, a scroll or `choices` without one; an update of one that isn't there |
-| Looks | A bare `#rrggbb`, a data colour that isn't one, a gap or padding that's no step |
-| Numbers | A meter or opacity outside 0 to 1, a picture's `ratio` outside 0.1 to 10, a slider whose `min` isn't below its `max` or whose `step` isn't above 0, `minutes` of 1440 or more, no columns or rows, a drawing or surface without a size, a number too big to draw with |
-| Empty | A button with neither label nor icon, a gradient of fewer than two colours |
+| Too large | More than 2000 elements (each of the `choices` counts), more than 32 inside each other, or more than 5000 shapes and areas |
+| A wrong `id` | The same `id` twice, or an `update` of one that doesn't exist. Fields, `scroll` and `choices` must have an `id` |
+| A wrong colour or space | A bare `#rrggbb`, a data colour that isn't a colour, or a space that isn't one of the steps |
+| A wrong number | Outside its limits, such as a `meter` above 1, `minutes` from 1440 and up, or a slider whose `min` isn't below its `max`. Also no columns or rows, or a drawing without a size |
+| Something empty | A button with neither text nor icon, or a blend of fewer than two colours |
 
 | Reported | |
 |---|---|
-| No `spoken` | A button with only an icon, a `surface`, `press`, `picture`, `cover`, `playhead`, `bars`, `pad` or `drawing` (`""` when it's only for show) or area; a field without a label |
+| No `spoken` | On a button with only an icon, a `surface`, `press`, `picture`, `cover`, `playhead`, `bars`, `pad`, `drawing` or area. Use `""` for decoration |
+| No label | On a field |
 | No `name` | On the view |
-| Names that aren't there | A colour the theme doesn't have, `focus`, `current` or `picks` of an unknown `id` |
+| A name that doesn't exist | A colour that the theme doesn't have, or an unknown `id` in `focus`, `current` or `picks` |
+
+## Popups
+
+Popups are small views that open by themselves, such as a notification. They are shown below the pill, or in the top right corner if the pill isn't there. They wait while a card is open.
+
+```json pill
+{"msg": "popups", "place": {"instance": "mail"}, "popups": [{"id": "7", "seconds": 6, "view": {"root": {"type": "text", "text": "Lunch?"}, "name": "Mail from Anna: Lunch?"}}]}
+```
+
+The message always has all the popups that should be there, at most 8. Those that aren't in it disappear.
+
+| Field | What it is |
+|---|---|
+| `popups` | The popups |
+| `more`? | An element after the last one, such as a button with "+3" |
+| `group`? | A name, to keep some popups apart from others in a place of their own |
+| `spot`? | Where the group is: `corner` (`top-right`, `top-left`, `bottom-right` or `bottom-left`), `x`? and `y`? in pixels from it, and `screen`? |
+| `over`? | Also shows them over a fullscreen window |
+| `captured`? | Whether they are in screenshots and recordings. Without it, the user's setting decides |
+
+**Each popup has:**
+
+| Field | What it is |
+|---|---|
+| `id` | Its name. Use the same one to change it |
+| `view` | What it shows. If it has `focus`, it gets the keyboard, for typing in. If the user goes elsewhere, the `back` action is sent |
+| `seconds`? | How long it stays. Then `popupGone` is sent, and you remove it from the list. The time stops while the pointer is on it. Without it, the popup stays |
+| `urgent`? | Gives it a red border, and a screen reader says it at once |
+| `silent`? | A screen reader doesn't say it |
+
+When something in a popup is used, you only get its `action`. Let the name say which popup it was.
+
+## Limits for a pill
+
+A pill that misbehaves shouldn't disturb anything else, so the bar limits it:
+
+| | Limit | What happens |
+|---|---|---|
+| Memory | 512 MB | The pill is stopped |
+| Processor | One core | The pill is slowed down |
+| Messages | 200 at once, then 100 per second. Each 8 KB counts as one more | The bar reads more slowly |
+| Lines in the log | 50 at once, then 2 per second | The rest are left out |
+| Answering `ping` | 5 seconds. It is sent once a minute, and when the pill is clicked | The pill is shown as not responding, and restarted after 10 more |
+
+If your pill needs more memory or processor, say so in `<Name>Config.json`: `"limits": {"memory": 1024, "cpu": 200}`. Memory is in MB, and the processor in % of a core.
+
+**If the pill stops by itself**, it is restarted after 1, 2, 4 and 8 seconds. After the fifth time in a row it stays stopped, with ⚠ and a button to start it. If its program is replaced, it is restarted at once.
+
+**Programs that the pill starts** are stopped with it. To start one that should stay, such as an app, use `systemd-run --user --scope`, or `pill.start([…])` in Python.
+
+Without systemd, memory and processor aren't limited.
+
+## Without being on the bar
+
+Some pills are useful without being shown, such as a clock that rings. Describe what it does in `<Name>Config.json`: `"service": "Alarms, which ring with a notification."`. The user can then run it as a
+[background service](../how-to/pills-together.md).
+
+It works as usual, but `seen` is always false, and what it shows isn't shown.
+
+## For the set-up
+
+`ostrobar setup` reads these from `<Name>Config.json`:
+
+| Field | What it is |
+|---|---|
+| `dependencies` | The packages that the pill needs |
+| `takes` | Names on the session's D-Bus that only one program can have. The set-up warns if another program has one of them |
+| `hyprland` | The pill's [shortcuts](keys.md#shortcuts-anywhere-on-the-desktop). `"menu": true` marks the one that replaces the menu in Hyprland's example |
+| `system` | Changes to the system. The pill's folder has an `install.sh`, which runs with sudo if the user agrees, and takes it back with `--remove`. `makes` is a file that shows that it is done. The texts are `system.name`, `system.about`, `system.ask`, `system.done` and `system.there` in the pill's languages |
+| `setup` | `true` if the pill has its own set-up in the terminal |
+
+**A pill's own set-up** is the pill's program, started in its folder with one of these:
+
+| Command | What it does |
+|---|---|
+| `setup` | Asks the user what is needed. With `--dry-run`, it changes nothing |
+| `setup --status` | Writes one line about what is set up. It fails if nothing is |
+| `setup --undo` | Takes it back |
+
+| It gets | What it is |
+|---|---|
+| `OSTROBAR_LANG` | The user's language |
+| `OSTROBAR_SETTINGS` | The pill's settings, as JSON |
+| `OSTROBAR_CHANGES` | The name of a file to write new settings to, as JSON. The user is asked before they are saved |
+
+In Rust, the kit's `setup` does this.
+
+## Managing the bar
+
+A pill with `"manages": true` in its `hello` can read and change the bar's settings. ⚙ is such a pill, and yours can do everything that ⚙ can.
+
+```json pill
+{"msg": "manage", "request": 1, "command": "get", "data": ["theme", "sizes"]}
+{"msg": "manage", "request": 2, "command": "set", "data": {"key": "look", "member": "radius", "value": 8}}
+```
+
+The answer is `managed`. A command that changes something gives null, if nothing else is said. The user's location is never given, only where it is saved.
+
+| `command` | `data` | What it does |
+|---|---|---|
+| `get` | A list of names | Reads [what the bar knows](#what-get-gives) |
+| `set` | `key`, `member`?, `value` | Changes a setting. `member` is for a setting inside another. Null goes back to the usual value |
+| `setPill` | `pill`, `instance`, `key`, `value` | Changes a pill's setting, or `opensAs` or `sideText` |
+| `setService` | `pill`, `on` | Runs a pill without it being on the bar, or stops that. Its `extras` are turned on too |
+| `setKeys` | `part`, `action`, `keys` | Changes a shortcut. The bar's own (`part` is `bar`) need at least one key |
+| `place` | `{"atHome": true}` or `{"atHome": false}`, or `"intoKeyring"` | Uses the user's home as the bar's place, or stops that. Or moves the places in `config.json` to the keyring |
+| `preview` | `light`?, `colors`, or null | Tries colours without saving them. Null ends it |
+| `saveTheme` | `name`, `light`, `colors`, `made`? | Saves a theme and starts using it. Gives its name as `theme`. The errors are `name` (it has no letters or digits) and `builtin` (it is one of the bar's own) |
+| `apps` | | Lists the installed apps that can follow the theme: `app`, `title`, and in `needs` what is missing (`file` and `line`, or only a command to run once) |
+| `setUp` | | Says what the set-up can add: `access` (accessibility aids, and whether each is set up), `capture` (whether the screenshot plugin is loaded) and the `command` to run in a terminal, with `--access` or `--capture` after it |
+| `forget` | | Deletes the places and what the bar remembers, and tells all pills to do the same |
+| `open` | `"config"` or `"privacy"` | Opens the settings file, or shows what is saved and sent |
+
+### What `get` gives
+
+| Name | What it is |
+|---|---|
+| `settings`, `own` | All settings as they are now, and those that the user has changed. `location` and `home` are left out |
+| `places` | Where `bar` and `home` are saved: `keyring`, `config` or empty. `atHome` says whether the bar uses the home |
+| `language`, `languages` | The language, and all there are, with `code` and `name` |
+| `theme` | `name`, `light`, and `made`: how ⚙ made it, or null |
+| `themes` | All themes, with `name`, `scheme`, `title`, `variant`, `light`, `order` and `colors` |
+| `sizes` | The sizes in `look`: `key`, `least`, `most`, `value` and `own` |
+| `wallpaper` | `shown` (the file), `themes` (whether it is the theme's), its `credit` and `licence`, `key` (which of the user's pictures is used) and `now` (one set by an automation) |
+| `automations` | `some` (whether there are any), `on`, and `now` (what they are doing, in words) |
+| `pills` | [The pills in use](#a-pill-in-get) |
+| `others` | The other pills: `pill`, `title`, `about`, `gives`, `needs` (packages) and `installed` |
+| `bars` | Where pills can be: `at` (such as `bar`, `bar/side/left` or `monitors/DP-1`), `screen`, `mode`, `edge` and `rows` |
+| `keys` | [The shortcuts](#shortcuts-in-get) |
+
+### A pill in `get`
+
+| Field | What it is |
+|---|---|
+| `pill`, `instance`, `title` | Which one it is |
+| `opens`, `opensAs` | How its card opens, and what the user has chosen |
+| `sideText` | Whether it shows text on a side bar. Null if it isn't on one |
+| `settings` | Its settings: `key`, `name`, `note`, `kind`, `value`, `default`, `own` and `options` |
+| `extras` | What it can [share](sharing.md): `id`, `says` and `on` |
+| `told` | Whether it knows the user's place |
+| `keeps` | What it saves about the user, in words |
+| `gives` | What it does without being on the bar |
+| `kept`, `onTheBar` | Whether it runs as a background service, and whether it is on the bar |
+
+### Shortcuts in `get`
+
+| Field | What it is |
+|---|---|
+| `parts` | The bar and each pill: `part`, `title`, and `actions` with `action`, `label`, `keys` and `wrong` (what is wrong, in words) |
+| `others` | Hyprland's own shortcuts: `keys`, `does`, `label`, `note` and `digits` (the first and last, when there are several) |
+| `needs` | The `file` and `line` that are missing in Hyprland's settings, or null |
 
 ## The simple form
 
-A shorter way to write a small pill, used by `python/ostrobar.py`. A pill speaks it unless its `<Name>Config.json` has
-`"api": 1`. Each line is all it shows:
+A shorter way to make a small pill. In Python, [`ostrobar.py`](../../python/ostrobar.py) does it for you. See [the example](../../pills/pythonExample/pill.py).
+
+A pill uses the simple form unless its `<Name>Config.json` has `"api": 1`. Each line that it writes is everything it shows:
 
 ```json simple
 {"text": "42%", "icon": "folder", "color": "warning", "card": {"title": "Disks", "width": "S", "items": [{"type": "bar", "label": "/", "value": 0.42}]}}
 ```
 
-It gets `{"event": "open"}`, `{"event": "click", "button": "middle"}` and
-`{"event": "action", "action": "refresh", "value": …}`.
+- With `"hidden": true`, or neither `text` nor `icon`, the pill isn't on the bar.
+- `width` is `XS`, `S`, `M`, `L` or `XL`. A number of pixels becomes the nearest of them.
+- `color` is one of [the theme's](#colours-spaces-and-text-sizes), or `#rrggbb`. If it isn't known, the usual colour is used.
 
-With `"hidden": true`, or neither `text` nor `icon`, the pill isn't on the bar. Without a `card`, a left click goes to the pill.
+**What it reads:**
 
-These are the items a card can have. Each may also have `spoken`, the text for a screen reader.
+| Line | When |
+|---|---|
+| `{"event": "open"}` | The card opened |
+| `{"event": "click", "button": "middle"}` | A click on the pill that doesn't open a card. Without a `card`, left clicks come here too |
+| `{"event": "action", "action": "refresh", "value": …}` | Something in the card was used |
+
+**What it gets when it starts**, in its environment. If any of this changes, the pill is restarted:
+
+| Variable | What it is |
+|---|---|
+| `OSTROBAR_SETTINGS` | Its settings, as JSON |
+| `OSTROBAR_LANG` | The user's language |
+| `OSTROBAR_FORMATS` | [How the user wants things written](#how-the-user-wants-things-written), as JSON: `dateTime` and `units`, where the pill's own settings are already included. `names` has the names of the days (from Sunday) and months, under the letters in the pattern: `ddd`, `dddd`, `MMM`, `MMMM` and `LLLL` (the month by itself) |
+
+**What a card can have.** Each item can also have `spoken`, for a screen reader.
 
 | `type` | Fields |
 |---|---|
-| `text` | `text`, `style` (`bold`, `dim`, `soft`), `color` |
+| `text` | `text`, `style` (`bold`, `dim` or `soft`), `color` |
 | `heading` | `text` |
-| `row` | `label`, `value`, `icon`, `color`, `action` (makes the row clickable) |
+| `row` | `label`, `value`, `icon`, `color`, `action` (makes it clickable) |
 | `bar` | `label`, `value` (0 to 1), `text`, `color` |
-| `buttons` | `buttons`: a list, each with `label`, `icon`, `action`, `accent` |
+| `buttons` | `buttons`: a list, each with `label`, `icon`, `action` and `accent` |
 | `toggle` | `label`, `icon`, `on`, `action` |
 | `slider` | `label`, `value`, `min` (0), `max` (100), `step` (1), `text`, `color`, `action` |
-| `list` | `items`: a list of rows. `show` (8): how many are seen before it scrolls |
+| `list` | `items`: a list of rows. `show` (8) is how many are visible before it scrolls |
 | `separator` | |
-
-A `width` is `XS`, `S`, `M`, `L` or `XL`. A number of pixels becomes the nearest of them. A colour is one of the theme's, by name, or
-`#rrggbb`. Any other gives the usual colour.

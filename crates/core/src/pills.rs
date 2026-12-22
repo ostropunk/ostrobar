@@ -18,6 +18,8 @@ use std::{
 pub const SETTINGS: &str = "OSTROBAR_SETTINGS";
 /// The same: the user's language.
 pub const LANGUAGE: &str = "OSTROBAR_LANG";
+/// To a pill of the simple form: how the user has times, dates and temperatures ([`crate::formats::told`]).
+pub const FORMATS: &str = "OSTROBAR_FORMATS";
 /// To a pill's set-up: the file it makes to have its settings changed, with those that are to be others.
 pub const CHANGES: &str = "OSTROBAR_CHANGES";
 

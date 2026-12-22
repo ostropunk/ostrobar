@@ -5,7 +5,6 @@ for what the bar shows (used or free); a slider for how full is too full; a butt
 The helper: python/ostrobar.py.
 """
 import shutil
-import time
 
 from ostrobar import Pill, bar, button, buttons, listing, row, separator, slider, text, toggle
 
@@ -27,7 +26,7 @@ def update():
     fullest = max((u[1] for u in known), default=0)
     least_free = min((u[2] for u in known), default=0)
     pill.show(
-        text=f"{least_free / 1e9:.0f} GB" if show_free else f"{round(fullest * 100)}%",
+        text=f"{least_free / 1e9:.0f} GB" if show_free else pill.percent(fullest),
         icon="\uf0a0",       # a Nerd Font glyph (or an icon name of the theme's: "folder")
         color="warning" if fullest >= full_at else "",
         card={
@@ -41,9 +40,9 @@ def update():
                         separator(),
                         toggle(pill.t("pythonExample.free_space_in_the_bar"), show_free, "free", icon="folder"),
                         slider(pill.t("pythonExample.too_full_at"), round(full_at * 100), "warnAt", min=50, max=100, step=5,
-                               text=f"{round(full_at * 100)}%"),
+                               text=pill.percent(full_at)),
                         separator(),
-                        text(pill.t("pythonExample.checked", time=time.strftime('%H:%M:%S')), "dim"),
+                        text(pill.t("pythonExample.checked", time=pill.time()), "dim"),
                         buttons(button(pill.t("pythonExample.check_again"), "refresh", icon="refresh"))],
         })
 

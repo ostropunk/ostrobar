@@ -378,7 +378,7 @@ fn nothing_more(request: u64) -> ToPill {
     ToPill::Answer { request, by: None, answer: Json::Null, last: true }
 }
 
-/// About 64 bits of a key, the same as the QML bar makes: so the key can't be read back, not a secret.
+/// About 64 bits of a key, so the key can't be read back, not a secret.
 pub fn hash(key: &str) -> String {
     let (mut a, mut b) = (0x811c_9dc5_u32, 0x050c_5d1f_u32);
     for unit in key.encode_utf16().map(u32::from) {

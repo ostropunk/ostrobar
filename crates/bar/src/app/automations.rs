@@ -9,7 +9,7 @@ use ostrobar_compositor::Window;
 use ostrobar_core::{
     Object,
     automations::{self, Event, Holds, Now, Weather},
-    clock,
+    clock, formats,
     problem::Say,
     share::hash,
 };
@@ -613,7 +613,14 @@ impl App {
         if all.is_empty() {
             all.push("no automation now".into());
         }
-        let temp = automations.weather.temp.map(|temp| format!("{temp} °C"));
+        let temp = automations.weather.temperature.map(|celsius| {
+            let setup = self.setup.borrow();
+            let units: Vec<_> =
+                setup.config.data().get("units").and_then(Json::as_object).into_iter().collect();
+            let fahrenheit = formats::is_fahrenheit(&units, &setup.language.locale);
+            let shown = (formats::degrees(celsius, fahrenheit) * 10.0).round() / 10.0;
+            format!("{shown} °{}", if fahrenheit { "F" } else { "C" })
+        });
         let weather = Some(automations.weather.condition.clone()).filter(|weather| !weather.is_empty());
         let weather: Vec<_> = weather.into_iter().chain(temp).collect();
         let weather = if weather.is_empty() { String::new() } else { format!(" ({})", weather.join(", ")) };

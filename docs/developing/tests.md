@@ -16,7 +16,7 @@ Some of them guard the project's rules:
 | Test | What it checks |
 |---|---|
 | `crates/core/tests/rules.rs` | No code depends on a pill, the bar names no pill, every text exists in every language, and every crate is in `THIRD-PARTY.md` |
-| `tests/documented.rs` in `crates/protocol` | Every example on [the protocol's page](../reference/protocol.md) is right, and nothing is left out there |
+| `tests/documented.rs` in `crates/protocol` | Every example on [the protocol's page](../reference/protocol.md) is right, also on [the one about sharing](../reference/sharing.md), and nothing is left out |
 | `tests/recordings.rs` | Recorded output from pills can be drawn without problems |
 
 ## Tests in a running bar

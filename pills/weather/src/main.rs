@@ -60,7 +60,7 @@ fn told(forecast: &Forecast) -> Json {
     );
     json!({
         "condition": forecast.now.step.symbol.word(),
-        "temp": forecast.now.step.temperature,
+        "temperature": forecast.now.step.temperature,
         "hours": hours.collect::<Vec<_>>(),
         "days": days.collect::<Vec<_>>(),
     })

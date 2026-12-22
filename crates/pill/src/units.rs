@@ -1,8 +1,8 @@
 //! Units as the user wants them. Within a pill everything's metric; only what's shown is turned.
 
 use crate::Settings;
+use ostrobar_core::formats;
 use ostrobar_protocol::message::Surroundings;
-use serde_json::Value as Json;
 
 /// An entry's own `"units"`, else the config's, else as the language's country has them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -12,22 +12,13 @@ pub struct Units {
 
 impl Units {
     pub fn new(surroundings: &Surroundings, settings: &Settings) -> Self {
-        let own = settings.get("units").and_then(Json::as_object);
-        let said = [own, Some(&surroundings.units)].into_iter().flatten().find_map(|units| {
-            units.get("temperature").and_then(Json::as_str).filter(|said| !said.is_empty())
-        });
-        Self {
-            fahrenheit: match said {
-                Some("fahrenheit") => true,
-                Some("celsius") => false,
-                _ => surroundings.locale.ends_with("_US"),
-            },
-        }
+        let all = formats::own_first(settings, "units", &surroundings.units);
+        Self { fahrenheit: formats::is_fahrenheit(&all, &surroundings.locale) }
     }
 
     /// Degrees Celsius as they're shown: "12°", "54°".
     pub fn temperature(self, celsius: f64) -> String {
-        let shown = if self.fahrenheit { celsius * 9.0 / 5.0 + 32.0 } else { celsius };
+        let shown = formats::degrees(celsius, self.fahrenheit);
         // (no "-0°")
         format!("{}°", shown.round() as i64)
     }
@@ -41,7 +32,7 @@ impl Units {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
+    use serde_json::{Value as Json, json};
 
     #[test]
     fn a_pills_own_goes_before_the_configs_and_the_languages() {

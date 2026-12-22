@@ -45,11 +45,32 @@ use std::{
 /// A slider tells its value once it has rested this long.
 pub const RESTED: Duration = Duration::from_millis(120);
 
+/// How the user has what the bar itself writes in a card.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Says {
+    /// The clock has 12 hours, not 24.
+    pub twelve: bool,
+    /// "{n} %", as the language has it.
+    pub percent: Rc<str>,
+}
+
+impl Default for Says {
+    fn default() -> Self {
+        Self { twelve: false, percent: "{n}%".into() }
+    }
+}
+
+impl Says {
+    /// `share`: 0 to 1.
+    pub fn percent(&self, share: f64) -> String {
+        self.percent.replace("{n}", &format!("{:.0}", share * 100.0))
+    }
+}
+
 /// What every element of a card needs.
 pub struct Kit {
     pub theme: Rc<Theme>,
-    /// The user's clock: 12 hours, not 24.
-    pub twelve: bool,
+    pub says: Says,
     /// The names beside the fields: all as wide as the widest.
     pub names: gtk::SizeGroup,
     /// And what's said after the sliders.
@@ -302,7 +323,7 @@ impl Live {
                 Kind::SecretField { label: l, placeholder: p, .. },
             ) => (label, placeholder) == (l, p),
             (Kind::TimeField { label, .. }, Kind::TimeField { label: l, minutes, .. }) if label == l => {
-                self.on(|entry: &gtk::Entry| entry.set_text(&clock::said(*minutes, self.kit.twelve)))
+                self.on(|entry: &gtk::Entry| entry.set_text(&clock::said(*minutes, self.kit.says.twelve)))
             }
             (Kind::DropDown { label, options, .. }, Kind::DropDown { label: l, options: o, value, .. })
                 if (label, options) == (l, o) =>
@@ -332,7 +353,7 @@ impl Live {
             {
                 self.on(|share: &Pane| {
                     share.set_form(self.kit.share(*value, color.as_ref()));
-                    measure(share, *value, None);
+                    measure(share, *value, &self.kit.says.percent(*value));
                 })
             }
             (Kind::Rolling { size, color, bold, .. }, Kind::Rolling { text, size: s, color: c, bold: b })
@@ -831,12 +852,12 @@ pub fn announce(widget: &gtk::Widget, text: &str) {
 }
 
 /// What a meter tells a screen reader.
-fn measure(share: &Pane, value: f64, said: Option<&str>) {
+fn measure(share: &Pane, value: f64, said: &str) {
     share.update_property(&[
         Property::ValueMin(0.0),
         Property::ValueMax(1.0),
         Property::ValueNow(value),
-        Property::ValueText(said.unwrap_or(&format!("{:.0} %", value * 100.0))),
+        Property::ValueText(said),
     ]);
 }
 

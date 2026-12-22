@@ -1,6 +1,6 @@
 //! Small views that come by themselves, under a pill's tab or in a corner of the screen: a window for each group.
 
-use crate::elements::{Kit, Live, Used};
+use crate::elements::{Kit, Live, Says, Used};
 use gtk::{AccessibleAnnouncementPriority as Priority, gdk, glib, prelude::*};
 use gtk4 as gtk;
 use gtk4_layer_shell::{Edge as LayerEdge, KeyboardMode, Layer, LayerShell};
@@ -90,7 +90,7 @@ impl Popups {
         monitor: &gdk::Monitor,
         group: &str,
         over: bool,
-        (theme, twelve): (Rc<Theme>, bool),
+        (theme, says): (Rc<Theme>, Says),
         used: Used,
         gone: impl Fn(&str) + 'static,
     ) -> Self {
@@ -105,7 +105,7 @@ impl Popups {
         let [names, values] = groups;
         // (no pill draws its own in a popup)
         let laid = Box::new(|_: &str, _| {});
-        let kit = Rc::new(Kit { theme, twelve, names, values, used, laid, tips: Default::default() });
+        let kit = Rc::new(Kit { theme, says, names, values, used, laid, tips: Default::default() });
         let back: Rc<RefCell<Option<String>>> = Rc::default();
         let leave: Rc<dyn Fn() -> bool> = Rc::new({
             let (kit, back) = (kit.clone(), back.clone());

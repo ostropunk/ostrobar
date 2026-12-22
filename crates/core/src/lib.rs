@@ -13,6 +13,7 @@ pub mod config;
 pub mod dates;
 pub mod edit;
 pub mod folders;
+pub mod formats;
 pub mod give;
 mod keep;
 pub mod keymap;

@@ -141,7 +141,7 @@ pub struct Surroundings {
     /// "sv_SE": how that language writes times and dates.
     #[serde(default)]
     pub locale: String,
-    /// config.json's "dateTime" and "units", with the defaults filled in.
+    /// config.json's "dateTime" and "units", worked out: "24h", a date's pattern, "monday", "celsius". Never empty.
     pub date_time: Map<String, Json>,
     pub units: Map<String, Json>,
     pub theme: String,
@@ -512,6 +512,7 @@ pub enum FromPill {
     // Share, as a sender
     Targets {
         request: u64,
+        #[serde(rename = "type", alias = "kind")]
         kind: String,
     },
     Send {

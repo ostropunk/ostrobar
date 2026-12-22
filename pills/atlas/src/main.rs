@@ -967,8 +967,7 @@ fn leave(ways: &[(Mode, Result<Route, String>)]) -> Json {
         })
         .collect();
     all.sort_by_key(|(start, ..)| std::cmp::Reverse(*start));
-    let one =
-        |(leave, mode, duration)| json!({ "mode": mode, "leave": leave, "duration": duration, "label": "" });
+    let one = |(leave, mode, duration)| json!({ "mode": mode, "leave": leave, "arrive": leave + duration * 1000, "label": "" });
     all.into_iter().map(one).collect()
 }
 

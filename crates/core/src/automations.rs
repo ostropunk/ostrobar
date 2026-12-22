@@ -23,7 +23,9 @@ const FARTHEST: f64 = 12.0;
 #[serde(default)]
 pub struct Weather {
     pub condition: String,
-    pub temp: Option<f64>,
+    /// In °C.
+    #[serde(alias = "temp")]
+    pub temperature: Option<f64>,
     pub hours: Vec<Hour>,
 }
 
@@ -355,7 +357,7 @@ fn conditions(one: &Object, now: &Now, event: Option<&Event>) -> Result<Option<S
         }
         let is = |temp: f64| below.is_none_or(|below| temp < below) && above.is_none_or(|above| temp > above);
         // (not how warm: a degree more isn't a new start)
-        why.push(now.weather.temp.filter(|temp| is(*temp)).map(|_| "temperature".into()));
+        why.push(now.weather.temperature.filter(|temp| is(*temp)).map(|_| "temperature".into()));
     }
     if one.get("event").is_some_and(|event| *event != false) {
         why.push(event.map(|event| format!("event {}", event.start / MINUTE)));
@@ -454,7 +456,7 @@ mod tests {
         let hour =
             |hours: i64, condition: &str| Hour { at: now.at + hours * HOUR, condition: condition.into() };
         let hours = vec![hour(2, "snow"), hour(6, "rain")];
-        now.weather = Weather { condition: "cloudy".into(), temp: Some(-2.0), hours };
+        now.weather = Weather { condition: "cloudy".into(), temperature: Some(-2.0), hours };
         let meeting = |title: &str, all_day| Event {
             title: title.into(),
             start: now.at - HOUR,

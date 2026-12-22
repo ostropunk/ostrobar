@@ -5,6 +5,7 @@ use jiff::{Timestamp, ZonedDateTime, civil::Date, tz::TimeZone};
 use ostrobar_core::{
     clock,
     dates::{self, Dates, Day},
+    formats,
 };
 use ostrobar_protocol::message::Surroundings;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -76,12 +77,11 @@ const WEEK: i64 = 6 * 24 * 3_600_000;
 
 impl Clock {
     pub fn new(surroundings: &Surroundings, settings: &Settings) -> Self {
-        let own = settings.get("dateTime").and_then(|d| d.as_object()).cloned().unwrap_or_default();
-        let both = [&own, &surroundings.date_time];
+        let both = formats::own_first(settings, "dateTime", &surroundings.date_time);
         Self {
             twelve: clock::is_twelve(&both, &surroundings.locale),
             week_start: dates::week_start(&both, &surroundings.locale),
-            week_numbers: both.iter().find_map(|d| d.get("weekNumbers")?.as_bool()).unwrap_or(true),
+            week_numbers: dates::week_numbers(&both),
             dates: Dates::new(&both, &surroundings.locale),
         }
     }

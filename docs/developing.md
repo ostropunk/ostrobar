@@ -13,6 +13,7 @@ More pages:
 - [Where things are in the code](developing/files.md)
 - [Tests](developing/tests.md)
 - [The protocol](reference/protocol.md): the messages between the bar and a pill
+- [Sharing between pills](reference/sharing.md): how pills send things to each other
 - [Write for a screen reader](how-to/write-for-a-screen-reader.md)
 - [Decisions](explanation/decisions.md): why things are the way they are
 
@@ -22,7 +23,7 @@ The bar is one program and each pill is another. The bar starts the pills, and t
 
 - **A pill** knows things: the weather, the time, your mail. It tells the bar what to show, such as a text, a button or a list.
 - **The bar** draws it. It takes care of the theme, the mouse, the keyboard and the screen reader, so every pill works in the same way.
-- **Pills never talk directly to each other.** They send things through the bar. In the code, this is called Share.
+- **Pills never talk directly to each other.** They send things through the bar. This is called [Share](reference/sharing.md).
 
 Some words that you will meet:
 

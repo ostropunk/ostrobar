@@ -411,7 +411,7 @@ impl Rail {
             return sheet.take_out();
         };
         let is_same = self.imp().manner.borrow().as_ref().is_some_and(|manner| sheet.looks(&manner.theme))
-            && sheet.twelve() == tab.twelve
+            && *sheet.says() == tab.says
             && sheet.kind == self.kind(&cards, view);
         if is_same || sheet.is_held() {
             sheet.at = at;
@@ -649,7 +649,7 @@ impl Rail {
         let kind = self.kind(&cards, &view);
         let grown =
             kind == Kind::Card && cards.opens_as.unwrap_or(view.style) == Style::Grown && self.is_at_end(at);
-        let twelve = tab.twelve;
+        let says = tab.says.clone();
         let tips = manner.keys.tips(&tab.pill, tab.keys.as_ref());
         let (rail, laid) = (self.downgrade(), tab.clone());
         let used = move |action: &str, value: Option<Value>| {
@@ -668,7 +668,7 @@ impl Rail {
         let [names, values] = [(); 2].map(|()| gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal));
         let laid = move |action: &str, room| laid.tell(Use::Laid(action.into(), room));
         let (used, laid) = (Box::new(used), Box::new(laid));
-        let kit = Kit { theme: manner.theme, twelve, names, values, used, laid, tips };
+        let kit = Kit { theme: manner.theme, says, names, values, used, laid, tips };
         Some(Sheet::new(self, at, part, (kind, grown), view, Rc::new(kit)))
     }
 
