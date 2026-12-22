@@ -73,6 +73,14 @@ ok "one is missing, and nobody to ask: nothing" "$is_there, $(cat "$T/asked")." 
 try apt y
 ok "one is missing: only that one" "$is_there, $(cat "$T/asked")." "yes, apt-get install wl-clipboard."
 
+program apt Hyprland 'echo "Hyprland 0.53.3 built from branch v0.53.3"'
+try apt nobody
+ok "too old a Hyprland is said, and the bar's installed" "$is_there, $said" "0.53.3 is installed. Update it before you start the bar."; ok "and the bar's there" "$is_there" yes
+program apt Hyprland 'echo "Hyprland 0.57.2 built from branch v0.57.2"'
+try apt nobody
+ok "a new enough one isn't" "$is_there $(grep -c 'needs Hyprland' <<<"$said")" "yes 0"
+rm "$T/apt/Hyprland"
+
 echo "== the bar is there as a package"
 echo "ostrobar 0.1.0" >>"$T/here"
 try apt n

@@ -24,6 +24,7 @@ RELEASE=${OSTROBAR_RELEASE:-$REPO/releases/latest/download}
 ARCHIVE=ostrobar-x86_64.tar.gz
 RUST_NEEDED=1.95
 GTK_NEEDED=4.18
+HYPRLAND_NEEDED=0.55
 FONT=https://github.com/ryanoasis/nerd-fonts/releases/download/v3.4.0/Hermit.tar.xz   # SIL OFL 1.1
 SETUP=yes
 BUILD=
@@ -250,7 +251,11 @@ rm -rf "$stage"
 font || echo "The font couldn't be downloaded. The bar uses another one until it's installed."
 
 say "ostrobar is installed: $PREFIX/bin/ostrobar"
-command -v Hyprland >/dev/null || command -v hyprland >/dev/null ||
-    echo "Hyprland isn't installed, and the bar needs it. Install a recent version the way your system does it."
+hyprland=$( (Hyprland --version || hyprland --version) 2>/dev/null | awk '$1 == "Hyprland" {print $2; exit}') || :
+if [ -z "$hyprland" ]; then
+    echo "The bar needs Hyprland $HYPRLAND_NEEDED or newer, which wasn't found. Install it the way your system does it."
+elif [[ $hyprland == [0-9]* ]] && ! at_least "$hyprland" "$HYPRLAND_NEEDED"; then
+    echo "The bar needs Hyprland $HYPRLAND_NEEDED or newer, and $hyprland is installed. Update it before you start the bar."
+fi
 case ":$PATH:" in *":$PREFIX/bin:"*) ;; *) echo "$PREFIX/bin isn't in your PATH: add it, or start it as $PREFIX/bin/ostrobar." ;; esac
 [ "$SETUP" = no ] || exec "$PREFIX/bin/ostrobar" setup

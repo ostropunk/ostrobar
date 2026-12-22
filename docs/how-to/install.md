@@ -1,7 +1,16 @@
 # Install ostrobar
 
-You need Linux with [Hyprland](https://hypr.land), in a recent version, and GTK 4.18 or newer. Debian 13 and Fedora 44 are new enough.
-Ubuntu 24.04, and systems made from it such as Linux Mint 22, are too old.
+You need Linux with [Hyprland](https://hypr.land) 0.55 or newer, and GTK 4.18 or newer.
+
+| System | Does it work? |
+|---|---|
+| Arch Linux | Yes |
+| Debian 13 | Yes, with Hyprland from [backports](https://backports.debian.org), Debian's collection of newer programs |
+| Fedora 44 | Yes, but you may have to get Hyprland from outside Fedora's own collection |
+| NixOS | Yes, if your version of NixOS has Hyprland 0.55 |
+| openSUSE Tumbleweed, Void | It should, but nobody has tried it yet |
+| Ubuntu 26.04 | Only with a newer Hyprland than the one it comes with |
+| Ubuntu 24.04, Linux Mint 22 | No, they are too old |
 
 There are three ways to install. If you are unsure, use the first.
 
