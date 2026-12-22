@@ -1,0 +1,27 @@
+// The button pill's text in 日本語. Missing or "": the English (en.json).
+{
+    "text": {
+        "pill_name": "ボタン",
+        "config.about": "コマンドを実行するボタンと、オン・オフを切り替えるスイッチ。",
+        "description": "自分のコマンドを実行するボタン。オフにするコマンドもあるものはスイッチになります。いくつでも作れます。",
+        "spoken.on": "{name}、オン",
+        "spoken.off": "{name}、オフ",
+        "no_command_yet": "まだコマンドがありません。⚙ → ピルで入力してください。",
+        "it_didn_t_work": "{name}：コマンドが失敗しました",
+        "it_isn_t_run": "{name}：ボタンから実行するには危険すぎます",
+        "setting.id": "ID",
+        "setting.id.note": "ほかと重ならない短い語",
+        "setting.name": "名前",
+        "setting.name.note": "ボタンの呼び名",
+        "setting.icon": "アイコン",
+        "setting.icon.note": "アイコンの名前または絵文字",
+        "setting.on": "オン",
+        "setting.on.note": "クリック、またはオンにするコマンド",
+        "setting.off": "オフ",
+        "setting.off.note": "オフにするコマンド",
+        "setting.check": "確認",
+        "setting.check.note": "オンの間は成功するコマンド",
+        "setting.checkEvery": "確認の間隔（秒）",
+        "setting.checkEvery.note": "1–3600。"
+    }
+}

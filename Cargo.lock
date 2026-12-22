@@ -980,6 +980,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "ostrobar-button"
+version = "0.1.0"
+dependencies = [
+ "ostrobar-pill",
+ "ostrobar-protocol",
+]
+
+[[package]]
 name = "ostrobar-calendar"
 version = "0.1.0"
 dependencies = [

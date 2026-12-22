@@ -1,6 +1,6 @@
 //! Which pills are in the bar's rows, and the rows with others: pills taken out, and new ones where the default bar has them.
 
-use crate::Object;
+use crate::{Object, layout::own_settings};
 use serde::Serialize;
 use serde_json::Value as Json;
 use std::collections::BTreeSet;
@@ -80,6 +80,52 @@ pub fn bars(config: &Object) -> Vec<Bar> {
         if *bar != Json::Bool(false) {
             let its = Bar { at: format!("modes/{mode}/bar"), mode: Some(mode.clone()), ..Bar::default() };
             all.extend(bars_in(&its, bar));
+        }
+    }
+    all
+}
+
+/// Whether an entry is a pill's with just these settings.
+fn is_entry(key: &str, its: &Json, name: &str, own: &Object) -> bool {
+    key == name && its.as_object().is_some_and(|its| own_settings(its) == *own)
+}
+
+/// Rows without one of a pill's entries. A box that it was alone in goes too; a row stays.
+pub(crate) fn without(rows: &Json, name: &str, own: &Object) -> Json {
+    match rows {
+        Json::Object(all) => all.iter().map(|(key, its)| (key.clone(), without(its, name, own))).collect(),
+        Json::Array(all) => all.iter().filter_map(|entry| entry_without(entry, name, own)).collect(),
+        _ => rows.clone(),
+    }
+}
+
+fn entry_without(entry: &Json, name: &str, own: &Object) -> Option<Json> {
+    let Json::Object(all) = entry else {
+        return (entry != name || !own.is_empty()).then(|| entry.clone());
+    };
+    let mut left = Object::new();
+    for (key, its) in all {
+        let its = if its.is_array() { without(its, name, own) } else { its.clone() };
+        let is_empty = its.as_array().is_some_and(Vec::is_empty);
+        if !is_empty && !is_entry(key, &its, name, own) {
+            left.insert(key.clone(), its);
+        }
+    }
+    let holds = left.values().any(|its| its.is_array() || its.is_object());
+    (holds || left.len() == all.len()).then_some(Json::Object(left))
+}
+
+/// The rows a pill's entry is in, the keys to each: "bar/right".
+pub fn places(config: &Object, name: &str, own: &Object) -> Vec<String> {
+    let whole = Json::Object(config.clone());
+    let mut all = Vec::new();
+    for bar in bars(config) {
+        for row in bar.rows {
+            let at = format!("{}/{row}", bar.at);
+            let its = at.split('/').try_fold(&whole, |at, key| at.get(key));
+            if its.is_some_and(|its| without(its, name, own) != *its) {
+                all.push(at);
+            }
         }
     }
     all

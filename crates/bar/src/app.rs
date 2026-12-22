@@ -29,7 +29,7 @@ use ostrobar_core::{
     clock, edit,
     folders::{self, Folders},
     formats, give,
-    layout::{Bar, Edge, PillBox},
+    layout::{Bar, Edge, PillBox, own_settings},
     location::Which,
     manage::{self, Change},
     pills::{self, Instances},
@@ -850,6 +850,7 @@ impl App {
                 self.drop_secrets(its, &change);
                 Ok(Json::Null)
             }
+            "placePill" => self.place_entry(data).map(|()| Json::Null),
             "setService" => {
                 let (all, extras) = manage::service(&self.setup.borrow(), &self.on_bar(), data)?;
                 self.change_config(|text| {
@@ -869,6 +870,39 @@ impl App {
             }
             _ => Err(format!("there's no \"{command}\" like that")),
         }
+    }
+
+    /// One of a pill's entries to another row, or out of the config; or a new one. The settings said to be its `own` must
+    /// still hold: the entries' names go by their order, which may have changed meanwhile.
+    fn place_entry(self: &Rc<Self>, data: &Json) -> Result<(), String> {
+        let said = |key: &str| data.get(key).and_then(Json::as_str);
+        let pill = said("pill").ok_or("which pill?")?;
+        let own = data.get("own").and_then(Json::as_object).cloned().unwrap_or_default();
+        let was = match said("instance") {
+            Some(instance) => {
+                let on_bar = self.on_bar();
+                let its = on_bar.iter().find(|p| p.pill == pill && p.instance == instance);
+                let its = its.filter(|its| own.iter().all(|(key, value)| its.own.get(key) == Some(value)));
+                Some(own_settings(&its.ok_or_else(|| format!("no \"{instance}\" like that on the bar"))?.own))
+            }
+            None => None,
+        };
+        let row: Option<Vec<_>> = said("row").map(|row| row.split('/').collect());
+        let (defaults, now) = {
+            let setup = self.setup.borrow();
+            (folders::read(&setup.folders.default_config()).ok().flatten(), setup.config.data().clone())
+        };
+        self.change_config(|text| {
+            let (text, entry) = match &was {
+                Some(was) => edit::remove_entry(text, pill, was, said("from"))?,
+                None if own.is_empty() => (text.to_owned(), json!(pill)),
+                None => (text.to_owned(), json!({ pill: own })),
+            };
+            match &row {
+                Some(row) => edit::add_entry(&text, &defaults.unwrap_or_default(), &now, row, &entry),
+                None => Some(text),
+            }
+        })
     }
 
     /// The pills on the bars, each entry once, and those kept for their services.
@@ -1697,8 +1731,10 @@ fn start(line: &str) {
     run(&shell(line));
 }
 
-fn shell(line: &str) -> [&str; 9] {
-    ["systemd-run", "--user", "--scope", "--quiet", "--collect", "--", "sh", "-c", line]
+/// (systemd would put in its own for a `${…}` or `$$` that's the shell's)
+fn shell(line: &str) -> [&str; 10] {
+    let [scope, plain] = ["--scope", "--expand-environment=no"];
+    ["systemd-run", "--user", scope, plain, "--quiet", "--collect", "--", "sh", "-c", line]
 }
 
 fn run(command: &[&str]) {

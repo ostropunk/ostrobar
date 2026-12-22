@@ -8,6 +8,7 @@ use crate::{
     folders::{self, Folders},
     layout::{self, own_settings},
     pills::Found,
+    rows,
 };
 use serde::Serialize;
 use serde_json::Value as Json;
@@ -53,6 +54,10 @@ pub struct About {
     /// That's kept when it isn't on the bar (`"services"`).
     pub kept: bool,
     pub on_the_bar: bool,
+    /// There may be many, told apart by this setting (`"several"`).
+    pub several: Option<String>,
+    /// The rows it's in, the keys to each: "bar/right".
+    pub places: Vec<String>,
 }
 
 /// One that's neither on the bar nor kept, installed or not.
@@ -171,6 +176,8 @@ pub fn about(folders: &Folders, language: &str, config: &Object, on_bar: &OnBar)
         gives: words.gives(&found),
         kept: layout::services(config).iter().any(|kept| kept.name == on_bar.pill),
         on_the_bar: !on_bar.only_service,
+        several: found.about.get("several").and_then(Json::as_str).map(Into::into),
+        places: rows::places(config, &on_bar.pill, &own_settings(&on_bar.own)),
     })
 }
 

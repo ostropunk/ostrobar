@@ -2,7 +2,7 @@
 
 #![allow(clippy::unwrap_used)]
 
-use ostrobar_core::{Object, edit, text};
+use ostrobar_core::{Object, config, edit, text};
 use serde_json::{Value as Json, json};
 
 const CONFIG: &str = r#"// mine
@@ -214,4 +214,45 @@ fn no_pill_where_there_s_no_row() {
     assert_eq!(added(r#"{ "bar": { "left": false } }"#, "bar/left"), None);
     assert_eq!(added("{\n}\n", "modes/film/bar/left"), None);
     assert_eq!(added("{\n}\n", "monitors/DP-1/left"), None);
+}
+
+#[test]
+fn one_of_several_moves_and_goes() {
+    let src = r#"{
+    "monitors": { "DP-1": { "right": [{ "button": { "id": "a", "on": "x" } }] } },
+    // mine
+    "bar": {
+        // my scripts
+        "left": [
+            // the first
+            { "button": { "id": "a", "on": "x", "yields": true } }, // best
+            { "mine": [{ "button": { "id": "b" } }] }
+        ],
+        "right": ["clock"]
+    },
+    "modes": { "game": { "apps": ["button"], "bar": { "left": [{ "button": { "id": "a", "on": "x" } }] } } }
+}"#;
+    let own = |own: Json| own.as_object().unwrap().clone();
+    let (a, b) = (own(json!({ "id": "a", "on": "x" })), own(json!({ "id": "b" })));
+    let read = |text: &str| Json::Object(config::object(text).unwrap());
+    let (less, was) = edit::remove_entry(src, "button", &a, Some("bar/left")).unwrap();
+    assert_eq!(was, json!({ "button": { "id": "a", "on": "x", "yields": true } }), "as it was");
+    for comment in ["// mine", "// my scripts", "// the first", "// best"] {
+        assert!(less.contains(comment), "{comment}: {less}");
+    }
+    let mut left = read(src);
+    left["bar"]["left"] = json!([{ "mine": [{ "button": { "id": "b" } }] }]);
+    assert_eq!(read(&less), left, "it stays elsewhere");
+    let moved = edit::add_entry(&less, "{}", &own(read(src)), &["bar", "right"], &was).unwrap();
+    assert_eq!(read(&moved)["bar"]["right"], json!(["clock", was]));
+    // (a box goes with the last in it, a row stays)
+    let (none, _) = edit::remove_entry(&less, "button", &b, None).unwrap();
+    assert_eq!(read(&none)["bar"], json!({ "left": [], "right": ["clock"] }));
+    let (nowhere, _) = edit::remove_entry(src, "button", &a, None).unwrap();
+    assert!(!nowhere.contains(r#""id": "a""#) && nowhere.contains(r#""apps": ["button"]"#));
+    assert_eq!(edit::remove_entry(src, "button", &own(json!({ "id": "z" })), None), None, "not there");
+    // its settings, in every place it has
+    let changed = edit::pill(src, "{}", "button", Some(&a), &own(json!({ "on": "yy" }))).unwrap();
+    assert_eq!(changed.matches(r#""on": "yy""#).count(), 3, "{changed}");
+    assert_eq!(read(&changed)["modes"]["game"]["apps"], json!(["button"]));
 }

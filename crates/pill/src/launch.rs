@@ -18,7 +18,8 @@ pub fn launch_with(program: &[&str], input: Option<Vec<u8>>) {
     let Some(name) = program.first() else { return };
     let mut command = Command::new("systemd-run");
     // (by its name alone: the arguments, such as what's searched for, would end up in the system's log)
-    command.args(["--user", "--scope", "--quiet", "--collect", &format!("--description={name}"), "--"]);
+    command.args(["--user", "--scope", "--expand-environment=no", "--quiet", "--collect"]);
+    command.args([&format!("--description={name}"), "--"]);
     command.args(program).stdout(Stdio::null());
     command.stdin(if input.is_some() { Stdio::piped() } else { Stdio::null() });
     match command.spawn() {

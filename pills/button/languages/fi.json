@@ -1,0 +1,27 @@
+// The button pill's text in Suomi. Missing or "": the English (en.json).
+{
+    "text": {
+        "pill_name": "Painikkeet",
+        "config.about": "painikkeita, jotka suorittavat komentosi, ja kytkimiä, jotka kytkevät asioita päälle ja pois.",
+        "description": "Painikkeita, jotka suorittavat komentosi. Jos painikkeella on myös komento pois kytkemiseen, se on kytkin. Tee niitä niin monta kuin haluat.",
+        "spoken.on": "{name}, päällä",
+        "spoken.off": "{name}, pois",
+        "no_command_yet": "Sillä ei ole vielä komentoa. Kirjoita se kohtaan ⚙ → Pillerit.",
+        "it_didn_t_work": "{name}: komento ei toiminut",
+        "it_isn_t_run": "{name}: tämä on liian vaarallista painikkeelle",
+        "setting.id": "Tunnus",
+        "setting.id.note": "oma lyhyt sana",
+        "setting.name": "Nimi",
+        "setting.name.note": "mikä sen nimi on",
+        "setting.icon": "Kuvake",
+        "setting.icon.note": "kuvakkeen nimi tai emoji",
+        "setting.on": "Päälle",
+        "setting.on.note": "napsautuksen tai päälle kytkemisen komento",
+        "setting.off": "Pois",
+        "setting.off.note": "komento pois kytkemiseen",
+        "setting.check": "Tarkistus",
+        "setting.check.note": "komento, joka onnistuu, kun se on päällä",
+        "setting.checkEvery": "Sekunteja tarkistusten välillä",
+        "setting.checkEvery.note": "1–3600."
+    }
+}

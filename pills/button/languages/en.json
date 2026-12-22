@@ -1,0 +1,27 @@
+// The button pill's text in English: where every text starts (keys: languages/README.md).
+{
+    "text": {
+        "pill_name": "Buttons",
+        "config.about": "buttons that run your commands, and switches that turn things on and off.",
+        "description": "Buttons that run your commands. One with a command for turning off too is a switch. Make as many as you like.",
+        "spoken.on": "{name}, on",
+        "spoken.off": "{name}, off",
+        "no_command_yet": "It has no command yet. Write one under ⚙ → Pills.",
+        "it_didn_t_work": "{name}: the command didn't work",
+        "it_isn_t_run": "{name}: this is too dangerous to run from a button",
+        "setting.id": "Id",
+        "setting.id.note": "a short word of its own",
+        "setting.name": "Name",
+        "setting.name.note": "what it's called",
+        "setting.icon": "Icon",
+        "setting.icon.note": "an icon's name, or an emoji",
+        "setting.on": "On",
+        "setting.on.note": "the command for a click, or for turning on",
+        "setting.off": "Off",
+        "setting.off.note": "the command for turning off",
+        "setting.check": "Check",
+        "setting.check.note": "a command that succeeds while it's on",
+        "setting.checkEvery": "Seconds between checks",
+        "setting.checkEvery.note": "1–3600."
+    }
+}

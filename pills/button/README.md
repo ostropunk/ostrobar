@@ -1,0 +1,81 @@
+# Buttons (`button`)
+
+Buttons that run your commands, and switches that turn things on and off. Make as many as you like.
+
+## Add a button
+
+Open ⚙ → **Pills** → **Buttons**. If it isn't on the bar yet, you find it under **More pills**.
+
+1. Press **Add one** at the top, and choose where on the bar it should be.
+2. Fill in its settings.
+
+| Setting | What it does |
+|---|---|
+| **Place on the bar** | Which part of the bar it is in |
+| **Id** | A short word that tells it apart from the others |
+| **Name** | What it is called. Without a name, the id is used |
+| **Icon** | The name of an icon in `themes/base.json`, or an emoji |
+| **On** | The command for a click, or for turning on |
+| **Off** | The command for turning off |
+| **Check** | A command that succeeds while the thing is on |
+| **Seconds between checks** | How often the switch checks, from 1 to 3600. The default is 10 |
+
+Every button needs a place on the bar. If you choose **Nowhere**, ⚙ warns you first. If you go ahead, the button is removed from your
+settings, with its commands.
+
+## A button or a switch
+
+- With only **On**, it is a button. Each click runs the command.
+- With **Off** too, it is a switch. It is bright while it is on.
+- With **Check** too, the switch shows how things really are, even if something else turned them on or off.
+
+When you click a switch, this happens:
+
+1. It runs the check, to see how things are now.
+2. It runs **On** or **Off**, whichever is right.
+3. It runs the check again.
+
+Without a check, the switch only remembers what you clicked last, and it is off each time the bar starts.
+
+## In the settings file
+
+Each button is written where it is on the bar, in `~/.config/ostrobar/config.json`:
+
+```json
+{ "bar": { "right": [
+    { "button": { "id": "files", "name": "Files", "icon": "📁", "on": "nautilus" } },
+    { "button": {
+        "id": "service",
+        "name": "My service",
+        "on": "systemctl --user start my-service",
+        "off": "systemctl --user stop my-service",
+        "check": "systemctl --user is-active my-service"
+    } },
+    "clock"
+] } }
+```
+
+## Dangerous commands
+
+- **`sudo` and `pkexec` don't work.** That is true inside your scripts too, and in programs that you start from a button, such as a
+  terminal. A command can still ask a system service to do something, and the system may then ask you for your password.
+- **Commands that would destroy a lot are refused.** Some examples are deleting your home folder or a system folder, formatting a disk,
+  and running a script straight from the internet. You get a notification that shows what was refused. If it was the check, the switch
+  works as if it had none.
+
+This protects you from mistakes, but it can't stop everything. A button can still delete your own files, and the bar doesn't look inside
+the scripts that you run. Only use commands that you understand.
+
+## Good to know
+
+- You can use anything that `sh` can run: a program, a script, or several commands with `;` between them.
+- A command has no terminal, so it can't ask you for anything.
+- While a switch's command is running, a new click does nothing for the first five seconds.
+- If a command fails within five seconds, you get a notification.
+- A check that takes longer than ten seconds counts as off.
+- To run a command when you start and stop playing a game, use [a mode](../../docs/how-to/bar-modes.md) instead.
+
+## What it needs
+
+- `notify-send`, from libnotify, to tell you when a command fails
+- `setpriv`, from util-linux, which is already part of your system

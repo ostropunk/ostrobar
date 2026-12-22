@@ -1,0 +1,27 @@
+// The button pill's text in Español. Missing or "": the English (en.json).
+{
+    "text": {
+        "pill_name": "Botones",
+        "config.about": "botones que ejecutan tus comandos, e interruptores que encienden y apagan cosas.",
+        "description": "Botones que ejecutan tus comandos. El que también tiene un comando para apagar es un interruptor. Haz tantos como quieras.",
+        "spoken.on": "{name}, activado",
+        "spoken.off": "{name}, desactivado",
+        "no_command_yet": "Todavía no tiene comando. Escribe uno en ⚙ → Píldoras.",
+        "it_didn_t_work": "{name}: el comando no funcionó",
+        "it_isn_t_run": "{name}: es demasiado peligroso para un botón",
+        "setting.id": "Id",
+        "setting.id.note": "una palabra corta y única",
+        "setting.name": "Nombre",
+        "setting.name.note": "cómo se llama",
+        "setting.icon": "Icono",
+        "setting.icon.note": "el nombre de un icono, o un emoji",
+        "setting.on": "Encender",
+        "setting.on.note": "el comando de un clic, o para encender",
+        "setting.off": "Apagar",
+        "setting.off.note": "el comando para apagar",
+        "setting.check": "Comprobación",
+        "setting.check.note": "un comando que tiene éxito mientras está encendido",
+        "setting.checkEvery": "Segundos entre comprobaciones",
+        "setting.checkEvery.note": "1–3600."
+    }
+}

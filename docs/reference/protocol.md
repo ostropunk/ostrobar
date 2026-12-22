@@ -539,6 +539,7 @@ The answer is `managed`. A command that changes something gives null, if nothing
 | `get` | A list of names | Reads [what the bar knows](#what-get-gives) |
 | `set` | `key`, `member`?, `value` | Changes a setting. `member` is for a setting inside another. Null goes back to the usual value |
 | `setPill` | `pill`, `instance`, `key`, `value` | Changes a pill's setting, or `opensAs` or `sideText` |
+| `placePill` | `pill`, `instance`?, `from`?, `row`?, `own`? | Moves one of a pill's entries from the row `from` to `row`, such as `bar/right`. Without `row`, it is removed, and without `from`, from every row. If `own` has any settings, the entry must have them. Without `instance`, a new one with the settings in `own` is added |
 | `setService` | `pill`, `on` | Runs a pill without it being on the bar, or stops that. Its `extras` are turned on too |
 | `setKeys` | `part`, `action`, `keys` | Changes a shortcut. The bar's own (`part` is `bar`) need at least one key |
 | `place` | `{"atHome": true}` or `{"atHome": false}`, or `"intoKeyring"` | Uses the user's home as the bar's place, or stops that. Or moves the places in `config.json` to the keyring |

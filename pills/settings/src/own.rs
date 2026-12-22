@@ -28,6 +28,10 @@ pub struct Pill {
     gives: String,
     kept: bool,
     on_the_bar: bool,
+    /// There may be many, told apart by this setting.
+    pub several: Option<String>,
+    /// The rows it's in.
+    pub places: Vec<String>,
 }
 
 /// One that isn't there: on no bar, nor kept for what it gives.
@@ -42,7 +46,7 @@ pub struct Other {
 }
 
 /// A bar one can be put on.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Bar {
     at: String,
     screen: Option<String>,
@@ -89,6 +93,32 @@ struct Extra {
 pub type Wrong = Option<String>;
 
 impl Pill {
+    fn text(&self, key: &str) -> &str {
+        let its = self.settings.iter().find(|setting| setting.key == key);
+        its.and_then(|setting| setting.value.as_str()).unwrap_or_default()
+    }
+
+    /// What tells it apart, as it has to be in its entry.
+    pub fn id(&self) -> Json {
+        let its =
+            self.settings.iter().find(|setting| Some(&setting.key) == self.several.as_ref() && setting.own);
+        its.map_or_else(|| json!({}), |its| json!({ &its.key: its.value }))
+    }
+
+    /// One of several: what the user calls it, else what tells it apart.
+    fn name(&self) -> String {
+        let id = self.several.as_deref().map(|key| self.text(key)).unwrap_or_default();
+        let named = [self.text("name"), id].into_iter().find(|name| !name.is_empty());
+        named.unwrap_or(&self.title).to_owned()
+    }
+
+    /// Whether what tells it apart can be this.
+    pub fn may_be(&self, key: &str, id: &str, pills: &[Self]) -> bool {
+        let others = pills.iter().filter(|one| one.pill == self.pill && one.instance != self.instance);
+        self.several.as_deref() != Some(key)
+            || !id.is_empty() && others.into_iter().all(|one| one.text(key) != id)
+    }
+
     /// What `key` is to be, of what was chosen or typed. None: it can't be that.
     pub fn read(&self, key: &str, said: &Json) -> Option<Json> {
         let Some(text) = said.as_str() else { return Some(said.clone()) };
@@ -142,9 +172,17 @@ fn shown(value: &Json) -> String {
 }
 
 /// Each pill is a row, and the one that's chosen has its settings under it.
-pub fn page(got: &Got, words: &Words, chosen: Option<&str>, wrong: &Wrong, adding: Option<&Adding>) -> Node {
+pub fn page(got: &Got, words: &Words, now: &Doing) -> Node {
+    let Doing { chosen, wrong, adding, .. } = *now;
     let mut all = Vec::new();
+    all.extend(now.failed.then(|| crate::parts::small(words.t("it_wasn_t_saved", &[]), "urgent")));
     for pill in &got.pills {
+        if pill.several.is_some() {
+            let is_first =
+                got.pills.iter().find(|p| p.pill == pill.pill).is_some_and(|p| p.instance == pill.instance);
+            all.extend(is_first.then(|| each(pill, got, words, now)).into_iter().flatten());
+            continue;
+        }
         let open = chosen == Some(pill.instance.as_str());
         // (which of several: by what's the user's own in it)
         let several = got.pills.iter().filter(|p| p.pill == pill.pill).count() > 1;
@@ -154,7 +192,7 @@ pub fn page(got: &Got, words: &Words, chosen: Option<&str>, wrong: &Wrong, addin
         let icon = if open { "minus" } else { "plus" };
         all.push(row(&pill.title, own, icon, format!("pill:{}", pill.instance)));
         if open {
-            let its = column(1.5, settings(pill, words, wrong));
+            let its = column(1.5, settings(pill, several, words, wrong));
             all.push(its.id(format!("its {}", pill.instance)));
         }
     }
@@ -167,6 +205,84 @@ pub fn page(got: &Got, words: &Words, chosen: Option<&str>, wrong: &Wrong, addin
         all.extend(got.others.iter().map(|one| other(one, words, &got.bars, its(one))));
     }
     column(1.0, all)
+}
+
+/// What's being done on the page.
+#[derive(Debug, Clone, Copy)]
+pub struct Doing<'a> {
+    pub chosen: Option<&'a str>,
+    pub wrong: &'a Wrong,
+    pub adding: Option<&'a Adding>,
+    /// One that's about to be removed: the instance.
+    pub removing: Option<&'a str>,
+    /// The last change couldn't be made.
+    pub failed: bool,
+}
+
+/// The rows there are to choose from, with where it is now, and nowhere.
+fn rows(got: &Got, words: &Words, now: &str) -> Vec<(String, String)> {
+    let is_in = |bar: &Bar| now.strip_prefix(&bar.at).is_some_and(|row| row.starts_with('/'));
+    let bars: Vec<_> = got.bars.iter().filter(|bar| bar.mode.is_none() || is_in(bar)).collect();
+    let mut all = Vec::new();
+    for bar in &bars {
+        for row in &bar.rows {
+            let name = words.t(row_name(row), &[]);
+            let name = if bars.len() > 1 { format!("{} · {name}", bar.name(words)) } else { name };
+            all.push((format!("{}/{row}", bar.at), name));
+        }
+    }
+    all.push((String::new(), words.t("nowhere", &[])));
+    all
+}
+
+/// A pill there may be many of: they're all under one row, each a section with its place, and a button for one more.
+fn each(first: &Pill, got: &Got, words: &Words, now: &Doing) -> Vec<Node> {
+    let t = |key: &str| words.t(key, &[]);
+    let its: Vec<_> = got.pills.iter().filter(|one| one.pill == first.pill).collect();
+    let open = now.chosen == Some(first.pill.as_str());
+    let names = its.iter().map(|one| one.name()).collect::<Vec<_>>().join(", ");
+    let icon = if open { "minus" } else { "plus" };
+    let mut all = vec![row(&first.title, names, icon, format!("pill:{}", first.pill))];
+    if !open {
+        return all;
+    }
+    // (a mode's bar isn't there but while it's on: what's put there would be out of sight here)
+    let bars: Vec<_> = got.bars.iter().filter(|bar| bar.mode.is_none()).cloned().collect();
+    match now.adding.filter(|adding| adding.pill == first.pill) {
+        Some(adding) => all.extend(where_to(&first.pill, &first.title, "placeNew:", words, &bars, adding)),
+        None => {
+            let action = format!("add:{}", first.pill);
+            all.push(line(0.0, vec![button(t("add_one"), "plus", &action).id(action)]));
+        }
+    }
+    for one in &its {
+        let (name, removing) = (one.name(), format!("removing:{}", one.instance));
+        let asks = now.removing == Some(one.instance.as_str());
+        let mut title = vec![bold_accent(name.clone()).grow()];
+        if !asks {
+            let says = words.t("remove_this", &[("name", name.as_str().into())]);
+            title.push(button(t("remove"), "minus", &removing).spoken(says).id(removing.clone()));
+        }
+        let mut section = vec![line(1.0, title)];
+        section.extend(one.places.iter().map(|at| {
+            let action = format!("place:{}:{at}", one.instance);
+            choice(t("its_place"), rows(got, words, at), at, &action)
+        }));
+        if asks {
+            let why = words.t("it_needs_a_place", &[("name", name.as_str().into())]);
+            // (where the keyboard was: a screen reader says why it's asked)
+            let keep = button(t("keep_it"), "", "removing:").spoken(format!("{why} {}", t("keep_it")));
+            let remove = button(t("remove_it_anyway"), "minus", &format!("unplace:{}", one.instance));
+            section.push(crate::parts::small(why, "urgent"));
+            section.push(line(1.0, vec![keep.id(removing), remove]));
+        }
+        section.extend(one.settings.iter().map(|s| {
+            let is_id = one.several.as_ref() == Some(&s.key);
+            setting(s, is_id, words, &format!("own:{}:{}", one.instance, s.key), now.wrong)
+        }));
+        all.push(column(1.0, section).id(format!("its {}", one.instance)));
+    }
+    all
 }
 
 fn other(one: &Other, words: &Words, bars: &[Bar], adding: Option<&Adding>) -> Node {
@@ -183,7 +299,7 @@ fn other(one: &Other, words: &Words, bars: &[Bar], adding: Option<&Adding>) -> N
     let mut all = vec![title];
     all.extend(about);
     all.extend(match adding {
-        Some(adding) => where_to(one, words, bars, adding),
+        Some(adding) => where_to(&one.pill, &one.title, "setUp:add/", words, bars, adding),
         None => vec![line(1.0, ways(one, words))],
     });
     column(0.5, all).id(format!("other {}", one.pill))
@@ -206,13 +322,13 @@ fn ways(one: &Other, words: &Words) -> Vec<Node> {
 }
 
 /// Which bar, when there are several, then which row: a terminal does the rest.
-fn where_to(one: &Other, words: &Words, bars: &[Bar], adding: &Adding) -> Vec<Node> {
+/// `then`: the action's start, before the pill and the row.
+fn where_to(pill: &str, title: &str, then: &str, words: &Words, bars: &[Bar], adding: &Adding) -> Vec<Node> {
     let t = |key: &str| words.t(key, &[]);
     let chosen = bars.iter().find(|bar| adding.bar.as_ref() == Some(&bar.at));
     let chosen = chosen.or(if let [only] = bars { Some(only) } else { None });
     let place = |label: String, action: String| {
-        let spoken =
-            words.t("add_3", &[("name", one.title.as_str().into()), ("place_label", label.as_str().into())]);
+        let spoken = words.t("add_3", &[("name", title.into()), ("place_label", label.as_str().into())]);
         button(label, "", &action).spoken(spoken).id(action)
     };
     let (question, mut places): (_, Vec<_>) = match chosen {
@@ -221,8 +337,7 @@ fn where_to(one: &Other, words: &Words, bars: &[Bar], adding: &Adding) -> Vec<No
             (t("which_bar"), bars.iter().map(its).collect())
         }
         Some(bar) => {
-            let its =
-                |row: &String| place(t(row_name(row)), format!("setUp:add/{}/{}/{row}", one.pill, bar.at));
+            let its = |row: &String| place(t(row_name(row)), format!("{then}{pill}/{}/{row}", bar.at));
             let question = if bars.len() > 1 {
                 format!("{} · {}", bar.name(words), t("which_row"))
             } else {
@@ -266,7 +381,8 @@ impl Bar {
     }
 }
 
-fn settings(pill: &Pill, words: &Words, wrong: &Wrong) -> Vec<Node> {
+/// `several`: there are more of the same pill.
+fn settings(pill: &Pill, several: bool, words: &Words, wrong: &Wrong) -> Vec<Node> {
     let t = |key: &str| words.t(key, &[]);
     let mut all = Vec::new();
     if !pill.gives.is_empty() {
@@ -293,13 +409,15 @@ fn settings(pill: &Pill, words: &Words, wrong: &Wrong) -> Vec<Node> {
         let text = toggle(t("text_on_a_side_bar"), on, &action("sideText"));
         all.push(column(0.5, vec![text, faint(t("on_a_side_bar_its_text_too"))]));
     }
-    all.extend(pill.settings.iter().map(|s| setting(s, words, &action(&s.key), wrong)));
-    let off = format!("{}: {}", pill.title, t("take_it_off"));
-    all.push(button(t("take_it_off"), "minus", &format!("setUp:remove/{}", pill.pill)).spoken(off));
+    all.extend(pill.settings.iter().map(|s| setting(s, false, words, &action(&s.key), wrong)));
+    // (it takes them all)
+    let take = t(if several { "take_all_of_these_off" } else { "take_it_off" });
+    let off = format!("{}: {take}", pill.title);
+    all.push(button(take, "minus", &format!("setUp:remove/{}", pill.pill)).spoken(off));
     all
 }
 
-fn setting(it: &Setting, words: &Words, action: &str, wrong: &Wrong) -> Node {
+fn setting(it: &Setting, is_id: bool, words: &Words, action: &str, wrong: &Wrong) -> Node {
     let t = |key: &str| words.t(key, &[]);
     let mut notes = Vec::new();
     let what = if it.is_records() {
@@ -323,9 +441,10 @@ fn setting(it: &Setting, words: &Words, action: &str, wrong: &Wrong) -> Node {
         choice(it.name.clone(), options, &now, action)
     };
     let wrong = wrong.as_deref() == Some(action);
-    let what = if wrong { what.spoken(format!("{}: {}", it.name, t("not_a_number"))) } else { what };
+    let why = if is_id { "each_needs_an_id_of_its_own" } else { "not_a_number" };
+    let what = if wrong { what.spoken(format!("{}: {}", it.name, t(why))) } else { what };
     let mut parts = vec![what.grow()];
-    if it.own && !it.is_records() && it.kind != "boolean" {
+    if it.own && !is_id && !it.is_records() && it.kind != "boolean" {
         let said = format!("{}: {}", it.name, t("reset"));
         parts.push(button(String::new(), "restart", &action.replacen("own:", "default:", 1)).spoken(said));
     }
@@ -336,12 +455,20 @@ fn setting(it: &Setting, words: &Words, action: &str, wrong: &Wrong) -> Node {
     }
     let mut all = vec![line(1.0, parts).id(format!("row:{action}"))];
     if wrong {
-        all.push(crate::parts::small(t("not_a_number"), "urgent"));
+        all.push(crate::parts::small(t(why), "urgent"));
     }
     if !notes.is_empty() {
         all.push(faint(notes.join("\n")));
     }
     column(0.5, all)
+}
+
+/// A new one of a pill there may be many of, last in a row, with an id that's free.
+pub fn new(pills: &[Pill], pill: &str, row: &str) -> Option<Json> {
+    let its: Vec<_> = pills.iter().filter(|one| one.pill == pill).collect();
+    let key = its.first()?.several.as_deref()?;
+    let id = (1..).map(|n| n.to_string()).find(|id| its.iter().all(|one| one.text(key) != id))?;
+    Some(json!({ "pill": pill, "row": row, "own": { key: id } }))
 }
 
 /// What `own:INSTANCE:KEY` is about.

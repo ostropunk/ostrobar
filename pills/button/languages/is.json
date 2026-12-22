@@ -1,0 +1,27 @@
+// The button pill's text in Íslenska. Missing or "": the English (en.json).
+{
+    "text": {
+        "pill_name": "Hnappar",
+        "config.about": "hnappar sem keyra skipanirnar þínar, og rofar sem kveikja og slökkva á hlutum.",
+        "description": "Hnappar sem keyra skipanirnar þínar. Hnappur sem hefur líka skipun til að slökkva er rofi. Búðu til eins marga og þú vilt.",
+        "spoken.on": "{name}, kveikt",
+        "spoken.off": "{name}, slökkt",
+        "no_command_yet": "Hann hefur enga skipun enn. Skrifaðu hana undir ⚙ → Pillur.",
+        "it_didn_t_work": "{name}: skipunin virkaði ekki",
+        "it_isn_t_run": "{name}: þetta er of hættulegt fyrir hnapp",
+        "setting.id": "Auðkenni",
+        "setting.id.note": "stutt orð sem enginn annar hefur",
+        "setting.name": "Nafn",
+        "setting.name.note": "hvað hann heitir",
+        "setting.icon": "Tákn",
+        "setting.icon.note": "heiti tákns, eða emoji",
+        "setting.on": "Kveikja",
+        "setting.on.note": "skipunin fyrir smell, eða til að kveikja",
+        "setting.off": "Slökkva",
+        "setting.off.note": "skipunin til að slökkva",
+        "setting.check": "Athugun",
+        "setting.check.note": "skipun sem tekst á meðan kveikt er",
+        "setting.checkEvery": "Sekúndur milli athugana",
+        "setting.checkEvery.note": "1–3600."
+    }
+}

@@ -1,0 +1,27 @@
+// The button pill's text in Norsk bokmål. Missing or "": the English (en.json).
+{
+    "text": {
+        "pill_name": "Knapper",
+        "config.about": "knapper som kjører kommandoene dine, og brytere som slår ting av og på.",
+        "description": "Knapper som kjører kommandoene dine. En som også har en kommando for å slå av, er en bryter. Lag så mange du vil.",
+        "spoken.on": "{name}, på",
+        "spoken.off": "{name}, av",
+        "no_command_yet": "Den har ingen kommando ennå. Skriv en under ⚙ → Piller.",
+        "it_didn_t_work": "{name}: kommandoen virket ikke",
+        "it_isn_t_run": "{name}: dette er for farlig å kjøre fra en knapp",
+        "setting.id": "Id",
+        "setting.id.note": "et eget kort ord",
+        "setting.name": "Navn",
+        "setting.name.note": "hva den heter",
+        "setting.icon": "Ikon",
+        "setting.icon.note": "navnet på et ikon, eller en emoji",
+        "setting.on": "På",
+        "setting.on.note": "kommandoen for et klikk, eller for å slå på",
+        "setting.off": "Av",
+        "setting.off.note": "kommandoen for å slå av",
+        "setting.check": "Sjekk",
+        "setting.check.note": "en kommando som lykkes mens den er på",
+        "setting.checkEvery": "Sekunder mellom sjekkene",
+        "setting.checkEvery.note": "1–3600."
+    }
+}

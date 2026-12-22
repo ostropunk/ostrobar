@@ -66,6 +66,12 @@ pub fn pill(
             mentions(&src, at.value, name, &mut found);
         }
     }
+    for mode in before.get("modes").and_then(Json::as_object).into_iter().flat_map(Object::keys) {
+        if let Some(at) = find(&src, &["modes", mode, "bar"]) {
+            mentions(&src, at.value, name, &mut found);
+        }
+    }
+    found.sort_by_key(|at| at.start);
     // (from the last, so the places before it stay right)
     let mut out = src.clone();
     let mut any = false;
@@ -111,6 +117,8 @@ pub fn pill(
     let after = config::object(&out).ok()?;
     let others = |config: &Object| {
         let mut config = config.clone();
+        let modes = config.get("modes").and_then(|modes| in_their_bars(modes, |_| Some(Json::Null)));
+        put(&mut config, "modes", modes.as_ref());
         ["bar", "monitors", "services"].iter().for_each(|key| put(&mut config, key, None));
         config
     };
@@ -129,6 +137,11 @@ fn with_own_bar(src: &str, defaults: &str) -> Option<String> {
 /// A pill last in a row ("bar", "right"; "modes", "game", "bar", "left"), its box and the rest of the row as they're written. The
 /// rows a config has only from the defaults are written in first: `now` is the whole config as it holds. None: no such row.
 pub fn add(src: &str, defaults: &str, now: &Object, row: &[&str], name: &str) -> Option<String> {
+    add_entry(src, defaults, now, row, &name.into())
+}
+
+/// The same with an entry as it's to be: a pill's name, or that with settings.
+pub fn add_entry(src: &str, defaults: &str, now: &Object, row: &[&str], new: &Json) -> Option<String> {
     let (last, outer) = row.split_last()?;
     let src = match *row {
         ["bar", ..] => with_own_bar(src, defaults)?,
@@ -141,11 +154,11 @@ pub fn add(src: &str, defaults: &str, now: &Object, row: &[&str], name: &str) ->
         let there = (1..=row.len()).rev().find(|n| find(src, &row[..*n]).is_some())?;
         let at = find(src, &row[..there])?;
         if there == row.len() {
-            return at.holds(src, b'[').then(|| with_last(src, at.value, &Json::from(name).to_string()));
+            return at.holds(src, b'[').then(|| with_last(src, at.value, &inline(new)));
         }
         // (the row isn't there yet, or the bar it's on)
         let (next, rest) = row[there..].split_first()?;
-        let new = rest.iter().rev().fold(json!([name]), |inner, key| json!({ *key: inner }));
+        let new = rest.iter().rev().fold(json!([new]), |inner, key| json!({ *key: inner }));
         at.holds(src, b'{').then(|| entry(src, at.value, next, Some(&new)))?
     };
     checked(&src, change, |config| {
@@ -153,7 +166,7 @@ pub fn add(src: &str, defaults: &str, now: &Object, row: &[&str], name: &str) ->
             .iter()
             .try_fold(config, |at, key| at.entry(*key).or_insert_with(|| json!({})).as_object_mut());
         let list = inner.map(|at| at.entry(*last).or_insert_with(|| json!([])));
-        list.and_then(Json::as_array_mut).into_iter().for_each(|list| list.push(name.into()));
+        list.and_then(Json::as_array_mut).into_iter().for_each(|list| list.push(whole(new)));
     })
 }
 
@@ -175,6 +188,95 @@ pub fn remove(src: &str, now: &Object, name: &str) -> Option<String> {
         src = value(&src, "services", kept.as_ref())?;
     }
     Some(src)
+}
+
+/// Without one of a pill's entries, the one with just these settings: in a row, or in every row it's in. Only its own text goes, and
+/// a box that it was alone in; the comments stay. Gives the entry too, as it was written. None: it isn't there.
+pub fn remove_entry(src: &str, name: &str, own: &Object, row: Option<&str>) -> Option<(String, Json)> {
+    let before = config::object(src).ok()?;
+    let places = row.map_or_else(|| rows::places(&before, name, own), |row| vec![row.into()]);
+    let (mut out, mut was) = (src.to_owned(), None);
+    for place in places {
+        let path: Vec<_> = place.split('/').collect();
+        while let Some(at) = find(&out, &path) {
+            let Some((left, entry)) = cut(&out, at.value, name, own) else { break };
+            (out, was) = (left, Some(entry));
+            if row.is_some() {
+                break;
+            }
+        }
+    }
+    let after = config::object(&out).ok()?;
+    let others = |config: &Object| {
+        let mut config = config.clone();
+        for key in ["bar", "monitors", "modes"] {
+            let Some(now) = config.get(key) else { continue };
+            let fewer = |rows: &Json| Some(rows::without(rows, name, own));
+            let left = if key == "modes" { in_their_bars(now, fewer) } else { fewer(now) };
+            put(&mut config, key, left.as_ref());
+        }
+        config
+    };
+    was.filter(|_| others(&before) == others(&after)).map(|was| (out, was))
+}
+
+/// The first such entry in the list at `open`, or in a box there.
+fn cut(src: &str, open: usize, name: &str, own: &Object) -> Option<(String, Json)> {
+    if src.as_bytes().get(open) != Some(&b'[') {
+        return None;
+    }
+    let all = entries(src, open);
+    for (n, one) in all.iter().enumerate() {
+        let text = &src[one.value..one.end];
+        if !one.holds(src, b'{') {
+            if own.is_empty() && serde_json::from_str::<String>(text).is_ok_and(|text| text == name) {
+                return Some((without_only(src, &all, n), name.into()));
+            }
+            continue;
+        }
+        let entry = config::object(text).ok()?;
+        let its = entry.get(name).and_then(Json::as_object).filter(|_| entry.len() == 1);
+        if let Some(its) = its {
+            if layout::own_settings(its) == *own {
+                return Some((without_only(src, &all, n), Json::Object(entry)));
+            }
+            continue;
+        }
+        let inner = entries(src, one.value);
+        for (at, list) in inner.iter().enumerate() {
+            let Some((left, was)) = cut(src, list.value, name, own) else { continue };
+            if !entries(&left, list.value).is_empty() {
+                return Some((left, was));
+            }
+            let holds =
+                |(other, it): (usize, &Entry)| other != at && (it.holds(src, b'[') || it.holds(src, b'{'));
+            let is_shared = inner.iter().enumerate().any(holds);
+            return Some((
+                if is_shared { without_only(src, &inner, at) } else { without_only(src, &all, n) },
+                was,
+            ));
+        }
+    }
+    None
+}
+
+/// Without one of them, but with every comment there is.
+fn without_only(src: &str, all: &[Entry], n: usize) -> String {
+    let at = &all[n];
+    let (mut start, mut end) = (at.start, at.comma.map_or(at.end, |comma| comma + 1));
+    let line = line_start(src, start);
+    if src[line..start].trim().is_empty() && src[end..line_end(src, end)].trim().is_empty() {
+        (start, end) = (line, (line_end(src, end) + 1).min(src.len()));
+    } else {
+        end += src[end..].len() - src[end..].trim_start_matches([' ', '\t']).len();
+    }
+    let mut left = format!("{}{}", &src[..start], &src[end..]);
+    if at.comma.is_none()
+        && let Some(comma) = n.checked_sub(1).and_then(|before| all[before].comma)
+    {
+        left.remove(comma);
+    }
+    left
 }
 
 /// The modes with other bars, but nothing else of theirs: an app they're for may be called as a pill is.

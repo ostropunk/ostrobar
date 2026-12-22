@@ -491,6 +491,8 @@ impl App {
                 super::run(&[
                     "systemd-run",
                     "--user",
+                    // (a `${…}` is the shell's)
+                    "--expand-environment=no",
                     "--quiet",
                     "--collect",
                     &name,

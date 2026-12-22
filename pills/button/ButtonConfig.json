@@ -1,0 +1,24 @@
+// A button that runs your command, or a switch that turns something on and off. Easiest under ⚙ → Pills → Buttons.
+// In config.json each has its own place in a row: { "button": { "id": "files", "icon": "📁", "on": "nautilus" } }.
+{
+    "api": 1,
+    "dependencies": ["libnotify"],
+    // there can be many: ⚙ has them on one page, told apart by this setting
+    "several": "id",
+    "settings": {
+        // a short word of its own
+        "id": "",
+        // what it's called; without it, its id
+        "name": "",
+        // the name of one of the theme's icons, or a character such as an emoji
+        "icon": "power",
+        // the command for a click; for a switch, what turns it on
+        "on": "",
+        // the command that turns it off: with this it's a switch
+        "off": "",
+        // a command that succeeds while it's on: with this the switch shows how it really is
+        "check": "",
+        // seconds between those checks (1–3600)
+        "checkEvery": 10
+    }
+}

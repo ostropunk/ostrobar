@@ -1,0 +1,27 @@
+// The button pill's text in Italiano. Missing or "": the English (en.json).
+{
+    "text": {
+        "pill_name": "Pulsanti",
+        "config.about": "pulsanti che eseguono i tuoi comandi, e interruttori che accendono e spengono.",
+        "description": "Pulsanti che eseguono i tuoi comandi. Con anche un comando per spegnere è un interruttore. Creane quanti ne vuoi.",
+        "spoken.on": "{name}, attivo",
+        "spoken.off": "{name}, disattivo",
+        "no_command_yet": "Non ha ancora un comando. Scrivine uno in ⚙ → Pillole.",
+        "it_didn_t_work": "{name}: il comando non ha funzionato",
+        "it_isn_t_run": "{name}: è troppo pericoloso per un pulsante",
+        "setting.id": "Id",
+        "setting.id.note": "una parola breve e unica",
+        "setting.name": "Nome",
+        "setting.name.note": "come si chiama",
+        "setting.icon": "Icona",
+        "setting.icon.note": "il nome di un'icona, o un'emoji",
+        "setting.on": "Accendi",
+        "setting.on.note": "il comando per un clic, o per accendere",
+        "setting.off": "Spegni",
+        "setting.off.note": "il comando per spegnere",
+        "setting.check": "Controllo",
+        "setting.check.note": "un comando che riesce finché è acceso",
+        "setting.checkEvery": "Secondi tra i controlli",
+        "setting.checkEvery.note": "1–3600."
+    }
+}

@@ -92,6 +92,7 @@ Run the ones for what you have changed. If they still fail after a fix, also run
 | `notification.sh` | Notifications, replies, do not disturb and streams |
 | `launcher.sh` | The launcher and the clipboard history |
 | `music.sh` | Music, with the real MPD and made-up tracks |
+| `button.sh` | Buttons and switches for the user's own commands |
 | `musicClient.sh` | The button for the music program |
 | `cava.sh` | The sound bars, with the real cava |
 | `sound.sh` | Volume, devices and apps |

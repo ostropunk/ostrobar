@@ -1,0 +1,27 @@
+// The button pill's text in Português. Missing or "": the English (en.json).
+{
+    "text": {
+        "pill_name": "Botões",
+        "config.about": "botões que executam os seus comandos, e interruptores que ligam e desligam coisas.",
+        "description": "Botões que executam os seus comandos. Com um comando para desligar também, é um interruptor. Crie quantos quiser.",
+        "spoken.on": "{name}, ligado",
+        "spoken.off": "{name}, desligado",
+        "no_command_yet": "Ainda não tem comando. Escreva um em ⚙ → Pílulas.",
+        "it_didn_t_work": "{name}: o comando não funcionou",
+        "it_isn_t_run": "{name}: é demasiado perigoso para um botão",
+        "setting.id": "Id",
+        "setting.id.note": "uma palavra curta e única",
+        "setting.name": "Nome",
+        "setting.name.note": "como se chama",
+        "setting.icon": "Ícone",
+        "setting.icon.note": "o nome de um ícone, ou um emoji",
+        "setting.on": "Ligar",
+        "setting.on.note": "o comando de um clique, ou para ligar",
+        "setting.off": "Desligar",
+        "setting.off.note": "o comando para desligar",
+        "setting.check": "Verificação",
+        "setting.check.note": "um comando que tem êxito enquanto está ligado",
+        "setting.checkEvery": "Segundos entre verificações",
+        "setting.checkEvery.note": "1–3600."
+    }
+}

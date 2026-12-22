@@ -1,0 +1,27 @@
+// The button pill's text in Dansk. Missing or "": the English (en.json).
+{
+    "text": {
+        "pill_name": "Knapper",
+        "config.about": "knapper, der kører dine kommandoer, og kontakter, der tænder og slukker for ting.",
+        "description": "Knapper, der kører dine kommandoer. En, der også har en kommando til at slukke, er en kontakt. Lav så mange, du vil.",
+        "spoken.on": "{name}, til",
+        "spoken.off": "{name}, fra",
+        "no_command_yet": "Den har ingen kommando endnu. Skriv en under ⚙ → Piller.",
+        "it_didn_t_work": "{name}: kommandoen virkede ikke",
+        "it_isn_t_run": "{name}: det her er for farligt at køre fra en knap",
+        "setting.id": "Id",
+        "setting.id.note": "et kort ord for sig selv",
+        "setting.name": "Navn",
+        "setting.name.note": "hvad den hedder",
+        "setting.icon": "Ikon",
+        "setting.icon.note": "navnet på et ikon, eller en emoji",
+        "setting.on": "Til",
+        "setting.on.note": "kommandoen for et klik, eller for at tænde",
+        "setting.off": "Fra",
+        "setting.off.note": "kommandoen for at slukke",
+        "setting.check": "Tjek",
+        "setting.check.note": "en kommando, der lykkes, mens den er tændt",
+        "setting.checkEvery": "Sekunder mellem tjek",
+        "setting.checkEvery.note": "1–3600."
+    }
+}

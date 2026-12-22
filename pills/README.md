@@ -7,6 +7,7 @@ Add and remove pills under ⚙ → **Pills**. In `config.json`, use the names in
 | [Battery](battery/README.md) | `battery` | A laptop's battery |
 | [Bluetooth](bluetooth/README.md) | `bluetooth` | Connected devices |
 | [Brightness](brightness/README.md) | `brightness` | A laptop's screen and keyboard light |
+| [Buttons](button/README.md) | `button` | Buttons and switches for your own commands |
 | [Calendar](calendar/README.md) | `calendar` | The date, and your events |
 | [Capture](capture/README.md) | `capture` | Screenshots, recordings and live streaming |
 | [Clock](clock/README.md) | `clock` | The time, a timer and alarms |

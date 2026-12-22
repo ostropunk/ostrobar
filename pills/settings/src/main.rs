@@ -167,6 +167,10 @@ struct Settings {
     /// The pill whose settings are shown, by its instance.
     chosen: Option<String>,
     adding: Option<own::Adding>,
+    /// One of several that's to be removed, once that's been asked: the instance, and what tells it apart.
+    removing: Option<(String, Json)>,
+    /// The last change couldn't be made.
+    failed: bool,
     wrong: own::Wrong,
     dates: Dates,
     privacy: Privacy,
@@ -229,6 +233,8 @@ impl Program for Settings {
             page: Page::Theme,
             chosen: None,
             adding: None,
+            removing: None,
+            failed: false,
             wrong: None,
             dates: Dates::default(),
             privacy: Privacy::default(),
@@ -295,6 +301,11 @@ impl Program for Settings {
             ToPill::Managed { request, result } => match result {
                 Ok(got) if request == self.asked => {
                     self.got = serde_json::from_value(got).unwrap_or_default();
+                    // (another one may go by its name now)
+                    let pills = &self.got.pills;
+                    self.removing.take_if(|(instance, id)| {
+                        !pills.iter().any(|pill| pill.instance == *instance && pill.id() == *id)
+                    });
                     if self.editor.as_ref().is_some_and(|editor| editor.is_old(&self.got)) {
                         self.editor = None;
                     }
@@ -310,7 +321,13 @@ impl Program for Settings {
                     self.show(bar)?;
                 }
                 Ok(_) => {}
-                Err(why) => eprintln!("the bar didn't: {why}"),
+                Err(why) => {
+                    eprintln!("the bar didn't: {why}");
+                    if self.page == Page::Pills && request != self.installs_asked {
+                        self.failed = true;
+                        self.show(bar)?;
+                    }
+                }
             },
             ToPill::Action { action, value, .. } => self.act(bar, &action, value)?,
             ToPill::Parcel { request, receiver, id, parcel, .. } if receiver == share::RECEIVER => {
@@ -569,7 +586,10 @@ impl Settings {
     /// One of a pill's own settings, as it was chosen or typed.
     fn set_own(&mut self, bar: &Bar, action: &str, name: &str, said: &Json) -> io::Result<()> {
         let Some((pill, key)) = own::find(&self.got.pills, name) else { return Ok(()) };
-        let change = pill.read(key, said).map(|value| own::change(pill, key, value));
+        let value = pill.read(key, said);
+        let value =
+            value.filter(|value| pill.may_be(key, value.as_str().unwrap_or_default(), &self.got.pills));
+        let change = value.map(|value| own::change(pill, key, value));
         let wrong = change.is_none().then(|| action.to_owned());
         if wrong != self.wrong {
             self.wrong = wrong;
@@ -579,6 +599,20 @@ impl Settings {
             Some(change) => self.manage(bar, "setPill", change).map(drop),
             None => Ok(()),
         }
+    }
+
+    /// One of a pill's entries from a row to another; to none: out of the config.
+    fn place_pill(
+        &mut self,
+        bar: &Bar,
+        instance: &str,
+        from: Option<&str>,
+        row: Option<&str>,
+    ) -> io::Result<()> {
+        let Some(its) = self.got.pills.iter().find(|pill| pill.instance == instance) else { return Ok(()) };
+        let change =
+            json!({ "pill": its.pill, "instance": instance, "own": its.id(), "from": from, "row": row });
+        self.manage(bar, "placePill", change).map(drop)
     }
 
     /// Something about the places, which may wait for the user to unlock the keyring.
@@ -598,6 +632,7 @@ impl Settings {
     }
 
     fn act(&mut self, bar: &Bar, action: &str, value: Option<Value>) -> io::Result<()> {
+        self.failed = false;
         if let Some(name) = action.strip_prefix("own:") {
             let said = match value {
                 Some(Value::Bool(on)) => json!(on),
@@ -740,6 +775,38 @@ impl Settings {
                 self.wrong = None;
                 return self.show(bar);
             }
+            // (to nowhere from the only place it has: that's asked first)
+            "place" => {
+                let Some((instance, from)) = name.split_once(':') else { return Ok(()) };
+                let row = value.as_str().filter(|row| !row.is_empty());
+                if row == Some(from) {
+                    return Ok(());
+                }
+                let its = self.got.pills.iter().find(|pill| pill.instance == instance);
+                if row.is_none() && its.is_none_or(|pill| pill.places.len() < 2) {
+                    self.removing = its.map(|pill| (instance.to_owned(), pill.id()));
+                    return self.show(bar);
+                }
+                self.removing = None;
+                self.show(bar)?;
+                return self.place_pill(bar, instance, Some(from), row);
+            }
+            // ("": it stays)
+            "removing" => {
+                let its = self.got.pills.iter().find(|pill| pill.instance == name);
+                self.removing = its.map(|pill| (name.to_owned(), pill.id()));
+                return self.show(bar);
+            }
+            "unplace" => {
+                let was = self.removing.take().filter(|(instance, _)| instance == name);
+                return was.map_or(Ok(()), |_| self.place_pill(bar, name, None, None));
+            }
+            "placeNew" => {
+                self.adding = None;
+                let new = name.split_once('/').and_then(|(pill, row)| own::new(&self.got.pills, pill, row));
+                self.show(bar)?;
+                return new.map_or(Ok(()), |new| self.manage(bar, "placePill", new).map(drop));
+            }
             "add" => {
                 let one = own::Adding { pill: name.into(), bar: None };
                 self.adding = Some(one).filter(|one| !one.pill.is_empty());
@@ -830,7 +897,18 @@ impl Settings {
             Page::Dates => self.dates.page(got, words),
             Page::Units => self.dates.units(got, words),
             Page::Privacy => self.privacy.page(got, words),
-            Page::Pills => own::page(got, words, self.chosen.as_deref(), &self.wrong, self.adding.as_ref()),
+            Page::Pills => {
+                let (chosen, removing) =
+                    (self.chosen.as_deref(), self.removing.as_ref().map(|(instance, _)| instance.as_str()));
+                let now = own::Doing {
+                    failed: self.failed,
+                    chosen,
+                    removing,
+                    wrong: &self.wrong,
+                    adding: self.adding.as_ref(),
+                };
+                own::page(got, words, &now)
+            }
             Page::Keys => got.keys.page(words, self.copied.as_deref() == Some(keys::LINE)),
             Page::Apps => apps::page(&self.apps, got, words, self.copied.as_deref()),
             Page::Access => self.installs.access(words),

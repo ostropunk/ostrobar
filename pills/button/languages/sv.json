@@ -1,0 +1,27 @@
+// The button pill's text in Svenska. Missing or "": the English (en.json).
+{
+    "text": {
+        "pill_name": "Knappar",
+        "config.about": "knappar som kör dina kommandon, och strömbrytare som slår på och av saker.",
+        "description": "Knappar som kör dina kommandon. En som också har ett kommando för att slå av är en strömbrytare. Gör så många du vill.",
+        "spoken.on": "{name}, på",
+        "spoken.off": "{name}, av",
+        "no_command_yet": "Den har inget kommando än. Skriv ett under ⚙ → Piller.",
+        "it_didn_t_work": "{name}: kommandot fungerade inte",
+        "it_isn_t_run": "{name}: det här är för farligt att köra från en knapp",
+        "setting.id": "Id",
+        "setting.id.note": "ett eget kort ord",
+        "setting.name": "Namn",
+        "setting.name.note": "vad den heter",
+        "setting.icon": "Ikon",
+        "setting.icon.note": "en ikons namn, eller en emoji",
+        "setting.on": "På",
+        "setting.on.note": "kommandot för ett klick, eller för att slå på",
+        "setting.off": "Av",
+        "setting.off.note": "kommandot för att slå av",
+        "setting.check": "Kontroll",
+        "setting.check.note": "ett kommando som lyckas medan den är på",
+        "setting.checkEvery": "Sekunder mellan kontrollerna",
+        "setting.checkEvery.note": "1–3600."
+    }
+}

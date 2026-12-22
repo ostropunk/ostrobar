@@ -1,0 +1,27 @@
+// The button pill's text in Français. Missing or "": the English (en.json).
+{
+    "text": {
+        "pill_name": "Boutons",
+        "config.about": "des boutons qui lancent vos commandes, et des interrupteurs qui allument et éteignent.",
+        "description": "Des boutons qui lancent vos commandes. Avec aussi une commande pour éteindre, c'est un interrupteur. Créez-en autant que vous voulez.",
+        "spoken.on": "{name}, activé",
+        "spoken.off": "{name}, désactivé",
+        "no_command_yet": "Il n'a pas encore de commande. Écrivez-en une sous ⚙ → Pilules.",
+        "it_didn_t_work": "{name} : la commande n'a pas fonctionné",
+        "it_isn_t_run": "{name} : c'est trop dangereux à lancer depuis un bouton",
+        "setting.id": "Id",
+        "setting.id.note": "un mot court et unique",
+        "setting.name": "Nom",
+        "setting.name.note": "comment il s'appelle",
+        "setting.icon": "Icône",
+        "setting.icon.note": "le nom d'une icône, ou un emoji",
+        "setting.on": "Activer",
+        "setting.on.note": "la commande d'un clic, ou pour allumer",
+        "setting.off": "Désactiver",
+        "setting.off.note": "la commande pour éteindre",
+        "setting.check": "Vérification",
+        "setting.check.note": "une commande qui réussit tant que c'est allumé",
+        "setting.checkEvery": "Secondes entre les vérifications",
+        "setting.checkEvery.note": "1–3600."
+    }
+}

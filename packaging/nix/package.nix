@@ -1,7 +1,7 @@
 # The bar and all its pills, as one package: the programs beside each other in lib/ostrobar, the rest in share/ostrobar
 # (as the Arch packages and install.sh have them). Every pill is in it, so the set-up only installs what the pills need.
 { lib, rustPlatform, pkg-config, python3, wrapGAppsHook4, gtk4, gtk4-layer-shell, glib, curl, libnotify, libsecret
-, wl-clipboard, xdg-utils }:
+, util-linux, wl-clipboard, xdg-utils }:
 
 let
   cargo = lib.importTOML ../../Cargo.toml;
@@ -31,7 +31,7 @@ rustPlatform.buildRustPackage {
   # Each program, the pills' too: GTK's settings and icons, and the tools they call
   postFixup = ''
     for program in $out/lib/ostrobar/*; do
-      wrapGApp "$program" --prefix PATH : ${lib.makeBinPath [ curl libnotify libsecret wl-clipboard xdg-utils ]}
+      wrapGApp "$program" --prefix PATH : ${lib.makeBinPath [ curl libnotify libsecret util-linux wl-clipboard xdg-utils ]}
     done
   '';
 

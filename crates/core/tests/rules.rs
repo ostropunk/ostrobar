@@ -13,7 +13,7 @@ use std::{
 /// What names no pill: the bar and what it's made of. (The set-up may.)
 const THE_BARS: [&str; 4] = ["bar", "compositor", "core", "protocol"];
 /// Where a pill's name is a word for something else.
-const OTHER_MEANINGS: [(&str, &str); 14] = [
+const OTHER_MEANINGS: [(&str, &str); 15] = [
     // a question that pills answer, and an automation's condition
     ("bar/src/app/automations.rs", r#"has(&["weather""#),
     ("bar/src/app/automations.rs", r#"(WEATHER, "weather""#),
@@ -27,6 +27,8 @@ const OTHER_MEANINGS: [(&str, &str); 14] = [
     ("core/src/formats.rs", r#""clock": clock"#),
     // what a managing pill may ask for
     ("core/src/manage.rs", r#""settings" =>"#),
+    // the mouse's
+    ("protocol/src/simple.rs", r#""button": button"#),
     // Hyprland's
     ("compositor/src/binds.rs", r#"text(one, "submap")"#),
     ("compositor/src/hyprland.rs", r#"json("workspaces")"#),

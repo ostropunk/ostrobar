@@ -104,6 +104,19 @@ fn the_rows_are_written_on_lines_of_their_own() {
 }
 
 #[test]
+fn where_one_of_several_is() {
+    let config = object(json!({
+        "bar": { "left": [{ "button": { "id": "a" } }, { "mine": ["clock", { "button": { "id": "b" } }] }], "right": ["button"] },
+        "monitors": { "DP-1": { "top": { "right": [{ "button": { "id": "a", "yields": true } }] } } },
+    }));
+    let at = |id: Json| rows::places(&config, "button", &object(id));
+    assert_eq!(at(json!({ "id": "a" })), ["bar/left", "monitors/DP-1/top/right"]);
+    assert_eq!(at(json!({ "id": "b" })), ["bar/left"]);
+    assert_eq!(at(json!({})), ["bar/right"]);
+    assert!(at(json!({ "id": "c" })).is_empty());
+}
+
+#[test]
 fn where_a_new_pill_goes() {
     let usual = |config: serde_json::Value| rows::usual(config.as_object().unwrap());
     assert_eq!(usual(json!({})), "bar/right");

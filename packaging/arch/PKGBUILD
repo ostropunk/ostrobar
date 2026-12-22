@@ -8,6 +8,7 @@ pkgname=(
   ostrobar-battery
   ostrobar-bluetooth
   ostrobar-brightness
+  ostrobar-button
   ostrobar-calendar
   ostrobar-capture
   ostrobar-cava
@@ -115,6 +116,12 @@ package_ostrobar-brightness() {
   pkgdesc='ostrobar: The screen'\''s brightness and the keyboard'\''s light'
   depends=("ostrobar=$pkgver-$pkgrel" brightnessctl)
   _pill brightness
+}
+
+package_ostrobar-button() {
+  pkgdesc='ostrobar: Buttons that run your commands, and switches that turn things on and off'
+  depends=("ostrobar=$pkgver-$pkgrel" libnotify)
+  _pill button
 }
 
 package_ostrobar-calendar() {

@@ -1,0 +1,27 @@
+// The button pill's text in Polski. Missing or "": the English (en.json).
+{
+    "text": {
+        "pill_name": "Przyciski",
+        "config.about": "przyciski, które uruchamiają twoje polecenia, i przełączniki, które coś włączają i wyłączają.",
+        "description": "Przyciski, które uruchamiają twoje polecenia. Z poleceniem wyłączania to przełącznik. Zrób ich, ile chcesz.",
+        "spoken.on": "{name}, włączone",
+        "spoken.off": "{name}, wyłączone",
+        "no_command_yet": "Nie ma jeszcze polecenia. Wpisz je w ⚙ → Pigułki.",
+        "it_didn_t_work": "{name}: polecenie nie zadziałało",
+        "it_isn_t_run": "{name}: to zbyt niebezpieczne dla przycisku",
+        "setting.id": "Id",
+        "setting.id.note": "własne krótkie słowo",
+        "setting.name": "Nazwa",
+        "setting.name.note": "jak się nazywa",
+        "setting.icon": "Ikona",
+        "setting.icon.note": "nazwa ikony albo emoji",
+        "setting.on": "Włącz",
+        "setting.on.note": "polecenie kliknięcia albo włączania",
+        "setting.off": "Wyłącz",
+        "setting.off.note": "polecenie wyłączania",
+        "setting.check": "Sprawdzanie",
+        "setting.check.note": "polecenie, które udaje się, gdy jest włączone",
+        "setting.checkEvery": "Sekundy między sprawdzeniami",
+        "setting.checkEvery.note": "1–3600."
+    }
+}
