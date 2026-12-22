@@ -16,6 +16,8 @@ pub struct Kind {
     pub extras: Vec<(String, String)>,
     /// The package it comes in, while it isn't installed.
     pub package: Option<String>,
+    /// There may be many, told apart by this setting.
+    pub several: Option<String>,
     /// The packages it needs.
     pub needs: Vec<String>,
     /// What it needs of the system; only said of one that's installed.
@@ -76,6 +78,7 @@ fn there(folders: &Folders, name: String, language: &str) -> Kind {
             .collect(),
         package: None,
         needs: texts(about.get("dependencies")),
+        several: about.get("several").and_then(Json::as_str).map(Into::into),
         setup: about.get("setup") == Some(&Json::Bool(true)),
         system: about.get("system").and_then(|system| {
             let word = |key: &str| words.of(&format!("system.{key}")).unwrap_or_default();
@@ -109,6 +112,7 @@ fn listed_one(name: &str, listed: &Json, language: &str) -> Kind {
         extras: extras.iter().map(|(id, says)| (id.clone(), said(Some(says)).unwrap_or_default())).collect(),
         package: listed.get("package").and_then(Json::as_str).map(Into::into),
         needs: texts(listed.get("needs")),
+        several: listed.get("several").and_then(Json::as_str).map(Into::into),
         system: None,
         setup: false,
     }

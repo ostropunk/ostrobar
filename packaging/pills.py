@@ -56,6 +56,7 @@ def catalogue(packaged=True):
         extras = {name: {"en": says} | words(pill, f"config.extra.{name}") for name, says in its.get("extras", {}).items()}
         out = ({"package": package(pill)} if packaged else {}) | {"needs": needs(pill), "title": words(pill, "pill_name"),
                "about": words(pill, "description"), "extras": extras}
+        out |= {"several": its["several"]} if its.get("several") else {}
         return out | ({"gives": {"en": its["service"]} | words(pill, "config.gives")} if its.get("service") else {})
 
     return {pill: one(pill) for pill in pills()}

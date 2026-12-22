@@ -27,6 +27,7 @@ use ostrobar_core::{
     about::{self, OnBar},
     card::Grow,
     clock, edit,
+    entries::{self, Fix},
     folders::{self, Folders},
     formats, give,
     layout::{Bar, Edge, PillBox, own_settings},
@@ -97,6 +98,8 @@ pub struct App {
     /// By the unit that shows them ([`Said::unit`]).
     tabs: RefCell<HashMap<String, Views>>,
     problems: RefCell<Vec<Problem>>,
+    /// What the pills say is wrong with their settings, by pill and instance.
+    wrong: RefCell<BTreeMap<(String, String), Vec<String>>>,
     watch: RefCell<Watch>,
     own_program: RefCell<Watch>,
     shared: Rc<Shared>,
@@ -198,6 +201,7 @@ impl App {
             services: RefCell::default(),
             tabs: RefCell::default(),
             problems: RefCell::default(),
+            wrong: RefCell::default(),
             watch: RefCell::default(),
             shared: Rc::new(Shared::new()),
             shortcuts: keys::Shortcuts::default(),
@@ -686,6 +690,11 @@ impl App {
                     log::info!("{pill}: manages the bar");
                     self.managers.borrow_mut().insert(pill.into());
                 }
+                // (it begins anew: what it said before may not hold; and ⚙ can be opened once it's there)
+                self.wrong.borrow_mut().retain(|(whose, _), _| whose != pill);
+                if self.find_problems(&self.setup.borrow()) {
+                    self.rows_again();
+                }
                 for wrong in self.share.borrow_mut().registered(pill, receivers) {
                     log::warn!("{pill}: {wrong}");
                 }
@@ -740,6 +749,12 @@ impl App {
                 rails.iter().for_each(|rail| rail.close_for(pill, &place, away));
             }
             FromPill::Tabs { place, tabs } => self.tabs_said(pill, place, tabs),
+            FromPill::Wrong { instance, says } => {
+                self.wrong.borrow_mut().insert((pill.into(), instance), says);
+                if self.find_problems(&self.setup.borrow()) {
+                    self.rows_again();
+                }
+            }
             FromPill::Manage { request, command, data } => self.manage_said(pill, request, &command, &data),
             FromPill::Set { instance, setting, value } => {
                 if let Err(why) = self.keep_setting(pill, &instance, &setting, value) {
@@ -1282,9 +1297,27 @@ impl App {
     /// What's wrong, for the ⚠ box: in the user's files, and the pills that aren't there. The log has each when it comes.
     /// True: they're others than before.
     fn find_problems(&self, setup: &Setup) -> bool {
-        let mut problems = setup.problems.clone();
+        // (what a pill said of an entry that's gone)
+        let is_there = |(pill, instance): &(String, String)| {
+            self.wanted.borrow().get(pill).is_some_and(|its| its.contains_key(instance))
+        };
+        self.wrong.borrow_mut().retain(|whose, _| is_there(whose));
+        let mut problems = entries::problems(setup);
         problems.extend(self.key_problems(setup));
         let file = setup.config.path();
+        let is_managed = !self.managers.borrow().is_empty();
+        for ((pill, instance), says) in &*self.wrong.borrow() {
+            problems.extend(says.iter().map(|says| {
+                let fix = Fix::Settings { pill: pill.clone(), instance: instance.clone() };
+                Problem {
+                    key: "problem.pill_says",
+                    values: vec![("pill", pill.as_str().into()), ("says", says.as_str().into())],
+                    file: file.to_path_buf(),
+                    line: None,
+                    fixes: if is_managed { vec![fix] } else { Vec::new() },
+                }
+            }));
+        }
         problems.extend(
             self.hub.borrow().missing().iter().map(|(pill, why)| {
                 why.problem(pill, pills::package(&setup.folders, pill), file.to_path_buf())
@@ -1565,13 +1598,35 @@ impl App {
         self.tell_who_is_seen();
     }
 
+    /// A button in the ⚠ box.
+    fn put_right(self: &Rc<Self>, fix: &Fix) {
+        if let Fix::Settings { pill, instance } = fix {
+            let show = ToPill::ShowSettings { pill: pill.clone(), instance: instance.clone() };
+            for manager in &*self.managers.borrow() {
+                self.hub.borrow().tell(manager, show.clone());
+            }
+            return;
+        }
+        let now = self.setup.borrow().config.data().clone();
+        let defaults = folders::read(&self.setup.borrow().folders.default_config()).ok().flatten();
+        let done = self.change_config(|text| fix.apply(text, &defaults.unwrap_or_default(), &now));
+        if let Err(why) = done {
+            log::warn!("it can't be put right: {why}");
+        }
+    }
+
     /// The ⚠ box.
-    fn check(&self, bar: &Bar, theme: &Rc<Theme>, setup: &Setup) -> TabBox {
+    fn check(self: &Rc<Self>, bar: &Bar, theme: &Rc<Theme>, setup: &Setup) -> TabBox {
         let problems = self.problems.borrow();
         let file = setup.config.path().to_path_buf();
+        let fixes: Vec<_> = problems.iter().flat_map(|problem| problem.fixes.clone()).collect();
+        let this = Rc::downgrade(self);
         let tab = Tab::new(CHECK, CHECK, false, look(bar, theme, true), move |what| {
-            if matches!(what, Use::Action(..)) {
-                open_file(&file);
+            let Use::Action(action, _) = what else { return };
+            let fix = action.strip_prefix(own::FIX).and_then(|at| fixes.get(at.parse::<usize>().ok()?));
+            match (fix, this.upgrade()) {
+                (Some(fix), Some(this)) => this.put_right(fix),
+                _ => open_file(&file),
             }
         });
         tab.cards.borrow_mut().peek = Some(own::problems(&problems, setup));

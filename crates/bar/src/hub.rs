@@ -41,6 +41,9 @@ const WAITING: usize = 256;
 const VIEWS: usize = 256;
 /// Tabs an entry may have, and how long a tab's id may be.
 const TABS: usize = 64;
+/// What a pill may say is wrong with an entry.
+const WRONG: usize = 8;
+const WRONG_TEXT: usize = 300;
 const TAB_ID: usize = 64;
 /// What's shown large, in characters.
 const LARGE: usize = 4;
@@ -749,6 +752,11 @@ impl Listener {
                 self.views
                     .retain(|(at, _), _| !gone(at) || at.tab.as_ref().is_none_or(|id| tabs.contains(id)));
                 self.say(What::Says(Box::new(message)));
+            }
+            FromPill::Wrong { ref says, .. }
+                if says.len() > WRONG || says.iter().any(|one| one.chars().count() > WRONG_TEXT) =>
+            {
+                self.refuse(&format!("wrong: at most {WRONG}, each at most {WRONG_TEXT} characters"));
             }
             FromPill::Large { ref text, .. } if text.chars().count() > LARGE => {
                 self.refuse(&format!("large: at most {LARGE} characters"));

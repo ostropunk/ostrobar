@@ -18,6 +18,8 @@ Your settings are in `~/.config/ostrobar/config.json`. `ostrobar config open` op
 - Leave out what you don't want to change. The bar then uses its own value, from `config.default.json`. Don't edit that file, as updates replace it.
 - You can write comments after `//`.
 - If there is a mistake in the file, the bar keeps your last working settings and shows ⚠. `ostrobar config problems` says what is wrong.
+- ⚠ also points out a misspelled setting of a pill, and a pill that is written outside the bar's rows. Where the bar knows what to do, there is a button that
+  corrects it. Nothing in your file changes until you press it.
 - ⚙ writes to the same file. It keeps your comments.
 
 ## Look

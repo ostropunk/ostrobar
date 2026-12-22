@@ -9,6 +9,7 @@
         "no_command_yet": "Sillä ei ole vielä komentoa. Kirjoita se kohtaan ⚙ → Pillerit.",
         "it_didn_t_work": "{name}: komento ei toiminut",
         "it_isn_t_run": "{name}: tämä on liian vaarallista painikkeelle",
+        "off_but_not_on": "{name}: sillä on komento pois kytkemiseen, mutta ei päälle kytkemiseen",
         "setting.id": "Tunnus",
         "setting.id.note": "oma lyhyt sana",
         "setting.name": "Nimi",

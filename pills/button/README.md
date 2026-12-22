@@ -55,13 +55,22 @@ Each button is written where it is on the bar, in `~/.config/ostrobar/config.jso
 ] } }
 ```
 
+If something is wrong with a button, ⚠ on the bar tells you:
+
+- It has no id, or the same id as another one. ⚠ can give it a free one.
+- A setting is misspelled. If it is close to a real one, ⚠ can correct it.
+- It is written outside the bar's rows. ⚠ can put it on the bar, or remove it.
+- A command is refused, or there is an **Off** without an **On**. ⚠ can open the settings, where you change it.
+
+Nothing in your file changes until you press one of those buttons.
+
 ## Dangerous commands
 
 - **`sudo` and `pkexec` don't work.** That is true inside your scripts too, and in programs that you start from a button, such as a
   terminal. A command can still ask a system service to do something, and the system may then ask you for your password.
 - **Commands that would destroy a lot are refused.** Some examples are deleting your home folder or a system folder, formatting a disk,
-  and running a script straight from the internet. You get a notification that shows what was refused. If it was the check, the switch
-  works as if it had none.
+  and running a script straight from the internet. ⚠ on the bar shows what was refused. If it was the check, the switch works
+  as if it had none.
 
 This protects you from mistakes, but it can't stop everything. A button can still delete your own files, and the bar doesn't look inside
 the scripts that you run. Only use commands that you understand.

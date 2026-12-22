@@ -11,10 +11,14 @@ use ostrobar_protocol::{
     view::{Style, View},
 };
 
+/// The action of a button that puts something right: this and which, of all the problems' fixes.
+pub const FIX: &str = "fix:";
+
 pub fn problems(problems: &[Problem], setup: &Setup) -> View {
     let words = &setup.language;
     let home = std::env::var("HOME").unwrap_or_default();
     let mut all: Vec<Node> = Vec::new();
+    let mut fixes = 0;
     for problem in problems {
         let file = problem.file.display().to_string();
         let file = match file.strip_prefix(&home) {
@@ -25,10 +29,20 @@ pub fn problems(problems: &[Problem], setup: &Setup) -> View {
             Some(line) => words.t("config_line", &[("file", Say::from(&*file)), ("line", Say::from(line))]),
             None => file,
         };
-        let children = vec![
+        let mut children = vec![
             text(words.problem(problem), TextSize::Body, "text"),
             text(place, TextSize::Small, "textFaint"),
         ];
+        let buttons = problem.fixes.iter().map(|fix| {
+            let (key, values) = fix.says();
+            fixes += 1;
+            button(words.t(key, &values), &format!("{FIX}{}", fixes - 1))
+        });
+        let buttons: Vec<_> = buttons.collect();
+        if !buttons.is_empty() {
+            children
+                .push(Kind::Line { gap: 1.0, align: Align::Center, wrap: true, children: buttons }.into());
+        }
         all.push(Kind::Column { gap: 0.5, align: Align::Fill, children }.into());
     }
     all.push(button(words.t("open_your_config", &[]), "open"));

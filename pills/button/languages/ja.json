@@ -9,6 +9,7 @@
         "no_command_yet": "まだコマンドがありません。⚙ → ピルで入力してください。",
         "it_didn_t_work": "{name}：コマンドが失敗しました",
         "it_isn_t_run": "{name}：ボタンから実行するには危険すぎます",
+        "off_but_not_on": "{name}：オフにするコマンドはありますが、オンにするコマンドがありません",
         "setting.id": "ID",
         "setting.id.note": "ほかと重ならない短い語",
         "setting.name": "名前",

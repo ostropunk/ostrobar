@@ -115,6 +115,36 @@ fn entry_without(entry: &Json, name: &str, own: &Object) -> Option<Json> {
     (holds || left.len() == all.len()).then_some(Json::Object(left))
 }
 
+/// Every pill's entry on the bars, with what's the user's own in it: each once, in their order.
+pub fn entries(config: &Object) -> Vec<(String, Object)> {
+    let whole = Json::Object(config.clone());
+    let mut all = Vec::new();
+    for bar in bars(config) {
+        for row in bar.rows {
+            let at = format!("{}/{row}", bar.at);
+            if let Some(its) = at.split('/').try_fold(&whole, |at, key| at.get(key)) {
+                entries_in(its, &mut all);
+            }
+        }
+    }
+    all
+}
+
+fn entries_in(list: &Json, all: &mut Vec<(String, Object)>) {
+    for entry in list.as_array().into_iter().flatten() {
+        let one = match entry {
+            Json::String(name) => Some((name.clone(), Object::new())),
+            Json::Object(its) => {
+                its.values().for_each(|inner| entries_in(inner, all));
+                let one = its.iter().find_map(|(name, own)| Some((name, own.as_object()?)));
+                one.map(|(name, own)| (name.clone(), own_settings(own)))
+            }
+            _ => None,
+        };
+        all.extend(one.filter(|one| !all.contains(one)));
+    }
+}
+
 /// The rows a pill's entry is in, the keys to each: "bar/right".
 pub fn places(config: &Object, name: &str, own: &Object) -> Vec<String> {
     let whole = Json::Object(config.clone());

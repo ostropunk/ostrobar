@@ -7,11 +7,11 @@ use crate::{
 use ostrobar_core::{
     Object,
     catalogue::Kind,
-    config, edit, folders, layout,
+    config, edit, entries, folders, layout,
     pills::{self, Found},
     rows::{self, Names},
 };
-use serde_json::Value as Json;
+use serde_json::{Value as Json, json};
 use std::{
     fs,
     process::{Command, Stdio},
@@ -28,7 +28,11 @@ pub fn add(run: &mut Run, name: &str, row: Option<&str>) -> Result<(), String> {
         return Ok(());
     }
     let defaults = run.defaults();
-    let new = edit::add(&run.begun(), &defaults, run.now(), &row, name);
+    // (one of many has something of its own from the start)
+    let entry = kind.several.as_ref();
+    let entry = entry
+        .map_or_else(|| json!(name), |key| json!({ name: { key: entries::free(run.now(), name, key) } }));
+    let new = edit::add_entry(&run.begun(), &defaults, run.now(), &row, &entry);
     let new = new.ok_or_else(|| run.t("isn_t_a_list", &[("name", row.join(".").into())]))?;
     get(run, &kind, &new)
 }

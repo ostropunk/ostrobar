@@ -329,6 +329,14 @@ impl Program for Settings {
                     }
                 }
             },
+            ToPill::ShowSettings { pill, instance } => {
+                let is_one_of_several =
+                    self.got.pills.iter().any(|one| one.pill == pill && one.several.is_some());
+                self.chosen = Some(if is_one_of_several { pill } else { instance });
+                self.turn(bar, Page::Pills)?;
+                self.show(bar)?;
+                bar.open(place(), Part::Full)?;
+            }
             ToPill::Action { action, value, .. } => self.act(bar, &action, value)?,
             ToPill::Parcel { request, receiver, id, parcel, .. } if receiver == share::RECEIVER => {
                 self.receive(bar, request, id, &parcel)?;

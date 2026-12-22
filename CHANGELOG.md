@@ -8,6 +8,7 @@ What changed from one version to the next. The newest is first.
 - **Departures**: when SL has no trip to a place, the card says so, not that there's no contact with SL.
 - **Modes**: a mode can run a command when it turns on and another when it turns off, with `onStart` and `onEnd`.
 - **Buttons**: a new pill with buttons that run your commands, and switches that turn things on and off. Add as many as you like under ⚙ → **Pills**.
+- **Mistakes in the settings file**: ⚠ now also points out misspelled pill settings, pills written outside the bar's rows, and buttons with the same id. It can correct them for you, but only when you press its button.
 - Commands in modes and automations can use `${…}` and `$$`. Before, parts of them disappeared.
 
 ## 0.2.0

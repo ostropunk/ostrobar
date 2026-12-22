@@ -238,6 +238,11 @@ pub enum ToPill {
     Surroundings {
         surroundings: Surroundings,
     },
+    /// To one that manages the bar: the user wants to change these settings.
+    ShowSettings {
+        pill: String,
+        instance: String,
+    },
     /// Where the bar is, to a pill whose hello says it needs to know, when that's known and when it's another. None:
     /// it can't be told (the keyring wasn't unlocked).
     Location {
@@ -403,6 +408,11 @@ pub enum FromPill {
     Tabs {
         place: Place,
         tabs: Vec<String>,
+    },
+    /// What's wrong with an entry's settings, in the pill's own words: it's said on the bar's ⚠. Empty: nothing any more.
+    Wrong {
+        instance: String,
+        says: Vec<String>,
     },
     /// Nothing to show: the tab goes with its cards (an empty tray). Back with the next `show` of its tab.
     Hide {

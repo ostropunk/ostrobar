@@ -17,7 +17,7 @@ use ostrobar_core::{
     Object,
     catalogue::{self, Kind},
     config::{self, Config, Texts},
-    edit,
+    edit, entries,
     folders::{self, Folders},
     pills,
     problem::Say,
@@ -577,7 +577,13 @@ impl Run {
             .collect();
         // (the default bar isn't the user's to keep things in: it's made of what's chosen)
         let own = if self.config.own().contains_key("bar") { now.clone() } else { Object::new() };
-        let bar = rows::with(&own, &default, &on_the_bar, known);
+        let mut bar = Json::Object(rows::with(&own, &default, &on_the_bar, known));
+        for kind in self.kinds().iter().filter(|kind| on_the_bar.contains(&kind.name)) {
+            if let Some(key) = &kind.several {
+                bar = entries::told_apart(&bar, self.config.data(), &kind.name, key);
+            }
+        }
+        let bar = object(Some(&bar));
         if bar != now {
             out = changed(edit::rows(&out, "bar", &bar))?;
         }

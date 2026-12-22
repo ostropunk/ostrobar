@@ -376,6 +376,7 @@ impl Setup {
     fn missing(&mut self, key: &'static str, setting: &'static str, name: &str) {
         let line = text::line_of(&self.texts[1], setting);
         self.problems.push(Problem {
+            fixes: Vec::new(),
             key,
             values: vec![(setting, name.into())],
             file: self.config.path().into(),

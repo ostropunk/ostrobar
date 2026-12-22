@@ -247,6 +247,11 @@ impl Bar {
         self.send(&FromPill::Open { place, part })
     }
 
+    /// What's wrong with an entry's settings: it's said on the bar's ⚠.
+    pub fn wrong(&self, instance: &str, says: Vec<String>) -> io::Result<()> {
+        self.send(&FromPill::Wrong { instance: instance.into(), says })
+    }
+
     pub fn close(&self, place: &Place) -> io::Result<()> {
         self.send(&FromPill::Close { place: place.clone(), away: false })
     }

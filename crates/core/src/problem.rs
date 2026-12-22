@@ -1,5 +1,6 @@
 //! What's wrong with the user's files, for the ⚠ box. The words are the languages' ("bar.problem.…").
 
+use crate::entries::Fix;
 use std::path::PathBuf;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -9,6 +10,8 @@ pub struct Problem {
     pub values: Vec<(&'static str, Say)>,
     pub file: PathBuf,
     pub line: Option<usize>,
+    /// What can be done about it, each by a button.
+    pub fixes: Vec<Fix>,
 }
 
 impl Problem {

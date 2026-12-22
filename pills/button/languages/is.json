@@ -9,6 +9,7 @@
         "no_command_yet": "Hann hefur enga skipun enn. Skrifaðu hana undir ⚙ → Pillur.",
         "it_didn_t_work": "{name}: skipunin virkaði ekki",
         "it_isn_t_run": "{name}: þetta er of hættulegt fyrir hnapp",
+        "off_but_not_on": "{name}: það er skipun til að slökkva en engin til að kveikja",
         "setting.id": "Auðkenni",
         "setting.id.note": "stutt orð sem enginn annar hefur",
         "setting.name": "Nafn",

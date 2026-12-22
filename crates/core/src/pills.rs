@@ -119,7 +119,7 @@ impl Missing {
             Self::Service => ("problem.pill_no_services", vec![pill]),
             Self::Program => ("problem.pill_no_file", vec![pill, ("file", Say::from("pill"))]),
         };
-        Problem { key, values, file, line: None }
+        Problem { key, values, file, line: None, fixes: Vec::new() }
     }
 }
 

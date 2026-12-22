@@ -347,7 +347,7 @@ impl Keys {
     }
 
     fn wrong(&mut self, key: &'static str, values: Vec<(&'static str, Say)>, line: Option<usize>) {
-        self.problems.push(Problem { key, values, file: self.path.clone(), line });
+        self.problems.push(Problem { key, values, file: self.path.clone(), line, fixes: Vec::new() });
     }
 
     /// A part's keys, each with what it does: of two with the same, the first in the file gets it. What's wrong is said.
@@ -483,6 +483,7 @@ impl Keys {
         };
         let mut say = |key, part: &str, action: &str, values: Vec<(&'static str, Say)>| {
             out.push(Problem {
+                fixes: Vec::new(),
                 key,
                 values: [("part", part.into()), ("action", action.into())]
                     .into_iter()
@@ -552,6 +553,7 @@ impl Keys {
             if let Some(free) = free {
                 let values = vec![("part", (*part).into()), ("key", free.into()), ("action", action.into())];
                 out.push(Problem {
+                    fixes: Vec::new(),
                     key: "problem.keys_free",
                     values,
                     file: self.path.clone(),

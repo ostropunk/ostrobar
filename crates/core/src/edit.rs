@@ -60,18 +60,7 @@ pub fn pill(
 ) -> Option<String> {
     let src = with_own_bar(src, defaults)?;
     let before = config::object(&src).ok()?;
-    let mut found = Vec::new();
-    for key in ["bar", "monitors", "services"] {
-        if let Some(at) = find(&src, &[key]) {
-            mentions(&src, at.value, name, &mut found);
-        }
-    }
-    for mode in before.get("modes").and_then(Json::as_object).into_iter().flat_map(Object::keys) {
-        if let Some(at) = find(&src, &["modes", mode, "bar"]) {
-            mentions(&src, at.value, name, &mut found);
-        }
-    }
-    found.sort_by_key(|at| at.start);
+    let found = all_mentions(&src, &before, name);
     // (from the last, so the places before it stay right)
     let mut out = src.clone();
     let mut any = false;
@@ -125,6 +114,54 @@ pub fn pill(
     (others(&before) == others(&after)).then_some(out)
 }
 
+/// A setting of a pill's entries by another name, in those with just these settings: nothing but the name is written anew.
+pub fn rename(src: &str, name: &str, own: &Object, from: &str, to: &str) -> Option<String> {
+    let config = config::object(src).ok()?;
+    let mut out = src.to_owned();
+    for settings in all_mentions(src, &config, name).into_iter().rev().filter_map(|at| at.settings) {
+        let its = config::object(&src[settings..value_end(src, settings)]).ok()?;
+        if layout::own_settings(&its) != *own || its.contains_key(to) {
+            continue;
+        }
+        let key = entries(src, settings).into_iter().find(|one| one.key.as_deref() == Some(from))?;
+        let end = text::string_end(src.as_bytes(), key.start);
+        out.replace_range(key.start..end, &Json::from(to).to_string());
+    }
+    (out != src && config::object(&out).is_ok()).then_some(out)
+}
+
+/// Everywhere a pill is named, in the order it's written.
+fn all_mentions(src: &str, config: &Object, name: &str) -> Vec<Mention> {
+    let mut found = Vec::new();
+    for key in ["bar", "monitors", "services"] {
+        if let Some(at) = find(src, &[key]) {
+            mentions(src, at.value, name, &mut found);
+        }
+    }
+    for mode in config.get("modes").and_then(Json::as_object).into_iter().flat_map(Object::keys) {
+        if let Some(at) = find(src, &["modes", mode, "bar"]) {
+            mentions(src, at.value, name, &mut found);
+        }
+    }
+    found.sort_by_key(|at| at.start);
+    found
+}
+
+/// Whether there's a comment in what a top-level setting is.
+pub fn has_comments(src: &str, key: &str) -> bool {
+    find(src, &[key]).is_some_and(|at| text::blanked(src, false)[at.value..at.end] != src[at.value..at.end])
+}
+
+/// The line of a pill's first entry with just these settings.
+pub fn line_of_entry(src: &str, name: &str, own: &Object) -> Option<usize> {
+    let config = config::object(src).ok()?;
+    let at = all_mentions(src, &config, name).into_iter().find(|at| {
+        let its = at.settings.map(|settings| config::object(&src[settings..at.end_of_settings]));
+        its.map_or_else(|| own.is_empty(), |its| its.is_ok_and(|its| layout::own_settings(&its) == *own))
+    })?;
+    Some(src[..at.start].matches('\n').count() + 1)
+}
+
 /// The default bar written in, when the config has none: a row is changed whole, so there has to be one.
 fn with_own_bar(src: &str, defaults: &str) -> Option<String> {
     if find(src, &["bar"]).is_some() {
@@ -142,6 +179,27 @@ pub fn add(src: &str, defaults: &str, now: &Object, row: &[&str], name: &str) ->
 
 /// The same with an entry as it's to be: a pill's name, or that with settings.
 pub fn add_entry(src: &str, defaults: &str, now: &Object, row: &[&str], new: &Json) -> Option<String> {
+    add_as(src, defaults, now, row, new, &inline(new))
+}
+
+/// A pill that's written beside the bar, last in a row: its settings as they're written there, or each of a list of them.
+pub fn into_row(src: &str, defaults: &str, now: &Object, row: &[&str], name: &str) -> Option<String> {
+    let all = entries(src, opening(src)?);
+    let n = all.iter().position(|one| one.key.as_deref() == Some(name))?;
+    let its = if all[n].holds(src, b'[') {
+        entries(src, all[n].value).into_iter().map(|one| &src[one.value..one.end]).collect()
+    } else {
+        vec![&src[all[n].value..all[n].end]]
+    };
+    its.into_iter().try_fold(without_only(src, &all, n), |out, text| {
+        let own = config::object(text).ok()?;
+        let new = json!({ name: own });
+        add_as(&out, defaults, now, row, &new, &format!("{{ {}: {text} }}", Json::from(name)))
+    })
+}
+
+/// `text`: the entry as it's to be written.
+fn add_as(src: &str, defaults: &str, now: &Object, row: &[&str], new: &Json, text: &str) -> Option<String> {
     let (last, outer) = row.split_last()?;
     let src = match *row {
         ["bar", ..] => with_own_bar(src, defaults)?,
@@ -154,7 +212,7 @@ pub fn add_entry(src: &str, defaults: &str, now: &Object, row: &[&str], new: &Js
         let there = (1..=row.len()).rev().find(|n| find(src, &row[..*n]).is_some())?;
         let at = find(src, &row[..there])?;
         if there == row.len() {
-            return at.holds(src, b'[').then(|| with_last(src, at.value, &inline(new)));
+            return at.holds(src, b'[').then(|| with_last(src, at.value, text));
         }
         // (the row isn't there yet, or the bar it's on)
         let (next, rest) = row[there..].split_first()?;

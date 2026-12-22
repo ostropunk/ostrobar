@@ -9,6 +9,7 @@
         "no_command_yet": "Nie ma jeszcze polecenia. Wpisz je w ⚙ → Pigułki.",
         "it_didn_t_work": "{name}: polecenie nie zadziałało",
         "it_isn_t_run": "{name}: to zbyt niebezpieczne dla przycisku",
+        "off_but_not_on": "{name}: ma polecenie wyłączania, ale nie ma polecenia włączania",
         "setting.id": "Id",
         "setting.id.note": "własne krótkie słowo",
         "setting.name": "Nazwa",

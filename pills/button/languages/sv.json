@@ -9,6 +9,7 @@
         "no_command_yet": "Den har inget kommando än. Skriv ett under ⚙ → Piller.",
         "it_didn_t_work": "{name}: kommandot fungerade inte",
         "it_isn_t_run": "{name}: det här är för farligt att köra från en knapp",
+        "off_but_not_on": "{name}: den har ett kommando för att slå av, men inget för att slå på",
         "setting.id": "Id",
         "setting.id.note": "ett eget kort ord",
         "setting.name": "Namn",

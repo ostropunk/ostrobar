@@ -9,6 +9,7 @@
         "no_command_yet": "Er hat noch keinen Befehl. Trage einen unter ⚙ → Pillen ein.",
         "it_didn_t_work": "{name}: Der Befehl hat nicht funktioniert",
         "it_isn_t_run": "{name}: Das ist für einen Knopf zu gefährlich",
+        "off_but_not_on": "{name}: Es gibt einen Befehl zum Ausschalten, aber keinen zum Einschalten",
         "setting.id": "ID",
         "setting.id.note": "ein eigenes kurzes Wort",
         "setting.name": "Name",

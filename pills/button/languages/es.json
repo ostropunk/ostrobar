@@ -9,6 +9,7 @@
         "no_command_yet": "Todavía no tiene comando. Escribe uno en ⚙ → Píldoras.",
         "it_didn_t_work": "{name}: el comando no funcionó",
         "it_isn_t_run": "{name}: es demasiado peligroso para un botón",
+        "off_but_not_on": "{name}: tiene un comando para apagar, pero ninguno para encender",
         "setting.id": "Id",
         "setting.id.note": "una palabra corta y única",
         "setting.name": "Nombre",

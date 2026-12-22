@@ -59,6 +59,7 @@ impl Config {
         match object(texts.defaults) {
             Ok(defaults) => self.defaults = defaults,
             Err(m) => self.problems.push(Problem {
+                fixes: Vec::new(),
                 key: "problem.defaults_damaged",
                 values: vec![("line", m.line.into())],
                 file: self.default_path.clone(),
@@ -137,7 +138,7 @@ impl Config {
     }
 
     fn problem(&mut self, key: &'static str, values: Vec<(&'static str, Say)>, line: Option<usize>) {
-        self.problems.push(Problem { key, values, file: self.path.clone(), line });
+        self.problems.push(Problem { key, values, file: self.path.clone(), line, fixes: Vec::new() });
     }
 
     pub fn problems(&self) -> &[Problem] {

@@ -9,6 +9,7 @@
         "no_command_yet": "Non ha ancora un comando. Scrivine uno in ⚙ → Pillole.",
         "it_didn_t_work": "{name}: il comando non ha funzionato",
         "it_isn_t_run": "{name}: è troppo pericoloso per un pulsante",
+        "off_but_not_on": "{name}: ha un comando per spegnere, ma nessuno per accendere",
         "setting.id": "Id",
         "setting.id.note": "una parola breve e unica",
         "setting.name": "Nome",

@@ -90,6 +90,7 @@ The bar tells each pill how the user wants dates, times and temperatures, in `su
 | `settings` | `instances` | The settings have changed |
 | `surroundings` | `surroundings` | [Something around the pill](#surroundings) has changed |
 | `ping` | `request` | Answer with `pong`, to show that the pill hasn't stopped responding |
+| `showSettings` | `pill`, `instance` | Only to a pill that manages the bar: the user wants to change this pill's settings |
 | `forget` | | The user wants to delete what is saved about them. Delete what is listed under `"keeps"` in `<Name>Config.json` |
 | `bye` | | Time to stop. The pill has a moment to do so |
 
@@ -166,6 +167,7 @@ A pill's shortcuts are in `"keys"` in its `<Name>Config.json`, such as `{"mail.r
 | `show` | `place`, `part`, `view` | Shows a [view](#a-view) |
 | `update` | `place`, `part`, `nodes` | Replaces the elements that have the same `id`. If one of them is wrong, none are replaced |
 | `hide` | `place` | Removes the pill from the bar until the next `show` |
+| `wrong` | `instance`, `says` | Something is wrong with an entry's settings, such as two that don't fit together. `says` is a list of texts in the user's language, at most 8, and an empty list means that all is well again. ⚠ on the bar shows them, with a button that opens the settings |
 | `tabs` | `place`, `tabs` | Gives an entry several tabs, each with its own cards. `tabs` is a list of names, in order. Then `show` each of them with its name as `tab` in `place`. At most 64 |
 | `open` | `place`, `part` | Opens its card. Without a `screen`, on the one the user is on |
 | `close` | `place`, `away`? | Closes its card. Use `away` when a window is about to take over, so that the bar lets go of the keyboard |

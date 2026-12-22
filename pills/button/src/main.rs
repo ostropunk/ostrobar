@@ -147,6 +147,8 @@ struct Buttons {
     seen: bool,
     work: Work<Done>,
     sent: Sent,
+    /// What the bar was last told is wrong, by instance.
+    told: BTreeMap<String, Vec<String>>,
 }
 
 fn main() -> ExitCode {
@@ -163,6 +165,7 @@ impl Program for Buttons {
             seen: true,
             work: Work::new(waker),
             sent: Sent::default(),
+            told: BTreeMap::new(),
         };
         buttons.read(&instances);
         Ok(buttons)
@@ -173,6 +176,8 @@ impl Program for Buttons {
             ToPill::Settings { instances } => {
                 self.read(&instances);
                 self.sent.retain_entries(&instances);
+                // (the bar forgets those that are gone too)
+                self.told.retain(|instance, _| instances.contains_key(instance));
             }
             ToPill::Surroundings { surroundings } => self.words = words(&surroundings),
             ToPill::Seen { seen } => self.seen = seen,
@@ -188,6 +193,11 @@ impl Program for Buttons {
         }
         self.check();
         for (instance, button) in &self.all {
+            let wrong = self.wrong(&button.entry);
+            if self.told.get(instance).map_or(!wrong.is_empty(), |told| *told != wrong) {
+                bar.wrong(instance, wrong.clone())?;
+                self.told.insert(instance.clone(), wrong);
+            }
             let icon = glyph(&button.entry.icon, TextSize::Body, "buttonText");
             let tab = press_tab(icon, button.is_on, self.spoken(button));
             self.sent.show(bar, &Place::of(instance.clone()), [(Part::Tab, tab)])?;
@@ -204,20 +214,13 @@ impl Buttons {
     /// One that's for the same as before goes on as it was, wherever it is now.
     fn read(&mut self, instances: &BTreeMap<String, Settings>) {
         let mut before: Vec<_> = std::mem::take(&mut self.all).into_values().collect();
-        let mut new = Vec::new();
         let one = |(instance, settings): (&String, &Settings)| {
             let entry = Entry::new(settings);
             let same = before.iter().position(|button| button.entry.does_as(&entry));
-            if let Some(part) = entry.refused.clone().filter(|_| same.is_none()) {
-                new.push((instance.clone(), part));
-            }
             let was = same.map(|at| before.remove(at)).unwrap_or_default();
             (instance.clone(), Button { entry, ..was })
         };
         self.all = instances.iter().map(one).collect();
-        for (instance, part) in new {
-            self.refuse(&self.name(&self.all[&instance].entry), &part);
-        }
     }
 
     fn name(&self, entry: &Entry) -> String {
@@ -231,6 +234,20 @@ impl Buttons {
         }
         let state = if button.is_on { "spoken.on" } else { "spoken.off" };
         self.words.t(state, &[("name", name.as_str().into())])
+    }
+
+    /// What can't be as the user has it.
+    fn wrong(&self, entry: &Entry) -> Vec<String> {
+        let name = self.name(entry);
+        let refused = [guard::refuses(&entry.on), guard::refuses(&entry.off), entry.refused.clone()];
+        let too_dangerous =
+            |part| format!("{}: {part}", self.words.t("it_isn_t_run", &[("name", name.as_str().into())]));
+        let mut all: Vec<_> = refused.into_iter().flatten().map(too_dangerous).collect();
+        if entry.on.is_empty() && entry.is_switch() {
+            all.push(self.words.t("off_but_not_on", &[("name", name.as_str().into())]));
+        }
+        all.iter_mut().for_each(|says| *says = says.chars().take(300).collect());
+        all
     }
 
     fn refuse(&self, name: &str, part: &str) {

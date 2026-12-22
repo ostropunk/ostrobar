@@ -9,6 +9,7 @@
         "no_command_yet": "Ainda não tem comando. Escreva um em ⚙ → Pílulas.",
         "it_didn_t_work": "{name}: o comando não funcionou",
         "it_isn_t_run": "{name}: é demasiado perigoso para um botão",
+        "off_but_not_on": "{name}: tem um comando para desligar, mas nenhum para ligar",
         "setting.id": "Id",
         "setting.id.note": "uma palavra curta e única",
         "setting.name": "Nome",

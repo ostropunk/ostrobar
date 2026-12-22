@@ -9,6 +9,7 @@
         "no_command_yet": "Nu are încă o comandă. Scrie una în ⚙ → Pastile.",
         "it_didn_t_work": "{name}: comanda nu a funcționat",
         "it_isn_t_run": "{name}: este prea periculos pentru un buton",
+        "off_but_not_on": "{name}: are o comandă de oprire, dar niciuna de pornire",
         "setting.id": "Id",
         "setting.id.note": "un cuvânt scurt și unic",
         "setting.name": "Nume",
