@@ -1,0 +1,225 @@
+# Where things are in the code
+
+## Folders
+
+| Folder | What is there |
+|---|---|
+| `crates/` | The bar and what it is made of. [See below](#the-bar) |
+| `pills/` | The pills, with a folder each. [See below](#the-pills) |
+| `python/` | `ostrobar.py`, for pills in Python |
+| `themes/`, `languages/`, `keys/` | Themes, texts and keyboard shortcuts that come with the bar |
+| `config.default.json` | The usual settings |
+| `theming/` | Templates for other apps' colours |
+| `capture/` | Installs the plugin for screenshots without the bar |
+| `packaging/` | Packages for Arch and Nix. `lay-out.sh` decides where each file is installed |
+| `recordings/` | Recorded output from pills, for the tests |
+| `tests/` | [Tests in a running bar](tests.md) |
+| `docs/` | The documentation |
+
+## The bar
+
+Each file is in `src/` in its folder. The comment at the top of a file says more about it.
+
+### `crates/protocol`
+
+The messages and elements that the bar and the pills use, and their rules.
+
+| File | What it does |
+|---|---|
+| `message` | The messages, in both directions |
+| `view` | A tab, peek or full view |
+| `node` | Elements and containers |
+| `drawing` | Drawings |
+| `look` | Colours and steps |
+| `check` | What is refused, and what is reported |
+| `line` | Reading a line, with a limit on its length |
+| `simple` | The simple form, for `pill.py` |
+| `geo` | `geo:` addresses |
+
+### `crates/core`
+
+What the bar works out before anything is drawn. It doesn't use GTK.
+
+| File | What it does |
+|---|---|
+| `setup` | Reads all of the user's files |
+| `folders` | Where the files are |
+| `config` | The settings, and what is wrong with them |
+| `edit` | Changes the settings file without touching the rest of it |
+| `text` | JSON with comments |
+| `manage` | What ⚙ may ask for and change |
+| `about` | A pill's settings, with explanations from the comments in its `<Name>Config.json` |
+| `layout` | Which bars a screen has, and the boxes on them |
+| `rows` | Adds, moves and removes pills in the settings |
+| `place` | Where boxes go |
+| `card` | Where cards and panels go |
+| `give` | What gives way when there is little room |
+| `side` | Text on a side bar |
+| `theme` | Colours, icons and sizes |
+| `own_theme` | A theme made in ⚙ |
+| `language` | Texts in the user's language |
+| `clock`, `dates` | How times and dates are written |
+| `keys`, `keymap` | Keyboard shortcuts, and how ⚙ shows them |
+| `steps` | Where an arrow key goes in a card |
+| `pills` | Which pills run, and where their programs are |
+| `catalogue` | All pills to choose from |
+| `share` | What pills send each other |
+| `location`, `keyring` | The bar's place, and what is kept in the keyring |
+| `automations`, `sun` | When automations are active, and when the sun rises and sets |
+| `steady` | Pauses between restarts, and limits on how much a pill may send |
+| `spoken` | What a screen reader says about a tab |
+| `changelog` | What is new after an update |
+| `terminal` | Questions in the terminal |
+| `problem` | What is wrong with the user's files |
+| `programs`, `keep` | Running other programs, and keeping one running |
+
+### `crates/bar`
+
+The bar itself. The only part that uses GTK.
+
+| File | What it does |
+|---|---|
+| `app` | Puts everything together |
+| `hub`, `scope` | The pills' programs, and their limits |
+| `window` | A window for each screen and edge |
+| `rail` | The boxes on a bar, what is open, and the pointer |
+| `tab`, `nodes` | What a pill shows on the bar |
+| `sheet` | An open card or panel |
+| `elements` | The elements in a card. `make` creates each of them |
+| `choices` | Long lists, where only what is visible is created |
+| `canvas` | Drawings |
+| `nav` | The keyboard |
+| `modes` | Modes |
+| `popups` | Small views that open by themselves, such as notifications |
+| `indicator`, `large` | The volume, or a countdown, shown over the screen |
+| `captures` | What is left out of screenshots |
+| `commands`, `ask` | Commands from outside, and the question of which pill gets something |
+| `idle` | Whether the user is away |
+| `style` | The theme as CSS |
+| `watch` | Files that change |
+| `own` | The bar's own cards |
+| `log` | Messages |
+| `apps` | Apps' own icons |
+| `bars`, `cover`, `playhead` | The sound bars, a music cover, and how far a track has come |
+| `area`, `listening` | A text field with many lines, and a button that waits for a key |
+| `pane`, `centred` | Small containers, and centred text |
+| `surface` | Pictures that a pill draws itself, such as the map |
+| `reader` | Whether a screen reader is running |
+
+### `crates/setup`
+
+`ostrobar setup`. It works without a desktop.
+
+| File | What it does |
+|---|---|
+| `run` | The steps, and taking a run back |
+| `ask` | Questions in the terminal |
+| `changes`, `diff` | Changes in the user's files, with copies |
+| `packages`, `system` | Installing packages, and what a pill needs of the system |
+| `pills` | Adding or removing one pill |
+| `hyprland`, `lua`, `example` | Hyprland's settings |
+| `session` | Clipboard history, input methods, and other programs that show notifications |
+| `login` | The login screen, or starting without one |
+| `keyboard`, `mac`, `screens` | The keyboard's layout, Apple keyboards and the screens |
+| `access` | Accessibility aids |
+| `apps` | The apps that follow the theme |
+| `bars` | Other bars that are in the way |
+| `captures` | The plugin for screenshots without the bar |
+| `editor` | Editing the settings by hand |
+| `report` | `ostrobar report` |
+| `wide` | How wide a text is in the terminal |
+
+### `crates/compositor`
+
+What the bar and the pills ask Hyprland for: screens, workspaces, windows and shortcuts.
+
+| File | What it does |
+|---|---|
+| `hyprland`, `binds` | The adapter for Hyprland. Another compositor would get one of its own |
+| `picture` | Pictures of windows |
+
+### `crates/theming`
+
+The bar's theme in other apps, and `ostrobar fetch`.
+
+| File | What it does |
+|---|---|
+| `apps` | The list of apps |
+| `reach` | How each app is found, and what it needs |
+| `cursor`, `sddm` | The mouse pointer and the login screen |
+| `chromium`, `mozilla`, `gtk`, `qt`, `yazi`, `hyprlock`, `fastfetch`, `wallpaper` | Apps that need more than a file of colours |
+| `desk`, `order` | Where the files go, and what the bar asks for |
+| `fetch`, `logo` | `ostrobar fetch` and its logo |
+
+### `crates/bus`
+
+The system's services over D-Bus, for pills: the network, Bluetooth and the battery.
+
+| File | What it does |
+|---|---|
+| `session` | Other programs on the session's bus |
+| `players` | Music players |
+| `files` | Choosing files |
+| `notices` | Notifications that can be answered |
+
+### `crates/pill`
+
+The kit: ready-made code for pills in Rust.
+
+| File | What it does |
+|---|---|
+| `program`, `running` | The main loop, and the connection to the bar |
+| `parts` | Ready-made pieces of a view |
+| `settings`, `setup` | Reading settings, and a set-up in the terminal |
+| `sent` | Sends only what has changed |
+| `time`, `units` | Times, dates and temperatures as the user wants them |
+| `event`, `gpx`, `places` | Events, trips and places sent between pills |
+| `web` | Asks a service on the internet |
+| `file`, `shelf` | What a pill saves |
+| `steady` | Keeps a list still while its card is open |
+| `notice` | Notifications |
+| `work` | Work on another thread |
+| `memory` | Gives back memory that isn't needed |
+| `tabs` | Pills with several tabs |
+| `launch`, `changer` | Starting other programs, and programs that change something while a slider moves |
+
+To see what the bar makes of your settings, without starting it or writing anything:
+
+```sh
+cargo run -p ostrobar-core --example setup -- DP-1
+```
+
+To see what Hyprland tells it:
+
+```sh
+cargo run -p ostrobar-compositor --example state
+```
+
+## The pills
+
+A small pill is a single file, `main.rs`. In larger pills, `main` decides what happens and `view` what is shown. These are the other files:
+
+| Pill | Files |
+|---|---|
+| `atlas` | `chart` (where the map is, and drawing it), `tiles` (fetching and saving it), `mvt` (reading map data), `themed` (drawing it in the theme's colours), `names` (names on the map), `services` (places and routes), `locate` (where the computer is), `setup` |
+| `brightness` | `light` (changing it with `brightnessctl`) |
+| `calendar` | `agenda` (events from khal), `calendars` (folders and colours), `change` (changing events), `month` (which days are shown), `place` (where an event is), `share` (events from other pills), `setup` |
+| `capture` | `recorder` (recording), `shot` (screenshots), `shared` (whether another app is recording) |
+| `cava` | `sound` (running cava) |
+| `clock` | `timer`, `alarms`, `ring` (when time is up), `backup` (ringing when the bar isn't running) |
+| `departures` | `board` (the departures), `source` (the services, with a file each in `source/`), `timetable` (when to fetch), `trip`, `search`, `reminder`, `kept` (what the user has chosen) |
+| `launcher` | `apps`, `maths`, `web`, `symbols` (emoji and symbols), `clips` (clipboard history) |
+| `lockKey` | `keys` (the lights, and pressing the key) |
+| `mail` | `account`, `office` (talking to the server), `imap`, `wire` (encryption), `letters` (writing and sending), `model` (reading a mail), `html`, `contacts`, `outside` (mail from other pills) |
+| `music` | `mpd` (queue and playlists), `covers` |
+| `notification` | `server` (receiving them), `note` (one notification), `list`, `popups`, `streams`, `mode` (what a mode holds back), `window` (the app's window) |
+| `phone` | `connect` (KDE Connect), `sms`, `share` (things from other pills), `setup` |
+| `settings` | `pages` (the pages in ⚙), and a file each for `apps`, `automations`, `dates`, `desktop`, `editor` and `maker` (themes), `installs` (adding pills), `keys`, `own` (the pills' settings), `privacy`, `share`, and `parts` (pieces that they share) |
+| `sound` | `pipewire` (reading and changing the volume) |
+| `system` | `computer` (processor, memory and temperatures), `processes`, `gpu` |
+| `tray` | `host` (the icons), `menu`, `watcher` (the list where apps register) |
+| `updates` | `check` (looking for updates) |
+| `weather` | `service` (the weather services), `fetch` (when to fetch), `forecast`, `symbol`, `setup` (choosing a place) |
+| `workspaces` | `pictures` (pictures of windows) |
+
+`samples/` in a pill has made-up answers from its services, and what the pill should make of them.

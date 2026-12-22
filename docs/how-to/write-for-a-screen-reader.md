@@ -1,13 +1,24 @@
 # Write for a screen reader
 
-For those who make a pill. The bar tells a screen reader what each element is; the pill gives the words, in `spoken` where what's shown
-doesn't say it: an icon alone, a picture, a drawing, anything made clickable.
+This page is for those who make a pill.
 
-- **What tells it apart comes first**: "Line 2, 6 min", not "Departure: line 2".
-- **What it does, not how it looks**: "Close", not "X".
-- **Whole words**: "minutes", not "min", in what's only spoken.
-- **Never its kind or its state**: "button", "on" and "3 of 8" are the bar's to say, as is all that's the same for every pill.
-- **`""` on what's only for show**: it's passed by.
+A screen reader reads the bar aloud to people who can't see it. The bar tells it what each thing is, such as a button or a slider. Your pill gives the words.
+Most of the time, the text you show is enough. When it isn't, write what should be said in `spoken`: for an icon without text, a picture, a drawing, or anything
+unusual that can be clicked.
 
-One that says nothing is drawn all the same, and the log says what's missing: [What's refused, what's
-reported](../reference/protocol.md#whats-refused-whats-reported). Ours say it all.
+## How to write it
+
+| Do | Example |
+|---|---|
+| Put the most important first | "Line 2, 6 minutes", not "Departure: line 2" |
+| Say what it does, not what it looks like | "Close", not "X" |
+| Use whole words | "minutes", not "min" |
+
+Don't say what kind of thing it is, or its state. The bar adds words such as "button", "on" and "3 of 8" by itself.
+
+If something is only decoration, write `"spoken": ""`. The screen reader then skips it.
+
+## Check it
+
+If something can't be read aloud, the pill still works, but `ostrobar log` says what is missing. See
+[what is refused and what is reported](../reference/protocol.md#whats-refused-whats-reported).

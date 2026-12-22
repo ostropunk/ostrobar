@@ -1,12 +1,13 @@
 # ostrobar
 
-A status bar for Wayland, in Rust. The bar is one process and
-each pill (widget) a program of its own; they talk in JSON lines.
+A status bar for Hyprland, in Rust. The bar is one program and each pill (widget) is another. They send each other lines of JSON.
 
 **The rules are in [docs/developing.md](docs/developing.md#the-rules).** Read that file before changing
 code; this one only points there. Why things are as they are:
 [docs/explanation/decisions.md](docs/explanation/decisions.md): don't undo a decision without asking.
 What the bar and a pill say to each other: [docs/reference/protocol.md](docs/reference/protocol.md).
+
+The documentation has rules too: whole sentences, everyday words, the most common first, and made-up examples only.
 
 The ones most often missed:
 

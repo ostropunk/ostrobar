@@ -42,6 +42,7 @@ The bar comes with several themes and languages. It can be used with the mouse, 
 - [Modes](docs/how-to/bar-modes.md): for example, a smaller bar while you play a game
 - [Let pills work together](docs/how-to/pills-together.md): for example, show the weather in the calendar
 - [Accessibility](docs/how-to/accessibility.md): screen reader, larger text and other aids
+- [Settings](docs/reference/config.md): every setting, for those who prefer to write them in a file
 - [Commands](docs/reference/commands.md): control the bar from a terminal or a script
 - [Privacy](docs/reference/privacy.md): what is stored about you, and what is sent to others
 
@@ -56,7 +57,7 @@ A pill is a small program, and you can write it in any language. Start with one 
 
 These pages tell you the rest:
 
-- [Developing ostrobar](docs/developing.md): the rules, the files and how to test
+- [Developing ostrobar](docs/developing.md): how it fits together, the rules, and how to test
 - [The protocol](docs/reference/protocol.md): the messages the bar and a pill send each other
 - [Theme files](docs/reference/theme-files.md): what is in a theme
 - [Languages](languages/README.md): how to translate the bar

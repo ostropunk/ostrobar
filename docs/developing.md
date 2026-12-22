@@ -1,216 +1,156 @@
 # Developing ostrobar
 
-The rules, where things are, and how to test. Why: [decisions](explanation/decisions.md). What the bar
-and the pills say to each other: [the protocol](reference/protocol.md).
+This page is for those who want to change the bar or make a pill.
+
+- [How it fits together](#how-it-fits-together)
+- [Run it from the source](#run-it-from-the-source)
+- [Make a pill](#make-a-pill)
+- [The rules](#the-rules)
+- [Before you commit](#before-you-commit)
+
+More pages:
+
+- [Where things are in the code](developing/files.md)
+- [Tests](developing/tests.md)
+- [The protocol](reference/protocol.md): the messages between the bar and a pill
+- [Write for a screen reader](how-to/write-for-a-screen-reader.md)
+- [Decisions](explanation/decisions.md): why things are the way they are
+
+## How it fits together
+
+The bar is one program and each pill is another. The bar starts the pills, and they send each other lines of JSON.
+
+- **A pill** knows things: the weather, the time, your mail. It tells the bar what to show, such as a text, a button or a list.
+- **The bar** draws it. It takes care of the theme, the mouse, the keyboard and the screen reader, so every pill works in the same way.
+- **Pills never talk directly to each other.** They send things through the bar. In the code, this is called Share.
+
+Some words that you will meet:
+
+| Word | What it means |
+|---|---|
+| Tab | What a pill shows on the bar |
+| Peek | The small card that opens when the pointer rests on the pill |
+| Full view | The larger card that opens on a click, and stays open |
+| Card, panel | A card grows out of the bar. A panel opens a little below it |
+| View | A description of what to show, in JSON |
+| Element | A part of a view, such as a text or a button |
+| Instance | A pill that is on the bar twice with different settings has two instances, but is still one program |
+| Service | A pill that runs without being shown on the bar |
+| The kit | `crates/pill`: ready-made code for pills in Rust |
+
+## Run it from the source
+
+You need Rust, GTK 4 and gtk4-layer-shell. [The install script](../install.sh) lists the packages for each system.
+
+```sh
+cargo build                     # the bar and all pills
+cargo run -p ostrobar-bar       # start the bar
+```
+
+It uses your own settings. To try it with others, set `XDG_CONFIG_HOME` and `XDG_STATE_HOME` to other folders. Messages are written in the terminal.
+
+To see it on your desktop next to the bar you already use:
+
+```sh
+bash tests/show.sh DP-1 5           # test pills, on screen DP-1, workspace 5
+bash tests/show.sh DP-1 5 60 mine   # your own pills, for 60 seconds
+```
+
+With `mine`, pills that use your accounts are left out. With `alone` instead, your own bar is closed meanwhile, and only mail and power are left out.
+
+## Make a pill
+
+Copy one of the examples:
+
+- [Python](../pills/pythonExample/pill.py), for something small. It uses [the simple form](reference/protocol.md#the-simple-form) of the protocol.
+- [Rust](../pills/example), for everything else
+
+A pill has a folder of its own:
+
+| File | What it is |
+|---|---|
+| `pill` | The program. In the simple form, `pill.py` |
+| `<Name>Config.json` | Its settings and what it needs. The comments become the explanations in ⚙ |
+| `languages/` | Its texts, one file for each [language](../languages/README.md) |
+| `README.md` | How to use it |
+
+**A pill of your own** goes in `~/.config/ostrobar/pills/<name>/`. Then add it to your bar under ⚙ → **Pills**.
+
+**A pill for ostrobar** goes in `pills/` in the source. A pill in Rust is found by itself. One in another language needs a line under `exclude` in `Cargo.toml`.
+
+Build only that pill while you work on it:
+
+```sh
+cargo build --release -p ostrobar-weather
+```
+
+A running bar starts the new version by itself. The bar and the other pills don't have to be built again.
 
 ## The rules
 
-**The bar and the pills**
+### The bar and the pills
 
-- **A pill stands alone.** It needs only the protocol, the shared themes and the languages. It reaches other pills only through Share, by type,
-  and works without them. Ours use nothing others can't.
-- **The bar never waits for a pill, and never trusts one.** Every view is checked before it's drawn.
-- **Only the bar's own crate knows GTK**, and only an adapter knows the compositor.
-- **A new message or field may be unknown to the other side.** The API's version goes up only for what an older side can't live with.
-- **A list keeps still while its card is open** (the kit's `steady`).
+- **A pill works alone.** It never uses another pill's code or files, and works even if no other pill is there. It reaches other pills only through Share.
+- **Our pills use nothing that other people's pills can't.**
+- **The bar never waits for a pill and never trusts one.** It checks everything before drawing it.
+- **Only `crates/bar` may use GTK.** Only an adapter in `crates/compositor` may know about a certain compositor, such as Hyprland.
+- **Old and new versions must work together.** If a message or field is unknown, it is ignored. The version number of the protocol only changes when that isn't
+  enough.
+- **A list doesn't move while its card is open**, so that nobody clicks on the wrong thing. The kit has `steady` for this.
 
-**What's seen and heard**
+### What people see and hear
 
-- **Everything visible comes from the theme**: colours by role, icons by name, gaps in steps. Only the data's own colours are fixed.
-- **Text and icons are centred on what's seen**, not on the font's line box.
-- **A state is never told by colour alone.**
-- **`reduceMotion` stops every animation.**
-- **A screen reader can tell what everything is**: icons, pictures and what's clickable have `spoken`, in whole words.
-- **A secret is never shown, spoken, logged or sent back.** Only `secretField` takes one.
-- **Card or panel is the user's choice**; a view's `style` is only its default.
-- **Every text by key, in the user's language**, with plural forms where there's a number.
+- **Colours, icons and spaces come from the theme.** Use the names of colours and icons, and steps for spaces. The only fixed colours are those that belong to the
+  data, such as a bus line's.
+- **Centre text and icons by what you see**, not by the font's line height.
+- **Never use colour alone** to show something. Not everyone can tell colours apart.
+- **No animations when `reduceMotion` is on.**
+- **Everything can be read by a screen reader.**
+- **Passwords are never shown, spoken, logged or sent back.** Only a `secretField` may ask for one.
+- **The user decides whether something opens as a card or a panel.** A pill only suggests it.
+- **Every text can be translated**, and has forms for one and several where there is a number.
 
-**The user's things**
+### What belongs to the user
 
-- **The user's `config.json` is theirs**: defaults are never written into it, and a change keeps comments and layout.
-- **Nothing runs that isn't needed**: a pill polls only while it's seen, unless it's a service (an alarm, new mail).
-- **Each outside service's terms are kept**: the app named in every request, its limits, its attribution.
-- **What comes from elsewhere is in `THIRD-PARTY.md`** with its licence, crates too, and only if that allows giving it on.
+- **Be careful with `config.json`.** Never write default values into it, and keep the user's comments and layout.
+- **Do nothing that isn't needed.** A pill only fetches things while someone can see it, unless it has to, such as for an alarm.
+- **Follow the terms of outside services.** Say who is asking, stay within the limits, and name the source.
+- **List everything made by others in `THIRD-PARTY.md`**, with its licence. Only use it if the licence allows us to pass it on.
+- **Never use anyone's real details in examples and tests.** Make up names, places and addresses.
 
-**The code**
+### The code
 
-- **Look before you write**: the kit, the standard library, a well-known crate. A solution of our own to a common problem has its reason in
-  [decisions.md](explanation/decisions.md).
-- **What two pills need is in the kit, and a fault is fixed for every pill**, with a test that fails if it comes back.
-- **Names are words**, and a function does one thing (clippy warns at 100 lines).
-- **Wait for the event, not for a while**: timers are for what's about time.
-- **No `unwrap`, `panic` or `unsafe`** outside tests. One call is let through: `memory.rs` in the kit ([why](explanation/decisions.md)).
-- **What a user notices is in `CHANGELOG.md`**, an entry each under "Unreleased", its headline in bold: the bar shows them after an update.
-- **Tidying is a commit of its own**, which changes nothing in what the program does.
-- **The docs move with the code**, each kind in its place ([Diátaxis](https://diataxis.fr)).
+- **Look before you write.** Use the kit, the standard library or a well-known crate. If you solve a common problem in your own way, explain why in
+  [decisions](explanation/decisions.md).
+- **If two pills need it, put it in the kit.** Fix a fault for all pills at once, with a test that fails if it comes back.
+- **Use whole words as names.** A function does one thing.
+- **Wait for something to happen, not for some time to pass.** Timers are for things that are about time.
+- **No `unwrap`, `panic` or `unsafe`** outside tests. There is [one exception](explanation/decisions.md#the-protocol), in `memory.rs`.
+- **Tidy up in a commit of its own**, which doesn't change what the program does.
+- **Change the documentation together with the code.**
+- **Tell users what is new** in `CHANGELOG.md`, under "Unreleased". Start with a few words in bold. The bar shows them after an update.
 
-## Files
+### The documentation
 
-- `crates/protocol/`: the messages, elements and their rules. `message` (both ways), `view` (tab, peek,
-  full), `node` (elements and containers), `drawing`, `look` (colours and steps), `check` (what's refused
-  and what's reported), `line` (reading with a limit), `simple` (the simple form, for a `pill.py`)
-- `crates/core/`: what the bar works out before anything is drawn, without a toolkit. `setup` reads it all
-  from `folders`; `config` (the user's over the defaults, and what's wrong with it), `layout` (a screen's bars and
-  boxes), `theme` (colours, icons, sizes), `own_theme` (one that's being made in ⚙, and its file), `language` (words by key), `text` (JSON with comments), `keys` (which key does what, and what's in the way), `keymap` (the same in words, for ⚙).
-  `cargo run -p ostrobar-core --example setup -- DP-1` shows what it makes of your files, and writes nothing
-  `pills` (which run, as which instances, and where their programs are), `place` (where boxes go), `card`
-  (where cards and panels go), `clock` (times of day), `dates`, `keys`
-  (the user's keys), `steps` (where an arrow goes in a card), `share` (what pills
-  hand each other), `give` (what gives way on a short bar),
-  `edit` (the user's config changed as text), `catalogue` (every pill there is to choose from, installed or not), `rows` (the bar's rows with other pills in them), `manage` (what a managing pill may ask for and change), `about` (a pill's settings with their help, from the comments in its `<Name>Config.json`), `location` (where the bar is), `keyring` (what's kept there), `side` (text on a
-  side bar), `spoken` (what's said for a tab) and `steady` (pauses between
-  restarts, and how much a pill may say) are for the bar itself
-- `crates/bar/`: the bar, `ostrobar`, the only crate that knows GTK. `app` (puts it together), `hub` (the pills'
-  programs), `scope` (their limits), `window` (a layer window per screen and edge), `rail` (the boxes in it, what's open and the
-  pointer), `tab`, `nodes` (what a tab shows), `nav` (the keyboard), `modes` (another bar while something's going on), `sheet` (an open card or panel), `apps` (the apps' own icons), `elements` (what's in one, changed in
-  place; `make`: each one made), `choices` (a long list or tiles, of which only what's seen is made), `canvas` (drawings), `pane` (small containers), `listening` (a button that takes a key), `own` (the bar's own cards), `centred` (text in the middle of what's seen), `style` (the theme as CSS), `watch` (files that change), `commands` (from outside), `ask` (where something from outside
-  goes), `idle` (whether the user is away), `indicator` (a level on the screen where the bar can't be seen), `large` (a few characters over the whole screen), `captures` (what screenshots leave out), `popups` (pills' small views that come by
-  themselves), `log`
-- `crates/setup/`: the set-up, `ostrobar-setup` (`ostrobar setup`), without a toolkit. `run` (the steps, and taking a run back), `ask` (questions in the
-  terminal), `changes` (what's changed in the user's files, with copies), `diff`, `packages` (pacman, an AUR helper), `pills` (one pill added or taken away, and a pill's own set-up), `hyprland` (the lines in `hyprland.lua`, and its keys that the bar wants), `example` (Hyprland's own config, where there's none), `session` (the clipboard's history, an input method, another program for the notifications), `system` (what a pill needs of the system), `login` (the login screen, Hyprland on the first console), `keyboard` (the system's layout), `mac` (an Apple keyboard), `screens` (each one's resolution and scale), `access` (accessibility aids), `captures` (the capture plugin), `editor` (a config changed by hand),
-  `bars` (other bars, where this one goes), `apps` (those that follow the theme: which, their packages and lines), `wide` (how wide a text is)
-- `crates/compositor/`: what the bar and its pills ask of the compositor, the same for each: screens, workspaces, windows,
-  its mode, keyboards, commands, and each change (`Watch` follows them on a thread of its own). An adapter for each
-  compositor; `hyprland` now, and `binds` (its shortcuts). `picture`: still pictures of windows, by Wayland's own protocols. `cargo run -p ostrobar-compositor --example state` shows what it says
-- `crates/bus/`: the system's services over D-Bus (NetworkManager, BlueZ, UPower), for pills: `Watch` gives what they say of themselves, and each change; `get` asks once; `call` and `set` have them do something
-- `crates/pill/`: for pills in Rust: the connection to the bar (and waiting for a time, or another thread, meanwhile), the main loop
-  (`program`), reading settings (`settings`), a set-up in a terminal (`setup`), sending only what's another now (`sent`), the pill's words,
-  how the user says times, dates (`time`) and temperatures (`units`), the events pills send each other (`event`), asking a service
-  (`web`), places by their names (`places`), what a pill keeps (`file`), and when the sun's up (core's `sun`); `compositor` is `crates/compositor`
-- `python/`: `ostrobar`, the module for pills in Python, in the simple form
-- `pills/clock/`: the time, the timer and the alarms. `main` (what happens), `timer` (how it's going), `alarms` (which, and when), `ring`
-  (time's up), `backup` (the systemd timers that ring without the bar), `view` (what's shown)
-- `pills/weather/`: the weather. `main` (what happens), `service` (the five services, and their answers), `fetch` (what's asked for, and
-  when), `forecast` (now, the hours and the days), `symbol` (kinds of weather), `setup` (another
-  place or service), `view` (what's shown). `samples/` are made-up answers, and
-  what should come of them
-- `pills/departures/`: the departures. `main` (what happens), `board` (what a provider gives), `source` (the providers, a file each in
-  `source/`), `timetable` (when the board is fetched), `trip` (the planner), `search` (stops by name), `kept` (what's chosen), `view` (what's
-  shown). `samples/` as for the weather
-- `pills/calendar/`: the calendar. `main` (what happens), `agenda` (what khal lists), `calendars` (their folders and colours), `change` (events added, changed, deleted; vdirsyncer), `share` (what other pills send, the `events` question), `place` (an event's place on the map), `month` (which days it shows), `setup` (khal, vdirsyncer), `view`
-  (what's shown). `samples/`: what khal says of made-up calendars, and what should come of that
-- `pills/lockKey/`: Num Lock or Caps Lock. `main` (what's shown), `keys` (the lights, and pressing the key on the keyboards)
-- `pills/windowTitle/`, `pills/submap/`: a file each
-- `pills/tray/`: the tray. `host` (the apps' icons, followed on the session's bus), `watcher` (the list they register in, when no other
-  program has it), `menu` (an app's menu), `main` (the tabs and cards)
-- `pills/notification/`: the notifications. `server` (what the apps send, on the session's bus), `note` (one, and what its text says),
-  `list` (all of them, and the kept ones), `popups` (which show and which wait), `streams`, `window` (its app's window: gone to, or an
-  answer pasted there), `view`.
-- `pills/cava/`: the sound as bars. `main` (when it's shown), `sound` (`cava` itself)
-- `pills/music/`: the playing track. `main` (what happens), `mpd` (its queue, playlists and modes), `covers`, `view`
-- `pills/musicClient/`: the button to your music client, a file
-- `pills/signal/`: the button to Signal, a file
-- `pills/launcher/`: the launcher. `main` (what happens), `apps`, `maths` (`qalc`), `web`, `symbols` (rofimoji's files), `clips` (`cliphist`), `view`
-- `pills/workspaces/`: the workspaces. `main` (the tabs and cards), `pictures` (the windows' pictures, while a card is open)
-- `pills/sound/`: the volume. `main` (what happens), `pipewire` (what there is, and changing it, by PipeWire's own tools), `view` (what's shown)
-- `pills/network/`: whether it's online, a file
-- `pills/bluetooth/`: the devices, a file
-- `pills/system/`: the computer's load. `main` (when it's read), `computer` (`/proc` and the sensors), `processes`, `gpu` (`nvidia-smi`, or the kernel), `view`
-- `pills/updates/`: package updates that wait. `main` (when it checks), `check` (by the package manager's tools), `view`
-- `pills/capture/`: screenshots and recordings. `main` (what happens), `recorder` (gpu-screen-recorder, as units of systemd's), `shot`, `shared` (another app has the screen), `view`
-- `pills/mail/`: a mail client. `main` (what happens), `account` (aerc's file, the keyring), `office` (the server's side, on threads of its own), `imap`, `wire` (TLS), `letters` (drafts, SMTP), `model` (a mail, read), `html` (as text), `contacts`, `outside` (what other pills send; the client without an envelope), `view`
-- `pills/phone/`: the phone, through KDE Connect. `main` (what happens), `connect` (what it's asked), `sms`, `share` (what other pills send it), `setup` (pairing), `view`
-- `pills/atlas/`: the map. `main` (what happens), `chart` (where it looks, and drawing it), `tiles` (fetched and kept), `mvt` (the map's data, read), `themed` (drawn in the theme's colours), `names` (its names), `services` (places and routes), `locate` (geoclue), `setup` (`geo:` links, geoclue), `view`
-- `pills/battery/`: the battery and the power profile, a file
-- `pills/power/`: lock, suspend and the rest, a file
-- `pills/brightness/`: the screen's and the keyboard's light. `main` (what happens, and what's shown), `light` (`brightnessctl`)
-- `pills/settings/`: ⚙. `main` (what it asks and tells the bar), `pages` (a section each), `keys` (the keyboard shortcuts), `apps` (the apps in the theme), `automations` (a form for each), `share` (a picture as the wallpaper), `desktop` (the wallpaper and the pointer), `dates` (date and time), `own` (the pills' own settings), `parts`
-- `pills/<name>/`: a pill each: its program, `<Name>Config.json` and `languages/`. Templates: `example` (Rust) and
-  `pythonExample`
-- `config.default.json`, `themes/`, `languages/`, `keys/`: what comes with the bar
-- `capture/`: `plugin.sh`, which fetches, builds and loads the capture plugin (a project of its own)
-- `packaging/`: `pills.py` (every pill, as its folder has it, and the catalogue of those that could be installed), `licences.py` (the crates' licence
-  texts), `arch/` (the packages: `make.py` writes `PKGBUILD` from `PKGBUILD.in` and the pills' configs; `local-repo.sh`)
-- `recordings/`: what pills print, a file each. `trial/` is a box of three: a list, a drawing, and a panel
-  with fields
-- `docs/`: `how-to/` (for who uses it, and who makes a pill), `reference/` (facts: memory, packages and versions only there), `explanation/` (why) and this file
+- Write whole sentences with everyday words. Start with what most people need, and put exceptions last.
+- Explain a new word once, and then use the same word everywhere.
+- Keep pages for users apart from pages for developers.
 
-## Building one pill
+| Folder | What goes there |
+|---|---|
+| `docs/how-to` | How to do something |
+| `docs/reference` | Facts to look up. Memory use, versions and packages are only here and in the pills' "What it needs" |
+| `docs/explanation` | Why something is the way it is |
+| `docs/developing` | For those who change the code |
 
-`cargo build --release -p ostrobar-<name>` builds a pill without the bar. A running bar starts the new program; the bar and the other
-pills run on. Pills are built in any order, and the bar builds and runs without them.
+## Before you commit
 
-- **In this repository**: a Rust pill is a folder in `pills/`, with nothing to register. One in another language needs a line in `exclude` in
-  `Cargo.toml`.
-- **Anywhere else**: a project that depends on `crates/pill` and `crates/protocol`. Put its program, named `pill`, with its
-  `<Name>Config.json` in `~/.config/ostrobar/pills/<name>/`.
-- **The bar and a pill can be of different ages**: they only share the protocol, and `"api"` is its version.
+```sh
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test
+```
 
-## Testing
+None of them needs a running bar or a network. If the change can be seen, also [test it in a running bar](developing/tests.md).
 
-`cargo run -p ostrobar-bar` runs the bar from here (`ostrobar bar nav` then puts the keyboard on it) (build all first, the pills are programs too: `cargo build`). It
-reads your own config; `XDG_CONFIG_HOME` and `XDG_STATE_HOME` give it another home. What it has to say is on stderr.
-
-`bash tests/show.sh SCREEN WORKSPACE [SECONDS] [mine | alone]` shows it with test pills on a desktop in use, under the bar that's there: in a
-home of its own, taking no room and not the keyboard (`OSTROBAR_GUEST`). It writes what it costs. `mine`: with your own layout, but for
-the pills that would reach accounts or devices, or that only one bar can have; an open card has the keyboard (`OSTROBAR_GUEST=keys`).
-`alone`: the same, with your own bar closed until it ends, the room on the screen that bar had, and Signal, the phone, the calendar and the notifications.
-
-`cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test` before every commit. None of them
-needs a running bar or a network.
-
-Try a text with the user's own font, a fallback font and another script: that's where its height and its place go wrong. Letters are centred by a
-capital's height, an icon by its own shape.
-
-- `crates/core/tests/rules.rs` reads the rules out of the files: nothing is built on a pill, the bar names none, every text has its words
-  in every language, every crate is in `THIRD-PARTY.md`.
-- `tests/recordings.rs` plays the recordings as the bar would: no view may have a problem.
-- `tests/documented.rs` reads every example in [the protocol's page](reference/protocol.md).
-- `tests/vm/bars.sh` runs the bar itself: screens, edges, clicks, files that change, a pill's program from start to
-  end, and the text's level. In a test machine with Hyprland only: it stops a bar that runs, and moves the pointer.
-- `tests/vm/settings.sh`, there too: ⚙ used with the keyboard and the mouse, and what becomes of the config.
-- `tests/vm/forms.sh`, there too: ⚙'s automations, wallpaper, pointer and fonts, with the keyboard.
-- `tests/vm/keymap.sh`, there too: ⚙'s keys, changed by pressing them, and the bar's shortcuts in Hyprland.
-- `tests/vm/apps.sh`, there too: ⚙'s apps in the theme, with stand-ins, and a picture from another pill as the wallpaper.
-- `tests/vm/packages.sh`, there too: the packages built, installed, the bar run from them, and set up by `ostrobar setup` in a terminal (`answers.py` answers it).
-- `tests/vm/editor.sh`, there too: ⚙'s theme editor with the keyboard and the pointer, the colour from the screen with a stand-in.
-- `tests/vm/timer.sh`, there too: the clock and its timer, ringing with the bar and without it. Sound, notifications and music
-  players are stand-ins (`ringing.sh`); the systemd timer is real.
-- `tests/vm/alarms.sh`, there too: the alarms, the same way, and those that other pills send.
-- `tests/vm/dates.sh`, there too: ⚙'s page for date and time, and the clock following it.
-- `tests/vm/weather.sh`, there too: the weather, with stand-ins for the services and the keyring: what's asked for and when, the place,
-  the card, and what's said when something's wrong.
-- `tests/vm/departures.sh`, there too: the departures, with a stand-in for the provider: what's asked for and when, the board, another stop, a trip, reminders.
-- `tests/vm/calendar.sh`, there too: the calendar, with the real khal and made-up calendars: the month, a day, a week, an event, the keys, and khal failing.
-- `tests/vm/icons.sh`, there too: the apps' own icons in a tab and a card (look at the picture), and that they're level with the rest.
-- `tests/vm/sound.sh`, there too: the volume, the devices and the apps, with outputs nobody hears, and the level on the screen.
-- `tests/vm/network.sh`, there too: online or not, with a bus of its own and a stand-in for NetworkManager (`service.py`).
-- `tests/vm/bluetooth.sh`, there too: the devices, the same way with a stand-in for BlueZ.
-- `tests/vm/system.sh`, there too: the load, with work of its own to see and a stand-in for `nvidia-smi`.
-- `tests/vm/updates.sh`, there too: package updates, with stand-ins for `checkupdates`, `yay` and `notify-send`, and a real terminal.
-- `tests/vm/capture.sh`, there too: screenshots, recordings, the replay buffer and streaming, with stand-ins for the recorder and the keyring; what captures leave out is looked at for real.
-- `tests/vm/mail.sh`, there too: mail, with a real IMAP server (dovecot) on the VM and made-up mail; `smtp.py` takes what's sent.
-- `tests/vm/atlas.sh`, there too: the map, with stand-ins for its services and geoclue: the pointer and the keys on it, search, routes, what others send.
-- `tests/vm/automations.sh`, there too: what the automations set, hold back from and take back, with a test pill's weather and a stand-in for hyprsunset.
-- `tests/vm/modes.sh`, there too: the bar's modes, by windows, a key and a command, and the notifications they keep back.
-- `tests/vm/phone.sh`, there too: the phone, with a stand-in for KDE Connect (`connect.py`) and made-up messages.
-- `tests/vm/battery.sh`, there too: a laptop's battery and power profiles, the same way with stand-ins for UPower and its profiles.
-- `tests/vm/tray.sh`, there too: apps with tray icons (`trayapp.py`, a stand-in), their clicks and their menus.
-- `tests/vm/notification.sh`, there too: an app's notifications (`noteapp.py`, a stand-in, also for another server): popups, answers, the
-  list, do not disturb, streams.
-- `tests/vm/launcher.sh`, there too: the launcher, with stand-ins for the browser and the terminal, and a clipboard history of its own.
-- `tests/vm/cava.sh`, there too: the bars, on the bar and beside the player's cards, with the real `cava` and a sound nobody hears.
-- `tests/vm/music.sh`, there too: the track, its cards and the commands, with the real MPD, made-up tracks nobody hears, and a stand-in player (`mprisapp.py`).
-- `tests/vm/signal.sh`, there too: the button to Signal, with a terminal as Signal, and its notifications left out of the bell's list.
-- `tests/vm/musicClient.sh`, there too: the button, with a terminal as the music client, on two screens.
-- `tests/vm/services.sh`, there too: pills that run without being on the bar, and their choice in ⚙.
-- `tests/vm/power.sh`, there too: each action, with a stand-in for `systemctl`.
-- `tests/vm/brightness.sh`, there too: the lights, with a stand-in for `brightnessctl`, and the level under a fullscreen window.
-- `tests/vm/held.sh`, there too: when a pinned card keeps the keyboard, and when it gives it up and closes.
-- `tests/vm/live.sh`, there too: a pill built, replaced, removed and added while the bar runs, one of them built outside this repository; then the bar itself replaced.
-- `tests/vm/setup.sh`, there too: changing place and service in the weather's card, with the keyring open, locked and missing, and a pill that
-  moves the bar without permission.
-- `tests/vm/keyring.sh`, there too: the real GNOME Keyring (`gnome-keyring`), open and locked, and its password window.
-- `tests/vm/keepassxc.sh`, there too: the real KeePassXC (`keepassxc`), started after the bar, unlocked late, and locked when a place is kept.
-- `tests/vm/pills.sh`, there too: the pills' own settings in ⚙, with `sky`, which has one of every kind.
-- `tests/vm/config.sh`, there too: the config changed while a card is open, and by the pills.
-- `tests/vm/narrow.sh`, there too: what gives way as the screen gets narrower, the second row, scrolling, and a side bar's
-  fold-out.
-- `tests/vm/seen.sh`, there too: a pill is told when the user is away, and when there's no room for it.
-- `tests/vm/share.sh`, there too: commands from outside, and two pills (`giver`, `taker`) that send to and ask each other.
-- `tests/vm/keys.sh`, there too: the bar driven by the keyboard alone, and what a screen reader is told at each step.
-  `orca.sh` writes out what Orca says (read it), `im.sh` types Japanese through an input method.
-- `tests/vm/cards.sh`, there too: cards and panels opened, pinned, used and closed, on every edge and two screens.
-- `tests/vm/bad.sh`, there too: a pill that misbehaves (`tests/vm/badPill`), one way at a time, and only it may suffer.
-  `bash tests/vm/bad.sh hang flood` for some of them.
-- No test asks a real service: stand-ins only.
+If you change how text is drawn, try it with your own font, with a fallback font, and in another script, such as Japanese. Those are where the height goes wrong.

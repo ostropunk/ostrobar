@@ -1,0 +1,113 @@
+# Tests
+
+There are two kinds: tests that run anywhere, and tests that need a running desktop.
+
+**No test contacts a real service or uses real accounts.** They use stand-ins, which are small programs that answer instead of the real ones.
+
+## Tests that run anywhere
+
+```sh
+cargo test                       # everything
+cargo test -p ostrobar-weather   # one pill
+```
+
+Some of them guard the project's rules:
+
+| Test | What it checks |
+|---|---|
+| `crates/core/tests/rules.rs` | No code depends on a pill, the bar names no pill, every text exists in every language, and every crate is in `THIRD-PARTY.md` |
+| `tests/documented.rs` in `crates/protocol` | Every example on [the protocol's page](../reference/protocol.md) is right, and nothing is left out there |
+| `tests/recordings.rs` | Recorded output from pills can be drawn without problems |
+
+## Tests in a running bar
+
+These are in `tests/vm`. **Run them only in a virtual machine with Hyprland**, never on your own desktop: they stop the bar and move the mouse.
+
+```sh
+bash tests/vm/weather.sh
+```
+
+Run the ones for what you have changed. If they still fail after a fix, also run those for what works together with it.
+
+### The bar itself
+
+| Test | What it tries |
+|---|---|
+| `bars.sh` | Screens, edges, clicks, changed files, and starting and stopping a pill |
+| `cards.sh` | Opening, pinning, using and closing cards and panels, on every edge and two screens |
+| `keys.sh` | Using the bar with the keyboard alone, and what a screen reader is told |
+| `held.sh` | When an open card keeps the keyboard, and when it gives it up |
+| `narrow.sh` | What shrinks or moves on a narrow screen, the second row, and scrolling |
+| `seen.sh` | That pills are told when nobody is watching |
+| `icons.sh` | Apps' own icons in a tab and a card. Look at the picture |
+| `modes.sh` | Modes, by window, key and command, and the notifications they hold back |
+| `automations.sh` | What automations change and take back |
+| `config.sh` | Changing settings while a card is open |
+| `share.sh` | Commands, and pills that send things to each other |
+| `services.sh` | Pills that run without being on the bar |
+| `bad.sh` | A pill that misbehaves. Only that pill may suffer. `bash tests/vm/bad.sh hang flood` runs only some of the cases |
+| `live.sh` | Building, replacing, removing and adding a pill while the bar runs, and replacing the bar itself |
+
+### Settings and installation
+
+| Test | What it tries |
+|---|---|
+| `settings.sh` | ⚙ with keyboard and mouse, and what is written to the settings file |
+| `pills.sh` | The pills' settings in ⚙, using `sky`, a test pill with one of every kind |
+| `forms.sh` | Automations, wallpaper, mouse pointer and fonts in ⚙ |
+| `keymap.sh` | Changing shortcuts in ⚙, and the bar's shortcuts in Hyprland |
+| `apps.sh` | Apps in the theme, and a picture from another pill as wallpaper |
+| `editor.sh` | The theme editor |
+| `dates.sh` | Date and time in ⚙, and that the clock follows |
+| `packages.sh` | Building and installing the packages, and running the set-up. `answers.py` answers its questions |
+| `theming.sh` | The files written for other apps |
+
+### Your place and the keyring
+
+| Test | What it tries |
+|---|---|
+| `places.sh` | The bar's location and your home |
+| `setup.sh` | Changing place and service in the weather card, with the keyring open, locked and missing |
+| `keyring.sh` | The real GNOME Keyring |
+| `keepassxc.sh` | The real KeePassXC, started late, unlocked late, and locked while something is saved |
+
+### Pills
+
+| Test | What it tries |
+|---|---|
+| `timer.sh` | The clock and its timer, with and without the bar running |
+| `alarms.sh` | Alarms, also those sent by other pills |
+| `weather.sh` | The weather |
+| `departures.sh` | Departures, trips and reminders |
+| `calendar.sh` | The calendar, with the real khal and made-up calendars |
+| `mail.sh` | Mail, with a real mail server (dovecot) and made-up mail |
+| `atlas.sh` | The map, search and routes |
+| `capture.sh` | Screenshots, recordings, replay and streaming |
+| `notification.sh` | Notifications, replies, do not disturb and streams |
+| `launcher.sh` | The launcher and the clipboard history |
+| `music.sh` | Music, with the real MPD and made-up tracks |
+| `musicClient.sh` | The button for the music program |
+| `cava.sh` | The sound bars, with the real cava |
+| `sound.sh` | Volume, devices and apps |
+| `signal.sh` | The button for Signal |
+| `phone.sh` | The phone and its SMS |
+| `network.sh` | Whether the computer is online |
+| `bluetooth.sh` | Bluetooth devices |
+| `battery.sh` | The battery and power profiles |
+| `brightness.sh` | Screen and keyboard light |
+| `power.sh` | Lock, suspend and the rest |
+| `system.sh` | Processor, memory and graphics card |
+| `updates.sh` | Package updates |
+| `tray.sh` | Tray icons and their menus |
+| `workspaces.sh` | Workspaces and pictures of their windows |
+
+### Tools for the tests
+
+| File | What it does |
+|---|---|
+| `probe.sh` | What all the tests share: starting the bar, pressing keys and reading the result |
+| `reader.sh`, `orca.sh` | Show what a screen reader is told, and what Orca says |
+| `im.sh` | Types Japanese through an input method |
+| `compositor.sh` | Tries the connection to Hyprland |
+| `ringing.sh` | Stand-ins for sound, notifications and music players. Used by the tests that ring |
+| `giver`, `taker`, `sky`, `badPill` | Pills made for the tests |

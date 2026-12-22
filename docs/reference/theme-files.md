@@ -1,80 +1,118 @@
 # Theme files
 
-A theme is `<scheme>/<variant>.json`, JSON with `//` comments: the bar's in `themes/`, yours in `~/.config/ostrobar/themes/` (yours win
-over one of the bar's with the same name). ⚙ → Your own theme makes one from a colour.
+A theme is a file with colours, icons, fonts and sizes. The easiest way to make one is under ⚙ → **Theme**, from a single colour. This page is for those
+who want to write the file themselves.
 
-| Field | What it is |
-|---|---|
-| `name` | The scheme's name (`"Gruvbox"`), the same in each variant |
-| `variant`, `order` | This one's name (`"Light"`), and its place among them in ⚙ |
-| `light` | `true` for a light one: the apps in the theme go light too |
-| `inherits` | The theme it builds on, normally `"base"` (`themes/base.json`). One level: that one's own `inherits` isn't followed |
-| `palette` | Colours of its own, by any names |
-| `colors` | What the bar uses (below): a palette's name, another colour's or `"#83C092"` |
-| `icons` | The bar's icons by name: a Nerd Font's character, an emoji or any text |
-| `font`, `sizes`, `animation` | Below |
-| `desktop` | The apps' `font` (`family`, `monospace`, `size`), `icons` (`dark`, `light`: an icon theme for each) and `nvim`, its colour scheme there |
-| `wallpaper`, `cursor` | Below |
-| `made` | How ⚙ made it: `base` (a colour), `harmony`, `set` (the set palette), `pins` (colours set by hand). The editor goes on from it |
+Your own themes are in `~/.config/ostrobar/themes/`. The file's place is its name: `themes/nord/dark.json` is the theme `nord/dark`. If you use the
+same name as one of the bar's themes, yours is used.
 
-What a theme leaves out comes from the one it inherits; `colors`, `icons` and other objects are merged name by name.
+## An example
 
 ```jsonc
 {
-    "name": "Everforest", "variant": "Dark", "order": 1,
+    "name": "Everforest",
+    "variant": "Dark",
     "inherits": "base",
     "palette": { "bg0": "#2D353B", "fg": "#D3C6AA" },
     "colors": { "bg": "bg0", "text": "fg", "aqua": "#83C092", "accent": "blue" }
 }
 ```
 
+You only write what is different. The rest comes from the theme in `inherits`, which is normally `base`. That theme can in turn inherit another.
+
+## What a theme can have
+
+| Field | What it is |
+|---|---|
+| `name` | The theme's name, the same in all its versions |
+| `variant` | This version's name, such as "Dark" |
+| `order` | Its place among the versions in ⚙ |
+| `light` | `true` for a light theme. Your other apps then become light too |
+| `inherits` | The theme it builds on |
+| `palette` | Colours that you name yourself, to use in `colors` |
+| `colors` | [The colours the bar uses](#colours). Write a name from the palette, the name of another colour, or a code such as `"#83C092"` |
+| `icons` | The bar's icons by name: a character from a Nerd Font, an emoji, or any text |
+| `font`, `sizes`, `animation` | [Text and sizes](#sizes) |
+| `desktop` | For your other apps: `font` (`family`, `monospace`, `size`), `icons` (`dark` and `light`, an icon theme for each) and `nvim`, a colour scheme for Neovim |
+| `wallpaper`, `cursor` | [Wallpaper and mouse pointer](#wallpaper-and-mouse-pointer) |
+| `made` | Written by the editor in ⚙, so that you can continue where you were. Leave it as it is |
+
 ## Colours
 
-| Name | For |
+| Name | Used for |
 |---|---|
-| `bg` | Boxes and cards |
-| `bgRaised`, `bgHigh` | What's raised on a card; under the pointer, chips, separators |
-| `border`, `bgSelect` | Borders; selected text |
-| `text`, `textSoft`, `textDim`, `textFaint` | Text, from strongest to faintest |
-| `red`, `orange`, `yellow`, `green`, `aqua`, `blue`, `purple` | What's told apart by colour: calendars, weather, lines |
-| `accent` | Focus, links, what's open or chosen (base: `aqua`) |
-| `highlight` | The current one: today, the track that plays, what's on (base: `green`) |
-| `success`, `warning`, `error` | Done; needs a look; wrong (base: `green`, `yellow`, `red`) |
-| `textOnAccent` | Text on the accent or a hue (base: `bg`) |
-| `buttonText`, `buttonHover` | A button's text, and under the pointer |
-| `focused`, `urgent` | The focused workspace, and one that wants attention |
-| `muted` | Do not disturb, muted sound |
+| `bg` | The background of the bar and the cards |
+| `bgRaised` | Raised parts of a card |
+| `bgHigh` | What is under the pointer, and lines between things |
+| `border` | Borders |
+| `bgSelect` | Selected text |
+| `text`, `textSoft`, `textDim`, `textFaint` | Text, from the clearest to the faintest |
+| `red`, `orange`, `yellow`, `green`, `aqua`, `blue`, `purple` | Telling things apart, such as calendars and bus lines |
+| `accent` | Links, and what is open, chosen or has the keyboard |
+| `highlight` | What is current, such as today or the track that is playing |
+| `success`, `warning`, `error` | Things that went well, need a look, or went wrong |
+| `textOnAccent` | Text on top of `accent` or another strong colour |
+| `buttonText`, `buttonHover` | A button's text, normally and under the pointer |
+| `focused`, `urgent` | The workspace you are on, and one that wants attention |
+| `muted` | Do not disturb, and muted sound |
 
-In a light theme what's raised is darker than `bg`, and `focused`, `urgent` and `muted` are pale, under dark text.
-
-## The editor's colours
-
-Worked out in OKLCH from one colour. Contrast is WCAG's, against `bgRaised`: `text` at least 7:1, `textSoft`, `textDim` and `accent` 4.5:1,
-`textFaint` and the hues 3:1. `error`, `success` and `warning` differ in lightness, as do `accent` and `highlight`. A colour set by hand is
-taken as it is; the line under the colours says if the theme still holds to this.
-
-Kept without a name it's the theme `current/dark` or `current/light`. With one it's in `themes/<name>/`; a name of the bar's own is refused.
+In a light theme, let raised parts be darker than `bg`. Make `focused`, `urgent` and `muted` pale, as they have dark text on them.
 
 ## Sizes
 
-In `sizes`, px at 100 %. `"look"` in your config, or ⚙ → Look, goes before them.
+Sizes are in pixels, for a screen at 100 %. The user's own `look` setting goes first.
 
-| Size | Base | For |
+| In `sizes` | Usual size | What it is |
 |---|---|---|
-| `barHeight`, `pillHeight` | 34, 24 | The bar, a box |
-| `radius`, `cardRadius`, `tabRadius` | 5 | The corners of a box, a card, and the tabs along an open card |
-| `boxGap` | 4 | Between boxes |
-| `panelGap`, `flare` | 14, 7 | From the bar to a panel, and the curves of the bridge between them |
-| `panelMargin` | 12 | From a panel to the screen's edges |
-| `unit`, `column` | 4, 200 | The steps of gaps, and of cards' widths |
+| `barHeight` | 34 | The height of the bar |
+| `pillHeight` | 24 | The height of a box |
+| `radius` | 5 | How round a box's corners are |
+| `cardRadius` | 5 | The same for cards |
+| `tabRadius` | 5 | The same for the pills along an open card |
+| `boxGap` | 4 | The space between boxes |
+| `panelGap` | 14 | The space between the bar and a panel |
+| `flare` | 7 | The curve that joins a panel to the bar |
+| `panelMargin` | 12 | The space between a panel and the edge of the screen |
+| `unit` | 4 | All other spaces are a number of these |
+| `column` | 200 | The cards' widths are a number of these |
 
-`font` has `family`, `size` (14, the bar's own text) and `sizes`: `tiny` 10, `small` 11, `body` 12, `medium` 13, `title` 16. `animation` has
-`duration` (280 ms).
+| In `font` | Usual size | Used for |
+|---|---|---|
+| `family` | | The font's name |
+| `size` | 14 | Text on the bar |
+| `sizes` | `tiny` 10, `small` 11, `body` 12, `medium` 13, `title` 16 | Text on cards |
 
-## Wallpaper and pointer
+`"animation": { "duration": 280 }` is how long animations take, in milliseconds.
 
-For the [apps in the theme](theme-apps.md). What you choose in ⚙ → Theme goes before them.
+## Wallpaper and mouse pointer
 
-- `wallpaper`: `{ "url": "https://…", "licence": "Public domain", "credit": "Tom Thomson, The Jack Pine" }`, a picture that may be shared.
-  It's fetched the first time the theme is on. Without one: a gradient of the theme's colours.
-- `cursor`: `{ "color": "orange", "outline": "bg" }`, or `{ "theme": "Bibata-Modern-Ice" }`, one that's installed.
+The user's own choices in ⚙ go before these.
+
+```json
+{
+    "wallpaper": { "url": "https://…", "licence": "Public domain", "credit": "Tom Thomson, The Jack Pine" },
+    "cursor": { "color": "orange", "outline": "bg" }
+}
+```
+
+The picture is downloaded the first time someone uses the theme, so it must be free to share. Without a picture, the wallpaper is a gradient in the theme's
+colours.
+
+To use an installed pointer theme instead, write `"cursor": { "theme": "Bibata-Modern-Ice" }`.
+
+## How the editor in ⚙ chooses colours
+
+The editor works out all colours from the one you pick, and makes sure that text is easy to read. The limits are contrast ratios, as defined by the web
+standard WCAG:
+
+| Colours | Contrast at least |
+|---|---|
+| `text` | 7:1 |
+| `textSoft`, `textDim`, `accent` | 4.5:1 |
+| `textFaint`, and `red` to `purple` | 3:1 |
+
+`success`, `warning` and `error` also differ in brightness, so that they can be told apart without seeing colour. So do `accent` and `highlight`.
+
+If you change a colour by hand, the editor uses it as it is. A line under the colours tells you if something becomes hard to read.
+
+A theme that you save without a name is called `current/dark` or `current/light`. You can't use the name of one of the bar's own themes.

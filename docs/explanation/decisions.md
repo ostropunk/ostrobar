@@ -1,303 +1,219 @@
 # Decisions
 
-The choices that shape ostrobar, each with why, so they aren't argued again by accident. A new
-lasting decision gets a line here when it's made; the rules that follow are in
-[developing.md](../developing.md#the-rules).
+This page explains the choices that shape ostrobar. It is for those who change the code, so that nobody undoes a choice without knowing the reason for it.
+
+Add a new decision here when it is made: what was decided, when, and why. The rules that follow from them are in [developing](../developing.md#the-rules). The words
+used here are explained [there too](../developing.md#how-it-fits-together).
 
 ## The foundations
 
-- **Every pill is a program of its own** (2026-12-16), in any language. A pill that crashes, hangs or
-  eats memory then harms only itself. There's no hot reload: a
-  changed pill is started again, alone.
-- **Ours use the same API as everyone's** (2026-12-16). They're the showcase, and what they lack others
-  lack too.
-- **GTK 4 draws the bar** (2026-12-16), picked by trying: GTK 4 and egui drew the same recorded box, and
-  both passed (Orca, an input method, silent passwords, focus, NVIDIA). To the eye they were hardly told
-  apart. egui was lighter and quicker to open a card the first time, but the layer window, the
-  clipboard, pointer shapes, finding fonts and parts of the keyboard's and the screen reader's way would
-  have been ours to write and keep, and would have eaten into that. The protocol and the pills know
-  nothing of GTK, so the choice touches only the bar.
+- **Every pill is a program of its own** (2026-12-16), in any language. If a pill crashes, hangs or uses too much memory, only that pill suffers. A pill that has
+  changed is restarted alone.
+- **Our pills use the same protocol as everyone else's** (2026-12-16). They show what is possible. If ours lack something, so do others.
+- **The bar is drawn with GTK 4** (2026-12-16). We tried both GTK 4 and egui with the same box. Both worked with screen readers, input methods and NVIDIA cards, and looked
+  nearly the same. egui was lighter and opened the first card faster. But with egui we would have had to write a lot ourselves: the window on the desktop, the
+  clipboard, finding fonts, and parts of the keyboard and screen reader support. The pills don't know about GTK, so this choice only affects the bar.
 
 ## Pills as programs
 
-- **A pill is a folder with its program in it** (2026-12-16): the file `pill`, in `~/.config/ostrobar/pills/<name>/`
-  or the bar's own `pills/<name>/`, the user's first. The bar's own are built together, so theirs may be
-  `ostrobar-<name>` beside the bar's program instead.
-- **An instance is a set of settings** (2026-12-16), not a place: the same entry on two screens is one, and what
-  it shows is the same on both. A second entry with other settings is `<name> 2`, and so on, in the order
-  of the config.
-- **A pill that isn't made for this bar yet shows its name, faint** (2026-12-16): its place in the bar is seen, and why
-  it's empty. One that isn't there at all is left out, and the ⚠ box says so.
-- **A systemd scope per pill** (2026-12-16): its limits hold for all it starts, all of that ends with it, and a bar
-  that crashed leaves nothing behind (the next one ends it). Without systemd the pills run all the same, unlimited.
-- **A pill that crashes is started again, but not for ever** (2026-12-16). It stays
-  stopped after five in a row, so a broken one doesn't blink all day, and its card has a button that starts it.
-- **A pill is asked whether it's there once a minute, and when it's clicked** (2026-12-16): that's when it matters, and
-  asking often would wake them all for nothing. One that only prints lines (the simple form) can't be asked.
-- **In the simple form each entry is a program of its own** (2026-12-16): it gets one entry's settings when it starts.
-- **The files that come with the bar** (2026-12-16) are in `share/ostrobar` beside the `bin` its program is in, or
-  in the folder it was built in, or where `OSTROBAR_SHIPPED` says.
-- **A pill is told when nobody can see it** (2026-12-17): the user is away (`"awayAfter"`), or there's no room for its tab. The bar works it
-  out once for all. A tab with nothing in it counts as seen, as it may be waiting for what it's to show.
+- **A pill is a folder with a program in it** (2026-12-16), called `pill`. The user's own folder is searched first, and then the bar's. The bar's own pills are built together and are
+  called `ostrobar-<name>`, next to the bar's program.
+- **An instance is a set of settings, not a place** (2026-12-16). The same pill on two screens is one instance and shows the same thing. If it has other settings in another place, that is a
+  second instance, `<name> 2`.
+- **A pill that isn't ready shows its name, faintly** (2026-12-16), so that you can see its place and why it is empty. A pill that doesn't exist is left out, and ⚠ says so.
+- **Each pill runs in a systemd scope** (2026-12-16). Limits then apply to everything the pill starts, and all of it stops together with the pill. Without systemd, the
+  pills run without limits.
+- **A pill that crashes is restarted, but not forever** (2026-12-16). After five crashes in a row it stays stopped, so that it doesn't blink all day. Its card has a button to start it.
+- **The bar checks that a pill answers once a minute, and when you click it** (2026-12-16). That is when it matters. Asking more often would wake every pill for nothing. Pills in
+  the simple form can't be asked.
+- **In the simple form, each entry in the settings is a program of its own** (2026-12-16). It gets its settings when it starts.
+- **The files that come with the bar** (2026-12-16) are in `share/ostrobar` next to the program's `bin` folder, or in the folder it was built in, or where
+  `OSTROBAR_SHIPPED` says.
+- **A pill is told when nobody can see it** (2026-12-17), because the user is away or there is no room. The bar works this out once for all pills. A pill with nothing to show
+  still counts as seen, since it may be waiting for something.
 
 ## Cards
 
-- **The bar's window covers the screen, all the time** (2026-12-16), and clicks go through it where there's nothing of
-  the bar's. Growing it with each card was tried: Hyprland squeezes the whole bar for a moment along the top, and
-  moves it along the bottom and the right. It costs graphics memory, not the bar's own.
-- **While a card is pinned, the pointer is the bar's everywhere** (2026-12-16). Else the window it passes over takes the
-  keyboard, and the card would close. A click elsewhere closes the card and does nothing more, as with a menu. This works in any
-  compositor.
-- **A window that opens elsewhere doesn't close a pinned card** (2026-12-18): Hyprland gives the keyboard back to the window that had it
-  then, which looks like the user going there. Told apart by the compositor's own events (a window opened, then the same one as before is
-  active), and the keyboard is taken again. Never in any other case: a launcher or a lock screen takes it without such an event.
-- **What opens is built while the pointer rests** (2026-12-16), in the moment before it opens, so it doesn't stutter.
-- **A new version of a view changes the widgets that are there** (2026-12-16): what's typed, a slider on its way, the
-  keyboard's place and how far it's scrolled are the user's, not the pill's.
-- **The bar's own cards are views like a pill's** (2026-12-16): the ⚠ box and a stopped pill's card are drawn by the
-  same code, so they can't lag behind.
+- **The bar's window covers the whole screen all the time** (2026-12-16), and clicks pass through where the bar has nothing. We tried making the window larger when a card opens, but Hyprland
+  then squeezed or moved the whole bar for a moment. The large window uses some graphics memory.
+- **While a card is pinned, the bar has the mouse everywhere** (2026-12-16). Otherwise the window under the pointer would take the keyboard, and the card would close. A click outside closes
+  the card and does nothing else, as in a menu. This works in any compositor.
+- **A pinned card stays when a window opens elsewhere** (2026-12-18). Hyprland then gives the keyboard back to the last window, which looks the same as if the user had gone there. The bar can tell
+  them apart from the compositor's events, and takes the keyboard back only in that case. A launcher or a lock screen can still take it.
+- **A card is prepared while the pointer rests** (2026-12-16), just before it opens, so that it opens smoothly.
+- **A new version of a view changes what is already there** (2026-12-16). What the user has typed, a slider being moved, the keyboard's place and the scrolling belong to the user and
+  aren't lost.
+- **The bar's own cards are made like a pill's** (2026-12-16), with the same code, so that they always work the same way.
 
 ## Too little room
 
-- **What gives way is reckoned, not tried** (2026-12-16). Each tab's length is known in full and short beforehand,
-  so the fewest steps that make room are taken at once, and taken back with 24 px to spare.
-- **A pill marks what goes first in its tab** (2026-12-16): `"extra": true` on a part. So the short form needs no second view,
-  and the bar needn't ask the pill for it.
-- **Yours is the order** (2026-12-16): `"giveWay"`, with the optional pills before it. Only when it runs out do more boxes
-  move by themselves, and never a row's outermost or the ⚠.
-- **A side bar's pill folds out over the screen** (2026-12-16), and its card opens from the part that's folded out. One
-  whose tab says it all doesn't fold out: its card opens from the tab.
+- **The bar calculates what has to give way** (2026-12-16). It knows how long each pill is in its full and short form. It can then take just the steps needed, all at once. It takes them back when there are 24
+  pixels to spare.
+- **A pill marks what can be left out** (2026-12-16), with `"extra": true`. It doesn't need a second view, and the bar doesn't have to ask.
+- **The user decides the order** (2026-12-16), with `giveWay`. Optional pills go first. Only when that isn't enough does the bar move more boxes, and never the first or last in a row, or ⚠.
+- **On a side bar, a pill folds out over the screen** (2026-12-16) and its card opens from there. If the bar already shows everything, the pill doesn't fold out.
 
 ## The keyboard
 
-- **The keyboard follows a part by its `id`** (2026-12-18): when a pill moves it, the next press would else be for another.
-  Lists don't move by themselves while they're open; this is for when one does.
-- **It's GTK's own focus that moves** (2026-12-16), not a mark of ours: a screen reader, an input method and the
-  fields themselves follow by themselves.
-- **The arrows go by how a card is built** (2026-12-16). GTK's own go by distance, so ↑ from a list led to
-  whatever button was over its middle. Tab goes as it's read.
-- **Text is a stop too** (2026-12-16): else a screen reader passes by it, and a long list without buttons can't be
-  scrolled. Opened with the mouse, a card starts at its first field or button.
-- **↓ opens a card pinned, like Enter** (2026-12-16). The hovered card may show less than
-  the one a click opens.
-- **`keys.json` has only what the user changed** (2026-12-19): an action that isn't in it has the keys it
-  comes with.
-- **The bar knows its shortcuts by their description** (2026-12-19): Hyprland lists them with it. So a key that's bound elsewhere is never bound
-  twice, also when a file the bar doesn't read has it.
+- **The keyboard follows a thing by its `id`** (2026-12-18). If a pill moves something, the next key press would otherwise land on something else. Lists don't move while open, so this
+  is for the exceptions.
+- **The bar uses GTK's own focus** (2026-12-16), not a mark of its own. Screen readers, input methods and text fields then follow by themselves.
+- **Arrow keys follow how the card is built** (2026-12-16). GTK goes by distance, so ↑ from a list could end up on any button above it. Tab goes in reading order.
+- **The keyboard also stops at plain text** (2026-12-16). Otherwise a screen reader would skip it, and a long text without buttons couldn't be scrolled. When you open a card with the
+  mouse, the keyboard starts at the first field or button.
+- **↓ opens the full card, as Enter does** (2026-12-16). The small card may show less.
+- **`keys.json` only has what the user has changed** (2026-12-19). Everything else has its usual keys.
+- **The bar recognises its shortcuts by their description** (2026-12-19), which Hyprland lists. A key that is used for something else is then never used twice, even if it is set in a file that the bar
+  doesn't read.
 
-## From outside, and from pill to pill
+## Commands, and what pills send each other
 
-- **Commands are a method on the session bus** (2026-12-16): they get an answer, and there's no socket of ours to look
-  after. The command is the bar's own program, so there's nothing more to install.
-- **The bar routes what pills send, and never reads it** (2026-12-16). Everyone's a program:
-  each may stop or fall silent, so everything asked has a time limit, and failing is an answer too.
-- **A receiver is named after its pill** (2026-12-16), and one that calls itself another's is refused: else a mistake in one
-  pill would take what's meant for another.
-- **What comes from outside is shown, never acted on** (2026-12-16): only a pill that says it just shows such things gets it
-  unasked. Else you choose.
-- **A theme or language set by a command holds until the config says another** (2026-12-16), over restarts too: it's kept in
-  the bar's own state, never written into your config.
+- **Commands go through D-Bus** (2026-12-16). They get an answer, and we don't need a connection of our own to look after. The command is the bar's own program, so there is nothing more to install.
+- **The bar passes on what pills send, without reading it** (2026-12-16). A pill may stop or not answer, so every question has a time limit, and "it failed" is also an answer.
+- **A receiver is named after its pill** (2026-12-16). A pill can't use another's name, so a mistake can't take what is meant for someone else.
+- **What comes from outside is shown, never acted on** (2026-12-16). Only a pill that says it just shows things gets them without asking. Otherwise the user chooses.
+- **A theme or language set with a command lasts until the settings change** (2026-12-16), also after a restart. The bar remembers it by itself and never writes it to the user's settings.
 
 ## Settings
 
-- **⚙ is a pill like any other** (2026-12-16): what it knows and changes goes through `manage`, which any pill may use that says it
-  manages the bar. So others can make their own, and the protocol is shown to be enough.
-- **The bar decides what may be written** (2026-12-16): only settings it has, each of its own kind and within its range.
-- **A slider tells its value when it's let go** (2026-12-16): what it changes may be the whole bar, and the card it's in with it.
-  One that's `live` (2026-12-18) tells it all the way: a volume is heard as it's set.
-- **A pill's settings open under its name** (2026-12-16): one at a time, so the page stays short with many pills.
-- **A value that's the default isn't written** (2026-12-16): the config has only what's the user's own.
-- **A time field tells its time when it's left too** (2026-12-16): the button that uses it is the next thing pressed, and what was
-  typed would be lost.
-- **An open list starts on what's chosen** (2026-12-16): GTK puts the keyboard on the first entry the first time, so one ↓ went
-  to the wrong one.
-- **What the language has leaves nothing in the config** (2026-12-16): chosen in ⚙ (it has a star), it's taken out, and follows
-  when the language is changed.
-- **A page comes with its function** (2026-12-16): dates with the clock, units with the weather, never an empty one before.
-- **⚙ works out a theme's colours, the bar only wears and keeps them** (2026-12-19): `preview` and `saveTheme` take any colours, so another
-  pill can make themes its own way. The bar checks the names and the colours, never how they go together.
-- **The apps follow once a theme's changes rest** (2026-12-19): a slider on its way gives many themes a second, and each would be written for every app.
+- **⚙ is a pill like any other** (2026-12-16). It uses `manage`, which any pill may use if it says so. Others can make their own, and it proves that the protocol is enough.
+- **The bar decides what may be written** (2026-12-16): only settings that exist, of the right kind and within their limits.
+- **A slider sends its value when you let go** (2026-12-16), since a change can redraw the whole bar. A slider marked `live` (2026-12-18) sends it all the time, so that you can hear the
+  volume as you change it.
+- **A pill's settings open one at a time** (2026-12-16), so that the page stays short.
+- **Values that are the same as the usual ones aren't written** (2026-12-16). The settings file only has the user's own choices.
+- **A time field also sends its time when you leave it** (2026-12-16). Otherwise it would be lost when you go on to press a button.
+- **A drop-down list opens at the current choice** (2026-12-16). GTK starts at the top the first time, so ↓ went to the wrong one.
+- **Choosing the language's usual format removes the setting** (2026-12-16). It then follows when the language changes.
+- **A page in ⚙ is added together with what it controls** (2026-12-16), so there are never empty pages.
+- **⚙ works out a theme's colours, and the bar only uses and saves them** (2026-12-19). Another pill can then make themes in its own way. The bar checks the names and the colours, but not
+  whether they look good together.
+- **Other apps change when a theme has settled** (2026-12-19). While a slider moves there are many themes a second, and each would be written for every app.
 
 ## The clock
 
-- **The pill rings, and a systemd timer for the same end stands behind it** (2026-12-16): the timer asks the bar first, and rings by
-  itself only when there's no answer. So it's on the second while the bar runs, and never silent when it doesn't.
-- **A pill waits by the computer's clock** (2026-12-16), not by how long it has waited: asleep, or with the clock set, it wakes
-  and looks again.
-- **A click elsewhere doesn't silence what rings** (2026-12-16), nor does Esc: its panel opens by itself, maybe right under
-  a click meant for something else. Its tab and its buttons do, so `closed` says when it was the tab.
-- **One answer is for all that rings** (2026-12-16): the timer and an alarm, or two alarms, at once. Nobody should have to find
-  out which of them still makes the noise.
-- **A missed alarm is told of, not rung** (2026-12-16): ten minutes late it wakes nobody, and may ring in a meeting.
-- **An alarm remembers what others call it** (2026-12-16): an event sent again moves its alarm. A list beside
-  the alarms could disagree with them.
-- **All digits are as wide** (2026-12-16), in every pill, where the font can: a number that changes moves nothing beside it.
+- **The pill rings, with a systemd timer as a backup** (2026-12-16). The timer asks the bar first, and rings only if it gets no answer. The alarm is exact while the bar runs, and never silent when it
+  doesn't.
+- **Pills go by the computer's clock** (2026-12-16), not by how long they have waited. After sleep, or if the clock is changed, they look again.
+- **A click outside doesn't stop the ringing** (2026-12-16), and nor does Esc. The card opens by itself, perhaps just as you click on something else. The pill and its buttons stop it.
+- **One answer stops everything that rings** (2026-12-16). Nobody should have to find out which alarm it was.
+- **A missed alarm is only mentioned** (2026-12-16). Ten minutes late, it wakes nobody and may ring in a meeting.
+- **An alarm remembers which event it came from** (2026-12-16). If the event is sent again, the alarm moves with it.
+- **All digits are equally wide** (2026-12-16), if the font allows it, so that nothing moves when a number changes.
 
 ## The weather, and where you are
 
-- **The bar reads your place, and tells only the pills that say they need it** (2026-12-17): the keyring is asked once, not by each
-  pill, and the bar knows which pills that is, so ⚙ can show it. A pill that hasn't said it needs it isn't told.
-- **Your home is rounded in one spot** (2026-12-17), before any pill sees it, with `"roundHome"`. No pill can forget to. A place
-  one pill gives another is rounded the same way. When home can't
-  be read, the place is rounded whatever it is, as it may be home.
-- **A place that can't be read is said to be that** (2026-12-17): another place's weather would mislead. Opening the card
-  tries again.
-- **Coordinates are never logged, nor on a command line** (2026-12-17), where every program of yours could read them. (But for `location set`,
-  which you type yourself.)
-- **⚙ isn't told where you are** (2026-12-17): only whether there's a place, and where it's kept. Any pill may say that it manages the bar,
-  so what that gives can't hold your home.
-- **A place is chosen in the weather's card** (2026-12-17), not in a terminal script. A pill may therefore move the bar, but only one that is
-  told its location, and once per use of its card. A faulty pill can't move it by itself.
-- **A forecast is fetched before anything is saved** (2026-12-17): the service may not cover the place, or may be down.
-- **MET Norway's contact is set in the card and kept in the keyring** (2026-12-17): it may be a mail address, and `config.json` is often
-  public. ⚙ doesn't show settings listed in `"secrets"`.
-- **Places are searched for on Enter** (2026-12-17), not while typing: one request per search.
-- **A keyring that stays locked means nothing's changed** (2026-12-17). The place isn't written into `config.json` as text then, as
-  many keep that file in a public repository. Only with no keyring at all is it written there, and you're told.
-- **Places in `config.json` go into the keyring when you say so** (2026-12-17), in ⚙, never by themselves.
-- **An open card releases the keyboard and the pointer while a locked keyring is waited for** (2026-12-17): the keyring's password window
-  can't be used otherwise. Opening something on the bar meanwhile takes them back.
-- **What's taken out of the keyring is looked for again** (2026-12-17): `secret-tool clear` leaves what's locked and says nothing, and
-  "forgotten" has to be true.
-- **What a pill keeps about you is in its `<Name>Config.json`** (2026-12-17), by a text's key: ⚙ shows it in your language before the pill
-  has even started.
-- **The weather is asked for by `curl`** (2026-12-17): the system's own certificates and fixes, no library for it in the pills, and a
-  test can stand in for it.
-- **A service that says no is left in peace for half an hour** (2026-12-17). One that doesn't answer is tried again after 1 minute, then
-  2, 4, 8 and 16: the network is often a little late after a start.
-- **The forecast of a place you've left is deleted** (2026-12-17), and other pills that ask about the weather aren't told where it is.
-- **A container that's one thing is read as one** (2026-12-17): an hour is a time, an icon and a temperature to the eye, and one
-  sentence to the ear.
+- **The bar reads your location and tells only the pills that need it** (2026-12-17). The keyring is asked once, and ⚙ can show which pills know.
+- **Your home is rounded in one place** (2026-12-17), before any pill sees it. No pill can forget to do it. If the bar can't tell whether a place is your home, it is rounded too.
+- **If your location can't be read, the bar says so** (2026-12-17). Showing the weather for another place would be misleading. It tries again when you open the card.
+- **Coordinates are never logged or written on a command line** (2026-12-17), where other programs could read them. The exception is `location set`, which you type yourself.
+- **⚙ isn't told where you are** (2026-12-17), only whether there is a place and where it is saved. Any pill can say that it manages the bar, so this must not reveal your home.
+- **You choose your place in the weather card** (2026-12-17). A pill can change the bar's location only if it is told the location, and only once for each time you use its card. A faulty pill
+  can't do it by itself.
+- **The forecast is fetched before a new place is saved** (2026-12-17). The service may not cover it.
+- **The contact for MET Norway is kept in the keyring** (2026-12-17). It can be a mail address, and many people share their `config.json`. ⚙ doesn't show settings listed under `"secrets"`.
+- **Places are searched for when you press Enter** (2026-12-17), not while you type. That is one request for each search.
+- **If the keyring stays locked, nothing changes** (2026-12-17). The place isn't written to `config.json` instead, since many people share that file. That only happens if there is no keyring at all, and
+  you are told.
+- **Places in `config.json` move to the keyring only when you ask for it** (2026-12-17).
+- **An open card lets go of the keyboard and mouse while the keyring asks for your password** (2026-12-17). Otherwise you couldn't type it.
+- **After deleting something from the keyring, the bar checks that it is gone** (2026-12-17). `secret-tool clear` skips what is locked without saying so.
+- **What a pill saves about you is described in its `<Name>Config.json`** (2026-12-17). ⚙ can show it in your language before the pill has even started.
+- **Pills use `curl` to fetch things** (2026-12-17). It uses the system's certificates and security updates, and tests can easily replace it.
+- **A service that refuses is left alone for half an hour** (2026-12-17). One that doesn't answer is tried again after 1, 2, 4, 8 and 16 minutes, since the network is often a little late after a
+  start.
+- **The forecast for a place you have left is deleted** (2026-12-17). Other pills that ask for the weather aren't told where it is.
+- **A group that means one thing is read as one** (2026-12-17). An hour in the forecast is a time, an icon and a temperature to the eye, but one sentence to the ear.
 
 ## The map
 
-- **The standard layer is drawn here, in the theme's colours** (2026-12-20, the user's choice): OpenFreeMap's data, read and drawn by the pill. MapLibre,
-  which could do it, is a large C++ library. Two files do it: `mvt.rs` reads the data, `themed.rs` has a table of what's drawn and how.
-- **The names are text, laid over the rest** (2026-12-20): upright, sharp at every zoom, over the route too. They're placed once for a zoom,
-  on the world and not on what's seen of it, so none comes and goes while the map is moved.
-- **What's drawn differs in brightness, not only in hue** (2026-12-20): water, parks and roads are told apart without telling red from green.
+- **The standard map is drawn by the pill, in the theme's colours** (2026-12-20, the user's choice). It uses data from OpenFreeMap. MapLibre could do it, but is a large C++ library. Two files are enough:
+  `mvt.rs` reads the data and `themed.rs` says what is drawn and how.
+- **Names are drawn on top of everything** (2026-12-20), upright and sharp at every zoom. They are placed once for each zoom level, so that none of them appear or disappear while you move the map.
+- **Things on the map differ in brightness, not only in colour** (2026-12-20). Water, parks and roads can be told apart without telling red from green.
 
-## The sound
+## Sound
 
-- **PipeWire is asked by its own tools** (2026-12-18): `pw-dump` tells each change by itself. A library of its own would need C headers
-  and a C compiler for every build of the bar.
-- **A volume is set with `pw-cli`, not `wpctl`** (2026-12-18): `wpctl` gives every channel the same volume, and the balance is lost.
-- **What was just asked for is what's shown** (2026-12-18), for 0.3 s: PipeWire's answers to a slider on its way come late, and it
-  would jump back.
-- **The bar decides when a level shows on the screen** (2026-12-18): the pill tells of every change, and only the bar knows whether it's seen.
-  A maximised window leaves the bar in view, so nothing shows.
+- **The pill uses PipeWire's own tools** (2026-12-18). `pw-dump` reports each change by itself. A library would need a C compiler every time the bar is built.
+- **The volume is set with `pw-cli`, not `wpctl`** (2026-12-18). `wpctl` makes all channels equally loud, and the balance is lost.
+- **For 0.3 seconds, the pill shows what you asked for** (2026-12-18). PipeWire's answers come a little late, and the slider would jump back.
+- **The bar decides when to show the volume on the screen** (2026-12-18). The pill reports every change, but only the bar knows whether it can be seen.
 
-## The system's services
+## System services
 
-- **D-Bus through GIO** (2026-12-18): the bar has it already by way of GTK, so it's no new dependency. Only the pills that use it load it.
-- **The network in words is a card** (2026-12-18): widening the pill under the pointer would move its neighbours.
-- **Without NetworkManager there's no network pill** (2026-12-18): it would have nothing to show.
+- **D-Bus goes through GIO** (2026-12-18). GTK already needs it, so nothing is added. Only pills that use it load it.
+- **The network's state in words is a card** (2026-12-18). Making the pill wider would move its neighbours.
+- **Without NetworkManager there is no network pill** (2026-12-18), as it would have nothing to show.
 
-## The music
+## Music
 
-- **The track is any player's, the queue is MPD's** (2026-12-19): MPRIS has no queue that players agree on. MPD is asked itself, over its socket, and
-  tells each change (`idle`), so nothing is polled.
-- **A card can grow out of its pill alone** (2026-12-19), with `grown`: the player is its pill, opened. Only at the end of a box, where nothing's in its
-  way; elsewhere it's as any card.
-- **The sound's bars are numbers, not pixels** (2026-12-19): the plan had `cava` as the first `surface`. A dozen numbers a frame are less to send, sharp at
-  every scale, and the bar can place them beside an open card without the pill knowing of it.
-- **The bar counts a track's seconds** (2026-12-19): a pill says where it was and that it runs, and sends nothing while it plays.
-- **The buttons are over the time, in both cards** (2026-12-19, the user's wish).
+- **Any player can show its track, but only MPD its queue** (2026-12-19). Players don't agree on how to share a queue. MPD is asked directly, and reports changes by itself.
+- **A card can grow out of a single pill** (2026-12-19), with `grown`. The player is its pill, opened. This only works at the end of a box, where nothing is in the way.
+- **The sound bars are sent as numbers, not pictures** (2026-12-19). It is less to send and sharp at every size, and the bar can place them next to an open card.
+- **The bar counts a track's seconds by itself** (2026-12-19). The pill says where the track was and that it is playing, and then doesn't have to send anything.
+- **The buttons are above the time in both cards** (2026-12-19, the user's wish).
 
 ## The compositor
 
-- **Pills ask the compositor themselves, through one crate** (2026-12-18): `crates/compositor` says what the bar and
-  the pills need (screens, workspaces, windows, the mode, commands) the same for every compositor, with an adapter for
-  each. The protocol has none of it: a pill that needs more (a window's icon) changes itself and the crate, never the
-  bar. Each such pill has a connection of its own, which costs next to nothing. Another compositor is another adapter,
-  and those pills built again. What only some compositors have is optional (special workspaces, a mode).
-- **A pill may have several tabs** (2026-12-18): `tabs` lists an entry's, each with its own cards. The workspaces
-  needed it (a tab and a card each), and the tray will. A tab whose root is a `press` keeps its click
-  for the pill, and its `wheel` too: its card then opens on hover.
+- **Pills ask the compositor themselves, through `crates/compositor`** (2026-12-18). It gives the same answers whatever the compositor, with an adapter for each. The protocol isn't involved, so a pill that
+  needs something more doesn't require a change in the bar. What only some compositors have, such as special workspaces, is optional.
+- **A pill can have several tabs** (2026-12-18), each with its own cards. The workspaces and the tray need it. A tab whose outermost element is a `press` handles its own clicks and wheel, and its card opens when the pointer
+  rests on it.
+- **Popups are drawn by the bar, for any pill** (2026-12-18). The pill says what to show, and the bar decides where and for how long. They look the same, don't cover the cards, and are read by a screen reader. A popup
+  with a text field keeps the keyboard until you click elsewhere.
+- **The bridge between the bar and a panel has one curve** (2026-12-19, the user's drawing). It is narrowest halfway, and flows into the panel's edge. At the end of a box or in the corner of the screen, the side
+  goes straight down instead. An open panel's border goes round both the bridge and the box.
+- **You can choose in a list while typing** (2026-12-18). The keyboard stays in the text field while the choice in the list moves, so it is quick and a screen reader follows. Only visible rows are created, so 1500
+  emoji are one element.
+- **Pictures of windows use Wayland's own protocols** (2026-12-18), so another compositor only has to say which window is which. The pill has its own connection for this, so a window that closes at the wrong moment doesn't
+  disturb anything else. The pictures are kept in memory, and deleted when the card closes.
 
-- **Popups are the bar's, for any pill** (2026-12-18): a pill says what there is, the bar where and for how long (`popups`), so they look
-  the same, keep clear of the cards and are said by a screen reader. Which show and which wait is the pill's to say. One with a field
-  to write in has the keyboard until a click elsewhere, which a clear window under it takes: the compositor says nothing of it.
+## App icons
 
-- **The bridge has one size of curve** (2026-12-19, the user's drawing): as high at the tab as at the card, so it's narrowest halfway;
-  at the card it reaches twice as far out and flows into the edge. Where the tab is at its box's end, the box's side flows on down into it. At a corner of the screen, with no room
-  for that curve, the card's side starts at the neck and goes straight on from it. Cards and panels have the boxes' corners, and an open panel's border goes around the bridge and the box too.
-
-- **A field picks in a list without leaving it** (2026-12-18): the keyboard stays in the text and the bar moves in the list, so each key is drawn at
-  once, whatever the pill is doing, and a screen reader is told where it is. The list's widgets are made only for what's seen: 1500 emoji
-  are one element. What's on is the bar's to know; the pill is told.
-
-- **Windows' pictures by Wayland's own protocols** (2026-12-18), not Hyprland's: another compositor only has to say which window is
-  which. The pill takes them on a connection of its own, so a window that closes that moment breaks nothing else. They're files in the session's runtime folder (memory), deleted when the card closes: the bar needs no new way to get a
-  picture.
-
-## The apps' icons
-
-- **The bar finds an app's icon, the pill names the app** (2026-12-18): the size, the scale and the icon theme are the bar's to know,
-  and a pill in any language gets it. The icons are the desktop's, GTK's icon theme, not the bar's theme's: an app
-  looks as it does everywhere else.
+- **The pill names the app, and the bar finds its icon** (2026-12-18). The bar knows the size and the icon theme, and pills in any language can use it. The icons come from the desktop's icon theme, so an app
+  looks the same as everywhere else.
 
 ## The user's files
 
-- **Your config is changed as text** (2026-12-16): one value, and everything else as you wrote it, also comments inside a
-  pill's settings. The change is made to the file as it is at that moment, and checked: if the result would say anything else than
-  what was to change, or the file can't be read, nothing is written.
-- **What's open stays open when the config changes** (2026-12-16), if its pill is still there: it may be that card that changed
-  it. Only another look (a theme) makes it anew, with the keyboard in the same place.
-- **A pill may change its own entry, and only settings it has** (2026-12-16). A second entry of the same pill isn't touched.
-- **One place for the user's config** (2026-12-16): `~/.config/ostrobar/config.json`.
-- **A theme inherits all the way down** (2026-12-16): one that inherits another gets what that one inherits
-  too.
+- **The settings file is changed as text** (2026-12-16). One value is changed, and the rest stays as the user wrote it, with comments. The bar then checks that the result means what it should. If not, nothing is
+  written.
+- **What is open stays open when the settings change** (2026-12-16), since that card may be what changed them.
+- **A pill may change its own settings, but nothing else** (2026-12-16). If the pill is there twice, the other one isn't touched.
+- **The user's settings are in one place** (2026-12-16): `~/.config/ostrobar/config.json`.
+- **Themes inherit all the way** (2026-12-16). A theme also gets what its parent has inherited.
 
-## Installing it
+## Installation
 
-- **Packages for pacman** (2026-12-19), not a git folder in the home: files are root's, updates come with the system's, and removing
-  it leaves nothing behind.
-- **A package for each pill** (2026-12-19), with what that pill needs, so nobody gets a mail client's packages for a clock. The cost:
-  adding a pill asks for the password. ⚙ is in the bar's own package, as the others are added from it.
-- **The set-up runs in the terminal** (2026-12-19), as the user, and is a program of its own without GTK: it works before there's a desktop, and
-  with a console screen reader. Each question says again what's chosen, as a reader reads that line.
-- **The set-up writes down each change before it's made** (2026-12-19), with a copy of the file, so a run that's stopped half-way can be
-  taken back too. Only its own changes are: what the user has written since stays.
-- **The bar doesn't look for updates of itself** (2026-12-20): pacman has them, with the rest of the system. Its own program replaced, it starts again
-  once pacman is done: the pills' programs are new too, and speak to the bar they came with.
-- **What's new is told from the changelog** (2026-12-20): `CHANGELOG.md` comes with the bar, which keeps the one it last started with. The entries
-  that came since are listed in the notification, and its button opens them. No version numbers are compared, so a build from a checkout does too.
-- **A pill's own set-up is its own program's** (2026-12-20), run in the terminal by the set-up, as `install.sh` is for what needs root: any pill
-  can have one, and the set-up knows nothing of calendars or phones.
-- **The PKGBUILD is made from the pills' configs** (2026-12-19): what a pill needs is said in one place, and a test compares them.
+- **Packages, not a folder in the user's home** (2026-12-19). Updates come with the system's, and nothing is left behind when the bar is removed.
+- **One package for each pill** (2026-12-19), so that nobody has to install a mail program to get a clock. The price is that adding a pill asks for your password. ⚙ is included with the bar, as it is used to add the
+  others.
+- **The set-up runs in the terminal** (2026-12-19) and doesn't need GTK. It works before there is a desktop, and with a screen reader in the text console. Each question repeats what is chosen, as the reader reads
+  only that line.
+- **The set-up writes down each change before making it** (2026-12-19), with a copy of the file. A run that was interrupted can then also be taken back. What the user has changed since is left alone.
+- **The bar doesn't look for its own updates** (2026-12-20). The package manager does. When the bar's program has been replaced, it waits until pacman is done and then restarts, since the pills are new too.
+- **What is new comes from the changelog** (2026-12-20). The bar compares `CHANGELOG.md` with the one from its last start and shows the new entries. No version numbers are needed, so it also works when you build from the
+  source.
+- **A pill's own set-up is part of the pill** (2026-12-20). The bar's set-up only runs it, and knows nothing about calendars or phones.
+- **The Arch package file is made from the pills' settings files** (2026-12-19). What a pill needs is written in one place, and a test checks that they agree.
 
 ## The protocol
 
-- **One JSON object a line, over stdin and stdout** (2026-12-16): any language can do it without a
-  library, it can be read and recorded as it is, and it ends when the process does.
-- **One process per pill, however many screens it's on** (2026-12-16): its data, timers and logic are
-  there once. The bar says which screen something happened on, and each can show its own thing.
-- **The bar draws, the pill says what** (2026-12-16): theme, keyboard and screen reader come free, and
-  look the same everywhere. For what elements can't show there's a drawing (shapes the bar draws), and for
-  what shapes can't, the pill's own pixels.
-- **The theme's rules are in the API** (2026-12-16): colours are roles, gaps are steps. A colour that
-  belongs to the data is said to be one (`{"data": "#1c6bba"}`), so a fixed colour is never a slip.
-- **Refused or reported** (2026-12-16): a view that can't be drawn right (too big, an id there twice, a
-  fixed colour) is refused and the last good one stays. What only a screen reader would miss is
-  reported to its maker and shown: nobody else's pill is refused for it. An unknown colour's name is
-  reported too, as it may be a newer theme's.
-- **An update is all or nothing** (2026-12-16), and the whole view is checked after it: parts that are
-  fine one by one can be too much, or clash, together.
-- **What's unknown is passed by** (2026-12-16): a newer pill on an older bar loses the part the bar
-  doesn't know, not its view.
-- **There's a simple form for small pills** (2026-12-16), `pill.py`'s, read leniently: a missing field is fine. A pill
-  says it speaks the full API with `"api": 1` in its `<Name>Config.json`.
-- **Safeguards are against faults, not against a hostile program** (2026-12-16): a pill runs as you.
-  `manages` is said so you can be told, not to stop anyone.
-- **One `unsafe` call: `malloc_trim`** (2026-12-20), after a card has closed. The C library keeps what's free for the next time: the map's pill held 38 to
-  55 MB with 14 in use, and holds 12 to 15 with it. It takes a number and touches only free memory. Nothing else is let through.
-- **A pill with a password keeps its memory to itself** (2026-12-19): `ostrobar_pill::private()`, before it has one. Encrypting
-  it there would gain nothing: the key would be beside it. The desktop's portals refuse such a program, so files are chosen by the same
-  program started once more, without the password.
-- **Others' drawings and pictures aren't in the repo** (2026-12-19): Bibata's cursor and the themes' paintings are fetched when they're first
-  used, and kept. The repo stays small and under one licence. A local copy always goes first, so an install package can bring them along.
-- **A bar started at login says what it says to the system's journal** (2026-12-20): Hyprland gives what it starts /dev/null as stderr, so
-  a panic, GTK's warnings and the pills' faults were lost. The bar puts the journal's stream there, and only there: a terminal or a file stays.
-- **Passwords never go through Share** (2026-12-19): not encrypted, not at all. A pill that needs one reads it from the keyring
-  itself, so nothing on the way has to be trusted with it.
+- **One line of JSON for each message, over stdin and stdout** (2026-12-16). Any language can do it without a library, it can be read and recorded as it is, and it ends when the program does.
+- **One program per pill, however many screens it is on** (2026-12-16). Its data and timers then exist only once. The bar says which screen something happened on.
+- **The pill says what to show, and the bar draws it** (2026-12-16). Theme, keyboard and screen reader then work without any effort from the pill. If the elements aren't enough, a pill can send a drawing made of
+  shapes, or its own picture.
+- **Colours are names and spaces are steps** (2026-12-16). A fixed colour has to be marked as belonging to the data (`{"data": "#1c6bba"}`), so it is never there by mistake.
+- **Serious faults are refused, and small ones reported** (2026-12-16). A view that can't be drawn correctly is refused, and the last good one stays. If only a screen reader would miss something, the view is
+  shown and the fault is logged. So is an unknown colour, which may come from a newer theme.
+- **An update is used completely or not at all** (2026-12-16), and the whole view is checked afterwards. Parts that are fine by themselves can clash.
+- **Unknown things are skipped** (2026-12-16). A newer pill on an older bar loses the part that the bar doesn't know, not the whole view.
+- **There is a simple form for small pills** (2026-12-16). It is forgiving: a missing field is fine. A pill that uses the full protocol says `"api": 1` in its `<Name>Config.json`.
+- **The safeguards are against mistakes, not against hostile programs** (2026-12-16). A pill runs as you and can do what you can. `manages` is there so that you can be told, not to stop anyone.
+- **There is one `unsafe` call, to `malloc_trim`** (2026-12-20), after a card closes. The C library otherwise keeps freed memory for later. The map used 38 to 55 MB with only 14 in use, and now uses 12 to 15. The call takes a
+  number and only touches free memory.
+- **A pill with a password protects its memory** (2026-12-19), with `ostrobar_pill::private()`, before it reads the password. Encrypting it there wouldn't help, as the key would be next to it. The desktop's file chooser
+  refuses such a program, so the pill starts itself once more, without the password, to choose files.
+- **Pictures made by others aren't in the source** (2026-12-19). The pointer's drawings and the themes' paintings are downloaded when first used. The source stays small and under one licence. A local copy is used
+  first, so a package can include them.
+- **A bar started at login writes to the system's journal** (2026-12-20). Hyprland throws away what its programs say, so faults were lost.
+- **Passwords never go through the bar to another pill** (2026-12-19), not even encrypted. A pill that needs a password reads it from the keyring itself.
