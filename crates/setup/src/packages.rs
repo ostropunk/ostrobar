@@ -146,7 +146,7 @@ pub fn install(run: &Run, mut needed: Needed) {
     }
     let (ours, others) = manager.available(needed.into_keys().collect());
     if !ours.is_empty() {
-        let values = [("count", ours.len().into()), ("manager", manager.name().into())];
+        let values = [("manager", manager.name().into())];
         let question = run.t("install_the_from_the_repos_with", &values);
         if run.dry || run.ask(&format!("\n{question}"), true) {
             let done = run.command(&[manager.install(), &strs(&ours)[..]].concat());
@@ -183,7 +183,7 @@ fn from_the_aur(run: &Run, others: &[String]) {
         println!("\n{}", run.t("from_the_aur_with_an_aur", &[("packages", others.join(" ").into())]));
         return;
     };
-    let values = [("count", others.len().into()), ("helper", helper.into())];
+    let values = [("helper", helper.into())];
     if run.dry || run.ask(&format!("\n{}", run.t("install_the_from_the_aur_with", &values)), true) {
         run.command(&[&[helper, "-S", "--needed"], &strs(others)[..]].concat());
     }
@@ -195,7 +195,7 @@ pub fn remove(run: &Run, package: &str) {
     if !missing([package].into_iter()).is_empty() {
         return;
     }
-    let values = [("count", 1.into()), ("manager", manager.name().into())];
+    let values = [("manager", manager.name().into())];
     let question = run.t("remove_the_with_pacman_asks_for", &values);
     println!("  {package}");
     if (run.dry || run.ask(&question, true)) && !run.command(&[manager.remove(), &[package]].concat()) {

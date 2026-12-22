@@ -22,6 +22,7 @@ mod report;
 mod run;
 mod screens;
 mod session;
+mod summary;
 mod system;
 mod wide;
 

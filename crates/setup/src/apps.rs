@@ -6,7 +6,7 @@ use crate::{
     packages::{self, Needed, has_program, succeeds},
     run::{Run, is_in_hyprland},
 };
-use ostrobar_core::{Object, folders};
+use ostrobar_core::{Object, config::Config, folders};
 use ostrobar_theming::{
     desk::Desk,
     reach::{self, Known, Needs},
@@ -85,6 +85,16 @@ fn desk(run: &Run) -> Option<Desk> {
 fn title(run: &Run, app: &str, own: &str) -> String {
     let named = NAMED.iter().find(|(name, _)| *name == app);
     named.map_or_else(|| own.to_owned(), |(_, key)| run.t(key, &[]))
+}
+
+/// Whether an app has the bar's theme: one that isn't named does.
+pub fn follows(config: &Config, app: &str) -> bool {
+    config.get(SETTING, app).and_then(Json::as_bool).unwrap_or(true)
+}
+
+/// Every app and what it's called.
+pub fn titles(run: &Run) -> Vec<(&'static str, String)> {
+    reach::every().iter().map(|app| (app.app, title(run, app.app, app.title))).collect()
 }
 
 /// Every app, and which of their packages aren't installed.
@@ -326,9 +336,7 @@ fn browsers(run: &Run, desk: &Desk, chosen: &Chosen) {
     let all = reach::every();
     let there: Vec<_> = all.iter().filter(|app| app.is_installed && chosen.contains(app.app)).collect();
     for app in there.iter().filter(|app| !reach::was_started(desk, app.app)) {
-        let title = || [("title", app.title.into())];
-        println!("\n{}", run.t("hasn_t_been_started_yet_start", &title()));
-        println!("{}", run.t("next_start_or_theme_switch_then", &title()));
+        println!("\n{}", run.t("hasn_t_been_started_yet_start", &[("title", app.title.into())]));
     }
     let its: Vec<(&str, &Path)> = there
         .iter()
@@ -366,11 +374,9 @@ fn browsers(run: &Run, desk: &Desk, chosen: &Chosen) {
         run.bold_text(&run.t("live", &named())),
         by_count("without_more_takes_a_new_theme", "without_more_take_a_new_theme")
     );
-    println!("{}", run.t("ostrobar_s_autoconfig_theming_apps_autoconfig", &named()));
-    println!("{}", by_count("the_bar_s_colour_file_again", "the_bar_s_colour_file_again_2"));
     let folders: Vec<_> = its.iter().map(|(_, folder)| folder.display().to_string()).collect();
-    println!("{}", run.t("which_only_root_can_change_with", &[("folders", folders.join(", ").into())]));
-    println!("{}", run.t("after_every_upgrade_all_it_does", &[]));
+    let values = [("names", names.as_str().into()), ("folders", folders.join(", ").into())];
+    println!("{}", run.t("ostrobar_s_autoconfig_theming_apps_autoconfig", &values));
     if is_current {
         println!("{}", run.t("it_s_installed_but_not_in", &[("bar", join(without).into())]));
     } else if AUTOCONFIG.iter().any(|(_, copy)| Path::new(copy).exists()) {

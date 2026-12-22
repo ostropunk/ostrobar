@@ -102,6 +102,11 @@ impl Asker {
         terminal::yes(&self.words, question, otherwise)
     }
 
+    /// "?" shows more first.
+    pub fn ask_or_more(&self, question: &str, otherwise: bool, more: impl Fn()) -> bool {
+        terminal::yes_or_more(&self.words, question, otherwise, more)
+    }
+
     /// Numbers switch them on and off. What's chosen is said in the question's own line, as that's what a screen reader
     /// reads: "[x]" is easily missed by ear.
     pub fn many(&self, question: &str, items: &[Item], chosen: BTreeSet<String>) -> BTreeSet<String> {

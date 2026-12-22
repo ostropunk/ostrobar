@@ -1,30 +1,32 @@
-// ostrobar's keys: the arrows (the preset most start from). Your own: ~/.config/ostrobar/keys.json, made from this file
-// the first time the bar starts (`ostrobar keys check` says what's wrong in it). Each action → its
-// keys: a key's name as Qt says it ("Left", "Return", "Escape", "F6", "Space", "Tab"), a letter or
-// digit as it is ("h", "5"), modifiers before it with "+" ("Shift+Tab", "Ctrl+r"). A key in two
-// actions of one part ("bar") is a mistake: the bar says so. docs/reference/keys.md.
+// The bar's shortcuts, with the arrow keys. This is what you have if you haven't changed anything.
+//
+// Don't change this file: an update replaces it. Your own shortcuts are in ~/.config/ostrobar/keys.json, which only
+// holds the ones you have changed. The easiest way is ⚙ → Keyboard shortcuts.
+//
+// Each line is an action and the keys for it. A key is written by its name, such as "Left", "Return", "Escape", "F6",
+// "Space" or "Tab", or as a letter or digit, such as "h" or "5". Hold other keys with "+": "Shift+Tab", "Ctrl+r".
+// The same key can't be used for two actions. Every name is explained in docs/reference/keys.md.
 {
-    // ── the bar's navigation (Super+B; ostrobar bar nav): on the bar and in its cards. The
-    // directions are the screen's: on a side bar ↑ / ↓ move along it, the arrow away from its edge
-    // goes into a card ──
+    // These work on the bar and in its cards, after you press Super+B. The arrows follow the screen: on a bar at the side,
+    // up and down move along the bar, and the arrow that points away from the edge goes into a card.
     "bar": {
-        // ←: the pill before (a top or bottom bar); in a card, left (a slider: down)
+        // Go to the pill to the left. In a card: go left, or turn a slider down
         "bar.left": ["Left"],
-        // →: the next pill; in a card, right (a slider: up)
+        // Go to the pill to the right. In a card: go right, or turn a slider up
         "bar.right": ["Right"],
-        // ↑: in a card, up; from its first row, back to the bar
+        // In a card: go up. From the first row you go back to the bar
         "bar.up": ["Up"],
-        // ↓: into the pill's card; in a card, down
+        // Go into the pill's card. In a card: go down
         "bar.down": ["Down"],
-        // on to the next one, in reading order
+        // Go to the next item
         "bar.next": ["Tab"],
-        // back to the one before
+        // Go to the previous item
         "bar.previous": ["Shift+Tab"],
-        // open its card (pinned); in a card, use the button or start typing in the field
+        // Open the pill's card. In a card: press the button, or start typing in the field
         "bar.use": ["Return", "Enter", "Space"],
-        // out of a card to the bar; on the bar, leave
+        // Close the card. On the bar: leave the bar
         "bar.back": ["Escape"],
-        // the keyboard to the next bar on this screen, and to the one before
+        // Go to the next or the previous bar on the same screen
         "bar.nextBar": ["F6"],
         "bar.previousBar": ["Shift+F6"]
     }

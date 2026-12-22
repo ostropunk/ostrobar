@@ -10,7 +10,7 @@ use crate::{
     lua::Pair,
     mac,
     packages::{self, Needed, has_program},
-    screens, session, system,
+    screens, session, summary, system,
     wide::fit,
 };
 use ostrobar_core::{
@@ -19,7 +19,7 @@ use ostrobar_core::{
     config::{self, Config, Texts},
     edit,
     folders::{self, Folders},
-    layout, pills,
+    pills,
     problem::Say,
     rows::{self, Names},
 };
@@ -74,8 +74,7 @@ impl Run {
     }
 
     fn read(&mut self, text: String) {
-        let defaults = self.defaults();
-        self.config.read(Texts { defaults: &defaults, yours: &text, last_good: "" });
+        self.config = self.config_of(&text);
         self.text = text;
     }
 
@@ -175,7 +174,7 @@ impl Run {
 
     /// Whether an app has the bar's theme: one that isn't named does.
     pub fn follows(&self, app: &str) -> bool {
-        self.config.get("themeApps", app).and_then(Json::as_bool).unwrap_or(true)
+        apps::follows(&self.config, app)
     }
 
     /// Lines for the end of a file, shown first. Whether they were added.
@@ -411,10 +410,26 @@ impl Run {
     pub fn now_of(&self, pill: &str) -> Object {
         let file = pills::about(&self.folders, pill);
         let mut its = file.get("settings").and_then(Json::as_object).cloned().unwrap_or_default();
-        let mut all = pills::wanted(&layout::bars(self.config.data(), "", None));
-        pills::add_services(&mut all, &self.config.services());
+        let mut all = summary::settings(&self.config);
         its.extend(all.remove(pill).and_then(|all| all.into_values().next()).unwrap_or_default());
         its
+    }
+
+    /// Another text read as the config, with the same defaults.
+    pub fn config_of(&self, text: &str) -> Config {
+        let mut config = Config::new(&self.folders.default_config(), &self.folders.user_config());
+        config.read(Texts { defaults: &self.defaults(), yours: text, last_good: "" });
+        config
+    }
+
+    /// The config as it's read.
+    pub fn config(&self) -> &Config {
+        &self.config
+    }
+
+    /// A language's own name.
+    pub fn name_of(&self, code: &str) -> String {
+        self.asker.name_of(code)
     }
 
     /// The language it speaks.
@@ -618,8 +633,17 @@ impl Run {
             println!("{}", self.t("your_config_nothing_to_change", &[]));
             return Ok(());
         }
-        for line in diff::changed(&self.text, new) {
-            println!("  {}", self.asker.bold(&line));
+        let lines = || {
+            println!("\n{}", self.t("lines_in_the_file", &[]));
+            for line in diff::changed(&self.text, new) {
+                println!("  {}", self.asker.bold(&line));
+            }
+        };
+        let said = summary::of(self, &self.text, new);
+        said.iter().for_each(|line| println!("  • {line}"));
+        // (it has no words: only a comment, say, or a config with a mistake in it)
+        if said.is_empty() || self.dry {
+            lines();
         }
         let shown = self.short(&path);
         if self.dry {
@@ -628,7 +652,7 @@ impl Run {
         }
         let make = self.t("make_your_config", &[("path", shown.as_str().into())]);
         let question = if is_there { self.t("update_your_config", &[]) } else { make };
-        if !self.ask(&format!("\n{question}"), true) {
+        if !self.asker.ask_or_more(&format!("\n{question}"), true, lines) {
             println!("{}", self.t("left_as_it_was", &[]));
             return Ok(());
         }

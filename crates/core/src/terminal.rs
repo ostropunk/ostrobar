@@ -17,6 +17,11 @@ pub fn line(question: &str) -> String {
 
 /// Yes or no, as the language's hint has them ("[J/n]"); "y" does for yes too. `words`: the bar's.
 pub fn yes(words: &Language, question: &str, otherwise: bool) -> bool {
+    yes_or_more(words, question, otherwise, || {})
+}
+
+/// The same; "?" shows more, and then it's asked again.
+pub fn yes_or_more(words: &Language, question: &str, otherwise: bool, more: impl Fn()) -> bool {
     let hint = words.t(if otherwise { "hint_yes" } else { "hint_no" }, &[]);
     let mut letters = hint.chars().filter(|c| c.is_alphabetic()).flat_map(char::to_lowercase);
     let (yes, no) = (letters.next().unwrap_or('y'), letters.next().unwrap_or('n'));
@@ -26,6 +31,7 @@ pub fn yes(words: &Language, question: &str, otherwise: bool) -> bool {
             None => return otherwise,
             Some(c) if c == no => return false,
             Some(c) if c == yes || c == 'y' => return true,
+            Some('?' | '？') => more(),
             Some(_) => {}
         }
     }

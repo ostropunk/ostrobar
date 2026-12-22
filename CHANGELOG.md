@@ -5,6 +5,7 @@ What changed from one version to the next. The newest is first.
 ## Unreleased
 
 - **Dates, times and temperatures**: all pills are now told how you want them, also those in Python and other languages. Percentages follow your language.
+- **Set-up**: it says in words what changes in your settings before it saves them. Press ? to see the lines in the file.
 - **The first version**: every pill is a program of its own.
 - **Shortcuts on hover**: a button on a card shows its keyboard shortcut when the pointer rests on it.
 - **Capture**: what a recording is of is chosen like its sound, then the red Record starts it; ■ on the pill stops it, and a click elsewhere on the pill opens the card.

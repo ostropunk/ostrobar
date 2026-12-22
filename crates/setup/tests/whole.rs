@@ -154,8 +154,24 @@ fn a_bar_is_made_and_taken_back() {
     // first; the theme; cards on hover; vim's keys; the config; the packages; waybar out; the bar; its keys
     let answers =
         [&english, "", "n", "1 99", "", "1", "", "n", "1", "", "", &nord, "n", "y", "y", "y", "y", "", ""];
+    // ("?": the lines in the file, and then it's asked again)
+    let answers = [&answers[..14], &["?"], &answers[14..]].concat();
     let said = home.run(&[], &answers);
     assert!(said.contains("not a number in the list"), "in the language that was chosen: {said}");
+    let step = said.split_once("\n3. ").unwrap().1.split_once("\n4. ").unwrap().0;
+    let (words, lines) = step.split_once("The lines in the file:").unwrap_or_else(|| panic!("{step}"));
+    let words: Vec<_> = words.lines().filter_map(|line| line.trim().strip_prefix("• ")).collect();
+    for one in [
+        "The language: English",
+        "The theme: nord/dark",
+        "Cards only open when you click",
+        "h, j, k and l work as arrows",
+    ] {
+        assert!(words.contains(&one), "no {one}: {step}");
+    }
+    assert!(words.iter().any(|one| one.starts_with("Run in the background: ")), "{step}");
+    assert!(!words.iter().any(|one| one.starts_with("The setting")), "each has words: {step}");
+    assert!(lines.contains("+ ") && lines.contains("\"nord/dark\""), "{step}");
     let config = home.config();
     assert_eq!((&config["theme"], &config["hoverPeek"]), (&json!("nord/dark"), &json!(false)), "{said}");
     assert_eq!(
@@ -178,7 +194,7 @@ fn a_bar_is_made_and_taken_back() {
     // once more, Enter all the way: it's all there
     let (before, said) = (files(&home.0.join(".config")), home.run(&[], &[]));
     assert_eq!(files(&home.0.join(".config")), before, "{said}");
-    assert!(said.contains("Your config: nothing to change."), "{said}");
+    assert!(said.contains("Your settings: nothing to change."), "{said}");
 
     home.write(".config/hypr/hyprland.lua", &format!("{lua}-- later\n"));
     let said = home.run(&["--undo"], &[]);
@@ -716,4 +732,31 @@ fn the_capture_plugin_is_built_and_loaded() {
     assert_eq!(home.text(built), "built\n");
     let said = home.run(&[], &[]);
     assert!(said.contains("loads it already"), "{said}");
+}
+
+#[test]
+fn nothing_that_changes_is_left_unsaid() {
+    let home = shop("said");
+    let config = |text: &str| home.write(".config/ostrobar/config.json", text);
+    // on a screen of its own and in a mode; its extra, that no other pill needs
+    config(
+        r#"{ "language": "en", "bar": { "left": ["clock"] }, "monitors": { "DP-1": { "left": ["weather"] } },
+            "modes": { "game": { "bar": { "right": ["weather"] } } } }"#,
+    );
+    let said = home.run(&["--remove", "weather"], &["y", "y"]);
+    assert!(said.contains("• No longer on the bar: Weather"), "{said}");
+    assert!(!said.contains("The lines in the file:"), "{said}");
+
+    // only in a mode
+    config(
+        r#"{ "language": "en", "bar": { "left": ["clock"] }, "modes": { "game": { "bar": { "left": ["clock"] } } } }"#,
+    );
+    let said = home.run(&["--add", "weather", "modes/game/bar/right"], &["y", "y"]);
+    assert!(said.to_lowercase().contains("• new on the bar: weather"), "{said}");
+
+    // a mistake in it: what's there can't be told from the new, so the lines are shown
+    config("{ \"language\": \"en\"\n \"theme\": 1 }");
+    let said = home.run(&[], &["1"]);
+    let repair = said.split_once("Spara ändringarna?").unwrap().0;
+    assert!(repair.contains("Raderna i filen:") && !repair.contains('•'), "{said}");
 }

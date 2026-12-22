@@ -1,5 +1,5 @@
 // High contrast (dark): white text on black, every text colour at least 7:1 (WCAG AAA) on every
-// surface it's drawn on (python3 devtools/contrast.py highcontrast/dark). Made for ostrobar.
+// surface it's drawn on. Made for ostrobar.
 {
     "name": "High contrast", "variant": "Dark", "order": 1,
     "inherits": "base",

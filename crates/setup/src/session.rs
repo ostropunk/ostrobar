@@ -158,11 +158,14 @@ pub fn other_notifier(run: &Run) {
     if name.is_empty() || name.starts_with("ostrobar-") || ["qs", "quickshell"].contains(&name) {
         return;
     }
-    let values = [("bold", run.bold_text(name).into()), ("pid", process.as_str().into())];
-    println!("\n{}", run.t("handles_notifications_now_process_ostrobar_does", &values));
-    println!("{}", run.t("program_can_take_out_of_your", &[("name", name.into())]));
     let off = format!("systemctl --user disable --now {name}");
-    println!("{}", run.t("service_or_the_bar_s_notifications", &[("name", off.into())]));
+    let values = [
+        ("bold", run.bold_text(name).into()),
+        ("pid", process.as_str().into()),
+        ("name", name.into()),
+        ("command", off.into()),
+    ];
+    println!("\n{}", run.t("handles_notifications_now_process_ostrobar_does", &values));
     if run.may(&run.t("stop_now", &[("name", name.into())]), false) {
         run.command(&["kill", &process]);
     }
