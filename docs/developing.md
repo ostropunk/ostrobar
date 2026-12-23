@@ -163,6 +163,7 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
-None of them needs a running bar or a network. If the change can be seen, also [test it in a running bar](developing/tests.md).
+None of them needs a running bar or a network. GitHub runs the same three, and the install script's test, on every push
+([test.yml](../.github/workflows/test.yml)). If the change can be seen, also [test it in a running bar](developing/tests.md).
 
 If you change how text is drawn, try it with your own font, with a fallback font, and in another script, such as Japanese. Those are where the height goes wrong.
