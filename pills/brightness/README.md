@@ -27,4 +27,5 @@ Change these under ⚙ → **Pills**, or in `config.json`: `{ "brightness": { "s
 
 ## What it needs
 
-- `brightnessctl`
+- A screen or a keyboard light that can be dimmed, as on most laptops
+- `systemd`, which makes the change for you

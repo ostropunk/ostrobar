@@ -1,7 +1,16 @@
-//! Reads and sets the lights with `brightnessctl`. That program asks logind to make the change, so the user
-//! needs no special rights.
+//! Reads the lights from the system's files, and asks logind to change them. logind lets the user who is logged
+//! in do that, so no special rights are needed.
 
-use std::{io, process::Command};
+use std::{
+    env, fs,
+    path::{Path, PathBuf},
+};
+
+/// A part of the name of every light behind a keyboard.
+const KEYBOARD: &str = "kbd_backlight";
+const LOGIND: &str = "org.freedesktop.login1";
+/// The session that the user is logged in to, whichever it is.
+const SESSION: &str = "/org/freedesktop/login1/session/auto";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Which {
@@ -27,34 +36,38 @@ pub struct Lights {
     pub keyboard: Option<Light>,
 }
 
-/// Returns None if `brightnessctl` couldn't be run. If the program isn't installed, the result has no lights.
-pub fn read() -> Option<Lights> {
-    match Command::new("brightnessctl").args(["-l", "-m"]).output() {
-        Ok(said) => Some(Lights::of(&String::from_utf8_lossy(&said.stdout))),
-        Err(e) if e.kind() == io::ErrorKind::NotFound => Some(Lights::default()),
-        Err(e) => {
-            eprintln!("brightnessctl: {e}");
-            None
-        }
-    }
+/// Returns the lights that the computer has.
+pub fn read() -> Lights {
+    // The tests have made-up lights in a folder of their own.
+    let root = env::var_os("OSTROBAR_SYS").map_or_else(|| PathBuf::from("/sys"), PathBuf::from);
+    Lights::of(["backlight", "leds"].iter().flat_map(|class| lights(&root.join("class"), class)).collect())
+}
+
+/// Reads the lights of one class, sorted by name. The system has a folder for each of them.
+fn lights(classes: &Path, class: &str) -> Vec<Light> {
+    let folders = fs::read_dir(classes.join(class)).into_iter().flatten().flatten();
+    let mut all: Vec<_> = folders
+        .filter_map(|folder| {
+            let number = |file: &str| fs::read_to_string(folder.path().join(file)).ok()?.trim().parse().ok();
+            let name = folder.file_name().into_string().ok()?;
+            // The other lamps, such as the one for Caps Lock, aren't read.
+            if class == "leds" && !name.contains(KEYBOARD) {
+                return None;
+            }
+            Light::new(class, &name, number("brightness")?, number("max_brightness")?)
+        })
+        .collect();
+    all.sort_by(|a, b| a.name.cmp(&b.name));
+    all
 }
 
 impl Lights {
-    /// Reads the output of `brightnessctl`. Each line is `name,class,current,percent,max`.
-    fn of(said: &str) -> Self {
-        let light = |line: &str| {
-            let parts: Vec<_> = line.split(',').collect();
-            let [name, class, now, _, most] = parts[..] else { return None };
-            let most: u32 = most.trim().parse().ok().filter(|most| *most > 0)?;
-            let least = if class == "backlight" { (most / 100).max(1) } else { 0 };
-            Some(Light { class: class.into(), name: name.into(), now: now.parse().ok()?, most, least })
-        };
-        let all: Vec<_> = said.lines().filter_map(light).collect();
+    fn of(all: Vec<Light>) -> Self {
         let screens = || all.iter().filter(|one| one.class == "backlight");
         // `acpi_video` is a second way to control the same screen, and it often doesn't work. Use it only if
         // there is nothing else.
         let own = screens().find(|one| !one.name.starts_with("acpi_video")).or_else(|| screens().next());
-        let keyboard = all.iter().find(|one| one.class == "leds" && one.name.contains("kbd_backlight"));
+        let keyboard = all.iter().find(|one| one.class == "leds" && one.name.contains(KEYBOARD));
         Self { screen: own.cloned(), keyboard: keyboard.cloned() }
     }
 
@@ -74,6 +87,12 @@ impl Lights {
 }
 
 impl Light {
+    /// Returns None for a light that can't be dimmed.
+    fn new(class: &str, name: &str, now: u32, most: u32) -> Option<Self> {
+        let least = if class == "backlight" { (most / 100).max(1) } else { 0 };
+        (most > 0).then(|| Self { class: class.into(), name: name.into(), now, most, least })
+    }
+
     pub fn percent(&self) -> f64 {
         (f64::from(self.now) * 100.0 / f64::from(self.most)).round()
     }
@@ -110,8 +129,11 @@ impl Light {
 
     /// Returns the program, with its arguments, that sets the real light to the level stored here.
     pub fn program(&self) -> Vec<String> {
-        let now = self.now.to_string();
-        ["brightnessctl", "-q", "-c", &self.class, "-d", &self.name, "set", &now].map(Into::into).into()
+        let ask = ["busctl", "--system", "--timeout=2", "--quiet", "call", LOGIND, SESSION];
+        let session = "org.freedesktop.login1.Session";
+        let level = self.now.to_string();
+        let what = [session, "SetBrightness", "ssu", &self.class, &self.name, &level];
+        ask.into_iter().chain(what).map(Into::into).collect()
     }
 }
 
@@ -119,21 +141,32 @@ impl Light {
 mod tests {
     use super::*;
 
-    const SAID: &str = "acpi_video0,backlight,5,50%,10\nintel_backlight,backlight,9600,50%,19200\n\
-        input3::capslock,leds,0,0%,1\ntpacpi::kbd_backlight,leds,1,50%,2\n";
+    fn laptop() -> Lights {
+        let all = [
+            ("backlight", "acpi_video0", 5, 10),
+            ("backlight", "intel_backlight", 9600, 19200),
+            ("leds", "input3::capslock", 0, 1),
+            ("leds", "tpacpi::kbd_backlight", 1, 2),
+        ];
+        Lights::of(
+            all.iter().filter_map(|(class, name, now, most)| Light::new(class, name, *now, *most)).collect(),
+        )
+    }
 
     #[test]
     fn the_lights_there_are() {
-        let all = Lights::of(SAID);
+        let all = laptop();
         let name = |which| all.get(which).map(|one| (one.name.as_str(), one.percent()));
         assert_eq!(name(Which::Screen), Some(("intel_backlight", 50.0)));
         assert_eq!(name(Which::Keyboard), Some(("tpacpi::kbd_backlight", 50.0)));
-        assert_eq!(Lights::of("input3::capslock,leds,0,0%,1\n"), Lights::default());
+        let no_lamp = Light::new("leds", "input3::capslock", 0, 1);
+        assert_eq!(Lights::of(no_lamp.into_iter().collect()), Lights::default());
+        assert_eq!(Light::new("backlight", "broken", 0, 0), None);
     }
 
     #[test]
     fn a_step_is_small_at_the_bottom_and_never_to_black() {
-        let mut light = Lights::of(SAID).screen.unwrap_or_else(|| unreachable!());
+        let mut light = laptop().screen.unwrap_or_else(|| unreachable!());
         let mut to = |percent: f64, steps: f64| {
             light.set(percent);
             light.step(steps, 5.0);
@@ -147,7 +180,7 @@ mod tests {
 
     #[test]
     fn one_with_few_steps_goes_by_its_own() {
-        let mut light = Lights::of(SAID).keyboard.unwrap_or_else(|| unreachable!());
+        let mut light = laptop().keyboard.unwrap_or_else(|| unreachable!());
         light.step(1.0, 5.0);
         assert_eq!(light.percent(), 100.0);
         light.step(-5.0, 5.0);

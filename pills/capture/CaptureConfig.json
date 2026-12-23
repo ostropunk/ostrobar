@@ -7,7 +7,7 @@
     // What the pill can do without being on the bar. Turn it on in "services" in config.json.
     "service": "You can take screenshots, record the screen and save replays with keyboard shortcuts.",
     // If satty is installed, you can also edit a screenshot.
-    "dependencies": ["hyprshot", "grim", "slurp", "hyprpicker", "wl-clipboard", "gpu-screen-recorder", "pipewire", "libnotify", "libsecret", "xdg-user-dirs", "xdg-utils"],
+    "dependencies": ["grim", "slurp", "hyprpicker", "wl-clipboard", "gpu-screen-recorder", "pipewire", "libnotify", "libsecret", "xdg-user-dirs", "xdg-utils"],
     // What the pill saves about you, and "Forget everything" deletes. This is the name of a text in languages/.
     "keeps": "the_last_capture_shown_in_its",
     // Shortcuts that work anywhere on the desktop, and the command that each one runs. "locked" ones also work on the lock

@@ -6,7 +6,9 @@ trap 'end; kill $LISTENS 2>/dev/null; systemctl --user stop ostrobar-{recording,
 soon() { for _ in $(seq "${3:-60}"); do [ "$(eval "$1")" = "$2" ] && break; sleep 0.1; done; eval "$1"; }
 made() { printf '#!/bin/sh\n%s\n' "$2" >"$T/bin/$1"; chmod +x "$T/bin/$1"; }
 mkdir "$T/bin" "$T/shots" "$T/videos"; export PATH=$T/bin:$PATH; : >"$T/asked"; : >"$T/said"; : >"$T/pw"; magick -size 320x200 gradient:orange-navy "$T/shot.png"
-made hyprshot "echo hyprshot \$* >>$T/asked; cat $T/shot.png"; made slurp "echo '10,20 300x200'"; made satty "echo satty \$* >>$T/asked"; made xdg-open "echo opened \$* >>$T/asked"; made wl-copy "cat >$T/copied"
+made slurp "echo slurp \$* >>$T/asked; cat >$T/boxes; [ ! -e $T/esc ] && echo '10,20 300x200'"
+# The pill's pictures are made up. The test's own are real.
+GRIM=$(command -v grim); made grim "case \$* in *' -') echo grim \$* >>$T/asked; cat $T/shot.png ;; *) exec $GRIM \"\$@\" ;; esac"; made hyprpicker "echo hyprpicker \$* >>$T/asked; exec sleep 77"; made satty "echo satty \$* >>$T/asked"; made xdg-open "echo opened \$* >>$T/asked"; made wl-copy "cat >$T/copied"
 # The button that is used is written to $T/uses
 made notify-send "echo \$* >>$T/said; cat $T/uses 2>/dev/null; rm -f $T/uses"; made pw-dump "exec tail -n +1 -f $T/pw"
 cat >"$T/bin/gpu-screen-recorder" <<R
@@ -41,8 +43,12 @@ at() { o bar pills | python3 -c 'import json, sys; t = next(p for p in json.load
 stopat() { o bar pills | python3 -c 'import json, sys; t = next(p for p in json.load(sys.stdin) if p["pill"] == "capture"); print(round(t["x"] + t["width"] - 13), round(t["y"] + t["height"] / 2))'; }
 
 echo "== a screenshot"
-shot Virtual-1 capture-tab; echo edit >"$T/uses"; o capture shot area; ok "its way" "$(soon 'last hyprshot' 'hyprshot -s --raw -z -m region')" "hyprshot -s --raw -z -m region"
+shot Virtual-1 capture-tab; echo edit >"$T/uses"; o capture shot area; ok "an area, on a screen that stands still" "$(soon 'asked "^grim"' 1) $(cut -d' ' -f1- "$T/asked" | grep '^hyprpicker\|^slurp\|^grim' | paste -sd';')" "1 hyprpicker -r -z;slurp -d;grim -g 10,20 300x200 -"; ok "and it moves again" "$(soon 'pgrep -fc "^sleep 77"' 0)" 0
 ok "saved, copied and told" "$(soon 'ls "$T/shots" | wc -l' 1) $(soon 'cmp "$T/copied" "$T/shot.png" && echo same' same) $(soon 'grep -c "The screenshot is saved" "$T/said"' 1)" "1 same 1"; ok "its button" "$(soon 'asked "^satty --filename $T/shots/"' 1)" 1
+o capture shot screen; ok "the screen" "$(soon 'last grim' 'grim -o Virtual-1 -')" "grim -o Virtual-1 -"
+kitty --class shotme sleep 20 >/dev/null 2>&1 & WINDOW=$!; sleep 2; want=$(hyprctl clients -j | python3 -c 'import json, sys; w = next(w for w in json.load(sys.stdin) if w["class"] == "shotme"); print("{},{} {}x{}".format(*w["at"], *w["size"]))')
+o capture shot window; ok "a window" "$(soon 'last slurp' 'slurp -r') $(grep -cx -- "$want" "$T/boxes")" "slurp -r 1"; kill $WINDOW
+sleep 1; N=$(ls "$T/shots" | wc -l); touch "$T/esc"; o capture shot area; sleep 1; ok "Esc saves nothing" "$(ls "$T/shots" | wc -l) $(grep -c "The screenshot failed" "$T/said")" "$N 0"; rm "$T/esc"
 ok "another word" "$(o capture shot all)" "ostrobar: shot area|window|screen"
 click $(at); sleep 0.6; shot Virtual-1 capture-card; ok "the last one is in the card" "$(reach 'Open the last')" "button: Open the last screenshot"; key $ESC; point 900 600
 
@@ -74,7 +80,7 @@ echo "== another app has the screen"
 echo '[{"id": 7, "info": {"props": {"node.name": "xdph-streaming-1"}}}]' >>"$T/pw"; ok "said" "$(soon 'name | grep -c "recorded or shared"' 1)" 1; shot Virtual-1 capture-shared; echo '[{"id": 7, "info": null}]' >>"$T/pw"; ok "no more" "$(soon 'name | grep -c "recorded or shared"' 0)" 0
 
 echo "== what captures leave out"
-dark() { grim -g "${1:-2,2 200x26}" - | magick - -format '%[fx:maxima < 0.02 ? 1 : 0]' info:; }
+dark() { "$GRIM" -g "${1:-2,2 200x26}" - | magick - -format '%[fx:maxima < 0.02 ? 1 : 0]' info:; }
 point 900 600; ok "the bar is in them" "$(dark)" 0; click $(at); sleep 0.5; reach 'Hide the bar' >/dev/null; key $SPACE; key $ESC; point 900 600
 ok "written" "$(says captures)" '{"noBar": true}'; ok "the bar isn't" "$(soon dark 1)" 1; timeout 5 hyprctl reload >/dev/null; sleep 1.5; ok "nor when Hyprland has read its config again" "$(soon dark 1)" 1
 end; find "$T/state" -name choices.json -delete; D=$(dirname "$(find "$T/state" -name last.json | head -1)"); echo '{"screen": true, "sound": "both"}' >"$D/choices.json"; "$BIN" >>"$LOG" 2>&1 & BAR=$!; disown; sleep 2.5; listen

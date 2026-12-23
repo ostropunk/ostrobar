@@ -66,6 +66,6 @@ Change these under ⚙ → **Pills**, or in `config.json`: `{ "capture": { "coun
 
 ## What it needs
 
-- Hyprland, `hyprshot`, `grim`, `slurp`, `hyprpicker` and `wl-clipboard`
+- Hyprland, `grim`, `slurp`, `hyprpicker` and `wl-clipboard`
 - `gpu-screen-recorder` and `pipewire`, for recordings and streams
 - `satty`, if you want to edit screenshots

@@ -3,8 +3,8 @@
 //! later. Special workspaces have no id since 0.57, so workspaces are identified by name.
 
 use crate::{
-    Bind, Change, Command, Compositor, Keyboard, Lens, LensDoes, Screen, Shortcut, State, Window, Workspace,
-    binds,
+    Area, Bind, Change, Command, Compositor, Keyboard, Lens, LensDoes, Screen, Shortcut, State, Window,
+    Workspace, binds,
 };
 use serde_json::Value as Json;
 use std::{
@@ -113,6 +113,10 @@ impl Compositor for Hyprland {
         Err(io::Error::other(String::from_utf8_lossy(&done.stderr).trim().to_owned()))
     }
 
+    fn seen_windows(&self) -> io::Result<Vec<Area>> {
+        Ok(seen_windows(&self.json("monitors")?, &self.json("clients")?))
+    }
+
     fn lens(&self) -> io::Result<Option<Lens>> {
         // Without the plugin, Hyprland answers that it doesn't know the request.
         Ok(serde_json::from_str(&self.ask(LENS)?).ok())
@@ -188,6 +192,42 @@ fn read(screens: &Json, workspaces: &Json, windows: &Json, active: &Json, submap
         active,
         mode,
     }
+}
+
+/// Returns the areas of the windows on the workspaces that are shown, without what is outside all screens.
+fn seen_windows(screens: &Json, windows: &Json) -> Vec<Area> {
+    let screens = screens.as_array().map(Vec::as_slice).unwrap_or_default();
+    let shown: Vec<_> = screens
+        .iter()
+        .flat_map(|screen| {
+            ["activeWorkspace", "specialWorkspace"].map(|which| screen[which]["name"].as_str())
+        })
+        .collect();
+    // A window can lie across two screens, so it is only cut at the edge of them all.
+    let Some(whole) = screens.iter().map(screen_area).reduce(Area::around) else { return Vec::new() };
+    let is_seen = |window: &&Json| {
+        let on = window["workspace"]["name"].as_str().filter(|name| !name.is_empty());
+        let is_there = on.is_some() && shown.contains(&on) && window["mapped"] != Json::Bool(false);
+        // The windows behind the first one in a group are hidden.
+        is_there && window["hidden"] != Json::Bool(true)
+    };
+    let area = |window: &Json| {
+        let of = |key: &str, which: usize| window[key][which].as_i64();
+        let area = Area { x: of("at", 0)?, y: of("at", 1)?, width: of("size", 0)?, height: of("size", 1)? };
+        area.within(whole)
+    };
+    windows.as_array().into_iter().flatten().filter(is_seen).filter_map(area).collect()
+}
+
+/// Returns the part of the desktop that a screen shows. Hyprland gives the size of the panel, before it is
+/// turned and scaled.
+fn screen_area(screen: &Json) -> Area {
+    let number = |key: &str| screen[key].as_f64().unwrap_or_default();
+    let scale = if number("scale") > 0.0 { number("scale") } else { 1.0 };
+    let [width, height] = ["width", "height"].map(|key| (number(key) / scale).round() as i64);
+    let is_turned = screen["transform"].as_i64().is_some_and(|turned| turned % 2 != 0);
+    let (width, height) = if is_turned { (height, width) } else { (width, height) };
+    Area { x: number("x") as i64, y: number("y") as i64, width, height }
 }
 
 fn keyboards(devices: &Json) -> Vec<Keyboard> {
@@ -368,5 +408,26 @@ mod tests {
             !state.take(Change::Title { window: "zzz".into(), title: "b".into() }),
             "one it doesn't know: read again"
         );
+    }
+
+    #[test]
+    fn windows_are_cut_at_the_edge_of_all_screens() {
+        let screens = json!([
+            { "x": 0, "y": 0, "width": 3840, "height": 2160, "scale": 1.5, "transform": 0,
+              "activeWorkspace": { "name": "1" }, "specialWorkspace": { "name": "" } },
+            { "x": -1080, "y": 0, "width": 1920, "height": 1080, "scale": 1.0, "transform": 1,
+              "activeWorkspace": { "name": "2" }, "specialWorkspace": { "name": "special:music" } },
+        ]);
+        let window = |on: &str, at: [i64; 2], size: [i64; 2], hidden: bool| json!({ "workspace": { "name": on }, "at": at, "size": size, "mapped": true, "hidden": hidden });
+        let windows = json!([
+            window("1", [2500, 10], [200, 100], false),
+            window("2", [-1080, 1800], [1080, 300], false),
+            window("special:music", [-100, 0], [500, 500], false),
+            window("1", [0, 0], [100, 100], true),
+            window("3", [0, 0], [100, 100], false),
+        ]);
+        let area = |x, y, width, height| Area { x, y, width, height };
+        let seen = [area(2500, 10, 60, 100), area(-1080, 1800, 1080, 120), area(-100, 0, 500, 500)];
+        assert_eq!(seen_windows(&screens, &windows), seen);
     }
 }

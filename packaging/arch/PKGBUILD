@@ -114,7 +114,7 @@ package_ostrobar-bluetooth() {
 
 package_ostrobar-brightness() {
   pkgdesc='ostrobar: The screen'\''s brightness and the keyboard'\''s light'
-  depends=("ostrobar=$pkgver-$pkgrel" brightnessctl)
+  depends=("ostrobar=$pkgver-$pkgrel")
   _pill brightness
 }
 
@@ -132,7 +132,7 @@ package_ostrobar-calendar() {
 
 package_ostrobar-capture() {
   pkgdesc='ostrobar: Screenshots, recordings, the last seconds saved, and live streaming'
-  depends=("ostrobar=$pkgver-$pkgrel" hyprshot grim slurp hyprpicker wl-clipboard gpu-screen-recorder pipewire libnotify libsecret xdg-user-dirs xdg-utils)
+  depends=("ostrobar=$pkgver-$pkgrel" grim slurp hyprpicker wl-clipboard gpu-screen-recorder pipewire libnotify libsecret xdg-user-dirs xdg-utils)
   _pill capture
 }
 

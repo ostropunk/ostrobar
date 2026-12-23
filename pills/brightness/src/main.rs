@@ -37,7 +37,7 @@ struct Pill {
     lights: Lights,
     changer: Changer<Which>,
     /// Readings of the lights. Each result includes the time when the reading began.
-    reading: Work<(i64, Option<Lights>)>,
+    reading: Work<(i64, Lights)>,
     reads: bool,
     read_at: i64,
     set_at: i64,
@@ -132,8 +132,8 @@ impl Program for Pill {
         while let Some((began, read)) = self.reading.take() {
             self.reads = false;
             // A light that was set in the meantime is newer than what was read, so such a reading is ignored.
-            if let Some(lights) = read.filter(|_| began >= self.set_at + SETTLES || self.set_at == 0) {
-                self.lights = lights;
+            if began >= self.set_at + SETTLES || self.set_at == 0 {
+                self.lights = read;
             }
         }
         if self.read_due().is_some_and(|due| due <= now()) {

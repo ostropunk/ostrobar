@@ -4,7 +4,6 @@
 // These are the settings and their defaults. To change one, write it in config.json and not here: { "brightness": { "osd": false } }.
 {
     "api": 1,
-    "dependencies": ["brightnessctl"],
     // What the pill can do without being on the bar. Turn it on in "services" in config.json.
     "service": "Shows the new brightness on the screen when you change it with a key.",
     // What the pill does together with other pills. Turn it on in config.json: { "extras": { "brightness.screen": true } }

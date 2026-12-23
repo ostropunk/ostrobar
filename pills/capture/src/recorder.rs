@@ -3,6 +3,7 @@
 //!
 //! Most of these functions wait for other programs, so they must not run on the pill's own thread.
 
+use crate::shot;
 use serde::{Deserialize, Serialize};
 use std::{
     env, fs,
@@ -262,9 +263,7 @@ pub fn pick(from: &Source, with: Sound, file: PathBuf) -> Result<Option<Ready>, 
 
 /// Lets the user draw an area. Returns it as "800x600+10+20", or None if they pressed Esc.
 fn area() -> Result<Option<String>, String> {
-    let drawn = Command::new("slurp").arg("-d").stdin(Stdio::null()).output();
-    let drawn = drawn.map_err(|e| format!("slurp: {e}"))?;
-    Ok(region(&String::from_utf8_lossy(&drawn.stdout)).filter(|_| drawn.status.success()))
+    Ok(shot::select(&["-d"], "")?.as_deref().and_then(region))
 }
 
 /// Turns an area from slurp, such as "10,20 800x600", into the form that the recorder reads.

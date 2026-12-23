@@ -80,6 +80,33 @@ pub struct Window {
     pub process: u32,
 }
 
+/// An area of the desktop, in the desktop's own pixels. A scaled screen has fewer of them than it has pixels.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Area {
+    pub x: i64,
+    pub y: i64,
+    pub width: i64,
+    pub height: i64,
+}
+
+impl Area {
+    /// Returns the smallest area that holds both.
+    fn around(self, other: Self) -> Self {
+        let (x, y) = (self.x.min(other.x), self.y.min(other.y));
+        let width = (self.x + self.width).max(other.x + other.width) - x;
+        let height = (self.y + self.height).max(other.y + other.height) - y;
+        Self { x, y, width, height }
+    }
+
+    /// Returns the part that is also in `other`, or None if they have nothing in common.
+    fn within(self, other: Self) -> Option<Self> {
+        let (x, y) = (self.x.max(other.x), self.y.max(other.y));
+        let width = (self.x + self.width).min(other.x + other.width) - x;
+        let height = (self.y + self.height).min(other.y + other.height) - y;
+        (width > 0 && height > 0).then_some(Self { x, y, width, height })
+    }
+}
+
 /// A keyboard. The compositor keeps the state of the lock keys for each keyboard.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Keyboard {
@@ -144,6 +171,8 @@ pub trait Compositor: Send + Sync {
     /// Loads those of the bar's plugins for the compositor that the user has, by running the bar's script for
     /// them. This can take a minute.
     fn ready_plugins(&self, script: &Path) -> io::Result<()>;
+    /// Returns the areas of the windows that can be seen now, without what is outside all screens.
+    fn seen_windows(&self) -> io::Result<Vec<Area>>;
     /// Returns the lens as it is now, or None if the compositor has no lens.
     fn lens(&self) -> io::Result<Option<Lens>>;
     /// The error is `Unsupported` if the compositor has no lens.

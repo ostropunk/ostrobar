@@ -207,7 +207,7 @@ A small pill is a single file, `main.rs`. In larger pills, `main` decides what h
 | Pill | Files |
 |---|---|
 | `atlas` | `chart` (where the map is, and drawing it), `tiles` (fetching and saving it), `mvt` (reading map data), `themed` (drawing it in the theme's colours), `names` (names on the map), `services` (places and routes), `locate` (where the computer is), `setup` |
-| `brightness` | `light` (changing it with `brightnessctl`) |
+| `brightness` | `light` (reading it, and changing it through logind) |
 | `calendar` | `agenda` (events from khal), `calendars` (folders and colours), `change` (changing events), `month` (which days are shown), `place` (where an event is), `share` (events from other pills), `setup` |
 | `capture` | `recorder` (recording), `shot` (screenshots), `shared` (whether another app is recording) |
 | `cava` | `sound` (running cava) |
@@ -224,7 +224,7 @@ A small pill is a single file, `main.rs`. In larger pills, `main` decides what h
 | `system` | `computer` (processor, memory and temperatures), `processes`, `gpu` |
 | `tray` | `host` (the icons), `menu`, `watcher` (the list where apps register) |
 | `updates` | `check` (looking for updates) |
-| `weather` | `service` (the weather services), `fetch` (when to fetch), `forecast`, `symbol`, `setup` (choosing a place) |
+| `weather` | `service` (the weather services, with a file for each), `fetch` (when to fetch), `forecast`, `symbol`, `setup` (choosing a place) |
 | `workspaces` | `pictures` (pictures of windows) |
 
 `samples/` in a pill has made-up answers from its services, and what the pill should make of them.

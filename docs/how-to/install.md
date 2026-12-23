@@ -8,7 +8,7 @@ You need Linux with [Hyprland](https://hypr.land) 0.55 or newer, and GTK 4.18 or
 | Debian 13 | Yes, with Hyprland from [backports](https://backports.debian.org), Debian's collection of newer programs |
 | Fedora 44 | Yes, but you may have to get Hyprland from outside Fedora's own collection |
 | NixOS | Yes, if your version of NixOS has Hyprland 0.55 |
-| openSUSE Tumbleweed, Void | It should, but nobody has tried it yet |
+| openSUSE Tumbleweed, Void | It should, but nobody has tried it yet. On Void, some things that need `systemd` don't work, such as the brightness |
 | Ubuntu 26.04 | Only with a newer Hyprland than the one it comes with |
 | Ubuntu 24.04, Linux Mint 22 | No, they are too old |
 
