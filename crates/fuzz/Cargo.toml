@@ -1,0 +1,10 @@
+[package]
+name = "ostrobar-fuzz"
+description = "Only for tests: gives a function lots of broken input, to find what makes it crash or hang."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true

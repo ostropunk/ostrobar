@@ -213,6 +213,24 @@ impl Imap {
         Ok(all)
     }
 
+    /// Saves a mail in a folder, marked as read.
+    pub fn save(&mut self, folder: &str, mail: &[u8]) -> Result<(), Trouble> {
+        let command = format!("APPEND {} (\\Seen) ", quoted(folder));
+        self.command(&[Say::Plain(&command), Say::Own(mail)]).map(drop)
+    }
+
+    /// Saves a mail again, after the connection was lost the first time. The server may have saved it then
+    /// without being able to say so, so this first looks for its Message-ID.
+    pub fn save_if_missing(&mut self, folder: &str, mail: &[u8], id: &str) -> Result<(), Trouble> {
+        let look = [Say::Plain("HEADER Message-ID "), Say::Own(id.as_bytes())];
+        match self.look_in(folder).and_then(|()| self.search(&look)) {
+            Ok(found) if !found.is_empty() => Ok(()),
+            Err(Trouble::Lost(why)) => Err(Trouble::Lost(why)),
+            // A server that can't look for it must still get the mail. Twice is better than not at all.
+            Ok(_) | Err(Trouble::Refused(_)) => self.save(folder, mail),
+        }
+    }
+
     /// Waits until something changes in the open folder, or until the time `longest` has passed. If
     /// `has_more` is already true, it doesn't wait. After each `sign`, the server has to answer, because a
     /// lost connection isn't noticed otherwise, for example after the computer has been asleep.
@@ -263,6 +281,10 @@ fn literal(line: &[u8]) -> Option<(usize, usize)> {
     Some((at, number.trim_end_matches('+').parse().ok()?))
 }
 
+/// How many lists can be inside each other. No real answer comes near this. Without a limit, an answer with
+/// far too many would use up the stack and crash the pill.
+const DEEPEST: usize = 100;
+
 /// Splits an answer into parts, one piece at a time.
 #[derive(Default)]
 struct Reader {
@@ -281,7 +303,8 @@ impl Reader {
         while let Some(one) = rest.next() {
             match one {
                 b' ' => {}
-                b'(' => self.open.push(Vec::new()),
+                b'(' if self.open.len() < DEEPEST => self.open.push(Vec::new()),
+                b'(' => {}
                 b')' => {
                     if let Some(list) = self.open.pop() {
                         self.push(Part::List(list));
@@ -435,6 +458,24 @@ mod tests {
     }
 
     #[test]
+    fn a_mail_is_saved_again_only_if_it_is_missing() {
+        let looks = ["a1 EXAMINE \"Sent\"", "a2 UID SEARCH HEADER Message-ID {3}", "1@x"];
+        let saves = ["a3 APPEND \"Sent\" (\\Seen) {4}", "mail"];
+        let heard = |says| {
+            let (mut imap, server) = waiting(says);
+            imap.save_if_missing("Sent", b"mail", "1@x").expect("saved");
+            drop(imap);
+            server.join().expect("heard")
+        };
+        assert_eq!(heard(&["a1 OK\r\n", "+ go on\r\n", "* SEARCH 4\r\na2 OK\r\n"]), looks);
+        let missing =
+            heard(&["a1 OK\r\n", "+ go on\r\n", "* SEARCH\r\na2 OK\r\n", "+ go on\r\n", "a3 OK\r\n"]);
+        assert_eq!(missing, [&looks[..], &saves].concat());
+        let refused = heard(&["a1 OK\r\n", "+ go on\r\n", "a2 BAD no\r\n", "+ go on\r\n", "a3 OK\r\n"]);
+        assert_eq!(refused, [&looks[..], &saves].concat());
+    }
+
+    #[test]
     fn a_connection_that_is_gone_is_noticed() {
         let (mut imap, _server) = waiting(&["+ idling\r\n"]);
         assert!(matches!(
@@ -448,5 +489,38 @@ mod tests {
         assert_eq!(decoded("Skr&AOQ-p"), "Skräp");
         assert_eq!(decoded("A &- B &2D3cyA-"), "A & B \u{1f4c8}");
         assert_eq!(quoted(r#"a"b\"#), r#""a\"b\\""#);
+    }
+
+    #[test]
+    fn fuzz_an_answer() {
+        let one =
+            r#"* 3 FETCH (UID 7 FLAGS (\Seen $Label) BODY[HEADER.FIELDS (FROM TO)] "a \"b\"" X NIL) {12}"#;
+        let words = [
+            "* ",
+            "(",
+            ")",
+            "[",
+            "]",
+            "{",
+            "}",
+            "\"",
+            "\\",
+            " ",
+            "NIL",
+            "BODY[",
+            "{99999999999999999999}",
+            "&",
+            "-",
+            "&AOQ-",
+            "&2D3cyA-",
+            "é",
+        ];
+        ostrobar_fuzz::fuzz("imap", &[one, "Skr&AOQ-p"], &words, |input| {
+            let mut reader = Reader::default();
+            reader.read(input);
+            drop(reader.done());
+            _ = literal(input);
+            _ = decoded(&String::from_utf8_lossy(input));
+        });
     }
 }

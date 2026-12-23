@@ -304,4 +304,42 @@ mod tests {
         );
         assert_eq!(event("UID:a|DTSTART:２0261204|DTSTART:2026é204"), None);
     }
+
+    #[test]
+    fn fuzz_an_event() {
+        let one = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:a-1@x\r\nDTSTART;TZID=Europe/Stockholm:20261204T073000\r\n\
+            DTEND:20261204T075200Z\r\nSUMMARY:🚆 17\\, on\r\nBEGIN:VALARM\r\nTRIGGER:-PT1H5M\r\nEND:VALARM\r\nEND:VEVENT\r\n";
+        let words = [
+            "BEGIN:VEVENT\n",
+            "END:VEVENT\n",
+            "BEGIN:VALARM\n",
+            "END:VALARM\n",
+            "UID:a\n",
+            "DTSTART:",
+            "DTEND:",
+            "TRIGGER:",
+            "SUMMARY:",
+            ";TZID=",
+            "\"",
+            "\\",
+            "\n ",
+            "-P",
+            "PT",
+            "99999999999999999999",
+            "W",
+            "M",
+            "00010101",
+            "99991231T235960Z",
+            "20260329T023000",
+            "é",
+            ":",
+            ";",
+            "\n",
+        ];
+        ostrobar_fuzz::fuzz("event", &[one], &words, |input| {
+            if let Some(event) = Event::read(&String::from_utf8_lossy(input)) {
+                assert!(Event::read(&event.write(0)).is_some(), "what is written can be read");
+            }
+        });
+    }
 }

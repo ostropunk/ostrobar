@@ -19,6 +19,16 @@ Some of them guard the project's rules:
 | `tests/documented.rs` in `crates/protocol` | Every example on [the protocol's page](../reference/protocol.md) is right, also on [the one about sharing](../reference/sharing.md), and nothing is left out |
 | `tests/recordings.rs` | Recorded output from pills can be drawn without problems |
 
+Tests whose names start with `fuzz` give a function thousands of broken inputs, to find what makes it crash or hang. Add one for everything that
+reads what comes from outside, with `crates/fuzz`. They are quick, and use the same inputs each time. To look for more, let them run longer
+with new inputs, here for ten minutes:
+
+```sh
+OSTROBAR_FUZZ_SECONDS=600 cargo test --release -p ostrobar-mail fuzz
+```
+
+If one fails, it says which file the input is in.
+
 The install script has a test of its own. It uses a made-up package manager, so it installs nothing:
 
 ```sh

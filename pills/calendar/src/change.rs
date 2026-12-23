@@ -219,7 +219,7 @@ fn edited(text: &str, uid: &str, form: &Form, now: Timestamp) -> Result<String, 
         return Err(if mine.is_empty() { Failed::Not } else { Failed::Repeats });
     };
     // Only the event's own lines are changed, and not those of its reminders.
-    let (mut depth, mut sequence, mut keep) = (0, 0, Vec::new());
+    let (mut depth, mut sequence, mut keep) = (0, 0_u32, Vec::new());
     for line in &lines[start + 1..end] {
         let here = depth == 0;
         match name(line).as_str() {
@@ -241,7 +241,7 @@ fn edited(text: &str, uid: &str, form: &Form, now: Timestamp) -> Result<String, 
     }
     let mut out: Vec<String> = lines[..=start].to_vec();
     out.extend(keep);
-    out.extend(said(form, now, sequence + 1));
+    out.extend(said(form, now, sequence.saturating_add(1)));
     out.extend(lines[end..].iter().cloned());
     Ok(out.iter().map(|line| folded(line) + "\r\n").collect())
 }
@@ -405,5 +405,31 @@ path = "~/.local/share/contacts/"
         let home = Path::new("/home/u");
         assert_eq!(pairs_in(config, Path::new("/home/u/.local/share/calendars"), home), ["calendar"]);
         assert_eq!(pairs_in(config, Path::new("/elsewhere"), home), ["calendar", "contacts"]);
+    }
+
+    #[test]
+    fn fuzz_a_change() {
+        let one = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:x1\r\nSUMMARY:Old\r\nSEQUENCE:2\r\nDTSTART:20261201T100000Z\r\n\
+            BEGIN:VALARM\r\nTRIGGER:-PT15M\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+        let words = [
+            "BEGIN:VEVENT\n",
+            "END:VEVENT\n",
+            "BEGIN:VALARM\n",
+            "END:VALARM\n",
+            "END:",
+            "UID:x1\n",
+            "SUMMARY:",
+            "SEQUENCE:",
+            "SEQUENCE:4294967295\n",
+            "SEQUENCE:-1\n",
+            "\n ",
+            "\n",
+            ":",
+            ";",
+            "é",
+        ];
+        ostrobar_fuzz::fuzz("change", &[one], &words, |input| {
+            _ = edited(&String::from_utf8_lossy(input), "x1", &form(None), NOW.parse().unwrap());
+        });
     }
 }

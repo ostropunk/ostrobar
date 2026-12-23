@@ -271,4 +271,34 @@ mod tests {
         assert_eq!(Agenda::new("", day, day), Agenda::default());
         assert_eq!((rgb("#123"), rgb("#ÅÅÅ"), rgb("red")), (String::new(), String::new(), String::new()));
     }
+
+    #[test]
+    fn fuzz_the_list() {
+        let day = date(2026, 12, 18);
+        let one = json!([one("a", "Dentist", ("2026-12-18", "10:00"), ("2026-12-19", "11:00"))]).to_string();
+        let words = [
+            "[",
+            "]",
+            "{",
+            "}",
+            "\"",
+            ":",
+            ",",
+            "\"start-date\":",
+            "2026-12-18",
+            "-009999-01-01",
+            "9999-12-31",
+            "24:00",
+            "99999999",
+            "#",
+            "é",
+            "\n",
+            "True",
+        ];
+        ostrobar_fuzz::fuzz("agenda", &[&one], &words, |input| {
+            let agenda = Agenda::new(&String::from_utf8_lossy(input), day, date(2026, 12, 31));
+            _ = agenda.on(day).count();
+            _ = agenda.next(day, 0);
+        });
+    }
 }

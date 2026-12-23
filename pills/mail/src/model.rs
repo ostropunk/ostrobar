@@ -339,4 +339,54 @@ mod tests {
         assert_eq!((original.id.as_str(), original.references.len()), ("2@example.org", 2));
         assert_eq!(original.text, "Här is it");
     }
+
+    #[test]
+    fn fuzz_a_mail() {
+        let words = [
+            "From: ",
+            "To: ",
+            "Subject: ",
+            "Date: ",
+            "Content-Type: ",
+            "multipart/mixed; boundary=a",
+            "message/rfc822",
+            "text/html",
+            "image/png",
+            "Content-Type: message/rfc822\r\n\r\n",
+            "Content-Type: multipart/mixed; boundary=a\r\n\r\n--a\r\n",
+            "Content-Transfer-Encoding: base64",
+            "Content-Disposition: attachment; filename*0*=utf-8''",
+            "Content-ID: <1>",
+            "<img src=cid:1>",
+            "--a\r\n",
+            "--a--",
+            "\r\n",
+            "\r\n\r\n",
+            "\n",
+            "=?utf-8?q?",
+            "?=",
+            "=C3",
+            "<",
+            ">",
+            "\"",
+            "(",
+            ")",
+            ",",
+            ";",
+            ":",
+            "@",
+            "é",
+            "Sat, 99 Dec 99999 99:99:99 +9999",
+        ];
+        let shelf = Shelf::new("mail-fuzz");
+        ostrobar_fuzz::fuzz("mail", &[MIXED], &words, |input| {
+            _ = Envelope::read(1, &[], input);
+            _ = people(&String::from_utf8_lossy(input));
+            _ = Original::read(input);
+            if let Some(letter) = Letter::read(input, &shelf, "1") {
+                letter.attachments.iter().for_each(|one| _ = attached(input, one.part));
+            }
+            shelf.clear();
+        });
+    }
 }

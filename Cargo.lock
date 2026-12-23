@@ -992,6 +992,7 @@ name = "ostrobar-calendar"
 version = "0.2.0"
 dependencies = [
  "jiff",
+ "ostrobar-fuzz",
  "ostrobar-pill",
  "ostrobar-protocol",
  "serde",
@@ -1073,6 +1074,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "ostrobar-fuzz"
+version = "0.2.0"
+
+[[package]]
 name = "ostrobar-launcher"
 version = "0.2.0"
 dependencies = [
@@ -1101,6 +1106,7 @@ dependencies = [
  "mail-parser",
  "ostrobar-bus",
  "ostrobar-core",
+ "ostrobar-fuzz",
  "ostrobar-pill",
  "ostrobar-protocol",
  "serde",
@@ -1165,6 +1171,7 @@ dependencies = [
  "jiff",
  "ostrobar-compositor",
  "ostrobar-core",
+ "ostrobar-fuzz",
  "ostrobar-protocol",
  "rustix",
  "serde",

@@ -13,5 +13,8 @@ ostrobar-protocol.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 
+[dev-dependencies]
+ostrobar-fuzz.workspace = true
+
 [lints]
 workspace = true

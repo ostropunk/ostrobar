@@ -162,6 +162,10 @@ The system's services over D-Bus, for pills: the network, Bluetooth and the batt
 | `files` | Choosing files |
 | `notices` | Notifications that can be answered |
 
+### `crates/fuzz`
+
+Only for tests: gives a function lots of broken input. [More about it](tests.md#tests-that-run-anywhere).
+
 ### `crates/pill`
 
 The kit: ready-made code for pills in Rust.

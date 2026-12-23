@@ -77,6 +77,10 @@ pub fn plain(html: &str) -> String {
     walk(html, None)
 }
 
+/// How many tags with a quote that is never closed a mail can have before quotes in tags are no longer looked
+/// at. Each such tag means reading the rest of the mail, so a mail with many of them would make the pill hang.
+const MOST_UNCLOSED: u32 = 20;
+
 /// A link that has started but not ended yet.
 struct Link {
     to: String,
@@ -89,9 +93,9 @@ struct Link {
 fn walk(html: &str, mut marked: Option<&mut Read>) -> String {
     let html = clean(html);
     let (mut out, mut hidden, mut link) = (String::new(), 0_u32, None::<Link>);
-    let mut rest = html.as_str();
+    let (mut rest, mut unclosed) = (html.as_str(), 0);
     while !rest.is_empty() {
-        let Some((text, tag, after)) = next_tag(rest) else {
+        let Some((text, tag, after)) = next_tag(rest, &mut unclosed) else {
             if hidden == 0 {
                 add_text(&mut out, rest);
             }
@@ -146,8 +150,8 @@ fn walk(html: &str, mut marked: Option<&mut Read>) -> String {
 }
 
 /// Returns what comes before the next tag, the tag itself, and what comes after it. A comment is skipped, and
-/// returned as the tag "!".
-fn next_tag(html: &str) -> Option<(&str, &str, &str)> {
+/// returned as the tag "!". `unclosed` counts the tags so far that have a quote that is never closed.
+fn next_tag<'a>(html: &'a str, unclosed: &mut u32) -> Option<(&'a str, &'a str, &'a str)> {
     let mut from = 0;
     loop {
         let at = from + html[from..].find('<')?;
@@ -159,8 +163,9 @@ fn next_tag(html: &str) -> Option<(&str, &str, &str)> {
         // In "2 < 3", the < doesn't start a tag.
         if inside.starts_with(|c: char| c.is_ascii_alphabetic() || "/!?".contains(c)) {
             let mut quote = None;
+            let quotes_count = *unclosed < MOST_UNCLOSED;
             let end = inside.char_indices().find(|(_, c)| match (quote, c) {
-                (None, '"' | '\'') => {
+                (None, '"' | '\'') if quotes_count => {
                     quote = Some(*c);
                     false
                 }
@@ -172,6 +177,7 @@ fn next_tag(html: &str) -> Option<(&str, &str, &str)> {
                 _ => false,
             });
             // If a quote is never closed, the tag ends at the first >.
+            *unclosed += u32::from(end.is_none());
             let end = end.map(|(end, _)| end).or_else(|| inside.find('>'))?;
             return Some((&html[..at], &inside[..end], &inside[end + 1..]));
         }
@@ -501,5 +507,72 @@ mod tests {
             read(html);
             plain(html);
         }
+    }
+
+    #[test]
+    fn many_unclosed_quotes_dont_make_it_hang() {
+        let began = std::time::Instant::now();
+        let text = plain(&format!("{}The end", "<a href='>'".repeat(20_000)));
+        assert!(text.ends_with("The end"), "{}", &text[..100]);
+        assert!(began.elapsed() < std::time::Duration::from_secs(4), "{:?}", began.elapsed());
+    }
+
+    #[test]
+    fn fuzz_a_mail_in_html() {
+        let one = "<html><head><style>p { a: b }</style></head><body><!-- no --><h1>Hi  there</h1><p>One &amp; two &#228;<br>2 < 3\
+            </p><ul><li>a<li>b</ul><a href='https://example.org/?a=1&amp;b=2'>Read <img src=\"https://example.org/a.png\" alt='it'></a>\
+            <img src=cid:1 width=1px> bo@example.org, https://example.org/b.</body></html>";
+        let (mark, end) = (picture(7), LINKS_END.to_string());
+        let words = [
+            "<",
+            ">",
+            "</",
+            "<!--",
+            "-->",
+            "<a href=",
+            "<a href='",
+            "<a href=https://a.b/>",
+            "</a>",
+            "<img src=\"http:a\" alt=",
+            "<img src=http:a>",
+            "<style>",
+            "</style>",
+            "<p>",
+            "<li>",
+            "'",
+            "\"",
+            "=",
+            "/",
+            " ",
+            "\n",
+            "&",
+            "&amp;",
+            "&#",
+            ";",
+            "&#xe000;",
+            "é",
+            "\u{a0}",
+            "\u{200b}",
+            "@",
+            "bo@example.org",
+            "https://",
+            "(",
+            &mark,
+            &end,
+        ];
+        ostrobar_fuzz::fuzz("html", &[one], &words, |input| {
+            let html = String::from_utf8_lossy(input);
+            let read = read(&html);
+            for piece in pieces(&read.text, &read.links) {
+                match piece {
+                    Piece::Picture(number) => {
+                        assert!(number < read.pictures.len(), "there is such a picture")
+                    }
+                    Piece::Link(says, _) => assert_eq!(clean(&says), says, "no marks are shown"),
+                    Piece::Text(text) => assert_eq!(clean(&text), text, "no marks are shown"),
+                }
+            }
+            assert_eq!(clean(&plain(&html)), plain(&html));
+        });
     }
 }

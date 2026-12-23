@@ -12,6 +12,7 @@ use crate::{
 use gio::glib;
 use ostrobar_pill::{Shelf, Waker};
 use std::{
+    cell::Cell,
     collections::VecDeque,
     fs, io,
     path::{Path, PathBuf},
@@ -546,8 +547,14 @@ impl Clerk {
         if self.is_gmail()? {
             return Ok(());
         }
-        let command = format!("APPEND {} (\\Seen) ", quoted(&self.folder_for(Role::Sent)?));
-        self.with(|imap| imap.command(&[Say::Plain(&command), Say::Own(mail)]).map(|_| ()))
+        let folder = self.folder_for(Role::Sent)?;
+        let is_again = Cell::new(false);
+        self.with(|imap| {
+            if is_again.replace(true) {
+                return imap.save_if_missing(&folder, mail, &Original::read(mail).unwrap_or_default().id);
+            }
+            imap.save(&folder, mail)
+        })
     }
 
     fn send(&mut self, draft: &Draft) -> Result<(), Unsent> {
