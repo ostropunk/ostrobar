@@ -57,6 +57,7 @@ A pill is a small program, and you can write it in any language. Start with one 
 
 These pages tell you the rest:
 
+- [Contributing](CONTRIBUTING.md): report a fault, translate, or change the code. There is also a page for [coding agents](AGENTS.md)
 - [Developing ostrobar](docs/developing.md): how it fits together, the rules, and how to test
 - [The protocol](docs/reference/protocol.md): the messages the bar and a pill send each other
 - [Theme files](docs/reference/theme-files.md): what is in a theme
