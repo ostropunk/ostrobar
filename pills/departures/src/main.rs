@@ -38,7 +38,6 @@ use view::{Choice, Page};
 const RECEIVER: &str = "departures.trip";
 const LEAVE_BY: &str = "leave-by";
 const EVENT: &str = "text/calendar";
-const TRIP: &str = "application/gpx+xml";
 const MINUTE: i64 = 60_000;
 
 /// An answer to something that was asked for in the background.
@@ -159,7 +158,10 @@ impl Program for Pill {
             ToPill::Opened { place, .. } => {
                 self.open.insert(place);
                 self.opened.get_or_insert(now());
-                self.ask(bar, Asked::Showers, |request| FromPill::Targets { request, kind: TRIP.into() })?;
+                self.ask(bar, Asked::Showers, |request| FromPill::Targets {
+                    request,
+                    kind: gpx::KIND.into(),
+                })?;
                 self.ask_states(bar)?;
                 self.fetch_if_older(|limits| limits.open);
                 if self.page == Page::Trip {
@@ -492,13 +494,13 @@ impl Pill {
             kind,
             from: &leg.from,
             to: &leg.to,
-            start: leg.dep,
-            end: leg.arr,
+            start: Some(leg.dep),
+            end: Some(leg.arr),
             shape: &leg.shape,
         });
         let data = gpx::write(&label, &legs.collect::<Vec<_>>());
         self.request += 1;
-        let parcel = Parcel { kind: TRIP.into(), data, label, key: None };
+        let parcel = Parcel { kind: gpx::KIND.into(), data, label, key: None };
         bar.send(&FromPill::Send { request: self.request, to, parcel })
     }
 

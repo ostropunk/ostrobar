@@ -67,7 +67,7 @@
         "config_json_names_it_with_only": "(o config.json indica-o; com um só telemóvel emparelhado não é preciso, mas não faz mal.)",
         "config.about": "o telemóvel através do KDE Connect: bateria, fazê-lo tocar, enviar-lhe ficheiros ou a área de transferência, as SMS.",
         "config.gives": "O que se envia para o teu telemóvel (Enviar para → Telemóvel), e um alarme a tocar nele.",
-        "config.extra.phone.send": "Locais, ligações, texto e eventos podem ser enviados para o telemóvel (Enviar para → Telemóvel), e os alarmes também podem tocar lá.",
+        "config.extra.phone.send": "Locais, percursos, ligações, texto e eventos podem ser enviados para o telemóvel (Enviar para → Telemóvel), e os alarmes também podem tocar lá.",
         "pill_name": "Telemóvel",
         "description": "O seu telemóvel através do KDE Connect, com a bateria.",
         "setting.device": "Dispositivo",

@@ -67,7 +67,7 @@
         "config_json_names_it_with_only": "(config.json go wskazuje; przy jednym sparowanym telefonie nie jest to potrzebne, ale nie szkodzi.)",
         "config.about": "telefon przez KDE Connect: bateria, dzwonienie, wysyłanie plików lub schowka, jego SMS-y.",
         "config.gives": "To, co wysyłasz na telefon (Wyślij do → Telefon), i dzwoniący na nim budzik.",
-        "config.extra.phone.send": "Miejsca, linki, tekst i wydarzenia można wysłać na telefon (Wyślij do → Telefon), a budziki mogą też tam dzwonić.",
+        "config.extra.phone.send": "Miejsca, trasy, linki, tekst i wydarzenia można wysłać na telefon (Wyślij do → Telefon), a budziki mogą też tam dzwonić.",
         "pill_name": "Telefon",
         "description": "Twój telefon przez KDE Connect, z jego baterią.",
         "setting.device": "Urządzenie",

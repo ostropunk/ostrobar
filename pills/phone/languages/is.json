@@ -67,7 +67,7 @@
         "config_json_names_it_with_only": "(config.json nefnir það; með aðeins einn paraðan síma þarf þess ekki, en það skaðar ekki.)",
         "config.about": "síminn í gegnum KDE Connect: rafhlaða, láta hann hringja, senda honum skrár eða klippiborðið, SMS-skilaboðin hans.",
         "config.gives": "Það sem er sent í símann þinn (Senda til → Sími), og vekjari sem hringir í honum.",
-        "config.extra.phone.send": "Staði, tengla, texta og viðburði má senda í símann þinn (Senda til → Sími), og vekjarar geta líka hringt þar.",
+        "config.extra.phone.send": "Staði, leiðir, tengla, texta og viðburði má senda í símann þinn (Senda til → Sími), og vekjarar geta líka hringt þar.",
         "pill_name": "Sími",
         "description": "Síminn þinn í gegnum KDE Connect, með rafhlöðunni.",
         "setting.device": "Tæki",

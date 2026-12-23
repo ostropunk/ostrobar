@@ -40,7 +40,6 @@ const SHOW: &str = "atlas.show";
 const ROUTE: &str = "atlas.route";
 const SCHEME: &str = "atlas.scheme";
 const GEO: &str = "geo";
-const GPX: &str = "application/gpx+xml";
 const LEAVE_BY: &str = "leave-by";
 /// The place that the map shows if the bar has no place set.
 const SOMEWHERE: Point = (59.3293, 18.0686);
@@ -109,7 +108,11 @@ struct Pill {
     drawn: i64,
     shelf: Shelf,
     open: HashMap<Place, Part>,
+    /// The pills that can receive a place, and those that can receive a route.
     takers: Vec<Receiver>,
+    route_takers: Vec<Receiver>,
+    /// The number of the newest question about who can receive a route.
+    asked_routes: u64,
     work: Work<Came>,
     asked: u64,
     /// The number of the newest request of each kind. Answers to older requests are dropped.
@@ -158,6 +161,8 @@ impl Program for Pill {
             shelf: Shelf::new("atlas"),
             open: HashMap::new(),
             takers: Vec::new(),
+            route_takers: Vec::new(),
+            asked_routes: 0,
             work: Work::new(waker),
             asked: 0,
             searching: 0,
@@ -242,6 +247,9 @@ impl Program for Pill {
                 if question != LEAVE_BY || !self.leave_by(request, &data) {
                     bar.send(&FromPill::Answer { request, answer: Json::Null })?;
                 }
+            }
+            ToPill::Targets { request, targets } if request == self.asked_routes => {
+                self.route_takers = targets;
             }
             ToPill::Targets { targets, .. } => {
                 self.takers = targets.into_iter().filter(|taker| taker.id != SHOW).collect();
@@ -349,7 +357,7 @@ impl Pill {
         };
         let receivers = vec![
             receiver(SHOW, GEO, &[LEAVE_BY], true),
-            receiver(ROUTE, GPX, &[], true),
+            receiver(ROUTE, gpx::KIND, &[], true),
             receiver(SCHEME, "map-scheme", &[], false),
         ];
         bar.hello_with(Hello { commands: &COMMANDS, receivers, location: true, ..Hello::default() })
@@ -480,16 +488,26 @@ impl Pill {
             "send" => {
                 if let Some(place) = &self.place {
                     let geo = Geo { lat: place.at.0, lon: place.at.1, name: place.name.clone() };
-                    let parcel =
-                        Parcel { kind: GEO.into(), data: geo.write(), label: place.name.clone(), key: None };
-                    let request = self.number();
-                    bar.send(&FromPill::Send { request, to: which.into(), parcel })?;
+                    self.send_on(bar, which, GEO, geo.write(), place.name.clone())?;
+                }
+            }
+            "send_route" => {
+                if let (Some(place), Some(Ok(route))) = (&self.place, &self.route) {
+                    let from = self.from.as_ref().map_or("", |from| &from.name);
+                    let data = trip(route, self.mode, from, place);
+                    self.send_on(bar, which, gpx::KIND, data, place.name.clone())?;
                 }
             }
             "credit" if which.starts_with("https://") => web::open(which),
             _ => {}
         }
         Ok(())
+    }
+
+    fn send_on(&mut self, bar: &Bar, to: &str, kind: &str, data: String, label: String) -> io::Result<()> {
+        let request = self.number();
+        let parcel = Parcel { kind: kind.into(), data, label, key: None };
+        bar.send(&FromPill::Send { request, to: to.into(), parcel })
     }
 
     fn called(&mut self, bar: &Bar, command: &str, with: &str) -> io::Result<(bool, String)> {
@@ -638,6 +656,8 @@ impl Pill {
         let start = legs.iter().find_map(|leg| leg.start);
         let end = legs.iter().rev().find_map(|leg| leg.end);
         let shape = legs.iter().flat_map(|leg| leg.shape.iter().copied()).collect();
+        // Another way to travel than public transport only counts if it is used all the way.
+        let mode = Mode::named(&legs[0].kind).filter(|_| legs.iter().all(|leg| leg.kind == legs[0].kind));
         let steps = legs.into_iter().map(|leg| match leg.kind.as_str() {
             "walk" => Step::Walk(leg.to, leg.start),
             _ => Step::Ride {
@@ -650,7 +670,7 @@ impl Pill {
         });
         let duration = start.zip(end).map_or(0, |(start, end)| (end - start).max(0) / 1000);
         let route = Route { duration, shape, steps: steps.collect(), start, ..Route::default() };
-        (self.from, self.mode) = (None, Mode::Transit);
+        (self.from, self.mode) = (None, mode.unwrap_or(Mode::Transit));
         self.take_route(Ok(route));
         self.shown(bar)?;
         Ok(true)
@@ -886,7 +906,9 @@ impl Pill {
 
     fn ask_for_takers(&mut self, bar: &Bar) -> io::Result<()> {
         let request = self.number();
-        bar.send(&FromPill::Targets { request, kind: GEO.into() })
+        bar.send(&FromPill::Targets { request, kind: GEO.into() })?;
+        self.asked_routes = self.number();
+        bar.send(&FromPill::Targets { request: self.asked_routes, kind: gpx::KIND.into() })
     }
 
     /// Opens the full card. The view says where the keyboard focus goes.
@@ -922,6 +944,7 @@ impl Pill {
             is_home: self.place.as_ref().is_some_and(|place| self.is_home(place.at)),
             can_move: self.bar_place.is_some(),
             takers: &self.takers,
+            route_takers: &self.route_takers,
             mode: self.mode,
             route: self.route.as_ref(),
             routing: self.routing,
@@ -970,9 +993,33 @@ fn leave(ways: &[(Mode, Result<Route, String>)]) -> Json {
     all.into_iter().map(one).collect()
 }
 
+/// Writes a route for other pills, as one leg that ends at the place itself. A long route has so many points
+/// that some are left out, because the bar doesn't take a message of any length.
+fn trip(route: &Route, mode: Mode, from: &str, to: &Spot) -> String {
+    const MOST: usize = 1000;
+    let mut shape = gpx::thin(route.shape.iter().copied(), MOST);
+    shape.push(to.at);
+    let end = route.start.map(|start| start + route.duration * 1000);
+    let leg =
+        gpx::Leg { line: "", kind: mode.id(), from, to: &to.name, start: route.start, end, shape: &shape };
+    gpx::write(&to.name, &[leg])
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_long_route_is_sent_with_fewer_points() {
+        let shape = (0..25_000).map(|i| (59.0 + f64::from(i) / 1e5, 18.0)).collect();
+        let to = Spot { at: (60.0, 18.5), name: "Castle".into(), ..Spot::default() };
+        let route = Route { shape, start: Some(60_000), duration: 60, ..Route::default() };
+        let (name, legs) = gpx::read(&trip(&route, Mode::Bike, "Home", &to)).expect("a trip");
+        let leg = &legs[0];
+        assert_eq!((name.as_str(), leg.kind.as_str(), leg.from.as_str()), ("Castle", "bike", "Home"));
+        assert_eq!((leg.shape[0], leg.shape.last()), ((59.0, 18.0), Some(&(60.0, 18.5))));
+        assert_eq!((leg.shape.len(), leg.end), (1001, Some(120_000)));
+    }
 
     #[test]
     fn the_last_to_leave_comes_first() {

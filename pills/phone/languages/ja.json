@@ -67,7 +67,7 @@
         "config_json_names_it_with_only": "（config.json で指定されています。ペアリングしたスマホが 1 台だけなら不要ですが、害はありません。）",
         "config.about": "KDE Connect 経由のスマホ：バッテリー、鳴らす、ファイルやクリップボードの送信、SMS。",
         "config.gives": "スマホに送るもの（送る先 → スマホ）と、そこで鳴るアラーム。",
-        "config.extra.phone.send": "場所、リンク、テキスト、予定をスマホに送れ（送る先 → スマホ）、アラームをそちらでも鳴らせます。",
+        "config.extra.phone.send": "場所、経路、リンク、テキスト、予定をスマホに送れ（送る先 → スマホ）、アラームをそちらでも鳴らせます。",
         "pill_name": "スマートフォン",
         "description": "KDE Connect 経由のスマートフォンとそのバッテリー。",
         "setting.device": "デバイス",

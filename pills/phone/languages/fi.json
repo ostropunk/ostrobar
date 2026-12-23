@@ -67,7 +67,7 @@
         "config_json_names_it_with_only": "(config.json nimeää sen; kun paritettuja puhelimia on vain yksi, sitä ei tarvita, mutta se ei haittaa.)",
         "config.about": "puhelin KDE Connectin kautta: akku, soita sille, lähetä tiedostoja tai leikepöytä, sen tekstiviestit.",
         "config.gives": "Puhelimeesi lähetetyt asiat (Lähetä → Puhelin), ja siinä soiva hälytys.",
-        "config.extra.phone.send": "Paikkoja, linkkejä, tekstiä ja tapahtumia voi lähettää puhelimeesi (Lähetä → Puhelin), ja hälytykset voivat soida siellä myös.",
+        "config.extra.phone.send": "Paikkoja, reittejä, linkkejä, tekstiä ja tapahtumia voi lähettää puhelimeesi (Lähetä → Puhelin), ja hälytykset voivat soida siellä myös.",
         "pill_name": "Puhelin",
         "description": "Puhelimesi KDE Connectin kautta, akun kera.",
         "setting.device": "Laite",

@@ -5,6 +5,9 @@ use jiff::Timestamp;
 /// The most characters that are read of a name.
 const LONGEST: usize = 200;
 
+/// The type of a trip that is sent.
+pub const KIND: &str = "application/gpx+xml";
+
 pub struct Leg<'a> {
     /// The name of the line. It is empty for a walk.
     pub line: &'a str,
@@ -12,9 +15,9 @@ pub struct Leg<'a> {
     pub kind: &'a str,
     pub from: &'a str,
     pub to: &'a str,
-    /// Milliseconds since 1970.
-    pub start: i64,
-    pub end: i64,
+    /// Milliseconds since 1970. None if it isn't known.
+    pub start: Option<i64>,
+    pub end: Option<i64>,
     /// The points along the way, each with its latitude first.
     pub shape: &'a [(f64, f64)],
 }
@@ -46,9 +49,23 @@ fn track(leg: &Leg) -> String {
     )
 }
 
-fn said(at: i64, name: &str) -> String {
-    let at = Timestamp::from_second(at.div_euclid(1000)).unwrap_or_default();
-    format!("<time>{at}</time><name>{}</name>", escaped(name))
+fn said(at: Option<i64>, name: &str) -> String {
+    let at = at.and_then(|at| Timestamp::from_second(at.div_euclid(1000)).ok());
+    let time = at.map(|at| format!("<time>{at}</time>")).unwrap_or_default();
+    format!("{time}<name>{}</name>", escaped(name))
+}
+
+/// Makes a route on the map shorter, so that it has at most `most` points, and at least two. It keeps the two ends and
+/// points at even steps between them, and rounds them to about a metre.
+pub fn thin(shape: impl IntoIterator<Item = (f64, f64)>, most: usize) -> Vec<(f64, f64)> {
+    let near = |x: f64| (x * 1e5).round() / 1e5;
+    let is = |(lat, lon): &(f64, f64)| lat.abs() <= 90.0 && lon.abs() <= 180.0;
+    let all: Vec<_> = shape.into_iter().filter(is).map(|(lat, lon)| (near(lat), near(lon))).collect();
+    if all.len() <= most {
+        return all;
+    }
+    let step = (all.len() - 1) as f64 / (most - 1) as f64;
+    (0..most).map(|i| all[(i as f64 * step).round_ties_even() as usize]).collect()
 }
 
 /// One leg of a trip that has been read.
@@ -146,7 +163,15 @@ mod tests {
     #[test]
     fn what_is_written_can_be_read() {
         let (shape, at) = ([(59.3, 18.1), (59.32, 18.12)], 1_796_369_400_000);
-        let walk = Leg { line: "", kind: "walk", from: "", to: "A & <B>", start: at, end: at, shape: &shape };
+        let walk = Leg {
+            line: "",
+            kind: "walk",
+            from: "",
+            to: "A & <B>",
+            start: Some(at),
+            end: None,
+            shape: &shape,
+        };
         let ride = Leg { line: "14", kind: "METRO", from: "A & <B>", to: "C", ..walk };
         let (name, legs) = read(&write("To C", &[walk, ride])).expect("a trip");
         assert_eq!((name.as_str(), legs.len()), ("To C", 2));
@@ -154,6 +179,7 @@ mod tests {
             (legs[0].kind.as_str(), legs[0].to.as_str(), legs[0].start),
             ("walk", "A & <B>", Some(at))
         );
+        assert_eq!(legs[0].end, None);
         assert_eq!((legs[1].line.as_str(), &legs[1].shape[..]), ("14", &shape[..]));
     }
 
@@ -175,8 +201,8 @@ mod tests {
             kind: "METRO",
             from: "A & B",
             to: "C",
-            start: 1_796_369_400_000,
-            end: 1_796_369_460_000,
+            start: Some(1_796_369_400_000),
+            end: Some(1_796_369_460_000),
             shape: &[(59.3, 18.1), (59.31, 18.11), (59.32, 18.12)],
         };
         let written = write("Trip to <C>", &[leg]);

@@ -68,6 +68,7 @@
         "minutes": "{minutes} mín",
         "hours_minutes": "{hours} klst {minutes} mín",
         "send_to": "Senda til",
+        "send_the_route_to": "Senda leiðina til",
         "geo_links_open_in_the_map": "geo:-tenglar opnast í kortinu.",
         "nothing": "ekkert",
         "geo_links_a_place_now_they": "geo:-tenglar (staður): nú opnast þeir með {now}.",

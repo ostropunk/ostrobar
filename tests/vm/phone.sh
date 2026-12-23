@@ -50,6 +50,11 @@ o giver send phone.send text/uri-list https://example.org/a >/dev/null; ok "a li
 ok "not any link" "$(o giver send phone.send text/uri-list tel:112 | cut -d' ' -f1)" None
 o giver send phone.send notification Ring >/dev/null; ok "an alarm" "$(soon "asked 'ping Ring'" 1)" 1
 
+GPX='<gpx><trk><type>bike</type><trkseg><trkpt lat="59.3" lon="18.1"/><trkpt lat="59.4" lon="18.2"/></trkseg></trk></gpx>'
+o giver send phone.send application/gpx+xml "$GPX" >/dev/null; ok "a route, for Google Maps" "$(soon "asked 'link https://www.google.com/maps/dir/?api=1&origin=59.300000%2C18.100000&destination=59.400000%2C18.200000&travelmode=bicycling'" 1)" 1
+o giver send phone.send text/calendar "$(printf 'BEGIN:VEVENT\nUID:a\nDTSTART:20261204T073000Z\nSUMMARY:Dentist\nDESCRIPTION:secret\nEND:VEVENT')" >/dev/null
+ok "an event" "$(soon 'grep -c "^links file:.*Dentist.ics" "$T/asked"' 1)" 1; ICS=$(sed -n 's/^links file:\/\/\(.*Dentist.ics\)$/\1/p' "$T/asked"); ok "without its notes" "$(grep -c SUMMARY:Dentist "$ICS") $(grep -c secret "$ICS")" "1 0"
+
 echo "== away"
 is '{"reachable": false}'; o phone status >/dev/null; ok "it isn't there" "$(soon 'o phone status' "Ada's phone: away")" "Ada's phone: away"; ok "nothing can be sent" "$(soon 'o giver targets geo' '')" ""
 click $AT; sleep 0.7; shot Virtual-1 phone-searching; ok "it's searched for" "$(soon 'asked search' 1)" 1; is '{"charge": 12}'; sleep 4.5; shot Virtual-1 phone-low; ok "and found" "$(o phone status)" "Ada's phone: reachable, 12%"

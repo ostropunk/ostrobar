@@ -29,7 +29,7 @@ Or write it under `"extras"` in `~/.config/ostrobar/config.json`:
 | `mail.compose` | Places, links, text and events can be sent by mail |
 | `mail.notices` | New mail isn't also listed under the bell. It still pops up |
 | `signal.notices` | New Signal messages aren't also listed under the bell. They still pop up |
-| `phone.send` | Places, links, text and events can be sent to your phone, and alarms can ring there |
+| `phone.send` | Places, routes, links, text and events can be sent to your phone, and alarms can ring there |
 | `notification.dnd` | Automations can turn on do not disturb |
 | `brightness.screen` | Automations can change the screen's brightness |
 | `settings.wallpaper` | A picture from another pill can become your wallpaper |

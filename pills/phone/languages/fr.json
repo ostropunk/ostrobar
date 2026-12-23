@@ -67,7 +67,7 @@
         "config_json_names_it_with_only": "(config.json le nomme ; avec un seul téléphone appairé ce n’est pas nécessaire, mais ça ne gêne pas.)",
         "config.about": "le téléphone via KDE Connect : batterie, le faire sonner, lui envoyer des fichiers ou le presse-papiers, ses SMS.",
         "config.gives": "Ce qui est envoyé à votre téléphone (Envoyer à → Téléphone), et une alarme qui y sonne.",
-        "config.extra.phone.send": "Lieux, liens, texte et événements peuvent être envoyés à votre téléphone (Envoyer à → Téléphone), et les alarmes peuvent y sonner aussi.",
+        "config.extra.phone.send": "Lieux, itinéraires, liens, texte et événements peuvent être envoyés à votre téléphone (Envoyer à → Téléphone), et les alarmes peuvent y sonner aussi.",
         "pill_name": "Téléphone",
         "description": "Votre téléphone via KDE Connect, avec sa batterie.",
         "setting.device": "Appareil",

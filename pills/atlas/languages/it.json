@@ -68,6 +68,7 @@
         "minutes": "{minutes} min",
         "hours_minutes": "{hours} h {minutes} min",
         "send_to": "Invia a",
+        "send_the_route_to": "Invia il percorso a",
         "geo_links_open_in_the_map": "I link geo: si aprono nella mappa.",
         "nothing": "niente",
         "geo_links_a_place_now_they": "Link geo: (un luogo): ora si aprono con {now}.",

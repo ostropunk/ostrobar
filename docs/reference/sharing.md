@@ -103,10 +103,10 @@ Standard formats are used where there is one.
 | `type` | `data` |
 |---|---|
 | `geo` | A place, as a `geo:` address with a name: `geo:59.33,18.06?q=The%20museum` |
-| `text/calendar` | One event, in the iCalendar format. It needs `UID` and `DTSTART`. An alarm inside it becomes the reminder |
+| `text/calendar` | One event, in the iCalendar format. It needs `UID` and `DTSTART`. An alarm inside it becomes the reminder. Only the title, time, place and reminder are read, so an event that repeats counts once |
 | `text/uri-list` | Links, one on each line |
 | `text/plain` | Any text |
-| `application/gpx+xml` | A trip, in the GPX format, with a track for each part. The first and last point of a track have a name and a time. The track's `type` says how you travel, such as `walk` |
+| `application/gpx+xml` | A trip, in the GPX format, with a track for each part. The first and last point of a track have a name, and a time if it is known. The track's `type` says how you travel, such as `walk`, `bike`, `car` or `transit` |
 | `picture` | Pictures: the full path of each file, one on each line |
 | `notification` | A short text to show as a notification |
 | `brightness` | The screen's brightness in %, a whole number from 1 to 100. It is restored when it is taken back |

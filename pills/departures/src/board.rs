@@ -2,6 +2,7 @@
 //! since 1970.
 
 use crate::timetable::GRACE;
+use ostrobar_pill::gpx;
 use serde::{Deserialize, Serialize};
 
 /// The kind of transport. Lines are listed in this order.
@@ -219,18 +220,12 @@ pub fn journeys(found: Found, when: Option<When>, strict: bool, now: i64) -> Vec
     all
 }
 
-/// Makes a route on the map shorter, so that it has no more points than needed. It keeps the two ends and
-/// points at even steps between them, and rounds them to about a metre.
+/// The most points that are kept of a leg's way on the map.
+const MOST: usize = 120;
+
+/// Keeps no more points of a leg's way on the map than are needed.
 pub fn thin(shape: impl IntoIterator<Item = (f64, f64)>) -> Vec<(f64, f64)> {
-    const MOST: usize = 120;
-    let near = |x: f64| (x * 1e5).round() / 1e5;
-    let is = |(lat, lon): &(f64, f64)| lat.abs() <= 90.0 && lon.abs() <= 180.0;
-    let all: Vec<_> = shape.into_iter().filter(is).map(|(lat, lon)| (near(lat), near(lon))).collect();
-    if all.len() <= MOST {
-        return all;
-    }
-    let step = (all.len() - 1) as f64 / (MOST - 1) as f64;
-    (0..MOST).map(|i| all[(i as f64 * step).round_ties_even() as usize]).collect()
+    gpx::thin(shape, MOST)
 }
 
 /// Decodes a route in Google's encoded polyline format.

@@ -67,7 +67,7 @@
         "config_json_names_it_with_only": "(config.json nævner den; med kun én parret telefon er det ikke nødvendigt, men skader ikke.)",
         "config.about": "telefonen via KDE Connect: batteri, ring den op, send den filer eller udklipsholderen, dens SMS.",
         "config.gives": "Det, der sendes til din telefon (Send til → Telefon), og en alarm, der ringer der.",
-        "config.extra.phone.send": "Steder, links, tekst og begivenheder kan sendes til din telefon (Send til → Telefon), og alarmer kan også ringe der.",
+        "config.extra.phone.send": "Steder, ruter, links, tekst og begivenheder kan sendes til din telefon (Send til → Telefon), og alarmer kan også ringe der.",
         "pill_name": "Telefon",
         "description": "Din telefon gennem KDE Connect, med dens batteri.",
         "setting.device": "Enhed",

@@ -1,7 +1,8 @@
 //! A calendar event that one pill gives to another, as `text/calendar` (RFC 5545). Only the first event in
 //! the text is read.
 
-use jiff::{Timestamp, civil::Date, tz::TimeZone};
+use crate::time::today;
+use jiff::{Span, Timestamp, civil::Date, tz::TimeZone};
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Event {
@@ -20,6 +21,8 @@ pub struct Event {
 const MOST: usize = 65_536;
 /// The most characters that are read of a line, such as a title.
 const LINE: usize = 500;
+/// A day, in seconds.
+const DAY: i64 = 24 * 60 * 60;
 
 struct Line<'a> {
     name: String,
@@ -32,7 +35,7 @@ impl Event {
         let end = (0..=MOST.min(text.len())).rev().find(|i| text.is_char_boundary(*i))?;
         let whole = text[..end].replace("\r\n", "\n").replace("\n ", "").replace("\n\t", "");
         let mut event = Self::default();
-        let (mut start, mut end) = (None, None);
+        let (mut start, mut end, mut lasts) = (None, None, None);
         // Skip the properties of the alarm inside an event, which have the same names as the event's own.
         let (mut within, mut inner) = (false, Vec::new());
         for line in whole.lines().filter_map(line) {
@@ -45,7 +48,8 @@ impl Event {
                     let (start, all_day) = start?;
                     event.start = start;
                     event.all_day = all_day;
-                    event.end = end.map_or(start, |(end, _): (i64, bool)| end.max(start));
+                    let end = end.map(|(end, _): (i64, bool)| end);
+                    event.end = end.or_else(|| after(start, lasts?, all_day)).unwrap_or(start).max(start);
                     return is_uid(&event.uid).then_some(event);
                 }
                 ("TRIGGER", _) if inner == ["VALARM"] && event.alarm.is_none() => {
@@ -58,6 +62,7 @@ impl Event {
                 ("LOCATION", _) => event.location = plain(line.value),
                 ("DTSTART", _) => start = time(&line),
                 ("DTEND", _) => end = time(&line),
+                ("DURATION", _) => lasts = seconds(value),
                 _ => {}
             }
         }
@@ -71,6 +76,10 @@ impl Event {
             let at = Timestamp::from_millisecond(ms).unwrap_or_default();
             at.strftime("%Y%m%dT%H%M%SZ").to_string()
         };
+        let time = |name: &str, ms: i64| match self.all_day {
+            true => format!("{name};VALUE=DATE:{}", today(ms).strftime("%Y%m%d")),
+            false => format!("{name}:{}", utc(ms)),
+        };
         let title = escaped(&self.title);
         let mut lines = vec![
             "BEGIN:VCALENDAR".to_owned(),
@@ -79,15 +88,19 @@ impl Event {
             "BEGIN:VEVENT".into(),
             format!("UID:{}", self.uid),
             format!("DTSTAMP:{}", utc(now)),
-            format!("DTSTART:{}", utc(self.start)),
-            format!("DTEND:{}", utc(self.end)),
+            time("DTSTART", self.start),
             format!("SUMMARY:{title}"),
         ];
+        // A whole day without an end is one day long. It may not end on the day it starts.
+        if !self.all_day || today(self.end) > today(self.start) {
+            lines.push(time("DTEND", self.end));
+        }
         if !self.location.is_empty() {
             lines.push(format!("LOCATION:{}", escaped(&self.location)));
         }
         if let Some(minutes) = self.alarm {
-            let trigger = if minutes > 0 { format!("-PT{minutes}M") } else { "PT0S".into() };
+            let sign = if minutes > 0 { "-" } else { "" };
+            let trigger = format!("{sign}PT{}M", minutes.unsigned_abs());
             lines.extend([
                 "BEGIN:VALARM".into(),
                 "ACTION:DISPLAY".into(),
@@ -151,7 +164,7 @@ fn plain(value: &str) -> String {
             _ => out.push(sign),
         }
     }
-    out.chars().take(LINE).collect()
+    out.replace('\t', " ").chars().filter(|c| *c == '\n' || !c.is_control()).take(LINE).collect()
 }
 
 /// Reads a time, and whether it is a whole day. The time is in the time zone that the line names, or in the
@@ -185,12 +198,28 @@ fn time(line: &Line<'_>) -> Option<(i64, bool)> {
     Some((at.timestamp().as_millisecond(), clock.is_none()))
 }
 
+/// Returns when something that starts at `start` and lasts this many seconds ends. Whole days are counted in
+/// the calendar, because a day isn't always 24 hours.
+fn after(start: i64, seconds: i64, all_day: bool) -> Option<i64> {
+    if !all_day {
+        return start.checked_add(seconds.checked_mul(1000)?);
+    }
+    let days = Span::new().try_days(seconds / DAY).ok()?;
+    let date = today(start).checked_add(days).ok()?;
+    Some(date.at(0, 0, 0, 0).to_zoned_datetime(TimeZone::system()).ok()?.timestamp().as_millisecond())
+}
+
 /// Reads how many minutes before the start a reminder comes. "-PT15M" gives 15. "PT5M" is after the start,
 /// and gives -5.
 fn before(trigger: &str) -> Option<i64> {
-    let (sign, rest) = match trigger.strip_prefix('-') {
-        Some(rest) => (1, rest),
-        None => (-1, trigger.strip_prefix('+').unwrap_or(trigger)),
+    seconds(trigger).map(|seconds| -(seconds / 60))
+}
+
+/// Reads a length of time, such as "PT1H30M" or "-P1D", in seconds.
+fn seconds(text: &str) -> Option<i64> {
+    let (sign, rest) = match text.strip_prefix('-') {
+        Some(rest) => (-1, rest),
+        None => (1, text.strip_prefix('+').unwrap_or(text)),
     };
     let (mut seconds, mut number) = (0_i64, String::new());
     for sign in rest.strip_prefix('P')?.chars() {
@@ -200,8 +229,8 @@ fn before(trigger: &str) -> Option<i64> {
                 continue;
             }
             'T' => continue,
-            'W' => 7 * 24 * 60 * 60,
-            'D' => 24 * 60 * 60,
+            'W' => 7 * DAY,
+            'D' => DAY,
             'H' => 60 * 60,
             'M' => 60,
             'S' => 1,
@@ -211,7 +240,7 @@ fn before(trigger: &str) -> Option<i64> {
         seconds = seconds.checked_add(count.checked_mul(of)?)?;
         number.clear();
     }
-    number.is_empty().then_some(sign * (seconds / 60))
+    number.is_empty().then_some(sign * seconds)
 }
 
 #[cfg(test)]
@@ -260,6 +289,36 @@ mod tests {
         let written = event.write(event.start);
         assert!(written.lines().all(|line| line.len() <= 75));
         assert_eq!(Event::read(&written), Some(event));
+    }
+
+    #[test]
+    fn a_whole_day_stays_one() {
+        let again = |lines: &str| {
+            let read = event(&format!("UID:a|{lines}")).expect("an event");
+            let written = read.write(0);
+            assert_eq!(Event::read(&written), Some(read));
+            written
+        };
+        let two = again("DTSTART;VALUE=DATE:20261204|DTEND;VALUE=DATE:20261206");
+        assert!(
+            two.contains("DTSTART;VALUE=DATE:20261204\r\n") && two.contains("DTEND;VALUE=DATE:20261206\r\n")
+        );
+        assert!(!again("DTSTART;VALUE=DATE:20261204").contains("DTEND"));
+        again("DTSTART:20261204T073000Z|BEGIN:VALARM|TRIGGER:PT5M|END:VALARM");
+    }
+
+    #[test]
+    fn a_length_gives_the_end() {
+        let read = |lines: &str| event(&format!("UID:a|{lines}")).expect("an event");
+        let one = read("DTSTART:20261204T073000Z|DURATION:PT1H30M");
+        assert_eq!(one.end - one.start, 90 * 60_000);
+        // The clocks go back during these days in much of Europe.
+        assert_eq!(
+            read("DTSTART;VALUE=DATE:20261024|DURATION:P3D"),
+            read("DTSTART;VALUE=DATE:20261024|DTEND;VALUE=DATE:20261027")
+        );
+        let odd = read("DTSTART:20261204T073000Z|DURATION:-PT5M");
+        assert_eq!(odd.end, odd.start);
     }
 
     #[test]
@@ -318,6 +377,7 @@ mod tests {
             "DTSTART:",
             "DTEND:",
             "TRIGGER:",
+            "DURATION:",
             "SUMMARY:",
             ";TZID=",
             "\"",

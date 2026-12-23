@@ -67,7 +67,7 @@
         "config_json_names_it_with_only": "(config.json lo nomina; con un solo telefono associato non serve, ma non fa male.)",
         "config.about": "il telefono tramite KDE Connect: batteria, farlo squillare, inviargli file o gli appunti, i suoi SMS.",
         "config.gives": "Ciò che si manda al tuo telefono (Invia a → Telefono), e una sveglia che suona lì.",
-        "config.extra.phone.send": "Luoghi, link, testo ed eventi si possono inviare al telefono (Invia a → Telefono), e le sveglie possono suonare anche lì.",
+        "config.extra.phone.send": "Luoghi, percorsi, link, testo ed eventi si possono inviare al telefono (Invia a → Telefono), e le sveglie possono suonare anche lì.",
         "pill_name": "Telefono",
         "description": "Il tuo telefono tramite KDE Connect, con la sua batteria.",
         "setting.device": "Dispositivo",

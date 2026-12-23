@@ -68,6 +68,7 @@
         "minutes": "{minutes} 分",
         "hours_minutes": "{hours} 時間 {minutes} 分",
         "send_to": "送る先",
+        "send_the_route_to": "経路の送り先",
         "geo_links_open_in_the_map": "geo: リンクは地図で開きます。",
         "nothing": "なし",
         "geo_links_a_place_now_they": "geo: リンク（場所）：今は {now} で開きます。",

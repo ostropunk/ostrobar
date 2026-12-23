@@ -68,6 +68,7 @@
         "minutes": "{minutes} min",
         "hours_minutes": "{hours} t {minutes} min",
         "send_to": "Send til",
+        "send_the_route_to": "Send ruten til",
         "geo_links_open_in_the_map": "geo:-lenker åpnes i kartet.",
         "nothing": "ingenting",
         "geo_links_a_place_now_they": "geo:-lenker (et sted): nå åpnes de med {now}.",

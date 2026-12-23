@@ -24,7 +24,8 @@ Your SMS are read from the phone while the card is open, and are never saved on 
 
 ## Together with other pills
 
-With `phone.send` turned on, you can send places, links, text, events and pictures from other pills to the phone, and alarms can ring there.
+With `phone.send` turned on, you can send places, routes, links, text, events and pictures from other pills to the phone, and alarms can ring there.
+A route opens in Google Maps, which finds its own way between the start and the end. An event is sent with its title, time, place and reminder, and nothing else.
 [More about sharing](../../docs/how-to/pills-together.md).
 
 ## Settings

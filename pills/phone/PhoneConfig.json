@@ -10,7 +10,7 @@
     "service": "Things sent to your phone (Send to → Phone), and a ringing alarm on it.",
     // What the pill does together with other pills. Turn it on in config.json: { "extras": { "phone.send": true } }
     "extras": {
-        "phone.send": "Places, links, text and events can be sent to your phone (Send to → Phone), and alarms can ring there too."
+        "phone.send": "Places, routes, links, text and events can be sent to your phone (Send to → Phone), and alarms can ring there too."
     },
     "settings": {
         "device": ""        // the id of a device, from kdeconnect-cli -l. With "", it is the first paired phone

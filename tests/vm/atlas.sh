@@ -126,7 +126,7 @@ print("light" if light * 32 > p.get_width() * p.get_height() else "dark")
 P
 }
 CARD=${CARD:-600 250 400 250}
-mkconf() { config <<<"{ \"language\": \"en\", \"location\": { \"name\": \"Teststad\", \"lat\": 59.33, \"lon\": 18.07 }, \"bar\": { \"left\": [\"clock\"], \"center\": [{ \"atlas\": { \"themed\": ${THEMED:-false} } }], \"right\": [\"taker\", \"giver\"] }, \"extras\": { \"atlas.show\": true, \"atlas.route\": true, \"atlas.scheme\": true, \"taker.show\": true } }"; }
+mkconf() { config <<<"{ \"language\": \"en\", \"location\": { \"name\": \"Teststad\", \"lat\": 59.33, \"lon\": 18.07 }, \"bar\": { \"left\": [\"clock\"], \"center\": [{ \"atlas\": { \"themed\": ${THEMED:-false} } }], \"right\": [\"taker\", \"giver\"] }, \"extras\": { \"atlas.show\": true, \"atlas.route\": true, \"atlas.scheme\": true, \"taker.show\": true, \"taker.route\": true } }"; }
 mkconf; begin; listen
 
 echo "== the small one"
@@ -148,6 +148,7 @@ ok "once" "$(grep -c photon "$T/asked")" 1; key $ENTER; has place "^Castle" "Ent
 reach "By bike" $TAB >/dev/null; key $SPACE; has 'cat "$T/asked"' '"costing":"bicycle"' "a way there"; sleep 1; shot Virtual-1 atlas-route
 reach "Public transport" $TAB >/dev/null; n=0; until [ "$(grep -c transitous "$T/asked")" -gt 0 ] || [ $((n += 1)) -gt 4 ]; do key $SPACE; reach "Public transport" $TAB >/dev/null; done; has 'cat "$T/asked"' "transitous.*toPlace=59.35,18.1" "by public transport"; sleep 1; shot Virtual-1 atlas-transit
 reach "The show" $TAB >/dev/null; key $SPACE; has 'cat "$HEARD"' "taker.show from atlas: geo geo:59.35,18.1" "sent on"
+reach "The route" $TAB >/dev/null; shot Virtual-1 atlas-send-route; key $SPACE; has 'cat "$HEARD"' '<type>transit</type>.*lat="59.35" lon="18.1"' "and the route"
 key $ESC; point 640 16; sleep 1.2; shot Virtual-1 atlas-peek-route; timeout 5 wtype "nowh"; has on "Search a place" "typed in the small one: on in the whole one"; timeout 5 wtype "ere"; has 'cat "$T/asked"' "q=nowhere" "all of it"; sleep 0.5; shot Virtual-1 atlas-nothing; point 900 780; key $ESC $ESC
 
 echo "== the rest of it"

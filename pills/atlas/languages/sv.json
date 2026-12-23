@@ -68,6 +68,7 @@
         "minutes": "{minutes} min",
         "hours_minutes": "{hours} h {minutes} min",
         "send_to": "Skicka till",
+        "send_the_route_to": "Skicka vägen till",
         "geo_links_open_in_the_map": "geo:-länkar öppnas i kartan.",
         "nothing": "inget",
         "geo_links_a_place_now_they": "geo:-länkar (en plats): nu öppnas de med {now}.",

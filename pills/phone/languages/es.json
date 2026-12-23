@@ -67,7 +67,7 @@
         "config_json_names_it_with_only": "(config.json lo nombra; con un solo móvil emparejado no hace falta, pero no molesta.)",
         "config.about": "el móvil a través de KDE Connect: batería, hacerlo sonar, enviarle archivos o el portapapeles, sus SMS.",
         "config.gives": "Lo que se envía a tu móvil (Enviar a → Móvil), y una alarma que suena en él.",
-        "config.extra.phone.send": "Lugares, enlaces, texto y eventos se pueden enviar a tu móvil (Enviar a → Móvil), y las alarmas también pueden sonar allí.",
+        "config.extra.phone.send": "Lugares, rutas, enlaces, texto y eventos se pueden enviar a tu móvil (Enviar a → Móvil), y las alarmas también pueden sonar allí.",
         "pill_name": "Teléfono",
         "description": "Tu teléfono a través de KDE Connect, con su batería.",
         "setting.device": "Dispositivo",

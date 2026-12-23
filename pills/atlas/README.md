@@ -9,6 +9,8 @@ A map with search and directions. The map comes from OpenStreetMap.
 - **Right-click on the map** to see what is there.
 - **Get directions:** choose a place, and then car, bike, walking or public transport. *Start here* makes a place the start of your
   next trip.
+- **Send a route to your phone:** get directions, and choose your phone under *Send the route to*. It opens in Google Maps there. Turn on
+  `phone.send` first.
 - **Change how the map looks:** choose between standard, terrain, cycling, public transport and humanitarian. You can also make it light or
   dark, or let it follow the theme.
 - **Change the bar's location:** choose a place and press ⌂. The weather and the calendar then use it.

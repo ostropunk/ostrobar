@@ -49,6 +49,7 @@ Most of the bar's requests also say that they come from ostrobar.
 | **Capture** | Twitch, YouTube or your own address | The screen and the sound you chose | While you stream |
 | **Launcher** | DuckDuckGo, or the search engine you chose | What you typed, through your browser | When you choose to search the web |
 | **Phone** | Your phone, over your own network | What you send to it, and questions about its battery and SMS | While the pill is in use. SMS only while the card is open |
+| | Google, from your phone | Where the route starts and ends, and how you travel | When you send a route to the phone, and it opens there |
 | **Updates** | Your distribution's servers, and the AUR if you use it | A request for the package lists, and the names of your AUR packages | One minute after start, every six hours, and when you press ↻ |
 | **Themes** | The National Gallery of Art, for our themes. Otherwise where the theme's picture is stored | Which picture | The first time you use a theme, unless you have your own wallpaper for it |
 | | GitHub | Which version of the mouse pointer | The first time the pointer follows the theme |

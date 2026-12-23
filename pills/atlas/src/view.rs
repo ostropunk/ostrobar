@@ -97,7 +97,9 @@ pub struct Shown<'a> {
     pub is_home: bool,
     /// The place can be made the bar's place.
     pub can_move: bool,
+    /// The pills that can receive the place, and those that can receive the route.
     pub takers: &'a [Receiver],
+    pub route_takers: &'a [Receiver],
     pub mode: Mode,
     /// None if no route has been asked for.
     pub route: Option<&'a Result<Route, String>>,
@@ -429,6 +431,9 @@ impl Shown<'_> {
         }
         if !self.takers.is_empty() {
             all.push(send_to(self.t("send_to"), "send", self.takers));
+        }
+        if matches!(self.route, Some(Ok(_))) && !self.route_takers.is_empty() {
+            all.push(send_to(self.t("send_the_route_to"), "send_route", self.route_takers));
         }
         all
     }
