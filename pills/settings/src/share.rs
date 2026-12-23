@@ -47,7 +47,8 @@ fn is_picture(path: &Path) -> bool {
     path.is_absolute() && KINDS.contains(&kind.as_str()) && path.is_file()
 }
 
-/// A picture that was sent, the theme it is for, and in `before` the user's own picture that it replaced.
+/// A picture that was sent, the theme it is for, and in `before` the picture that it replaced.
+/// That is the user's own, or one that was sent earlier.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Shared {
     theme: String,
@@ -67,20 +68,23 @@ impl Ledger {
         Self { sent: file::read(&file), file }
     }
 
-    /// Returns the record of a new picture for the current theme. If the same id is sent again, `before` is
-    /// still the picture from before the first time.
+    /// Returns the record of a new picture for the current theme. If the same id is sent again while its
+    /// picture is shown, `before` is still the picture from before the first time.
     pub fn new_one(&self, id: &str, path: String, got: &Got) -> Shared {
         let theme = got.theme.name.clone();
-        let before = match self.sent.get(id).filter(|sent| sent.theme == theme) {
+        let before = match self.sent.get(id).filter(|sent| sent.theme == theme && sent.is_shown(got)) {
             Some(sent) => sent.before.clone(),
             None => got.picture_of(&theme),
         };
         Shared { theme, path, before }
     }
 
-    /// Adds a picture, and forgets those that have been replaced since.
+    /// Adds a picture. Forgets those that are neither shown nor come back when a newer one is taken back.
     pub fn put(&mut self, id: String, shared: Shared, got: &Got) {
-        self.sent.retain(|_, sent| sent.is_shown(got));
+        self.remove(&id);
+        let mut all: Vec<_> = self.sent.values().cloned().collect();
+        all.push(shared.clone());
+        self.sent.retain(|_, sent| sent.is_shown(got) || all.iter().any(|newer| newer.replaced(sent)));
         self.sent.insert(id, shared);
         file::keep(&self.file, &self.sent);
     }
@@ -95,15 +99,33 @@ impl Ledger {
 
     /// Removes a picture. Returns the pictures without it, for the config, or None if it is no longer in use.
     pub fn take_back(&mut self, id: &str, got: &Got) -> Option<Json> {
-        let sent = self.sent.remove(id)?;
+        let (sent, is_replaced) = self.remove(id)?;
         file::keep(&self.file, &self.sent);
-        sent.is_shown(got).then(|| got.pictures_at(&sent.theme, sent.before.as_deref().unwrap_or_default()))
+        let ends = !is_replaced && sent.is_shown(got);
+        ends.then(|| got.pictures_at(&sent.theme, sent.before.as_deref().unwrap_or_default()))
+    }
+
+    /// Removes a picture, and returns whether a newer one had replaced it. The newer one must not bring it
+    /// back, so it gets the picture from before both.
+    fn remove(&mut self, id: &str) -> Option<(Shared, bool)> {
+        let gone = self.sent.remove(id)?;
+        let mut is_replaced = false;
+        for newer in self.sent.values_mut().filter(|sent| sent.replaced(&gone)) {
+            newer.before.clone_from(&gone.before);
+            is_replaced = true;
+        }
+        Some((gone, is_replaced))
     }
 }
 
 impl Shared {
     pub fn pictures(&self, got: &Got) -> Json {
         got.pictures_at(&self.theme, &self.path)
+    }
+
+    /// Whether the other picture was the wallpaper when this one came.
+    fn replaced(&self, other: &Self) -> bool {
+        self.theme == other.theme && self.before.as_ref() == Some(&other.path)
     }
 
     fn is_shown(&self, got: &Got) -> bool {
@@ -146,6 +168,37 @@ mod tests {
         assert_eq!(ledger.state("x:1", &other), ParcelState::Gone);
         assert_eq!(ledger.take_back("x:1", &other), None);
         std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    /// Sends the pictures one after the other, each with its name as the id, and returns the ledger and what
+    /// is shown in the end.
+    fn sent(file: &str, all: &[&str]) -> (Ledger, Got) {
+        let mut ledger = Ledger::read(std::env::temp_dir().join(format!("{file}-{}", std::process::id())));
+        let mut now = got(&json!({ "nord/dark": "mine" }));
+        for id in all {
+            let shared = ledger.new_one(id, format!("{id}.png"), &now);
+            let next = got(&shared.pictures(&now));
+            // The pill hears what is shown only after it has added the picture.
+            ledger.put((*id).into(), shared, &now);
+            now = next;
+        }
+        (ledger, now)
+    }
+
+    #[test]
+    fn a_picture_that_was_taken_back_stays_away() {
+        let mine = Some(json!({ "nord/dark": "mine" }));
+        let (mut ledger, now) = sent("ostrobar-older-first", &["z", "k", "a"]);
+        assert_eq!(ledger.take_back("k", &now), None, "the newest is still shown");
+        assert_eq!(ledger.take_back("z", &now), None);
+        assert_eq!(ledger.take_back("a", &now), mine);
+        std::fs::remove_file(&ledger.file).unwrap();
+
+        let (mut ledger, now) = sent("ostrobar-newer-first", &["z", "a"]);
+        let first = ledger.take_back("a", &now).unwrap();
+        assert_eq!(first, json!({ "nord/dark": "z.png" }), "the older one still holds");
+        assert_eq!(ledger.take_back("z", &got(&first)), mine);
+        std::fs::remove_file(&ledger.file).unwrap();
     }
 
     #[test]
