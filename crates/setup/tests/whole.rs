@@ -11,7 +11,7 @@ use std::{
     io::Write,
     os::unix::fs::{PermissionsExt, symlink},
     path::{Path, PathBuf},
-    process::{Command, Stdio},
+    process::{Command, Output, Stdio},
 };
 
 const LUA: &str = "-- mine\nhl.on(\"hyprland.start\", function ()\n    hl.exec_cmd(\"waybar\")\nend)\n";
@@ -80,6 +80,13 @@ impl Home {
     }
 
     fn run_with(&self, env: &[(&str, &str)], given: &[&str], answers: &[&str]) -> String {
+        let said = self.output(env, given, answers);
+        assert_eq!(String::from_utf8_lossy(&said.stderr), "");
+        String::from_utf8(said.stdout).unwrap()
+    }
+
+    /// Runs the set-up as [`Home::run`] does, but also returns a run that failed.
+    fn output(&self, env: &[(&str, &str)], given: &[&str], answers: &[&str]) -> Output {
         let mut set_up = Command::new(env!("CARGO_BIN_EXE_ostrobar-setup"));
         set_up.args(given).env_clear().env("HOME", &self.0).env("PATH", self.0.join("bin"));
         set_up.envs(env.iter().copied());
@@ -95,9 +102,7 @@ impl Home {
             .take()
             .unwrap()
             .write_all(answers.iter().map(|a| format!("{a}\n")).collect::<String>().as_bytes());
-        let said = set_up.wait_with_output().unwrap();
-        assert_eq!(String::from_utf8_lossy(&said.stderr), "");
-        String::from_utf8(said.stdout).unwrap()
+        set_up.wait_with_output().unwrap()
     }
 
     /// Returns the number of an item in the list that comes after a heading.
@@ -650,6 +655,9 @@ fn a_pills_own_set_up() {
     let said = home.run(&["--add", "mine", "bar/side/left/top"], &["y"]);
     assert!(said.contains("mine is set up: all of it."), "{said}");
     assert_eq!(home.text("told").lines().count(), 1, "{said}");
+    let refused = home.output(&[], &["--pill", "mine", "--undo", "--dry-run"], &[]);
+    assert!(!refused.status.success(), "undoing has no dry run");
+    assert!(home.0.join("shipped/pills/mine/done").exists());
     home.run(&["--pill", "mine", "--undo"], &[]);
     assert!(!home.0.join("shipped/pills/mine/done").exists());
     let said = home.run(&["--pill", "clock"], &[]);

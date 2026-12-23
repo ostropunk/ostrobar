@@ -55,7 +55,7 @@ fn main() -> ExitCode {
     // `--undo` and `--status` don't accept `--dry-run`. Undoing has no dry run, and showing the status
     // changes nothing anyway.
     let (dry, rest) = match &given[..] {
-        [rest @ .., "--dry-run"] if !matches!(rest, ["--undo" | "--status"]) => (true, rest),
+        [rest @ .., "--dry-run"] if !matches!(rest, [.., "--undo"] | ["--status"]) => (true, rest),
         all => (false, all),
     };
     let step: Step = match *rest {
